@@ -16,7 +16,6 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Activity,
   AlarmClockIcon as AlarmClockData,
-  AlertCircleIcon as AlertCircleData,
   Analytics01Icon as BarChartData,
   ArrowDown01Icon as ArrowDownData,
   ArrowLeft02Icon as ArrowLeft2,
@@ -30,7 +29,6 @@ import {
   Bold,
   BookOpen01Icon as BookOpenData,
   Boxes,
-  BulbIcon as BulbData,
   Building06Icon as BuildingData,
   CalculatorIcon as CalculatorData,
   Calendar,
@@ -39,7 +37,6 @@ import {
   HistoryIcon as HistoryData,
   CheckIcon as CheckData,
   CheckmarkCircle01Icon as CheckCircleData,
-  CheckmarkCircle02Icon as CheckCircle2Data,
   ChevronDoubleCloseIcon as ChevronsUpDownData,
   ChevronDown,
   ChevronLeft,
@@ -116,7 +113,6 @@ import {
   ShoppingCart02Icon as ShoppingCartData,
   SlidersHorizontalIcon as SlidersData,
   SortByDown01Icon as SortData,
-  SparklesIcon as SparklesData,
   SquareArrowUpRightIcon as ExternalLinkData,
   Star,
   StartUp02Icon as RocketData,
@@ -625,32 +621,6 @@ export const GoogleIcon = (props: React.SVGAttributes<SVGElement>) => (
   </svg>
 );
 
-// 100% Hugeicons equivalents for formerly Phosphor UI chrome exports
-export const CheckCircle2Icon = (props: IconProps) => (
-  <HugeIcon
-    icon={CheckCircle2Data}
-    data-icon-name="CheckmarkCircle02Icon"
-    {...props}
-  />
-);
-export const CircleDashed2Icon = (props: IconProps) => (
-  <CircleDashedIcon {...props} />
-);
-export const SparklesIcon = (props: IconProps) => (
-  <HugeIcon icon={SparklesData} data-icon-name="SparklesIcon" {...props} />
-);
-export const Loader2Icon = (props: IconProps) => <LoaderIcon {...props} />;
-export const LightbulbIcon = (props: IconProps) => (
-  <HugeIcon icon={BulbData} data-icon-name="BulbIcon" {...props} />
-);
-export const StarFilledIcon = (props: IconProps) => (
-  <HugeIcon
-    icon={Star}
-    data-icon-name="StarFilled"
-    fill="currentColor"
-    {...props}
-  />
-);
 export const GripVerticalIcon = (props: IconProps) => (
   <HugeIcon
     icon={GripVerticalData}
@@ -658,9 +628,11 @@ export const GripVerticalIcon = (props: IconProps) => (
     {...props}
   />
 );
+
 export const KeyboardIcon = (props: IconProps) => (
   <HugeIcon icon={KeyboardData} data-icon-name="KeyboardIcon" {...props} />
 );
+
 export const ClipboardIcon = PasteIcon;
 
 // Hugeicons status/toast icons
@@ -671,15 +643,155 @@ export const CheckCircleIcon = (props: IconProps) => (
     {...props}
   />
 );
-export const WarningCircleIcon = (props: IconProps) => (
-  <HugeIcon
-    icon={AlertCircleData}
-    data-icon-name="AlertCircleIcon"
+
+// ================================================================
+//                       Filled Hugeicons
+// ================================================================
+
+export type SvgIconProps = React.SVGProps<SVGSVGElement> & {
+  weight?: "thin" | "light" | "regular" | "bold" | "fill" | "duotone";
+};
+
+function SvgBase({ weight: _weight, ...props }: SvgIconProps) {
+  return <svg {...props} />;
+}
+
+/** Filled checkmark inside circle */
+export const CheckCircle2Icon = (props: SvgIconProps) => (
+  <SvgBase
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 24 24"
+    fill="currentColor"
     {...props}
-  />
+  >
+    <path
+      fillRule="evenodd"
+      clipRule="evenodd"
+      d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2Zm4.585 7.311a1 1 0 0 0-1.17-1.622Q11.82 10.62 9.976 13.362L8.707 12.093a1 1 0 0 0-1.414 1.414l2.2 2.2a1 1 0 0 0 1.578-.216q2.092-3.711 5.514-6.18Z"
+    />
+  </SvgBase>
 );
-export const AlertTriangleIcon = (props: IconProps) => (
-  <TriangleAlertIcon {...props} />
+
+/** Filled info/warning circle with lowercase "i" cutout */
+export const WarningCircleIcon = (props: SvgIconProps) => (
+  <SvgBase
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    {...props}
+  >
+    <path
+      fillRule="evenodd"
+      clipRule="evenodd"
+      d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2Zm0 4.75a1.05 1.05 0 1 0 0 2.1 1.05 1.05 0 0 0 0-2.1Zm0 3.8a1.05 1.05 0 0 0-1.05 1.05v4.6a1.05 1.05 0 1 0 2.1 0v-4.6A1.05 1.05 0 0 0 12 10.55Z"
+    />
+  </SvgBase>
+);
+
+/** Filled rounded triangle with lowercase "i" cutout */
+export const AlertTriangleIcon = (props: SvgIconProps) => (
+  <SvgBase
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    {...props}
+  >
+    <path
+      fillRule="evenodd"
+      clipRule="evenodd"
+      d="M9.37 4.2c1.17-2.03 4.09-2.03 5.26 0l7.14 12.37c1.17 2.03-.29 4.58-2.63 4.58H4.86c-2.34 0-3.8-2.55-2.63-4.58L9.37 4.2ZM12 8.35a1 1 0 1 0 0 2 1 1 0 0 0 0-2Zm0 3.6a1 1 0 0 0-1 1v4a1 1 0 1 0 2 0v-4a1 1 0 0 0-1-1Z"
+    />
+  </SvgBase>
+);
+
+/** 6-segment rounded dashed circle */
+export const CircleDashed2Icon = (props: SvgIconProps) => (
+  <SvgBase
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    {...props}
+  >
+    <path d="M9.702 2.782A9.5 9.5 0 0 1 14.298 2.782" />
+    <path d="M18.834 5.401A9.5 9.5 0 0 1 21.132 9.381" />
+    <path d="M21.132 14.619A9.5 9.5 0 0 1 18.834 18.599" />
+    <path d="M14.298 21.218A9.5 9.5 0 0 1 9.702 21.218" />
+    <path d="M5.166 18.599A9.5 9.5 0 0 1 2.868 14.619" />
+    <path d="M2.868 9.381A9.5 9.5 0 0 1 5.166 5.401" />
+  </SvgBase>
+);
+
+/** Soft-cornered filled 5-point star */
+export const StarFilledIcon = (props: SvgIconProps) => (
+  <SvgBase
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    {...props}
+  >
+    <path d="M11.154 3.247Q12 1.7 12.846 3.247L14.892 6.986Q15.527 8.146 16.827 8.391L21.014 9.181Q22.747 9.508 21.537 10.791L18.613 13.892Q17.706 14.854 17.874 16.166L18.417 20.393Q18.642 22.142 17.048 21.388L13.196 19.566Q12 19 10.804 19.566L6.952 21.388Q5.358 22.142 5.583 20.393L6.126 16.166Q6.294 14.854 5.387 13.892L2.463 10.791Q1.253 9.508 2.986 9.181L7.173 8.391Q8.473 8.146 9.108 6.986Z" />
+  </SvgBase>
+);
+
+/** 3-element filled sparkles (chunky rounded 4-point star + top-right plus + bottom-left dot) */
+export const SparklesIcon = (props: SvgIconProps) => (
+  <SvgBase
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    {...props}
+  >
+    <path d="M11 3.3C12 3.3 12.65 3.95 12.85 5.05C13.75 10 14 10.25 18.95 11.15C20.05 11.35 20.7 12 20.7 13C20.7 14 20.05 14.65 18.95 14.85C14 15.75 13.75 16 12.85 20.95C12.65 22.05 12 22.7 11 22.7C10 22.7 9.35 22.05 9.15 20.95C8.25 16 8 15.75 3.05 14.85C1.95 14.65 1.3 14 1.3 13C1.3 12 1.95 11.35 3.05 11.15C8 10.25 8.25 10 9.15 5.05C9.35 3.95 10 3.3 11 3.3Z" />
+    <path d="M18.25 2.45a1.05 1.05 0 0 1 2.1 0v.8q0 .5.5.5h.8a1.05 1.05 0 0 1 0 2.1h-.8q-.5 0-.5.5v.8a1.05 1.05 0 0 1-2.1 0v-.8q0-.5-.5-.5h-.8a1.05 1.05 0 0 1 0-2.1h.8q.5 0 .5-.5Z" />
+    <circle cx="3.4" cy="20.6" r="1.95" />
+  </SvgBase>
+);
+
+/** Dual 4-point filled AI sparkles (top-right large + bottom-left small) */
+export const AiSparklesIcon = (props: SvgIconProps) => (
+  <SvgBase
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    {...props}
+  >
+    <path d="M14.8 1.5C15.15 1.5 15.35 1.7 15.45 2.15C16.45 6.65 17.25 7.45 21.75 8.45C22.2 8.55 22.4 8.75 22.4 9.1C22.4 9.45 22.2 9.65 21.75 9.75C17.25 10.75 16.45 11.55 15.45 16.05C15.35 16.5 15.15 16.7 14.8 16.7C14.45 16.7 14.25 16.5 14.15 16.05C13.15 11.55 12.35 10.75 7.85 9.75C7.4 9.65 7.2 9.45 7.2 9.1C7.2 8.75 7.4 8.55 7.85 8.45C12.35 7.45 13.15 6.65 14.15 2.15C14.25 1.7 14.45 1.5 14.8 1.5Z" />
+    <path d="M7 11.4C7.3 11.4 7.48 11.58 7.56 11.94C8.28 15.18 8.82 15.72 12.06 16.44C12.42 16.52 12.6 16.7 12.6 17C12.6 17.3 12.42 17.48 12.06 17.56C8.82 18.28 8.28 18.82 7.56 22.06C7.48 22.42 7.3 22.6 7 22.6C6.7 22.6 6.52 22.42 6.44 22.06C5.72 18.82 5.18 18.28 1.94 17.56C1.58 17.48 1.4 17.3 1.4 17C1.4 16.7 1.58 16.52 1.94 16.44C5.18 15.72 5.72 15.18 6.44 11.94C6.52 11.58 6.7 11.4 7 11.4Z" />
+  </SvgBase>
+);
+
+/** 270-degree circular loading spinner arc */
+export const Loader2Icon = (props: SvgIconProps) => (
+  <SvgBase
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    {...props}
+  >
+    <path d="M21.5 12A9.5 9.5 0 1 1 12 2.5" />
+  </SvgBase>
+);
+
+/** Filled lightbulb with bottom stem slot and two base bars */
+export const LightbulbIcon = (props: SvgIconProps) => (
+  <SvgBase
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    {...props}
+  >
+    <path d="M11 16H7q-.4 0-.7-.29a8.25 8.25 0 1 1 11.4 0q-.3.29-.7.29h-4v-5a1 1 0 0 0-2 0v5Z" />
+    <rect x="7.75" y="17.25" width="8.5" height="2" rx="1" />
+    <rect x="9.25" y="20.5" width="5.5" height="2" rx="1" />
+  </SvgBase>
 );
 
 export const Stroke = {

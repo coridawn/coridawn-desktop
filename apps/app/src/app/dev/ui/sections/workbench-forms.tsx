@@ -108,9 +108,19 @@ export function WorkbenchFormsSection() {
               title="Edit Stock Item"
               subtitle="SKU-AR-101 · Finished Goods"
               badge={<Badge variant="success-light">Active</Badge>}
+              projectToTopBar={false}
               actions={
                 <Button size="sm" variant="secondary">
                   Duplicate Item
+                </Button>
+              }
+              primaryAction={
+                <Button
+                  size="sm"
+                  variant="primary"
+                  onClick={() => setSaveMode("saved")}
+                >
+                  Save
                 </Button>
               }
             />

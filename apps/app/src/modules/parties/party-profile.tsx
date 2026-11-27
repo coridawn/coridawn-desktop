@@ -25,8 +25,6 @@ import {
 import {
   ArrowRightIcon,
   BuildingIcon,
-  ChevronDownIcon,
-  ChevronUpIcon,
   EditIcon,
   FileTextIcon,
   MailIcon,
@@ -62,7 +60,7 @@ import {
   verifyPartyGstinLiveAction,
 } from "@/app/(shell)/parties/actions";
 import { useAssistantPageContext } from "@/components/shell/ai-panel-context";
-import { StarToggle } from "@/components/shell/star-toggle";
+import { SceneHeader } from "@/components/shell/scene-header";
 import { OpeningBillBreakupEditor } from "@/components/billwise/opening-bill-breakup-editor";
 import { EditPartyDialog } from "./parties-screen";
 
@@ -307,44 +305,40 @@ export function PartyProfileView({
     setCommentText("");
   };
 
+  const partyParentHref =
+    party.side === "creditor" ? "/purchases/suppliers" : "/sales/customers";
+  const partyParentLabel =
+    party.side === "creditor" ? "Suppliers" : "Customers";
+
   return (
-    <div className="flex flex-col gap-5 max-w-5xl mx-auto w-full">
-      {/* Top Order-Twin Header Row (Twins 10 & 11) */}
-      <div className="flex flex-wrap items-start justify-between gap-4 print:hidden">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              {party.name}
-            </h1>
-            <StarToggle
-              targetKey={`record:${party.side === "creditor" ? "supplier" : "customer"}:${party.accountId}`}
-              label={party.name}
-              href={
-                party.side === "creditor"
-                  ? `/purchases/suppliers/${party.accountId}`
-                  : `/sales/customers/${party.accountId}`
-              }
-              icon={party.side === "creditor" ? "store" : "parties"}
-              parentLabel={
-                party.side === "creditor" ? "Suppliers" : "Customers"
-              }
-            />
-            <Badge
-              variant={profile.balanceCleared ? "success" : "secondary"}
-              className="rounded-md px-2 py-0.5 text-xs font-medium"
-            >
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
+      <SceneHeader
+        variant="detail"
+        parentHref={partyParentHref}
+        parentLabel={partyParentLabel}
+        title={party.name}
+        starProps={{
+          targetKey: `record:${party.side === "creditor" ? "supplier" : "customer"}:${party.accountId}`,
+          label: party.name,
+          href: `${partyParentHref}/${party.accountId}`,
+          icon: party.side === "creditor" ? "store" : "parties",
+          parentLabel: partyParentLabel,
+        }}
+        badge={
+          <>
+            <Badge variant={profile.balanceCleared ? "success-light" : "secondary"}>
               {party.side === "debtor" ? "Customer" : "Supplier"}
             </Badge>
             <Badge variant="info-light" size="sm">
               {party.groupPath}
             </Badge>
-            <span className="inline-flex items-center gap-1 rounded-md bg-surface-secondary border border-border px-2.5 py-0.5 text-xs font-medium text-foreground">
+            <Badge variant="outline">
               {profile.balanceCleared
                 ? "Settled"
                 : hasOverdue
                   ? "Overdue balance"
                   : "Open balance"}
-            </span>
+            </Badge>
             {overLimit && <Badge variant="warning">Over limit</Badge>}
             {party.gstinStatus && (
               <Badge
@@ -386,8 +380,10 @@ export function PartyProfileView({
                   MSME {party.msmeCategory.toUpperCase()} · Sec. 43B(h)
                 </Badge>
               )}
-          </div>
-          <p className="text-xs text-text-secondary">
+          </>
+        }
+        description={
+          <>
             {party.gstin ? `GSTIN ${party.gstin} • ` : "Unregistered party • "}
             {party.lastEntryDate ? (
               <>
@@ -396,94 +392,71 @@ export function PartyProfileView({
             ) : (
               "No posted entries yet"
             )}
-          </p>
-        </div>
-
-        {/* Right Header Action Cluster + Prev/Next Arrows (Twins 10 & 11) */}
-        <div className="flex flex-wrap items-center gap-2">
-          {canWrite && (
-            <>
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => setEditOpen(true)}
-                className="h-9 rounded-full px-3 text-xs"
-              >
-                <EditIcon aria-hidden="true" className="size-3.5" />
-                Edit
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => setReminderOpen(true)}
-                className="h-9 rounded-full px-3 text-xs"
-              >
-                <MessageSquareIcon aria-hidden="true" className="size-3.5" />
-                Draft reminder
-              </Button>
-              {others.length > 0 && (
+          </>
+        }
+        actions={
+          <>
+            {canWrite && (
+              <>
                 <Button
                   size="sm"
                   variant="secondary"
-                  onClick={() => setMergeOpen(true)}
-                  className="h-9 rounded-full px-3 text-xs"
+                  onClick={() => setEditOpen(true)}
                 >
-                  Merge duplicate
+                  <EditIcon aria-hidden="true" className="size-3.5" />
+                  Edit
                 </Button>
-              )}
-            </>
-          )}
-
-          <div className="inline-flex items-center rounded-full border border-border bg-surface-secondary p-0.5">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => setReminderOpen(true)}
+                >
+                  <MessageSquareIcon aria-hidden="true" className="size-3.5" />
+                  Draft reminder
+                </Button>
+                {others.length > 0 && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => setMergeOpen(true)}
+                  >
+                    Merge duplicate
+                  </Button>
+                )}
+              </>
+            )}
             <Button
               type="button"
-              variant="tertiary"
+              variant="secondary"
               size="icon"
               aria-label="View statement"
               title="View statement"
               render={
                 <Link href={`/reports/ledger?account=${party.accountId}`} />
               }
-              className="size-7 rounded-full text-foreground hover:bg-card"
+              className="size-control-sm"
             >
               <PrinterIcon className="size-3.5" />
             </Button>
             <Button
               type="button"
-              variant="tertiary"
+              variant="secondary"
               size="icon"
               aria-label="More options"
               onClick={() => setEditOpen(true)}
-              className="size-7 rounded-full text-foreground hover:bg-card"
+              className="size-control-sm"
             >
               <MoreHorizontalIcon className="size-3.5" />
             </Button>
-          </div>
-
-          <div className="inline-flex items-center rounded-full border border-border bg-surface-secondary p-0.5">
-            <Button
-              type="button"
-              variant="tertiary"
-              size="icon"
-              aria-label="Previous party"
-              render={<Link href="/parties" />}
-              className="size-7 rounded-full text-foreground hover:bg-card"
-            >
-              <ChevronUpIcon className="size-3.5" />
-            </Button>
-            <Button
-              type="button"
-              variant="tertiary"
-              size="icon"
-              aria-label="Next party"
-              render={<Link href="/parties" />}
-              className="size-7 rounded-full text-foreground hover:bg-card"
-            >
-              <ChevronDownIcon className="size-3.5" />
-            </Button>
-          </div>
-        </div>
-      </div>
+          </>
+        }
+        prevNext={{
+          previousHref: partyParentHref,
+          nextHref: partyParentHref,
+          previousLabel: "Previous party",
+          nextLabel: "Next party",
+        }}
+      />
 
       {/* Two-Column Order Detail Grid (Twins 10 & 11) */}
       <div className="grid grid-cols-1 @4xl/main:grid-cols-3 gap-6 items-start">

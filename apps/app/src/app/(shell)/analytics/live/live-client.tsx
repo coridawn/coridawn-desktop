@@ -50,29 +50,14 @@ export function LiveViewClient({
   }, [autoRefresh, router]);
 
   return (
-    <div className="flex flex-col gap-6 pb-8">
+    <div className="flex flex-col gap-5 px-4 py-4 @3xl/main:px-6 pb-8">
       <SceneHeader
+        variant="analytics"
         title="Live View"
-        description={`Real-time operational pulse for ${companyName} on ${pulse.todayDate}.`}
-        icon={<EyeIcon aria-hidden="true" className="size-5 text-chart-1" />}
+        description={`${companyName} · ${pulse.todayDate}`}
+        icon={<EyeIcon aria-hidden="true" className="size-4 text-chart-1" />}
         actions={
-          <div className="flex flex-wrap items-center gap-3">
-            <label className="flex items-center gap-2 text-xs cursor-pointer">
-              <Switch
-                checked={autoRefresh}
-                onCheckedChange={(v) => setAutoRefresh(Boolean(v))}
-              />
-              <span className="text-foreground font-medium">
-                Auto-refresh 30s
-              </span>
-            </label>
-            <label className="flex items-center gap-2 text-xs cursor-pointer">
-              <Switch
-                checked={compactFormat}
-                onCheckedChange={(v) => setCompactFormat(Boolean(v))}
-              />
-              <span className="text-foreground font-medium">Compact ₹Cr/L</span>
-            </label>
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
               variant="secondary"
@@ -90,6 +75,26 @@ export function LiveViewClient({
               <ArrowLeftIcon className="size-3.5" aria-hidden="true" />
               <span>Analytics Overview</span>
             </Button>
+          </div>
+        }
+        filterBar={
+          <div className="flex flex-wrap items-center gap-4 text-xs">
+            <label className="flex cursor-pointer items-center gap-2">
+              <Switch
+                checked={autoRefresh}
+                onCheckedChange={(v) => setAutoRefresh(Boolean(v))}
+              />
+              <span className="font-medium text-foreground">
+                Auto-refresh 30s
+              </span>
+            </label>
+            <label className="flex cursor-pointer items-center gap-2">
+              <Switch
+                checked={compactFormat}
+                onCheckedChange={(v) => setCompactFormat(Boolean(v))}
+              />
+              <span className="font-medium text-foreground">Compact ₹Cr/L</span>
+            </label>
           </div>
         }
       />

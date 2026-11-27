@@ -16,12 +16,11 @@ import {
   TooltipPopup,
   TooltipTrigger,
 } from "@indisoftpro/ui/components/ui/tooltip";
+import { useOptionalPageTopBar } from "@indisoftpro/ui/components/ui/page-top-bar";
 import {
-  BellIcon,
   CheckIcon,
   ChevronDownIcon,
   ChevronLeftIcon,
-  KeyboardIcon,
   PaletteIcon,
   PanelLeftIcon,
   SettingsIcon,
@@ -39,7 +38,6 @@ import {
 } from "@/config/nav-manifest";
 import { reportCatalogue } from "@/lib/report-catalogue";
 import { useAiPanel } from "./ai-panel-context";
-import { useOptionalFavorites } from "./favorites-context";
 import { getNavIcon } from "./nav-icons";
 import { DemoHeaderControls } from "./demo-persona-switcher";
 import { useShell } from "./shell-context";
@@ -217,7 +215,9 @@ export function FrameHeader({
     companyHandle,
   } = useShell();
   const hrefFor = useCompanyHref(companyHandle);
-  const fav = useOptionalFavorites();
+  const topBar = useOptionalPageTopBar();
+  const scrolled = topBar?.scrolled ?? false;
+  const hasProjectedLeft = topBar?.hasProjectedLeft ?? false;
 
   const { parent, title, icon, isNested } = resolveBreadcrumbs(
     pathname,
@@ -228,7 +228,13 @@ export function FrameHeader({
   return (
     <header
       data-print-hide
-      className="sticky top-0 z-20 flex h-12 w-full shrink-0 items-center justify-between bg-page-bg px-4 text-frame-text print:hidden"
+      data-slot="unified-top-bar"
+      className={cn(
+        "sticky top-0 z-20 flex min-h-top-bar w-full shrink-0 items-center justify-between gap-2 border-b px-4 py-1 text-frame-text transition-[background-color,border-color] duration-fast md:h-top-bar md:gap-3 md:py-0 print:hidden",
+        scrolled
+          ? "border-border/60 bg-page-bg/92 backdrop-blur-sm"
+          : "border-transparent bg-page-bg",
+      )}
     >
       {/* Thin top progress bar on slow transitions (>150ms, Part B §B7.7) */}
       {showNavProgress && (
@@ -241,180 +247,174 @@ export function FrameHeader({
         </div>
       )}
 
-      <div className="flex items-center gap-2 min-w-0">
+      {/* Left slot: mobile drawer toggle + projected Left slot OR default breadcrumbs */}
+      <div className="flex min-w-0 items-center gap-2 md:flex-1">
         <Button
           aria-label="Open navigation menu"
           size="icon"
           variant="tertiary"
           onClick={() => setMobileDrawerOpen(true)}
-          className="size-11 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-secondary lg:hidden"
+          className="size-8 shrink-0 rounded-full text-muted-foreground hover:bg-fill-secondary hover:text-foreground lg:hidden"
         >
           <PanelLeftIcon className="size-4" />
         </Button>
 
-        {isFocusLayout && parent ? (
-          <Button
-            size="sm"
-            variant="secondary"
-            render={<Link href={hrefFor(parent.href)} />}
-            className="gap-1.5 shrink-0"
-          >
-            <ChevronLeftIcon className="size-3.5" aria-hidden="true" />
-            <span>
-              Back
-              <span className="max-sm:hidden"> to {parent.label}</span>
-            </span>
-          </Button>
-        ) : (
-          isNested && (
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    aria-label="Go back"
-                    size="icon"
-                    variant="tertiary"
-                    onClick={() => router.back()}
-                    className="size-7 rounded-md text-muted-foreground hover:text-foreground border border-border bg-card hover:bg-page-bg"
-                  >
-                    <ChevronLeftIcon className="size-4" />
-                  </Button>
-                }
-              />
-              <TooltipPopup>Go back</TooltipPopup>
-            </Tooltip>
-          )
-        )}
-
-        <nav
-          aria-label="Breadcrumb"
-          className="flex min-w-0 items-center gap-1.5"
-        >
-          {icon && (
-            <div className="size-4 shrink-0 text-muted-foreground">{icon}</div>
+        <div
+          ref={topBar?.setLeftEl}
+          data-slot="top-bar-left"
+          className={cn(
+            "min-w-0 items-center gap-2",
+            hasProjectedLeft ? "flex md:flex-1" : "hidden",
           )}
+        />
 
-          {parent && !isFocusLayout && (
-            <>
-              {parent.siblings && parent.siblings.length > 1 ? (
-                <Menu>
-                  <MenuTrigger
+        {!hasProjectedLeft && (
+          <>
+            {isFocusLayout && parent ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                render={<Link href={hrefFor(parent.href)} />}
+                className="shrink-0 gap-1.5"
+              >
+                <ChevronLeftIcon className="size-3.5" aria-hidden="true" />
+                <span>
+                  Back
+                  <span className="max-sm:hidden"> to {parent.label}</span>
+                </span>
+              </Button>
+            ) : (
+              isNested && (
+                <Tooltip>
+                  <TooltipTrigger
                     render={
                       <Button
-                        type="button"
+                        aria-label="Go back"
+                        size="icon"
                         variant="tertiary"
-                        size="sm"
-                        aria-label={`${parent.label} section menu`}
-                        data-breadcrumb-switcher={parent.id}
-                        className="h-6 gap-1 rounded-md px-1.5 text-label font-medium text-muted-foreground hover:bg-surface-secondary hover:text-foreground"
-                      />
+                        onClick={() => router.back()}
+                        className="size-7 rounded-full text-muted-foreground hover:bg-fill-secondary hover:text-foreground"
+                      >
+                        <ChevronLeftIcon className="size-4" />
+                      </Button>
                     }
+                  />
+                  <TooltipPopup>Go back</TooltipPopup>
+                </Tooltip>
+              )
+            )}
+
+            <nav
+              aria-label="Breadcrumb"
+              className="flex min-w-0 items-center gap-1.5"
+            >
+              {icon && (
+                <div className="size-4 shrink-0 text-muted-foreground">
+                  {icon}
+                </div>
+              )}
+
+              {parent && !isFocusLayout && (
+                <>
+                  {parent.siblings && parent.siblings.length > 1 ? (
+                    <Menu>
+                      <MenuTrigger
+                        render={
+                          <Button
+                            type="button"
+                            variant="tertiary"
+                            size="sm"
+                            aria-label={`${parent.label} section menu`}
+                            data-breadcrumb-switcher={parent.id}
+                            className="h-7 gap-1 rounded-full px-2 text-label font-medium text-muted-foreground hover:bg-fill-secondary hover:text-foreground"
+                          />
+                        }
+                      >
+                        <span className="truncate">{parent.label}</span>
+                        <ChevronDownIcon
+                          className="size-3 shrink-0 opacity-70"
+                          aria-hidden="true"
+                        />
+                      </MenuTrigger>
+                      <MenuPopup align="start" sideOffset={6} className="w-52">
+                        {parent.siblings.map((sibling) => {
+                          const sibHref = hrefFor(resolveEntryHref(sibling));
+                          const isCurrent = sibling.id === activeChildId;
+                          return (
+                            <MenuItem
+                              key={sibling.id}
+                              onClick={() => {
+                                notifyNavigationStart(sibHref);
+                                router.push(sibHref);
+                              }}
+                              className="flex items-center justify-between gap-2"
+                            >
+                              <span
+                                className={cn(
+                                  "truncate",
+                                  isCurrent && "font-semibold text-foreground",
+                                )}
+                              >
+                                {sibling.title}
+                              </span>
+                              {isCurrent && (
+                                <CheckIcon
+                                  className="size-3.5 shrink-0 text-primary"
+                                  aria-hidden="true"
+                                />
+                              )}
+                            </MenuItem>
+                          );
+                        })}
+                      </MenuPopup>
+                    </Menu>
+                  ) : (
+                    <Link
+                      href={hrefFor(parent.href)}
+                      className="truncate text-label font-medium text-muted-foreground transition-colors hover:text-foreground"
+                    >
+                      {parent.label}
+                    </Link>
+                  )}
+
+                  <span
+                    aria-hidden="true"
+                    className="text-xs text-muted-foreground/60"
                   >
-                    <span className="truncate">{parent.label}</span>
-                    <ChevronDownIcon
-                      className="size-3 shrink-0 opacity-70"
-                      aria-hidden="true"
-                    />
-                  </MenuTrigger>
-                  <MenuPopup align="start" sideOffset={6} className="w-52">
-                    {parent.siblings.map((sibling) => {
-                      const sibHref = hrefFor(resolveEntryHref(sibling));
-                      const isCurrent = sibling.id === activeChildId;
-                      return (
-                        <MenuItem
-                          key={sibling.id}
-                          onClick={() => {
-                            notifyNavigationStart(sibHref);
-                            router.push(sibHref);
-                          }}
-                          className="flex items-center justify-between gap-2"
-                        >
-                          <span
-                            className={cn(
-                              "truncate",
-                              isCurrent && "font-semibold text-foreground",
-                            )}
-                          >
-                            {sibling.title}
-                          </span>
-                          {isCurrent && (
-                            <CheckIcon
-                              className="size-3.5 shrink-0 text-primary"
-                              aria-hidden="true"
-                            />
-                          )}
-                        </MenuItem>
-                      );
-                    })}
-                  </MenuPopup>
-                </Menu>
-              ) : (
-                <Link
-                  href={hrefFor(parent.href)}
-                  className="text-label font-medium text-muted-foreground hover:text-foreground transition-colors truncate"
-                >
-                  {parent.label}
-                </Link>
+                    /
+                  </span>
+                </>
               )}
 
               <span
-                aria-hidden="true"
-                className="text-xs text-muted-foreground/60"
+                data-breadcrumb-current=""
+                className="truncate text-label font-medium leading-none text-foreground"
               >
-                /
+                {title}
               </span>
-            </>
-          )}
 
-          <span
-            data-breadcrumb-current=""
-            className="font-medium leading-none text-label text-foreground truncate"
-          >
-            {title}
-          </span>
-
-          <StarToggle className="ml-0.5" />
-        </nav>
+              <StarToggle className="ml-0.5" />
+            </nav>
+          </>
+        )}
       </div>
 
-      <div className="flex items-center gap-1.5 shrink-0">
-        <DemoHeaderControls isDemo={isDemo} currentUserId={currentUserId} />
-        {fav && (
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  type="button"
-                  aria-label="Keyboard shortcuts"
-                  size="icon"
-                  variant="tertiary"
-                  onClick={() => fav.setShortcutsModalOpen(true)}
-                  className="size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-secondary transition-colors"
-                >
-                  <KeyboardIcon aria-hidden="true" className="size-4" />
-                </Button>
-              }
-            />
-            <TooltipPopup>Keyboard shortcuts (?)</TooltipPopup>
-          </Tooltip>
-        )}
+      {/* Center slot: floating dark ContextualSaveBar pill (empty when clean) */}
+      <div
+        ref={topBar?.setCenterEl}
+        data-slot="top-bar-center"
+        className="flex shrink-0 items-center justify-center"
+      />
 
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                aria-label="Notices and reminders"
-                size="icon"
-                variant="tertiary"
-                render={<Link href={hrefFor("/notifications")} />}
-                className="size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-secondary transition-colors"
-              >
-                <BellIcon aria-hidden="true" className="size-4" />
-              </Button>
-            }
-          />
-          <TooltipPopup>Notices &amp; alerts</TooltipPopup>
-        </Tooltip>
+      {/* Right slot: page action pills + prev/next stepper + demo switcher + quiet AI trigger */}
+      <div className="flex min-w-0 items-center justify-end gap-1.5 md:flex-1">
+        <div
+          ref={topBar?.setRightEl}
+          data-slot="top-bar-right"
+          className="flex min-w-0 items-center justify-end gap-1.5"
+        />
+
+        <DemoHeaderControls isDemo={isDemo} currentUserId={currentUserId} />
 
         <Tooltip>
           <TooltipTrigger
@@ -426,7 +426,7 @@ export function FrameHeader({
                 variant="tertiary"
                 onClick={() => setOpen(!open)}
                 className={cn(
-                  "size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-secondary transition-colors",
+                  "size-7 shrink-0 rounded-full text-muted-foreground transition-colors hover:bg-fill-secondary hover:text-foreground",
                   open && "bg-ai/10 text-ai hover:bg-ai/15",
                 )}
               >

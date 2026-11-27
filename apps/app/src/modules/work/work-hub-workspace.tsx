@@ -27,6 +27,7 @@ import type {
   WorkViewMode,
 } from "@indisoftpro/contracts";
 import { useCompanyHref } from "@/lib/company-urls";
+import { SceneHeader } from "@/components/shell/scene-header";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import {
   Alert,
@@ -627,52 +628,50 @@ export function WorkHubWorkspace({
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-6 px-4 py-6 sm:px-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-bold tracking-tight text-foreground">
-              {m.workHub.title}
-            </h1>
-            <Badge
-              data-testid="work-live-status"
-              variant={liveConnected ? "success-light" : "secondary"}
-            >
-              {liveConnected ? "Live sync" : "Connecting"}
-            </Badge>
-          </div>
-          <p className="text-sm text-muted-foreground">{m.workHub.subtitle}</p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Tabs
-            value={activeView}
-            onValueChange={(val) => handleViewChange(val as WorkViewMode)}
+    <div className="mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-5 px-4 py-4 sm:px-6">
+      <SceneHeader
+        variant="index"
+        title={m.workHub.title}
+        description={m.workHub.subtitle}
+        badge={
+          <Badge
+            data-testid="work-live-status"
+            variant={liveConnected ? "success-light" : "secondary"}
           >
-            <TabsList>
-              <TabsTrigger value="board">{m.workHub.boardView}</TabsTrigger>
-              <TabsTrigger value="list">{m.workHub.listView}</TabsTrigger>
-              <TabsTrigger value="my_day">{m.workHub.myDay}</TabsTrigger>
-              {workspace.canManageAll && (
-                <TabsTrigger value="team">{m.workHub.teamView}</TabsTrigger>
-              )}
-            </TabsList>
-          </Tabs>
-
-          {workspace.canWrite && (
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              loading={syncing}
-              onClick={() => void handleSyncAutoTasks()}
+            {liveConnected ? "Live sync" : "Connecting"}
+          </Badge>
+        }
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Tabs
+              value={activeView}
+              onValueChange={(val) => handleViewChange(val as WorkViewMode)}
             >
-              <RefreshCwIcon aria-hidden="true" className="size-3.5" />
-              {m.workHub.syncAutoTasks}
-            </Button>
-          )}
-        </div>
-      </div>
+              <TabsList>
+                <TabsTrigger value="board">{m.workHub.boardView}</TabsTrigger>
+                <TabsTrigger value="list">{m.workHub.listView}</TabsTrigger>
+                <TabsTrigger value="my_day">{m.workHub.myDay}</TabsTrigger>
+                {workspace.canManageAll && (
+                  <TabsTrigger value="team">{m.workHub.teamView}</TabsTrigger>
+                )}
+              </TabsList>
+            </Tabs>
+
+            {workspace.canWrite && (
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                loading={syncing}
+                onClick={() => void handleSyncAutoTasks()}
+              >
+                <RefreshCwIcon aria-hidden="true" className="size-3.5" />
+                {m.workHub.syncAutoTasks}
+              </Button>
+            )}
+          </div>
+        }
+      />
 
       {!workspace.canWrite && (
         <Alert variant="info">

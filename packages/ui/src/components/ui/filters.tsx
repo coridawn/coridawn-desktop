@@ -12,7 +12,6 @@ import {
 } from "@indisoftpro/ui/components/ui/popover";
 import {
   FilterIcon,
-  PlusIcon,
   XIcon,
   CheckIcon,
   ChevronDownIcon,
@@ -344,11 +343,9 @@ export function Filters({
               variant="secondary"
               size="sm"
               aria-label="Add filter"
-              className="rounded-full h-control-compact px-3 border border-solid border-border-strong bg-surface text-label text-foreground shadow-none hover:bg-surface-hover hover:shadow-none"
             >
               <FilterIcon className="size-3.5" />
               <span>Add filter</span>
-              <PlusIcon className="size-3.5" />
               {value.length > 0 && (
                 <span
                   data-qty=""

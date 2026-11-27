@@ -37,8 +37,6 @@ import {
 import {
   AlertTriangleIcon,
   BuildingIcon,
-  ChevronDownIcon,
-  ChevronUpIcon,
   DownloadIcon,
   FileTextIcon,
   MailIcon,
@@ -50,6 +48,7 @@ import {
   ShareIcon,
   StoreIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import { SceneHeader } from "@/components/shell/scene-header";
 import { buildVoucherDocumentViewModel } from "@indisoftpro/services/transactions/document-viewmodel";
 import { VoucherEntryForm } from "@/components/vouchers/voucher-entry-form";
 import { VoucherShareDialog } from "@/components/vouchers/voucher-share-dialog";
@@ -357,58 +356,58 @@ export function VoucherDetailClient({
   }
 
   return (
-    <main className="px-4 sm:px-6 py-5 max-w-5xl mx-auto w-full space-y-5 print:max-w-none print:p-0">
-      {/* Top Order-Twin Header Row (Twins 10 & 11) */}
-      <div className="flex flex-wrap items-start justify-between gap-4 print:hidden">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-bold tracking-tight tabular-nums text-foreground">
-              {voucher.voucherNumber}
-            </h1>
+    <main className="mx-auto w-full max-w-5xl space-y-5 px-4 py-4 sm:px-6 print:max-w-none print:p-0">
+      <SceneHeader
+        variant="detail"
+        parentHref="/vouchers"
+        parentLabel="All transactions"
+        title={voucher.voucherNumber}
+        badge={
+          <>
             <Badge
               variant={statusVariant(voucher.status)}
-              className="capitalize rounded-md px-2 py-0.5 text-xs font-medium"
+              className="capitalize"
             >
               {voucher.status === "posted" ? "Posted" : voucher.status}
             </Badge>
-            <span className="inline-flex items-center gap-1 rounded-md bg-surface-secondary border border-border px-2.5 py-0.5 text-xs font-medium text-foreground capitalize">
+            <Badge variant="outline" className="capitalize">
               {voucher.voucherType.replace(/_/g, " ")}
-            </span>
+            </Badge>
             {voucher.isOptional && <Badge variant="outline">Optional</Badge>}
-          </div>
-          <p className="text-xs text-text-secondary">
+          </>
+        }
+        description={
+          <>
             {formatDate(voucher.date)} via Indisoftpro Books
             {voucher.referenceNo ? ` • Ref ${voucher.referenceNo}` : ""}
-          </p>
-        </div>
-
-        {/* Right Header Action Cluster + Prev/Next Arrows (Twins 10 & 11) */}
-        <div className="flex items-center gap-2">
-          {(voucher.voucherType === "memorandum" ||
-            voucher.voucherType === "delivery_note" ||
-            voucher.voucherType === "receipt_note") && (
-            <Button
-              size="sm"
-              variant="secondary"
-              render={
-                <Link
-                  href={
-                    voucher.voucherType === "receipt_note"
-                      ? "/vouchers/new?type=purchase"
-                      : "/vouchers/new?type=sale"
-                  }
-                />
-              }
-            >
-              {voucher.voucherType === "receipt_note"
-                ? "Convert to Purchase Bill"
-                : "Convert to Sales Invoice"}
-            </Button>
-          )}
-          <div className="inline-flex items-center rounded-full border border-border bg-surface-secondary p-0.5">
+          </>
+        }
+        actions={
+          <>
+            {(voucher.voucherType === "memorandum" ||
+              voucher.voucherType === "delivery_note" ||
+              voucher.voucherType === "receipt_note") && (
+              <Button
+                size="sm"
+                variant="secondary"
+                render={
+                  <Link
+                    href={
+                      voucher.voucherType === "receipt_note"
+                        ? "/vouchers/new?type=purchase"
+                        : "/vouchers/new?type=sale"
+                    }
+                  />
+                }
+              >
+                {voucher.voucherType === "receipt_note"
+                  ? "Convert to Purchase Bill"
+                  : "Convert to Sales Invoice"}
+              </Button>
+            )}
             <Button
               type="button"
-              variant="tertiary"
+              variant="secondary"
               size="icon"
               aria-label="Print"
               title="Print voucher"
@@ -426,13 +425,13 @@ export function VoucherDetailClient({
                   }`}
                 />
               }
-              className="size-7 rounded-full text-foreground hover:bg-card"
+              className="size-control-sm"
             >
               <PrinterIcon className="size-3.5" />
             </Button>
             <Button
               type="button"
-              variant="tertiary"
+              variant="secondary"
               size="icon"
               aria-label="Download PDF"
               title="Download PDF"
@@ -443,60 +442,43 @@ export function VoucherDetailClient({
                   rel="noopener noreferrer"
                 />
               }
-              className="size-7 rounded-full text-foreground hover:bg-card"
+              className="size-control-sm"
             >
               <DownloadIcon className="size-3.5" />
             </Button>
             <Button
               type="button"
-              variant="tertiary"
+              variant="secondary"
               size="icon"
               aria-label="Share"
               title="Share voucher"
               onClick={() => setShareOpen(true)}
-              className="size-7 rounded-full text-foreground hover:bg-card"
+              className="size-control-sm"
             >
               <ShareIcon className="size-3.5" />
             </Button>
             {voucher.status === "posted" && (
               <Button
                 type="button"
-                variant="tertiary"
+                variant="secondary"
                 size="icon"
                 aria-label="Amend entry"
                 title="Amend entry"
                 onClick={() => setIsAmending(true)}
-                className="size-7 rounded-full text-foreground hover:bg-card"
+                className="size-control-sm"
               >
                 <MoreHorizontalIcon className="size-3.5" />
               </Button>
             )}
-          </div>
-
-          <div className="inline-flex items-center rounded-full border border-border bg-surface-secondary p-0.5">
-            <Button
-              type="button"
-              variant="tertiary"
-              size="icon"
-              aria-label="Previous entry"
-              render={<Link href="/vouchers" />}
-              className="size-7 rounded-full text-foreground hover:bg-card"
-            >
-              <ChevronUpIcon className="size-3.5" />
-            </Button>
-            <Button
-              type="button"
-              variant="tertiary"
-              size="icon"
-              aria-label="Next entry"
-              render={<Link href="/vouchers" />}
-              className="size-7 rounded-full text-foreground hover:bg-card"
-            >
-              <ChevronDownIcon className="size-3.5" />
-            </Button>
-          </div>
-        </div>
-      </div>
+          </>
+        }
+        prevNext={{
+          previousHref: "/vouchers",
+          nextHref: "/vouchers",
+          previousLabel: "Previous entry",
+          nextLabel: "Next entry",
+        }}
+      />
 
       {errorMsg && (
         <div className="rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive flex items-center gap-2 print:hidden">
@@ -744,7 +726,7 @@ export function VoucherDetailClient({
                                 !isPartyOrTax &&
                                 lineAllocs.length === 0 &&
                                 !linePcName && (
-                                  <Badge variant="warning-outline">
+                                  <Badge variant="warning-light">
                                     Not allocated
                                   </Badge>
                                 )}

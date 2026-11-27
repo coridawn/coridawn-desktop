@@ -46,6 +46,7 @@ import {
   DashboardDrawerProvider,
   useDashboardDrawerState,
 } from "./dashboard-drawer";
+import { PageTopBarProvider, useOptionalPageTopBar } from "@indisoftpro/ui/components/ui/page-top-bar";
 import { FrameHeader } from "./frame-header";
 
 const DEFAULT_ACCOUNTS_URL =
@@ -328,16 +329,17 @@ function AppFrameContent({
         >
           <FavoritesShellBridge />
           <AssistantContextProvider value={ai}>
-            <Suspense fallback={null}>
-              <SearchParamsSync onQueryChange={setQueryString} />
-            </Suspense>
-            <SidebarProvider
-              data-layer="L0"
-              data-slot="app-frame"
-              className="flex h-dvh w-full overflow-hidden bg-shell-bg text-shell-text print:block print:h-auto print:overflow-visible print:bg-print-surface"
-              open={!isRail}
-              onOpenChange={handleSidebarOpenChange}
-            >
+            <PageTopBarProvider LinkComponent={Link}>
+              <Suspense fallback={null}>
+                <SearchParamsSync onQueryChange={setQueryString} />
+              </Suspense>
+              <SidebarProvider
+                data-layer="L0"
+                data-slot="app-frame"
+                className="flex h-dvh w-full overflow-hidden bg-shell-bg text-shell-text print:block print:h-auto print:overflow-visible print:bg-print-surface"
+                open={!isRail}
+                onOpenChange={handleSidebarOpenChange}
+              >
               {/* Desktop primary sidebar + optional secondary (Settings or Section) sidebar */}
               <div
                 data-print-hide
@@ -458,13 +460,9 @@ function AppFrameContent({
                           </Button>
                         </div>
                       )}
-                    <div
-                      data-slot="app-frame-main"
-                      data-ai-panel-open={open ? "true" : undefined}
-                      className="@container/main min-w-0 flex-1 overflow-y-auto bg-page-bg print:h-auto print:overflow-visible print:bg-print-surface"
-                    >
+                    <AppFrameMainContainer aiOpen={open}>
                       {children}
-                    </div>
+                    </AppFrameMainContainer>
                   </div>
                 </div>
                 <AiPanel
@@ -480,10 +478,35 @@ function AppFrameContent({
               <StarredManagerModal />
               <KeyboardShortcutsModal />
             </SidebarProvider>
+            </PageTopBarProvider>
           </AssistantContextProvider>
         </FavoritesProvider>
       </ToastProvider>
     </TooltipProvider>
+  );
+}
+
+function AppFrameMainContainer({
+  aiOpen,
+  children,
+}: {
+  aiOpen: boolean;
+  children: React.ReactNode;
+}) {
+  const topBar = useOptionalPageTopBar();
+  const setScrolled = topBar?.setScrolled;
+
+  return (
+    <div
+      data-slot="app-frame-main"
+      data-ai-panel-open={aiOpen ? "true" : undefined}
+      onScroll={(e) => {
+        setScrolled?.(e.currentTarget.scrollTop > 4);
+      }}
+      className="@container/main min-w-0 flex-1 overflow-y-auto bg-page-bg print:h-auto print:overflow-visible print:bg-print-surface"
+    >
+      {children}
+    </div>
   );
 }
 

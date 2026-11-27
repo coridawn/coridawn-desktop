@@ -724,29 +724,28 @@ export function ReportView({
       className="flex flex-col gap-4 p-6 print:max-w-none print:p-0"
     >
       <SceneHeader
+        variant="analytics"
         actions={
-          <div className="print:hidden">
-            <div className="flex items-center gap-2 print:hidden">
-              <Button
-                size="sm"
-                variant="secondary"
-                render={
-                  <Link
-                    href={`/assistant?q=${encodeURIComponent(`Explain the ${model.name} for ${range}`)}`}
-                  />
-                }
-                className="gap-1.5"
-              >
-                <SparklesIcon aria-hidden="true" className="size-3.5" />
-                Ask Assistant
-              </Button>
-              <ExportMenu model={model} />
-            </div>
+          <div className="flex items-center gap-1.5 print:hidden">
+            <Button
+              size="sm"
+              variant="secondary"
+              render={
+                <Link
+                  href={`/assistant?q=${encodeURIComponent(`Explain the ${model.name} for ${range}`)}`}
+                />
+              }
+              className="gap-1.5"
+            >
+              <SparklesIcon aria-hidden="true" className="size-3.5" />
+              Ask Assistant
+            </Button>
+            <ExportMenu model={model} />
           </div>
         }
         description={range}
         icon={
-          <BarChart3Icon aria-hidden="true" className="size-5 text-chart-1" />
+          <BarChart3Icon aria-hidden="true" className="size-4 text-chart-1" />
         }
         title={model.name}
       />

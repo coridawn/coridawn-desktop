@@ -553,7 +553,7 @@ export function NeedsAllocationScreen({
                               </Badge>
                             )}
                             {item.missingProfitCentre && (
-                              <Badge variant="warning-outline">
+                              <Badge variant="warning-light">
                                 Missing profit centre
                               </Badge>
                             )}

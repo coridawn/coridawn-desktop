@@ -46,6 +46,7 @@ import {
 import { resolveSettingsEntry } from "@/config/nav-manifest";
 import { companyHref } from "@indisoftpro/config/handles";
 import { ImportHubScreen } from "@/modules/import/import-hub-screen";
+import { SceneHeader } from "@/components/shell/scene-header";
 import { listRecentImportJobsAction } from "@/app/(shell)/import/actions";
 
 export default async function SettingsPage({
@@ -131,14 +132,11 @@ export default async function SettingsPage({
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-6">
       <div className="flex flex-1 flex-col gap-6">
-        <div>
-          <h1 className="text-title text-foreground">
-            Settings - {item.label}
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {item.description}
-          </p>
-        </div>
+        <SceneHeader
+          variant="index"
+          title={`Settings - ${item.label}`}
+          description={item.description}
+        />
 
         {item.id === "profile" && bundle && (
           <ProfileSettingsPanel

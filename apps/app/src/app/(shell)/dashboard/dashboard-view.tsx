@@ -117,12 +117,13 @@ export function DashboardView({
   return (
     <main className="flex flex-col gap-6 px-4 py-4 @3xl/main:px-6">
       <SceneHeader
+        variant="analytics"
         actions={
           hasEntries ? (
             <Button
               primaryCta
               render={<Link href="/vouchers/new?type=sales" />}
-              size="md"
+              size="sm"
             >
               Add sale
             </Button>
@@ -130,7 +131,7 @@ export function DashboardView({
         }
         description={`${formatDate(period.from)} to ${formatDate(period.to)}`}
         icon={
-          <BarChart3Icon aria-hidden="true" className="size-5 text-chart-1" />
+          <BarChart3Icon aria-hidden="true" className="size-4 text-chart-1" />
         }
         title="Business overview"
       />

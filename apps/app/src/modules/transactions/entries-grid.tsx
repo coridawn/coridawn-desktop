@@ -30,7 +30,7 @@ import {
 } from "@indisoftpro/ui/components/ui/icons";
 import { getAddEntryMenuItems, type RouteContext } from "@/config/navigation";
 import { getNavEntryMeta, getPageCreateAction } from "@/config/nav-manifest";
-import { StarToggle } from "@/components/shell/star-toggle";
+import { SceneHeader } from "@/components/shell/scene-header";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import {
   DataGrid,
@@ -762,40 +762,36 @@ export function EntriesGrid({
   const emptyCreateHref = pageCreateAction?.href ?? "/sales/invoices/new";
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-title font-semibold tracking-tight text-foreground">
-              {navMeta.title}
-            </h1>
-            {headerSlot ?? <StarToggle />}
+    <div className="flex flex-col gap-5">
+      <SceneHeader
+        variant="index"
+        title={navMeta.title}
+        description={navMeta.description}
+        hideStarToggle={Boolean(headerSlot)}
+        badge={headerSlot}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <UniversalImportDialog
+              entityType="vouchers"
+              triggerLabel="Import"
+              onSuccess={() => router.refresh()}
+            />
+            {isSectionScoped && pageCreateAction ? (
+              <Button
+                primaryCta
+                size="md"
+                className="gap-1.5"
+                render={<Link href={pageCreateAction.href} />}
+              >
+                <PlusIcon className="size-4" aria-hidden="true" />
+                {pageCreateAction.pageButtonLabel}
+              </Button>
+            ) : (
+              <AddEntryMenu context="all" />
+            )}
           </div>
-          <p className="text-meta text-muted-foreground mt-1">
-            {navMeta.description}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <UniversalImportDialog
-            entityType="vouchers"
-            triggerLabel="Import"
-            onSuccess={() => router.refresh()}
-          />
-          {isSectionScoped && pageCreateAction ? (
-            <Button
-              primaryCta
-              size="md"
-              className="gap-1.5"
-              render={<Link href={pageCreateAction.href} />}
-            >
-              <PlusIcon className="size-4" aria-hidden="true" />
-              {pageCreateAction.pageButtonLabel}
-            </Button>
-          ) : (
-            <AddEntryMenu context="all" />
-          )}
-        </div>
-      </div>
+        }
+      />
 
       {error && (
         <p role="alert" className="text-sm text-destructive">

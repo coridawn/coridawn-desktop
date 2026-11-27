@@ -8,6 +8,7 @@ import { PackageIcon } from "@indisoftpro/ui/components/ui/icons";
 import { WorkbenchFeedbackSection } from "./sections/workbench-feedback";
 import { WorkbenchFormsSection } from "./sections/workbench-forms";
 import { WorkbenchGridsSection } from "./sections/workbench-grids";
+import { WorkbenchHeadersSection } from "./sections/workbench-headers";
 import { WorkbenchModalsSection } from "./sections/workbench-modals";
 import {
   WorkbenchActionsSection,
@@ -17,6 +18,7 @@ import {
 
 type WorkbenchSectionId =
   | "all"
+  | "headers-topbars"
   | "data-grids"
   | "modals-sheets"
   | "forms-controls"
@@ -27,6 +29,7 @@ type WorkbenchSectionId =
 
 const SECTION_NAV: Array<{ id: WorkbenchSectionId; label: string }> = [
   { id: "all", label: "All" },
+  { id: "headers-topbars", label: "Headers & Top Bars" },
   { id: "data-grids", label: "Data Grids" },
   { id: "modals-sheets", label: "Modals & Sheets" },
   { id: "forms-controls", label: "Forms & Controls" },
@@ -54,7 +57,7 @@ export function Gallery() {
 
       <nav
         aria-label="Workbench sections"
-        className="sticky top-0 z-20 -mx-4 border-b border-border bg-background/95 px-4 py-2.5 backdrop-blur-sm sm:-mx-6 sm:px-6"
+        className="sticky top-0 z-10 -mx-4 bg-page-bg/92 px-4 py-2 backdrop-blur-sm sm:-mx-6 sm:px-6"
       >
         <div className="flex flex-wrap items-center gap-1.5">
           {SECTION_NAV.map((item) => (
@@ -69,6 +72,12 @@ export function Gallery() {
           ))}
         </div>
       </nav>
+
+      {show("headers-topbars") ? (
+        <section id="headers-topbars" className="scroll-mt-16">
+          <WorkbenchHeadersSection />
+        </section>
+      ) : null}
 
       {show("data-grids") ? (
         <section id="data-grids" className="scroll-mt-16">

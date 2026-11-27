@@ -16,7 +16,6 @@ import {
 } from "@indisoftpro/ui/components/analytics";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Label } from "@indisoftpro/ui/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -41,6 +40,7 @@ import {
   SlidersIcon,
   TerminalIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import { FilterPillBar } from "@indisoftpro/ui/components/patterns/filter-pill-bar";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { useCompanyHref } from "@/lib/company-urls";
 
@@ -174,24 +174,29 @@ export function AnalyticsClient({
     { label: "Net taxable sales", value: data.salesWaterfall.netSales },
     { label: "GST collected", value: data.salesWaterfall.gstCollected },
     { label: "Total billed", value: data.salesWaterfall.totalBilled },
-    { label: "Collected against bills", value: data.salesWaterfall.collectedAmount },
+    {
+      label: "Collected against bills",
+      value: data.salesWaterfall.collectedAmount,
+    },
     { label: "Unpaid receivables", value: data.salesWaterfall.unpaidBalance },
   ];
 
   return (
-    <div className="flex flex-col gap-6 pb-8">
+    <div className="flex flex-col gap-5 px-4 py-4 @3xl/main:px-6 pb-8">
       <SceneHeader
+        variant="analytics"
         title="Analytics"
-        description={`Financial performance, cash flow, GST liability & cohorts for ${companyName} (${data.period.from} to ${data.period.to}).`}
+        description={`${companyName} · ${data.period.from} to ${data.period.to}`}
         icon={
-          <BarChart3Icon aria-hidden="true" className="size-5 text-chart-1" />
+          <BarChart3Icon aria-hidden="true" className="size-4 text-chart-1" />
         }
         actions={
-          <div className="flex flex-wrap items-center gap-2">
+          <>
             <Button
               variant="secondary"
               size="sm"
               render={<Link href={hrefFor("/analytics/live")} />}
+              className="max-sm:hidden"
             >
               <EyeIcon className="size-3.5" aria-hidden="true" />
               <span>Live View</span>
@@ -209,102 +214,111 @@ export function AnalyticsClient({
               variant="secondary"
               size="sm"
               onClick={() => setCustomizeOpen((o) => !o)}
+              className="max-sm:px-2"
+              aria-label="Customize analytics"
             >
               <SlidersIcon className="size-3.5" aria-hidden="true" />
-              <span>Customize</span>
+              <span className="max-sm:hidden">Customize</span>
             </Button>
-          </div>
+          </>
+        }
+        filterBar={
+          <FilterPillBar
+            start={
+              <>
+                <Select
+                  value={periodKey}
+                  items={[
+                    { value: "this_month", label: "This month" },
+                    { value: "last_30_days", label: "Last 30 days" },
+                    { value: "this_quarter", label: "This quarter" },
+                    { value: "this_fy", label: "This financial year" },
+                  ]}
+                  onValueChange={(val) => {
+                    if (typeof val === "string")
+                      navigateFilters({ period: val });
+                  }}
+                >
+                  <SelectTrigger
+                    id="analytics-period-select"
+                    size="sm"
+                    className="rounded-full"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="this_month">This month</SelectItem>
+                    <SelectItem value="last_30_days">Last 30 days</SelectItem>
+                    <SelectItem value="this_quarter">This quarter</SelectItem>
+                    <SelectItem value="this_fy">This financial year</SelectItem>
+                  </SelectContent>
+                </Select>
+
+                {data.costCentres.length > 0 && (
+                  <Select
+                    value={data.selectedCostCentreId ?? "__all__"}
+                    items={[
+                      { value: "__all__", label: "All cost centres" },
+                      ...data.costCentres.map((c) => ({
+                        value: c.id,
+                        label: c.name,
+                      })),
+                    ]}
+                    onValueChange={(val) => {
+                      if (typeof val === "string") {
+                        navigateFilters({ cc: val === "__all__" ? "" : val });
+                      }
+                    }}
+                  >
+                    <SelectTrigger
+                      id="analytics-cc-select"
+                      size="sm"
+                      className="rounded-full"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="__all__">All cost centres</SelectItem>
+                      {data.costCentres.map((c) => (
+                        <SelectItem key={c.id} value={c.id}>
+                          {c.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              </>
+            }
+            end={
+              <div className="flex flex-wrap items-center gap-4 text-xs">
+                <label className="flex cursor-pointer items-center gap-2">
+                  <Switch
+                    checked={compareEnabled}
+                    onCheckedChange={(checked) =>
+                      navigateFilters({ compare: Boolean(checked) })
+                    }
+                  />
+                  <span className="font-medium text-foreground">
+                    Compare previous period
+                  </span>
+                </label>
+
+                <label className="flex cursor-pointer items-center gap-2">
+                  <Switch
+                    checked={compactFormat}
+                    onCheckedChange={(checked) =>
+                      setCompactFormat(Boolean(checked))
+                    }
+                  />
+                  <span className="font-medium text-foreground">
+                    Compact ₹Cr / ₹L
+                  </span>
+                </label>
+              </div>
+            }
+          />
         }
       />
-
-      {/* Global Analytics Control Bar */}
-      <div className="rounded-card border border-border bg-card p-4 shadow-container flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2">
-            <Label htmlFor="analytics-period-select" className="text-xs">
-              Period
-            </Label>
-            <Select
-              value={periodKey}
-              items={[
-                { value: "this_month", label: "This month" },
-                { value: "last_30_days", label: "Last 30 days" },
-                { value: "this_quarter", label: "This quarter" },
-                { value: "this_fy", label: "This financial year" },
-              ]}
-              onValueChange={(val) => {
-                if (typeof val === "string") navigateFilters({ period: val });
-              }}
-            >
-              <SelectTrigger id="analytics-period-select">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="this_month">This month</SelectItem>
-                <SelectItem value="last_30_days">Last 30 days</SelectItem>
-                <SelectItem value="this_quarter">This quarter</SelectItem>
-                <SelectItem value="this_fy">This financial year</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          {data.costCentres.length > 0 && (
-            <div className="flex items-center gap-2">
-              <Label htmlFor="analytics-cc-select" className="text-xs">
-                Cost centre
-              </Label>
-              <Select
-                value={data.selectedCostCentreId ?? "__all__"}
-                items={[
-                  { value: "__all__", label: "All cost centres" },
-                  ...data.costCentres.map((c) => ({ value: c.id, label: c.name })),
-                ]}
-                onValueChange={(val) => {
-                  if (typeof val === "string") {
-                    navigateFilters({ cc: val === "__all__" ? "" : val });
-                  }
-                }}
-              >
-                <SelectTrigger id="analytics-cc-select">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__all__">All cost centres</SelectItem>
-                  {data.costCentres.map((c) => (
-                    <SelectItem key={c.id} value={c.id}>
-                      {c.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-5 text-xs">
-          <label className="flex items-center gap-2 cursor-pointer">
-            <Switch
-              checked={compareEnabled}
-              onCheckedChange={(checked) =>
-                navigateFilters({ compare: Boolean(checked) })
-              }
-            />
-            <span className="font-medium text-foreground">
-              Compare previous period
-            </span>
-          </label>
-
-          <label className="flex items-center gap-2 cursor-pointer">
-            <Switch
-              checked={compactFormat}
-              onCheckedChange={(checked) => setCompactFormat(Boolean(checked))}
-            />
-            <span className="font-medium text-foreground">
-              Compact ₹Cr / ₹L
-            </span>
-          </label>
-        </div>
-      </div>
 
       {/* Customize Layout Panel */}
       {customizeOpen && (
@@ -369,7 +383,10 @@ export function AnalyticsClient({
       )}
 
       {/* 10 KPI Sparkline Cards */}
-      <section aria-label="Key metrics" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <section
+        aria-label="Key metrics"
+        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5"
+      >
         {data.kpis.map((kpi) => (
           <KpiSparklineCard
             key={kpi.key}
@@ -423,7 +440,11 @@ export function AnalyticsClient({
                 })}
                 isEmpty={data.expenseTrend.length === 0}
                 exportFilename="expense-trend.csv"
-                exportHeaders={["Period", "Current Expenses", "Previous Period"]}
+                exportHeaders={[
+                  "Period",
+                  "Current Expenses",
+                  "Previous Period",
+                ]}
                 exportRows={data.expenseTrend.map((r) => [
                   r.label,
                   r.current,

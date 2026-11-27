@@ -127,7 +127,7 @@ test.describe("Section Secondary Sidebar, Starred (Favorites) & Interactive Navi
 
     // Navigate via client-side sidebar to Home (expanded primary sidebar) and verify Starred section is visible with both items
     await primaryAside.locator('[data-nav-parent="home"]').first().click();
-    await page.waitForURL(/\/$/);
+    await page.waitForURL(/(?:\/|\/c\/[^/]+)$/);
     const starredGroup = primaryAside.locator('[data-nav-group="starred"]');
     await expect(starredGroup).toBeVisible();
     await expect(

@@ -831,6 +831,9 @@
   --color-focus-foreground: var(--focus-foreground);
   --color-invert: var(--invert);
   --color-invert-foreground: var(--invert-foreground);
+  --color-invert-hover: var(--invert-hover);
+  --color-invert-muted: var(--invert-muted);
+  --color-invert-border: var(--invert-border);
   --color-grid-header-bg: var(--grid-header-bg);
   --color-grid-row-hover: var(--grid-row-hover);
   --color-grid-row-selected: var(--grid-row-selected);
@@ -867,12 +870,15 @@
   --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-text: var(--text);
-  --color-text-secondary: var(--text-secondary);
-  --color-text-disabled: var(--text-disabled);
+  --color-text-secondary: var(--color-secondary);
+  --color-text-disabled: var(--color-disabled);
   --color-chart-neutral: var(--chart-neutral);
   --color-chart-neutral-strong: var(--chart-neutral-strong);
-  --color-chart-primary: var(--chart-2);
-  --color-chart-compare: var(--chart-neutral);
+  --color-chart-empty: var(--chart-empty);
+  --color-chart-missing: var(--chart-missing);
+  --color-chart-axis: var(--chart-axis);
+  --color-chart-primary: var(--chart-1);
+  --color-chart-compare: var(--chart-compare);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -881,6 +887,10 @@
   --color-chart-6: var(--chart-6);
   --color-chart-7: var(--chart-7);
   --color-chart-8: var(--chart-8);
+  --color-chart-9: var(--chart-9);
+  --color-chart-10: var(--chart-10);
+  --color-chart-11: var(--chart-11);
+  --color-chart-12: var(--chart-12);
   --color-ai: var(--ai);
   --color-ai-surface: var(--ai-surface);
   --color-ai-field-bg: var(--ai-field-bg);
@@ -923,12 +933,14 @@
   --spacing-control-md: var(--control-h-md);
   --spacing-control-lg: var(--control-h-lg);
   --spacing-control-xl: var(--control-h-xl);
+  --spacing-top-bar: var(--top-bar-h);
 
   /* Semantic Component Shadows (place BEFORE --shadow-100 .. --shadow-600) */
   --shadow-popover: var(--p-shadow-popover);
   --shadow-dialog: var(--p-shadow-dialog);
   --shadow-toast: var(--p-shadow-toast);
   --shadow-tooltip: var(--p-shadow-tooltip);
+  --shadow-floating-pill: var(--p-shadow-floating-pill);
   --shadow-container: var(--p-shadow-container);
   --shadow-section: var(--p-shadow-section);
   --shadow-banner: var(--p-shadow-banner);
@@ -1210,7 +1222,7 @@
   --surface-hover: #f7f7f7;
   --surface-selected: #ebebeb;
   --foreground: #303030;
-  --fill-disabled: rgba(0, 0, 0, 0.05);
+  --fill-disabled: rgba(0, 0, 0, 0.06);
   --fill-tertiary: rgba(0, 0, 0, 0.05);
   --fill-tertiary-hover: rgba(0, 0, 0, 0.08);
   --fill-tertiary-active: rgba(0, 0, 0, 0.12);
@@ -1520,13 +1532,13 @@
 
   --p-color-bg-fill-info-secondary: #8ce1f8;
   --p-color-bg-fill-success-secondary: #b3f782;
-  --p-color-bg-fill-warning-secondary: #ffbf80;
+  --p-color-bg-fill-warning-secondary: #fff5c5;
   --p-color-bg-fill-caution-secondary: #ffe45c;
   --p-color-bg-fill-critical-secondary: #ffd0cc;
   --p-color-bg-surface-ai: #ede6fe;
   --p-color-badge-bg-fill-info: var(--p-color-bg-fill-info-secondary);
   --p-color-badge-bg-fill-success: var(--p-color-bg-fill-success-secondary);
-  --p-color-badge-bg-fill-warning: #ffbf80;
+  --p-color-badge-bg-fill-warning: #fff5c5;
   --p-color-badge-bg-fill-caution: var(--p-color-bg-fill-caution-secondary);
   --p-color-badge-bg-fill-critical: var(--p-color-bg-fill-critical-secondary);
   --p-color-badge-bg-fill-ai: var(--p-color-bg-surface-ai);
@@ -1546,8 +1558,12 @@
 
   --focus: #005bd3;
   --focus-foreground: #004299;
-  --invert: #18181b;
+  --invert: #1a1a1a;
   --invert-foreground: #fafafa;
+  --invert-hover: #303030;
+  --invert-muted: #b5b5b5;
+  --invert-border: rgba(255, 255, 255, 0.14);
+  --top-bar-h: 3.25rem; /* 52px unified Shopify 2026 top bar */
 
   /* Data grid tokens */
   --grid-header-bg: var(--surface-secondary);
@@ -1557,20 +1573,29 @@
 
   /* Typography Colors (WCAG AA >= 4.5:1 on #ffffff and #f7f7f7) */
   --text: #303030;
-  --text-secondary: #616161;
-  --text-disabled: #8a8a8a;
+  --color-secondary: #616161;
+  --color-disabled: #8a8a8a;
 
-  /* Charts — Okabe-Ito-inspired color-blind-safe palette (WCAG >= 3:1 vs #ffffff) */
-  --chart-neutral: #78757a;
-  --chart-neutral-strong: #4b484d;
-  --chart-1: #007a5a;
-  --chart-2: #0072b2;
-  --chart-3: #9e6700;
-  --chart-4: #7c3aed;
-  --chart-5: #d55e00;
-  --chart-6: #aa3e7a;
-  --chart-7: #007799;
-  --chart-8: #52507a;
+  /* Charts — Shopify Polaris Viz v2 light-theme series colors (oklch, converted from polaris-viz-core LIGHT_THEME) */
+  --chart-neutral: oklch(54.89% 0.0169 285.83);        /* gray-100 #70707B */
+  --chart-neutral-strong: oklch(45.03% 0.0194 285.59); /* gray-120 #545460 */
+  --chart-empty: oklch(94.94% 0.0013 286.37);          /* gray-20  #EEEEEF */
+  --chart-missing: oklch(84.33% 0.0055 286.28);        /* gray-40  #CBCBCF */
+  --chart-axis: oklch(65.62% 0.0132 286.03);           /* gray-80  #909099 */
+  --chart-compare: oklch(64.10% 0.1380 236.96);        /* comparison #0A97D5 */
+
+  --chart-1: oklch(70.50% 0.1494 236.45);  /* light blue  #13ACF0 (Polaris "single" color) */
+  --chart-2: oklch(52.99% 0.2347 286.26);  /* indigo      #6A42E9 */
+  --chart-3: oklch(62.16% 0.1718 267.40);  /* blue        #597EED */
+  --chart-4: oklch(62.16% 0.2034 340.12);  /* magenta     #D147AC */
+  --chart-5: oklch(71.72% 0.1165 194.87);  /* teal        #23BABA */
+  --chart-6: oklch(56.55% 0.2330 307.30);  /* purple      #9B3CDD */
+  --chart-7: oklch(68.45% 0.1587 292.59);  /* soft indigo #9E84F2 */
+  --chart-8: oklch(59.95% 0.1248 235.98);  /* deep sky    #128AC0 */
+  --chart-9: oklch(66.10% 0.1827 338.93);  /* soft magenta #D75EB7 */
+  --chart-10: oklch(53.75% 0.2148 265.41); /* royal blue  #305EE8 */
+  --chart-11: oklch(64.08% 0.1949 309.13); /* soft purple #AF63E4 */
+  --chart-12: oklch(81.15% 0.1294 194.91); /* aqua        #33DBDB */
 
   /* Sidebar Tokens (matches dark L0 shell) */
   --sidebar: #1a1a1a;
@@ -2050,6 +2075,13 @@
     0rem 0rem 0rem 0.0625rem rgba(0, 0, 0, 0.85),
     inset 0rem 0.0625rem 0rem 0rem rgba(255, 255, 255, 0.14);
 
+  /* Centered dark floating save pill shadow */
+  --p-shadow-floating-pill:
+    0rem 0.75rem 1.75rem -0.375rem rgba(0, 0, 0, 0.28),
+    0rem 0.25rem 0.625rem -0.125rem rgba(0, 0, 0, 0.18),
+    0rem 0rem 0rem 0.0625rem rgba(0, 0, 0, 0.75),
+    inset 0rem 0.0625rem 0rem 0rem rgba(255, 255, 255, 0.12);
+
   /* Indisoftpro semantic aliases (--isp-*) */
   --isp-bg: var(--background);
   --isp-surface: var(--surface);
@@ -2495,20 +2527,22 @@
   text-underline-offset: 2px;
 }
 
-.bg-btn-primary {
-  background-image: var(--btn-primary-gradient);
-}
+@layer utilities {
+  .bg-btn-primary {
+    background-image: var(--btn-primary-gradient);
+  }
 
-.hover\:bg-btn-primary-hover:hover {
-  background-image: var(--btn-primary-gradient-hover);
-}
+  .hover\:bg-btn-primary-hover:hover {
+    background-image: var(--btn-primary-gradient-hover);
+  }
 
-.bg-btn-critical {
-  background-image: var(--btn-critical-gradient);
-}
+  .bg-btn-critical {
+    background-image: var(--btn-critical-gradient);
+  }
 
-.hover\:bg-btn-critical-hover:hover {
-  background-image: var(--btn-critical-gradient-hover);
+  .hover\:bg-btn-critical-hover:hover {
+    background-image: var(--btn-critical-gradient-hover);
+  }
 }
 
 .pb-safe-bottom {

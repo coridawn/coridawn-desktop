@@ -6,8 +6,6 @@ import { computeReorderSuggestion } from "@indisoftpro/contracts";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import {
   BuildingIcon,
-  ChevronDownIcon,
-  ChevronUpIcon,
   EditIcon,
   FileTextIcon,
   MoreHorizontalIcon,
@@ -120,100 +118,79 @@ export default async function ItemPage({
     item.isBatchWise || item.trackExpiry || batches.length > 0;
 
   return (
-    <main className="px-4 sm:px-6 py-5 max-w-5xl mx-auto w-full space-y-5">
-      {/* Top Order-Twin Header Row (Twins 10 & 11) */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              {item.name}
-            </h1>
+    <main className="mx-auto w-full max-w-5xl space-y-5 px-4 py-4 sm:px-6">
+      <SceneHeader
+        variant="detail"
+        parentHref="/items"
+        parentLabel="Items"
+        icon={
+          <PackageIcon
+            aria-hidden="true"
+            className="size-4 text-muted-foreground"
+          />
+        }
+        title={item.name}
+        badge={
+          <>
             <Badge
-              variant={item.isActive ? "success" : "secondary"}
-              className="rounded-md px-2 py-0.5 text-xs font-medium"
+              variant={item.isActive ? "success-light" : "secondary"}
+              className="capitalize"
             >
               {item.isActive ? "Active" : "Inactive"}
             </Badge>
-            <span className="inline-flex items-center gap-1 rounded-md bg-surface-secondary border border-border px-2.5 py-0.5 text-xs font-medium text-foreground">
+            <Badge variant="outline">
               {item.stockGroupName || "Stock Item"}
-            </span>
-          </div>
-          <p className="text-xs text-text-secondary">
+            </Badge>
+          </>
+        }
+        description={
+          <>
             {item.hsnSac ? `HSN/SAC ${item.hsnSac} • ` : "Standard GST • "}
             Base unit: {item.unitSymbol || item.unitName || "Nos"}
             {item.altUnit && item.altConversion
               ? ` (1 ${item.unitSymbol || "Unit"} = ${item.altConversion} ${item.altUnit})`
               : ""}
-          </p>
-        </div>
-
-        {/* Right Header Action Cluster + Prev/Next Arrows (Twins 10 & 11) */}
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            render={<Link href={`/items/${itemId}?edit=true`} />}
-            size="sm"
-            variant="secondary"
-            className="rounded-full px-3 text-xs"
-          >
-            <EditIcon className="size-3.5" />
-            Edit item
-          </Button>
-          <Button
-            render={<Link href="/items" />}
-            size="sm"
-            variant="secondary"
-            className="rounded-full px-3 text-xs"
-          >
-            All items
-          </Button>
-
-          <div className="inline-flex items-center rounded-full border border-border bg-surface-secondary p-0.5">
+          </>
+        }
+        actions={
+          <>
             <Button
-              type="button"
-              variant="tertiary"
+              render={<Link href={`/items/${itemId}?edit=true`} />}
+              size="sm"
+              variant="secondary"
+            >
+              <EditIcon className="size-3.5" aria-hidden="true" />
+              <span>
+                Edit<span className="max-sm:hidden"> item</span>
+              </span>
+            </Button>
+            <Button
               size="icon"
+              variant="secondary"
               aria-label="Print stock summary"
               render={<Link href="/reports/stock-summary" />}
-              className="size-7 rounded-full text-foreground hover:bg-card"
+              className="size-control-sm max-sm:hidden"
             >
-              <PrinterIcon className="size-3.5" />
+              <PrinterIcon className="size-3.5" aria-hidden="true" />
             </Button>
             <Button
-              type="button"
-              variant="tertiary"
               size="icon"
+              variant="secondary"
               aria-label="More item options"
               render={<Link href={`/items/${itemId}?edit=true`} />}
-              className="size-7 rounded-full text-foreground hover:bg-card"
+              className="size-control-sm"
             >
-              <MoreHorizontalIcon className="size-3.5" />
+              <MoreHorizontalIcon className="size-3.5" aria-hidden="true" />
             </Button>
-          </div>
-
-          <div className="inline-flex items-center rounded-full border border-border bg-surface-secondary p-0.5">
-            <Button
-              type="button"
-              variant="tertiary"
-              size="icon"
-              aria-label="Previous item"
-              render={<Link href="/items" />}
-              className="size-7 rounded-full text-foreground hover:bg-card"
-            >
-              <ChevronUpIcon className="size-3.5" />
-            </Button>
-            <Button
-              type="button"
-              variant="tertiary"
-              size="icon"
-              aria-label="Next item"
-              render={<Link href="/items" />}
-              className="size-7 rounded-full text-foreground hover:bg-card"
-            >
-              <ChevronDownIcon className="size-3.5" />
-            </Button>
-          </div>
-        </div>
-      </div>
+          </>
+        }
+        prevNext={{
+          previousHref: "/items",
+          nextHref: "/items",
+          previousLabel: "Previous item",
+          nextLabel: "Next item",
+        }}
+      />
 
       {/* Two-Column Order Detail Grid (Twins 10 & 11) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">

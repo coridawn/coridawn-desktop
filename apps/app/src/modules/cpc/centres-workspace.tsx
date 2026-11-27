@@ -92,6 +92,7 @@ import { DataGridTable } from "@indisoftpro/ui/components/reui/data-grid/data-gr
 import { EntityCell } from "@indisoftpro/ui/components/patterns/entity-cell";
 import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
 import { RecordDataGrid } from "@/components/patterns/record-data-grid";
+import { SceneHeader } from "@/components/shell/scene-header";
 import {
   Tabs,
   TabsContent,
@@ -878,61 +879,60 @@ export function CentresWorkspace({
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-title text-foreground">
-            {dimension === "cost_centre" ? "Cost centres" : "Profit centres"}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {dimension === "cost_centre"
-              ? "Where did the money go? Track spending across departments, projects, or assets."
-              : "Which part of the business makes money? Compare stores, branches, or product lines."}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="secondary"
-            size="sm"
-            render={<Link href="/accounting/cost-centres/wizard" />}
-          >
-            Setup wizard
-          </Button>
-          <UniversalImportDialog
-            entityType={
-              dimension === "cost_centre" ? "cost_centres" : "profit_centres"
-            }
-            triggerLabel="Import (.xlsx)"
-            onSuccess={() => router.refresh()}
-          />
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={() => setImportOpen(true)}
-          >
-            <UploadIcon className="size-4" aria-hidden="true" />
-            Import / Export
-          </Button>
-          {canManage && (
+      <SceneHeader
+        variant="index"
+        title={dimension === "cost_centre" ? "Cost centres" : "Profit centres"}
+        description={
+          dimension === "cost_centre"
+            ? "Where did the money go? Track spending across departments, projects, or assets."
+            : "Which part of the business makes money? Compare stores, branches, or product lines."
+        }
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              render={<Link href="/accounting/cost-centres/wizard" />}
+            >
+              Setup wizard
+            </Button>
+            <UniversalImportDialog
+              entityType={
+                dimension === "cost_centre" ? "cost_centres" : "profit_centres"
+              }
+              triggerLabel="Import (.xlsx)"
+              onSuccess={() => router.refresh()}
+            />
             <Button
               type="button"
               variant="secondary"
               size="sm"
-              onClick={() => void openAccessControl()}
+              onClick={() => setImportOpen(true)}
             >
-              Access control
+              <UploadIcon className="size-4" aria-hidden="true" />
+              Import / Export
             </Button>
-          )}
-          {canManage && (
-            <Button type="button" size="sm" onClick={() => openCreate("")}>
-              <PlusIcon className="size-4" aria-hidden="true" />
-              {dimension === "cost_centre"
-                ? "New cost centre"
-                : "New profit centre"}
-            </Button>
-          )}
-        </div>
-      </div>
+            {canManage && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => void openAccessControl()}
+              >
+                Access control
+              </Button>
+            )}
+            {canManage && (
+              <Button type="button" size="sm" onClick={() => openCreate("")}>
+                <PlusIcon className="size-4" aria-hidden="true" />
+                {dimension === "cost_centre"
+                  ? "New cost centre"
+                  : "New profit centre"}
+              </Button>
+            )}
+          </div>
+        }
+      />
 
       <Frame>
         <FramePanel>

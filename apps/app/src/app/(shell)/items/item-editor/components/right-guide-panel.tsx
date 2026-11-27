@@ -6,7 +6,7 @@ import { cn } from "@indisoftpro/ui/lib/utils";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
-  CheckCircleIcon,
+  CheckCircle2Icon,
   CircleDashed2Icon,
   CornerDownRightIcon,
 } from "@indisoftpro/ui/components/ui/icons";
@@ -198,19 +198,8 @@ export function RightGuidePanel() {
   };
 
   return (
-    <aside className="w-full shrink-0 @5xl/main:w-80 x-mt-7.5 flex flex-col gap-3">
-      <div className="flex flex-col gap-1">
-        <div className="flex items-center justify-between gap-2 w-full">
-          <span className="text-label text-muted-foreground">Status</span>
-
-          <span className="rounded-full bg-muted px-2 py-1 text-xs font-medium capitalize text-foreground">
-            {data.status}
-          </span>
-        </div>
-      </div>
-
-      {/* Guide Card matching image 1 */}
-      <div className="relative overflow-hidden rounded-2xl bg-card p-2 shadow">
+    <aside className="flex w-full shrink-0 flex-col gap-3">
+      <div className="relative overflow-hidden rounded-card border border-border bg-card p-3 shadow-container">
         {/* Header */}
         <div className="relative mb-1 flex items-center justify-between py-1.5 px-2">
           <span className="font-semibold text-sm text-foreground">
@@ -229,7 +218,7 @@ export function RightGuidePanel() {
         </div>
 
         {/* Steps List */}
-        <div className="flex flex-col gap-0.5 overflow-y-auto max-h-[calc(100vh-300px)] pr-1">
+        <div className="flex flex-col w-full gap-0.5 overflow-y-auto max-h-[calc(100vh-300px)] pr-1">
           {steps.map((step) => {
             const isSelected = selectedStepId === step.id;
 
@@ -239,7 +228,7 @@ export function RightGuidePanel() {
                 onClick={() => handleStepClick(step)}
                 variant="tertiary"
                 className={cn(
-                  "flex w-full items-center justify-between rounded-lg px-2 text-left text-label font-medium transition-colors outline-none",
+                  "flex w-full [&>span]:w-full items-center justify-between rounded-lg px-2 text-left text-label font-medium transition-colors outline-none",
                   step.parentId && "pl-4",
                   isSelected && "bg-muted",
                 )}
@@ -261,12 +250,9 @@ export function RightGuidePanel() {
                 </span>
 
                 {step.isCompleted ? (
-                  <CheckCircleIcon
-                    weight="fill"
-                    className="text-success size-5 shrink-0"
-                  />
+                  <CheckCircle2Icon className="size-5 text-success ml-auto shrink-0" />
                 ) : (
-                  <CircleDashed2Icon className="size-5 text-muted-foreground shrink-0" />
+                  <CircleDashed2Icon className="size-5 ml-auto text-muted-foreground shrink-0" />
                 )}
               </Button>
             );

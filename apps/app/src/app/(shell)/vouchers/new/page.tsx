@@ -18,6 +18,7 @@ import {
   ArrowRightIcon,
   ReceiptIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import { SceneHeader } from "@/components/shell/scene-header";
 
 export const metadata: Metadata = {
   title: "Add entry — Indisoftpro",
@@ -44,16 +45,12 @@ export default async function NewVoucherPage({
 
   if (!flow) {
     return (
-      <main className="flex flex-col gap-5 p-6 max-w-5xl mx-auto w-full">
-        <div>
-          <h1 className="text-title font-semibold tracking-tight text-foreground">
-            What happened?
-          </h1>
-          <p className="text-meta text-muted-foreground mt-1">
-            Pick the event. Each one asks a few plain questions and posts the
-            double entry for you.
-          </p>
-        </div>
+      <main className="mx-auto flex w-full max-w-5xl flex-col gap-5 p-6">
+        <SceneHeader
+          variant="index"
+          title="What happened?"
+          description="Pick the event. Each one asks a few plain questions and posts the double entry for you."
+        />
         <ul className="grid gap-3 sm:grid-cols-2">
           {ENTRY_FLOWS.map((choice) => (
             <li key={choice.id}>

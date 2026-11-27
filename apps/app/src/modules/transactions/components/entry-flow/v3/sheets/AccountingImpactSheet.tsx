@@ -725,7 +725,7 @@ export function AccountingImpactSheet({
                                 line.isPnLAccount &&
                                 line.ccAllocItems.length === 0 &&
                                 !line.profitCentreName && (
-                                  <Badge variant="warning-outline">
+                                  <Badge variant="warning-light">
                                     Not allocated
                                   </Badge>
                                 )}

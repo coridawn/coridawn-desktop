@@ -23,6 +23,7 @@ import {
 } from "@indisoftpro/ui/components/ui/select";
 import { toastManager } from "@indisoftpro/ui/components/ui/toast";
 import { PlusIcon, TrashIcon } from "@indisoftpro/ui/components/ui/icons";
+import { SceneHeader } from "@/components/shell/scene-header";
 import { runCpcSetupWizardAction } from "@/app/(shell)/accounting/cpc-actions";
 
 const WIZARD_STEPS: StepItem[] = [
@@ -343,23 +344,22 @@ export function CpcSetupWizard({ groups }: { groups: AccountGroupRow[] }) {
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-title text-foreground">
-            Cost & profit centres setup
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Set up departments, branches, and posting rules in 3 quick steps.
-          </p>
-        </div>
-        <Button
-          variant="tertiary"
-          size="sm"
-          render={<Link href="/settings/cost-profit-centres" />}
-        >
-          Skip to settings
-        </Button>
-      </div>
+      <SceneHeader
+        variant="form"
+        parentHref="/accounting/cost-centres"
+        parentLabel="Cost centres"
+        title="Cost & profit centres setup"
+        description="Set up departments, branches, and posting rules in 3 quick steps."
+        actions={
+          <Button
+            variant="tertiary"
+            size="sm"
+            render={<Link href="/settings/cost-profit-centres" />}
+          >
+            Skip to settings
+          </Button>
+        }
+      />
 
       <Card className="p-6 flex flex-col gap-6">
         <Stepper

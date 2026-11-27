@@ -34,6 +34,7 @@ import {
 import { toastManager } from "@indisoftpro/ui/components/ui/toast";
 import { PrinterIcon } from "@indisoftpro/ui/components/ui/icons";
 import { SalesOrderPrint } from "@/components/print/sales-order-print";
+import { SceneHeader } from "@/components/shell/scene-header";
 import {
   actOnSalesOrderApprovalAction,
   cancelSalesOrderAction,
@@ -328,99 +329,109 @@ export function SalesOrderDetail({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-2">
-            <Button
-              variant="tertiary"
-              size="sm"
-              render={<Link href={hrefFor("/sales/orders")} />}
-            >
-              Back to sales orders
-            </Button>
-          </div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-lg font-semibold tabular-nums">
-              {order.orderNumber}
-            </h1>
-            <Badge variant={statusVariant(order.status)}>
-              {order.status.replace(/_/g, " ")}
-            </Badge>
-          </div>
-          <p className="text-xs text-muted-foreground">
+      <SceneHeader
+        variant="detail"
+        parentHref={hrefFor("/sales/orders")}
+        parentLabel="Sales orders"
+        title={order.orderNumber}
+        badge={
+          <Badge variant={statusVariant(order.status)}>
+            {order.status.replace(/_/g, " ")}
+          </Badge>
+        }
+        description={
+          <>
             {customer.name} · Order date <DateText value={order.orderDate} /> ·{" "}
             <Money value={order.totalAmount} />
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 print:hidden">
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={() => window.print()}
-          >
-            <PrinterIcon aria-hidden="true" className="mr-1.5 size-4" />
-            Print
-          </Button>
-          {canEdit ? (
-            <>
-              {order.status === "draft" ? (
-                <Button onClick={handleSubmit} disabled={busy}>
-                  Submit order
-                </Button>
-              ) : null}
-              {order.status === "pending_approval" ? (
-                <>
-                  <Button
-                    onClick={() => handleApproval("approve")}
-                    disabled={busy}
-                  >
-                    Approve
+          </>
+        }
+        actions={
+          <div className="flex flex-wrap items-center gap-2 print:hidden">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => window.print()}
+            >
+              <PrinterIcon aria-hidden="true" className="mr-1.5 size-4" />
+              Print
+            </Button>
+            {canEdit ? (
+              <>
+                {order.status === "draft" ? (
+                  <Button size="sm" onClick={handleSubmit} disabled={busy}>
+                    Submit order
                   </Button>
+                ) : null}
+                {order.status === "pending_approval" ? (
+                  <>
+                    <Button
+                      size="sm"
+                      onClick={() => handleApproval("approve")}
+                      disabled={busy}
+                    >
+                      Approve
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      tone="critical"
+                      onClick={() => handleApproval("reject")}
+                      disabled={busy}
+                    >
+                      Reject
+                    </Button>
+                  </>
+                ) : null}
+                {canFulfill ? (
+                  <>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => setDeliveryOpen(true)}
+                      disabled={busy}
+                    >
+                      Create delivery
+                    </Button>
+                    <Button
+                      size="sm"
+                      onClick={() => setInvoiceOpen(true)}
+                      disabled={busy}
+                    >
+                      Create invoice
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => setAdvanceOpen(true)}
+                      disabled={busy}
+                    >
+                      Receive advance
+                    </Button>
+                  </>
+                ) : null}
+                {!["cancelled", "closed", "invoiced"].includes(order.status) ? (
                   <Button
-                    variant="primary" tone="critical"
-                    onClick={() => handleApproval("reject")}
-                    disabled={busy}
-                  >
-                    Reject
-                  </Button>
-                </>
-              ) : null}
-              {canFulfill ? (
-                <>
-                  <Button
+                    size="sm"
                     variant="secondary"
-                    onClick={() => setDeliveryOpen(true)}
+                    tone="critical"
+                    onClick={() => setCancelOpen(true)}
                     disabled={busy}
                   >
-                    Create delivery
+                    Cancel order
                   </Button>
-                  <Button onClick={() => setInvoiceOpen(true)} disabled={busy}>
-                    Create invoice
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    onClick={() => setAdvanceOpen(true)}
-                    disabled={busy}
-                  >
-                    Receive advance
-                  </Button>
-                </>
-              ) : null}
-              {!["cancelled", "closed", "invoiced"].includes(order.status) ? (
-                <Button
-                  variant="secondary" tone="critical"
-                  onClick={() => setCancelOpen(true)}
-                  disabled={busy}
-                >
-                  Cancel order
-                </Button>
-              ) : null}
-            </>
-          ) : null}
-        </div>
-      </div>
+                ) : null}
+              </>
+            ) : null}
+          </div>
+        }
+        prevNext={{
+          previousHref: hrefFor("/sales/orders"),
+          nextHref: hrefFor("/sales/orders"),
+          previousLabel: "Previous order",
+          nextLabel: "Next order",
+        }}
+      />
 
       {order.cancellationReason ? (
         <Frame>

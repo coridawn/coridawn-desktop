@@ -15,6 +15,7 @@ export {
   CardFooter,
 } from "../ui/card";
 export * from "./page-header";
+export * from "./filter-pill-bar";
 export * from "./section";
 export * from "./stat-strip";
 export * from "./detail-sheet";

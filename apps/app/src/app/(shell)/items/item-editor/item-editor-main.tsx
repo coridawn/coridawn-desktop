@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
 import Decimal from "decimal.js";
 import { getMessages, isLocale } from "@indisoftpro/i18n";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
@@ -20,10 +19,7 @@ import {
   FormPageHeader,
   FormPageMain,
 } from "@indisoftpro/ui/components/ui/form-page";
-import {
-  ArrowLeftIcon,
-  SparklesIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+import { PackageIcon, SparklesIcon } from "@indisoftpro/ui/components/ui/icons";
 import {
   SegmentedControl,
   SegmentedControlItem,
@@ -38,7 +34,6 @@ import { SalesTab } from "./components/tabs/sales-tab";
 import { TaxTab } from "./components/tabs/tax-tab";
 import { VariantsBomTab } from "./components/tabs/variants-bom-tab";
 import { RightGuidePanel } from "./components/right-guide-panel";
-import { TabNavigation } from "./components/tab-navigation";
 import { useItemEditor } from "./context/item-context";
 
 export function ItemEditorMain() {
@@ -149,14 +144,13 @@ export function ItemEditorMain() {
 
       <FormPage>
         <FormPageHeader
-          backAction={
-            <Button
-              variant="secondary"
-              size="icon"
-              render={<Link href="/items" aria-label="Back to items" />}
-            >
-              <ArrowLeftIcon className="size-4" aria-hidden="true" />
-            </Button>
+          backHref="/items"
+          backLabel="Items"
+          parentIcon={
+            <PackageIcon
+              className="size-4 text-muted-foreground"
+              aria-hidden="true"
+            />
           }
           title={data.name.trim() || (isNew ? "New item" : "Edit item")}
           subtitle={
@@ -181,10 +175,14 @@ export function ItemEditorMain() {
           metadata={
             <>
               {selectedGroup ? (
-                <span>Group: {selectedGroup.fullPath || selectedGroup.name}</span>
+                <span>
+                  Group: {selectedGroup.fullPath || selectedGroup.name}
+                </span>
               ) : null}
               {selectedUnit ? (
-                <span>Base unit: {selectedUnit.symbol || selectedUnit.name}</span>
+                <span>
+                  Base unit: {selectedUnit.symbol || selectedUnit.name}
+                </span>
               ) : null}
               {data.gstRate ? <span>GST: {data.gstRate}%</span> : null}
             </>
@@ -228,24 +226,22 @@ export function ItemEditorMain() {
                   Save &amp; add another
                 </Button>
               ) : null}
-              <Button
-                type="button"
-                variant="primary"
-                size="sm"
-                loading={state.isSaving}
-                disabled={state.isSaving || !duplicateCheck.canSubmit}
-                onClick={() => void saveForm()}
-                data-testid="item-header-save"
-              >
-                {isNew ? "Save item" : m.formSystem.save}
-              </Button>
             </>
           }
+          primaryAction={
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              loading={state.isSaving}
+              disabled={state.isSaving || !duplicateCheck.canSubmit}
+              onClick={() => void saveForm()}
+              data-testid="item-header-save"
+            >
+              {isNew ? "Save item" : m.formSystem.save}
+            </Button>
+          }
         />
-
-        <div className="min-w-0 overflow-hidden rounded-card border border-border bg-card">
-          <TabNavigation />
-        </div>
 
         <FormPageGrid>
           <FormPageMain>
@@ -300,7 +296,9 @@ export function ItemEditorMain() {
                     <span className="text-muted-foreground">Gross margin</span>
                     <Badge
                       variant={
-                        marginSummary.positive ? "success-light" : "warning-light"
+                        marginSummary.positive
+                          ? "success-light"
+                          : "warning-light"
                       }
                     >
                       ₹{marginSummary.profit} ({marginSummary.pct}%)

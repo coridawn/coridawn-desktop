@@ -359,7 +359,7 @@ export function FlatLedgerGrid({
                 </Badge>
               )}
               {ledger.isArchived && (
-                <Badge variant="warning-outline" size="xs" className="shrink-0">
+                <Badge variant="warning-light" size="xs" className="shrink-0">
                   Archived
                 </Badge>
               )}
@@ -811,7 +811,7 @@ function GroupSubTable({
                 </Badge>
               )}
               {ledger.isArchived && (
-                <Badge variant="warning-outline" size="xs">
+                <Badge variant="warning-light" size="xs">
                   Archived
                 </Badge>
               )}

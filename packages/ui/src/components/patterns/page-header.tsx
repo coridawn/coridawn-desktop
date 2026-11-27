@@ -3,151 +3,210 @@
 import * as React from "react";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { Button } from "@indisoftpro/ui/components/ui/button";
+import { ChevronLeftIcon } from "@indisoftpro/ui/components/ui/icons";
 import {
-  SparklesIcon,
-  BellIcon,
-  HelpCircleIcon,
-  SearchIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+  PageTopBarLeft,
+  PageTopBarRight,
+  TopBarPrevNextStepper,
+  useOptionalPageTopBar,
+  useTopBarLink,
+  type TopBarPrevNextStepperProps,
+} from "@indisoftpro/ui/components/ui/page-top-bar";
+
+export type PageHeaderArchetype = "index" | "analytics" | "form" | "detail";
 
 export interface PageHeaderProps {
-  /** Section icon component */
+  /** Header layout archetype matching Shopify Sept 2026 Admin UI */
+  variant?: PageHeaderArchetype;
+  /** Optional section icon component */
   icon?: React.ComponentType<{ className?: string }>;
-  /** Accent colour class for the icon, e.g. text-chart-1 */
+  /** Accent colour class for the icon */
   iconColor?: string;
-  /** Background colour class for the soft icon container, e.g. bg-chart-1/10 */
+  /** Soft icon tint class when shown */
   iconBg?: string;
-  /** Page title */
-  title: string;
-  /** One-line plain English description */
-  description?: string;
-  /** Breadcrumbs or context pill */
+  /** Primary page heading */
+  title: React.ReactNode;
+  /** Concise inline meta/freshness text (or 1-line subtitle on index views) */
+  description?: React.ReactNode;
+  /** Optional status/type badge rendered inline beside the title */
+  badge?: React.ReactNode;
+  /** Optional star/favorite toggle rendered beside title */
+  starToggle?: React.ReactNode;
+  /** Parent section link projected into Top Bar Left on form/detail archetypes */
+  parentHref?: string;
+  parentLabel?: string;
   breadcrumbs?: React.ReactNode;
-  /** Single primary CTA button (marked data-primary-cta) */
+  /** Primary page CTA pill (automatically yields on form views while floating Save bar is active) */
   primaryAction?: React.ReactNode;
-  /** Secondary action buttons */
+  /** Secondary pill actions */
   secondaryActions?: React.ReactNode;
-  /** Underline tabs or saved views strip */
+  /** Joined up/down prev-next stepper on detail/edit views */
+  prevNext?: TopBarPrevNextStepperProps;
+  /** Underline tabs or saved views strip below header */
   tabs?: React.ReactNode;
-  /** Search bar trigger or search input */
-  onSearchClick?: () => void;
-  /** Sparkle / Ask AI button handler */
-  onAskAiClick?: () => void;
-  /** Notifications button handler */
-  onNotificationsClick?: () => void;
-  /** Help button handler */
-  onHelpClick?: () => void;
+  /** Optional inline filter pill bar placed cleanly below header without divider rule */
+  filterBar?: React.ReactNode;
+  /** Project right actions to unified Top Bar Right slot (defaults true for analytics/form/detail) */
+  projectActionsToTopBar?: boolean;
   className?: string;
 }
 
+/**
+ * Canonical 4-archetype Polaris Sept 2026 PageHeader:
+ * - `index`: crisp single-row H1 + badge/star + right pills + optional filter strip
+ * - `analytics`: inline `icon + H1 + quiet freshness meta` in Top Bar Left + right pills + FilterPillBar
+ * - `form`: `< Back + Parent` in Top Bar Left + floating SaveBar in Center + clean H1/badge in canvas
+ * - `detail`: `< Back + Parent` in Top Bar Left + action cluster & prev/next stepper in Top Bar Right + clean H1/badges/meta in canvas
+ */
 export function PageHeader({
+  variant = "index",
   icon: Icon,
   iconColor = "text-primary",
-  iconBg = "bg-primary/10",
   title,
   description,
+  badge,
+  starToggle,
+  parentHref,
+  parentLabel,
   breadcrumbs,
   primaryAction,
   secondaryActions,
+  prevNext,
   tabs,
-  onSearchClick,
-  onAskAiClick,
-  onNotificationsClick,
-  onHelpClick,
+  filterBar,
+  projectActionsToTopBar,
   className,
 }: PageHeaderProps): React.ReactElement {
+  const topBar = useOptionalPageTopBar();
+  const LinkComp = useTopBarLink();
+  const useTopBarActions =
+    projectActionsToTopBar ??
+    (variant === "analytics" || variant === "form" || variant === "detail");
+  const showPrimaryAction = !(variant === "form" && topBar?.isSaveBarActive);
+
+  const rightCluster =
+    secondaryActions || (showPrimaryAction && primaryAction) || prevNext ? (
+      <div className="flex flex-wrap items-center gap-1.5">
+        {secondaryActions}
+        {showPrimaryAction ? primaryAction : null}
+        {prevNext ? <TopBarPrevNextStepper {...prevNext} /> : null}
+      </div>
+    ) : null;
+
+  if (variant === "analytics") {
+    const analyticsTopLeft = (
+      <div className="flex min-w-0 items-center gap-2">
+        {Icon ? (
+          <Icon className={cn("size-4 shrink-0", iconColor)} />
+        ) : null}
+        <h1 className="truncate text-sm font-semibold tracking-tight text-foreground">
+          {title}
+        </h1>
+        {starToggle}
+        {description ? (
+          <span className="hidden truncate text-xs text-muted-foreground sm:inline">
+            {description}
+          </span>
+        ) : null}
+      </div>
+    );
+
+    return (
+      <div
+        data-slot="page-header"
+        data-archetype="analytics"
+        className={cn("flex flex-col gap-3", className)}
+      >
+        <PageTopBarLeft fallback={analyticsTopLeft}>
+          {analyticsTopLeft}
+        </PageTopBarLeft>
+        {rightCluster ? (
+          <PageTopBarRight renderFallback={!topBar}>
+            {rightCluster}
+          </PageTopBarRight>
+        ) : null}
+        {description ? (
+          <p className="text-xs text-muted-foreground sm:hidden">
+            {description}
+          </p>
+        ) : null}
+        {filterBar}
+        {tabs}
+      </div>
+    );
+  }
+
+  const backTopLeft =
+    (variant === "form" || variant === "detail") && parentHref ? (
+      <div className="flex min-w-0 items-center gap-1.5">
+        <Button
+          size="icon"
+          variant="tertiary"
+          render={
+            <LinkComp
+              href={parentHref}
+              aria-label={parentLabel ? `Back to ${parentLabel}` : "Go back"}
+            />
+          }
+          className="size-7 shrink-0 rounded-full text-muted-foreground hover:bg-fill-secondary hover:text-foreground"
+        >
+          <ChevronLeftIcon className="size-4" aria-hidden="true" />
+        </Button>
+        {Icon ? (
+          <Icon className={cn("size-4 shrink-0", iconColor)} />
+        ) : null}
+        {parentLabel ? (
+          <LinkComp
+            href={parentHref}
+            className="truncate text-label font-medium text-muted-foreground transition-colors hover:text-foreground max-sm:hidden"
+          >
+            {parentLabel}
+          </LinkComp>
+        ) : null}
+      </div>
+    ) : null;
+
   return (
     <header
       data-slot="page-header"
-      className={cn(
-        "sticky top-0 z-10 flex flex-col gap-4 border-b border-border bg-surface/95 px-6 pt-5 pb-4 backdrop-blur-xs max-sm:px-4",
-        className,
-      )}
+      data-archetype={variant}
+      className={cn("flex flex-col gap-3", className)}
     >
-      {breadcrumbs && (
-        <div className="text-meta text-muted-foreground">{breadcrumbs}</div>
-      )}
+      {backTopLeft ? <PageTopBarLeft>{backTopLeft}</PageTopBarLeft> : null}
+      {useTopBarActions && rightCluster ? (
+        <PageTopBarRight renderFallback>{rightCluster}</PageTopBarRight>
+      ) : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          {Icon && (
-            <div
-              className={cn(
-                "flex size-10 shrink-0 items-center justify-center rounded-md border border-border/50",
-                iconBg,
-                iconColor,
-              )}
-            >
-              <Icon className="size-5" />
-            </div>
-          )}
-          <div className="min-w-0">
-            <h1 className="text-title text-foreground truncate">{title}</h1>
-            {description && (
-              <p className="text-meta text-muted-foreground truncate">
-                {description}
-              </p>
-            )}
+      {breadcrumbs ? (
+        <div className="text-xs text-muted-foreground">{breadcrumbs}</div>
+      ) : null}
+
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            {Icon && variant === "index" ? (
+              <Icon className={cn("size-5 shrink-0", iconColor)} />
+            ) : null}
+            <h1 className="truncate text-title font-semibold tracking-tight text-foreground">
+              {title}
+            </h1>
+            {badge}
+            {starToggle}
           </div>
+          {description ? (
+            <p className="text-xs text-muted-foreground">{description}</p>
+          ) : null}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:justify-between">
-          {/* Quick utility actions */}
-          <div className="flex items-center gap-1 text-muted-foreground">
-            {onSearchClick && (
-              <Button
-                size="icon"
-                variant="tertiary"
-                onClick={onSearchClick}
-                title="Search (Ctrl+K)"
-              >
-                <SearchIcon className="size-4" />
-              </Button>
-            )}
-            {onAskAiClick && (
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={onAskAiClick}
-                className="text-ai hover:text-ai"
-                title="Ask AI assistant"
-              >
-                <SparklesIcon className="size-4 text-ai" />
-                <span className="max-sm:hidden">Ask AI</span>
-              </Button>
-            )}
-            {onNotificationsClick && (
-              <Button
-                size="icon"
-                variant="tertiary"
-                onClick={onNotificationsClick}
-                title="Notifications"
-              >
-                <BellIcon className="size-4" />
-              </Button>
-            )}
-            {onHelpClick && (
-              <Button
-                size="icon"
-                variant="tertiary"
-                onClick={onHelpClick}
-                title="Help & guides"
-              >
-                <HelpCircleIcon className="size-4" />
-              </Button>
-            )}
+        {!useTopBarActions && rightCluster ? (
+          <div className="flex flex-wrap items-center gap-1.5 max-sm:w-full max-sm:justify-start">
+            {rightCluster}
           </div>
-
-          {(secondaryActions || primaryAction) && (
-            <div className="flex flex-wrap items-center gap-2">
-              {secondaryActions}
-              {primaryAction}
-            </div>
-          )}
-        </div>
+        ) : null}
       </div>
 
-      {tabs && <div className="-mb-4 border-t border-border pt-2">{tabs}</div>}
+      {filterBar}
+      {tabs ? <div className="pt-1">{tabs}</div> : null}
     </header>
   );
 }
