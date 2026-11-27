@@ -310,6 +310,7 @@ interface MovementSeed {
   deliveryNoteId?: string | null;
   batchName?: string | null;
   serialNumber?: string | null;
+  manufacturingDate?: IsoDate | null;
   expiryDate?: IsoDate | null;
   idempotencyKey: string;
   purchaseOrderId?: string | null;
@@ -326,7 +327,8 @@ async function insertMovement(
     INSERT INTO stock_movement (company_id, stock_item_id, godown_id, direction,
                                 kind, quantity, rate, value, occurred_on,
                                 voucher_id, purchase_order_id, grn_id,
-                                delivery_note_id, batch_name, serial_number, expiry_date,
+                                delivery_note_id, batch_name, serial_number,
+                                manufacturing_date, expiry_date,
                                 reference_note, idempotency_key)
     VALUES (${companyId}::uuid, ${seed.stockItemId}::uuid,
             ${seed.godownId ? sql`${seed.godownId}::uuid` : sql`NULL`},
@@ -338,6 +340,7 @@ async function insertMovement(
             ${seed.deliveryNoteId ? sql`${seed.deliveryNoteId}::uuid` : sql`NULL`},
             ${seed.batchName ?? null},
             ${seed.serialNumber ?? null},
+            ${seed.manufacturingDate ? sql`${seed.manufacturingDate}::date` : sql`NULL`},
             ${seed.expiryDate ? sql`${seed.expiryDate}::date` : sql`NULL`},
             ${seed.referenceNote ?? null},
             ${seed.idempotencyKey})
@@ -1178,14 +1181,24 @@ export async function postOpeningStock(
 }
 
 export interface GodownOpeningBalanceInput {
+  branchGstinId?: string | null;
+  branchLabel?: string | null;
   godownId: string | null;
+  batchName?: string | null;
+  manufacturingDate?: IsoDate | null;
+  expiryDate?: IsoDate | null;
   quantity: string;
   rate?: string;
 }
 
 export interface GodownOpeningBalanceRow {
+  branchGstinId?: string | null;
+  branchLabel?: string | null;
   godownId: string | null;
   godownName: string | null;
+  batchName?: string | null;
+  manufacturingDate?: IsoDate | null;
+  expiryDate?: IsoDate | null;
   quantity: Quantity;
   rate: string;
   value: Money;
@@ -1207,6 +1220,9 @@ export async function resolveCompanyGodownPolicy(
     allowDirectStock: boolean;
     isActive: boolean;
     isDefault: boolean;
+    parentName?: string | null;
+    branchGstinId?: string | null;
+    branchGstin?: string | null;
   }>;
 }> {
   const [coRows, gdRows] = await Promise.all([
@@ -1219,14 +1235,21 @@ export async function resolveCompanyGodownPolicy(
       allow_direct_stock: boolean;
       is_active: boolean;
       is_default: boolean;
+      parent_name: string | null;
+      branch_gstin_id: string | null;
+      branch_gstin: string | null;
     }>(sql`
-      SELECT id::text, name,
-             COALESCE(allow_direct_stock, true) AS allow_direct_stock,
-             COALESCE(is_active, true) AS is_active,
-             COALESCE(is_default, false) AS is_default
-      FROM godown
-      WHERE company_id = ${companyId}::uuid
-      ORDER BY COALESCE(is_default, false) DESC, created_at ASC, name ASC
+      SELECT g.id::text, g.name,
+             COALESCE(g.allow_direct_stock, true) AS allow_direct_stock,
+             COALESCE(g.is_active, true) AS is_active,
+             COALESCE(g.is_default, false) AS is_default,
+             COALESCE(pg.name, g.parent_name) AS parent_name,
+             g.branch_gstin_id::text AS branch_gstin_id,
+             g.branch_gstin
+      FROM godown g
+      LEFT JOIN godown pg ON pg.id = g.parent_id AND pg.company_id = g.company_id
+      WHERE g.company_id = ${companyId}::uuid
+      ORDER BY COALESCE(g.is_default, false) DESC, g.created_at ASC, g.name ASC
     `),
   ]);
   const flag = Boolean(coRows[0]?.multi_godown_enabled);
@@ -1238,14 +1261,18 @@ export async function resolveCompanyGodownPolicy(
       allowDirectStock: g.allow_direct_stock,
       isActive: g.is_active,
       isDefault: g.is_default,
+      parentName: g.parent_name,
+      branchGstinId: g.branch_gstin_id,
+      branchGstin: g.branch_gstin,
     })),
   };
 }
 
 /**
- * Persists or updates godown-wise opening stock for an item atomically:
+ * Persists or updates godown/branch/batch-wise opening stock for an item atomically:
  * - Enforces mandatory godown per row in multi-godown companies (zero silent defaults)
  * - Auto-assigns sole godown in single-godown companies
+ * - Enforces batch number & expiry date rules (`expiryDate >= manufacturingDate`)
  * - Checks locked/closed FY and negative-stock running balance per godown
  * - Keeps Stock-in-hand / Opening Balance Equity balanced and writes audit log
  */
@@ -1259,11 +1286,36 @@ export async function syncOpeningStockByGodown(
     rows: GodownOpeningBalanceInput[];
     purchaseOrderId?: string | null;
     grnId?: string | null;
+    strictBatchExpiry?: boolean;
   },
 ): Promise<{ totalQuantity: Quantity; totalValue: Money }> {
   return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
-    const policy = await resolveCompanyGodownPolicy(tx, scope.companyId);
+    const [policy, itemMetaRows] = await Promise.all([
+      resolveCompanyGodownPolicy(tx, scope.companyId),
+      tx.execute<{
+        is_batch_wise: boolean;
+        track_expiry: boolean;
+        default_godown_id: string | null;
+      }>(sql`
+        SELECT COALESCE(is_batch_wise, false) AS is_batch_wise,
+               COALESCE(track_expiry, false) AS track_expiry,
+               default_godown_id::text AS default_godown_id
+        FROM stock_item
+        WHERE company_id = ${scope.companyId}::uuid
+          AND id = ${input.stockItemId}::uuid
+        LIMIT 1
+      `),
+    ]);
+    const itemFlags = itemMetaRows[0] ?? {
+      is_batch_wise: false,
+      track_expiry: false,
+      default_godown_id: null,
+    };
+    const requireBatch = itemFlags.is_batch_wise || itemFlags.track_expiry;
+    const requireExpiry = itemFlags.track_expiry;
+
     const validGodownIds = new Set(policy.godowns.map((g) => g.id));
+    const godownMap = new Map(policy.godowns.map((g) => [g.id, g]));
     const godownNameMap = new Map(policy.godowns.map((g) => [g.id, g.name]));
 
     // Check period lock / closed FY on opening date
@@ -1280,9 +1332,14 @@ export async function syncOpeningStockByGodown(
     }
 
     // Normalize & validate rows
-    const seenGodowns = new Set<string>();
+    const seenGodownBatches = new Set<string>();
     const normalized: Array<{
+      branchGstinId: string | null;
+      branchLabel: string | null;
       godownId: string | null;
+      batchName: string | null;
+      manufacturingDate: IsoDate | null;
+      expiryDate: IsoDate | null;
       quantity: Decimal;
       rate: Decimal;
       value: Decimal;
@@ -1325,13 +1382,42 @@ export async function syncOpeningStockByGodown(
         }
       }
 
-      const key = resolvedGodownId ?? "__primary__";
-      if (seenGodowns.has(key)) {
+      const godownMeta = resolvedGodownId
+        ? godownMap.get(resolvedGodownId)
+        : undefined;
+      const batchName = raw.batchName?.trim() || null;
+      const manufacturingDate = (raw.manufacturingDate?.trim() || null) as
+        | IsoDate
+        | null;
+      const expiryDate = (raw.expiryDate?.trim() || null) as IsoDate | null;
+
+      if (manufacturingDate && expiryDate && expiryDate < manufacturingDate) {
         throw new Error(
-          `Duplicate godown "${godownNameMap.get(key) ?? "Primary"}" in opening stock rows.`,
+          `Batch "${batchName ?? "opening"}" expiry date (${expiryDate}) cannot be earlier than manufacturing date (${manufacturingDate}).`,
         );
       }
-      seenGodowns.add(key);
+      if (input.strictBatchExpiry && requireBatch && !batchName) {
+        throw new Error(
+          "Batch number is required for opening stock when batch tracking is enabled.",
+        );
+      }
+      if (input.strictBatchExpiry && requireExpiry && !expiryDate) {
+        throw new Error(
+          "Expiry date is required for opening stock when expiry tracking is enabled.",
+        );
+      }
+
+      const batchKey = `${resolvedGodownId ?? "__primary__"}::${(batchName ?? "").toLowerCase()}`;
+      if (seenGodownBatches.has(batchKey)) {
+        const gLabel =
+          godownNameMap.get(resolvedGodownId ?? "") ?? "Primary";
+        throw new Error(
+          batchName
+            ? `Duplicate batch "${batchName}" in godown "${gLabel}".`
+            : `Duplicate godown "${gLabel}" in opening stock rows.`,
+        );
+      }
+      seenGodownBatches.add(batchKey);
 
       const rate = new Decimal(
         (raw.rate ?? "").trim() || input.defaultRate || "0",
@@ -1340,8 +1426,21 @@ export async function syncOpeningStockByGodown(
         throw new Error("Opening stock rate cannot be negative.");
       }
       const value = new Decimal(qty.times(rate).toFixed(2));
+      const branchGstinId =
+        raw.branchGstinId?.trim() || godownMeta?.branchGstinId || null;
+      const branchLabel =
+        raw.branchLabel?.trim() ||
+        godownMeta?.branchGstin ||
+        godownMeta?.parentName ||
+        null;
+
       normalized.push({
+        branchGstinId,
+        branchLabel,
         godownId: resolvedGodownId,
+        batchName,
+        manufacturingDate,
+        expiryDate,
         quantity: qty,
         rate,
         value,
@@ -1352,16 +1451,70 @@ export async function syncOpeningStockByGodown(
     const existingRows = await tx.execute<{
       id: string;
       godown_id: string | null;
+      batch_name: string | null;
+      manufacturing_date: string | null;
+      expiry_date: string | null;
+      occurred_on: string;
       quantity: string;
       rate: string;
       value: string;
     }>(sql`
-      SELECT id::text, godown_id::text, quantity::text, rate::text, value::text
+      SELECT id::text, godown_id::text, batch_name,
+             manufacturing_date::text, expiry_date::text,
+             occurred_on::text, quantity::text, rate::text, value::text
       FROM stock_movement
       WHERE company_id = ${scope.companyId}::uuid
         AND stock_item_id = ${input.stockItemId}::uuid
         AND kind = 'opening'
+      ORDER BY id ASC
     `);
+
+    const fingerprintExisting = existingRows
+      .map((r) =>
+        [
+          r.godown_id ?? "",
+          (r.batch_name ?? "").toLowerCase(),
+          r.manufacturing_date ?? "",
+          r.expiry_date ?? "",
+          r.occurred_on ?? "",
+          new Decimal(r.quantity || "0").toFixed(4),
+          new Decimal(r.value || "0").toFixed(2),
+        ].join("|"),
+      )
+      .sort()
+      .join(";");
+    const fingerprintNext = normalized
+      .map((r) =>
+        [
+          r.godownId ?? "",
+          (r.batchName ?? "").toLowerCase(),
+          r.manufacturingDate ?? "",
+          r.expiryDate ?? "",
+          input.date,
+          r.quantity.toFixed(4),
+          r.value.toFixed(2),
+        ].join("|"),
+      )
+      .sort()
+      .join(";");
+
+    const nextTotalQtyPre = normalized.reduce(
+      (s, r) => s.plus(r.quantity),
+      new Decimal(0),
+    );
+    const nextTotalValPre = normalized.reduce(
+      (s, r) => s.plus(r.value),
+      new Decimal(0),
+    );
+    if (
+      existingRows.length === normalized.length &&
+      fingerprintExisting === fingerprintNext
+    ) {
+      return {
+        totalQuantity: nextTotalQtyPre.toFixed(4) as Quantity,
+        totalValue: money(nextTotalValPre),
+      };
+    }
 
     const existingByGodown = new Map<
       string,
@@ -1382,7 +1535,8 @@ export async function syncOpeningStockByGodown(
 
     const nextByGodown = new Map<string, Decimal>();
     for (const row of normalized) {
-      nextByGodown.set(row.godownId ?? "__primary__", row.quantity);
+      const k = row.godownId ?? "__primary__";
+      nextByGodown.set(k, (nextByGodown.get(k) ?? new Decimal(0)).plus(row.quantity));
     }
 
     // Negative stock running-balance guard per godown when reducing/removing opening stock
@@ -1450,7 +1604,8 @@ export async function syncOpeningStockByGodown(
 
     let totalQty = new Decimal(0);
     let totalValue = new Decimal(0);
-    for (const row of normalized) {
+    for (let idx = 0; idx < normalized.length; idx += 1) {
+      const row = normalized[idx]!;
       totalQty = totalQty.plus(row.quantity);
       totalValue = totalValue.plus(row.value);
       const gName = row.godownId
@@ -1458,17 +1613,27 @@ export async function syncOpeningStockByGodown(
         : null;
       await tx.execute(sql`
         INSERT INTO stock_opening (
-          company_id, stock_item_id, godown_id, godown_name, quantity, rate, value
+          company_id, stock_item_id, branch_gstin_id, branch_label,
+          godown_id, godown_name, batch_name,
+          quantity, rate, value, manufacturing_date, expiry_date
         ) VALUES (
           ${scope.companyId}::uuid,
           ${input.stockItemId}::uuid,
+          ${row.branchGstinId ? sql`${row.branchGstinId}::uuid` : sql`NULL`},
+          ${row.branchLabel},
           ${row.godownId ? sql`${row.godownId}::uuid` : sql`NULL`},
           ${gName},
+          ${row.batchName},
           ${row.quantity.toFixed(4)}::numeric,
-          ${row.rate.toFixed(4)}::numeric,
-          ${row.value.toFixed(2)}::numeric
+          ${row.rate.toFixed(2)}::numeric,
+          ${row.value.toFixed(2)}::numeric,
+          ${row.manufacturingDate ? sql`${row.manufacturingDate}::date` : sql`NULL`},
+          ${row.expiryDate ? sql`${row.expiryDate}::date` : sql`NULL`}
         )
       `);
+      const batchSuffix = row.batchName
+        ? `:${row.batchName.toLowerCase()}`
+        : "";
       await insertMovement(tx, scope.companyId, {
         stockItemId: input.stockItemId,
         godownId: row.godownId,
@@ -1481,15 +1646,30 @@ export async function syncOpeningStockByGodown(
         voucherId: null,
         purchaseOrderId: input.purchaseOrderId ?? null,
         grnId: input.grnId ?? null,
-        referenceNote: "Opening stock",
-        idempotencyKey: `opening:${input.stockItemId}:${row.godownId ?? "primary"}`,
+        batchName: row.batchName,
+        manufacturingDate: row.manufacturingDate,
+        expiryDate: row.expiryDate,
+        referenceNote: row.batchName
+          ? `Opening stock · Batch ${row.batchName}`
+          : "Opening stock",
+        idempotencyKey: `opening:${input.stockItemId}:${row.godownId ?? "primary"}${batchSuffix}:${idx}`,
       });
     }
 
-    // Sync stock_item.opening_quantity & bump version
+    const weightedRate = totalQty.gt(0)
+      ? totalValue.div(totalQty).toFixed(2)
+      : "0.00";
+    const firstGodownId =
+      normalized.find((r) => Boolean(r.godownId))?.godownId ?? null;
+
+    // Sync stock_item.opening_quantity, opening_rate, opening_value, opening_date & bump version
     await tx.execute(sql`
       UPDATE stock_item
       SET opening_quantity = ${totalQty.toFixed(4)}::numeric,
+          opening_rate = ${weightedRate}::numeric,
+          opening_value = ${money(totalValue)}::numeric,
+          opening_date = ${normalized.length > 0 ? sql`${input.date}::date` : sql`opening_date`},
+          default_godown_id = COALESCE(default_godown_id, ${firstGodownId ? sql`${firstGodownId}::uuid` : sql`NULL`}),
           version = version + 1,
           updated_at = now()
       WHERE company_id = ${scope.companyId}::uuid
@@ -1530,11 +1710,13 @@ export async function syncOpeningStockByGodown(
       changes: {
         before: existingRows.map((r) => ({
           godownId: r.godown_id,
+          batchName: r.batch_name,
           quantity: r.quantity,
           value: r.value,
         })),
         after: normalized.map((r) => ({
           godownId: r.godownId,
+          batchName: r.batchName,
           quantity: r.quantity.toFixed(4),
           value: r.value.toFixed(2),
         })),

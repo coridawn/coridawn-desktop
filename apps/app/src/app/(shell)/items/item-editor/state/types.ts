@@ -20,6 +20,13 @@ export interface ItemEditorBundle {
   items: StockItemRow[];
   units: UnitRow[];
   godowns: GodownRow[];
+  branches?: Array<{
+    id: string;
+    name: string;
+    kind: "container_godown" | "branch_gstin";
+    branchGstin: string | null;
+    stateCode: string | null;
+  }>;
   groups: StockGroupRow[];
   categories: StockCategoryRow[];
   suppliers: Array<{ id: string; name: string }>;
@@ -31,6 +38,7 @@ export interface ItemEditorBundle {
   salespersons: Array<{ id: string; name: string }>;
   purchaseOrders?: Array<{ id: string; name: string }>;
   grns?: Array<{ id: string; name: string }>;
+  booksBeginDate?: string;
   viewPreference?: { mode: string; activeViews: string[] } | null;
   draft?: string | null;
 }
@@ -91,6 +99,11 @@ export type ItemEditorAction =
       draft: { data: ItemFormData; timestamp: number } | null;
     }
   | { type: "MARK_CLEAN" }
+  | {
+      type: "HYDRATE_FROM_SERVER";
+      data: ItemFormData;
+      provenance?: Record<string, FieldProvenance>;
+    }
   | {
       type: "ADD_VARIANT";
       variant: ItemVariantRow;

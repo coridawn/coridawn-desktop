@@ -307,10 +307,14 @@ export function QuickItemServiceDialog({
   >("weighted_average");
   const [reorderLevel, setReorderLevel] = React.useState("");
   const [reorderQty, setReorderQty] = React.useState("");
+  const [reorderMinOrderQty, setReorderMinOrderQty] = React.useState("");
+  const [reorderMaxOrderQty, setReorderMaxOrderQty] = React.useState("");
   const [minStockLevel, setMinStockLevel] = React.useState("");
   const [maxStockLevel, setMaxStockLevel] = React.useState("");
   const [isBatchWise, setIsBatchWise] = React.useState(false);
   const [trackExpiry, setTrackExpiry] = React.useState(false);
+  const [shelfLifeDays, setShelfLifeDays] = React.useState("");
+  const [expiryAlertDays, setExpiryAlertDays] = React.useState("30");
   const [isSerialWise, setIsSerialWise] = React.useState(false);
   const [allowNegativeStock, setAllowNegativeStock] = React.useState(false);
   const [incomeAccountId, setIncomeAccountId] =
@@ -403,10 +407,14 @@ export function QuickItemServiceDialog({
       setDefaultGodownId(NONE_VALUE);
       setReorderLevel("");
       setReorderQty("");
+      setReorderMinOrderQty("");
+      setReorderMaxOrderQty("");
       setMinStockLevel("");
       setMaxStockLevel("");
       setIsBatchWise(false);
       setTrackExpiry(false);
+      setShelfLifeDays("");
+      setExpiryAlertDays("30");
       setIsSerialWise(false);
       setAllowNegativeStock(false);
       setIncomeAccountId(NONE_VALUE);
@@ -687,10 +695,22 @@ export function QuickItemServiceDialog({
         reorderLevel:
           itemType === "stock" ? reorderLevel.trim() || null : null,
         reorderQty: itemType === "stock" ? reorderQty.trim() || null : null,
+        reorderMinOrderQty:
+          itemType === "stock" ? reorderMinOrderQty.trim() || null : null,
+        reorderMaxOrderQty:
+          itemType === "stock" ? reorderMaxOrderQty.trim() || null : null,
         minStockLevel:
           itemType === "stock" ? minStockLevel.trim() || null : null,
         maxStockLevel:
           itemType === "stock" ? maxStockLevel.trim() || null : null,
+        shelfLifeDays:
+          itemType === "stock" && shelfLifeDays.trim()
+            ? Number.parseInt(shelfLifeDays, 10) || null
+            : null,
+        expiryAlertDays:
+          itemType === "stock" && expiryAlertDays.trim()
+            ? Number.parseInt(expiryAlertDays, 10)
+            : 30,
         openingBalances:
           positiveOpeningRows.length > 0
             ? positiveOpeningRows.map((r) => ({
@@ -1726,33 +1746,37 @@ export function QuickItemServiceDialog({
                           />
                         </div>
                         <div className="flex flex-col gap-1.5">
-                          <Label htmlFor="quick-reorder-qty">Reorder qty</Label>
+                          <Label htmlFor="quick-reorder-min">Min order qty</Label>
                           <Input
-                            id="quick-reorder-qty"
+                            id="quick-reorder-min"
                             inputMode="decimal"
                             className="text-right tabular-nums"
-                            value={reorderQty}
-                            onChange={(e) => setReorderQty(e.target.value)}
+                            value={reorderMinOrderQty}
+                            onChange={(e) =>
+                              setReorderMinOrderQty(e.target.value)
+                            }
                           />
                         </div>
                         <div className="flex flex-col gap-1.5">
-                          <Label htmlFor="quick-min-stock">Min stock</Label>
+                          <Label htmlFor="quick-reorder-max">Max order cap</Label>
+                          <Input
+                            id="quick-reorder-max"
+                            inputMode="decimal"
+                            className="text-right tabular-nums"
+                            value={reorderMaxOrderQty}
+                            onChange={(e) =>
+                              setReorderMaxOrderQty(e.target.value)
+                            }
+                          />
+                        </div>
+                        <div className="flex flex-col gap-1.5">
+                          <Label htmlFor="quick-min-stock">Safety stock</Label>
                           <Input
                             id="quick-min-stock"
                             inputMode="decimal"
                             className="text-right tabular-nums"
                             value={minStockLevel}
                             onChange={(e) => setMinStockLevel(e.target.value)}
-                          />
-                        </div>
-                        <div className="flex flex-col gap-1.5">
-                          <Label htmlFor="quick-max-stock">Max stock</Label>
-                          <Input
-                            id="quick-max-stock"
-                            inputMode="decimal"
-                            className="text-right tabular-nums"
-                            value={maxStockLevel}
-                            onChange={(e) => setMaxStockLevel(e.target.value)}
                           />
                         </div>
                       </div>
@@ -1763,7 +1787,10 @@ export function QuickItemServiceDialog({
                           <Switch
                             aria-label="Track batches"
                             checked={isBatchWise}
-                            onCheckedChange={setIsBatchWise}
+                            onCheckedChange={(checked) => {
+                              setIsBatchWise(checked);
+                              if (!checked) setTrackExpiry(false);
+                            }}
                           />
                         </label>
                         <label className="flex cursor-pointer items-center justify-between gap-2 rounded-md border border-border px-3 py-2 text-xs">
@@ -1771,7 +1798,10 @@ export function QuickItemServiceDialog({
                           <Switch
                             aria-label="Track expiry dates"
                             checked={trackExpiry}
-                            onCheckedChange={setTrackExpiry}
+                            onCheckedChange={(checked) => {
+                              setTrackExpiry(checked);
+                              if (checked) setIsBatchWise(true);
+                            }}
                           />
                         </label>
                         <label className="flex cursor-pointer items-center justify-between gap-2 rounded-md border border-border px-3 py-2 text-xs">
@@ -1791,6 +1821,37 @@ export function QuickItemServiceDialog({
                           />
                         </label>
                       </div>
+
+                      {(isBatchWise || trackExpiry) && (
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          <div className="flex flex-col gap-1.5">
+                            <Label htmlFor="quick-shelf-life">
+                              Shelf life (days)
+                            </Label>
+                            <Input
+                              id="quick-shelf-life"
+                              inputMode="numeric"
+                              className="text-right tabular-nums"
+                              value={shelfLifeDays}
+                              onChange={(e) => setShelfLifeDays(e.target.value)}
+                            />
+                          </div>
+                          <div className="flex flex-col gap-1.5">
+                            <Label htmlFor="quick-expiry-alert">
+                              Expiry alert (days before)
+                            </Label>
+                            <Input
+                              id="quick-expiry-alert"
+                              inputMode="numeric"
+                              className="text-right tabular-nums"
+                              value={expiryAlertDays}
+                              onChange={(e) =>
+                                setExpiryAlertDays(e.target.value)
+                              }
+                            />
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
 

@@ -48,7 +48,7 @@ function readWorkbookXmlFromXlsx(buffer: Buffer): string {
 
 const GOLDEN_README_ADVANCED = [
   ["Template Version", CATALOG_WORKBOOK_VERSION],
-  ["Workbook Mode", "Advanced (33 item columns + Unit Conversions)"],
+  ["Workbook Mode", "Advanced (39 item columns + Unit Conversions)"],
   ["Color Legend — Dark Blue Header", "Required column marked with * (must not be blank when row is filled)."],
   ["Color Legend — Ocean Blue / Slate", "Recommended / optional columns with built-in Excel dropdowns."],
   ["Color Legend — Grey Italic Row / Fill", "Grey Row 2 example is skipped on import; muted existing master rows are read-only reference seeds."],
@@ -98,7 +98,7 @@ describe("M3 Dynamic ExcelJS Catalog Workbooks, Validation & Round-Trip", () => 
     );
   });
 
-  it("generates Basic (12 cols, 8 sheets) & Advanced (33 cols, 9 sheets) workbooks with named ranges, formulas, conditional formatting & cache hits", async () => {
+  it("generates Basic (12 cols, 8 sheets) & Advanced (39 cols, 9 sheets) workbooks with named ranges, formulas, conditional formatting & cache hits", async () => {
     const t0 = performance.now();
     const basic = await generateCatalogWorkbookXlsx(sampleCtx({ mode: "basic" }));
     const basicMs = performance.now() - t0;
@@ -117,7 +117,7 @@ describe("M3 Dynamic ExcelJS Catalog Workbooks, Validation & Round-Trip", () => 
     expect(adv1.catalogHash).toBe(computeCatalogVersionHash(sampleCtx({ mode: "advanced" })));
     expect(basic.headers).toHaveLength(12);
     expect(basic.headers).toEqual([...BASIC_ITEM_COLUMNS]);
-    expect(adv1.headers).toHaveLength(33);
+    expect(adv1.headers).toHaveLength(39);
     expect(adv1.headers).toEqual([...ADVANCED_ITEM_COLUMNS]);
 
     const wbBasic = new ExcelJS.Workbook();
@@ -262,6 +262,16 @@ describe("M3 Dynamic ExcelJS Catalog Workbooks, Validation & Round-Trip", () => 
     row3.getCell(18).value = 6.125;
     row3.getCell(19).value = "CTN";
     row3.getCell(20).value = 0.083333;
+    row3.getCell(21).value = 25;
+    row3.getCell(22).value = 10;
+    row3.getCell(23).value = "Yes";
+    row3.getCell(24).value = "Yes";
+    row3.getCell(34).value = 100;
+    row3.getCell(35).value = 365;
+    row3.getCell(36).value = 45;
+    row3.getCell(37).value = "B-SCH-01";
+    row3.getCell(38).value = "2026-04-01";
+    row3.getCell(39).value = "2027-04-01";
 
     const editedBuf = Buffer.from(await wb.xlsx.writeBuffer());
     const parsed = await verifyAndParseCatalogWorkbook(editedBuf, {
@@ -286,6 +296,8 @@ describe("M3 Dynamic ExcelJS Catalog Workbooks, Validation & Round-Trip", () => 
     });
     expect(Object.keys(mappedGoods.columnMap)).toContain("altUnit1");
     expect(Object.keys(mappedGoods.columnMap)).toContain("altFactor1");
+    expect(Object.keys(mappedGoods.columnMap)).toContain("reorderMinOrderQty");
+    expect(Object.keys(mappedGoods.columnMap)).toContain("reorderMaxOrderQty");
 
     const mapped = FieldMappingEngine.autoMapColumns({
       entityType: "items",
@@ -308,5 +320,64 @@ describe("M3 Dynamic ExcelJS Catalog Workbooks, Validation & Round-Trip", () => 
     expect(transformed.validRows[1]?.values["altUnit1"]).toBe("BOX");
     expect(transformed.validRows[1]?.values["altFactor1"]).toBe("6.125000");
     expect(transformed.validRows[1]?.values["altFactor2"]).toBe("0.083333");
+    expect(transformed.validRows[1]?.values["reorderLevel"]).toBe("25");
+    expect(transformed.validRows[1]?.values["reorderMinOrderQty"]).toBe("10");
+    expect(transformed.validRows[1]?.values["reorderMaxOrderQty"]).toBe("100");
+    expect(transformed.validRows[1]?.values["shelfLifeDays"]).toBe("365");
+    expect(transformed.validRows[1]?.values["expiryAlertDays"]).toBe("45");
+    expect(transformed.validRows[1]?.values["openingBatch"]).toBe("B-SCH-01");
+    expect(transformed.validRows[1]?.values["openingMfgDate"]).toBe("2026-04-01");
+    expect(transformed.validRows[1]?.values["openingExpiryDate"]).toBe("2027-04-01");
+
+    const invalidCheck = FieldMappingEngine.transformRows({
+      entityType: "items",
+      rows: [
+        [
+          "Invalid Policy Item",
+          "goods",
+          "Primary",
+          "",
+          "NOS",
+          "100",
+          "80",
+          "8536",
+          "18",
+          "5",
+          "80",
+          "Main Location",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "20",
+          "50",
+          "Yes",
+          "Yes",
+          "0",
+          "applicable",
+          "No",
+          "No",
+          "eligible",
+          "",
+          "",
+          "",
+          "",
+          "10",
+          "365",
+          "30",
+          "B-BAD",
+          "2026-06-01",
+          "2026-05-01",
+        ],
+      ],
+      columnMap: mapped.columnMap,
+    });
+    expect(invalidCheck.invalidRows).toHaveLength(1);
+    expect(invalidCheck.invalidRows[0]?.errors.join(" ")).toMatch(/Max order qty/i);
+    expect(invalidCheck.invalidRows[0]?.errors.join(" ")).toMatch(/Expiry date/i);
   });
 });

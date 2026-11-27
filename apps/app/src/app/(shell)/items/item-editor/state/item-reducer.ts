@@ -1,3 +1,7 @@
+import {
+  summarizeOpeningStockRows,
+  type OpeningBalanceFormRow,
+} from "@indisoftpro/contracts";
 import type { ItemEditorAction, ItemEditorState } from "./types";
 
 export function itemEditorReducer(
@@ -9,13 +13,58 @@ export function itemEditorReducer(
       const nextErrors = { ...state.errors };
       delete nextErrors[action.field];
 
+      const patched: Partial<typeof state.data> = {
+        [action.field]: action.value,
+      };
+      if (action.field === "openingBalances") {
+        const rows = Array.isArray(action.value)
+          ? (action.value as OpeningBalanceFormRow[])
+          : [];
+        const summary = summarizeOpeningStockRows(
+          rows,
+          state.data.openingRate || state.data.buyingPrice || "0.00",
+        );
+        patched.openingQuantity = summary.totalQuantity;
+        patched.openingRate = summary.weightedAverageRate;
+        patched.openingValue = summary.totalValue;
+        const firstGodown = rows.find((r) => Boolean(r.godownId))?.godownId ?? null;
+        if (firstGodown) {
+          patched.godownId = firstGodown;
+        }
+        delete nextErrors["openingQuantity"];
+        delete nextErrors["openingRate"];
+        delete nextErrors["godownId"];
+      } else if (action.field === "trackExpiry" && action.value === true) {
+        patched.isBatchWise = true;
+        patched.hasBatchTracking = true;
+        delete nextErrors["isBatchWise"];
+      } else if (action.field === "isBatchWise") {
+        patched.hasBatchTracking = Boolean(action.value);
+        if (!action.value) patched.trackExpiry = false;
+      } else if (action.field === "hasBatchTracking") {
+        patched.isBatchWise = Boolean(action.value);
+        if (!action.value) patched.trackExpiry = false;
+      } else if (action.field === "isSerialWise") {
+        patched.hasSerialTracking = Boolean(action.value);
+      } else if (action.field === "hasSerialTracking") {
+        patched.isSerialWise = Boolean(action.value);
+      } else if (action.field === "reorderMinOrderQty") {
+        patched.minimumOrderQty = (action.value as string | null) ?? null;
+        patched.minOrderQty = (action.value as string | null) ?? null;
+      } else if (action.field === "minimumOrderQty") {
+        patched.reorderMinOrderQty = (action.value as string | null) ?? null;
+        patched.minOrderQty = (action.value as string | null) ?? null;
+      } else if (action.field === "sku") {
+        patched.partNumber = (action.value as string | null) ?? null;
+      }
+
       return {
         ...state,
         dirty: true,
         errors: nextErrors,
         data: {
           ...state.data,
-          [action.field]: action.value,
+          ...patched,
         },
         provenance: {
           ...state.provenance,
@@ -215,6 +264,18 @@ export function itemEditorReducer(
         isSaving: false,
         saveError: null,
         errors: {},
+      };
+    }
+
+    case "HYDRATE_FROM_SERVER": {
+      return {
+        ...state,
+        dirty: false,
+        isSaving: false,
+        saveError: null,
+        errors: {},
+        data: action.data,
+        provenance: action.provenance ?? state.provenance,
       };
     }
 

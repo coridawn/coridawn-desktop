@@ -9,11 +9,12 @@ const {
   workTask,
   workTaskEvent,
 } = schema;
-import type {
-  ReportScope,
-  WorkSignalType,
-  WorkTaskPriority,
-  WorkTaskSourceRefDto,
+import {
+  computeReorderSuggestion,
+  type ReportScope,
+  type WorkSignalType,
+  type WorkTaskPriority,
+  type WorkTaskSourceRefDto,
 } from "@indisoftpro/contracts";
 import { normalizeRole } from "../security/rbac";
 import { addIstDays, toIstDate } from "./ist-date";
@@ -184,17 +185,48 @@ export async function syncAutoTasksForCompany(
         id: string;
         name: string;
         sku: string | null;
+        unit_symbol: string | null;
+        reorder_level: string;
+        reorder_min_order_qty: string | null;
+        reorder_max_order_qty: string | null;
+        available_qty: string;
       }>(sql`
-        SELECT si.id::text, si.name, si.sku
+        SELECT si.id::text, si.name, si.sku,
+               u.symbol AS unit_symbol,
+               si.reorder_level::text,
+               COALESCE(si.reorder_min_order_qty, si.minimum_order_qty)::text AS reorder_min_order_qty,
+               si.reorder_max_order_qty::text AS reorder_max_order_qty,
+               COALESCE(
+                 SUM(
+                   CASE
+                     WHEN sm.id IS NULL THEN 0
+                     WHEN sm.godown_id IS NOT NULL AND COALESCE(g.include_in_available_stock, true) = false THEN 0
+                     WHEN sm.direction = 'in' THEN sm.quantity
+                     ELSE -sm.quantity
+                   END
+                 ),
+                 0
+               )::text AS available_qty
         FROM stock_item si
+        LEFT JOIN unit u ON u.id = si.unit_id
         LEFT JOIN stock_movement sm
           ON sm.company_id = si.company_id AND sm.stock_item_id = si.id
+        LEFT JOIN godown g
+          ON g.id = sm.godown_id AND g.company_id = sm.company_id
         WHERE si.company_id = ${scope.companyId}::uuid
           AND si.is_active = true
+          AND COALESCE(si.item_type, 'stock') <> 'service'
           AND COALESCE(si.reorder_level, 0) > 0
-        GROUP BY si.id, si.name, si.sku, si.reorder_level
+        GROUP BY si.id, si.name, si.sku, u.symbol, si.reorder_level, si.reorder_min_order_qty, si.reorder_max_order_qty, si.minimum_order_qty
         HAVING COALESCE(
-          SUM(CASE WHEN sm.direction = 'in' THEN sm.quantity ELSE -sm.quantity END),
+          SUM(
+            CASE
+              WHEN sm.id IS NULL THEN 0
+              WHEN sm.godown_id IS NOT NULL AND COALESCE(g.include_in_available_stock, true) = false THEN 0
+              WHEN sm.direction = 'in' THEN sm.quantity
+              ELSE -sm.quantity
+            END
+          ),
           0
         ) <= si.reorder_level
         ORDER BY si.name ASC
@@ -296,11 +328,20 @@ export async function syncAutoTasksForCompany(
 
     for (const s of lowStockRows) {
       const code = s.sku ? ` (${s.sku})` : "";
+      const suggestion = computeReorderSuggestion({
+        currentAvailableStock: s.available_qty,
+        reorderLevel: s.reorder_level,
+        minOrderQty: s.reorder_min_order_qty,
+        maxOrderQty: s.reorder_max_order_qty,
+        baseUnitLabel: s.unit_symbol,
+      });
+      const unitSuffix = s.unit_symbol ? ` ${s.unit_symbol}` : "";
+      const desc = `Available ${suggestion.currentAvailableStock}${unitSuffix} <= reorder level ${suggestion.reorderLevel ?? s.reorder_level}${unitSuffix}. Suggested order: ${suggestion.suggestedOrderQty}${unitSuffix}${suggestion.capExceeded ? " (capped at max order qty)" : ""}.`;
       candidates.push({
         signalType: "low_stock_item",
         sourceKey: `low_stock_item:${s.id}:${istDate}`,
         title: `Replenish low-stock item ${s.name}${code}`,
-        description: "Available quantity is at or below reorder level.",
+        description: desc,
         dueDate: addIstDays(istDate, 1),
         sourceRef: {
           entityType: "stock_item",

@@ -1,12 +1,13 @@
 import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
 import { createDb, createSql, withTenantTx } from "@indisoftpro/db";
-import type {
-  IsoDate,
-  Money,
-  Quantity,
-  ReportScope,
-  StockLevel,
+import {
+  computeReorderSuggestion,
+  type IsoDate,
+  type Money,
+  type Quantity,
+  type ReportScope,
+  type StockLevel,
 } from "@indisoftpro/contracts";
 
 const pgClient = createSql();
@@ -63,10 +64,13 @@ export interface BatchExpiryRow {
   stockItemId: string;
   stockItemName: string;
   unitSymbol: string | null;
+  branchLabel: string | null;
   godownId: string | null;
   godownName: string | null;
   batchName: string | null;
+  manufacturingDate: string | null;
   expiryDate: string | null;
+  expiryAlertDays: number;
   quantity: Quantity;
   value: Money;
   daysToExpiry: number | null;
@@ -106,6 +110,13 @@ export interface StockValueRow {
   valuationRate: Money;
   value: Money;
   reorderLevel: Quantity | null;
+  reorderMinOrderQty: Quantity | null;
+  reorderMaxOrderQty: Quantity | null;
+  suggestedOrderQty: Quantity;
+  shortfallQty: Quantity;
+  capExceeded: boolean;
+  preferredSupplierId: string | null;
+  altUnitHint: string | null;
   isLowStock: boolean;
 }
 
@@ -202,6 +213,12 @@ type RawLevel = {
   godown_name: string | null;
   unit_symbol: string | null;
   reorder_level: string | null;
+  reorder_min_order_qty: string | null;
+  reorder_max_order_qty: string | null;
+  minimum_order_qty: string | null;
+  preferred_supplier_id: string | null;
+  alt_unit_symbol: string | null;
+  alt_factor: string | null;
   qty: string;
   val: string;
 };
@@ -244,6 +261,12 @@ function levelsAt(
              g.name AS godown_name,
              u.symbol AS unit_symbol,
              i.reorder_level::text AS reorder_level,
+             i.reorder_min_order_qty::text AS reorder_min_order_qty,
+             i.reorder_max_order_qty::text AS reorder_max_order_qty,
+             i.minimum_order_qty::text AS minimum_order_qty,
+             i.preferred_supplier_id::text AS preferred_supplier_id,
+             alt.alt_unit_symbol,
+             alt.alt_factor,
              COALESCE(SUM(CASE WHEN m.direction = 'in'
                                THEN m.quantity ELSE -m.quantity END), 0)::text AS qty,
              COALESCE(SUM(CASE WHEN m.direction = 'in'
@@ -252,6 +275,15 @@ function levelsAt(
         JOIN stock_item i ON i.id = m.stock_item_id
         LEFT JOIN godown g ON g.id = m.godown_id
         LEFT JOIN unit u ON u.id = i.unit_id
+        LEFT JOIN LATERAL (
+          SELECT COALESCE(au.symbol, au.name) AS alt_unit_symbol,
+                 iuc.factor::text AS alt_factor
+          FROM item_unit_conversion iuc
+          JOIN unit au ON au.id = iuc.alt_unit_id AND au.company_id = iuc.company_id
+          WHERE iuc.company_id = i.company_id AND iuc.item_id = i.id
+          ORDER BY iuc.sort_order ASC
+          LIMIT 1
+        ) alt ON true
       WHERE m.company_id = ${scope.companyId}::uuid
         AND m.occurred_on <= ${asOf}
         ${itemFilter}
@@ -259,7 +291,9 @@ function levelsAt(
         ${reportVisibilityFilter}
         ${availabilityFilter}
       GROUP BY m.stock_item_id, i.name, m.godown_id, g.name, u.symbol,
-               i.reorder_level
+               i.reorder_level, i.reorder_min_order_qty, i.reorder_max_order_qty,
+               i.minimum_order_qty, i.preferred_supplier_id,
+               alt.alt_unit_symbol, alt.alt_factor
       ORDER BY i.name, g.name NULLS FIRST
     `),
   );
@@ -299,6 +333,28 @@ function toValueRow(row: RawLevel): StockValueRow {
   const reorderLevel = row.reorder_level
     ? asQuantity(new Decimal(row.reorder_level))
     : null;
+  const effectiveMinRaw = row.reorder_min_order_qty ?? row.minimum_order_qty;
+  const reorderMinOrderQty = effectiveMinRaw
+    ? asQuantity(new Decimal(effectiveMinRaw))
+    : null;
+  const reorderMaxOrderQty = row.reorder_max_order_qty
+    ? asQuantity(new Decimal(row.reorder_max_order_qty))
+    : null;
+  const suggestion = computeReorderSuggestion({
+    currentAvailableStock: qty.toFixed(4),
+    reorderLevel: row.reorder_level,
+    minOrderQty: effectiveMinRaw,
+    maxOrderQty: row.reorder_max_order_qty,
+    baseUnitLabel: row.unit_symbol,
+    primaryAltConversion:
+      row.alt_unit_symbol && row.alt_factor
+        ? {
+            altUnitSymbol: row.alt_unit_symbol,
+            baseUnitSymbol: row.unit_symbol,
+            factor: row.alt_factor,
+          }
+        : null,
+  });
   return {
     stockItemId: row.stock_item_id,
     stockItemName: row.stock_item_name,
@@ -307,8 +363,14 @@ function toValueRow(row: RawLevel): StockValueRow {
     valuationRate: rateOf(val, qty),
     value: asMoney(val),
     reorderLevel,
-    isLowStock:
-      reorderLevel !== null && qty.lte(new Decimal(row.reorder_level ?? "0")),
+    reorderMinOrderQty,
+    reorderMaxOrderQty,
+    suggestedOrderQty: suggestion.suggestedOrderQty as Quantity,
+    shortfallQty: suggestion.shortfallQty as Quantity,
+    capExceeded: suggestion.capExceeded,
+    preferredSupplierId: row.preferred_supplier_id ?? null,
+    altUnitHint: suggestion.altUnitHint,
+    isLowStock: suggestion.needsReorder,
   };
 }
 
@@ -391,12 +453,28 @@ export function createStockValuation(): StockValuation {
                    NULL::text AS godown_name,
                    u.symbol AS unit_symbol,
                    i.reorder_level::text AS reorder_level,
+                   i.reorder_min_order_qty::text AS reorder_min_order_qty,
+                   i.reorder_max_order_qty::text AS reorder_max_order_qty,
+                   i.minimum_order_qty::text AS minimum_order_qty,
+                   i.preferred_supplier_id::text AS preferred_supplier_id,
+                   alt.alt_unit_symbol,
+                   alt.alt_factor,
                    '0.0000'::text AS qty,
                    '0.00'::text AS val
             FROM stock_item i
               LEFT JOIN unit u ON u.id = i.unit_id
+              LEFT JOIN LATERAL (
+                SELECT COALESCE(au.symbol, au.name) AS alt_unit_symbol,
+                       iuc.factor::text AS alt_factor
+                FROM item_unit_conversion iuc
+                JOIN unit au ON au.id = iuc.alt_unit_id AND au.company_id = iuc.company_id
+                WHERE iuc.company_id = i.company_id AND iuc.item_id = i.id
+                ORDER BY iuc.sort_order ASC
+                LIMIT 1
+              ) alt ON true
             WHERE i.company_id = ${scope.companyId}::uuid
               AND i.is_active
+              AND COALESCE(i.item_type, 'stock') <> 'service'
             ORDER BY i.name
           `),
       );
@@ -606,7 +684,7 @@ export function createStockValuation(): StockValuation {
 
     async listBatchExpirySummary(scope, options) {
       const asOf = options?.asOf ?? scope.period.to;
-      const soonDays = options?.expiringWithinDays ?? 30;
+      const defaultSoonDays = options?.expiringWithinDays ?? 30;
       const itemFilter = options?.stockItemId
         ? sql`AND m.stock_item_id = ${options.stockItemId}::uuid`
         : sql``;
@@ -629,10 +707,13 @@ export function createStockValuation(): StockValuation {
             stock_item_id: string;
             stock_item_name: string;
             unit_symbol: string | null;
+            branch_label: string | null;
             godown_id: string | null;
             godown_name: string | null;
             batch_name: string | null;
+            manufacturing_date: string | null;
             expiry_date: string | null;
+            expiry_alert_days: number;
             qty: string;
             val: string;
             days_to_expiry: number | null;
@@ -640,10 +721,13 @@ export function createStockValuation(): StockValuation {
             SELECT m.stock_item_id,
                    i.name AS stock_item_name,
                    u.symbol AS unit_symbol,
+                   COALESCE(so.branch_label, g.branch_gstin, pg.name, g.parent_name) AS branch_label,
                    m.godown_id,
                    g.name AS godown_name,
                    m.batch_name,
+                   COALESCE(MIN(m.manufacturing_date), MIN(so.manufacturing_date))::text AS manufacturing_date,
                    m.expiry_date::text AS expiry_date,
+                   COALESCE(i.expiry_alert_days, ${defaultSoonDays})::int AS expiry_alert_days,
                    SUM(CASE WHEN m.direction = 'in' THEN m.quantity ELSE -m.quantity END)::text AS qty,
                    SUM(CASE WHEN m.direction = 'in' THEN m.value ELSE -m.value END)::text AS val,
                    CASE
@@ -653,37 +737,54 @@ export function createStockValuation(): StockValuation {
             FROM stock_movement m
               JOIN stock_item i ON i.id = m.stock_item_id
               LEFT JOIN godown g ON g.id = m.godown_id
+              LEFT JOIN godown pg ON pg.id = g.parent_id AND pg.company_id = g.company_id
               LEFT JOIN unit u ON u.id = i.unit_id
+              LEFT JOIN LATERAL (
+                SELECT so0.branch_label, so0.manufacturing_date
+                FROM stock_opening so0
+                WHERE so0.company_id = m.company_id
+                  AND so0.stock_item_id = m.stock_item_id
+                  AND so0.godown_id IS NOT DISTINCT FROM m.godown_id
+                  AND so0.batch_name IS NOT DISTINCT FROM m.batch_name
+                LIMIT 1
+              ) so ON true
             WHERE m.company_id = ${scope.companyId}::uuid
               AND m.occurred_on <= ${asOf}::date
-              AND (i.is_batch_wise = true OR m.batch_name IS NOT NULL OR m.expiry_date IS NOT NULL)
+              AND (i.is_batch_wise = true OR i.track_expiry = true OR m.batch_name IS NOT NULL OR m.expiry_date IS NOT NULL)
               ${itemFilter}
               ${godownFilter}
               ${reportVisibilityFilter}
-            GROUP BY m.stock_item_id, i.name, u.symbol, m.godown_id, g.name,
-                     m.batch_name, m.expiry_date
+            GROUP BY m.stock_item_id, i.name, u.symbol,
+                     COALESCE(so.branch_label, g.branch_gstin, pg.name, g.parent_name),
+                     m.godown_id, g.name,
+                     m.batch_name, m.expiry_date, i.expiry_alert_days
             HAVING SUM(CASE WHEN m.direction = 'in' THEN m.quantity ELSE -m.quantity END) <> 0
             ORDER BY m.expiry_date ASC NULLS LAST, i.name, m.batch_name NULLS LAST
           `),
       );
       return rows.map((row) => {
         const dte = row.days_to_expiry;
+        const alertWindow =
+          options?.expiringWithinDays ?? Number(row.expiry_alert_days ?? 30);
         const status: BatchExpiryRow["status"] =
           dte === null
             ? "no_expiry"
             : dte < 0
               ? "expired"
-              : dte <= soonDays
+              : dte <= alertWindow
                 ? "expiring_soon"
                 : "active";
         return {
           stockItemId: row.stock_item_id,
           stockItemName: row.stock_item_name,
           unitSymbol: row.unit_symbol,
+          branchLabel: row.branch_label,
           godownId: row.godown_id,
           godownName: row.godown_name,
           batchName: row.batch_name,
+          manufacturingDate: row.manufacturing_date,
           expiryDate: row.expiry_date,
+          expiryAlertDays: Number(row.expiry_alert_days ?? 30),
           quantity: asQuantity(new Decimal(row.qty)),
           value: asMoney(new Decimal(row.val)),
           daysToExpiry: dte,

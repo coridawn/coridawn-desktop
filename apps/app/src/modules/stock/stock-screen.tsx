@@ -10,6 +10,7 @@ import { useTable, type ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
+import { NumericInput } from "@indisoftpro/ui/components/patterns/numeric-input";
 import {
   Dialog,
   DialogDescription,
@@ -18,6 +19,7 @@ import {
   DialogPopup,
   DialogTitle,
 } from "@indisoftpro/ui/components/ui/dialog";
+import { updateItemReorderPolicyAction } from "@/app/(shell)/items/actions";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import { Money } from "@indisoftpro/ui/components/ui/money";
@@ -99,6 +101,13 @@ export function StockScreen({
   const [error, setError] = useState<string | null>(null);
   const [countOpen, setCountOpen] = useState(false);
   const [transferOpen, setTransferOpen] = useState(false);
+  const [reorderEditing, setReorderEditing] = useState<
+    StockView["lowStock"][number] | null
+  >(null);
+  const [reorderLvlDraft, setReorderLvlDraft] = useState("");
+  const [reorderMinDraft, setReorderMinDraft] = useState("");
+  const [reorderMaxDraft, setReorderMaxDraft] = useState("");
+  const [reorderErr, setReorderErr] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<string>(
     splitByGodown ? "godowns" : "overview",
   );
@@ -421,16 +430,34 @@ export function StockScreen({
         },
       },
       {
-        id: "suggested",
-        accessorFn: (row) => {
-          const inStock = new Decimal(row.quantity);
-          const reorder = row.reorderLevel
-            ? new Decimal(row.reorderLevel)
-            : null;
-          return reorder
-            ? Decimal.max(0, reorder.minus(inStock)).toString()
-            : "0";
+        id: "orderBounds",
+        accessorFn: (row) => row.reorderMinOrderQty ?? row.reorderMaxOrderQty ?? "",
+        header: ({ column }) => (
+          <DataGridColumnHeader
+            column={column}
+            title="Min / Max order"
+            visibility
+          />
+        ),
+        cell: ({ row }) => {
+          const min = row.original.reorderMinOrderQty;
+          const max = row.original.reorderMaxOrderQty;
+          if (!min && !max) return "—";
+          return (
+            <span className="tabular-nums text-xs text-muted-foreground">
+              {min ?? "—"} / {max ?? "—"}
+            </span>
+          );
         },
+        meta: {
+          headerTitle: "Min / Max order",
+          headerClassName: "text-right tabular-nums",
+          cellClassName: "text-right tabular-nums",
+        },
+      },
+      {
+        id: "suggested",
+        accessorFn: (row) => row.suggestedOrderQty ?? "0",
         header: ({ column }) => (
           <DataGridColumnHeader
             column={column}
@@ -439,22 +466,27 @@ export function StockScreen({
           />
         ),
         cell: ({ row }) => {
-          const inStock = new Decimal(row.original.quantity);
-          const reorder = row.original.reorderLevel
-            ? new Decimal(row.original.reorderLevel)
-            : null;
-          const suggested = reorder
-            ? Decimal.max(0, reorder.minus(inStock))
-            : new Decimal(0);
-          return suggested.greaterThan(0) ? (
-            <Quantity
-              decimals={4}
-              showUnit
-              unit={row.original.unitSymbol ?? undefined}
-              value={suggested.toString()}
-            />
-          ) : (
-            "—"
+          const suggested = new Decimal(row.original.suggestedOrderQty || "0");
+          if (!suggested.greaterThan(0)) return "—";
+          return (
+            <div className="flex flex-col items-end gap-0.5">
+              <div className="flex items-center justify-end gap-1.5">
+                {row.original.capExceeded && (
+                  <Badge variant="warning-light">Cap exceeded</Badge>
+                )}
+                <Quantity
+                  decimals={4}
+                  showUnit
+                  unit={row.original.unitSymbol ?? undefined}
+                  value={row.original.suggestedOrderQty}
+                />
+              </div>
+              {row.original.altUnitHint && (
+                <span className="text-xs text-muted-foreground">
+                  {row.original.altUnitHint}
+                </span>
+              )}
+            </div>
           );
         },
         sortFn: compareDecimalValues,
@@ -469,24 +501,41 @@ export function StockScreen({
         header: () => null,
         enableSorting: false,
         enableHiding: false,
-        size: 160,
+        size: 250,
         cell: ({ row }) => (
-          <Button
-            size="sm"
-            variant="secondary"
-            render={
-              <Link
-                href={`/vouchers/new?type=purchases&item=${row.original.stockItemId}`}
-              />
-            }
-          >
-            Record purchase
-          </Button>
+          <div className="flex items-center justify-end gap-2">
+            {canWrite && (
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  setReorderEditing(row.original);
+                  setReorderLvlDraft(row.original.reorderLevel ?? "");
+                  setReorderMinDraft(row.original.reorderMinOrderQty ?? "");
+                  setReorderMaxDraft(row.original.reorderMaxOrderQty ?? "");
+                  setReorderErr(null);
+                }}
+              >
+                Adjust reorder
+              </Button>
+            )}
+            <Button
+              size="sm"
+              variant="secondary"
+              render={
+                <Link
+                  href={`/vouchers/new?type=purchases&item=${row.original.stockItemId}&qty=${row.original.suggestedOrderQty}`}
+                />
+              }
+            >
+              Create PO
+            </Button>
+          </div>
         ),
         meta: { headerTitle: "Action" },
       },
     ],
-    [],
+    [canWrite],
   );
   const lowStockTable = useTable({
     features: dataGridFeatures,
@@ -681,6 +730,12 @@ export function StockScreen({
                     decimals={4}
                     unit={row.unitSymbol ?? undefined}
                     value={row.reorderLevel ?? "0"}
+                  />{" "}
+                  · Order:{" "}
+                  <Quantity
+                    decimals={4}
+                    unit={row.unitSymbol ?? undefined}
+                    value={row.suggestedOrderQty}
                   />
                   )
                 </span>
@@ -855,6 +910,102 @@ export function StockScreen({
         title="Transfer stock"
         description="Stock moves at the source godown’s average rate, so total inventory value does not change."
       />
+      <Dialog
+        open={Boolean(reorderEditing)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setReorderEditing(null);
+            setReorderErr(null);
+          }
+        }}
+      >
+        <DialogPopup className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              Adjust reorder policy — {reorderEditing?.stockItemName}
+            </DialogTitle>
+            <DialogDescription>
+              Update reorder threshold, minimum order quantity (MOQ), and maximum order cap.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-3 p-6 pt-2">
+            {reorderErr && (
+              <p className="text-xs font-medium text-destructive">{reorderErr}</p>
+            )}
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="adjust-reorder-level" className="text-xs font-medium">
+                Reorder level
+              </Label>
+              <NumericInput
+                id="adjust-reorder-level"
+                value={reorderLvlDraft}
+                placeholder="e.g. 50"
+                onChange={(v) => setReorderLvlDraft(v ?? "")}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="flex flex-col gap-1">
+                <Label htmlFor="adjust-reorder-min" className="text-xs font-medium">
+                  Min order qty (MOQ)
+                </Label>
+                <NumericInput
+                  id="adjust-reorder-min"
+                  value={reorderMinDraft}
+                  placeholder="e.g. 10"
+                  onChange={(v) => setReorderMinDraft(v ?? "")}
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <Label htmlFor="adjust-reorder-max" className="text-xs font-medium">
+                  Max order cap
+                </Label>
+                <NumericInput
+                  id="adjust-reorder-max"
+                  value={reorderMaxDraft}
+                  placeholder="e.g. 200"
+                  onChange={(v) => setReorderMaxDraft(v ?? "")}
+                />
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setReorderEditing(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              primaryCta
+              disabled={isPending}
+              onClick={() => {
+                if (!reorderEditing) return;
+                setReorderErr(null);
+                startTransition(async () => {
+                  const res = await updateItemReorderPolicyAction(
+                    reorderEditing.stockItemId,
+                    {
+                      reorderLevel: reorderLvlDraft.trim() || null,
+                      reorderMinOrderQty: reorderMinDraft.trim() || null,
+                      reorderMaxOrderQty: reorderMaxDraft.trim() || null,
+                    },
+                  );
+                  if (!res.ok) {
+                    setReorderErr(res.error);
+                    return;
+                  }
+                  setReorderEditing(null);
+                  router.refresh();
+                });
+              }}
+            >
+              Save policy
+            </Button>
+          </DialogFooter>
+        </DialogPopup>
+      </Dialog>
     </div>
   );
 }

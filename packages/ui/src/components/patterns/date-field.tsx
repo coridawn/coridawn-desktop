@@ -292,7 +292,7 @@ export function DateField({
       className={cn("relative inline-flex items-center w-full", className)}
     >
       <div className="relative w-full">
-        {name && <Input type="hidden" name={name} value={isoValue} />}
+        {name && <Input type="hidden" unstyled className="hidden" name={name} value={isoValue} />}
         <Input
           id={id}
           data-date=""

@@ -10,6 +10,7 @@ import { reverseVoucher } from "@indisoftpro/kernel";
 import {
   GODOWN_TYPE_PRESETS,
   normalizeUqcCode,
+  validateReorderPolicy,
   type GodownType,
   type IsoDate,
   type ItemBomLineRow,
@@ -75,13 +76,18 @@ export type StockItemRow = {
   minStockLevel: Quantity | null;
   maxStockLevel: Quantity | null;
   minimumOrderQty: Quantity | null;
+  reorderMinOrderQty: Quantity | null;
+  reorderMaxOrderQty: Quantity | null;
   openingQuantity: Quantity;
   openingRate: Money;
   openingValue: Money;
+  openingDate: IsoDate | null;
   currentStock?: Quantity;
   stockValue?: Money;
   isBatchWise: boolean;
   trackExpiry: boolean;
+  shelfLifeDays: number | null;
+  expiryAlertDays: number;
   isSerialWise: boolean;
   isActive: boolean;
   gstRate?: string | null;
@@ -250,6 +256,8 @@ export type ItemInput = {
   minStockLevel?: string | null;
   maxStockLevel?: string | null;
   minimumOrderQty?: string | null;
+  reorderMinOrderQty?: string | null;
+  reorderMaxOrderQty?: string | null;
   openingQuantity?: string;
   openingRate?: string;
   openingDate?: IsoDate;
@@ -294,6 +302,8 @@ export type ItemInput = {
   sellOutOfStock?: boolean;
   isBatchWise?: boolean;
   trackExpiry?: boolean;
+  shelfLifeDays?: number | null;
+  expiryAlertDays?: number | null;
   isSerialWise?: boolean;
   minSalesQty?: string | null;
   maxSalesQty?: string | null;
@@ -493,13 +503,18 @@ type ItemSqlRow = {
   min_stock_level: string | null;
   max_stock_level: string | null;
   minimum_order_qty: string | null;
+  reorder_min_order_qty: string | null;
+  reorder_max_order_qty: string | null;
   opening_quantity: string;
   opening_rate: string;
   opening_value: string;
+  opening_date: string | null;
   current_stock: string;
   stock_value: string;
   is_batch_wise: boolean;
   track_expiry: boolean;
+  shelf_life_days: number | null;
+  expiry_alert_days: number;
   is_serial_wise: boolean;
   is_active: boolean;
   income_account_id: string | null;
@@ -543,7 +558,10 @@ const ITEM_SELECT = sql`
          i.reorder_level::text, i.reorder_qty::text,
          i.min_stock_level::text, i.max_stock_level::text,
          i.minimum_order_qty::text,
+         COALESCE(i.reorder_min_order_qty, i.minimum_order_qty)::text AS reorder_min_order_qty,
+         i.reorder_max_order_qty::text,
          i.opening_quantity::text, i.opening_rate::text, i.opening_value::text,
+         i.opening_date::text,
          ROUND(
            CASE
              WHEN (COALESCE(i.item_type, 'stock') = 'service' OR i.unit_id IS NULL OR COALESCE(i.hsn_sac, '') LIKE '99%')
@@ -570,6 +588,8 @@ const ITEM_SELECT = sql`
          )::text AS stock_value,
          COALESCE(i.is_batch_wise, false) AS is_batch_wise,
          COALESCE(i.track_expiry, false) AS track_expiry,
+         i.shelf_life_days,
+         COALESCE(i.expiry_alert_days, 30)::int AS expiry_alert_days,
          COALESCE(i.is_serial_wise, false) AS is_serial_wise,
          i.is_active,
          i.gst_rate::text, i.gst_supply_type, i.tax_inclusive,
@@ -638,13 +658,23 @@ function mapItem(row: ItemSqlRow): StockItemRow {
     minStockLevel: (row.min_stock_level as Quantity | null) ?? null,
     maxStockLevel: (row.max_stock_level as Quantity | null) ?? null,
     minimumOrderQty: (row.minimum_order_qty as Quantity | null) ?? null,
+    reorderMinOrderQty:
+      ((row.reorder_min_order_qty ?? row.minimum_order_qty) as Quantity | null) ??
+      null,
+    reorderMaxOrderQty: (row.reorder_max_order_qty as Quantity | null) ?? null,
     openingQuantity: (row.opening_quantity ?? "0.0000") as Quantity,
     openingRate: (row.opening_rate ?? "0.00") as Money,
     openingValue: (row.opening_value ?? "0.00") as Money,
+    openingDate: (row.opening_date as IsoDate | null) ?? null,
     currentStock: (row.current_stock ?? "0.0000") as Quantity,
     stockValue: (row.stock_value ?? "0.00") as Money,
-    isBatchWise: Boolean(row.is_batch_wise),
+    isBatchWise: Boolean(row.is_batch_wise) || Boolean(row.track_expiry),
     trackExpiry: Boolean(row.track_expiry),
+    shelfLifeDays:
+      row.shelf_life_days !== null && row.shelf_life_days !== undefined
+        ? Number(row.shelf_life_days)
+        : null,
+    expiryAlertDays: Number(row.expiry_alert_days ?? 30),
     isSerialWise: Boolean(row.is_serial_wise),
     isActive: row.is_active,
     gstRate: row.gst_rate,
@@ -724,6 +754,26 @@ export interface StockMasters {
     scope: ReportScope,
     stockItemId: string,
   ): Promise<GodownOpeningBalanceRow[]>;
+  updateItemReorderPolicy(
+    scope: ReportScope,
+    stockItemId: string,
+    input: {
+      reorderLevel?: string | null;
+      reorderMinOrderQty?: string | null;
+      reorderMaxOrderQty?: string | null;
+    },
+  ): Promise<StockItemRow>;
+  listBranches(
+    scope: ReportScope,
+  ): Promise<
+    Array<{
+      id: string;
+      name: string;
+      kind: "container_godown" | "branch_gstin";
+      branchGstin: string | null;
+      stateCode: string | null;
+    }>
+  >;
   createItem(scope: ReportScope, input: ItemInput): Promise<StockItemRow>;
   createItemWithMissingMasters(
     scope: ReportScope,
@@ -1285,6 +1335,28 @@ export function createStockMasters(): StockMasters {
         enforceSoftAck: input.enforceSoftAck,
       },
     );
+    const effectiveMinOrder =
+      input.reorderMinOrderQty !== undefined
+        ? input.reorderMinOrderQty
+        : input.minimumOrderQty;
+    const reorderCheck = validateReorderPolicy({
+      reorderLevel: input.reorderLevel,
+      minOrderQty: effectiveMinOrder,
+      maxOrderQty: input.reorderMaxOrderQty,
+    });
+    if (!reorderCheck.valid) {
+      throw new Error(
+        Object.values(reorderCheck.errors)[0] ?? "Invalid reorder policy.",
+      );
+    }
+    const effectiveTrackExpiry = Boolean(input.trackExpiry);
+    const effectiveBatchWise = Boolean(input.isBatchWise) || effectiveTrackExpiry;
+    const firstOpeningGodownId =
+      input.openingBalances?.find((r) => Boolean(r.godownId))?.godownId ??
+      input.godownId ??
+      null;
+    const effectiveDefaultGodownId =
+      input.defaultGodownId ?? firstOpeningGodownId ?? null;
     const alias = await reserveItemAlias(tx, scope.companyId, input.alias);
     const rows = await tx.execute<{ id: string }>(sql`
       INSERT INTO stock_item (
@@ -1294,8 +1366,9 @@ export function createStockMasters(): StockMasters {
         unit_id, base_unit, alt_unit, alternate_unit_id,
         alt_conversion, alt_unit_numerator, alt_unit_denominator,
         hsn_sac, hsn_description, tax_calculation_type,
-        mrp, reorder_level, reorder_qty, min_stock_level, max_stock_level, minimum_order_qty,
-        opening_quantity, opening_rate, opening_value,
+        mrp, reorder_level, reorder_qty, min_stock_level, max_stock_level,
+        minimum_order_qty, reorder_min_order_qty, reorder_max_order_qty,
+        opening_quantity, opening_rate, opening_value, opening_date,
         standard_cost, standard_selling_price, is_active,
         gst_rate, gst_supply_type, tax_inclusive, is_tax_inclusive_purchase,
         is_non_gst, is_nil_rated, is_exempt, taxability,
@@ -1307,7 +1380,7 @@ export function createStockMasters(): StockMasters {
         invoice_template, tags, media, barcode, mpn, brand, country_of_origin,
         valuation_method, income_account_id, expense_account_id, asset_account_id,
         allow_negative_stock, sell_out_of_stock,
-        is_batch_wise, track_expiry, is_serial_wise,
+        is_batch_wise, track_expiry, shelf_life_days, expiry_alert_days, is_serial_wise,
         min_sales_qty, max_sales_qty,
         sales_description, purchase_description,
         lead_time_days, default_sales_unit, default_purchase_unit,
@@ -1320,7 +1393,7 @@ export function createStockMasters(): StockMasters {
         ${group[0]?.name ?? null},
         ${input.stockCategoryId ? sql`${input.stockCategoryId}::uuid` : sql`NULL`},
         ${category[0]?.name ?? null},
-        ${input.defaultGodownId ? sql`${input.defaultGodownId}::uuid` : sql`NULL`},
+        ${effectiveDefaultGodownId ? sql`${effectiveDefaultGodownId}::uuid` : sql`NULL`},
         ${input.unitId ? sql`${input.unitId}::uuid` : sql`NULL`},
         ${
           input.unitId
@@ -1341,9 +1414,12 @@ export function createStockMasters(): StockMasters {
         ${input.reorderQty ? sql`${input.reorderQty}::numeric` : sql`NULL`},
         ${input.minStockLevel ? sql`${input.minStockLevel}::numeric` : sql`NULL`},
         ${input.maxStockLevel ? sql`${input.maxStockLevel}::numeric` : sql`NULL`},
-        ${input.minimumOrderQty ? sql`${input.minimumOrderQty}::numeric` : sql`NULL`},
+        ${effectiveMinOrder ? sql`${effectiveMinOrder}::numeric` : sql`NULL`},
+        ${effectiveMinOrder ? sql`${effectiveMinOrder}::numeric` : sql`NULL`},
+        ${input.reorderMaxOrderQty ? sql`${input.reorderMaxOrderQty}::numeric` : sql`NULL`},
         ${qty.toFixed(4)}::numeric, ${rate.toFixed(2)}::numeric,
         ${openingValue}::numeric,
+        ${input.openingDate ? sql`${input.openingDate}::date` : sql`NULL`},
         ${input.buyingPrice ? sql`${input.buyingPrice}::numeric` : sql`NULL`},
         ${input.sellingPrice ? sql`${input.sellingPrice}::numeric` : sql`NULL`},
         true,
@@ -1383,8 +1459,10 @@ export function createStockMasters(): StockMasters {
         ${input.assetAccountId ? sql`${input.assetAccountId}::uuid` : sql`NULL`},
         ${input.allowNegativeStock ?? false},
         ${input.sellOutOfStock ?? false},
-        ${input.isBatchWise ?? false},
-        ${input.trackExpiry ?? false},
+        ${effectiveBatchWise},
+        ${effectiveTrackExpiry},
+        ${input.shelfLifeDays ?? null},
+        ${input.expiryAlertDays ?? 30},
         ${input.isSerialWise ?? false},
         ${input.minSalesQty ? sql`${input.minSalesQty}::numeric` : sql`NULL`},
         ${input.maxSalesQty ? sql`${input.maxSalesQty}::numeric` : sql`NULL`},
@@ -1908,26 +1986,122 @@ export function createStockMasters(): StockMasters {
         : input.altConversion
           ? new Decimal(input.altConversion).toFixed(6)
           : null;
-      const group = input.stockGroupId
+
+      const nextGroupId =
+        input.stockGroupId !== undefined
+          ? input.stockGroupId
+          : current.stockGroupId;
+      const nextCategoryId =
+        input.stockCategoryId !== undefined
+          ? input.stockCategoryId
+          : current.stockCategoryId;
+
+      const group = nextGroupId
         ? await withTenantTx(pgClient, scope.companyId, scope.userId, (tx) =>
             tx.execute<{ name: string }>(sql`
               SELECT name FROM stock_group
               WHERE company_id = ${scope.companyId}::uuid
-                AND id = ${input.stockGroupId}::uuid
+                AND id = ${nextGroupId}::uuid
               LIMIT 1
             `),
           )
         : [];
-      const category = input.stockCategoryId
+      const category = nextCategoryId
         ? await withTenantTx(pgClient, scope.companyId, scope.userId, (tx) =>
             tx.execute<{ name: string }>(sql`
               SELECT name FROM stock_category
               WHERE company_id = ${scope.companyId}::uuid
-                AND id = ${input.stockCategoryId}::uuid
+                AND id = ${nextCategoryId}::uuid
               LIMIT 1
             `),
           )
         : [];
+
+      const nextUnitId =
+        input.unitId !== undefined ? input.unitId : current.unitId;
+      const nextReorderLevel =
+        input.reorderLevel !== undefined
+          ? input.reorderLevel
+          : current.reorderLevel;
+      const nextMinOrder =
+        input.reorderMinOrderQty !== undefined
+          ? input.reorderMinOrderQty
+          : input.minimumOrderQty !== undefined
+            ? input.minimumOrderQty
+            : (current.reorderMinOrderQty ?? current.minimumOrderQty);
+      const nextMaxOrder =
+        input.reorderMaxOrderQty !== undefined
+          ? input.reorderMaxOrderQty
+          : current.reorderMaxOrderQty;
+
+      const reorderCheck = validateReorderPolicy({
+        reorderLevel: nextReorderLevel,
+        minOrderQty: nextMinOrder,
+        maxOrderQty: nextMaxOrder,
+      });
+      if (!reorderCheck.valid) {
+        throw new Error(
+          Object.values(reorderCheck.errors)[0] ?? "Invalid reorder policy.",
+        );
+      }
+
+      const nextTrackExpiry =
+        input.trackExpiry !== undefined
+          ? Boolean(input.trackExpiry)
+          : Boolean(current.trackExpiry);
+      const nextBatchWise =
+        (input.isBatchWise !== undefined
+          ? Boolean(input.isBatchWise)
+          : Boolean(current.isBatchWise)) || nextTrackExpiry;
+      const nextSerialWise =
+        input.isSerialWise !== undefined
+          ? Boolean(input.isSerialWise)
+          : Boolean(current.isSerialWise);
+
+      const nextAliasCandidate =
+        input.alias !== undefined ? input.alias : current.alias;
+      const nextSellingPrice =
+        input.sellingPrice !== undefined
+          ? input.sellingPrice
+          : current.sellingPrice;
+      const nextBuyingPrice =
+        input.buyingPrice !== undefined
+          ? input.buyingPrice
+          : current.buyingPrice;
+      const nextMrp = input.mrp !== undefined ? input.mrp : current.mrp;
+      const nextDescription =
+        input.description !== undefined
+          ? input.description
+          : current.description;
+      const nextHsnSac =
+        input.hsnSac !== undefined ? input.hsnSac : current.hsnSac;
+      const nextGstRate =
+        input.gstRate !== undefined ? input.gstRate : current.gstRate;
+      const nextItemType =
+        input.itemType !== undefined
+          ? input.itemType
+          : (current.itemType ?? "stock");
+      const nextGstSupplyType =
+        input.gstSupplyType !== undefined
+          ? input.gstSupplyType
+          : (current.gstSupplyType ??
+            (nextItemType === "service" ? "services" : "goods"));
+      const nextTaxability =
+        input.taxability !== undefined
+          ? input.taxability
+          : (current.taxability ?? "taxable");
+      const nextIsNonGst =
+        input.isNonGst !== undefined
+          ? input.isNonGst
+          : nextTaxability === "non_gst";
+      const nextIsNilRated =
+        input.isNilRated !== undefined
+          ? input.isNilRated
+          : nextTaxability === "nil_rated";
+      const nextIsExempt =
+        input.isExempt !== undefined
+          ? input.isExempt
+          : nextTaxability === "exempt";
 
       await withTenantTx(
         pgClient,
@@ -1941,7 +2115,7 @@ export function createStockMasters(): StockMasters {
             {
               name,
               sku: input.sku !== undefined ? input.sku : current.sku,
-              alias: input.alias !== undefined ? input.alias : current.alias,
+              alias: nextAliasCandidate,
               barcode:
                 input.barcode !== undefined ? input.barcode : current.barcode,
             },
@@ -1956,7 +2130,7 @@ export function createStockMasters(): StockMasters {
           const alias = await reserveItemAlias(
             tx,
             scope.companyId,
-            input.alias,
+            nextAliasCandidate,
             stockItemId,
           );
           const versionCondition =
@@ -1970,17 +2144,15 @@ export function createStockMasters(): StockMasters {
           }>(sql`
           UPDATE stock_item SET
             name = ${name},
-            sku = ${input.sku !== undefined ? input.sku : sql`sku`},
+            sku = ${input.sku !== undefined ? input.sku : current.sku},
             alias = ${alias},
-            description = ${input.description ?? null},
+            description = ${nextDescription},
             stock_group_id = ${
-              input.stockGroupId ? sql`${input.stockGroupId}::uuid` : sql`NULL`
+              nextGroupId ? sql`${nextGroupId}::uuid` : sql`NULL`
             },
             stock_group_name = ${group[0]?.name ?? null},
             stock_category_id = ${
-              input.stockCategoryId
-                ? sql`${input.stockCategoryId}::uuid`
-                : sql`NULL`
+              nextCategoryId ? sql`${nextCategoryId}::uuid` : sql`NULL`
             },
             stock_category_name = ${category[0]?.name ?? null},
             default_godown_id = ${
@@ -1990,7 +2162,13 @@ export function createStockMasters(): StockMasters {
                   : sql`NULL`
                 : sql`default_godown_id`
             },
-            unit_id = ${input.unitId ? sql`${input.unitId}::uuid` : sql`NULL`},
+            unit_id = ${nextUnitId ? sql`${nextUnitId}::uuid` : sql`NULL`},
+            base_unit = ${
+              nextUnitId
+                ? sql`(SELECT COALESCE(u.symbol, u.name) FROM unit u
+                       WHERE u.id = ${nextUnitId}::uuid)`
+                : sql`NULL`
+            },
             alt_unit = ${altUnit},
             alternate_unit_id = ${
               input.alternateUnitId !== undefined
@@ -2016,18 +2194,16 @@ export function createStockMasters(): StockMasters {
                   : sql`NULL`
                 : sql`alt_unit_denominator`
             },
-            hsn_sac = ${input.hsnSac ?? null},
+            hsn_sac = ${nextHsnSac},
             hsn_description = ${
               input.hsnDescription !== undefined
                 ? input.hsnDescription
                 : sql`hsn_description`
             },
             tax_calculation_type = ${input.taxCalculationType ?? current.taxCalculationType ?? "on_value"},
-            mrp = ${input.mrp ? sql`${input.mrp}::numeric` : sql`NULL`},
+            mrp = ${nextMrp ? sql`${nextMrp}::numeric` : sql`NULL`},
             reorder_level = ${
-              input.reorderLevel
-                ? sql`${input.reorderLevel}::numeric`
-                : sql`NULL`
+              nextReorderLevel ? sql`${nextReorderLevel}::numeric` : sql`NULL`
             },
             reorder_qty = ${
               input.reorderQty !== undefined
@@ -2051,29 +2227,56 @@ export function createStockMasters(): StockMasters {
                 : sql`max_stock_level`
             },
             minimum_order_qty = ${
-              input.minimumOrderQty
-                ? sql`${input.minimumOrderQty}::numeric`
-                : sql`NULL`
+              nextMinOrder ? sql`${nextMinOrder}::numeric` : sql`NULL`
+            },
+            reorder_min_order_qty = ${
+              nextMinOrder ? sql`${nextMinOrder}::numeric` : sql`NULL`
+            },
+            reorder_max_order_qty = ${
+              nextMaxOrder ? sql`${nextMaxOrder}::numeric` : sql`NULL`
             },
             standard_cost = ${
-              input.buyingPrice ? sql`${input.buyingPrice}::numeric` : sql`NULL`
+              nextBuyingPrice ? sql`${nextBuyingPrice}::numeric` : sql`NULL`
             },
             standard_selling_price = ${
-              input.sellingPrice
-                ? sql`${input.sellingPrice}::numeric`
-                : sql`NULL`
+              nextSellingPrice ? sql`${nextSellingPrice}::numeric` : sql`NULL`
             },
-            gst_rate = ${input.gstRate ? sql`${input.gstRate}::numeric` : sql`NULL`},
-            gst_supply_type = ${input.gstSupplyType ?? (input.itemType === "service" ? "services" : "goods")},
-            tax_inclusive = ${input.taxInclusive ?? false},
+            opening_date = ${
+              input.openingDate !== undefined
+                ? input.openingDate
+                  ? sql`${input.openingDate}::date`
+                  : sql`NULL`
+                : sql`opening_date`
+            },
+            gst_rate = ${nextGstRate ? sql`${nextGstRate}::numeric` : sql`NULL`},
+            gst_supply_type = ${nextGstSupplyType},
+            tax_inclusive = ${
+              input.taxInclusive !== undefined
+                ? input.taxInclusive
+                : Boolean(current.taxInclusive)
+            },
             is_tax_inclusive_purchase = ${input.isTaxInclusivePurchase ?? current.isTaxInclusivePurchase ?? false},
-            is_non_gst = ${input.isNonGst ?? false},
-            is_nil_rated = ${input.isNilRated ?? false},
-            is_exempt = ${input.isExempt ?? false},
-            taxability = ${input.taxability ?? "taxable"},
-            reverse_charge = ${input.reverseCharge ?? false},
-            itc_eligibility = ${input.itcEligibility ?? "eligible"},
-            cess_rate = ${input.cessRate ? sql`${input.cessRate}::numeric` : sql`0.00`},
+            is_non_gst = ${nextIsNonGst},
+            is_nil_rated = ${nextIsNilRated},
+            is_exempt = ${nextIsExempt},
+            taxability = ${nextTaxability},
+            reverse_charge = ${
+              input.reverseCharge !== undefined
+                ? input.reverseCharge
+                : Boolean(current.reverseCharge)
+            },
+            itc_eligibility = ${
+              input.itcEligibility !== undefined
+                ? input.itcEligibility
+                : (current.itcEligibility ?? "eligible")
+            },
+            cess_rate = ${
+              input.cessRate !== undefined
+                ? input.cessRate
+                  ? sql`${input.cessRate}::numeric`
+                  : sql`0.00`
+                : sql`cess_rate`
+            },
             cess_per_unit_paise = ${input.cessPerUnitPaise ?? current.cessPerUnitPaise ?? 0},
             tax_effective_from = ${
               input.taxEffectiveFrom !== undefined
@@ -2082,45 +2285,193 @@ export function createStockMasters(): StockMasters {
                   : sql`NULL`
                 : sql`tax_effective_from`
             },
-            status = ${input.status ?? "active"},
-            item_type = ${input.itemType ?? "stock"},
-            vendor = ${input.vendor ?? null},
-            preferred_supplier_id = ${input.preferredSupplierId ? sql`${input.preferredSupplierId}::uuid` : sql`NULL`},
-            supplier_part_number = ${input.supplierPartNumber ?? null},
-            salesperson_id = ${input.salespersonId ? sql`${input.salespersonId}::uuid` : sql`NULL`},
-            sales_group_id = ${input.salesGroupId ? sql`${input.salesGroupId}::uuid` : sql`NULL`},
-            purchasing_group_id = ${input.purchasingGroupId ? sql`${input.purchasingGroupId}::uuid` : sql`NULL`},
+            status = ${
+              input.status !== undefined
+                ? input.status
+                : (current.status ?? "active")
+            },
+            item_type = ${nextItemType},
+            vendor = ${input.vendor !== undefined ? input.vendor : (current.vendor ?? null)},
+            preferred_supplier_id = ${
+              input.preferredSupplierId !== undefined
+                ? input.preferredSupplierId
+                  ? sql`${input.preferredSupplierId}::uuid`
+                  : sql`NULL`
+                : sql`preferred_supplier_id`
+            },
+            supplier_part_number = ${
+              input.supplierPartNumber !== undefined
+                ? input.supplierPartNumber
+                : (current.supplierPartNumber ?? null)
+            },
+            salesperson_id = ${
+              input.salespersonId !== undefined
+                ? input.salespersonId
+                  ? sql`${input.salespersonId}::uuid`
+                  : sql`NULL`
+                : sql`salesperson_id`
+            },
+            sales_group_id = ${
+              input.salesGroupId !== undefined
+                ? input.salesGroupId
+                  ? sql`${input.salesGroupId}::uuid`
+                  : sql`NULL`
+                : sql`sales_group_id`
+            },
+            purchasing_group_id = ${
+              input.purchasingGroupId !== undefined
+                ? input.purchasingGroupId
+                  ? sql`${input.purchasingGroupId}::uuid`
+                  : sql`NULL`
+                : sql`purchasing_group_id`
+            },
             version = version + 1,
-            attachments = ${toPgArray(input.attachments)},
-            invoice_template = ${input.invoiceTemplate ?? "standard"},
-            tags = ${toPgArray(input.tags)},
-            media = ${toPgArray(input.media)},
-            barcode = ${input.barcode ?? null},
-            mpn = ${input.mpn ?? null},
-            brand = ${input.brand ?? null},
-            country_of_origin = ${input.countryOfOrigin ?? null},
-            valuation_method = ${input.valuationMethod ?? "weighted_average"},
-            income_account_id = ${input.incomeAccountId ? sql`${input.incomeAccountId}::uuid` : sql`NULL`},
-            expense_account_id = ${input.expenseAccountId ? sql`${input.expenseAccountId}::uuid` : sql`NULL`},
-            asset_account_id = ${input.assetAccountId ? sql`${input.assetAccountId}::uuid` : sql`NULL`},
-            allow_negative_stock = ${input.allowNegativeStock ?? false},
-            sell_out_of_stock = ${input.sellOutOfStock ?? false},
-            is_batch_wise = ${input.isBatchWise ?? false},
-            track_expiry = ${input.trackExpiry ?? current.trackExpiry ?? false},
-            is_serial_wise = ${input.isSerialWise ?? false},
-            min_sales_qty = ${input.minSalesQty ? sql`${input.minSalesQty}::numeric` : sql`NULL`},
-            max_sales_qty = ${input.maxSalesQty ? sql`${input.maxSalesQty}::numeric` : sql`NULL`},
-            sales_description = ${input.salesDescription ?? null},
-            purchase_description = ${input.purchaseDescription ?? null},
-            lead_time_days = ${input.leadTimeDays ?? null},
-            default_sales_unit = ${input.defaultSalesUnit ?? null},
-            default_purchase_unit = ${input.defaultPurchaseUnit ?? null},
-            custom_fields = ${input.customFields ?? null},
-            notes = ${input.notes ?? null},
-            opening_po_id = ${input.openingPoId ? sql`${input.openingPoId}::uuid` : sql`NULL`},
-            opening_grn_id = ${input.openingGrnId ? sql`${input.openingGrnId}::uuid` : sql`NULL`},
-            default_cost_centre_id = ${input.defaultCostCentreId !== undefined ? (input.defaultCostCentreId ? sql`${input.defaultCostCentreId}::uuid` : sql`NULL`) : sql`default_cost_centre_id`},
-            default_profit_centre_id = ${input.defaultProfitCentreId !== undefined ? (input.defaultProfitCentreId ? sql`${input.defaultProfitCentreId}::uuid` : sql`NULL`) : sql`default_profit_centre_id`},
+            attachments = ${
+              input.attachments !== undefined
+                ? toPgArray(input.attachments)
+                : sql`attachments`
+            },
+            invoice_template = ${
+              input.invoiceTemplate !== undefined
+                ? (input.invoiceTemplate ?? "standard")
+                : sql`invoice_template`
+            },
+            tags = ${
+              input.tags !== undefined ? toPgArray(input.tags) : sql`tags`
+            },
+            media = ${
+              input.media !== undefined ? toPgArray(input.media) : sql`media`
+            },
+            barcode = ${input.barcode !== undefined ? input.barcode : (current.barcode ?? null)},
+            mpn = ${input.mpn !== undefined ? input.mpn : (current.mpn ?? null)},
+            brand = ${input.brand !== undefined ? input.brand : (current.brand ?? null)},
+            country_of_origin = ${
+              input.countryOfOrigin !== undefined
+                ? input.countryOfOrigin
+                : (current.countryOfOrigin ?? null)
+            },
+            valuation_method = ${
+              input.valuationMethod !== undefined
+                ? input.valuationMethod
+                : (current.valuationMethod ?? "weighted_average")
+            },
+            income_account_id = ${
+              input.incomeAccountId !== undefined
+                ? input.incomeAccountId
+                  ? sql`${input.incomeAccountId}::uuid`
+                  : sql`NULL`
+                : sql`income_account_id`
+            },
+            expense_account_id = ${
+              input.expenseAccountId !== undefined
+                ? input.expenseAccountId
+                  ? sql`${input.expenseAccountId}::uuid`
+                  : sql`NULL`
+                : sql`expense_account_id`
+            },
+            asset_account_id = ${
+              input.assetAccountId !== undefined
+                ? input.assetAccountId
+                  ? sql`${input.assetAccountId}::uuid`
+                  : sql`NULL`
+                : sql`asset_account_id`
+            },
+            allow_negative_stock = ${
+              input.allowNegativeStock !== undefined
+                ? input.allowNegativeStock
+                : Boolean(current.allowNegativeStock)
+            },
+            sell_out_of_stock = ${
+              input.sellOutOfStock !== undefined
+                ? input.sellOutOfStock
+                : Boolean(current.sellOutOfStock)
+            },
+            is_batch_wise = ${nextBatchWise},
+            track_expiry = ${nextTrackExpiry},
+            shelf_life_days = ${
+              input.shelfLifeDays !== undefined
+                ? input.shelfLifeDays
+                : sql`shelf_life_days`
+            },
+            expiry_alert_days = ${
+              input.expiryAlertDays !== undefined && input.expiryAlertDays !== null
+                ? input.expiryAlertDays
+                : sql`expiry_alert_days`
+            },
+            is_serial_wise = ${nextSerialWise},
+            min_sales_qty = ${
+              input.minSalesQty !== undefined
+                ? input.minSalesQty
+                  ? sql`${input.minSalesQty}::numeric`
+                  : sql`NULL`
+                : sql`min_sales_qty`
+            },
+            max_sales_qty = ${
+              input.maxSalesQty !== undefined
+                ? input.maxSalesQty
+                  ? sql`${input.maxSalesQty}::numeric`
+                  : sql`NULL`
+                : sql`max_sales_qty`
+            },
+            sales_description = ${
+              input.salesDescription !== undefined
+                ? input.salesDescription
+                : (current.salesDescription ?? null)
+            },
+            purchase_description = ${
+              input.purchaseDescription !== undefined
+                ? input.purchaseDescription
+                : (current.purchaseDescription ?? null)
+            },
+            lead_time_days = ${
+              input.leadTimeDays !== undefined
+                ? input.leadTimeDays
+                : (current.leadTimeDays ?? null)
+            },
+            default_sales_unit = ${
+              input.defaultSalesUnit !== undefined
+                ? input.defaultSalesUnit
+                : (current.defaultSalesUnit ?? null)
+            },
+            default_purchase_unit = ${
+              input.defaultPurchaseUnit !== undefined
+                ? input.defaultPurchaseUnit
+                : (current.defaultPurchaseUnit ?? null)
+            },
+            custom_fields = ${
+              input.customFields !== undefined
+                ? input.customFields
+                : (current.customFields ?? null)
+            },
+            notes = ${input.notes !== undefined ? input.notes : (current.notes ?? null)},
+            opening_po_id = ${
+              input.openingPoId !== undefined
+                ? input.openingPoId
+                  ? sql`${input.openingPoId}::uuid`
+                  : sql`NULL`
+                : sql`opening_po_id`
+            },
+            opening_grn_id = ${
+              input.openingGrnId !== undefined
+                ? input.openingGrnId
+                  ? sql`${input.openingGrnId}::uuid`
+                  : sql`NULL`
+                : sql`opening_grn_id`
+            },
+            default_cost_centre_id = ${
+              input.defaultCostCentreId !== undefined
+                ? input.defaultCostCentreId
+                  ? sql`${input.defaultCostCentreId}::uuid`
+                  : sql`NULL`
+                : sql`default_cost_centre_id`
+            },
+            default_profit_centre_id = ${
+              input.defaultProfitCentreId !== undefined
+                ? input.defaultProfitCentreId
+                  ? sql`${input.defaultProfitCentreId}::uuid`
+                  : sql`NULL`
+                : sql`default_profit_centre_id`
+            },
             updated_at = NOW()
           WHERE company_id = ${scope.companyId}::uuid
             AND id = ${stockItemId}::uuid
@@ -2249,14 +2600,46 @@ export function createStockMasters(): StockMasters {
         },
       );
       if (input.openingBalances !== undefined) {
-        const defaultRate = input.buyingPrice ?? current.buyingPrice ?? "0.00";
+        const defaultRate =
+          input.openingRate ?? input.buyingPrice ?? current.buyingPrice ?? "0.00";
         await syncOpeningStockByGodown(scope, {
           stockItemId,
           itemLabel: name,
           defaultRate,
-          date: input.openingDate ?? scope.period.from,
+          date: input.openingDate ?? current.openingDate ?? scope.period.from,
           rows: input.openingBalances,
+          purchaseOrderId: input.openingPoId ?? current.openingPoId ?? null,
+          grnId: input.openingGrnId ?? current.openingGrnId ?? null,
         });
+      } else if (input.openingQuantity !== undefined) {
+        const nextQty = new Decimal(input.openingQuantity || "0");
+        const prevQty = new Decimal(current.openingQuantity || "0");
+        const nextRate = new Decimal(
+          input.openingRate ?? input.buyingPrice ?? current.openingRate ?? "0",
+        );
+        const prevRate = new Decimal(current.openingRate || "0");
+        if (!nextQty.eq(prevQty) || (nextQty.gt(0) && !nextRate.eq(prevRate))) {
+          await syncOpeningStockByGodown(scope, {
+            stockItemId,
+            itemLabel: name,
+            defaultRate: nextRate.toFixed(2),
+            date: input.openingDate ?? current.openingDate ?? scope.period.from,
+            rows: nextQty.gt(0)
+              ? [
+                  {
+                    godownId:
+                      input.godownId !== undefined
+                        ? input.godownId
+                        : current.defaultGodownId,
+                    quantity: nextQty.toFixed(4),
+                    rate: nextRate.toFixed(2),
+                  },
+                ]
+              : [],
+            purchaseOrderId: input.openingPoId ?? current.openingPoId ?? null,
+            grnId: input.openingGrnId ?? current.openingGrnId ?? null,
+          });
+        }
       }
       const saved = await this.getItem(scope, stockItemId);
       if (!saved) throw new Error("The item could not be read back.");
@@ -2272,27 +2655,103 @@ export function createStockMasters(): StockMasters {
         scope.companyId,
         scope.userId,
         async (tx) => {
-          const rows = await tx.execute<{
+          const itemDateRows = await tx.execute<{ opening_date: string | null }>(sql`
+            SELECT opening_date::text FROM stock_item
+            WHERE company_id = ${scope.companyId}::uuid AND id = ${stockItemId}::uuid
+            LIMIT 1
+          `);
+          const openRows = await tx.execute<{
+            branch_gstin_id: string | null;
+            branch_label: string | null;
             godown_id: string | null;
             godown_name: string | null;
+            batch_name: string | null;
+            manufacturing_date: string | null;
+            expiry_date: string | null;
+            quantity: string;
+            rate: string;
+            value: string;
+            occurred_on: string | null;
+          }>(sql`
+            SELECT o.branch_gstin_id::text,
+                   COALESCE(o.branch_label, g.branch_gstin, pg.name, g.parent_name) AS branch_label,
+                   o.godown_id::text,
+                   COALESCE(g.name, o.godown_name) AS godown_name,
+                   o.batch_name,
+                   o.manufacturing_date::text,
+                   o.expiry_date::text,
+                   o.quantity::text,
+                   o.rate::text,
+                   o.value::text,
+                   COALESCE(m.occurred_on::text, ${itemDateRows[0]?.opening_date ?? null}::text) AS occurred_on
+            FROM stock_opening o
+            LEFT JOIN godown g ON g.id = o.godown_id AND g.company_id = o.company_id
+            LEFT JOIN godown pg ON pg.id = g.parent_id AND pg.company_id = g.company_id
+            LEFT JOIN LATERAL (
+              SELECT sm.occurred_on
+              FROM stock_movement sm
+              WHERE sm.company_id = o.company_id
+                AND sm.stock_item_id = o.stock_item_id
+                AND sm.kind = 'opening'
+                AND sm.godown_id IS NOT DISTINCT FROM o.godown_id
+                AND sm.batch_name IS NOT DISTINCT FROM o.batch_name
+              LIMIT 1
+            ) m ON true
+            WHERE o.company_id = ${scope.companyId}::uuid
+              AND o.stock_item_id = ${stockItemId}::uuid
+            ORDER BY g.name ASC NULLS LAST, o.expiry_date ASC NULLS LAST, o.created_at ASC
+          `);
+          if (openRows.length > 0) {
+            return openRows.map((r) => ({
+              branchGstinId: r.branch_gstin_id,
+              branchLabel: r.branch_label,
+              godownId: r.godown_id,
+              godownName: r.godown_name,
+              batchName: r.batch_name,
+              manufacturingDate: r.manufacturing_date as IsoDate | null,
+              expiryDate: r.expiry_date as IsoDate | null,
+              quantity: r.quantity as Quantity,
+              rate: r.rate,
+              value: r.value as Money,
+              occurredOn: (r.occurred_on ?? scope.period.from) as IsoDate,
+            }));
+          }
+
+          const rows = await tx.execute<{
+            branch_label: string | null;
+            godown_id: string | null;
+            godown_name: string | null;
+            batch_name: string | null;
+            manufacturing_date: string | null;
+            expiry_date: string | null;
             quantity: string;
             rate: string;
             value: string;
             occurred_on: string;
           }>(sql`
-            SELECT m.godown_id::text, g.name AS godown_name,
+            SELECT COALESCE(g.branch_gstin, pg.name, g.parent_name) AS branch_label,
+                   m.godown_id::text, g.name AS godown_name,
+                   m.batch_name,
+                   m.manufacturing_date::text,
+                   m.expiry_date::text,
                    m.quantity::text, m.rate::text, m.value::text,
                    m.occurred_on::text
             FROM stock_movement m
             LEFT JOIN godown g ON g.id = m.godown_id
+            LEFT JOIN godown pg ON pg.id = g.parent_id AND pg.company_id = g.company_id
             WHERE m.company_id = ${scope.companyId}::uuid
               AND m.stock_item_id = ${stockItemId}::uuid
               AND m.kind = 'opening'
             ORDER BY g.name ASC NULLS LAST, m.id ASC
           `);
           return rows.map((r) => ({
+            branchGstinId: null,
+            branchLabel: r.branch_label,
             godownId: r.godown_id,
             godownName: r.godown_name,
+            batchName: r.batch_name,
+            manufacturingDate: r.manufacturing_date as IsoDate | null,
+            expiryDate: r.expiry_date as IsoDate | null,
             quantity: r.quantity as Quantity,
             rate: r.rate,
             value: r.value as Money,
@@ -2300,6 +2759,100 @@ export function createStockMasters(): StockMasters {
           }));
         },
       );
+    },
+
+    async updateItemReorderPolicy(scope, stockItemId, input) {
+      const reorderCheck = validateReorderPolicy({
+        reorderLevel: input.reorderLevel,
+        minOrderQty: input.reorderMinOrderQty,
+        maxOrderQty: input.reorderMaxOrderQty,
+      });
+      if (!reorderCheck.valid) {
+        throw new Error(
+          Object.values(reorderCheck.errors)[0] ?? "Invalid reorder policy.",
+        );
+      }
+
+      const norm = (v: string | null | undefined, scale = 4): string | null => {
+        if (v === undefined || v === null || !v.trim()) return null;
+        return new Decimal(v.trim()).toFixed(scale);
+      };
+
+      const lvl = norm(input.reorderLevel);
+      const minOrd = norm(input.reorderMinOrderQty);
+      const maxOrd = norm(input.reorderMaxOrderQty);
+
+      await withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+        const res = await tx.execute<{ id: string }>(sql`
+          UPDATE stock_item
+          SET reorder_level = ${input.reorderLevel !== undefined ? (lvl ? sql`${lvl}::numeric` : sql`NULL`) : sql`reorder_level`},
+              reorder_min_order_qty = ${input.reorderMinOrderQty !== undefined ? (minOrd ? sql`${minOrd}::numeric` : sql`NULL`) : sql`reorder_min_order_qty`},
+              minimum_order_qty = ${input.reorderMinOrderQty !== undefined ? (minOrd ? sql`${minOrd}::numeric` : sql`NULL`) : sql`minimum_order_qty`},
+              reorder_max_order_qty = ${input.reorderMaxOrderQty !== undefined ? (maxOrd ? sql`${maxOrd}::numeric` : sql`NULL`) : sql`reorder_max_order_qty`},
+              version = version + 1,
+              updated_at = NOW()
+          WHERE company_id = ${scope.companyId}::uuid
+            AND id = ${stockItemId}::uuid
+          RETURNING id::text AS id
+        `);
+        if (res.length === 0) {
+          throw new Error("Item not found.");
+        }
+        await writeAudit(tx, scope, {
+          action: "update",
+          entityType: "stock_item",
+          entityId: stockItemId,
+          changes: {
+            reorderPolicy: {
+              reorderLevel: lvl,
+              reorderMinOrderQty: minOrd,
+              reorderMaxOrderQty: maxOrd,
+            },
+          },
+        });
+      });
+
+      const saved = await this.getItem(scope, stockItemId);
+      if (!saved) throw new Error("Item not found after reorder policy update.");
+      return saved;
+    },
+
+    async listBranches(scope) {
+      const godowns = await this.listGodowns(scope);
+      const seen = new Map<
+        string,
+        {
+          id: string;
+          name: string;
+          kind: "container_godown" | "branch_gstin";
+          branchGstin: string | null;
+          stateCode: string | null;
+        }
+      >();
+
+      for (const g of godowns) {
+        if (!g.isActive) continue;
+        if (!g.allowDirectStock || (g.childCount ?? 0) > 0) {
+          seen.set(`container:${g.id}`, {
+            id: g.id,
+            name: g.name,
+            kind: "container_godown",
+            branchGstin: g.branchGstin ?? null,
+            stateCode: g.stateCode ?? null,
+          });
+        }
+        if (g.branchGstin && !seen.has(`gstin:${g.branchGstin}`)) {
+          seen.set(`gstin:${g.branchGstin}`, {
+            id: g.branchGstin,
+            name: g.city ? `${g.branchGstin} (${g.city})` : g.branchGstin,
+            kind: "branch_gstin",
+            branchGstin: g.branchGstin,
+            stateCode: g.stateCode ?? null,
+          });
+        }
+      }
+
+      return [...seen.values()];
     },
 
     async setItemActive(scope, stockItemId, isActive) {

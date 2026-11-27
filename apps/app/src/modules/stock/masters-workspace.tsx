@@ -761,6 +761,21 @@ export function MastersWorkspace({
         ),
       },
       {
+        id: "branch",
+        accessorFn: (b) => b.branchLabel ?? "Main Branch",
+        header: "Branch",
+        size: 140,
+        minSize: 110,
+        cell: ({ row }) => (
+          <span
+            className="block min-w-0 truncate"
+            title={row.original.branchLabel ?? "Main Branch"}
+          >
+            {row.original.branchLabel ?? "Main Branch"}
+          </span>
+        ),
+      },
+      {
         id: "godown",
         accessorFn: (b) => b.godownName ?? "Main Location",
         header: "Godown",
@@ -776,11 +791,25 @@ export function MastersWorkspace({
         ),
       },
       {
+        id: "mfg",
+        accessorFn: (b) => b.manufacturingDate ?? "",
+        header: "Mfg date",
+        size: 120,
+        minSize: 105,
+        cell: ({ row }) => (
+          <span className="tabular-nums">
+            {row.original.manufacturingDate
+              ? formatDate(row.original.manufacturingDate)
+              : "—"}
+          </span>
+        ),
+      },
+      {
         id: "expiry",
         accessorFn: (b) => b.expiryDate ?? "",
-        header: "Expiry date",
-        size: 125,
-        minSize: 110,
+        header: "Expiry date (FEFO)",
+        size: 135,
+        minSize: 115,
         cell: ({ row }) => (
           <span className="tabular-nums">
             {row.original.expiryDate ? formatDate(row.original.expiryDate) : "—"}
@@ -806,7 +835,7 @@ export function MastersWorkspace({
             );
           }
           if (s === "active") {
-            return <Badge variant="success-light">Active</Badge>;
+            return <Badge variant="success-light">Healthy</Badge>;
           }
           return <Badge variant="secondary">No expiry</Badge>;
         },

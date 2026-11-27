@@ -167,6 +167,8 @@ export const stockItem = pgTable("stock_item", {
   minStockLevel: numeric("min_stock_level", { precision: 18, scale: 4 }),
   maxStockLevel: numeric("max_stock_level", { precision: 18, scale: 4 }),
   minimumOrderQty: numeric("minimum_order_qty", { precision: 18, scale: 4 }),
+  reorderMinOrderQty: numeric("reorder_min_order_qty", { precision: 18, scale: 4 }),
+  reorderMaxOrderQty: numeric("reorder_max_order_qty", { precision: 18, scale: 4 }),
   openingQuantity: numeric("opening_quantity", { precision: 18, scale: 4 })
     .notNull()
     .default("0.0000"),
@@ -176,8 +178,11 @@ export const stockItem = pgTable("stock_item", {
   openingValue: numeric("opening_value", { precision: 18, scale: 2 })
     .notNull()
     .default("0.00"),
+  openingDate: date("opening_date"),
   isBatchWise: boolean("is_batch_wise").notNull().default(false),
   trackExpiry: boolean("track_expiry").notNull().default(false),
+  shelfLifeDays: integer("shelf_life_days"),
+  expiryAlertDays: integer("expiry_alert_days").notNull().default(30),
   isSerialWise: boolean("is_serial_wise").notNull().default(false),
   isActive: boolean("is_active").notNull().default(true),
   standardCost: numeric("standard_cost", { precision: 18, scale: 2 }),
@@ -259,6 +264,8 @@ export const stockOpening = pgTable("stock_opening", {
   stockItemId: uuid("stock_item_id")
     .notNull()
     .references(() => stockItem.id, { onDelete: "cascade" }),
+  branchGstinId: uuid("branch_gstin_id"),
+  branchLabel: text("branch_label"),
   godownId: uuid("godown_id").references(() => godown.id),
   godownName: text("godown_name"),
   batchName: text("batch_name"),

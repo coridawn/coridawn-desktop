@@ -246,10 +246,15 @@ export async function buildCatalogWorkbookContextForCompany(
         altFactor1: cvs[0]?.factor ?? "",
         altUnit2: cvs[1]?.altUnitSymbol ?? cvs[1]?.altUnitName ?? "",
         altFactor2: cvs[1]?.factor ?? "",
+        reorderLevel: it.reorderLevel ?? "",
+        reorderMinOrderQty: it.reorderMinOrderQty ?? it.minimumOrderQty ?? "",
+        reorderMaxOrderQty: it.reorderMaxOrderQty ?? "",
         reorderMin: it.minStockLevel ?? it.reorderLevel ?? "",
-        reorderMax: it.maxStockLevel ?? "",
+        reorderMax: it.reorderMaxOrderQty ?? it.maxStockLevel ?? "",
         batchTracking: it.isBatchWise,
         expiryTracking: it.trackExpiry,
+        shelfLifeDays: it.shelfLifeDays ?? null,
+        expiryAlertDays: it.expiryAlertDays ?? 30,
         cessRate: it.cessRate ?? "0",
         taxability: it.taxability ?? "applicable",
         taxInclusive: Boolean(it.taxInclusive),
@@ -1349,6 +1354,26 @@ export async function commitExtendedMasterRows(params: {
         skipped += 1;
         continue;
       }
+      const trackExpiryFlag = parseImportBoolean(
+        row.values["expiryTracking"] || row.values["trackExpiry"],
+        false,
+      );
+      const isBatchWiseFlag =
+        parseImportBoolean(
+          row.values["batchTracking"] || row.values["isBatchWise"],
+          false,
+        ) || trackExpiryFlag;
+      const parsedShelfLife = row.values["shelfLifeDays"]
+        ? Number.parseInt(row.values["shelfLifeDays"], 10)
+        : NaN;
+      const parsedExpiryAlert = row.values["expiryAlertDays"]
+        ? Number.parseInt(row.values["expiryAlertDays"], 10)
+        : NaN;
+      const openingQtyVal = isService ? "0.0000" : row.values["openingQty"] || "0.0000";
+      const openingRateVal = row.values["openingRate"] || "0.00";
+      const mfgDateRaw = (row.values["openingMfgDate"] ?? "").trim();
+      const expDateRaw = (row.values["openingExpiryDate"] ?? "").trim();
+
       const itemInput = {
         name,
         sku: row.values["sku"] || null,
@@ -1370,23 +1395,54 @@ export async function commitExtendedMasterRows(params: {
           false,
         ),
         reverseCharge: parseImportBoolean(row.values["reverseCharge"], false),
-        openingQuantity: isService ? "0.0000" : row.values["openingQty"] || "0.0000",
-        openingRate: row.values["openingRate"] || "0.00",
-        buyingPrice: row.values["openingRate"] || "0.00",
+        openingQuantity: openingQtyVal,
+        openingRate: openingRateVal,
+        buyingPrice: openingRateVal,
         sellingPrice: row.values["sellingPrice"] || "0.00",
         mrp: row.values["mrp"] || null,
         barcode: row.values["barcode"] || null,
-        isBatchWise: parseImportBoolean(row.values["isBatchWise"], false),
-        trackExpiry: parseImportBoolean(row.values["trackExpiry"], false),
+        isBatchWise: isBatchWiseFlag,
+        trackExpiry: trackExpiryFlag,
+        shelfLifeDays:
+          Number.isFinite(parsedShelfLife) && parsedShelfLife > 0
+            ? parsedShelfLife
+            : null,
+        expiryAlertDays:
+          Number.isFinite(parsedExpiryAlert) && parsedExpiryAlert >= 0
+            ? parsedExpiryAlert
+            : 30,
         isSerialWise: parseImportBoolean(row.values["isSerialWise"], false),
         allowNegativeStock: parseImportBoolean(
           row.values["allowNegativeStock"],
           false,
         ),
-        reorderLevel: row.values["reorderMin"] || row.values["reorderLevel"] || null,
+        reorderLevel:
+          row.values["reorderLevel"] || row.values["reorderMin"] || null,
+        reorderMinOrderQty: row.values["reorderMinOrderQty"] || null,
+        minimumOrderQty: row.values["reorderMinOrderQty"] || null,
+        reorderMaxOrderQty:
+          row.values["reorderMaxOrderQty"] || row.values["reorderMax"] || null,
         minStockLevel: row.values["reorderMin"] || null,
-        maxStockLevel: row.values["reorderMax"] || null,
+        maxStockLevel:
+          row.values["reorderMaxOrderQty"] || row.values["reorderMax"] || null,
         godownId: matchedGodown?.id ?? null,
+        openingBalances:
+          !isService && Number(openingQtyVal) > 0
+            ? [
+                {
+                  godownId: matchedGodown?.id ?? null,
+                  batchName: row.values["openingBatch"]?.trim() || null,
+                  manufacturingDate: /^\d{4}-\d{2}-\d{2}$/.test(mfgDateRaw)
+                    ? mfgDateRaw
+                    : null,
+                  expiryDate: /^\d{4}-\d{2}-\d{2}$/.test(expDateRaw)
+                    ? expDateRaw
+                    : null,
+                  quantity: openingQtyVal,
+                  rate: openingRateVal,
+                },
+              ]
+            : undefined,
         status: "active" as const,
         enforceSoftAck: policy.enforceSoftAck,
         acknowledgeSimilar: policy.acknowledgeSimilar,

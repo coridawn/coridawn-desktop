@@ -99,6 +99,36 @@ export type ItemUnitConversionFormRow = z.infer<
   typeof itemUnitConversionFormRowSchema
 >;
 
+export const openingBalanceFormRowSchema = z.object({
+  key: z.string().optional(),
+  branchGstinId: z.string().uuid().nullable().optional(),
+  branchLabel: z.string().trim().nullable().optional(),
+  godownId: z.string().uuid().nullable().optional(),
+  batchName: z.string().trim().nullable().optional(),
+  manufacturingDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Format: YYYY-MM-DD")
+    .nullable()
+    .optional(),
+  expiryDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Format: YYYY-MM-DD")
+    .nullable()
+    .optional(),
+  quantity: z.string().default("0"),
+  rate: z.string().default("0.00"),
+});
+export type OpeningBalanceFormRow = z.infer<typeof openingBalanceFormRowSchema>;
+
+export const itemTaxSlabFormRowSchema = z.object({
+  minRatePaise: z.number().int().nonnegative(),
+  maxRatePaise: z.number().int().nonnegative().nullable(),
+  gstRate: z.string(),
+  cessRate: z.string().default("0.00"),
+  effectiveFrom: z.string().nullable().optional(),
+});
+export type ItemTaxSlabFormRow = z.infer<typeof itemTaxSlabFormRowSchema>;
+
 export const PACKED_DIMENSIONS_CUSTOM_FIELD_KEY =
   "__indisoftpro_packed_dimensions";
 
@@ -138,6 +168,8 @@ export const itemFormSchema = z
     status: z.enum(["active", "draft", "archived"]).default("active"),
     stockGroupId: z.string().uuid("Select a stock group").nullable().optional(),
     stockCategoryId: z.string().uuid().nullable().optional(),
+    defaultGodownId: z.string().uuid().nullable().optional(),
+    sku: z.string().trim().max(100).nullable().optional(),
     partNumber: z.string().trim().nullable().optional(),
     alias: z.string().trim().nullable().optional(),
     description: z.string().trim().nullable().optional(),
@@ -171,17 +203,26 @@ export const itemFormSchema = z
       .nullable()
       .optional(),
     godownId: z.string().uuid().nullable().optional(),
+    openingBalances: z.array(openingBalanceFormRowSchema).default([]),
     openingPoId: z.string().uuid().nullable().optional(),
     openingGrnId: z.string().uuid().nullable().optional(),
 
     // GST & Tax
     hsnSac: z.string().trim().nullable().optional(),
+    hsnDescription: z.string().trim().max(500).nullable().optional(),
+    taxCalculationType: z
+      .enum(["on_value", "on_item_rate_slab"])
+      .default("on_value"),
     taxability: z
       .enum(["taxable", "exempt", "nil_rated", "non_gst"])
       .default("taxable"),
     gstRate: decimalString(true).nullable().optional(),
     gstSupplyType: z.enum(["goods", "services"]).default("goods"),
+    isTaxInclusivePurchase: z.boolean().default(false),
     cessRate: decimalString(true).default("0.00"),
+    cessPerUnitPaise: z.number().int().min(0).default(0),
+    taxEffectiveFrom: z.string().nullable().optional(),
+    taxSlabs: z.array(itemTaxSlabFormRowSchema).default([]),
     reverseCharge: z.boolean().default(false),
     itcEligibility: z
       .enum(["eligible", "ineligible", "blocked"])
@@ -215,15 +256,21 @@ export const itemFormSchema = z
     reorderLevel: decimalString(true).nullable().optional(),
     reorderQuantity: decimalString(true).nullable().optional(),
     safetyStock: decimalString(true).nullable().optional(),
+    maxStockLevel: decimalString(true).nullable().optional(),
+    reorderMinOrderQty: decimalString(true).nullable().optional(),
+    reorderMaxOrderQty: decimalString(true).nullable().optional(),
     hasBatchTracking: z.boolean().default(false),
     hasSerialTracking: z.boolean().default(false),
     trackExpiry: z.boolean().default(false),
     shelfLifeDays: z.number().int().positive().nullable().optional(),
+    expiryAlertDays: z.number().int().min(0).max(3650).default(30),
 
     // Accounting
     incomeAccountId: z.string().uuid().nullable().optional(),
     expenseAccountId: z.string().uuid().nullable().optional(),
     assetAccountId: z.string().uuid().nullable().optional(),
+    defaultCostCentreId: z.string().uuid().nullable().optional(),
+    defaultProfitCentreId: z.string().uuid().nullable().optional(),
     valuationMethod: z
       .enum(["weighted_average", "standard", "fifo"])
       .default("weighted_average"),
@@ -303,9 +350,21 @@ export const itemFormSchema = z
     }
 
     // 3. Opening stock rules
+    const hasPositiveStructuredRows = data.openingBalances.some((row) => {
+      try {
+        return new Decimal(row.quantity || "0").gt(0);
+      } catch {
+        return false;
+      }
+    });
     const openQty = new Decimal(data.openingQuantity || "0");
-    if (openQty.gt(0)) {
-      if (!data.godownId) {
+    if (openQty.gt(0) || hasPositiveStructuredRows) {
+      if (
+        openQty.gt(0) &&
+        !hasPositiveStructuredRows &&
+        !data.godownId &&
+        !data.defaultGodownId
+      ) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ["godownId"],
@@ -319,6 +378,99 @@ export const itemFormSchema = z
           path: ["openingDate"],
           message:
             "As-on opening date is required when opening stock is specified",
+        });
+      }
+    }
+
+    // 3b. Structured opening distribution batch/expiry/duplicate rules
+    const seenGodownBatch = new Set<string>();
+    const requireBatch =
+      data.isBatchWise || data.hasBatchTracking || data.trackExpiry;
+    for (let i = 0; i < data.openingBalances.length; i += 1) {
+      const row = data.openingBalances[i]!;
+      let rowQty: Decimal;
+      let rowRate: Decimal;
+      try {
+        rowQty = new Decimal(row.quantity?.trim() || "0");
+      } catch {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["openingBalances", i, "quantity"],
+          message: "Opening quantity must be a valid number",
+        });
+        continue;
+      }
+      try {
+        rowRate = new Decimal(row.rate?.trim() || "0");
+      } catch {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["openingBalances", i, "rate"],
+          message: "Opening rate must be a valid number",
+        });
+        continue;
+      }
+      if (rowQty.lt(0)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["openingBalances", i, "quantity"],
+          message: "Opening quantity cannot be negative",
+        });
+      }
+      if (rowRate.lt(0)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["openingBalances", i, "rate"],
+          message: "Opening rate cannot be negative",
+        });
+      }
+      if (rowQty.lte(0)) continue;
+
+      if (row.manufacturingDate && row.expiryDate && row.expiryDate < row.manufacturingDate) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["openingBalances", i, "expiryDate"],
+          message: "Expiry date cannot be earlier than manufacturing date",
+        });
+      }
+      const cleanBatch = row.batchName?.trim() || "";
+      if (requireBatch && !cleanBatch) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["openingBalances", i, "batchName"],
+          message: "Batch number is required for batch-tracked opening stock",
+        });
+      }
+      if (data.trackExpiry && !row.expiryDate) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["openingBalances", i, "expiryDate"],
+          message: "Expiry date is required when expiry tracking is enabled",
+        });
+      }
+      const key = `${row.godownId ?? "__primary__"}::${cleanBatch.toLowerCase()}`;
+      if (seenGodownBatch.has(key)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["openingBalances", i, "godownId"],
+          message: cleanBatch
+            ? `Duplicate batch "${cleanBatch}" in the same godown`
+            : "Duplicate godown in opening stock rows",
+        });
+      }
+      seenGodownBatch.add(key);
+    }
+
+    // 3c. Reorder max >= min
+    if (data.reorderMinOrderQty && data.reorderMaxOrderQty) {
+      const minOrd = new Decimal(data.reorderMinOrderQty);
+      const maxOrd = new Decimal(data.reorderMaxOrderQty);
+      if (maxOrd.gt(0) && maxOrd.lt(minOrd)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["reorderMaxOrderQty"],
+          message:
+            "Max order quantity must be greater than or equal to min order quantity",
         });
       }
     }
@@ -1090,6 +1242,8 @@ export function createDefaultItemFormData(options?: {
     status: "active",
     stockGroupId: options?.defaultGroupId ?? null,
     stockCategoryId: null,
+    defaultGodownId: options?.defaultGodownId ?? null,
+    sku: null,
     partNumber: null,
     alias: null,
     description: null,
@@ -1116,14 +1270,21 @@ export function createDefaultItemFormData(options?: {
     openingValue: "0.00",
     openingDate: options?.booksBeginDate ?? "2026-04-01",
     godownId: options?.defaultGodownId ?? null,
+    openingBalances: [],
     openingPoId: null,
     openingGrnId: null,
 
     hsnSac: null,
+    hsnDescription: null,
+    taxCalculationType: "on_value",
     taxability: "taxable",
     gstRate: null,
     gstSupplyType: "goods",
+    isTaxInclusivePurchase: false,
     cessRate: "0.00",
+    cessPerUnitPaise: 0,
+    taxEffectiveFrom: null,
+    taxSlabs: [],
     reverseCharge: false,
     itcEligibility: "eligible",
     isManualTaxAcknowledged: false,
@@ -1152,14 +1313,20 @@ export function createDefaultItemFormData(options?: {
     reorderLevel: null,
     reorderQuantity: null,
     safetyStock: null,
+    maxStockLevel: null,
+    reorderMinOrderQty: null,
+    reorderMaxOrderQty: null,
     hasBatchTracking: false,
     hasSerialTracking: false,
     trackExpiry: false,
     shelfLifeDays: null,
+    expiryAlertDays: 30,
 
     incomeAccountId: null,
     expenseAccountId: null,
     assetAccountId: null,
+    defaultCostCentreId: null,
+    defaultProfitCentreId: null,
     valuationMethod: "weighted_average",
     standardCost: null,
 

@@ -19,6 +19,7 @@ import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
 import {
   DimensionInput,
   type DimensionValue,
@@ -46,11 +47,11 @@ import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import { CurrencyInput } from "@indisoftpro/ui/components/patterns/currency-input";
 import { NumericInput } from "@indisoftpro/ui/components/patterns/numeric-input";
 import { MasterPickerCombobox } from "./master-picker-combobox";
+import { OpeningStockDistributionCard } from "./opening-stock-distribution-card";
 import {
   saveStockGroupAction,
   saveStockCategoryAction,
   saveUnitAction,
-  saveGodownAction,
 } from "../../actions";
 
 const STANDARD_GST_RATES = ["0", "5", "12", "18", "28"];
@@ -124,27 +125,11 @@ export function OverviewTab() {
   const isHsnAi = provenance.hsnSac?.source === "ai_suggested";
   const isGstAi = provenance.gstRate?.source === "ai_suggested";
 
-  // Calculate opening stock value
-  const openingStockValue = React.useMemo(() => {
-    try {
-      const q = new Decimal(data.openingQuantity || "0");
-      const r = new Decimal(data.openingRate || data.buyingPrice || "0");
-      if (q.gt(0) && r.gt(0)) {
-        return q.times(r).toFixed(2);
-      }
-    } catch {
-      // Fallback
-    }
-    return "0.00";
-  }, [data.openingQuantity, data.openingRate, data.buyingPrice]);
-
-  const hasOpeningStock = React.useMemo(() => {
-    try {
-      return new Decimal(data.openingQuantity || "0").gt(0);
-    } catch {
-      return false;
-    }
-  }, [data.openingQuantity]);
+  const activeDirectGodowns = React.useMemo(
+    () =>
+      bundle.godowns.filter((g) => g.isActive && g.allowDirectStock !== false),
+    [bundle.godowns],
+  );
 
   // Selected base unit
   const baseUnit = bundle.units.find((u) => u.id === data.unitId);
@@ -200,16 +185,6 @@ export function OverviewTab() {
             ? res.error
             : undefined) || "Failed to save unit",
     );
-  };
-
-  const handleCreateGodown = async (name: string) => {
-    const res = await saveGodownAction({ name });
-    if (res.ok && res.data) {
-      bundle.godowns.push(res.data);
-      dispatch({ type: "SET_FIELD", field: "godownId", value: res.data.id });
-      return res.data.id;
-    }
-    throw new Error(res.ok ? "Failed to save godown" : res.error);
   };
 
   const updateConversionRow = (
@@ -296,21 +271,38 @@ export function OverviewTab() {
             <DuplicateHint state={duplicateCheck} />
           </div>
 
-          {/* SKU and lifecycle status */}
-          <div className="grid grid-cols-1 gap-3 @[21rem]/card:grid-cols-2">
+          {/* SKU, Alias and lifecycle status */}
+          <div className="grid grid-cols-1 gap-3 @[21rem]/card:grid-cols-3">
+            <div className="flex flex-col gap-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+                <Label htmlFor="item-sku" className="text-foreground">
+                  SKU / Alias
+                </Label>
+              </div>
+              <Input
+                id="item-sku"
+                name="sku"
+                placeholder="e.g. BRG-6204"
+                value={data.sku || ""}
+                onChange={(e) =>
+                  dispatch({
+                    type: "SET_FIELD",
+                    field: "sku",
+                    value: e.target.value || null,
+                  })
+                }
+              />
+            </div>
             <div className="flex flex-col gap-1.5">
               <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                 <Label htmlFor="item-alias" className="text-foreground">
-                  SKU / Alias
+                  Short alias
                 </Label>
-                <span className="text-xs text-muted-foreground">
-                  Unique identifier
-                </span>
               </div>
               <Input
                 id="item-alias"
                 name="alias"
-                placeholder="e.g. BRG-6204"
+                placeholder="e.g. 6204-2RS"
                 value={data.alias || ""}
                 onChange={(e) =>
                   dispatch({
@@ -359,6 +351,25 @@ export function OverviewTab() {
                 </SelectPopup>
               </Select>
             </div>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="item-description" className="text-foreground">
+              Description
+            </Label>
+            <Textarea
+              id="item-description"
+              name="description"
+              placeholder="Specification, packaging notes, or invoice print description"
+              value={data.description || ""}
+              onChange={(e) =>
+                dispatch({
+                  type: "SET_FIELD",
+                  field: "description",
+                  value: e.target.value || null,
+                })
+              }
+            />
           </div>
 
           {/* Stock Group & Stock Category Grid */}
@@ -702,16 +713,16 @@ export function OverviewTab() {
       </FormCard>
 
       {/* ------------------------------------------------------------------ */}
-      {/* Card 3: Pricing & Opening Stock                                    */}
+      {/* Card 3: Pricing, MRP & Default Location                            */}
       {/* ------------------------------------------------------------------ */}
       <FormCard id="card-pricing">
         <FormCardHeader
-          title="Pricing & opening stock"
-          description="Selling price, purchase cost, and optional opening stock balance."
+          title="Pricing, MRP & default location"
+          description="Selling price, purchase cost, MRP, and default storage location."
         />
         <FormCardBody className="@container/card">
-          <div className="grid grid-cols-1 gap-3 @[20rem]/card:grid-cols-2">
-            {/* Selling Price with CurrencyInput matching image 5 */}
+          <div className="grid grid-cols-1 gap-3 @[21rem]/card:grid-cols-3">
+            {/* Selling Price with CurrencyInput */}
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="item-selling-price" className="text-foreground">
                 Selling price (₹)
@@ -750,150 +761,54 @@ export function OverviewTab() {
                 }
               />
             </div>
-          </div>
 
-          {/* Progressive Opening Stock (only for stock items) */}
-          {!isService && (
-            <div className="flex flex-col gap-2 pt-1">
-              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
-                <Label htmlFor="item-opening-qty" className="text-foreground">
-                  Opening stock quantity
-                </Label>
-                <span className="text-xs text-muted-foreground">
-                  Perpetual inventory baseline
-                </span>
-              </div>
-              <NumericInput
-                id="item-opening-qty"
-                name="openingQuantity"
-                placeholder="0.0000"
-                value={data.openingQuantity}
+            {/* MRP */}
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="item-mrp" className="text-foreground">
+                MRP (₹)
+              </Label>
+              <CurrencyInput
+                id="item-mrp"
+                name="mrp"
+                placeholder="0.00"
+                value={data.mrp || ""}
                 onChange={(val) =>
                   dispatch({
                     type: "SET_FIELD",
-                    field: "openingQuantity",
-                    value: val || "0.0000",
+                    field: "mrp",
+                    value: val || null,
                   })
                 }
-                suffix={baseUnit?.symbol || baseUnit?.name || undefined}
               />
+            </div>
+          </div>
 
-              {/* Reveal Godown, Rate, Value only if Qty > 0 */}
-              {hasOpeningStock && (
-                <div className="mt-1 grid grid-cols-1 gap-2.5 pt-2 border-t border-border/50 @[22rem]/card:grid-cols-3">
-                  <div className="flex flex-col gap-1">
-                    <Label
-                      htmlFor="item-godown"
-                      className="text-xs font-medium text-foreground"
-                    >
-                      Location / Godown
-                    </Label>
-                    <MasterPickerCombobox
-                      id="item-godown"
-                      label="Godown"
-                      value={data.godownId}
-                      options={bundle.godowns}
-                      placeholder="Select location..."
-                      searchPlaceholder="Search godowns..."
-                      onSelect={(id) =>
-                        dispatch({
-                          type: "SET_FIELD",
-                          field: "godownId",
-                          value: id,
-                        })
-                      }
-                      createTitle="Add Godown Location"
-                      onCreate={handleCreateGodown}
-                    />
-                  </div>
-
-                  <div className="flex flex-col gap-1">
-                    <Label
-                      htmlFor="item-opening-rate"
-                      className="text-xs font-medium text-foreground"
-                    >
-                      Opening rate (₹)
-                    </Label>
-                    <CurrencyInput
-                      id="item-opening-rate"
-                      name="openingRate"
-                      placeholder={data.buyingPrice || "0.00"}
-                      value={data.openingRate}
-                      onChange={(val) =>
-                        dispatch({
-                          type: "SET_FIELD",
-                          field: "openingRate",
-                          value: val || "0.00",
-                        })
-                      }
-                    />
-                  </div>
-
-                  <div className="flex flex-col gap-1">
-                    <Label className="text-xs font-medium text-muted-foreground">
-                      Total value (₹)
-                    </Label>
-                    <div className="flex h-9 items-center rounded-md bg-muted px-2.5 text-sm font-semibold tabular-nums text-foreground">
-                      ₹{openingStockValue}
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col gap-1 @[22rem]/card:col-span-3">
-                    <div className="grid grid-cols-1 gap-2.5 @[20rem]/card:grid-cols-2">
-                      <div className="flex flex-col gap-1">
-                        <Label
-                          htmlFor="item-opening-po"
-                          className="text-xs font-medium text-muted-foreground"
-                        >
-                          Initial Purchase Order (optional)
-                        </Label>
-                        <MasterPickerCombobox
-                          id="item-opening-po"
-                          label="Purchase Order"
-                          value={data.openingPoId ?? null}
-                          options={bundle.purchaseOrders ?? []}
-                          placeholder="Search PO..."
-                          searchPlaceholder="Search PO number..."
-                          onSelect={(id) =>
-                            dispatch({
-                              type: "SET_FIELD",
-                              field: "openingPoId",
-                              value: id,
-                            })
-                          }
-                        />
-                      </div>
-                      <div className="flex flex-col gap-1">
-                        <Label
-                          htmlFor="item-opening-grn"
-                          className="text-xs font-medium text-muted-foreground"
-                        >
-                          Initial GRN reference (optional)
-                        </Label>
-                        <MasterPickerCombobox
-                          id="item-opening-grn"
-                          label="GRN"
-                          value={data.openingGrnId ?? null}
-                          options={bundle.grns ?? []}
-                          placeholder="Search GRN..."
-                          searchPlaceholder="Search GRN number..."
-                          onSelect={(id) =>
-                            dispatch({
-                              type: "SET_FIELD",
-                              field: "openingGrnId",
-                              value: id,
-                            })
-                          }
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
+          {!isService && (
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="item-default-godown" className="text-foreground">
+                Default godown / warehouse
+              </Label>
+              <MasterPickerCombobox
+                id="item-default-godown"
+                label="Default Godown"
+                value={data.defaultGodownId ?? null}
+                options={activeDirectGodowns}
+                placeholder="Select default storage godown..."
+                searchPlaceholder="Search godowns..."
+                onSelect={(id) =>
+                  dispatch({
+                    type: "SET_FIELD",
+                    field: "defaultGodownId",
+                    value: id,
+                  })
+                }
+              />
             </div>
           )}
         </FormCardBody>
       </FormCard>
+
+      <OpeningStockDistributionCard />
 
       {/* ------------------------------------------------------------------ */}
       {/* Card 4: Indian GST Intelligence                                    */}

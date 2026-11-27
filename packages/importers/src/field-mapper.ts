@@ -442,16 +442,22 @@ export const ENTITY_TARGET_FIELDS: Record<
       aliases: ["category", "stockcategory", "grade"],
     },
     {
-      key: "reorderMin",
-      label: "Reorder Min",
+      key: "reorderLevel",
+      label: "Reorder Level",
       required: false,
-      aliases: ["reordermin", "minstocklevel", "minimumlevel", "reorderlevel"],
+      aliases: ["reorderlevel", "reorderpoint", "reordermin", "minstocklevel", "minimumlevel"],
     },
     {
-      key: "reorderMax",
-      label: "Reorder Max",
+      key: "reorderMinOrderQty",
+      label: "Min Order Qty",
       required: false,
-      aliases: ["reordermax", "maxstocklevel", "maximumlevel"],
+      aliases: ["minorderqty", "moq", "reorderminorderqty", "minimumorderqty"],
+    },
+    {
+      key: "reorderMaxOrderQty",
+      label: "Max Order Qty",
+      required: false,
+      aliases: ["maxorderqty", "reordermaxorderqty", "maxordercap", "reordermax", "maxstocklevel"],
     },
     {
       key: "batchTracking",
@@ -464,6 +470,36 @@ export const ENTITY_TARGET_FIELDS: Record<
       label: "Expiry Tracking",
       required: false,
       aliases: ["expirytracking", "trackexpiry"],
+    },
+    {
+      key: "shelfLifeDays",
+      label: "Shelf Life (Days)",
+      required: false,
+      aliases: ["shelflifedays", "shelflife"],
+    },
+    {
+      key: "expiryAlertDays",
+      label: "Expiry Alert (Days)",
+      required: false,
+      aliases: ["expiryalertdays", "expiryalert"],
+    },
+    {
+      key: "openingBatch",
+      label: "Opening Batch",
+      required: false,
+      aliases: ["openingbatch", "batchno", "batchname", "batch"],
+    },
+    {
+      key: "openingMfgDate",
+      label: "Mfg Date",
+      required: false,
+      aliases: ["mfgdate", "manufacturingdate", "openingmfgdate"],
+    },
+    {
+      key: "openingExpiryDate",
+      label: "Expiry Date",
+      required: false,
+      aliases: ["expirydate", "expdate", "openingexpirydate"],
     },
     {
       key: "taxability",
@@ -810,11 +846,18 @@ export const ENTITY_TARGET_FIELDS: Record<
     { key: "valuationMethod", label: "Valuation Method", required: false, aliases: ["valuationmethod", "valuation"] },
     { key: "godown", label: "Godown", required: false, aliases: ["godown", "warehouse", "location"] },
     { key: "openingQty", label: "Opening Qty", required: false, aliases: ["openingqty", "qty", "openingquantity"] },
-    { key: "reorderLevel", label: "Reorder Level", required: false, aliases: ["reorderlevel"] },
+    { key: "reorderLevel", label: "Reorder Level", required: false, aliases: ["reorderlevel", "reorderpoint"] },
+    { key: "reorderMinOrderQty", label: "Min Order Qty", required: false, aliases: ["minorderqty", "moq", "reorderminorderqty", "minimumorderqty"] },
+    { key: "reorderMaxOrderQty", label: "Max Order Qty", required: false, aliases: ["maxorderqty", "reordermaxorderqty", "maxordercap"] },
     { key: "reorderMin", label: "Reorder Min", required: false, aliases: ["reordermin", "minstock", "minlevel"] },
     { key: "reorderMax", label: "Reorder Max", required: false, aliases: ["reordermax", "maxstock", "maxlevel"] },
-    { key: "isBatchWise", label: "Track Batches", required: false, aliases: ["trackbatches", "isbatchwise"] },
-    { key: "trackExpiry", label: "Track Expiry", required: false, aliases: ["trackexpiry"] },
+    { key: "isBatchWise", label: "Track Batches", required: false, aliases: ["trackbatches", "isbatchwise", "batchtracking"] },
+    { key: "trackExpiry", label: "Track Expiry", required: false, aliases: ["trackexpiry", "expirytracking"] },
+    { key: "shelfLifeDays", label: "Shelf Life (Days)", required: false, aliases: ["shelflifedays", "shelflife"] },
+    { key: "expiryAlertDays", label: "Expiry Alert (Days)", required: false, aliases: ["expiryalertdays", "expiryalert"] },
+    { key: "openingBatch", label: "Opening Batch", required: false, aliases: ["openingbatch", "batchno", "batchname", "batch"] },
+    { key: "openingMfgDate", label: "Mfg Date", required: false, aliases: ["mfgdate", "manufacturingdate", "openingmfgdate"] },
+    { key: "openingExpiryDate", label: "Expiry Date", required: false, aliases: ["expirydate", "expdate", "openingexpirydate"] },
     { key: "isSerialWise", label: "Track Serials", required: false, aliases: ["trackserials", "isserialwise"] },
     { key: "allowNegativeStock", label: "Allow Negative", required: false, aliases: ["allownegative", "allownegativestock"] },
   ],
@@ -1313,6 +1356,38 @@ export class FieldMappingEngine {
               }
             }
           }
+        }
+        const minOrderRaw = (values["reorderMinOrderQty"] ?? "").trim();
+        const maxOrderRaw = (
+          values["reorderMaxOrderQty"] ??
+          values["reorderMax"] ??
+          ""
+        ).trim();
+        if (minOrderRaw && maxOrderRaw) {
+          try {
+            const minDec = new Decimal(minOrderRaw);
+            const maxDec = new Decimal(maxOrderRaw);
+            if (minDec.isFinite() && maxDec.isFinite() && maxDec.lt(minDec)) {
+              rowErrors.push(
+                `Row ${rowNumber}: Max order qty (${maxOrderRaw}) cannot be less than Min order qty (${minOrderRaw}).`,
+              );
+            }
+          } catch {
+            // Non-numeric handled downstream
+          }
+        }
+        const mfgRaw = (values["openingMfgDate"] ?? "").trim();
+        const expRaw = (values["openingExpiryDate"] ?? "").trim();
+        if (
+          mfgRaw &&
+          expRaw &&
+          /^\d{4}-\d{2}-\d{2}$/.test(mfgRaw) &&
+          /^\d{4}-\d{2}-\d{2}$/.test(expRaw) &&
+          expRaw < mfgRaw
+        ) {
+          rowErrors.push(
+            `Row ${rowNumber}: Expiry date (${expRaw}) cannot be earlier than Mfg date (${mfgRaw}).`,
+          );
         }
       } else if (params.entityType === "units") {
         values["symbol"] = (values["symbol"] || values["name"] || "").toUpperCase();

@@ -24,7 +24,7 @@ import {
   listPurchaseOrders,
 } from "@indisoftpro/services/procurement";
 import type { StockLevel } from "@indisoftpro/contracts";
-import type { ItemMovementRow } from "@indisoftpro/services/stock";
+import type { BatchExpiryRow, GodownOpeningBalanceRow, ItemMovementRow } from "@indisoftpro/services/stock";
 import {
   attempt,
   readGate,
@@ -45,11 +45,20 @@ function revalidateInventoryPaths() {
   revalidatePath("/inventory/units");
 }
 
+export type BranchOption = {
+  id: string;
+  name: string;
+  kind: "container_godown" | "branch_gstin";
+  branchGstin: string | null;
+  stateCode: string | null;
+};
+
 /** Everything the items screen needs, loaded in one round trip. */
 export type MastersBundle = {
   items: StockItemRow[];
   units: UnitRow[];
   godowns: GodownRow[];
+  branches?: BranchOption[];
   groups: StockGroupRow[];
   categories: StockCategoryRow[];
   suppliers: Array<{ id: string; name: string }>;
@@ -61,6 +70,7 @@ export type MastersBundle = {
   salespersons: Array<{ id: string; name: string }>;
   purchaseOrders?: Array<{ id: string; name: string }>;
   grns?: Array<{ id: string; name: string }>;
+  booksBeginDate?: string;
   viewPreference?: { mode: string; activeViews: string[] } | null;
   draft?: string | null;
 };
@@ -85,6 +95,7 @@ export async function getMastersAction(
       items,
       units,
       godowns,
+      branches,
       groups,
       categories,
       suppliers,
@@ -100,6 +111,7 @@ export async function getMastersAction(
       masters.listItems(scope, search),
       masters.listUnits(scope),
       masters.listGodowns(scope),
+      masters.listBranches(scope),
       masters.listStockGroups(scope),
       masters.listStockCategories(scope),
       masters.listSuppliers(scope),
@@ -117,6 +129,7 @@ export async function getMastersAction(
       items,
       units,
       godowns,
+      branches,
       groups,
       categories,
       suppliers,
@@ -134,6 +147,7 @@ export async function getMastersAction(
         id: g.id,
         name: `${g.grnNumber} · ${g.supplierName}`,
       })),
+      booksBeginDate: scope.period.from,
       viewPreference,
       draft,
     };
@@ -378,23 +392,56 @@ export async function deleteStockCategoryAction(
   return res;
 }
 
-/** One item: its master, its level in every godown, and its movement history. */
+/** One item: its master, opening distribution, batch/expiry rows, levels, and movements. */
 export async function getItemViewAction(itemId: string): Promise<
   GateResult<{
     item: StockItemRow | null;
+    openingBalances: GodownOpeningBalanceRow[];
+    batches: BatchExpiryRow[];
     levels: StockLevel[];
     movements: ItemMovementRow[];
   }>
 > {
   const gate = await readGate();
-  return attempt(gate, "load that item", async (scope) => ({
-    item: await masters.getItem(scope, itemId),
-    levels: await valuation.getLevels(scope, {
-      splitByGodown: true,
-      stockItemIds: [itemId],
-    }),
-    movements: await valuation.getItemMovements(scope, itemId),
-  }));
+  return attempt(gate, "load that item", async (scope) => {
+    const [item, openingBalances, batches, levels, movements] =
+      await Promise.all([
+        masters.getItem(scope, itemId),
+        masters.getItemOpeningBalances(scope, itemId),
+        valuation.listBatchExpirySummary(scope, { stockItemId: itemId }),
+        valuation.getLevels(scope, {
+          splitByGodown: true,
+          stockItemIds: [itemId],
+        }),
+        valuation.getItemMovements(scope, itemId),
+      ]);
+    return {
+      item,
+      openingBalances,
+      batches,
+      levels,
+      movements,
+    };
+  });
+}
+
+export async function updateItemReorderPolicyAction(
+  itemId: string,
+  input: {
+    reorderLevel?: string | null;
+    reorderMinOrderQty?: string | null;
+    reorderMaxOrderQty?: string | null;
+  },
+): Promise<GateResult<StockItemRow>> {
+  const gate = await writeGate();
+  const res = await attempt(gate, "update reorder policy", (scope) =>
+    masters.updateItemReorderPolicy(scope, itemId, input),
+  );
+  if (res.ok) {
+    revalidateInventoryPaths();
+    revalidatePath(`/items/${itemId}`);
+  }
+  return res;
 }
 
 export async function suggestHsnAction(
@@ -465,24 +512,40 @@ export async function duplicateItemAction(
     if (!original) throw new Error("Original item not found");
     const duplicateInput: ItemInput = {
       name: `${original.name} (Copy)`,
+      sku: null,
       alias: original.alias ? `${original.alias}-copy` : null,
       description: original.description,
       stockGroupId: original.stockGroupId,
       stockCategoryId: original.stockCategoryId,
+      defaultGodownId: original.defaultGodownId,
       unitId: original.unitId,
       altUnit: original.altUnit,
+      alternateUnitId: original.alternateUnitId,
       altConversion: original.altConversion,
+      unitConversions: original.unitConversions?.map((c, idx) => ({
+        altUnitId: c.altUnitId,
+        factor: c.factor,
+        sortOrder: idx,
+      })),
       hsnSac: original.hsnSac,
+      hsnDescription: original.hsnDescription,
+      taxCalculationType: original.taxCalculationType,
       gstRate: original.gstRate,
       gstSupplyType: original.gstSupplyType,
       sellingPrice: original.sellingPrice,
       buyingPrice: original.buyingPrice,
       mrp: original.mrp,
       reorderLevel: original.reorderLevel,
+      reorderQty: original.reorderQty,
+      minStockLevel: original.minStockLevel,
+      maxStockLevel: original.maxStockLevel,
       minimumOrderQty: original.minimumOrderQty,
+      reorderMinOrderQty: original.reorderMinOrderQty,
+      reorderMaxOrderQty: original.reorderMaxOrderQty,
       openingQuantity: "0.0000",
       openingRate: original.buyingPrice || "0.00",
       taxInclusive: original.taxInclusive,
+      isTaxInclusivePurchase: original.isTaxInclusivePurchase,
       isNonGst: original.isNonGst,
       isNilRated: original.isNilRated,
       isExempt: original.isExempt,
@@ -490,6 +553,15 @@ export async function duplicateItemAction(
       reverseCharge: original.reverseCharge,
       itcEligibility: original.itcEligibility,
       cessRate: original.cessRate,
+      cessPerUnitPaise: original.cessPerUnitPaise,
+      taxEffectiveFrom: original.taxEffectiveFrom,
+      taxSlabs: original.taxSlabs?.map((s) => ({
+        minRatePaise: s.minRatePaise,
+        maxRatePaise: s.maxRatePaise,
+        gstRate: s.gstRate,
+        cessRate: s.cessRate,
+        effectiveFrom: s.effectiveFrom,
+      })),
       status: "draft",
       itemType: original.itemType,
       vendor: original.vendor,
@@ -510,9 +582,14 @@ export async function duplicateItemAction(
       incomeAccountId: original.incomeAccountId,
       expenseAccountId: original.expenseAccountId,
       assetAccountId: original.assetAccountId,
+      defaultCostCentreId: original.defaultCostCentreId,
+      defaultProfitCentreId: original.defaultProfitCentreId,
       allowNegativeStock: original.allowNegativeStock,
       sellOutOfStock: original.sellOutOfStock,
       isBatchWise: original.isBatchWise,
+      trackExpiry: original.trackExpiry,
+      shelfLifeDays: original.shelfLifeDays,
+      expiryAlertDays: original.expiryAlertDays,
       isSerialWise: original.isSerialWise,
       minSalesQty: original.minSalesQty,
       maxSalesQty: original.maxSalesQty,

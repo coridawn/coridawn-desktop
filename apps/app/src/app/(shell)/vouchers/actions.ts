@@ -842,12 +842,21 @@ export interface QuickCreateItemInput {
   isSerialWise?: boolean;
   reorderLevel?: string | null;
   reorderQty?: string | null;
+  reorderMinOrderQty?: string | null;
+  reorderMaxOrderQty?: string | null;
   minStockLevel?: string | null;
   maxStockLevel?: string | null;
+  shelfLifeDays?: number | null;
+  expiryAlertDays?: number | null;
   openingQuantity?: string;
   godownId?: string | null;
   openingBalances?: Array<{
+    branchGstinId?: string | null;
+    branchLabel?: string | null;
     godownId: string | null;
+    batchName?: string | null;
+    manufacturingDate?: string | null;
+    expiryDate?: string | null;
     quantity: string;
     rate?: string;
   }>;
@@ -1138,6 +1147,9 @@ export async function quickCreateItemAction(
           opening_quantity,
           reorder_level,
           reorder_qty,
+          reorder_min_order_qty,
+          reorder_max_order_qty,
+          minimum_order_qty,
           min_stock_level,
           max_stock_level,
           income_account_id,
@@ -1145,6 +1157,8 @@ export async function quickCreateItemAction(
           allow_negative_stock,
           is_batch_wise,
           track_expiry,
+          shelf_life_days,
+          expiry_alert_days,
           is_serial_wise,
           status,
           is_active
@@ -1188,13 +1202,18 @@ export async function quickCreateItemAction(
           ${openingQty}::numeric,
           ${input.reorderLevel ? sql`${input.reorderLevel}::numeric` : sql`NULL`},
           ${input.reorderQty ? sql`${input.reorderQty}::numeric` : sql`NULL`},
+          ${input.reorderMinOrderQty ? sql`${input.reorderMinOrderQty}::numeric` : sql`NULL`},
+          ${input.reorderMaxOrderQty ? sql`${input.reorderMaxOrderQty}::numeric` : sql`NULL`},
+          ${input.reorderMinOrderQty ? sql`${input.reorderMinOrderQty}::numeric` : sql`NULL`},
           ${input.minStockLevel ? sql`${input.minStockLevel}::numeric` : sql`NULL`},
           ${input.maxStockLevel ? sql`${input.maxStockLevel}::numeric` : sql`NULL`},
           ${incomeAccountId ? sql`${incomeAccountId}::uuid` : sql`NULL`},
           ${expenseAccountId ? sql`${expenseAccountId}::uuid` : sql`NULL`},
           ${Boolean(input.allowNegativeStock)},
-          ${Boolean(input.isBatchWise)},
+          ${Boolean(input.isBatchWise || input.trackExpiry)},
           ${Boolean(input.trackExpiry)},
+          ${input.shelfLifeDays ?? null},
+          ${input.expiryAlertDays ?? 30},
           ${Boolean(input.isSerialWise)},
           'active',
           true

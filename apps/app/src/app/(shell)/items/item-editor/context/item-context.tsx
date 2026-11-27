@@ -15,15 +15,18 @@ import {
   findHsnEntry,
   formatZodItemErrors,
   itemFormSchema,
+  mapFormDataToItemSavePayload,
+  mapStockItemRecordToFormData,
   suggestHsnMatches,
-  PACKED_DIMENSIONS_CUSTOM_FIELD_KEY,
-  customFieldRowSchema,
-  packedDimensionsSchema,
   type FieldProvenance,
   type ItemFormData,
   type ItemTabId,
 } from "@indisoftpro/contracts";
-import type { HsnSuggestion, StockItemRow } from "@indisoftpro/services/stock";
+import type {
+  GodownOpeningBalanceRow,
+  HsnSuggestion,
+  StockItemRow,
+} from "@indisoftpro/services/stock";
 import {
   useDuplicateCheck,
   type DuplicateCheckState,
@@ -50,6 +53,8 @@ interface ItemContextValue {
   dispatch: React.Dispatch<ItemEditorAction>;
   bundle: ItemEditorBundle;
   item: StockItemRow | null;
+  openingBalances: GodownOpeningBalanceRow[];
+  openingLocked: boolean;
   isNew: boolean;
   missingMasters: MissingMasterCandidate[];
   skippedMissingKeys: Set<string>;
@@ -74,158 +79,11 @@ export function missingMasterKey(m: MissingMasterCandidate): string {
 
 const ItemContext = createContext<ItemContextValue | null>(null);
 
-function itemToFormData(
-  item: StockItemRow,
-  _bundle: ItemEditorBundle,
-): ItemFormData {
-  const customFieldsList: Array<{
-    key: string;
-    value: string;
-    type: "text" | "number" | "boolean" | "date";
-  }> = [];
-  let packedDimensions: ItemFormData["packedDimensions"] = {
-    length: "",
-    width: "",
-    height: "",
-    unit: "cm",
-  };
-  if (item.customFields) {
-    try {
-      const parsed: unknown = JSON.parse(item.customFields);
-      if (Array.isArray(parsed)) {
-        for (const field of parsed) {
-          const result = customFieldRowSchema.safeParse(field);
-          if (!result.success) continue;
-
-          if (result.data.key === PACKED_DIMENSIONS_CUSTOM_FIELD_KEY) {
-            try {
-              const dimensions = packedDimensionsSchema.safeParse(
-                JSON.parse(result.data.value),
-              );
-              if (dimensions.success) packedDimensions = dimensions.data;
-            } catch {
-              // Ignore malformed legacy custom-field metadata.
-            }
-          } else {
-            customFieldsList.push(result.data);
-          }
-        }
-      }
-    } catch {
-      // ignore
-    }
-  }
-
-  return {
-    id: item.id,
-    name: item.name || "",
-    alias: item.alias || null,
-    partNumber: item.mpn || null,
-    description: item.description || null,
-    stockGroupId: item.stockGroupId || null,
-    stockCategoryId: item.stockCategoryId || null,
-    unitId: item.unitId || null,
-    hasAltUnit: Boolean(item.altUnit),
-    altUnitId: null,
-    altUnitName: item.altUnit || null,
-    altUnit: item.altUnit || null,
-    altConversion: item.altConversion || null,
-    unitConversions: (item.unitConversions ?? []).map((conv, idx) => ({
-      altUnitId: conv.altUnitId,
-      factor: conv.factor,
-      sortOrder: conv.sortOrder ?? idx,
-    })),
-    packedDimensions,
-    hsnSac: item.hsnSac || null,
-    sellingPrice: item.sellingPrice || null,
-    buyingPrice: item.buyingPrice || null,
-    mrp: item.mrp || null,
-    reorderLevel: item.reorderLevel || null,
-    reorderQuantity: null,
-    safetyStock: null,
-    minOrderQty: item.minimumOrderQty || null,
-    minimumOrderQty: item.minimumOrderQty || null,
-    openingQuantity: item.openingQuantity || "0",
-    openingRate: item.openingRate || "0.00",
-    openingValue: item.openingValue || "0.00",
-    openingDate: "2026-04-01",
-    godownId: null,
-    openingPoId: item.openingPoId ?? null,
-    openingGrnId: item.openingGrnId ?? null,
-    gstRate: item.gstRate || null,
-    gstSupplyType: (item.gstSupplyType as "goods" | "services") || "goods",
-    taxInclusive: item.taxInclusive ?? false,
-    taxability: item.taxability || "taxable",
-    reverseCharge: item.reverseCharge ?? false,
-    itcEligibility:
-      (item.itcEligibility as "eligible" | "ineligible" | "blocked") ||
-      "eligible",
-    isManualTaxAcknowledged: false,
-    cessRate: item.cessRate || "0.00",
-    status: (item.status as "active" | "draft" | "archived") || "active",
-    itemType: (item.itemType as "stock" | "service" | "non-stock") || "stock",
-    preferredSupplierId: item.preferredSupplierId || null,
-    supplierPartNumber: item.supplierPartNumber || null,
-    salespersonId: item.salespersonId || null,
-    salesGroupId: item.salesGroupId || null,
-    purchasingGroupId: item.purchasingGroupId || null,
-    version: item.version ?? 1,
-    attachments: item.attachments || [],
-    invoiceTemplate: item.invoiceTemplate || "standard",
-    tags: item.tags || [],
-    media: item.media || [],
-    barcode: item.barcode || null,
-    eanUpc: null,
-    mpn: item.mpn || null,
-    brand: item.brand || null,
-    asin: null,
-    countryOfOrigin: item.countryOfOrigin || "IN",
-    customsTariffDuty: null,
-    eInvoiceApplicable: true,
-    eWayBillThresholdOverride: null,
-    mrpBasedTax: false,
-    abatementRate: "0.00",
-    valuationMethod:
-      item.valuationMethod === "fifo"
-        ? "fifo"
-        : item.valuationMethod === "standard"
-          ? "standard"
-          : "weighted_average",
-    standardCost: item.buyingPrice || null,
-    incomeAccountId: item.incomeAccountId || null,
-    expenseAccountId: item.expenseAccountId || null,
-    assetAccountId: item.assetAccountId || null,
-    trackInventory: item.itemType !== "service",
-    allowNegativeStock: item.allowNegativeStock ?? false,
-    sellOutOfStock: item.sellOutOfStock ?? false,
-    isBatchWise: item.isBatchWise ?? false,
-    isSerialWise: item.isSerialWise ?? false,
-    hasBatchTracking: item.isBatchWise ?? false,
-    hasSerialTracking: item.isSerialWise ?? false,
-    trackExpiry: false,
-    shelfLifeDays: null,
-    minSalesQty: item.minSalesQty || null,
-    maxSalesQty: item.maxSalesQty || null,
-    salesDescription: item.salesDescription || null,
-    purchaseDescription: item.purchaseDescription || null,
-    leadTimeDays: item.leadTimeDays ?? null,
-    defaultSalesUnit: item.defaultSalesUnit || null,
-    defaultPurchaseUnit: item.defaultPurchaseUnit || null,
-    customFields: customFieldsList,
-    notes: item.notes || null,
-    variants: item.variants || [],
-    isBomActive: Boolean(item.bomComponents && item.bomComponents.length > 0),
-    productionUnit: "1 Unit",
-    byProducts: null,
-    bomComponents: item.bomComponents || [],
-    suppliers: item.suppliers || [],
-  };
-}
-
 export function ItemContextProvider({
   children,
   bundle,
   item = null,
+  openingBalances = [],
   isNew,
   initialType = "stock",
   initialHsn,
@@ -234,13 +92,18 @@ export function ItemContextProvider({
   children: React.ReactNode;
   bundle: ItemEditorBundle;
   item?: StockItemRow | null;
+  openingBalances?: GodownOpeningBalanceRow[];
   isNew: boolean;
   initialType?: string;
   initialHsn?: string;
   initialName?: string;
 }) {
   const router = useRouter();
-  const draftKey = `item-form-draft-${item?.id || "new"}`;
+  const [liveItem, setLiveItem] = useState<StockItemRow | null>(item);
+  const [liveOpeningBalances, setLiveOpeningBalances] =
+    useState<GodownOpeningBalanceRow[]>(openingBalances);
+  const draftKey = `item-form-draft-${liveItem?.id || "new"}`;
+  const openingLocked = !isNew && Number(liveItem?.usageCount ?? 0) > 0;
 
   const cleanInitialHsn = initialHsn?.trim() || "";
   const curatedHsn = cleanInitialHsn ? findHsnEntry(cleanInitialHsn) : null;
@@ -249,13 +112,17 @@ export function ItemContextProvider({
       ? "service"
       : initialType;
 
-  const initialData: ItemFormData = item
-    ? itemToFormData(item, bundle)
+  const initialData: ItemFormData = liveItem
+    ? mapStockItemRecordToFormData(liveItem, {
+        openingBalances: liveOpeningBalances,
+        booksBeginDate: bundle.booksBeginDate ?? "2026-04-01",
+      })
     : {
         ...createDefaultItemFormData({
           initialType:
             (effectiveInitialType as "stock" | "service" | "non-stock") ||
             "stock",
+          booksBeginDate: bundle.booksBeginDate ?? "2026-04-01",
         }),
         ...(initialName?.trim() ? { name: initialName.trim() } : {}),
         ...(cleanInitialHsn
@@ -827,113 +694,14 @@ export function ItemContextProvider({
           return false;
         }
 
-        // 2. Prepare Payload
+        // 2. Prepare Canonical Save Payload via bidirectional mapper
         const validData = result.data;
-        const hasPackedDimensions = Boolean(
-          validData.packedDimensions.length ||
-          validData.packedDimensions.width ||
-          validData.packedDimensions.height,
-        );
-        const persistedCustomFields = [
-          ...validData.customFields.filter(
-            (field) => field.key !== PACKED_DIMENSIONS_CUSTOM_FIELD_KEY,
-          ),
-          ...(hasPackedDimensions
-            ? [
-                {
-                  key: PACKED_DIMENSIONS_CUSTOM_FIELD_KEY,
-                  value: JSON.stringify(validData.packedDimensions),
-                  type: "text" as const,
-                },
-              ]
-            : []),
-        ];
-        const firstConv = validData.unitConversions[0];
-        const firstConvUnit = firstConv
-          ? bundle.units.find((u) => u.id === firstConv.altUnitId)
-          : undefined;
-        const payload = {
-          name: validData.name,
-          alias: validData.alias || null,
-          description: validData.description || null,
-          stockGroupId: validData.stockGroupId || null,
-          stockCategoryId: validData.stockCategoryId || null,
-          unitId: validData.unitId || null,
-          altUnit:
-            validData.altUnit ||
-            firstConvUnit?.symbol ||
-            firstConvUnit?.name ||
-            null,
-          altConversion: validData.altConversion || firstConv?.factor || null,
-          unitConversions: validData.unitConversions.map((c, idx) => ({
-            altUnitId: c.altUnitId,
-            factor: c.factor,
-            sortOrder: idx,
-          })),
-          hsnSac: validData.hsnSac || null,
-          sellingPrice: validData.sellingPrice || null,
-          buyingPrice: validData.buyingPrice || null,
-          mrp: validData.mrp || null,
-          reorderLevel: validData.reorderLevel || null,
-          minimumOrderQty:
-            validData.minimumOrderQty || validData.minOrderQty || null,
-          openingQuantity: validData.openingQuantity || "0.0000",
-          openingRate: validData.openingRate || "0.00",
-          godownId: validData.godownId || null,
-          openingPoId: validData.openingPoId || null,
-          openingGrnId: validData.openingGrnId || null,
-          gstRate: validData.gstRate || null,
-          gstSupplyType: validData.gstSupplyType,
-          taxInclusive: validData.taxInclusive,
-          taxability: validData.taxability,
-          isNonGst: validData.taxability === "non_gst",
-          isNilRated: validData.taxability === "nil_rated",
-          isExempt: validData.taxability === "exempt",
-          reverseCharge: validData.reverseCharge,
-          itcEligibility: validData.itcEligibility,
-          cessRate: validData.cessRate || "0.00",
-          status: validData.status,
-          itemType: validData.itemType,
-          preferredSupplierId: validData.preferredSupplierId || null,
-          supplierPartNumber: validData.supplierPartNumber || null,
-          salespersonId: validData.salespersonId || null,
-          salesGroupId: validData.salesGroupId || null,
-          purchasingGroupId: validData.purchasingGroupId || null,
-          version: state.data.version,
-          attachments: validData.attachments || [],
-          invoiceTemplate: validData.invoiceTemplate,
-          tags: validData.tags || [],
-          media: validData.media || [],
-          barcode: validData.barcode || null,
-          mpn: validData.mpn || null,
-          brand: validData.brand || null,
-          countryOfOrigin: validData.countryOfOrigin || null,
-          valuationMethod: validData.valuationMethod,
-          incomeAccountId: validData.incomeAccountId || null,
-          expenseAccountId: validData.expenseAccountId || null,
-          assetAccountId: validData.assetAccountId || null,
-          allowNegativeStock: validData.allowNegativeStock,
-          sellOutOfStock: validData.sellOutOfStock,
-          isBatchWise: validData.isBatchWise,
-          isSerialWise: validData.isSerialWise,
-          minSalesQty: validData.minSalesQty || null,
-          maxSalesQty: validData.maxSalesQty || null,
-          salesDescription: validData.salesDescription || null,
-          purchaseDescription: validData.purchaseDescription || null,
-          leadTimeDays: validData.leadTimeDays,
-          defaultSalesUnit: validData.defaultSalesUnit || null,
-          defaultPurchaseUnit: validData.defaultPurchaseUnit || null,
-          customFields:
-            persistedCustomFields.length > 0
-              ? JSON.stringify(persistedCustomFields)
-              : null,
-          notes: validData.notes || null,
-          variants: validData.variants || [],
-          bomComponents: validData.bomComponents || [],
-          suppliers: validData.suppliers || [],
+        const payload = mapFormDataToItemSavePayload(validData, {
+          units: bundle.units,
+          openingLocked,
           acknowledgeSimilar: duplicateCheck.acknowledged,
           acknowledgedMatchIds: duplicateCheck.acknowledgedMatchIds,
-        };
+        });
 
         const stockMissingMasters = activeMissingMasters.filter(
           (
@@ -948,6 +716,7 @@ export function ItemContextProvider({
         );
 
         let savedId: string | null = null;
+        let savedRecord: StockItemRow | null = null;
         if (isNew && stockMissingMasters.length > 0) {
           const res = await saveItemWithMissingMastersAction({
             item: payload,
@@ -961,9 +730,10 @@ export function ItemContextProvider({
             dispatch({ type: "SET_SAVE_ERROR", error: res.error });
             return false;
           }
+          savedRecord = res.data.item;
           savedId = res.data.item.id;
         } else {
-          const res = await saveItemAction(payload, item?.id);
+          const res = await saveItemAction(payload, liveItem?.id ?? item?.id);
           if (!res.ok) {
             duplicateCheck.applyServerDuplicateError(
               res.code,
@@ -972,6 +742,7 @@ export function ItemContextProvider({
             dispatch({ type: "SET_SAVE_ERROR", error: res.error });
             return false;
           }
+          savedRecord = res.data;
           savedId = res.data.id;
         }
 
@@ -988,8 +759,50 @@ export function ItemContextProvider({
           );
         }
 
-        initialSnapshotRef.current = validData;
-        dispatch({ type: "MARK_CLEAN" });
+        if (savedRecord) {
+          setLiveItem(savedRecord);
+          if (!openingLocked && payload.openingBalances !== undefined) {
+            setLiveOpeningBalances(
+              payload.openingBalances.map((r) => ({
+                branchGstinId: r.branchGstinId ?? null,
+                branchLabel: r.branchLabel ?? null,
+                godownId: r.godownId ?? null,
+                godownName:
+                  bundle.godowns.find((g) => g.id === r.godownId)?.name ?? null,
+                batchName: r.batchName ?? null,
+                manufacturingDate: r.manufacturingDate ?? null,
+                expiryDate: r.expiryDate ?? null,
+                quantity: r.quantity,
+                rate: r.rate ?? "0.00",
+                value: r.quantity,
+                occurredOn: payload.openingDate ?? validData.openingDate ?? "2026-04-01",
+              })),
+            );
+          }
+          const hydratedNext = mapStockItemRecordToFormData(savedRecord, {
+            openingBalances:
+              !openingLocked && payload.openingBalances !== undefined
+                ? payload.openingBalances.map((r) => ({
+                    branchGstinId: r.branchGstinId ?? null,
+                    branchLabel: r.branchLabel ?? null,
+                    godownId: r.godownId ?? null,
+                    batchName: r.batchName ?? null,
+                    manufacturingDate: r.manufacturingDate ?? null,
+                    expiryDate: r.expiryDate ?? null,
+                    quantity: r.quantity,
+                    rate: r.rate ?? "0.00",
+                    occurredOn:
+                      payload.openingDate ?? validData.openingDate ?? "2026-04-01",
+                  }))
+                : liveOpeningBalances,
+            booksBeginDate: bundle.booksBeginDate ?? "2026-04-01",
+          });
+          initialSnapshotRef.current = hydratedNext;
+          dispatch({ type: "HYDRATE_FROM_SERVER", data: hydratedNext });
+        } else {
+          initialSnapshotRef.current = validData;
+          dispatch({ type: "MARK_CLEAN" });
+        }
         setJustSaved(true);
         if (justSavedTimerRef.current) clearTimeout(justSavedTimerRef.current);
         justSavedTimerRef.current = setTimeout(() => setJustSaved(false), 3000);
@@ -1022,6 +835,11 @@ export function ItemContextProvider({
     [
       state.data,
       bundle.units,
+      bundle.godowns,
+      bundle.booksBeginDate,
+      openingLocked,
+      liveOpeningBalances,
+      liveItem,
       item,
       isNew,
       draftKey,
@@ -1037,7 +855,9 @@ export function ItemContextProvider({
         state,
         dispatch: dispatchWithLock,
         bundle,
-        item,
+        item: liveItem,
+        openingBalances: liveOpeningBalances,
+        openingLocked,
         isNew,
         missingMasters: itemAi.missingMasters,
         skippedMissingKeys,

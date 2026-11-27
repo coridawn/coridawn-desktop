@@ -53,8 +53,16 @@ export interface CatalogExistingItemRow {
   altFactor2?: string | null;
   reorderMin?: string | null;
   reorderMax?: string | null;
+  reorderLevel?: string | null;
+  reorderMinOrderQty?: string | null;
+  reorderMaxOrderQty?: string | null;
   batchTracking?: boolean;
   expiryTracking?: boolean;
+  shelfLifeDays?: number | null;
+  expiryAlertDays?: number | null;
+  openingBatch?: string | null;
+  openingMfgDate?: string | null;
+  openingExpiryDate?: string | null;
   cessRate?: string | null;
   taxability?: string | null;
   taxInclusive?: boolean;
@@ -132,8 +140,8 @@ export const ADVANCED_ITEM_COLUMNS: readonly string[] = [
   "Alt 1 factor",
   "Alternate unit 2",
   "Alt 2 factor",
-  "Reorder min",
-  "Reorder max",
+  "Reorder level",
+  "Min order qty",
   "Batch tracking",
   "Expiry tracking",
   "Cess %",
@@ -145,6 +153,12 @@ export const ADVANCED_ITEM_COLUMNS: readonly string[] = [
   "Default profit centre",
   "MRP",
   "Description",
+  "Max order qty",
+  "Shelf life (days)",
+  "Expiry alert (days)",
+  "Opening batch",
+  "Mfg date",
+  "Expiry date",
 ];
 
 const CATALOG_WORKBOOK_CACHE = new Map<
@@ -195,6 +209,11 @@ export function computeCatalogVersionHash(
       i.gstRate ?? "",
       i.altUnit1 ?? "",
       i.altFactor1 ?? "",
+      i.reorderLevel ?? i.reorderMin ?? "",
+      i.reorderMinOrderQty ?? "",
+      i.reorderMaxOrderQty ?? i.reorderMax ?? "",
+      i.shelfLifeDays ?? "",
+      i.expiryAlertDays ?? "",
     ]),
     existingConversions: ctx.existingConversions ?? [],
   };
@@ -210,7 +229,7 @@ export function buildCatalogReadmeLines(
 ): Array<[string, string]> {
   return [
     ["Template Version", CATALOG_WORKBOOK_VERSION],
-    ["Workbook Mode", mode === "advanced" ? "Advanced (33 item columns + Unit Conversions)" : "Basic (12 essential item columns)"],
+    ["Workbook Mode", mode === "advanced" ? "Advanced (39 item columns + Unit Conversions)" : "Basic (12 essential item columns)"],
     ["Color Legend — Dark Blue Header", "Required column marked with * (must not be blank when row is filled)."],
     ["Color Legend — Ocean Blue / Slate", "Recommended / optional columns with built-in Excel dropdowns."],
     ["Color Legend — Grey Italic Row / Fill", "Grey Row 2 example is skipped on import; muted existing master rows are read-only reference seeds."],
@@ -357,7 +376,10 @@ export async function generateCatalogWorkbookXlsx(
   const itemColWidths = [
     30, 12, 28, 24, 14, 15, 15, 14, 11, 16, 15, 22,
     ...(mode === "advanced"
-      ? [18, 16, 18, 18, 16, 14, 16, 14, 13, 13, 14, 14, 10, 18, 18, 20, 18, 20, 20, 15, 34]
+      ? [
+          18, 16, 18, 18, 16, 14, 16, 14, 14, 14, 14, 14, 10, 18, 18, 20, 18,
+          20, 20, 15, 34, 14, 15, 16, 16, 14, 14,
+        ]
       : []),
   ];
   itemColWidths.forEach((w, idx) => {
@@ -392,8 +414,8 @@ export async function generateCatalogWorkbookXlsx(
             "12",
             "",
             "",
-            "5",
-            "100",
+            "10",
+            "20",
             "No",
             "No",
             "0",
@@ -405,6 +427,12 @@ export async function generateCatalogWorkbookXlsx(
             ctx.profitCentres?.[0] ?? "",
             "295.00",
             "Sample example row (skipped automatically on import)",
+            "200",
+            "",
+            "30",
+            "",
+            "",
+            "",
           ]
         : []),
     ];
@@ -443,8 +471,10 @@ export async function generateCatalogWorkbookXlsx(
               it.altFactor1 ? Number(it.altFactor1) : "",
               sanitizeImportedCell(it.altUnit2 ?? ""),
               it.altFactor2 ? Number(it.altFactor2) : "",
-              it.reorderMin ? Number(it.reorderMin) : "",
-              it.reorderMax ? Number(it.reorderMax) : "",
+              (it.reorderLevel ?? it.reorderMin)
+                ? Number(it.reorderLevel ?? it.reorderMin)
+                : "",
+              it.reorderMinOrderQty ? Number(it.reorderMinOrderQty) : "",
               it.batchTracking ? "Yes" : "No",
               it.expiryTracking ? "Yes" : "No",
               it.cessRate ?? "0",
@@ -456,6 +486,14 @@ export async function generateCatalogWorkbookXlsx(
               sanitizeImportedCell(it.defaultProfitCentre ?? ""),
               it.mrp ? Number(it.mrp) : "",
               sanitizeImportedCell(it.description ?? ""),
+              (it.reorderMaxOrderQty ?? it.reorderMax)
+                ? Number(it.reorderMaxOrderQty ?? it.reorderMax)
+                : "",
+              it.shelfLifeDays ?? "",
+              it.expiryAlertDays ?? 30,
+              sanitizeImportedCell(it.openingBatch ?? ""),
+              sanitizeImportedCell(it.openingMfgDate ?? ""),
+              sanitizeImportedCell(it.openingExpiryDate ?? ""),
             ]
           : []),
       ];
@@ -470,7 +508,7 @@ export async function generateCatalogWorkbookXlsx(
 
   // Number formats + Excel data validations across entry range
   const moneyCols = mode === "advanced" ? [6, 7, 11, 32] : [6, 7, 11];
-  const qtyCols = mode === "advanced" ? [10, 21, 22] : [10];
+  const qtyCols = mode === "advanced" ? [10, 21, 22, 34] : [10];
   const factorCols = mode === "advanced" ? [18, 20] : [];
 
   for (let r = itemsStartRow; r <= maxEntryRow; r += 1) {
@@ -533,6 +571,42 @@ export async function generateCatalogWorkbookXlsx(
       rowObj.getCell(24).dataValidation = { type: "list", allowBlank: true, formulae: ["=YesNo"] };
       rowObj.getCell(27).dataValidation = { type: "list", allowBlank: true, formulae: ["=YesNo"] };
       rowObj.getCell(28).dataValidation = { type: "list", allowBlank: true, formulae: ["=YesNo"] };
+      rowObj.getCell(34).dataValidation = {
+        type: "custom",
+        allowBlank: true,
+        formulae: [
+          `AND(OR(LEN(TRIM(AH${r}))=0,AND(ISNUMBER(AH${r}),AH${r}>=0)),OR(LEN(TRIM(AH${r}))=0,LEN(TRIM(V${r}))=0,AH${r}>=V${r}))`,
+        ],
+        errorTitle: "Invalid max order cap",
+        error: "Max order qty must be >= Min order qty.",
+      };
+      rowObj.getCell(35).numFmt = "0";
+      rowObj.getCell(35).dataValidation = {
+        type: "whole",
+        operator: "greaterThanOrEqual",
+        allowBlank: true,
+        formulae: [0],
+        errorTitle: "Invalid shelf life",
+        error: "Shelf life days must be a whole number >= 0.",
+      };
+      rowObj.getCell(36).numFmt = "0";
+      rowObj.getCell(36).dataValidation = {
+        type: "whole",
+        operator: "greaterThanOrEqual",
+        allowBlank: true,
+        formulae: [0],
+        errorTitle: "Invalid expiry alert",
+        error: "Expiry alert days must be a whole number >= 0.",
+      };
+      rowObj.getCell(38).numFmt = "yyyy-mm-dd";
+      rowObj.getCell(39).numFmt = "yyyy-mm-dd";
+      rowObj.getCell(39).dataValidation = {
+        type: "custom",
+        allowBlank: true,
+        formulae: [`OR(LEN(TRIM(AL${r}))=0,LEN(TRIM(AM${r}))=0,AM${r}>=AL${r})`],
+        errorTitle: "Invalid expiry date",
+        error: "Expiry date cannot be earlier than Mfg date.",
+      };
     }
   }
 

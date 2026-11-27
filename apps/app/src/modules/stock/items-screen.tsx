@@ -155,27 +155,6 @@ type ItemForm = {
   defaultProfitCentreId: string | null;
 };
 
-function formOf(item: StockItemRow): ItemForm {
-  return {
-    name: item.name,
-    alias: item.alias ?? "",
-    description: item.description ?? "",
-    stockGroupId: item.stockGroupId ?? "",
-    unitId: item.unitId ?? "",
-    hsnSac: item.hsnSac ?? "",
-    buyingPrice: item.buyingPrice ?? "",
-    sellingPrice: item.sellingPrice ?? "",
-    mrp: item.mrp ?? "",
-    reorderLevel: item.reorderLevel ?? "",
-    openingQuantity: item.openingQuantity ?? "",
-    openingRate: item.openingRate ?? "",
-    openingDate: "",
-    godownId: "",
-    defaultCostCentreId: item.defaultCostCentreId ?? null,
-    defaultProfitCentreId: item.defaultProfitCentreId ?? null,
-  };
-}
-
 const blank = (value: string) => (value.trim() === "" ? null : value.trim());
 
 function toInput(form: ItemForm): ItemInput {
@@ -239,12 +218,12 @@ export function ItemsScreen({
     setItemOpen(true);
   }, []);
 
-  const openEdit = useCallback((item: StockItemRow) => {
-    setEditing(item);
-    setForm(formOf(item));
-    setError(null);
-    setItemOpen(true);
-  }, []);
+  const openEdit = useCallback(
+    (item: StockItemRow) => {
+      router.push(`/items/${item.id}?edit=true`);
+    },
+    [router],
+  );
 
   function save() {
     if (!form.name.trim()) {
@@ -711,7 +690,7 @@ export function ItemsScreen({
                   toastManager.add({
                     type: "success",
                     title: "Catalog exported",
-                    description: `Downloaded ${res.data.filename} (Advanced 33-col workbook).`,
+                    description: `Downloaded ${res.data.filename} (Advanced 39-col workbook).`,
                   });
                 }}
               >

@@ -3,7 +3,11 @@
 import { useMemo } from "react";
 import { useTable, type ColumnDef } from "@tanstack/react-table";
 import type { StockLevel } from "@indisoftpro/contracts";
-import type { ItemMovementRow } from "@indisoftpro/services/stock";
+import type {
+  BatchExpiryRow,
+  ItemMovementRow,
+} from "@indisoftpro/services/stock";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { DateText } from "@indisoftpro/ui/components/ui/date-text";
 import { Money } from "@indisoftpro/ui/components/ui/money";
 import { Quantity } from "@indisoftpro/ui/components/ui/quantity";
@@ -257,6 +261,147 @@ export function ItemMovementGrid({
       table={table}
       recordCount={movements.length}
       emptyMessage="No movements yet. Stock appears here once an entry, a count or a transfer touches this item."
+      tableLayout={{
+        ...RECORD_TABLE_LAYOUT,
+        columnsVisibility: false,
+        columnsResizable: true,
+      }}
+    >
+      <DataGridContainer>
+        <DataGridScrollArea>
+          <DataGridTable />
+        </DataGridScrollArea>
+      </DataGridContainer>
+      <div className="border-t border-border px-3.5">
+        <DataGridPagination />
+      </div>
+    </DataGrid>
+  );
+}
+
+export function ItemBatchGrid({ batches }: { batches: BatchExpiryRow[] }) {
+  const columns = useMemo<
+    ColumnDef<DataGridFeatures, BatchExpiryRow, unknown>[]
+  >(
+    () => [
+      {
+        id: "branch",
+        accessorFn: (row) => row.branchLabel ?? "Main Branch",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Branch" />
+        ),
+      },
+      {
+        id: "godown",
+        accessorFn: (row) => row.godownName ?? "Primary",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Godown" />
+        ),
+      },
+      {
+        id: "batch",
+        accessorFn: (row) => row.batchName ?? "Unassigned",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Batch" />
+        ),
+        cell: ({ row }) => (
+          <span className="tabular-nums font-medium">
+            {row.original.batchName ?? "Unassigned"}
+          </span>
+        ),
+      },
+      {
+        id: "manufacturingDate",
+        accessorFn: (row) => row.manufacturingDate ?? "",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Mfg date" />
+        ),
+        cell: ({ row }) =>
+          row.original.manufacturingDate ? (
+            <DateText value={row.original.manufacturingDate} />
+          ) : (
+            "—"
+          ),
+      },
+      {
+        id: "expiryDate",
+        accessorFn: (row) => row.expiryDate ?? "",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Expiry date" />
+        ),
+        cell: ({ row }) =>
+          row.original.expiryDate ? (
+            <DateText value={row.original.expiryDate} />
+          ) : (
+            "—"
+          ),
+      },
+      {
+        accessorKey: "quantity",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Remaining qty" />
+        ),
+        cell: ({ row }) => (
+          <Quantity
+            decimals={4}
+            showUnit
+            unit={row.original.unitSymbol ?? undefined}
+            value={row.original.quantity}
+          />
+        ),
+        sortFn: compareDecimalValues,
+        meta: { headerClassName: "text-right tabular-nums" },
+      },
+      {
+        accessorKey: "value",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Value" />
+        ),
+        cell: ({ row }) => <Money tabular value={row.original.value} />,
+        sortFn: compareDecimalValues,
+        meta: { headerClassName: "text-right tabular-nums" },
+      },
+      {
+        id: "status",
+        accessorFn: (row) => row.status,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Status" />
+        ),
+        cell: ({ row }) => {
+          const s = row.original.status;
+          if (s === "expired") {
+            return <Badge variant="destructive-light">Expired</Badge>;
+          }
+          if (s === "expiring_soon") {
+            return (
+              <Badge variant="warning-light">
+                Expiring in {row.original.daysToExpiry}d
+              </Badge>
+            );
+          }
+          if (s === "active") {
+            return <Badge variant="success-light">Healthy</Badge>;
+          }
+          return <Badge variant="secondary">No expiry</Badge>;
+        },
+      },
+    ],
+    [],
+  );
+
+  const table = useTable({
+    features: dataGridFeatures,
+    data: batches,
+    columns,
+    getRowId: (row, idx) =>
+      `${row.stockItemId}-${row.godownId ?? "none"}-${row.batchName ?? "none"}-${idx}`,
+  });
+
+  return (
+    <DataGrid
+      table={table}
+      recordCount={batches.length}
+      emptyMessage="No active batch or expiry balances for this item."
       tableLayout={{
         ...RECORD_TABLE_LAYOUT,
         columnsVisibility: false,

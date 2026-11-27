@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Decimal from "decimal.js";
+import { computeReorderSuggestion } from "@indisoftpro/contracts";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import {
   BuildingIcon,
@@ -29,6 +30,7 @@ import { getItemViewAction, getMastersAction } from "../actions";
 import { ItemFormClient } from "../item-form-client";
 import {
   GodownStockGrid,
+  ItemBatchGrid,
   ItemMovementGrid,
   KIND_LABEL,
 } from "../item-detail-grids";
@@ -86,13 +88,14 @@ export default async function ItemPage({
           key={item.id}
           bundle={mastersRes.data}
           item={item}
+          openingBalances={result.data.openingBalances}
           isNew={false}
         />
       );
     }
   }
 
-  const { levels, movements } = result.data;
+  const { levels, movements, batches } = result.data;
   const quantity = levels
     .reduce((sum, level) => sum.plus(level.quantity), new Decimal(0))
     .toFixed(4);
@@ -106,6 +109,15 @@ export default async function ItemPage({
     quantity === "0.0000"
       ? "0.00"
       : rawValue.abs().div(new Decimal(quantity).abs()).toFixed(2);
+  const reorderSuggestion = computeReorderSuggestion({
+    currentAvailableStock: quantity,
+    reorderLevel: item.reorderLevel,
+    minOrderQty: item.reorderMinOrderQty ?? item.minimumOrderQty,
+    maxOrderQty: item.reorderMaxOrderQty,
+    baseUnitLabel: item.unitSymbol ?? item.unitName,
+  });
+  const showBatchesSection =
+    item.isBatchWise || item.trackExpiry || batches.length > 0;
 
   return (
     <main className="px-4 sm:px-6 py-5 max-w-5xl mx-auto w-full space-y-5">
@@ -303,7 +315,33 @@ export default async function ItemPage({
             </div>
           </section>
 
-          {/* Stacked Card 3: Movement History */}
+          {/* Stacked Card 3: Batch & Expiry Summary (FEFO order) */}
+          {showBatchesSection && (
+            <section className="rounded-lg border border-border bg-card overflow-hidden">
+              <div className="flex flex-wrap items-center justify-between gap-2 p-4 border-b border-border">
+                <div>
+                  <h2 className="text-sm font-semibold text-foreground">
+                    Batch & expiry breakdown (FEFO)
+                  </h2>
+                  <p className="text-xs text-text-secondary">
+                    Ordered by earliest expiry first; alert window{" "}
+                    {item.expiryAlertDays} days.
+                  </p>
+                </div>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  render={<Link href="/inventory/batches" />}
+                  className="text-xs"
+                >
+                  View all batches
+                </Button>
+              </div>
+              <ItemBatchGrid batches={batches} />
+            </section>
+          )}
+
+          {/* Stacked Card 4: Movement History */}
           <section className="rounded-lg border border-border bg-card overflow-hidden">
             <div className="p-4 border-b border-border">
               <h2 className="text-sm font-semibold text-foreground">
@@ -341,28 +379,108 @@ export default async function ItemPage({
             </div>
           </div>
 
-          {/* Stock Health Risk Bar (Twin 10 & 11) */}
+          {/* Stock Health & Suggested Order Engine */}
           <div className="space-y-2 pb-4 pt-1 text-xs">
-            <span className="block text-xs font-medium text-text-secondary">
-              Stock availability
-            </span>
-            <p className="text-foreground">
-              Valuation verified across {levels.length || 1} godown location.
-            </p>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-text-secondary">
+                Reorder & stock health
+              </span>
+              {reorderSuggestion.capExceeded && (
+                <Badge variant="warning-light">Cap exceeded</Badge>
+              )}
+            </div>
             <div className="grid grid-cols-3 gap-1.5 pt-1 text-center text-xs text-text-secondary">
               <div className="space-y-1">
-                <div className="h-1.5 rounded-full bg-success" />
-                <span className="font-semibold text-foreground">Healthy</span>
+                <div
+                  className={
+                    reorderSuggestion.status === "healthy" ||
+                    reorderSuggestion.status === "unconfigured"
+                      ? "h-1.5 rounded-full bg-success"
+                      : "h-1.5 rounded-full bg-surface-secondary"
+                  }
+                />
+                <span
+                  className={
+                    reorderSuggestion.status === "healthy" ||
+                    reorderSuggestion.status === "unconfigured"
+                      ? "font-semibold text-foreground"
+                      : undefined
+                  }
+                >
+                  Healthy
+                </span>
               </div>
               <div className="space-y-1">
-                <div className="h-1.5 rounded-full bg-surface-secondary" />
-                <span>Reorder</span>
+                <div
+                  className={
+                    reorderSuggestion.status === "reorder_required"
+                      ? "h-1.5 rounded-full bg-warning"
+                      : "h-1.5 rounded-full bg-surface-secondary"
+                  }
+                />
+                <span
+                  className={
+                    reorderSuggestion.status === "reorder_required"
+                      ? "font-semibold text-foreground"
+                      : undefined
+                  }
+                >
+                  Reorder
+                </span>
               </div>
               <div className="space-y-1">
-                <div className="h-1.5 rounded-full bg-surface-secondary" />
-                <span>Out</span>
+                <div
+                  className={
+                    reorderSuggestion.status === "out_of_stock"
+                      ? "h-1.5 rounded-full bg-destructive"
+                      : "h-1.5 rounded-full bg-surface-secondary"
+                  }
+                />
+                <span
+                  className={
+                    reorderSuggestion.status === "out_of_stock"
+                      ? "font-semibold text-foreground"
+                      : undefined
+                  }
+                >
+                  Out
+                </span>
               </div>
             </div>
+            <div className="space-y-1 pt-1 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-text-secondary">Reorder level</span>
+                <span className="font-medium tabular-nums text-foreground">
+                  {reorderSuggestion.reorderLevel ?? "Not set"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-text-secondary">Shortfall</span>
+                <span className="font-medium tabular-nums text-foreground">
+                  {reorderSuggestion.shortfallQty}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-text-secondary">Suggested order</span>
+                <span className="font-semibold tabular-nums text-foreground">
+                  {reorderSuggestion.suggestedOrderQty}
+                </span>
+              </div>
+            </div>
+            {reorderSuggestion.needsReorder && (
+              <Button
+                primaryCta
+                size="sm"
+                className="w-full"
+                render={
+                  <Link
+                    href={`/vouchers/new?type=purchases&item=${itemId}&qty=${reorderSuggestion.suggestedOrderQty}`}
+                  />
+                }
+              >
+                Create PO ({reorderSuggestion.suggestedOrderQty})
+              </Button>
+            )}
           </div>
 
           {/* Tags Block */}
