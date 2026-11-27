@@ -23,7 +23,17 @@ function todayPeriod(): Period {
   return { key: "custom", from: today, to: today };
 }
 
+function isPalEnabled(): boolean {
+  return process.env.SIDEKICK_PAL_ENABLED === "true";
+}
+
 export async function GET() {
+  if (!isPalEnabled()) {
+    return NextResponse.json(
+      { error: "Sidekick Pal is disabled." },
+      { status: 404 },
+    );
+  }
   const resolved = await resolveTenant();
   if (!resolved.ok) {
     return NextResponse.json(
@@ -37,6 +47,12 @@ export async function GET() {
 }
 
 export async function PUT(request: NextRequest) {
+  if (!isPalEnabled()) {
+    return NextResponse.json(
+      { error: "Sidekick Pal is disabled." },
+      { status: 404 },
+    );
+  }
   const resolved = await resolveTenant();
   if (!resolved.ok) {
     return NextResponse.json(
@@ -66,6 +82,12 @@ export async function PUT(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  if (!isPalEnabled()) {
+    return NextResponse.json(
+      { error: "Sidekick Pal is disabled." },
+      { status: 404 },
+    );
+  }
   const resolved = await resolveTenant();
   if (!resolved.ok) {
     return NextResponse.json(

@@ -474,7 +474,9 @@ function AppFrameContent({
               </div>
 
               <CommandPalette initialTenant={initialTenant} />
-              <SidekickPal />
+              {process.env.NEXT_PUBLIC_SIDEKICK_PAL_ENABLED === "true" ? (
+                <SidekickPal />
+              ) : null}
               <StarredManagerModal />
               <KeyboardShortcutsModal />
             </SidebarProvider>
