@@ -568,25 +568,21 @@ export async function loadExistingNamesAndValidateHierarchy(
     }
   }
 
-  // Container godown check during preview for goods / items / opening_stock
-  if (
-    (entityType === "goods" || entityType === "items" || entityType === "opening_stock") &&
-    nextValidation.validRows.length > 0
-  ) {
-    const godowns = await stockMasters.listGodowns(scope).catch(() => []);
-    const byName = new Map(godowns.map((g) => [g.name.trim().toLowerCase(), g]));
+  // Shared godown policy & container/inactive godown check for goods / items / opening_stock
+  const godownErrors = await validateItemsGodownsForImport(
+    scope,
+    entityType,
+    nextValidation.validRows,
+  );
+  if (godownErrors.size > 0) {
     const keptValid = [];
     const movedInvalid = [...nextValidation.invalidRows];
     for (const r of nextValidation.validRows) {
-      const gName = (r.values["godownName"] ?? r.values["godown"] ?? "").trim();
-      const matched = gName ? byName.get(gName.toLowerCase()) : undefined;
-      if (matched && (!matched.allowDirectStock || !matched.isActive)) {
+      const rowErrs = godownErrors.get(r.rowNumber);
+      if (rowErrs && rowErrs.length > 0) {
         movedInvalid.push({
           ...r,
-          errors: [
-            ...r.errors,
-            `Row ${r.rowNumber}: Godown "${matched.name}" is container-only or inactive and cannot hold direct stock.`,
-          ],
+          errors: [...r.errors, ...rowErrs],
         });
       } else {
         keptValid.push(r);
@@ -600,6 +596,94 @@ export async function loadExistingNamesAndValidateHierarchy(
   }
 
   return { existingNames, validation: nextValidation };
+}
+
+async function isCompanyMultiGodownEnabled(
+  scope: ReportScope,
+): Promise<boolean> {
+  return withTenantTx(dbSql, scope.companyId, scope.userId, async (tx) => {
+    const [row] = await tx
+      .select({ multiGodownEnabled: schema.company.multiGodownEnabled })
+      .from(schema.company)
+      .where(eq(schema.company.id, scope.companyId))
+      .limit(1);
+    return Boolean(row?.multiGodownEnabled);
+  }).catch(() => false);
+}
+
+/**
+ * Validates godown assignments on items/goods/opening_stock rows using the
+ * same multi-godown & active direct-stock rules enforced on commit.
+ * Non-existent godown names are allowed because commit auto-creates them as
+ * direct-stock standard godowns.
+ */
+export async function validateItemsGodownsForImport(
+  scope: ReportScope,
+  entityType: MappableEntityType,
+  rows: ReadonlyArray<{ rowNumber: number; values: Record<string, string> }>,
+): Promise<Map<number, string[]>> {
+  const errorsByRow = new Map<number, string[]>();
+  if (
+    (entityType !== "items" &&
+      entityType !== "goods" &&
+      entityType !== "opening_stock") ||
+    rows.length === 0
+  ) {
+    return errorsByRow;
+  }
+
+  const stockMasters = createStockMasters();
+  const [godowns, multiGodownFlag] = await Promise.all([
+    stockMasters.listGodowns(scope).catch(() => []),
+    isCompanyMultiGodownEnabled(scope),
+  ]);
+  const byName = new Map(godowns.map((g) => [g.name.trim().toLowerCase(), g]));
+
+  // Count distinct new godowns in this import batch so multi-godown checks match commit-time state.
+  const distinctNewGodownKeys = new Set<string>();
+  for (const r of rows) {
+    const gName = (r.values["godownName"] ?? r.values["godown"] ?? "").trim();
+    if (!gName) continue;
+    const key = gName.toLowerCase();
+    if (!byName.has(key)) {
+      distinctNewGodownKeys.add(key);
+    }
+  }
+  const effectiveIsMultiGodown =
+    multiGodownFlag || godowns.length + distinctNewGodownKeys.size > 1;
+
+  for (const r of rows) {
+    const gName = (r.values["godownName"] ?? r.values["godown"] ?? "").trim();
+    const matched = gName ? byName.get(gName.toLowerCase()) : undefined;
+    if (matched && (!matched.allowDirectStock || !matched.isActive)) {
+      errorsByRow.set(r.rowNumber, [
+        `Row ${r.rowNumber}: Godown "${matched.name}" is container-only or inactive and cannot hold direct stock.`,
+      ]);
+      continue;
+    }
+
+    const isService =
+      entityType !== "opening_stock" && r.values["itemType"] === "service";
+    const qtyRaw =
+      r.values["openingQty"] ??
+      r.values["openingQuantity"] ??
+      r.values["quantity"] ??
+      "0";
+    const parsedQty = Number(qtyRaw);
+    if (
+      !isService &&
+      !gName &&
+      Number.isFinite(parsedQty) &&
+      parsedQty > 0 &&
+      effectiveIsMultiGodown
+    ) {
+      errorsByRow.set(r.rowNumber, [
+        `Row ${r.rowNumber}: Select a godown for every opening stock row with quantity > 0.`,
+      ]);
+    }
+  }
+
+  return errorsByRow;
 }
 
 export interface MasterCommitResult {
@@ -1265,15 +1349,26 @@ export async function commitExtendedMasterRows(params: {
       pcByName.set(name.toLowerCase(), createdPc.id);
       created += 1;
     }
-  } else if (entityType === "goods" || entityType === "services") {
-    const [existingItems, existingUnits, existingGroups, existingCats, existingGodowns] =
-      await Promise.all([
-        stockMasters.listItems(scope),
-        stockMasters.listUnits(scope),
-        stockMasters.listStockGroups(scope),
-        stockMasters.listStockCategories(scope),
-        stockMasters.listGodowns(scope),
-      ]);
+  } else if (
+    entityType === "items" ||
+    entityType === "goods" ||
+    entityType === "services"
+  ) {
+    const [
+      existingItems,
+      existingUnits,
+      existingGroups,
+      existingCats,
+      existingGodowns,
+      multiGodownFlag,
+    ] = await Promise.all([
+      stockMasters.listItems(scope),
+      stockMasters.listUnits(scope),
+      stockMasters.listStockGroups(scope),
+      stockMasters.listStockCategories(scope),
+      stockMasters.listGodowns(scope),
+      isCompanyMultiGodownEnabled(scope),
+    ]);
     const itemByName = new Map(
       existingItems.map((it) => [it.name.trim().toLowerCase(), it]),
     );
@@ -1326,13 +1421,52 @@ export async function commitExtendedMasterRows(params: {
         row.values["category"],
       );
 
-      const godownName = (row.values["godown"] ?? "").trim();
-      const matchedGodown = godownName
+      const openingQtyVal = isService ? "0.0000" : row.values["openingQty"] || "0.0000";
+      const buyingPriceVal =
+        row.values["buyingPrice"]?.trim() ||
+        row.values["openingRate"]?.trim() ||
+        "0.00";
+      const rawOpeningRate = row.values["openingRate"]?.trim() || "0.00";
+      const openingRateVal =
+        Number(rawOpeningRate) > 0
+          ? rawOpeningRate
+          : Number(openingQtyVal) > 0
+            ? buyingPriceVal
+            : rawOpeningRate;
+
+      const godownName = (
+        row.values["godownName"] ??
+        row.values["godown"] ??
+        ""
+      ).trim();
+      let matchedGodown = godownName
         ? godownByName.get(godownName.toLowerCase())
         : undefined;
       if (matchedGodown && (!matchedGodown.allowDirectStock || !matchedGodown.isActive)) {
         throw new Error(
           `Row ${row.rowNumber}: Cannot assign opening stock to container-only or inactive godown "${matchedGodown.name}".`,
+        );
+      }
+      if (godownName && !matchedGodown) {
+        // Mirror unit/group/category behavior: auto-create missing direct-stock standard godowns.
+        matchedGodown = await stockMasters.createGodown(scope, {
+          name: godownName,
+          godownType: "standard",
+          allowDirectStock: true,
+          includeInStockReports: true,
+          includeInAvailableStock: true,
+          isDefault: godownByName.size === 0,
+          isActive: true,
+        });
+        godownByName.set(matchedGodown.name.trim().toLowerCase(), matchedGodown);
+      } else if (!godownName && !isService && Number(openingQtyVal) > 0) {
+        if (multiGodownFlag || godownByName.size > 1) {
+          throw new Error(
+            `Row ${row.rowNumber}: Select a godown for every opening stock row with quantity > 0.`,
+          );
+        }
+        matchedGodown = Array.from(godownByName.values()).find(
+          (g) => g.isActive && g.allowDirectStock,
         );
       }
 
@@ -1369,8 +1503,6 @@ export async function commitExtendedMasterRows(params: {
       const parsedExpiryAlert = row.values["expiryAlertDays"]
         ? Number.parseInt(row.values["expiryAlertDays"], 10)
         : NaN;
-      const openingQtyVal = isService ? "0.0000" : row.values["openingQty"] || "0.0000";
-      const openingRateVal = row.values["openingRate"] || "0.00";
       const mfgDateRaw = (row.values["openingMfgDate"] ?? "").trim();
       const expDateRaw = (row.values["openingExpiryDate"] ?? "").trim();
 
@@ -1397,7 +1529,7 @@ export async function commitExtendedMasterRows(params: {
         reverseCharge: parseImportBoolean(row.values["reverseCharge"], false),
         openingQuantity: openingQtyVal,
         openingRate: openingRateVal,
-        buyingPrice: openingRateVal,
+        buyingPrice: buyingPriceVal,
         sellingPrice: row.values["sellingPrice"] || "0.00",
         mrp: row.values["mrp"] || null,
         barcode: row.values["barcode"] || null,

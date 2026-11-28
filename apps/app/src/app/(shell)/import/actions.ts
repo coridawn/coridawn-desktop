@@ -35,12 +35,10 @@ import {
   buildCatalogWorkbookContextForCompany,
   buildPrefilledRowsForMaster,
   commitExtendedMasterRows,
-  extractUnitConversionsFromImportRow,
   loadCompanyTemplateLookups,
   loadExistingNamesAndValidateHierarchy,
   resolveImportRowPolicy,
-  resolveOrCreateCategoryPath,
-  resolveOrCreateGroupPath,
+  validateItemsGodownsForImport,
 } from "./universal-master-commits";
 import { normaliseHeader } from "@indisoftpro/services";
 import {
@@ -58,7 +56,6 @@ import {
   setLedgerOpeningBalance,
 } from "@indisoftpro/services/accounts";
 import { createPartyService } from "@indisoftpro/services/parties";
-import { createStockMasters } from "@indisoftpro/services/stock";
 import { readGate, writeGate } from "@/lib/tenant-gate";
 
 const dbSql = createSql();
@@ -766,6 +763,31 @@ export async function validateImportRowsAction(input: {
       rows: input.rows,
       columnMap: input.columnMap,
     });
+    const godownErrors = await validateItemsGodownsForImport(
+      gate.scope,
+      input.entityType,
+      transformed.validRows,
+    );
+    if (godownErrors.size > 0) {
+      const keptValid = [];
+      const movedInvalid = [...transformed.invalidRows];
+      for (const r of transformed.validRows) {
+        const errs = godownErrors.get(r.rowNumber);
+        if (errs && errs.length > 0) {
+          movedInvalid.push({ ...r, errors: [...r.errors, ...errs] });
+        } else {
+          keptValid.push(r);
+        }
+      }
+      return {
+        ok: true,
+        data: {
+          ...transformed,
+          validRows: keptValid,
+          invalidRows: movedInvalid,
+        },
+      };
+    }
     return { ok: true, data: transformed };
   } catch (err) {
     return {
@@ -822,6 +844,20 @@ export async function reviewUniversalImportAction(input: {
       });
     }
 
+    const godownErrors = await validateItemsGodownsForImport(
+      gate.scope,
+      input.entityType,
+      reviewRows,
+    );
+    if (godownErrors.size > 0) {
+      for (const r of reviewRows) {
+        const errs = godownErrors.get(r.rowNumber);
+        if (errs && errs.length > 0) {
+          r.errors = [...r.errors, ...errs];
+        }
+      }
+    }
+
     const review = await reviewImportDataset(gate.scope, {
       entityType: input.entityType,
       rows: reviewRows,
@@ -873,6 +909,17 @@ export async function revalidateImportRowAction(input: {
         }
       }
     }
+    const rowErrors = [...(iRow?.errors ?? [])];
+    const godownErrors = await validateItemsGodownsForImport(
+      gate.scope,
+      input.entityType,
+      [{ rowNumber: input.rowNumber, values }, ...input.peerRows],
+    );
+    const singleRowGodownErrors = godownErrors.get(input.rowNumber);
+    if (singleRowGodownErrors && singleRowGodownErrors.length > 0) {
+      rowErrors.push(...singleRowGodownErrors);
+    }
+
     const item = await revalidateImportRow(gate.scope, {
       entityType: input.entityType,
       row: {
@@ -880,7 +927,7 @@ export async function revalidateImportRowAction(input: {
         rowNumber: input.rowNumber,
         values,
         rawCells: input.rawCells,
-        errors: iRow?.errors ?? [],
+        errors: rowErrors,
         warnings: vRow?.warnings ?? [],
       },
       peerRows: input.peerRows,
@@ -1368,144 +1415,6 @@ export async function commitUniversalImportAction(input: {
           });
           createdAccountIds.push(createdParty.accountId);
           byName.set(createdParty.name.trim().toLowerCase(), createdParty);
-          created += 1;
-        } catch (err) {
-          if (err instanceof DuplicateGuardError) {
-            skipped += 1;
-            commitErrorRows.push({
-              rowNumber: row.rowNumber,
-              values: rawRowsByNumber.get(row.rowNumber) ?? [name],
-              errors: [err.message],
-            });
-            warnings.push(`Row ${row.rowNumber}: ${err.message}`);
-            continue;
-          }
-          throw err;
-        }
-      }
-    } else if (input.entityType === "items") {
-      const stockMasters = createStockMasters();
-      const [existingItems, existingUnits, existingGroups, existingCats] =
-        await Promise.all([
-          stockMasters.listItems(gate.scope),
-          stockMasters.listUnits(gate.scope),
-          stockMasters.listStockGroups(gate.scope),
-          stockMasters.listStockCategories(gate.scope),
-        ]);
-      const itemByName = new Map(
-        existingItems.map((it) => [it.name.trim().toLowerCase(), it]),
-      );
-      const itemBySku = new Map(
-        existingItems
-          .filter((it) => it.sku?.trim())
-          .map((it) => [it.sku!.trim().toLowerCase(), it]),
-      );
-      const unitBySymbol = new Map(
-        existingUnits.map((u) => [
-          (u.symbol || u.name).trim().toUpperCase(),
-          u,
-        ]),
-      );
-
-      for (const row of transformed.validRows) {
-        const name = (row.values["name"] ?? "").trim();
-        if (!name) continue;
-        const isServiceRow = row.values["itemType"] === "service";
-        const unitSymbol = (row.values["unit"] || (isServiceRow ? "HRS" : "NOS"))
-          .trim()
-          .toUpperCase();
-        let unit = unitBySymbol.get(unitSymbol) ?? existingUnits[0];
-        if (!unit) {
-          unit = await stockMasters.createUnit(gate.scope, {
-            name: unitSymbol,
-            symbol: unitSymbol,
-            uqc: unitSymbol.slice(0, 3),
-            isSimple: true,
-          });
-          unitBySymbol.set(unitSymbol, unit);
-        }
-
-        const group = await resolveOrCreateGroupPath(
-          gate.scope,
-          stockMasters,
-          existingGroups,
-          row.values["group"] || "Primary",
-        );
-        const category = await resolveOrCreateCategoryPath(
-          gate.scope,
-          stockMasters,
-          existingCats,
-          row.values["category"],
-        );
-
-        const skuKey = (row.values["sku"] ?? "").trim().toLowerCase();
-        const existing =
-          (skuKey ? itemBySku.get(skuKey) : undefined) ??
-          itemByName.get(name.toLowerCase());
-        const unitConversions = extractUnitConversionsFromImportRow(
-          row.values,
-          unitBySymbol,
-          unit.id,
-        );
-        const policy = resolveImportRowPolicy({
-          resolution: rowResolutions?.[row.rowNumber],
-          existingId: existing?.id,
-          duplicateMode,
-        });
-        if (policy.action === "skip") {
-          skipped += 1;
-          continue;
-        }
-        const itemInput = {
-          name,
-          sku: row.values["sku"] || null,
-          alias: row.values["alias"] || row.values["sku"] || null,
-          brand: row.values["brand"] || null,
-          barcode: row.values["barcode"] || null,
-          description: row.values["description"] || null,
-          itemType: isServiceRow ? ("service" as const) : ("stock" as const),
-          stockGroupId: group?.id ?? null,
-          stockCategoryId: category?.id ?? null,
-          unitId: unit.id,
-          unitConversions,
-          hsnSac: row.values["hsnSac"] || null,
-          gstRate: row.values["gstRate"] || "0.00",
-          cessRate: row.values["cessRate"] || "0.00",
-          reorderLevel: row.values["reorderMin"] || null,
-          minStockLevel: row.values["reorderMin"] || null,
-          maxStockLevel: row.values["reorderMax"] || null,
-          mrp: row.values["mrp"] || null,
-          openingQuantity: isServiceRow
-            ? "0.0000"
-            : row.values["openingQty"] || "0.0000",
-          openingRate: row.values["openingRate"] || "0.00",
-          buyingPrice: row.values["openingRate"] || "0.00",
-          sellingPrice: row.values["sellingPrice"] || "0.00",
-          status: "active" as const,
-          enforceSoftAck: policy.enforceSoftAck,
-          acknowledgeSimilar: policy.acknowledgeSimilar,
-          acknowledgedMatchIds: policy.acknowledgedMatchIds,
-        };
-
-        try {
-          if (policy.action === "update" && policy.targetId) {
-            await stockMasters.updateItem(gate.scope, policy.targetId, itemInput);
-            updated += 1;
-            continue;
-          }
-
-          const createName = policy.autoRename
-            ? `${name} (${row.rowNumber})`
-            : name;
-          const createdItem = await stockMasters.createItem(gate.scope, {
-            ...itemInput,
-            name: createName,
-          });
-          createdItemIds.push(createdItem.id);
-          itemByName.set(createdItem.name.trim().toLowerCase(), createdItem);
-          if (createdItem.sku) {
-            itemBySku.set(createdItem.sku.trim().toLowerCase(), createdItem);
-          }
           created += 1;
         } catch (err) {
           if (err instanceof DuplicateGuardError) {

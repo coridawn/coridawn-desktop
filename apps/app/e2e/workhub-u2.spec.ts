@@ -1,8 +1,13 @@
 import { expect, test } from "@playwright/test";
 import type { IsoDate, ReportScope } from "@indisoftpro/contracts";
 import { createSql } from "@indisoftpro/db";
+import { ADVANCED_ITEM_COLUMNS, FieldMappingEngine } from "@indisoftpro/importers";
 import { createStockMasters } from "@indisoftpro/services/stock";
 import { createTransactionService } from "@indisoftpro/services/transactions";
+import {
+  commitExtendedMasterRows,
+  validateItemsGodownsForImport,
+} from "../src/app/(shell)/import/universal-master-commits";
 import { assertQaDatabase, createCompany, signInAs } from "./support/qa-session";
 
 const app = process.env.E2E_APP_URL ?? "http://localhost:3300";
@@ -216,5 +221,142 @@ test.describe("Wave 2 (wh-u2): Batch Mfg/Expiry, FEFO Picker & Per-Line Leaf God
     await page.screenshot({
       path: "../../docs/workhub/screens/u2/purchase-mobile-390.png",
     });
+  });
+
+  test("validates multi-godown opening stock parity and auto-creates Main Delhi Warehouse during Advanced Catalog items import", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    assertQaDatabase();
+
+    const session = await signInAs(page.context(), {
+      role: "owner",
+      name: "Wave 2 Import QA Owner",
+    });
+    const { companyId } = await createCompany(page.context().request, {
+      legalName: "J.B. Jain Hardware Udyog QA",
+      state: "07",
+    });
+
+    const sql = createSql();
+    await sql`
+      UPDATE company
+      SET multi_godown_enabled = true
+      WHERE id = ${companyId}::uuid
+    `;
+
+    const stockMasters = createStockMasters();
+    const scope: ReportScope = {
+      companyId,
+      userId: session.userId,
+      period: {
+        key: "this_fy",
+        from: "2026-04-01" as IsoDate,
+        to: "2027-03-31" as IsoDate,
+      },
+    };
+
+    const sampleWithGodown = [
+      "Hex Bolt M10x50",
+      "Stock",
+      "Fasteners",
+      "Hardware",
+      "NOS",
+      "680.00",
+      "520.00",
+      "73181500",
+      "18%",
+      "10",
+      "4.10",
+      "Main Delhi Warehouse",
+      "HB-M10-50",
+      "M10 Bolt",
+      "Jain Hardware",
+      "8901234567890",
+      "",
+      "",
+      "",
+      "",
+      "50",
+      "10",
+      "No",
+      "No",
+      "0",
+      "Taxable",
+      "No",
+      "No",
+      "Eligible",
+      "",
+      "",
+      "750.00",
+      "Galvanized hex bolt",
+      "500",
+      "",
+      "",
+      "",
+      "",
+      "",
+    ];
+    const sampleMissingGodown = [...sampleWithGodown];
+    sampleMissingGodown[0] = "Hex Bolt Missing Godown";
+    sampleMissingGodown[11] = "";
+    sampleMissingGodown[12] = "HB-M10-MISS";
+
+    const mapped = FieldMappingEngine.autoMapColumns({
+      entityType: "items",
+      headers: [...ADVANCED_ITEM_COLUMNS],
+      sampleRows: [sampleWithGodown],
+    });
+    expect(mapped.columnMap["buyingPrice"]).toBe(6);
+    expect(mapped.columnMap["openingRate"]).toBe(10);
+    expect(mapped.columnMap["godown"]).toBe(11);
+
+    // Step 3 parity: missing godown in multi-godown mode MUST be flagged before commit
+    const transformedCheck = FieldMappingEngine.transformRows({
+      entityType: "items",
+      rows: [sampleWithGodown, sampleMissingGodown],
+      columnMap: mapped.columnMap,
+    });
+    const reviewGodownErrors = await validateItemsGodownsForImport(
+      scope,
+      "items",
+      transformedCheck.validRows,
+    );
+    expect(reviewGodownErrors.get(2)).toBeUndefined();
+    expect(reviewGodownErrors.get(3)?.[0]).toContain(
+      "Select a godown for every opening stock row with quantity > 0",
+    );
+
+    // Step 4 commit: Main Delhi Warehouse does not exist yet -> auto-creates and posts opening stock + distinct buyingPrice/openingRate
+    const transformedCommit = FieldMappingEngine.transformRows({
+      entityType: "items",
+      rows: [sampleWithGodown],
+      columnMap: mapped.columnMap,
+    });
+    const result = await commitExtendedMasterRows({
+      scope,
+      entityType: "items",
+      jobId: crypto.randomUUID(),
+      validRows: transformedCommit.validRows,
+      rawRowsByNumber: new Map([[2, sampleWithGodown]]),
+      duplicateMode: "skip",
+    });
+
+    expect(result.created).toBe(1);
+    expect(result.errorRows).toHaveLength(0);
+
+    const godownsAfter = await stockMasters.listGodowns(scope);
+    const delhiWarehouse = godownsAfter.find(
+      (g) => g.name === "Main Delhi Warehouse",
+    );
+    expect(delhiWarehouse).toBeDefined();
+    expect(delhiWarehouse?.allowDirectStock).toBe(true);
+
+    const itemsAfter = await stockMasters.listItems(scope);
+    const importedItem = itemsAfter.find((it) => it.sku === "HB-M10-50");
+    expect(importedItem).toBeDefined();
+    expect(Number(importedItem?.buyingPrice)).toBe(520);
+    expect(Number(importedItem?.openingRate)).toBe(4.1);
+    expect(Number(importedItem?.openingQuantity)).toBe(10);
   });
 });

@@ -403,16 +403,20 @@ export const ENTITY_TARGET_FIELDS: Record<
     },
     {
       key: "openingRate",
-      label: "Opening / Purchase Rate",
+      label: "Opening Rate",
+      required: false,
+      aliases: ["openingrate", "oprate", "purchaserate"],
+    },
+    {
+      key: "buyingPrice",
+      label: "Purchase Price",
       required: false,
       aliases: [
-        "openingrate",
-        "oprate",
-        "costprice",
+        "buyingprice",
         "purchaseprice",
-        "purchaserate",
         "buyprice",
         "standardcost",
+        "costprice",
       ],
     },
     {
@@ -1313,6 +1317,9 @@ export class FieldMappingEngine {
           values["openingRate"] ?? "0",
           2,
         );
+        if (values["buyingPrice"]?.trim()) {
+          values["buyingPrice"] = normalizeDecimal(values["buyingPrice"], 2);
+        }
         values["sellingPrice"] = normalizeDecimal(
           values["sellingPrice"] ?? "0",
           2,

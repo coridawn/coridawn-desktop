@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ADVANCED_ITEM_COLUMNS } from "../catalog-workbook";
 import {
   FieldMappingEngine,
   UniversalFileReader,
@@ -209,5 +210,76 @@ describe("Wave 4 — Universal File Reader, 4-Signal Field Mapper, Google Sheets
       mockFetch,
     );
     expect(fetched.csvText).toContain("Test Corp");
+  });
+
+  it("maps all 39 Advanced Catalog Items columns distinctly including Purchase price vs Opening rate and Godown", () => {
+    const sampleRow = [
+      "Hex Bolt M10x50",
+      "Stock",
+      "Fasteners",
+      "Hardware",
+      "NOS",
+      "680.00",
+      "520.00",
+      "73181500",
+      "18%",
+      "10",
+      "4.10",
+      "Main Delhi Warehouse",
+      "HB-M10-50",
+      "M10 Bolt",
+      "Jain Hardware",
+      "8901234567890",
+      "BOX",
+      "100",
+      "CTN",
+      "1000",
+      "50",
+      "10",
+      "No",
+      "No",
+      "0",
+      "Taxable",
+      "No",
+      "No",
+      "Eligible",
+      "Factory Ops",
+      "Hardware Division",
+      "750.00",
+      "Galvanized hex bolt",
+      "500",
+      "365",
+      "30",
+      "BATCH-01",
+      "2026-04-01",
+      "2027-04-01",
+    ];
+    expect(ADVANCED_ITEM_COLUMNS).toHaveLength(39);
+    expect(sampleRow).toHaveLength(39);
+
+    const mapped = FieldMappingEngine.autoMapColumns({
+      entityType: "items",
+      headers: [...ADVANCED_ITEM_COLUMNS],
+      sampleRows: [sampleRow],
+    });
+
+    expect(Object.keys(mapped.columnMap)).toHaveLength(39);
+    expect(mapped.columnMap["buyingPrice"]).toBe(6);
+    expect(mapped.columnMap["openingQty"]).toBe(9);
+    expect(mapped.columnMap["openingRate"]).toBe(10);
+    expect(mapped.columnMap["godown"]).toBe(11);
+
+    const transformed = FieldMappingEngine.transformRows({
+      entityType: "items",
+      rows: [sampleRow],
+      columnMap: mapped.columnMap,
+    });
+    expect(transformed.invalidRows).toHaveLength(0);
+    expect(transformed.validRows).toHaveLength(1);
+    const v = transformed.validRows[0]!.values;
+    expect(v["buyingPrice"]).toBe("520.00");
+    expect(v["openingQty"]).toBe("10.0000");
+    expect(v["openingRate"]).toBe("4.10");
+    expect(v["godown"]).toBe("Main Delhi Warehouse");
   });
 });
