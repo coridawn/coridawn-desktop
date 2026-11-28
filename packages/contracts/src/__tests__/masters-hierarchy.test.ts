@@ -7,6 +7,7 @@ import {
   convertAltToBaseQty,
   convertBaseToAltQty,
   parseHierarchyPathSegments,
+  validateDefaultTransactionUnits,
   validateItemUnitConversions,
 } from "../index";
 
@@ -56,12 +57,14 @@ describe("M3 pure hierarchy depth, full_path, and alternate-unit conversion math
         altUnitId: "box-id",
         baseUnitId: "pcs-id",
         factor: "12.500000",
+        role: "both",
         sortOrder: 0,
       },
       {
         altUnitId: "carton-id",
         baseUnitId: "pcs-id",
         factor: "0.000001",
+        role: "both",
         sortOrder: 1,
       },
     ]);
@@ -106,5 +109,37 @@ describe("M3 pure hierarchy depth, full_path, and alternate-unit conversion math
         { altUnitId: "ctn-id", baseUnitId: "box-id", factor: "0.083333" },
       ]),
     ).toThrow(/circular/i);
+  });
+
+  it("validates alternate unit roles and default purchase/sales unit compatibility", () => {
+    const normalized = validateItemUnitConversions("pcs-id", [
+      { altUnitId: "ctn-id", factor: "24", role: "Purchase only" },
+      { altUnitId: "box-id", factor: "6", role: "Sales only" },
+      { altUnitId: "pal-id", factor: "240", role: "Packaging" },
+    ]);
+    expect(normalized.map((r) => r.role)).toEqual([
+      "purchase",
+      "sales",
+      "packaging",
+    ]);
+
+    expect(
+      validateDefaultTransactionUnits({
+        baseUnitId: "pcs-id",
+        conversions: normalized,
+        defaultPurchaseUnitId: "ctn-id",
+        defaultSalesUnitId: "box-id",
+      }),
+    ).toEqual({ valid: true, errors: {} });
+
+    const invalidDefaults = validateDefaultTransactionUnits({
+      baseUnitId: "pcs-id",
+      conversions: normalized,
+      defaultPurchaseUnitId: "box-id",
+      defaultSalesUnitId: "pal-id",
+    });
+    expect(invalidDefaults.valid).toBe(false);
+    expect(invalidDefaults.errors.defaultPurchaseUnitId).toMatch(/restricted/i);
+    expect(invalidDefaults.errors.defaultSalesUnitId).toMatch(/restricted/i);
   });
 });

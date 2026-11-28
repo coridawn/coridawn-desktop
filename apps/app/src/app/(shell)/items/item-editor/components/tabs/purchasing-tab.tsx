@@ -28,11 +28,42 @@ import {
 } from "@indisoftpro/ui/components/ui/table";
 import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
 import { PlusIcon, TrashIcon } from "@indisoftpro/ui/components/ui/icons";
+import { validateDefaultTransactionUnits } from "@indisoftpro/contracts";
 import { useItemEditor } from "../../context/item-context";
 
 export function PurchasingTab() {
   const { state, dispatch, bundle } = useItemEditor();
   const { data } = state;
+
+  const baseUnitObj = React.useMemo(
+    () => bundle.units.find((u) => u.id === data.unitId),
+    [bundle.units, data.unitId],
+  );
+  const baseUnitLabel =
+    baseUnitObj?.symbol || baseUnitObj?.name || "Base unit";
+  const purchaseUnitOptions = React.useMemo(() => {
+    const opts: Array<{ id: string; label: string }> = [];
+    if (data.unitId) {
+      opts.push({ id: data.unitId, label: `${baseUnitLabel} (Base unit)` });
+    }
+    for (const conv of data.unitConversions ?? []) {
+      const role = conv.role ?? "both";
+      if (role !== "both" && role !== "purchase") continue;
+      if (!conv.altUnitId || conv.altUnitId === data.unitId) continue;
+      const u = bundle.units.find((unitOpt) => unitOpt.id === conv.altUnitId);
+      const sym = u?.symbol || u?.name;
+      if (sym && !opts.some((o) => o.id === conv.altUnitId)) {
+        opts.push({ id: conv.altUnitId, label: `${sym} (1 = ${conv.factor} ${baseUnitLabel})` });
+      }
+    }
+    return opts;
+  }, [baseUnitLabel, bundle.units, data.unitConversions, data.unitId]);
+  const purchaseUnitCheck = validateDefaultTransactionUnits({
+    baseUnitId: data.unitId ?? null,
+    conversions: data.unitConversions ?? [],
+    defaultPurchaseUnitId: data.defaultPurchaseUnitId ?? null,
+    defaultSalesUnitId: data.defaultSalesUnitId ?? null,
+  });
 
   const [newSupplierPartyId, setNewSupplierPartyId] = useState("");
   const [newPartNumber, setNewPartNumber] = useState("");
@@ -157,19 +188,61 @@ export function PurchasingTab() {
               >
                 Default purchase unit
               </Label>
-              <Input
-                id="item-default-purchase-unit"
-                placeholder="e.g. Box, Barrel"
-                value={data.defaultPurchaseUnit || ""}
-                onChange={(e) =>
+              <Select
+                value={
+                  data.defaultPurchaseUnitId ?? data.unitId ?? "__base__"
+                }
+                onValueChange={(v) => {
+                  if (!v || v === data.unitId || v === "__base__") {
+                    dispatch({
+                      type: "SET_FIELD",
+                      field: "defaultPurchaseUnitId",
+                      value: null,
+                    });
+                    dispatch({
+                      type: "SET_FIELD",
+                      field: "defaultPurchaseUnit",
+                      value: baseUnitLabel || null,
+                    });
+                    return;
+                  }
+                  const chosen = bundle.units.find((u) => u.id === v);
+                  dispatch({
+                    type: "SET_FIELD",
+                    field: "defaultPurchaseUnitId",
+                    value: v,
+                  });
                   dispatch({
                     type: "SET_FIELD",
                     field: "defaultPurchaseUnit",
-                    value: e.target.value || null,
-                  })
-                }
-                className="h-8 text-xs"
-              />
+                    value: chosen?.symbol ?? chosen?.name ?? null,
+                  });
+                }}
+              >
+                <SelectTrigger id="item-default-purchase-unit" size="sm">
+                  <SelectValue>
+                    {purchaseUnitOptions.find(
+                      (o) => o.id === (data.defaultPurchaseUnitId ?? data.unitId),
+                    )?.label ?? `${baseUnitLabel} (Base unit)`}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectPopup>
+                  {purchaseUnitOptions.length > 0 ? (
+                    purchaseUnitOptions.map((opt) => (
+                      <SelectItem key={opt.id} value={opt.id}>
+                        {opt.label}
+                      </SelectItem>
+                    ))
+                  ) : (
+                    <SelectItem value="__base__">{baseUnitLabel}</SelectItem>
+                  )}
+                </SelectPopup>
+              </Select>
+              {purchaseUnitCheck.errors.defaultPurchaseUnitId && (
+                <p className="text-xs text-destructive">
+                  {purchaseUnitCheck.errors.defaultPurchaseUnitId}
+                </p>
+              )}
             </div>
           </CardContent>
         </Card>

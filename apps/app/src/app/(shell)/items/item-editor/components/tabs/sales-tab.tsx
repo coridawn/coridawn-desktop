@@ -23,6 +23,7 @@ import {
   type MultiSelectOption,
 } from "@indisoftpro/ui/components/ui/multi-select";
 import { NumericInput } from "@indisoftpro/ui/components/patterns/numeric-input";
+import { validateDefaultTransactionUnits } from "@indisoftpro/contracts";
 import { useItemEditor } from "../../context/item-context";
 
 const TEMPLATE_OPTIONS: MultiSelectOption[] = [
@@ -61,6 +62,39 @@ const TEMPLATE_OPTIONS: MultiSelectOption[] = [
 export function SalesTab() {
   const { state, dispatch, bundle } = useItemEditor();
   const { data } = state;
+
+  const baseUnitObj = React.useMemo(
+    () => bundle.units.find((u) => u.id === data.unitId),
+    [bundle.units, data.unitId],
+  );
+  const baseUnitLabel =
+    baseUnitObj?.symbol || baseUnitObj?.name || "Base unit";
+  const salesUnitOptions = React.useMemo(() => {
+    const opts: Array<{ id: string; label: string }> = [];
+    if (data.unitId) {
+      opts.push({ id: data.unitId, label: `${baseUnitLabel} (Base unit)` });
+    }
+    for (const conv of data.unitConversions ?? []) {
+      const role = conv.role ?? "both";
+      if (role !== "both" && role !== "sales") continue;
+      if (!conv.altUnitId || conv.altUnitId === data.unitId) continue;
+      const u = bundle.units.find((unitOpt) => unitOpt.id === conv.altUnitId);
+      const sym = u?.symbol || u?.name;
+      if (sym && !opts.some((o) => o.id === conv.altUnitId)) {
+        opts.push({
+          id: conv.altUnitId,
+          label: `${sym} (1 = ${conv.factor} ${baseUnitLabel})`,
+        });
+      }
+    }
+    return opts;
+  }, [baseUnitLabel, bundle.units, data.unitConversions, data.unitId]);
+  const salesUnitCheck = validateDefaultTransactionUnits({
+    baseUnitId: data.unitId ?? null,
+    conversions: data.unitConversions ?? [],
+    defaultPurchaseUnitId: data.defaultPurchaseUnitId ?? null,
+    defaultSalesUnitId: data.defaultSalesUnitId ?? null,
+  });
 
   // Multi-template parsing from comma-separated string
   const selectedTemplates = React.useMemo(() => {
@@ -148,19 +182,59 @@ export function SalesTab() {
             >
               Default sales unit
             </Label>
-            <Input
-              id="item-default-sales-unit"
-              placeholder="e.g. Nos, Box, Pcs"
-              value={data.defaultSalesUnit || ""}
-              onChange={(e) =>
+            <Select
+              value={data.defaultSalesUnitId ?? data.unitId ?? "__base__"}
+              onValueChange={(v) => {
+                if (!v || v === data.unitId || v === "__base__") {
+                  dispatch({
+                    type: "SET_FIELD",
+                    field: "defaultSalesUnitId",
+                    value: null,
+                  });
+                  dispatch({
+                    type: "SET_FIELD",
+                    field: "defaultSalesUnit",
+                    value: baseUnitLabel || null,
+                  });
+                  return;
+                }
+                const chosen = bundle.units.find((u) => u.id === v);
+                dispatch({
+                  type: "SET_FIELD",
+                  field: "defaultSalesUnitId",
+                  value: v,
+                });
                 dispatch({
                   type: "SET_FIELD",
                   field: "defaultSalesUnit",
-                  value: e.target.value || null,
-                })
-              }
-              className="h-8 text-xs"
-            />
+                  value: chosen?.symbol ?? chosen?.name ?? null,
+                });
+              }}
+            >
+              <SelectTrigger id="item-default-sales-unit" size="sm">
+                <SelectValue>
+                  {salesUnitOptions.find(
+                    (o) => o.id === (data.defaultSalesUnitId ?? data.unitId),
+                  )?.label ?? `${baseUnitLabel} (Base unit)`}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectPopup>
+                {salesUnitOptions.length > 0 ? (
+                  salesUnitOptions.map((opt) => (
+                    <SelectItem key={opt.id} value={opt.id}>
+                      {opt.label}
+                    </SelectItem>
+                  ))
+                ) : (
+                  <SelectItem value="__base__">{baseUnitLabel}</SelectItem>
+                )}
+              </SelectPopup>
+            </Select>
+            {salesUnitCheck.errors.defaultSalesUnitId && (
+              <p className="text-xs text-destructive">
+                {salesUnitCheck.errors.defaultSalesUnitId}
+              </p>
+            )}
           </div>
 
           <div className="flex flex-col gap-1">

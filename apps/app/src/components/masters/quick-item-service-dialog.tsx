@@ -5,12 +5,18 @@ import Decimal from "decimal.js";
 import {
   ITEM_GST_APPLICABILITY,
   ITEM_ITC_ELIGIBILITY,
+  ITEM_UNIT_ROLES,
+  ITEM_UNIT_ROLE_LABELS,
   VALUATION_METHODS,
+  normalizeItemUnitRole,
   resolveInheritedGroupDefaults,
   suggestHsnMatches,
+  validateDefaultTransactionUnits,
+  validateItemUnitConversions,
   type ItemGstApplicability,
   type ItemItcEligibility,
   type ItemTaxSlabInput,
+  type ItemUnitRole,
   type TaxCalculationType,
 } from "@indisoftpro/contracts";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
@@ -298,8 +304,14 @@ export function QuickItemServiceDialog({
   >("pricing");
   const [alternateUnitId, setAlternateUnitId] =
     React.useState<string>(NONE_VALUE);
+  const [alternateUnitRole, setAlternateUnitRole] =
+    React.useState<ItemUnitRole>("both");
   const [altUnitNumerator, setAltUnitNumerator] = React.useState("");
   const [altUnitDenominator, setAltUnitDenominator] = React.useState("1");
+  const [defaultPurchaseUnitId, setDefaultPurchaseUnitId] =
+    React.useState<string | null>(null);
+  const [defaultSalesUnitId, setDefaultSalesUnitId] =
+    React.useState<string | null>(null);
   const [defaultGodownId, setDefaultGodownId] =
     React.useState<string>(NONE_VALUE);
   const [valuationMethod, setValuationMethod] = React.useState<
@@ -402,8 +414,11 @@ export function QuickItemServiceDialog({
       setItcEligibility("eligible");
       setTaxEffectiveFrom("");
       setAlternateUnitId(NONE_VALUE);
+      setAlternateUnitRole("both");
       setAltUnitNumerator("");
       setAltUnitDenominator("1");
+      setDefaultPurchaseUnitId(null);
+      setDefaultSalesUnitId(null);
       setDefaultGodownId(NONE_VALUE);
       setReorderLevel("");
       setReorderQty("");
@@ -627,6 +642,52 @@ export function QuickItemServiceDialog({
       return;
     }
 
+    if (
+      itemType === "stock" &&
+      alternateUnitId !== NONE_VALUE &&
+      selectedUnitId
+    ) {
+      const den = Number(altUnitDenominator || "0");
+      const num = Number(altUnitNumerator || "0");
+      if (!(den > 0) || !(num > 0)) {
+        setErrorMessage(
+          "Alternate unit conversion quantities must be greater than zero.",
+        );
+        return;
+      }
+      let normalizedConversions: ReturnType<typeof validateItemUnitConversions>;
+      try {
+        normalizedConversions = validateItemUnitConversions(selectedUnitId, [
+          {
+            altUnitId: alternateUnitId,
+            factor: (num / den).toFixed(6),
+            role: alternateUnitRole,
+          },
+        ]);
+      } catch (convErr) {
+        setErrorMessage(
+          convErr instanceof Error
+            ? convErr.message
+            : "Alternate unit configuration is invalid.",
+        );
+        return;
+      }
+      const defaultUnitCheck = validateDefaultTransactionUnits({
+        baseUnitId: selectedUnitId,
+        conversions: normalizedConversions,
+        defaultPurchaseUnitId,
+        defaultSalesUnitId,
+      });
+      if (!defaultUnitCheck.valid) {
+        setErrorMessage(
+          defaultUnitCheck.errors.defaultPurchaseUnitId ??
+            defaultUnitCheck.errors.defaultSalesUnitId ??
+            "Default transaction unit is invalid for this item.",
+        );
+        return;
+      }
+    }
+
     const parsedSlabs: ItemTaxSlabInput[] | undefined =
       taxCalculationType === "on_item_rate_slab"
         ? slabs.map((s) => ({
@@ -664,8 +725,15 @@ export function QuickItemServiceDialog({
           itemType === "stock" && alternateUnitId !== NONE_VALUE
             ? alternateUnitId
             : null,
+        alternateUnitRole:
+          itemType === "stock" && alternateUnitId !== NONE_VALUE
+            ? alternateUnitRole
+            : "both",
         altUnitNumerator: altUnitNumerator.trim() || null,
         altUnitDenominator: altUnitDenominator.trim() || null,
+        defaultPurchaseUnitId:
+          itemType === "stock" ? defaultPurchaseUnitId : null,
+        defaultSalesUnitId: itemType === "stock" ? defaultSalesUnitId : null,
         sellingPrice: sellingPrice.trim() || undefined,
         standardCost: standardCost.trim() || undefined,
         mrp: mrp.trim() || null,
@@ -886,7 +954,9 @@ export function QuickItemServiceDialog({
               {/* Unit + Inline Quick Add */}
               <div className="flex flex-col gap-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <Label htmlFor="quick-item-unit">Primary unit</Label>
+                  <Label htmlFor="quick-item-unit">
+                    Base unit (stock-keeping)
+                  </Label>
                   <Button
                     type="button"
                     size="sm"
@@ -909,7 +979,17 @@ export function QuickItemServiceDialog({
                     const found = availableUnits.find(
                       (u) => u.value === nextVal,
                     );
-                    setSelectedUnitId(found?.unitId ?? null);
+                    const nextUnitId = found?.unitId ?? null;
+                    setSelectedUnitId(nextUnitId);
+                    if (nextUnitId && alternateUnitId === nextUnitId) {
+                      setAlternateUnitId(NONE_VALUE);
+                      if (defaultPurchaseUnitId === nextUnitId) {
+                        setDefaultPurchaseUnitId(null);
+                      }
+                      if (defaultSalesUnitId === nextUnitId) {
+                        setDefaultSalesUnitId(null);
+                      }
+                    }
                   }}
                 >
                   <SelectTrigger id="quick-item-unit" size="sm">
@@ -923,6 +1003,9 @@ export function QuickItemServiceDialog({
                     ))}
                   </SelectPopup>
                 </Select>
+                <p className="text-xs text-muted-foreground">
+                  Stock quantities and opening balances are stored in this unit.
+                </p>
                 {quickUnitOpen && (
                   <div className="flex flex-col gap-1.5 rounded-md border border-border bg-muted/30 p-2">
                     <Input
@@ -1605,9 +1688,24 @@ export function QuickItemServiceDialog({
                             </Label>
                             <Select
                               value={alternateUnitId}
-                              onValueChange={(v) =>
-                                setAlternateUnitId(v ?? NONE_VALUE)
-                              }
+                              onValueChange={(v) => {
+                                const nextAltId = v ?? NONE_VALUE;
+                                setAlternateUnitId(nextAltId);
+                                if (nextAltId === NONE_VALUE) {
+                                  if (
+                                    defaultPurchaseUnitId &&
+                                    defaultPurchaseUnitId !== selectedUnitId
+                                  ) {
+                                    setDefaultPurchaseUnitId(null);
+                                  }
+                                  if (
+                                    defaultSalesUnitId &&
+                                    defaultSalesUnitId !== selectedUnitId
+                                  ) {
+                                    setDefaultSalesUnitId(null);
+                                  }
+                                }
+                              }}
                             >
                               <SelectTrigger id="quick-item-alt-unit" size="sm">
                                 <SelectValue>
@@ -1622,16 +1720,55 @@ export function QuickItemServiceDialog({
                               </SelectTrigger>
                               <SelectPopup>
                                 <SelectItem value={NONE_VALUE}>None</SelectItem>
-                                {units.map((u) => (
-                                  <SelectItem key={u.id} value={u.id}>
-                                    {u.symbol ?? u.name} ({u.name})
-                                  </SelectItem>
-                                ))}
+                                {units
+                                  .filter((u) => u.id !== selectedUnitId)
+                                  .map((u) => (
+                                    <SelectItem key={u.id} value={u.id}>
+                                      {u.symbol ?? u.name} ({u.name})
+                                    </SelectItem>
+                                  ))}
                               </SelectPopup>
                             </Select>
                           </div>
                           {alternateUnitId !== NONE_VALUE && (
                             <>
+                              <div className="flex flex-col gap-1.5">
+                                <Label htmlFor="quick-alt-role">Used for</Label>
+                                <Select
+                                  value={alternateUnitRole}
+                                  onValueChange={(v) => {
+                                    const nextRole = normalizeItemUnitRole(v);
+                                    setAlternateUnitRole(nextRole);
+                                    if (
+                                      defaultPurchaseUnitId === alternateUnitId &&
+                                      nextRole !== "both" &&
+                                      nextRole !== "purchase"
+                                    ) {
+                                      setDefaultPurchaseUnitId(null);
+                                    }
+                                    if (
+                                      defaultSalesUnitId === alternateUnitId &&
+                                      nextRole !== "both" &&
+                                      nextRole !== "sales"
+                                    ) {
+                                      setDefaultSalesUnitId(null);
+                                    }
+                                  }}
+                                >
+                                  <SelectTrigger id="quick-alt-role" size="sm">
+                                    <SelectValue>
+                                      {ITEM_UNIT_ROLE_LABELS[alternateUnitRole]}
+                                    </SelectValue>
+                                  </SelectTrigger>
+                                  <SelectPopup>
+                                    {ITEM_UNIT_ROLES.map((roleOpt) => (
+                                      <SelectItem key={roleOpt} value={roleOpt}>
+                                        {ITEM_UNIT_ROLE_LABELS[roleOpt]}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectPopup>
+                                </Select>
+                              </div>
                               <div className="flex flex-col gap-1.5">
                                 <Label htmlFor="quick-alt-num">
                                   Where{" "}
@@ -1665,6 +1802,116 @@ export function QuickItemServiceDialog({
                               </div>
                             </>
                           )}
+                          <div className="flex flex-col gap-1.5">
+                            <Label htmlFor="quick-default-purchase-unit">
+                              Default purchase unit
+                            </Label>
+                            <Select
+                              value={
+                                defaultPurchaseUnitId ??
+                                selectedUnitId ??
+                                "__base__"
+                              }
+                              onValueChange={(v) => {
+                                if (!v || v === selectedUnitId || v === "__base__") {
+                                  setDefaultPurchaseUnitId(null);
+                                  return;
+                                }
+                                setDefaultPurchaseUnitId(v);
+                              }}
+                            >
+                              <SelectTrigger
+                                id="quick-default-purchase-unit"
+                                size="sm"
+                              >
+                                <SelectValue>
+                                  {defaultPurchaseUnitId &&
+                                  defaultPurchaseUnitId === alternateUnitId
+                                    ? (units.find(
+                                        (u) => u.id === alternateUnitId,
+                                      )?.symbol ??
+                                      units.find(
+                                        (u) => u.id === alternateUnitId,
+                                      )?.name ??
+                                      unit)
+                                    : `${unit} (Base unit)`}
+                                </SelectValue>
+                              </SelectTrigger>
+                              <SelectPopup>
+                                <SelectItem value={selectedUnitId ?? "__base__"}>
+                                  {unit} (Base unit)
+                                </SelectItem>
+                                {alternateUnitId !== NONE_VALUE &&
+                                  (alternateUnitRole === "both" ||
+                                    alternateUnitRole === "purchase") && (
+                                    <SelectItem value={alternateUnitId}>
+                                      {units.find(
+                                        (u) => u.id === alternateUnitId,
+                                      )?.symbol ??
+                                        units.find(
+                                          (u) => u.id === alternateUnitId,
+                                        )?.name ??
+                                        "Alternate unit"}
+                                    </SelectItem>
+                                  )}
+                              </SelectPopup>
+                            </Select>
+                          </div>
+                          <div className="flex flex-col gap-1.5">
+                            <Label htmlFor="quick-default-sales-unit">
+                              Default sales unit
+                            </Label>
+                            <Select
+                              value={
+                                defaultSalesUnitId ??
+                                selectedUnitId ??
+                                "__base__"
+                              }
+                              onValueChange={(v) => {
+                                if (!v || v === selectedUnitId || v === "__base__") {
+                                  setDefaultSalesUnitId(null);
+                                  return;
+                                }
+                                setDefaultSalesUnitId(v);
+                              }}
+                            >
+                              <SelectTrigger
+                                id="quick-default-sales-unit"
+                                size="sm"
+                              >
+                                <SelectValue>
+                                  {defaultSalesUnitId &&
+                                  defaultSalesUnitId === alternateUnitId
+                                    ? (units.find(
+                                        (u) => u.id === alternateUnitId,
+                                      )?.symbol ??
+                                      units.find(
+                                        (u) => u.id === alternateUnitId,
+                                      )?.name ??
+                                      unit)
+                                    : `${unit} (Base unit)`}
+                                </SelectValue>
+                              </SelectTrigger>
+                              <SelectPopup>
+                                <SelectItem value={selectedUnitId ?? "__base__"}>
+                                  {unit} (Base unit)
+                                </SelectItem>
+                                {alternateUnitId !== NONE_VALUE &&
+                                  (alternateUnitRole === "both" ||
+                                    alternateUnitRole === "sales") && (
+                                    <SelectItem value={alternateUnitId}>
+                                      {units.find(
+                                        (u) => u.id === alternateUnitId,
+                                      )?.symbol ??
+                                        units.find(
+                                          (u) => u.id === alternateUnitId,
+                                        )?.name ??
+                                        "Alternate unit"}
+                                    </SelectItem>
+                                  )}
+                              </SelectPopup>
+                            </Select>
+                          </div>
                         </>
                       )}
                     </div>

@@ -93,6 +93,7 @@ export const itemUnitConversionFormRowSchema = z.object({
       return false;
     }
   }, "Conversion factor must be > 0 with up to 6 decimals"),
+  role: z.enum(["both", "purchase", "sales", "packaging"]).default("both"),
   sortOrder: z.number().int().nonnegative().default(0),
 });
 export type ItemUnitConversionFormRow = z.infer<
@@ -104,6 +105,7 @@ export const openingBalanceFormRowSchema = z.object({
   branchGstinId: z.string().uuid().nullable().optional(),
   branchLabel: z.string().trim().nullable().optional(),
   godownId: z.string().uuid().nullable().optional(),
+  unitId: z.string().uuid().nullable().optional(),
   batchName: z.string().trim().nullable().optional(),
   manufacturingDate: z
     .string()
@@ -185,6 +187,8 @@ export const itemFormSchema = z
     unitConversions: z.array(itemUnitConversionFormRowSchema).default([]),
     defaultSalesUnit: z.string().nullable().optional(),
     defaultPurchaseUnit: z.string().nullable().optional(),
+    defaultSalesUnitId: z.string().uuid().nullable().optional(),
+    defaultPurchaseUnitId: z.string().uuid().nullable().optional(),
     packedDimensions: packedDimensionsSchema,
 
     // Pricing
@@ -1258,6 +1262,8 @@ export function createDefaultItemFormData(options?: {
     unitConversions: [],
     defaultSalesUnit: null,
     defaultPurchaseUnit: null,
+    defaultSalesUnitId: null,
+    defaultPurchaseUnitId: null,
     packedDimensions: { length: "", width: "", height: "", unit: "cm" },
 
     sellingPrice: null,

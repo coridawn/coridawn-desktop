@@ -212,7 +212,7 @@ describe("Wave 4 — Universal File Reader, 4-Signal Field Mapper, Google Sheets
     expect(fetched.csvText).toContain("Test Corp");
   });
 
-  it("maps all 39 Advanced Catalog Items columns distinctly including Purchase price vs Opening rate and Godown", () => {
+  it("maps all 43 Advanced Catalog Items columns distinctly including unit roles & default transaction units", () => {
     const sampleRow = [
       "Hex Bolt M10x50",
       "Stock",
@@ -253,9 +253,13 @@ describe("Wave 4 — Universal File Reader, 4-Signal Field Mapper, Google Sheets
       "BATCH-01",
       "2026-04-01",
       "2027-04-01",
+      "Purchase only",
+      "Sales only",
+      "BOX",
+      "CTN",
     ];
-    expect(ADVANCED_ITEM_COLUMNS).toHaveLength(39);
-    expect(sampleRow).toHaveLength(39);
+    expect(ADVANCED_ITEM_COLUMNS).toHaveLength(43);
+    expect(sampleRow).toHaveLength(43);
 
     const mapped = FieldMappingEngine.autoMapColumns({
       entityType: "items",
@@ -263,11 +267,13 @@ describe("Wave 4 — Universal File Reader, 4-Signal Field Mapper, Google Sheets
       sampleRows: [sampleRow],
     });
 
-    expect(Object.keys(mapped.columnMap)).toHaveLength(39);
+    expect(Object.keys(mapped.columnMap)).toHaveLength(43);
     expect(mapped.columnMap["buyingPrice"]).toBe(6);
     expect(mapped.columnMap["openingQty"]).toBe(9);
     expect(mapped.columnMap["openingRate"]).toBe(10);
     expect(mapped.columnMap["godown"]).toBe(11);
+    expect(mapped.columnMap["altRole1"]).toBe(39);
+    expect(mapped.columnMap["defaultPurchaseUnit"]).toBe(41);
 
     const transformed = FieldMappingEngine.transformRows({
       entityType: "items",
@@ -281,5 +287,22 @@ describe("Wave 4 — Universal File Reader, 4-Signal Field Mapper, Google Sheets
     expect(v["openingQty"]).toBe("10.0000");
     expect(v["openingRate"]).toBe("4.10");
     expect(v["godown"]).toBe("Main Delhi Warehouse");
+    expect(v["altRole1"]).toBe("purchase");
+    expect(v["altRole2"]).toBe("sales");
+    expect(v["defaultPurchaseUnit"]).toBe("BOX");
+    expect(v["defaultSalesUnit"]).toBe("CTN");
+
+    // Role restriction conflict must fail cleanly during transformRows
+    const badRow = [...sampleRow];
+    badRow[41] = "CTN"; // Sales-only unit assigned as Default purchase unit
+    const invalidRole = FieldMappingEngine.transformRows({
+      entityType: "items",
+      rows: [badRow],
+      columnMap: mapped.columnMap,
+    });
+    expect(invalidRole.invalidRows).toHaveLength(1);
+    expect(invalidRole.invalidRows[0]?.errors.join(" ")).toMatch(
+      /Default purchase unit/i,
+    );
   });
 });

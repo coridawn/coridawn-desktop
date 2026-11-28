@@ -10,6 +10,7 @@ import { reverseVoucher } from "@indisoftpro/kernel";
 import {
   GODOWN_TYPE_PRESETS,
   normalizeUqcCode,
+  validateDefaultTransactionUnits,
   validateReorderPolicy,
   type GodownType,
   type IsoDate,
@@ -18,6 +19,7 @@ import {
   type ItemTaxSlabInput,
   type ItemTaxSlabRow,
   type ItemUnitConversionRow,
+  type ItemUnitRole,
   type ItemVariantRow,
   type Money,
   type Quantity,
@@ -35,6 +37,7 @@ import {
 import {
   postOpeningStock,
   syncOpeningStockByGodown,
+  syncOpeningStockByGodownInTx,
   type GodownOpeningBalanceInput,
   type GodownOpeningBalanceRow,
 } from "./postings";
@@ -134,6 +137,8 @@ export type StockItemRow = {
   leadTimeDays?: number | null;
   defaultSalesUnit?: string | null;
   defaultPurchaseUnit?: string | null;
+  defaultSalesUnitId?: string | null;
+  defaultPurchaseUnitId?: string | null;
   customFields?: string | null;
   notes?: string | null;
   openingPoId?: string | null;
@@ -312,6 +317,8 @@ export type ItemInput = {
   leadTimeDays?: number | null;
   defaultSalesUnit?: string | null;
   defaultPurchaseUnit?: string | null;
+  defaultSalesUnitId?: string | null;
+  defaultPurchaseUnitId?: string | null;
   customFields?: string | null;
   notes?: string | null;
   openingPoId?: string | null;
@@ -492,6 +499,8 @@ type ItemSqlRow = {
   lead_time_days: number | null;
   default_sales_unit: string | null;
   default_purchase_unit: string | null;
+  default_sales_unit_id: string | null;
+  default_purchase_unit_id: string | null;
   custom_fields: string | null;
   notes: string | null;
   opening_po_id: string | null;
@@ -610,7 +619,9 @@ const ITEM_SELECT = sql`
          i.allow_negative_stock, i.sell_out_of_stock,
          i.min_sales_qty::text, i.max_sales_qty::text,
          i.sales_description, i.purchase_description, i.lead_time_days,
-         i.default_sales_unit, i.default_purchase_unit, i.custom_fields, i.notes,
+         i.default_sales_unit, i.default_purchase_unit,
+         i.default_sales_unit_id::text, i.default_purchase_unit_id::text,
+         i.custom_fields, i.notes,
          i.opening_po_id::text, i.opening_grn_id::text,
          i.default_cost_centre_id::text, i.default_profit_centre_id::text,
          (COALESCE(vsl.line_count, 0) + COALESCE(sm.non_opening_movements, 0))::int AS usage_count
@@ -720,6 +731,8 @@ function mapItem(row: ItemSqlRow): StockItemRow {
     leadTimeDays: row.lead_time_days,
     defaultSalesUnit: row.default_sales_unit,
     defaultPurchaseUnit: row.default_purchase_unit,
+    defaultSalesUnitId: row.default_sales_unit_id,
+    defaultPurchaseUnitId: row.default_purchase_unit_id,
     customFields: row.custom_fields,
     notes: row.notes,
     openingPoId: row.opening_po_id,
@@ -734,6 +747,11 @@ export interface ListItemsOptions {
   search?: string;
   limit?: number;
   offset?: number;
+}
+
+export interface BulkDeleteItemsResult {
+  deletedIds: string[];
+  skipped: Array<{ id: string; name: string; reason: string }>;
 }
 
 export interface StockMasters {
@@ -805,6 +823,10 @@ export interface StockMasters {
     scope: ReportScope,
     stockItemId: string,
   ): Promise<{ blocked: true; reason: string } | { blocked: false }>;
+  bulkDeleteItems(
+    scope: ReportScope,
+    itemIds: readonly string[],
+  ): Promise<BulkDeleteItemsResult>;
 
   listItemUnitConversions(
     scope: ReportScope,
@@ -1089,12 +1111,13 @@ export function createStockMasters(): StockMasters {
       base_unit_name: string;
       base_unit_symbol: string | null;
       factor: string;
+      role: ItemUnitRole;
       sort_order: number;
     }>(sql`
       SELECT iuc.id::text, iuc.item_id::text,
              iuc.alt_unit_id::text, au.name AS alt_unit_name, au.symbol AS alt_unit_symbol,
              iuc.base_unit_id::text, bu.name AS base_unit_name, bu.symbol AS base_unit_symbol,
-             iuc.factor::text, iuc.sort_order
+             iuc.factor::text, COALESCE(iuc.role, 'both') AS role, iuc.sort_order
       FROM item_unit_conversion iuc
       JOIN unit au ON au.id = iuc.alt_unit_id AND au.company_id = iuc.company_id
       JOIN unit bu ON bu.id = iuc.base_unit_id AND bu.company_id = iuc.company_id
@@ -1112,6 +1135,7 @@ export function createStockMasters(): StockMasters {
       baseUnitName: r.base_unit_name,
       baseUnitSymbol: r.base_unit_symbol,
       factor: r.factor,
+      role: r.role ?? "both",
       sortOrder: Number(r.sort_order ?? 0),
     }));
   }
@@ -1152,15 +1176,133 @@ export function createStockMasters(): StockMasters {
     for (const row of normalized) {
       await tx.execute(sql`
         INSERT INTO item_unit_conversion (
-          company_id, item_id, alt_unit_id, base_unit_id, factor, sort_order
+          company_id, item_id, alt_unit_id, base_unit_id, factor, role, sort_order
         ) VALUES (
           ${scope.companyId}::uuid, ${stockItemId}::uuid,
           ${row.altUnitId}::uuid, ${row.baseUnitId}::uuid,
-          ${row.factor}::numeric, ${row.sortOrder}
+          ${row.factor}::numeric, ${row.role}, ${row.sortOrder}
         )
       `);
     }
     return readItemUnitConversionsInTx(tx, scope.companyId, stockItemId);
+  }
+
+  async function deleteItemInTx(
+    tx: Tx,
+    scope: ReportScope,
+    stockItemId: string,
+  ): Promise<
+    | { blocked: true; name: string; reason: string }
+    | { blocked: false; missing?: boolean }
+  > {
+    const [lockedItem] = await tx.execute<{
+      id: string;
+      name: string;
+      opening_value: string | null;
+    }>(sql`
+      SELECT id::text, name, opening_value::text
+      FROM stock_item
+      WHERE company_id = ${scope.companyId}::uuid
+        AND id = ${stockItemId}::uuid
+      FOR UPDATE
+    `);
+    if (!lockedItem) return { blocked: false, missing: true };
+
+    const [usage] = await tx.execute<{
+      vsl_count: number;
+      move_count: number;
+      bom_count: number;
+      po_count: number;
+      grn_count: number;
+      qt_count: number;
+      so_count: number;
+      dn_count: number;
+      pl_count: number;
+    }>(sql`
+      SELECT
+        (SELECT COUNT(*) FROM voucher_stock_line WHERE company_id = ${scope.companyId}::uuid AND stock_item_id = ${stockItemId}::uuid)::int AS vsl_count,
+        (SELECT COUNT(*) FROM stock_movement WHERE company_id = ${scope.companyId}::uuid AND stock_item_id = ${stockItemId}::uuid AND kind <> 'opening')::int AS move_count,
+        (SELECT COUNT(*) FROM item_bom_line WHERE company_id = ${scope.companyId}::uuid AND component_item_id = ${stockItemId}::uuid)::int AS bom_count,
+        (SELECT COUNT(*) FROM purchase_order_line WHERE company_id = ${scope.companyId}::uuid AND stock_item_id = ${stockItemId}::uuid)::int AS po_count,
+        (SELECT COUNT(*) FROM grn_line WHERE company_id = ${scope.companyId}::uuid AND stock_item_id = ${stockItemId}::uuid)::int AS grn_count,
+        (SELECT COUNT(*) FROM sales_quotation_line WHERE company_id = ${scope.companyId}::uuid AND stock_item_id = ${stockItemId}::uuid)::int AS qt_count,
+        (SELECT COUNT(*) FROM sales_order_line WHERE company_id = ${scope.companyId}::uuid AND stock_item_id = ${stockItemId}::uuid)::int AS so_count,
+        (SELECT COUNT(*) FROM delivery_note_line WHERE company_id = ${scope.companyId}::uuid AND stock_item_id = ${stockItemId}::uuid)::int AS dn_count,
+        (SELECT COUNT(*) FROM price_list_line WHERE company_id = ${scope.companyId}::uuid AND stock_item_id = ${stockItemId}::uuid)::int AS pl_count
+    `);
+    if ((usage?.bom_count ?? 0) > 0) {
+      return {
+        blocked: true,
+        name: lockedItem.name,
+        reason:
+          "This item is referenced in a Bill of Materials. Remove BOM links first or make it inactive.",
+      };
+    }
+    if (
+      (usage?.vsl_count ?? 0) > 0 ||
+      (usage?.move_count ?? 0) > 0 ||
+      (usage?.po_count ?? 0) > 0 ||
+      (usage?.grn_count ?? 0) > 0 ||
+      (usage?.qt_count ?? 0) > 0 ||
+      (usage?.so_count ?? 0) > 0 ||
+      (usage?.dn_count ?? 0) > 0 ||
+      (usage?.pl_count ?? 0) > 0
+    ) {
+      return {
+        blocked: true,
+        name: lockedItem.name,
+        reason:
+          "This item is used in entries, orders, or price lists. Make it inactive instead.",
+      };
+    }
+
+    if (
+      lockedItem.opening_value &&
+      new Decimal(lockedItem.opening_value).gt(0)
+    ) {
+      const vouchers = await tx.execute<{ id: string }>(sql`
+        SELECT id FROM voucher
+        WHERE company_id = ${scope.companyId}::uuid
+          AND voucher_type = 'journal'
+          AND status = 'posted'
+          AND NOT is_cancelled
+          AND narration IN (
+            ${`Opening stock - ${lockedItem.name}`},
+            ${`Opening stock — ${lockedItem.name}`}
+          )
+        LIMIT 1
+      `);
+      if (vouchers[0]?.id) {
+        await reverseVoucher(
+          tx,
+          scope.companyId,
+          scope.userId,
+          vouchers[0].id,
+          `Reversal on deleting item ${lockedItem.name}`,
+        );
+      }
+    }
+
+    await tx.execute(sql`
+      DELETE FROM stock_movement WHERE company_id = ${scope.companyId}::uuid
+        AND stock_item_id = ${stockItemId}::uuid
+        AND kind = 'opening'
+    `);
+    await tx.execute(sql`
+      DELETE FROM stock_opening WHERE company_id = ${scope.companyId}::uuid
+        AND stock_item_id = ${stockItemId}::uuid
+    `);
+    await tx.execute(sql`
+      DELETE FROM stock_item WHERE company_id = ${scope.companyId}::uuid
+        AND id = ${stockItemId}::uuid
+    `);
+    await writeAudit(tx, scope, {
+      action: "delete",
+      entityType: "stock_item",
+      entityId: stockItemId,
+      changes: { before: { name: lockedItem.name } },
+    });
+    return { blocked: false };
   }
 
   async function readItem(
@@ -1349,6 +1491,19 @@ export function createStockMasters(): StockMasters {
         Object.values(reorderCheck.errors)[0] ?? "Invalid reorder policy.",
       );
     }
+    const defaultUnitCheck = validateDefaultTransactionUnits({
+      baseUnitId: input.unitId ?? null,
+      conversions: input.unitConversions ?? [],
+      defaultPurchaseUnitId: input.defaultPurchaseUnitId ?? null,
+      defaultSalesUnitId: input.defaultSalesUnitId ?? null,
+    });
+    if (!defaultUnitCheck.valid) {
+      throw new Error(
+        Object.values(defaultUnitCheck.errors)[0] ??
+          "Invalid default purchase or sales unit.",
+      );
+    }
+
     const effectiveTrackExpiry = Boolean(input.trackExpiry);
     const effectiveBatchWise = Boolean(input.isBatchWise) || effectiveTrackExpiry;
     const firstOpeningGodownId =
@@ -1384,6 +1539,7 @@ export function createStockMasters(): StockMasters {
         min_sales_qty, max_sales_qty,
         sales_description, purchase_description,
         lead_time_days, default_sales_unit, default_purchase_unit,
+        default_sales_unit_id, default_purchase_unit_id,
         custom_fields, notes, opening_po_id, opening_grn_id,
         default_cost_centre_id, default_profit_centre_id
       )
@@ -1471,6 +1627,8 @@ export function createStockMasters(): StockMasters {
         ${input.leadTimeDays ?? null},
         ${input.defaultSalesUnit ?? null},
         ${input.defaultPurchaseUnit ?? null},
+        ${input.defaultSalesUnitId ? sql`${input.defaultSalesUnitId}::uuid` : sql`NULL`},
+        ${input.defaultPurchaseUnitId ? sql`${input.defaultPurchaseUnitId}::uuid` : sql`NULL`},
         ${input.customFields ?? null},
         ${input.notes ?? null},
         ${input.openingPoId ? sql`${input.openingPoId}::uuid` : sql`NULL`},
@@ -1566,6 +1724,31 @@ export function createStockMasters(): StockMasters {
       );
     }
 
+    const openingRows: GodownOpeningBalanceInput[] =
+      input.openingBalances && input.openingBalances.length > 0
+        ? input.openingBalances
+        : qty.gt(0)
+          ? [
+              {
+                godownId: input.godownId ?? null,
+                quantity: qty.toFixed(4),
+                rate: rate.toFixed(2),
+              },
+            ]
+          : [];
+
+    if (openingRows.length > 0) {
+      await syncOpeningStockByGodownInTx(tx, scope, {
+        stockItemId: id,
+        itemLabel: name,
+        defaultRate: rate.toFixed(2),
+        date: input.openingDate ?? scope.period.from,
+        rows: openingRows,
+        purchaseOrderId: input.openingPoId ?? null,
+        grnId: input.openingGrnId ?? null,
+      });
+    }
+
     await writeAudit(tx, scope, {
       action: "create",
       entityType: "stock_item",
@@ -1639,31 +1822,8 @@ export function createStockMasters(): StockMasters {
         (tx) => insertItemInTx(tx, scope, input, qty, rate),
       );
 
-      const openingRows: GodownOpeningBalanceInput[] =
-        input.openingBalances && input.openingBalances.length > 0
-          ? input.openingBalances
-          : qty.gt(0)
-            ? [
-                {
-                  godownId: input.godownId ?? null,
-                  quantity: qty.toFixed(4),
-                  rate: rate.toFixed(2),
-                },
-              ]
-            : [];
-
-      if (openingRows.length > 0) {
-        await syncOpeningStockByGodown(scope, {
-          stockItemId: created,
-          itemLabel: name,
-          defaultRate: rate.toFixed(2),
-          date: input.openingDate ?? scope.period.from,
-          rows: openingRows,
-          purchaseOrderId: input.openingPoId ?? null,
-          grnId: input.openingGrnId ?? null,
-        });
-      }
       void postOpeningStock;
+      void syncOpeningStockByGodown;
       const saved = await this.getItem(scope, created);
       if (!saved) throw new Error("The item could not be read back.");
       return saved;
@@ -1937,32 +2097,6 @@ export function createStockMasters(): StockMasters {
           };
         },
       );
-
-      const openingRows: GodownOpeningBalanceInput[] =
-        txResult.resolvedItem.openingBalances &&
-        txResult.resolvedItem.openingBalances.length > 0
-          ? txResult.resolvedItem.openingBalances
-          : qty.gt(0)
-            ? [
-                {
-                  godownId: txResult.resolvedItem.godownId ?? null,
-                  quantity: qty.toFixed(4),
-                  rate: rate.toFixed(2),
-                },
-              ]
-            : [];
-
-      if (openingRows.length > 0) {
-        await syncOpeningStockByGodown(scope, {
-          stockItemId: txResult.createdId,
-          itemLabel: name,
-          defaultRate: rate.toFixed(2),
-          date: rawItem.openingDate ?? scope.period.from,
-          rows: openingRows,
-          purchaseOrderId: rawItem.openingPoId ?? null,
-          grnId: rawItem.openingGrnId ?? null,
-        });
-      }
 
       const saved = await this.getItem(scope, txResult.createdId);
       if (!saved) throw new Error("The item could not be read back.");
@@ -2438,6 +2572,20 @@ export function createStockMasters(): StockMasters {
                 ? input.defaultPurchaseUnit
                 : (current.defaultPurchaseUnit ?? null)
             },
+            default_sales_unit_id = ${
+              input.defaultSalesUnitId !== undefined
+                ? input.defaultSalesUnitId
+                  ? sql`${input.defaultSalesUnitId}::uuid`
+                  : sql`NULL`
+                : sql`default_sales_unit_id`
+            },
+            default_purchase_unit_id = ${
+              input.defaultPurchaseUnitId !== undefined
+                ? input.defaultPurchaseUnitId
+                  ? sql`${input.defaultPurchaseUnitId}::uuid`
+                  : sql`NULL`
+                : sql`default_purchase_unit_id`
+            },
             custom_fields = ${
               input.customFields !== undefined
                 ? input.customFields
@@ -2588,6 +2736,89 @@ export function createStockMasters(): StockMasters {
             );
           }
 
+          const effectiveUnitId =
+            input.unitId !== undefined ? input.unitId : current.unitId;
+          const effectiveConversions =
+            input.unitConversions !== undefined
+              ? input.unitConversions
+              : (current.unitConversions ?? []);
+          const effectivePurchaseUnitId =
+            input.defaultPurchaseUnitId !== undefined
+              ? input.defaultPurchaseUnitId
+              : (current.defaultPurchaseUnitId ?? null);
+          const effectiveSalesUnitId =
+            input.defaultSalesUnitId !== undefined
+              ? input.defaultSalesUnitId
+              : (current.defaultSalesUnitId ?? null);
+          const defaultUnitCheck = validateDefaultTransactionUnits({
+            baseUnitId: effectiveUnitId,
+            conversions: effectiveConversions,
+            defaultPurchaseUnitId: effectivePurchaseUnitId,
+            defaultSalesUnitId: effectiveSalesUnitId,
+          });
+          if (!defaultUnitCheck.valid) {
+            throw new Error(
+              Object.values(defaultUnitCheck.errors)[0] ??
+                "Invalid default purchase or sales unit.",
+            );
+          }
+
+          if (input.openingBalances !== undefined) {
+            const defaultRate =
+              input.openingRate ??
+              input.buyingPrice ??
+              current.buyingPrice ??
+              "0.00";
+            await syncOpeningStockByGodownInTx(tx, scope, {
+              stockItemId,
+              itemLabel: name,
+              defaultRate,
+              date:
+                input.openingDate ?? current.openingDate ?? scope.period.from,
+              rows: input.openingBalances,
+              purchaseOrderId:
+                input.openingPoId ?? current.openingPoId ?? null,
+              grnId: input.openingGrnId ?? current.openingGrnId ?? null,
+            });
+          } else if (input.openingQuantity !== undefined) {
+            const nextQty = new Decimal(input.openingQuantity || "0");
+            const prevQty = new Decimal(current.openingQuantity || "0");
+            const nextRate = new Decimal(
+              input.openingRate ??
+                input.buyingPrice ??
+                current.openingRate ??
+                "0",
+            );
+            const prevRate = new Decimal(current.openingRate || "0");
+            if (
+              !nextQty.eq(prevQty) ||
+              (nextQty.gt(0) && !nextRate.eq(prevRate))
+            ) {
+              await syncOpeningStockByGodownInTx(tx, scope, {
+                stockItemId,
+                itemLabel: name,
+                defaultRate: nextRate.toFixed(2),
+                date:
+                  input.openingDate ?? current.openingDate ?? scope.period.from,
+                rows: nextQty.gt(0)
+                  ? [
+                      {
+                        godownId:
+                          input.godownId !== undefined
+                            ? input.godownId
+                            : current.defaultGodownId,
+                        quantity: nextQty.toFixed(4),
+                        rate: nextRate.toFixed(2),
+                      },
+                    ]
+                  : [],
+                purchaseOrderId:
+                  input.openingPoId ?? current.openingPoId ?? null,
+                grnId: input.openingGrnId ?? current.openingGrnId ?? null,
+              });
+            }
+          }
+
           await writeAudit(tx, scope, {
             action: "update",
             entityType: "stock_item",
@@ -2599,48 +2830,6 @@ export function createStockMasters(): StockMasters {
           });
         },
       );
-      if (input.openingBalances !== undefined) {
-        const defaultRate =
-          input.openingRate ?? input.buyingPrice ?? current.buyingPrice ?? "0.00";
-        await syncOpeningStockByGodown(scope, {
-          stockItemId,
-          itemLabel: name,
-          defaultRate,
-          date: input.openingDate ?? current.openingDate ?? scope.period.from,
-          rows: input.openingBalances,
-          purchaseOrderId: input.openingPoId ?? current.openingPoId ?? null,
-          grnId: input.openingGrnId ?? current.openingGrnId ?? null,
-        });
-      } else if (input.openingQuantity !== undefined) {
-        const nextQty = new Decimal(input.openingQuantity || "0");
-        const prevQty = new Decimal(current.openingQuantity || "0");
-        const nextRate = new Decimal(
-          input.openingRate ?? input.buyingPrice ?? current.openingRate ?? "0",
-        );
-        const prevRate = new Decimal(current.openingRate || "0");
-        if (!nextQty.eq(prevQty) || (nextQty.gt(0) && !nextRate.eq(prevRate))) {
-          await syncOpeningStockByGodown(scope, {
-            stockItemId,
-            itemLabel: name,
-            defaultRate: nextRate.toFixed(2),
-            date: input.openingDate ?? current.openingDate ?? scope.period.from,
-            rows: nextQty.gt(0)
-              ? [
-                  {
-                    godownId:
-                      input.godownId !== undefined
-                        ? input.godownId
-                        : current.defaultGodownId,
-                    quantity: nextQty.toFixed(4),
-                    rate: nextRate.toFixed(2),
-                  },
-                ]
-              : [],
-            purchaseOrderId: input.openingPoId ?? current.openingPoId ?? null,
-            grnId: input.openingGrnId ?? current.openingGrnId ?? null,
-          });
-        }
-      }
       const saved = await this.getItem(scope, stockItemId);
       if (!saved) throw new Error("The item could not be read back.");
       return saved;
@@ -2940,119 +3129,86 @@ export function createStockMasters(): StockMasters {
     },
 
     async deleteItem(scope, stockItemId) {
-      return withTenantTx(
+      const outcome = await withTenantTx(
         pgClient,
         scope.companyId,
         scope.userId,
-        async (tx) => {
-          const [lockedItem] = await tx.execute<{
-            id: string;
-            name: string;
-            opening_value: string | null;
-          }>(sql`
-            SELECT id::text, name, opening_value::text
-            FROM stock_item
-            WHERE company_id = ${scope.companyId}::uuid
-              AND id = ${stockItemId}::uuid
-            FOR UPDATE
-          `);
-          if (!lockedItem) return { blocked: false };
-
-          const [usage] = await tx.execute<{
-            vsl_count: number;
-            move_count: number;
-            bom_count: number;
-            po_count: number;
-            grn_count: number;
-            qt_count: number;
-            so_count: number;
-            dn_count: number;
-            pl_count: number;
-          }>(sql`
-            SELECT
-              (SELECT COUNT(*) FROM voucher_stock_line WHERE company_id = ${scope.companyId}::uuid AND stock_item_id = ${stockItemId}::uuid)::int AS vsl_count,
-              (SELECT COUNT(*) FROM stock_movement WHERE company_id = ${scope.companyId}::uuid AND stock_item_id = ${stockItemId}::uuid AND kind <> 'opening')::int AS move_count,
-              (SELECT COUNT(*) FROM item_bom_line WHERE company_id = ${scope.companyId}::uuid AND component_item_id = ${stockItemId}::uuid)::int AS bom_count,
-              (SELECT COUNT(*) FROM purchase_order_line WHERE company_id = ${scope.companyId}::uuid AND stock_item_id = ${stockItemId}::uuid)::int AS po_count,
-              (SELECT COUNT(*) FROM grn_line WHERE company_id = ${scope.companyId}::uuid AND stock_item_id = ${stockItemId}::uuid)::int AS grn_count,
-              (SELECT COUNT(*) FROM sales_quotation_line WHERE company_id = ${scope.companyId}::uuid AND stock_item_id = ${stockItemId}::uuid)::int AS qt_count,
-              (SELECT COUNT(*) FROM sales_order_line WHERE company_id = ${scope.companyId}::uuid AND stock_item_id = ${stockItemId}::uuid)::int AS so_count,
-              (SELECT COUNT(*) FROM delivery_note_line WHERE company_id = ${scope.companyId}::uuid AND stock_item_id = ${stockItemId}::uuid)::int AS dn_count,
-              (SELECT COUNT(*) FROM price_list_line WHERE company_id = ${scope.companyId}::uuid AND stock_item_id = ${stockItemId}::uuid)::int AS pl_count
-          `);
-          if ((usage?.bom_count ?? 0) > 0) {
-            return {
-              blocked: true,
-              reason:
-                "This item is referenced in a Bill of Materials. Remove BOM links first or make it inactive.",
-            };
-          }
-          if (
-            (usage?.vsl_count ?? 0) > 0 ||
-            (usage?.move_count ?? 0) > 0 ||
-            (usage?.po_count ?? 0) > 0 ||
-            (usage?.grn_count ?? 0) > 0 ||
-            (usage?.qt_count ?? 0) > 0 ||
-            (usage?.so_count ?? 0) > 0 ||
-            (usage?.dn_count ?? 0) > 0 ||
-            (usage?.pl_count ?? 0) > 0
-          ) {
-            return {
-              blocked: true,
-              reason:
-                "This item is used in entries, orders, or price lists. Make it inactive instead.",
-            };
-          }
-
-          if (
-            lockedItem.opening_value &&
-            new Decimal(lockedItem.opening_value).gt(0)
-          ) {
-            const vouchers = await tx.execute<{ id: string }>(sql`
-              SELECT id FROM voucher
-              WHERE company_id = ${scope.companyId}::uuid
-                AND voucher_type = 'journal'
-                AND status = 'posted'
-                AND NOT is_cancelled
-                AND narration IN (
-                  ${`Opening stock - ${lockedItem.name}`},
-                  ${`Opening stock — ${lockedItem.name}`}
-                )
-              LIMIT 1
-            `);
-            if (vouchers[0]?.id) {
-              await reverseVoucher(
-                tx,
-                scope.companyId,
-                scope.userId,
-                vouchers[0].id,
-                `Reversal on deleting item ${lockedItem.name}`,
-              );
-            }
-          }
-
-          await tx.execute(sql`
-            DELETE FROM stock_movement WHERE company_id = ${scope.companyId}::uuid
-              AND stock_item_id = ${stockItemId}::uuid
-              AND kind = 'opening'
-          `);
-          await tx.execute(sql`
-            DELETE FROM stock_opening WHERE company_id = ${scope.companyId}::uuid
-              AND stock_item_id = ${stockItemId}::uuid
-          `);
-          await tx.execute(sql`
-            DELETE FROM stock_item WHERE company_id = ${scope.companyId}::uuid
-              AND id = ${stockItemId}::uuid
-          `);
-          await writeAudit(tx, scope, {
-            action: "delete",
-            entityType: "stock_item",
-            entityId: stockItemId,
-            changes: { before: { name: lockedItem.name } },
-          });
-          return { blocked: false };
-        },
+        (tx) => deleteItemInTx(tx, scope, stockItemId),
       );
+      return outcome.blocked
+        ? { blocked: true, reason: outcome.reason }
+        : { blocked: false };
+    },
+
+    async bulkDeleteItems(scope, itemIds) {
+      const uniqueIds = Array.from(
+        new Set(itemIds.map((id) => id.trim()).filter(Boolean)),
+      );
+      const deletedIds: string[] = [];
+      const skipped: Array<{ id: string; name: string; reason: string }> = [];
+      const uuidPattern =
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+      for (const stockItemId of uniqueIds) {
+        if (!uuidPattern.test(stockItemId)) {
+          skipped.push({
+            id: stockItemId,
+            name: stockItemId,
+            reason: "Invalid item identifier.",
+          });
+          continue;
+        }
+        try {
+          const outcome = await withTenantTx(
+            pgClient,
+            scope.companyId,
+            scope.userId,
+            (tx) => deleteItemInTx(tx, scope, stockItemId),
+          );
+          if (outcome.blocked) {
+            skipped.push({
+              id: stockItemId,
+              name: outcome.name,
+              reason: outcome.reason,
+            });
+          } else if (outcome.missing) {
+            skipped.push({
+              id: stockItemId,
+              name: stockItemId,
+              reason: "Item was already deleted or not found.",
+            });
+          } else {
+            deletedIds.push(stockItemId);
+          }
+        } catch (err) {
+          const fallbackRows = await withTenantTx(
+            pgClient,
+            scope.companyId,
+            scope.userId,
+            (tx) =>
+              tx.execute<{ name: string }>(sql`
+                SELECT name FROM stock_item
+                WHERE company_id = ${scope.companyId}::uuid
+                  AND id = ${stockItemId}::uuid
+                LIMIT 1
+              `),
+          ).catch(() => []);
+          const itemName = fallbackRows[0]?.name ?? stockItemId;
+          const pgCode =
+            (err as { code?: string; cause?: { code?: string } } | null)
+              ?.code ??
+            (err as { cause?: { code?: string } } | null)?.cause?.code;
+          const reason =
+            pgCode === "23503"
+              ? "This item is used in existing transactions or linked records. Make it inactive instead."
+              : err instanceof Error
+                ? err.message
+                : "Could not delete item.";
+          skipped.push({ id: stockItemId, name: itemName, reason });
+        }
+      }
+
+      return { deletedIds, skipped };
     },
 
     async listItemUnitConversions(scope, stockItemId) {

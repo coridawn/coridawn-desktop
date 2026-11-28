@@ -12,6 +12,12 @@ import {
 } from "@indisoftpro/ui/components/ui/form-card";
 import { InlineTable } from "@indisoftpro/ui/components/ui/inline-table";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import {
+  ITEM_UNIT_ROLE_LABELS,
+  ITEM_UNIT_ROLES,
+  type ItemUnitRole,
+  validateDefaultTransactionUnits,
+} from "@indisoftpro/contracts";
 import { HsnSacCombobox } from "@/components/patterns/hsn-sac-combobox";
 import { validateItemCandidate } from "@indisoftpro/validation";
 import { FormIssue } from "@/components/patterns/form-issue";
@@ -55,11 +61,6 @@ import {
 } from "../../actions";
 
 const STANDARD_GST_RATES = ["0", "5", "12", "18", "28"];
-const ITEM_STATUSES = [
-  { value: "active", label: "Active", tone: "success" as const },
-  { value: "draft", label: "Draft", tone: "warning" as const },
-  { value: "archived", label: "Archived", tone: "neutral" as const },
-];
 
 export function OverviewTab() {
   const locale =
@@ -107,9 +108,7 @@ export function OverviewTab() {
   );
   const altUnitChoices = React.useMemo(
     () =>
-      bundle.units.filter(
-        (u) => u.isActive && u.id !== (data.unitId ?? ""),
-      ),
+      bundle.units.filter((u) => u.isActive && u.id !== (data.unitId ?? "")),
     [bundle.units, data.unitId],
   );
   const packedDimensions: DimensionValue = data.packedDimensions ?? {
@@ -210,6 +209,7 @@ export function OverviewTab() {
       {
         altUnitId: candidate.id,
         factor: "1.000000",
+        role: "both" as ItemUnitRole,
         sortOrder: data.unitConversions.length,
       },
     ];
@@ -221,6 +221,7 @@ export function OverviewTab() {
   };
 
   const removeConversionRow = (idx: number) => {
+    const removed = data.unitConversions[idx];
     const next = data.unitConversions
       .filter((_, i) => i !== idx)
       .map((row, i) => ({ ...row, sortOrder: i }));
@@ -229,7 +230,81 @@ export function OverviewTab() {
       field: "unitConversions",
       value: next,
     });
+    if (removed && data.defaultPurchaseUnitId === removed.altUnitId) {
+      dispatch({
+        type: "SET_FIELD",
+        field: "defaultPurchaseUnitId",
+        value: data.unitId ?? null,
+      });
+    }
+    if (removed && data.defaultSalesUnitId === removed.altUnitId) {
+      dispatch({
+        type: "SET_FIELD",
+        field: "defaultSalesUnitId",
+        value: data.unitId ?? null,
+      });
+    }
   };
+
+  const purchaseUnitOptions = React.useMemo(() => {
+    const options: Array<{ value: string; label: string }> = [];
+    if (baseUnit) {
+      options.push({
+        value: baseUnit.id,
+        label: `${baseUnit.symbol || baseUnit.name} (Base unit)`,
+      });
+    }
+    for (const c of data.unitConversions) {
+      const role = c.role ?? "both";
+      if (role !== "both" && role !== "purchase") continue;
+      const u = bundle.units.find((x) => x.id === c.altUnitId);
+      if (u) {
+        options.push({
+          value: u.id,
+          label: `${u.symbol || u.name} — ${ITEM_UNIT_ROLE_LABELS[role]}`,
+        });
+      }
+    }
+    return options;
+  }, [baseUnit, data.unitConversions, bundle.units]);
+
+  const salesUnitOptions = React.useMemo(() => {
+    const options: Array<{ value: string; label: string }> = [];
+    if (baseUnit) {
+      options.push({
+        value: baseUnit.id,
+        label: `${baseUnit.symbol || baseUnit.name} (Base unit)`,
+      });
+    }
+    for (const c of data.unitConversions) {
+      const role = c.role ?? "both";
+      if (role !== "both" && role !== "sales") continue;
+      const u = bundle.units.find((x) => x.id === c.altUnitId);
+      if (u) {
+        options.push({
+          value: u.id,
+          label: `${u.symbol || u.name} — ${ITEM_UNIT_ROLE_LABELS[role]}`,
+        });
+      }
+    }
+    return options;
+  }, [baseUnit, data.unitConversions, bundle.units]);
+
+  const defaultUnitValidation = React.useMemo(
+    () =>
+      validateDefaultTransactionUnits({
+        baseUnitId: data.unitId,
+        conversions: data.unitConversions,
+        defaultPurchaseUnitId: data.defaultPurchaseUnitId,
+        defaultSalesUnitId: data.defaultSalesUnitId,
+      }),
+    [
+      data.unitId,
+      data.unitConversions,
+      data.defaultPurchaseUnitId,
+      data.defaultSalesUnitId,
+    ],
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -237,10 +312,7 @@ export function OverviewTab() {
       {/* Card 1: Item Identity                                              */}
       {/* ------------------------------------------------------------------ */}
       <FormCard id="card-identity">
-        <FormCardHeader
-          title="Item identity & classification"
-          description="Core name, SKU, stock group hierarchy, and category."
-        />
+        <FormCardHeader title="Item identity & classification" />
         <FormCardBody className="@container/card">
           {/* Title */}
           <div className="flex flex-col gap-1.5">
@@ -272,7 +344,7 @@ export function OverviewTab() {
           </div>
 
           {/* SKU, Alias and lifecycle status */}
-          <div className="grid grid-cols-1 gap-3 @[21rem]/card:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 @[21rem]/card:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                 <Label htmlFor="item-sku" className="text-foreground">
@@ -313,63 +385,6 @@ export function OverviewTab() {
                 }
               />
             </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="item-status" className="text-foreground">
-                Status
-              </Label>
-              <Select
-                items={ITEM_STATUSES.map(({ value, label }) => ({
-                  value,
-                  label,
-                }))}
-                onValueChange={(value) => {
-                  if (value) {
-                    dispatch({
-                      type: "SET_FIELD",
-                      field: "status",
-                      value,
-                    });
-                  }
-                }}
-                value={data.status}
-              >
-                <SelectTrigger
-                  dot={
-                    ITEM_STATUSES.find((status) => status.value === data.status)
-                      ?.tone
-                  }
-                  id="item-status"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectPopup>
-                  {ITEM_STATUSES.map((status) => (
-                    <SelectItem key={status.value} value={status.value}>
-                      {status.label}
-                    </SelectItem>
-                  ))}
-                </SelectPopup>
-              </Select>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="item-description" className="text-foreground">
-              Description
-            </Label>
-            <Textarea
-              id="item-description"
-              name="description"
-              placeholder="Specification, packaging notes, or invoice print description"
-              value={data.description || ""}
-              onChange={(e) =>
-                dispatch({
-                  type: "SET_FIELD",
-                  field: "description",
-                  value: e.target.value || null,
-                })
-              }
-            />
           </div>
 
           {/* Stock Group & Stock Category Grid */}
@@ -466,6 +481,25 @@ export function OverviewTab() {
             </div>
           </div>
 
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="item-description" className="text-foreground">
+              Description
+            </Label>
+            <Textarea
+              id="item-description"
+              name="description"
+              placeholder="Specification, packaging notes, or invoice print description"
+              value={data.description || ""}
+              onChange={(e) =>
+                dispatch({
+                  type: "SET_FIELD",
+                  field: "description",
+                  value: e.target.value || null,
+                })
+              }
+            />
+          </div>
+
           {missingMasters.filter(
             (m) =>
               (m.kind === "unit" && !data.unitId) ||
@@ -520,14 +554,16 @@ export function OverviewTab() {
       <FormCard id="card-units">
         <FormCardHeader
           title="Units & alternate conversions"
-          description="Primary UQC unit plus optional alternate unit ratios (1 alt = factor × base)."
+          description="Stock-keeping Base Unit, role-scoped Alternate Units, and default transaction units."
         />
         <FormCardBody className="@container/card">
           {/* Base Unit with Combobox + Dialog */}
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="item-unit" className="text-foreground">
-              Base unit <span className="text-destructive">*</span>
-            </Label>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Label htmlFor="item-unit" className="text-foreground">
+                Base unit (stock-keeping) <span className="text-destructive">*</span>
+              </Label>
+            </div>
             <MasterPickerCombobox
               id="item-unit"
               label="Unit"
@@ -541,8 +577,8 @@ export function OverviewTab() {
                 name: u.name,
                 symbol: u.symbol,
               }))}
-              placeholder="Select base unit..."
-              searchPlaceholder="Search units..."
+              placeholder="Select base unit"
+              searchPlaceholder="Search for units"
               onSelect={(id) =>
                 dispatch({
                   type: "SET_FIELD",
@@ -570,6 +606,9 @@ export function OverviewTab() {
               required
               error={errors.unitId}
             />
+            <p className="text-xs text-muted-foreground">
+              All stock counts and inventory values are tracked in this unit.
+            </p>
             {errors.unitId && (
               <span className="text-xs font-medium text-destructive">
                 {errors.unitId}
@@ -580,9 +619,11 @@ export function OverviewTab() {
           {/* Alternate Unit Conversions InlineTable (M3 Normalized Conversions) */}
           <div className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <Label className="text-foreground">Alternate unit conversions</Label>
+              <Label className="text-foreground">
+                Alternate units &amp; conversions
+              </Label>
               <span className="text-xs text-muted-foreground">
-                Up to 6 decimal places
+                1 Alternate Unit = Factor × Base Unit (up to 6 decimals)
               </span>
             </div>
             <InlineTable
@@ -597,7 +638,7 @@ export function OverviewTab() {
               onRemoveRow={removeConversionRow}
               removeRowLabel={m.formSystem.removeRow}
               emptyTitle="No alternate units configured"
-              emptyDescription="Map secondary packaging units (e.g. 1 Box = 12 Nos) for catalog & Excel round-trip."
+              emptyDescription="Map secondary purchase, sales, or packaging units (e.g. 1 CTN = 100 NOS)."
               emptyActionLabel="Add alternate unit"
               disabled={!data.unitId || altUnitChoices.length === 0}
               columns={[
@@ -647,7 +688,7 @@ export function OverviewTab() {
                   renderCell: (row, idx) => (
                     <NumericInput
                       aria-label={`Conversion factor row ${idx + 1}`}
-                      placeholder="e.g. 12.000000"
+                      placeholder="e.g. 100.000000"
                       value={row.factor}
                       onChange={(val) =>
                         updateConversionRow(idx, { factor: val || "" })
@@ -660,10 +701,68 @@ export function OverviewTab() {
                   ),
                 },
                 {
+                  key: "role",
+                  header: "Used for",
+                  renderCell: (row, idx) => {
+                    const roleVal = (row.role ?? "both") as ItemUnitRole;
+                    return (
+                      <Select
+                        items={ITEM_UNIT_ROLES.map((r) => ({
+                          value: r,
+                          label: ITEM_UNIT_ROLE_LABELS[r],
+                        }))}
+                        value={roleVal}
+                        onValueChange={(val) => {
+                          const nextRole = (val ?? "both") as ItemUnitRole;
+                          updateConversionRow(idx, { role: nextRole });
+                          if (
+                            data.defaultPurchaseUnitId === row.altUnitId &&
+                            nextRole !== "both" &&
+                            nextRole !== "purchase"
+                          ) {
+                            dispatch({
+                              type: "SET_FIELD",
+                              field: "defaultPurchaseUnitId",
+                              value: data.unitId ?? null,
+                            });
+                          }
+                          if (
+                            data.defaultSalesUnitId === row.altUnitId &&
+                            nextRole !== "both" &&
+                            nextRole !== "sales"
+                          ) {
+                            dispatch({
+                              type: "SET_FIELD",
+                              field: "defaultSalesUnitId",
+                              value: data.unitId ?? null,
+                            });
+                          }
+                        }}
+                      >
+                        <SelectTrigger
+                          aria-label={`Unit role row ${idx + 1}`}
+                          size="sm"
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectPopup>
+                          {ITEM_UNIT_ROLES.map((r) => (
+                            <SelectItem key={r} value={r}>
+                              {ITEM_UNIT_ROLE_LABELS[r]}
+                            </SelectItem>
+                          ))}
+                        </SelectPopup>
+                      </Select>
+                    );
+                  },
+                },
+                {
                   key: "preview",
-                  header: "Equation",
+                  header: "Preview",
                   renderCell: (row) => {
-                    const alt = bundle.units.find((u) => u.id === row.altUnitId);
+                    const alt = bundle.units.find(
+                      (u) => u.id === row.altUnitId,
+                    );
                     return (
                       <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
                         <CheckIcon
@@ -683,7 +782,107 @@ export function OverviewTab() {
                 },
               ]}
             />
+            {errors.unitConversions && (
+              <span className="text-xs font-medium text-destructive">
+                {errors.unitConversions}
+              </span>
+            )}
           </div>
+
+          {/* Default Purchase & Sales Units */}
+          {data.unitId && (
+            <div className="grid grid-cols-1 gap-3 border-t border-border/60 pt-3 @[20rem]/card:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
+                <Label
+                  htmlFor="item-default-purchase-unit-id"
+                  className="text-foreground"
+                >
+                  Default purchase unit
+                </Label>
+                <Select
+                  items={purchaseUnitOptions}
+                  value={data.defaultPurchaseUnitId ?? data.unitId}
+                  onValueChange={(val) => {
+                    const nextId = val || data.unitId || null;
+                    const unitObj = bundle.units.find((u) => u.id === nextId);
+                    dispatch({
+                      type: "SET_FIELD",
+                      field: "defaultPurchaseUnitId",
+                      value: nextId,
+                    });
+                    dispatch({
+                      type: "SET_FIELD",
+                      field: "defaultPurchaseUnit",
+                      value: unitObj ? unitObj.symbol || unitObj.name : null,
+                    });
+                  }}
+                >
+                  <SelectTrigger id="item-default-purchase-unit-id" size="sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectPopup>
+                    {purchaseUnitOptions.map((opt) => (
+                      <SelectItem key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </SelectItem>
+                    ))}
+                  </SelectPopup>
+                </Select>
+                {(errors.defaultPurchaseUnitId ||
+                  defaultUnitValidation.errors.defaultPurchaseUnitId) && (
+                  <span className="text-xs font-medium text-destructive">
+                    {errors.defaultPurchaseUnitId ||
+                      defaultUnitValidation.errors.defaultPurchaseUnitId}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <Label
+                  htmlFor="item-default-sales-unit-id"
+                  className="text-foreground"
+                >
+                  Default sales unit
+                </Label>
+                <Select
+                  items={salesUnitOptions}
+                  value={data.defaultSalesUnitId ?? data.unitId}
+                  onValueChange={(val) => {
+                    const nextId = val || data.unitId || null;
+                    const unitObj = bundle.units.find((u) => u.id === nextId);
+                    dispatch({
+                      type: "SET_FIELD",
+                      field: "defaultSalesUnitId",
+                      value: nextId,
+                    });
+                    dispatch({
+                      type: "SET_FIELD",
+                      field: "defaultSalesUnit",
+                      value: unitObj ? unitObj.symbol || unitObj.name : null,
+                    });
+                  }}
+                >
+                  <SelectTrigger id="item-default-sales-unit-id" size="sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectPopup>
+                    {salesUnitOptions.map((opt) => (
+                      <SelectItem key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </SelectItem>
+                    ))}
+                  </SelectPopup>
+                </Select>
+                {(errors.defaultSalesUnitId ||
+                  defaultUnitValidation.errors.defaultSalesUnitId) && (
+                  <span className="text-xs font-medium text-destructive">
+                    {errors.defaultSalesUnitId ||
+                      defaultUnitValidation.errors.defaultSalesUnitId}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
 
           {!isService && (
             <FormCardCollapsible
@@ -691,8 +890,8 @@ export function OverviewTab() {
               description="Length, width, and height for shipping or storage."
               defaultOpen={Boolean(
                 packedDimensions.length ||
-                  packedDimensions.width ||
-                  packedDimensions.height,
+                packedDimensions.width ||
+                packedDimensions.height,
               )}
             >
               <DimensionInput
@@ -848,14 +1047,15 @@ export function OverviewTab() {
             <div
               className="relative"
               data-assist-field="item.hsnSac"
-              data-assist-context={JSON.stringify({ itemName: data.name ?? "" })}
+              data-assist-context={JSON.stringify({
+                itemName: data.name ?? "",
+              })}
             >
               <HsnSacCombobox
                 id="item-hsn"
                 name="hsnSac"
                 ai={
-                  isHsnAi ||
-                  provenance.hsnSac?.source === "verified_reference"
+                  isHsnAi || provenance.hsnSac?.source === "verified_reference"
                 }
                 placeholder="Search HSN / SAC (e.g. 4802, copier paper)"
                 value={data.hsnSac || ""}
@@ -1099,9 +1299,9 @@ export function OverviewTab() {
             description="Tax-inclusive pricing, compensation cess %, reverse charge, and ITC eligibility."
             defaultOpen={Boolean(
               data.taxInclusive ||
-                data.reverseCharge ||
-                (data.cessRate && Number(data.cessRate) > 0) ||
-                data.itcEligibility !== "eligible",
+              data.reverseCharge ||
+              (data.cessRate && Number(data.cessRate) > 0) ||
+              data.itcEligibility !== "eligible",
             )}
           >
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

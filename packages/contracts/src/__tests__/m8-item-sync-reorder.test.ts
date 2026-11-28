@@ -2,10 +2,14 @@ import { describe, expect, it } from "vitest";
 import {
   computeBatchExpiryStatus,
   computeReorderSuggestion,
+  findOrphanOpeningAllocations,
   itemFormSchema,
   mapFormDataToItemSavePayload,
   mapStockItemRecordToFormData,
+  mergeDuplicateWorkbookAllocations,
+  reconcileItemOpeningStock,
   summarizeOpeningStockRows,
+  validateImportedItemUnits,
   validateReorderPolicy,
 } from "../index";
 
@@ -317,5 +321,128 @@ describe("M8 Intelligent Reorder Suggested Order Engine", () => {
     });
     expect(invalid.valid).toBe(false);
     expect(invalid.errors.reorderMaxOrderQty).toBeDefined();
+  });
+});
+
+describe("Opening Stock Alternate-Unit Math & Rule A/B/C Reconciliation", () => {
+  it("supports Rule A rollup with mixed base/alt units and weighted average rate", () => {
+    const unitRes = validateImportedItemUnits({
+      isService: false,
+      baseUnitSymbol: "NOS",
+      inlineConversions: [
+        { altUnitSymbol: "BOX", factor: "12", role: "Purchase only" },
+        { altUnitSymbol: "PKT", factor: "6", role: "Sales only" },
+      ],
+      defaultPurchaseUnit: "BOX",
+      defaultSalesUnit: "PKT",
+    });
+    expect(unitRes.ok).toBe(true);
+
+    const rec = reconcileItemOpeningStock({
+      isService: false,
+      baseUnitSymbol: "NOS",
+      summaryQty: "0",
+      summaryRate: "0",
+      allocations: [
+        {
+          itemKey: "Bearing",
+          godownName: "Delhi",
+          batchName: "B-1",
+          quantity: "2",
+          unitSymbol: "BOX",
+          rate: "1200.00",
+        },
+        {
+          itemKey: "Bearing",
+          godownName: "Mumbai",
+          batchName: "B-2",
+          quantity: "6",
+          unitSymbol: "NOS",
+          rate: "120.00",
+        },
+      ],
+      unitFactorsBySymbol: unitRes.unitFactorsBySymbol,
+      batchTracking: true,
+      expiryTracking: false,
+    });
+    expect(rec.status).toBe("rolled_up");
+    expect(rec.errors).toEqual([]);
+    expect(rec.effectiveQty).toBe("30.0000"); // 2*12 + 6
+    expect(rec.effectiveValue).toBe("3120.00"); // 2400 + 720
+    expect(rec.effectiveRate).toBe("104.00"); // 3120 / 30
+  });
+
+  it("flags Rule C mismatch, duplicate (godown, batch), expired non-blocking warning, and supports 1-click merge", () => {
+    const unitMap = new Map([
+      ["NOS", "1"],
+      ["BOX", "12.000000"],
+    ]);
+    const rec = reconcileItemOpeningStock({
+      isService: false,
+      baseUnitSymbol: "NOS",
+      summaryQty: "50",
+      summaryRate: "100",
+      allocations: [
+        {
+          itemKey: "Bearing",
+          godownName: "Delhi",
+          batchName: "B1",
+          expiryDate: "2020-01-01",
+          quantity: "1",
+          unitSymbol: "BOX",
+          rate: "1200",
+        },
+        {
+          itemKey: "Bearing",
+          godownName: "Delhi",
+          batchName: "B1",
+          quantity: "12",
+          unitSymbol: "NOS",
+          rate: "110",
+        },
+      ],
+      unitFactorsBySymbol: unitMap,
+      batchTracking: true,
+      expiryTracking: false,
+      todayIso: "2026-11-28",
+    });
+    expect(rec.status).toBe("mismatch");
+    expect(rec.duplicatePairs).toEqual(["Delhi / B1"]);
+    expect(rec.errors.join(" ")).toMatch(/Duplicate Opening Stock/i);
+    expect(rec.errors.join(" ")).toMatch(/Opening quantity mismatch/i);
+    expect(rec.warnings.join(" ")).toMatch(/already expired/i);
+
+    const merged = mergeDuplicateWorkbookAllocations(
+      [
+        {
+          itemKey: "Bearing",
+          godownName: "Delhi",
+          batchName: "B1",
+          quantity: "1",
+          unitSymbol: "BOX",
+          rate: "1200",
+        },
+        {
+          itemKey: "Bearing",
+          godownName: "Delhi",
+          batchName: "B1",
+          quantity: "12",
+          unitSymbol: "NOS",
+          rate: "110",
+        },
+      ],
+      "NOS",
+      unitMap,
+    );
+    expect(merged).toHaveLength(1);
+    expect(merged[0]?.quantity).toBe("24.0000");
+    expect(merged[0]?.rate).toBe("105.00"); // (1200 + 1320) / 24
+
+    const orphans = findOrphanOpeningAllocations(new Set(["bearing"]), [
+      { itemKey: "Missing Item", godownName: "Delhi", quantity: "5", rate: "10" },
+      { itemKey: "Bearing", godownName: "Delhi", quantity: "5", rate: "10" },
+    ]);
+    expect(orphans).toHaveLength(1);
+    expect(orphans[0]?.itemKey).toBe("Missing Item");
   });
 });

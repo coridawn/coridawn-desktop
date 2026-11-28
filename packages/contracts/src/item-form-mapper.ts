@@ -21,6 +21,7 @@ export interface CanonicalOpeningBalanceRecord {
   branchLabel?: string | null;
   godownId: string | null;
   godownName?: string | null;
+  unitId?: string | null;
   batchName?: string | null;
   manufacturingDate?: string | null;
   expiryDate?: string | null;
@@ -105,6 +106,8 @@ export interface CanonicalStockItemRecord {
   leadTimeDays?: number | null;
   defaultSalesUnit?: string | null;
   defaultPurchaseUnit?: string | null;
+  defaultSalesUnitId?: string | null;
+  defaultPurchaseUnitId?: string | null;
   customFields?: string | null;
   notes?: string | null;
   openingPoId?: string | null;
@@ -122,6 +125,7 @@ export interface CanonicalOpeningBalanceSaveRow {
   branchGstinId?: string | null;
   branchLabel?: string | null;
   godownId: string | null;
+  unitId?: string | null;
   batchName?: string | null;
   manufacturingDate?: IsoDate | null;
   expiryDate?: IsoDate | null;
@@ -144,6 +148,7 @@ export interface CanonicalItemSavePayload {
   unitConversions: Array<{
     altUnitId: string;
     factor: string;
+    role: "both" | "purchase" | "sales" | "packaging";
     sortOrder: number;
   }>;
   hsnSac: string | null;
@@ -214,6 +219,8 @@ export interface CanonicalItemSavePayload {
   leadTimeDays: number | null;
   defaultSalesUnit: string | null;
   defaultPurchaseUnit: string | null;
+  defaultSalesUnitId: string | null;
+  defaultPurchaseUnitId: string | null;
   customFields: string | null;
   notes: string | null;
   openingPoId: string | null;
@@ -248,11 +255,41 @@ function trimOrNull(raw: string | null | undefined): string | null {
   return t.length > 0 ? t : null;
 }
 
+export function convertOpeningRowToBase(params: {
+  quantity: string;
+  rate: string;
+  factor?: string | number | null;
+}): { baseQuantity: string; baseRate: string; lineValue: string } {
+  const qty = safeDecimal(params.quantity, "0");
+  const rate = safeDecimal(params.rate, "0");
+  const factor = safeDecimal(
+    params.factor !== null && params.factor !== undefined
+      ? String(params.factor)
+      : "1",
+    "1",
+  );
+  const effectiveFactor = factor.gt(0) ? factor : new Decimal(1);
+  const baseQty = qty.gt(0) ? qty.times(effectiveFactor) : new Decimal(0);
+  const lineVal =
+    qty.gt(0) && rate.gte(0) ? new Decimal(qty.times(rate).toFixed(2)) : new Decimal(0);
+  const baseRate = baseQty.gt(0)
+    ? rate.div(effectiveFactor)
+    : rate;
+  return {
+    baseQuantity: baseQty.toFixed(4),
+    baseRate: baseRate.toFixed(2),
+    lineValue: lineVal.toFixed(2),
+  };
+}
+
 export function summarizeOpeningStockRows(
   rows: ReadonlyArray<
-    Pick<OpeningBalanceFormRow, "quantity" | "rate">
+    Pick<OpeningBalanceFormRow, "quantity" | "rate"> & {
+      unitId?: string | null;
+    }
   >,
   fallbackRate?: string | null,
+  unitFactorsByUnitId?: ReadonlyMap<string, string>,
 ): OpeningStockSummary {
   let totalQty = new Decimal(0);
   let totalVal = new Decimal(0);
@@ -261,13 +298,20 @@ export function summarizeOpeningStockRows(
   for (const row of rows) {
     const qty = safeDecimal(row.quantity, "0");
     const rate = safeDecimal(row.rate || fallbackRate, "0");
+    const rawFactor =
+      row.unitId && unitFactorsByUnitId
+        ? unitFactorsByUnitId.get(row.unitId)
+        : undefined;
+    const factor = safeDecimal(rawFactor, "1");
+    const effectiveFactor = factor.gt(0) ? factor : new Decimal(1);
+    const baseQty = qty.gt(0) ? qty.times(effectiveFactor) : new Decimal(0);
     const lineVal = qty.gt(0) && rate.gte(0)
       ? qty.times(rate)
       : new Decimal(0);
     const roundedLine = new Decimal(lineVal.toFixed(2));
     rowValues.push(roundedLine.toFixed(2));
-    if (qty.gt(0)) {
-      totalQty = totalQty.plus(qty);
+    if (baseQty.gt(0)) {
+      totalQty = totalQty.plus(baseQty);
       totalVal = totalVal.plus(roundedLine);
     }
   }
@@ -282,6 +326,109 @@ export function summarizeOpeningStockRows(
     totalValue: totalVal.toFixed(2),
     rowValues,
   };
+}
+
+export interface DuplicateOpeningAllocationGroup {
+  key: string;
+  godownId: string | null;
+  batchName: string | null;
+  indices: number[];
+}
+
+export function findDuplicateOpeningAllocations(
+  rows: ReadonlyArray<Pick<OpeningBalanceFormRow, "godownId" | "batchName" | "quantity">>,
+): DuplicateOpeningAllocationGroup[] {
+  const buckets = new Map<
+    string,
+    { godownId: string | null; batchName: string | null; indices: number[] }
+  >();
+  rows.forEach((row, index) => {
+    const qty = safeDecimal(row.quantity, "0");
+    if (qty.lte(0)) return;
+    const gid = row.godownId?.trim() || null;
+    const batch = row.batchName?.trim() || null;
+    const key = `${gid ?? "__primary__"}::${(batch ?? "").toLowerCase()}`;
+    const existing = buckets.get(key);
+    if (existing) {
+      existing.indices.push(index);
+    } else {
+      buckets.set(key, { godownId: gid, batchName: batch, indices: [index] });
+    }
+  });
+  return Array.from(buckets.entries())
+    .filter(([, group]) => group.indices.length > 1)
+    .map(([key, group]) => ({ key, ...group }));
+}
+
+export function mergeDuplicateOpeningRows(
+  rows: ReadonlyArray<OpeningBalanceFormRow>,
+  fallbackRate?: string | null,
+  baseUnitId?: string | null,
+  unitFactorsByUnitId?: ReadonlyMap<string, string>,
+): OpeningBalanceFormRow[] {
+  const merged = new Map<
+    string,
+    {
+      template: OpeningBalanceFormRow;
+      baseQty: Decimal;
+      totalValue: Decimal;
+    }
+  >();
+
+  for (const row of rows) {
+    const gid = row.godownId?.trim() || null;
+    const batch = row.batchName?.trim() || null;
+    const key = `${gid ?? "__primary__"}::${(batch ?? "").toLowerCase()}`;
+    const rawFactor =
+      row.unitId && unitFactorsByUnitId
+        ? unitFactorsByUnitId.get(row.unitId)
+        : undefined;
+    const conv = convertOpeningRowToBase({
+      quantity: row.quantity || "0",
+      rate: row.rate || fallbackRate || "0.00",
+      factor: rawFactor,
+    });
+    const rowBaseQty = new Decimal(conv.baseQuantity);
+    const rowVal = new Decimal(conv.lineValue);
+    const existing = merged.get(key);
+    if (!existing) {
+      merged.set(key, {
+        template: {
+          ...row,
+          godownId: gid,
+          batchName: batch,
+          unitId:
+            row.unitId && rawFactor ? (baseUnitId ?? null) : (row.unitId ?? baseUnitId ?? null),
+        },
+        baseQty: rowBaseQty,
+        totalValue: rowVal,
+      });
+    } else {
+      existing.baseQty = existing.baseQty.plus(rowBaseQty);
+      existing.totalValue = existing.totalValue.plus(rowVal);
+      if (!existing.template.manufacturingDate && row.manufacturingDate) {
+        existing.template.manufacturingDate = row.manufacturingDate;
+      }
+      if (!existing.template.expiryDate && row.expiryDate) {
+        existing.template.expiryDate = row.expiryDate;
+      }
+      if (row.unitId !== existing.template.unitId) {
+        existing.template.unitId = baseUnitId ?? null;
+      }
+    }
+  }
+
+  return Array.from(merged.values()).map((entry) => {
+    const qty = entry.baseQty;
+    const avgRate = qty.gt(0)
+      ? entry.totalValue.div(qty).toFixed(2)
+      : safeDecimal(entry.template.rate || fallbackRate, "0.00").toFixed(2);
+    return {
+      ...entry.template,
+      quantity: qty.toFixed(4),
+      rate: avgRate,
+    };
+  });
 }
 
 export function computeBatchExpiryStatus(
@@ -420,6 +567,7 @@ export function mapStockItemRecordToFormData(
   const unitConversions = (item.unitConversions ?? []).map((conv, idx) => ({
     altUnitId: conv.altUnitId,
     factor: conv.factor,
+    role: conv.role ?? "both",
     sortOrder: conv.sortOrder ?? idx,
   }));
 
@@ -450,6 +598,8 @@ export function mapStockItemRecordToFormData(
     unitConversions,
     defaultSalesUnit: item.defaultSalesUnit || null,
     defaultPurchaseUnit: item.defaultPurchaseUnit || null,
+    defaultSalesUnitId: item.defaultSalesUnitId || null,
+    defaultPurchaseUnitId: item.defaultPurchaseUnitId || null,
     packedDimensions,
 
     sellingPrice: item.sellingPrice || null,
@@ -615,11 +765,19 @@ export function mapFormDataToItemSavePayload(
         )
       : [];
 
+  const unitFactorsByUnitId = new Map<string, string>();
+  for (const c of validData.unitConversions) {
+    if (c.altUnitId && c.factor) {
+      unitFactorsByUnitId.set(c.altUnitId, c.factor);
+    }
+  }
+
   const openingSummary =
     positiveOpeningRows.length > 0
       ? summarizeOpeningStockRows(
           positiveOpeningRows,
           validData.openingRate || validData.buyingPrice || "0.00",
+          unitFactorsByUnitId,
         )
       : null;
 
@@ -642,19 +800,28 @@ export function mapFormDataToItemSavePayload(
     isService || options?.openingLocked
       ? undefined
       : positiveOpeningRows.length > 0
-        ? positiveOpeningRows.map((r) => ({
-            branchGstinId: trimOrNull(r.branchGstinId),
-            branchLabel: trimOrNull(r.branchLabel),
-            godownId: trimOrNull(r.godownId) ?? trimOrNull(validData.godownId),
-            batchName: trimOrNull(r.batchName),
-            manufacturingDate: trimOrNull(r.manufacturingDate),
-            expiryDate: trimOrNull(r.expiryDate),
-            quantity: safeDecimal(r.quantity, "0").toFixed(4),
-            rate: safeDecimal(
-              r.rate || validData.openingRate || validData.buyingPrice,
-              "0",
-            ).toFixed(2),
-          }))
+        ? positiveOpeningRows.map((r) => {
+            const rawFactor = r.unitId ? unitFactorsByUnitId.get(r.unitId) : undefined;
+            const conv = convertOpeningRowToBase({
+              quantity: r.quantity || "0",
+              rate:
+                r.rate ||
+                validData.openingRate ||
+                validData.buyingPrice ||
+                "0.00",
+              factor: rawFactor,
+            });
+            return {
+              branchGstinId: trimOrNull(r.branchGstinId),
+              branchLabel: trimOrNull(r.branchLabel),
+              godownId: trimOrNull(r.godownId) ?? trimOrNull(validData.godownId),
+              batchName: trimOrNull(r.batchName),
+              manufacturingDate: trimOrNull(r.manufacturingDate),
+              expiryDate: trimOrNull(r.expiryDate),
+              quantity: conv.baseQuantity,
+              rate: conv.baseRate,
+            };
+          })
         : safeDecimal(openingQty, "0").gt(0)
           ? [
               {
@@ -687,6 +854,7 @@ export function mapFormDataToItemSavePayload(
     unitConversions: validData.unitConversions.map((c, idx) => ({
       altUnitId: c.altUnitId,
       factor: c.factor,
+      role: c.role ?? "both",
       sortOrder: idx,
     })),
     hsnSac: trimOrNull(validData.hsnSac),
@@ -757,8 +925,26 @@ export function mapFormDataToItemSavePayload(
     salesDescription: trimOrNull(validData.salesDescription),
     purchaseDescription: trimOrNull(validData.purchaseDescription),
     leadTimeDays: validData.leadTimeDays ?? null,
-    defaultSalesUnit: trimOrNull(validData.defaultSalesUnit),
-    defaultPurchaseUnit: trimOrNull(validData.defaultPurchaseUnit),
+    defaultSalesUnit:
+      (trimOrNull(validData.defaultSalesUnitId) && options?.units
+        ? (() => {
+            const u = options.units.find(
+              (x) => x.id === trimOrNull(validData.defaultSalesUnitId),
+            );
+            return u ? u.symbol || u.name : trimOrNull(validData.defaultSalesUnit);
+          })()
+        : trimOrNull(validData.defaultSalesUnit)),
+    defaultPurchaseUnit:
+      (trimOrNull(validData.defaultPurchaseUnitId) && options?.units
+        ? (() => {
+            const u = options.units.find(
+              (x) => x.id === trimOrNull(validData.defaultPurchaseUnitId),
+            );
+            return u ? u.symbol || u.name : trimOrNull(validData.defaultPurchaseUnit);
+          })()
+        : trimOrNull(validData.defaultPurchaseUnit)),
+    defaultSalesUnitId: trimOrNull(validData.defaultSalesUnitId),
+    defaultPurchaseUnitId: trimOrNull(validData.defaultPurchaseUnitId),
     customFields:
       persistedCustomFields.length > 0
         ? JSON.stringify(persistedCustomFields)

@@ -1195,6 +1195,7 @@ export interface GodownOpeningBalanceInput {
   branchGstinId?: string | null;
   branchLabel?: string | null;
   godownId: string | null;
+  unitId?: string | null;
   batchName?: string | null;
   manufacturingDate?: IsoDate | null;
   expiryDate?: IsoDate | null;
@@ -1287,7 +1288,8 @@ export async function resolveCompanyGodownPolicy(
  * - Checks locked/closed FY and negative-stock running balance per godown
  * - Keeps Stock-in-hand / Opening Balance Equity balanced and writes audit log
  */
-export async function syncOpeningStockByGodown(
+export async function syncOpeningStockByGodownInTx(
+  tx: Parameters<Parameters<typeof withTenantTx>[3]>[0],
   scope: ReportScope,
   input: {
     stockItemId: string;
@@ -1300,15 +1302,18 @@ export async function syncOpeningStockByGodown(
     strictBatchExpiry?: boolean;
   },
 ): Promise<{ totalQuantity: Quantity; totalValue: Money }> {
-  return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
-    const [policy, itemMetaRows] = await Promise.all([
+    const [policy, itemMetaRows, itemConvRows] = await Promise.all([
       resolveCompanyGodownPolicy(tx, scope.companyId),
       tx.execute<{
+        item_type: string | null;
+        unit_id: string | null;
         is_batch_wise: boolean;
         track_expiry: boolean;
         default_godown_id: string | null;
       }>(sql`
-        SELECT COALESCE(is_batch_wise, false) AS is_batch_wise,
+        SELECT item_type,
+               unit_id::text AS unit_id,
+               COALESCE(is_batch_wise, false) AS is_batch_wise,
                COALESCE(track_expiry, false) AS track_expiry,
                default_godown_id::text AS default_godown_id
         FROM stock_item
@@ -1316,12 +1321,24 @@ export async function syncOpeningStockByGodown(
           AND id = ${input.stockItemId}::uuid
         LIMIT 1
       `),
+      tx.execute<{ alt_unit_id: string; factor: string }>(sql`
+        SELECT alt_unit_id::text, factor::text
+        FROM item_unit_conversion
+        WHERE company_id = ${scope.companyId}::uuid
+          AND item_id = ${input.stockItemId}::uuid
+      `),
     ]);
     const itemFlags = itemMetaRows[0] ?? {
+      item_type: "stock",
+      unit_id: null,
       is_batch_wise: false,
       track_expiry: false,
       default_godown_id: null,
     };
+    const isServiceItem = itemFlags.item_type === "service";
+    const factorByUnitId = new Map(
+      itemConvRows.map((c) => [c.alt_unit_id, new Decimal(c.factor)]),
+    );
     const requireBatch = itemFlags.is_batch_wise || itemFlags.track_expiry;
     const requireExpiry = itemFlags.track_expiry;
 
@@ -1357,11 +1374,27 @@ export async function syncOpeningStockByGodown(
     }> = [];
 
     for (const raw of input.rows) {
-      const qty = new Decimal((raw.quantity ?? "").trim() || "0");
-      if (qty.isNegative()) {
+      const enteredQty = new Decimal((raw.quantity ?? "").trim() || "0");
+      if (enteredQty.isNegative()) {
         throw new Error("Opening stock quantity cannot be negative.");
       }
-      if (qty.isZero()) continue;
+      if (enteredQty.isZero()) continue;
+      if (isServiceItem) {
+        throw new Error("Service items cannot hold opening stock allocations.");
+      }
+
+      let unitFactor = new Decimal(1);
+      const rawUnitId = raw.unitId?.trim() || null;
+      if (rawUnitId && itemFlags.unit_id && rawUnitId !== itemFlags.unit_id) {
+        const matchedFactor = factorByUnitId.get(rawUnitId);
+        if (!matchedFactor || !matchedFactor.isFinite() || matchedFactor.lte(0)) {
+          throw new Error(
+            "Opening stock allocation unit is not configured as the item's Base Unit or Alternate Unit.",
+          );
+        }
+        unitFactor = matchedFactor;
+      }
+      const qty = new Decimal(enteredQty.times(unitFactor).toFixed(4));
 
       let resolvedGodownId = raw.godownId?.trim() || null;
       if (policy.isMultiGodown) {
@@ -1430,13 +1463,16 @@ export async function syncOpeningStockByGodown(
       }
       seenGodownBatches.add(batchKey);
 
-      const rate = new Decimal(
+      const enteredRate = new Decimal(
         (raw.rate ?? "").trim() || input.defaultRate || "0",
       );
-      if (rate.isNegative()) {
+      if (enteredRate.isNegative()) {
         throw new Error("Opening stock rate cannot be negative.");
       }
-      const value = new Decimal(qty.times(rate).toFixed(2));
+      const value = new Decimal(enteredQty.times(enteredRate).toFixed(2));
+      const baseRate = unitFactor.eq(1)
+        ? enteredRate
+        : new Decimal(value.div(qty).toFixed(2));
       const branchGstinId =
         raw.branchGstinId?.trim() || godownMeta?.branchGstinId || null;
       const branchLabel =
@@ -1453,7 +1489,7 @@ export async function syncOpeningStockByGodown(
         manufacturingDate,
         expiryDate,
         quantity: qty,
-        rate,
+        rate: baseRate,
         value,
       });
     }
@@ -1738,7 +1774,27 @@ export async function syncOpeningStockByGodown(
       totalQuantity: totalQty.toFixed(4) as Quantity,
       totalValue: money(totalValue),
     };
-  });
+}
+
+/**
+ * Persists or updates godown/branch/batch-wise opening stock for an item atomically.
+ */
+export async function syncOpeningStockByGodown(
+  scope: ReportScope,
+  input: {
+    stockItemId: string;
+    itemLabel: string;
+    defaultRate: string;
+    date: IsoDate;
+    rows: GodownOpeningBalanceInput[];
+    purchaseOrderId?: string | null;
+    grnId?: string | null;
+    strictBatchExpiry?: boolean;
+  },
+): Promise<{ totalQuantity: Quantity; totalValue: Money }> {
+  return withTenantTx(pgClient, scope.companyId, scope.userId, (tx) =>
+    syncOpeningStockByGodownInTx(tx, scope, input),
+  );
 }
 
 /** Move stock between godowns. Value is conserved, so no ledger effect. */

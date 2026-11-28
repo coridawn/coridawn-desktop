@@ -112,4 +112,28 @@ describe("transaction stock item options", () => {
       },
     );
   });
+
+  it("prefers defaultPurchaseUnit / defaultSalesUnit when configured", () => {
+    const withDefaults: StockItemOption = {
+      ...stockItem,
+      defaultPurchaseUnit: "CTN",
+      defaultSalesUnit: "BOX",
+    };
+    const purSel = getStockItemSelection(
+      withDefaults,
+      "purchase",
+      line,
+      "default-expense",
+      taxRates,
+    );
+    const saleSel = getStockItemSelection(
+      withDefaults,
+      "sale",
+      line,
+      "default-income",
+      taxRates,
+    );
+    assert.equal(purSel.meta.unit, "CTN");
+    assert.equal(saleSel.meta.unit, "BOX");
+  });
 });

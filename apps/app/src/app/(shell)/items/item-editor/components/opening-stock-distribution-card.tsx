@@ -4,6 +4,10 @@ import * as React from "react";
 import Link from "next/link";
 import Decimal from "decimal.js";
 import {
+  computeBatchExpiryStatus,
+  convertOpeningRowToBase,
+  findDuplicateOpeningAllocations,
+  mergeDuplicateOpeningRows,
   summarizeOpeningStockRows,
   type OpeningBalanceFormRow,
 } from "@indisoftpro/contracts";
@@ -35,8 +39,6 @@ import { NumericInput } from "@indisoftpro/ui/components/patterns/numeric-input"
 import { LockIcon } from "@indisoftpro/ui/components/ui/icons";
 import { useItemEditor } from "../context/item-context";
 import { MasterPickerCombobox } from "./master-picker-combobox";
-
-const ALL_BRANCHES_VALUE = "__all_branches__";
 
 function addDaysIso(isoDate: string, days: number): string | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate) || !Number.isFinite(days) || days <= 0) {
@@ -116,14 +118,66 @@ export function OpeningStockDistributionCard() {
     directGodowns,
   ]);
 
+  const unitFactorsByUnitId = React.useMemo(() => {
+    const map = new Map<string, string>();
+    for (const c of data.unitConversions ?? []) {
+      if (c.altUnitId && c.factor) {
+        map.set(c.altUnitId, c.factor);
+      }
+    }
+    return map;
+  }, [data.unitConversions]);
+
+  const openingUnitOptions = React.useMemo(() => {
+    const opts: Array<{ value: string; label: string }> = [];
+    if (baseUnit) {
+      opts.push({
+        value: baseUnit.id,
+        label: `${baseUnit.symbol || baseUnit.name} (Base)`,
+      });
+    }
+    for (const c of data.unitConversions ?? []) {
+      const u = bundle.units.find((x) => x.id === c.altUnitId);
+      if (u) {
+        opts.push({
+          value: u.id,
+          label: `${u.symbol || u.name} (×${c.factor})`,
+        });
+      }
+    }
+    return opts;
+  }, [baseUnit, data.unitConversions, bundle.units]);
+
   const summary = React.useMemo(
     () =>
       summarizeOpeningStockRows(
         rows,
         data.openingRate || data.buyingPrice || "0.00",
+        unitFactorsByUnitId,
       ),
-    [rows, data.openingRate, data.buyingPrice],
+    [rows, data.openingRate, data.buyingPrice, unitFactorsByUnitId],
   );
+
+  const duplicateGroups = React.useMemo(
+    () => findDuplicateOpeningAllocations(rows),
+    [rows],
+  );
+  const duplicateRowIndices = React.useMemo(() => {
+    const set = new Set<number>();
+    for (const g of duplicateGroups) {
+      for (const idx of g.indices) set.add(idx);
+    }
+    return set;
+  }, [duplicateGroups]);
+  const todayIso = React.useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const distinctGodownCount = React.useMemo(() => {
+    const ids = new Set(
+      rows
+        .filter((r) => Number(r.quantity || "0") > 0)
+        .map((r) => r.godownId ?? "__primary__"),
+    );
+    return ids.size;
+  }, [rows]);
 
   const showBatchCol = Boolean(data.isBatchWise || data.trackExpiry);
   const showExpiryCols = Boolean(data.trackExpiry || data.isBatchWise);
@@ -207,133 +261,72 @@ export function OpeningStockDistributionCard() {
     [openingLocked, rows, updateRows],
   );
 
-  const godownOptionsForBranch = React.useCallback(
-    (branchId: string | null | undefined) => {
-      if (!branchId) return directGodowns;
-      const branch = branchById.get(branchId);
-      if (!branch) return directGodowns;
-      const narrowed = directGodowns.filter((g) => {
-        if (branch.kind === "container_godown") {
-          return g.parentId === branch.id || g.id === branch.id;
-        }
-        return (
-          g.branchGstinId === branch.id ||
-          (branch.branchGstin && g.branchGstin === branch.branchGstin)
-        );
-      });
-      return narrowed.length > 0 ? narrowed : directGodowns;
-    },
-    [directGodowns, branchById],
-  );
-
   const columns: InlineTableColumn<OpeningBalanceFormRow>[] = React.useMemo(
     () => [
       {
-        key: "branch",
-        header: m.branchLabel,
-        className: "min-w-36",
-        renderCell: (row, idx) => {
-          if (branches.length === 0) {
-            return (
-              <span className="text-xs text-muted-foreground">
-                {row.branchLabel || "Main Branch"}
-              </span>
-            );
-          }
-          const branchItems = [
-            { value: ALL_BRANCHES_VALUE, label: "All branches" },
-            ...branches.map((b) => ({
-              value: b.id,
-              label: b.branchGstin ? `${b.name} (${b.branchGstin})` : b.name,
-            })),
-          ];
-          return (
-            <Select
-              items={branchItems}
-              value={row.branchGstinId ?? ALL_BRANCHES_VALUE}
-              disabled={openingLocked}
-              onValueChange={(value) => {
-                if (!value || value === ALL_BRANCHES_VALUE) {
-                  updateRowAt(idx, { branchGstinId: null, branchLabel: null });
-                  return;
-                }
-                const branch = branchById.get(value);
-                const validGodowns = godownOptionsForBranch(value);
-                const keepCurrentGodown = validGodowns.some(
-                  (g) => g.id === row.godownId,
-                );
-                updateRowAt(idx, {
-                  branchGstinId: value,
-                  branchLabel: branch?.name ?? row.branchLabel ?? null,
-                  godownId: keepCurrentGodown
-                    ? row.godownId
-                    : (validGodowns[0]?.id ?? null),
-                });
-              }}
-            >
-              <SelectTrigger size="sm" aria-label={m.branchLabel}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectPopup>
-                {branchItems.map((opt) => (
-                  <SelectItem key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </SelectItem>
-                ))}
-              </SelectPopup>
-            </Select>
-          );
-        },
-      },
-      {
         key: "godown",
         header: m.godownLabel,
-        className: "min-w-40",
+        className: "min-w-44",
         renderCell: (row, idx) => {
-          const filtered = godownOptionsForBranch(row.branchGstinId);
-          const godownItems = filtered.map((g) => ({
+          const godownItems = directGodowns.map((g) => ({
             value: g.id,
             label: g.parentName ? `${g.parentName} / ${g.name}` : g.name,
           }));
+          const selectedGodown = directGodowns.find((g) => g.id === row.godownId);
+          const derivedBranch = selectedGodown?.parentId
+            ? branchById.get(selectedGodown.parentId)?.name
+            : selectedGodown?.branchGstinId
+              ? branchById.get(selectedGodown.branchGstinId)?.name
+              : undefined;
+          const branchDisplay =
+            derivedBranch ??
+            row.branchLabel ??
+            selectedGodown?.branchGstin ??
+            selectedGodown?.parentName ??
+            "Main Branch";
+          const isDuplicate = duplicateRowIndices.has(idx);
           return (
-            <Select
-              items={godownItems}
-              value={row.godownId ?? ""}
-              disabled={openingLocked || godownItems.length === 0}
-              onValueChange={(value) => {
-                const picked = directGodowns.find((g) => g.id === value);
-                const inferredBranch = picked?.parentId
-                  ? branchById.get(picked.parentId)
-                  : picked?.branchGstinId
-                    ? branchById.get(picked.branchGstinId)
-                    : undefined;
-                updateRowAt(idx, {
-                  godownId: value || null,
-                  branchGstinId: row.branchGstinId ?? null,
-                  branchLabel: row.branchGstinId
-                    ? (row.branchLabel ??
+            <div className="flex flex-col gap-1">
+              <Select
+                items={godownItems}
+                value={row.godownId ?? ""}
+                disabled={openingLocked || godownItems.length === 0}
+                onValueChange={(value) => {
+                  const picked = directGodowns.find((g) => g.id === value);
+                  const inferredBranch = picked?.parentId
+                    ? branchById.get(picked.parentId)
+                    : picked?.branchGstinId
+                      ? branchById.get(picked.branchGstinId)
+                      : undefined;
+                  updateRowAt(idx, {
+                    godownId: value || null,
+                    branchGstinId: picked?.branchGstinId ?? null,
+                    branchLabel:
                       inferredBranch?.name ??
                       picked?.parentName ??
                       picked?.branchGstin ??
-                      null)
-                    : (inferredBranch?.name ??
-                      picked?.parentName ??
-                      picked?.branchGstin ??
-                      null),
-                });
-              }}
-            >
-              <SelectTrigger size="sm" aria-label={m.godownLabel}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectPopup>
-                {godownItems.map((opt) => (
-                  <SelectItem key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </SelectItem>
-                ))}
-              </SelectPopup>
-            </Select>
+                      null,
+                  });
+                }}
+              >
+                <SelectTrigger size="sm" aria-label={m.godownLabel}>
+                  <SelectValue placeholder="Select godown..." />
+                </SelectTrigger>
+                <SelectPopup>
+                  {godownItems.map((opt) => (
+                    <SelectItem key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </SelectItem>
+                  ))}
+                </SelectPopup>
+              </Select>
+              <span className="truncate text-xs text-muted-foreground">
+                Branch: {branchDisplay}
+              </span>
+              {isDuplicate && (
+                <Badge variant="warning-light">Duplicate godown + batch</Badge>
+              )}
+            </div>
           );
         },
       },
@@ -396,6 +389,11 @@ export function OpeningStockDistributionCard() {
                     row.expiryDate &&
                     row.expiryDate < row.manufacturingDate,
                 );
+                const expiryStatus = computeBatchExpiryStatus(
+                  row.expiryDate,
+                  todayIso,
+                  data.expiryAlertDays ?? 30,
+                );
                 return (
                   <div className="flex flex-col gap-1">
                     <DateField
@@ -416,31 +414,88 @@ export function OpeningStockDistributionCard() {
                         Expiry before Mfg date
                       </span>
                     )}
+                    {!invalidRange && expiryStatus.status === "expired" && (
+                      <Badge variant="warning-light">
+                        Batch already expired
+                      </Badge>
+                    )}
                   </div>
                 );
               },
             },
           ] satisfies InlineTableColumn<OpeningBalanceFormRow>[])
         : []),
+      ...(openingUnitOptions.length > 1
+        ? ([
+            {
+              key: "unitId",
+              header: "Unit",
+              className: "min-w-28",
+              renderCell: (row: OpeningBalanceFormRow, idx: number) => (
+                <Select
+                  items={openingUnitOptions}
+                  value={row.unitId ?? data.unitId ?? ""}
+                  disabled={openingLocked}
+                  onValueChange={(val) =>
+                    updateRowAt(idx, {
+                      unitId: val && val !== data.unitId ? val : null,
+                    })
+                  }
+                >
+                  <SelectTrigger size="sm" aria-label="Allocation unit">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectPopup>
+                    {openingUnitOptions.map((opt) => (
+                      <SelectItem key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </SelectItem>
+                    ))}
+                  </SelectPopup>
+                </Select>
+              ),
+            },
+          ] satisfies InlineTableColumn<OpeningBalanceFormRow>[])
+        : []),
       {
         key: "quantity",
-        header: unitSuffix ? `Qty (${unitSuffix})` : "Qty",
+        header: unitSuffix ? `Qty` : "Qty",
         align: "right",
         className: "min-w-28",
-        renderCell: (row, idx) => (
-          <NumericInput
-            size="sm"
-            value={row.quantity}
-            disabled={openingLocked}
-            placeholder="0.0000"
-            aria-label="Opening quantity"
-            onChange={(val) =>
-              updateRowAt(idx, {
-                quantity: val || "0",
+        renderCell: (row, idx) => {
+          const altFactor =
+            row.unitId && unitFactorsByUnitId.get(row.unitId)
+              ? unitFactorsByUnitId.get(row.unitId)
+              : null;
+          const conv = altFactor
+            ? convertOpeningRowToBase({
+                quantity: row.quantity || "0",
+                rate: row.rate || data.buyingPrice || "0",
+                factor: altFactor,
               })
-            }
-          />
-        ),
+            : null;
+          return (
+            <div className="flex flex-col items-end gap-0.5">
+              <NumericInput
+                size="sm"
+                value={row.quantity}
+                disabled={openingLocked}
+                placeholder="0.0000"
+                aria-label="Opening quantity"
+                onChange={(val) =>
+                  updateRowAt(idx, {
+                    quantity: val || "0",
+                  })
+                }
+              />
+              {conv && Number(row.quantity || "0") > 0 && (
+                <span className="text-xs tabular-nums text-muted-foreground">
+                  = {conv.baseQuantity} {unitSuffix}
+                </span>
+              )}
+            </div>
+          );
+        },
       },
       {
         key: "rate",
@@ -476,14 +531,18 @@ export function OpeningStockDistributionCard() {
     ],
     [
       m,
-      branches,
       branchById,
       directGodowns,
-      godownOptionsForBranch,
+      duplicateRowIndices,
       openingLocked,
       showBatchCol,
       showExpiryCols,
+      openingUnitOptions,
+      unitFactorsByUnitId,
+      todayIso,
+      data.unitId,
       data.shelfLifeDays,
+      data.expiryAlertDays,
       data.buyingPrice,
       unitSuffix,
       summary.rowValues,
@@ -505,7 +564,11 @@ export function OpeningStockDistributionCard() {
               <span>Locked</span>
             </Badge>
           ) : rows.length > 0 ? (
-            <Badge variant="info-light">{rows.length} rows</Badge>
+            <Badge variant="info-light">
+              {rows.length} {rows.length === 1 ? "batch" : "batches"} across{" "}
+              {distinctGodownCount}{" "}
+              {distinctGodownCount === 1 ? "godown" : "godowns"}
+            </Badge>
           ) : undefined
         }
       />
@@ -581,14 +644,42 @@ export function OpeningStockDistributionCard() {
           columns={columns}
           getRowKey={(row, idx) => row.key ?? `opening-row-${idx}`}
           onAddRow={openingLocked ? undefined : handleAddRow}
-          addRowLabel="Add godown opening balance"
+          addRowLabel="Add batch / godown split"
           onRemoveRow={openingLocked ? undefined : handleRemoveRow}
           removeRowLabel="Remove opening balance row"
           disabled={openingLocked}
           emptyTitle="No opening stock configured"
           emptyDescription="Add godown-wise opening quantities, rates, and batch/expiry details when migrating books."
-          emptyActionLabel="Add opening balance row"
+          emptyActionLabel="Add batch / godown split"
         />
+
+        {duplicateGroups.length > 0 && !openingLocked && (
+          <Alert variant="warning">
+            <AlertDescription className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span>
+                Duplicate opening rows detected for the same godown and batch
+                number.
+              </span>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() =>
+                  updateRows(
+                    mergeDuplicateOpeningRows(
+                      rows,
+                      data.openingRate || data.buyingPrice || "0.00",
+                      data.unitId ?? null,
+                      unitFactorsByUnitId,
+                    ),
+                  )
+                }
+              >
+                Merge duplicate rows
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )}
 
         {errors.openingBalances && (
           <span className="text-xs font-medium text-destructive">

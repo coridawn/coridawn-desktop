@@ -316,4 +316,86 @@ describe("M8 DB Integration: Hydration Parity, Opening Distribution, Batch/Expir
       }),
     ).rejects.toThrow(/greater than or equal to min order/i);
   });
+
+  it("persists alternate unit roles, default transaction units, and converts alt-unit opening allocations atomically", async () => {
+    const boxUnit = await masters.createUnit(scopeA(), {
+      name: "BoxM8",
+      symbol: "BX8",
+      uqc: "BOX",
+      isSimple: true,
+      decimalPlaces: 0,
+    });
+    const packUnit = await masters.createUnit(scopeA(), {
+      name: "PackM8",
+      symbol: "PK8",
+      uqc: "PAC",
+      isSimple: true,
+      decimalPlaces: 0,
+    });
+
+    const item = await masters.createItem(scopeA(), {
+      name: "M8 Dual Role Valve",
+      stockGroupId: groupAId,
+      unitId: unitAId,
+      defaultPurchaseUnitId: boxUnit.id,
+      defaultSalesUnitId: packUnit.id,
+      unitConversions: [
+        { altUnitId: boxUnit.id, factor: "10", role: "purchase" },
+        { altUnitId: packUnit.id, factor: "2", role: "sales" },
+      ],
+      openingBalances: [
+        {
+          godownId: godown1Id,
+          unitId: boxUnit.id,
+          batchName: "LOT-BX",
+          quantity: "3",
+          rate: "1000.00",
+        },
+        {
+          godownId: godown2Id,
+          unitId: unitAId,
+          batchName: "LOT-STR",
+          quantity: "10",
+          rate: "120.00",
+        },
+      ],
+    });
+
+    expect(item.defaultPurchaseUnitId).toBe(boxUnit.id);
+    expect(item.defaultSalesUnitId).toBe(packUnit.id);
+    expect(item.openingQuantity).toBe("40.0000"); // 3*10 + 10
+    expect(item.openingRate).toBe("105.00"); // (3000 + 1200) / 40
+    expect((item.unitConversions ?? []).map((c) => c.role)).toEqual([
+      "purchase",
+      "sales",
+    ]);
+
+    // Reject incompatible default purchase unit against sales-only role
+    await expect(
+      masters.updateItem(scopeA(), item.id, {
+        name: item.name,
+        stockGroupId: groupAId,
+        unitId: unitAId,
+        unitConversions: (item.unitConversions ?? []).map((c) => ({
+          altUnitId: c.altUnitId,
+          factor: c.factor,
+          role: c.role,
+          sortOrder: c.sortOrder,
+        })),
+        defaultPurchaseUnitId: packUnit.id,
+      }),
+    ).rejects.toThrow(/restricted/i);
+
+    // Reject service item holding opening stock allocations
+    await expect(
+      masters.createItem(scopeA(), {
+        name: "M8 Service Invalid Opening",
+        itemType: "service",
+        unitId: unitAId,
+        openingBalances: [
+          { godownId: godown1Id, quantity: "5", rate: "100.00" },
+        ],
+      }),
+    ).rejects.toThrow(/Service items cannot hold opening stock/i);
+  });
 });

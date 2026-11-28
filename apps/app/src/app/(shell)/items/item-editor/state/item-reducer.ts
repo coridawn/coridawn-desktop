@@ -16,13 +16,27 @@ export function itemEditorReducer(
       const patched: Partial<typeof state.data> = {
         [action.field]: action.value,
       };
-      if (action.field === "openingBalances") {
-        const rows = Array.isArray(action.value)
-          ? (action.value as OpeningBalanceFormRow[])
-          : [];
+      if (
+        action.field === "openingBalances" ||
+        action.field === "unitConversions"
+      ) {
+        const nextConversions =
+          action.field === "unitConversions" && Array.isArray(action.value)
+            ? (action.value as typeof state.data.unitConversions)
+            : state.data.unitConversions;
+        const factorMap = new Map(
+          nextConversions
+            .filter((c) => c.altUnitId && c.factor)
+            .map((c) => [c.altUnitId, c.factor]),
+        );
+        const rows =
+          action.field === "openingBalances" && Array.isArray(action.value)
+            ? (action.value as OpeningBalanceFormRow[])
+            : state.data.openingBalances;
         const summary = summarizeOpeningStockRows(
           rows,
           state.data.openingRate || state.data.buyingPrice || "0.00",
+          factorMap,
         );
         patched.openingQuantity = summary.totalQuantity;
         patched.openingRate = summary.weightedAverageRate;
@@ -33,6 +47,7 @@ export function itemEditorReducer(
         }
         delete nextErrors["openingQuantity"];
         delete nextErrors["openingRate"];
+        delete nextErrors["openingBalances"];
         delete nextErrors["godownId"];
       } else if (action.field === "trackExpiry" && action.value === true) {
         patched.isBatchWise = true;

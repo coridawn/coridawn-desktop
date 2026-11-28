@@ -21,9 +21,13 @@ import {
 } from "@indisoftpro/db";
 import {
   VALUATION_METHODS,
+  normalizeItemUnitRole,
+  validateDefaultTransactionUnits,
+  validateItemUnitConversions,
   type ItemGstApplicability,
   type ItemItcEligibility,
   type ItemTaxSlabInput,
+  type ItemUnitRole,
   type IsoDate,
   type ReportScope,
   type TaxCalculationType,
@@ -73,6 +77,10 @@ export type StockItemOption = {
   itemType: "stock" | "service";
   unitId?: string | null;
   baseUnit: string | null;
+  defaultPurchaseUnitId?: string | null;
+  defaultPurchaseUnit?: string | null;
+  defaultSalesUnitId?: string | null;
+  defaultSalesUnit?: string | null;
   hsnSac: string | null;
   gstRate: string | null;
   standardSellingPrice: string | null;
@@ -628,6 +636,10 @@ export async function getInventoryMastersAction(
         itemType: string;
         unitId: string | null;
         baseUnit: string | null;
+        defaultPurchaseUnitId: string | null;
+        defaultPurchaseUnit: string | null;
+        defaultSalesUnitId: string | null;
+        defaultSalesUnit: string | null;
         hsnSac: string | null;
         gstRate: string | null;
         standardSellingPrice: string | null;
@@ -650,6 +662,10 @@ export async function getInventoryMastersAction(
           COALESCE(i.item_type, 'stock') AS "itemType",
           i.unit_id::text AS "unitId",
           COALESCE(u.symbol, i.base_unit) AS "baseUnit",
+          i.default_purchase_unit_id::text AS "defaultPurchaseUnitId",
+          COALESCE(dpu.symbol, i.default_purchase_unit) AS "defaultPurchaseUnit",
+          i.default_sales_unit_id::text AS "defaultSalesUnitId",
+          COALESCE(dsu.symbol, i.default_sales_unit) AS "defaultSalesUnit",
           i.hsn_sac AS "hsnSac",
           COALESCE(i.gst_rate::text, '0.00') AS "gstRate",
           i.standard_selling_price::text AS "standardSellingPrice",
@@ -673,10 +689,12 @@ export async function getInventoryMastersAction(
           )::text AS "currentStock"
         FROM stock_item i
         LEFT JOIN unit u ON u.id = i.unit_id
+        LEFT JOIN unit dpu ON dpu.id = i.default_purchase_unit_id
+        LEFT JOIN unit dsu ON dsu.id = i.default_sales_unit_id
         LEFT JOIN stock_movement m ON m.stock_item_id = i.id AND m.company_id = i.company_id
         WHERE i.company_id = ${companyId}::uuid
           AND (${options.includeInactive ?? false}::boolean OR i.is_active = true)
-        GROUP BY i.id, u.symbol
+        GROUP BY i.id, u.symbol, dpu.symbol, dsu.symbol
         ORDER BY i.name
       `);
 
@@ -687,6 +705,10 @@ export async function getInventoryMastersAction(
           "stock" | "service",
         unitId: r.unitId,
         baseUnit: r.baseUnit,
+        defaultPurchaseUnitId: r.defaultPurchaseUnitId,
+        defaultPurchaseUnit: r.defaultPurchaseUnit,
+        defaultSalesUnitId: r.defaultSalesUnitId,
+        defaultSalesUnit: r.defaultSalesUnit,
         hsnSac: r.hsnSac,
         gstRate: r.gstRate,
         standardSellingPrice: r.standardSellingPrice,
@@ -833,9 +855,12 @@ export interface QuickCreateItemInput {
   unitId?: string | null;
   baseUnit: string;
   alternateUnitId?: string | null;
+  alternateUnitRole?: ItemUnitRole | null;
   altUnit?: string | null;
   altUnitNumerator?: string | null;
   altUnitDenominator?: string | null;
+  defaultPurchaseUnitId?: string | null;
+  defaultSalesUnitId?: string | null;
   sellingPrice?: string;
   standardCost?: string;
   mrp?: string | null;
@@ -874,6 +899,7 @@ export interface QuickCreateItemInput {
     branchGstinId?: string | null;
     branchLabel?: string | null;
     godownId: string | null;
+    unitId?: string | null;
     batchName?: string | null;
     manufacturingDate?: string | null;
     expiryDate?: string | null;
@@ -1091,6 +1117,76 @@ export async function quickCreateItemAction(
               Number(input.altUnitNumerator) / Number(input.altUnitDenominator)
             ).toFixed(4)
           : null;
+      const altRole = normalizeItemUnitRole(input.alternateUnitRole);
+      const conversionInputs =
+        input.itemType === "stock" &&
+        input.alternateUnitId &&
+        altConversion &&
+        Number(altConversion) > 0
+          ? [
+              {
+                altUnitId: input.alternateUnitId,
+                factor: altConversion,
+                role: altRole,
+              },
+            ]
+          : [];
+      const normalizedConversions =
+        conversionInputs.length > 0 && unitId
+          ? validateItemUnitConversions(unitId, conversionInputs)
+          : [];
+      const defaultUnitCheck = validateDefaultTransactionUnits({
+        baseUnitId: unitId ?? null,
+        conversions: normalizedConversions,
+        defaultPurchaseUnitId:
+          input.itemType === "stock"
+            ? (input.defaultPurchaseUnitId ?? null)
+            : null,
+        defaultSalesUnitId:
+          input.itemType === "stock"
+            ? (input.defaultSalesUnitId ?? null)
+            : null,
+      });
+      if (!defaultUnitCheck.valid) {
+        throw new Error(
+          defaultUnitCheck.errors.defaultPurchaseUnitId ??
+            defaultUnitCheck.errors.defaultSalesUnitId ??
+            "Default transaction unit is invalid for this item.",
+        );
+      }
+
+      const resolvedDefaultPurchaseUnitId =
+        input.itemType === "stock"
+          ? (input.defaultPurchaseUnitId ?? null)
+          : null;
+      const resolvedDefaultSalesUnitId =
+        input.itemType === "stock"
+          ? (input.defaultSalesUnitId ?? null)
+          : null;
+      const resolveUnitSymbolById = async (targetUnitId: string | null) => {
+        if (!targetUnitId) return null;
+        if (targetUnitId === unitId) return unitSymbol;
+        if (targetUnitId === input.alternateUnitId && altUnitSymbol) {
+          return altUnitSymbol;
+        }
+        const rows = await tx
+          .select({ symbol: schema.unit.symbol, name: schema.unit.name })
+          .from(schema.unit)
+          .where(
+            and(
+              eq(schema.unit.companyId, companyId),
+              eq(schema.unit.id, targetUnitId),
+            ),
+          )
+          .limit(1);
+        return rows[0]?.symbol ?? rows[0]?.name ?? null;
+      };
+      const defaultPurchaseUnitSymbol = await resolveUnitSymbolById(
+        resolvedDefaultPurchaseUnitId,
+      );
+      const defaultSalesUnitSymbol = await resolveUnitSymbolById(
+        resolvedDefaultSalesUnitId,
+      );
 
       const dupGuard = await enforceDuplicatesInTx(
         tx,
@@ -1139,6 +1235,10 @@ export async function quickCreateItemAction(
           default_godown_id,
           unit_id,
           base_unit,
+          default_purchase_unit_id,
+          default_purchase_unit,
+          default_sales_unit_id,
+          default_sales_unit,
           alternate_unit_id,
           alt_unit,
           alt_conversion,
@@ -1194,6 +1294,10 @@ export async function quickCreateItemAction(
           ${input.defaultGodownId ? sql`${input.defaultGodownId}::uuid` : sql`NULL`},
           ${unitId ? sql`${unitId}::uuid` : sql`NULL`},
           ${unitSymbol},
+          ${resolvedDefaultPurchaseUnitId ? sql`${resolvedDefaultPurchaseUnitId}::uuid` : sql`NULL`},
+          ${defaultPurchaseUnitSymbol},
+          ${resolvedDefaultSalesUnitId ? sql`${resolvedDefaultSalesUnitId}::uuid` : sql`NULL`},
+          ${defaultSalesUnitSymbol},
           ${input.alternateUnitId ? sql`${input.alternateUnitId}::uuid` : sql`NULL`},
           ${altUnitSymbol},
           ${altConversion ? sql`${altConversion}::numeric` : sql`NULL`},
@@ -1260,6 +1364,20 @@ export async function quickCreateItemAction(
       const r = inserted[0]!;
       await dupGuard.logOverride(r.id);
 
+      if (conversionInputs.length > 0 && unitId) {
+        await tx.insert(schema.itemUnitConversion).values(
+          conversionInputs.map((c, idx) => ({
+            companyId,
+            itemId: r.id,
+            altUnitId: c.altUnitId,
+            baseUnitId: unitId,
+            factor: c.factor,
+            role: c.role,
+            sortOrder: idx,
+          })),
+        );
+      }
+
       if (
         taxCalculationType === "on_item_rate_slab" &&
         input.taxSlabs &&
@@ -1288,6 +1406,10 @@ export async function quickCreateItemAction(
           "stock" | "service",
         unitId: unitId ?? null,
         baseUnit: r.base_unit,
+        defaultPurchaseUnitId: resolvedDefaultPurchaseUnitId,
+        defaultPurchaseUnit: defaultPurchaseUnitSymbol,
+        defaultSalesUnitId: resolvedDefaultSalesUnitId,
+        defaultSalesUnit: defaultSalesUnitSymbol,
         hsnSac: r.hsn_sac,
         gstRate: r.gst_rate ?? "0.00",
         standardSellingPrice: r.standard_selling_price,

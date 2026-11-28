@@ -1,5 +1,6 @@
 import Decimal from "decimal.js";
 import { normaliseHeader } from "@indisoftpro/services";
+import { normalizeImportUnitRoleLabel } from "@indisoftpro/services/stock";
 import { sanitizeImportedCell } from "./index";
 
 export type MappableEntityType =
@@ -343,7 +344,19 @@ export const ENTITY_TARGET_FIELDS: Record<
       key: "altFactor1",
       label: "Alt 1 Factor",
       required: false,
-      aliases: ["alt1factor", "altfactor1", "factor1", "conversionfactor"],
+      aliases: [
+        "alt1factor",
+        "altfactor1",
+        "alt1factor1altbase",
+        "factor1",
+        "conversionfactor",
+      ],
+    },
+    {
+      key: "altRole1",
+      label: "Alt 1 Used For",
+      required: false,
+      aliases: ["alt1usedfor", "altrole1", "alt1role"],
     },
     {
       key: "altUnit2",
@@ -355,7 +368,25 @@ export const ENTITY_TARGET_FIELDS: Record<
       key: "altFactor2",
       label: "Alt 2 Factor",
       required: false,
-      aliases: ["alt2factor", "altfactor2", "factor2"],
+      aliases: ["alt2factor", "altfactor2", "alt2factor1altbase", "factor2"],
+    },
+    {
+      key: "altRole2",
+      label: "Alt 2 Used For",
+      required: false,
+      aliases: ["alt2usedfor", "altrole2", "alt2role"],
+    },
+    {
+      key: "defaultPurchaseUnit",
+      label: "Default Purchase Unit",
+      required: false,
+      aliases: ["defaultpurchaseunit", "purchaseunit"],
+    },
+    {
+      key: "defaultSalesUnit",
+      label: "Default Sales Unit",
+      required: false,
+      aliases: ["defaultsalesunit", "salesunit"],
     },
     {
       key: "hsnSac",
@@ -828,9 +859,13 @@ export const ENTITY_TARGET_FIELDS: Record<
     { key: "brand", label: "Brand", required: false, aliases: ["brand", "make", "manufacturer"] },
     { key: "unit", label: "Primary Unit", required: true, aliases: ["primaryunit", "unit", "uom", "baseunit"] },
     { key: "altUnit1", label: "Alternate Unit 1", required: false, aliases: ["alternateunit1", "altunit1"] },
-    { key: "altFactor1", label: "Alt 1 Factor", required: false, aliases: ["alt1factor", "altfactor1", "factor1", "conversionfactor"] },
+    { key: "altFactor1", label: "Alt 1 Factor", required: false, aliases: ["alt1factor", "altfactor1", "alt1factor1altbase", "factor1", "conversionfactor"] },
+    { key: "altRole1", label: "Alt 1 Used For", required: false, aliases: ["alt1usedfor", "altrole1", "alt1role"] },
     { key: "altUnit2", label: "Alternate Unit 2", required: false, aliases: ["alternateunit2", "altunit2"] },
-    { key: "altFactor2", label: "Alt 2 Factor", required: false, aliases: ["alt2factor", "altfactor2", "factor2"] },
+    { key: "altFactor2", label: "Alt 2 Factor", required: false, aliases: ["alt2factor", "altfactor2", "alt2factor1altbase", "factor2"] },
+    { key: "altRole2", label: "Alt 2 Used For", required: false, aliases: ["alt2usedfor", "altrole2", "alt2role"] },
+    { key: "defaultPurchaseUnit", label: "Default Purchase Unit", required: false, aliases: ["defaultpurchaseunit", "purchaseunit"] },
+    { key: "defaultSalesUnit", label: "Default Sales Unit", required: false, aliases: ["defaultsalesunit", "salesunit"] },
     { key: "alternateUnit", label: "Alternate Unit", required: false, aliases: ["alternateunit", "altunit"] },
     { key: "altUnitNumerator", label: "Alt Numerator", required: false, aliases: ["altnumerator", "altnumeratorprimaryqty"] },
     { key: "altUnitDenominator", label: "Alt Denominator", required: false, aliases: ["altdenominator", "altdenominatoraltqty"] },
@@ -1335,18 +1370,38 @@ export class FieldMappingEngine {
             `Row ${rowNumber}: Service SAC code "${hsn}" must start with 99.`,
           );
         }
-        for (const [uKey, fKey, label] of [
-          ["altUnit1", "altFactor1", "Alt 1 Factor"],
-          ["altUnit2", "altFactor2", "Alt 2 Factor"],
+        const baseUpper = (values["unit"] ?? "").trim().toUpperCase();
+        const seenAlts = new Set<string>();
+        const parsedInlineAlts: Array<{ sym: string; role: string }> = [];
+        for (const [uKey, fKey, rKey, label] of [
+          ["altUnit1", "altFactor1", "altRole1", "Alt 1 Factor"],
+          ["altUnit2", "altFactor2", "altRole2", "Alt 2 Factor"],
         ] as const) {
           const altU = (values[uKey] ?? "").trim();
           const altF = (values[fKey] ?? "").trim();
+          const altRoleNorm = normalizeImportUnitRoleLabel(values[rKey]);
+          if (values[rKey] !== undefined && (altU || values[rKey]?.trim())) {
+            values[rKey] = altRoleNorm;
+          }
           if (altU || altF) {
             if (!altU || !altF) {
               rowErrors.push(
                 `Row ${rowNumber}: Both ${label} and Alternate Unit must be provided together.`,
               );
             } else {
+              const altUpper = altU.toUpperCase();
+              if (baseUpper && altUpper === baseUpper) {
+                rowErrors.push(
+                  `Row ${rowNumber}: Alternate unit "${altU}" cannot match Base unit "${values["unit"]}".`,
+                );
+              } else if (seenAlts.has(altUpper)) {
+                rowErrors.push(
+                  `Row ${rowNumber}: Duplicate alternate unit "${altU}" on the same item.`,
+                );
+              } else {
+                seenAlts.add(altUpper);
+                parsedInlineAlts.push({ sym: altUpper, role: altRoleNorm });
+              }
               try {
                 const dec = new Decimal(altF);
                 if (!dec.isFinite() || dec.lte(0) || dec.decimalPlaces() > 6) {
@@ -1362,6 +1417,26 @@ export class FieldMappingEngine {
                 );
               }
             }
+          }
+        }
+        const defPurUpper = (values["defaultPurchaseUnit"] ?? "").trim().toUpperCase();
+        if (defPurUpper) {
+          values["defaultPurchaseUnit"] = defPurUpper;
+          const matchedPur = parsedInlineAlts.find((a) => a.sym === defPurUpper);
+          if (matchedPur && matchedPur.role !== "both" && matchedPur.role !== "purchase") {
+            rowErrors.push(
+              `Row ${rowNumber}: Default purchase unit "${defPurUpper}" cannot use an alternate unit restricted to "${matchedPur.role}".`,
+            );
+          }
+        }
+        const defSalesUpper = (values["defaultSalesUnit"] ?? "").trim().toUpperCase();
+        if (defSalesUpper) {
+          values["defaultSalesUnit"] = defSalesUpper;
+          const matchedSales = parsedInlineAlts.find((a) => a.sym === defSalesUpper);
+          if (matchedSales && matchedSales.role !== "both" && matchedSales.role !== "sales") {
+            rowErrors.push(
+              `Row ${rowNumber}: Default sales unit "${defSalesUpper}" cannot use an alternate unit restricted to "${matchedSales.role}".`,
+            );
           }
         }
         const minOrderRaw = (values["reorderMinOrderQty"] ?? "").trim();

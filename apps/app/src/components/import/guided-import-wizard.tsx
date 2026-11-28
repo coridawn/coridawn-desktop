@@ -51,7 +51,6 @@ import {
 } from "@indisoftpro/ui/components/ui/tabs";
 import { toastManager } from "@indisoftpro/ui/components/ui/toast";
 import {
-  AlertTriangleIcon,
   ArrowLeftIcon,
   ArrowRightIcon,
   CheckCircle2Icon,
@@ -76,6 +75,12 @@ import {
   type UniversalImportPreviewData,
 } from "@/app/(shell)/import/actions";
 import { ImportReviewGrid } from "@/components/import/import-review-grid";
+import { OpeningAllocationDialog } from "@/components/import/opening-allocation-dialog";
+import type {
+  OpeningReconciliationResult,
+  WorkbookOpeningAllocationRow,
+  WorkbookUnitConversionRow,
+} from "@indisoftpro/contracts";
 import type {
   ImportReviewResult,
   ImportReviewRowItem,
@@ -86,16 +91,21 @@ import { useCompanyHref } from "@/lib/company-urls";
 
 type WizardStep = 1 | 2 | 3 | 4 | 5 | 6;
 
-const HUB_STEP_LABELS: Array<{ step: WizardStep; num: number; title: string }> = [
-  { step: 1, num: 1, title: "Source & template" },
-  { step: 2, num: 2, title: "Upload & sheet" },
-  { step: 3, num: 3, title: "Map columns" },
-  { step: 4, num: 4, title: "Review & fix" },
-  { step: 5, num: 5, title: "Import" },
-  { step: 6, num: 6, title: "Summary" },
-];
+const HUB_STEP_LABELS: Array<{ step: WizardStep; num: number; title: string }> =
+  [
+    { step: 1, num: 1, title: "Source & template" },
+    { step: 2, num: 2, title: "Upload & sheet" },
+    { step: 3, num: 3, title: "Map columns" },
+    { step: 4, num: 4, title: "Review & fix" },
+    { step: 5, num: 5, title: "Import" },
+    { step: 6, num: 6, title: "Summary" },
+  ];
 
-const LOCKED_STEP_LABELS: Array<{ step: WizardStep; num: number; title: string }> = [
+const LOCKED_STEP_LABELS: Array<{
+  step: WizardStep;
+  num: number;
+  title: string;
+}> = [
   { step: 1, num: 1, title: "Upload & template" },
   { step: 3, num: 2, title: "Map columns" },
   { step: 4, num: 3, title: "Review & fix" },
@@ -139,7 +149,11 @@ const ENTITY_OPTIONS: Array<{
   targetPath: ENTITY_TARGET_PATHS[spec.entityType] ?? "/import",
 }));
 
-function downloadBase64File(filename: string, base64: string, mimeType: string) {
+function downloadBase64File(
+  filename: string,
+  base64: string,
+  mimeType: string,
+) {
   const binary = atob(base64);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i += 1) {
@@ -248,12 +262,29 @@ export function GuidedImportWizard({
   >({});
   const [reviewLoading, setReviewLoading] = React.useState(false);
   const [reviewError, setReviewError] = React.useState<string | null>(null);
+  const [workbookUnitConversions, setWorkbookUnitConversions] = React.useState<
+    WorkbookUnitConversionRow[]
+  >([]);
+  const [workbookOpeningAllocations, setWorkbookOpeningAllocations] =
+    React.useState<WorkbookOpeningAllocationRow[]>([]);
+  const [reconciliationsByRow, setReconciliationsByRow] = React.useState<
+    Record<number, OpeningReconciliationResult>
+  >({});
+  const [orphanOpeningAllocations, setOrphanOpeningAllocations] =
+    React.useState<WorkbookOpeningAllocationRow[]>([]);
+  const [editingOpeningRowNumber, setEditingOpeningRowNumber] = React.useState<
+    number | null
+  >(null);
 
   const [templateDepth, setTemplateDepth] =
     React.useState<TemplateDepth>("basic");
   const [includeSampleRows, setIncludeSampleRows] = React.useState(true);
   const [catalogFilter, setCatalogFilter] = React.useState<
-    "all" | "inventory_foundation" | "accounting_foundation" | "catalog_pricing" | "balances_vouchers"
+    | "all"
+    | "inventory_foundation"
+    | "accounting_foundation"
+    | "catalog_pricing"
+    | "balances_vouchers"
   >("all");
   const [busy, setBusy] = React.useState(false);
   const [downloading, setDownloading] = React.useState<string | null>(null);
@@ -403,6 +434,11 @@ export function GuidedImportWizard({
       setReviewResult(null);
       setRowResolutions({});
       setReviewJobId("");
+      setWorkbookUnitConversions(res.data.workbookUnitConversions ?? []);
+      setWorkbookOpeningAllocations(res.data.workbookOpeningAllocations ?? []);
+      setReconciliationsByRow({});
+      setOrphanOpeningAllocations([]);
+      setEditingOpeningRowNumber(null);
 
       if (opts?.advanceToStep3) {
         setStep(3);
@@ -438,6 +474,8 @@ export function GuidedImportWizard({
   async function runServerValidation(
     nextRows: string[][] = editedRows,
     nextMap: Record<string, number> = columnMap,
+    nextUnitConvs: WorkbookUnitConversionRow[] = workbookUnitConversions,
+    nextOpeningAllocs: WorkbookOpeningAllocationRow[] = workbookOpeningAllocations,
   ): Promise<TransformRowsResult | null> {
     setBusy(true);
     setReviewLoading(true);
@@ -449,11 +487,15 @@ export function GuidedImportWizard({
           entityType,
           rows: nextRows,
           columnMap: nextMap,
+          unitConversions: nextUnitConvs,
+          openingAllocations: nextOpeningAllocs,
         }),
         reviewUniversalImportAction({
           entityType,
           rows: nextRows,
           columnMap: nextMap,
+          unitConversions: nextUnitConvs,
+          openingAllocations: nextOpeningAllocs,
         }),
       ]);
       if (!valRes.ok) {
@@ -464,6 +506,8 @@ export function GuidedImportWizard({
       if (revRes.ok) {
         setReviewResult(revRes.data.review);
         setReviewJobId(revRes.data.importJobId);
+        setReconciliationsByRow(revRes.data.reconciliationsByRow ?? {});
+        setOrphanOpeningAllocations(revRes.data.orphanAllocations ?? []);
         const initResolutions: Record<number, ImportRowResolutionChoice> = {};
         for (const r of revRes.data.review.rows) {
           initResolutions[r.rowNumber] = {
@@ -516,12 +560,104 @@ export function GuidedImportWizard({
       rawCells,
       columnMap,
       peerRows,
+      unitConversions: workbookUnitConversions,
+      openingAllocations: workbookOpeningAllocations,
     });
     if (!res.ok) {
       setReviewError(res.error);
       return;
     }
-    const updatedItem = res.data;
+    const updatedItem = res.data.row;
+    const updatedReconciliation = res.data.reconciliation;
+    if (updatedReconciliation) {
+      setReconciliationsByRow((prev) => ({
+        ...prev,
+        [rowNumber]: updatedReconciliation,
+      }));
+    }
+    setReviewResult((prev) => {
+      if (!prev) return prev;
+      const updatedRows = prev.rows.map((r) =>
+        r.rowNumber === rowNumber ? updatedItem : r,
+      );
+      return {
+        ...prev,
+        rows: updatedRows,
+        counts: recomputeReviewCounts(updatedRows),
+      };
+    });
+    setRowResolutions((prev) => ({
+      ...prev,
+      [rowNumber]: {
+        action: updatedItem.defaultResolution,
+        matchedId: updatedItem.matches[0]?.id ?? null,
+      },
+    }));
+  }
+
+  async function handleSaveOpeningAllocations(
+    rowNumber: number,
+    nextItemAllocations: WorkbookOpeningAllocationRow[],
+    summaryOverride?: { qty: string; rate: string },
+  ) {
+    const revItem = reviewResult?.rows.find((r) => r.rowNumber === rowNumber);
+    if (!revItem) return;
+    const itemNameKey = (revItem.values["name"] ?? "").trim().toLowerCase();
+    const itemSkuKey = (revItem.values["sku"] ?? "").trim().toLowerCase();
+
+    const filteredOthers = workbookOpeningAllocations.filter((a) => {
+      const k = a.itemKey.trim().toLowerCase();
+      return k !== itemNameKey && (!itemSkuKey || k !== itemSkuKey);
+    });
+    const nextAllocs = [...filteredOthers, ...nextItemAllocations];
+    setWorkbookOpeningAllocations(nextAllocs);
+
+    let nextRows = editedRows;
+    if (summaryOverride) {
+      const qtyCol = columnMap["openingQty"];
+      const rateCol = columnMap["openingRate"];
+      nextRows = editedRows.map((row, idx) => {
+        if (idx !== revItem.rowIndex) return row;
+        const cloned = [...row];
+        if (qtyCol !== undefined && qtyCol >= 0) {
+          while (cloned.length <= qtyCol) cloned.push("");
+          cloned[qtyCol] = summaryOverride.qty;
+        }
+        if (rateCol !== undefined && rateCol >= 0) {
+          while (cloned.length <= rateCol) cloned.push("");
+          cloned[rateCol] = summaryOverride.rate;
+        }
+        return cloned;
+      });
+      setEditedRows(nextRows);
+    }
+
+    const peerRows = (reviewResult?.rows ?? [])
+      .filter((r) => r.rowNumber !== rowNumber)
+      .map((r) => ({ rowNumber: r.rowNumber, values: r.values }));
+    const rawCells = nextRows[revItem.rowIndex] ?? revItem.rawCells;
+    const res = await revalidateImportRowAction({
+      entityType,
+      rowIndex: revItem.rowIndex,
+      rowNumber,
+      rawCells,
+      columnMap,
+      peerRows,
+      unitConversions: workbookUnitConversions,
+      openingAllocations: nextAllocs,
+    });
+    if (!res.ok) {
+      setReviewError(res.error);
+      return;
+    }
+    const updatedItem = res.data.row;
+    const updatedReconciliation = res.data.reconciliation;
+    if (updatedReconciliation) {
+      setReconciliationsByRow((prev) => ({
+        ...prev,
+        [rowNumber]: updatedReconciliation,
+      }));
+    }
     setReviewResult((prev) => {
       if (!prev) return prev;
       const updatedRows = prev.rows.map((r) =>
@@ -575,7 +711,11 @@ export function GuidedImportWizard({
   }
 
   async function handleDownloadErrorReport(
-    overrideRows?: Array<{ rowNumber: number; values: string[]; errors: string[] }>,
+    overrideRows?: Array<{
+      rowNumber: number;
+      values: string[];
+      errors: string[];
+    }>,
   ) {
     if (!preview) return;
     const errorPayload =
@@ -618,7 +758,8 @@ export function GuidedImportWizard({
 
     const chunkSize = 100;
     const batchKey =
-      reviewJobId || `${entityType}:${file?.name ?? googleSheetUrl}:${Date.now()}`;
+      reviewJobId ||
+      `${entityType}:${file?.name ?? googleSheetUrl}:${Date.now()}`;
     let activeJobId: string | undefined;
     let totalCreated = 0;
     let totalUpdated = 0;
@@ -631,6 +772,14 @@ export function GuidedImportWizard({
     }> = [];
 
     try {
+      const knownKeys: string[] = [];
+      for (const r of reviewResult?.rows ?? []) {
+        const nm = (r.values["name"] ?? "").trim();
+        const sk = (r.values["sku"] ?? "").trim();
+        if (nm) knownKeys.push(nm);
+        if (sk) knownKeys.push(sk);
+      }
+
       for (let start = 0; start < editedRows.length; start += chunkSize) {
         const end = Math.min(editedRows.length, start + chunkSize);
         const chunkRows = editedRows.slice(start, end);
@@ -669,6 +818,9 @@ export function GuidedImportWizard({
           batchKey: start === 0 ? batchKey : undefined,
           existingJobId: activeJobId,
           finalizeJob: isFinalChunk,
+          unitConversions: workbookUnitConversions,
+          openingAllocations: workbookOpeningAllocations,
+          knownItemKeys: start === 0 ? knownKeys : undefined,
         });
 
         if (!res.ok) {
@@ -749,8 +901,7 @@ export function GuidedImportWizard({
     if (!reviewResult) return validation?.validRows.length ?? 0;
     let count = 0;
     for (const r of reviewResult.rows) {
-      const action =
-        rowResolutions[r.rowNumber]?.action ?? r.defaultResolution;
+      const action = rowResolutions[r.rowNumber]?.action ?? r.defaultResolution;
       if (action !== "skip") count += 1;
     }
     return count;
@@ -811,7 +962,6 @@ export function GuidedImportWizard({
 
       {error && (
         <Alert variant="error">
-          <AlertTriangleIcon className="size-4" aria-hidden="true" />
           <AlertTitle>Import check failed</AlertTitle>
           <AlertDescription>{error}</AlertDescription>
         </Alert>
@@ -827,10 +977,17 @@ export function GuidedImportWizard({
                   Bulk import {activeEntityMeta.label} via spreadsheet
                 </h3>
                 <p className="text-xs text-muted-foreground">
-                  Choose Basic ({activeCatalogSpec.basicColumns.length} fields) or Advanced ({activeCatalogSpec.advancedColumns.length} fields) workbook with Field Guide, Reference Lists, and dropdowns.
+                  Choose Basic ({activeCatalogSpec.basicColumns.length} fields)
+                  or Advanced ({activeCatalogSpec.advancedColumns.length}{" "}
+                  fields) workbook with Field Guide, Reference Lists, and
+                  dropdowns.
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Template depth">
+              <div
+                className="flex flex-wrap items-center gap-1.5"
+                role="group"
+                aria-label="Template depth"
+              >
                 <Button
                   type="button"
                   size="sm"
@@ -842,7 +999,9 @@ export function GuidedImportWizard({
                 <Button
                   type="button"
                   size="sm"
-                  variant={templateDepth === "advanced" ? "primary" : "secondary"}
+                  variant={
+                    templateDepth === "advanced" ? "primary" : "secondary"
+                  }
                   onClick={() => setTemplateDepth("advanced")}
                 >
                   Advanced ({activeCatalogSpec.advancedColumns.length} cols)
@@ -959,7 +1118,8 @@ export function GuidedImportWizard({
                   {preview.format.toUpperCase()}
                 </Badge>
                 <span className="font-medium text-foreground">
-                  {preview.totalRows} row{preview.totalRows === 1 ? "" : "s"} detected
+                  {preview.totalRows} row{preview.totalRows === 1 ? "" : "s"}{" "}
+                  detected
                 </span>
                 <span className="text-muted-foreground">
                   · {preview.headers.length} columns
@@ -1030,8 +1190,14 @@ export function GuidedImportWizard({
               {(
                 [
                   { id: "all", label: "All masters (17)" },
-                  { id: "inventory_foundation", label: "1. Inventory Hierarchy" },
-                  { id: "accounting_foundation", label: "2. Accounts & Parties" },
+                  {
+                    id: "inventory_foundation",
+                    label: "1. Inventory Hierarchy",
+                  },
+                  {
+                    id: "accounting_foundation",
+                    label: "2. Accounts & Parties",
+                  },
                   { id: "catalog_pricing", label: "3. Goods, Services & GST" },
                   { id: "balances_vouchers", label: "4. Balances & Vouchers" },
                 ] as const
@@ -1077,14 +1243,19 @@ export function GuidedImportWizard({
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 min-w-0">
-                      <Badge variant="outline" className="tabular-nums shrink-0">
+                      <Badge
+                        variant="outline"
+                        className="tabular-nums shrink-0"
+                      >
                         #{opt.dependencyOrder}
                       </Badge>
                       <span className="text-sm font-semibold text-foreground truncate">
                         {opt.label}
                       </span>
                     </div>
-                    {selected && <Badge variant="primary-light">Selected</Badge>}
+                    {selected && (
+                      <Badge variant="primary-light">Selected</Badge>
+                    )}
                   </div>
                   <p className="text-xs text-muted-foreground">
                     {opt.description}
@@ -1098,13 +1269,20 @@ export function GuidedImportWizard({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-col gap-0.5">
                 <h3 className="text-sm font-semibold text-foreground">
-                  Smart Excel Workbook &amp; Template Kit ({activeEntityMeta.label})
+                  Smart Excel Workbook &amp; Template Kit (
+                  {activeEntityMeta.label})
                 </h3>
                 <p className="text-xs text-muted-foreground">
-                  4-tab Excel workbook with Field Guide, Reference Lists (UQC, State Codes &amp; workspace dropdowns), and auto-validation formulas.
+                  4-tab Excel workbook with Field Guide, Reference Lists (UQC,
+                  State Codes &amp; workspace dropdowns), and auto-validation
+                  formulas.
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Template depth">
+              <div
+                className="flex flex-wrap items-center gap-1.5"
+                role="group"
+                aria-label="Template depth"
+              >
                 <Button
                   type="button"
                   size="sm"
@@ -1116,10 +1294,13 @@ export function GuidedImportWizard({
                 <Button
                   type="button"
                   size="sm"
-                  variant={templateDepth === "advanced" ? "primary" : "secondary"}
+                  variant={
+                    templateDepth === "advanced" ? "primary" : "secondary"
+                  }
                   onClick={() => setTemplateDepth("advanced")}
                 >
-                  Advanced Mode ({activeCatalogSpec.advancedColumns.length} cols)
+                  Advanced Mode ({activeCatalogSpec.advancedColumns.length}{" "}
+                  cols)
                 </Button>
               </div>
             </div>
@@ -1163,7 +1344,9 @@ export function GuidedImportWizard({
                 size="sm"
                 onClick={() => setIncludeSampleRows((v) => !v)}
               >
-                {includeSampleRows ? "Samples: Included" : "Samples: Blank only"}
+                {includeSampleRows
+                  ? "Samples: Included"
+                  : "Samples: Blank only"}
               </Button>
             </div>
           </div>
@@ -1258,7 +1441,8 @@ export function GuidedImportWizard({
                   {preview.format.toUpperCase()}
                 </Badge>
                 <span className="font-medium text-foreground">
-                  {preview.totalRows} row{preview.totalRows === 1 ? "" : "s"} detected
+                  {preview.totalRows} row{preview.totalRows === 1 ? "" : "s"}{" "}
+                  detected
                 </span>
                 <span className="text-muted-foreground">
                   · {preview.headers.length} columns
@@ -1495,7 +1679,17 @@ export function GuidedImportWizard({
             loading={reviewLoading}
             error={reviewError}
             downloadingIssues={downloading === "error-report"}
-            onRetryReview={() => void runServerValidation(editedRows, columnMap)}
+            isItemEntity={
+              entityType === "items" ||
+              entityType === "goods" ||
+              entityType === "services"
+            }
+            reconciliationsByRow={reconciliationsByRow}
+            orphanAllocations={orphanOpeningAllocations}
+            onOpenOpeningEditor={(rowNum) => setEditingOpeningRowNumber(rowNum)}
+            onRetryReview={() =>
+              void runServerValidation(editedRows, columnMap)
+            }
             onCellCommit={(rowIdx, colIdx, val) =>
               void handleCellCommit(rowIdx, colIdx, val)
             }
@@ -1520,7 +1714,10 @@ export function GuidedImportWizard({
               setRowResolutions((prev) => {
                 const next = { ...prev };
                 for (const r of reviewResult.rows) {
-                  if (r.bucket === "exact_duplicate_existing" && r.matches[0]?.id) {
+                  if (
+                    r.bucket === "exact_duplicate_existing" &&
+                    r.matches[0]?.id
+                  ) {
                     next[r.rowNumber] = {
                       action: "update_existing",
                       matchedId: r.matches[0].id,
@@ -1587,7 +1784,8 @@ export function GuidedImportWizard({
             </ProgressTrack>
           </Progress>
           <p className="text-xs text-muted-foreground tabular-nums">
-            Processed {progressCount} of {progressTotal} rows in idempotent chunks
+            Processed {progressCount} of {progressTotal} rows in idempotent
+            chunks
           </p>
         </div>
       )}
@@ -1617,8 +1815,8 @@ export function GuidedImportWizard({
               </div>
               <p className="text-xs text-muted-foreground tabular-nums">
                 Batch ID: {importResult.jobId || "Recorded"} · Created{" "}
-                {importResult.created} · Updated {importResult.updated} · Skipped{" "}
-                {importResult.skipped}
+                {importResult.created} · Updated {importResult.updated} ·
+                Skipped {importResult.skipped}
               </p>
             </div>
           </div>
@@ -1655,17 +1853,112 @@ export function GuidedImportWizard({
               >
                 <DownloadIcon className="size-4" aria-hidden="true" />
                 <span>
-                  Download {importResult.errorRows.length} skipped row(s) (.xlsx)
+                  Download {importResult.errorRows.length} skipped row(s)
+                  (.xlsx)
                 </span>
               </Button>
             )}
 
-            <Button type="button" variant="tertiary" onClick={handleResetWizard}>
+            <Button
+              type="button"
+              variant="tertiary"
+              onClick={handleResetWizard}
+            >
               Import another file
             </Button>
           </div>
         </div>
       )}
+
+      {editingOpeningRowNumber !== null &&
+        (() => {
+          const revRow = reviewResult?.rows.find(
+            (r) => r.rowNumber === editingOpeningRowNumber,
+          );
+          if (!revRow) return null;
+          const rowName = (revRow.values["name"] ?? "").trim();
+          const rowSku = (revRow.values["sku"] ?? "").trim();
+          const isServ =
+            entityType === "services" || revRow.values["itemType"] === "service";
+          const baseSym = (
+            revRow.values["unit"] || (isServ ? "HRS" : "NOS")
+          ).trim();
+          const nameKey = rowName.toLowerCase();
+          const skuKey = rowSku.toLowerCase();
+          const itemAllocs = workbookOpeningAllocations.filter((a) => {
+            const k = a.itemKey.trim().toLowerCase();
+            return (nameKey && k === nameKey) || (skuKey && k === skuKey);
+          });
+          const itemUnitOptions: Array<{ symbol: string; factor: string }> = [];
+          const seenUnitSyms = new Set<string>([baseSym.toUpperCase()]);
+          for (const [uKey, fKey] of [
+            ["altUnit1", "altFactor1"],
+            ["altUnit2", "altFactor2"],
+          ] as const) {
+            const sym = (revRow.values[uKey] ?? "").trim().toUpperCase();
+            const fac = (revRow.values[fKey] ?? "").trim();
+            if (sym && fac && !seenUnitSyms.has(sym)) {
+              seenUnitSyms.add(sym);
+              itemUnitOptions.push({ symbol: sym, factor: fac });
+            }
+          }
+          for (const uc of workbookUnitConversions) {
+            const k = uc.itemKey.trim().toLowerCase();
+            if ((nameKey && k === nameKey) || (skuKey && k === skuKey)) {
+              const sym = uc.altUnitSymbol.trim().toUpperCase();
+              if (sym && uc.factor && !seenUnitSyms.has(sym)) {
+                seenUnitSyms.add(sym);
+                itemUnitOptions.push({ symbol: sym, factor: uc.factor });
+              }
+            }
+          }
+          const godownSet = new Set<string>(preview?.availableGodownNames ?? []);
+          if (revRow.values["godown"]?.trim()) {
+            godownSet.add(revRow.values["godown"].trim());
+          }
+          for (const a of workbookOpeningAllocations) {
+            if (a.godownName.trim()) godownSet.add(a.godownName.trim());
+          }
+          if (godownSet.size === 0) godownSet.add("Main Location");
+
+          return (
+            <OpeningAllocationDialog
+              open
+              onOpenChange={(isOpen) => {
+                if (!isOpen) setEditingOpeningRowNumber(null);
+              }}
+              itemName={rowName || `Row ${editingOpeningRowNumber}`}
+              itemSku={rowSku || null}
+              isService={isServ}
+              baseUnitSymbol={baseSym}
+              summaryQty={revRow.values["openingQty"] ?? "0"}
+              summaryRate={revRow.values["openingRate"] ?? "0.00"}
+              summaryGodown={revRow.values["godown"] ?? null}
+              summaryBatch={revRow.values["openingBatch"] ?? null}
+              summaryMfgDate={revRow.values["openingMfgDate"] ?? null}
+              summaryExpiryDate={revRow.values["openingExpiryDate"] ?? null}
+              batchTracking={
+                (revRow.values["batchTracking"] ?? "").toLowerCase() === "yes" ||
+                (revRow.values["isBatchWise"] ?? "").toLowerCase() === "yes" ||
+                (revRow.values["expiryTracking"] ?? "").toLowerCase() === "yes"
+              }
+              expiryTracking={
+                (revRow.values["expiryTracking"] ?? "").toLowerCase() === "yes" ||
+                (revRow.values["trackExpiry"] ?? "").toLowerCase() === "yes"
+              }
+              unitOptions={itemUnitOptions}
+              godownOptions={Array.from(godownSet)}
+              initialAllocations={itemAllocs}
+              onApply={(nextAllocs, summaryOverride) =>
+                handleSaveOpeningAllocations(
+                  editingOpeningRowNumber,
+                  nextAllocs,
+                  summaryOverride,
+                )
+              }
+            />
+          );
+        })()}
     </div>
   );
 }

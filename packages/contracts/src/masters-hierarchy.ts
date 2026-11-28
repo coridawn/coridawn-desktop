@@ -215,11 +215,29 @@ export const itemUnitFactorSchema = z
     },
   );
 
+export const ITEM_UNIT_ROLES = [
+  "both",
+  "purchase",
+  "sales",
+  "packaging",
+] as const;
+export type ItemUnitRole = (typeof ITEM_UNIT_ROLES)[number];
+
+export const itemUnitRoleSchema = z.enum(ITEM_UNIT_ROLES);
+
+export const ITEM_UNIT_ROLE_LABELS: Record<ItemUnitRole, string> = {
+  both: "Sales & Purchase",
+  purchase: "Purchase only",
+  sales: "Sales only",
+  packaging: "Packaging / Reporting",
+};
+
 export const itemUnitConversionInputSchema = z
   .object({
     altUnitId: z.string().uuid("Select a valid alternate unit."),
     baseUnitId: z.string().uuid("Select a valid base unit."),
     factor: itemUnitFactorSchema,
+    role: itemUnitRoleSchema.default("both"),
     sortOrder: z.number().int().min(0).default(0),
   })
   .refine((row) => row.altUnitId !== row.baseUnitId, {
@@ -241,5 +259,6 @@ export interface ItemUnitConversionRow {
   baseUnitName: string;
   baseUnitSymbol: string | null;
   factor: string;
+  role: ItemUnitRole;
   sortOrder: number;
 }

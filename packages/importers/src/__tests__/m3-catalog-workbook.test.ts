@@ -48,12 +48,13 @@ function readWorkbookXmlFromXlsx(buffer: Buffer): string {
 
 const GOLDEN_README_ADVANCED = [
   ["Template Version", CATALOG_WORKBOOK_VERSION],
-  ["Workbook Mode", "Advanced (39 item columns + Unit Conversions)"],
+  ["Workbook Mode", "Advanced (43 item columns + Unit Conversions + Opening Stock)"],
   ["Color Legend — Dark Blue Header", "Required column marked with * (must not be blank when row is filled)."],
   ["Color Legend — Ocean Blue / Slate", "Recommended / optional columns with built-in Excel dropdowns."],
   ["Color Legend — Grey Italic Row / Fill", "Grey Row 2 example is skipped on import; muted existing master rows are read-only reference seeds."],
   ["How Hierarchy Works (' > ')", "Use 'Parent > Child > Leaf' paths on Items (e.g. Electricals > Switchgear > MCB) or add new rows below existing rows on Stock Groups / Stock Categories (parents before children)."],
-  ["How Alternate Units Work", "Explicit formula: 1 Alternate Unit = Factor × Base Unit (factor > 0, up to 6 decimals, e.g. 1 Box = 12 Nos -> enter Factor = 12)."],
+  ["How Alternate Units Work", "Explicit formula: 1 Alternate Unit = Factor × Base Unit (factor > 0, up to 6 decimals, e.g. 1 Box = 12 Nos -> enter Factor = 12). Set 'Used for' (Sales & Purchase, Purchase only, Sales only, Packaging) and Default Purchase/Sales Units accordingly."],
+  ["How Opening Stock & Branches Work", "Rule A: Leave Items Opening quantity blank/0 and split by Godown/Batch on 'Opening Stock' (auto-summed). Rule B: Single opening on Items. Rule C: Both populated must match within 0.01 Base Units. Branches are derived automatically from each Godown."],
   ["Google Sheets Note", "Auto-growing dynamic Lists named ranges and Excel COUNTIF conditional formatting degrade in Google Sheets; upload via Indisoftpro's Import Review Grid for full duplicate checks and inline fixing."],
 ];
 
@@ -98,7 +99,7 @@ describe("M3 Dynamic ExcelJS Catalog Workbooks, Validation & Round-Trip", () => 
     );
   });
 
-  it("generates Basic (12 cols, 8 sheets) & Advanced (39 cols, 9 sheets) workbooks with named ranges, formulas, conditional formatting & cache hits", async () => {
+  it("generates Basic (12 cols, 8 sheets) & Advanced (43 cols, 10 sheets) workbooks with named ranges, formulas, conditional formatting & cache hits", async () => {
     const t0 = performance.now();
     const basic = await generateCatalogWorkbookXlsx(sampleCtx({ mode: "basic" }));
     const basicMs = performance.now() - t0;
@@ -117,7 +118,7 @@ describe("M3 Dynamic ExcelJS Catalog Workbooks, Validation & Round-Trip", () => 
     expect(adv1.catalogHash).toBe(computeCatalogVersionHash(sampleCtx({ mode: "advanced" })));
     expect(basic.headers).toHaveLength(12);
     expect(basic.headers).toEqual([...BASIC_ITEM_COLUMNS]);
-    expect(adv1.headers).toHaveLength(39);
+    expect(adv1.headers).toHaveLength(43);
     expect(adv1.headers).toEqual([...ADVANCED_ITEM_COLUMNS]);
 
     const wbBasic = new ExcelJS.Workbook();
@@ -144,6 +145,7 @@ describe("M3 Dynamic ExcelJS Catalog Workbooks, Validation & Round-Trip", () => 
       "Units",
       "Unit Conversions",
       "Godowns",
+      "Opening Stock",
       "Lists",
       "_meta",
     ]);
@@ -170,6 +172,7 @@ describe("M3 Dynamic ExcelJS Catalog Workbooks, Validation & Round-Trip", () => 
       "GstRates",
       "YesNo",
       "ItemTypes",
+      "UnitRoles",
     ]) {
       expect(workbookXml).toContain(`name="${defName}"`);
     }
@@ -379,5 +382,72 @@ describe("M3 Dynamic ExcelJS Catalog Workbooks, Validation & Round-Trip", () => 
     expect(invalidCheck.invalidRows).toHaveLength(1);
     expect(invalidCheck.invalidRows[0]?.errors.join(" ")).toMatch(/Max order qty/i);
     expect(invalidCheck.invalidRows[0]?.errors.join(" ")).toMatch(/Expiry date/i);
+  });
+
+  it("parses Unit Conversions roles & Opening Stock multi-godown rows and accepts v3.0 templates", async () => {
+    const wbOut = await generateCatalogWorkbookXlsx(
+      sampleCtx({
+        mode: "advanced",
+        populated: true,
+        existingItems: [
+          {
+            name: "Ball Bearing 6205",
+            sku: "BB-6205",
+            baseUnitSymbol: "NOS",
+            altUnit1: "BOX",
+            altFactor1: "10",
+            altRole1: "purchase",
+            defaultPurchaseUnit: "BOX",
+            defaultSalesUnit: "NOS",
+          },
+        ],
+        existingConversions: [
+          {
+            itemName: "Ball Bearing 6205",
+            itemSku: "BB-6205",
+            altUnitSymbol: "CTN",
+            baseUnitSymbol: "NOS",
+            factor: "100",
+            role: "packaging",
+          },
+        ],
+        existingOpeningSplits: [
+          {
+            itemName: "Ball Bearing 6205",
+            itemSku: "BB-6205",
+            godownName: "Main Location",
+            batchName: "B-01",
+            quantity: "2",
+            unitSymbol: "BOX",
+            rate: "1500.00",
+          },
+        ],
+      }),
+    );
+
+    const parsedV31 = await verifyAndParseCatalogWorkbook(wbOut.buffer, {
+      expectedCompanyId: "11111111-1111-4111-8111-111111111111",
+    });
+    expect(parsedV31.unitConversions[0]?.role).toBe("packaging");
+    expect(parsedV31.openingAllocations).toHaveLength(1);
+    expect(parsedV31.openingAllocations[0]).toMatchObject({
+      itemKey: "BB-6205",
+      godownName: "Main Location",
+      batchName: "B-01",
+      quantity: "2",
+      unitSymbol: "BOX",
+      rate: "1500",
+    });
+
+    // Simulate legacy v3.0 _meta version -> still accepted cleanly
+    const legacyWb = new ExcelJS.Workbook();
+    await legacyWb.xlsx.load(wbOut.buffer as unknown as ArrayBuffer);
+    legacyWb.getWorksheet("_meta")!.getCell(2, 2).value = "3.0";
+    const legacyBuf = Buffer.from(await legacyWb.xlsx.writeBuffer());
+    const parsedV30 = await verifyAndParseCatalogWorkbook(legacyBuf, {
+      expectedCompanyId: "11111111-1111-4111-8111-111111111111",
+    });
+    expect(parsedV30.version).toBe("3.0");
+    expect(parsedV30.headers).toHaveLength(39);
   });
 });

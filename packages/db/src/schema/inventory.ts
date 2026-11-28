@@ -229,6 +229,13 @@ export const stockItem = pgTable("stock_item", {
   leadTimeDays: integer("lead_time_days"),
   defaultSalesUnit: text("default_sales_unit"),
   defaultPurchaseUnit: text("default_purchase_unit"),
+  defaultSalesUnitId: uuid("default_sales_unit_id").references(() => unit.id, {
+    onDelete: "set null",
+  }),
+  defaultPurchaseUnitId: uuid("default_purchase_unit_id").references(
+    () => unit.id,
+    { onDelete: "set null" },
+  ),
   customFields: text("custom_fields"),
   notes: text("notes"),
   preferredSupplierId: uuid("preferred_supplier_id"),
@@ -676,6 +683,11 @@ export const itemUnitConversion = pgTable(
       .notNull()
       .references(() => unit.id, { onDelete: "restrict" }),
     factor: numeric("factor", { precision: 18, scale: 6 }).notNull(),
+    role: text("role", {
+      enum: ["both", "purchase", "sales", "packaging"],
+    })
+      .notNull()
+      .default("both"),
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),

@@ -72,6 +72,10 @@ export function getStockItemSelection(
       )
     : undefined;
 
+  const preferredUnit = isSalesFlow
+    ? item.defaultSalesUnit
+    : item.defaultPurchaseUnit;
+
   return {
     line: {
       stockItemId: item.id,
@@ -82,7 +86,10 @@ export function getStockItemSelection(
     },
     meta: {
       hsnSac: item.hsnSac ?? "",
-      unit: item.baseUnit || (item.itemType === "service" ? "Hrs" : "Nos"),
+      unit:
+        preferredUnit ||
+        item.baseUnit ||
+        (item.itemType === "service" ? "Hrs" : "Nos"),
     },
   };
 }

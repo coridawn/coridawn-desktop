@@ -445,13 +445,42 @@ export interface ItemUnitConversionCandidate {
   altUnitId: string;
   baseUnitId?: string | null;
   factor: string;
+  role?: "both" | "purchase" | "sales" | "packaging" | string | null;
   sortOrder?: number;
+}
+
+export function normalizeItemUnitRole(
+  raw: string | null | undefined,
+): "both" | "purchase" | "sales" | "packaging" {
+  const s = (raw ?? "").trim().toLowerCase();
+  if (!s || s === "both" || s === "sales & purchase" || s === "sales and purchase" || s === "all") {
+    return "both";
+  }
+  if (s === "purchase" || s === "purchase only" || s === "purchasing" || s === "buy") {
+    return "purchase";
+  }
+  if (s === "sales" || s === "sale" || s === "sales only" || s === "sell") {
+    return "sales";
+  }
+  if (
+    s === "packaging" ||
+    s === "packaging / reporting" ||
+    s === "packaging/reporting" ||
+    s === "reporting" ||
+    s === "pack"
+  ) {
+    return "packaging";
+  }
+  throw new Error(
+    `Invalid alternate unit role "${raw}". Use "Sales & Purchase", "Purchase only", "Sales only", or "Packaging".`,
+  );
 }
 
 /**
  * Validates normalized item alternate-unit conversions:
  * - Explicit semantics: `1 alt_unit = factor × base_unit`
  * - `factor > 0` with at most 6 decimal places
+ * - Valid role (`both`, `purchase`, `sales`, `packaging`)
  * - No self-conversion (`altUnitId !== baseUnitId`)
  * - No duplicate `altUnitId` rows on the same item
  * - No circular conversion chains
@@ -459,7 +488,13 @@ export interface ItemUnitConversionCandidate {
 export function validateItemUnitConversions(
   itemBaseUnitId: string | null | undefined,
   candidates: readonly ItemUnitConversionCandidate[],
-): Array<{ altUnitId: string; baseUnitId: string; factor: string; sortOrder: number }> {
+): Array<{
+  altUnitId: string;
+  baseUnitId: string;
+  factor: string;
+  role: "both" | "purchase" | "sales" | "packaging";
+  sortOrder: number;
+}> {
   if (candidates.length === 0) return [];
   if (!itemBaseUnitId) {
     throw new Error(
@@ -473,6 +508,7 @@ export function validateItemUnitConversions(
     altUnitId: string;
     baseUnitId: string;
     factor: string;
+    role: "both" | "purchase" | "sales" | "packaging";
     sortOrder: number;
   }> = [];
 
@@ -527,11 +563,68 @@ export function validateItemUnitConversions(
       altUnitId: altId,
       baseUnitId: rowBaseId,
       factor: factorDec.toFixed(6),
+      role: normalizeItemUnitRole(row.role),
       sortOrder: row.sortOrder ?? idx,
     });
   }
 
   return normalized;
+}
+
+/**
+ * Validates default purchase and sales units against the item's Base Unit and
+ * configured Alternate Unit roles (`both`, `purchase`, `sales`, `packaging`).
+ */
+export function validateDefaultTransactionUnits(params: {
+  baseUnitId: string | null | undefined;
+  conversions: ReadonlyArray<{
+    altUnitId: string;
+    role?: "both" | "purchase" | "sales" | "packaging" | string | null;
+  }>;
+  defaultPurchaseUnitId?: string | null;
+  defaultSalesUnitId?: string | null;
+}): { valid: boolean; errors: Record<string, string> } {
+  const errors: Record<string, string> = {};
+  const baseId = params.baseUnitId?.trim() || null;
+  const purchaseUnitId = params.defaultPurchaseUnitId?.trim() || null;
+  const salesUnitId = params.defaultSalesUnitId?.trim() || null;
+
+  const convRoleByUnitId = new Map<
+    string,
+    "both" | "purchase" | "sales" | "packaging"
+  >();
+  for (const c of params.conversions) {
+    if (c.altUnitId?.trim()) {
+      convRoleByUnitId.set(c.altUnitId.trim(), normalizeItemUnitRole(c.role));
+    }
+  }
+
+  if (purchaseUnitId && purchaseUnitId !== baseId) {
+    const role = convRoleByUnitId.get(purchaseUnitId);
+    if (!role) {
+      errors.defaultPurchaseUnitId =
+        "Default purchase unit must be the Base Unit or one of this item's Alternate Units.";
+    } else if (role !== "both" && role !== "purchase") {
+      errors.defaultPurchaseUnitId =
+        "Selected unit role is restricted and cannot be used as the Default Purchase Unit.";
+    }
+  }
+
+  if (salesUnitId && salesUnitId !== baseId) {
+    const role = convRoleByUnitId.get(salesUnitId);
+    if (!role) {
+      errors.defaultSalesUnitId =
+        "Default sales unit must be the Base Unit or one of this item's Alternate Units.";
+    } else if (role !== "both" && role !== "sales") {
+      errors.defaultSalesUnitId =
+        "Selected unit role is restricted and cannot be used as the Default Sales Unit.";
+    }
+  }
+
+  return {
+    valid: Object.keys(errors).length === 0,
+    errors,
+  };
 }
 
 /** Converts an alternate-unit quantity into base-unit quantity (`qty * factor`, `1 alt = factor × base`). */

@@ -5,3 +5,16 @@ export * from "./batch-utils";
 export * from "./hsn-suggestions";
 export * from "./import";
 export * from "./hierarchy";
+export {
+  findOrphanOpeningAllocations,
+  formatImportUnitRoleLabel,
+  mergeDuplicateWorkbookAllocations,
+  normalizeImportUnitRoleLabel,
+  reconcileItemOpeningStock,
+  validateImportedItemUnits,
+  type ItemUnitRole,
+  type OpeningReconciliationResult,
+  type ResolvedWorkbookOpeningAllocation,
+  type WorkbookOpeningAllocationRow,
+  type WorkbookUnitConversionRow,
+} from "@indisoftpro/contracts";

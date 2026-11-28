@@ -7,7 +7,19 @@ import type {
   TransformRowsResult,
 } from "@indisoftpro/importers";
 import { sortHierarchicalImportRows } from "@indisoftpro/importers";
-import { GODOWN_TYPES, type GodownType, type ReportScope } from "@indisoftpro/contracts";
+import {
+  GODOWN_TYPES,
+  findOrphanOpeningAllocations,
+  normalizeImportUnitRoleLabel,
+  reconcileItemOpeningStock,
+  validateImportedItemUnits,
+  type GodownType,
+  type ItemUnitRole,
+  type OpeningReconciliationResult,
+  type ReportScope,
+  type WorkbookOpeningAllocationRow,
+  type WorkbookUnitConversionRow,
+} from "@indisoftpro/contracts";
 import { createSql, schema, withTenantTx } from "@indisoftpro/db";
 import {
   createAccountGroup,
@@ -125,20 +137,56 @@ export function extractUnitConversionsFromImportRow(
   values: Record<string, string>,
   unitBySymbol: Map<string, UnitRow>,
   baseUnitId: string,
-): Array<{ altUnitId: string; factor: string; sortOrder: number }> | undefined {
-  const out: Array<{ altUnitId: string; factor: string; sortOrder: number }> = [];
-  const pairs: ReadonlyArray<readonly [string, string]> = [
-    ["altUnit1", "altFactor1"],
-    ["altUnit2", "altFactor2"],
+  extraSheetConversions: ReadonlyArray<WorkbookUnitConversionRow> = [],
+): Array<{
+  altUnitId: string;
+  factor: string;
+  role: ItemUnitRole;
+  sortOrder: number;
+}> | undefined {
+  const out: Array<{
+    altUnitId: string;
+    factor: string;
+    role: ItemUnitRole;
+    sortOrder: number;
+  }> = [];
+  const seenAltIds = new Set<string>();
+  const pairs: ReadonlyArray<readonly [string, string, string]> = [
+    ["altUnit1", "altFactor1", "altRole1"],
+    ["altUnit2", "altFactor2", "altRole2"],
   ];
   for (let idx = 0; idx < pairs.length; idx += 1) {
-    const [uKey, fKey] = pairs[idx]!;
+    const [uKey, fKey, rKey] = pairs[idx]!;
     const rawSym = (values[uKey] ?? "").trim().toUpperCase();
     const rawFac = (values[fKey] ?? "").trim();
     if (!rawSym || !rawFac) continue;
     const altUnit = unitBySymbol.get(rawSym);
-    if (!altUnit || altUnit.id === baseUnitId) continue;
-    out.push({ altUnitId: altUnit.id, factor: rawFac, sortOrder: idx });
+    if (!altUnit || altUnit.id === baseUnitId || seenAltIds.has(altUnit.id)) {
+      continue;
+    }
+    seenAltIds.add(altUnit.id);
+    out.push({
+      altUnitId: altUnit.id,
+      factor: rawFac,
+      role: normalizeImportUnitRoleLabel(values[rKey]),
+      sortOrder: out.length,
+    });
+  }
+  for (const extra of extraSheetConversions) {
+    const rawSym = extra.altUnitSymbol.trim().toUpperCase();
+    const rawFac = extra.factor.trim();
+    if (!rawSym || !rawFac) continue;
+    const altUnit = unitBySymbol.get(rawSym);
+    if (!altUnit || altUnit.id === baseUnitId || seenAltIds.has(altUnit.id)) {
+      continue;
+    }
+    seenAltIds.add(altUnit.id);
+    out.push({
+      altUnitId: altUnit.id,
+      factor: rawFac,
+      role: normalizeImportUnitRoleLabel(extra.role),
+      sortOrder: out.length,
+    });
   }
   return out.length > 0 ? out : undefined;
 }
@@ -159,12 +207,28 @@ export async function buildCatalogWorkbookContextForCompany(
       listProfitCentres(scope).catch(() => []),
     ]);
 
-  const [existingItems, existingConvs] = options.populated
+  const [existingItems, existingConvs, existingOpeningSplits] = options.populated
     ? await Promise.all([
         stockMasters.listItems(scope),
         stockMasters.listAllItemUnitConversions(scope),
+        withTenantTx(dbSql, scope.companyId, scope.userId, async (tx) => {
+          const rows = await tx
+            .select({
+              stockItemId: schema.stockOpening.stockItemId,
+              godownId: schema.stockOpening.godownId,
+              godownName: schema.stockOpening.godownName,
+              quantity: schema.stockOpening.quantity,
+              rate: schema.stockOpening.rate,
+              batchName: schema.stockOpening.batchName,
+              manufacturingDate: schema.stockOpening.manufacturingDate,
+              expiryDate: schema.stockOpening.expiryDate,
+            })
+            .from(schema.stockOpening)
+            .where(eq(schema.stockOpening.companyId, scope.companyId));
+          return rows;
+        }).catch(() => []),
       ])
-    : [[], []];
+    : [[], [], []];
 
   const groupPathById = new Map(groups.map((g) => [g.id, g.fullPath || g.name]));
   const catPathById = new Map(categories.map((c) => [c.id, c.fullPath || c.name]));
@@ -244,8 +308,22 @@ export async function buildCatalogWorkbookContextForCompany(
         barcode: it.barcode ?? "",
         altUnit1: cvs[0]?.altUnitSymbol ?? cvs[0]?.altUnitName ?? "",
         altFactor1: cvs[0]?.factor ?? "",
+        altRole1: cvs[0]?.role ?? "both",
         altUnit2: cvs[1]?.altUnitSymbol ?? cvs[1]?.altUnitName ?? "",
         altFactor2: cvs[1]?.factor ?? "",
+        altRole2: cvs[1]?.role ?? "both",
+        defaultPurchaseUnit:
+          (it.defaultPurchaseUnitId
+            ? unitSymById.get(it.defaultPurchaseUnitId)
+            : undefined) ??
+          it.defaultPurchaseUnit ??
+          "",
+        defaultSalesUnit:
+          (it.defaultSalesUnitId
+            ? unitSymById.get(it.defaultSalesUnitId)
+            : undefined) ??
+          it.defaultSalesUnit ??
+          "",
         reorderLevel: it.reorderLevel ?? "",
         reorderMinOrderQty: it.reorderMinOrderQty ?? it.minimumOrderQty ?? "",
         reorderMaxOrderQty: it.reorderMaxOrderQty ?? "",
@@ -278,8 +356,33 @@ export async function buildCatalogWorkbookContextForCompany(
         altUnitSymbol: cv.altUnitSymbol || cv.altUnitName,
         baseUnitSymbol: cv.baseUnitSymbol || cv.baseUnitName,
         factor: cv.factor,
+        role: cv.role ?? "both",
       };
     }),
+    existingOpeningSplits: existingOpeningSplits
+      .map((op) => {
+        const item = existingItems.find((i) => i.id === op.stockItemId);
+        if (!item) return null;
+        return {
+          itemName: item.name,
+          itemSku: item.sku ?? null,
+          godownName:
+            (op.godownId ? godownNameById.get(op.godownId) : undefined) ??
+            op.godownName ??
+            godowns.find((g) => g.allowDirectStock !== false)?.name ??
+            "Main Location",
+          batchName: op.batchName ?? null,
+          manufacturingDate: op.manufacturingDate ?? null,
+          expiryDate: op.expiryDate ?? null,
+          quantity: op.quantity,
+          unitSymbol:
+            (item.unitId ? unitSymById.get(item.unitId) : undefined) ??
+            item.unitSymbol ??
+            "NOS",
+          rate: op.rate,
+        };
+      })
+      .filter((x): x is NonNullable<typeof x> => x !== null),
   };
 }
 
@@ -617,19 +720,62 @@ async function isCompanyMultiGodownEnabled(
  * Non-existent godown names are allowed because commit auto-creates them as
  * direct-stock standard godowns.
  */
-export async function validateItemsGodownsForImport(
+function matchWorkbookRowsByItem<T extends { itemKey: string }>(
+  list: ReadonlyArray<T>,
+  itemName: string,
+  itemSku?: string | null,
+): T[] {
+  const nameKey = itemName.trim().toLowerCase();
+  const skuKey = (itemSku ?? "").trim().toLowerCase();
+  if (!nameKey && !skuKey) return [];
+  const seen = new Set<T>();
+  const out: T[] = [];
+  for (const row of list) {
+    const k = row.itemKey.trim().toLowerCase();
+    if (!k) continue;
+    if ((nameKey && k === nameKey) || (skuKey && k === skuKey)) {
+      if (!seen.has(row)) {
+        seen.add(row);
+        out.push(row);
+      }
+    }
+  }
+  return out;
+}
+
+export interface ItemsImportValidationSummary {
+  errorsByRow: Map<number, string[]>;
+  warningsByRow: Map<number, string[]>;
+  reconciliationsByRow: Record<number, OpeningReconciliationResult>;
+  orphanAllocations: WorkbookOpeningAllocationRow[];
+}
+
+export async function validateItemsForImport(
   scope: ReportScope,
   entityType: MappableEntityType,
   rows: ReadonlyArray<{ rowNumber: number; values: Record<string, string> }>,
-): Promise<Map<number, string[]>> {
+  options?: {
+    unitConversions?: WorkbookUnitConversionRow[];
+    openingAllocations?: WorkbookOpeningAllocationRow[];
+    checkOrphans?: boolean;
+  },
+): Promise<ItemsImportValidationSummary> {
   const errorsByRow = new Map<number, string[]>();
+  const warningsByRow = new Map<number, string[]>();
+  const reconciliationsByRow: Record<number, OpeningReconciliationResult> = {};
   if (
     (entityType !== "items" &&
       entityType !== "goods" &&
+      entityType !== "services" &&
       entityType !== "opening_stock") ||
     rows.length === 0
   ) {
-    return errorsByRow;
+    return {
+      errorsByRow,
+      warningsByRow,
+      reconciliationsByRow,
+      orphanAllocations: [],
+    };
   }
 
   const stockMasters = createStockMasters();
@@ -639,51 +785,183 @@ export async function validateItemsGodownsForImport(
   ]);
   const byName = new Map(godowns.map((g) => [g.name.trim().toLowerCase(), g]));
 
-  // Count distinct new godowns in this import batch so multi-godown checks match commit-time state.
+  // Count distinct new godowns across BOTH Items rows and Opening Stock allocations.
   const distinctNewGodownKeys = new Set<string>();
   for (const r of rows) {
     const gName = (r.values["godownName"] ?? r.values["godown"] ?? "").trim();
     if (!gName) continue;
     const key = gName.toLowerCase();
-    if (!byName.has(key)) {
-      distinctNewGodownKeys.add(key);
-    }
+    if (!byName.has(key)) distinctNewGodownKeys.add(key);
+  }
+  for (const alloc of options?.openingAllocations ?? []) {
+    const gName = alloc.godownName.trim();
+    if (!gName) continue;
+    const key = gName.toLowerCase();
+    if (!byName.has(key)) distinctNewGodownKeys.add(key);
   }
   const effectiveIsMultiGodown =
     multiGodownFlag || godowns.length + distinctNewGodownKeys.size > 1;
 
+  const sheetConvs = options?.unitConversions ?? [];
+  const sheetAllocs = options?.openingAllocations ?? [];
+  const knownItemKeys = new Set<string>();
+
   for (const r of rows) {
-    const gName = (r.values["godownName"] ?? r.values["godown"] ?? "").trim();
-    const matched = gName ? byName.get(gName.toLowerCase()) : undefined;
-    if (matched && (!matched.allowDirectStock || !matched.isActive)) {
-      errorsByRow.set(r.rowNumber, [
-        `Row ${r.rowNumber}: Godown "${matched.name}" is container-only or inactive and cannot hold direct stock.`,
-      ]);
+    const rowErrs: string[] = [];
+    const rowWarns: string[] = [];
+    const itemName = (r.values["name"] ?? "").trim();
+    const itemSku = (r.values["sku"] ?? "").trim();
+    if (itemName) knownItemKeys.add(itemName.toLowerCase());
+    if (itemSku) knownItemKeys.add(itemSku.toLowerCase());
+
+    if (entityType === "opening_stock") {
+      const gName = (r.values["godownName"] ?? r.values["godown"] ?? "").trim();
+      const matched = gName ? byName.get(gName.toLowerCase()) : undefined;
+      if (matched && (!matched.allowDirectStock || !matched.isActive)) {
+        rowErrs.push(
+          `Row ${r.rowNumber}: Godown "${matched.name}" is container-only or inactive and cannot hold direct stock.`,
+        );
+      } else if (!gName && Number(r.values["quantity"] ?? "0") > 0 && effectiveIsMultiGodown) {
+        rowErrs.push(
+          `Row ${r.rowNumber}: Select a godown for every opening stock row with quantity > 0.`,
+        );
+      }
+      if (rowErrs.length > 0) errorsByRow.set(r.rowNumber, rowErrs);
       continue;
     }
 
     const isService =
-      entityType !== "opening_stock" && r.values["itemType"] === "service";
-    const qtyRaw =
-      r.values["openingQty"] ??
-      r.values["openingQuantity"] ??
-      r.values["quantity"] ??
-      "0";
-    const parsedQty = Number(qtyRaw);
-    if (
-      !isService &&
-      !gName &&
-      Number.isFinite(parsedQty) &&
-      parsedQty > 0 &&
-      effectiveIsMultiGodown
-    ) {
-      errorsByRow.set(r.rowNumber, [
-        `Row ${r.rowNumber}: Select a godown for every opening stock row with quantity > 0.`,
-      ]);
+      entityType === "services" || r.values["itemType"] === "service";
+    const baseSym = (
+      r.values["unit"] || (isService ? "HRS" : "NOS")
+    ).trim();
+    const matchedSheetConvs = matchWorkbookRowsByItem(
+      sheetConvs,
+      itemName,
+      itemSku,
+    );
+    const matchedAllocs = matchWorkbookRowsByItem(
+      sheetAllocs,
+      itemName,
+      itemSku,
+    );
+
+    const unitValidation = validateImportedItemUnits({
+      rowLabel: `Row ${r.rowNumber}`,
+      isService,
+      baseUnitSymbol: baseSym,
+      inlineConversions: [
+        {
+          altUnitSymbol: r.values["altUnit1"],
+          factor: r.values["altFactor1"],
+          role: r.values["altRole1"],
+        },
+        {
+          altUnitSymbol: r.values["altUnit2"],
+          factor: r.values["altFactor2"],
+          role: r.values["altRole2"],
+        },
+      ],
+      sheetConversions: matchedSheetConvs,
+      defaultPurchaseUnit: r.values["defaultPurchaseUnit"],
+      defaultSalesUnit: r.values["defaultSalesUnit"],
+    });
+    if (!unitValidation.ok) {
+      rowErrs.push(...unitValidation.errors);
     }
+
+    const summaryGodown = (
+      r.values["godownName"] ??
+      r.values["godown"] ??
+      ""
+    ).trim();
+    if (summaryGodown) {
+      const matchedG = byName.get(summaryGodown.toLowerCase());
+      if (matchedG && (!matchedG.allowDirectStock || !matchedG.isActive)) {
+        rowErrs.push(
+          `Row ${r.rowNumber}: Godown "${matchedG.name}" is container-only or inactive and cannot hold direct stock.`,
+        );
+      }
+    }
+
+    const trackExpiryFlag = parseImportBoolean(
+      r.values["expiryTracking"] || r.values["trackExpiry"],
+      false,
+    );
+    const isBatchWiseFlag =
+      parseImportBoolean(
+        r.values["batchTracking"] || r.values["isBatchWise"],
+        false,
+      ) || trackExpiryFlag;
+
+    const reconcile = reconcileItemOpeningStock({
+      rowLabel: `Row ${r.rowNumber}`,
+      isService,
+      baseUnitSymbol: baseSym,
+      summaryQty: r.values["openingQty"] ?? r.values["openingQuantity"],
+      summaryRate: r.values["openingRate"],
+      summaryGodown,
+      summaryBatch: r.values["openingBatch"],
+      summaryMfgDate: r.values["openingMfgDate"],
+      summaryExpiryDate: r.values["openingExpiryDate"],
+      allocations: matchedAllocs,
+      unitFactorsBySymbol: unitValidation.unitFactorsBySymbol,
+      batchTracking: isBatchWiseFlag,
+      expiryTracking: trackExpiryFlag,
+    });
+    reconciliationsByRow[r.rowNumber] = reconcile;
+    rowErrs.push(...reconcile.errors);
+    rowWarns.push(...reconcile.warnings);
+
+    // Enforce Godown direct-stock & multi-godown rules on every resolved allocation
+    for (const alloc of reconcile.resolvedAllocations) {
+      const allocG = alloc.godownName.trim();
+      const matchedAllocG = allocG ? byName.get(allocG.toLowerCase()) : undefined;
+      if (matchedAllocG && (!matchedAllocG.allowDirectStock || !matchedAllocG.isActive)) {
+        rowErrs.push(
+          `Row ${r.rowNumber}: Godown "${matchedAllocG.name}" is container-only or inactive and cannot hold direct stock.`,
+        );
+      } else if (
+        !isService &&
+        !allocG &&
+        Number(alloc.baseQuantity) > 0 &&
+        effectiveIsMultiGodown
+      ) {
+        rowErrs.push(
+          `Row ${r.rowNumber}: Select a godown for every opening stock row with quantity > 0.`,
+        );
+      }
+    }
+
+    if (rowErrs.length > 0) errorsByRow.set(r.rowNumber, Array.from(new Set(rowErrs)));
+    if (rowWarns.length > 0) warningsByRow.set(r.rowNumber, Array.from(new Set(rowWarns)));
   }
 
-  return errorsByRow;
+  const orphanAllocations =
+    options?.checkOrphans !== false
+      ? findOrphanOpeningAllocations(knownItemKeys, sheetAllocs)
+      : [];
+
+  return {
+    errorsByRow,
+    warningsByRow,
+    reconciliationsByRow,
+    orphanAllocations,
+  };
+}
+
+export async function validateItemsGodownsForImport(
+  scope: ReportScope,
+  entityType: MappableEntityType,
+  rows: ReadonlyArray<{ rowNumber: number; values: Record<string, string> }>,
+  options?: {
+    unitConversions?: WorkbookUnitConversionRow[];
+    openingAllocations?: WorkbookOpeningAllocationRow[];
+    checkOrphans?: boolean;
+  },
+): Promise<Map<number, string[]>> {
+  const res = await validateItemsForImport(scope, entityType, rows, options);
+  return res.errorsByRow;
 }
 
 export interface MasterCommitResult {
@@ -784,6 +1062,9 @@ export async function commitExtendedMasterRows(params: {
   jobId: string;
   rowResolutions?: Record<number, ImportRowResolutionChoice>;
   rawRowsByNumber?: Map<number, string[]>;
+  unitConversions?: WorkbookUnitConversionRow[];
+  openingAllocations?: WorkbookOpeningAllocationRow[];
+  knownItemKeys?: string[];
 }): Promise<MasterCommitResult> {
   const {
     scope,
@@ -793,6 +1074,9 @@ export async function commitExtendedMasterRows(params: {
     jobId,
     rowResolutions,
     rawRowsByNumber,
+    unitConversions: sheetUnitConversions = [],
+    openingAllocations: sheetOpeningAllocations = [],
+    knownItemKeys,
   } = params;
   const stockMasters = createStockMasters();
   let created = 0;
@@ -1388,23 +1672,166 @@ export async function commitExtendedMasterRows(params: {
     const godownByName = new Map(
       existingGodowns.map((g) => [g.name.trim().toLowerCase(), g]),
     );
+    const ensureUnitBySymbol = async (rawSymbol: string): Promise<UnitRow> => {
+      const sym = rawSymbol.trim().toUpperCase();
+      const existingUnit = unitBySymbol.get(sym);
+      if (existingUnit) return existingUnit;
+      const createdUnit = await stockMasters.createUnit(scope, {
+        name: sym,
+        symbol: sym,
+        uqc: sym.slice(0, 3),
+        isSimple: true,
+      });
+      unitBySymbol.set(sym, createdUnit);
+      return createdUnit;
+    };
+    const resolveDirectGodown = async (
+      gName: string,
+      rowNumber: number,
+      qtyPositive: boolean,
+    ) => {
+      const trimmed = gName.trim();
+      let matched = trimmed ? godownByName.get(trimmed.toLowerCase()) : undefined;
+      if (matched && (!matched.allowDirectStock || !matched.isActive)) {
+        throw new Error(
+          `Row ${rowNumber}: Cannot assign opening stock to container-only or inactive godown "${matched.name}".`,
+        );
+      }
+      if (trimmed && !matched) {
+        matched = await stockMasters.createGodown(scope, {
+          name: trimmed,
+          godownType: "standard",
+          allowDirectStock: true,
+          includeInStockReports: true,
+          includeInAvailableStock: true,
+          isDefault: godownByName.size === 0,
+          isActive: true,
+        });
+        godownByName.set(matched.name.trim().toLowerCase(), matched);
+      } else if (!trimmed && qtyPositive) {
+        if (multiGodownFlag || godownByName.size > 1) {
+          throw new Error(
+            `Row ${rowNumber}: Select a godown for every opening stock row with quantity > 0.`,
+          );
+        }
+        matched = Array.from(godownByName.values()).find(
+          (g) => g.isActive && g.allowDirectStock,
+        );
+      }
+      return matched;
+    };
+
+    if (knownItemKeys && sheetOpeningAllocations.length > 0) {
+      const orphans = findOrphanOpeningAllocations(
+        new Set(knownItemKeys.map((k) => k.trim().toLowerCase())),
+        sheetOpeningAllocations,
+      );
+      if (orphans.length > 0) {
+        warnings.push(
+          `Skipped ${orphans.length} Opening Stock row(s) whose Item name / SKU was not found in the Items sheet (${orphans
+            .slice(0, 3)
+            .map((o) => o.itemKey)
+            .join(", ")}).`,
+        );
+      }
+    }
 
     for (const row of validRows) {
       const name = (row.values["name"] ?? "").trim();
       if (!name) continue;
+      const skuRaw = (row.values["sku"] ?? "").trim();
       const isService = entityType === "services" || row.values["itemType"] === "service";
       const unitSymbol = (row.values["unit"] || (isService ? "HRS" : "NOS"))
         .trim()
         .toUpperCase();
-      let unit = unitBySymbol.get(unitSymbol) ?? existingUnits[0];
-      if (!unit) {
-        unit = await stockMasters.createUnit(scope, {
-          name: unitSymbol,
-          symbol: unitSymbol,
-          uqc: unitSymbol.slice(0, 3),
-          isSimple: true,
+
+      const matchedSheetConvs = matchWorkbookRowsByItem(
+        sheetUnitConversions,
+        name,
+        skuRaw,
+      );
+      const matchedAllocs = matchWorkbookRowsByItem(
+        sheetOpeningAllocations,
+        name,
+        skuRaw,
+      );
+
+      const unitCheck = validateImportedItemUnits({
+        rowLabel: `Row ${row.rowNumber}`,
+        isService,
+        baseUnitSymbol: unitSymbol,
+        inlineConversions: [
+          {
+            altUnitSymbol: row.values["altUnit1"],
+            factor: row.values["altFactor1"],
+            role: row.values["altRole1"],
+          },
+          {
+            altUnitSymbol: row.values["altUnit2"],
+            factor: row.values["altFactor2"],
+            role: row.values["altRole2"],
+          },
+        ],
+        sheetConversions: matchedSheetConvs,
+        defaultPurchaseUnit: row.values["defaultPurchaseUnit"],
+        defaultSalesUnit: row.values["defaultSalesUnit"],
+      });
+      if (!unitCheck.ok) {
+        skipped += 1;
+        errorRows.push({
+          rowNumber: row.rowNumber,
+          values: rawRowsByNumber?.get(row.rowNumber) ?? [name],
+          errors: unitCheck.errors,
         });
-        unitBySymbol.set(unitSymbol, unit);
+        continue;
+      }
+
+      const trackExpiryFlag = parseImportBoolean(
+        row.values["expiryTracking"] || row.values["trackExpiry"],
+        false,
+      );
+      const isBatchWiseFlag =
+        parseImportBoolean(
+          row.values["batchTracking"] || row.values["isBatchWise"],
+          false,
+        ) || trackExpiryFlag;
+      const summaryGodown = (
+        row.values["godownName"] ??
+        row.values["godown"] ??
+        ""
+      ).trim();
+
+      const reconcile = reconcileItemOpeningStock({
+        rowLabel: `Row ${row.rowNumber}`,
+        isService,
+        baseUnitSymbol: unitSymbol,
+        summaryQty: row.values["openingQty"] ?? "0.0000",
+        summaryRate: row.values["openingRate"] ?? row.values["buyingPrice"] ?? "0.00",
+        summaryGodown,
+        summaryBatch: row.values["openingBatch"],
+        summaryMfgDate: row.values["openingMfgDate"],
+        summaryExpiryDate: row.values["openingExpiryDate"],
+        allocations: matchedAllocs,
+        unitFactorsBySymbol: unitCheck.unitFactorsBySymbol,
+        batchTracking: isBatchWiseFlag,
+        expiryTracking: trackExpiryFlag,
+      });
+      if (reconcile.errors.length > 0) {
+        skipped += 1;
+        errorRows.push({
+          rowNumber: row.rowNumber,
+          values: rawRowsByNumber?.get(row.rowNumber) ?? [name],
+          errors: reconcile.errors,
+        });
+        continue;
+      }
+      if (reconcile.warnings.length > 0) {
+        warnings.push(...reconcile.warnings);
+      }
+
+      const unit = await ensureUnitBySymbol(unitSymbol);
+      for (const conv of unitCheck.conversions) {
+        await ensureUnitBySymbol(conv.altUnitSymbol);
       }
 
       const group = await resolveOrCreateGroupPath(
@@ -1421,56 +1848,56 @@ export async function commitExtendedMasterRows(params: {
         row.values["category"],
       );
 
-      const openingQtyVal = isService ? "0.0000" : row.values["openingQty"] || "0.0000";
+      const openingQtyVal = isService ? "0.0000" : reconcile.effectiveQty;
       const buyingPriceVal =
         row.values["buyingPrice"]?.trim() ||
         row.values["openingRate"]?.trim() ||
         "0.00";
-      const rawOpeningRate = row.values["openingRate"]?.trim() || "0.00";
       const openingRateVal =
-        Number(rawOpeningRate) > 0
-          ? rawOpeningRate
+        Number(reconcile.effectiveRate) > 0
+          ? reconcile.effectiveRate
           : Number(openingQtyVal) > 0
             ? buyingPriceVal
-            : rawOpeningRate;
+            : reconcile.effectiveRate;
 
-      const godownName = (
-        row.values["godownName"] ??
-        row.values["godown"] ??
-        ""
-      ).trim();
-      let matchedGodown = godownName
-        ? godownByName.get(godownName.toLowerCase())
-        : undefined;
-      if (matchedGodown && (!matchedGodown.allowDirectStock || !matchedGodown.isActive)) {
-        throw new Error(
-          `Row ${row.rowNumber}: Cannot assign opening stock to container-only or inactive godown "${matchedGodown.name}".`,
+      let matchedGodown = await resolveDirectGodown(
+        summaryGodown,
+        row.rowNumber,
+        !isService &&
+          Number(openingQtyVal) > 0 &&
+          reconcile.resolvedAllocations.length === 0,
+      );
+
+      const resolvedOpeningBalances: Array<{
+        godownId: string | null;
+        unitId?: string | null;
+        batchName?: string | null;
+        manufacturingDate?: string | null;
+        expiryDate?: string | null;
+        quantity: string;
+        rate?: string;
+      }> = [];
+      for (const alloc of reconcile.resolvedAllocations) {
+        const gRow = await resolveDirectGodown(
+          alloc.godownName,
+          row.rowNumber,
+          Number(alloc.baseQuantity) > 0,
         );
-      }
-      if (godownName && !matchedGodown) {
-        // Mirror unit/group/category behavior: auto-create missing direct-stock standard godowns.
-        matchedGodown = await stockMasters.createGodown(scope, {
-          name: godownName,
-          godownType: "standard",
-          allowDirectStock: true,
-          includeInStockReports: true,
-          includeInAvailableStock: true,
-          isDefault: godownByName.size === 0,
-          isActive: true,
+        if (!matchedGodown && gRow) matchedGodown = gRow;
+        const allocUnitSym = (alloc.unitSymbol ?? unitSymbol).trim().toUpperCase();
+        const allocUnitRow = unitBySymbol.get(allocUnitSym) ?? unit;
+        resolvedOpeningBalances.push({
+          godownId: gRow?.id ?? null,
+          unitId: allocUnitRow.id,
+          batchName: alloc.batchName,
+          manufacturingDate: alloc.manufacturingDate,
+          expiryDate: alloc.expiryDate,
+          quantity: alloc.quantity,
+          rate: Number(alloc.rate) > 0 ? alloc.rate : openingRateVal,
         });
-        godownByName.set(matchedGodown.name.trim().toLowerCase(), matchedGodown);
-      } else if (!godownName && !isService && Number(openingQtyVal) > 0) {
-        if (multiGodownFlag || godownByName.size > 1) {
-          throw new Error(
-            `Row ${row.rowNumber}: Select a godown for every opening stock row with quantity > 0.`,
-          );
-        }
-        matchedGodown = Array.from(godownByName.values()).find(
-          (g) => g.isActive && g.allowDirectStock,
-        );
       }
 
-      const skuKey = (row.values["sku"] ?? "").trim().toLowerCase();
+      const skuKey = skuRaw.toLowerCase();
       const existing =
         (skuKey ? itemBySku.get(skuKey) : undefined) ??
         itemByName.get(name.toLowerCase());
@@ -1478,7 +1905,20 @@ export async function commitExtendedMasterRows(params: {
         row.values,
         unitBySymbol,
         unit.id,
+        matchedSheetConvs,
       );
+      const defPurchaseSym = (row.values["defaultPurchaseUnit"] ?? "")
+        .trim()
+        .toUpperCase();
+      const defSalesSym = (row.values["defaultSalesUnit"] ?? "")
+        .trim()
+        .toUpperCase();
+      const defPurchaseUnitRow = defPurchaseSym
+        ? unitBySymbol.get(defPurchaseSym)
+        : undefined;
+      const defSalesUnitRow = defSalesSym
+        ? unitBySymbol.get(defSalesSym)
+        : undefined;
       const policy = resolveImportRowPolicy({
         resolution: rowResolutions?.[row.rowNumber],
         existingId: existing?.id,
@@ -1488,23 +1928,12 @@ export async function commitExtendedMasterRows(params: {
         skipped += 1;
         continue;
       }
-      const trackExpiryFlag = parseImportBoolean(
-        row.values["expiryTracking"] || row.values["trackExpiry"],
-        false,
-      );
-      const isBatchWiseFlag =
-        parseImportBoolean(
-          row.values["batchTracking"] || row.values["isBatchWise"],
-          false,
-        ) || trackExpiryFlag;
       const parsedShelfLife = row.values["shelfLifeDays"]
         ? Number.parseInt(row.values["shelfLifeDays"], 10)
         : NaN;
       const parsedExpiryAlert = row.values["expiryAlertDays"]
         ? Number.parseInt(row.values["expiryAlertDays"], 10)
         : NaN;
-      const mfgDateRaw = (row.values["openingMfgDate"] ?? "").trim();
-      const expDateRaw = (row.values["openingExpiryDate"] ?? "").trim();
 
       const itemInput = {
         name,
@@ -1517,6 +1946,24 @@ export async function commitExtendedMasterRows(params: {
         stockCategoryId: category?.id ?? null,
         defaultGodownId: matchedGodown?.id ?? null,
         unitId: unit.id,
+        defaultPurchaseUnitId: isService
+          ? null
+          : (defPurchaseUnitRow?.id ?? unit.id),
+        defaultPurchaseUnit: isService
+          ? null
+          : (defPurchaseUnitRow?.symbol ??
+            defPurchaseUnitRow?.name ??
+            unit.symbol ??
+            unit.name),
+        defaultSalesUnitId: isService
+          ? null
+          : (defSalesUnitRow?.id ?? unit.id),
+        defaultSalesUnit: isService
+          ? null
+          : (defSalesUnitRow?.symbol ??
+            defSalesUnitRow?.name ??
+            unit.symbol ??
+            unit.name),
         unitConversions,
         hsnSac: row.values["hsnSac"] || null,
         gstRate: row.values["gstRate"] || "0.00",
@@ -1559,21 +2006,8 @@ export async function commitExtendedMasterRows(params: {
           row.values["reorderMaxOrderQty"] || row.values["reorderMax"] || null,
         godownId: matchedGodown?.id ?? null,
         openingBalances:
-          !isService && Number(openingQtyVal) > 0
-            ? [
-                {
-                  godownId: matchedGodown?.id ?? null,
-                  batchName: row.values["openingBatch"]?.trim() || null,
-                  manufacturingDate: /^\d{4}-\d{2}-\d{2}$/.test(mfgDateRaw)
-                    ? mfgDateRaw
-                    : null,
-                  expiryDate: /^\d{4}-\d{2}-\d{2}$/.test(expDateRaw)
-                    ? expDateRaw
-                    : null,
-                  quantity: openingQtyVal,
-                  rate: openingRateVal,
-                },
-              ]
+          !isService && resolvedOpeningBalances.length > 0
+            ? resolvedOpeningBalances
             : undefined,
         status: "active" as const,
         enforceSoftAck: policy.enforceSoftAck,

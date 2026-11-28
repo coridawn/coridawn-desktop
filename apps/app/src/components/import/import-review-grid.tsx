@@ -16,6 +16,10 @@ import type {
   ImportRowResolutionChoice,
 } from "@indisoftpro/services/duplicates";
 import type { TargetFieldDefinition } from "@indisoftpro/importers";
+import type {
+  OpeningReconciliationResult,
+  WorkbookOpeningAllocationRow,
+} from "@indisoftpro/contracts";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import {
   Alert,
@@ -53,6 +57,10 @@ export interface ImportReviewGridProps {
   loading?: boolean;
   error?: string | null;
   downloadingIssues?: boolean;
+  isItemEntity?: boolean;
+  reconciliationsByRow?: Record<number, OpeningReconciliationResult>;
+  orphanAllocations?: WorkbookOpeningAllocationRow[];
+  onOpenOpeningEditor?: (rowNumber: number) => void;
   onRetryReview?: () => void;
   onCellCommit: (rowIndex: number, colIndex: number, value: string) => void;
   onResolutionChange: (
@@ -161,6 +169,10 @@ export function ImportReviewGrid({
   loading = false,
   error = null,
   downloadingIssues = false,
+  isItemEntity = false,
+  reconciliationsByRow,
+  orphanAllocations,
+  onOpenOpeningEditor,
   onRetryReview,
   onCellCommit,
   onResolutionChange,
@@ -266,10 +278,73 @@ export function ImportReviewGrid({
                   {item.reasons[0]}
                 </p>
               )}
+              {!item.reasons[0] && item.warnings[0] && (
+                <p
+                  title={item.warnings.join("; ")}
+                  className="truncate text-xs text-warning-foreground"
+                >
+                  {item.warnings[0]}
+                </p>
+              )}
             </div>
           );
         },
       },
+      ...(isItemEntity
+        ? [
+            {
+              id: "openingReconciliation",
+              header: "Opening",
+              size: 210,
+              cell: ({ row }: { row: { original: ImportReviewRowItem } }) => {
+                const item = row.original;
+                const rec = reconciliationsByRow?.[item.rowNumber];
+                const isServ = item.values["itemType"] === "service";
+                if (isServ) {
+                  return (
+                    <span className="text-xs text-muted-foreground">
+                      Service
+                    </span>
+                  );
+                }
+                const summaryLabel = rec
+                  ? rec.allocationsCount > 0
+                    ? `${rec.allocationsCount} split${rec.allocationsCount === 1 ? "" : "s"} · ${rec.effectiveQty}`
+                    : "None"
+                  : "None";
+                const variant =
+                  rec?.status === "mismatch" || rec?.status === "invalid"
+                    ? "destructive-light"
+                    : rec?.status === "rolled_up" || rec?.status === "matched"
+                      ? "success-light"
+                      : rec?.status === "summary_only"
+                        ? "info-light"
+                        : "outline";
+                return (
+                  <div className="flex items-center justify-between gap-2">
+                    <Badge variant={variant} className="tabular-nums">
+                      {rec?.status === "mismatch"
+                        ? "Qty mismatch"
+                        : rec?.status === "rolled_up"
+                          ? `Summed · ${rec.allocationsCount}`
+                          : summaryLabel}
+                    </Badge>
+                    {onOpenOpeningEditor && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => onOpenOpeningEditor(item.rowNumber)}
+                      >
+                        Splits
+                      </Button>
+                    )}
+                  </div>
+                );
+              },
+            },
+          ]
+        : []),
       {
         id: "action",
         header: "Action",
@@ -350,6 +425,9 @@ export function ImportReviewGrid({
       onResolutionChange,
       onCellCommit,
       handleFocusNextCell,
+      isItemEntity,
+      reconciliationsByRow,
+      onOpenOpeningEditor,
     ],
   );
 
@@ -388,14 +466,18 @@ export function ImportReviewGrid({
       label: "Duplicate in file",
       count: counts.duplicate_in_file,
     },
-    { key: "similar_existing", label: "Similar", count: counts.similar_existing },
+    {
+      key: "similar_existing",
+      label: "Similar",
+      count: counts.similar_existing,
+    },
     { key: "invalid", label: "Needs fix", count: counts.invalid },
   ];
 
   return (
     <div className="flex flex-col gap-4">
       {error && (
-        <Alert variant="error" emphasis="left-accent" role="alert">
+        <Alert variant="error" role="alert">
           <AlertTitle>Review check encountered an error</AlertTitle>
           <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
             <span>{error}</span>
@@ -410,6 +492,22 @@ export function ImportReviewGrid({
                 <span>Retry</span>
               </Button>
             )}
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {orphanAllocations && orphanAllocations.length > 0 && (
+        <Alert variant="warning">
+          <AlertTitle>
+            {orphanAllocations.length} Opening Stock row(s) do not match an item
+          </AlertTitle>
+          <AlertDescription>
+            Orphan Item Name / SKU values on the &apos;Opening Stock&apos; sheet:{" "}
+            {orphanAllocations
+              .slice(0, 5)
+              .map((o) => o.itemKey)
+              .join(", ")}
+            . Fix the item name/SKU or those rows will be skipped during import.
           </AlertDescription>
         </Alert>
       )}
@@ -560,7 +658,10 @@ export function ImportReviewGrid({
               {table.getFlatHeaders().map((header) => (
                 <div
                   key={header.id}
-                  style={{ width: header.getSize(), minWidth: header.getSize() }}
+                  style={{
+                    width: header.getSize(),
+                    minWidth: header.getSize(),
+                  }}
                   className="px-2 truncate"
                 >
                   {flexRender(

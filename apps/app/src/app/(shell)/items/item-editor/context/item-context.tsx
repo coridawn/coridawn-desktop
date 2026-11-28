@@ -12,12 +12,15 @@ import React, {
 import { useRouter } from "next/navigation";
 import {
   createDefaultItemFormData,
+  findDuplicateOpeningAllocations,
   findHsnEntry,
   formatZodItemErrors,
   itemFormSchema,
   mapFormDataToItemSavePayload,
   mapStockItemRecordToFormData,
   suggestHsnMatches,
+  validateDefaultTransactionUnits,
+  validateItemUnitConversions,
   type FieldProvenance,
   type ItemFormData,
   type ItemTabId,
@@ -694,8 +697,79 @@ export function ItemContextProvider({
           return false;
         }
 
-        // 2. Prepare Canonical Save Payload via bidirectional mapper
+        // 2. Domain rules: alternate unit conversions, default unit roles, & opening allocations
         const validData = result.data;
+        const domainErrors: Record<string, string> = {};
+        if (validData.unitConversions.length > 0) {
+          try {
+            validateItemUnitConversions(validData.unitId, validData.unitConversions);
+          } catch (err) {
+            domainErrors.unitConversions =
+              err instanceof Error
+                ? err.message
+                : "Invalid alternate unit conversion.";
+          }
+        }
+        const defaultUnitCheck = validateDefaultTransactionUnits({
+          baseUnitId: validData.unitId,
+          conversions: validData.unitConversions,
+          defaultPurchaseUnitId: validData.defaultPurchaseUnitId,
+          defaultSalesUnitId: validData.defaultSalesUnitId,
+        });
+        if (!defaultUnitCheck.valid) {
+          Object.assign(domainErrors, defaultUnitCheck.errors);
+        }
+
+        if (!openingLocked && validData.itemType !== "service") {
+          const positiveOpening = validData.openingBalances.filter(
+            (r) => Number(r.quantity || "0") > 0,
+          );
+          const dupGroups = findDuplicateOpeningAllocations(positiveOpening);
+          if (dupGroups.length > 0) {
+            domainErrors.openingBalances =
+              "Duplicate opening stock rows found for the same godown and batch. Merge duplicate rows before saving.";
+          }
+          for (const row of positiveOpening) {
+            if (bundle.godowns.length > 1 && !row.godownId) {
+              domainErrors.openingBalances =
+                "Select a godown for every opening stock row with quantity > 0.";
+              break;
+            }
+            if ((validData.isBatchWise || validData.trackExpiry) && !row.batchName?.trim()) {
+              domainErrors.openingBalances =
+                "Enter a batch number for every opening stock row when batch tracking is enabled.";
+              break;
+            }
+            if (validData.trackExpiry && !row.expiryDate?.trim()) {
+              domainErrors.openingBalances =
+                "Enter an expiry date for every opening stock row when expiry tracking is enabled.";
+              break;
+            }
+            if (
+              row.manufacturingDate &&
+              row.expiryDate &&
+              row.expiryDate < row.manufacturingDate
+            ) {
+              domainErrors.openingBalances =
+                "Expiry date cannot be earlier than manufacturing date.";
+              break;
+            }
+          }
+        }
+
+        if (Object.keys(domainErrors).length > 0) {
+          dispatch({ type: "SET_ERRORS", errors: domainErrors });
+          dispatch({
+            type: "SET_SAVE_ERROR",
+            error:
+              Object.values(domainErrors)[0] ??
+              "Please resolve the highlighted validation errors.",
+          });
+          dispatch({ type: "SET_ACTIVE_TAB", tab: "overview" });
+          return false;
+        }
+
+        // 3. Prepare Canonical Save Payload via bidirectional mapper
         const payload = mapFormDataToItemSavePayload(validData, {
           units: bundle.units,
           openingLocked,

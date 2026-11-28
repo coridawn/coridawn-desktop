@@ -31,6 +31,11 @@ import {
   type TemplatePopulationMode,
   type TransformRowsResult,
 } from "@indisoftpro/importers";
+import type {
+  OpeningReconciliationResult,
+  WorkbookOpeningAllocationRow,
+  WorkbookUnitConversionRow,
+} from "@indisoftpro/contracts";
 import {
   buildCatalogWorkbookContextForCompany,
   buildPrefilledRowsForMaster,
@@ -38,7 +43,7 @@ import {
   loadCompanyTemplateLookups,
   loadExistingNamesAndValidateHierarchy,
   resolveImportRowPolicy,
-  validateItemsGodownsForImport,
+  validateItemsForImport,
 } from "./universal-master-commits";
 import { normaliseHeader } from "@indisoftpro/services";
 import {
@@ -625,6 +630,10 @@ export interface UniversalImportPreviewData {
   validation: TransformRowsResult;
   existingNames: string[];
   presets: UniversalImportPresetRow[];
+  workbookUnitConversions?: WorkbookUnitConversionRow[];
+  workbookOpeningAllocations?: WorkbookOpeningAllocationRow[];
+  availableGodownNames?: string[];
+  availableUnitSymbols?: string[];
 }
 
 export async function downloadCatalogWorkbookAction(input: {
@@ -753,6 +762,8 @@ export async function validateImportRowsAction(input: {
   entityType: MappableEntityType;
   rows: string[][];
   columnMap: Record<string, number>;
+  unitConversions?: WorkbookUnitConversionRow[];
+  openingAllocations?: WorkbookOpeningAllocationRow[];
 }): Promise<ActionResult<TransformRowsResult>> {
   const gate = await readGate();
   if (!gate.ok) return { ok: false, error: gate.error };
@@ -763,20 +774,41 @@ export async function validateImportRowsAction(input: {
       rows: input.rows,
       columnMap: input.columnMap,
     });
-    const godownErrors = await validateItemsGodownsForImport(
+    const validationRes = await validateItemsForImport(
       gate.scope,
       input.entityType,
       transformed.validRows,
+      {
+        unitConversions: input.unitConversions,
+        openingAllocations: input.openingAllocations,
+      },
     );
-    if (godownErrors.size > 0) {
+    const warnings = [...transformed.warnings];
+    if (validationRes.orphanAllocations.length > 0) {
+      warnings.push(
+        `${validationRes.orphanAllocations.length} Opening Stock row(s) do not match any item in Items sheet (${validationRes.orphanAllocations
+          .slice(0, 3)
+          .map((o) => o.itemKey)
+          .join(", ")}).`,
+      );
+    }
+    if (validationRes.errorsByRow.size > 0 || validationRes.warningsByRow.size > 0) {
       const keptValid = [];
       const movedInvalid = [...transformed.invalidRows];
       for (const r of transformed.validRows) {
-        const errs = godownErrors.get(r.rowNumber);
+        const errs = validationRes.errorsByRow.get(r.rowNumber);
+        const warns = validationRes.warningsByRow.get(r.rowNumber);
+        const updatedRow =
+          warns && warns.length > 0
+            ? { ...r, warnings: [...r.warnings, ...warns] }
+            : r;
         if (errs && errs.length > 0) {
-          movedInvalid.push({ ...r, errors: [...r.errors, ...errs] });
+          movedInvalid.push({
+            ...updatedRow,
+            errors: [...updatedRow.errors, ...errs],
+          });
         } else {
-          keptValid.push(r);
+          keptValid.push(updatedRow);
         }
       }
       return {
@@ -785,10 +817,11 @@ export async function validateImportRowsAction(input: {
           ...transformed,
           validRows: keptValid,
           invalidRows: movedInvalid,
+          warnings,
         },
       };
     }
-    return { ok: true, data: transformed };
+    return { ok: true, data: { ...transformed, warnings } };
   } catch (err) {
     return {
       ok: false,
@@ -802,7 +835,16 @@ export async function reviewUniversalImportAction(input: {
   entityType: MappableEntityType;
   rows: string[][];
   columnMap: Record<string, number>;
-}): Promise<ActionResult<{ importJobId: string; review: ImportReviewResult }>> {
+  unitConversions?: WorkbookUnitConversionRow[];
+  openingAllocations?: WorkbookOpeningAllocationRow[];
+}): Promise<
+  ActionResult<{
+    importJobId: string;
+    review: ImportReviewResult;
+    reconciliationsByRow: Record<number, OpeningReconciliationResult>;
+    orphanAllocations: WorkbookOpeningAllocationRow[];
+  }>
+> {
   const gate = await readGate();
   if (!gate.ok) return { ok: false, error: gate.error };
 
@@ -844,17 +886,23 @@ export async function reviewUniversalImportAction(input: {
       });
     }
 
-    const godownErrors = await validateItemsGodownsForImport(
+    const validationRes = await validateItemsForImport(
       gate.scope,
       input.entityType,
       reviewRows,
+      {
+        unitConversions: input.unitConversions,
+        openingAllocations: input.openingAllocations,
+      },
     );
-    if (godownErrors.size > 0) {
-      for (const r of reviewRows) {
-        const errs = godownErrors.get(r.rowNumber);
-        if (errs && errs.length > 0) {
-          r.errors = [...r.errors, ...errs];
-        }
+    for (const r of reviewRows) {
+      const errs = validationRes.errorsByRow.get(r.rowNumber);
+      if (errs && errs.length > 0) {
+        r.errors = Array.from(new Set([...r.errors, ...errs]));
+      }
+      const warns = validationRes.warningsByRow.get(r.rowNumber);
+      if (warns && warns.length > 0) {
+        r.warnings = Array.from(new Set([...(r.warnings ?? []), ...warns]));
       }
     }
 
@@ -869,6 +917,8 @@ export async function reviewUniversalImportAction(input: {
       data: {
         importJobId: crypto.randomUUID(),
         review,
+        reconciliationsByRow: validationRes.reconciliationsByRow,
+        orphanAllocations: validationRes.orphanAllocations,
       },
     };
   } catch (err) {
@@ -889,7 +939,14 @@ export async function revalidateImportRowAction(input: {
   rawCells: string[];
   columnMap: Record<string, number>;
   peerRows: Array<{ rowNumber: number; values: Record<string, string> }>;
-}): Promise<ActionResult<ImportReviewRowItem>> {
+  unitConversions?: WorkbookUnitConversionRow[];
+  openingAllocations?: WorkbookOpeningAllocationRow[];
+}): Promise<
+  ActionResult<{
+    row: ImportReviewRowItem;
+    reconciliation?: OpeningReconciliationResult;
+  }>
+> {
   const gate = await readGate();
   if (!gate.ok) return { ok: false, error: gate.error };
 
@@ -910,15 +967,21 @@ export async function revalidateImportRowAction(input: {
       }
     }
     const rowErrors = [...(iRow?.errors ?? [])];
-    const godownErrors = await validateItemsGodownsForImport(
+    const validationRes = await validateItemsForImport(
       gate.scope,
       input.entityType,
       [{ rowNumber: input.rowNumber, values }, ...input.peerRows],
+      {
+        unitConversions: input.unitConversions,
+        openingAllocations: input.openingAllocations,
+        checkOrphans: false,
+      },
     );
-    const singleRowGodownErrors = godownErrors.get(input.rowNumber);
-    if (singleRowGodownErrors && singleRowGodownErrors.length > 0) {
-      rowErrors.push(...singleRowGodownErrors);
+    const singleRowErrors = validationRes.errorsByRow.get(input.rowNumber);
+    if (singleRowErrors && singleRowErrors.length > 0) {
+      rowErrors.push(...singleRowErrors);
     }
+    const singleRowWarnings = validationRes.warningsByRow.get(input.rowNumber);
 
     const item = await revalidateImportRow(gate.scope, {
       entityType: input.entityType,
@@ -927,13 +990,21 @@ export async function revalidateImportRowAction(input: {
         rowNumber: input.rowNumber,
         values,
         rawCells: input.rawCells,
-        errors: rowErrors,
-        warnings: vRow?.warnings ?? [],
+        errors: Array.from(new Set(rowErrors)),
+        warnings: Array.from(
+          new Set([...(vRow?.warnings ?? []), ...(singleRowWarnings ?? [])]),
+        ),
       },
       peerRows: input.peerRows,
       companyHandle: gate.tenant.handle,
     });
-    return { ok: true, data: item };
+    return {
+      ok: true,
+      data: {
+        row: item,
+        reconciliation: validationRes.reconciliationsByRow[input.rowNumber],
+      },
+    };
   } catch (err) {
     return {
       ok: false,
@@ -1031,6 +1102,8 @@ export async function previewUniversalImportAction(input: {
 
     // If this is a M3 Dynamic Catalog workbook (_meta present OR README + Items sheets), verify signature/company hash strictly
     const catalogWarnings: string[] = [];
+    let workbookUnitConversions: WorkbookUnitConversionRow[] = [];
+    let workbookOpeningAllocations: WorkbookOpeningAllocationRow[] = [];
     if (
       effectiveFilename.toLowerCase().endsWith(".xlsx") &&
       (await isCatalogWorkbookXlsx(rawBuffer))
@@ -1038,6 +1111,13 @@ export async function previewUniversalImportAction(input: {
       const parsedCat = await verifyAndParseCatalogWorkbook(rawBuffer, {
         expectedCompanyId: gate.scope.companyId,
       });
+      workbookUnitConversions = parsedCat.unitConversions;
+      workbookOpeningAllocations = parsedCat.openingAllocations.map(
+        (alloc, idx) => ({
+          ...alloc,
+          id: `os-${alloc.rowNumber ?? idx}-${idx}`,
+        }),
+      );
       if (parsedCat.missingGroupPaths.length > 0) {
         catalogWarnings.push(
           `Will auto-create ${parsedCat.missingGroupPaths.length} typed stock group path(s) (${parsedCat.missingGroupPaths.slice(0, 3).join(", ")}).`,
@@ -1046,6 +1126,11 @@ export async function previewUniversalImportAction(input: {
       if (parsedCat.missingCategoryPaths.length > 0) {
         catalogWarnings.push(
           `Will auto-create ${parsedCat.missingCategoryPaths.length} typed category path(s) (${parsedCat.missingCategoryPaths.slice(0, 3).join(", ")}).`,
+        );
+      }
+      if (workbookOpeningAllocations.length > 0) {
+        catalogWarnings.push(
+          `Detected ${workbookOpeningAllocations.length} godown/batch allocation row(s) on the 'Opening Stock' sheet.`,
         );
       }
     }
@@ -1101,6 +1186,12 @@ export async function previewUniversalImportAction(input: {
         input.entityType,
         validation,
       );
+    const companyLookups =
+      input.entityType === "items" ||
+      input.entityType === "goods" ||
+      input.entityType === "services"
+        ? await loadCompanyTemplateLookups(gate.scope)
+        : null;
     if (catalogWarnings.length > 0) {
       enrichedValidation.warnings = [
         ...catalogWarnings,
@@ -1122,6 +1213,10 @@ export async function previewUniversalImportAction(input: {
         validation: enrichedValidation,
         existingNames,
         presets,
+        workbookUnitConversions,
+        workbookOpeningAllocations,
+        availableGodownNames: companyLookups?.context.godowns,
+        availableUnitSymbols: companyLookups?.context.units,
       },
     };
   } catch (err) {
@@ -1152,6 +1247,9 @@ export async function commitUniversalImportAction(input: {
   batchKey?: string;
   existingJobId?: string;
   finalizeJob?: boolean;
+  unitConversions?: WorkbookUnitConversionRow[];
+  openingAllocations?: WorkbookOpeningAllocationRow[];
+  knownItemKeys?: string[];
 }): Promise<
   ActionResult<{
     jobId: string;
@@ -1609,6 +1707,9 @@ export async function commitUniversalImportAction(input: {
         jobId,
         rowResolutions,
         rawRowsByNumber,
+        unitConversions: input.unitConversions,
+        openingAllocations: input.openingAllocations,
+        knownItemKeys: input.knownItemKeys,
       });
       created += extResult.created;
       updated += extResult.updated;
