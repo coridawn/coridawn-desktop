@@ -64,10 +64,6 @@ const BADGE_VARIANTS = [
   "caution-light",
   "destructive-light",
   "ai-light",
-  "info-outline",
-  "success-outline",
-  "warning-outline",
-  "destructive-outline",
 ] as const;
 
 export function WorkbenchBadgesSection() {
@@ -76,7 +72,8 @@ export function WorkbenchBadgesSection() {
       <FrameHeader>
         <FrameTitle>Badges & Semantic Status Matrix</FrameTitle>
         <FrameDescription>
-          @indisoftpro/ui/components/reui/badge variants at default and sm sizes.
+          @indisoftpro/ui/components/reui/badge variants at default and sm
+          sizes.
         </FrameDescription>
       </FrameHeader>
       <FramePanel className="flex flex-col gap-4">
@@ -135,9 +132,8 @@ export function WorkbenchActionsSection() {
           <Button variant="primary" disabled>
             Disabled
           </Button>
-          <Button variant="secondary" disabled>
-            <Spinner />
-            <span>Saving…</span>
+          <Button variant="secondary" loading>
+            Saving…
           </Button>
         </div>
 
@@ -162,8 +158,8 @@ export function WorkbenchActionsSection() {
             <PopoverPopup className="w-72">
               <PopoverTitle>GST HSN Rule</PopoverTitle>
               <PopoverDescription>
-                Businesses with aggregate turnover above ₹5 Cr must report 6-digit
-                HSN codes on B2B & B2C invoices.
+                Businesses with aggregate turnover above ₹5 Cr must report
+                6-digit HSN codes on B2B & B2C invoices.
               </PopoverDescription>
             </PopoverPopup>
           </Popover>
@@ -184,13 +180,22 @@ export function WorkbenchActionsSection() {
             <TabsTab value="batches">Godown Batches</TabsTab>
             <TabsTab value="history">Audit Log</TabsTab>
           </TabsList>
-          <TabsPanel value="summary" className="pt-3 text-sm text-muted-foreground">
+          <TabsPanel
+            value="summary"
+            className="pt-3 text-sm text-muted-foreground"
+          >
             Closing valuation uses weighted FIFO across 3 active godowns.
           </TabsPanel>
-          <TabsPanel value="batches" className="pt-3 text-sm text-muted-foreground">
+          <TabsPanel
+            value="batches"
+            className="pt-3 text-sm text-muted-foreground"
+          >
             2 batches active; FEFO dispatch enabled for perishable SKUs.
           </TabsPanel>
-          <TabsPanel value="history" className="pt-3 text-sm text-muted-foreground">
+          <TabsPanel
+            value="history"
+            className="pt-3 text-sm text-muted-foreground"
+          >
             Last edited by Meera Shah · 14 mins ago.
           </TabsPanel>
         </Tabs>
@@ -208,7 +213,8 @@ export function WorkbenchProgressMiscSection() {
         <FrameHeader>
           <FrameTitle>Loading Skeletons, Spinners & Work Progress</FrameTitle>
           <FrameDescription>
-            Skeleton placeholders, Spinner, and M7 Business Score / Work Hub widgets.
+            Skeleton placeholders, Spinner, and M7 Business Score / Work Hub
+            widgets.
           </FrameDescription>
         </FrameHeader>
         <FramePanel className="grid grid-cols-1 gap-6 md:grid-cols-2">

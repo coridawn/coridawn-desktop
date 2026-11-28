@@ -73,7 +73,7 @@ const LAYOUT_TEMPLATES: ReadonlyArray<{
   },
   {
     id: "classic-tally-gst",
-    name: "Classic Tally / Statutory GST Grid",
+    name: "Classic / Statutory GST Grid",
     badge: "GST Grid",
     description:
       "Bordered accounting grid with Seller/Buyer boxes, e-Way metadata, and declarations.",

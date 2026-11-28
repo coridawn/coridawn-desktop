@@ -39,7 +39,7 @@ export function FormCard({
       id={id}
       data-slot="form-card"
       className={cn(
-        "min-w-0 border border-border bg-card shadow-container",
+        "min-w-0 gap-y-3 bg-card shadow-none",
         highlighted && "ring-2 ring-ring",
         className,
       )}
@@ -65,10 +65,10 @@ export function FormCardHeader({
   className,
 }: FormCardHeaderProps): React.ReactElement {
   return (
-    <CardHeader className={cn("pb-3", className)}>
+    <CardHeader className={cn("p-0!", className)}>
       <div className="flex flex-col gap-0.5 min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <CardTitle className="text-sm font-semibold text-foreground">
+          <CardTitle className="text-lg font-medium text-foreground">
             {title}
           </CardTitle>
           {badge}
@@ -94,7 +94,12 @@ export function FormCardBody({
   className,
 }: FormCardBodyProps): React.ReactElement {
   return (
-    <CardPanel className={cn("flex flex-col gap-4 pt-0", className)}>
+    <CardPanel
+      className={cn(
+        "flex flex-col gap-4 rounded-frame shadow-container",
+        className,
+      )}
+    >
       {children}
     </CardPanel>
   );
@@ -158,10 +163,10 @@ export function FormCardCollapsible({
   return (
     <FormCard id={id} className={className}>
       <Collapsible open={open} onOpenChange={handleOpenChange}>
-        <CollapsibleTrigger className="flex w-full items-center justify-between gap-3 px-card-pad py-card-pad-sm text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <CollapsibleTrigger className="flex w-full items-center justify-between gap-3 p-card-pad-sm text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <div className="flex min-w-0 flex-col gap-0.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-semibold text-foreground">
+              <span className="text-lg font-medium text-foreground">
                 {title}
               </span>
               {badge}

@@ -29,7 +29,8 @@ export function WorkbenchFeedbackSection() {
         <FrameHeader>
           <FrameTitle>Alerts & Duplicate Guard Hints</FrameTitle>
           <FrameDescription>
-            Semantic Alert variants and M1 DuplicateHint hard/soft match feedback.
+            Semantic Alert variants and M1 DuplicateHint hard/soft match
+            feedback.
           </FrameDescription>
         </FrameHeader>
         <FramePanel className="flex flex-col gap-3">
@@ -55,10 +56,11 @@ export function WorkbenchFeedbackSection() {
             <Alert variant="error">
               <AlertTitle>GSTR-1 JSON validation failed</AlertTitle>
               <AlertDescription>
-                Row 14 has a 4-digit HSN code; 6 digits required above ₹5 Cr turnover.
+                Row 14 has a 4-digit HSN code; 6 digits required above ₹5 Cr
+                turnover.
               </AlertDescription>
               <AlertAction>
-                <Button size="sm" variant="secondary">
+                <Button size="sm" variant="secondary" tone="critical">
                   Review row
                 </Button>
               </AlertAction>
@@ -107,7 +109,9 @@ export function WorkbenchFeedbackSection() {
                     severity: "soft",
                     tier: "variant_similar",
                     score: 0.84,
-                    reasons: ["Similar name (84% match) with pack size variant"],
+                    reasons: [
+                      "Similar name (84% match) with pack size variant",
+                    ],
                     href: "/items",
                   },
                 ],

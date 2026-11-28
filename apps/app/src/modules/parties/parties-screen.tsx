@@ -2,7 +2,7 @@
 "use no memo";
 
 import Link from "next/link";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
 import { TDS_TCS_RULES } from "@indisoftpro/tax";
@@ -117,9 +117,12 @@ import {
   AlertTitle,
 } from "@indisoftpro/ui/components/ui/alert";
 import {
+  areSelectedIdsEqual,
   compareDecimalValues,
   fromSortingState,
+  pruneSelectedIds,
   resolveTableUpdater,
+  toRowSelectionState,
   toSortingState,
   updateSelectedIds,
 } from "@/lib/data-grid-state";
@@ -864,10 +867,23 @@ export function PartiesScreen({
     return cols;
   }, [canWrite, colMgr.columnSizing]);
 
-  const sorting = toSortingState(sorts);
-  const rowSelection: RowSelectionState = Object.fromEntries(
-    selectedIds.map((id) => [id, true]),
+  const filteredRowIds = useMemo(
+    () => new Set(filteredRows.map((party) => party.accountId)),
+    [filteredRows],
   );
+  const activeSelectedIds = useMemo(
+    () => pruneSelectedIds(selectedIds, filteredRowIds),
+    [selectedIds, filteredRowIds],
+  );
+  useEffect(() => {
+    setSelectedIds((prev) => {
+      const pruned = pruneSelectedIds(prev, filteredRowIds);
+      return areSelectedIdsEqual(prev, pruned) ? prev : pruned;
+    });
+  }, [filteredRowIds]);
+
+  const sorting = toSortingState(sorts);
+  const rowSelection: RowSelectionState = toRowSelectionState(activeSelectedIds);
   const table = useTable({
     features: dataGridFeatures,
     data: filteredRows,
@@ -893,11 +909,7 @@ export function PartiesScreen({
       setSorts(fromSortingState(resolveTableUpdater(updater, sorting))),
     onRowSelectionChange: (updater) =>
       setSelectedIds(
-        updateSelectedIds(
-          updater,
-          selectedIds,
-          new Set(filteredRows.map((party) => party.accountId)),
-        ),
+        updateSelectedIds(updater, activeSelectedIds, filteredRowIds),
       ),
     onColumnOrderChange: (updater) => {
       const next = resolveTableUpdater(updater, [

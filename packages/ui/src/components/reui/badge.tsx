@@ -35,22 +35,6 @@ const badgeVariants = cva(
         "ai-light": "bg-badge-ai text-badge-ai-foreground",
         "invert-light": "bg-invert/20 text-foreground",
         "focus-light": "bg-focus/20 text-focus-foreground",
-        "primary-outline": "border bg-surface border-border text-primary",
-        "warning-outline":
-          "border bg-surface border-badge-warning-border text-badge-warning-foreground",
-        "success-outline":
-          "border bg-surface border-badge-success-border text-badge-success-foreground",
-        "info-outline":
-          "border bg-surface border-badge-info-border text-badge-info-foreground",
-        "caution-outline":
-          "border bg-surface border-badge-caution-border text-badge-caution-foreground",
-        "destructive-outline":
-          "border bg-surface border-badge-critical-border text-badge-critical-foreground",
-        "ai-outline":
-          "border bg-surface border-badge-ai-border text-badge-ai-foreground",
-        "invert-outline": "border bg-surface border-border text-foreground",
-        "focus-outline":
-          "border bg-surface border-border text-focus-foreground",
       },
       size: {
         xs: "h-5 min-w-5 px-1.5 text-xs gap-1",

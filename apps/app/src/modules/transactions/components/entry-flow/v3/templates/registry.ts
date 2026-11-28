@@ -154,7 +154,7 @@ export const BUILTIN_TEMPLATES: Record<
   "classic-tally-gst": {
     version: 1,
     id: "classic-tally-gst",
-    name: "Classic Tally / Statutory GST Grid",
+    name: "Classic / Statutory GST Grid",
     category: "gst",
     description:
       "Traditional bordered Indian accounting grid with split Seller/Buyer/Consignee boxes, e-Way & vehicle metadata, vertical column borders, and declaration.",

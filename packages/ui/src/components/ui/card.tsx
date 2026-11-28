@@ -52,7 +52,7 @@ export function CardFrameHeader({
 }: useRender.ComponentProps<"div">): React.ReactElement {
   const defaultProps = {
     className: cn(
-      "relative grid auto-rows-min grid-rows-[auto_auto] items-start gap-x-4 px-card-pad py-card-pad-sm has-data-[slot=card-frame-action]:grid-cols-[1fr_auto]",
+      "relative grid auto-rows-min grid-rows-[auto_auto] items-start gap-x-4 px-card-sm has-data-[slot=card-frame-action]:grid-cols-[1fr_auto]",
       className,
     ),
     "data-slot": "card-frame-header",

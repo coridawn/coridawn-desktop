@@ -5,7 +5,7 @@ import {
   LoaderIcon,
   WarningCircleIcon,
   AlertTriangleIcon,
-  CheckCircleIcon,
+  CheckCircle2Icon,
   XIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import type React from "react";
@@ -20,7 +20,7 @@ const TOAST_ICONS = {
   error: AlertTriangleIcon,
   info: WarningCircleIcon,
   loading: LoaderIcon,
-  success: CheckCircleIcon,
+  success: CheckCircle2Icon,
   warning: AlertTriangleIcon,
 } as const;
 

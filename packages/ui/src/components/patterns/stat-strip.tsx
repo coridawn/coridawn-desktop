@@ -42,7 +42,7 @@ export function StatStrip({
       data-container=""
       data-slot="stat-strip"
       className={cn(
-        "grid overflow-hidden rounded-md border border-border bg-card divide-y sm:divide-y-0 sm:divide-x divide-border",
+        "grid overflow-hidden rounded-xl shadow-container bg-card divide-y sm:divide-y-0 sm:divide-x divide-border",
         items.length === 2 && "grid-cols-1 sm:grid-cols-2",
         items.length === 3 && "grid-cols-1 sm:grid-cols-3",
         items.length === 4 && "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4",

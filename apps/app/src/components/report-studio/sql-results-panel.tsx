@@ -92,6 +92,10 @@ const CHART_PALETTE = [
   "var(--chart-6)",
   "var(--chart-7)",
   "var(--chart-8)",
+  "var(--chart-9)",
+  "var(--chart-10)",
+  "var(--chart-11)",
+  "var(--chart-12)",
 ];
 
 const VIZ_LABELS: Record<ResultVizType, string> = {

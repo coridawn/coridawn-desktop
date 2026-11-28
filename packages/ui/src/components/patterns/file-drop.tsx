@@ -71,7 +71,7 @@ export function FileDrop({
         onDrop={handleDrop}
         onClick={() => fileInputRef.current?.click()}
         className={cn(
-          "flex flex-col items-center justify-center p-6 rounded-md border border-border bg-card transition-colors cursor-pointer",
+          "flex flex-col items-center justify-center p-6 rounded-lg border-2 border-dashed bg-card transition-colors cursor-pointer",
           isDragOver && "border-primary bg-primary/5",
           disabled && "opacity-60 cursor-not-allowed pointer-events-none",
         )}
@@ -86,7 +86,7 @@ export function FileDrop({
           disabled={disabled}
           unstyled
         />
-        <div className="flex size-9 items-center justify-center rounded-full bg-tint text-muted-foreground mb-2">
+        <div className="flex size-9 items-center justify-center rounded-full bg-muted text-muted-foreground mb-2">
           <UploadIcon className="size-4" />
         </div>
         <p className="text-sm font-medium text-foreground">
@@ -102,7 +102,7 @@ export function FileDrop({
           {files.map((file, idx) => (
             <div
               key={idx}
-              className="flex items-center gap-2 rounded-md border border-border bg-tint/60 px-2.5 py-1 text-xs"
+              className="flex items-center gap-2 rounded-lg border border-2 border-dashed bg-tint/60 px-2.5 py-1 text-xs"
             >
               <PaperclipIcon className="size-3.5 text-muted-foreground" />
               <span className="font-medium truncate max-w-[140px]">

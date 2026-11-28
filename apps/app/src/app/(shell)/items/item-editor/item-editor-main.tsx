@@ -70,9 +70,6 @@ export function ItemEditorMain() {
 
   const selectedUnit = bundle.units.find((u) => u.id === data.unitId);
   const selectedGroup = bundle.groups.find((g) => g.id === data.stockGroupId);
-  const selectedCategory = bundle.categories.find(
-    (c) => c.id === data.stockCategoryId,
-  );
 
   const marginSummary = React.useMemo(() => {
     try {
@@ -173,15 +170,15 @@ export function ItemEditorMain() {
           badge={
             <Badge
               variant={
-                data.itemType === "stock"
-                  ? "info-light"
-                  : data.itemType === "service"
-                    ? "secondary"
-                    : "neutral"
+                data.status === "active"
+                  ? "success-light"
+                  : data.status === "draft"
+                    ? "warning-light"
+                    : "secondary"
               }
               className="capitalize"
             >
-              {data.itemType}
+              {data.status}
             </Badge>
           }
           metadata={
@@ -312,28 +309,7 @@ export function ItemEditorMain() {
                     </SelectPopup>
                   </Select>
                 </div>
-                <div className="flex items-center justify-between gap-2 text-sm">
-                  <span className="text-muted-foreground">Group</span>
-                  <span className="truncate font-medium text-foreground">
-                    {selectedGroup?.fullPath ||
-                      selectedGroup?.name ||
-                      "Not selected"}
-                  </span>
-                </div>
-                {selectedCategory ? (
-                  <div className="flex items-center justify-between gap-2 text-sm">
-                    <span className="text-muted-foreground">Category</span>
-                    <span className="truncate font-medium text-foreground">
-                      {selectedCategory.fullPath || selectedCategory.name}
-                    </span>
-                  </div>
-                ) : null}
-                <div className="flex items-center justify-between gap-2 text-sm tabular-nums">
-                  <span className="text-muted-foreground">Alternate units</span>
-                  <span className="font-medium text-foreground">
-                    {data.unitConversions.length} configured
-                  </span>
-                </div>
+
                 {marginSummary ? (
                   <div className="flex items-center justify-between gap-2 border-t border-border pt-2 text-sm tabular-nums">
                     <span className="text-muted-foreground">Gross margin</span>

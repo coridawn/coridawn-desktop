@@ -24,7 +24,12 @@ function PopoverContent({
 }: PopoverPrimitive.Popup.Props &
   Pick<
     PopoverPrimitive.Positioner.Props,
-    "align" | "alignOffset" | "side" | "sideOffset" | "collisionPadding" | "anchor"
+    | "align"
+    | "alignOffset"
+    | "side"
+    | "sideOffset"
+    | "collisionPadding"
+    | "anchor"
   >) {
   return (
     <PopoverPrimitive.Portal>
@@ -40,7 +45,7 @@ function PopoverContent({
         <PopoverPrimitive.Popup
           data-slot="popover-content"
           className={cn(
-            "z-50 flex max-w-72 origin-(--transform-origin) flex-col gap-2.5 rounded-popover border-0 bg-popover p-2.5 text-label text-popover-foreground shadow-popover outline-hidden transition-[opacity,transform] duration-fast data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0",
+            "z-50 flex max-w-72 origin-(--transform-origin) flex-col rounded-popover border-0 bg-popover p-2.5 text-label text-popover-foreground shadow-popover outline-hidden transition-[opacity,transform] duration-fast data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0",
             className,
           )}
           {...props}

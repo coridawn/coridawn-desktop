@@ -177,7 +177,7 @@ function DataGridPagination(props: DataGridPaginationProps): JSX.Element {
     <div
       data-slot="data-grid-pagination"
       className={cn(
-        "flex grow flex-col flex-wrap items-center justify-between gap-2.5 py-2 sm:flex-row",
+        "flex grow flex-col flex-wrap items-center justify-between gap-2.5 py-2 px-3 sm:flex-row",
         mergedProps.className,
       )}
     >

@@ -174,4 +174,41 @@ describe("Wave 1B: Single-Tx FOR UPDATE master delete & archive FK guards", () =
       /in use or has a balance/i,
     );
   });
+
+  it("bulkDeleteItems deletes eligible items, deduplicates IDs, and skips protected items cleanly", async () => {
+    const deletableA = await masters.createItem(scope, {
+      name: "Bulk Deletable Bearing",
+      itemType: "stock",
+      unitId,
+      stockGroupId,
+      godownId,
+    });
+    const deletableB = await masters.createItem(scope, {
+      name: "Bulk Deletable Service",
+      itemType: "service",
+      unitId,
+    });
+
+    const result = await masters.bulkDeleteItems(scope, [
+      deletableA.id,
+      deletableA.id,
+      itemId,
+      deletableB.id,
+    ]);
+
+    expect(result.deletedIds).toEqual([deletableA.id, deletableB.id]);
+    expect(result.skipped).toEqual([
+      {
+        id: itemId,
+        name: "Guarded Item",
+        reason:
+          "This item is used in entries, orders, or price lists. Make it inactive instead.",
+      },
+    ]);
+
+    const remaining = await masters.listItems(scope);
+    expect(remaining.some((it) => it.id === deletableA.id)).toBe(false);
+    expect(remaining.some((it) => it.id === deletableB.id)).toBe(false);
+    expect(remaining.some((it) => it.id === itemId)).toBe(true);
+  });
 });

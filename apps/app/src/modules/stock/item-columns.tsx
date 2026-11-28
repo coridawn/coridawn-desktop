@@ -462,16 +462,13 @@ export function buildItemColumns({
               </MenuTrigger>
               <MenuPortal>
                 <MenuPopup align="end" className="min-w-36">
-                  <MenuItem onClick={() => openEdit(item)}>
+                  <MenuItem tone="neutral" onClick={() => openEdit(item)}>
                     Edit details
                   </MenuItem>
-                  <MenuItem onClick={() => toggleActive(item)}>
+                  <MenuItem tone="neutral" onClick={() => toggleActive(item)}>
                     {item.isActive ? "Deactivate" : "Activate"}
                   </MenuItem>
-                  <MenuItem
-                    onClick={() => setConfirm(item)}
-                    className="text-destructive focus:bg-destructive/10 focus:text-destructive"
-                  >
+                  <MenuItem tone="critical" onClick={() => setConfirm(item)}>
                     Delete
                   </MenuItem>
                 </MenuPopup>

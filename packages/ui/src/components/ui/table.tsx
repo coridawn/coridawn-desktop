@@ -30,7 +30,7 @@ export function Table({
       />
     ),
     className:
-      "relative w-full overflow-x-auto overflow-hidden rounded-card border-0 bg-card shadow-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring print:overflow-visible print:shadow-none",
+      "relative w-full overflow-x-auto overflow-hidden rounded-card border-0 bg-card shadow-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring print:overflow-visible print:shadow-none has-[.remove-shadow]:shadow-none",
     "data-slot": "table-container",
     "data-variant": variant,
     tabIndex: 0,

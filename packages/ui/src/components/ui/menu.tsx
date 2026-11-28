@@ -1,6 +1,10 @@
 "use client";
 
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
+import {
+  buttonVariants,
+  type ButtonProps,
+} from "@indisoftpro/ui/components/ui/button";
 import { ChevronRightIcon } from "@indisoftpro/ui/components/ui/icons";
 import type * as React from "react";
 import { cn } from "@indisoftpro/ui/lib/utils";
@@ -86,20 +90,45 @@ export function MenuItem({
   className,
   inset,
   variant = "default",
+  tone,
   ...props
 }: MenuPrimitive.Item.Props & {
   inset?: boolean;
   variant?: "default" | "destructive";
+  tone?: ButtonProps["tone"];
 }): React.ReactElement {
+  const effectiveTone: "neutral" | "critical" =
+    tone && tone !== "auto"
+      ? tone
+      : variant === "destructive"
+        ? "critical"
+        : "neutral";
+
   return (
     <MenuPrimitive.Item
       className={cn(
-        "flex min-h-7 cursor-default select-none items-center gap-2 rounded-option px-2.5 py-1.5 text-label text-foreground outline-none hover:bg-surface-hover focus:bg-surface-hover data-disabled:pointer-events-none data-highlighted:bg-surface-hover data-highlighted:text-foreground data-[selected]:bg-surface-selected data-inset:ps-8 data-[variant=destructive]:text-destructive data-[variant=destructive]:data-highlighted:bg-destructive/10 data-disabled:opacity-50 [&>svg:not([class*='opacity-'])]:opacity-80 [&>svg:not([class*='size-'])]:size-4 [&>svg]:pointer-events-none [&>svg]:-mx-0.5 [&>svg]:shrink-0",
+        buttonVariants({
+          size: "sm",
+          inlineSize: "fill",
+          tone: effectiveTone,
+          variant: "tertiary",
+        }),
+        // Adapt tertiary pill geometry for menu rows
+        "gap-2 justify-start rounded-option text-left",
+        // Keep Base UI keyboard highlight (`data-highlighted`) aligned with tertiary button fills
+        effectiveTone === "critical"
+          ? "focus:bg-fill-critical-soft data-highlighted:bg-fill-critical-soft data-highlighted:text-destructive"
+          : "focus:bg-fill-tertiary data-highlighted:bg-fill-tertiary data-highlighted:text-foreground",
+        // Override Button's solid `aria-disabled:bg-fill-disabled` for tertiary menu rows
+        "aria-disabled:bg-transparent aria-disabled:opacity-50 data-disabled:pointer-events-none data-disabled:opacity-50",
+        "data-[selected]:bg-surface-selected data-inset:ps-8",
+        "[&>svg:not([class*='opacity-'])]:opacity-80 [&>svg]:-mx-0.5",
         className,
       )}
       data-inset={inset}
       data-slot="menu-item"
-      data-variant={variant}
+      data-tone={effectiveTone}
+      data-variant={effectiveTone === "critical" ? "destructive" : variant}
       {...props}
     />
   );

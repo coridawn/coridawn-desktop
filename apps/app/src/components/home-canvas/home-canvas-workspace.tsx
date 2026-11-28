@@ -101,7 +101,7 @@ const ROW_SPAN_CLASS: Record<number, string> = {
 
 const CUSTOM_CHART_CONFIG: ChartConfig = {
   value: { label: "Current", color: "var(--chart-1)" },
-  priorValue: { label: "Prior Period", color: "var(--chart-3)" },
+  priorValue: { label: "Prior Period", color: "var(--chart-compare)" },
 };
 
 const METRIC_OPTIONS: Array<{ value: CustomCardMetricKey; label: string }> = [
@@ -238,7 +238,7 @@ function CustomCardContent({
             <Line
               type="monotone"
               dataKey="priorValue"
-              stroke="var(--chart-3)"
+              stroke="var(--chart-compare)"
               strokeWidth={1.5}
               strokeDasharray="4 4"
               dot={false}
@@ -260,13 +260,17 @@ function CustomCardContent({
           <Bar
             dataKey="value"
             fill="var(--chart-1)"
+            stroke="var(--background)"
+            strokeWidth={1}
             radius={[4, 4, 0, 0]}
             isAnimationActive={false}
           />
           {card.comparisonMode === "prior_period" && (
             <Bar
               dataKey="priorValue"
-              fill="var(--chart-3)"
+              fill="var(--chart-compare)"
+              stroke="var(--background)"
+              strokeWidth={1}
               radius={[4, 4, 0, 0]}
               isAnimationActive={false}
             />

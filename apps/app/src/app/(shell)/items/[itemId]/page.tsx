@@ -373,7 +373,7 @@ export default async function ItemPage({
                     reorderSuggestion.status === "healthy" ||
                     reorderSuggestion.status === "unconfigured"
                       ? "h-1.5 rounded-full bg-success"
-                      : "h-1.5 rounded-full bg-surface-secondary"
+                      : "h-1.5 rounded-full bg-bar-stale"
                   }
                 />
                 <span
@@ -392,7 +392,7 @@ export default async function ItemPage({
                   className={
                     reorderSuggestion.status === "reorder_required"
                       ? "h-1.5 rounded-full bg-warning"
-                      : "h-1.5 rounded-full bg-surface-secondary"
+                      : "h-1.5 rounded-full bg-bar-stale"
                   }
                 />
                 <span
@@ -410,7 +410,7 @@ export default async function ItemPage({
                   className={
                     reorderSuggestion.status === "out_of_stock"
                       ? "h-1.5 rounded-full bg-destructive"
-                      : "h-1.5 rounded-full bg-surface-secondary"
+                      : "h-1.5 rounded-full bg-bar-stale"
                   }
                 />
                 <span

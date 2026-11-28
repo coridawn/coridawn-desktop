@@ -117,7 +117,7 @@ export function KpiSparklineCard({
                 <Line
                   type="monotone"
                   dataKey="previous"
-                  stroke="var(--chart-neutral)"
+                  stroke="var(--chart-compare)"
                   strokeWidth={1.5}
                   strokeDasharray="3 3"
                   dot={false}
@@ -127,7 +127,7 @@ export function KpiSparklineCard({
               <Line
                 type="monotone"
                 dataKey="current"
-                stroke="var(--chart-2)"
+                stroke="var(--chart-1)"
                 strokeWidth={2}
                 dot={false}
                 isAnimationActive={false}

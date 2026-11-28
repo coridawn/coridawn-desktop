@@ -175,7 +175,7 @@ export function PageHeader({
     );
   }
 
-  // 2. Classic Tally Statutory GST Header (full bordered banner + Seller block)
+  // 2. Classic Statutory GST Header (full bordered banner + Seller block)
   if (canonicalTemplate === "classic-tally-gst") {
     return (
       <header

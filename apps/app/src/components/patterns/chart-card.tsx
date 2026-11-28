@@ -92,8 +92,11 @@ export function ChartCard({
               {keys.map((k, i) => (
                 <Area
                   dataKey={k}
-                  fill={`var(--color-${k})`}
-                  fillOpacity={i === 0 ? 0.08 : 0}
+                  fill={
+                    i === 0
+                      ? `color-mix(in oklch, var(--color-${k}) 10%, transparent)`
+                      : "transparent"
+                  }
                   key={k}
                   stroke={`var(--color-${k})`}
                   strokeWidth={2}
@@ -118,6 +121,8 @@ export function ChartCard({
                   fill={`var(--color-${k})`}
                   key={k}
                   radius={4}
+                  stroke="var(--background)"
+                  strokeWidth={1}
                 />
               ))}
             </BarChart>

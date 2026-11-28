@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import type { IsoDate, ReportScope } from "@indisoftpro/contracts";
 import { createSql } from "@indisoftpro/db";
 import { ADVANCED_ITEM_COLUMNS, FieldMappingEngine } from "@indisoftpro/importers";
+import { createPurchaseOrder } from "@indisoftpro/services/procurement";
 import { createStockMasters } from "@indisoftpro/services/stock";
 import { createTransactionService } from "@indisoftpro/services/transactions";
 import {
@@ -358,5 +359,150 @@ test.describe("Wave 2 (wh-u2): Batch Mfg/Expiry, FEFO Picker & Per-Line Leaf God
     expect(Number(importedItem?.buyingPrice)).toBe(520);
     expect(Number(importedItem?.openingRate)).toBe(4.1);
     expect(Number(importedItem?.openingQuantity)).toBe(10);
+  });
+
+  test("fixes runaway checkbox selection under /items filters and supports bulk Delete with mixed skip reporting", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    assertQaDatabase();
+
+    const session = await signInAs(page.context(), {
+      role: "owner",
+      name: "Items Bulk Delete QA Owner",
+    });
+    const { companyId } = await createCompany(page.context().request, {
+      legalName: "Bearings & Bulk Delete QA",
+      state: "27",
+    });
+
+    const stockMasters = createStockMasters();
+    const txService = createTransactionService();
+    const scope: ReportScope = {
+      companyId,
+      userId: session.userId,
+      period: {
+        key: "this_fy",
+        from: "2026-04-01" as IsoDate,
+        to: "2027-03-31" as IsoDate,
+      },
+    };
+
+    const [unitRows, godownRows] = await Promise.all([
+      stockMasters.listUnits(scope),
+      stockMasters.listGodowns(scope),
+    ]);
+    const unitId =
+      unitRows[0]?.id ??
+      (
+        await stockMasters.createUnit(scope, {
+          name: "Pieces",
+          symbol: "PCS",
+          isSimple: true,
+        })
+      ).id;
+    const godownId = godownRows[0]?.id ?? null;
+    const bearingsGroup = await stockMasters.createStockGroup(scope, {
+      name: "Bearings",
+    });
+    const fastenersGroup = await stockMasters.createStockGroup(scope, {
+      name: "Fasteners",
+    });
+
+    await stockMasters.createItem(scope, {
+      name: "Ball Bearing 6205",
+      itemType: "stock",
+      unitId,
+      stockGroupId: bearingsGroup.id,
+      godownId,
+    });
+    const deletableFastener = await stockMasters.createItem(scope, {
+      name: "M8 Anchor Bolt",
+      itemType: "stock",
+      unitId,
+      stockGroupId: fastenersGroup.id,
+      godownId,
+    });
+    const usedFastener = await stockMasters.createItem(scope, {
+      name: "Voucher Protected Nut",
+      itemType: "stock",
+      unitId,
+      stockGroupId: fastenersGroup.id,
+      godownId,
+    });
+
+    const supplier = await txService.createParty(scope, {
+      name: "PO Guard Supplier",
+      partyType: "creditor",
+      stateCode: "27",
+    });
+    await createPurchaseOrder(scope, {
+      supplierAccountId: supplier.id,
+      poDate: "2026-04-10" as IsoDate,
+      ...(godownId ? { deliveryGodownId: godownId } : {}),
+      lines: [
+        {
+          stockItemId: usedFastener.id,
+          itemName: usedFastener.name,
+          orderedQty: "1",
+          rate: "100.00",
+          gstRate: "0.00",
+          ...(godownId ? { godownId } : {}),
+        },
+      ],
+    });
+
+    await page.goto(`${app}/items`, {
+      waitUntil: "domcontentloaded",
+    });
+
+    const selectAll = page.getByRole("checkbox", { name: "Select all" });
+    await expect(selectAll).toBeVisible({ timeout: 15_000 });
+
+    // 1. Select all 3 items -> search down to 1 ("Ball Bearing 6205") -> selection must prune to 1, never multiply!
+    await selectAll.click();
+    const bulkBar = page.locator('[data-slot="bulk-action-bar"]');
+    await expect(bulkBar).toContainText("3 selected");
+
+    const searchBox = page.getByRole("textbox", { name: "Search items" });
+    await searchBox.fill("Ball Bearing 6205");
+    await expect(bulkBar).toContainText("1 selected");
+
+    // Repeated toggle while filtered must stay at most 1 and drop cleanly to 0 when unchecked
+    await selectAll.click();
+    await expect(bulkBar).toBeHidden();
+    await selectAll.click();
+    await expect(bulkBar).toContainText("1 selected");
+    await selectAll.click();
+    await expect(bulkBar).toBeHidden();
+
+    // 2. Clear search, select Fasteners (1 deletable + 1 voucher-protected), and bulk delete
+    await searchBox.fill("Fasteners");
+    await selectAll.click();
+    await expect(bulkBar).toContainText("2 selected");
+
+    await bulkBar.getByRole("button", { name: /Delete \(2\)/i }).click();
+    const confirmDialog = page.getByRole("dialog", {
+      name: "Delete 2 items?",
+    });
+    await expect(confirmDialog).toBeVisible();
+    await expect(confirmDialog.getByText(deletableFastener.name)).toBeVisible();
+    await expect(confirmDialog.getByText(usedFastener.name)).toBeVisible();
+
+    await confirmDialog
+      .getByRole("button", { name: "Delete 2 items", exact: true })
+      .click();
+
+    await expect(confirmDialog).toBeHidden({ timeout: 15_000 });
+    await expect(bulkBar).toBeHidden();
+    await expect(
+      page.getByText(/Deleted 1 item; 1 skipped/i),
+    ).toBeVisible({ timeout: 10_000 });
+    await expect(
+      page.getByRole("link", { name: deletableFastener.name, exact: true }),
+    ).toBeHidden();
+    await expect(
+      page.getByRole("link", { name: usedFastener.name, exact: true }),
+    ).toBeVisible();
   });
 });

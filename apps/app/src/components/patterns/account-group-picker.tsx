@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -19,15 +20,32 @@ import {
   PopoverPopup,
   PopoverTrigger,
 } from "@indisoftpro/ui/components/ui/popover";
+import { ScrollArea } from "@indisoftpro/ui/components/ui/scroll-area";
 import {
-  ArrowUpDownIcon,
+  renderSelectDot,
+  selectIconVisibilityClassName,
+  selectTriggerIconClassName,
+  selectTriggerVariants,
+  type SelectDotProp,
+  type SelectIconMode,
+} from "@indisoftpro/ui/components/ui/select";
+import {
   CheckIcon,
   ChevronDownIcon,
   ChevronRightIcon,
+  ChevronsUpDownIcon,
   ListTreeIcon,
+  Loader2Icon,
   PlusIcon,
   SearchIcon,
+  XIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import {
+  controlAriaDataProps,
+  normalizeControlVariant,
+  type ControlSize,
+  type ControlVariant,
+} from "@indisoftpro/ui/lib/control-styles";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { createAccountGroupAction } from "@/app/(shell)/accounts/actions";
 
@@ -111,6 +129,14 @@ export interface AccountGroupPickerProps {
     nature: string;
     path: string;
   }) => void;
+  size?: ControlSize;
+  variant?: ControlVariant;
+  invalid?: boolean;
+  loading?: boolean;
+  /** Optional leading status dot or custom icon. Defaults to ListTreeIcon. */
+  dot?: SelectDotProp;
+  /** Chevron visibility. Defaults to "hover" for ghost/inline, else "always". */
+  icon?: SelectIconMode;
   ai?: boolean;
   className?: string;
 }
@@ -123,6 +149,17 @@ function setsEqual(a: Set<string>, b: Set<string>): boolean {
     if (!b.has(item)) return false;
   }
   return true;
+}
+
+function resolveIconMode(
+  icon: SelectIconMode | undefined,
+  variant: ControlVariant | undefined,
+): SelectIconMode {
+  const normalized = normalizeControlVariant(variant);
+  return (
+    icon ??
+    (normalized === "ghost" || normalized === "inline" ? "hover" : "always")
+  );
 }
 
 export function AccountGroupPicker({
@@ -139,10 +176,22 @@ export function AccountGroupPicker({
   id,
   ariaLabel = "Account group",
   onGroupCreated,
+  size = "md",
+  variant = "default",
+  invalid,
+  loading = false,
+  dot,
+  icon,
   ai = false,
   className,
 }: AccountGroupPickerProps) {
   const router = useRouter();
+  const generatedId = useId();
+  const baseId = id ?? `ag-${generatedId}`;
+  const listboxId = id ? `${id}-listbox` : `${baseId}-listbox`;
+  const newNameId = `${baseId}-new-group-name`;
+  const newParentIdAttr = `${baseId}-new-group-parent`;
+
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
@@ -155,6 +204,7 @@ export function AccountGroupPicker({
     [],
   );
   const [isPending, startTransition] = useTransition();
+
   const searchRef = useRef<HTMLInputElement | null>(null);
   const newNameRef = useRef<HTMLInputElement | null>(null);
   const prevOpenRef = useRef(false);
@@ -295,7 +345,6 @@ export function AccountGroupPicker({
   const visibleEntries = useMemo<TreeEntry[]>(() => {
     const q = search.trim().toLowerCase();
     if (q) {
-      // Match name, full path, or nature; include ancestor chain and auto-expand matches
       const matchedIds = new Set<string>();
       for (const g of activeGroups) {
         if (
@@ -350,6 +399,23 @@ export function AccountGroupPicker({
     return flat;
   }, [activeGroups, byId, childrenMap, expandedIds, search]);
 
+  // Keep focusedIndex clamped when collapsing branches or filtering
+  useEffect(() => {
+    if (visibleEntries.length === 0) return;
+    if (focusedIndex >= visibleEntries.length) {
+      setFocusedIndex(visibleEntries.length - 1);
+    }
+  }, [focusedIndex, visibleEntries.length]);
+
+  // Keep keyboard-focused option scrolled into view
+  useEffect(() => {
+    if (!open || creatingOpen) return;
+    const entry = visibleEntries[focusedIndex];
+    if (!entry) return;
+    const optionEl = document.getElementById(`${baseId}-opt-${entry.group.id}`);
+    optionEl?.scrollIntoView?.({ block: "nearest" });
+  }, [baseId, creatingOpen, focusedIndex, open, visibleEntries]);
+
   const selectedGroup = useMemo(
     () =>
       (value ? byId.get(value) : undefined) ??
@@ -400,9 +466,18 @@ export function AccountGroupPicker({
       }
     } else if (e.key === "ArrowLeft") {
       const entry = visibleEntries[focusedIndex];
-      if (entry?.hasChildren && expandedIds.has(entry.group.id)) {
+      if (!entry) return;
+      if (entry.hasChildren && expandedIds.has(entry.group.id)) {
         e.preventDefault();
         toggleExpand(entry.group.id);
+      } else if (entry.group.parentId) {
+        const parentIdx = visibleEntries.findIndex(
+          (item) => item.group.id === entry.group.parentId,
+        );
+        if (parentIdx !== -1) {
+          e.preventDefault();
+          setFocusedIndex(parentIdx);
+        }
       }
     } else if (e.key === "Enter") {
       const entry = visibleEntries[focusedIndex];
@@ -490,6 +565,24 @@ export function AccountGroupPicker({
     });
   };
 
+  // Trigger parity with SelectTrigger / ComboboxButton
+  const iconMode = resolveIconMode(icon, variant);
+  const ariaData = controlAriaDataProps({ invalid, ai });
+  const isAllSelected = allowAllOption && value === "";
+  const isPlaceholder = !selectedGroup && !isAllSelected;
+  const triggerLeading =
+    dot != null ? (
+      renderSelectDot(dot)
+    ) : (
+      <ListTreeIcon
+        aria-hidden="true"
+        className="size-4 shrink-0 text-muted-foreground"
+      />
+    );
+  const activeOptionId = visibleEntries[focusedIndex]
+    ? `${baseId}-opt-${visibleEntries[focusedIndex].group.id}`
+    : undefined;
+
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
@@ -497,218 +590,256 @@ export function AccountGroupPicker({
           <Button
             id={id}
             type="button"
-            variant="secondary"
-            size="sm"
             aria-label={ariaLabel}
+            aria-controls={open ? listboxId : undefined}
+            aria-invalid={ariaData["aria-invalid"]}
             disabled={disabled}
-            data-ai={ai ? "true" : undefined}
+            data-ai={ariaData["data-ai"]}
+            data-placeholder={isPlaceholder ? "" : undefined}
+            data-slot="combobox-button"
             data-testid={id ? `${id}-trigger` : "account-group-picker"}
             className={cn(
-              "w-full justify-between gap-2 font-normal text-left",
-              ai && "bg-ai-field-bg shadow-input-ai",
+              selectTriggerVariants({ size, variant }),
+              "min-w-0",
               className,
             )}
           >
-            <span className="flex min-w-0 items-center gap-2 truncate">
-              <ListTreeIcon
-                aria-hidden="true"
-                className="size-3.5 shrink-0 text-muted-foreground"
-              />
-              {selectedGroup ? (
-                <span className="truncate text-foreground">
-                  {selectedGroup.path || selectedGroup.name}
-                </span>
-              ) : allowAllOption && value === "" ? (
-                <span className="truncate text-foreground">
-                  {allOptionLabel}
-                </span>
-              ) : (
-                <span className="truncate text-muted-foreground">
-                  {placeholder}
-                </span>
-              )}
+            <span
+              aria-hidden="true"
+              className="inline-flex shrink-0 items-center [&_svg:not([class*='size-'])]:size-4"
+            >
+              {triggerLeading}
             </span>
-            <span className="flex shrink-0 items-center gap-1.5">
-              {selectedGroup && (
-                <Badge
-                  variant={natureBadgeVariant(selectedGroup.nature)}
-                  size="xs"
-                >
-                  {natureLabel(selectedGroup.nature)}
-                </Badge>
-              )}
-              <ArrowUpDownIcon
-                aria-hidden="true"
-                className="size-3.5 text-muted-foreground"
-              />
+            <span className="min-w-0 flex-1 truncate text-start in-data-placeholder:text-muted-foreground">
+              {selectedGroup
+                ? selectedGroup.path || selectedGroup.name
+                : isAllSelected
+                  ? allOptionLabel
+                  : placeholder}
             </span>
+            {selectedGroup && (
+              <Badge
+                variant={natureBadgeVariant(selectedGroup.nature)}
+                size="xs"
+                className="shrink-0"
+              >
+                {natureLabel(selectedGroup.nature)}
+              </Badge>
+            )}
+            {loading ? (
+              <Loader2Icon
+                aria-hidden="true"
+                className={cn(selectTriggerIconClassName, "animate-spin")}
+              />
+            ) : (
+              iconMode !== "never" && (
+                <ChevronsUpDownIcon
+                  aria-hidden="true"
+                  className={cn(
+                    selectTriggerIconClassName,
+                    selectIconVisibilityClassName(iconMode),
+                  )}
+                />
+              )
+            )}
           </Button>
         }
       />
 
       <PopoverPopup
         align="start"
-        className="w-(--anchor-width) min-w-80 p-0"
+        className="flex min-w-[max(var(--anchor-width,20rem),20rem)] max-w-(--available-width) flex-col overflow-hidden p-0"
         onKeyDown={handleKeyDown}
       >
-        <div className="flex items-center gap-2 border-b border-border px-3 py-2">
+        <div
+          className="relative flex shrink-0 items-center border-b border-border"
+          data-slot="combobox-search"
+        >
           <SearchIcon
             aria-hidden="true"
-            className="size-3.5 shrink-0 text-muted-foreground"
+            className="pointer-events-none absolute inset-s-3 size-4 text-muted-foreground"
           />
           <Input
             ref={searchRef}
+            type="text"
             aria-label="Search account groups"
-            aria-controls={id ? `${id}-listbox` : "account-group-listbox"}
-            aria-activedescendant={
-              visibleEntries[focusedIndex]
-                ? `${id ?? "ag"}-opt-${visibleEntries[focusedIndex].group.id}`
-                : undefined
-            }
+            aria-controls={listboxId}
+            aria-activedescendant={activeOptionId}
             placeholder="Search groups or path…"
-            size="sm"
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
               setFocusedIndex(0);
             }}
-            className="border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
+            className="h-control-default w-full min-w-0 bg-transparent ps-9 pe-9 text-label text-foreground outline-none placeholder:text-text-disabled"
           />
-        </div>
-
-        <div
-          id={id ? `${id}-listbox` : "account-group-listbox"}
-          role="listbox"
-          aria-label={ariaLabel}
-          className="max-h-64 overflow-y-auto p-1.5 flex flex-col gap-0.5"
-        >
-          {allowAllOption && !search.trim() && (
+          {search && (
             <Button
               type="button"
-              variant="tertiary"
-              size="sm"
+              aria-label="Clear search"
               onClick={() => {
-                onValueChange("", null);
-                setOpen(false);
+                setSearch("");
+                setFocusedIndex(0);
+                searchRef.current?.focus();
               }}
-              className={cn(
-                "w-full justify-between px-2.5 text-left text-xs font-normal",
-                !value && "bg-muted font-medium",
-              )}
+              className="absolute inset-e-2 inline-flex size-6 cursor-pointer items-center justify-center rounded-control text-muted-foreground opacity-80 outline-none transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:ring-interactive/40"
             >
-              <span>{allOptionLabel}</span>
-              {!value && (
-                <CheckIcon
-                  aria-hidden="true"
-                  className="size-3.5 text-primary"
-                />
-              )}
+              <XIcon aria-hidden="true" className="size-4" />
             </Button>
           )}
+        </div>
 
-          {visibleEntries.length === 0 ? (
-            <div className="px-3 py-5 text-center text-xs text-muted-foreground">
-              No matching account groups.
-            </div>
-          ) : (
-            visibleEntries.map((entry, idx) => {
-              const { group, depth, hasChildren } = entry;
-              const isSelected = value === group.id;
-              const isExpanded =
-                Boolean(search.trim()) || expandedIds.has(group.id);
-              const isFocused = idx === focusedIndex;
+        <ScrollArea
+          className="max-h-64"
+          overscrollContain
+          scrollbarGutter
+          scrollFade
+        >
+          <div
+            id={listboxId}
+            role="listbox"
+            aria-label={ariaLabel}
+            className="flex flex-col gap-0.5 p-1 in-data-has-overflow-y:pe-3"
+          >
+            {allowAllOption && !search.trim() && (
+              <Button
+                type="button"
+                role="option"
+                aria-selected={!value}
+                data-selected={!value ? "" : undefined}
+                onClick={() => {
+                  onValueChange("", null);
+                  setOpen(false);
+                }}
+                className={cn(
+                  "flex min-h-7 w-full cursor-pointer select-none items-center justify-between gap-2 rounded-option px-2.5 py-1.5 text-start text-label text-foreground outline-none transition-colors",
+                  "hover:bg-surface-hover focus-visible:bg-surface-hover data-selected:bg-surface-selected",
+                )}
+              >
+                <span className="min-w-0 flex-1 truncate">
+                  {allOptionLabel}
+                </span>
+                {!value && (
+                  <CheckIcon
+                    aria-hidden="true"
+                    className="size-4 shrink-0 text-foreground"
+                  />
+                )}
+              </Button>
+            )}
 
-              return (
-                <div
-                  key={group.id}
-                  id={`${id ?? "ag"}-opt-${group.id}`}
-                  role="option"
-                  aria-selected={isSelected}
-                  aria-expanded={hasChildren ? isExpanded : undefined}
-                  aria-level={depth + 1}
-                  style={{ paddingLeft: `${depth * 14 + 6}px` }}
-                  className={cn(
-                    "flex items-center justify-between gap-1.5 rounded-md pr-2 py-1 text-xs transition-colors cursor-pointer",
-                    isSelected
-                      ? "bg-primary/10 text-foreground font-medium"
-                      : isFocused
-                        ? "bg-muted text-foreground"
-                        : "text-foreground hover:bg-muted/70",
-                  )}
-                  onMouseEnter={() => setFocusedIndex(idx)}
-                  onClick={() => {
-                    onValueChange(group.id, group);
-                    setOpen(false);
-                  }}
-                >
-                  <div className="flex min-w-0 items-center gap-1">
-                    {!search.trim() && hasChildren ? (
-                      <Button
-                        type="button"
-                        variant="tertiary"
-                        size="icon"
-                        aria-label={
-                          isExpanded
-                            ? `Collapse ${group.name}`
-                            : `Expand ${group.name}`
-                        }
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          toggleExpand(group.id);
-                        }}
-                        className="size-5 shrink-0 text-muted-foreground hover:bg-background"
-                      >
-                        {isExpanded ? (
-                          <ChevronDownIcon className="size-3.5" />
-                        ) : (
-                          <ChevronRightIcon className="size-3.5" />
-                        )}
-                      </Button>
-                    ) : (
-                      <span className="size-5 shrink-0" />
+            {visibleEntries.length === 0 ? (
+              <div className="px-3 py-5 text-center text-label text-muted-foreground">
+                No matching account groups.
+              </div>
+            ) : (
+              visibleEntries.map((entry, idx) => {
+                const { group, depth, hasChildren } = entry;
+                const isSelected = value === group.id;
+                const isExpanded =
+                  Boolean(search.trim()) || expandedIds.has(group.id);
+                const isFocused = idx === focusedIndex;
+
+                return (
+                  <div
+                    key={group.id}
+                    id={`${baseId}-opt-${group.id}`}
+                    role="option"
+                    aria-selected={isSelected}
+                    aria-expanded={hasChildren ? isExpanded : undefined}
+                    aria-level={depth + 1}
+                    data-highlighted={isFocused ? "" : undefined}
+                    data-selected={isSelected ? "" : undefined}
+                    style={{
+                      paddingInlineStart: `${depth * 0.875 + 0.375}rem`,
+                    }}
+                    className={cn(
+                      "relative flex min-h-7 w-full cursor-pointer select-none items-center justify-between gap-2 rounded-option py-1.5 pe-2.5 text-label text-foreground outline-none transition-colors",
+                      "hover:bg-surface-hover data-highlighted:bg-surface-hover data-selected:bg-surface-selected",
                     )}
-                    <div className="flex min-w-0 flex-col">
-                      <span className="truncate">{group.name}</span>
-                      {(search.trim() || depth > 0) && (
-                        <span className="truncate text-xs text-muted-foreground">
-                          {group.path}
-                        </span>
+                    onMouseEnter={() => setFocusedIndex(idx)}
+                    onClick={() => {
+                      onValueChange(group.id, group);
+                      setOpen(false);
+                    }}
+                  >
+                    <div className="flex min-w-0 flex-1 items-center gap-1">
+                      {!search.trim() && hasChildren ? (
+                        <Button
+                          type="button"
+                          aria-label={
+                            isExpanded
+                              ? `Collapse ${group.name}`
+                              : `Expand ${group.name}`
+                          }
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleExpand(group.id);
+                          }}
+                          className="inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-surface hover:text-foreground"
+                        >
+                          {isExpanded ? (
+                            <ChevronDownIcon
+                              aria-hidden="true"
+                              className="size-3.5"
+                            />
+                          ) : (
+                            <ChevronRightIcon
+                              aria-hidden="true"
+                              className="size-3.5"
+                            />
+                          )}
+                        </Button>
+                      ) : (
+                        <span aria-hidden="true" className="size-5 shrink-0" />
+                      )}
+                      <div className="flex min-w-0 flex-1 flex-col text-start font-normal">
+                        <span className="truncate">{group.name}</span>
+                        {(search.trim() || depth > 0) && (
+                          <span className="truncate text-xs font-normal text-muted-foreground">
+                            {group.path}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <Badge
+                        variant={natureBadgeVariant(group.nature)}
+                        size="xs"
+                      >
+                        {natureLabel(group.nature)}
+                      </Badge>
+                      {isSelected && (
+                        <CheckIcon
+                          aria-hidden="true"
+                          className="size-4 text-foreground"
+                        />
                       )}
                     </div>
                   </div>
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <Badge variant={natureBadgeVariant(group.nature)} size="xs">
-                      {natureLabel(group.nature)}
-                    </Badge>
-                    {isSelected && (
-                      <CheckIcon
-                        aria-hidden="true"
-                        className="size-3.5 text-primary"
-                      />
-                    )}
-                  </div>
-                </div>
-              );
-            })
-          )}
-        </div>
+                );
+              })
+            )}
+          </div>
+        </ScrollArea>
 
         {allowCreateGroup && (
-          <div className="border-t border-border p-2">
+          <div className="border-t border-border p-1">
             {!creatingOpen ? (
               <Button
                 type="button"
-                variant="tertiary"
-                size="sm"
                 onClick={openInlineCreate}
-                className="w-full justify-start gap-1.5 text-primary"
+                className={cn(
+                  "flex min-h-7 w-full cursor-pointer select-none items-center gap-2 rounded-option px-2.5 py-1.5 text-start text-label font-medium text-primary outline-none transition-colors",
+                  "hover:bg-surface-hover focus-visible:bg-surface-hover",
+                )}
               >
-                <PlusIcon aria-hidden="true" className="size-3.5" />
-                New group
+                <PlusIcon aria-hidden="true" className="size-4 shrink-0" />
+                <span className="min-w-0 flex-1 truncate">New group</span>
               </Button>
             ) : (
               <div
-                className="flex flex-col gap-2 rounded-md bg-muted/50 p-2.5"
+                className="m-1 flex flex-col gap-2 rounded-option bg-surface-subdued p-2.5"
                 onKeyDown={(e) => {
                   if (e.key === "Escape") {
                     e.preventDefault();
@@ -719,7 +850,7 @@ export function AccountGroupPicker({
                   }
                 }}
               >
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-medium text-foreground">
                     Create sub-group
                   </span>
@@ -734,12 +865,12 @@ export function AccountGroupPicker({
                   </p>
                 )}
                 <div className="flex flex-col gap-1">
-                  <Label htmlFor="inline-new-group-name" className="text-xs">
+                  <Label htmlFor={newNameId} className="text-xs">
                     Group name
                   </Label>
                   <Input
                     ref={newNameRef}
-                    id="inline-new-group-name"
+                    id={newNameId}
                     size="sm"
                     placeholder="e.g. Export Debtors"
                     value={newName}
@@ -764,34 +895,39 @@ export function AccountGroupPicker({
                   />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <Label htmlFor="inline-new-group-parent" className="text-xs">
+                  <Label htmlFor={newParentIdAttr} className="text-xs">
                     Parent group
                   </Label>
                   <div
-                    id="inline-new-group-parent"
-                    className="max-h-28 overflow-y-auto rounded-md border border-border bg-surface p-1 flex flex-col gap-0.5"
+                    id={newParentIdAttr}
+                    className="flex max-h-28 flex-col gap-0.5 overflow-y-auto rounded-control border border-border bg-surface p-1"
                   >
-                    {activeGroups.map((pg) => (
-                      <Button
-                        key={pg.id}
-                        type="button"
-                        variant="tertiary"
-                        size="sm"
-                        onClick={() => setNewParentId(pg.id)}
-                        className={cn(
-                          "w-full justify-between gap-2 px-2 text-left text-xs font-normal",
-                          newParentId === pg.id && "bg-primary/10 font-medium",
-                        )}
-                      >
-                        <span className="truncate">{pg.path || pg.name}</span>
-                        <Badge
-                          variant={natureBadgeVariant(pg.nature)}
-                          size="xs"
+                    {activeGroups.map((pg) => {
+                      const isParentSelected = newParentId === pg.id;
+                      return (
+                        <Button
+                          key={pg.id}
+                          type="button"
+                          data-selected={isParentSelected ? "" : undefined}
+                          onClick={() => setNewParentId(pg.id)}
+                          className={cn(
+                            "flex min-h-7 w-full cursor-pointer items-center justify-between gap-2 rounded-option px-2 py-1 text-start text-xs text-foreground outline-none transition-colors",
+                            "hover:bg-surface-hover focus-visible:bg-surface-hover data-selected:bg-surface-selected data-selected:font-medium",
+                          )}
                         >
-                          {natureLabel(pg.nature)}
-                        </Badge>
-                      </Button>
-                    ))}
+                          <span className="min-w-0 flex-1 truncate">
+                            {pg.path || pg.name}
+                          </span>
+                          <Badge
+                            variant={natureBadgeVariant(pg.nature)}
+                            size="xs"
+                            className="shrink-0"
+                          >
+                            {natureLabel(pg.nature)}
+                          </Badge>
+                        </Button>
+                      );
+                    })}
                   </div>
                 </div>
                 <div className="flex justify-end gap-1.5">

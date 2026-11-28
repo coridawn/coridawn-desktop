@@ -57,7 +57,10 @@ export function DuplicateHint({
           aria-live="polite"
           className="flex items-center gap-1.5 text-xs text-muted-foreground"
         >
-          <LoaderIcon aria-hidden="true" className="size-3.5 animate-spin motion-reduce:animate-none" />
+          <LoaderIcon
+            aria-hidden="true"
+            className="size-3.5 animate-spin motion-reduce:animate-none"
+          />
           <span>Checking for duplicates…</span>
         </div>
       )}
@@ -69,7 +72,7 @@ export function DuplicateHint({
       )}
 
       {hard.length > 0 && (
-        <Alert variant="error" emphasis="left-accent" role="alert">
+        <Alert variant="error" role="alert">
           <AlertTitle className="flex flex-wrap items-center gap-2">
             <span>Already exists in your books</span>
             <Badge variant="destructive-light">{tierLabel(hard[0]!)}</Badge>
@@ -82,7 +85,9 @@ export function DuplicateHint({
                   className="flex flex-wrap items-center justify-between gap-2"
                 >
                   <div className="min-w-0">
-                    <span className="font-medium text-foreground">{m.label}</span>
+                    <span className="font-medium text-foreground">
+                      {m.label}
+                    </span>
                     {m.secondaryLabel && (
                       <span className="text-xs text-muted-foreground">
                         {" · "}
@@ -134,7 +139,7 @@ export function DuplicateHint({
       )}
 
       {hard.length === 0 && soft.length > 0 && (
-        <Alert variant="warning" emphasis="left-accent" role="status">
+        <Alert variant="warning" role="status">
           <AlertTitle className="flex flex-wrap items-center gap-2">
             <span>
               {soft[0]!.tier === "variant_similar"
@@ -151,7 +156,9 @@ export function DuplicateHint({
                   className="flex flex-wrap items-center justify-between gap-2"
                 >
                   <div className="min-w-0">
-                    <span className="font-medium text-foreground">{m.label}</span>
+                    <span className="font-medium text-foreground">
+                      {m.label}
+                    </span>
                     {m.secondaryLabel && (
                       <span className="text-xs text-muted-foreground">
                         {" · "}

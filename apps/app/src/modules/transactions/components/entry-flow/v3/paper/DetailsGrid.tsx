@@ -127,7 +127,7 @@ export function DetailsGrid({
     );
   }
 
-  // 2. Classic Tally Statutory Boxed Metadata
+  // 2. Classic Statutory Boxed Metadata
   if (canonicalTemplate === "classic-tally-gst") {
     return (
       <section

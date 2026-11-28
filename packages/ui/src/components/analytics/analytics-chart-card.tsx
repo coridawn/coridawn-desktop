@@ -186,7 +186,7 @@ export function ComparisonTrendChart({
   previousLabel = "Previous period",
   kind = "money",
   compact = true,
-  color = "var(--chart-2)",
+  color = "var(--chart-1)",
 }: {
   data: ComparisonTrendPoint[];
   currentLabel?: string;
@@ -197,23 +197,30 @@ export function ComparisonTrendChart({
 }): React.ReactElement {
   const config: ChartConfig = {
     current: { label: currentLabel, color },
-    previous: { label: previousLabel, color: "var(--chart-neutral)" },
+    previous: { label: previousLabel, color: "var(--chart-compare)" },
   };
 
   return (
     <ChartContainer config={config} className="h-60 w-full aspect-auto">
       <AreaChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-        <CartesianGrid vertical={false} strokeDasharray="3 3" />
+        <CartesianGrid
+          vertical={false}
+          stroke="var(--chart-axis)"
+          strokeOpacity={0.25}
+          strokeDasharray="3 3"
+        />
         <XAxis
           dataKey="label"
           tickLine={false}
           axisLine={false}
           tickMargin={8}
+          tick={{ fill: "var(--chart-axis)" }}
         />
         <YAxis
           tickLine={false}
           axisLine={false}
           width={68}
+          tick={{ fill: "var(--chart-axis)" }}
           tickFormatter={(v) =>
             formatIndianMetric(Number(v ?? 0), { compact, kind })
           }
@@ -224,7 +231,7 @@ export function ComparisonTrendChart({
           <Area
             type="monotone"
             dataKey="previous"
-            stroke="var(--chart-neutral)"
+            stroke="var(--chart-compare)"
             fill="transparent"
             strokeWidth={1.75}
             strokeDasharray="4 4"
@@ -235,8 +242,7 @@ export function ComparisonTrendChart({
           type="monotone"
           dataKey="current"
           stroke={color}
-          fill={color}
-          fillOpacity={0.14}
+          fill={`color-mix(in oklch, ${color} 10%, transparent)`}
           strokeWidth={2}
           dot={false}
         />
@@ -256,7 +262,7 @@ export function DualBarComparisonChart({
   primaryLabel,
   secondaryLabel,
   primaryColor = "var(--chart-1)",
-  secondaryColor = "var(--chart-5)",
+  secondaryColor = "var(--chart-2)",
   compact = true,
 }: {
   data: DualBarSeriesPoint[];
@@ -274,12 +280,23 @@ export function DualBarComparisonChart({
   return (
     <ChartContainer config={config} className="h-60 w-full aspect-auto">
       <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-        <CartesianGrid vertical={false} strokeDasharray="3 3" />
-        <XAxis dataKey="label" tickLine={false} axisLine={false} />
+        <CartesianGrid
+          vertical={false}
+          stroke="var(--chart-axis)"
+          strokeOpacity={0.25}
+          strokeDasharray="3 3"
+        />
+        <XAxis
+          dataKey="label"
+          tickLine={false}
+          axisLine={false}
+          tick={{ fill: "var(--chart-axis)" }}
+        />
         <YAxis
           tickLine={false}
           axisLine={false}
           width={68}
+          tick={{ fill: "var(--chart-axis)" }}
           tickFormatter={(v) =>
             formatIndianMetric(Number(v ?? 0), { compact, kind: "money" })
           }
@@ -289,12 +306,16 @@ export function DualBarComparisonChart({
         <Bar
           dataKey="primary"
           fill={primaryColor}
+          stroke="var(--background)"
+          strokeWidth={1}
           radius={[4, 4, 0, 0]}
           maxBarSize={32}
         />
         <Bar
           dataKey="secondary"
           fill={secondaryColor}
+          stroke="var(--background)"
+          strokeWidth={1}
           radius={[4, 4, 0, 0]}
           maxBarSize={32}
         />
@@ -335,7 +356,7 @@ export function HorizontalRankList({
             </div>
             <div className="h-2 w-full rounded-full bg-surface-subdued overflow-hidden">
               <div
-                className="h-full rounded-full bg-chart-2"
+                className="h-full rounded-full bg-chart-1"
                 style={{ width: `${pct.toFixed(1)}%` }}
               />
             </div>
@@ -350,12 +371,18 @@ export function HorizontalRankList({
 }
 
 const DONUT_COLORS = [
-  "var(--chart-2)",
   "var(--chart-1)",
+  "var(--chart-2)",
   "var(--chart-3)",
-  "var(--chart-5)",
   "var(--chart-4)",
+  "var(--chart-5)",
+  "var(--chart-6)",
   "var(--chart-7)",
+  "var(--chart-8)",
+  "var(--chart-9)",
+  "var(--chart-10)",
+  "var(--chart-11)",
+  "var(--chart-12)",
 ];
 
 export function DistributionDonutChart({
@@ -365,12 +392,26 @@ export function DistributionDonutChart({
   items: Array<{ label: string; value: number }>;
   compact?: boolean;
 }): React.ReactElement {
-  const filtered = items.filter((i) => i.value > 0);
+  const positive = items.filter((i) => i.value > 0);
+  const filtered =
+    positive.length > DONUT_COLORS.length
+      ? [
+          ...positive.slice(0, DONUT_COLORS.length),
+          {
+            label: "Other",
+            value: positive
+              .slice(DONUT_COLORS.length)
+              .reduce((sum, item) => sum + item.value, 0),
+          },
+        ]
+      : positive;
   const config: ChartConfig = {};
   filtered.forEach((item, idx) => {
+    const isOther =
+      positive.length > DONUT_COLORS.length && idx === DONUT_COLORS.length;
     config[item.label] = {
       label: item.label,
-      color: DONUT_COLORS[idx % DONUT_COLORS.length],
+      color: isOther ? "var(--chart-neutral)" : DONUT_COLORS[idx]!,
     };
   });
 
@@ -385,35 +426,52 @@ export function DistributionDonutChart({
             nameKey="label"
             innerRadius={48}
             outerRadius={78}
-            paddingAngle={2}
+            paddingAngle={1}
+            stroke="var(--background)"
+            strokeWidth={1}
           >
-            {filtered.map((entry, idx) => (
-              <Cell
-                key={entry.label}
-                fill={DONUT_COLORS[idx % DONUT_COLORS.length]}
-              />
-            ))}
+            {filtered.map((entry, idx) => {
+              const isOther =
+                positive.length > DONUT_COLORS.length &&
+                idx === DONUT_COLORS.length;
+              return (
+                <Cell
+                  key={entry.label}
+                  fill={isOther ? "var(--chart-neutral)" : DONUT_COLORS[idx]!}
+                />
+              );
+            })}
           </Pie>
         </PieChart>
       </ChartContainer>
 
       <div className="space-y-2 text-xs">
-        {filtered.map((item, idx) => (
-          <div key={item.label} className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <span
-                className="size-2.5 rounded-full shrink-0"
-                style={{
-                  backgroundColor: DONUT_COLORS[idx % DONUT_COLORS.length],
-                }}
-              />
-              <span className="truncate text-foreground">{item.label}</span>
+        {filtered.map((item, idx) => {
+          const isOther =
+            positive.length > DONUT_COLORS.length &&
+            idx === DONUT_COLORS.length;
+          return (
+            <div
+              key={item.label}
+              className="flex items-center justify-between gap-2"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <span
+                  className="size-2.5 rounded-full shrink-0"
+                  style={{
+                    backgroundColor: isOther
+                      ? "var(--chart-neutral)"
+                      : DONUT_COLORS[idx]!,
+                  }}
+                />
+                <span className="truncate text-foreground">{item.label}</span>
+              </div>
+              <span className="tabular-nums font-medium text-foreground shrink-0">
+                {formatIndianMetric(item.value, { compact, kind: "money" })}
+              </span>
             </div>
-            <span className="tabular-nums font-medium text-foreground shrink-0">
-              {formatIndianMetric(item.value, { compact, kind: "money" })}
-            </span>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

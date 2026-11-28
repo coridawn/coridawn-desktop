@@ -83,8 +83,8 @@ export function MasterPickerCombobox({
   label,
   value,
   options = [],
-  placeholder = "Select...",
-  searchPlaceholder = "Search options...",
+  placeholder = "Select",
+  searchPlaceholder = "Search options",
   onSelect,
   createTitle,
   onCreate,
@@ -199,11 +199,11 @@ export function MasterPickerCombobox({
         <PopoverContent
           align="start"
           sideOffset={4}
-          className="w-56 max-w-[calc(100vw-2rem)] rounded-xl bg-popover p-0 shadow-(--p-shadow-popover) overflow-hidden z-50"
+          className="w-56 max-w-[calc(100vw-2rem)] rounded-xl bg-popover p-0 shadow-popover overflow-hidden z-50"
         >
           {/* Search Bar */}
-          <div className="border-b border-border p-1.5">
-            <InputGroup className="h-8 border-transparent bg-transparent shadow-none focus-within:border-border">
+          <div className="border-b border-border">
+            <InputGroup className="border-transparent bg-transparent shadow-none! border-0">
               <InputGroupAddon align="inline-start">
                 <SearchAIIcon className="size-4 text-muted-foreground shrink-0" />
               </InputGroupAddon>
@@ -213,7 +213,6 @@ export function MasterPickerCombobox({
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={searchPlaceholder}
                 size="sm"
-                className="text-xs"
                 autoFocus
               />
               {search && (
@@ -237,14 +236,16 @@ export function MasterPickerCombobox({
             {/* Optional None selection */}
             {!required && (
               <Button
+                size="sm"
+                variant="tertiary"
                 onClick={() => {
                   onSelect(null);
                   setOpen(false);
                   setSearch("");
                 }}
                 className={cn(
-                  "flex h-8 w-full cursor-pointer select-none items-center justify-between text-left",
-                  !value && "bg-muted font-medium text-foreground",
+                  "w-full select-none justify-between rounded-lg text-left",
+                  !value && "bg-muted font-medium",
                 )}
               >
                 <span>(None / Unassigned)</span>
@@ -264,22 +265,23 @@ export function MasterPickerCombobox({
                 return (
                   <Button
                     key={opt.id}
+                    size="sm"
+                    variant="tertiary"
                     onClick={() => {
                       onSelect(opt.id);
                       setOpen(false);
                       setSearch("");
                     }}
                     className={cn(
-                      "flex h-8 w-full cursor-pointer select-none items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs text-foreground outline-none transition-colors",
-                      "hover:bg-muted hover:text-foreground",
+                      "w-full [&>span]:w-full select-none justify-between rounded-lg text-left",
                       isSelected && "bg-muted font-medium",
                     )}
                   >
-                    <div className="flex flex-1 min-w-0 items-center gap-2 truncate">
+                    <div className="flex flex-1 min-w-0 w-full items-center justify-between gap-2 truncate">
                       <span className="truncate">{opt.name}</span>
                       {opt.symbol && (
                         <span className="text-xs text-muted-foreground">
-                          ({opt.symbol})
+                          {opt.symbol}
                         </span>
                       )}
                     </div>
@@ -301,9 +303,10 @@ export function MasterPickerCombobox({
           {onCreate && (
             <div className="border-t border-border p-1 bg-muted/10">
               <Button
+                size="sm"
                 variant="tertiary"
                 onClick={() => openCreateDialog(search.trim())}
-                className="h-8 rounded-md w-full gap-2 px-2 text-label justify-start"
+                className="rounded-lg w-full justify-start"
               >
                 <PlusCircleIcon className="size-4 text-muted-foreground shrink-0" />
                 <span className="truncate">
@@ -351,7 +354,6 @@ export function MasterPickerCombobox({
                   placeholder={`Enter ${label?.toLowerCase() || "name"}...`}
                   required
                   autoFocus
-                  className="h-8 text-xs"
                 />
               </div>
 
@@ -407,7 +409,6 @@ export function MasterPickerCombobox({
                         })
                       }
                       placeholder={field.placeholder}
-                      className="h-8 text-xs"
                     />
                   )}
                 </div>

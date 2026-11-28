@@ -20,11 +20,11 @@ export interface CohortRow {
 
 function cellHeatClass(pct: number | null): string {
   if (pct === null) return "text-muted-foreground";
-  if (pct >= 75) return "bg-chart-2/70 text-primary-foreground font-semibold";
-  if (pct >= 50) return "bg-chart-2/45 text-foreground font-medium";
-  if (pct >= 25) return "bg-chart-2/25 text-foreground";
-  if (pct > 0) return "bg-chart-2/10 text-foreground";
-  return "bg-surface-subdued text-muted-foreground";
+  if (pct >= 75) return "bg-chart-1/70 text-primary-foreground font-semibold";
+  if (pct >= 50) return "bg-chart-1/45 text-foreground font-medium";
+  if (pct >= 25) return "bg-chart-1/25 text-foreground";
+  if (pct > 0) return "bg-chart-1/10 text-foreground";
+  return "bg-chart-empty text-muted-foreground";
 }
 
 export function CohortHeatmapGrid({

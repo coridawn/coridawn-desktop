@@ -54,9 +54,9 @@ export function ResolveDuplicatesClient({
   const [refreshing, setRefreshing] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [statusMessage, setStatusMessage] = React.useState<string | null>(null);
-  const [renameDrafts, setRenameDrafts] = React.useState<Record<string, string>>(
-    {},
-  );
+  const [renameDrafts, setRenameDrafts] = React.useState<
+    Record<string, string>
+  >({});
   const [editingRecordId, setEditingRecordId] = React.useState<string | null>(
     null,
   );
@@ -122,7 +122,7 @@ export function ResolveDuplicatesClient({
       </div>
 
       {error && (
-        <Alert variant="error" emphasis="left-accent" role="alert">
+        <Alert variant="error" role="alert">
           <AlertTitle>Action could not complete</AlertTitle>
           <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
             <span>{error}</span>
@@ -139,7 +139,7 @@ export function ResolveDuplicatesClient({
       )}
 
       {statusMessage && (
-        <Alert variant="success" emphasis="left-accent" role="status">
+        <Alert variant="success" role="status">
           <AlertDescription>{statusMessage}</AlertDescription>
         </Alert>
       )}
@@ -175,12 +175,18 @@ export function ResolveDuplicatesClient({
                     </div>
                     {isActive ? (
                       <Badge variant="success-light">
-                        <CheckCircleIcon aria-hidden="true" className="size-3" />
+                        <CheckCircleIcon
+                          aria-hidden="true"
+                          className="size-3"
+                        />
                         <span>Active</span>
                       </Badge>
                     ) : (
                       <Badge variant="warning-light">
-                        <AlertTriangleIcon aria-hidden="true" className="size-3" />
+                        <AlertTriangleIcon
+                          aria-hidden="true"
+                          className="size-3"
+                        />
                         <span>Needs Cleanup</span>
                       </Badge>
                     )}
@@ -281,9 +287,7 @@ export function ResolveDuplicatesClient({
                                   <Button
                                     type="button"
                                     size="sm"
-                                    disabled={
-                                      busyId !== null || !draft.trim()
-                                    }
+                                    disabled={busyId !== null || !draft.trim()}
                                     onClick={() =>
                                       void runAction(`rename:${rec.id}`, {
                                         entity: group.entity,
@@ -333,7 +337,10 @@ export function ResolveDuplicatesClient({
                                   setEditingRecordId(rec.id);
                                 }}
                               >
-                                <EditIcon aria-hidden="true" className="size-3.5" />
+                                <EditIcon
+                                  aria-hidden="true"
+                                  className="size-3.5"
+                                />
                                 <span>Rename</span>
                               </Button>
                               {supportsMerge &&

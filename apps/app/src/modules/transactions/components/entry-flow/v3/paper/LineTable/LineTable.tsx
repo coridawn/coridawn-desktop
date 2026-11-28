@@ -460,7 +460,7 @@ export function LineTable({
     );
   }
 
-  // 2. Modern FreshBooks A4 / Classic Tally Statutory GST / Minimal Service Proforma
+  // 2. Modern FreshBooks A4 / Classic Statutory GST / Minimal Service Proforma
   return (
     <section
       data-testid="line-items-table"
@@ -669,7 +669,7 @@ export function LineTable({
                                         godownId: pickedGodownId,
                                         godownOverridden: Boolean(
                                           selectedGodownId &&
-                                            pickedGodownId !== selectedGodownId,
+                                          pickedGodownId !== selectedGodownId,
                                         ),
                                       }
                                     : {}),
@@ -766,13 +766,15 @@ export function LineTable({
                                 <GodownPicker
                                   id={`line-${idx}-godown`}
                                   godowns={godowns}
-                                  value={line.godownId ?? selectedGodownId ?? ""}
+                                  value={
+                                    line.godownId ?? selectedGodownId ?? ""
+                                  }
                                   onValueChange={(nextGodownId) =>
                                     handleUpdateLine(idx, {
                                       godownId: nextGodownId || null,
                                       godownOverridden: Boolean(
                                         nextGodownId &&
-                                          nextGodownId !== selectedGodownId,
+                                        nextGodownId !== selectedGodownId,
                                       ),
                                     })
                                   }
@@ -970,7 +972,8 @@ export function LineTable({
                       </Button>
                       <Button
                         type="button"
-                        variant="tertiary" tone="critical"
+                        variant="tertiary"
+                        tone="critical"
                         size="icon"
                         onClick={() => handleRemoveLine(idx)}
                         aria-label={`Delete line ${idx + 1}`}
@@ -983,7 +986,7 @@ export function LineTable({
               );
             })}
 
-            {/* Classic Tally Total Quantity Summary Row */}
+            {/* Classic Total Quantity Summary Row */}
             {isClassic && (
               <TableRow className="border-b border-paper-foreground bg-paper-accent/50 divide-x divide-paper-foreground">
                 <TableCell />

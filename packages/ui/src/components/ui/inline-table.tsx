@@ -60,7 +60,7 @@ export function InlineTable<T>({
       <div
         data-slot="inline-table-empty"
         className={cn(
-          "flex flex-col items-start justify-between gap-3 rounded-lg border border-dashed border-border bg-muted/20 p-4 sm:flex-row sm:items-center",
+          "flex flex-col items-start justify-between gap-3 rounded-xl border-2 border-dashed bg-muted/20 p-4 sm:flex-row sm:items-center",
           className,
         )}
       >
@@ -89,8 +89,8 @@ export function InlineTable<T>({
       data-slot="inline-table"
       className={cn("flex min-w-0 flex-col gap-3", className)}
     >
-      <div className="min-w-0 overflow-x-auto rounded-lg border border-border bg-card">
-        <Table className="shadow-none">
+      <div className="min-w-0 overflow-x-auto rounded-xl border border-border bg-card">
+        <Table className="remove-shadow">
           <TableHeader>
             <TableRow>
               {columns.map((col) => (

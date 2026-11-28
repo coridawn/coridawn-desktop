@@ -93,7 +93,7 @@ import {
   Package01Icon as PackageData,
   LayoutAlignLeftIcon,
   Pdf01Icon as PdfData,
-  Pin,
+  Pin02Icon as Pin,
   PinOffIcon as PinOffData,
   Plus,
   AddCircleIcon as AddCircleData,
@@ -655,6 +655,22 @@ export type SvgIconProps = React.SVGProps<SVGSVGElement> & {
 function SvgBase({ weight: _weight, ...props }: SvgIconProps) {
   return <svg {...props} />;
 }
+
+/** Bulk rounded fire icon with translucent outer flame and solid inner core */
+export const FireIcon = (props: SvgIconProps) => (
+  <SvgBase
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    {...props}
+  >
+    <path
+      opacity="0.4"
+      d="M12 22C7.58 22 4 18.42 4 14C4 10.6 6.1 8.1 7.8 6.2C9.16 4.68 9.8 3.7 9.85 2.6C9.88 1.98 10.65 1.85 11.2 2.25C13.51 3.93 14.65 5.8 14.7 9.2C14.72 10.25 15.1 10.75 15.65 10.75C16.2 10.75 16.52 10.2 16.75 9.15C16.91 8.41 17.55 8.15 18.2 9.05C19.3 10.58 20 12.1 20 14C20 18.42 16.42 22 12 22Z"
+    />
+    <path d="M11.9 19.3C9.45 19.3 7.85 17.55 7.85 15.1C7.85 13.05 9.05 11.4 10.5 10.55C11.15 10.17 11.78 10.3 11.8 11.05C11.85 13 13.2 14.35 15.25 13.7C16.03 13.45 16.38 14 16.25 14.9C15.91 17.24 14.35 19.3 11.9 19.3Z" />
+  </SvgBase>
+);
 
 /** Filled checkmark inside circle */
 export const CheckCircle2Icon = (props: SvgIconProps) => (

@@ -199,10 +199,10 @@ export function RightGuidePanel() {
 
   return (
     <aside className="flex w-full shrink-0 flex-col gap-3">
-      <div className="relative overflow-hidden rounded-card border border-border bg-card p-3 shadow-container">
+      <div className="relative overflow-hidden bg-card space-y-3 p-card-pad pt-0">
         {/* Header */}
-        <div className="relative mb-1 flex items-center justify-between py-1.5 px-2">
-          <span className="font-semibold text-sm text-foreground">
+        <div className="relative flex items-center justify-between">
+          <span className="font-medium text-sm text-foreground">
             {advancedMode ? "Advanced Guide" : "Standard Guide"}
           </span>
 

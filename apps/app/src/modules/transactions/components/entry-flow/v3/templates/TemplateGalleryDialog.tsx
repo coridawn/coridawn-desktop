@@ -147,7 +147,7 @@ export function TemplateGalleryDialog({
                             : "border-paper-border",
                         )}
                       >
-                        <div className="h-2.5 w-8 rounded-control bg-border-strong" />
+                        <div className="h-2 w-8 rounded-control bg-border-strong" />
                         <span className="text-caption font-bold tracking-tight">
                           {isThermal ? "POS" : "INV"}
                         </span>

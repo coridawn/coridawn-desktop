@@ -702,7 +702,7 @@
   --color-bg-fill-primary: var(--color-polaris-surface);
   --color-bg-fill-secondary: var(--color-polaris-surface-secondary);
 
-  --color-bar-stale: var(--color-gray-300);
+  --color-bar-stale: var(--color-gray-200);
 
   /* Interactive fill & control state colors (`bg-fill-*`, `text-fill-*`, `hover:bg-primary-hover`) */
   --color-primary-hover: var(--primary-hover);
@@ -1243,7 +1243,7 @@
   --card-foreground: #303030;
   --popover: #ffffff;
   --popover-foreground: #303030;
-  --backdrop: rgba(0, 0, 0, 0.45);
+  --backdrop: oklch(0 0 0 / 71%);
   --muted: #f1f1f1;
   --muted-foreground: #616161;
   --tint: #f7f7f7;
@@ -1532,13 +1532,13 @@
 
   --p-color-bg-fill-info-secondary: #8ce1f8;
   --p-color-bg-fill-success-secondary: #b3f782;
-  --p-color-bg-fill-warning-secondary: #fff5c5;
-  --p-color-bg-fill-caution-secondary: #ffe45c;
+  --p-color-bg-fill-warning-secondary: #ffbf80;
+  --p-color-bg-fill-caution-secondary: #fff5c5;
   --p-color-bg-fill-critical-secondary: #ffd0cc;
   --p-color-bg-surface-ai: #ede6fe;
   --p-color-badge-bg-fill-info: var(--p-color-bg-fill-info-secondary);
   --p-color-badge-bg-fill-success: var(--p-color-bg-fill-success-secondary);
-  --p-color-badge-bg-fill-warning: #fff5c5;
+  --p-color-badge-bg-fill-warning: #ffbf80;
   --p-color-badge-bg-fill-caution: var(--p-color-bg-fill-caution-secondary);
   --p-color-badge-bg-fill-critical: var(--p-color-bg-fill-critical-secondary);
   --p-color-badge-bg-fill-ai: var(--p-color-bg-surface-ai);

@@ -89,15 +89,15 @@ export default async function NewVoucherPage({
             <li key={choice.id}>
               <Button
                 variant="secondary"
-                className="h-auto w-full justify-start gap-3 p-4 text-left"
+                className="h-14! [&>span]:gap-2.5! [&>span]:w-full w-full justify-start text-left"
                 render={<Link href={`/vouchers/new?flow=${choice.id}`} />}
               >
                 <ReceiptIcon
                   className="size-5 shrink-0 text-muted-foreground"
                   aria-hidden="true"
                 />
-                <span className="flex flex-col gap-1">
-                  <span className="text-sm font-semibold text-foreground">
+                <span className="flex flex-col">
+                  <span className="text-base font-medium text-foreground">
                     {choice.label}
                   </span>
                   <span className="text-xs font-normal text-muted-foreground">
@@ -133,16 +133,18 @@ export default async function NewVoucherPage({
                 <li key={doc.id}>
                   <Button
                     variant="secondary"
-                    className="h-auto w-full justify-start gap-3 p-4 text-left"
+                    className="h-14! [&>span]:gap-2.5! [&>span]:w-full w-full justify-start text-left"
                     render={<Link href={`/vouchers/custom/${doc.code}/new`} />}
                   >
                     <FileTextIcon
                       className="size-5 shrink-0 text-muted-foreground"
                       aria-hidden="true"
                     />
-                    <span className="flex min-w-0 flex-col gap-1">
-                      <span className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                        <span className="truncate">{doc.name}</span>
+                    <span className="flex min-w-0 flex-col">
+                      <span className="flex items-center gap-2">
+                        <span className="truncate text-base font-medium text-foreground">
+                          {doc.name}
+                        </span>
                         <Badge variant="outline" size="xs">
                           {doc.prefix}
                         </Badge>

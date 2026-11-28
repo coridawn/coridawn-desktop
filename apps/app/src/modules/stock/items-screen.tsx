@@ -1,7 +1,7 @@
 "use client";
 "use no memo";
 
-import { useState, useTransition, useMemo, useCallback } from "react";
+import { useEffect, useState, useTransition, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
 import {
@@ -11,10 +11,7 @@ import {
   type SortingState,
 } from "@tanstack/react-table";
 import type { IsoDate } from "@indisoftpro/contracts";
-import type {
-  ItemInput,
-  StockItemRow,
-} from "@indisoftpro/services/stock";
+import type { ItemInput, StockItemRow } from "@indisoftpro/services/stock";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
   Dialog,
@@ -28,6 +25,7 @@ import {
   DownloadIcon,
   PlusIcon,
   PackageIcon,
+  TrashIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
@@ -78,6 +76,13 @@ import { ItemChooserDialog } from "./item-chooser-dialog";
 import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
 import { useAssistantPageContext } from "@/components/shell/ai-panel-context";
 import {
+  areSelectedIdsEqual,
+  pruneSelectedIds,
+  toRowSelectionState,
+  updateSelectedIds,
+} from "@/lib/data-grid-state";
+import {
+  bulkDeleteItemsAction,
   bulkUpdateHsnGstAction,
   deleteItemAction,
   saveItemAction,
@@ -206,6 +211,9 @@ export function ItemsScreen({
   const [quickCreateOpen, setQuickCreateOpen] = useState(false);
   const [itemOpen, setItemOpen] = useState(false);
   const [confirm, setConfirm] = useState<StockItemRow | null>(null);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [bulkDeleteError, setBulkDeleteError] = useState<string | null>(null);
+  const [isBulkDeleting, startBulkDeleteTransition] = useTransition();
   const [bulkTaxOpen, setBulkTaxOpen] = useState(false);
   const [bulkHsn, setBulkHsn] = useState("");
   const [bulkGstRate, setBulkGstRate] = useState("");
@@ -471,6 +479,71 @@ export function ItemsScreen({
     URL.revokeObjectURL(url);
   };
 
+  const filteredItemIds = useMemo(
+    () => new Set(filteredItems.map((item) => item.id)),
+    [filteredItems],
+  );
+  const activeSelectedIds = useMemo(
+    () => pruneSelectedIds(selectedIds, filteredItemIds),
+    [selectedIds, filteredItemIds],
+  );
+  useEffect(() => {
+    setSelectedIds((prev) => {
+      const pruned = pruneSelectedIds(prev, filteredItemIds);
+      return areSelectedIdsEqual(prev, pruned) ? prev : pruned;
+    });
+  }, [filteredItemIds]);
+  const selectedItems = useMemo(() => {
+    const idSet = new Set(activeSelectedIds);
+    return filteredItems.filter((item) => idSet.has(item.id));
+  }, [activeSelectedIds, filteredItems]);
+
+  function handleBulkDelete() {
+    const targetIds = selectedItems.map((item) => item.id);
+    if (targetIds.length === 0) return;
+    setBulkDeleteError(null);
+    startBulkDeleteTransition(async () => {
+      const res = await bulkDeleteItemsAction(targetIds);
+      if (!res.ok) {
+        setBulkDeleteError(res.error);
+        toastManager.add({
+          type: "error",
+          title: "Could not delete selected items",
+          description: res.error,
+        });
+        return;
+      }
+      const { deletedIds, skipped } = res.data;
+      setBulkDeleteOpen(false);
+      setSelectedIds([]);
+      const deletedCount = deletedIds.length;
+      const skippedCount = skipped.length;
+      if (deletedCount > 0 && skippedCount === 0) {
+        toastManager.add({
+          type: "success",
+          title: `Deleted ${deletedCount} ${deletedCount === 1 ? "item" : "items"}`,
+        });
+      } else if (deletedCount > 0 && skippedCount > 0) {
+        toastManager.add({
+          type: "warning",
+          title: `Deleted ${deletedCount} ${deletedCount === 1 ? "item" : "items"}; ${skippedCount} skipped`,
+          description: skipped[0]
+            ? `${skipped[0].name}: ${skipped[0].reason}`
+            : undefined,
+        });
+      } else if (skippedCount > 0) {
+        toastManager.add({
+          type: "error",
+          title: `Could not delete ${skippedCount} ${skippedCount === 1 ? "item" : "items"}`,
+          description: skipped[0]
+            ? `${skipped[0].name}: ${skipped[0].reason}`
+            : "Selected items are referenced by existing transactions.",
+        });
+      }
+      router.refresh();
+    });
+  }
+
   const columns = useMemo<ColumnDef<DataGridFeatures, StockItemRow, unknown>[]>(
     () =>
       buildItemColumns({
@@ -486,9 +559,7 @@ export function ItemsScreen({
     id: columnId,
     desc: direction === "desc",
   }));
-  const rowSelection: RowSelectionState = Object.fromEntries(
-    selectedIds.map((id) => [id, true]),
-  );
+  const rowSelection: RowSelectionState = toRowSelectionState(activeSelectedIds);
   const effectivePagination = {
     ...pagination,
     pageIndex: Math.min(
@@ -533,12 +604,9 @@ export function ItemsScreen({
       );
     },
     onRowSelectionChange: (updater) => {
-      const next =
-        typeof updater === "function" ? updater(rowSelection) : updater;
-      const visibleIds = new Set(filteredItems.map((item) => item.id));
-      const retainedIds = selectedIds.filter((id) => !visibleIds.has(id));
-      const newlySelectedIds = Object.keys(next).filter((id) => next[id]);
-      setSelectedIds([...retainedIds, ...newlySelectedIds]);
+      setSelectedIds(
+        updateSelectedIds(updater, activeSelectedIds, filteredItemIds),
+      );
     },
     onColumnOrderChange: (updater) => {
       const previousOrder = ["__select", ...colMgr.columnOrder];
@@ -675,7 +743,8 @@ export function ItemsScreen({
                   }
                   const bin = atob(res.data.base64);
                   const arr = new Uint8Array(bin.length);
-                  for (let i = 0; i < bin.length; i += 1) arr[i] = bin.charCodeAt(i);
+                  for (let i = 0; i < bin.length; i += 1)
+                    arr[i] = bin.charCodeAt(i);
                   const blob = new Blob([arr], {
                     type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                   });
@@ -774,14 +843,14 @@ export function ItemsScreen({
           aria-label="Items table"
           className="space-y-0 overflow-hidden rounded-xl border border-border bg-card"
         >
-          {selectedIds.length > 0 && (
+          {activeSelectedIds.length > 0 && (
             <div
               data-slot="bulk-action-bar"
               className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/40 px-4 py-2"
             >
               <span className="text-xs font-medium text-foreground">
                 <span className="font-semibold tabular-nums">
-                  {selectedIds.length}
+                  {activeSelectedIds.length}
                 </span>{" "}
                 selected
               </span>
@@ -805,16 +874,25 @@ export function ItemsScreen({
                   type="button"
                   size="sm"
                   variant="secondary"
-                  onClick={() =>
-                    exportCsv(
-                      filteredItems.filter((item) =>
-                        selectedIds.includes(item.id),
-                      ),
-                    )
-                  }
+                  onClick={() => exportCsv(selectedItems)}
                 >
-                  Export selected ({selectedIds.length})
+                  Export selected ({activeSelectedIds.length})
                 </Button>
+                {canWrite && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    tone="critical"
+                    onClick={() => {
+                      setBulkDeleteError(null);
+                      setBulkDeleteOpen(true);
+                    }}
+                  >
+                    <TrashIcon aria-hidden="true" />
+                    Delete ({activeSelectedIds.length})
+                  </Button>
+                )}
                 <Button
                   type="button"
                   size="sm"
@@ -1101,10 +1179,83 @@ export function ItemsScreen({
             <Button
               disabled={isPending || !confirm}
               size="sm"
-              variant="primary" tone="critical"
+              variant="primary"
+              tone="critical"
               onClick={() => confirm && remove(confirm)}
             >
               Delete
+            </Button>
+          </DialogFooter>
+        </DialogPopup>
+      </Dialog>
+
+      <Dialog
+        open={bulkDeleteOpen}
+        onOpenChange={(open) => {
+          if (!open && !isBulkDeleting) setBulkDeleteOpen(false);
+        }}
+      >
+        <DialogPopup className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              {selectedItems.length === 1
+                ? "Delete 1 item?"
+                : `Delete ${selectedItems.length} items?`}
+            </DialogTitle>
+            <DialogDescription>
+              Items or services already used on entries, orders, or Bills of
+              Materials cannot be deleted and will be skipped safely — make them
+              inactive instead so past documents keep their names.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-2 px-6 py-2">
+            {bulkDeleteError && (
+              <p role="alert" className="text-xs text-destructive">
+                {bulkDeleteError}
+              </p>
+            )}
+            {selectedItems.length > 0 && (
+              <div className="flex flex-col gap-1">
+                {selectedItems.slice(0, 5).map((item) => (
+                  <span
+                    key={item.id}
+                    className="truncate text-sm text-foreground"
+                  >
+                    {item.name}
+                  </span>
+                ))}
+                {selectedItems.length > 5 && (
+                  <span className="text-xs text-muted-foreground">
+                    and {selectedItems.length - 5} more
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              tone="neutral"
+              disabled={isBulkDeleting}
+              onClick={() => setBulkDeleteOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="primary"
+              tone="critical"
+              loading={isBulkDeleting}
+              disabled={selectedItems.length === 0}
+              onClick={handleBulkDelete}
+            >
+              Delete{" "}
+              {selectedItems.length === 1
+                ? "item"
+                : `${selectedItems.length} items`}
             </Button>
           </DialogFooter>
         </DialogPopup>
@@ -1114,7 +1265,7 @@ export function ItemsScreen({
         <DialogPopup className="max-w-md">
           <DialogHeader>
             <DialogTitle>
-              Set HSN &amp; GST ({selectedIds.length} items)
+              Set HSN &amp; GST ({activeSelectedIds.length} items)
             </DialogTitle>
             <DialogDescription>
               Apply an HSN/SAC code and GST slab to all selected items. Leave a
@@ -1172,7 +1323,7 @@ export function ItemsScreen({
                 setBulkTaxError(null);
                 startTransition(async () => {
                   const res = await bulkUpdateHsnGstAction({
-                    itemIds: selectedIds,
+                    itemIds: activeSelectedIds,
                     ...(bulkHsn.trim() ? { hsnSac: bulkHsn.trim() } : {}),
                     ...(bulkGstRate ? { gstRate: bulkGstRate } : {}),
                   });

@@ -7,6 +7,7 @@ import {
   createStockValuation,
   suggestHsnAndTax,
   validateHsnCode,
+  type BulkDeleteItemsResult,
   type CreateItemWithMissingMastersResult,
   type GodownRow,
   type ItemInput,
@@ -223,6 +224,22 @@ export async function deleteItemAction(
     asOutcome(await masters.deleteItem(scope, itemId)),
   );
   if (res.ok && !res.data.blocked) revalidateInventoryPaths();
+  return res;
+}
+
+export async function bulkDeleteItemsAction(
+  itemIds: string[],
+): Promise<GateResult<BulkDeleteItemsResult>> {
+  const gate = await writeGate();
+  const uniqueIds = Array.from(
+    new Set(itemIds.map((id) => id.trim()).filter(Boolean)),
+  );
+  const res = await attempt(gate, "delete selected items", (scope) =>
+    masters.bulkDeleteItems(scope, uniqueIds),
+  );
+  if (res.ok && res.data.deletedIds.length > 0) {
+    revalidateInventoryPaths();
+  }
   return res;
 }
 
@@ -522,11 +539,6 @@ export async function duplicateItemAction(
       altUnit: original.altUnit,
       alternateUnitId: original.alternateUnitId,
       altConversion: original.altConversion,
-      unitConversions: original.unitConversions?.map((c, idx) => ({
-        altUnitId: c.altUnitId,
-        factor: c.factor,
-        sortOrder: idx,
-      })),
       hsnSac: original.hsnSac,
       hsnDescription: original.hsnDescription,
       taxCalculationType: original.taxCalculationType,
@@ -598,6 +610,14 @@ export async function duplicateItemAction(
       leadTimeDays: original.leadTimeDays,
       defaultSalesUnit: original.defaultSalesUnit,
       defaultPurchaseUnit: original.defaultPurchaseUnit,
+      defaultSalesUnitId: original.defaultSalesUnitId ?? null,
+      defaultPurchaseUnitId: original.defaultPurchaseUnitId ?? null,
+      unitConversions: original.unitConversions?.map((c) => ({
+        altUnitId: c.altUnitId,
+        factor: c.factor,
+        role: c.role ?? "both",
+        sortOrder: c.sortOrder,
+      })),
       customFields: original.customFields,
       notes: original.notes,
       variants: original.variants?.map((v) => ({ ...v, id: undefined })),

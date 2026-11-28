@@ -536,7 +536,7 @@ export function InteractiveChartBlock({
                   {block.chartType === "donut" ? ` (${pt.pctOfTotal}%)` : ""}
                 </span>
               </div>
-              <div className="h-2.5 w-full overflow-hidden rounded-full bg-surface-secondary">
+              <div className="h-2 w-full overflow-hidden rounded-full bg-surface-secondary">
                 <div
                   className="h-full rounded-full bg-primary transition-opacity"
                   style={{ width: `${Math.max(6, pt.pctOfMax)}%` }}

@@ -15,8 +15,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
-import { InfoIcon } from "@indisoftpro/ui/components/ui/icons";
 import { useItemEditor } from "../../context/item-context";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@indisoftpro/ui/components/ui/alert";
 
 const DEFAULT_INCOME_VALUE = "__default__";
 
@@ -48,21 +52,18 @@ export function AccountingTab() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-start gap-2.5 rounded-md border border-border/80 bg-muted/40 p-3 text-xs text-muted-foreground">
-        <InfoIcon className="mt-0.5 size-4 shrink-0 text-chart-1" />
-        <div>
-          <span className="font-semibold text-foreground">
-            Double-Entry Ledger Routing:
-          </span>{" "}
+      <Alert variant="info">
+        <AlertTitle>Double-Entry Ledger Routing</AlertTitle>
+        <AlertDescription>
           Vouchers automatically route debits and credits to these designated
           nominal and real accounts according to Indian Accounting Standards
           (AS-2 / Ind AS 2 & Schedule III).
-        </div>
-      </div>
+        </AlertDescription>
+      </Alert>
 
       <div className="grid grid-cols-1 gap-4 @4xl/main:grid-cols-3">
         {/* Income / Sales Account */}
-        <Card className="shadow-(--p-shadow-100)">
+        <Card className="shadow-100">
           <CardHeader className="p-3.5 pb-2">
             <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Sales / Income Ledger
@@ -106,7 +107,7 @@ export function AccountingTab() {
         </Card>
 
         {/* Expense / COGS Account */}
-        <Card className="shadow-(--p-shadow-100)">
+        <Card className="shadow-100">
           <CardHeader className="p-3.5 pb-2">
             <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Purchase / Expense Ledger
@@ -150,7 +151,7 @@ export function AccountingTab() {
         </Card>
 
         {/* Inventory / Asset Account */}
-        <Card className="shadow-(--p-shadow-100)">
+        <Card className="shadow-100">
           <CardHeader className="p-3.5 pb-2">
             <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Inventory / Asset Ledger

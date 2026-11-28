@@ -71,10 +71,10 @@ export function ChartPaletteStudio() {
   return (
     <Frame>
       <FrameHeader>
-        <FrameTitle>Chart Palette &amp; WCAG 3:1 Swatches</FrameTitle>
+        <FrameTitle>Chart Palette — Shopify Polaris Viz v2</FrameTitle>
         <FrameDescription>
-          Color-blind-safe Okabe-Ito-inspired series and neutral tokens on Light
-          Card surfaces.
+          Light-theme series (chart-1–8 primary, chart-9–12 extended) and
+          neutral/semantic tokens on Light Card surfaces.
         </FrameDescription>
       </FrameHeader>
       <FramePanel className="grid gap-6">
@@ -85,7 +85,7 @@ export function ChartPaletteStudio() {
         >
           <div className="flex items-center justify-between">
             <span className="text-sm font-semibold">Light Card Surface</span>
-            <Badge variant="success-light">WCAG &ge; 3:1</Badge>
+            <Badge variant="outline">Polaris Viz v2</Badge>
           </div>
           <div className="flex flex-col gap-2">
             {CHART_PALETTE_TOKENS.map((entry) => (

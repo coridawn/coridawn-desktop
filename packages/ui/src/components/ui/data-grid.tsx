@@ -1937,16 +1937,20 @@ const DataGrid = forwardRef<
           RowSelectionState | ((prev: RowSelectionState) => RowSelectionState),
       ) => {
         const resolvedSelection =
-          typeof selection === "function"
-            ? selection(internalRowSelection)
-            : selection;
+          typeof selection === "function" ? selection(rowSelection) : selection;
+        const cleanedSelection: RowSelectionState = {};
+        for (const [id, isSelected] of Object.entries(resolvedSelection)) {
+          if (isSelected) {
+            cleanedSelection[id] = true;
+          }
+        }
         if (onRowSelectionChange) {
-          onRowSelectionChange(resolvedSelection);
+          onRowSelectionChange(cleanedSelection);
         } else {
-          setInternalRowSelection(resolvedSelection);
+          setInternalRowSelection(cleanedSelection);
         }
       },
-      [onRowSelectionChange, internalRowSelection],
+      [onRowSelectionChange, rowSelection],
     );
 
     const [sorting, setSorting] = useState<SortingState>(initialSorting ?? []);
@@ -2974,7 +2978,9 @@ const DataGrid = forwardRef<
             x={contextMenu.x}
             y={contextMenu.y}
             context={contextMenu}
-            selectedRowIds={Object.keys(rowSelection)}
+            selectedRowIds={Object.keys(rowSelection).filter((id) =>
+              Boolean(rowSelection[id]),
+            )}
             canUndo={canUndo}
             canRedo={canRedo}
             isEditing={isEditing}

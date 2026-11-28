@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { FireIcon } from "./icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 
 export function ProgressRing({
@@ -28,7 +29,11 @@ export function ProgressRing({
         className,
       )}
     >
-      <svg viewBox="0 0 80 80" className="size-24 -rotate-90" aria-hidden="true">
+      <svg
+        viewBox="0 0 80 80"
+        className="size-24 -rotate-90"
+        aria-hidden="true"
+      >
         <circle
           cx="40"
           cy="40"
@@ -81,7 +86,10 @@ export function XpBar({
 }) {
   const pct =
     xpForNextLevel > 0
-      ? Math.max(4, Math.min(100, Math.round((xpIntoLevel / xpForNextLevel) * 100)))
+      ? Math.max(
+          4,
+          Math.min(100, Math.round((xpIntoLevel / xpForNextLevel) * 100)),
+        )
       : 100;
 
   return (
@@ -99,7 +107,7 @@ export function XpBar({
         aria-valuenow={xpIntoLevel}
         aria-valuemin={0}
         aria-valuemax={Math.max(1, xpForNextLevel)}
-        className="h-2 w-full overflow-hidden rounded-full bg-surface-secondary"
+        className="h-2 w-full overflow-hidden rounded-full bg-bar-stale"
       >
         <div
           className="h-full rounded-full bg-primary transition-[width] duration-300 ease-standard motion-reduce:transition-none"
@@ -122,18 +130,7 @@ export function StreakFlame({
       variant={days > 0 ? "warning-light" : "secondary"}
       className={cn("gap-1 tabular-nums", className)}
     >
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className="size-3.5"
-        aria-hidden="true"
-      >
-        <path d="M12 3c2.5 3 5 5.6 5 9.5a5 5 0 1 1-10 0c0-1.9.8-3.8 2-5.4 0 1.4.8 2.4 1.8 2.9-.5-2.1-.1-4.8 1.2-7Z" />
-      </svg>
+      <FireIcon className="size-3.5" aria-hidden="true" />
       <span>{days}d streak</span>
     </Badge>
   );
@@ -168,7 +165,10 @@ export function WorkBadgeMedal({
         strokeLinecap="round"
         strokeLinejoin="round"
         aria-hidden="true"
-        className={cn("size-4 shrink-0", unlocked ? "text-primary" : "text-muted-foreground")}
+        className={cn(
+          "size-4 shrink-0",
+          unlocked ? "text-primary" : "text-muted-foreground",
+        )}
       >
         {badgeKey === "streak_7d" || badgeKey === "streak_30d" ? (
           <path d="M12 3c2.5 3 5 5.6 5 9.5a5 5 0 1 1-10 0c0-2 .8-3.8 2-5.4 0 1.4.8 2.4 1.8 2.9-.5-2.1-.1-4.8 1.2-7Z" />

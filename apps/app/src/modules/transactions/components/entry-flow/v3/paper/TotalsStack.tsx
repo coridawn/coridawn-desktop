@@ -401,7 +401,7 @@ export function TotalsStack({
     );
   }
 
-  // 2. Modern FreshBooks A4 / Classic Tally Statutory GST / Minimal Service Proforma
+  // 2. Modern FreshBooks A4 / Classic Statutory GST / Minimal Service Proforma
   return (
     <section
       data-testid="paper-totals-stack"
@@ -437,7 +437,9 @@ export function TotalsStack({
                 <div className="inline-flex rounded-control border border-paper-border bg-paper p-0.5 voucher-no-print">
                   <Button
                     type="button"
-                    variant={discountMode === "percent" ? "secondary" : "tertiary"}
+                    variant={
+                      discountMode === "percent" ? "secondary" : "tertiary"
+                    }
                     size="sm"
                     onClick={() => onDiscountModeChange("percent")}
                     className="h-5 px-1.5 text-caption"
@@ -446,7 +448,9 @@ export function TotalsStack({
                   </Button>
                   <Button
                     type="button"
-                    variant={discountMode === "amount" ? "secondary" : "tertiary"}
+                    variant={
+                      discountMode === "amount" ? "secondary" : "tertiary"
+                    }
                     size="sm"
                     onClick={() => onDiscountModeChange("amount")}
                     className="h-5 px-1.5 text-caption"

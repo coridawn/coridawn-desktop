@@ -244,7 +244,7 @@ export function FormPageAside({
     <aside
       data-slot="form-page-aside"
       className={cn(
-        "flex min-w-0 flex-col gap-4 lg:col-span-4 lg:sticky lg:top-16 lg:self-start",
+        "flex min-w-0 flex-col gap-4 -mt-4 lg:col-span-4 lg:sticky lg:top-0 lg:self-start",
         className,
       )}
     >

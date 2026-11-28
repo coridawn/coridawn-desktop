@@ -115,8 +115,9 @@ export const controlSurfaceVariants = cva(
           "data-popup-open:border-transparent data-popup-open:bg-surface data-popup-open:shadow-input-focus",
         ],
         pill: [
-          "w-auto rounded-full bg-surface-secondary shadow-none",
-          "hover:bg-surface-hover",
+          "w-auto rounded-full bg-fill-secondary shadow-none",
+          "hover:bg-fill-secondary-hover",
+          "active:bg-fill-secondary-active",
           "focus-visible:bg-surface focus-visible:shadow-input-focus",
           "has-focus:bg-surface has-focus:shadow-input-focus",
           "focus-within:bg-surface focus-within:shadow-input-focus",
@@ -124,7 +125,7 @@ export const controlSurfaceVariants = cva(
         ],
         ghost: [
           "w-auto bg-transparent shadow-none",
-          "hover:bg-surface-hover",
+          "hover:bg-fill-secondary-hover",
           "focus-visible:bg-surface focus-visible:shadow-input-focus",
           "has-focus:bg-surface has-focus:shadow-input-focus",
           "focus-within:bg-surface focus-within:shadow-input-focus",

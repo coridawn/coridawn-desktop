@@ -96,9 +96,7 @@ export function PageHeader({
   if (variant === "analytics") {
     const analyticsTopLeft = (
       <div className="flex min-w-0 items-center gap-2">
-        {Icon ? (
-          <Icon className={cn("size-4 shrink-0", iconColor)} />
-        ) : null}
+        {Icon ? <Icon className={cn("size-4 shrink-0", iconColor)} /> : null}
         <h1 className="truncate text-sm font-semibold tracking-tight text-foreground">
           {title}
         </h1>
@@ -148,13 +146,11 @@ export function PageHeader({
               aria-label={parentLabel ? `Back to ${parentLabel}` : "Go back"}
             />
           }
-          className="size-7 shrink-0 rounded-full text-muted-foreground hover:bg-fill-secondary hover:text-foreground"
+          className="size-6 shrink-0 rounded-full shadow-border-inset text-muted-foreground hover:bg-fill-secondary hover:text-foreground"
         >
-          <ChevronLeftIcon className="size-4" aria-hidden="true" />
+          <ChevronLeftIcon className="size-5" aria-hidden="true" />
         </Button>
-        {Icon ? (
-          <Icon className={cn("size-4 shrink-0", iconColor)} />
-        ) : null}
+        {Icon ? <Icon className={cn("size-4 shrink-0", iconColor)} /> : null}
         {parentLabel ? (
           <LinkComp
             href={parentHref}

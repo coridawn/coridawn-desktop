@@ -28,16 +28,53 @@ export function fromSortingState(sorting: SortingState): SortSpec[] {
   }));
 }
 
+export function toRowSelectionState(
+  selectedIds: readonly string[],
+): RowSelectionState {
+  const selection: RowSelectionState = {};
+  for (const id of selectedIds) {
+    selection[id] = true;
+  }
+  return selection;
+}
+
+export function pruneSelectedIds(
+  selectedIds: readonly string[],
+  visibleIds: ReadonlySet<string>,
+): string[] {
+  const seen = new Set<string>();
+  const pruned: string[] = [];
+  for (const id of selectedIds) {
+    if (visibleIds.has(id) && !seen.has(id)) {
+      seen.add(id);
+      pruned.push(id);
+    }
+  }
+  return pruned;
+}
+
+export function areSelectedIdsEqual(
+  left: readonly string[],
+  right: readonly string[],
+): boolean {
+  return (
+    left.length === right.length &&
+    left.every((id, index) => id === right[index])
+  );
+}
+
 export function updateSelectedIds(
   updater: Updater<RowSelectionState>,
   selectedIds: readonly string[],
   visibleIds: ReadonlySet<string>,
 ): string[] {
-  const previous: RowSelectionState = {};
-  for (const id of selectedIds) previous[id] = true;
+  const previous = toRowSelectionState(pruneSelectedIds(selectedIds, visibleIds));
   const next = resolveTableUpdater(updater, previous);
-  const retainedIds = selectedIds.filter((id) => !visibleIds.has(id));
-  return [...retainedIds, ...Object.keys(next).filter((id) => next[id])];
+  return Array.from(
+    new Set(
+      Object.keys(next).filter((id) => Boolean(next[id]) && visibleIds.has(id)),
+    ),
+  );
 }
 
 export function compareDecimalValues<TData extends object>(

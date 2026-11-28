@@ -97,7 +97,7 @@ test.describe("Voucher Entry Studio (FreshBooks A4 Sheet & Polaris Rail Overhaul
       page.getByRole("heading", { name: "Modern GST A4" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Classic Tally / Statutory GST Grid" }),
+      page.getByRole("heading", { name: "Classic / Statutory GST Grid" }),
     ).toBeVisible();
 
     // Close dialog

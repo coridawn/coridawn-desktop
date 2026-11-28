@@ -1,4 +1,4 @@
-2026-11-26T12:34:44.424Z
+2026-11-28T18:22:37.287Z
 PASS Node.js — 25.9.0
 PASS pnpm — 12.15.0
 PASS Docker engine — 29.9.2
@@ -11,5 +11,5 @@ PASS Port 54340 — QA listener present
 PASS Chromium — Playwright launched and closed headless Chromium
 PASS QA database connection — hisab_qa
 PASS Drizzle migrations — 20/20 applied
-PASS Lane migrations — 60/60 applied
-PASS Company-table RLS — 132 company tables; 0 without ENABLE + FORCE RLS
+PASS Lane migrations — 69/69 applied
+PASS Company-table RLS — 146 company tables; 0 without ENABLE + FORCE RLS

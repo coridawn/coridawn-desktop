@@ -72,9 +72,12 @@ import {
 } from "@/components/patterns/column-manager";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import {
+  areSelectedIdsEqual,
   compareDecimalValues,
   fromSortingState,
+  pruneSelectedIds,
   resolveTableUpdater,
+  toRowSelectionState,
   toSortingState,
   updateSelectedIds,
 } from "@/lib/data-grid-state";
@@ -678,10 +681,23 @@ export function EntriesGrid({
     [colMgr.columnSizing, detailBasePath],
   );
 
-  const sorting = toSortingState(sorts);
-  const rowSelection: RowSelectionState = Object.fromEntries(
-    selectedIds.map((id) => [id, true]),
+  const filteredRowIds = useMemo(
+    () => new Set(filteredRows.map((row) => row.id)),
+    [filteredRows],
   );
+  const activeSelectedIds = useMemo(
+    () => pruneSelectedIds(selectedIds, filteredRowIds),
+    [selectedIds, filteredRowIds],
+  );
+  useEffect(() => {
+    setSelectedIds((prev) => {
+      const pruned = pruneSelectedIds(prev, filteredRowIds);
+      return areSelectedIdsEqual(prev, pruned) ? prev : pruned;
+    });
+  }, [filteredRowIds]);
+
+  const sorting = toSortingState(sorts);
+  const rowSelection: RowSelectionState = toRowSelectionState(activeSelectedIds);
   const table = useTable({
     features: dataGridFeatures,
     data: filteredRows,
@@ -707,11 +723,7 @@ export function EntriesGrid({
       setSorts(fromSortingState(resolveTableUpdater(updater, sorting))),
     onRowSelectionChange: (updater) =>
       setSelectedIds(
-        updateSelectedIds(
-          updater,
-          selectedIds,
-          new Set(filteredRows.map((row) => row.id)),
-        ),
+        updateSelectedIds(updater, activeSelectedIds, filteredRowIds),
       ),
     onColumnOrderChange: (updater) => {
       const next = resolveTableUpdater(updater, [

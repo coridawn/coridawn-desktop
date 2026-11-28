@@ -109,7 +109,7 @@ export function GradientPlanCard({
                       >
                         {/* L-shaped branch connector line */}
                         <div
-                          className="absolute -left-3 top-0 h-2.5 w-3 border-b border-l border-border/80"
+                          className="absolute -left-3 top-0 h-2 w-3 border-b border-l border-border/80"
                           aria-hidden="true"
                         />
                         <span

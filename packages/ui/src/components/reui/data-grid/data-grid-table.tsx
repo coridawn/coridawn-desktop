@@ -71,7 +71,7 @@ const bodyCellTruncateWrapVariants = ({
     : "-mx-3 -my-2 truncate px-3 py-2";
 
 const footerCellSpacingVariants = ({ size }: { size?: "dense" | "default" }) =>
-  size === "dense" ? "px-2 py-1.5" : "px-3 py-2";
+  size === "dense" ? "px-2 py-2" : "px-3 py-2.5";
 
 function getPinningStyles<TData extends object>(
   column: Column<DataGridFeatures, TData, unknown>,
@@ -1527,7 +1527,8 @@ function DataGridTableHeadRowCell<TData extends object>({
           ? isPinned
             ? "overflow-hidden"
             : "overflow-visible"
-          : props.tableLayout?.width !== "auto" && "overflow-hidden text-ellipsis",
+          : props.tableLayout?.width !== "auto" &&
+              "overflow-hidden text-ellipsis",
         /* Clears the last column's end-edge resize handle. An end-pinned
            column's handle sits at its start edge instead, and the padding
            would only push a centred label off-centre and clip it. */
@@ -2008,7 +2009,9 @@ function DataGridTableFootRow({ children }: { children: ReactNode }) {
   );
 }
 
-function DataGridTableFootRowCell<TData extends object = Record<string, unknown>>({
+function DataGridTableFootRowCell<
+  TData extends object = Record<string, unknown>,
+>({
   children,
   colSpan,
   className,

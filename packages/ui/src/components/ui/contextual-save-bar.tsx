@@ -110,7 +110,7 @@ export function ContextualSaveBar({
       role="region"
       aria-label="Unsaved changes bar"
       className={cn(
-        "pointer-events-auto inline-flex max-w-full items-center gap-2 rounded-full border border-invert-border bg-invert py-1 pr-1 pl-3 text-invert-foreground shadow-floating-pill",
+        "pointer-events-auto inline-flex max-w-full items-center gap-2 rounded-full bg-invert py-1 pr-1 pl-3 text-invert-foreground shadow-floating-pill",
         "animate-in fade-in-0 zoom-in-95 duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none",
         className,
       )}

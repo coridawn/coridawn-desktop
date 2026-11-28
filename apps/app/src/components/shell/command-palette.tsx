@@ -567,7 +567,10 @@ export function CommandPalette({
     }
 
     // Smart GSTIN & HSN/SAC intent recognition (instant client-side recognition)
-    const cleanQueryUpper = effectiveQuery.trim().replace(/\s+/g, "").toUpperCase();
+    const cleanQueryUpper = effectiveQuery
+      .trim()
+      .replace(/\s+/g, "")
+      .toUpperCase();
     const isGstinCandidate = /^[0-9]{2}[A-Z0-9]{13}$/.test(cleanQueryUpper);
     if (isGstinCandidate) {
       const gstCheck = validateGstin(cleanQueryUpper);
@@ -610,7 +613,8 @@ export function CommandPalette({
           category: "actions",
           title: `Invalid GSTIN ${cleanQueryUpper}`,
           description:
-            gstCheck.reason ?? "Check the 15-character GSTIN format and checksum.",
+            gstCheck.reason ??
+            "Check the 15-character GSTIN format and checksum.",
           kindTag: "Check",
           actionId: "ai.ask.query",
           icon: BuildingIcon,
@@ -711,7 +715,9 @@ export function CommandPalette({
             [
               item.hsnSac ? `HSN/SAC ${item.hsnSac}` : null,
               item.gstRate ? `GST ${item.gstRate}%` : null,
-              item.standardSellingPrice ? `₹${item.standardSellingPrice}` : null,
+              item.standardSellingPrice
+                ? `₹${item.standardSellingPrice}`
+                : null,
             ]
               .filter(Boolean)
               .join(" · ") || "Catalog item",
@@ -1115,7 +1121,7 @@ export function CommandPalette({
               sideOffset={6}
               className="w-52 rounded-xl border border-border bg-surface p-2 text-foreground shadow-dialog"
             >
-              <div className="px-2 py-1 text-xs font-semibold text-muted-foreground">
+              <div className="px-2 py-1 text-xs font-medium text-muted-foreground">
                 Include result types
               </div>
               {(
@@ -1190,7 +1196,7 @@ export function CommandPalette({
         >
           {groupedSections.map((section) => (
             <div key={section.label} className="mb-2 last:mb-0">
-              <div className="px-2.5 py-1 text-xs font-semibold text-muted-foreground">
+              <div className="px-2.5 py-1 text-xs font-medium text-muted-foreground">
                 {section.label}
               </div>
               <div className="flex flex-col gap-0.5">
@@ -1210,7 +1216,7 @@ export function CommandPalette({
                       onMouseEnter={() => setActiveIndex(idx)}
                       onClick={(e) => executeItem(item, e.ctrlKey || e.metaKey)}
                       className={cn(
-                        "flex h-auto w-full items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-left font-normal transition-colors [&>span]:w-full [&>span]:justify-between",
+                        "h-12! justify-between rounded-xl text-left [&>span]:w-full [&>span]:justify-between",
                         isActive ? "bg-muted" : "hover:bg-muted/60",
                       )}
                     >
@@ -1218,15 +1224,13 @@ export function CommandPalette({
                         <span
                           aria-hidden="true"
                           className={cn(
-                            "flex size-7 shrink-0 items-center justify-center rounded-full border",
+                            "flex size-6 shrink-0 items-center justify-center",
                             item.isAiSuggested
-                              ? "border-primary/30 bg-primary/10 text-primary"
-                              : isActive
-                                ? "border-border bg-card text-foreground"
-                                : "border-border/70 bg-muted/60 text-muted-foreground",
+                              ? "text-primary"
+                              : "text-foreground",
                           )}
                         >
-                          <Icon className="size-3.5" aria-hidden={true} />
+                          <Icon className="size-4" aria-hidden={true} />
                         </span>
                         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                           <span className="flex min-w-0 items-center gap-1.5">

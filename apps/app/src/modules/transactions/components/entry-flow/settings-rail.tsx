@@ -119,7 +119,7 @@ const LAYOUT_TEMPLATES: readonly {
   },
   {
     id: "classic-tally-gst",
-    name: "Classic Tally / Statutory GST Grid",
+    name: "Classic / Statutory GST Grid",
     desc: "Full bordered Indian GST grid with Seller/Buyer boxes and statutory declaration.",
   },
   {

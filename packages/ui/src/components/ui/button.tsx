@@ -8,7 +8,7 @@ import { cn } from "@indisoftpro/ui/lib/utils";
 import { Spinner } from "@indisoftpro/ui/components/ui/spinner";
 
 export const buttonVariants = cva(
-  "relative inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 min-w-0 max-w-full whitespace-nowrap overflow-hidden rounded-full border-0 font-medium text-label outline-none transition-[background-color,border-color,box-shadow,color,opacity] duration-fast ease-standard select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:bg-fill-disabled disabled:bg-none disabled:text-text-disabled disabled:shadow-none disabled:opacity-100 data-loading:select-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  "relative inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 min-w-0 max-w-full whitespace-nowrap overflow-hidden rounded-full border-0 font-medium text-label outline-none transition-[background-color,border-color,box-shadow,color,opacity] duration-fast ease-standard select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-100 disabled:not-data-loading:bg-fill-disabled disabled:not-data-loading:bg-none disabled:not-data-loading:text-text-disabled disabled:not-data-loading:shadow-none aria-disabled:pointer-events-none aria-disabled:opacity-100 aria-disabled:not-data-loading:bg-fill-disabled aria-disabled:not-data-loading:bg-none aria-disabled:not-data-loading:text-text-disabled aria-disabled:not-data-loading:shadow-none data-loading:select-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     defaultVariants: {
       inlineSize: "auto",
@@ -29,8 +29,8 @@ export const buttonVariants = cva(
         critical: "",
       },
       size: {
-        sm: "h-control-sm gap-1 px-3 text-label has-[>svg:first-child]:ps-2.5 has-[>svg:last-child]:pe-2",
-        md: "h-control-md gap-1.5 px-3.5 text-label font-medium has-[>svg:first-child]:ps-2.5 has-[>svg:last-child]:pe-2",
+        sm: "h-control-sm gap-1 text-badge px-2",
+        md: "h-control-md gap-1.5 text-label font-medium px-3.5",
         icon: "size-control-default p-0",
       },
       inlineSize: {
@@ -59,7 +59,7 @@ export const buttonVariants = cva(
         tone: ["auto", "neutral"],
         variant: ["auto", "secondary"],
         className:
-          "bg-fill-secondary text-fill-secondary-foreground font-medium shadow-border-inset hover:bg-fill-secondary-hover active:bg-fill-secondary-active active:shadow-button-inset data-[popup-open]:bg-fill-secondary-active data-pressed:bg-fill-secondary-active",
+          "bg-fill-secondary text-fill-secondary-foreground font-medium hover:bg-fill-secondary-hover active:bg-fill-secondary-active active:shadow-button-inset data-[popup-open]:bg-fill-secondary-active data-pressed:bg-fill-secondary-active",
       },
       // Secondary + Critical: soft red-tinted pill, crimson text
       {

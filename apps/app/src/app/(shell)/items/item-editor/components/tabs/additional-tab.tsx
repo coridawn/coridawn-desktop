@@ -137,8 +137,8 @@ export function AdditionalTab() {
       {/* ------------------------------------------------------------------ */}
       {/* Product Images & Media (Drag & Drop)                               */}
       {/* ------------------------------------------------------------------ */}
-      <Card className="shadow-(--p-shadow-100) @3xl/main:col-span-2">
-        <CardHeader className="p-3.5 pb-2">
+      <Card className="shadow-100 @3xl/main:col-span-2">
+        <CardHeader className="p-3.5 pb-1!">
           <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
             <ImageAdd02Icon className="size-3.5 text-foreground" />
             <span>Product Images & Media Gallery</span>
@@ -161,6 +161,7 @@ export function AdditionalTab() {
           {/* Quick URL entry for remote images */}
           <div className="flex gap-2 pt-1">
             <Input
+              size="sm"
               placeholder="Or paste remote image URL (e.g. https://cdn.example.com/item.webp)..."
               value={newMediaUrl}
               onChange={(e) => setNewMediaUrl(e.target.value)}
@@ -170,7 +171,6 @@ export function AdditionalTab() {
                   handleAddMediaUrl();
                 }
               }}
-              className="h-8 text-xs"
             />
             <Button
               type="button"
@@ -178,7 +178,7 @@ export function AdditionalTab() {
               size="sm"
               onClick={handleAddMediaUrl}
               disabled={!newMediaUrl.trim()}
-              className="h-8 shrink-0 text-xs"
+              className="shrink-0"
             >
               Add URL
             </Button>

@@ -888,7 +888,7 @@ function ProfitAndHealthCard({
               indirect
             </span>
           </div>
-          <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-muted">
+          <div className="flex h-2 w-full overflow-hidden rounded-full bg-bar-stale">
             <div className="bg-chart-2" style={{ width: `${directShare}%` }} />
             <div
               className="bg-chart-4"

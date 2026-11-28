@@ -250,7 +250,7 @@ function DataGridColumnHeaderInner<TData extends object, TValue>({
           }}
           disabled={!canSort}
         >
-          <ArrowUpIcon className="size-3.5!" />
+          <ArrowUpIcon className="size-4" />
           <span className="grow">{i18n.labels.sortAscending}</span>
           {isSorted === "asc" && (
             <Tick02Icon className="text-primary size-4 opacity-100!" />
@@ -267,7 +267,7 @@ function DataGridColumnHeaderInner<TData extends object, TValue>({
           }}
           disabled={!canSort}
         >
-          <ArrowDownIcon className="size-3.5!" />
+          <ArrowDownIcon className="size-4" />
           <span className="grow">{i18n.labels.sortDescending}</span>
           {isSorted === "desc" && (
             <Tick02Icon className="text-primary size-4 opacity-100!" />
@@ -287,7 +287,7 @@ function DataGridColumnHeaderInner<TData extends object, TValue>({
           key="pin-left"
           onClick={() => column.pin(isPinned === "start" ? false : "start")}
         >
-          <ArrowLeftIcon className="size-3.5!" aria-hidden="true" />
+          <ArrowLeftIcon className="size-4" aria-hidden="true" />
           <span className="grow">{i18n.labels.pinColumnStart}</span>
           {isPinned === "start" && (
             <Tick02Icon className="text-primary size-4 opacity-100!" />
@@ -297,7 +297,7 @@ function DataGridColumnHeaderInner<TData extends object, TValue>({
           key="pin-right"
           onClick={() => column.pin(isPinned === "end" ? false : "end")}
         >
-          <ArrowRightIcon className="size-3.5!" aria-hidden="true" />
+          <ArrowRightIcon className="size-4" aria-hidden="true" />
           <span className="grow">{i18n.labels.pinColumnEnd}</span>
           {isPinned === "end" && (
             <Tick02Icon className="text-primary size-4 opacity-100!" />
@@ -320,7 +320,7 @@ function DataGridColumnHeaderInner<TData extends object, TValue>({
           }}
           disabled={!canMoveLeft || isPinned !== false}
         >
-          <ArrowLeftIcon className="size-3.5!" aria-hidden="true" />
+          <ArrowLeftIcon className="size-4" aria-hidden="true" />
           <span>{i18n.labels.moveColumnStart}</span>
         </DropdownMenuItem>,
         <DropdownMenuItem
@@ -330,7 +330,7 @@ function DataGridColumnHeaderInner<TData extends object, TValue>({
           }}
           disabled={!canMoveRight || isPinned !== false}
         >
-          <ArrowRightIcon className="size-3.5!" aria-hidden="true" />
+          <ArrowRightIcon className="size-4" aria-hidden="true" />
           <span>{i18n.labels.moveColumnEnd}</span>
         </DropdownMenuItem>,
       );
@@ -345,7 +345,7 @@ function DataGridColumnHeaderInner<TData extends object, TValue>({
       items.push(
         <DropdownMenuSub key="visibility">
           <DropdownMenuSubTrigger>
-            <SlidersIcon className="size-3.5!" />
+            <SlidersIcon className="size-4" />
             <span>{i18n.labels.columnsMenu}</span>
           </DropdownMenuSubTrigger>
           <DropdownMenuSubContent>
