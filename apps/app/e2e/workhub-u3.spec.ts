@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test";
 import type { IsoDate, ReportScope } from "@indisoftpro/contracts";
-import { createSql } from "@indisoftpro/db";
 import { createTransactionService, ENTRY_FLOWS } from "@indisoftpro/services/transactions";
 import { assertQaDatabase, createCompany, signInAs } from "./support/qa-session";
 
@@ -22,7 +21,6 @@ test.describe("Wave 3 (wh-u3): Ledger Report & Chart of Accounts Report Redesign
       state: "27",
     });
 
-    const sql = createSql();
     const txService = createTransactionService();
     const scope: ReportScope = {
       companyId,
@@ -34,59 +32,54 @@ test.describe("Wave 3 (wh-u3): Ledger Report & Chart of Accounts Report Redesign
       },
     };
 
-    let cashAccId: string;
-    try {
-      const accounts = await txService.listAccounts(scope);
-      const cashAcc = accounts.find((a) => a.name === "Cash")!;
-      cashAccId = cashAcc.id;
-      const capitalAcc = accounts.find(
-        (a) => a.reservedKey === "capital_account" || a.name.includes("Capital"),
-      )!;
-      const expenseAcc = accounts.find((a) => a.nature === "expense")!;
-      const journalFlow = ENTRY_FLOWS.find((f) => f.id === "adjustment")!;
+    const accounts = await txService.listAccounts(scope);
+    const cashAcc = accounts.find((a) => a.name === "Cash")!;
+    const cashAccId = cashAcc.id;
+    const capitalAcc = accounts.find(
+      (a) => a.reservedKey === "capital_account" || a.name.includes("Capital"),
+    )!;
+    const expenseAcc = accounts.find((a) => a.nature === "expense")!;
+    const journalFlow = ENTRY_FLOWS.find((f) => f.id === "adjustment")!;
 
-      await txService.postFlow(scope, {
-        flow: journalFlow,
-        partyAccountId: "",
-        cashAccountId: "",
-        toAccountId: "",
-        date: "2026-05-01" as IsoDate,
-        dueDate: null,
-        creditPeriodDays: null,
-        narration: "Capital contribution for operations",
-        reference: "CAP-W3-1",
-        items: [],
-        journal: [
-          { accountId: cashAcc.id, debit: "75000.00", credit: "0.00" },
-          { accountId: capitalAcc.id, debit: "0.00", credit: "75000.00" },
-        ],
-        amount: "75000.00",
-        allocations: [],
-        stock: [],
-      });
+    await txService.postFlow(scope, {
+      flow: journalFlow,
+      partyAccountId: "",
+      cashAccountId: "",
+      toAccountId: "",
+      date: "2026-05-01" as IsoDate,
+      dueDate: null,
+      creditPeriodDays: null,
+      narration: "Capital contribution for operations",
+      reference: "CAP-W3-1",
+      items: [],
+      journal: [
+        { accountId: cashAcc.id, debit: "75000.00", credit: "0.00" },
+        { accountId: capitalAcc.id, debit: "0.00", credit: "75000.00" },
+      ],
+      amount: "75000.00",
+      allocations: [],
+      stock: [],
+    });
 
-      await txService.postFlow(scope, {
-        flow: journalFlow,
-        partyAccountId: "",
-        cashAccountId: "",
-        toAccountId: "",
-        date: "2026-05-12" as IsoDate,
-        dueDate: null,
-        creditPeriodDays: null,
-        narration: "Monthly warehouse rent payment",
-        reference: "EXP-W3-2",
-        items: [],
-        journal: [
-          { accountId: expenseAcc.id, debit: "15000.00", credit: "0.00" },
-          { accountId: cashAcc.id, debit: "0.00", credit: "15000.00" },
-        ],
-        amount: "15000.00",
-        allocations: [],
-        stock: [],
-      });
-    } finally {
-      await sql.end();
-    }
+    await txService.postFlow(scope, {
+      flow: journalFlow,
+      partyAccountId: "",
+      cashAccountId: "",
+      toAccountId: "",
+      date: "2026-05-12" as IsoDate,
+      dueDate: null,
+      creditPeriodDays: null,
+      narration: "Monthly warehouse rent payment",
+      reference: "EXP-W3-2",
+      items: [],
+      journal: [
+        { accountId: expenseAcc.id, debit: "15000.00", credit: "0.00" },
+        { accountId: cashAcc.id, debit: "0.00", credit: "15000.00" },
+      ],
+      amount: "15000.00",
+      allocations: [],
+      stock: [],
+    });
 
     // 1. Desktop 1440px: Ledger Report
     await page.setViewportSize({ width: 1440, height: 900 });

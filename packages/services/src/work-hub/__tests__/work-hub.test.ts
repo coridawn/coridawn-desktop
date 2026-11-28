@@ -353,7 +353,12 @@ describe("Work Hub M5 — Pure IST/Signals + DB Integration, RBAC, Auto-Resolve 
     ).rejects.toBeInstanceOf(WorkHubPermissionError);
 
     // Owner Team summary has counts only (zero money)
-    const team = await getOwnerTeamSummary(appRole, scopeAOwner, "owner", new Date("2026-11-27T05:00:00Z"));
+    const team = await getOwnerTeamSummary(
+      appRole,
+      scopeAOwner,
+      "owner",
+      done1.completedAt ? new Date(done1.completedAt) : new Date(),
+    );
     const staffRow = team.find((m) => m.userId === staffUserId);
     expect(staffRow?.completedTodayCount).toBeGreaterThanOrEqual(1);
 

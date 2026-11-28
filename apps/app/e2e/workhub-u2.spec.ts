@@ -36,60 +36,55 @@ test.describe("Wave 2 (wh-u2): Batch Mfg/Expiry, FEFO Picker & Per-Line Leaf God
       },
     };
 
-    let leafGodownAName: string;
     const leafGodownBName = "Cold Storage Rack B";
     const containerName = "West Zone Container";
 
-    try {
-      await sql`
-        UPDATE company
-        SET multi_godown_enabled = true
-        WHERE id = ${companyId}::uuid
-      `;
+    await sql`
+      UPDATE company
+      SET multi_godown_enabled = true
+      WHERE id = ${companyId}::uuid
+    `;
 
-      const existingGodowns = await stockMasters.listGodowns(scope);
-      leafGodownAName = existingGodowns[0]!.name;
+    const existingGodowns = await stockMasters.listGodowns(scope);
+    const leafGodownAName = existingGodowns[0]!.name;
 
-      const container = await stockMasters.createGodown(scope, {
-        name: containerName,
-        allowDirectStock: false,
-        includeInStockReports: false,
-      });
+    const container = await stockMasters.createGodown(scope, {
+      name: containerName,
+      allowDirectStock: false,
+      includeInStockReports: false,
+    });
 
-      await stockMasters.createGodown(scope, {
-        name: leafGodownBName,
-        parentId: container.id,
-        allowDirectStock: true,
-      });
+    await stockMasters.createGodown(scope, {
+      name: leafGodownBName,
+      parentId: container.id,
+      allowDirectStock: true,
+    });
 
-      await txService.createParty(scope, {
-        name: "Cipla Wholesale Pharma",
-        partyType: "creditor",
-        stateCode: "27",
-      });
-      await txService.createParty(scope, {
-        name: "MedPlus Retail Pharmacy",
-        partyType: "debtor",
-        stateCode: "27",
-      });
+    await txService.createParty(scope, {
+      name: "Cipla Wholesale Pharma",
+      partyType: "creditor",
+      stateCode: "27",
+    });
+    await txService.createParty(scope, {
+      name: "MedPlus Retail Pharmacy",
+      partyType: "debtor",
+      stateCode: "27",
+    });
 
-      const units = await stockMasters.listUnits(scope);
-      const nosUnit = units.find((u) => u.symbol === "Nos") ?? units[0]!;
-      await stockMasters.createItem(scope, {
-        name: "Vitamin D3 60K Sachet",
-        unitId: nosUnit.id,
-        hsnSac: "30049099",
-        gstRate: "18.00",
-        buyingPrice: "100.00",
-        sellingPrice: "150.00",
-        isBatchWise: true,
-        trackExpiry: true,
-        shelfLifeDays: 180,
-        defaultGodownId: existingGodowns[0]!.id,
-      });
-    } finally {
-      await sql.end();
-    }
+    const units = await stockMasters.listUnits(scope);
+    const nosUnit = units.find((u) => u.symbol === "Nos") ?? units[0]!;
+    await stockMasters.createItem(scope, {
+      name: "Vitamin D3 60K Sachet",
+      unitId: nosUnit.id,
+      hsnSac: "30049099",
+      gstRate: "18.00",
+      buyingPrice: "100.00",
+      sellingPrice: "150.00",
+      isBatchWise: true,
+      trackExpiry: true,
+      shelfLifeDays: 180,
+      defaultGodownId: existingGodowns[0]!.id,
+    });
 
     // 1. Open Purchase Bill entry flow at 1440px
     await page.setViewportSize({ width: 1440, height: 900 });

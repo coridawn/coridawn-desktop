@@ -1583,6 +1583,22 @@ export async function amendVoucherAction(
       }
       await releaseGstDocumentsForVoucher(tx, companyId, voucherId);
       await syncBillWiseForPostedVoucherInTx(tx, companyId, result.id, userId);
+      await tx.execute(sql`
+        UPDATE voucher AS dst
+        SET
+          custom_document_type_id = src.custom_document_type_id,
+          custom_fields_json = src.custom_fields_json,
+          voucher_type_name = COALESCE(src.voucher_type_name, dst.voucher_type_name)
+        FROM voucher AS src
+        WHERE src.id = ${voucherId}::uuid
+          AND src.company_id = ${companyId}::uuid
+          AND dst.id = ${result.id}::uuid
+          AND dst.company_id = ${companyId}::uuid
+          AND (
+            src.custom_document_type_id IS NOT NULL
+            OR src.custom_fields_json IS NOT NULL
+          )
+      `);
       return result;
     });
 

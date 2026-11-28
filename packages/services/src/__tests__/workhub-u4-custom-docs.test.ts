@@ -17,7 +17,7 @@ import {
   postCustomDocumentVoucher,
   STARTER_TEMPLATES,
 } from "../custom-document-types";
-import { createTransactionService } from "../transactions";
+import { createTransactionService, ENTRY_FLOWS } from "../transactions";
 
 const sql = createSql();
 const txService = createTransactionService();
@@ -239,6 +239,37 @@ describe("Wave 4 (wh-u4): Paid-Plan Custom Document Types, RLS & Balanced Postin
     }
     expect(sumDr.toFixed(2)).toBe("450.00");
     expect(sumCr.toFixed(2)).toBe("450.00");
+
+    // Amending a posted custom-document voucher via amendFlow must preserve custom_document_type_id, custom_fields_json & voucher_type_name
+    const paymentFlow = ENTRY_FLOWS.find((f) => f.id === "money-out")!;
+    const amended = await txService.amendFlow(proScope(), posted.id, {
+      flow: paymentFlow,
+      partyAccountId: expenseAccId,
+      cashAccountId: cashAccId,
+      toAccountId: "",
+      date: "2026-06-16" as IsoDate,
+      dueDate: null,
+      creditPeriodDays: null,
+      narration: "Amended courier charges",
+      reference: "SLIP-99",
+      items: [],
+      journal: [],
+      amount: "500.00",
+      allocations: [],
+      stock: [],
+    });
+    const [amendedRow] = await sql`
+      SELECT status, custom_document_type_id::text, voucher_type_name, custom_fields_json
+      FROM voucher
+      WHERE id = ${amended.voucherId}::uuid AND company_id = ${proCompanyId}::uuid
+    `;
+    expect(amendedRow?.status).toBe("posted");
+    expect(amendedRow?.custom_document_type_id).toBe(created.id);
+    expect(amendedRow?.voucher_type_name).toBe("Petty Cash Voucher");
+    expect(
+      (amendedRow?.custom_fields_json as { values: Record<string, unknown> })
+        .values.payee_name,
+    ).toBe("Ramesh Kumar");
 
     // Verify cannot delete without entitlement
     await expect(

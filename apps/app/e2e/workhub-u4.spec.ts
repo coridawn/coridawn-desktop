@@ -60,30 +60,26 @@ test.describe("Wave 4 (wh-u4): Paid-Plan Custom Document Types & 3-Step @dnd-kit
 
     // 2. Activate a paid 'pro' subscription for this QA workspace
     const sql = createSql();
-    try {
-      await sql`
-        INSERT INTO plan (name, display_name, sort_order)
-        VALUES ('pro', 'Pro', 3)
-        ON CONFLICT (name) DO NOTHING
-      `;
-      const [proPlan] = await sql`SELECT id FROM plan WHERE name = 'pro' LIMIT 1`;
-      await sql`DELETE FROM subscription WHERE company_id = ${companyId}::uuid`;
-      await sql`
-        INSERT INTO subscription (
-          company_id, plan_id, interval, status, current_period_start, current_period_end
-        )
-        VALUES (
-          ${companyId}::uuid,
-          ${proPlan!.id}::uuid,
-          'monthly',
-          'active',
-          NOW() - interval '1 day',
-          NOW() + interval '29 days'
-        )
-      `;
-    } finally {
-      await sql.end();
-    }
+    await sql`
+      INSERT INTO plan (name, display_name, sort_order)
+      VALUES ('pro', 'Pro', 3)
+      ON CONFLICT (name) DO NOTHING
+    `;
+    const [proPlan] = await sql`SELECT id FROM plan WHERE name = 'pro' LIMIT 1`;
+    await sql`DELETE FROM subscription WHERE company_id = ${companyId}::uuid`;
+    await sql`
+      INSERT INTO subscription (
+        company_id, plan_id, interval, status, current_period_start, current_period_end
+      )
+      VALUES (
+        ${companyId}::uuid,
+        ${proPlan!.id}::uuid,
+        'monthly',
+        'active',
+        NOW() - interval '1 day',
+        NOW() + interval '29 days'
+      )
+    `;
 
     // 3. Open Custom Document Types list -> New Wizard
     await page.goto(`${app}/settings/document-types`, {

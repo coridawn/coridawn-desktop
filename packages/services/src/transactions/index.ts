@@ -3298,6 +3298,23 @@ export function createTransactionService(deps?: {
             { referenceId: originalVoucherId },
           );
 
+          await tx.execute(sql`
+            UPDATE voucher AS dst
+            SET
+              custom_document_type_id = src.custom_document_type_id,
+              custom_fields_json = src.custom_fields_json,
+              voucher_type_name = COALESCE(src.voucher_type_name, dst.voucher_type_name)
+            FROM voucher AS src
+            WHERE src.id = ${originalVoucherId}::uuid
+              AND src.company_id = ${scope.companyId}::uuid
+              AND dst.id = ${amended.voucherId}::uuid
+              AND dst.company_id = ${scope.companyId}::uuid
+              AND (
+                src.custom_document_type_id IS NOT NULL
+                OR src.custom_fields_json IS NOT NULL
+              )
+          `);
+
           await recordAuditLogInTx(tx, {
             companyId: scope.companyId,
             userId: scope.userId,
