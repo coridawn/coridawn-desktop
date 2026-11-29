@@ -78,6 +78,7 @@ import {
 } from "@/lib/data-grid-state";
 import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
 import { UniversalImportDialog } from "@/components/import/universal-import-dialog";
+import { ScanStockCountSheet } from "@/modules/capture/scan-stock-count-sheet";
 
 const POLICIES: { value: NegativeStockPolicy; label: string }[] = [
   { value: "warn", label: "Warn me" },
@@ -100,6 +101,7 @@ export function StockScreen({
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [countOpen, setCountOpen] = useState(false);
+  const [scanCountOpen, setScanCountOpen] = useState(false);
   const [transferOpen, setTransferOpen] = useState(false);
   const [reorderEditing, setReorderEditing] = useState<
     StockView["lowStock"][number] | null
@@ -685,6 +687,15 @@ export function StockScreen({
                 variant="secondary"
                 className="h-9"
                 disabled={stockItems.length === 0}
+                onClick={() => setScanCountOpen(true)}
+              >
+                Scan count
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                className="h-9"
+                disabled={stockItems.length === 0}
                 onClick={() => setTransferOpen(true)}
               >
                 Transfer
@@ -896,6 +907,12 @@ export function StockScreen({
         title="Count stock"
         description="Enter what you physically counted. The difference is posted against the stock difference account."
         askCount
+      />
+      <ScanStockCountSheet
+        open={scanCountOpen}
+        onOpenChange={setScanCountOpen}
+        godowns={view.godowns}
+        items={stockItems}
       />
       <MovementDialog
         godowns={view.godowns}

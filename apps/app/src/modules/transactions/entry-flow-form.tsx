@@ -123,6 +123,11 @@ import { BusinessProfileDialog } from "./components/entry-flow/v3/dialogs/Busine
 import { DigitalSignatureDialog } from "./components/entry-flow/v3/dialogs/DigitalSignatureDialog";
 import { QuickCreateItemDialog } from "./components/entry-flow/v3/dialogs/QuickCreateItemDialog";
 import type { StockItemOption } from "@/app/(shell)/vouchers/actions";
+import { useCaptureConsumer } from "@/modules/capture/capture-provider";
+import {
+  QuickCreateItemSheet,
+  type CaptureQuickCreatePrefill,
+} from "@/modules/capture/quick-create-item-sheet";
 import { TemplateGalleryDialog } from "./components/entry-flow/v3/templates/TemplateGalleryDialog";
 import { AccountingImpactSheet } from "./components/entry-flow/v3/sheets/AccountingImpactSheet";
 import { DetailsGrid } from "./components/entry-flow/v3/paper/DetailsGrid";
@@ -435,6 +440,167 @@ export function EntryFlowForm({
       }
     },
     [activeItemLineIndex, defaultLedger, flow.party, items, taxRates],
+  );
+  const [captureMultiMatches, setCaptureMultiMatches] = useState<
+    Array<{
+      stockItemId: string;
+      name: string;
+      sku: string | null;
+      barcode: string | null;
+      unitName: string | null;
+      conversionFactor: string;
+      hsnSac: string | null;
+      gstRate: string | null;
+      standardCost: string | null;
+      standardSellingPrice: string | null;
+    }>
+  >([]);
+  const [captureQuickPrefill, setCaptureQuickPrefill] =
+    useState<CaptureQuickCreatePrefill | null>(null);
+  const [captureQuickOpen, setCaptureQuickOpen] = useState(false);
+  const [captureNotice, setCaptureNotice] = useState<string | null>(null);
+
+  const appendOrIncrementScannedItem = useCallback(
+    (match: {
+      stockItemId: string;
+      name: string;
+      unitName: string | null;
+      hsnSac: string | null;
+      gstRate: string | null;
+      standardCost: string | null;
+      standardSellingPrice: string | null;
+      incomeAccountId?: string | null;
+      expenseAccountId?: string | null;
+      incrementBy?: string;
+    }) => {
+      const inc = new Decimal(match.incrementBy || "1");
+      const isSales = flow.party === "customer";
+      const targetRate =
+        (isSales ? match.standardSellingPrice : match.standardCost) || "0.00";
+      const parsedGst = match.gstRate ? Number(match.gstRate) : NaN;
+      const foundTax = Number.isFinite(parsedGst)
+        ? taxRates.find((t) => Number(t.rate) === parsedGst)
+        : undefined;
+      const lineAccountId = isSales
+        ? match.incomeAccountId || defaultLedger
+        : match.expenseAccountId || defaultLedger;
+
+      setItems((prev) => {
+        const existingIdx = prev.findIndex(
+          (l) => l.stockItemId === match.stockItemId,
+        );
+        if (existingIdx >= 0) {
+          return prev.map((l, idx) =>
+            idx === existingIdx
+              ? {
+                  ...l,
+                  quantity: new Decimal(l.quantity || "0")
+                    .plus(inc)
+                    .toDecimalPlaces(2)
+                    .toString(),
+                }
+              : l,
+          );
+        }
+        const firstBlankIdx = prev.findIndex((l) => isBlankFlowLine(l));
+        const nextLine: FlowLine = {
+          ...(firstBlankIdx >= 0
+            ? prev[firstBlankIdx]!
+            : emptyLine(defaultLedger, `scan-${Date.now()}-${prev.length + 1}`)),
+          stockItemId: match.stockItemId,
+          description: match.name,
+          quantity: inc.toString(),
+          rate: targetRate,
+          accountId: lineAccountId,
+          taxRateId: foundTax?.id ?? prev[0]?.taxRateId ?? "",
+        };
+        if (firstBlankIdx >= 0) {
+          return prev.map((l, idx) => (idx === firstBlankIdx ? nextLine : l));
+        }
+        return [...prev, nextLine];
+      });
+      setSaveStatus("dirty");
+      setCaptureNotice(`Added ${match.name}`);
+    },
+    [defaultLedger, flow.party, taxRates],
+  );
+
+  useCaptureConsumer(
+    ["barcode"],
+    (event) => {
+      const code = event.rawValue?.trim();
+      if (!flow.hasItems || !code) return;
+      void (async () => {
+        try {
+          const res = await fetch("/api/capture/resolve-barcode", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              barcode: code,
+              allowExternalCatalog: false,
+            }),
+          });
+          if (!res.ok) return;
+          const json = (await res.json()) as {
+            matchType: string;
+            gs1?: { hint?: string };
+            items: Array<{
+              stockItemId: string;
+              name: string;
+              sku: string | null;
+              barcode: string | null;
+              unitName: string | null;
+              conversionFactor: string;
+              hsnSac: string | null;
+              gstRate: string | null;
+              standardCost: string | null;
+              standardSellingPrice: string | null;
+            }>;
+            suggestion?: {
+              name: string;
+              brand: string | null;
+              packSize: string | null;
+              mrp: string | null;
+              attribution: string;
+            } | null;
+          };
+          if (json.matchType === "invalid_check_digit") {
+            setCaptureNotice(
+              json.gs1?.hint ?? "Scanned barcode check digit did not validate.",
+            );
+            return;
+          }
+          if (json.matchType === "local" && json.items[0]) {
+            appendOrIncrementScannedItem({
+              ...json.items[0],
+              incrementBy:
+                json.items[0].conversionFactor &&
+                Number(json.items[0].conversionFactor) > 0
+                  ? json.items[0].conversionFactor
+                  : "1",
+            });
+            return;
+          }
+          if (json.matchType === "multiple" && json.items.length > 1) {
+            setCaptureMultiMatches(json.items);
+            return;
+          }
+          setCaptureQuickPrefill({
+            barcode: code,
+            name: json.suggestion?.name,
+            brand: json.suggestion?.brand,
+            packSize: json.suggestion?.packSize,
+            mrp: json.suggestion?.mrp,
+            attribution: json.suggestion?.attribution,
+            sourceRef: event.id ?? code,
+          });
+          setCaptureQuickOpen(true);
+        } catch {
+          setCaptureNotice("Could not resolve scanned barcode right now.");
+        }
+      })();
+    },
+    { enabled: flow.hasItems, priority: 10 },
   );
   const [journal, setJournal] = useState<
     Array<{
@@ -3902,6 +4068,87 @@ export function EntryFlowForm({
         multiGodownEnabled={isMultiGodown}
         onItemCreated={handleItemCreated}
       />
+
+      <QuickCreateItemSheet
+        open={captureQuickOpen}
+        onOpenChange={setCaptureQuickOpen}
+        prefill={captureQuickPrefill}
+        onCreated={(newItem) => {
+          setCreatedStockItems((prev) => [...prev, newItem]);
+          appendOrIncrementScannedItem({
+            stockItemId: newItem.id,
+            name: newItem.name,
+            unitName: newItem.baseUnit,
+            hsnSac: newItem.hsnSac,
+            gstRate: newItem.gstRate,
+            standardCost: newItem.standardCost,
+            standardSellingPrice: newItem.standardSellingPrice,
+            incomeAccountId: newItem.incomeAccountId,
+            expenseAccountId: newItem.expenseAccountId,
+            incrementBy: "1",
+          });
+        }}
+      />
+
+      <Dialog
+        open={captureMultiMatches.length > 0}
+        onOpenChange={(open) => {
+          if (!open) setCaptureMultiMatches([]);
+        }}
+      >
+        <DialogPopup className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Choose matching item</DialogTitle>
+            <DialogDescription>
+              Multiple catalog items share this scanned code. Select the exact pack to add.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-2 p-4">
+            {captureMultiMatches.map((m, idx) => (
+              <Button
+                key={`${m.stockItemId}-${idx}`}
+                type="button"
+                variant="secondary"
+                className="justify-between"
+                onClick={() => {
+                  appendOrIncrementScannedItem({
+                    ...m,
+                    incrementBy:
+                      m.conversionFactor && Number(m.conversionFactor) > 0
+                        ? m.conversionFactor
+                        : "1",
+                  });
+                  setCaptureMultiMatches([]);
+                }}
+              >
+                <span className="truncate font-medium">{m.name}</span>
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  {m.unitName ?? "Unit"} × {m.conversionFactor}
+                </span>
+              </Button>
+            ))}
+          </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setCaptureMultiMatches([])}
+            >
+              Cancel
+            </Button>
+          </DialogFooter>
+        </DialogPopup>
+      </Dialog>
+
+      {captureNotice && (
+        <div
+          aria-live="polite"
+          className="sr-only"
+          data-testid="capture-barcode-notice"
+        >
+          {captureNotice}
+        </div>
+      )}
 
       <TemplateGalleryDialog
         open={templateGalleryOpen}

@@ -908,6 +908,9 @@ export interface QuickCreateItemInput {
   }>;
   acknowledgeSimilar?: boolean;
   acknowledgedMatchIds?: string[];
+  source?: string;
+  sourceRef?: string | null;
+  verified?: boolean;
 }
 
 export async function quickCreateItemAction(
@@ -1078,10 +1081,14 @@ export async function quickCreateItemAction(
       const incomeAccountId = salesAccount[0]?.id || null;
       const expenseAccountId = purchaseAccount[0]?.id || null;
 
+      const isCaptureCreate = input.source === "capture";
       const openingQty =
-        input.itemType === "stock" && input.openingQuantity
+        !isCaptureCreate && input.itemType === "stock" && input.openingQuantity
           ? input.openingQuantity.trim()
           : "0.0000";
+      const itemSource = input.source?.trim() || "manual";
+      const itemSourceRef = input.sourceRef?.trim() || null;
+      const itemVerified = isCaptureCreate ? false : (input.verified ?? true);
 
       const taxability: ItemGstApplicability =
         input.taxability ?? "applicable";
@@ -1280,6 +1287,9 @@ export async function quickCreateItemAction(
           shelf_life_days,
           expiry_alert_days,
           is_serial_wise,
+          source,
+          source_ref,
+          verified,
           status,
           is_active
         ) VALUES (
@@ -1339,6 +1349,9 @@ export async function quickCreateItemAction(
           ${input.shelfLifeDays ?? null},
           ${input.expiryAlertDays ?? 30},
           ${Boolean(input.isSerialWise)},
+          ${itemSource},
+          ${itemSourceRef},
+          ${itemVerified},
           'active',
           true
         )
@@ -1429,7 +1442,7 @@ export async function quickCreateItemAction(
     });
 
     // S3->S4 fix: persist godown-wise opening stock movements + balanced Stock-in-hand journal
-    if (input.itemType === "stock") {
+    if (input.itemType === "stock" && input.source !== "capture") {
       const openingRows =
         input.openingBalances && input.openingBalances.length > 0
           ? input.openingBalances
