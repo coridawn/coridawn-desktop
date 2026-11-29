@@ -212,6 +212,11 @@ export const voucher = pgTable(
     isOptional: boolean("is_optional").notNull().default(false),
     isPostDated: boolean("is_post_dated").notNull().default(false),
     source: text("source").notNull().default("manual"),
+    sourceRef: text("source_ref"),
+    sourceConfidence: text("source_confidence"),
+    supplierDupKey: text("supplier_dup_key"),
+    fyKey: text("fy_key"),
+    duplicateOverrideReason: text("duplicate_override_reason"),
     importJobId: uuid("import_job_id"),
     purchaseOrderId: uuid("purchase_order_id"),
     grnId: uuid("grn_id"),
@@ -233,6 +238,11 @@ export const voucher = pgTable(
     postedNumberUnique: uniqueIndex("uq_voucher_company_type_number_posted")
       .on(t.companyId, t.voucherType, t.voucherNumber)
       .where(sql`"status" = 'posted' AND "is_cancelled" = false`),
+    purchaseDupGuardUnique: uniqueIndex("ux_voucher_purchase_dup_guard")
+      .on(t.companyId, t.supplierDupKey, t.fyKey)
+      .where(
+        sql`"voucher_type" = 'purchase' AND "status" = 'posted' AND "is_cancelled" = false AND "supplier_dup_key" IS NOT NULL AND "fy_key" IS NOT NULL AND "duplicate_override_reason" IS NULL`,
+      ),
   }),
 );
 

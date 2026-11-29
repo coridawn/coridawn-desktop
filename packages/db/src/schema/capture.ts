@@ -6,6 +6,7 @@ import {
   customType,
   index,
   integer,
+  jsonb,
   numeric,
   pgTable,
   text,
@@ -201,6 +202,109 @@ export const captureStockCountLines = pgTable(
   },
   (t) => ({
     companyCreatedIdx: index("idx_capture_stock_count_lines_company_created").on(
+      t.companyId,
+      t.createdAt,
+    ),
+  }),
+);
+
+export const captureDocuments = pgTable(
+  "capture_documents",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    sourceChannel: text("source_channel").notNull(),
+    sourceRef: text("source_ref"),
+    sourceConfidence: text("source_confidence"),
+    status: text("status").notNull().default("ready"),
+    documentKind: text("document_kind").notNull().default("purchase_bill"),
+    fileName: text("file_name"),
+    mime: text("mime"),
+    sha256: text("sha256"),
+    extractedJson: jsonb("extracted_json").notNull().default({}),
+    draftJson: jsonb("draft_json").notNull().default({}),
+    warningsJson: jsonb("warnings_json").notNull().default([]),
+    itcRiskFlagsJson: jsonb("itc_risk_flags_json").notNull().default([]),
+    confirmedVoucherId: uuid("confirmed_voucher_id").references(() => voucher.id, {
+      onDelete: "set null",
+    }),
+    retentionExpiresAt: timestamp("retention_expires_at", {
+      withTimezone: true,
+    }),
+    createdBy: text("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => ({
+    companyCreatedIdx: index("idx_capture_documents_company_created").on(
+      t.companyId,
+      t.createdAt,
+    ),
+  }),
+);
+
+export const captureDocumentBlobs = pgTable(
+  "capture_document_blobs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    documentId: uuid("document_id")
+      .notNull()
+      .references(() => captureDocuments.id, { onDelete: "cascade" }),
+    blobId: uuid("blob_id")
+      .notNull()
+      .references(() => captureBlobs.id, { onDelete: "cascade" }),
+    pageIndex: integer("page_index").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => ({
+    companyCreatedIdx: index("idx_capture_document_blobs_company_created").on(
+      t.companyId,
+      t.createdAt,
+    ),
+    docBlobUnique: uniqueIndex(
+      "capture_document_blobs_document_id_blob_id_key",
+    ).on(t.documentId, t.blobId),
+  }),
+);
+
+export const voucherAttachments = pgTable(
+  "voucher_attachments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    voucherId: uuid("voucher_id")
+      .notNull()
+      .references(() => voucher.id, { onDelete: "cascade" }),
+    documentId: uuid("document_id").references(() => captureDocuments.id, {
+      onDelete: "set null",
+    }),
+    blobId: uuid("blob_id")
+      .notNull()
+      .references(() => captureBlobs.id, { onDelete: "restrict" }),
+    sha256: text("sha256").notNull(),
+    mime: text("mime").notNull(),
+    bytes: integer("bytes").notNull(),
+    fileName: text("file_name").notNull(),
+    attachedBy: text("attached_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => ({
+    companyCreatedIdx: index("idx_voucher_attachments_company_created").on(
       t.companyId,
       t.createdAt,
     ),
