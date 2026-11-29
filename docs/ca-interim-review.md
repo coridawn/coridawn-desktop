@@ -267,3 +267,45 @@ This document tracks accounting rules, tax rates, statutory formats, vendor-beha
 | `CAS-013` | Full 24 TallyPrime Predefined Voucher Types                      | `CA/CMA-REVIEWED` & `ENGINEERING-VERIFIED` | **YES**               | Ready                                           |
 | `CAS-014` | ICAI AS 2 / Ind AS 2 Valuation (Weighted Avg / FIFO)             | `CA/CMA-REVIEWED` & `ENGINEERING-VERIFIED` | **YES**               | Ready                                           |
 | `CAS-015` | Statutory FY (1 Apr–31 Mar) & 8-FY Record Retention              | `CA/CMA-REVIEWED` & `ENGINEERING-VERIFIED` | **YES**               | Ready                                           |
+
+---
+
+## 4. Universal Capture Interim Rulings — 2026-11-29 (`AI-CA-INTERIM-APPROVED`)
+
+- **Review Date**: 2026-11-29
+- **Status**: **`AI-CA-INTERIM-APPROVED`** (Delegated Pre-Launch CA/CMA Authority per `docs/ca-signoff.md` §0.1; final human CA/CMA wet-ink sign-off remains required before production, and `prod_enabled = false` everywhere)
+- **Registered Entries**: `CAS-021` through `CAS-030` in `docs/ca-signoff.md`
+
+### Verbatim Rulings R1–R16
+
+**R1 — Capture is evidence, not a ledger entry.** Every capture-originated record (scan, QR decode, AI extraction, shared file) is created as a `draft` with `source ∈ {hardware_scanner, companion_scan, companion_photo, gst_qr, ai_scan, share_target, pdf_text}` and a `source_confidence` field. Posting requires an authenticated user confirm action and runs through the existing kernel. No code path may post, adjust stock, create a party/item with tax-bearing defaults, or settle a bill directly from capture. Test: a property test that no capture endpoint's SQL touches `ledger_entries`/`stock_movements`/settlement tables.
+
+**R2 — Provenance is immutable and auditable.** The source, the extractor version/model id, the confidence flags, the human edits (field-level before/after) and the confirming user are retained in the append-only audit trail (CAS-008). A posted voucher that originated from capture exposes "Created from scan — view source" permanently.
+
+**R3 — QR data is not proof.** A decoded GST e-invoice QR is labelled **"Decoded from QR — signature not verified"** unless the signature has been verified against the official verification key from a fetched source, in which case "Signature verified (key id/date)". Presence of an IRN on a third-party bill is evidence only: do not label the bill "valid", "genuine" or "ITC-eligible". Never call the live IRP. Never store the raw JWT longer than the draft needs, and never log it.
+
+**R4 — Supplier identity.** Resolve the supplier by tax-registration ID first, then PAN-derived match, then fuzzy name (fuzzy never auto-selects; it proposes). A GSTIN that passes the Mod-36 checksum is labelled **"Format valid"**, never "active/registered"; active status is shown only if returned by the existing sandbox lookup, with the lookup date. Unknown supplier → "New party — will be created on confirm" as a draft master with `gst_registration_type` left for the human to choose (do not infer composition/SEZ/etc. from a bill).
+
+**R5 — Tax-type defaults are suggestions with override.** Intra- vs inter-state (CGST+SGST vs IGST) is *suggested* from supplier state code vs the company/ship-to state using the CAS-002 master. The human may override with a mandatory reason, logged. If the extracted tax split contradicts the suggestion, flag **amber**; do not silently "fix" the bill's own numbers. Do not hardcode place-of-supply rules for services, imports/BoE, SEZ, deemed exports, reverse-charge: detect indicators and route to a **"Needs accountant attention"** flag, leaving the human to classify.
+
+**R6 — Special supplier situations are flagged, not decided.** Flag: supplier is composition (a composition taxpayer cannot issue a tax invoice charging GST; tax shown on such a bill is an anomaly), supplier unregistered, reverse-charge indicator, tax shown without a supplier GSTIN, bill of supply vs tax invoice mismatch, GSTIN state code ≠ stated place of supply. Never auto-determine reverse-charge liability or ITC.
+
+**R7 — Arithmetic reconciliation and round-off.** Recompute every line and the total with decimal.js to the paisa: `qty × rate − discount (+ cess/other) → taxable → tax → line total`; then total vs bill's grand total. Policy (engineering control, owner-configurable, not a statutory rule): an invoice-level round-off line is accepted only if `|difference| < ₹1`; beyond that the draft cannot be confirmed without an explicit "accept difference" action with reason (written to audit). Any line-level mismatch is highlighted. Never "balance" a draft by silently editing a figure.
+
+**R8 — Duplicate purchase-bill guard.** Key = `(company_id, supplier tax-id or supplier party id if unregistered, normalized invoice number, financial year of invoice date)`. FY from CAS-015 (1 Apr–31 Mar). Normalization: trim, collapse whitespace, case-fold only — **do not** strip leading zeros, slashes or hyphens (they are significant). A second, fuzzier "possible duplicate" warning (same supplier + same total + date within a window) is advisory. Exact-key duplicates block confirm unless the user chooses "this is a different bill" with a reason. Concurrent confirms must be race-safe (unique constraint + test with parallel inserts).
+
+**R9 — Auto-created items.** A barcode is an identifier, never a tax classification. HSN from any suggestion is shown as a suggestion; it is accepted only after it passes the local HSN master and digit-rule check (CAS-012) and the human taps confirm. The GST rate is chosen by the human from presets showing "Check with your accountant"; **no default rate is auto-applied** (BLK-010 safe behaviour). MRP from a label is stored as MRP only, never as sale/purchase rate. Item is created `source='capture'`, `verified=false`, opening stock 0.
+
+**R10 — No valuation or stock effect from creating an item.** Creating an item changes nothing in stock valuation or ledgers (CAS-014/018 remain driven by posted vouchers only). Expiry/batch from labels pre-fill a draft batch only.
+
+**R11 — Source documents are books-supporting records.** Attach the original (PDF/photo) to the voucher, store SHA-256, MIME, size, uploader, timestamp. Once the voucher is posted the attachment is immutable and non-deletable (replace = new version, old retained), and follows CAS-015 retention (8 FYs) and the daily India-region backup (CAS-009). Unposted draft sources are auto-purged after an owner-configurable period (default 30 days) with a purge audit event.
+
+**R12 — Period locks and numbering are unaffected.** Confirming a captured draft obeys period locks, FY routing and gapless numbering (CAS-005/011) exactly like manual entry. Captured *sales* invoices are out of scope: capture creates purchase/expense drafts and item/stock-count drafts only. Do not create a path that issues outward invoices from scans.
+
+**R13 — Consent and data minimisation (DPDP posture).** Hosted-AI extraction requires per-company owner consent (BLK-004), is off by default, and shows a clear notice before first use. Images sent to a model are stripped of EXIF/GPS and downscaled. The deterministic paths (QR, PDF text layer, barcode lookup) must work with consent OFF. PAN/GSTIN redaction (existing `packages/ai` rule): never put GSTIN/PAN into free-form LLM prompts; extract those deterministically (regex + checksum from the QR/text layer) and have the model fill only remaining fields. Where the image itself must go to the model, that is covered by explicit consent and logged (without the image) per call.
+
+**R14 — Shared catalog is opt-in and minimal.** Not built in Waves 1–3 unless DEC-01 is answered "yes". If built: default OFF per company; contribute only `{barcode, name, brand, pack size, unit, HSN suggestion}`; never prices, MRP-history, company ids, user ids or images; contribution requires the item to be human-verified; entries are suggestions only (R9); ships with a retraction path.
+
+**R15 — Scan-driven stock counts.** A stock-count session records counted quantities per item/godown/batch into a *count draft*. Variance posts only via an owner-confirmed stock-journal/adjustment voucher through the kernel, valued per the company's method (CAS-014). Scanning never edits current stock directly. Show variance in qty and ₹ before confirm.
+
+**R16 — Capture never determines tax liability.** Capture does not compute or assert: ITC eligibility (depends on conditions in the CGST Act and the GSTR-2B position — fetch and cite for the register but do not auto-decide), TDS/TCS applicability, MSME 43B(h) status, or filing positions. It may *surface* existing engine outputs (CAS-016, CAS-019) as "for your review" hints, labelled as suggestions. Show the standing "Check with your accountant" subtitle on tax controls.

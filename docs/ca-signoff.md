@@ -2,10 +2,10 @@
 
 This document tracks accounting rules, tax rates, statutory formats, vendor-behaviour claims, and dates required for Indisoftpro's accounting kernel, GST engine, and compliance workflows.
 
-- **Last updated**: 2026-11-03 (Interim CA/CMA Review Integration Pass)
+- **Last updated**: 2026-11-29 (Universal Capture Interim Review & Official Source Fetch Pass)
 - **Owner**: Indisoftpro Product Owner
 - **Reviewing Authority**: Delegated Pre-Launch CA/CMA Authority (Indian Accounting, GST & Corporate Law Review — Owner-Authorized for Pre-Production Engineering Unblocking)
-- **Current Gate Status**: **`AI-CA-INTERIM-APPROVED`** — All items (`CAS-001` through `CAS-015` and `UR-001` through `UR-006`) are formally reviewed and approved under `docs/ca-interim-review.md` to unblock 100% of engineering, UI presets, schema validations, and automated tests. Final human CA/CMA wet-ink sign-off (`PRODUCTION-APPROVED` / `prod_enabled = true`) remains scheduled immediately prior to public customer launch (P16).
+- **Current Gate Status**: **`AI-CA-INTERIM-APPROVED`** — Design and control items (`CAS-001` through `CAS-015`, `CAS-021` through `CAS-030`, and `UR-001` through `UR-006`) are formally reviewed and approved under `docs/ca-interim-review.md` to unblock engineering, UI presets, schema validations, and automated tests. Final human CA/CMA wet-ink sign-off (`PRODUCTION-APPROVED` / `prod_enabled = true`) remains scheduled immediately prior to public customer launch (P16).
 
 ---
 
@@ -330,3 +330,86 @@ The following status lifecycle governs all items in this register:
 | `CAS-018` | Landed Cost Allocation on Purchases (ICAI AS 2 / Ind AS 2)       | `AI-VERIFIED`                                                                   | **YES**               | Pending P16 CA/CMA review (`prod_enabled = false`)            |
 | `CAS-019` | MSME 45-Day Sec. 43B(h) Tracker (MSMED Act Sec. 15)              | `AI-VERIFIED`                                                                   | **YES**               | Pending P16 CA/CMA review (`prod_enabled = false`)            |
 | `CAS-020` | Statutory GST & Income-Tax Compliance Calendar                   | `AI-VERIFIED`                                                                   | **YES**               | Confirm portal extensions before live filing notices          |
+
+---
+
+### CAS-021 Capture-origin entries are drafts only (R1, R2)
+
+- **Status**: `AI-CA-INTERIM-APPROVED` (Ruling: `docs/ca-interim-review.md` § 4 R1, R2)
+- **Source Grade**: **DEC / P** (MCA Rule 3(1) Audit Trail per `CAS-008`)
+- **Rule**: Every capture-originated record (`hardware_scanner`, `companion_scan`, `companion_photo`, `gst_qr`, `ai_scan`, `share_target`, `pdf_text`) is created only as a `draft` with `source` and `source_confidence`. No capture endpoint may post to `ledger_entries`, mutate `stock_movements`, settle bills, or create tax-bearing masters without explicit human confirmation through `packages/kernel`. Source, extractor version, confidence flags, field edits, and confirming user are written to the append-only `audit_log`; posted vouchers expose `"Created from scan — view source"`.
+
+### CAS-022 GST e-invoice QR: structure, field list, signature verification & key source (R3)
+
+- **Status**: `AI-CA-INTERIM-APPROVED` (usage rule R3) & `AI-VERIFIED` (QR payload format & sample key) / `UNRESOLVED` (full live rotating NIC production `.pem`/`.cer` key bundle)
+- **Source Grade**: **P** ([NIC e-Invoice QR Code Procedure PDF](https://einvoice1.gst.gov.in/Documents/Qrcode_procedure.pdf), `last_verified`: `2026-11-29`, SHA-256 `docs/capture/sources/nic-qrcode-procedure-pdf.sha256`; [NIC Public Keys Portal](https://einvoice1.gst.gov.in/Others/Publickeys), `last_verified`: `2026-11-29`, SHA-256 `docs/capture/sources/nic-einvoice-public-keys.sha256`; [NIC e-Invoice Sandbox v1.03/v1.04](https://einv-apisandbox.nic.in/), `last_verified`: `2026-11-29`, SHA-256 `docs/capture/sources/nic-einvoice-sandbox.sha256` & `nic-einvoice-v104.sha256`)
+- **Rule & Fetched Facts**:
+  - Signed QR is a compact `RS256` JWT (`header.payload.signature`) with `header` containing `alg`, `kid`, `typ`, `x5t`, and `payload` containing `{ iss: "NIC", data: "<JSON string>" }`.
+  - Fetched `data` fields: `SellerGstin`, `BuyerGstin`, `DocNo`, `DocTyp`, `DocDt` (`DD/MM/YYYY`), `TotInvVal`, `ItemCnt`, `MainHsnCode`, `Irn` (64-char hash), `IrnDt` (`YYYY-MM-DD HH:mm:ss`).
+  - Fail-closed R3 display: `"Decoded from QR — signature not verified"` unless cryptographically verified against a loaded NIC verification key (`"Signature verified (key id/date)"`). Never call live IRP (`prod_enabled = false`); never store raw JWT beyond draft lifetime or log it.
+  - Note on `v1.04`: Fetched NIC sandbox docs show `v1.04` for authentication & GSTIN sync (`version1.04/authentication.html`) while `Generate IRN` remains `version1.03` (`version1.03/generate-irn.html`).
+
+### CAS-023 Supplier identity, tax-type and place-of-supply defaults (R4–R6)
+
+- **Status**: `AI-CA-INTERIM-APPROVED` (Ruling: `docs/ca-interim-review.md` § 4 R4–R6)
+- **Source Grade**: **P / DEC** (`CAS-001`, `CAS-002` — cross-verified code `99 OTHER COUNTRIES` on [NIC MasterCodes](https://einvoice1.gst.gov.in/Others/MasterCodes), `last_verified`: `2026-11-29`, SHA-256 `docs/capture/sources/nic-einvoice-master-codes.sha256`)
+- **Rule**: Resolve supplier by tax-registration ID → PAN → fuzzy proposal (never auto-select fuzzy). Mod-36 valid GSTIN labelled `"Format valid"`. Unknown suppliers stage a draft party with human-chosen `gst_registration_type`. Intra/inter-state split is suggested from `CAS-002` states with mandatory logged override reason; contradictions flag amber. Composition-charging-GST, unregistered-with-tax, RCM indicators, services/imports/SEZ/deemed exports, and GSTIN-vs-POS mismatches route to `"Needs accountant attention"`.
+
+### CAS-024 Arithmetic reconciliation and round-off policy (R7)
+
+- **Status**: `AI-CA-INTERIM-APPROVED` (Ruling: `docs/ca-interim-review.md` § 4 R7; DEC-05)
+- **Source Grade**: **DEC**
+- **Rule**: Recompute every line and invoice total using `decimal.js` to the paisa (`qty * rate - discount + cess -> taxable -> tax -> line total`). Invoice round-off accepted only when `|difference| < ₹1`; differences `>= ₹1` block confirm unless the user performs an explicit `"accept difference"` action with an audited reason.
+
+### CAS-025 Duplicate purchase-bill key and financial-year scoping (R8)
+
+- **Status**: `AI-CA-INTERIM-APPROVED` (Ruling: `docs/ca-interim-review.md` § 4 R8)
+- **Source Grade**: **P / DEC** (`CAS-015` FY 1 Apr–31 Mar IST)
+- **Rule**: Hard duplicate key `(company_id, supplier tax-id or supplier party id if unregistered, normalized invoice number, FY of invoice date)`. Normalization trims, collapses whitespace, and case-folds **only** (preserving leading zeros, slashes, hyphens). Advisory fuzzy duplicate warning for same supplier + total + date window. Concurrent confirms are race-safe via DB unique constraint; override requires explicit `"this is a different bill"` with audited reason.
+
+### CAS-026 Auto-created items and HSN/GST rate handling (R9, R10)
+
+- **Status**: `AI-CA-INTERIM-APPROVED` (Ruling: `docs/ca-interim-review.md` § 4 R9, R10)
+- **Source Grade**: **P / DEC** (`CAS-012`, `CAS-014`)
+- **Rule**: Barcodes are identifiers only, never tax classifications. HSN suggestions require local HSN master + `CAS-012` digit validation + human confirmation. GST rate is human-selected with `"Check with your accountant"`; no default rate is auto-applied. MRP is stored as MRP only. Capture-created items are `source='capture'`, `verified=false`, opening stock `0`, zero valuation/ledger effect.
+
+### CAS-027 Source-document retention, immutability and audit (R11, R12)
+
+- **Status**: `AI-CA-INTERIM-APPROVED` (Ruling: `docs/ca-interim-review.md` § 4 R11, R12; DEC-02)
+- **Source Grade**: **P / DEC** (`CAS-005`, `CAS-008`, `CAS-009`, `CAS-011`, `CAS-015`)
+- **Rule**: Original source PDF/image attachments record SHA-256, MIME, byte size, uploader, and timestamp; once the voucher is posted, attachments are immutable and non-deletable (8-FY retention, India-region backup). Unposted draft sources auto-purge after 30 days (DEC-02) with a purge audit event. Capture confirms obey period locks and gapless numbering and create purchase/expense/item/stock-count drafts only (never outward sales invoices).
+
+### CAS-028 Privacy, consent and shared-catalog controls (R13, R14)
+
+- **Status**: `AI-CA-INTERIM-APPROVED` (Ruling: `docs/ca-interim-review.md` § 4 R13, R14; DEC-01)
+- **Source Grade**: **DEC / P** (DPDP data minimisation posture; Open Food Facts Terms [ODbL/DbCL/CC-BY-SA](https://world.openfoodfacts.org/terms-of-use), `last_verified`: `2026-11-29`, SHA-256 `docs/capture/sources/off-terms-of-use.sha256`)
+- **Rule**: Hosted AI is off by default and requires per-company owner consent (`BLK-004`). Images are stripped of EXIF/GPS and downscaled; GSTIN/PAN never enter free-form LLM prompts. Deterministic paths (QR, PDF text, local/permitted barcode lookup) work with consent OFF. Cross-company `shared_sku_catalog` is NOT built (`DEC-01 = no`).
+
+### CAS-029 Scan-driven stock counts (R15)
+
+- **Status**: `AI-CA-INTERIM-APPROVED` (Ruling: `docs/ca-interim-review.md` § 4 R15)
+- **Source Grade**: **P / DEC** (`CAS-014` ICAI AS 2)
+- **Rule**: Scan sessions record counted quantities per item/godown/batch into a count draft showing qty and ₹ variance; stock changes post only via an owner-confirmed `stock_journal` voucher through `packages/kernel`.
+
+### CAS-030 Capture-time TDS/TCS/MSME/ITC non-determination (R16)
+
+- **Status**: `AI-CA-INTERIM-APPROVED` (Ruling: `docs/ca-interim-review.md` § 4 R16)
+- **Source Grade**: **P / DEC** (`CAS-016`, `CAS-019`)
+- **Rule**: Capture never auto-determines or asserts ITC eligibility, TDS/TCS applicability, MSME 43B(h) status, or filing positions; it may only surface existing engine hints labelled `"for your review"` alongside `"Check with your accountant"`.
+
+---
+
+## 3. Summary Sign-Off Matrix (Universal Capture Additions)
+
+| ID        | Domain                                                           | Status                                                                 | Pre-Launch Unblocked? | Final Live Portal Gate (P16)                                  |
+| :-------- | :--------------------------------------------------------------- | :--------------------------------------------------------------------- | :-------------------- | :------------------------------------------------------------ |
+| `CAS-021` | Capture Draft-Only & Kernel Posting (R1, R2)                     | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`)                 | **YES**               | Ready (`prod_enabled = false`)                                |
+| `CAS-022` | GST E-Invoice QR Format, Sample Verification & Sandbox v1.03/04  | `AI-CA-INTERIM-APPROVED` (R3) & `AI-VERIFIED` (format) / `UNRESOLVED` (prod rotating keys) | **YES** (fail-closed) | Fetch full rotating NIC `.pem` keys + human review (`prod_enabled = false`) |
+| `CAS-023` | Supplier Identity, POS Defaults & Anomaly Flags (R4–R6)          | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `AI-VERIFIED` (code `99`) | **YES** | Ready (`prod_enabled = false`)                                |
+| `CAS-024` | Arithmetic Reconciliation & ₹1 Round-Off Policy (R7)             | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`)                 | **YES**               | Ready (`prod_enabled = false`)                                |
+| `CAS-025` | Duplicate Purchase-Bill Key & IST FY Scoping (R8)                | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`)                 | **YES**               | Ready (`prod_enabled = false`)                                |
+| `CAS-026` | Auto-Created Items & HSN/GST Rate Controls (R9, R10)             | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`)                 | **YES**               | Ready (`prod_enabled = false`)                                |
+| `CAS-027` | Source Document Retention, Immutability & Purge (R11, R12)       | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`)                 | **YES**               | Ready (`prod_enabled = false`)                                |
+| `CAS-028` | Consent, DPDP Minimisation & ODbL Attribution (R13, R14)         | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `AI-VERIFIED` (OFF terms) | **YES** | Verify `GEMINI_API_KEY` + consent (`prod_enabled = false`)   |
+| `CAS-029` | Scan-Driven Stock Count Drafts & Kernel Variance (R15)           | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`)                 | **YES**               | Ready (`prod_enabled = false`)                                |
+| `CAS-030` | Capture-Time ITC/TDS/MSME Non-Determination (R16)                | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`)                 | **YES**               | Ready (`prod_enabled = false`)                                |
