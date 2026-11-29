@@ -8,3 +8,7 @@
 - `8b6af13f` | W2 | Migration 202611291800_capture_companion-sessions.sql + Drizzle schema | rls-meta 4/4, db typecheck 0
 - `87ad6479` | W2 | Capture blobs/sessions security services + /s camera headers | services typecheck 0, capture-companion 7/7
 - `81aeb112` | W2 | Companion API routes, isolated /s UI, offline queue, CompanionModal, DEV-TUNNEL.md | next-headers+burst 8/8, no-raw-ui+q1 5/5, app tc+lint 0 err (0 new warn)
+- `71d1ced8` | W2 | Wave 2 report & state docs | docs-only
+- `02823f37` | W3 | Migration 202611291900_capture_item-provenance.sql + Drizzle schema | rls-meta 4/4, db typecheck 0
+- `a60abcbe` | W3 | Barcode GS1/local/OFF resolver, consent-gated label extractor, R15 stock-count draft/confirm | services tc 0, capture-barcode-stock 7/7
+- `98ab7fc5` | W3 | W3 API routes, quickCreateItemAction provenance, QuickCreateItemSheet, ScanStockCountSheet, form/stock wiring | no-raw-ui+q1 5/5, app tc 0, app lint 0 err (110 pre-existing warn)

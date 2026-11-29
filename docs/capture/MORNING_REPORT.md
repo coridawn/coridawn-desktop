@@ -44,7 +44,21 @@
 - **Cut:** Nothing cut in W2.
 
 ## Wave 3 Report (`feat/capture-w3`)
-- Status: Pending
+- **Status:** Complete (MVP + Postgres 17 integration/R1/R15 tests + app typecheck/lint green)
+- **Commits:** `02823f37` → `a60abcbe` → `98ab7fc5` (+ W3 report commit)
+- **Test & Gate Results:**
+  - `pnpm db:migrate:lanes`: applied `202611291900_capture_item-provenance.sql` cleanly (`71` known).
+  - `pnpm --filter @indisoftpro/db exec vitest run src/__tests__/rls-meta.test.ts`: `4 passed / 0 failed`.
+  - `pnpm --filter @indisoftpro/db typecheck`: exit `0`.
+  - `pnpm --filter @indisoftpro/services typecheck`: exit `0`.
+  - `pnpm --filter @indisoftpro/services exec vitest run src/capture/__tests__/capture-barcode-stock.test.ts`: `7 passed / 0 failed` (GS1 EAN-8/UPC-A/EAN-13/GTIN-14 check digits, fixture label extraction + HSN master validation + zero auto GST, R1 grep property over capture services & API routes, single/alt-pack/multi-item barcode resolution + cross-tenant isolation + local p95 < 100 ms, Open Food Facts opt-in with ODbL attribution + timeout fallback, BLK-004 consent gate + PII masking, R15 draft count variance -> kernel `stock_journal` confirm + `FORCE RLS`).
+  - `pnpm --filter @indisoftpro/app typecheck`: exit `0`.
+  - `pnpm --filter @indisoftpro/app lint`: exit `0`, `0` errors, `110` pre-existing warnings (`0` new warnings).
+  - `pnpm --filter @indisoftpro/services exec vitest run src/__tests__/no-raw-ui.test.ts src/__tests__/q1-ui-contrast-guardrails.test.ts`: `5 passed / 0 failed`.
+- **Migrations Added:** `packages/db/migrations/202611291900_capture_item-provenance.sql` (`stock_item.{source,source_ref,verified}`, `item_unit_conversion.barcode`, `capture_stock_count_sessions`, `capture_stock_count_lines` with `FORCE RLS`).
+- **`ca-signoff.md` / `BLOCKED.md`:** Unchanged in W3 (`prod_enabled = false`).
+- **Deviations / Known Issues:** Barcode UI scan-to-line + quick-create Playwright journey deferred to consolidated W4 Playwright E2E suite.
+- **Cut:** Nothing cut in W3.
 
 ## Wave 4 Report (`feat/capture-w4`)
 - Status: Pending
