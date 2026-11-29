@@ -49,6 +49,7 @@ import {
 import { PageTopBarProvider, useOptionalPageTopBar } from "@indisoftpro/ui/components/ui/page-top-bar";
 import { FrameHeader } from "./frame-header";
 import { PageTransitionShell } from "./page-transition-shell";
+import { CaptureProvider } from "@/modules/capture/capture-provider";
 
 const DEFAULT_ACCOUNTS_URL =
   process.env.NEXT_PUBLIC_ACCOUNTS_URL ?? "http://localhost:3001";
@@ -322,6 +323,7 @@ function AppFrameContent({
   return (
     <TooltipProvider>
       <ToastProvider>
+        <CaptureProvider>
         <FavoritesProvider
           initialBundle={initialNavFavorites}
           companyId={initialTenant?.companyId}
@@ -482,6 +484,7 @@ function AppFrameContent({
             </PageTopBarProvider>
           </AssistantContextProvider>
         </FavoritesProvider>
+        </CaptureProvider>
       </ToastProvider>
     </TooltipProvider>
   );
