@@ -107,13 +107,11 @@ describe.skipIf(!url)("Wave 2 Companion Bridge (Real Postgres 17 RLS & Race Test
   const scopeA = (): ReportScope => ({
     companyId: companyA,
     userId: userA,
-    role: "owner",
     period: { key: "custom", from: "2026-04-01", to: "2026-11-29" },
   });
   const scopeB = (): ReportScope => ({
     companyId: companyB,
     userId: userB,
-    role: "owner",
     period: { key: "custom", from: "2026-04-01", to: "2026-11-29" },
   });
 
