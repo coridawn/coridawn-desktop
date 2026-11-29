@@ -259,6 +259,9 @@ export const stockItem = pgTable("stock_item", {
   defaultCostCentreId: uuid("default_cost_centre_id"),
   defaultProfitCentreId: uuid("default_profit_centre_id"),
   unitWeight: numeric("unit_weight", { precision: 12, scale: 4 }),
+  source: text("source").notNull().default("manual"),
+  sourceRef: text("source_ref"),
+  verified: boolean("verified").notNull().default(true),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
@@ -688,6 +691,7 @@ export const itemUnitConversion = pgTable(
     })
       .notNull()
       .default("both"),
+    barcode: text("barcode"),
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
