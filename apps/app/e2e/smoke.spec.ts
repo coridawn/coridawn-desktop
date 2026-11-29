@@ -38,18 +38,20 @@ test("shell: home, sidebar, command palette, AI panel, quick start", async ({
     page.getByRole("complementary", { name: "AI assistant" }),
   ).toBeVisible();
 
-  // Quick start links to screens that exist.
-  await page.getByRole("button", { name: /Quick start/ }).click();
-  await expect(page.getByText("Set up your books")).toBeVisible();
-  await page.getByRole("link", { name: "Add your first entry" }).click();
-  await expect(page).toHaveURL(/\/vouchers\/new$/, { timeout: 15_000 });
+  // Home setup guide links to screens that exist.
+  await page.goto(`${app}/`);
+  await expect(
+    page.getByRole("heading", { name: "Setup guide" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Create invoice" }).first().click();
+  await expect(page).toHaveURL(/\/vouchers\/new(?:\?|$)/, { timeout: 15_000 });
 });
 
 test("dashboard asks a signed-out visitor to sign in", async ({ page }) => {
   await page.goto(`${app}/dashboard`);
   const url = new URL(page.url());
   expect(url.pathname).toBe("/sign-in");
-  expect(url.searchParams.get("next")).toBe("/dashboard");
+  expect(url.searchParams.get("return_to")).toBe("/dashboard");
 });
 
 test("copy stays English whatever lang is asked for", async ({ page }) => {
@@ -65,9 +67,9 @@ test("copy stays English whatever lang is asked for", async ({ page }) => {
 test("accounts onboarding gates behind sign-in", async ({ page }) => {
   await page.goto(`${accounts}/onboarding`);
   // The account onboarding card keeps its sign-in gate visible for anonymous visitors.
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Log in" })).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Sign in with email OTP" }),
+    page.getByRole("button", { name: "Continue with email" }),
   ).toBeVisible();
 });
 

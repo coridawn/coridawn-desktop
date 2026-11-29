@@ -173,7 +173,7 @@ export function DataGridContextMenu({
   return (
     <Menu open={open} onOpenChange={onClose}>
       <MenuTrigger ref={triggerRef} />
-      <MenuPopup className="w-56 min-w-[220px]" sideOffset={4} alignOffset={-4}>
+      <MenuPopup className="w-56 min-w-55" sideOffset={4} alignOffset={-4}>
         {/* Cell/Row Actions */}
         {(hasCellContext || hasRowContext) && (
           <>

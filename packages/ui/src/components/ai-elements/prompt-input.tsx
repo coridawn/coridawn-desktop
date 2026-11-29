@@ -548,7 +548,7 @@ export function PromptInput({
                 <PopoverContent
                   align="start"
                   side="top"
-                  className="w-72 max-w-[calc(100vw-2rem)] p-2"
+                  className="w-72 max-w-popover-viewport p-2"
                 >
                   <div className="flex flex-col gap-2">
                     <div className="flex items-center justify-between gap-2 px-1">

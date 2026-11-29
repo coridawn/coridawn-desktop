@@ -267,7 +267,7 @@ const renderers: Record<
       <div className="flex items-center gap-2">
         <div
           className={cn(
-            "w-6 h-6 rounded-full flex items-center justify-center text-xs font-medium text-white",
+            "w-6 h-6 rounded-full flex items-center justify-center text-xs font-medium text-invert-foreground",
             color,
           )}
         >
@@ -933,7 +933,7 @@ function TagsEditor({
         onChange={(e) => setInputValue(e.target.value)}
         onKeyDown={handleKeyDown}
         onBlur={handleBlur}
-        className="flex-1 min-w-[100px] h-6 text-xs py-0"
+        className="flex-1 min-w-25 h-6 text-xs py-0"
         placeholder="Add tag..."
       />
     </div>

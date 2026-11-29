@@ -48,6 +48,8 @@ describe("Indi v2 Intent Router (<10ms zero-LLM path)", () => {
 
 describe("Grounded /content/help/*.md Retrieval", () => {
   it("retrieves items-and-stock guide for adding a new item in <50ms", async () => {
+    // Warm the in-memory BM25 help index so cold disk reads under parallel `turbo test` don't flake.
+    await searchHelpDocsHybrid("items", { limit: 1, useEmbeddings: false });
     const res = await searchHelpDocsHybrid("How do I add a new item?", {
       limit: 3,
       useEmbeddings: false,

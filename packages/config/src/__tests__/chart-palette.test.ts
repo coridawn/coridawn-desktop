@@ -60,6 +60,37 @@ function contrastRatio(hexA: string, hexB: string): number {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
+function oklchToHex(lRaw: string, cRaw: string, hRaw: string): string {
+  const L = lRaw.endsWith("%") ? Number.parseFloat(lRaw) / 100 : Number.parseFloat(lRaw);
+  const C = Number.parseFloat(cRaw);
+  const hRad = (Number.parseFloat(hRaw) * Math.PI) / 180;
+  const a = C * Math.cos(hRad);
+  const b = C * Math.sin(hRad);
+
+  const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
+  const m_ = L - 0.1055613458 * a - 0.0638541728 * b;
+  const s_ = L - 0.0894841775 * a - 1.2914855480 * b;
+
+  const l = l_ * l_ * l_;
+  const m = m_ * m_ * m_;
+  const s = s_ * s_ * s_;
+
+  const rLin = +4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s;
+  const gLin = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s;
+  const bLin = -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s;
+
+  const toChannel = (lin: number): number => {
+    const clamped = Math.max(0, Math.min(1, lin));
+    const gamma =
+      clamped <= 0.0031308
+        ? 12.92 * clamped
+        : 1.055 * Math.pow(clamped, 1 / 2.4) - 0.055;
+    return Math.round(Math.max(0, Math.min(1, gamma)) * 255);
+  };
+
+  return rgbToHex(toChannel(rLin), toChannel(gLin), toChannel(bLin));
+}
+
 function extractCssVarsFromBlock(
   css: string,
   selectorPrefix: string,
@@ -78,10 +109,19 @@ function extractCssVarsFromBlock(
   }
   const block = css.slice(braceOpen, pos);
   const vars: Record<string, string> = {};
-  const re = /--(chart-[a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{6})\s*;/g;
+  const re =
+    /--(chart-[a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{6}|oklch\(\s*[\d.]+%?\s+[\d.]+\s+[\d.]+\s*\))\s*;/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(block)) !== null) {
-    vars[m[1]!] = m[2]!.toLowerCase();
+    const raw = m[2]!.trim();
+    if (raw.startsWith("#")) {
+      vars[m[1]!] = raw.toLowerCase();
+    } else {
+      const inner = /^oklch\(\s*([\d.]+%?)\s+([\d.]+)\s+([\d.]+)\s*\)$/.exec(raw);
+      if (inner) {
+        vars[m[1]!] = oklchToHex(inner[1]!, inner[2]!, inner[3]!);
+      }
+    }
   }
   return vars;
 }

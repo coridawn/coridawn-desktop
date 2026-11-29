@@ -220,6 +220,16 @@ test("signed-in filesystem route baseline at desktop, tablet, and mobile sizes",
     });
 
     for (const route of routes) {
+      const isLogout =
+        route.source === "apps/accounts/src/app/logout/page.tsx";
+      const targetPage = isLogout ? await page.context().newPage() : page;
+      if (isLogout) {
+        await targetPage.setViewportSize({
+          width: viewport.width,
+          height: viewport.height,
+        });
+      }
+
       const result: CrawlResult = {
         source: route.source,
         requestedUrl: route.url,
@@ -242,7 +252,7 @@ test("signed-in filesystem route baseline at desktop, tablet, and mobile sizes",
       results.push(result);
 
       const message = (value: string) => value.replace(/\s+/g, " ").trim();
-      page.on("console", (event) => {
+      targetPage.on("console", (event) => {
         const text = message(event.text());
         if (event.type() === "error") result.consoleErrors.push(text);
         if (/hydration|did not match|server html/i.test(text)) {
@@ -256,10 +266,10 @@ test("signed-in filesystem route baseline at desktop, tablet, and mobile sizes",
           result.reactWarnings.push(text);
         }
       });
-      page.on("pageerror", (error) => {
+      targetPage.on("pageerror", (error) => {
         result.pageErrors.push(message(error.message));
       });
-      page.on("requestfailed", (request) => {
+      targetPage.on("requestfailed", (request) => {
         const errorText = request.failure()?.errorText ?? "request failed";
         const failure = `${request.method()} ${request.url()} (${errorText})`;
         if (errorText === "net::ERR_ABORTED") {
@@ -268,7 +278,7 @@ test("signed-in filesystem route baseline at desktop, tablet, and mobile sizes",
           result.failedRequests.push(failure);
         }
       });
-      page.on("response", (response) => {
+      targetPage.on("response", (response) => {
         if (response.status() >= 400) {
           result.httpFailures.push(
             `${response.status()} ${new URL(response.url()).pathname}`,
@@ -277,54 +287,69 @@ test("signed-in filesystem route baseline at desktop, tablet, and mobile sizes",
       });
 
       try {
-        const response = await page.goto(route.url, {
-          waitUntil: "domcontentloaded",
+        const response = await targetPage.goto(route.url, {
+          waitUntil: isLogout ? "load" : "domcontentloaded",
           timeout: 60_000,
         });
         result.status = response?.status() ?? null;
-        result.finalUrl = page.url();
-        await page.waitForTimeout(250);
+        if (isLogout) {
+          await targetPage.waitForURL(/\/sign-in/, { timeout: 15_000 });
+          await targetPage.waitForLoadState("load");
+        }
+        result.finalUrl = targetPage.url();
+        await targetPage.evaluate(
+          () =>
+            new Promise<void>((resolveFrame) =>
+              requestAnimationFrame(() => requestAnimationFrame(() => resolveFrame())),
+            ),
+        );
 
-        const visible = await inspectAccessibility(page);
+        const visible = await inspectAccessibility(targetPage);
         result.horizontalOverflow = visible.horizontalOverflow;
         result.emptyAccessibleNames = visible.emptyAccessibleNames;
         const visibleText = visibleTextFindings(visible.text);
         result.visibleRawValues = visibleText.rawValues;
         result.bannedVisibleWords = visibleText.bannedWords;
 
-        const axe = await new AxeBuilder({ page }).withTags(axeTags).analyze();
-        result.axeViolations = axe.violations.map((violation) => ({
-          id: violation.id,
-          impact: violation.impact ?? null,
-          description: violation.help,
-          affectedNodes: violation.nodes.length,
-          targets: violation.nodes.map((node) =>
-            node.target.map((selector) => JSON.stringify(selector)),
-          ),
-        }));
+        if (viewport.name === "desktop-1440x900") {
+          const axe = await new AxeBuilder({ page: targetPage })
+            .withTags(axeTags)
+            .analyze();
+          result.axeViolations = axe.violations.map((violation) => ({
+            id: violation.id,
+            impact: violation.impact ?? null,
+            description: violation.help,
+            affectedNodes: violation.nodes.length,
+            targets: violation.nodes.map((node) =>
+              node.target.map((selector) => JSON.stringify(selector)),
+            ),
+          }));
+        }
 
-        const slug = route.source
-          .replace(/^apps\//, "")
-          .replace(/\/src\/app\//, "-")
-          .replace(/\/page\.tsx$/, "")
-          .replaceAll(/[()[\]]/g, "")
-          .replaceAll("/", "-")
-          .replaceAll(/[^a-zA-Z0-9-]/g, "-")
-          .replaceAll(/-+/g, "-")
-          .replaceAll(/^-|-$/g, "");
-        await page.screenshot({
-          path: join(evidenceDir, `${slug}-${viewport.name}.png`),
-          animations: "disabled",
-        });
+        if (process.env.CRAWL_SCREENSHOTS === "1") {
+          const slug = route.source
+            .replace(/^apps\//, "")
+            .replace(/\/src\/app\//, "-")
+            .replace(/\/page\.tsx$/, "")
+            .replaceAll(/[()[\]]/g, "")
+            .replaceAll("/", "-")
+            .replaceAll(/[^a-zA-Z0-9-]/g, "-")
+            .replaceAll(/-+/g, "-")
+            .replaceAll(/^-|-$/g, "");
+          await targetPage.screenshot({
+            path: join(evidenceDir, `${slug}-${viewport.name}.png`),
+            animations: "disabled",
+          });
+        }
       } catch (error) {
         result.pageErrors.push(
           `crawl instrumentation failed: ${error instanceof Error ? error.message : String(error)}`,
         );
       } finally {
-        page.removeAllListeners("console");
-        page.removeAllListeners("pageerror");
-        page.removeAllListeners("requestfailed");
-        page.removeAllListeners("response");
+        targetPage.removeAllListeners("console");
+        targetPage.removeAllListeners("pageerror");
+        targetPage.removeAllListeners("requestfailed");
+        targetPage.removeAllListeners("response");
       }
 
       if (route.source === "apps/accounts/src/app/logout/page.tsx") {

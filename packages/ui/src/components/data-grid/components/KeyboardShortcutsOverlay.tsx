@@ -110,7 +110,7 @@ export function KeyboardShortcutsOverlay({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[80vh] overflow-hidden">
+      <DialogContent className="max-w-2xl max-h-modal-max-h overflow-hidden">
         <DialogHeader>
           <div className="flex items-center justify-between">
             <div>
@@ -127,7 +127,7 @@ export function KeyboardShortcutsOverlay({
           </div>
         </DialogHeader>
 
-        <div className="flex flex-col h-[calc(100%-100px)] overflow-y-auto py-4">
+        <div className="flex flex-col h-modal-scroll overflow-y-auto py-4">
           {/* Search */}
           <div className="px-4 mb-4">
             <div className="relative">

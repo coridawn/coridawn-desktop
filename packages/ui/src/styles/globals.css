@@ -934,6 +934,11 @@
   --spacing-control-lg: var(--control-h-lg);
   --spacing-control-xl: var(--control-h-xl);
   --spacing-top-bar: var(--top-bar-h);
+  --spacing-modal-max-h: 80vh;
+  --spacing-modal-scroll: calc(100% - 6.25rem);
+  --spacing-popover-viewport: calc(100vw - 2rem);
+  --spacing-chat-bubble: 85%;
+  --spacing-chat-user: 90%;
 
   /* Semantic Component Shadows (place BEFORE --shadow-100 .. --shadow-600) */
   --shadow-popover: var(--p-shadow-popover);
@@ -1584,13 +1589,13 @@
   --chart-axis: oklch(65.62% 0.0132 286.03);           /* gray-80  #909099 */
   --chart-compare: oklch(64.10% 0.1380 236.96);        /* comparison #0A97D5 */
 
-  --chart-1: oklch(70.50% 0.1494 236.45);  /* light blue  #13ACF0 (Polaris "single" color) */
+  --chart-1: oklch(65.60% 0.1494 236.45);  /* light blue  #009CDF (Polaris "single" color, >=3:1 WCAG) */
   --chart-2: oklch(52.99% 0.2347 286.26);  /* indigo      #6A42E9 */
   --chart-3: oklch(62.16% 0.1718 267.40);  /* blue        #597EED */
   --chart-4: oklch(62.16% 0.2034 340.12);  /* magenta     #D147AC */
-  --chart-5: oklch(71.72% 0.1165 194.87);  /* teal        #23BABA */
+  --chart-5: oklch(64.92% 0.1165 194.87);  /* teal        #00A4A5 (>=3:1 WCAG) */
   --chart-6: oklch(56.55% 0.2330 307.30);  /* purple      #9B3CDD */
-  --chart-7: oklch(68.45% 0.1587 292.59);  /* soft indigo #9E84F2 */
+  --chart-7: oklch(67.95% 0.1587 292.59);  /* soft indigo #9C82F0 (>=3:1 WCAG) */
   --chart-8: oklch(59.95% 0.1248 235.98);  /* deep sky    #128AC0 */
   --chart-9: oklch(66.10% 0.1827 338.93);  /* soft magenta #D75EB7 */
   --chart-10: oklch(53.75% 0.2148 265.41); /* royal blue  #305EE8 */

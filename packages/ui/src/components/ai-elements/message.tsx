@@ -23,7 +23,7 @@ export const Message = ({ className, from, ...props }: MessageProps) => (
     className={cn(
       "group flex w-full min-w-0 flex-col gap-2",
       from === "user"
-        ? "is-user ml-auto max-w-[90%] items-end"
+        ? "is-user ml-auto max-w-chat-user items-end"
         : "is-assistant max-w-full items-start",
       className,
     )}

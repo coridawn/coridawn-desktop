@@ -72,14 +72,14 @@ export function Bubble({
       data-align={align}
       data-variant={variant}
       className={cn(
-        "group/bubble relative flex w-fit max-w-[85%] min-w-0 flex-col gap-1",
+        "group/bubble relative flex w-fit max-w-chat-bubble min-w-0 flex-col gap-1",
         align === "end" && "ms-auto",
         variant === "default"
           ? "[&>[data-slot=bubble-content]]:bg-primary [&>[data-slot=bubble-content]]:text-primary-foreground"
           : "[&>[data-slot=bubble-content]]:bg-fill-secondary [&>[data-slot=bubble-content]]:text-foreground",
         align === "end"
-          ? "[&>[data-slot=bubble-content]]:rounded-[16px] [&>[data-slot=bubble-content]]:rounded-br-[4px]"
-          : "[&>[data-slot=bubble-content]]:rounded-[16px] [&>[data-slot=bubble-content]]:rounded-bl-[4px]",
+          ? "[&>[data-slot=bubble-content]]:rounded-2xl [&>[data-slot=bubble-content]]:rounded-br-sm"
+          : "[&>[data-slot=bubble-content]]:rounded-2xl [&>[data-slot=bubble-content]]:rounded-bl-sm",
         className,
       )}
       {...props}

@@ -41,6 +41,44 @@ function contrastRatio(hexA: string, hexB: string): number {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
+function oklchToHex(lRaw: string, cRaw: string, hRaw: string): string {
+  const L = lRaw.endsWith("%")
+    ? Number.parseFloat(lRaw) / 100
+    : Number.parseFloat(lRaw);
+  const C = Number.parseFloat(cRaw);
+  const hRad = (Number.parseFloat(hRaw) * Math.PI) / 180;
+  const a = C * Math.cos(hRad);
+  const b = C * Math.sin(hRad);
+
+  const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
+  const m_ = L - 0.1055613458 * a - 0.0638541728 * b;
+  const s_ = L - 0.0894841775 * a - 1.291485548 * b;
+
+  const l = l_ * l_ * l_;
+  const m = m_ * m_ * m_;
+  const s = s_ * s_ * s_;
+
+  const rLin = +4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s;
+  const gLin = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s;
+  const bLin = -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s;
+
+  const toChannel = (lin: number): number => {
+    const clamped = Math.max(0, Math.min(1, lin));
+    const gamma =
+      clamped <= 0.0031308
+        ? 12.92 * clamped
+        : 1.055 * Math.pow(clamped, 1 / 2.4) - 0.055;
+    return Math.round(Math.max(0, Math.min(1, gamma)) * 255);
+  };
+
+  return (
+    "#" +
+    [toChannel(rLin), toChannel(gLin), toChannel(bLin)]
+      .map((c) => c.toString(16).padStart(2, "0"))
+      .join("")
+  );
+}
+
 function extractThemeVars(css: string, selector: ":root" | ".dark") {
   const vars: Record<string, string> = {};
   const blocks =
@@ -48,14 +86,22 @@ function extractThemeVars(css: string, selector: ":root" | ".dark") {
       ? css.matchAll(/:root(?:,\s*:host)?\s*\{([^}]*)\}/gs)
       : css.matchAll(/\.dark\s*\{([^}]*)\}/gs);
   for (const m of blocks) {
-    const body = m[1] ?? "";
+    const body = (m[1] ?? "").replace(/\/\*[\s\S]*?\*\//g, "");
     for (const line of body.split(";")) {
       const idx = line.indexOf(":");
       if (idx === -1) continue;
       const key = line.slice(0, idx).trim();
       const val = line.slice(idx + 1).trim();
-      if (key.startsWith("--") && /^#[0-9a-fA-F]{3,6}$/.test(val)) {
+      if (!key.startsWith("--")) continue;
+      if (/^#[0-9a-fA-F]{3,6}$/.test(val)) {
         vars[key] = val;
+      } else {
+        const oklch = /^oklch\(\s*([\d.]+%?)\s+([\d.]+)\s+([\d.]+)\s*\)$/.exec(
+          val,
+        );
+        if (oklch) {
+          vars[key] = oklchToHex(oklch[1]!, oklch[2]!, oklch[3]!);
+        }
       }
     }
   }
