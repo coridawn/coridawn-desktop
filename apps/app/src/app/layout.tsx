@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { IspProvider } from "@/components/isp-provider";
+import { PwaRegister } from "@/components/pwa-register";
 import "./globals.css";
 
 const inter = Inter({
@@ -12,6 +13,7 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: { default: "Indisoftpro", template: "%s · Indisoftpro" },
   description: "AI-first accounting for Indian small businesses",
+  manifest: "/manifest.webmanifest",
 };
 
 export default function RootLayout({
@@ -26,6 +28,7 @@ export default function RootLayout({
         suppressHydrationWarning
       >
         <IspProvider>{children}</IspProvider>
+        <PwaRegister />
       </body>
     </html>
   );

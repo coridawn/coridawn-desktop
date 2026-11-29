@@ -1,0 +1,26 @@
+{
+  "name": "Indisoftpro Accounting",
+  "short_name": "Indisoftpro",
+  "description": "AI-first accounting and document capture for Indian small businesses",
+  "start_url": "/capture/inbox",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0f172a",
+  "share_target": {
+    "action": "/api/capture/share-target",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url",
+      "files": [
+        {
+          "name": "file",
+          "accept": ["image/jpeg", "image/png", "image/webp", "application/pdf"]
+        }
+      ]
+    }
+  }
+}

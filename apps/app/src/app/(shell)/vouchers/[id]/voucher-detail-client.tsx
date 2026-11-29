@@ -100,6 +100,12 @@ interface VoucherDetailClientProps extends VoucherDetail {
     gstRegistrationType: string | null;
     address: string | null;
   } | null;
+  captureAttachments?: Array<{
+    id: string;
+    documentId: string | null;
+    fileName: string;
+    mime: string;
+  }>;
 }
 
 type StatusVariant = "success" | "warning" | "destructive" | "secondary";
@@ -136,6 +142,7 @@ export function VoucherDetailClient({
   taxDocuments,
   companyName,
   partyMeta,
+  captureAttachments = [],
 }: VoucherDetailClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -491,6 +498,38 @@ export function VoucherDetailClient({
       <div className="grid grid-cols-1 @4xl/main:grid-cols-3 gap-6 items-start">
         {/* Left Column (2/3 width): Note + Line Items Card + Payment Summary + Ledger Postings */}
         <div className="@4xl/main:col-span-2 space-y-4">
+          {captureAttachments.length > 0 && (
+            <div
+              data-testid="capture-source-provenance"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-4 py-2.5 text-xs"
+            >
+              <div className="flex items-center gap-2">
+                <Badge variant="outline">Created from scan</Badge>
+                <span className="text-muted-foreground">
+                  {captureAttachments[0]!.fileName}
+                </span>
+              </div>
+              {captureAttachments[0]!.documentId && (
+                <div className="flex items-center gap-3">
+                  <Link
+                    href={`/capture/inbox/${captureAttachments[0]!.documentId}`}
+                    className="font-medium text-primary underline underline-offset-4"
+                  >
+                    Created from scan — view source
+                  </Link>
+                  <a
+                    href={`/api/capture/documents/${captureAttachments[0]!.documentId}/blob`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-muted-foreground underline underline-offset-4"
+                  >
+                    Open file
+                  </a>
+                </div>
+              )}
+            </div>
+          )}
+
           {voucher.narration && (
             <div className="rounded-lg border border-border bg-card p-4 space-y-1.5">
               <span className="text-xs font-medium text-text-secondary">

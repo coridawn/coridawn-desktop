@@ -740,6 +740,28 @@ const RAW_MANIFEST: NavEntry[] = [
     ],
   },
   {
+    id: "accounting.captureInbox",
+    kind: "page",
+    title: "Capture inbox",
+    description:
+      "Review scanned supplier bills, PDFs, QR invoices, and phone photos before posting.",
+    href: "/capture/inbox",
+    icon: "imports",
+    parentId: "accounting",
+    section: "main",
+    group: "Everyday",
+    matchers: ["/capture", "/capture/inbox"],
+    aliases: ["capture", "scan bill", "inbox", "ocr"],
+    keywords: [
+      "capture",
+      "scan",
+      "bill upload",
+      "e-invoice qr",
+      "share target",
+      "inbox",
+    ],
+  },
+  {
     id: "accounting.accounts",
     kind: "page",
     title: "Chart of accounts",

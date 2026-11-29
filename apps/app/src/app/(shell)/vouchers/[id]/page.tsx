@@ -13,7 +13,7 @@ import {
   getTimelineAction,
 } from "../flow-actions";
 import { getTaxRatesAction } from "../../gst/actions";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { createSql, schema, withTenantTx } from "@indisoftpro/db";
 import { resolveTenant } from "@/lib/tenant-context";
 import { getEInvoicePanelAction } from "../../gst/actions";
@@ -109,6 +109,34 @@ async function VoucherDetailContent({
         )
       : null;
 
+  const captureAttachments = tenantRes.ok
+    ? await withTenantTx(
+        dbSql,
+        tenantRes.tenant.companyId,
+        tenantRes.tenant.userId,
+        async (tx) => {
+          const rows = await tx.execute<{
+            id: string;
+            document_id: string | null;
+            file_name: string;
+            mime: string;
+          }>(sql`
+            SELECT id::text, document_id::text, file_name, mime
+            FROM public.voucher_attachments
+            WHERE company_id = ${tenantRes.tenant.companyId}::uuid
+              AND voucher_id = ${voucher.id}::uuid
+            ORDER BY created_at ASC
+          `);
+          return rows.map((r) => ({
+            id: r.id,
+            documentId: r.document_id,
+            fileName: r.file_name,
+            mime: r.mime,
+          }));
+        },
+      )
+    : [];
+
   // Render detail view for all statuses (or open directly into Studio edit/amend if requested via ?mode=)
   return (
     <VoucherDetailClient
@@ -129,6 +157,7 @@ async function VoucherDetailContent({
       taxDocuments={taxDocuments}
       companyName={tenantRes.ok ? tenantRes.tenant.companyName : undefined}
       partyMeta={partyMeta}
+      captureAttachments={captureAttachments}
     />
   );
 }
