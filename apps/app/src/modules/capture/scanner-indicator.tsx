@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { QrCodeIcon } from "@indisoftpro/ui/components/ui/icons";
+import { QrCodeIcon, PhoneIcon } from "@indisoftpro/ui/components/ui/icons";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import {
   Popover,
@@ -16,6 +16,7 @@ import {
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import { clampInterKeyMs } from "./burst-detector";
 import { useOptionalCaptureContext } from "./capture-provider";
+import { CompanionModal } from "./companion-modal";
 
 const INTER_KEY_PRESETS = [
   { label: "Fast USB (25 ms)", value: 25 },
@@ -27,6 +28,7 @@ const INTER_KEY_PRESETS = [
 export function ScannerIndicator() {
   const capture = useOptionalCaptureContext();
   const [pulseActive, setPulseActive] = React.useState(false);
+  const [companionOpen, setCompanionOpen] = React.useState(false);
 
   React.useEffect(() => {
     if (!capture?.lastCapturedAt) return;
@@ -40,6 +42,7 @@ export function ScannerIndicator() {
   const { settings, updateSettings, activeConsumerCount } = capture;
 
   return (
+    <>
     <Popover>
       <PopoverTrigger
         render={
@@ -134,8 +137,25 @@ export function ScannerIndicator() {
               ))}
             </div>
           </div>
+
+          <div className="border-t border-border pt-2">
+            <Button
+              size="sm"
+              variant="secondary"
+              className="w-full justify-center gap-1.5"
+              onClick={() => setCompanionOpen(true)}
+            >
+              <PhoneIcon aria-hidden="true" className="size-3.5" />
+              <span>Pair phone camera</span>
+            </Button>
+          </div>
         </div>
       </PopoverContent>
     </Popover>
+    <CompanionModal
+      open={companionOpen}
+      onOpenChange={setCompanionOpen}
+    />
+    </>
   );
 }
