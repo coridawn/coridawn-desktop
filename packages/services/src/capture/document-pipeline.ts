@@ -167,7 +167,9 @@ export async function extractPdfTextSafe(
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     if (/password|encrypt/i.test(msg)) {
-      throw new Error("Encrypted or password-protected PDFs are not accepted.");
+      throw new Error("Encrypted or password-protected PDFs are not accepted.", {
+        cause: err,
+      });
     }
     throw err;
   } finally {
@@ -218,7 +220,7 @@ function parseInvoiceTextDeterministically(text: string): Partial<DocumentDraft>
   const gstins = text.match(/\b\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]\b/gi) ?? [];
   const uniqueGstins = Array.from(new Set(gstins.map((g) => g.toUpperCase())));
 
-  const invMatch = /(?:invoice|bill|inv)\s*(?:no\.?|number|#)?\s*[:\-]?\s*([A-Z0-9][A-Z0-9/-]{1,30})/i.exec(
+  const invMatch = /(?:invoice|bill|inv)\s*(?:no\.?|number|#)?\s*[:-]?\s*([A-Z0-9][A-Z0-9/-]{1,30})/i.exec(
     text,
   );
   const isoDateMatch = /\b(\d{4}-\d{2}-\d{2})\b/.exec(text);
@@ -235,13 +237,13 @@ function parseInvoiceTextDeterministically(text: string): Partial<DocumentDraft>
     return toSafeDecimal(m[1]).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2);
   };
 
-  const totalAmount = findMoney(/(?:grand\s*total|invoice\s*total|total\s*amount)\s*[:\-₹\s]*([0-9,]+\.\d{2})/i);
-  const taxableValue = findMoney(/(?:taxable\s*(?:value|amount)|sub\s*total)\s*[:\-₹\s]*([0-9,]+\.\d{2})/i);
+  const totalAmount = findMoney(/(?:grand\s*total|invoice\s*total|total\s*amount)\s*[:-₹\s]*([0-9,]+\.\d{2})/i);
+  const taxableValue = findMoney(/(?:taxable\s*(?:value|amount)|sub\s*total)\s*[:-₹\s]*([0-9,]+\.\d{2})/i);
   const cgstAmount = findMoney(/\bcgst\b[^\d\n]{0,20}([0-9,]+\.\d{2})/i);
   const sgstAmount = findMoney(/\bsgst\b[^\d\n]{0,20}([0-9,]+\.\d{2})/i);
   const igstAmount = findMoney(/\bigst\b[^\d\n]{0,20}([0-9,]+\.\d{2})/i);
-  const irnMatch = /\birn\b\s*[:\-]?\s*([a-f0-9]{64})/i.exec(text);
-  const rcmMatch = /reverse\s*charge\s*[:\-]?\s*(yes|applicable|true)/i.test(text);
+  const irnMatch = /\birn\b\s*[:-]?\s*([a-f0-9]{64})/i.exec(text);
+  const rcmMatch = /reverse\s*charge\s*[:-]?\s*(yes|applicable|true)/i.test(text);
 
   return {
     supplierGstin: uniqueGstins[0] ?? null,
