@@ -755,6 +755,9 @@ importers:
       read-excel-file:
         specifier: ^9.3.14
         version: 9.3.14
+      sharp:
+        specifier: 0.35.5
+        version: 0.35.5(@types/node@24.19.2)
       sql-formatter:
         specifier: ^15.10.0
         version: 15.10.0
