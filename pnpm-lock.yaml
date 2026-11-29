@@ -752,6 +752,12 @@ importers:
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(gel@2.2.1)(kysely@0.29.7)(postgres@3.4.9)
+      jsqr:
+        specifier: ^1.4.0
+        version: 1.4.0
+      pdf-parse:
+        specifier: ^2.4.5
+        version: 2.4.5
       read-excel-file:
         specifier: ^9.3.14
         version: 9.3.14
@@ -768,6 +774,9 @@ importers:
       '@types/node':
         specifier: ^24.0.0
         version: 24.19.2
+      '@types/pdf-parse':
+        specifier: ^1.1.5
+        version: 1.1.5
       eslint:
         specifier: 10.13.0
         version: 10.13.0(jiti@2.7.0)

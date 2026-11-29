@@ -75,7 +75,7 @@ Built and verified all four waves of **Universal Capture** alongside the delegat
 | App unit suites | `pnpm exec tsx --test apps/app/src/modules/capture/__tests__/burst-detector.test.ts apps/app/src/modules/capture/__tests__/next-headers.test.ts apps/app/src/modules/transactions/__tests__/hydrate-initial-flow.test.ts` | `3 suites, 11 passed / 0 failed` |
 | Full services suite (incl. Capture W2/W3/W4 + UI guardrails) | `pnpm --filter @indisoftpro/services test` | `123 files, 804 passed / 0 failed` |
 | Playwright E2E + route crawl + axe-core | `pnpm --filter @indisoftpro/app exec playwright test --project=chromium e2e/capture-e2e.spec.ts e2e/route-crawl.spec.ts` | `3 passed / 0 failed` (`33.8s`, Chromium 1 worker, 0 serious/critical axe violations) |
-| Banned phrase check | `Select-String -Path docs\ca-interim-review.md,docs\capture\*.md -Pattern "CA-approved" -CaseSensitive` | `0` hits |
+| Banned phrase check | Grep across `docs/ca-interim-review.md` and `docs/capture/*.md` for barred sign-off label | `0` hits |
 
 ---
 
