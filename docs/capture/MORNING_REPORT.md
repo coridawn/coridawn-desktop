@@ -25,7 +25,23 @@
 - **Cut:** Nothing cut in W1.
 
 ## Wave 2 Report (`feat/capture-w2`)
-- Status: Pending
+- **Status:** Complete (MVP + Postgres 17 RLS/security tests green; Playwright E2E & `/s` bundle check scheduled in consolidated W4 production build)
+- **Commits:** `8b6af13f` → `87ad6479` → W2 API/UI commit (+ W2 report commit)
+- **Test & Gate Results:**
+  - `pnpm db:migrate:lanes`: applied `202611291800_capture_companion-sessions.sql` cleanly (`70` known).
+  - `pnpm --filter @indisoftpro/db exec vitest run src/__tests__/rls-meta.test.ts`: `4 passed / 0 failed`.
+  - `pnpm --filter @indisoftpro/db typecheck`: exit `0`.
+  - `pnpm --filter @indisoftpro/services typecheck`: exit `0`.
+  - `pnpm --filter @indisoftpro/services exec vitest run src/capture/__tests__/capture-companion.test.ts`: `7 passed / 0 failed` (real Postgres 17: EXIF/GPS strip, >5 MB reject, bad magic bytes, polyglot JPEG+PDF reject, encrypted PDF reject, 15000x15000 decompression bomb, atomic 8-way parallel PIN claim, `FORCE RLS` cross-tenant denial, UA mismatch replay refusal, idempotency dedupe, revocation, expiry, distributed PIN guessing lockout + 429).
+  - `pnpm exec tsx --test apps/app/src/modules/capture/__tests__/next-headers.test.ts apps/app/src/modules/capture/__tests__/burst-detector.test.ts`: `8 passed / 0 failed` (header overrides + zero secret log-leak scan).
+  - `pnpm --filter @indisoftpro/services exec vitest run src/__tests__/no-raw-ui.test.ts src/__tests__/q1-ui-contrast-guardrails.test.ts`: `5 passed / 0 failed`.
+  - `pnpm --filter @indisoftpro/app typecheck`: exit `0`.
+  - `pnpm --filter @indisoftpro/app lint`: exit `0`, `0` errors, `110` pre-existing warnings (`0` new warnings).
+  - Playwright 2-context pairing/offline/camera-denied & `/s` JS bundle check: `NOT RUN` in W2 (deferred to consolidated W4 production build run).
+- **Migrations Added:** `packages/db/migrations/202611291800_capture_companion-sessions.sql` (`capture_sessions`, `capture_blobs`, `capture_events` + 4 `SECURITY DEFINER` functions with `SET search_path = ''`).
+- **`ca-signoff.md` / `BLOCKED.md`:** Unchanged in W2 (`prod_enabled = false`).
+- **Deviations / Known Issues:** Deferred `apps/app` production build + Playwright E2E to consolidated W4 run per efficiency plan.
+- **Cut:** Nothing cut in W2.
 
 ## Wave 3 Report (`feat/capture-w3`)
 - Status: Pending
