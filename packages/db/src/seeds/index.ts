@@ -64,6 +64,7 @@ export const GST_STATES_SEED: readonly GstStateSeed[] = [
   { code: "37", name: "Andhra Pradesh", active: true, legacy: false },
   { code: "38", name: "Ladakh", active: true, legacy: false },
   { code: "97", name: "Other Territory", active: true, legacy: false },
+  { code: "99", name: "Other Country", active: true, legacy: false },
 ] as const;
 
 export async function seedGstStates(sql: Sql): Promise<void> {

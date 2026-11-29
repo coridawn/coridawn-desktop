@@ -49,8 +49,22 @@ export const GST_STATES: readonly GstState[] = [
   { code: "97", name: "Other Territory" },
 ] as const;
 
+/**
+ * Full 40-row CAS-002 Place-of-Supply / Master State list including code 99 ("Other Country"),
+ * cross-verified against NIC MasterCodes (https://einvoice1.gst.gov.in/Others/MasterCodes, 2026-11-29).
+ * Domestic GSTIN issuance remains limited to GST_STATES (01-38, 97).
+ */
+export const GST_POS_STATES: readonly GstState[] = [
+  ...GST_STATES,
+  { code: "99", name: "Other Country" },
+] as const;
+
 export const GST_STATE_MAP = new Map<string, string>(
   GST_STATES.map((s) => [s.code, s.name]),
+);
+
+export const GST_POS_STATE_MAP = new Map<string, string>(
+  GST_POS_STATES.map((s) => [s.code, s.name]),
 );
 
 /**

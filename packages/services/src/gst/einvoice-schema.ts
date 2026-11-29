@@ -2,10 +2,42 @@ import Decimal from "decimal.js";
 import { validateGstin } from "@indisoftpro/tax";
 
 /**
- * NIC E-Invoice JSON Schema Version 1.03 specification.
- * Published by National Informatics Centre (NIC) for GST Invoice Registration Portal (IRP).
+ * NIC E-Invoice JSON Schema & API Version Selector.
+ * Verified against https://einv-apisandbox.nic.in/ (2026-11-29):
+ *   - Invoice payload (Generate IRN) schema remains `1.03` (`version1.03/generate-irn.html`).
+ *   - Auth & GSTIN Sync APIs expose `1.04` (`version1.04/authentication.html`).
+ * Both versions remain explicitly selectable so pre-existing v1.03 callers stay compatible.
  */
 export const NIC_EINVOICE_SCHEMA_VERSION = "1.03";
+export const NIC_EINVOICE_SUPPORTED_VERSIONS = ["1.03", "1.04"] as const;
+export type NicEInvoiceSchemaVersion =
+  (typeof NIC_EINVOICE_SUPPORTED_VERSIONS)[number];
+
+export interface NicEInvoiceSchemaProfile {
+  version: NicEInvoiceSchemaVersion;
+  irnPayloadVersion: "1.03";
+  authEndpointPrefix: "/v1.03" | "/v1.04";
+  supportsForceRefreshAccessToken: boolean;
+}
+
+export function selectNicEInvoiceSchemaProfile(
+  version: NicEInvoiceSchemaVersion = "1.03",
+): NicEInvoiceSchemaProfile {
+  if (version === "1.04") {
+    return {
+      version: "1.04",
+      irnPayloadVersion: "1.03",
+      authEndpointPrefix: "/v1.04",
+      supportsForceRefreshAccessToken: true,
+    };
+  }
+  return {
+    version: "1.03",
+    irnPayloadVersion: "1.03",
+    authEndpointPrefix: "/v1.03",
+    supportsForceRefreshAccessToken: false,
+  };
+}
 
 export type SupplyType =
   | "B2B" // Regular B2B supply

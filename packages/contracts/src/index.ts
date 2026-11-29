@@ -16,3 +16,4 @@ export * from "./work-hub";
 export * from "./sidekick-pal";
 export * from "./work-score";
 export * from "./opening-reconciliation";
+export * from "./capture";
