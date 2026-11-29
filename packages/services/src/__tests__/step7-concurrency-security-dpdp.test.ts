@@ -102,15 +102,24 @@ describe("Step 7: Concurrency, Idempotency, Non-BYPASSRLS Isolation & DPDP Reten
         .returning();
       salesAccA = sales!.id;
 
-      const [unit] = await tx
-        .insert(schema.unit)
-        .values({
-          companyId: companyA,
-          name: "Nos",
-          symbol: "NOS",
-          isSimple: true,
-        })
-        .returning();
+      const existingUnits = await tx
+        .select()
+        .from(schema.unit)
+        .where(eq(schema.unit.companyId, companyA));
+      let unit = existingUnits.find(
+        (u) => u.symbol?.toUpperCase() === "NOS",
+      );
+      if (!unit) {
+        [unit] = await tx
+          .insert(schema.unit)
+          .values({
+            companyId: companyA,
+            name: "Nos",
+            symbol: "NOS",
+            isSimple: true,
+          })
+          .returning();
+      }
       const [item] = await tx
         .insert(schema.stockItem)
         .values({
