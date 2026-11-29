@@ -46,6 +46,24 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // Phone companion capture routes (authorized via single-use QR token / 8-digit PIN + bearer)
+  if (pathname === "/s" || pathname.startsWith("/s/")) {
+    const res = NextResponse.next();
+    res.headers.set(
+      "Cache-Control",
+      "private, no-cache, no-store, max-age=0, must-revalidate",
+    );
+    res.headers.set("Pragma", "no-cache");
+    res.headers.set("X-Frame-Options", "DENY");
+    res.headers.set("X-Content-Type-Options", "nosniff");
+    res.headers.set("Referrer-Policy", "no-referrer");
+    res.headers.set(
+      "Permissions-Policy",
+      "camera=(self), geolocation=(), microphone=()",
+    );
+    return res;
+  }
+
   // Public customer checkout, payment links, shared reports, and invitation acceptance pages
   if (
     pathname.startsWith("/pay/") ||
