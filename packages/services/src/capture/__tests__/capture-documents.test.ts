@@ -142,6 +142,54 @@ describe("Wave 4 Pure Guards: Float Ban, IST FY Boundary, Prompt Injection & Rou
     expect(advDoc.requiresTotalOverride).toBe(false);
   });
 
+  it("T8: enforces 5 MB byte cap, 20-page cap, and parse timeout with cleanup on extractPdfTextSafe", async () => {
+    const buildMinimalPdf = (pageCount: number): Buffer => {
+      const objs: string[] = [];
+      objs.push("1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n");
+      const kids = Array.from({ length: pageCount }, (_, i) => `${3 + i * 2} 0 R`).join(" ");
+      objs.push(`2 0 obj << /Type /Pages /Kids [${kids}] /Count ${pageCount} >> endobj\n`);
+      for (let i = 0; i < pageCount; i++) {
+        const pObj = 3 + i * 2;
+        const cObj = pObj + 1;
+        objs.push(
+          `${pObj} 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents ${cObj} 0 R /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> >> endobj\n`,
+        );
+        const stream = `BT /F1 12 Tf 20 100 Td (Page ${i + 1} Tax Invoice) Tj ET`;
+        objs.push(`${cObj} 0 obj << /Length ${stream.length} >> stream\n${stream}\nendstream endobj\n`);
+      }
+      let out = "%PDF-1.4\n";
+      const offsets: number[] = [0];
+      for (const o of objs) {
+        offsets.push(Buffer.byteLength(out, "latin1"));
+        out += o;
+      }
+      const xrefOffset = Buffer.byteLength(out, "latin1");
+      out += `xref\n0 ${offsets.length}\n0000000000 65535 f \n`;
+      for (let i = 1; i < offsets.length; i++) {
+        out += `${String(offsets[i]).padStart(10, "0")} 00000 n \n`;
+      }
+      out += `trailer << /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
+      return Buffer.from(out, "latin1");
+    };
+
+    // Valid 1-page PDF extracts cleanly
+    const onePage = buildMinimalPdf(1);
+    const okPdf = await extractPdfTextSafe(onePage);
+    expect(okPdf.pages).toBe(1);
+    expect(okPdf.text).toContain("Page 1 Tax Invoice");
+
+    // > 5 MB PDF rejected immediately
+    const oversize = Buffer.concat([Buffer.from("%PDF-1.4\n", "latin1"), Buffer.alloc(5 * 1024 * 1024)]);
+    await expect(extractPdfTextSafe(oversize)).rejects.toThrow(/exceeds the .* capture limit/i);
+
+    // 21-page PDF rejected by 20-page cap
+    const pdf21 = buildMinimalPdf(21);
+    await expect(extractPdfTextSafe(pdf21)).rejects.toThrow(/21 pages, exceeding the 20-page/i);
+
+    // Timeout triggers cleanly when parse budget expires (and finally calls parser.destroy)
+    await expect(extractPdfTextSafe(onePage, { timeoutMs: 0 })).rejects.toThrow(/timed out/i);
+  });
+
   it("applies DEC-05 fixed ₹1 round-off tolerance and flags ITC risk on buyer GSTIN mismatch", () => {
     const withinOne = reconcileDocumentDraft(COMPANY_A_GSTIN, {
       voucherType: "purchase",

@@ -13,7 +13,9 @@ import { createAiConfigStore, indiaCalendarDate } from "../ai/config";
 import { sanitizeCaptureBlob } from "./blobs";
 
 const defaultSql = createSql();
+const MAX_PDF_BYTES = 5 * 1024 * 1024;
 const MAX_PDF_PAGES = 20;
+const DEFAULT_PDF_PARSE_TIMEOUT_MS = 10_000;
 
 export const documentDraftSchema = z.object({
   voucherType: z
@@ -146,7 +148,18 @@ export function normalizeAiMoneyField(raw: unknown): string {
 
 export async function extractPdfTextSafe(
   buffer: Buffer,
+  options?: { maxBytes?: number; maxPages?: number; timeoutMs?: number },
 ): Promise<{ text: string; pages: number }> {
+  const maxBytes = options?.maxBytes ?? MAX_PDF_BYTES;
+  const maxPages = options?.maxPages ?? MAX_PDF_PAGES;
+  const timeoutMs = options?.timeoutMs ?? DEFAULT_PDF_PARSE_TIMEOUT_MS;
+
+  if (buffer.byteLength > maxBytes) {
+    throw new Error(
+      `PDF size ${buffer.byteLength} bytes exceeds the ${maxBytes}-byte capture limit.`,
+    );
+  }
+
   const headText = buffer.subarray(0, Math.min(buffer.length, 65536)).toString("latin1");
   const fullLatin1 = buffer.toString("latin1");
   if (/\/Encrypt\b/.test(headText) || /\/Encrypt\b/.test(fullLatin1)) {
@@ -157,11 +170,21 @@ export async function extractPdfTextSafe(
     data: new Uint8Array(buffer),
     isEvalSupported: false,
   });
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const res = await parser.getText({ first: MAX_PDF_PAGES });
-    if (res.total > MAX_PDF_PAGES) {
+    if (timeoutMs <= 0) {
+      throw new Error(`PDF parsing timed out after ${timeoutMs}ms.`);
+    }
+    const parsePromise = parser.getText({ first: maxPages });
+    const timeoutPromise = new Promise<never>((_resolve, reject) => {
+      timer = setTimeout(() => {
+        reject(new Error(`PDF parsing timed out after ${timeoutMs}ms.`));
+      }, timeoutMs);
+    });
+    const res = await Promise.race([parsePromise, timeoutPromise]);
+    if (res.total > maxPages) {
       throw new Error(
-        `PDF has ${res.total} pages, exceeding the ${MAX_PDF_PAGES}-page capture limit.`,
+        `PDF has ${res.total} pages, exceeding the ${maxPages}-page capture limit.`,
       );
     }
     return { text: res.text ?? "", pages: res.total };
@@ -174,6 +197,7 @@ export async function extractPdfTextSafe(
     }
     throw err;
   } finally {
+    if (timer !== undefined) clearTimeout(timer);
     await parser.destroy().catch(() => {});
   }
 }
