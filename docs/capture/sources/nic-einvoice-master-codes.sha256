@@ -1,1 +1,1 @@
-﻿b196ff908cfd03f7ef69172b3ac6be572bd4723c38746c80df3080090526caf8  https://einvoice1.gst.gov.in/Others/MasterCodes  verified=2026-11-29
+﻿a8871fa0de21e90839a270785d6c2c4c25bdcca39d74415dde8ef632d264032f  https://einvoice1.gst.gov.in/Others/MasterCodes  len=374710  verified=2026-11-30  note='T11 exact diff vs GST_STATES(39), GST_POS_STATES(40), GST_STATES_SEED(40) recorded in docs/ca-signoff.md CAS-002'

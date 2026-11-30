@@ -114,6 +114,15 @@ The following status lifecycle governs all items in this register:
 - **Source Grade**: **P** ([CBIC GST Portal](https://cbic-gst.gov.in/))
 - **Specification**:
   - Seed all 40 codes (`01` through `38`, plus `97 - Other Territory` and `99 - Centre Jurisdiction / Other Country`).
+  - **T11 Live NIC MasterCodes Diff (`https://einvoice1.gst.gov.in/Others/MasterCodes`, fetched 2026-11-30, len=374710, SHA-256 `a8871fa0de21e90839a270785d6c2c4c25bdcca39d74415dde8ef632d264032f`):**
+    - Domestic active Indian states/UTs `01`–`24`, `27`, `29`–`34`, `36`–`38`, and `97` (`Other Territory`) match 1-to-1.
+    - Deliberate differences documented:
+      1. `25`: NIC `"DAMAN AND DIU"` vs `GST_STATES` / `GST_STATES_SEED` `"Daman and Diu (legacy)"` (`active: false, legacy: true` post-26 Jan 2020 UT merger into `26`).
+      2. `26`: NIC `"DADRA AND NAGAR HAVELI"` vs Indisoftpro post-merger official name `"Dadra and Nagar Haveli and Daman and Diu"` (`active: true`).
+      3. `28`: Omitted by NIC; kept by Indisoftpro as `"Andhra Pradesh (legacy, before bifurcation)"` (`active: false, legacy: true`) for pre-bifurcation Tally imports.
+      4. `35`: NIC `"ANDAMAN AND NICOBAR"` vs full `"Andaman and Nicobar Islands"`.
+      5. `96` (`"OTHER COUNTRIES"` in NIC POS): deliberately omitted — `CAS-002` standardizes overseas Place of Supply on `99` (`Other Country`). If live IRP export filing requires POS `96` mapping (`prod_enabled = false`, `BLK-015`), translate `99 -> 96` at IRP gateway boundary only after CA review.
+      6. `99`: Present in NIC MasterCodes, `GST_STATES_SEED` (40 rows), and `GST_POS_STATES` (40 rows), while excluded from `GST_STATES` (39 rows) so domestic Mod-36 GSTIN prefix validation rejects `99`.
   - Codes `25` (Daman & Diu legacy prior to 26 Jan 2020 merger into `26`) and `28` (Andhra Pradesh pre-bifurcation legacy prior to `37`) are marked `is_active_for_new = false`, accepted on legacy Tally imports with a non-blocking migration notice.
   - Place of Supply rule (IGST Act Sections 10 & 12): If `supplier_state_code === place_of_supply_state_code` (and registration type is not `regular_sez` or `overseas_foreign`), tax splits equally into **CGST + SGST/UTGST** (`rate / 2` each, rounded to 2 decimal places per line or invoice per company setting). Otherwise, full rate applies as **IGST**.
 - **Verified Test Files**: `packages/db/src/seed/gst-states.test.ts`, `apps/app/e2e/qa/transactions.spec.ts`.

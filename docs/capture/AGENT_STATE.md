@@ -3,9 +3,9 @@
 ## NOW
 - **Wave:** W5 Hardening (`feat/capture-w5-hardening`)
 - **Next 3 actions:**
-  1. T11: Diff `GST_STATES_SEED`, `GST_STATES`, `GST_POS_STATES` vs NIC MasterCodes (`CAS-002`) in `docs/ca-signoff.md` & `VERIFY_REPORT.md`.
-  2. T12: Update `docs/capture/MORNING_REPORT.md` with full `BLOCKED.md` table, `DECISIONS`, ranked Risk Register, first 5 fixes, manual checklist, and banned-phrase grep.
-  3. T13 + Final Gate: Write `docs/capture/MERGE_PLAN.md` comparing against `d:\indisoftpro` dirty WIP, run final full gate, commit docs.
+  1. T12: Update `docs/capture/MORNING_REPORT.md` with full `BLOCKED.md` table (`BLK-010..045`), `DECISIONS`, ranked Risk Register, first 5 fixes, manual checklist, and banned-phrase grep.
+  2. T13: Create `docs/capture/MERGE_PLAN.md` comparing against `d:\indisoftpro` dirty WIP, migrations #70–#73 rollback notes, dev-DB branch warning, merge order.
+  3. Final End Gate: run full typecheck, lint, gen-modules check, all Vitest/tsx suites, production builds, bundle checks, Playwright E2E + route crawl, and `pnpm qa:down`.
 
 ## DONE
 - [x] Setup `feat/capture-w5-hardening` from `f756ba13` (`5e9f1d84`)
@@ -18,7 +18,8 @@
 - [x] T7: Created `docs/capture/TEST_MATRIX.md`, moved SQL out of `blob/route.ts` into `getCaptureDocumentPrimaryBlob`, passed `auth-matrix` (5/5), `capture-companion` (8/8), `capture-documents` (8/8), `capture-barcode-stock` (7/7) (`9486f88c`)
 - [x] T8: Audited `sharp@0.35.5`, `pdf-parse@2.4.5`, `jsqr@1.4.0`, `zxing-wasm@3.1.8` (0 capture advisories, Apache-2.0/MIT); hardened `extractPdfTextSafe` (5 MB / 20 pages / 10s timeout + `destroy()` + `isEvalSupported: false`, 9/9 pass) (`7c609c2d`)
 - [x] T9: Wired `purgeExpiredCaptureDrafts` + `purgeExpiredCaptureSessions` into `automation.runDueJobs`, verified `capture-documents` (10/10) + `books-health` (3/3) + `services` typecheck pass (`138094d4`)
-- [x] T10: Added `scripts/capture-bundle-budget.mjs` verifying `/s` two-part budget (`shared=129.72KB gz`, `route_specific=253.46KB gz`, 0 heavy dashboard chunks)
+- [x] T10: Added `scripts/capture-bundle-budget.mjs` verifying `/s` two-part budget (`shared=129.72KB gz`, `route_specific=253.46KB gz`, 0 heavy dashboard chunks) (`4cdb856c`)
+- [x] T11: Diffed live NIC MasterCodes vs `GST_STATES` (39) / `GST_POS_STATES` (40) / `GST_STATES_SEED` (40); documented 6 deliberate diffs in `CAS-002`
 
 ## INTERFACES
 - `apps/app/src/app/s/barcode-fallback.ts`: `hasNativeFullBarcodeDetector`, `initZxingFallback`, `decodeFrameWithZxingFallback`, `UNSUPPORTED_SCANNER_MESSAGE`
