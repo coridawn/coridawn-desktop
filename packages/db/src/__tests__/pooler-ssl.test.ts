@@ -30,10 +30,10 @@ describe("Production pooler and SSL safety", () => {
     expect(
       resolveMigrationDatabaseUrl({
         DATABASE_URL:
-          "postgresql://postgres.ref:pw@aws-0-ap-south-1.pooler.supabase.com:6543/postgres?pgbouncer=true",
+          "postgresql://postgres.ref:pw@aws-0-ap-south-1.pooler.supabase.com:6543/postgres",
         DATABASE_URL_DIRECT:
-          "postgresql://postgres:pw@db.ref.supabase.co:5432/postgres?sslmode=require",
+          "postgresql://postgres.ref:pw@aws-0-ap-south-1.pooler.supabase.com:5432/postgres?sslmode=require",
       }),
-    ).toBe("postgresql://postgres:pw@db.ref.supabase.co:5432/postgres?sslmode=require");
+    ).toBe("postgresql://postgres.ref:pw@aws-0-ap-south-1.pooler.supabase.com:5432/postgres?sslmode=require");
   });
 });

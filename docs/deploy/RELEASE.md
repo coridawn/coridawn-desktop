@@ -5,19 +5,19 @@ Target setup: **3 separate Vercel projects** in the **`coridawn`** team from thi
 ## 1. Pre-Deploy Database Gate (Owner Terminal)
 1. Provision Supabase Postgres (`ap-south-1` Mumbai).
 2. Run [`sql/create-app-role.sql`](./sql/create-app-role.sql) in Supabase SQL Editor and rotate password on `indisoftpro_app`.
-3. Apply migrations using **direct** connection (`:5432`):
+3. Apply migrations using **Session-Mode Pooler (`:5432`, IPv4)** or **Direct (`:5432`, IPv6)** — never `:6543` or `?pgbouncer=true`:
    ```bash
-   PROD_MIGRATE=YES DATABASE_URL_DIRECT="postgresql://postgres:<PASS>@db.<REF>.supabase.co:5432/postgres?sslmode=require" \
-     pnpm db:migrate:prod -- --confirm-host db.<REF>.supabase.co
+   PROD_MIGRATE=YES DATABASE_URL_DIRECT="postgresql://postgres.<REF>:<PASS>@aws-0-ap-south-1.pooler.supabase.com:5432/postgres?sslmode=require" \
+     pnpm db:migrate:prod -- --confirm-host aws-0-ap-south-1.pooler.supabase.com
    ```
-4. Seed official reference data (HSN/SAC only — zero demo companies/users):
+4. Seed global reference data (`gst_state` incl. code `99` + `hsn_sac_master` — zero demo companies/users):
    ```bash
-   DATABASE_URL_DIRECT="postgresql://postgres:<PASS>@db.<REF>.supabase.co:5432/postgres?sslmode=require" \
+   DATABASE_URL_DIRECT="postgresql://postgres.<REF>:<PASS>@aws-0-ap-south-1.pooler.supabase.com:5432/postgres?sslmode=require" \
      pnpm db:seed:reference
    ```
-5. Verify runtime pooler role (`indisoftpro_app` on `:6543`):
+5. Verify runtime pooler role (`indisoftpro_app` on `:6543` without `?pgbouncer=true`):
    ```bash
-   DATABASE_URL="postgresql://indisoftpro_app:<APP_PASS>@aws-0-ap-south-1.pooler.supabase.com:6543/postgres?pgbouncer=true&sslmode=require" \
+   DATABASE_URL="postgresql://indisoftpro_app.<REF>:<APP_PASS>@aws-0-ap-south-1.pooler.supabase.com:6543/postgres?sslmode=require" \
      node scripts/db-prod-preflight.mjs
    ```
 

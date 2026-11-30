@@ -20,8 +20,8 @@
 
 | Variable | Apps / Tool | Secret? | Format / Purpose |
 |---|---|---|---|
-| `DATABASE_URL` | `accounts`, `app`, `preflight` | **Secret** | Supavisor transaction pooler (`:6543`, `?pgbouncer=true&sslmode=require`) connecting as least-privilege role `indisoftpro_app` (`NOBYPASSRLS`). |
-| `DATABASE_URL_DIRECT` | CLI only (`db:migrate:prod`, `db:seed:reference`) | **Secret** | Direct/session Postgres (`:5432`, `?sslmode=require`) connecting as owner `postgres`. Do **not** store in Vercel serverless runtime unless needed. |
+| `DATABASE_URL` | `accounts`, `app`, `preflight` | **Secret** | Supavisor transaction pooler (`:6543`, `?sslmode=require` — do **not** add `?pgbouncer=true`) connecting as least-privilege role `indisoftpro_app` (`NOBYPASSRLS`). |
+| `DATABASE_URL_DIRECT` | CLI only (`db:migrate:prod`, `db:seed:reference`) | **Secret** | Session-mode pooler (`aws-0-<region>.pooler.supabase.com:5432?sslmode=require`, IPv4) or Direct host (`db.<ref>.supabase.co:5432?sslmode=require`, IPv6) connecting as `postgres`. Do **not** store in Vercel serverless runtime unless needed. |
 
 ## 3. Private Beta Gates & Hard Kill-Switches
 

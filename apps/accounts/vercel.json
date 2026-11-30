@@ -3,7 +3,7 @@
   "regions": ["bom1"],
   "installCommand": "cd ../.. && pnpm install --frozen-lockfile",
   "buildCommand": "cd ../.. && pnpm --filter @indisoftpro/accounts build",
-  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- ../../packages .",
+  "ignoreCommand": "sh -c 'if [ -n \"$VERCEL_GIT_COMMIT_REF\" ] && [ \"$VERCEL_GIT_COMMIT_REF\" != \"main\" ]; then exit 0; fi; git rev-parse --verify HEAD^ >/dev/null 2>&1 || exit 1; if git diff --quiet HEAD^ HEAD -- ../../packages .; then exit 0; else exit 1; fi'",
   "functions": {
     "src/app/api/**/*.ts": {
       "maxDuration": 60

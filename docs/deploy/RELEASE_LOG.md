@@ -40,3 +40,4 @@
 | `packages/db/src/run-raw-fix.js` | Unreferenced one-off raw fix runner |
 
 | 2026-11-30 15:06 | Phase C.2 | Updated all 17 `package.json` (`private: true`, `license: UNLICENSED`), wrote `README.md`, `docs/README.md`, `CHANGELOG.md`, `scripts/README.md`, updated `docs/STATE.md` | PASS — verified all documented scripts exist in root `package.json` and removed stale `demo:reset` reference |
+| 2026-11-30 15:08 | Phase C.3 | Removed `?pgbouncer=true` across `.env.production.example`/docs, documented IPv4 session-mode pooler (`:5432`), added `seedGstStates` (`gst_state`) to `db:seed:reference`, updated `ignoreCommand` in 3 `vercel.json`s to skip non-`main` branches | PASS — `@indisoftpro/db` tests `20/20`, `pnpm db:seed:reference` (`gst_state=40`, `hsn_sac_master=39`, `0` company/user rows changed), POSIX `sh` `ignoreCommand` dry-run (`0` skip non-main, `1` build main) |

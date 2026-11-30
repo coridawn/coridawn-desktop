@@ -1,4 +1,4 @@
-import { createSql, seedHsnSacMaster } from "../packages/db/src/index";
+import { createSql, seedGstStates, seedHsnSacMaster } from "../packages/db/src/index";
 
 function isLoopbackHost(hostname: string): boolean {
   const h = hostname.toLowerCase();
@@ -16,7 +16,7 @@ async function main() {
   const parsed = new URL(targetUrl);
   const local = isLoopbackHost(parsed.hostname);
   console.log(
-    `[db:seed:reference] Seeding official reference data (HSN/SAC) on ${parsed.hostname}:${parsed.port || "5432"}`,
+    `[db:seed:reference] Seeding global reference data (gst_state + hsn_sac_master) on ${parsed.hostname}:${parsed.port || "5432"}`,
   );
 
   const sql = createSql(targetUrl);
@@ -27,12 +27,14 @@ async function main() {
         (SELECT COUNT(*)::text FROM "user") AS users
     `;
 
+    await seedGstStates(sql);
     await seedHsnSacMaster(sql);
 
-    const [after] = await sql<{ companies: string; users: string; hsn: string }[]>`
+    const [after] = await sql<{ companies: string; users: string; hsn: string; states: string }[]>`
       SELECT
         (SELECT COUNT(*)::text FROM company) AS companies,
         (SELECT COUNT(*)::text FROM "user") AS users,
+        (SELECT COUNT(*)::text FROM gst_state) AS states,
         (SELECT COUNT(*)::text FROM hsn_sac_master) AS hsn
     `;
 
@@ -43,7 +45,7 @@ async function main() {
     }
 
     console.log(
-      `[db:seed:reference] OK (hsn_sac_master=${after?.hsn}, company_rows_unchanged=${after?.companies}, user_rows_unchanged=${after?.users}, local=${local})`,
+      `[db:seed:reference] OK (gst_state=${after?.states}, hsn_sac_master=${after?.hsn}, company_rows_unchanged=${after?.companies}, user_rows_unchanged=${after?.users}, local=${local})`,
     );
   } finally {
     await sql.end();
