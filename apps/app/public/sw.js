@@ -17,7 +17,12 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("message", (event) => {
-  if (event.data && event.data.type === "CLEAR_CACHES" && typeof caches !== "undefined") {
+  if (!event.data) return;
+  if (event.data.type === "GET_SW_VERSION" && event.ports?.[0]) {
+    event.ports[0].postMessage({ version: SW_VERSION });
+    return;
+  }
+  if (event.data.type === "CLEAR_CACHES" && typeof caches !== "undefined") {
     event.waitUntil(
       caches.keys().then((keys) => Promise.all(keys.map((key) => caches.delete(key)))),
     );

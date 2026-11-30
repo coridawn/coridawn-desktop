@@ -3,16 +3,17 @@
 ## NOW
 - **Wave:** W5 Hardening (`feat/capture-w5-hardening`)
 - **Next 3 actions:**
-  1. T5: Diff-scoped ESLint new-warning delta verification (`git diff --name-only 4697ceea..HEAD`) and fix any capture warnings to 0 new.
-  2. T6: Separate NIC e-Invoice JSON payload `"Version": "1.1"` from IRP API `"1.03"`/`"1.04"`, save source SHA-256 digests, update `ca-signoff.md` & `BLOCKED.md`.
-  3. T7: Write `docs/capture/TEST_MATRIX.md` + high-value gap tests (R1 SQL isolation on W4 routes, distributed PIN N×M, EXIF strip check, float guard, prompt injection total-unchanged, E2E scanner/share-target).
+  1. T6: Separate NIC e-Invoice JSON payload `"Version": "1.1"` from IRP API `"1.03"`/`"1.04"`, save source SHA-256 digests, update `ca-signoff.md` & `BLOCKED.md`.
+  2. T7: Write `docs/capture/TEST_MATRIX.md` + high-value gap tests (R1 SQL isolation on W4 routes, distributed PIN N×M, EXIF strip check, float guard, prompt injection total-unchanged, E2E scanner/share-target).
+  3. T8–T10: Audit capture deps & harden PDF parser (timeout/pages/bytes), wire automation purge schedule, enforce two-part `/s` bundle budget.
 
 ## DONE
 - [x] Setup `feat/capture-w5-hardening` from `f756ba13` (`5e9f1d84`)
 - [x] T1: `zxing-wasm@3.1.8` (MIT) self-hosted `/wasm/zxing_reader.wasm` + lazy 1D fallback + EAN-13 unit test (`02e15c2a`)
 - [x] T2: Migration #73 (`202611301100_capture_w5-hardening.sql`), R8 invoice normalization, non-cash `party:<id>` dup fallback, `findLegacyDuplicatePurchaseVouchers`, DPDP trigger fix (`58ec0368`)
 - [x] T3: `sw.js` `SW_VERSION` + `activate` cache purge, `unregisterCaptureServiceWorkersAndCaches()` across all logout paths, and User A -> logout -> User B Playwright test (`4a292983`)
-- [x] T4: Proxy unauthenticated allow-list documented + `auth-matrix.test.ts` (4/4 pass) + live HTTP anon/bearer E2E matrix added
+- [x] T4: Proxy unauthenticated allow-list documented + `auth-matrix.test.ts` (4/4 pass) + live HTTP anon/bearer E2E matrix added (`30deb1ac`)
+- [x] T5: Diff-scoped ESLint on 71 W1–W5 changed `.ts/.tsx/.js` files -> 0 errors, 0 new warnings (fixed unused `SW_VERSION` in `sw.js`)
 
 ## INTERFACES
 - `apps/app/src/app/s/barcode-fallback.ts`: `hasNativeFullBarcodeDetector`, `initZxingFallback`, `decodeFrameWithZxingFallback`, `UNSUPPORTED_SCANNER_MESSAGE`
