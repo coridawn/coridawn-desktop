@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { randomUUID } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { auth, setActiveCompany } from "@indisoftpro/auth";
 import { slugifyCompanyHandle } from "@indisoftpro/config/handles";
 import { createDb, schema, ensureCompanyMasters } from "@indisoftpro/db";
@@ -44,19 +44,24 @@ export async function POST(req: Request) {
   const db = createDb();
   const sessionToken = (session.session as { token?: string })?.token;
 
-  // 1. Check if user already belongs to an active company
-  const [existingMembership] = await db
-    .select({
-      companyId: schema.membership.companyId,
-      handle: schema.company.handle,
-    })
-    .from(schema.membership)
-    .innerJoin(
-      schema.company,
-      eq(schema.membership.companyId, schema.company.id),
-    )
-    .where(eq(schema.membership.userId, session.user.id))
-    .limit(1);
+  // 1. Check if user already belongs to an active company (under transaction-local RLS)
+  const [existingMembership] = await db.transaction(async (tx) => {
+    await tx.execute(
+      sql`SELECT set_config('app.user_id', ${session.user.id}, true)`,
+    );
+    return tx
+      .select({
+        companyId: schema.membership.companyId,
+        handle: schema.company.handle,
+      })
+      .from(schema.membership)
+      .innerJoin(
+        schema.company,
+        eq(schema.membership.companyId, schema.company.id),
+      )
+      .where(eq(schema.membership.userId, session.user.id))
+      .limit(1);
+  });
 
   if (existingMembership?.companyId) {
     if (sessionToken) {
@@ -77,6 +82,10 @@ export async function POST(req: Request) {
   let companyHandle = "";
   try {
     await db.transaction(async (tx) => {
+      await tx.execute(
+        sql`SELECT set_config('app.user_id', ${session.user.id}, true)`,
+      );
+
       const baseSlug = slugifyCompanyHandle(companyName);
       let candidate = baseSlug;
       let n = 2;
@@ -110,6 +119,10 @@ export async function POST(req: Request) {
       if (!inserted) throw new Error("Failed to create default company");
       companyId = inserted.id;
       companyHandle = inserted.handle;
+
+      await tx.execute(
+        sql`SELECT set_config('app.company_id', ${companyId}, true)`,
+      );
 
       await tx.insert(schema.membership).values({
         companyId,

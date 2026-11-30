@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { asc, desc, eq, inArray } from "drizzle-orm";
 import { getActiveSessionFromHeaders } from "@indisoftpro/auth";
 import { ACCOUNTS_URL } from "@indisoftpro/config/urls";
-import { createDb, createSql, schema } from "@indisoftpro/db";
+import { createSql, schema, withUserTx } from "@indisoftpro/db";
 import { ChooseCompanyClient, type ChooserCompanyRow } from "./choose-client";
 
 export const dynamic = "force-dynamic";
@@ -23,41 +23,39 @@ export default async function ChooseCompanyPage() {
     );
   }
 
-  const db = createDb();
-  const rows = await db
-    .select({
-      companyId: schema.membership.companyId,
-      role: schema.membership.role,
-      isActive: schema.membership.isActive,
-      handle: schema.company.handle,
-      legalName: schema.company.legalName,
-      tradeName: schema.company.tradeName,
-      gstin: schema.company.gstin,
-      stateCode: schema.company.stateCode,
-      logoUrl: schema.company.logoUrl,
-      logoSeed: schema.company.logoSeed,
-      isDemo: schema.company.isDemo,
-    })
-    .from(schema.membership)
-    .innerJoin(
-      schema.company,
-      eq(schema.membership.companyId, schema.company.id),
-    )
-    .where(eq(schema.membership.userId, session.userId))
-    .orderBy(asc(schema.company.isDemo), desc(schema.membership.createdAt));
+  const { activeRows, fyRows, subRows } = await withUserTx(
+    pgSql,
+    session.userId,
+    async (tx) => {
+      const rows = await tx
+        .select({
+          companyId: schema.membership.companyId,
+          role: schema.membership.role,
+          isActive: schema.membership.isActive,
+          handle: schema.company.handle,
+          legalName: schema.company.legalName,
+          tradeName: schema.company.tradeName,
+          gstin: schema.company.gstin,
+          stateCode: schema.company.stateCode,
+          logoUrl: schema.company.logoUrl,
+          logoSeed: schema.company.logoSeed,
+          isDemo: schema.company.isDemo,
+        })
+        .from(schema.membership)
+        .innerJoin(
+          schema.company,
+          eq(schema.membership.companyId, schema.company.id),
+        )
+        .where(eq(schema.membership.userId, session.userId))
+        .orderBy(asc(schema.company.isDemo), desc(schema.membership.createdAt));
 
-  const activeRows = rows.filter((r) => r.isActive);
-  if (activeRows.length === 0) {
-    redirect(`${ACCOUNTS_URL}/onboarding`);
-  }
+      const active = rows.filter((r) => r.isActive);
+      if (active.length === 0) {
+        return { activeRows: active, fyRows: [], subRows: [] };
+      }
 
-  const companyIds = activeRows.map((r) => r.companyId);
-  const fyMap = new Map<string, string>();
-  const planMap = new Map<string, { planCode: string; status: string }>();
-
-  if (companyIds.length > 0) {
-    const [fyRows, subRows] = await Promise.all([
-      db
+      const companyIds = active.map((r) => r.companyId);
+      const fys = await tx
         .select({
           companyId: schema.fiscalYear.companyId,
           name: schema.fiscalYear.name,
@@ -67,11 +65,12 @@ export default async function ChooseCompanyPage() {
         .orderBy(
           asc(schema.fiscalYear.isClosed),
           desc(schema.fiscalYear.startDate),
-        ),
-      pgSql<
+        );
+
+      const subs = await pgSql<
         {
           company_id: string;
-          plan_code: string | null;
+          plan_name: string | null;
           status: string | null;
         }[]
       >`
@@ -83,24 +82,29 @@ export default async function ChooseCompanyPage() {
         LEFT JOIN plan p ON p.id = s.plan_id
         WHERE s.company_id = ANY(${companyIds}::uuid[])
         ORDER BY s.company_id, s.created_at DESC
-      `.catch(() => []),
-    ]);
+      `.catch(() => []);
 
-    for (const fy of fyRows) {
-      if (!fyMap.has(fy.companyId)) {
-        fyMap.set(fy.companyId, fy.name);
-      }
+      return { activeRows: active, fyRows: fys, subRows: subs };
+    },
+  );
+
+  if (activeRows.length === 0) {
+    redirect(`${ACCOUNTS_URL}/onboarding`);
+  }
+
+  const fyMap = new Map<string, string>();
+  const planMap = new Map<string, { planCode: string; status: string }>();
+
+  for (const fy of fyRows) {
+    if (!fyMap.has(fy.companyId)) {
+      fyMap.set(fy.companyId, fy.name);
     }
-    for (const sub of subRows as Array<{
-      company_id: string;
-      plan_name: string | null;
-      status: string | null;
-    }>) {
-      planMap.set(sub.company_id, {
-        planCode: sub.plan_name ?? "pro",
-        status: sub.status ?? "trialing",
-      });
-    }
+  }
+  for (const sub of subRows) {
+    planMap.set(sub.company_id, {
+      planCode: sub.plan_name ?? "pro",
+      status: sub.status ?? "trialing",
+    });
   }
 
   const companies: ChooserCompanyRow[] = activeRows.map((r) => {

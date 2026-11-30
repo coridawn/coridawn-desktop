@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { createDb, schema } from "@indisoftpro/db";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { auth } from "@indisoftpro/auth";
 import { assertEntitlement } from "@indisoftpro/auth/entitlement";
 
@@ -33,46 +33,54 @@ export async function completeOnboarding(data: OnboardingData) {
   // Assert plan entitlement for creating a company
   await assertEntitlement(session.user.id);
 
-  // Get user's company
-  const [membership] = await db
-    .select({ companyId: schema.membership.companyId })
-    .from(schema.membership)
-    .where(eq(schema.membership.userId, session.user.id))
-    .limit(1);
+  const companyId = await db.transaction(async (tx) => {
+    await tx.execute(
+      sql`SELECT set_config('app.user_id', ${session.user.id}, true)`,
+    );
 
-  if (!membership) {
-    throw new Error("No company found for user");
-  }
+    const [membership] = await tx
+      .select({ companyId: schema.membership.companyId })
+      .from(schema.membership)
+      .where(eq(schema.membership.userId, session.user.id))
+      .limit(1);
 
-  // Update company details
-  await db
-    .update(schema.company)
-    .set({
-      legalName: data.legalName,
-      tradeName: data.tradeName || null,
-    })
-    .where(eq(schema.company.id, membership.companyId));
+    if (!membership) {
+      throw new Error("No company found for user");
+    }
 
-  // Create fiscal year
-  await db.insert(schema.fiscalYear).values({
-    companyId: membership.companyId,
-    name: `FY ${data.fiscalYearStart.split("-")[0] || data.fiscalYearStart}-${parseInt(data.fiscalYearStart.split("-")[0] || "0") + 1}`,
-    startDate: data.fiscalYearStart,
-    endDate: `${parseInt(data.fiscalYearStart.split("-")[0] || "0") + 1}-03-31`,
-    isClosed: false,
+    await tx.execute(
+      sql`SELECT set_config('app.company_id', ${membership.companyId}, true)`,
+    );
+
+    await tx
+      .update(schema.company)
+      .set({
+        legalName: data.legalName,
+        tradeName: data.tradeName || null,
+      })
+      .where(eq(schema.company.id, membership.companyId));
+
+    await tx.insert(schema.fiscalYear).values({
+      companyId: membership.companyId,
+      name: `FY ${data.fiscalYearStart.split("-")[0] || data.fiscalYearStart}-${parseInt(data.fiscalYearStart.split("-")[0] || "0") + 1}`,
+      startDate: data.fiscalYearStart,
+      endDate: `${parseInt(data.fiscalYearStart.split("-")[0] || "0") + 1}-03-31`,
+      isClosed: false,
+    });
+
+    await tx.insert(schema.auditLog).values({
+      companyId: membership.companyId,
+      userId: session.user.id,
+      action: "onboarding_complete",
+      entityType: "company",
+      entityId: membership.companyId,
+      changes: data,
+    });
+
+    return membership.companyId;
   });
 
-  // Log onboarding completion to audit
-  await db.insert(schema.auditLog).values({
-    companyId: membership.companyId,
-    userId: session.user.id,
-    action: "onboarding_complete",
-    entityType: "company",
-    entityId: membership.companyId,
-    changes: data,
-  });
-
-  return { success: true, companyId: membership.companyId };
+  return { success: true, companyId };
 }
 
 async function headers() {
