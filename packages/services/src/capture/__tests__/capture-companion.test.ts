@@ -390,17 +390,12 @@ describe.skipIf(!url)("Wave 2 Companion Bridge (Real Postgres 17 RLS & Race Test
     console.warn = (...args: unknown[]) => logMessages.push(args.map(String).join(" "));
     console.error = (...args: unknown[]) => logMessages.push(args.map(String).join(" "));
 
-    let createdPin = "";
-    let createdToken = "";
-    let issuedBearer = "";
+    let captured: { pin: string; token: string; bearer: string };
     try {
       const s = await createCaptureSession(scopeA(), {
         targetContext: "inbox",
         sqlClient: sql,
       });
-      createdPin = s.pin;
-      createdToken = s.token;
-
       const claimed = await claimCompanionSession({
         pin: s.pin,
         clientIp: "203.0.113.88",
@@ -408,7 +403,11 @@ describe.skipIf(!url)("Wave 2 Companion Bridge (Real Postgres 17 RLS & Race Test
         sqlClient: sql,
       });
       expect(claimed.ok).toBe(true);
-      if (claimed.ok) issuedBearer = claimed.bearerToken;
+      captured = {
+        pin: s.pin,
+        token: s.token,
+        bearer: claimed.ok ? claimed.bearerToken : "",
+      };
     } finally {
       console.log = origLog;
       console.warn = origWarn;
@@ -416,9 +415,11 @@ describe.skipIf(!url)("Wave 2 Companion Bridge (Real Postgres 17 RLS & Race Test
     }
 
     const joinedLogs = logMessages.join("\n");
-    expect(joinedLogs).not.toContain(createdPin);
-    expect(joinedLogs).not.toContain(createdToken);
-    expect(joinedLogs).not.toContain(issuedBearer);
+    expect(captured.pin.length).toBe(8);
+    expect(captured.bearer.length).toBeGreaterThan(16);
+    expect(joinedLogs).not.toContain(captured.pin);
+    expect(joinedLogs).not.toContain(captured.token);
+    expect(joinedLogs).not.toContain(captured.bearer);
 
     const dbRows = await sql.begin(async (tx) => {
       await tx`SELECT set_config('app.company_id', ${companyA}, true)`;
@@ -430,9 +431,9 @@ describe.skipIf(!url)("Wave 2 Companion Bridge (Real Postgres 17 RLS & Race Test
         LIMIT 1
       `;
     });
-    expect(dbRows[0]?.pin_hash).not.toBe(createdPin);
-    expect(dbRows[0]?.token_hash).not.toBe(createdToken);
-    expect(dbRows[0]?.bearer_hash).not.toBe(issuedBearer);
+    expect(dbRows[0]?.pin_hash).not.toBe(captured.pin);
+    expect(dbRows[0]?.token_hash).not.toBe(captured.token);
+    expect(dbRows[0]?.bearer_hash).not.toBe(captured.bearer);
 
     // 3. Cross-tenant RLS under non-BYPASSRLS `app` role set to companyB must yield 0 companyA rows across ALL capture tables
     const captureTables = [
