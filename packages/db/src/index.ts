@@ -45,8 +45,13 @@ export function resolvePostgresSslOption(
   const isLoopback = host === "localhost" || host === "127.0.0.1" || host === "::1";
   if (isLoopback) return false;
   const sslMode = parsed.searchParams.get("sslmode")?.toLowerCase();
-  if (sslMode === "disable") return false;
-  if (sslMode === "require" || env.NODE_ENV === "production") {
+  const pgSslMode = env.PGSSLMODE?.toLowerCase();
+  if (sslMode === "disable" || pgSslMode === "disable") return false;
+  if (
+    sslMode === "require" ||
+    pgSslMode === "require" ||
+    env.NODE_ENV === "production"
+  ) {
     return "require";
   }
   return undefined;

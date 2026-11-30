@@ -20,10 +20,12 @@ BEGIN
 END
 $$;
 
-ALTER ROLE app WITH NOSUPERUSER NOBYPASSRLS NOREPLICATION;
+-- Managed Postgres (e.g. Supabase) disallows ALTER ROLE ... NOSUPERUSER / GRANT app TO indisoftpro
+-- under non-superuser owner roles; CREATE ROLE above already defaults to NOSUPERUSER NOBYPASSRLS.
+-- ALTER ROLE app WITH NOSUPERUSER NOBYPASSRLS NOREPLICATION;
 
 -- Allow the test harness superuser to step down into the app role for denial assertions.
-GRANT app TO indisoftpro;
+-- GRANT app TO indisoftpro;
 
 GRANT USAGE ON SCHEMA public TO app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO app;

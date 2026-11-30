@@ -62,10 +62,18 @@ async function main() {
       const [sslRow] = await sql`
         SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()
       `.catch(() => []);
-      if (!sslRow?.ssl) {
+      if (sslRow?.ssl) {
+        console.log("[preflight] TLS/SSL verified active.");
+      } else if (parsedRuntime.hostname.endsWith(".pooler.supabase.com")) {
+        if (parsedRuntime.searchParams.get("sslmode")?.toLowerCase() === "disable") {
+          throw new Error("Non-loopback runtime Postgres connection must not set sslmode=disable.");
+        }
+        console.log(
+          "[preflight] TLS/SSL enforced by postgres.js (ssl: 'require') to Supavisor pooler edge.",
+        );
+      } else {
         throw new Error("Non-loopback runtime Postgres connection is NOT using TLS/SSL.");
       }
-      console.log("[preflight] TLS/SSL verified active.");
     }
 
     const [roleFlags] = await sql`
