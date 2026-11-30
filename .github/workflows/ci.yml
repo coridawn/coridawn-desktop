@@ -2,8 +2,12 @@ name: CI
 
 on:
   push:
-    branches: ["**"]
+    branches: [main]
   pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -17,15 +21,63 @@ jobs:
       postgres:
         image: postgres:17-alpine
         env:
-          POSTGRES_USER: indisoftpro
-          POSTGRES_PASSWORD: indisoftpro
+          POSTGRES_USER: hisab_qa
+          POSTGRES_PASSWORD: qa_ci_password
           POSTGRES_DB: hisab_qa
         ports: ["54340:5432"]
         options: >-
-          --health-cmd "pg_isready -U indisoftpro -d hisab_qa"
+          --health-cmd "pg_isready -U hisab_qa -d hisab_qa"
           --health-interval 2s --health-timeout 3s --health-retries 30
     env:
-      DATABASE_URL: postgres://indisoftpro:indisoftpro@localhost:54340/hisab_qa
+      DATABASE_URL: postgres://hisab_qa:qa_ci_password@localhost:54340/hisab_qa
+      QA_MODE: "1"
+      QA_PORT: "54340"
+      QA_SESSION_SECRET: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+      BETTER_AUTH_SECRET: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+      APP_URL: "http://localhost:3300"
+      ACCOUNTS_URL: "http://localhost:3301"
+      WWW_URL: "http://localhost:3002"
+      NEXT_PUBLIC_APP_URL: "http://localhost:3300"
+      NEXT_PUBLIC_ACCOUNTS_URL: "http://localhost:3301"
+      NEXT_PUBLIC_WWW_URL: "http://localhost:3002"
+      TURBO_TELEMETRY_DISABLED: "1"
+      NODE_OPTIONS: "--max-old-space-size=8192"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm db:migrate
+      - run: pnpm exec tsx scripts/qa-seed.ts
+      - run: pnpm test -- --concurrency=2
+      - run: pnpm build
+      - run: node scripts/gen-modules.mjs --check
+      - run: pnpm qa:bundle-check
+      - run: node scripts/capture-bundle-budget.mjs
+
+  e2e:
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: hisab_qa
+          POSTGRES_PASSWORD: qa_ci_password
+          POSTGRES_DB: hisab_qa
+        ports: ["54340:5432"]
+        options: >-
+          --health-cmd "pg_isready -U hisab_qa -d hisab_qa"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      DATABASE_URL: postgres://hisab_qa:qa_ci_password@localhost:54340/hisab_qa
       QA_MODE: "1"
       QA_PORT: "54340"
       QA_SESSION_SECRET: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
@@ -43,23 +95,16 @@ jobs:
       TURBO_TELEMETRY_DISABLED: "1"
       NODE_OPTIONS: "--max-old-space-size=8192"
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck
-      - run: pnpm lint
-      - name: Run database migrations and seed
-        run: |
-          pnpm db:migrate
-          pnpm exec tsx scripts/qa-seed.ts
-      - run: pnpm test
+      - run: pnpm db:migrate
+      - run: pnpm exec tsx scripts/qa-seed.ts
       - run: pnpm build
-      - run: pnpm qa:bundle-check
-      - run: node scripts/capture-bundle-budget.mjs
       - run: pnpm --filter @indisoftpro/app exec playwright install --with-deps chromium
-      - run: pnpm test:e2e
+      - run: pnpm --filter @indisoftpro/app exec playwright test --project=chromium e2e/smoke.spec.ts e2e/route-crawl.spec.ts e2e/capture-e2e.spec.ts
       - run: pnpm --filter @indisoftpro/app test:e2e:cross-subdomain

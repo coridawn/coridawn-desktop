@@ -1,15 +1,18 @@
 # Release Log — Private Beta 0.1.0
 
-## Owner Authorisation Scope (This Run Only)
-- **Authorised:**
-  - Non-force `git push` of branches and tags to `isp` (`https://github.com/tanishq-xin/isp.git`).
-  - Opening a PR and merging into `main` with a merge commit once CI checks are green.
-  - Vercel CLI/MCP actions in team `coridawn` (`team_5HKg4eqbLw0QIlKftpiNVXzm`): create/link `indisoftpro-web`, `indisoftpro-accounts`, `indisoftpro-app`; configure project settings, production env vars (non-secret defaults + CSPRNG-generated `BETTER_AUTH_SECRET` / `CRON_SECRET`), domains (`www.`, `accounts.`, `app.`); trigger production deployments; read build logs.
+## Owner Authorisation Scope (This Run Only — Amended 2026-11-30 15:41 IST)
+- **Authorised (Original + Amendment):**
+  - Non-force `git push` of branches and tags (`main`, `v0.1.0-private-beta`) to the `coridawn` GitHub organization repos (`coridawn-desktop`, `coridawn-website`; `coridawn-auth` untouched under LAYOUT B); PRs and merge commits there.
+  - `git filter-repo` or `git subtree split` **ONLY** inside throwaway clones in a temp dir (never on `D:\wt-capture` or `tanishq-xin/isp`, which remain unrewritten as the archive).
+  - Vercel CLI/MCP actions in team `coridawn` (`team_5HKg4eqbLw0QIlKftpiNVXzm`): create/link `coridawn-website`, `coridawn-auth`, `coridawn-desktop`; configure project settings, production env vars (non-secret defaults + CSPRNG-generated secrets in memory), domains (`www.coridawn.com`, `accounts.coridawn.com`, `app.coridawn.com`); trigger production deployments; read build logs.
+  - GitHub Actions workflow files in the split repos calling Vercel CLI (referencing `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` by secret NAME only).
 - **Explicitly Not Allowed:**
-  - Force-push, history rewrite, deleting remote branches/tags, `reset --hard`, `clean -fd` outside ignored build output.
+  - Pushing anything to `tanishq-xin/isp` or `tanishq-coridawn/*` (leave untouched; no deletes).
+  - Force-push anywhere, history rewrite of the original repo/`D:\wt-capture`, deleting remote branches/tags/repos.
+  - Changing GitHub org/account settings if `gh` lacks auth/plan (document in `OWNER_NEXT_STEPS.md`).
   - Any edit to `d:\indisoftpro` dirty WIP.
   - Connecting to, migrating, seeding, or querying any production/hosted database.
-  - Touching Cloudflare, Hostinger, Supabase, Google, or Resend consoles/APIs.
+  - Touching Cloudflare, Hostinger, Supabase, Google Workspace, or Resend consoles/APIs.
   - Vercel plan/billing changes, Marketplace integrations, Storage/KV/Blob, Analytics, or Speed Insights.
   - Enabling `prod_enabled` / statutory live flags, hosted AI, or demo companies.
   - Printing, logging, or committing any secret value (names only).

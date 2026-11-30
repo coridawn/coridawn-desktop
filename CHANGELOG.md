@@ -1,17 +1,17 @@
 # Changelog
 
-All notable changes for the `0.1.0` private-beta release are documented below.
+All notable changes to this repository are documented here.
 
-## [0.1.0] - 2026-11-30 (Private Beta)
+## [0.1.0] - 2026-11-30 (`v0.1.0-private-beta`)
 
-### Universal Capture (Waves 1–5)
-- **W1 (Barcode Scanner & Item Capture):** Keyboard-wedge HID barcode scanner hook (`maxInterKeyMs=35`), AI product label extraction draft flow, GS1 check-digit validation (`EAN-8`/`UPC-A`/`EAN-13`/`GTIN-14`), stock-count scan sessions, and `/api/capture/resolve-barcode`.
-- **W2 (Phone Companion `/s`):** Single-use 8-digit PIN & QR pairing (`/s`, `/s/[token]`), bearer-isolated `/api/capture/pair` and `/api/capture/ingest`, offline IndexedDB upload queue, SSE desktop notifications, and strict separation from desktop cookie APIs.
-- **W3 (Bulk Intake & Quick-Count):** Web Share Target intake (`/api/capture/share-target`), multi-camera photo burst batching, and desktop capture inbox quick-create/count flows.
-- **W4 (Document Inbox & Statutory Hardening):** Draft-only OCR/PDF invoice extraction (`document-pipeline.ts`), side-by-side split-screen review & kernel-backed confirmation (`POST /api/capture/documents/[id]/confirm`), DB storage (`bytea <= 5 MB`), 30-day draft expiration cleanup (`DEC-02`), immutable posted attachments trigger, and DB-enforced purchase duplicate invoice guard (Migration #73).
-- **W5 (Verification & Hardening):** Self-hosted `zxing-wasm@3.1.8` lazy 1D barcode fallback (`/wasm/zxing_reader.wasm`), `/s` two-part bundle budget check (`scripts/capture-bundle-budget.mjs`), service-worker/cache purge on logout, PDF parser timeout/size/JS bounds, live NIC vs `GST_STATES` diff audit, and `pnpm audit` remediation.
+### Added
+- Multi-host domain routing (`ROOT_DOMAIN=coridawn.com` -> `www.`, `accounts.`, `app.`) with shared parent-domain session cookie policy (`COOKIE_DOMAIN=.coridawn.com`).
+- Private beta access controls (`SIGNUP_MODE=invite_only`, `SIGNUP_ALLOWLIST`, `SITE_INDEXING=off`, `DEMO_COMPANY_ENABLED=false`, statutory kill-switches `PROD_ENABLED=false`).
+- Universal Capture W1–W5 (`@indisoftpro/services/capture`, mobile `/s` companion, offline queue, `zxing-wasm` lazy 1D/QR decode fallback).
+- Production release tooling (`scripts/prod-readiness.ts`, `scripts/db-migrate-prod.mjs`, `scripts/db-seed-reference.ts`, `scripts/smoke-live.mjs`) and deployment/ecosystem documentation (`docs/ECOSYSTEM.md`, `docs/deploy/`).
+- Repository governance (`SECURITY.md`, `.github/CODEOWNERS`, `.github/dependabot.yml`, `.nvmrc`, temporary Vercel CLI GitHub Actions deploy workflows).
 
-### Go-Live Readiness (G1–G12)
-- **G1–G2:** Centralized `ROOT_DOMAIN`-derived origin/host/cookie helpers (`@indisoftpro/config/urls`), `421 Misdirected Request` host guards in `app`/`accounts`/`web` proxies, cross-subdomain auth cookies (`Domain=.<ROOT>`), Resend production OTP delivery, parent-domain WebAuthn `rpID`, and real Chromium Playwright proof on `accounts.localtest.me` / `app.localtest.me`.
-- **G3–G6:** Added minimal public marketing site (`apps/web`, `SITE_INDEXING=off` default), removed third-party UI brand references, added production safety/invite-only guards (`packages/config/src/env.ts`, `instrumentation.ts`), standardized security headers (`CSP-Report-Only`, HSTS `max-age=300`, COOP, `robots.ts`, `TRUST_CLOUDFLARE_PROXY`-gated IP helper), pure liveness `/api/health`, rate-limited `/api/health/ready`, and log redaction helpers (`packages/config/src/http.ts`).
-- **G7–G12:** Added `.nvmrc` (`22`), per-app Vercel Hobby configs (`bom1`, `maxDuration: 60`, `--frozen-lockfile`), `.env.production.example`, TLS/direct-connection migration guards (`packages/db`), `db:migrate:prod`, `db:seed:reference`, `db-prod-preflight.mjs`, `docs/deploy/sql/create-app-role.sql`, `CRON_SECRET`-authenticated `/api/internal/jobs/tick` with Postgres advisory lock + daily Vercel Hobby cron (`0 5 * * *`), CI updates, `scripts/smoke-live.mjs`, and release runbooks.
+### Fixed
+- Removed invalid `?pgbouncer=true` parameter from Postgres connection templates (`postgres.js` throws `unrecognized configuration parameter "pgbouncer"` on PostgreSQL 17); documented Supavisor Session-Mode Pooler (`:5432`) for IPv4 migrations.
+- Seeded both `gst_state` (40 CBIC rows) and `hsn_sac_master` (39 rows) in `scripts/db-seed-reference.ts`.
+- Normalized LF line endings via `.gitattributes` / `.editorconfig` and removed stray root/obsolete database scripts (including credential hygiene cleanup).

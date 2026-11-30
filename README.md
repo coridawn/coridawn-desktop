@@ -1,56 +1,42 @@
-# Indisoftpro
+# Indisoftpro (`coridawn-desktop`)
 
-AI-assisted double-entry accounting, inventory, GST, and management accounting workspace for Indian small and mid-sized businesses (**v0.1.0 Private Beta**).
+**Private Beta (`0.1.0`) — AI-first accounting workspace for Indian small businesses.**
 
-> **Compliance Notice:** Live government portal transmissions (`PROD_ENABLED=false`, `EINVOICE_LIVE=OFF`, `EWAYBILL_LIVE=OFF`, `GST_FILING_LIVE=OFF`) remain disabled pending independent human CA/CMA wet-ink review (`docs/ca-signoff.md`).
+## Ecosystem (`LAYOUT = B`)
 
-## Repository Map
+- **`coridawn/coridawn-desktop`** *(this repository)*: Full product monorepo containing:
+  - `apps/app` — Core accounting workspace (`app.coridawn.com`, Vercel project `coridawn-desktop`)
+  - `apps/accounts` — Authentication, Google OAuth, OTP & onboarding (`accounts.coridawn.com`, Vercel project `coridawn-auth`)
+  - `apps/tally-bridge` — Optional Go local Tally bridge
+  - `packages/*` — 13 internal workspace packages (`kernel`, `db`, `auth`, `tax`, `services`, `ai`, `ui`, `config`, `contracts`, `validation`, `importers`, `i18n`, `identicon`)
+  - `scripts/`, `docs/`, `content/` — QA tooling, DB migrations, statutory audit docs, help index
+- **`coridawn/coridawn-website`**: Standalone public marketing & legal site (`www.coridawn.com`, Vercel project `coridawn-website`)
+- **`coridawn/coridawn-auth`**: Reserved empty repo under `LAYOUT = B` (`apps/accounts` deploys directly from this monorepo).
 
-| Path | Description |
-|---|---|
-| `apps/web` | Public marketing & legal pages (`www.<ROOT_DOMAIN>`, port `3002`, Next.js App Router) |
-| `apps/accounts` | Authentication, passkeys/OTP, and company onboarding (`accounts.<ROOT_DOMAIN>`, port `3001`) |
-| `apps/app` | Main double-entry workspace & `/s` phone companion capture (`app.<ROOT_DOMAIN>`, port `3000`) |
-| `apps/tally-bridge` | Windows Go CLI relay pairing TallyPrime (localhost port `9000`) over outbound HTTPS |
-| `packages/kernel` | Deterministic double-entry ledger, voucher state machine, and decimal arithmetic (`decimal.js`) |
-| `packages/tax` | GST tax engine, HSN/SAC rules, state codes, TDS/TCS, and statutory validation |
-| `packages/db` | Drizzle ORM schema, Postgres RLS helpers (`withTenantTx`, `withUserTx`), migrations, and reference seeds |
-| `packages/auth` | Better Auth runtime, cross-subdomain cookies, WebAuthn passkeys, OTP/invite gates |
-| `packages/config` | Shared URL/domain derivation (`urls.ts`), env guards (`env.ts`), security headers/IP/log helpers (`http.ts`), ESLint & tsconfig presets |
-| `packages/services` | Tenant-scoped domain services (transactions, capture pipeline, stock, automation cron tick, imports, reports) |
-| `packages/ai` | Multi-provider AI router, PII masking, and draft-only copilot/OCR extraction |
-| `packages/ui` | Shared Tailwind v4 design system components and UI icons |
-| `packages/contracts`, `importers`, `validation`, `i18n`, `identicon` | Shared domain types, Excel/Tally parsers, schemas, i18n, and deterministic identicons |
-| `docs/` | Architecture specs, CA/CMA sign-off records, capture build evidence, and [deployment guides](docs/deploy/RELEASE.md) |
-| `scripts/` | Operator tooling for [QA isolation, bundle budgets, DB preflight/migrations, and live smoke checks](scripts/README.md) |
+See [docs/ECOSYSTEM.md](./docs/ECOSYSTEM.md) and [docs/deploy/SPLIT_PLAN.md](./docs/deploy/SPLIT_PLAN.md) for architecture and cross-service contracts.
 
 ## Prerequisites
 
-- **Node.js** `>= 22` (see `.nvmrc`) and **pnpm** `12.15.0`
-- **PostgreSQL 17** (via Docker Compose for local development/QA)
-- **Go 1.22+** *(optional, only needed to compile/test `apps/tally-bridge`)*
+- **Node.js** `>= 22` (see `.nvmrc`)
+- **pnpm** `12.15.0` (Corepack recommended)
+- **Docker** (for local isolated QA Postgres via `pnpm qa:up`)
 
-## Local Development & Verification
+## Common Commands
 
 ```bash
-pnpm install --frozen-lockfile
-pnpm db:up                  # Start local test Postgres
-pnpm db:migrate             # Apply Drizzle + lane migrations and seed HSN/SAC masters
-pnpm dev                    # Start web (3002), accounts (3001), app (3000) via Turborepo
+pnpm install --frozen-lockfile   # Install workspace dependencies
+pnpm qa:up                       # Start isolated checkout QA Postgres container
+pnpm db:migrate                  # Run Drizzle + lane migrations & HSN/SAC seed
+pnpm exec tsx scripts/qa-seed.ts # Seed GST state & HSN/SAC reference data
+pnpm dev                         # Start apps locally via Turborepo
+pnpm typecheck                   # Typecheck all 16 workspace tasks
+pnpm lint                        # ESLint across all packages and apps
+pnpm test                        # Run Vitest unit/integration suites
+pnpm build                       # Production build via Turborepo
+pnpm test:e2e                    # Chromium Playwright smoke + route crawl
+pnpm --filter @indisoftpro/app test:e2e:cross-subdomain
 ```
 
-### Key Workspace Scripts (verified in `package.json`)
+## Production & Environment Variables
 
-- `pnpm typecheck` / `pnpm lint` / `pnpm test` / `pnpm build` — Run across all workspaces
-- `pnpm qa:up` / `pnpm qa:reset` / `pnpm qa:doctor` / `pnpm qa:down` — Isolated QA Postgres container lifecycle
-- `pnpm test:e2e` — Run core Chromium Playwright E2E specs (`smoke`, `route-crawl`, `crawl-signed-in`)
-- `pnpm --filter @indisoftpro/app test:e2e:cross-subdomain` — Verify cross-subdomain auth cookies on `localtest.me`
-- `pnpm qa:bundle-check` — Verify no QA route/secret markers exist in production `.next` bundles
-- `node scripts/capture-bundle-budget.mjs` — Verify `/s` phone companion first-load JS budget
-- `pnpm db:migrate:prod -- --confirm-host <host>` — Gated production migration runner (requires `PROD_MIGRATE=YES` + `DATABASE_URL_DIRECT`)
-- `pnpm db:seed:reference` — Idempotent global reference seed (`gst_state` + `hsn_sac_master`, zero demo/user rows)
-- `pnpm demo:seed` / `pnpm demo:rebuild` / `pnpm demo:remove` / `pnpm demo:verify` — Deterministic showcase company fixtures (local/QA only)
-
-## Deployment & Operations
-
-See [docs/deploy/RELEASE.md](docs/deploy/RELEASE.md), [docs/deploy/ENV.md](docs/deploy/ENV.md), [docs/deploy/DNS.md](docs/deploy/DNS.md), [docs/deploy/DATABASE.md](docs/deploy/DATABASE.md), and [docs/deploy/SMOKE.md](docs/deploy/SMOKE.md).
+Copy `.env.example` for local dev or inspect `.env.production.example` for required variable names (values stored strictly in Vercel / GitHub Actions secrets, never in Git). Detailed setup in [docs/deploy/ENV.md](./docs/deploy/ENV.md) and [docs/deploy/OWNER_NEXT_STEPS.md](./docs/deploy/OWNER_NEXT_STEPS.md).
