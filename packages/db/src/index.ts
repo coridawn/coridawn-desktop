@@ -35,6 +35,46 @@ const clientMap = (globalThis.__indisoftpro_sql_clients__ ??= new Map());
 const dbMap = (globalThis.__indisoftpro_drizzle_dbs__ ??= new Map());
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
+/** Resolves TLS requirement for Postgres connections (required for non-loopback prod). */
+export function resolvePostgresSslOption(
+  url: string,
+  env: Record<string, string | undefined> = process.env,
+): "require" | false | undefined {
+  const parsed = new URL(url);
+  const host = parsed.hostname.toLowerCase();
+  const isLoopback = host === "localhost" || host === "127.0.0.1" || host === "::1";
+  if (isLoopback) return false;
+  const sslMode = parsed.searchParams.get("sslmode")?.toLowerCase();
+  if (sslMode === "disable") return false;
+  if (sslMode === "require" || env.NODE_ENV === "production") {
+    return "require";
+  }
+  return undefined;
+}
+
+/** Resolves migration database URL, preferring DATABASE_URL_DIRECT and rejecting port 6543 transaction pooler. */
+export function resolveMigrationDatabaseUrl(
+  env: Record<string, string | undefined> = process.env,
+): string {
+  const candidate =
+    env.DATABASE_URL_DIRECT?.trim() ||
+    env.DATABASE_URL?.trim() ||
+    DEFAULT_DATABASE_URL;
+  const parsed = new URL(candidate);
+  const host = parsed.hostname.toLowerCase();
+  const isLoopback = host === "localhost" || host === "127.0.0.1" || host === "::1";
+  const isTxPooler =
+    parsed.port === "6543" ||
+    parsed.searchParams.get("pgbouncer") === "true" ||
+    (host.includes("pooler.") && parsed.port !== "5432");
+  if (!isLoopback && isTxPooler) {
+    throw new Error(
+      "Database migrations require a direct/session Postgres connection (set DATABASE_URL_DIRECT on port 5432), not a transaction pooler (port 6543 / pgbouncer=true).",
+    );
+  }
+  return candidate;
+}
+
 /** Creates or retrieves a cached postgres.js client with proper date parsing for timestamps (OIDs 1114 and 1184). */
 export function createSql(
   url = process.env.DATABASE_URL ?? DEFAULT_DATABASE_URL,
@@ -43,10 +83,12 @@ export function createSql(
   if (process.env.QA_MODE === "1") assertQaDatabaseUrl(url);
   let client = clientMap.get(url);
   if (!client) {
+    const ssl = resolvePostgresSslOption(url, process.env);
     client = postgres(url, {
-      max: 10,
+      max: process.env.VERCEL === "1" ? 5 : 10,
       idle_timeout: 20,
       prepare: false,
+      ...(ssl !== undefined ? { ssl } : {}),
       types: {
         timestamp: {
           to: 1114,

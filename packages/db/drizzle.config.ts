@@ -19,9 +19,25 @@ function assertQaDatabaseUrl(url: string): void {
 }
 
 function databaseUrl(): string {
-  if (process.env.DATABASE_URL) {
-    assertQaDatabaseUrl(process.env.DATABASE_URL);
-    return process.env.DATABASE_URL;
+  const direct = process.env.DATABASE_URL_DIRECT?.trim();
+  const runtime = process.env.DATABASE_URL?.trim();
+  if (direct || runtime) {
+    const selected = direct || runtime!;
+    assertQaDatabaseUrl(selected);
+    const parsed = new URL(selected);
+    const isLoopback =
+      parsed.hostname === "localhost" ||
+      parsed.hostname === "127.0.0.1" ||
+      parsed.hostname === "::1";
+    if (
+      !isLoopback &&
+      (parsed.port === "6543" || parsed.searchParams.get("pgbouncer") === "true")
+    ) {
+      throw new Error(
+        "drizzle-kit migrations require DATABASE_URL_DIRECT (session/direct Postgres on port 5432), not transaction pooler port 6543.",
+      );
+    }
+    return selected;
   }
   const path = resolve(process.cwd(), "../../.env");
   if (!existsSync(path)) {
