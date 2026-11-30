@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { isSignupEmailAllowed } from "@indisoftpro/config/env";
 import { schema, ensureCompanyMasters } from "@indisoftpro/db";
 import type { BetterAuthOptions } from "better-auth/types";
 import { createDb } from "@indisoftpro/db";
@@ -8,6 +9,13 @@ const db = createDb();
 export const authHooks: BetterAuthOptions["databaseHooks"] = {
   user: {
     create: {
+      before: async (user) => {
+        if (!user.email || !isSignupEmailAllowed(user.email, process.env)) {
+          throw new Error(
+            "Signups are invite-only during private beta. Ask an administrator to allowlist your email.",
+          );
+        }
+      },
       after: async (user) => {
         // Create a default company for new users
         if (!user.email) return;

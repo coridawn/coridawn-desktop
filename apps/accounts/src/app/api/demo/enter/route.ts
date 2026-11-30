@@ -3,12 +3,13 @@ import {
   enterDemoCompanySession,
   isDemoPersonaSwitcherEnabled,
 } from "@indisoftpro/auth";
+import { isDemoCompanyEnabled } from "@indisoftpro/config/env";
 import { APP_URL } from "@indisoftpro/config/urls";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
-  if (!isDemoPersonaSwitcherEnabled()) {
+  if (!isDemoCompanyEnabled(process.env) || !isDemoPersonaSwitcherEnabled()) {
     return NextResponse.json(
       { ok: false, error: "Demo company entry is disabled." },
       { status: 403 },

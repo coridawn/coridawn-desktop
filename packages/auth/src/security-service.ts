@@ -7,6 +7,7 @@ import {
   timingSafeEqual,
 } from "node:crypto";
 import { serializeSignedCookie } from "better-call";
+import { isSignupEmailAllowed } from "@indisoftpro/config/env";
 import { createSql } from "@indisoftpro/db";
 import {
   ACCOUNTS_URL,
@@ -469,6 +470,17 @@ export async function sendEmailOtp(params: {
   const email = params.email.trim().toLowerCase();
   const purpose = params.purpose ?? "login";
 
+  if (purpose === "login" && !isSignupEmailAllowed(email, process.env)) {
+    const existingUser = await sql<{ id: string }[]>`
+      SELECT id FROM "user" WHERE LOWER(email) = ${email} LIMIT 1
+    `;
+    if (!existingUser[0]) {
+      throw new Error(
+        "Private beta access is invite-only. Ask an administrator to allowlist your email.",
+      );
+    }
+  }
+
   if (params.ipAddress) {
     const ipLimit = await checkAuthRateLimit({
       bucket: `otp-send:ip:${params.ipAddress}`,
@@ -569,6 +581,17 @@ export async function verifyEmailOtp(params: {
 > {
   const email = params.email.trim().toLowerCase();
   const purpose = params.purpose ?? "login";
+
+  if (purpose === "login" && !isSignupEmailAllowed(email, process.env)) {
+    const existingUser = await sql<{ id: string }[]>`
+      SELECT id FROM "user" WHERE LOWER(email) = ${email} LIMIT 1
+    `;
+    if (!existingUser[0]) {
+      throw new Error(
+        "Private beta access is invite-only. Ask an administrator to allowlist your email.",
+      );
+    }
+  }
   const cleanCode = params.code.replace(/\s+/g, "");
 
   if (!/^\d{6}$/.test(cleanCode)) {
@@ -734,6 +757,12 @@ export async function completeEmailSignup(params: {
       stepUp: true,
     });
     return { userId: existing[0].id, email, setCookie };
+  }
+
+  if (!isSignupEmailAllowed(email, process.env)) {
+    throw new Error(
+      "Private beta access is invite-only. Ask an administrator to allowlist your email.",
+    );
   }
 
   const userId = randomUUID();

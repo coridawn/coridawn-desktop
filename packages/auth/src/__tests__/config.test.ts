@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getAuthRuntimeConfig } from "../config";
-import { buildClearSessionCookies, emitAuthEmail } from "../security-service";
+import { buildClearSessionCookies, emitAuthEmail, sendEmailOtp } from "../security-service";
 
 const developmentEnv: NodeJS.ProcessEnv = {
   NODE_ENV: "development",
@@ -171,5 +171,17 @@ describe("Cross-subdomain logout & OTP email delivery guards", () => {
     const body = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body ?? "{}"));
     expect(body.from).toBe("Indisoftpro Auth <auth@example.test>");
     expect(body.to).toEqual(["user@example.test"]);
+  });
+
+  it("blocks new account OTP requests when SIGNUP_MODE=invite_only and email is not allowlisted", async () => {
+    vi.stubEnv("SIGNUP_MODE", "invite_only");
+    vi.stubEnv("SIGNUP_ALLOWLIST", "@invited-firm.in");
+
+    await expect(
+      sendEmailOtp({
+        email: `uninvited-${Date.now()}@random.test`,
+        purpose: "login",
+      }),
+    ).rejects.toThrow("invite-only");
   });
 });

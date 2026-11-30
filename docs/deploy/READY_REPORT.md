@@ -11,8 +11,8 @@
 | Setup (`0`) | `git checkout -b feat/deploy-ready 855985ad` | PASS (`docs/deploy/AGENT_STATE.md` + `READY_REPORT.md` skeleton initialized) | `3cc39f76` |
 | G1 (Single URL source & host guard) | `pnpm --filter @indisoftpro/config test`, `typecheck` on `config`, `services`, `ai`, `accounts`, `app` | PASS (`50/50` tests in `packages/config`; 5 workspace typechecks exited `0`; `go test ./...` for `apps/tally-bridge` marked `NOT RUN` — `go` CLI not installed) | `bec27277` |
 | G2 (Cross-subdomain auth + `localtest.me`) | `pnpm --filter @indisoftpro/auth test`, `typecheck`, `pnpm --filter @indisoftpro/app test:e2e:cross-subdomain` | PASS (`11/11` auth tests + `tsc --noEmit`; real Playwright browser proved `accounts.localtest.me` -> `.localtest.me` cookie -> `app.localtest.me` auth -> `evil.localtest.me` HTTP `421` -> sign-out clears both in `17.0s`) | `56e7f9bf` |
-| G3 (`apps/web` & brand cleanup) | `pnpm install`, `pnpm --filter @indisoftpro/web typecheck`, `lint`, `build` | PASS (`0` new npm downloads; `apps/web` typecheck/eslint/build exited `0`; cleaned Shopify copy from `accounts` & `app`; verified Vercel MCP `list_teams` -> `coridawn`) | Pending commit |
-| G4 (Prod env/safety guards & signup gate) | Pending | — | — |
+| G3 (`apps/web` & brand cleanup) | `pnpm install`, `pnpm --filter @indisoftpro/web typecheck`, `lint`, `build` | PASS (`0` new npm downloads; `apps/web` typecheck/eslint/build exited `0`; cleaned Shopify copy from `accounts` & `app`; verified Vercel MCP `list_teams` -> `coridawn`) | `c6e42b94` |
+| G4 (Prod env/safety guards & signup gate) | `pnpm --filter @indisoftpro/config test`, `pnpm --filter @indisoftpro/auth test`, `typecheck` on `config`, `auth`, `accounts`, `app` | PASS (`52/52` config tests + `12/12` auth tests; `assertProductionEnv`, `formatSafeBootStatus`, `SIGNUP_MODE=invite_only` allowlist, and `DEMO_COMPANY_ENABLED=false` verified) | Pending commit |
 | G5 (Headers, CSP-RO, HSTS, CF proxy) | Pending | — | — |
 | G6 (Health, readiness & log redaction) | Pending | — | — |
 | G7 (Vercel config, pooler, `.env.production.example`) | Pending | — | — |

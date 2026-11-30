@@ -1,4 +1,5 @@
 import { serializeSignedCookie } from "better-call";
+import { isDemoCompanyEnabled } from "@indisoftpro/config/env";
 import { createSql, recordAuditLogInTx, withTenantTx } from "@indisoftpro/db";
 import { auth } from "./auth";
 
@@ -14,6 +15,7 @@ export interface DemoPersonaRow {
 export function isDemoPersonaSwitcherEnabled(): boolean {
   return (
     process.env.NODE_ENV !== "production" &&
+    isDemoCompanyEnabled(process.env) &&
     process.env.NEXT_PUBLIC_ENABLE_DEMO_SWITCHER === "true"
   );
 }
