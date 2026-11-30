@@ -11,12 +11,14 @@ import {
   withTenantTx,
 } from "@indisoftpro/db";
 import { calculateGstinChecksum } from "@indisoftpro/tax";
+import { createDraftVoucher, postVoucher } from "@indisoftpro/kernel";
 import { createAiConfigStore } from "../../ai/config";
 import {
   computeIstFyKey,
   confirmCaptureDocument,
   DuplicatePurchaseBillError,
   extractPdfTextSafe,
+  findLegacyDuplicatePurchaseVouchers,
   getCaptureDocument,
   ingestCaptureDocument,
   normalizePurchaseInvoiceNo,
@@ -140,7 +142,13 @@ describe("Wave 4 Pure Guards: Float Ban, IST FY Boundary, Prompt Injection & Rou
     });
     expect(overOne.requiresTotalOverride).toBe(true);
     expect(overOne.itcRiskFlags).toContain("BUYER_GSTIN_MISMATCH");
-    expect(normalizePurchaseInvoiceNo("inv / 26-27 / 001")).toBe("INV2627001");
+    // T2 (R8): trim + collapse whitespace + lowercase ONLY; preserve leading zeros, slashes, and hyphens
+    expect(normalizePurchaseInvoiceNo("  INV / 26-27 / 001  ")).toBe("inv / 26-27 / 001");
+    expect(normalizePurchaseInvoiceNo("  INV/26-27/001  ")).toBe("inv/26-27/001");
+    expect(normalizePurchaseInvoiceNo("001")).not.toBe(normalizePurchaseInvoiceNo("1"));
+    expect(normalizePurchaseInvoiceNo("INV/26-27/001")).not.toBe(
+      normalizePurchaseInvoiceNo("INV-26-27-001"),
+    );
   });
 });
 
@@ -193,12 +201,7 @@ describe.skipIf(!url)("Wave 4 Document Pipeline, Kernel Confirm, Immutability & 
     if (sql && companyA && companyB) {
       await sql`
         DELETE FROM public.company WHERE id IN (${companyA}::uuid, ${companyB}::uuid)
-      `.catch(async () => {
-        // Posted vouchers/immutable attachments may have cascade restrictions in test cleanup; clear non-posted/attachments explicitly
-        await sql`ALTER TABLE public.voucher_attachments DISABLE TRIGGER trg_voucher_attachments_immutable`;
-        await sql`DELETE FROM public.company WHERE id IN (${companyA}::uuid, ${companyB}::uuid)`;
-        await sql`ALTER TABLE public.voucher_attachments ENABLE TRIGGER trg_voucher_attachments_immutable`;
-      });
+      `;
       await sql.end();
     }
   });
@@ -260,7 +263,7 @@ describe.skipIf(!url)("Wave 4 Document Pipeline, Kernel Confirm, Immutability & 
           supplierName: "Alpha Vendor",
           supplierGstin: SUPPLIER_GSTIN,
           buyerGstin: COMPANY_A_GSTIN,
-          invoiceNumber: "inv-2627-001",
+          invoiceNumber: "  inv/26-27/001  ",
           invoiceDate: "2026-10-16",
           taxableValue: "1000.00",
           cgstAmount: "90.00",
@@ -410,5 +413,331 @@ describe.skipIf(!url)("Wave 4 Document Pipeline, Kernel Confirm, Immutability & 
 
     // Silence unused import warning for createAiConfigStore check if tested here
     expect(typeof createAiConfigStore).toBe("function");
+  });
+
+  it("T2 (R8): preserves zeros/slashes/hyphens, excludes cancelled & debit notes, allows blank/unknown, validates override & legacy dup finder", async () => {
+    const tinyPng = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+      "base64",
+    );
+
+    // 1. SQL norm_purchase_invoice_no matches JS normalizePurchaseInvoiceNo
+    const [sqlNorm] = await sql<{ a: string; b: string; c: string }[]>`
+      SELECT
+        public.norm_purchase_invoice_no('  INV/26-27/001  ') AS a,
+        public.norm_purchase_invoice_no('INV-26-27-001') AS b,
+        public.norm_purchase_invoice_no('001') AS c
+    `;
+    expect(sqlNorm?.a).toBe("inv/26-27/001");
+    expect(sqlNorm?.b).toBe("inv-26-27-001");
+    expect(sqlNorm?.c).toBe("001");
+
+    // 2. Distinct leading zeros ("001" vs "1") and slashes vs hyphens ("INV/26-27/001" vs "INV-26-27-001") DO NOT collide
+    for (const invNo of ["001", "1", "INV-26-27-001"]) {
+      const d = await ingestCaptureDocument(
+        scopeA(),
+        {
+          sourceChannel: "upload",
+          fileName: `bill-${invNo}.png`,
+          declaredMime: "image/png",
+          bytes: tinyPng,
+          fixtureAiResult: {
+            voucherType: "purchase",
+            supplierName: "Alpha Vendor",
+            supplierGstin: SUPPLIER_GSTIN,
+            buyerGstin: COMPANY_A_GSTIN,
+            invoiceNumber: invNo,
+            invoiceDate: "2026-10-16",
+            taxableValue: "100.00",
+            totalAmount: "100.00",
+          },
+        },
+        sql,
+      );
+      const posted = await confirmCaptureDocument(scopeA(), d.id, { sqlClient: sql });
+      expect(posted.voucherId).toBeTruthy();
+    }
+
+    // 3. Blank invoice numbers & unknown suppliers (no GSTIN, no partyAccountId) post multiple times cleanly
+    for (let i = 0; i < 2; i += 1) {
+      const blankInv = await ingestCaptureDocument(
+        scopeA(),
+        {
+          sourceChannel: "upload",
+          fileName: `blank-${i}.png`,
+          declaredMime: "image/png",
+          bytes: tinyPng,
+          fixtureAiResult: {
+            voucherType: "purchase",
+            supplierName: "Alpha Vendor",
+            supplierGstin: SUPPLIER_GSTIN,
+            buyerGstin: COMPANY_A_GSTIN,
+            invoiceNumber: "   ",
+            invoiceDate: "2026-10-17",
+            taxableValue: "50.00",
+            totalAmount: "50.00",
+          },
+        },
+        sql,
+      );
+      expect((await confirmCaptureDocument(scopeA(), blankInv.id, { sqlClient: sql })).voucherId).toBeTruthy();
+
+      const unknownSupplier = await ingestCaptureDocument(
+        scopeA(),
+        {
+          sourceChannel: "upload",
+          fileName: `unknown-${i}.png`,
+          declaredMime: "image/png",
+          bytes: tinyPng,
+          fixtureAiResult: {
+            voucherType: "purchase",
+            invoiceNumber: "CASH-BILL-1",
+            invoiceDate: "2026-10-18",
+            taxableValue: "75.00",
+            totalAmount: "75.00",
+          },
+        },
+        sql,
+      );
+      expect((await confirmCaptureDocument(scopeA(), unknownSupplier.id, { sqlClient: sql })).voucherId).toBeTruthy();
+    }
+
+    // 4. Debit note with same (supplierGstin, invoiceNumber, FY) does not collide with purchase
+    const dn = await ingestCaptureDocument(
+      scopeA(),
+      {
+        sourceChannel: "upload",
+        fileName: "dn.png",
+        declaredMime: "image/png",
+        bytes: tinyPng,
+        fixtureAiResult: {
+          voucherType: "debit_note",
+          supplierName: "Alpha Vendor",
+          supplierGstin: SUPPLIER_GSTIN,
+          buyerGstin: COMPANY_A_GSTIN,
+          invoiceNumber: "001",
+          invoiceDate: "2026-10-16",
+          taxableValue: "100.00",
+          totalAmount: "100.00",
+        },
+      },
+      sql,
+    );
+    expect((await confirmCaptureDocument(scopeA(), dn.id, { sqlClient: sql })).voucherId).toBeTruthy();
+
+    // 5. Cancelled purchase voucher is excluded from ux_voucher_purchase_dup_guard
+    const cancelFirst = await ingestCaptureDocument(
+      scopeA(),
+      {
+        sourceChannel: "upload",
+        fileName: "cancel-1.png",
+        declaredMime: "image/png",
+        bytes: tinyPng,
+        fixtureAiResult: {
+          voucherType: "purchase",
+          supplierName: "Alpha Vendor",
+          supplierGstin: SUPPLIER_GSTIN,
+          buyerGstin: COMPANY_A_GSTIN,
+          invoiceNumber: "BILL/CANCEL/009",
+          invoiceDate: "2026-10-19",
+          taxableValue: "200.00",
+          totalAmount: "200.00",
+        },
+      },
+      sql,
+    );
+    const cancelledRes = await confirmCaptureDocument(scopeA(), cancelFirst.id, { sqlClient: sql });
+    await withTenantTx(sql, companyA, userA, async (tx) => {
+      await tx.execute(drizzleSql`
+        UPDATE public.voucher
+        SET is_cancelled = true
+        WHERE id = ${cancelledRes.voucherId}::uuid AND company_id = ${companyA}::uuid
+      `);
+    });
+    const repostAfterCancel = await ingestCaptureDocument(
+      scopeA(),
+      {
+        sourceChannel: "upload",
+        fileName: "cancel-2.png",
+        declaredMime: "image/png",
+        bytes: tinyPng,
+        fixtureAiResult: {
+          voucherType: "purchase",
+          supplierName: "Alpha Vendor",
+          supplierGstin: SUPPLIER_GSTIN,
+          buyerGstin: COMPANY_A_GSTIN,
+          invoiceNumber: "BILL/CANCEL/009",
+          invoiceDate: "2026-10-19",
+          taxableValue: "200.00",
+          totalAmount: "200.00",
+        },
+      },
+      sql,
+    );
+    expect((await confirmCaptureDocument(scopeA(), repostAfterCancel.id, { sqlClient: sql })).voucherId).toBeTruthy();
+
+    // 6. Blank whitespace duplicate override rejected; real override is audit-logged
+    const blankOverrideDoc = await ingestCaptureDocument(
+      scopeA(),
+      {
+        sourceChannel: "upload",
+        fileName: "blank-ovr.png",
+        declaredMime: "image/png",
+        bytes: tinyPng,
+        fixtureAiResult: {
+          voucherType: "purchase",
+          supplierName: "Alpha Vendor",
+          supplierGstin: SUPPLIER_GSTIN,
+          buyerGstin: COMPANY_A_GSTIN,
+          invoiceNumber: "001",
+          invoiceDate: "2026-10-16",
+          taxableValue: "100.00",
+          totalAmount: "100.00",
+        },
+      },
+      sql,
+    );
+    await expect(
+      confirmCaptureDocument(scopeA(), blankOverrideDoc.id, {
+        duplicateOverrideReason: "   ",
+        sqlClient: sql,
+      }),
+    ).rejects.toThrow(/blank whitespace/i);
+
+    const overrideOk = await confirmCaptureDocument(scopeA(), blankOverrideDoc.id, {
+      duplicateOverrideReason: "Distinct supplementary freight bill confirmed by CA",
+      sqlClient: sql,
+    });
+    const overrideAudit = await withTenantTx(sql, companyA, userA, (tx) =>
+      tx.execute<{ reason: string | null }>(drizzleSql`
+        SELECT changes->>'duplicateOverrideReason' AS reason
+        FROM public.audit_log
+        WHERE company_id = ${companyA}::uuid
+          AND entity_id = ${blankOverrideDoc.id}
+          AND action = 'capture.document_confirmed'
+        ORDER BY created_at DESC
+        LIMIT 1
+      `),
+    );
+    expect(overrideOk.voucherId).toBeTruthy();
+    expect(overrideAudit[0]?.reason).toBe(
+      "Distinct supplementary freight bill confirmed by CA",
+    );
+
+    // 7. Read-only legacy duplicate detector catches two pre-index posted purchase rows without modifying them
+    await withTenantTx(sql, companyA, userA, async (tx) => {
+      const [party] = await tx.execute<{ id: string }>(drizzleSql`
+        SELECT a.id::text FROM public.account a
+        JOIN public.account_group g ON g.id = a.account_group_id
+        WHERE a.company_id = ${companyA}::uuid
+          AND g.reserved_key IN ('sundry_creditors', 'cash_in_hand')
+        ORDER BY CASE WHEN g.reserved_key = 'sundry_creditors' THEN 0 ELSE 1 END
+        LIMIT 1
+      `);
+      const [purchaseAcct] = await tx.execute<{ id: string }>(drizzleSql`
+        SELECT a.id::text FROM public.account a
+        JOIN public.account_group g ON g.id = a.account_group_id
+        WHERE a.company_id = ${companyA}::uuid
+          AND g.reserved_key IN ('purchase_accounts', 'direct_expenses', 'indirect_expenses')
+        ORDER BY CASE WHEN g.reserved_key = 'purchase_accounts' THEN 0 ELSE 1 END
+        LIMIT 1
+      `);
+      for (const idx of [1, 2]) {
+        const draft = await createDraftVoucher(tx, {
+          companyId: companyA,
+          userId: userA,
+          voucherType: "purchase",
+          date: "2026-05-10" as IsoDate,
+          narration: `Legacy purchase ${idx}`,
+          partyName: "Legacy Supplier",
+          partyGstin: SUPPLIER_GSTIN,
+          referenceNo: "  OLD/26-27/007  ",
+          referenceDate: "2026-05-10" as IsoDate,
+          isInvoice: true,
+          lines: [
+            { accountId: purchaseAcct!.id, debit: "250.00", credit: "0.00", isParty: false },
+            { accountId: party!.id, debit: "0.00", credit: "250.00", isParty: true },
+          ],
+        });
+        await postVoucher(tx, companyA, userA, draft.voucher.id);
+      }
+    });
+    const legacyDups = await findLegacyDuplicatePurchaseVouchers(scopeA(), sql);
+    expect(
+      legacyDups.some(
+        (g) =>
+          g.supplierKey === SUPPLIER_GSTIN &&
+          g.normInvoiceNo === "old/26-27/007" &&
+          g.fyKey === "2026-27" &&
+          g.count >= 2,
+      ),
+    ).toBe(true);
+  });
+
+  it("T9 (DPDP erasure): DELETE FROM company succeeds cleanly with posted attachments while company exists blocks attachment/blob deletion", async () => {
+    const tempUser = `w5_dpdp_${randomUUID().slice(0, 8)}`;
+    const tempGstin = makeGstin("24AABCT1332L1Z");
+    const [tempComp] = await sql`
+      INSERT INTO company (legal_name, owner_user_id, state_code, gstin, books_begin_date)
+      VALUES (${"DPDP Disposable " + randomUUID()}, ${tempUser}, '24', ${tempGstin}, '2026-04-01')
+      RETURNING id
+    `;
+    const tempCompanyId = tempComp!.id;
+    await sql`
+      INSERT INTO membership (company_id, user_id, role, is_active)
+      VALUES (${tempCompanyId}, ${tempUser}, 'owner', true)
+    `;
+    await withTenantTx(sql, tempCompanyId, tempUser, (tx) =>
+      ensureCompanyMasters({ tx, companyId: tempCompanyId, userId: tempUser }),
+    );
+    const tempScope: ReportScope = {
+      companyId: tempCompanyId,
+      userId: tempUser,
+      period: { key: "this_fy", from: "2026-04-01" as IsoDate, to: "2027-03-31" as IsoDate },
+    };
+    const tinyPng = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+      "base64",
+    );
+    const doc = await ingestCaptureDocument(
+      tempScope,
+      {
+        sourceChannel: "upload",
+        fileName: "dpdp.png",
+        declaredMime: "image/png",
+        bytes: tinyPng,
+        fixtureAiResult: {
+          voucherType: "purchase",
+          supplierName: "Gujarat Vendor",
+          supplierGstin: SUPPLIER_GSTIN,
+          buyerGstin: tempGstin,
+          invoiceNumber: "GJ/001",
+          invoiceDate: "2026-10-20",
+          taxableValue: "100.00",
+          totalAmount: "100.00",
+        },
+      },
+      sql,
+    );
+    await confirmCaptureDocument(tempScope, doc.id, { sqlClient: sql });
+
+    // Direct blob deletion while company exists MUST be rejected by trg_capture_blobs_protect_attached
+    if (doc.blobId) {
+      const blobDelErr = await withTenantTx(sql, tempCompanyId, tempUser, async (tx) => {
+        await tx.execute(drizzleSql`
+          DELETE FROM public.capture_blobs WHERE id = ${doc.blobId}::uuid
+        `);
+      }).catch((e: unknown) => e as { message?: string; cause?: { message?: string } });
+      expect(`${blobDelErr?.message ?? ""} ${blobDelErr?.cause?.message ?? ""}`).toMatch(
+        /immutable voucher attachment/i,
+      );
+    }
+
+    // Full company erasure (DELETE FROM public.company) MUST cascade cleanly without disabling triggers
+    await sql`DELETE FROM public.company WHERE id = ${tempCompanyId}::uuid`;
+    const [remaining] = await sql<{ count: number }[]>`
+      SELECT COUNT(*)::int AS count FROM public.voucher_attachments WHERE company_id = ${tempCompanyId}::uuid
+    `;
+    expect(remaining?.count).toBe(0);
   });
 });

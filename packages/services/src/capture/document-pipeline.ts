@@ -103,7 +103,8 @@ function toSafeDecimal(raw: string | null | undefined): Decimal {
 
 export function normalizePurchaseInvoiceNo(raw: string | null | undefined): string {
   if (!raw) return "";
-  return raw.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  // R8: Trim, collapse internal whitespace, and lowercase ONLY — preserve leading zeros, slashes, and hyphens.
+  return raw.trim().replace(/\s+/g, " ").toLowerCase();
 }
 
 /**
@@ -847,11 +848,37 @@ export async function confirmCaptureDocument(
 
     const invoiceDate = (draft.invoiceDate ?? currentIstIsoDate()) as IsoDate;
     const fyKey = computeIstFyKey(invoiceDate);
+    if (
+      options?.duplicateOverrideReason !== undefined &&
+      options.duplicateOverrideReason.length > 0 &&
+      !options.duplicateOverrideReason.trim()
+    ) {
+      throw new Error("Duplicate override reason cannot be blank whitespace.");
+    }
     const dupOverride = options?.duplicateOverrideReason?.trim() || null;
+
+    const normInv = normalizePurchaseInvoiceNo(draft.invoiceNumber);
+    let effectiveDupKey: string | null = reconciled.supplierDupKey;
+    if (!effectiveDupKey && normInv && options?.partyAccountId) {
+      // Unknown suppliers (no GSTIN and no explicit supplier account) or Cash purchases must never collapse together;
+      // only derive a party-based duplicate key when an explicit non-Cash account was selected.
+      const partyGroupRows = await tx.execute<{ reserved_key: string | null }>(sql`
+        SELECT g.reserved_key
+        FROM public.account a
+        JOIN public.account_group g ON g.id = a.account_group_id
+        WHERE a.company_id = ${scope.companyId}::uuid
+          AND a.id = ${options.partyAccountId}::uuid
+          AND a.is_archived = false
+        LIMIT 1
+      `);
+      if (partyGroupRows[0] && partyGroupRows[0].reserved_key !== "cash_in_hand") {
+        effectiveDupKey = `party:${options.partyAccountId}|${normInv}`;
+      }
+    }
 
     if (
       draft.voucherType === "purchase" &&
-      reconciled.supplierDupKey &&
+      effectiveDupKey &&
       !dupOverride
     ) {
       const existingDup = await tx.execute<{ id: string }>(sql`
@@ -860,15 +887,15 @@ export async function confirmCaptureDocument(
           AND voucher_type = 'purchase'
           AND status = 'posted'
           AND is_cancelled = false
-          AND supplier_dup_key = ${reconciled.supplierDupKey}
+          AND supplier_dup_key = ${effectiveDupKey}
           AND fy_key = ${fyKey}
           AND duplicate_override_reason IS NULL
         LIMIT 1
       `);
       if (existingDup[0]) {
         throw new DuplicatePurchaseBillError(
-          `Duplicate purchase invoice detected for key '${reconciled.supplierDupKey}' in FY ${fyKey}. Supply an explicit override reason to post anyway.`,
-          reconciled.supplierDupKey,
+          `Duplicate purchase invoice detected for key '${effectiveDupKey}' in FY ${fyKey}. Supply an explicit override reason to post anyway.`,
+          effectiveDupKey,
           fyKey,
           existingDup[0].id,
         );
@@ -991,7 +1018,7 @@ export async function confirmCaptureDocument(
         SET source = 'capture',
             source_ref = ${doc.source_ref},
             source_confidence = ${doc.source_confidence},
-            supplier_dup_key = ${reconciled.supplierDupKey},
+            supplier_dup_key = ${effectiveDupKey},
             fy_key = ${fyKey},
             duplicate_override_reason = ${dupOverride},
             round_off = ${draft.roundOff}::numeric,
@@ -1011,11 +1038,11 @@ export async function confirmCaptureDocument(
       if (
         (pgCode === "23505" ||
           cause?.constraint_name === "ux_voucher_purchase_dup_guard") &&
-        reconciled.supplierDupKey
+        effectiveDupKey
       ) {
         throw new DuplicatePurchaseBillError(
-          `Duplicate purchase invoice blocked by database constraint (${reconciled.supplierDupKey}, FY ${fyKey}).`,
-          reconciled.supplierDupKey,
+          `Duplicate purchase invoice blocked by database constraint (${effectiveDupKey}, FY ${fyKey}).`,
+          effectiveDupKey,
           fyKey,
           null,
         );
@@ -1072,7 +1099,7 @@ export async function confirmCaptureDocument(
       changes: {
         voucherId: postedVoucher.id,
         voucherNumber: postedVoucher.voucherNumber,
-        supplierDupKey: reconciled.supplierDupKey,
+        supplierDupKey: effectiveDupKey,
         fyKey,
         duplicateOverrideReason: dupOverride,
         roundOffOverrideReason: options?.roundOffOverrideReason?.trim() || null,
@@ -1135,5 +1162,102 @@ export async function purgeExpiredCaptureDrafts(
     }
 
     return { purgedCount: expired.length };
+  });
+}
+
+export interface LegacyDuplicatePurchaseGroup {
+  supplierKey: string;
+  normInvoiceNo: string;
+  fyKey: string;
+  count: number;
+  voucherIds: string[];
+  voucherNumbers: string[];
+}
+
+/**
+ * T2 (R8): Read-only diagnostic query detecting existing posted non-cancelled purchase vouchers
+ * that share (supplier key, norm_purchase_invoice_no(reference_no), IST FY) without an override reason.
+ * Never alters or deletes existing rows.
+ */
+export async function findLegacyDuplicatePurchaseVouchers(
+  scope: ReportScope,
+  sqlClient?: ReturnType<typeof createSql>,
+): Promise<LegacyDuplicatePurchaseGroup[]> {
+  const client = sqlClient ?? defaultSql;
+  return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
+    const rows = await tx.execute<{
+      supplier_key: string;
+      norm_invoice_no: string;
+      fy_key: string;
+      cnt: number;
+      voucher_ids: string[];
+      voucher_numbers: string[];
+    }>(sql`
+      WITH normalized AS (
+        SELECT
+          v.id::text AS id,
+          v.voucher_number,
+          COALESCE(
+            NULLIF(v.supplier_dup_key, ''),
+            CASE
+              WHEN NULLIF(btrim(v.party_gstin), '') IS NOT NULL THEN upper(btrim(v.party_gstin))
+              WHEN NULLIF(btrim(v.party_name), '') IS NOT NULL THEN 'name:' || lower(regexp_replace(btrim(v.party_name), '\s+', ' ', 'g'))
+              ELSE NULL
+            END
+          ) AS raw_supplier_key,
+          public.norm_purchase_invoice_no(v.reference_no) AS norm_inv,
+          COALESCE(
+            NULLIF(v.fy_key, ''),
+            CASE
+              WHEN EXTRACT(MONTH FROM v.date) >= 4 THEN
+                EXTRACT(YEAR FROM v.date)::int::text || '-' || right((EXTRACT(YEAR FROM v.date)::int + 1)::text, 2)
+              ELSE
+                (EXTRACT(YEAR FROM v.date)::int - 1)::text || '-' || right(EXTRACT(YEAR FROM v.date)::int::text, 2)
+            END
+          ) AS computed_fy_key
+        FROM public.voucher v
+        WHERE v.company_id = ${scope.companyId}::uuid
+          AND v.voucher_type = 'purchase'
+          AND v.status = 'posted'
+          AND v.is_cancelled = false
+          AND v.duplicate_override_reason IS NULL
+          AND v.reference_no IS NOT NULL
+          AND btrim(v.reference_no) <> ''
+      ),
+      keyed AS (
+        SELECT
+          id,
+          voucher_number,
+          CASE
+            WHEN position('|' IN raw_supplier_key) > 0 THEN split_part(raw_supplier_key, '|', 1)
+            ELSE raw_supplier_key
+          END AS supplier_key,
+          norm_inv,
+          computed_fy_key AS fy_key
+        FROM normalized
+        WHERE raw_supplier_key IS NOT NULL
+          AND norm_inv <> ''
+      )
+      SELECT
+        supplier_key,
+        norm_inv AS norm_invoice_no,
+        fy_key,
+        COUNT(*)::int AS cnt,
+        array_agg(id ORDER BY voucher_number) AS voucher_ids,
+        array_agg(voucher_number ORDER BY voucher_number) AS voucher_numbers
+      FROM keyed
+      GROUP BY supplier_key, norm_inv, fy_key
+      HAVING COUNT(*) > 1
+      ORDER BY fy_key DESC, norm_inv ASC
+    `);
+
+    return rows.map((r) => ({
+      supplierKey: r.supplier_key,
+      normInvoiceNo: r.norm_invoice_no,
+      fyKey: r.fy_key,
+      count: Number(r.cnt),
+      voucherIds: r.voucher_ids ?? [],
+      voucherNumbers: r.voucher_numbers ?? [],
+    }));
   });
 }
