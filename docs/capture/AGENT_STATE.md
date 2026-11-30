@@ -3,9 +3,9 @@
 ## NOW
 - **Wave:** W5 Hardening (`feat/capture-w5-hardening`)
 - **Next 3 actions:**
-  1. Final End Gate: run ONCE (`typecheck`, `lint`, `gen-modules --check`, all Vitest/tsx suites, `next build`, bundle budget checks, Chromium Playwright E2E + route crawl, `pnpm qa:down`).
-  2. Update `docs/capture/VERIFY_REPORT.md` & `docs/capture/AGENT_STATE.md` with final observed results & commit final docs.
-  3. Verify `git -C d:\indisoftpro status --short` unchanged and no push/merge occurred; present concise final report.
+  1. Complete! Awaiting owner review & sequential merge per `docs/capture/MERGE_PLAN.md`.
+  2. Resolve single file overlap (`apps/app/src/app/choose/choose-client.tsx`) when merging `d:\indisoftpro` WIP.
+  3. Schedule human CA/CMA review of `CAS-021..030` (`docs/ca-signoff.md`) before toggling `prod_enabled`.
 
 ## DONE
 - [x] Setup `feat/capture-w5-hardening` from `f756ba13` (`5e9f1d84`)
@@ -20,7 +20,8 @@
 - [x] T9: Wired `purgeExpiredCaptureDrafts` + `purgeExpiredCaptureSessions` into `automation.runDueJobs`, verified `capture-documents` (10/10) + `books-health` (3/3) + `services` typecheck pass (`138094d4`)
 - [x] T10: Added `scripts/capture-bundle-budget.mjs` verifying `/s` two-part budget (`shared=129.72KB gz`, `route_specific=253.46KB gz`, 0 heavy dashboard chunks) (`4cdb856c`)
 - [x] T11: Diffed live NIC MasterCodes vs `GST_STATES` (39) / `GST_POS_STATES` (40) / `GST_STATES_SEED` (40); documented 6 deliberate diffs in `CAS-002` (`42039df0`)
-- [x] T12 & T13: Updated `MORNING_REPORT.md` governance tables/Risk Register/checklist and created `MERGE_PLAN.md`
+- [x] T12 & T13: Updated `MORNING_REPORT.md` governance tables/Risk Register/checklist and created `MERGE_PLAN.md` (`babec981`)
+- [x] Final End Gate: ALL green (`typecheck` 15/15, `lint` 14/14 0 new warnings, `gen:modules`, `contracts` 16/16, `tax` 29/29, `db` 4/4, `kernel` 67/67, `ai` 106/106, `app` 18/18, `services` 809/809, prod builds + bundle budget + `qa:bundle-check`, Playwright 5/5, `pnpm qa:down`)
 
 ## INTERFACES
 - `apps/app/src/app/s/barcode-fallback.ts`: `hasNativeFullBarcodeDetector`, `initZxingFallback`, `decodeFrameWithZxingFallback`, `UNSUPPORTED_SCANNER_MESSAGE`

@@ -182,20 +182,17 @@ test.describe("Universal Capture E2E", () => {
     await page.goto(`${app}/capture/inbox`);
     await expect(page.getByRole("heading", { name: "Capture Inbox" })).toBeVisible();
 
-    // Seed an isolated draft visible only to User A
+    // Seed an isolated draft visible only to User A (JSON body supports fixtureAiResult cleanly)
     const seedRes = await page.request.post(`${app}/api/capture/documents`, {
-      multipart: {
-        file: {
-          name: "tenant-a-only.png",
-          mimeType: "image/png",
-          buffer: TINY_PNG,
-        },
-        fixtureAiResult: JSON.stringify({
+      headers: { origin: app },
+      data: {
+        fileName: "tenant-a-only.png",
+        fixtureAiResult: {
           voucherType: "purchase",
           supplierName: "Secret Tenant A Supplier",
           invoiceNumber: "A-PRIV-001",
           totalAmount: "100.00",
-        }),
+        },
       },
     });
     expect(seedRes.ok()).toBe(true);
@@ -218,11 +215,17 @@ test.describe("Universal Capture E2E", () => {
         await c.put("/capture/inbox", new Response("stale tenant a html"));
       }
     });
-    await page.locator("aside").getByText("User A Owner").click();
+    await page.getByRole("button", { name: /Switch company/i }).click();
+    const logoutReqPromise = page.waitForResponse(
+      (r) => r.url().includes("/api/auth/logout") && r.request().method() === "POST",
+    );
     await page.getByRole("button", { name: "Log out" }).click();
-    await page.waitForURL(/sign-in/, { timeout: 15_000 });
+    const logoutRes = await logoutReqPromise;
+    expect(logoutRes.ok()).toBe(true);
+    // Allow client-side unregisterCaptureServiceWorkersAndCaches() to drain before switching users
+    await page.waitForTimeout(300);
 
-    // Check caches & SW on app origin cleanly via fresh navigation attempt (same context)
+    // Sign in as User B in the SAME browser context (app origin 3300) and verify zero stale caches or Tenant A data
     await signInAs(page.context(), { role: "owner", name: "User B Owner" });
     const { redirectUrl: redirB } = await createCompany(page.context().request, {
       legalName: "Tenant B Clean Co",
