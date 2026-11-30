@@ -66,7 +66,7 @@ export function TemplateEditorSheet({
             </SheetTitle>
           </div>
           <p className="text-xs text-muted-foreground">
-            Shopify-style live document layout and section settings.
+            Live document layout and section settings.
           </p>
         </SheetHeader>
 

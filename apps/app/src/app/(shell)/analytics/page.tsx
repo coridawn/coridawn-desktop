@@ -11,7 +11,7 @@ import { AnalyticsClient } from "./analytics-client";
 export const metadata: Metadata = {
   title: "Analytics — Indisoftpro",
   description:
-    "Shopify-grade financial analytics, GST liability, collection cohorts, and performance benchmarks.",
+    "Financial analytics, GST liability, collection cohorts, and performance benchmarks.",
 };
 
 export const dynamic = "force-dynamic";

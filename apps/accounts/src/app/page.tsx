@@ -10,10 +10,10 @@ import {
   APP_URL,
   getAllowedOrigins,
   validateReturnTo,
+  wwwUrl,
 } from "@indisoftpro/config/urls";
 import { WalletIcon } from "@indisoftpro/ui/components/ui/icons";
 import { SignInForm } from "./sign-in-form";
-import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Log in — Indisoftpro" };
@@ -83,25 +83,25 @@ export default async function SignInPage({
       </div>
 
       <footer className="mt-8 flex flex-col items-center gap-3 w-lg text-center text-xs text-nav-fg-muted/75">
-        <Link href={APP_URL} className="hover:underline text-nav-fg">
+        <a href={wwwUrl("/contact", process.env)} className="hover:underline text-nav-fg">
           Need Help?
-        </Link>
+        </a>
         <div>
           By clicking create account, you agree to the{" "}
-          <Link
-            href={`${APP_URL}/terms`}
+          <a
+            href={wwwUrl("/terms", process.env)}
             className="hover:underline text-nav-fg"
           >
             Terms
-          </Link>{" "}
+          </a>{" "}
           and{" "}
-          <Link
-            href={`${APP_URL}/privacy`}
+          <a
+            href={wwwUrl("/privacy", process.env)}
             className="hover:underline text-nav-fg"
           >
             Privacy Policy
-          </Link>
-          , and to receive marketing emails from Shopify. Unsubscribe anytime.
+          </a>
+          .
         </div>
       </footer>
     </main>

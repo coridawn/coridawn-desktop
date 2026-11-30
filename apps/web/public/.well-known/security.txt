@@ -1,0 +1,4 @@
+# Security contact placeholder — update Contact and Canonical once domain is live.
+Contact: mailto:security@example.test
+Preferred-Languages: en
+Expires: 2027-06-01T00:00:00Z
