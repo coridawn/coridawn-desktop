@@ -228,4 +228,89 @@ test.describe("Universal Capture E2E", () => {
     expect(cacheKeysUserB).toEqual([]);
     await expect(page.getByText("Secret Tenant A Supplier")).toHaveCount(0);
   });
+
+  test("T4: unauthenticated requests & phone companion bearer tokens are blocked from desktop /capture/* and /api/capture/* routes", async ({
+    browser,
+  }) => {
+    const anonCtx = await browser.newContext();
+    const ownerCtx = await browser.newContext();
+
+    try {
+      // 1. Unauthenticated desktop page requests redirect to /sign-in
+      for (const path of ["/capture/inbox", "/capture/stock-count"]) {
+        const r = await anonCtx.request.get(`${app}${path}`, { maxRedirects: 0 });
+        expect(r.status()).toBe(307);
+        expect(r.headers()["location"]).toContain("/sign-in");
+      }
+
+      // 2. Pair a real phone session so we have a real companion bearer token
+      await signInAs(ownerCtx, { role: "owner", name: "T4 Matrix Owner" });
+      const { redirectUrl } = await createCompany(ownerCtx.request, {
+        legalName: "T4 Auth Matrix Co",
+      });
+      await ownerCtx.request.get(redirectUrl);
+
+      const sessRes = await ownerCtx.request.post(`${app}/api/capture/sessions`, {
+        headers: { origin: app },
+        data: { targetContext: "voucher" },
+      });
+      expect(sessRes.status()).toBe(201);
+      const sess = (await sessRes.json()) as { sessionId: string; pin: string };
+
+      const pairRes = await anonCtx.request.post(`${app}/api/capture/pair`, {
+        headers: { origin: app },
+        data: { pin: sess.pin, deviceLabel: "T4 Phone" },
+      });
+      expect(pairRes.status()).toBe(200);
+      const { bearerToken } = (await pairRes.json()) as { bearerToken: string };
+      expect(bearerToken.length).toBeGreaterThan(16);
+
+      // 3. Phone bearer can call /api/capture/ingest, but MUST get 401 on ALL desktop read/write capture endpoints
+      const ingestOk = await anonCtx.request.post(`${app}/api/capture/ingest`, {
+        headers: { origin: app, authorization: `Bearer ${bearerToken}` },
+        data: {
+          idempotencyKey: "t4-auth-matrix-scan-1",
+          type: "barcode",
+          source: "companion_scan",
+          payloadText: "8901058000115",
+        },
+      });
+      expect(ingestOk.status()).toBe(201);
+
+      const blockedCalls: Array<Promise<{ status: () => number }>> = [
+        anonCtx.request.post(`${app}/api/capture/sessions`, {
+          headers: { authorization: `Bearer ${bearerToken}` },
+          data: { targetContext: "voucher" },
+        }),
+        anonCtx.request.get(`${app}/api/capture/sessions/${sess.sessionId}/events`, {
+          headers: { authorization: `Bearer ${bearerToken}` },
+        }),
+        anonCtx.request.get(`${app}/api/capture/documents`, {
+          headers: { authorization: `Bearer ${bearerToken}` },
+        }),
+        anonCtx.request.post(`${app}/api/capture/resolve-barcode`, {
+          headers: { origin: app, authorization: `Bearer ${bearerToken}` },
+          data: { barcode: "8901058000115" },
+        }),
+        anonCtx.request.post(`${app}/api/capture/extract-product-label`, {
+          headers: { origin: app, authorization: `Bearer ${bearerToken}` },
+          data: { barcodeHint: "8901058000115" },
+        }),
+        anonCtx.request.get(`${app}/api/capture/stock-counts?sessionId=${sess.sessionId}`, {
+          headers: { authorization: `Bearer ${bearerToken}` },
+        }),
+        anonCtx.request.post(`${app}/api/capture/share-target`, {
+          headers: { authorization: `Bearer ${bearerToken}` },
+        }),
+      ];
+
+      const results = await Promise.all(blockedCalls);
+      for (const res of results) {
+        expect(res.status()).toBe(401);
+      }
+    } finally {
+      await anonCtx.close();
+      await ownerCtx.close();
+    }
+  });
 });

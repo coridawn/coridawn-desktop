@@ -3,15 +3,16 @@
 ## NOW
 - **Wave:** W5 Hardening (`feat/capture-w5-hardening`)
 - **Next 3 actions:**
-  1. T4: Document `apps/app/src/proxy.ts` unauthenticated routes + `auth-matrix.test.ts` (desktop auth rejection, bearer scoping, `/s` vs `/:path*` headers).
-  2. T5: Diff-scoped ESLint new-warning delta verification (`git diff --name-only 4697ceea..HEAD`).
-  3. T6: Separate NIC e-Invoice JSON payload `"Version": "1.1"` from IRP API `"1.03"`/`"1.04"`, save source SHA-256 digests, update `ca-signoff.md` & `BLOCKED.md`.
+  1. T5: Diff-scoped ESLint new-warning delta verification (`git diff --name-only 4697ceea..HEAD`) and fix any capture warnings to 0 new.
+  2. T6: Separate NIC e-Invoice JSON payload `"Version": "1.1"` from IRP API `"1.03"`/`"1.04"`, save source SHA-256 digests, update `ca-signoff.md` & `BLOCKED.md`.
+  3. T7: Write `docs/capture/TEST_MATRIX.md` + high-value gap tests (R1 SQL isolation on W4 routes, distributed PIN N×M, EXIF strip check, float guard, prompt injection total-unchanged, E2E scanner/share-target).
 
 ## DONE
 - [x] Setup `feat/capture-w5-hardening` from `f756ba13` (`5e9f1d84`)
 - [x] T1: `zxing-wasm@3.1.8` (MIT) self-hosted `/wasm/zxing_reader.wasm` + lazy 1D fallback + EAN-13 unit test (`02e15c2a`)
 - [x] T2: Migration #73 (`202611301100_capture_w5-hardening.sql`), R8 invoice normalization, non-cash `party:<id>` dup fallback, `findLegacyDuplicatePurchaseVouchers`, DPDP trigger fix (`58ec0368`)
-- [x] T3: `sw.js` `SW_VERSION` + `activate` cache purge, `unregisterCaptureServiceWorkersAndCaches()` across all logout paths, and User A -> logout -> User B Playwright test
+- [x] T3: `sw.js` `SW_VERSION` + `activate` cache purge, `unregisterCaptureServiceWorkersAndCaches()` across all logout paths, and User A -> logout -> User B Playwright test (`4a292983`)
+- [x] T4: Proxy unauthenticated allow-list documented + `auth-matrix.test.ts` (4/4 pass) + live HTTP anon/bearer E2E matrix added
 
 ## INTERFACES
 - `apps/app/src/app/s/barcode-fallback.ts`: `hasNativeFullBarcodeDetector`, `initZxingFallback`, `decodeFrameWithZxingFallback`, `UNSUPPORTED_SCANNER_MESSAGE`
@@ -19,6 +20,7 @@
 - `packages/services/src/capture/document-pipeline.ts`: `findLegacyDuplicatePurchaseVouchers`, updated `normalizePurchaseInvoiceNo` (R8)
 - `packages/db/migrations/202611301100_capture_w5-hardening.sql`: Migration #73 (`norm_purchase_invoice_no`, `chk_voucher_dup_override_nonempty`, DPDP-safe `prevent_posted_attachment_mutation` + `prevent_attached_blob_delete`)
 - `apps/app/src/components/pwa-register.tsx`: `unregisterCaptureServiceWorkersAndCaches`
+- `apps/app/src/modules/capture/__tests__/auth-matrix.test.ts`: T4 proxy & bearer isolation checks
 
 ## DECISIONS
 - T1 chose self-hosted `/wasm/zxing_reader.wasm` via `locateFile` override (zero CDN calls at runtime).

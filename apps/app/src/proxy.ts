@@ -21,6 +21,17 @@ function withAuthSecurityHeaders(response: NextResponse): NextResponse {
   return response;
 }
 
+/**
+ * App authentication boundary (T4 audited allow-list).
+ * Unauthenticated page routes explicitly permitted without a user session cookie:
+ *   - `/s`, `/s/*`: phone companion capture UI (self-authenticated via single-use QR token/8-digit PIN + bearer)
+ *   - `/pay/*`, `/share/*`, `/invite/*`: public customer checkout, shared links, and org invitations
+ *   - `/dev*` (non-production only, 404 when NODE_ENV === 'production' unless ALLOW_DEV_ROUTES === 'true')
+ * `config.matcher` skips `/api/*` where `/api/auth/*`, `/api/health`, `/api/capture/pair`, and
+ * bearer-gated `/api/capture/ingest` are the ONLY unauthenticated/companion endpoints;
+ * all desktop APIs (`/api/capture/sessions*`, `/documents*`, `/resolve-barcode`, `/extract-product-label`,
+ * `/stock-counts*`, `/share-target`) strictly enforce cookie-based session + tenant membership.
+ */
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
