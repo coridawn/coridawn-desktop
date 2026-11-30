@@ -130,8 +130,7 @@ export function isDemoCompanyEnabled(
 
 export const FORBIDDEN_PRODUCTION_FLAGS = [
   "QA_MODE",
-  "QA_SESSION_SECRET",
-  "QA_SESSION_ROUTE_ENABLED",
+  "QA_SESSION_*",
   "E2E_TEST_MODE",
   "ALLOW_DEV_ROUTES",
   "NEXT_PUBLIC_ENABLE_DEMO_SWITCHER",
@@ -187,9 +186,10 @@ export function validateAppEnv(
   }
 
   if (env.QA_MODE === "1" || env.QA_MODE === "true") forbidden.push("QA_MODE");
-  if (env.QA_SESSION_SECRET?.trim()) forbidden.push("QA_SESSION_SECRET");
-  if (env.QA_SESSION_ROUTE_ENABLED === "1" || env.QA_SESSION_ROUTE_ENABLED === "true") {
-    forbidden.push("QA_SESSION_ROUTE_ENABLED");
+  for (const key of Object.keys(env).sort()) {
+    if (key.startsWith("QA_SESSION_") && env[key]?.trim()) {
+      forbidden.push(key);
+    }
   }
   if (env.E2E_TEST_MODE === "1" || env.E2E_TEST_MODE === "true") {
     forbidden.push("E2E_TEST_MODE");

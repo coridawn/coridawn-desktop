@@ -21,8 +21,8 @@ export function verifyCronSecret(
     return { configured: false, authorized: false };
   }
 
-  let authHeader: string | null = null;
-  let cronHeader: string | null = null;
+  let authHeader: string | null;
+  let cronHeader: string | null;
   if (typeof (headers as Headers).get === "function") {
     const h = headers as Headers;
     authHeader = h.get("authorization");

@@ -129,6 +129,12 @@ describe("Cross-subdomain logout & OTP email delivery guards", () => {
   it("clears both host-only and domain cookies on logout", async () => {
     vi.stubEnv("ROOT_DOMAIN", "example.test");
     vi.stubEnv("COOKIE_DOMAIN", "example.test");
+    vi.stubEnv("APP_URL", "https://app.example.test");
+    vi.stubEnv("ACCOUNTS_URL", "https://accounts.example.test");
+    vi.stubEnv("APP_ORIGIN", "https://app.example.test");
+    vi.stubEnv("ACCOUNTS_ORIGIN", "https://accounts.example.test");
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://app.example.test");
+    vi.stubEnv("NEXT_PUBLIC_ACCOUNTS_URL", "https://accounts.example.test");
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("QA_MODE", "");
     vi.stubEnv("BETTER_AUTH_SECRET", "a".repeat(32));

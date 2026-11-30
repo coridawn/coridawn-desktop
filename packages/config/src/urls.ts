@@ -1,5 +1,3 @@
-import { z } from "zod";
-
 export type AppRole = "web" | "accounts" | "app";
 
 export interface ResolvedUrls {
@@ -33,8 +31,6 @@ export function normalizeRootDomain(raw: string | null | undefined): string | nu
   );
 }
 
-const urlValidator = z.string().url("URL must be a valid http/https URL");
-
 function pickScheme(rootDomain: string, envObj: EnvLike): "http" | "https" {
   const override = envObj.URL_SCHEME?.trim().toLowerCase();
   if (override === "http" || override === "https") return override;
@@ -50,11 +46,15 @@ function pickScheme(rootDomain: string, envObj: EnvLike): "http" | "https" {
 
 function cleanBaseUrl(raw: string, label: string): string {
   const trimmed = raw.trim().replace(/\/+$/, "");
-  const validated = urlValidator.safeParse(trimmed);
-  if (!validated.success) {
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      throw new Error("invalid protocol");
+    }
+    return trimmed;
+  } catch {
     throw new Error(`${label} must be a valid URL (received "${raw}").`);
   }
-  return validated.data;
 }
 
 export function resolveUrls(
