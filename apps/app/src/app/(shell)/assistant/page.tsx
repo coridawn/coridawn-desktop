@@ -7,7 +7,7 @@ import { reportScope, resolveTenant } from "@/lib/tenant-context";
 import { thisFy } from "@/lib/tenant-gate";
 import { AssistantScreen } from "@/modules/ai/assistant-screen";
 
-export const metadata: Metadata = { title: "Assistant — Indisoftpro" };
+export const metadata: Metadata = { title: "Assistant — Coridawn" };
 
 export default async function AssistantPage() {
   const resolution = await resolveTenant();

@@ -8,7 +8,7 @@ import { StockScreen } from "@/modules/stock/stock-screen";
 import { getStockViewAction } from "./actions";
 
 export const metadata: Metadata = {
-  title: "Stock — Indisoftpro",
+  title: "Stock — Coridawn",
 };
 
 export default async function StockPage({

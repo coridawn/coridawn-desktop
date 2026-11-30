@@ -82,7 +82,7 @@ export async function POST(req: Request) {
     return NextResponse.json(
       {
         error:
-          "Unsupported file format. Please upload a Tally XML export, a BUSY XML/JSON/CSV export, or an Indisoftpro CSV template.",
+          "Unsupported file format. Please upload a Tally XML export, a BUSY XML/JSON/CSV export, or an Coridawn CSV template.",
       },
       { status: 422 },
     );

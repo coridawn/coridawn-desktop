@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import ReportPage from "@/app/(shell)/reports/[report]/page";
 
 export const metadata: Metadata = {
-  title: "Purchase register — Indisoftpro",
+  title: "Purchase register — Coridawn",
 };
 
 export default function PurchaseRegisterPage({

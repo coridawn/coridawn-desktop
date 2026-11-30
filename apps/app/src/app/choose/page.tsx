@@ -10,7 +10,7 @@ import { ChooseCompanyClient, type ChooserCompanyRow } from "./choose-client";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Choose a company — Indisoftpro",
+  title: "Choose a company — Coridawn",
 };
 
 const pgSql = createSql();

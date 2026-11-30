@@ -736,7 +736,7 @@ export function SettingsRail({
           <SheetHeader>
             <SheetTitle>Currency &amp; Language</SheetTitle>
             <SheetDescription>
-              Statutory currency and locale settings for Indisoftpro books.
+              Statutory currency and locale settings for Coridawn books.
             </SheetDescription>
           </SheetHeader>
           <SheetPanel className="flex flex-col gap-3 text-xs">

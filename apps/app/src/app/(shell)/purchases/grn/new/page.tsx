@@ -10,7 +10,7 @@ import {
 import { GrnEditor } from "@/modules/procurement/grn-editor";
 
 export const metadata: Metadata = {
-  title: "New Goods Receipt Note — Indisoftpro",
+  title: "New Goods Receipt Note — Coridawn",
 };
 
 export default async function NewGrnPage({

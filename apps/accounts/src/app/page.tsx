@@ -16,7 +16,7 @@ import { WalletIcon } from "@indisoftpro/ui/components/ui/icons";
 import { SignInForm } from "./sign-in-form";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Log in — Indisoftpro" };
+export const metadata: Metadata = { title: "Log in — Coridawn" };
 
 export default async function SignInPage({
   searchParams,
@@ -64,7 +64,7 @@ export default async function SignInPage({
           <WalletIcon aria-hidden="true" className="size-4 text-white" />
         </div>
         <span className="font-semibold text-xl text-white tracking-tight">
-          Indisoftpro
+          Coridawn
         </span>
       </header>
 

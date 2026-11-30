@@ -16,7 +16,7 @@ import { getActivityAction } from "../automation/actions";
 import { ActivityGrid } from "./activity-grid";
 
 export const metadata = {
-  title: "Audit trail — Indisoftpro",
+  title: "Audit trail — Coridawn",
 } satisfies Metadata;
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;

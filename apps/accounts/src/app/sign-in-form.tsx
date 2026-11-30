@@ -362,7 +362,7 @@ export function SignInForm({
               ? `Enter password for ${email}`
               : step === "signup"
                 ? `Complete profile for ${email}`
-                : "Continue to Indisoftpro"}
+                : "Continue to Coridawn"}
         </CardDescription>
       </CardHeader>
 
@@ -492,7 +492,7 @@ export function SignInForm({
               <span className="font-medium">
                 {intent === "signup"
                   ? "Already have an account?"
-                  : "New to Indisoftpro?"}
+                  : "New to Coridawn?"}
               </span>
               <Button
                 type="button"
@@ -681,7 +681,7 @@ export function SignInForm({
                 onCheckedChange={(v) => setAcceptTerms(Boolean(v))}
               />
               <span>
-                I agree to the Indisoftpro Terms of Service and Privacy Policy.
+                I agree to the Coridawn Terms of Service and Privacy Policy.
               </span>
             </label>
 

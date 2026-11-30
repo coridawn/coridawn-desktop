@@ -9,7 +9,7 @@ import { OnboardingWizard } from "./onboarding-wizard";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Set up your company — Indisoftpro",
+  title: "Set up your company — Coridawn",
 };
 
 export default async function OnboardingPage() {
@@ -28,7 +28,7 @@ export default async function OnboardingPage() {
               <WalletIcon aria-hidden="true" className="size-4 text-white" />
             </div>
             <span className="font-semibold text-xl text-white tracking-tight">
-              Indisoftpro
+              Coridawn
             </span>
           </div>
         </header>

@@ -13,7 +13,7 @@ import { SceneHeader } from "@/components/shell/scene-header";
 import { reportScope, resolveTenant } from "@/lib/tenant-context";
 
 export const metadata: Metadata = {
-  title: "Bill-Wise Outstanding & Ageing — Indisoftpro",
+  title: "Bill-Wise Outstanding & Ageing — Coridawn",
 };
 
 const ACCOUNTS_URL = accountsUrl("", process.env);

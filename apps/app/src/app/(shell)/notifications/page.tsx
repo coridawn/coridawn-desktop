@@ -14,7 +14,7 @@ import {
 } from "../automation/actions";
 
 export const metadata = {
-  title: "Notices — Indisoftpro",
+  title: "Notices — Coridawn",
 } satisfies Metadata;
 
 export default async function NotificationsPage() {

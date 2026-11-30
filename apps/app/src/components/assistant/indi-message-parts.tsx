@@ -145,7 +145,7 @@ function getWorkingCardDetail(toolName: string): string {
     case "delegate_subagent":
       return "Consulting domain sub-agent…";
     default:
-      return "Querying live Indisoftpro books…";
+      return "Querying live Coridawn books…";
   }
 }
 

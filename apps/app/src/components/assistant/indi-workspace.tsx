@@ -872,7 +872,7 @@ export function IndiWorkspace({
                   }
                 >
                   <span className="truncate">
-                    {chatTitle || "Indisoftpro Copilot"}
+                    {chatTitle || "Coridawn Copilot"}
                   </span>
                   <ChevronDownIcon
                     className="size-3.5 shrink-0 text-muted-foreground"

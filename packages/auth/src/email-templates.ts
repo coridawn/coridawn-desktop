@@ -37,7 +37,7 @@ function renderEmailShell(params: {
   const safeTitle = escapeHtml(params.title);
   const safeFooter = escapeHtml(
     params.footerNote ??
-      "Indisoftpro — GST accounting & business operations for Indian teams.",
+      "Coridawn — GST accounting & business operations for Indian teams.",
   );
   const ctaBlock =
     params.ctaLabel && params.ctaUrl
@@ -66,7 +66,7 @@ function renderEmailShell(params: {
           <tr>
             <td style="background-color:#111215;padding:18px 28px;border-bottom:3px solid #84cc16;">
               <span style="display:inline-block;vertical-align:middle;width:24px;height:24px;line-height:24px;text-align:center;border-radius:6px;background-color:#84cc16;color:#111215;font-weight:800;font-size:13px;">₹</span>
-              <span style="display:inline-block;vertical-align:middle;margin-left:10px;color:#ffffff;font-size:16px;font-weight:700;letter-spacing:-0.01em;">Indisoftpro</span>
+              <span style="display:inline-block;vertical-align:middle;margin-left:10px;color:#ffffff;font-size:16px;font-weight:700;letter-spacing:-0.01em;">Coridawn</span>
             </td>
           </tr>
           <tr>
@@ -102,12 +102,12 @@ export function renderOtpEmail(params: {
   const expiry = params.expiryMinutes ?? 10;
   const safeCode = escapeHtml(params.code);
   return {
-    subject: `${params.code} is your Indisoftpro sign-in code`,
-    text: `Your 6-digit Indisoftpro verification code is ${params.code}. It expires in ${expiry} minutes. If you did not request this code, you can safely ignore this email.`,
+    subject: `${params.code} is your Coridawn sign-in code`,
+    text: `Your 6-digit Coridawn verification code is ${params.code}. It expires in ${expiry} minutes. If you did not request this code, you can safely ignore this email.`,
     html: renderEmailShell({
-      preheader: `Your Indisoftpro verification code is ${params.code}`,
+      preheader: `Your Coridawn verification code is ${params.code}`,
       title: "Verify your email address",
-      bodyHtml: `<p style="margin:0 0 14px 0;">Enter this 6-digit verification code to continue to Indisoftpro:</p>
+      bodyHtml: `<p style="margin:0 0 14px 0;">Enter this 6-digit verification code to continue to Coridawn:</p>
         <div style="display:inline-block;padding:12px 20px;background-color:#f4f4f5;border:1px solid #d4d4d8;border-radius:8px;font-family:'SFMono-Regular',Consolas,monospace;font-size:26px;font-weight:700;letter-spacing:6px;color:#111215;">${safeCode}</div>
         <p style="margin:14px 0 0 0;font-size:13px;color:#52525b;">This code expires in ${expiry} minutes. Never share verification codes with anyone.</p>`,
     }),
@@ -120,13 +120,13 @@ export function renderWelcomeEmail(params: {
 }): BrandedEmailOutput {
   const first = escapeHtml(params.name.trim() || "there");
   return {
-    subject: "Welcome to Indisoftpro",
-    text: `Hi ${params.name || "there"}, welcome to Indisoftpro. Set up your Indian GST workspace at ${params.appUrl}`,
+    subject: "Welcome to Coridawn",
+    text: `Hi ${params.name || "there"}, welcome to Coridawn. Set up your Indian GST workspace at ${params.appUrl}`,
     html: renderEmailShell({
-      preheader: "Your Indisoftpro account is ready",
+      preheader: "Your Coridawn account is ready",
       title: `Welcome, ${first}`,
-      bodyHtml: `<p style="margin:0 0 12px 0;">Your Indisoftpro account has been verified. You can create your company workspace, invite your CA or team, and start issuing GST invoices immediately.</p>`,
-      ctaLabel: "Open Indisoftpro",
+      bodyHtml: `<p style="margin:0 0 12px 0;">Your Coridawn account has been verified. You can create your company workspace, invite your CA or team, and start issuing GST invoices immediately.</p>`,
+      ctaLabel: "Open Coridawn",
       ctaUrl: params.appUrl,
     }),
   };
@@ -162,7 +162,7 @@ export function renderInvitationEmail(params: {
     ? "External CA / Accountant"
     : params.role;
   return {
-    subject: `${params.inviterName} invited you to ${params.companyName} on Indisoftpro`,
+    subject: `${params.inviterName} invited you to ${params.companyName} on Coridawn`,
     text: `${params.inviterName} invited you to join ${params.companyName} as ${roleLabel}.\n\nAccept invitation (valid for 7 days): ${params.acceptUrl}`,
     html: renderEmailShell({
       preheader: `Join ${params.companyName} as ${roleLabel}`,

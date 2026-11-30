@@ -34,7 +34,7 @@ import {
 import { SceneHeader } from "@/components/shell/scene-header";
 
 export const metadata: Metadata = {
-  title: "Add entry — Indisoftpro",
+  title: "Add entry — Coridawn",
 };
 
 interface NewVoucherPageProps {

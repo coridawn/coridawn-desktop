@@ -80,7 +80,7 @@ export const DEFAULT_INDI_SLASH_COMMANDS: PromptSlashCommand[] = [
   {
     cmd: "/open",
     label: "Navigate workspace",
-    description: "Jump straight to any Indisoftpro screen",
+    description: "Jump straight to any Coridawn screen",
     fill: "Open ",
   },
 ];
@@ -157,7 +157,7 @@ export function PromptInput({
   lastUserMessage,
   pending = false,
   disabled = false,
-  placeholder = "Work with Indisoftpro Copilot",
+  placeholder = "Work with Coridawn Copilot",
   ariaLabel = "Ask Indi",
   maxLength = 1500,
   slashCommands = DEFAULT_INDI_SLASH_COMMANDS,

@@ -7,7 +7,7 @@ import { getMastersAction } from "@/app/(shell)/items/actions";
 import { resolveTenant } from "@/lib/tenant-context";
 import { MastersWorkspace } from "@/modules/stock/masters-workspace";
 
-export const metadata: Metadata = { title: "Units of measure — Indisoftpro" };
+export const metadata: Metadata = { title: "Units of measure — Coridawn" };
 
 export default async function InventoryUnitsPage() {
   const resolution = await resolveTenant();

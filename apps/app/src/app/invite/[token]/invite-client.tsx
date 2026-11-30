@@ -68,7 +68,7 @@ export function InviteAcceptClient({
           <WalletIcon className="size-4 text-white" aria-hidden="true" />
         </div>
         <span className="text-xl font-semibold tracking-tight">
-          Indisoftpro
+          Coridawn
         </span>
       </div>
 
@@ -96,7 +96,7 @@ export function InviteAcceptClient({
               variant="secondary"
               className="w-full"
             >
-              Go to Indisoftpro
+              Go to Coridawn
             </Button>
           ) : invitation.revokedAt ? (
             <Alert variant="error">

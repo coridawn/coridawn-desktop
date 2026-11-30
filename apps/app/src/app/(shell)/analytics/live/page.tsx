@@ -8,7 +8,7 @@ import { reportScope, resolveTenant } from "@/lib/tenant-context";
 import { LiveViewClient } from "./live-client";
 
 export const metadata: Metadata = {
-  title: "Live View — Indisoftpro Analytics",
+  title: "Live View — Coridawn Analytics",
   description: "Real-time voucher activity, cash position, and today's sales pulse.",
 };
 

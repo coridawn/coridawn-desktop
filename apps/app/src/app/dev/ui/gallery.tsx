@@ -50,7 +50,7 @@ export function Gallery() {
     <div className="mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-6 px-4 py-6 sm:px-6">
       <SceneHeader
         icon={<PackageIcon className="size-5 text-primary" />}
-        title="Indisoftpro UI Polish Workbench"
+        title="Coridawn UI Polish Workbench"
         description="Live Polaris v2 & ReUI primitives imported directly from @indisoftpro/ui and app patterns with Indian ERP sample data."
         actions={<Badge variant="info-light">Light-mode · Dev/QA only</Badge>}
       />

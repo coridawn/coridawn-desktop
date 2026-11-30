@@ -11,7 +11,7 @@ import { getAccountsForVoucherAction } from "../vouchers/actions";
 import { getAutomationOverviewAction } from "./actions";
 
 export const metadata = {
-  title: "Automations — Indisoftpro",
+  title: "Automations — Coridawn",
 } satisfies Metadata;
 
 export default async function AutomationPage() {

@@ -8,7 +8,7 @@ import {
 const meta = getNavEntryMeta("accounting.entries");
 
 export const metadata: Metadata = {
-  title: `${meta.title} — Indisoftpro`,
+  title: `${meta.title} — Coridawn`,
 };
 
 export default function VouchersPage({

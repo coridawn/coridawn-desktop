@@ -1541,7 +1541,7 @@ export function GuidedImportWizard({
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Indisoftpro Field</TableHead>
+                <TableHead>Coridawn Field</TableHead>
                 <TableHead>Source Column</TableHead>
                 <TableHead>Confidence &amp; Sample</TableHead>
               </TableRow>

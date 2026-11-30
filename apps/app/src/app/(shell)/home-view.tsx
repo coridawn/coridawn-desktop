@@ -1378,7 +1378,7 @@ export function HomeView({
         title: "Add your first item or service",
         subtitle: "Track inventory, prices, units, and GST tax rates.",
         description:
-          "Add items or services you buy and sell. Indisoftpro automatically computes your stock valuation, warns on low stock, and populates tax slabs in sales and purchases.",
+          "Add items or services you buy and sell. Coridawn automatically computes your stock valuation, warns on low stock, and populates tax slabs in sales and purchases.",
         primaryAction: {
           label: "Add item",
           href: "/items/new",
@@ -1999,7 +1999,7 @@ export function HomeView({
       {/* Centered Two-Line Greeting */}
       <div className="space-y-1 pt-2 pb-6 text-center">
         <h1 className="text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl">
-          <span className="block">Welcome to Indisoftpro</span>
+          <span className="block">Welcome to Coridawn</span>
           <span className="block">
             Let&apos;s set up{" "}
             <RenameCompanyTitle companyName={companyName} canEdit={canEdit} />

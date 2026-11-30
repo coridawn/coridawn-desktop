@@ -13,7 +13,7 @@ import { reportScope } from "@/lib/tenant-context";
 import { HomeView } from "./home-view";
 
 export const metadata: Metadata = {
-  title: "Home — Indisoftpro",
+  title: "Home — Coridawn",
 };
 
 const ACCOUNTS_URL = accountsUrl("", process.env);

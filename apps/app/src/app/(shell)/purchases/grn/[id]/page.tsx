@@ -6,7 +6,7 @@ import { getGrnAction, getProcurementMastersAction } from "../../actions";
 import { GrnEditor } from "@/modules/procurement/grn-editor";
 
 export const metadata: Metadata = {
-  title: "Goods Receipt Note — Indisoftpro",
+  title: "Goods Receipt Note — Coridawn",
 };
 
 export default async function GrnDetailPage({

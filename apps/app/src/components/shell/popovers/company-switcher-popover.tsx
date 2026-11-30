@@ -319,7 +319,7 @@ export function CompanySwitcherPopover({
           </Avatar>
           <div className="flex min-w-0 flex-col">
             <span className="truncate text-label font-medium leading-tight text-shell-text">
-              {current?.name ?? "Indisoftpro"}
+              {current?.name ?? "Coridawn"}
             </span>
           </div>
         </div>

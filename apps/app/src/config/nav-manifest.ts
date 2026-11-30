@@ -1100,7 +1100,7 @@ const RAW_MANIFEST: NavEntry[] = [
     id: "billing",
     kind: "page",
     title: "Billing & Subscription",
-    description: "Manage your Indisoftpro plan, trial status, and invoices.",
+    description: "Manage your Coridawn plan, trial status, and invoices.",
     href: "/billing",
     icon: "wallet",
     keywords: [

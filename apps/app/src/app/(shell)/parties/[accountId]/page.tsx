@@ -9,7 +9,7 @@ import { PartyProfileView } from "@/modules/parties/party-profile";
 import { getPartiesAction, getPartyViewAction } from "../actions";
 import { getAccountMastersAction } from "@/app/(shell)/accounts/actions";
 
-export const metadata: Metadata = { title: "Party — Indisoftpro" };
+export const metadata: Metadata = { title: "Party — Coridawn" };
 
 export default async function PartyPage({
   params,

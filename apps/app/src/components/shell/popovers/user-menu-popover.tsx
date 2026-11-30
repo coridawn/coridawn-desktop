@@ -236,7 +236,7 @@ export function UserMenuPopover() {
               onClick={() => {
                 setOpen(false);
                 ask(
-                  "Help me get started with Indisoftpro accounting and GST workflows.",
+                  "Help me get started with Coridawn accounting and GST workflows.",
                 );
               }}
               className="w-full justify-start gap-2.5 rounded-xl px-2.5 font-normal"
@@ -288,7 +288,7 @@ export function UserMenuPopover() {
           <DialogHeader>
             <DialogTitle>Keyboard shortcuts</DialogTitle>
             <DialogDescription>
-              Navigate Indisoftpro quickly without leaving your keyboard.
+              Navigate Coridawn quickly without leaving your keyboard.
             </DialogDescription>
           </DialogHeader>
           <div className="divide-y divide-border py-1">

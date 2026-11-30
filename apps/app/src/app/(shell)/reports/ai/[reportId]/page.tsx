@@ -8,7 +8,7 @@ import { thisFy } from "@/lib/tenant-gate";
 import { ReportActions } from "@/modules/ai/report-actions";
 import { ReportDocument } from "@/modules/ai/report-document";
 
-export const metadata: Metadata = { title: "Report — Indisoftpro" };
+export const metadata: Metadata = { title: "Report — Coridawn" };
 
 export default async function SavedReportPage({
   params,

@@ -17,7 +17,7 @@ import {
 } from "./actions";
 
 export const metadata = {
-  title: "GST — Indisoftpro",
+  title: "GST — Coridawn",
 } satisfies Metadata;
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;

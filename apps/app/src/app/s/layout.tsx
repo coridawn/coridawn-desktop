@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 
 export const metadata: Metadata = {
-  title: "Phone Capture — Indisoftpro",
+  title: "Phone Capture — Coridawn",
   referrer: "no-referrer",
 };
 

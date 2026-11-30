@@ -5,7 +5,7 @@ import {
 } from "@/modules/transactions/vouchers-list-view";
 
 export const metadata: Metadata = {
-  title: "Payments received — Indisoftpro",
+  title: "Payments received — Coridawn",
 };
 
 export default function SalesPaymentsReceivedPage({

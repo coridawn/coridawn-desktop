@@ -1418,7 +1418,7 @@ export function OverviewTab() {
               <AlertDescription className="text-foreground">
                 <div>
                   <span className="font-semibold">Review needed:</span> GST rate
-                  or HSN code is not yet specified. Indisoftpro never defaults
+                  or HSN code is not yet specified. Coridawn never defaults
                   to 18% automatically to ensure tax compliance.
                 </div>
               </AlertDescription>

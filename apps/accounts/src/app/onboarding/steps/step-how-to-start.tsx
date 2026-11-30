@@ -42,7 +42,7 @@ export function StepHowToStart({
       id: "file" as const,
       title: "Upload a XML or CSV file",
       description:
-        "Drop a Tally XML export or an Indisoftpro CSV/Excel template to import your company details and opening books.",
+        "Drop a Tally XML export or an Coridawn CSV/Excel template to import your company details and opening books.",
       icon: FileTextIcon,
     },
   ];

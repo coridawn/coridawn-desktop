@@ -5,7 +5,7 @@ import { listGrnsAction } from "../actions";
 import { GrnsGrid } from "@/modules/procurement/grns-grid";
 
 export const metadata: Metadata = {
-  title: "Goods receipts (GRN) — Indisoftpro",
+  title: "Goods receipts (GRN) — Coridawn",
 };
 
 export default async function GrnsListPage() {

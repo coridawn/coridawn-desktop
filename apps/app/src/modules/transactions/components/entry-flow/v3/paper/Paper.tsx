@@ -213,7 +213,7 @@ export function Paper({
 
         {totalPages > 1 && (
           <div className="pt-3 border-t border-paper-border/60 flex items-center justify-between text-caption text-paper-muted tabular-nums">
-            <span>Indisoftpro GST Document</span>
+            <span>Coridawn GST Document</span>
             <span>
               Page {pageNumber} of {totalPages}
             </span>

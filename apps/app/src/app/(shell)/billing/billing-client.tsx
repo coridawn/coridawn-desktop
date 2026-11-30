@@ -600,7 +600,7 @@ export function BillingClient({
                 <div>
                   <p className="text-muted-foreground">Supplier</p>
                   <p className="font-medium text-foreground">
-                    Indisoftpro Technologies Pvt. Ltd.
+                    Coridawn Technologies Pvt. Ltd.
                   </p>
                   <p className="text-muted-foreground">
                     GSTIN: 27AABCI1234F1Z5 · SAC 998313

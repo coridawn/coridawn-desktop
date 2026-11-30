@@ -7,7 +7,7 @@ import { reportScope, resolveTenant } from "@/lib/tenant-context";
 import { thisFy } from "@/lib/tenant-gate";
 import { ReportList } from "@/modules/ai/report-list";
 
-export const metadata: Metadata = { title: "Saved reports — Indisoftpro" };
+export const metadata: Metadata = { title: "Saved reports — Coridawn" };
 
 export default async function AiReportsPage() {
   const header = (

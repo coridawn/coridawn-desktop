@@ -6,7 +6,7 @@ import { getProcurementMastersAction } from "../../actions";
 import { PurchaseOrderEditor } from "@/modules/procurement/purchase-order-editor";
 
 export const metadata: Metadata = {
-  title: "New purchase order — Indisoftpro",
+  title: "New purchase order — Coridawn",
 };
 
 export default async function NewPurchaseOrderPage() {

@@ -191,7 +191,7 @@ export async function exportTallyDayBookAction(): Promise<
           .limit(1);
 
         const companyName =
-          co?.tradeName || co?.legalName || "Indisoftpro Company";
+          co?.tradeName || co?.legalName || "Coridawn Company";
 
         const vouchers = await tx
           .select({

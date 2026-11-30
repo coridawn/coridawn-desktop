@@ -74,7 +74,7 @@ export function SetupGuide({ companyName, initialTasks }: SetupGuideProps) {
         title: "Add your first item or service",
         subtitle: "Track inventory, prices, units, and GST tax rates.",
         description:
-          "Add items or services you buy and sell. Indisoftpro automatically computes your stock valuation, warns on low stock, and populates tax slabs in sales and purchases.",
+          "Add items or services you buy and sell. Coridawn automatically computes your stock valuation, warns on low stock, and populates tax slabs in sales and purchases.",
         primaryAction: {
           label: "Add item",
           href: "/items/new",

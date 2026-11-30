@@ -224,7 +224,7 @@ export function PaymentGatewayDialog({
               </p>
               <p className="mt-0.5 text-success-foreground">
                 Customer funds flow directly into your verified bank account.
-                Indisoftpro charges 0% platform fee and never pools merchant
+                Coridawn charges 0% platform fee and never pools merchant
                 funds.
               </p>
             </div>

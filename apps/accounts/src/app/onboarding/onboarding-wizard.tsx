@@ -1105,7 +1105,7 @@ export function OnboardingWizard({ userEmail = "" }: { userEmail?: string }) {
             <WalletIcon aria-hidden="true" className="size-4 text-white" />
           </div>
           <span className="font-semibold text-xl text-white tracking-tight">
-            Indisoftpro
+            Coridawn
           </span>
         </div>
       </header>

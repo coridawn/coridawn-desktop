@@ -115,7 +115,7 @@ export const hi: Messages = {
   catalogWorkbook: {
     exportCatalog: "कैटलॉग निर्यात करें (.xlsx)",
     downloadCatalogTemplate: "डायनेमिक कैटलॉग टेम्पलेट (.xlsx)",
-    invalidMetaError: "वर्कबुक सिग्नेचर सत्यापन विफल। कृपया आधिकारिक Indisoftpro टेम्पलेट डाउनलोड करें।",
+    invalidMetaError: "वर्कबुक सिग्नेचर सत्यापन विफल। कृपया आधिकारिक Coridawn टेम्पलेट डाउनलोड करें।",
   },
   formSystem: {
     unsavedChanges: "असहेजे गए बदलाव",

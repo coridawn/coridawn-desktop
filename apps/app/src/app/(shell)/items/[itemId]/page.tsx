@@ -33,7 +33,7 @@ import {
   KIND_LABEL,
 } from "../item-detail-grids";
 
-export const metadata: Metadata = { title: "Item — Indisoftpro" };
+export const metadata: Metadata = { title: "Item — Coridawn" };
 
 export default async function ItemPage({
   params,

@@ -13,7 +13,7 @@ import { resolveTenant } from "@/lib/tenant-context";
 import { InvoiceQueue } from "@/modules/gst/invoice-queue";
 import { getGstSettingsAction, listInvoicesAction } from "../actions";
 
-export const metadata: Metadata = { title: "E-invoices — Indisoftpro" };
+export const metadata: Metadata = { title: "E-invoices — Coridawn" };
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 

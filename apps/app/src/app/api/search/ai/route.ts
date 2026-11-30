@@ -101,7 +101,7 @@ export async function POST(request: Request) {
             {
               role: "system",
               content:
-                'You are Indisoftpro command search router. Return STRICT JSON only: {"intent":"navigate"|"action"|"answer"|"none","targetIds":["..."],"answer":"optional short hint"}. Every targetId MUST exist verbatim in the provided manifest. Never invent URLs or IDs. For questions asking for accounting numbers or GST calculations, set intent="answer".',
+                'You are Coridawn command search router. Return STRICT JSON only: {"intent":"navigate"|"action"|"answer"|"none","targetIds":["..."],"answer":"optional short hint"}. Every targetId MUST exist verbatim in the provided manifest. Never invent URLs or IDs. For questions asking for accounting numbers or GST calculations, set intent="answer".',
             },
             {
               role: "user",

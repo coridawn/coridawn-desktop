@@ -9,7 +9,7 @@ import { resolveTenant } from "@/lib/tenant-context";
 import { RatesScreen } from "@/modules/gst/rates-screen";
 import { getTaxRatesAction } from "../actions";
 
-export const metadata: Metadata = { title: "Tax rates — Indisoftpro" };
+export const metadata: Metadata = { title: "Tax rates — Coridawn" };
 
 export default async function TaxRatesPage() {
   const header = (

@@ -14,7 +14,7 @@ import {
 } from "../actions";
 
 export const metadata: Metadata = {
-  title: "India Compliance & MSME — Indisoftpro",
+  title: "India Compliance & MSME — Coridawn",
 };
 
 export default async function GstCompliancePage() {

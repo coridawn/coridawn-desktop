@@ -57,7 +57,7 @@ export function PostSuccessModal({
   partyName,
   partyPhone,
   paymentUrl,
-  companyName = "Indisoftpro",
+  companyName = "Coridawn",
   onCreateAnother,
   onViewLedger,
   onSendEmail,

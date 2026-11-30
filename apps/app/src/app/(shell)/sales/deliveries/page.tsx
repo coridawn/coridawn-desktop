@@ -26,7 +26,7 @@ import { SceneHeader } from "@/components/shell/scene-header";
 import { resolveTenant } from "@/lib/tenant-context";
 
 export const metadata: Metadata = {
-  title: "Delivery Notes — Indisoftpro",
+  title: "Delivery Notes — Coridawn",
 };
 
 const ACCOUNTS_URL = accountsUrl("", process.env);

@@ -5,7 +5,7 @@ import {
 } from "@/modules/transactions/vouchers-list-view";
 
 export const metadata: Metadata = {
-  title: "Credit notes — Indisoftpro",
+  title: "Credit notes — Coridawn",
 };
 
 export default function SalesCreditNotesPage({

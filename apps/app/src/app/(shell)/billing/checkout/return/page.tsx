@@ -5,7 +5,7 @@ import { resolveTenant } from "@/lib/tenant-context";
 import { BillingCheckoutReturnClient } from "./return-client";
 
 export const metadata: Metadata = {
-  title: "Subscription Authorization — Indisoftpro",
+  title: "Subscription Authorization — Coridawn",
   description: "Confirming your Cashfree AutoPay mandate and plan activation.",
 };
 

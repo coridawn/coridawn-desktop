@@ -8,7 +8,7 @@ import { InviteAcceptClient } from "./invite-client";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Team invitation — Indisoftpro",
+  title: "Team invitation — Coridawn",
 };
 
 export default async function InvitePage({

@@ -22,7 +22,7 @@ import { resolveTenant } from "@/lib/tenant-context";
 import { loadVoucherDocumentViewModel } from "@/lib/vouchers/document-viewmodel";
 
 export const metadata: Metadata = {
-  title: "Print Document — Indisoftpro",
+  title: "Print Document — Coridawn",
 };
 
 interface PrintPageProps {

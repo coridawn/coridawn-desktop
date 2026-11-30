@@ -385,7 +385,7 @@ export function VoucherDetailClient({
         }
         description={
           <>
-            {formatDate(voucher.date)} via Indisoftpro Books
+            {formatDate(voucher.date)} via Coridawn Books
             {voucher.referenceNo ? ` • Ref ${voucher.referenceNo}` : ""}
           </>
         }

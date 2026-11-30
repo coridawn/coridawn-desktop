@@ -8,7 +8,7 @@ import { ImportHubScreen } from "@/modules/import/import-hub-screen";
 import { listRecentImportJobsAction } from "./actions";
 
 export const metadata: Metadata = {
-  title: "Import data — Indisoftpro",
+  title: "Import data — Coridawn",
 };
 
 export const dynamic = "force-dynamic";

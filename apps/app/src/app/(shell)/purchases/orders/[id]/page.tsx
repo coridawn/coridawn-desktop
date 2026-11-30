@@ -9,7 +9,7 @@ import {
 import { PurchaseOrderEditor } from "@/modules/procurement/purchase-order-editor";
 
 export const metadata: Metadata = {
-  title: "Purchase order — Indisoftpro",
+  title: "Purchase order — Coridawn",
 };
 
 export default async function PurchaseOrderDetailPage({

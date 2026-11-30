@@ -66,7 +66,7 @@ function assertSafeLocalHost(host: string): string {
     return `http://${normalized === "::1" ? "[::1]" : normalized}`;
   }
   throw new Error(
-    "For security, direct Tally connections are restricted to loopback (127.0.0.1 / localhost). Use the Indisoftpro Bridge Relay for remote Tally servers.",
+    "For security, direct Tally connections are restricted to loopback (127.0.0.1 / localhost). Use the Coridawn Bridge Relay for remote Tally servers.",
   );
 }
 

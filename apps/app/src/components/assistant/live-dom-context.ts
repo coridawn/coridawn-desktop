@@ -95,7 +95,7 @@ export function collectLiveDomPageContext(
   const query =
     base?.query ||
     (window.location.search ? window.location.search.slice(1) : undefined);
-  const pageTitle = base?.pageTitle || document.title || "Indisoftpro";
+  const pageTitle = base?.pageTitle || document.title || "Coridawn";
   const moduleName = base?.module || "workspace";
 
   const mainRoot =

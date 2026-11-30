@@ -82,7 +82,7 @@ export async function POST(request: Request) {
   const acceptUrl = new URL(`/invite/${rawToken}`, APP_URL).toString();
   const rendered = renderInvitationEmail({
     companyName: tenant.companyName,
-    inviterName: "Your Indisoftpro admin",
+    inviterName: "Your Coridawn admin",
     role: body.data.role,
     isExternalAccountant: invitation.isExternalAccountant,
     acceptUrl,

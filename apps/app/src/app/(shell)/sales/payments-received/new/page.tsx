@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import NewVoucherPage from "@/app/(shell)/vouchers/new/page";
 
 export const metadata: Metadata = {
-  title: "Record payment — Indisoftpro",
+  title: "Record payment — Coridawn",
 };
 
 export default function NewPaymentReceivedPage() {

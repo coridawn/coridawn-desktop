@@ -5,7 +5,7 @@ import { listPurchaseOrdersAction } from "../actions";
 import { PurchaseOrdersGrid } from "@/modules/procurement/purchase-orders-grid";
 
 export const metadata: Metadata = {
-  title: "Purchase orders — Indisoftpro",
+  title: "Purchase orders — Coridawn",
 };
 
 export default async function PurchaseOrdersPage() {

@@ -9,8 +9,8 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Sign in", template: "%s · Indisoftpro accounts" },
-  description: "Indisoftpro accounts",
+  title: { default: "Sign in", template: "%s · Coridawn accounts" },
+  description: "Coridawn accounts",
 };
 
 export default function RootLayout({

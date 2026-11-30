@@ -1115,7 +1115,7 @@ export function PrimarySidebar({
                   >
                     IS
                   </span>
-                  <span className="sr-only">Indisoftpro Home</span>
+                  <span className="sr-only">Coridawn Home</span>
                 </Link>
 
                 {!isSettingsMode && (
@@ -1162,7 +1162,7 @@ export function PrimarySidebar({
                   >
                     IS
                   </span>
-                  <span className="sr-only">Indisoftpro Home</span>
+                  <span className="sr-only">Coridawn Home</span>
                 </Link>
 
                 {!isSettingsMode && (

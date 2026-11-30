@@ -10,7 +10,7 @@ import {
   getOpeningBalanceSummaryAction,
 } from "./actions";
 
-export const metadata: Metadata = { title: "Chart of accounts — Indisoftpro" };
+export const metadata: Metadata = { title: "Chart of accounts — Coridawn" };
 
 export default async function AccountsPage() {
   const header = (

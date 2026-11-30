@@ -7,9 +7,9 @@ import { normalizePlanId, type PlanId } from "@indisoftpro/config/plans";
 import { CheckoutClient } from "./checkout-client";
 
 export const metadata: Metadata = {
-  title: "Subscription Checkout — Indisoftpro",
+  title: "Subscription Checkout — Coridawn",
   description:
-    "Set up UPI Autopay or Card e-Mandate for your Indisoftpro workspace.",
+    "Set up UPI Autopay or Card e-Mandate for your Coridawn workspace.",
 };
 
 export default async function BillingCheckoutPage({

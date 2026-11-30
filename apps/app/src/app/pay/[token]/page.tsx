@@ -17,7 +17,7 @@ import { PayStatusPoller } from "./PayStatusPoller";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Secure Invoice Payment | Indisoftpro",
+  title: "Secure Invoice Payment | Coridawn",
   robots: {
     index: false,
     follow: false,

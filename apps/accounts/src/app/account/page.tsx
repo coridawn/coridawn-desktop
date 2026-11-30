@@ -10,7 +10,7 @@ import { AccountSecurityClient } from "./account-client";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: "Account and security — Indisoftpro",
+  title: "Account and security — Coridawn",
 };
 
 export default async function AccountSecurityPage() {

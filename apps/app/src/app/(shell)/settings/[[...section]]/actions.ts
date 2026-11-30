@@ -907,7 +907,7 @@ export async function enrollTotpAction(): Promise<
     const otpAuthUri = buildOtpAuthUri({
       secret,
       accountName,
-      issuer: "Indisoftpro",
+      issuer: "Coridawn",
     });
     const qrDataUrl = await QRCode.toDataURL(otpAuthUri, {
       margin: 1,

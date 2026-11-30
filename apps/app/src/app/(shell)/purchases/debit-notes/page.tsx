@@ -5,7 +5,7 @@ import {
 } from "@/modules/transactions/vouchers-list-view";
 
 export const metadata: Metadata = {
-  title: "Debit notes — Indisoftpro",
+  title: "Debit notes — Coridawn",
 };
 
 export default function PurchaseDebitNotesPage({

@@ -7,7 +7,7 @@ import { getBatchExpiryViewAction } from "@/app/(shell)/stock/actions";
 import { resolveTenant } from "@/lib/tenant-context";
 import { MastersWorkspace } from "@/modules/stock/masters-workspace";
 
-export const metadata: Metadata = { title: "Batch & expiry — Indisoftpro" };
+export const metadata: Metadata = { title: "Batch & expiry — Coridawn" };
 
 export default async function InventoryBatchesPage() {
   const resolution = await resolveTenant();

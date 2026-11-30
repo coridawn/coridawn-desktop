@@ -5,7 +5,7 @@ import {
 } from "@/modules/transactions/vouchers-list-view";
 
 export const metadata: Metadata = {
-  title: "Bills — Indisoftpro",
+  title: "Bills — Coridawn",
 };
 
 export default function PurchaseBillsPage({

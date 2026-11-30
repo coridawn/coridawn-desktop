@@ -11,7 +11,7 @@ import { getAccountsForVoucherAction } from "../vouchers/actions";
 import { getBankOverviewAction } from "./actions";
 
 export const metadata = {
-  title: "Banking — Indisoftpro",
+  title: "Banking — Coridawn",
 } satisfies Metadata;
 
 export default async function BankPage() {

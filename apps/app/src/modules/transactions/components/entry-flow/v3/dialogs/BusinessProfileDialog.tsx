@@ -417,7 +417,7 @@ export function BusinessProfileDialog({
                         markBpEdited("legalName");
                         setLegalName(e.target.value);
                       }}
-                      placeholder="e.g. Indisoftpro Technologies Pvt Ltd"
+                      placeholder="e.g. Coridawn Technologies Pvt Ltd"
                       required
                     />
                   </div>
@@ -438,7 +438,7 @@ export function BusinessProfileDialog({
                         markBpEdited("tradeName");
                         setTradeName(e.target.value);
                       }}
-                      placeholder="e.g. Indisoftpro Solutions"
+                      placeholder="e.g. Coridawn Solutions"
                     />
                   </div>
                 </div>

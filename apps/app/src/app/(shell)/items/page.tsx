@@ -7,7 +7,7 @@ import { resolveTenant } from "@/lib/tenant-context";
 import { ItemsScreen } from "@/modules/stock/items-screen";
 import { getMastersAction } from "./actions";
 
-export const metadata: Metadata = { title: "Items — Indisoftpro" };
+export const metadata: Metadata = { title: "Items — Coridawn" };
 
 export default async function ItemsPage() {
   const resolution = await resolveTenant();

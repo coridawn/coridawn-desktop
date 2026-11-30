@@ -11,7 +11,7 @@ import { normalizePlanId } from "@indisoftpro/config/plans";
 import { PlansClient } from "./plans-client";
 
 export const metadata: Metadata = {
-  title: "Subscription Plans — Indisoftpro",
+  title: "Subscription Plans — Coridawn",
   description:
     "Simple, transparent pricing tiers for accounting, stock, cost centres, and statutory GST compliance.",
 };

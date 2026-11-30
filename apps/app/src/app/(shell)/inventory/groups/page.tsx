@@ -7,7 +7,7 @@ import { getMastersAction } from "@/app/(shell)/items/actions";
 import { resolveTenant } from "@/lib/tenant-context";
 import { MastersWorkspace } from "@/modules/stock/masters-workspace";
 
-export const metadata: Metadata = { title: "Stock groups — Indisoftpro" };
+export const metadata: Metadata = { title: "Stock groups — Coridawn" };
 
 export default async function InventoryGroupsPage() {
   const resolution = await resolveTenant();

@@ -10,7 +10,7 @@ import { SceneHeader } from "@/components/shell/scene-header";
 import { reportScope, resolveTenant } from "@/lib/tenant-context";
 
 export const metadata: Metadata = {
-  title: "Settle Payables — Indisoftpro",
+  title: "Settle Payables — Coridawn",
 };
 
 const ACCOUNTS_URL = accountsUrl("", process.env);

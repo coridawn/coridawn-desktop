@@ -8,7 +8,7 @@ import { WorkHubWorkspace } from "@/modules/work/work-hub-workspace";
 import type { Period } from "@indisoftpro/contracts";
 
 export const metadata: Metadata = {
-  title: "Work Hub — Indisoftpro",
+  title: "Work Hub — Coridawn",
 };
 
 export const dynamic = "force-dynamic";

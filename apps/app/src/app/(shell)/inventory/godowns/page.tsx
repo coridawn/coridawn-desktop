@@ -10,7 +10,7 @@ import {
 import { resolveTenant } from "@/lib/tenant-context";
 import { MastersWorkspace } from "@/modules/stock/masters-workspace";
 
-export const metadata: Metadata = { title: "Godowns — Indisoftpro" };
+export const metadata: Metadata = { title: "Godowns — Coridawn" };
 
 export default async function InventoryGodownsPage() {
   const resolution = await resolveTenant();

@@ -14,7 +14,7 @@ import { CustomDocWizard } from "@/modules/custom-docs/custom-doc-wizard";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "New custom document type — Indisoftpro",
+  title: "New custom document type — Coridawn",
 };
 
 const ACCOUNTS_URL = accountsUrl("", process.env);

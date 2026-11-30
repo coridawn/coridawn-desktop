@@ -4,7 +4,7 @@ import { createAiReportStore } from "@indisoftpro/services/ai";
 import { ReportDocument } from "@/modules/ai/report-document";
 
 export const metadata: Metadata = {
-  title: "Shared report — Indisoftpro",
+  title: "Shared report — Coridawn",
   robots: { index: false, follow: false },
 };
 

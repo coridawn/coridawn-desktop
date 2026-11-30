@@ -400,7 +400,7 @@ export function JournalPaper({
             For{" "}
             {companyProfile.tradeName ||
               companyProfile.legalName ||
-              "Indisoftpro Enterprise"}
+              "Coridawn Enterprise"}
           </span>
           <div className="h-6" />
           <span className="border-t border-paper-border pt-1 text-caption font-medium text-paper-muted">

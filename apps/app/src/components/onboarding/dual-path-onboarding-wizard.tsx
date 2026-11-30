@@ -778,7 +778,7 @@ export function DualPathOnboardingWizard({
           </div>
           <div className="flex flex-col gap-0.5">
             <span className="text-sm font-semibold tracking-tight text-foreground">
-              Indisoftpro Workspace Setup
+              Coridawn Workspace Setup
             </span>
             {userEmail ? (
               <span className="text-xs text-muted-foreground">
@@ -1508,7 +1508,7 @@ export function DualPathOnboardingWizard({
                 loading={submitting}
                 onClick={() => handleProvision(false)}
               >
-                Launch Indisoftpro Books
+                Launch Coridawn Books
                 <ArrowRightIcon className="size-4" />
               </Button>
             )}

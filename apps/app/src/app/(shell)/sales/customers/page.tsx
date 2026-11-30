@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { PartiesListView } from "@/modules/parties/parties-list-view";
 
 export const metadata: Metadata = {
-  title: "Customers — Indisoftpro",
+  title: "Customers — Coridawn",
 };
 
 export default function SalesCustomersPage({

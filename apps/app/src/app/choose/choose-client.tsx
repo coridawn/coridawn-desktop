@@ -154,7 +154,7 @@ export function ChooseCompanyClient({
               <WalletIcon className="size-4 text-white" aria-hidden="true" />
             </div>
             <span className="text-base font-semibold tracking-tight">
-              Indisoftpro
+              Coridawn
             </span>
           </div>
 

@@ -1,6 +1,6 @@
 export const en = {
   common: {
-    appName: "Indisoftpro",
+    appName: "Coridawn",
     hello: "Hello",
     save: "Save",
     cancel: "Cancel",
@@ -41,7 +41,7 @@ export const en = {
     includeExcludedGodowns: "Include quarantine / third-party",
   },
   copilot: {
-    title: "Indisoftpro Copilot",
+    title: "Coridawn Copilot",
     newChat: "New chat",
     expandPanel: "Expand width",
     dockPanel: "Compact width",
@@ -113,7 +113,7 @@ export const en = {
   catalogWorkbook: {
     exportCatalog: "Export catalog (.xlsx)",
     downloadCatalogTemplate: "Download dynamic catalog (.xlsx)",
-    invalidMetaError: "Workbook signature verification failed. Download an official Indisoftpro template.",
+    invalidMetaError: "Workbook signature verification failed. Download an official Coridawn template.",
   },
   formSystem: {
     unsavedChanges: "Unsaved changes",

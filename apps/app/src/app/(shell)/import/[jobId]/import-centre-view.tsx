@@ -433,7 +433,7 @@ export function ImportCentreView({
       {
         accessorKey: "imported",
         header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Indisoftpro" />
+          <DataGridColumnHeader column={column} title="Coridawn" />
         ),
         cell: ({ row }) => formatINR(row.original.imported),
         sortFn: compareDecimalValues,

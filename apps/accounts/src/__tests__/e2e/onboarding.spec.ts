@@ -22,7 +22,7 @@ test.describe("R3 Onboarding Wizard E2E", () => {
     await page.goto(`${accounts}/onboarding`);
 
     // Check header
-    await expect(page.getByText("Indisoftpro", { exact: true })).toBeVisible();
+    await expect(page.getByText("Coridawn", { exact: true })).toBeVisible();
 
     // Check vertical stepper items on the left
     await expect(page.getByText("Start Mode", { exact: true })).toBeVisible();

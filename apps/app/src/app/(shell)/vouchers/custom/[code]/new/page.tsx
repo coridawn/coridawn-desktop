@@ -15,7 +15,7 @@ import { CustomDocEntryForm } from "@/modules/custom-docs/custom-doc-entry-form"
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "New custom document entry — Indisoftpro",
+  title: "New custom document entry — Coridawn",
 };
 
 const ACCOUNTS_URL = accountsUrl("", process.env);

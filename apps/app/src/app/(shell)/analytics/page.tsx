@@ -9,7 +9,7 @@ import { reportScope, resolveTenant } from "@/lib/tenant-context";
 import { AnalyticsClient } from "./analytics-client";
 
 export const metadata: Metadata = {
-  title: "Analytics — Indisoftpro",
+  title: "Analytics — Coridawn",
   description:
     "Financial analytics, GST liability, collection cohorts, and performance benchmarks.",
 };

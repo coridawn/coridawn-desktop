@@ -9,7 +9,7 @@ import { resolveTenant } from "@/lib/tenant-context";
 import { SettingsScreen } from "@/modules/gst/settings-screen";
 import { getGstSettingsAction } from "../actions";
 
-export const metadata: Metadata = { title: "Tax settings — Indisoftpro" };
+export const metadata: Metadata = { title: "Tax settings — Coridawn" };
 
 export default async function GstSettingsPage() {
   const header = (

@@ -23,7 +23,7 @@ import VoucherDetailLoading from "./voucher-detail-loading";
 const dbSql = createSql();
 
 export const metadata: Metadata = {
-  title: "Voucher Details — Indisoftpro",
+  title: "Voucher Details — Coridawn",
 };
 
 interface VoucherPageProps {

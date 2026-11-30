@@ -19,7 +19,7 @@ import { reportScope, resolveTenant } from "@/lib/tenant-context";
 import { ReportStudioWorkspace } from "./report-studio-workspace";
 
 export const metadata: Metadata = {
-  title: "Report Studio — Indisoftpro",
+  title: "Report Studio — Coridawn",
 };
 
 const ACCOUNTS_URL = accountsUrl("", process.env);

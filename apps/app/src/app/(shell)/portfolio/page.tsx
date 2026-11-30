@@ -10,7 +10,7 @@ import { resolveUser } from "@/lib/tenant-context";
 import { thisFy } from "@/lib/tenant-gate";
 import { CompanyCard } from "@/modules/ai/company-card";
 
-export const metadata: Metadata = { title: "All companies — Indisoftpro" };
+export const metadata: Metadata = { title: "All companies — Coridawn" };
 
 const header = (
   <SceneHeader

@@ -2,7 +2,7 @@ import type { CompanyImportAdapter, ImportCompanyProfile } from "./adapter";
 
 export class CsvTemplateAdapter implements CompanyImportAdapter {
   readonly id = "csv_template";
-  readonly name = "Indisoftpro CSV Template";
+  readonly name = "Coridawn CSV Template";
   readonly supportedExtensions = [".csv", ".txt"];
 
   detect(content: Buffer | string): boolean {

@@ -399,7 +399,7 @@ export function AccountSecurityClient({
               <div className="flex size-7 items-center justify-center rounded-lg bg-brand text-white">
                 <WalletIcon className="size-4 text-white" aria-hidden="true" />
               </div>
-              <span>Indisoftpro</span>
+              <span>Coridawn</span>
             </a>
             <Button
               variant="tertiary"
@@ -466,7 +466,7 @@ export function AccountSecurityClient({
                 render={<a href={appUrl} />}
               >
                 <HelpCircleIcon className="size-4 text-muted-foreground" />
-                <span>Indisoftpro help center</span>
+                <span>Coridawn help center</span>
               </Button>
             </PopoverContent>
           </Popover>

@@ -227,7 +227,7 @@ export function CheckoutClient({
             <div className="flex flex-wrap gap-2 pt-1 text-xs text-muted-foreground">
               <span className="inline-flex items-center gap-1">
                 <CheckCircle2Icon className="size-3.5 text-success" aria-hidden="true" />
-                Zero card or VPA data stored on Indisoftpro
+                Zero card or VPA data stored on Coridawn
               </span>
               <span className="inline-flex items-center gap-1">
                 <CheckCircle2Icon className="size-3.5 text-success" aria-hidden="true" />
@@ -398,7 +398,7 @@ export function CheckoutClient({
             <p>
               Supplier:{" "}
               <span className="font-medium text-foreground">
-                Indisoftpro Technologies Private Limited
+                Coridawn Technologies Private Limited
               </span>{" "}
               (GSTIN: 27AABCI1234F1Z5).
             </p>

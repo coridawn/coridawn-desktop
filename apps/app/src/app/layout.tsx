@@ -11,7 +11,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Indisoftpro", template: "%s · Indisoftpro" },
+  title: { default: "Coridawn", template: "%s · Coridawn" },
   description: "AI-first accounting for Indian small businesses",
   manifest: "/manifest.webmanifest",
 };

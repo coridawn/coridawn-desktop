@@ -7,7 +7,7 @@ import { resolveTenant } from "@/lib/tenant-context";
 import { getMastersAction } from "../actions";
 import { ItemFormClient } from "../item-form-client";
 
-export const metadata: Metadata = { title: "New item — Indisoftpro" };
+export const metadata: Metadata = { title: "New item — Coridawn" };
 
 export default async function NewItemPage({
   searchParams,

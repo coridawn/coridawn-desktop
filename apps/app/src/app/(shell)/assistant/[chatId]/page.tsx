@@ -8,7 +8,7 @@ import { reportScope, resolveTenant } from "@/lib/tenant-context";
 import { thisFy } from "@/lib/tenant-gate";
 import { AssistantScreen } from "@/modules/ai/assistant-screen";
 
-export const metadata: Metadata = { title: "Conversation — Indisoftpro" };
+export const metadata: Metadata = { title: "Conversation — Coridawn" };
 
 export default async function ChatPage({
   params,

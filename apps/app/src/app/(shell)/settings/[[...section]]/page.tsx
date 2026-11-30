@@ -230,7 +230,7 @@ export default async function SettingsPage({
               </p>
               <p className="mt-1 leading-relaxed text-blue-800/90">
                 Indian government regulations require commercial SMS senders to
-                pay one-time DLT registration and template fees. Indisoftpro
+                pay one-time DLT registration and template fees. Coridawn
                 provides a complete <strong>No-DLT communication stack</strong>{" "}
                 on day one using your browser/phone WhatsApp, verified Resend
                 Email, and Cashfree automated payment notifications.

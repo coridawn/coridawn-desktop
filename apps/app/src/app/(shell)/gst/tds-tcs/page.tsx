@@ -20,7 +20,7 @@ import {
 import { TdsTcsScreen } from "@/modules/gst/tds-tcs-screen";
 
 export const metadata: Metadata = {
-  title: "TDS, TCS & Charges — Indisoftpro",
+  title: "TDS, TCS & Charges — Coridawn",
 };
 
 export default async function TdsTcsPage() {

@@ -10,7 +10,7 @@ import { SalesOrderDetail } from "@/components/sales-order/sales-order-detail";
 import { reportScope, resolveTenant } from "@/lib/tenant-context";
 
 export const metadata: Metadata = {
-  title: "Sales Order — Indisoftpro",
+  title: "Sales Order — Coridawn",
 };
 
 const ACCOUNTS_URL = accountsUrl("", process.env);

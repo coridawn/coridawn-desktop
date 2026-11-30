@@ -12,7 +12,7 @@ import { EnrollPasskeyClient } from "./enroll-passkey-client";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: "Faster, safer login — Indisoftpro",
+  title: "Faster, safer login — Coridawn",
 };
 
 export default async function EnrollPasskeyPage({
@@ -44,7 +44,7 @@ export default async function EnrollPasskeyPage({
           <WalletIcon aria-hidden="true" className="size-4 text-white" />
         </div>
         <span className="font-semibold text-xl text-white tracking-tight">
-          Indisoftpro
+          Coridawn
         </span>
       </header>
 

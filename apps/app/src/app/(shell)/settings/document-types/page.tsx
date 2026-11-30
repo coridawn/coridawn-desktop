@@ -17,7 +17,7 @@ import { CustomDocsList } from "@/modules/custom-docs/custom-docs-list";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Custom document types — Indisoftpro",
+  title: "Custom document types — Coridawn",
 };
 
 const ACCOUNTS_URL = accountsUrl("", process.env);

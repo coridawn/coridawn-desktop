@@ -11,7 +11,7 @@ import { reportScope, resolveTenant } from "@/lib/tenant-context";
 import { loadSalesOrderFormLookups } from "../orders/_lib";
 
 export const metadata: Metadata = {
-  title: "Sales Quotations — Indisoftpro",
+  title: "Sales Quotations — Coridawn",
 };
 
 const ACCOUNTS_URL = accountsUrl("", process.env);

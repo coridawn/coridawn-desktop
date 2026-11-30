@@ -307,7 +307,7 @@ export async function POST(request: Request) {
   const matchedNav = topHelp
     ? {
         title: topHelp.title,
-        description: `Open ${topHelp.title} in Indisoftpro.`,
+        description: `Open ${topHelp.title} in Coridawn.`,
         actionLabel: topHelp.actionLabel,
         href: topHelp.route,
       }
