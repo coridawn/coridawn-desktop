@@ -1,43 +1,55 @@
+# Dependencies
 node_modules
+**/node_modules
+
+# Next.js / Build / Cache outputs
 .next
+**/.next
 .next-qa
 .next-dev-qa
 dist
+**/dist
 .turbo
+**/.turbo
+.vercel
+**/.vercel
 coverage
-.qa/
+**/coverage
 *.tsbuildinfo
 next-env.d.ts
+
+# Environment files
 .env
 .env.*
 !.env.example
 !.env.production.example
-test-results
-playwright-report
+
+# QA / Test outputs & logs
+.qa/
+test-results/
+playwright-report/
 /artifacts/tmp
 artifacts/qa/*.png
 artifacts/qa/**/*.png
-.DS_Store
-
-.quarantine/
-
-# agent scratch artifacts
-.junie/
+*.log
+task-*.log
 hs_err_pid*.log
 tsc-errors*.txt
 typecheck_output.txt
 __pycache__/
 
-# gate output (known-red.json is committed on purpose)
+# Gate output (known-red.json is committed on purpose)
 .gate/last.json
-
-# v7 backups and logs
 .backups/
-*.log
-playwright-report/
-test-results/
+.quarantine/
+.junie/
 
-# GCP / Firebase service account keys
+# OS / Editor junk
+.DS_Store
+Thumbs.db
+*.local
+
+# GCP / Firebase / Service account keys
 *service-account*.json
 *credentials*.json
 *indisoftpro-erp*.json
