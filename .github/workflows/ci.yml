@@ -32,10 +32,14 @@ jobs:
       BETTER_AUTH_SECRET: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
       APP_URL: "http://localhost:3300"
       ACCOUNTS_URL: "http://localhost:3301"
+      WWW_URL: "http://localhost:3002"
       NEXT_PUBLIC_APP_URL: "http://localhost:3300"
       NEXT_PUBLIC_ACCOUNTS_URL: "http://localhost:3301"
+      NEXT_PUBLIC_WWW_URL: "http://localhost:3002"
       E2E_APP_PORT: "3300"
       E2E_ACCOUNTS_PORT: "3301"
+      E2E_CROSS_APP_PORT: "3302"
+      E2E_CROSS_ACCOUNTS_PORT: "3303"
       TURBO_TELEMETRY_DISABLED: "1"
       NODE_OPTIONS: "--max-old-space-size=8192"
     steps:
@@ -54,5 +58,8 @@ jobs:
           pnpm exec tsx scripts/qa-seed.ts
       - run: pnpm test
       - run: pnpm build
+      - run: pnpm qa:bundle-check
+      - run: node scripts/capture-bundle-budget.mjs
       - run: pnpm --filter @indisoftpro/app exec playwright install --with-deps chromium
       - run: pnpm test:e2e
+      - run: pnpm --filter @indisoftpro/app test:e2e:cross-subdomain
