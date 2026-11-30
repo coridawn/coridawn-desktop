@@ -19,6 +19,7 @@ async function resolveUserMaxCompanies(userId: string): Promise<{
       FROM company
       WHERE owner_user_id = ${userId}
         AND COALESCE(is_demo, false) = false
+        AND onboarding_completed_at IS NOT NULL
     `) as Array<{ id: string }>;
 
     const ownedCount = companies.length;

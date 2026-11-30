@@ -181,90 +181,136 @@ export async function resolveTenant(): Promise<TenantResolution> {
     headerList.get("x-isp-company-handle")?.trim().toLowerCase() ||
     getSameOriginRefererHandle(headerList);
 
-  // 1. Strict URL-scoped company resolution (prevents cross-tab bleed)
-  if (urlCompanyId || urlHandle) {
-    const urlRows = (
-      urlCompanyId
-        ? await sql`
-          SELECT
-            m.role,
-            m.is_active,
-            c.id AS company_id,
-            c.handle,
-            c.legal_name,
-            c.trade_name,
-            c.gstin,
-            c.state_code,
-            c.is_demo,
-            c.ui_locale,
-            c.ai_language,
-            c.cost_profit_centres_enabled,
-            c.multi_godown_enabled,
-            c.gst_registration_type,
-            c.business_type,
-            c.constitution_other,
-            c.number_format,
-            c.currency,
-            (
-              SELECT fy.name
-              FROM fiscal_year fy
-              WHERE fy.company_id = c.id
-              ORDER BY fy.is_closed ASC, fy.start_date DESC
-              LIMIT 1
-            ) AS fy_name
-          FROM company c
-          JOIN membership m ON m.company_id = c.id
-          WHERE c.id = ${urlCompanyId}::uuid
-            AND m.user_id = ${userId}
-          LIMIT 1
-        `
-        : await sql`
-          SELECT
-            m.role,
-            m.is_active,
-            c.id AS company_id,
-            c.handle,
-            c.legal_name,
-            c.trade_name,
-            c.gstin,
-            c.state_code,
-            c.is_demo,
-            c.ui_locale,
-            c.ai_language,
-            c.cost_profit_centres_enabled,
-            c.multi_godown_enabled,
-            c.gst_registration_type,
-            c.business_type,
-            c.constitution_other,
-            c.number_format,
-            c.currency,
-            (
-              SELECT fy.name
-              FROM fiscal_year fy
-              WHERE fy.company_id = c.id
-              ORDER BY fy.is_closed ASC, fy.start_date DESC
-              LIMIT 1
-            ) AS fy_name
-          FROM company c
-          JOIN membership m ON m.company_id = c.id
-          WHERE c.handle = ${urlHandle}
-            AND m.user_id = ${userId}
-          LIMIT 1
-        `
-    ) as MembershipRow[];
+  const resolution = await sql.begin(async (tx) => {
+    await tx`SELECT set_config('app.user_id', ${userId}, true)`;
 
-    const match = urlRows[0];
-    if (match?.is_active && match.company_id) {
-      return { ok: true, tenant: toTenant(userId, match) };
+    // 1. Strict URL-scoped company resolution (prevents cross-tab bleed)
+    if (urlCompanyId || urlHandle) {
+      const urlRows = (
+        urlCompanyId
+          ? await tx`
+            SELECT
+              m.role,
+              m.is_active,
+              c.id AS company_id,
+              c.handle,
+              c.legal_name,
+              c.trade_name,
+              c.gstin,
+              c.state_code,
+              c.is_demo,
+              c.ui_locale,
+              c.ai_language,
+              c.cost_profit_centres_enabled,
+              c.multi_godown_enabled,
+              c.gst_registration_type,
+              c.business_type,
+              c.constitution_other,
+              c.number_format,
+              c.currency,
+              (
+                SELECT fy.name
+                FROM fiscal_year fy
+                WHERE fy.company_id = c.id
+                ORDER BY fy.is_closed ASC, fy.start_date DESC
+                LIMIT 1
+              ) AS fy_name
+            FROM company c
+            JOIN membership m ON m.company_id = c.id
+            WHERE c.id = ${urlCompanyId}::uuid
+              AND m.user_id = ${userId}
+            LIMIT 1
+          `
+          : await tx`
+            SELECT
+              m.role,
+              m.is_active,
+              c.id AS company_id,
+              c.handle,
+              c.legal_name,
+              c.trade_name,
+              c.gstin,
+              c.state_code,
+              c.is_demo,
+              c.ui_locale,
+              c.ai_language,
+              c.cost_profit_centres_enabled,
+              c.multi_godown_enabled,
+              c.gst_registration_type,
+              c.business_type,
+              c.constitution_other,
+              c.number_format,
+              c.currency,
+              (
+                SELECT fy.name
+                FROM fiscal_year fy
+                WHERE fy.company_id = c.id
+                ORDER BY fy.is_closed ASC, fy.start_date DESC
+                LIMIT 1
+              ) AS fy_name
+            FROM company c
+            JOIN membership m ON m.company_id = c.id
+            WHERE c.handle = ${urlHandle}
+              AND m.user_id = ${userId}
+            LIMIT 1
+          `
+      ) as MembershipRow[];
+
+      const match = urlRows[0];
+      if (match?.is_active && match.company_id) {
+        return { kind: "ok" as const, row: match };
+      }
+      return { kind: "block" as const, block: "not-a-member" as const };
     }
-    return { ok: false, block: "not-a-member" };
-  }
 
-  const companyId = session.activeCompanyId ?? undefined;
+    const companyId = session.activeCompanyId ?? undefined;
 
-  // 2. Active company stored in session
-  if (companyId) {
-    const rows = (await sql`
+    // 2. Active company stored in session
+    if (companyId) {
+      const rows = (await tx`
+        SELECT
+          m.role,
+          m.is_active,
+          c.id AS company_id,
+          c.handle,
+          c.legal_name,
+          c.trade_name,
+          c.gstin,
+          c.state_code,
+          c.is_demo,
+          c.ui_locale,
+          c.ai_language,
+          c.cost_profit_centres_enabled,
+          c.multi_godown_enabled,
+          c.gst_registration_type,
+          c.business_type,
+          c.constitution_other,
+          c.number_format,
+          c.currency,
+          (
+            SELECT fy.name
+            FROM fiscal_year fy
+            WHERE fy.company_id = c.id
+            ORDER BY fy.is_closed ASC, fy.start_date DESC
+            LIMIT 1
+          ) AS fy_name
+        FROM membership m
+        LEFT JOIN company c ON c.id = m.company_id
+        WHERE m.company_id = ${companyId} AND m.user_id = ${userId}
+        LIMIT 1
+      `) as MembershipRow[];
+
+      const membership = rows[0];
+      if (membership?.is_active && membership.company_id) {
+        return { kind: "ok" as const, row: membership };
+      }
+      if (membership && !membership.is_active) {
+        return { kind: "block" as const, block: "not-a-member" as const };
+      }
+    }
+
+    // 3. Fallback: prefer non-demo companies (most recently joined/created)
+    const memberRows = (await tx`
       SELECT
         m.role,
         m.is_active,
@@ -292,66 +338,29 @@ export async function resolveTenant(): Promise<TenantResolution> {
           LIMIT 1
         ) AS fy_name
       FROM membership m
-      LEFT JOIN company c ON c.id = m.company_id
-      WHERE m.company_id = ${companyId} AND m.user_id = ${userId}
+      JOIN company c ON c.id = m.company_id
+      WHERE m.user_id = ${userId} AND m.is_active = true
+      ORDER BY c.is_demo ASC, m.created_at DESC
       LIMIT 1
     `) as MembershipRow[];
 
-    const membership = rows[0];
-    if (membership?.is_active && membership.company_id) {
-      return { ok: true, tenant: toTenant(userId, membership) };
+    if (memberRows[0]?.company_id) {
+      return { kind: "fallback" as const, row: memberRows[0] };
     }
-    if (membership && !membership.is_active) {
-      return { ok: false, block: "not-a-member" };
-    }
+
+    return { kind: "block" as const, block: "no-company" as const };
+  });
+
+  if (resolution.kind === "block") {
+    return { ok: false, block: resolution.block };
   }
-
-  // 3. Fallback: prefer non-demo companies (most recently joined/created)
-  const memberRows = (await sql`
-    SELECT
-      m.role,
-      m.is_active,
-      c.id AS company_id,
-      c.handle,
-      c.legal_name,
-      c.trade_name,
-      c.gstin,
-      c.state_code,
-      c.is_demo,
-      c.ui_locale,
-      c.ai_language,
-      c.cost_profit_centres_enabled,
-      c.multi_godown_enabled,
-      c.gst_registration_type,
-      c.business_type,
-      c.constitution_other,
-      c.number_format,
-      c.currency,
-      (
-        SELECT fy.name
-        FROM fiscal_year fy
-        WHERE fy.company_id = c.id
-        ORDER BY fy.is_closed ASC, fy.start_date DESC
-        LIMIT 1
-      ) AS fy_name
-    FROM membership m
-    JOIN company c ON c.id = m.company_id
-    WHERE m.user_id = ${userId} AND m.is_active = true
-    ORDER BY c.is_demo ASC, m.created_at DESC
-    LIMIT 1
-  `) as MembershipRow[];
-
-  if (memberRows[0]?.company_id) {
-    if (session.sessionToken) {
-      await setActiveCompany(
-        session.sessionToken,
-        memberRows[0].company_id,
-      ).catch(() => null);
-    }
-    return { ok: true, tenant: toTenant(userId, memberRows[0]) };
+  if (resolution.kind === "fallback" && session.sessionToken && resolution.row.company_id) {
+    await setActiveCompany(
+      session.sessionToken,
+      resolution.row.company_id,
+    ).catch(() => null);
   }
-
-  return { ok: false, block: "no-company" };
+  return { ok: true, tenant: toTenant(userId, resolution.row) };
 }
 
 /** Identity only, for pages that greet the user without reading company data. */

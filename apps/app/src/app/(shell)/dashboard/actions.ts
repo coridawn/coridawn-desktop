@@ -33,13 +33,16 @@ export async function deleteDemoCompany(): Promise<DeleteDemoResult> {
     return { ok: false, error: "Sign in again to delete the demo company." };
   }
 
-  const membership = (await dbSql`
-    SELECT m.role, m.company_id
-    FROM membership m
-    JOIN company c ON c.id = m.company_id
-    WHERE m.company_id = ${companyId} AND m.user_id = ${userId}
-      AND m.is_active AND c.is_demo
-    LIMIT 1`) as MembershipRow[];
+  const membership = (await dbSql.begin(async (tx) => {
+    await tx`SELECT set_config('app.user_id', ${userId}, true)`;
+    return tx`
+      SELECT m.role, m.company_id
+      FROM membership m
+      JOIN company c ON c.id = m.company_id
+      WHERE m.company_id = ${companyId} AND m.user_id = ${userId}
+        AND m.is_active AND c.is_demo
+      LIMIT 1`;
+  })) as MembershipRow[];
 
   const row = membership[0];
   if (!row) {
@@ -53,11 +56,14 @@ export async function deleteDemoCompany(): Promise<DeleteDemoResult> {
     tx.execute(sql`DELETE FROM company WHERE id = ${companyId} AND is_demo`),
   );
 
-  const remaining = (await dbSql`
-    SELECT company_id FROM membership
-    WHERE user_id = ${userId} AND is_active AND company_id <> ${companyId}
-    ORDER BY created_at
-    LIMIT 1`) as MembershipRow[];
+  const remaining = (await dbSql.begin(async (tx) => {
+    await tx`SELECT set_config('app.user_id', ${userId}, true)`;
+    return tx`
+      SELECT company_id FROM membership
+      WHERE user_id = ${userId} AND is_active AND company_id <> ${companyId}
+      ORDER BY created_at
+      LIMIT 1`;
+  })) as MembershipRow[];
 
   const next = remaining[0];
   if (next) await setActiveCompany(token, next.company_id);

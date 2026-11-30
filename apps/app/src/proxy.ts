@@ -123,19 +123,20 @@ export async function proxy(request: NextRequest) {
       );
     }
 
-    const companyRows = await sql<
-      { company_id: string; handle: string; is_active: boolean }[]
-    >`
-      SELECT c.id::text AS company_id, c.handle, m.is_active
-      FROM company c
-      JOIN membership m ON m.company_id = c.id
-      WHERE m.user_id = ${session.userId}
-        AND (
-          c.handle = ${handle}
-          OR c.previous_handles @> ${JSON.stringify([handle])}::jsonb
-        )
-      LIMIT 1
-    `;
+    const companyRows = await sql.begin(async (tx) => {
+      await tx`SELECT set_config('app.user_id', ${session.userId}, true)`;
+      return tx<{ company_id: string; handle: string; is_active: boolean }[]>`
+        SELECT c.id::text AS company_id, c.handle, m.is_active
+        FROM company c
+        JOIN membership m ON m.company_id = c.id
+        WHERE m.user_id = ${session.userId}
+          AND (
+            c.handle = ${handle}
+            OR c.previous_handles @> ${JSON.stringify([handle])}::jsonb
+          )
+        LIMIT 1
+      `;
+    });
 
     const match = companyRows[0];
     if (!match || !match.is_active) {
@@ -183,14 +184,17 @@ export async function proxy(request: NextRequest) {
       WHERE id = ${session.userId}
       LIMIT 1
     `,
-    sql<{ company_id: string; handle: string }[]>`
-      SELECT c.id::text AS company_id, c.handle
-      FROM membership m
-      JOIN company c ON c.id = m.company_id
-      WHERE m.user_id = ${session.userId}
-        AND m.is_active = true
-      ORDER BY c.is_demo ASC, m.created_at DESC
-    `,
+    sql.begin(async (tx) => {
+      await tx`SELECT set_config('app.user_id', ${session.userId}, true)`;
+      return tx<{ company_id: string; handle: string }[]>`
+        SELECT c.id::text AS company_id, c.handle
+        FROM membership m
+        JOIN company c ON c.id = m.company_id
+        WHERE m.user_id = ${session.userId}
+          AND m.is_active = true
+        ORDER BY c.is_demo ASC, m.created_at DESC
+      `;
+    }),
   ]);
 
   if (memberships.length === 0) {

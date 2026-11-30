@@ -734,34 +734,94 @@ async function seedSampleCompanyData(params: {
   const stockSvc = createStockMasters();
   const txSvc = createTransactionService();
 
-  const [customer, _supplier] = await Promise.all([
-    partySvc.createParty(scope, "debtor", {
-      name: "Meera Retail Enterprises (Sample)",
-      stateCode: params.companyStateCode,
-      creditPeriodDays: 15,
-      phone: "+91 98201 00101",
-      email: "accounts@meeraretail.sample",
-    }),
-    partySvc.createParty(scope, "creditor", {
-      name: "Bharath Wholesale Distributors (Sample)",
-      stateCode: params.companyStateCode,
-      creditPeriodDays: 30,
-      phone: "+91 98112 00202",
-      email: "billing@bharathwholesale.sample",
-    }),
-  ]);
+  const interStateCode = params.companyStateCode === "27" ? "29" : "27";
 
-  const { salesAccountId, pcsUnitId, gst18RateId } = await withTenantTx(
+  const [customer1, customer2, customer3, supplier1, supplier2] =
+    await Promise.all([
+      partySvc.createParty(scope, "debtor", {
+        name: "Meera Retail Enterprises (Sample)",
+        stateCode: params.companyStateCode,
+        creditPeriodDays: 15,
+        phone: "+91 98201 00101",
+        email: "accounts@meeraretail.sample",
+      }),
+      partySvc.createParty(scope, "debtor", {
+        name: "Sahyadri Supermart Pvt Ltd (Sample)",
+        stateCode: interStateCode,
+        creditPeriodDays: 30,
+        phone: "+91 98450 00303",
+        email: "payables@sahyadrimart.sample",
+      }),
+      partySvc.createParty(scope, "debtor", {
+        name: "Kaveri Office Supplies (Sample)",
+        stateCode: params.companyStateCode,
+        creditPeriodDays: 7,
+        phone: "+91 98180 00404",
+        email: "finance@kaverioffice.sample",
+      }),
+      partySvc.createParty(scope, "creditor", {
+        name: "Bharath Wholesale Distributors (Sample)",
+        stateCode: params.companyStateCode,
+        creditPeriodDays: 30,
+        phone: "+91 98112 00202",
+        email: "billing@bharathwholesale.sample",
+      }),
+      partySvc.createParty(scope, "creditor", {
+        name: "Apex Electronics & Appliances (Sample)",
+        stateCode: interStateCode,
+        creditPeriodDays: 45,
+        phone: "+91 98220 00505",
+        email: "orders@apexelectronics.sample",
+      }),
+    ]);
+
+  const {
+    salesAccountId,
+    purchaseAccountId,
+    cashAccountId,
+    expenseAccountId,
+    pcsUnitId,
+    defaultGodownId,
+    gstRateMap,
+  } = await withTenantTx(
     pgClient,
     params.companyId,
     params.userId,
     async (tx) => {
-      const [salesRows, unitRows, rateRows] = await Promise.all([
+      const [
+        salesRows,
+        purchaseRows,
+        cashRows,
+        expenseRows,
+        unitRows,
+        godownRows,
+        rateRows,
+      ] = await Promise.all([
         tx.execute<{ id: string }>(sql`
           SELECT id::text FROM account
           WHERE company_id = ${params.companyId}::uuid
             AND name IN ('Sales Account', 'Sales')
           ORDER BY CASE WHEN name = 'Sales Account' THEN 0 ELSE 1 END
+          LIMIT 1
+        `),
+        tx.execute<{ id: string }>(sql`
+          SELECT id::text FROM account
+          WHERE company_id = ${params.companyId}::uuid
+            AND name IN ('Purchase Account', 'Purchases')
+          ORDER BY CASE WHEN name = 'Purchase Account' THEN 0 ELSE 1 END
+          LIMIT 1
+        `),
+        tx.execute<{ id: string }>(sql`
+          SELECT id::text FROM account
+          WHERE company_id = ${params.companyId}::uuid
+            AND name IN ('Cash-in-Hand', 'Cash')
+          ORDER BY CASE WHEN name = 'Cash-in-Hand' THEN 0 ELSE 1 END
+          LIMIT 1
+        `),
+        tx.execute<{ id: string }>(sql`
+          SELECT id::text FROM account
+          WHERE company_id = ${params.companyId}::uuid
+            AND name IN ('Indirect Expenses', 'Rent Expense', 'Office Expenses')
           LIMIT 1
         `),
         tx.execute<{ id: string }>(sql`
@@ -771,16 +831,30 @@ async function seedSampleCompanyData(params: {
           LIMIT 1
         `),
         tx.execute<{ id: string }>(sql`
-          SELECT id::text FROM tax_rate
+          SELECT id::text FROM godown
           WHERE company_id = ${params.companyId}::uuid
-            AND rate = 18
+            AND is_active = true
+            AND allow_direct_stock = true
+          ORDER BY is_default DESC, created_at ASC
           LIMIT 1
         `),
+        tx.execute<{ id: string; rate: string }>(sql`
+          SELECT id::text, rate::text FROM tax_rate
+          WHERE company_id = ${params.companyId}::uuid
+        `),
       ]);
+      const rates = new Map<string, string>();
+      for (const r of rateRows) {
+        rates.set(String(Math.round(Number(r.rate))), r.id);
+      }
       return {
         salesAccountId: salesRows[0]?.id ?? null,
+        purchaseAccountId: purchaseRows[0]?.id ?? null,
+        cashAccountId: cashRows[0]?.id ?? null,
+        expenseAccountId: expenseRows[0]?.id ?? null,
         pcsUnitId: unitRows[0]?.id ?? null,
-        gst18RateId: rateRows[0]?.id ?? null,
+        defaultGodownId: godownRows[0]?.id ?? null,
+        gstRateMap: rates,
       };
     },
   );
@@ -794,6 +868,7 @@ async function seedSampleCompanyData(params: {
       openingQuantity: "40",
       openingRate: "920.00",
       gstRate: "5",
+      itemType: "goods" as const,
     },
     {
       name: "Stainless Water Bottle 1L (Sample)",
@@ -803,6 +878,7 @@ async function seedSampleCompanyData(params: {
       openingQuantity: "80",
       openingRate: "280.00",
       gstRate: "18",
+      itemType: "goods" as const,
     },
     {
       name: "A4 Copier Paper Ream 500 Sheets (Sample)",
@@ -812,6 +888,7 @@ async function seedSampleCompanyData(params: {
       openingQuantity: "120",
       openingRate: "215.00",
       gstRate: "12",
+      itemType: "goods" as const,
     },
     {
       name: "Wireless Barcode Scanner (Sample)",
@@ -821,6 +898,7 @@ async function seedSampleCompanyData(params: {
       openingQuantity: "12",
       openingRate: "2100.00",
       gstRate: "18",
+      itemType: "goods" as const,
     },
     {
       name: "LED Desk Lamp 12W (Sample)",
@@ -830,42 +908,262 @@ async function seedSampleCompanyData(params: {
       openingQuantity: "25",
       openingRate: "520.00",
       gstRate: "18",
+      itemType: "goods" as const,
+    },
+    {
+      name: "Split Air Conditioner 1.5T (Sample)",
+      hsnSac: "8415",
+      sellingPrice: "36500.00",
+      buyingPrice: "28000.00",
+      openingQuantity: "6",
+      openingRate: "28000.00",
+      gstRate: "28",
+      itemType: "goods" as const,
+    },
+    {
+      name: "Basmati Rice 25kg Bag (Sample)",
+      hsnSac: "1006",
+      sellingPrice: "2150.00",
+      buyingPrice: "1680.00",
+      openingQuantity: "30",
+      openingRate: "1680.00",
+      gstRate: "5",
+      itemType: "goods" as const,
+    },
+    {
+      name: "AMC & Installation Service (Sample)",
+      hsnSac: "9987",
+      sellingPrice: "2500.00",
+      buyingPrice: "0.00",
+      openingQuantity: "0",
+      openingRate: "0.00",
+      gstRate: "18",
+      itemType: "service" as const,
     },
   ];
 
   const createdItems = [];
   for (const spec of sampleItemsSpec) {
+    const hasOpening = Number(spec.openingQuantity) > 0;
     const item = await stockSvc.createItem(scope, {
       ...spec,
       unitId: pcsUnitId,
+      ...(hasOpening && defaultGodownId
+        ? { godownId: defaultGodownId, defaultGodownId }
+        : defaultGodownId
+          ? { defaultGodownId }
+          : {}),
       openingDate: params.voucherDate,
       allowNegativeStock: true,
     });
-    createdItems.push(item);
+    createdItems.push({ ...item, gstRate: spec.gstRate });
   }
 
+  const gst18RateId = gstRateMap.get("18") ?? null;
+  const gst12RateId = gstRateMap.get("12") ?? gst18RateId;
+  const gst5RateId = gstRateMap.get("5") ?? gst18RateId;
+  const gst28RateId = gstRateMap.get("28") ?? gst18RateId;
+
   const saleFlow = ENTRY_FLOWS.find((f) => f.id === "sale");
-  const primaryItem = createdItems[1] ?? createdItems[0];
-  if (saleFlow && salesAccountId && primaryItem) {
+  const purchaseFlow = ENTRY_FLOWS.find((f) => f.id === "purchase");
+  const moneyInFlow = ENTRY_FLOWS.find((f) => f.id === "money-in");
+  const moneyOutFlow = ENTRY_FLOWS.find((f) => f.id === "money-out");
+  const saleReturnFlow = ENTRY_FLOWS.find((f) => f.id === "sale-return");
+  const purchaseReturnFlow = ENTRY_FLOWS.find((f) => f.id === "purchase-return");
+  const adjustmentFlow = ENTRY_FLOWS.find((f) => f.id === "adjustment");
+
+  // 1. Purchase Bills (intra-state + inter-state IGST)
+  if (purchaseFlow && purchaseAccountId && createdItems[1] && createdItems[2]) {
     await txSvc.postFlow(scope, {
-      flow: saleFlow,
-      partyAccountId: customer.accountId,
+      flow: purchaseFlow,
+      partyAccountId: supplier1.accountId,
       cashAccountId: "",
       toAccountId: "",
       date: params.voucherDate,
-      narration: "Sample GST sales invoice generated during onboarding",
+      narration: "Sample intra-state stock purchase bill",
+      reference: "SAMPLE-PUR-001",
+      dueDate: params.voucherDate,
+      creditPeriodDays: 30,
+      items: [
+        {
+          key: "pur-1",
+          accountId: purchaseAccountId,
+          description: createdItems[1].name,
+          quantity: "25",
+          rate: "280.00",
+          discount: "0.00",
+          stockItemId: createdItems[1].id,
+          taxRateId: gst18RateId,
+        },
+        {
+          key: "pur-2",
+          accountId: purchaseAccountId,
+          description: createdItems[2].name,
+          quantity: "40",
+          rate: "215.00",
+          discount: "0.00",
+          stockItemId: createdItems[2].id,
+          taxRateId: gst12RateId,
+        },
+      ],
+      journal: [],
+      amount: "0.00",
+      allocations: [],
+      stock: [],
+    });
+  }
+
+  if (purchaseFlow && purchaseAccountId && createdItems[3] && createdItems[5]) {
+    await txSvc.postFlow(scope, {
+      flow: purchaseFlow,
+      partyAccountId: supplier2.accountId,
+      cashAccountId: "",
+      toAccountId: "",
+      date: params.voucherDate,
+      narration: "Sample inter-state IGST electronics purchase bill",
+      reference: "SAMPLE-PUR-002",
+      dueDate: params.voucherDate,
+      creditPeriodDays: 45,
+      items: [
+        {
+          key: "pur-3",
+          accountId: purchaseAccountId,
+          description: createdItems[3].name,
+          quantity: "5",
+          rate: "2100.00",
+          discount: "0.00",
+          stockItemId: createdItems[3].id,
+          taxRateId: gst18RateId,
+        },
+        {
+          key: "pur-4",
+          accountId: purchaseAccountId,
+          description: createdItems[5].name,
+          quantity: "2",
+          rate: "28000.00",
+          discount: "0.00",
+          stockItemId: createdItems[5].id,
+          taxRateId: gst28RateId,
+        },
+      ],
+      journal: [],
+      amount: "0.00",
+      allocations: [],
+      stock: [],
+    });
+  }
+
+  // 2. Sales Invoices (intra-state CGST+SGST, inter-state IGST, goods+service)
+  if (saleFlow && salesAccountId && createdItems[0] && createdItems[1]) {
+    await txSvc.postFlow(scope, {
+      flow: saleFlow,
+      partyAccountId: customer1.accountId,
+      cashAccountId: "",
+      toAccountId: "",
+      date: params.voucherDate,
+      narration: "Sample intra-state B2B GST sales invoice",
       reference: "SAMPLE-INV-001",
       dueDate: params.voucherDate,
       creditPeriodDays: 15,
       items: [
         {
-          key: "sample-line-1",
+          key: "sale-1",
           accountId: salesAccountId,
-          description: primaryItem.name,
+          description: createdItems[1].name,
           quantity: "10",
           rate: "499.00",
           discount: "0.00",
-          stockItemId: primaryItem.id,
+          stockItemId: createdItems[1].id,
+          taxRateId: gst18RateId,
+        },
+        {
+          key: "sale-2",
+          accountId: salesAccountId,
+          description: createdItems[0].name,
+          quantity: "6",
+          rate: "1450.00",
+          discount: "0.00",
+          stockItemId: createdItems[0].id,
+          taxRateId: gst5RateId,
+        },
+      ],
+      journal: [],
+      amount: "0.00",
+      allocations: [],
+      stock: [],
+    });
+  }
+
+  if (saleFlow && salesAccountId && createdItems[5] && createdItems[6]) {
+    await txSvc.postFlow(scope, {
+      flow: saleFlow,
+      partyAccountId: customer2.accountId,
+      cashAccountId: "",
+      toAccountId: "",
+      date: params.voucherDate,
+      narration: "Sample inter-state IGST wholesale invoice",
+      reference: "SAMPLE-INV-002",
+      dueDate: params.voucherDate,
+      creditPeriodDays: 30,
+      items: [
+        {
+          key: "sale-3",
+          accountId: salesAccountId,
+          description: createdItems[5].name,
+          quantity: "1",
+          rate: "36500.00",
+          discount: "500.00",
+          stockItemId: createdItems[5].id,
+          taxRateId: gst28RateId,
+        },
+        {
+          key: "sale-4",
+          accountId: salesAccountId,
+          description: createdItems[6].name,
+          quantity: "10",
+          rate: "2150.00",
+          discount: "0.00",
+          stockItemId: createdItems[6].id,
+          taxRateId: gst5RateId,
+        },
+      ],
+      journal: [],
+      amount: "0.00",
+      allocations: [],
+      stock: [],
+    });
+  }
+
+  if (saleFlow && salesAccountId && createdItems[4] && createdItems[7]) {
+    await txSvc.postFlow(scope, {
+      flow: saleFlow,
+      partyAccountId: customer3.accountId,
+      cashAccountId: "",
+      toAccountId: "",
+      date: params.voucherDate,
+      narration: "Sample goods + AMC service GST invoice",
+      reference: "SAMPLE-INV-003",
+      dueDate: params.voucherDate,
+      creditPeriodDays: 7,
+      items: [
+        {
+          key: "sale-5",
+          accountId: salesAccountId,
+          description: createdItems[4].name,
+          quantity: "8",
+          rate: "890.00",
+          discount: "0.00",
+          stockItemId: createdItems[4].id,
+          taxRateId: gst18RateId,
+        },
+        {
+          key: "sale-6",
+          accountId: salesAccountId,
+          description: createdItems[7].name,
+          quantity: "1",
+          rate: "2500.00",
+          discount: "0.00",
+          stockItemId: createdItems[7].id,
           taxRateId: gst18RateId,
         },
       ],
@@ -874,6 +1172,157 @@ async function seedSampleCompanyData(params: {
       allocations: [],
       stock: [],
     });
+  }
+
+  // 3. Receipt (Money In) & Payment (Money Out)
+  if (moneyInFlow && cashAccountId) {
+    await txSvc
+      .postFlow(scope, {
+        flow: moneyInFlow,
+        partyAccountId: customer1.accountId,
+        cashAccountId,
+        toAccountId: "",
+        date: params.voucherDate,
+        narration: "Sample partial payment received from Meera Retail",
+        reference: "SAMPLE-RCT-001",
+        dueDate: params.voucherDate,
+        creditPeriodDays: 0,
+        items: [],
+        journal: [],
+        amount: "5000.00",
+        allocations: [],
+        stock: [],
+      })
+      .catch((err) => {
+        console.warn("[seedSampleCompanyData] receipt skipped:", err);
+      });
+  }
+
+  if (moneyOutFlow && cashAccountId) {
+    await txSvc
+      .postFlow(scope, {
+        flow: moneyOutFlow,
+        partyAccountId: supplier1.accountId,
+        cashAccountId,
+        toAccountId: "",
+        date: params.voucherDate,
+        narration: "Sample payment made to Bharath Wholesale",
+        reference: "SAMPLE-PMT-001",
+        dueDate: params.voucherDate,
+        creditPeriodDays: 0,
+        items: [],
+        journal: [],
+        amount: "6000.00",
+        allocations: [],
+        stock: [],
+      })
+      .catch((err) => {
+        console.warn("[seedSampleCompanyData] payment skipped:", err);
+      });
+  }
+
+  // 4. Credit Note (Sale Return) & Debit Note (Purchase Return)
+  if (saleReturnFlow && salesAccountId && createdItems[1]) {
+    await txSvc
+      .postFlow(scope, {
+        flow: saleReturnFlow,
+        partyAccountId: customer1.accountId,
+        cashAccountId: "",
+        toAccountId: "",
+        date: params.voucherDate,
+        narration: "Sample sales return credit note",
+        reference: "SAMPLE-CN-001",
+        dueDate: params.voucherDate,
+        creditPeriodDays: 0,
+        items: [
+          {
+            key: "cn-1",
+            accountId: salesAccountId,
+            description: createdItems[1].name,
+            quantity: "2",
+            rate: "499.00",
+            discount: "0.00",
+            stockItemId: createdItems[1].id,
+            taxRateId: gst18RateId,
+          },
+        ],
+        journal: [],
+        amount: "0.00",
+        allocations: [],
+        stock: [],
+      })
+      .catch((err) => {
+        console.warn("[seedSampleCompanyData] credit note skipped:", err);
+      });
+  }
+
+  if (purchaseReturnFlow && purchaseAccountId && createdItems[2]) {
+    await txSvc
+      .postFlow(scope, {
+        flow: purchaseReturnFlow,
+        partyAccountId: supplier1.accountId,
+        cashAccountId: "",
+        toAccountId: "",
+        date: params.voucherDate,
+        narration: "Sample purchase return debit note",
+        reference: "SAMPLE-DN-001",
+        dueDate: params.voucherDate,
+        creditPeriodDays: 0,
+        items: [
+          {
+            key: "dn-1",
+            accountId: purchaseAccountId,
+            description: createdItems[2].name,
+            quantity: "5",
+            rate: "215.00",
+            discount: "0.00",
+            stockItemId: createdItems[2].id,
+            taxRateId: gst12RateId,
+          },
+        ],
+        journal: [],
+        amount: "0.00",
+        allocations: [],
+        stock: [],
+      })
+      .catch((err) => {
+        console.warn("[seedSampleCompanyData] debit note skipped:", err);
+      });
+  }
+
+  // 5. Journal Adjustment (Monthly Expense Accrual)
+  if (adjustmentFlow && expenseAccountId && cashAccountId) {
+    await txSvc
+      .postFlow(scope, {
+        flow: adjustmentFlow,
+        partyAccountId: "",
+        cashAccountId: "",
+        toAccountId: "",
+        date: params.voucherDate,
+        narration: "Sample monthly office expense voucher",
+        reference: "SAMPLE-JRN-001",
+        dueDate: params.voucherDate,
+        creditPeriodDays: 0,
+        items: [],
+        journal: [
+          {
+            accountId: expenseAccountId,
+            debit: "2500.00",
+            credit: "0.00",
+          },
+          {
+            accountId: cashAccountId,
+            debit: "0.00",
+            credit: "2500.00",
+          },
+        ],
+        amount: "0.00",
+        allocations: [],
+        stock: [],
+      })
+      .catch((err) => {
+        console.warn("[seedSampleCompanyData] journal skipped:", err);
+      });
   }
 }
 

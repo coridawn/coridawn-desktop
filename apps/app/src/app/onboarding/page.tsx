@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { auth } from "@indisoftpro/auth";
 import { ACCOUNTS_URL, APP_URL } from "@indisoftpro/config/urls";
-import { createDb, schema } from "@indisoftpro/db";
+import { createSql, schema, withUserTx } from "@indisoftpro/db";
 import { DualPathOnboardingWizard } from "@/components/onboarding/dual-path-onboarding-wizard";
 
 export const dynamic = "force-dynamic";
@@ -20,16 +20,25 @@ export default async function AppOnboardingPage() {
     );
   }
 
-  const db = createDb();
-  const activeMemberships = await db
-    .select({ companyId: schema.membership.companyId })
-    .from(schema.membership)
-    .where(
-      and(
-        eq(schema.membership.userId, session.user.id),
-        eq(schema.membership.isActive, true),
-      ),
-    );
+  const userId = session.user.id;
+  const activeMemberships = await withUserTx(
+    createSql(),
+    userId,
+    (tx) =>
+      tx
+        .select({ companyId: schema.membership.companyId })
+        .from(schema.membership)
+        .innerJoin(
+          schema.company,
+          eq(schema.membership.companyId, schema.company.id),
+        )
+        .where(
+          and(
+            eq(schema.membership.userId, userId),
+            eq(schema.membership.isActive, true),
+          ),
+        ),
+  );
 
   return (
     <main className="min-h-dvh w-full bg-background">

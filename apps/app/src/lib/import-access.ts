@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { createDb, schema } from "@indisoftpro/db";
+import { createSql, schema, withUserTx } from "@indisoftpro/db";
 
 export const IMPORT_RUN_ROLES = new Set(["owner", "admin"]);
 
@@ -20,14 +20,42 @@ export async function loadImportAccess(
   jobId: string,
   userId: string,
 ): Promise<ImportAccess> {
-  const db = createDb();
-  const [job] = await db
-    .select()
-    .from(schema.importJob)
-    .where(
-      and(eq(schema.importJob.id, jobId), eq(schema.importJob.userId, userId)),
-    )
-    .limit(1);
+  const { job, membership } = await withUserTx(
+    createSql(),
+    userId,
+    async (tx) => {
+      const [foundJob] = await tx
+        .select()
+        .from(schema.importJob)
+        .where(
+          and(
+            eq(schema.importJob.id, jobId),
+            eq(schema.importJob.userId, userId),
+          ),
+        )
+        .limit(1);
+
+      if (!foundJob?.companyId) {
+        return { job: foundJob ?? null, membership: null };
+      }
+
+      const [foundMembership] = await tx
+        .select({
+          role: schema.membership.role,
+          isActive: schema.membership.isActive,
+        })
+        .from(schema.membership)
+        .where(
+          and(
+            eq(schema.membership.companyId, foundJob.companyId),
+            eq(schema.membership.userId, userId),
+          ),
+        )
+        .limit(1);
+
+      return { job: foundJob, membership: foundMembership ?? null };
+    },
+  );
 
   if (!job) {
     return {
@@ -48,20 +76,6 @@ export async function loadImportAccess(
         "Finish company setup before importing; the job is not linked to a company yet.",
     };
   }
-
-  const [membership] = await db
-    .select({
-      role: schema.membership.role,
-      isActive: schema.membership.isActive,
-    })
-    .from(schema.membership)
-    .where(
-      and(
-        eq(schema.membership.companyId, companyId),
-        eq(schema.membership.userId, userId),
-      ),
-    )
-    .limit(1);
 
   if (!membership?.isActive) {
     return {

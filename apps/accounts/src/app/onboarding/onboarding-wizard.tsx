@@ -142,7 +142,7 @@ const DATA_SOURCES = [
   {
     id: "sample",
     label: "Explore with sample data",
-    desc: "Pre-load 5 Indian items, 2 parties, and 1 sample GST invoice",
+    desc: "Pre-load 8 Indian items, 5 parties, and sample invoices, purchases, receipts, payments & returns",
     icon: CheckIcon,
   },
   {
