@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import type { ReportScope } from "@indisoftpro/contracts";
+import { APP_URL } from "@indisoftpro/config/urls";
 import { createSql, withTenantTx } from "@indisoftpro/db";
 import { createCacheClient } from "../cache";
 import { normalizeIdentifierKey } from "../duplicates/normalize";
@@ -158,7 +159,7 @@ async function lookupOpenFoodFacts(
     const res = await fetcher(endpoint, {
       method: "GET",
       headers: {
-        "User-Agent": "Indisoftpro-Accounting/1.0 (https://indisoftpro.com)",
+        "User-Agent": `Indisoftpro-Accounting/1.0 (${APP_URL})`,
         Accept: "application/json",
       },
       signal: AbortSignal.timeout(2000),

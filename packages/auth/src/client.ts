@@ -1,10 +1,11 @@
 import { createAuthClient } from "better-auth/client";
+import { getClientAccountsUrl } from "@indisoftpro/config/urls";
 
 export const authClient = createAuthClient({
   baseURL:
     typeof window !== "undefined"
       ? window.location.origin
-      : (process.env.NEXT_PUBLIC_ACCOUNTS_URL ?? "http://localhost:3001"),
+      : getClientAccountsUrl(),
 });
 
 const AUTH_CHANNEL_NAME = "isp_auth_channel";

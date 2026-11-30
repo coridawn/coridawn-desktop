@@ -12,10 +12,10 @@ import {
   LockIcon,
   UserIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import { getClientAccountsUrl } from "@indisoftpro/config/urls";
 import type { TenantBlock } from "@/lib/tenant-context";
 
-const accountsUrl =
-  process.env.NEXT_PUBLIC_ACCOUNTS_URL ?? "http://localhost:3001";
+const accountsUrl = getClientAccountsUrl();
 
 const STATES = {
   "signed-out": {

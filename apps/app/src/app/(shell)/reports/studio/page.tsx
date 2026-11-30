@@ -1,3 +1,4 @@
+import { accountsUrl } from "@indisoftpro/config/urls";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import * as React from "react";
@@ -21,7 +22,7 @@ export const metadata: Metadata = {
   title: "Report Studio — Indisoftpro",
 };
 
-const ACCOUNTS_URL = process.env.ACCOUNTS_URL ?? "http://localhost:3001";
+const ACCOUNTS_URL = accountsUrl("", process.env);
 
 export default async function ReportStudioPage({
   searchParams,

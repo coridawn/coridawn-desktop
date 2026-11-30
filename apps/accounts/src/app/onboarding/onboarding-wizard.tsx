@@ -2,6 +2,9 @@
 
 import * as React from "react";
 import {
+  getClientAppUrl,
+} from "@indisoftpro/config/urls";
+import {
   isValidCompanyHandle,
   slugifyCompanyHandle,
 } from "@indisoftpro/config/handles";
@@ -1490,7 +1493,7 @@ export function OnboardingWizard({ userEmail = "" }: { userEmail?: string }) {
                     </div>
                     <div className="flex items-center gap-2">
                       <span className="text-xs text-muted-foreground shrink-0">
-                        indisoftpro.com/c/
+                        {`${getClientAppUrl("/c/").replace(/^https?:\/\//, "")}`}
                       </span>
                       <Input
                         id="wiz-handle"

@@ -3,6 +3,7 @@ import {
   extractCompanyHandleFromUrlOrReferer,
   stripCompanyPrefix,
 } from "@indisoftpro/config/handles";
+import { accountsUrl as resolveAccountsUrl, isAllowedHost } from "@indisoftpro/config/urls";
 import { createSql } from "@indisoftpro/db";
 import { NextRequest, NextResponse } from "next/server";
 import { isBillingEnabled } from "@/lib/billing-flag";
@@ -33,6 +34,16 @@ function withAuthSecurityHeaders(response: NextResponse): NextResponse {
  * `/stock-counts*`, `/share-target`) strictly enforce cookie-based session + tenant membership.
  */
 export async function proxy(request: NextRequest) {
+  const hostHeader =
+    request.headers.get("x-forwarded-host") ||
+    request.headers.get("host") ||
+    request.nextUrl.host;
+  if (!isAllowedHost(hostHeader, "app", process.env)) {
+    return withAuthSecurityHeaders(
+      new NextResponse("Misdirected Request: unrecognized host.", { status: 421 }),
+    );
+  }
+
   const { pathname, search } = request.nextUrl;
 
   if (
@@ -93,10 +104,7 @@ export async function proxy(request: NextRequest) {
   }
 
   const session = await getActiveSessionFromHeaders(request.headers);
-  const accountsUrl =
-    process.env.ACCOUNTS_ORIGIN ??
-    process.env.ACCOUNTS_URL ??
-    "http://localhost:3001";
+  const accountsUrl = resolveAccountsUrl("", process.env);
 
   if (!session?.userId) {
     const signIn = new URL("/sign-in", accountsUrl);

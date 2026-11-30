@@ -8,8 +8,8 @@
 
 | Task | Command | Result | Commit |
 |---|---|---|---|
-| Setup (`0`) | `git checkout -b feat/deploy-ready 855985ad` | PASS (`docs/deploy/AGENT_STATE.md` + `READY_REPORT.md` skeleton initialized) | Pending commit |
-| G1 (Single URL source & host guard) | Pending | — | — |
+| Setup (`0`) | `git checkout -b feat/deploy-ready 855985ad` | PASS (`docs/deploy/AGENT_STATE.md` + `READY_REPORT.md` skeleton initialized) | `3cc39f76` |
+| G1 (Single URL source & host guard) | `pnpm --filter @indisoftpro/config test`, `typecheck` on `config`, `services`, `ai`, `accounts`, `app` | PASS (`50/50` tests in `packages/config`; 5 workspace typechecks exited `0`; `go test ./...` for `apps/tally-bridge` marked `NOT RUN` — `go` CLI not installed) | Pending commit |
 | G2 (Cross-subdomain auth + `localtest.me`) | Pending | — | — |
 | G3 (`apps/web` & brand cleanup) | Pending | — | — |
 | G4 (Prod env/safety guards & signup gate) | Pending | — | — |
@@ -27,6 +27,7 @@
 
 ## 3. `NOT RUN` / `BLOCKED` Items
 - Live deployment actions (`vercel`, `cloudflare`, `supabase`, `resend`, `google`, `github` console settings) are outside agent scope and performed by the owner.
+- `apps/tally-bridge` Go compile/unit tests (`go test ./...`): **NOT RUN** (`go` toolchain is not installed on this Windows host; edited files `apps/tally-bridge/main.go` and `apps/tally-bridge/internal/bridge/client.go` should be compiled and tested on a runner with Go installed).
 
 ## 4. Ranked Risk Register
 - Includes D-8 (shared `.ROOT` cookie scope across sibling subdomains), Cloudflare proxy + Vercel TLS/redirect interaction, SSE streaming behind Cloudflare proxy, Supavisor/transaction pooler `SET LOCAL` + `prepare: false` settings, and beta statutory limits (`prod_enabled = false`). Detailed after G1–G11.

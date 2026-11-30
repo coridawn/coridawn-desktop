@@ -49,10 +49,10 @@ import {
 import { PageTopBarProvider, useOptionalPageTopBar } from "@indisoftpro/ui/components/ui/page-top-bar";
 import { FrameHeader } from "./frame-header";
 import { PageTransitionShell } from "./page-transition-shell";
+import { getClientAccountsUrl } from "@indisoftpro/config/urls";
 import { CaptureProvider } from "@/modules/capture/capture-provider";
 
-const DEFAULT_ACCOUNTS_URL =
-  process.env.NEXT_PUBLIC_ACCOUNTS_URL ?? "http://localhost:3001";
+const DEFAULT_ACCOUNTS_URL = getClientAccountsUrl();
 
 export function AppFrame({
   children,

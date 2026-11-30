@@ -1,3 +1,4 @@
+import { accountsUrl } from "@indisoftpro/config/urls";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getEntitlements } from "@indisoftpro/services";
@@ -8,10 +9,7 @@ import { SHELL_PREFS_COOKIE, parseShellPrefs } from "@/lib/shell-preferences";
 import { resolveTenant } from "@/lib/tenant-context";
 import type { BillingSummary } from "@/modules/billing/types";
 
-const ACCOUNTS_URL =
-  process.env.ACCOUNTS_ORIGIN ??
-  process.env.ACCOUNTS_URL ??
-  "http://localhost:3001";
+const ACCOUNTS_URL = accountsUrl("", process.env);
 
 export default async function ShellLayout({
   children,

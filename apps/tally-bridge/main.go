@@ -1,7 +1,7 @@
 // Indisoftpro Tally Bridge Agent
 //
 // Run this on the same Windows PC as TallyPrime.
-// Usage: tally-bridge --cloud https://accounts.indisoftpro.com --code <6-digit-code>
+// Usage: tally-bridge --cloud https://accounts.<ROOT_DOMAIN> --code <6-digit-code>
 //
 // TallyPrime configuration (one-time setup):
 //   1. Open TallyPrime → F1 (Help) → Settings → Connectivity
@@ -16,6 +16,7 @@ import (
 	"fmt"
 	"log"
 	"net"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -31,18 +32,21 @@ const (
 )
 
 func main() {
-	cloudURL := flag.String("cloud", "", "Cloud API base URL (default: auto-detects localhost:3001 in dev, else https://accounts.indisoftpro.com)")
+	cloudURL := flag.String("cloud", "", "Cloud accounts base URL (flag, ACCOUNTS_URL, INDISOFTPRO_ACCOUNTS_URL, or ROOT_DOMAIN)")
 	code := flag.String("code", "", "6-digit pairing code shown on the web (required)")
 	tallyPort := flag.Int("tally-port", defaultTallyPort, "TallyPrime HTTP port (default 9000)")
 	flag.Parse()
 
 	if *code == "" {
 		fmt.Fprintln(os.Stderr, "Error: --code is required")
-		fmt.Fprintln(os.Stderr, "Run: tally-bridge --code <6-digit-code>")
+		fmt.Fprintln(os.Stderr, "Run: tally-bridge --cloud https://accounts.<ROOT_DOMAIN> --code <6-digit-code>")
 		os.Exit(1)
 	}
 
 	targetCloudURL := resolveCloudURL(*cloudURL)
+	if err := validateCloudURL(targetCloudURL); err != nil {
+		log.Fatalf("Invalid cloud URL (%s): %v", targetCloudURL, err)
+	}
 	agentID := loadOrCreateAgentID()
 	tallyBaseURL := fmt.Sprintf("http://localhost:%d", *tallyPort)
 
@@ -224,20 +228,27 @@ func loadOrCreateAgentID() string {
 	return id
 }
 
-// resolveCloudURL resolves the target Indisoftpro Cloud API base URL:
+// resolveCloudURL resolves the target Indisoftpro Accounts API base URL:
 // 1. Explicit CLI argument (--cloud)
-// 2. Environment variables (ACCOUNTS_URL, INDISOFTPRO_CLOUD_URL)
-// 3. Auto-detected local development server on port 3001
-// 4. Fallback to production accounts.indisoftpro.com
+// 2. Environment variables (INDISOFTPRO_ACCOUNTS_URL, ACCOUNTS_URL, INDISOFTPRO_CLOUD_URL)
+// 3. Derived from ROOT_DOMAIN (`https://accounts.<ROOT_DOMAIN>`)
+// 4. Auto-detected local development server on port 3001
+// 5. Fallback placeholder `https://accounts.example.test` (rejected unless overridden)
 func resolveCloudURL(explicit string) string {
 	if explicit != "" {
 		return strings.TrimRight(explicit, "/")
 	}
-	if env := os.Getenv("ACCOUNTS_URL"); env != "" {
-		return strings.TrimRight(env, "/")
+	for _, key := range []string{"INDISOFTPRO_ACCOUNTS_URL", "ACCOUNTS_URL", "INDISOFTPRO_CLOUD_URL"} {
+		if env := strings.TrimSpace(os.Getenv(key)); env != "" {
+			return strings.TrimRight(env, "/")
+		}
 	}
-	if env := os.Getenv("INDISOFTPRO_CLOUD_URL"); env != "" {
-		return strings.TrimRight(env, "/")
+	if root := strings.TrimSpace(strings.TrimPrefix(strings.ToLower(os.Getenv("ROOT_DOMAIN")), ".")); root != "" {
+		scheme := "https"
+		if root == "localtest.me" || strings.HasSuffix(root, ".localtest.me") {
+			scheme = "http"
+		}
+		return fmt.Sprintf("%s://accounts.%s", scheme, root)
 	}
 
 	// Auto-detect local development: check if port 3001 is listening
@@ -247,7 +258,27 @@ func resolveCloudURL(explicit string) string {
 		return localCandidate
 	}
 
-	return "https://accounts.indisoftpro.com"
+	return "https://accounts.example.test"
+}
+
+// validateCloudURL enforces HTTPS for all non-loopback hosts (and rejects example.test placeholder).
+func validateCloudURL(raw string) error {
+	parsed, err := url.Parse(raw)
+	if err != nil || parsed.Scheme == "" || parsed.Host == "" {
+		return fmt.Errorf("must be an explicit http(s) URL; pass --cloud https://accounts.<ROOT_DOMAIN>")
+	}
+	host := strings.ToLower(parsed.Hostname())
+	if host == "accounts.example.test" {
+		return fmt.Errorf("no server URL configured; pass --cloud https://accounts.<ROOT_DOMAIN> or set ROOT_DOMAIN")
+	}
+	isLoopback := host == "localhost" || host == "127.0.0.1" || host == "::1" || host == "localtest.me" || strings.HasSuffix(host, ".localtest.me")
+	if parsed.Scheme != "https" {
+		if parsed.Scheme == "http" && isLoopback {
+			return nil
+		}
+		return fmt.Errorf("refusing non-HTTPS server URL %q outside localhost", raw)
+	}
+	return nil
 }
 
 func isServerAvailable(addr string) bool {

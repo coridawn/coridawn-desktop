@@ -65,7 +65,7 @@ type Client struct {
 // NewClient creates a cloud API client. Call Pair first to populate JobToken.
 func NewClient(baseURL string) *Client {
 	return &Client{
-		BaseURL: baseURL,
+		BaseURL: strings.TrimRight(baseURL, "/"),
 		HTTPClient: &http.Client{
 			Timeout: 30 * time.Second,
 		},
@@ -79,7 +79,17 @@ func (c *Client) Pair(req PairRequest) (*PairResponse, error) {
 		return nil, err
 	}
 
-	resp, err := http.Post(c.BaseURL+"/api/onboarding/pair/claim", "application/json", bytes.NewReader(body))
+	parsed, err := url.Parse(c.BaseURL)
+	if err != nil || parsed.Scheme == "" || parsed.Host == "" {
+		return nil, fmt.Errorf("invalid cloud base URL %q", c.BaseURL)
+	}
+	host := strings.ToLower(parsed.Hostname())
+	isLoopback := host == "localhost" || host == "127.0.0.1" || host == "::1" || host == "localtest.me" || strings.HasSuffix(host, ".localtest.me")
+	if parsed.Scheme != "https" && !(parsed.Scheme == "http" && isLoopback) {
+		return nil, fmt.Errorf("refusing insecure non-HTTPS cloud URL %q", c.BaseURL)
+	}
+
+	resp, err := c.HTTPClient.Post(c.BaseURL+"/api/onboarding/pair/claim", "application/json", bytes.NewReader(body))
 	if err != nil {
 		return nil, fmt.Errorf("pair request: %w", err)
 	}

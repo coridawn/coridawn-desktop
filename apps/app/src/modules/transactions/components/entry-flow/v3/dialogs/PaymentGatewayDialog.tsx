@@ -20,6 +20,7 @@ import {
   AlertTriangleIcon,
   TerminalIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import { getClientAppUrl } from "@indisoftpro/config/urls";
 import type { OnlinePaymentConfig } from "../../types";
 import { testCashfreeConnectionAction } from "@/app/(shell)/vouchers/flow-actions";
 
@@ -58,10 +59,12 @@ export function PaymentGatewayDialog({
   const webhookUrl =
     typeof window !== "undefined"
       ? `${window.location.origin}/api/vouchers/webhook/cashfree`
-      : "https://app.indisoftpro.com/api/vouchers/webhook/cashfree";
+      : getClientAppUrl("/api/vouchers/webhook/cashfree");
 
   const isLocalhost =
-    webhookUrl.includes("localhost") || webhookUrl.includes("127.0.0.1");
+    webhookUrl.includes("localhost") ||
+    webhookUrl.includes("127.0.0.1") ||
+    webhookUrl.includes("localtest.me");
 
   React.useEffect(() => {
     if (open) {

@@ -1,3 +1,4 @@
+import { WWW_URL } from "@indisoftpro/config/urls";
 import type { AiProviderId } from "../models-config";
 import type {
   AiChatOptions,
@@ -96,7 +97,7 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
       Authorization: `Bearer ${this.apiKey}`,
     };
     if (this.id === "openrouter") {
-      headers["HTTP-Referer"] = "https://indisoftpro.com";
+      headers["HTTP-Referer"] = WWW_URL;
       headers["X-Title"] = "Indisoftpro";
     }
     return headers;

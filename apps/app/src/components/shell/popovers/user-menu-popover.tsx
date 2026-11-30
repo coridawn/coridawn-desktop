@@ -32,10 +32,10 @@ import {
 } from "@indisoftpro/ui/components/ui/icons";
 import { broadcastLogout } from "@indisoftpro/auth/client";
 import { unregisterCaptureServiceWorkersAndCaches } from "@/components/pwa-register";
+import { getClientAccountsUrl } from "@indisoftpro/config/urls";
 import { useAiPanel } from "../ai-panel-context";
 
-const DEFAULT_ACCOUNTS_URL =
-  process.env.NEXT_PUBLIC_ACCOUNTS_URL ?? "http://localhost:3001";
+const DEFAULT_ACCOUNTS_URL = getClientAccountsUrl();
 
 const SHORTCUTS = [
   { keys: ["Ctrl", "K"], label: "Open command search" },

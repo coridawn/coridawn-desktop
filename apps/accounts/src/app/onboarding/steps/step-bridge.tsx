@@ -64,11 +64,7 @@ function buildBridgeCliCommand(
   if (cloudOrigin.trim()) {
     try {
       const origin = new URL(cloudOrigin);
-      const hostname = origin.hostname.toLowerCase();
-
-      if (hostname !== "accounts.indisoftpro.com") {
-        args.push("--cloud", origin.origin);
-      }
+      args.push("--cloud", origin.origin);
     } catch {
       // Omit an invalid cloud URL.
     }

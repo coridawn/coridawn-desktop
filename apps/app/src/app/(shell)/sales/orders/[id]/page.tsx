@@ -1,3 +1,4 @@
+import { accountsUrl } from "@indisoftpro/config/urls";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { sql } from "drizzle-orm";
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
   title: "Sales Order — Indisoftpro",
 };
 
-const ACCOUNTS_URL = process.env.ACCOUNTS_URL ?? "http://localhost:3301";
+const ACCOUNTS_URL = accountsUrl("", process.env);
 
 export default async function SalesOrderDetailPage({
   params,

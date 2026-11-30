@@ -1,4 +1,5 @@
 /* eslint-disable indisoftpro/no-raw-design-tokens */
+import { getDefaultFromEmail } from "@indisoftpro/config/urls";
 import {
   isDemoCommunicationSinkTarget,
   recordDemoCommunication,
@@ -112,9 +113,7 @@ export async function sendInvoiceEmail(
 ): Promise<SendEmailResult> {
   const apiKey = config?.apiKey ?? process.env.RESEND_API_KEY;
   const fromDomain =
-    config?.fromDomain ??
-    process.env.RESEND_FROM_DOMAIN ??
-    "billing@indisoftpro.com";
+    config?.fromDomain ?? getDefaultFromEmail(process.env, "billing");
 
   if (isDemoCommunicationSinkTarget(payload.toEmail)) {
     const entry = recordDemoCommunication({

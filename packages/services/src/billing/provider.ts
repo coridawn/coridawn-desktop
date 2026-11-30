@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { getDefaultFromEmail, resolveUrls } from "@indisoftpro/config/urls";
 import type { CheckoutSessionInput, CheckoutSessionOutput } from "./types";
 
 export interface IBillingProvider {
@@ -64,11 +65,7 @@ export function resolveCashfreeBillingConfig(
   const allowMock = envMap.CASHFREE_ALLOW_MOCK === "true";
   const explicitProvider = (envMap.BILLING_PROVIDER || "").trim().toLowerCase();
   const hasCreds = Boolean(appId && secretKey);
-  const appUrl = (
-    envMap.APP_URL ||
-    envMap.NEXT_PUBLIC_APP_URL ||
-    "http://localhost:3300"
-  ).replace(/\/+$/, "");
+  const appUrl = resolveUrls(envMap).appUrl.replace(/\/+$/, "");
 
   if (explicitProvider === "mock") {
     return {
@@ -260,7 +257,7 @@ export class CashfreeBillingProvider implements IBillingProvider {
       customer_details: {
         customer_id: input.userId,
         customer_name: "Indisoftpro Workspace",
-        customer_email: input.userEmail || "billing@indisoftpro.com",
+        customer_email: input.userEmail || getDefaultFromEmail(process.env, "billing"),
         customer_phone: input.userPhone || "9999999999",
       },
       plan_details: {

@@ -1,3 +1,4 @@
+import { accountsUrl } from "@indisoftpro/config/urls";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { systemClock } from "@indisoftpro/contracts";
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
   title: "Sales Quotations — Indisoftpro",
 };
 
-const ACCOUNTS_URL = process.env.ACCOUNTS_URL ?? "http://localhost:3301";
+const ACCOUNTS_URL = accountsUrl("", process.env);
 
 export default async function SalesQuotationsPage() {
   const resolved = await resolveTenant();

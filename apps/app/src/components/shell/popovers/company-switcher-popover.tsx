@@ -27,10 +27,10 @@ import { cn } from "@indisoftpro/ui/lib/utils";
 import { broadcastLogout } from "@indisoftpro/auth/client";
 import { unregisterCaptureServiceWorkersAndCaches } from "@/components/pwa-register";
 import { useCompanyHref } from "@/lib/company-urls";
+import { getClientAccountsUrl } from "@indisoftpro/config/urls";
 import type { Tenant } from "@/lib/tenant-context";
 
-const ACCOUNTS_URL =
-  process.env.NEXT_PUBLIC_ACCOUNTS_URL ?? "http://localhost:3001";
+const ACCOUNTS_URL = getClientAccountsUrl();
 
 const GST_STATE_ABBR: Record<string, string> = {
   "01": "JK",

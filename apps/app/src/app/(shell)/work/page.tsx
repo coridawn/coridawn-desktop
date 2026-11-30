@@ -1,3 +1,4 @@
+import { accountsUrl } from "@indisoftpro/config/urls";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { createSql } from "@indisoftpro/db";
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-const ACCOUNTS_URL = process.env.ACCOUNTS_URL ?? "http://localhost:3001";
+const ACCOUNTS_URL = accountsUrl("", process.env);
 const sql = createSql();
 
 export default async function WorkHubPage() {

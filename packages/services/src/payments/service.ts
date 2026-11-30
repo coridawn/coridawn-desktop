@@ -1,4 +1,5 @@
 import Decimal from "decimal.js";
+import { appUrl } from "@indisoftpro/config/urls";
 import { TDS_TCS_RULES } from "@indisoftpro/tax";
 import {
   generateSecurePaymentToken,
@@ -21,9 +22,7 @@ const processedEventStore = new Set<string>();
 
 export function getTenantPaymentConfig(companyId: string): MaskedPaymentConfig {
   const config = tenantConfigStore.get(companyId);
-  const webhookUrl = process.env["NEXT_PUBLIC_APP_URL"]
-    ? `${process.env["NEXT_PUBLIC_APP_URL"]}/api/vouchers/webhook/cashfree`
-    : "https://app.indisoftpro.com/api/vouchers/webhook/cashfree";
+  const webhookUrl = appUrl("/api/vouchers/webhook/cashfree");
 
   if (!config) {
     return {
@@ -102,7 +101,7 @@ export async function createVoucherPaymentLink(
     Date.now() + (input.expiresInDays || 30) * 24 * 60 * 60 * 1000,
   ).toISOString();
 
-  let paymentUrl = `https://pay.indisoftpro.com/pay/${token}`;
+  let paymentUrl = appUrl(`/pay/${token}`);
   const upiUri: string | null = null;
 
   if (config && config.enabled) {
@@ -116,7 +115,7 @@ export async function createVoucherPaymentLink(
         customerPhone: input.customerPhone,
         customerEmail: input.customerEmail,
         expiryTime: expiresAt,
-        returnUrl: `https://pay.indisoftpro.com/pay/${token}?status=return`,
+        returnUrl: appUrl(`/pay/${token}?status=return`),
       });
       paymentUrl = cfLink.link_url;
     } catch {

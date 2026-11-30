@@ -1,3 +1,4 @@
+import { accountsUrl } from "@indisoftpro/config/urls";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -28,7 +29,7 @@ export const metadata: Metadata = {
   title: "Delivery Notes — Indisoftpro",
 };
 
-const ACCOUNTS_URL = process.env.ACCOUNTS_URL ?? "http://localhost:3301";
+const ACCOUNTS_URL = accountsUrl("", process.env);
 
 export default async function DeliveryNotesPage() {
   const resolved = await resolveTenant();

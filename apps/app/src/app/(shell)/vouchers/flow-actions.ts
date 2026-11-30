@@ -1,5 +1,6 @@
 "use server";
 
+import { APP_URL } from "@indisoftpro/config/urls";
 import {
   systemClock,
   type ReportScope,
@@ -1147,7 +1148,7 @@ export async function createVoucherPaymentLinkAction(
   const appId = input.appId || process.env["CASHFREE_APP_ID"];
   const secretKey = input.secretKey || process.env["CASHFREE_SECRET_KEY"];
   const externalLinkId = `cf_${gate.scope.companyId.slice(0, 8)}_${Date.now()}`;
-  const appBase = process.env["NEXT_PUBLIC_APP_URL"] ?? "http://localhost:3000";
+  const appBase = APP_URL;
 
   // If Cashfree credentials exist, attempt real Cashfree order/link creation
   if (appId && secretKey) {
