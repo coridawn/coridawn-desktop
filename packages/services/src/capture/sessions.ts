@@ -690,3 +690,60 @@ export async function ingestFromCompanion(input: {
     };
   });
 }
+
+/**
+ * T9 / DEC-02: Purges companion capture sessions (and cascading capture_events / unlinked blobs)
+ * more than 30 days past expiry and writes an append-only audit event.
+ * Never deletes posted voucher attachments.
+ */
+export async function purgeExpiredCaptureSessions(
+  scope: ReportScope,
+  options?: { asOfIsoTimestamp?: string; sqlClient?: ReturnType<typeof createSql> },
+): Promise<{ purgedCount: number }> {
+  const client = options?.sqlClient ?? createSql();
+  const cutoff = options?.asOfIsoTimestamp ?? new Date().toISOString();
+
+  return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
+    const expired = await tx.execute<{ id: string }>(sql`
+      DELETE FROM public.capture_sessions
+      WHERE company_id = ${scope.companyId}::uuid
+        AND (
+          COALESCE(max_expires_at, expires_at) <= (${cutoff}::timestamptz - INTERVAL '30 days')
+          OR (
+            status IN ('revoked', 'expired')
+            AND COALESCE(last_activity_at, created_at) <= (${cutoff}::timestamptz - INTERVAL '30 days')
+          )
+        )
+      RETURNING id::text
+    `);
+
+    if (expired.length > 0) {
+      await tx.execute(sql`
+        DELETE FROM public.capture_blobs b
+        WHERE b.company_id = ${scope.companyId}::uuid
+          AND b.expires_at IS NOT NULL
+          AND b.expires_at <= ${cutoff}::timestamptz
+          AND NOT EXISTS (
+            SELECT 1 FROM public.voucher_attachments va WHERE va.blob_id = b.id
+          )
+          AND NOT EXISTS (
+            SELECT 1 FROM public.capture_document_blobs cdb WHERE cdb.blob_id = b.id
+          )
+          AND NOT EXISTS (
+            SELECT 1 FROM public.capture_events ce WHERE ce.blob_id = b.id
+          )
+      `);
+
+      await recordAuditLogInTx(tx, {
+        companyId: scope.companyId,
+        userId: scope.userId,
+        action: "capture.sessions_purged",
+        entityType: "capture_session",
+        entityId: scope.companyId,
+        changes: { purgedCount: expired.length, cutoff },
+      });
+    }
+
+    return { purgedCount: expired.length };
+  });
+}

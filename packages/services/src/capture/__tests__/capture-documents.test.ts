@@ -13,6 +13,8 @@ import {
 import { calculateGstinChecksum } from "@indisoftpro/tax";
 import { createDraftVoucher, postVoucher } from "@indisoftpro/kernel";
 import { createAiConfigStore } from "../../ai/config";
+import { createAutomationService } from "../../automation";
+import { createCaptureSession } from "../sessions";
 import {
   computeIstFyKey,
   confirmCaptureDocument,
@@ -816,5 +818,84 @@ describe.skipIf(!url)("Wave 4 Document Pipeline, Kernel Confirm, Immutability & 
       SELECT COUNT(*)::int AS count FROM public.voucher_attachments WHERE company_id = ${tempCompanyId}::uuid
     `;
     expect(remaining?.count).toBe(0);
+  });
+
+  it("T9 (Scheduled Retention Sweep): automation runDueJobs time-travels to purge expired drafts & sessions while keeping posted attachments", async () => {
+    const tinyPng = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+      "base64",
+    );
+
+    const draftToExpire = await ingestCaptureDocument(
+      scopeA(),
+      {
+        sourceChannel: "upload",
+        fileName: "future-expire-draft.png",
+        declaredMime: "image/png",
+        bytes: tinyPng,
+        fixtureAiResult: {
+          voucherType: "purchase",
+          supplierName: "Timed Out Vendor",
+          supplierGstin: SUPPLIER_GSTIN,
+          buyerGstin: COMPANY_A_GSTIN,
+          invoiceNumber: "EXP-JOB-1",
+          invoiceDate: "2026-10-21",
+          taxableValue: "100.00",
+          totalAmount: "100.00",
+        },
+      },
+      sql,
+    );
+    const oldSession = await createCaptureSession(scopeA(), {
+      targetContext: "inbox",
+      sqlClient: sql,
+    });
+
+    // Posted voucher attachments in companyA MUST survive future retention sweep
+    const preAttachments = await withTenantTx(sql, companyA, userA, (tx) =>
+      tx.execute<{ count: number }>(drizzleSql`
+        SELECT COUNT(*)::int AS count FROM public.voucher_attachments
+        WHERE company_id = ${companyA}::uuid
+      `),
+    );
+    const postedCountBefore = preAttachments[0]?.count ?? 0;
+    expect(postedCountBefore).toBeGreaterThanOrEqual(1);
+
+    // Time-travel clock +90 days ahead into the future via automation runDueJobs()
+    const futureDate = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000);
+    const futureIsoDay = futureDate.toISOString().slice(0, 10);
+    const automation = createAutomationService();
+    const res = await automation.runDueJobs({
+      now: () => futureDate,
+      today: () => futureIsoDay,
+    });
+
+    expect(res.purgedCaptureDrafts).toBeGreaterThanOrEqual(1);
+    expect(res.purgedCaptureSessions).toBeGreaterThanOrEqual(1);
+    await expect(getCaptureDocument(scopeA(), draftToExpire.id, sql)).rejects.toThrow();
+
+    const sessRows = await withTenantTx(sql, companyA, userA, (tx) =>
+      tx.execute<{ count: number }>(drizzleSql`
+        SELECT COUNT(*)::int AS count FROM public.capture_sessions
+        WHERE id = ${oldSession.sessionId}::uuid
+      `),
+    );
+    expect(sessRows[0]?.count).toBe(0);
+
+    const postAttachments = await withTenantTx(sql, companyA, userA, (tx) =>
+      tx.execute<{ count: number }>(drizzleSql`
+        SELECT COUNT(*)::int AS count FROM public.voucher_attachments
+        WHERE company_id = ${companyA}::uuid
+      `),
+    );
+    expect(postAttachments[0]?.count).toBe(postedCountBefore);
+
+    const auditSessionPurge = await withTenantTx(sql, companyA, userA, (tx) =>
+      tx.execute<{ count: number }>(drizzleSql`
+        SELECT COUNT(*)::int AS count FROM public.audit_log
+        WHERE company_id = ${companyA}::uuid AND action = 'capture.sessions_purged'
+      `),
+    );
+    expect(auditSessionPurge[0]?.count).toBeGreaterThanOrEqual(1);
   });
 });

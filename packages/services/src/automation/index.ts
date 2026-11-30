@@ -13,6 +13,10 @@ import {
 } from "@indisoftpro/kernel";
 import type { ReportScope } from "@indisoftpro/contracts";
 import {
+  purgeExpiredCaptureDrafts,
+  purgeExpiredCaptureSessions,
+} from "../capture";
+import {
   type Clock,
   type NotificationSink,
   defaultEmailSink,
@@ -206,7 +210,12 @@ export interface AutomationService {
     runId: string,
     clock?: Clock,
   ): Promise<JobRunRow>;
-  runDueJobs(clock?: Clock): Promise<{ ran: number; failed: number }>;
+  runDueJobs(clock?: Clock): Promise<{
+    ran: number;
+    failed: number;
+    purgedCaptureDrafts: number;
+    purgedCaptureSessions: number;
+  }>;
 
   listRules(scope: ReportScope): Promise<ReminderRuleRow[]>;
   createRule(
@@ -720,12 +729,22 @@ export function createAutomationService(deps?: {
 
   async function runDueJobs(
     clock: Clock = systemClock,
-  ): Promise<{ ran: number; failed: number }> {
+  ): Promise<{
+    ran: number;
+    failed: number;
+    purgedCaptureDrafts: number;
+    purgedCaptureSessions: number;
+  }> {
     const runner =
       process.env.JOB_RUNNER_DATABASE_URL &&
       process.env.JOB_RUNNER_DATABASE_URL !== ""
         ? createDb(process.env.JOB_RUNNER_DATABASE_URL)
         : createDb();
+    const runnerSql =
+      process.env.JOB_RUNNER_DATABASE_URL &&
+      process.env.JOB_RUNNER_DATABASE_URL !== ""
+        ? createSql(process.env.JOB_RUNNER_DATABASE_URL)
+        : createSql();
     const due = await runner.execute<{
       id: string;
       companyId: string;
@@ -752,7 +771,43 @@ export function createAutomationService(deps?: {
         failed += 1;
       }
     }
-    return { ran, failed };
+
+    // T9 / DEC-02: Sweep expired unposted capture drafts & companion sessions (retention = 30 days)
+    let purgedCaptureDrafts = 0;
+    let purgedCaptureSessions = 0;
+    const cutoffIso = `${clock.today()}T23:59:59+05:30`;
+    const companies = await runner.execute<{
+      companyId: string;
+      userId: string;
+    }>(sql`
+      SELECT id::text AS "companyId", owner_user_id AS "userId"
+      FROM public.company
+      ORDER BY created_at DESC
+      LIMIT 500
+    `);
+    for (const c of companies) {
+      const sweepScope: ReportScope = {
+        companyId: c.companyId,
+        userId: c.userId,
+        period: { key: "custom", from: clock.today(), to: clock.today() },
+      };
+      try {
+        const d = await purgeExpiredCaptureDrafts(sweepScope, {
+          asOfIsoTimestamp: cutoffIso,
+          sqlClient: runnerSql,
+        });
+        const s = await purgeExpiredCaptureSessions(sweepScope, {
+          asOfIsoTimestamp: cutoffIso,
+          sqlClient: runnerSql,
+        });
+        purgedCaptureDrafts += d.purgedCount;
+        purgedCaptureSessions += s.purgedCount;
+      } catch {
+        failed += 1;
+      }
+    }
+
+    return { ran, failed, purgedCaptureDrafts, purgedCaptureSessions };
   }
 
   async function listRules(scope: ReportScope): Promise<ReminderRuleRow[]> {

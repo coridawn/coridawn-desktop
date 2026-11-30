@@ -3,9 +3,9 @@
 ## NOW
 - **Wave:** W5 Hardening (`feat/capture-w5-hardening`)
 - **Next 3 actions:**
-  1. T9: Wire capture draft/session purge into `packages/services/src/automation/index.ts` (`runDueJobs`) + `books-health.test.ts` + time-travel purge test.
-  2. T10: Create `scripts/capture-bundle-budget.mjs` enforcing two-part `/s` JS budget & zero heavy dashboard chunks.
-  3. T11–T13: GST state master diff (`CAS-002`), `MORNING_REPORT.md` governance & Risk Register, `MERGE_PLAN.md`, and final end gate.
+  1. T10: Create `scripts/capture-bundle-budget.mjs` enforcing two-part `/s` JS budget & zero heavy dashboard chunks.
+  2. T11: GST state master diff (`GST_STATES_SEED`, `GST_STATES`, `GST_POS_STATES` vs NIC MasterCodes) in `ca-signoff.md` (`CAS-002`) & `VERIFY_REPORT.md`.
+  3. T12–T13: `MORNING_REPORT.md` governance & Risk Register, `MERGE_PLAN.md`, and single final end gate.
 
 ## DONE
 - [x] Setup `feat/capture-w5-hardening` from `f756ba13` (`5e9f1d84`)
@@ -16,7 +16,8 @@
 - [x] T5: Diff-scoped ESLint on 71 W1–W5 changed `.ts/.tsx/.js` files -> 0 errors, 0 new warnings (fixed unused `SW_VERSION` in `sw.js`) (`5bc34bea`)
 - [x] T6: Separated NIC IRN payload `Version: "1.1"` from IRP API `1.03`/`1.04`, updated `ca-signoff.md` & `BLOCKED.md` `BLK-014` (`e4f39cc5`)
 - [x] T7: Created `docs/capture/TEST_MATRIX.md`, moved SQL out of `blob/route.ts` into `getCaptureDocumentPrimaryBlob`, passed `auth-matrix` (5/5), `capture-companion` (8/8), `capture-documents` (8/8), `capture-barcode-stock` (7/7) (`9486f88c`)
-- [x] T8: Audited `sharp@0.35.5`, `pdf-parse@2.4.5`, `jsqr@1.4.0`, `zxing-wasm@3.1.8` (0 capture advisories, Apache-2.0/MIT); hardened `extractPdfTextSafe` (5 MB / 20 pages / 10s timeout + `destroy()` + `isEvalSupported: false`, 9/9 pass)
+- [x] T8: Audited `sharp@0.35.5`, `pdf-parse@2.4.5`, `jsqr@1.4.0`, `zxing-wasm@3.1.8` (0 capture advisories, Apache-2.0/MIT); hardened `extractPdfTextSafe` (5 MB / 20 pages / 10s timeout + `destroy()` + `isEvalSupported: false`, 9/9 pass) (`7c609c2d`)
+- [x] T9: Wired `purgeExpiredCaptureDrafts` + `purgeExpiredCaptureSessions` into `automation.runDueJobs`, verified `capture-documents` (10/10) + `books-health` (3/3) + `services` typecheck pass
 
 ## INTERFACES
 - `apps/app/src/app/s/barcode-fallback.ts`: `hasNativeFullBarcodeDetector`, `initZxingFallback`, `decodeFrameWithZxingFallback`, `UNSUPPORTED_SCANNER_MESSAGE`
