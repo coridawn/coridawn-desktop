@@ -1,7 +1,6 @@
 import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 import jsQR from "jsqr";
-import { PDFParse } from "pdf-parse";
 import sharp from "sharp";
 import { z } from "zod";
 import { createMaskingVault, maskText } from "@indisoftpro/ai";
@@ -166,6 +165,7 @@ export async function extractPdfTextSafe(
     throw new Error("Encrypted or password-protected PDFs are not accepted.");
   }
 
+  const { PDFParse } = await import("pdf-parse");
   const parser = new PDFParse({
     data: new Uint8Array(buffer),
     isEvalSupported: false,

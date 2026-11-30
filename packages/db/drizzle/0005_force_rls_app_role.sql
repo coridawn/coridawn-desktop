@@ -21,11 +21,24 @@ END
 $$;
 
 -- Managed Postgres (e.g. Supabase) disallows ALTER ROLE ... NOSUPERUSER / GRANT app TO indisoftpro
--- under non-superuser owner roles; CREATE ROLE above already defaults to NOSUPERUSER NOBYPASSRLS.
--- ALTER ROLE app WITH NOSUPERUSER NOBYPASSRLS NOREPLICATION;
+-- under non-superuser owner roles; local/CI superuser `indisoftpro` needs both for SET ROLE app tests.
+DO $$
+BEGIN
+  ALTER ROLE app WITH NOSUPERUSER NOBYPASSRLS NOREPLICATION;
+EXCEPTION WHEN insufficient_privilege THEN
+  NULL;
+END
+$$;
 
--- Allow the test harness superuser to step down into the app role for denial assertions.
--- GRANT app TO indisoftpro;
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'indisoftpro') THEN
+    GRANT app TO indisoftpro;
+  END IF;
+EXCEPTION WHEN insufficient_privilege THEN
+  NULL;
+END
+$$;
 
 GRANT USAGE ON SCHEMA public TO app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO app;

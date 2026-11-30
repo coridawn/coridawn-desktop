@@ -21,6 +21,7 @@ const nextConfig: NextConfig = {
     "@indisoftpro/identicon",
     "@indisoftpro/validation",
   ],
+  serverExternalPackages: ["pdf-parse", "pdfjs-dist"],
   poweredByHeader: false,
   reactStrictMode: true,
   async headers() {
