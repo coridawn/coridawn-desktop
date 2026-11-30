@@ -35,12 +35,27 @@ const clientMap = (globalThis.__indisoftpro_sql_clients__ ??= new Map());
 const dbMap = (globalThis.__indisoftpro_drizzle_dbs__ ??= new Map());
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
+function tryParseUrl(raw: string | undefined): URL | null {
+  if (!raw || !raw.trim()) return null;
+  try {
+    return new URL(raw.trim());
+  } catch {
+    return null;
+  }
+}
+
 /** Resolves TLS requirement for Postgres connections (required for non-loopback prod). */
 export function resolvePostgresSslOption(
   url: string,
   env: Record<string, string | undefined> = process.env,
 ): "require" | false | undefined {
-  const parsed = new URL(url);
+  const parsed = tryParseUrl(url);
+  if (!parsed) {
+    return env.NODE_ENV === "production" ||
+      env.PGSSLMODE?.toLowerCase() === "require"
+      ? "require"
+      : undefined;
+  }
   const host = parsed.hostname.toLowerCase();
   const isLoopback = host === "localhost" || host === "127.0.0.1" || host === "::1";
   if (isLoopback) return false;
@@ -80,11 +95,18 @@ export function resolveMigrationDatabaseUrl(
   return candidate;
 }
 
-/** Creates or retrieves a cached postgres.js client with proper date parsing for timestamps (OIDs 1114 and 1184). */
-export function createSql(
-  url = process.env.DATABASE_URL ?? DEFAULT_DATABASE_URL,
-): Sql {
+function resolveRuntimeDatabaseUrl(explicitUrl?: string): string {
+  const raw =
+    explicitUrl !== undefined
+      ? explicitUrl
+      : (process.env.DATABASE_URL ?? DEFAULT_DATABASE_URL);
+  const url = raw.trim();
   if (!url) throw new Error("DATABASE_URL is not set");
+  return url;
+}
+
+function getOrCreateSql(explicitUrl?: string): Sql {
+  const url = resolveRuntimeDatabaseUrl(explicitUrl);
   if (process.env.QA_MODE === "1") assertQaDatabaseUrl(url);
   let client = clientMap.get(url);
   if (!client) {
@@ -114,17 +136,57 @@ export function createSql(
   return client;
 }
 
-/** Creates or retrieves a cached Drizzle DB instance. */
-export function createDb(
-  url = process.env.DATABASE_URL ?? DEFAULT_DATABASE_URL,
+function getOrCreateDb(
+  explicitUrl?: string,
 ): PostgresJsDatabase<typeof schema> {
+  const url = resolveRuntimeDatabaseUrl(explicitUrl);
   let db = dbMap.get(url);
   if (!db) {
-    const sql = createSql(url);
+    const sql = getOrCreateSql(url);
     db = drizzle(sql, { schema });
     dbMap.set(url, db);
   }
   return db as PostgresJsDatabase<typeof schema>;
+}
+
+/** Creates or retrieves a lazy cached postgres.js client (defers URL parsing and connection until first query). */
+export function createSql(explicitUrl?: string): Sql {
+  const target = (() => {}) as unknown as Sql;
+  return new Proxy(target, {
+    apply(_t, thisArg, args) {
+      const real = getOrCreateSql(explicitUrl) as any;
+      return Reflect.apply(real, thisArg, args);
+    },
+    get(_t, prop) {
+      if (prop === "then") return undefined;
+      const real = getOrCreateSql(explicitUrl) as any;
+      const val = Reflect.get(real, prop, real);
+      return typeof val === "function" ? val.bind(real) : val;
+    },
+    set(_t, prop, value) {
+      return Reflect.set(getOrCreateSql(explicitUrl) as any, prop, value);
+    },
+    has(_t, prop) {
+      return Reflect.has(getOrCreateSql(explicitUrl) as any, prop);
+    },
+  });
+}
+
+/** Creates or retrieves a lazy cached Drizzle DB instance (defers URL parsing and connection until first query). */
+export function createDb(
+  explicitUrl?: string,
+): PostgresJsDatabase<typeof schema> {
+  return new Proxy({} as PostgresJsDatabase<typeof schema>, {
+    get(_t, prop) {
+      if (prop === "then") return undefined;
+      const real = getOrCreateDb(explicitUrl) as any;
+      const val = Reflect.get(real, prop, real);
+      return typeof val === "function" ? val.bind(real) : val;
+    },
+    has(_t, prop) {
+      return Reflect.has(getOrCreateDb(explicitUrl) as any, prop);
+    },
+  });
 }
 
 export { schema };
