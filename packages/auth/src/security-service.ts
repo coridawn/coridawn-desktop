@@ -12,6 +12,9 @@ import {
   ACCOUNTS_URL,
   APP_URL,
   getAllowedOrigins,
+  getDefaultFromEmail,
+  normalizeRootDomain,
+  resolveUrls,
 } from "@indisoftpro/config/urls";
 import { auth } from "./auth";
 import { getAuthRuntimeConfig } from "./config";
@@ -55,6 +58,32 @@ export async function emitAuthEmail(
   entry: Omit<DevEmailEntry, "id" | "createdAt">,
 ): Promise<void> {
   if (!isDevOrQa()) {
+    const apiKey = process.env.RESEND_API_KEY?.trim();
+    if (!apiKey) {
+      throw new Error(
+        "Auth email delivery requires RESEND_API_KEY to be configured in production.",
+      );
+    }
+    const from = getDefaultFromEmail(process.env, "auth");
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from,
+        to: [entry.to],
+        subject: entry.subject,
+        html: entry.html,
+        text: entry.text,
+      }),
+    });
+    if (!response.ok) {
+      throw new Error(
+        `Failed to send verification email via Resend (HTTP ${response.status}).`,
+      );
+    }
     return;
   }
 
@@ -323,7 +352,12 @@ export async function createSessionCookieForUser(params: {
 
 export async function buildClearSessionCookies(): Promise<string[]> {
   const context = await auth.$context;
-  const cfg = getAuthRuntimeConfig(process.env, APP_URL, ACCOUNTS_URL);
+  const resolvedUrls = resolveUrls(process.env);
+  const cfg = getAuthRuntimeConfig(
+    process.env,
+    resolvedUrls.appUrl,
+    resolvedUrls.accountsUrl,
+  );
   const names = new Set([
     context.authCookies.sessionToken.name,
     "indisoftpro.session_token",
@@ -334,12 +368,12 @@ export async function buildClearSessionCookies(): Promise<string[]> {
 
   const headersOut: string[] = [];
   for (const name of names) {
-    const base = `${name}=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; SameSite=Lax`;
+    const secureFlag =
+      cfg.useSecureCookies || name.startsWith("__Secure-") ? "; Secure" : "";
+    const base = `${name}=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; SameSite=Lax${secureFlag}`;
     headersOut.push(base);
     if (cfg.crossSubDomainCookies.enabled && cfg.crossSubDomainCookies.domain) {
-      headersOut.push(
-        `${base}; Domain=.${cfg.crossSubDomainCookies.domain}${cfg.useSecureCookies ? "; Secure" : ""}`,
-      );
+      headersOut.push(`${base}; Domain=.${cfg.crossSubDomainCookies.domain}`);
     }
   }
   return headersOut;
@@ -818,6 +852,17 @@ export async function loginWithEmailPassword(params: {
   };
 }
 
+function resolvePasskeyRpId(originUrl: URL): string {
+  const host = originUrl.hostname.toLowerCase();
+  const rawDomain =
+    process.env.COOKIE_DOMAIN?.trim().toLowerCase().replace(/^\.+/, "") ||
+    normalizeRootDomain(process.env.ROOT_DOMAIN ?? process.env.NEXT_PUBLIC_ROOT_DOMAIN);
+  if (rawDomain && (host === rawDomain || host.endsWith(`.${rawDomain}`))) {
+    return rawDomain;
+  }
+  return host;
+}
+
 export async function generatePasskeyRegistrationChallenge(params: {
   userId: string;
   email: string;
@@ -825,7 +870,7 @@ export async function generatePasskeyRegistrationChallenge(params: {
   origin: string;
 }) {
   const rpUrl = new URL(params.origin);
-  const rpId = rpUrl.hostname;
+  const rpId = resolvePasskeyRpId(rpUrl);
   const challenge = toBase64Url(randomBytes(32));
 
   const existing = await sql<{ credential_id: string; transports: string[] }[]>`
@@ -906,7 +951,7 @@ export async function verifyAndSavePasskeyRegistration(params: {
   const verified = verifyRegistrationPayload({
     expectedChallenge: chRow.value,
     expectedOrigins: allowedOrigins,
-    expectedRpId: parsedOrigin.hostname,
+    expectedRpId: resolvePasskeyRpId(parsedOrigin),
     clientDataJSONBase64Url: params.credential.response.clientDataJSON,
     attestationObjectBase64Url: params.credential.response.attestationObject,
   });
@@ -960,7 +1005,7 @@ export async function generatePasskeyLoginChallenge(params: {
   email?: string | null;
   origin: string;
 }) {
-  const rpId = new URL(params.origin).hostname;
+  const rpId = resolvePasskeyRpId(new URL(params.origin));
   const challenge = toBase64Url(randomBytes(32));
   const challengeId = randomUUID();
 
@@ -1059,7 +1104,7 @@ export async function verifyPasskeyLoginChallenge(params: {
   const { newCounter } = verifyAuthenticationPayload({
     expectedChallenge: chRow.value,
     expectedOrigins: allowedOrigins,
-    expectedRpId: parsedOrigin.hostname,
+    expectedRpId: resolvePasskeyRpId(parsedOrigin),
     storedPublicKeyPem: pk.public_key,
     storedCounter: pk.counter,
     clientDataJSONBase64Url: params.credential.response.clientDataJSON,

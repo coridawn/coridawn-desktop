@@ -1,4 +1,4 @@
-import { getAllowedOrigins } from "@indisoftpro/config/urls";
+import { getAllowedOrigins, normalizeRootDomain } from "@indisoftpro/config/urls";
 
 export interface AuthRuntimeConfig {
   secret: string;
@@ -19,6 +19,17 @@ function isWithinCookieDomain(hostname: string, domain: string): boolean {
   return hostname === domain || hostname.endsWith(`.${domain}`);
 }
 
+function isLoopbackOrLocaltest(hostname: string): boolean {
+  const h = hostname.toLowerCase();
+  return (
+    h === "localhost" ||
+    h === "127.0.0.1" ||
+    h === "::1" ||
+    h === "localtest.me" ||
+    h.endsWith(".localtest.me")
+  );
+}
+
 export function getAuthRuntimeConfig(
   env: NodeJS.ProcessEnv,
   appUrl: string,
@@ -33,19 +44,31 @@ export function getAuthRuntimeConfig(
 
   const app = new URL(appUrl);
   const accounts = new URL(accountsUrl);
-  const isLocalhost =
-    app.hostname === "localhost" ||
-    app.hostname === "127.0.0.1" ||
-    accounts.hostname === "localhost" ||
-    accounts.hostname === "127.0.0.1";
+  const isStrictProduction =
+    env.NODE_ENV === "production" &&
+    env.QA_MODE !== "1" &&
+    !isLoopbackOrLocaltest(app.hostname) &&
+    !isLoopbackOrLocaltest(accounts.hostname);
 
-  const useSecureCookies =
-    env.NODE_ENV === "production" && env.QA_MODE !== "1" && !isLocalhost;
-  if (!useSecureCookies) {
+  const explicitDomain = env.COOKIE_DOMAIN?.trim().toLowerCase().replace(/^\.+/, "");
+  const rootDomain = normalizeRootDomain(
+    env.ROOT_DOMAIN ?? env.NEXT_PUBLIC_ROOT_DOMAIN,
+  );
+  const candidateDomain = explicitDomain || rootDomain || undefined;
+  const domainMatchesBoth = Boolean(
+    candidateDomain &&
+      candidateDomain !== "localhost" &&
+      isWithinCookieDomain(app.hostname.toLowerCase(), candidateDomain) &&
+      isWithinCookieDomain(accounts.hostname.toLowerCase(), candidateDomain),
+  );
+
+  if (!isStrictProduction) {
     return {
       secret,
       useSecureCookies: false,
-      crossSubDomainCookies: { enabled: false },
+      crossSubDomainCookies: domainMatchesBoth && candidateDomain
+        ? { enabled: true, domain: candidateDomain }
+        : { enabled: false },
     };
   }
 
@@ -55,21 +78,15 @@ export function getAuthRuntimeConfig(
     );
   }
 
-  const configuredDomain = env.COOKIE_DOMAIN?.trim().toLowerCase();
-  const domain = configuredDomain?.replace(/^\.+/, "");
-  if (
-    !domain ||
-    !isWithinCookieDomain(app.hostname.toLowerCase(), domain) ||
-    !isWithinCookieDomain(accounts.hostname.toLowerCase(), domain)
-  ) {
+  if (!candidateDomain || !domainMatchesBoth) {
     throw new Error(
-      "COOKIE_DOMAIN must be configured as a shared parent domain of APP_URL and ACCOUNTS_URL.",
+      "COOKIE_DOMAIN (or ROOT_DOMAIN) must be configured as a shared parent domain of APP_URL and ACCOUNTS_URL.",
     );
   }
 
   return {
     secret,
     useSecureCookies: true,
-    crossSubDomainCookies: { enabled: true, domain },
+    crossSubDomainCookies: { enabled: true, domain: candidateDomain },
   };
 }
