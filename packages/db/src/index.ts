@@ -151,6 +151,9 @@ function getOrCreateDb(
 
 /** Creates or retrieves a lazy cached postgres.js client (defers URL parsing and connection until first query). */
 export function createSql(explicitUrl?: string): Sql {
+  if (process.env.QA_MODE === "1" && explicitUrl) {
+    assertQaDatabaseUrl(explicitUrl.trim());
+  }
   const target = (() => {}) as unknown as Sql;
   return new Proxy(target, {
     apply(_t, thisArg, args) {
