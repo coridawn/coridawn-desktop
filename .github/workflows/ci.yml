@@ -54,7 +54,7 @@ jobs:
       - run: pnpm lint
       - run: pnpm db:migrate
       - run: pnpm exec tsx scripts/qa-seed.ts
-      - run: pnpm test -- --concurrency=2
+      - run: pnpm exec turbo run test --concurrency=2
       - run: pnpm build
       - run: node scripts/gen-modules.mjs --check
       - run: pnpm qa:bundle-check
