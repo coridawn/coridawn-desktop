@@ -17,6 +17,8 @@
     "db:down": "docker compose down",
     "db:migrate": "pnpm --filter @indisoftpro/db db:migrate && pnpm db:migrate:lanes && pnpm exec tsx scripts/seed-hsn.ts",
     "db:migrate:lanes": "node packages/db/scripts/migrate-lanes.mjs",
+    "db:migrate:prod": "node scripts/db-migrate-prod.mjs",
+    "db:seed:reference": "pnpm exec tsx scripts/db-seed-reference.ts",
     "db:check": "pnpm exec tsx scripts/db-check.ts",
     "duplicates:report": "tsx scripts/duplicates-report.ts",
     "prod:readiness": "pnpm exec tsx scripts/prod-readiness.ts",
