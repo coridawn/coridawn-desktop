@@ -1,3 +1,4 @@
+import { getTrustedClientIp } from "@indisoftpro/config/http";
 import { getAllowedOrigins } from "@indisoftpro/config/urls";
 
 export function assertSameOriginRequest(request: Request): void {
@@ -40,8 +41,7 @@ export function extractClientMeta(request: Request): {
   ipAddress: string | null;
   userAgent: string | null;
 } {
-  const fwd = request.headers.get("x-forwarded-for");
-  const ip = fwd ? fwd.split(",")[0]?.trim() || null : null;
+  const ip = getTrustedClientIp(request.headers, process.env);
   const ua = request.headers.get("user-agent");
   return { ipAddress: ip, userAgent: ua };
 }
