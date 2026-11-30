@@ -1,25 +1,7 @@
 # Owner Next Steps — Private Beta Go-Live (`coridawn` / `LAYOUT = B`)
 
 > **SECURITY BLOCKER — DO FIRST (Before Any Production Data or Public Access):**  
-> Rotate the Postgres database password for role `postgres.ujonrnbwkpcfnqdshnty` (`aws-0-ap-southeast-2.pooler.supabase.com`) in Supabase **immediately**. That legacy file (`packages/db/src/alter-audit-direct.mjs`) existed in earlier `tanishq-xin/isp` git history (`0d4a8286`). It has been deleted from `HEAD` (`dfd160f1`), is stripped from the `coridawn/*` split history, and is NOT in Vercel — rotating the password in Supabase invalidates the old credential permanently.
-
----
-
-## Pre-Step: Push Split Repositories (`S3` Was Blocked by Git Auth)
-
-Your `coridawn` GitHub organization repositories (`coridawn/coridawn-desktop.git`, `coridawn/coridawn-auth.git`, `coridawn/coridawn-website.git`) returned `Repository not found` from this workstation because the local Windows Git Credential Manager is signed in as `tanishq-xin` without org repo access (no SSH key or `gh` CLI was installed).
-
-1. Sign into Git/GitHub CLI with an account that has `repo` + `workflow` write access to `coridawn/*` (`gh auth login` or Windows Credential Manager / SSH key).
-2. Verify all three org repos are reachable and empty:
-   ```powershell
-   git ls-remote https://github.com/coridawn/coridawn-desktop.git
-   git ls-remote https://github.com/coridawn/coridawn-website.git
-   git ls-remote https://github.com/coridawn/coridawn-auth.git
-   ```
-3. Run the verified history-preserving split script (or replicate Phase S2 from `docs/deploy/RELEASE_LOG.md`) from a clean temp directory to push `main` and tag `v0.1.0-private-beta` (non-force!) to:
-   - `https://github.com/coridawn/coridawn-desktop.git`
-   - `https://github.com/coridawn/coridawn-website.git`
-4. Leave `coridawn/coridawn-auth.git` **untouched and empty** under `LAYOUT = B` (it can remain reserved or be archived in GitHub Settings).
+> Rotate the Postgres database password for role `postgres.ujonrnbwkpcfnqdshnty` (`aws-0-ap-southeast-2.pooler.supabase.com`) in Supabase **immediately**. That legacy file (`packages/db/src/alter-audit-direct.mjs`) existed in earlier `tanishq-xin/isp` git history (`0d4a8286`). It has been deleted from `HEAD` (`dfd160f1`), is stripped from the `coridawn/coridawn-desktop` history, and is NOT in Vercel — rotating the password in Supabase invalidates the old credential permanently.
 
 ---
 
@@ -28,13 +10,15 @@ Your `coridawn` GitHub organization repositories (`coridawn/coridawn-desktop.git
 1. Create/open your Supabase project (`ap-south-1` / Mumbai recommended to match Vercel `bom1`).
 2. Run [`scripts/create-app-role.sql`](../../scripts/create-app-role.sql) in the Supabase SQL Editor (creates the least-privilege `NOBYPASSRLS` application role; replace the role password placeholder before executing).
 3. Copy both connection strings (**do NOT append `?pgbouncer=true`** — `postgres.js` rejects unknown startup query params on PostgreSQL 17 and already disables prepared statements automatically):
-   - **`DATABASE_URL`** (Runtime): Supavisor **Transaction Pooler** (`:6543`) using the `app` role (`?sslmode=require`).
-   - **`DATABASE_URL_DIRECT`** (Migrations): Supavisor **Session-Mode Pooler** (`aws-0-<region>.pooler.supabase.com:5432`) with the `postgres` role (`?sslmode=require`) if your local machine/CI is IPv4-only, or Direct IPv6 (`db.<ref>.supabase.co:5432`).
+   - **Important Supavisor username rule:** Every Supavisor pooler URL (`*.pooler.supabase.com`) **must** use `<role>.<project-ref>` as the username (for example `indisoftpro_app.<project-ref>` / `app.<project-ref>` on `:6543`, and `postgres.<project-ref>` on `:5432`), NOT the bare role name (`app` / `postgres`). Only the direct IPv6 endpoint (`db.<project-ref>.supabase.co:5432`) uses the bare role name.
+   - **`DATABASE_URL`** (Runtime): Supavisor **Transaction Pooler** (`postgresql://indisoftpro_app.<project-ref>:<APP_PASS>@aws-0-<region>.pooler.supabase.com:6543/postgres?sslmode=require`).
+   - **`DATABASE_URL_DIRECT`** (Migrations): Supavisor **Session-Mode Pooler** (`postgresql://postgres.<project-ref>:<PASS>@aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require`) on IPv4 networks, or Direct IPv6 (`postgresql://postgres:<PASS>@db.<project-ref>.supabase.co:5432/postgres?sslmode=require`).
 4. From a clean `coridawn-desktop` checkout (with `DATABASE_URL` and `DATABASE_URL_DIRECT` exported in your shell):
    ```powershell
    pnpm prod:readiness
-   $env:PROD_MIGRATE = "1"; pnpm db:migrate:prod
+   $env:PROD_MIGRATE = "YES"; pnpm db:migrate:prod -- --confirm-host aws-0-ap-south-1.pooler.supabase.com
    pnpm db:seed:reference
+   node scripts/db-prod-preflight.mjs
    ```
    Confirm `gst_state = 40` and `hsn_sac_master = 39`.
 
@@ -68,8 +52,8 @@ Vercel Hobby does not support direct GitHub App integration on private organizat
    - `VERCEL_TOKEN`
    - `VERCEL_ORG_ID` = `team_5HKg4eqbLw0QIlKftpiNVXzm`
    - `VERCEL_PROJECT_ID` = `prj_yuuDvJtM7ZVA5AKQ1ubclIxLi2AN`
-4. Review `.github/CODEOWNERS` in both repos (defaults to `@tanishq-xin`; update to your preferred org member/team handle if needed).
-5. In **GitHub Org/Repo Settings -> Code security**: enable **Dependabot alerts** and **Dependabot security updates** (available on free private repos). See Step 11 for secret scanning/push protection & rulesets (Team plan check).
+4. `.github/CODEOWNERS` defaults to `@tanishq-coridawn` in both repositories; update if adding other org maintainers.
+5. In **GitHub Repo Settings -> Code security**: enable **Dependabot alerts** and **Dependabot security updates** (available on free private repos). See Step 11 for secret scanning/push protection & rulesets.
 
 ---
 
@@ -77,6 +61,7 @@ Vercel Hobby does not support direct GitHub App integration on private organizat
 
 In Google Cloud Console -> APIs & Services -> Credentials -> OAuth 2.0 Client ID:
 
+- **Consent screen:** Keep the Google OAuth consent screen in **Testing** with the private-beta tester emails added as Test Users until formal Google verification.
 - **Authorized JavaScript origins:**
   - `https://accounts.coridawn.com`
   - `https://app.coridawn.com`
@@ -100,7 +85,7 @@ Verify a **dedicated subdomain** (`send.coridawn.com`) in Resend rather than ape
 
 ---
 
-## Step 6: Cloudflare DNS, Redirects, CAA, DNSSEC & DMARC
+## Step 6: Cloudflare DNS, Redirects, DNSSEC & DMARC
 
 Vercel domain configuration lookup (`get_domain_config`) already attached all three hosts and returned these exact Cloudflare DNS targets (Cloudflare nameservers detected: `syeef.ns.cloudflare.com`, `zara.ns.cloudflare.com`):
 
@@ -113,17 +98,17 @@ Vercel domain configuration lookup (`get_domain_config`) already attached all th
    - Create a **Proxied (Orange Cloud)** placeholder record at apex `@` (`A` `192.0.2.1` or `AAAA` `100::`) so Cloudflare edge receives apex HTTP requests.
    - Add a Cloudflare **Redirect Rule** (`301` / Permanent, preserve path & query string): when Hostname equals `coridawn.com` -> redirect to `https://www.coridawn.com${uri.path}`.
 3. **Secondary Domain `coridawn.in` (301 Path-Preserving Redirect Zone):**
-   - Ensure `coridawn.in` (`@` and `www`) has proxied placeholder DNS (`AAAA` `100::`) and a zone **Bulk/Single Redirect Rule** (`301`, preserve path + query string) from `coridawn.in/*` and `*.coridawn.in/*` to `https://www.coridawn.com` (or host-mapped if needed). Note: any legacy `cordawn.in` typo references were removed in `deploy-ready`.
+   - Ensure `coridawn.in` (`@` and `www`) has proxied placeholder DNS (`AAAA` `100::`) and a zone **Bulk/Single Redirect Rule** (`301`, preserve path + query string) from `coridawn.in/*` and `*.coridawn.in/*` to `https://www.coridawn.com` (or host-mapped if needed).
 4. **Leave Google Workspace Untouched:** Do **not** modify existing root `MX`, root `TXT` SPF, or `google._domainkey` DKIM records on `coridawn.com`.
 5. **DMARC (`_dmarc.coridawn.com`):** Start with `v=DMARC1; p=none; rua=mailto:support@coridawn.com; fo=1` (tighten to `quarantine` / `reject` after reviewing aggregate reports).
-6. **CAA Records:** Add `CAA` `0 issue "letsencrypt.org"` and `0 issue "pki.goog"` (required by Vercel SSL certificates alongside Cloudflare).
+6. **CAA Records (Optional, do later):** Do **not** add CAA records during initial launch — wrong CAA records can block Cloudflare's own Universal SSL certificate for the proxied apex (`coridawn.com`). Add `CAA` later only after verifying all Cloudflare/Vercel certificates are active.
 7. **DNSSEC:** Enable DNSSEC in Cloudflare DNS -> Settings, then copy the generated **DS record** (Key Tag, Algorithm, Digest Type, Digest) into **Hostinger** domain DNSSEC settings.
 
 ---
 
 ## Step 7: Trigger Deploy & Run Live Smoke Check
 
-1. Once secrets + DNS are configured, trigger the GitHub Actions workflows (push to `main` or `workflow_dispatch` on `Deploy Auth` -> `Deploy Desktop` -> `Deploy Website` in release order per [`docs/ECOSYSTEM.md`](../ECOSYSTEM.md)).
+1. Once secrets + DNS are configured, trigger the GitHub Actions workflows (`Deploy Auth` -> `Deploy Desktop` -> `Deploy Website` in release order per [`docs/ECOSYSTEM.md`](../ECOSYSTEM.md)).
 2. Verify all endpoints, TLS headers, robots, and auth redirects:
    ```powershell
    node scripts/smoke-live.mjs --root coridawn.com
@@ -145,13 +130,11 @@ Vercel domain configuration lookup (`get_domain_config`) already attached all th
 `d:\indisoftpro` was left 100% untouched. Notice `apps/app/src/app/choose/choose-client.tsx` is modified in `d:\indisoftpro` AND also exists on `chore/release-prep` (expect a merge conflict there):
 
 ```powershell
-# 1. Snapshot WIP safely on a dedicated branch inside d:\indisoftpro
 Set-Location d:\indisoftpro
 git checkout -b wip/pre-org-sync
 git add -A
 git commit -m "wip: snapshot local workspace changes before syncing coridawn-desktop"
 
-# 2. Point remote or add coridawn-desktop remote and merge main cleanly
 git remote add coridawn https://github.com/coridawn/coridawn-desktop.git
 git fetch coridawn main
 git merge coridawn/main

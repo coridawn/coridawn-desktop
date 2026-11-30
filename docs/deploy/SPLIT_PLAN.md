@@ -48,7 +48,7 @@
 
 - **`coridawn-desktop`** (`apps/app` + `apps/accounts` + `apps/tally-bridge` + all `packages/*` + `scripts/` + `docs/` + `content/`): retains one shared Drizzle migration stream, one Better Auth module, one `packages/services` & `packages/kernel`, and zero cross-repo package drift. Because `apps/accounts` already consumes 12 of 13 workspace packages transitively, `LAYOUT = A` would force high-churn multi-package vendoring and constant cross-repo lockstep PRs.
 - **`coridawn-website`** (standalone extracted from `apps/web` + minimal `@indisoftpro/config`, `@indisoftpro/ui`, `@indisoftpro/i18n` workspace at repo root): keeps marketing/legal deployments fast, clean, and isolated with Next.js app directly at repository root (`Root Directory = ""` on Vercel).
-- **`coridawn-auth`**: reserved/empty GitHub repo under `LAYOUT = B` (do not push, do not delete; Vercel project `coridawn-auth` deploys from `coridawn-desktop` with Root Directory `apps/accounts`).
+- Under `LAYOUT = B`, no separate auth GitHub repo is used; Vercel project `coridawn-auth` deploys `apps/accounts` directly from `coridawn/coridawn-desktop`.
 
 ---
 

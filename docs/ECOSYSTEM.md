@@ -7,7 +7,6 @@
 | `coridawn/coridawn-desktop` | Main accounting monorepo (`apps/app`, `apps/accounts`, `apps/tally-bridge`, all `packages/*`, `scripts/`, `docs/`, `content/`) | `coridawn-desktop` (`prj_ic9z9OC6xpAeC6p6WWIh9jkmZnBK`) | `apps/app` | `https://app.coridawn.com` |
 | `coridawn/coridawn-desktop` (`apps/accounts`) | Authentication, sign-up/onboarding, organization switcher & Handoff | `coridawn-auth` (`prj_i18JVlJWDPW1e43fguCIqvHn5AXO`) | `apps/accounts` | `https://accounts.coridawn.com` |
 | `coridawn/coridawn-website` | Standalone public marketing site, `/privacy`, `/terms`, `/security`, `/contact`, `/api/health` | `coridawn-website` (`prj_yuuDvJtM7ZVA5AKQ1ubclIxLi2AN`) | `""` (repo root) | `https://www.coridawn.com` |
-| `coridawn/coridawn-auth` | **Reserved / empty** under `LAYOUT = B` (do not push; can be archived) | — | — | — |
 
 Archive reference repo (unmodified base history): `tanishq-xin/isp`.
 

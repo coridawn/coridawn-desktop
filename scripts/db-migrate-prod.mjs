@@ -61,6 +61,15 @@ async function main() {
       "DATABASE_URL_DIRECT points to transaction pooler (:6543 / pgbouncer=true). Use the direct Supabase host/port (:5432).",
     );
   }
+  if (
+    !local &&
+    parsed.hostname.endsWith(".pooler.supabase.com") &&
+    !decodeURIComponent(parsed.username).includes(".")
+  ) {
+    throw new Error(
+      "Supavisor pooler URLs require `<role>.<project-ref>` as the username (for example `postgres.<ref>`), not the bare role name.",
+    );
+  }
 
   console.log(`[db:migrate:prod] Step 1/2: Running Drizzle migrations against ${parsed.hostname}:${parsed.port || "5432"}`);
   const drizzleRes = spawnSync(

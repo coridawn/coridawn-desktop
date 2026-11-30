@@ -10,8 +10,7 @@
   - `apps/tally-bridge` — Optional Go local Tally bridge
   - `packages/*` — 13 internal workspace packages (`kernel`, `db`, `auth`, `tax`, `services`, `ai`, `ui`, `config`, `contracts`, `validation`, `importers`, `i18n`, `identicon`)
   - `scripts/`, `docs/`, `content/` — QA tooling, DB migrations, statutory audit docs, help index
-- **`coridawn/coridawn-website`**: Standalone public marketing & legal site (`www.coridawn.com`, Vercel project `coridawn-website`)
-- **`coridawn/coridawn-auth`**: Reserved empty repo under `LAYOUT = B` (`apps/accounts` deploys directly from this monorepo).
+- **`coridawn/coridawn-website`**: Standalone public marketing & legal site (`www.coridawn.com`, Vercel project `coridawn-website`). (`apps/accounts` deploys directly from `coridawn/coridawn-desktop` to Vercel project `coridawn-auth` under `LAYOUT = B`.)
 
 See [docs/ECOSYSTEM.md](./docs/ECOSYSTEM.md) and [docs/deploy/SPLIT_PLAN.md](./docs/deploy/SPLIT_PLAN.md) for architecture and cross-service contracts.
 

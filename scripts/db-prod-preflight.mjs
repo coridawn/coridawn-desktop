@@ -30,6 +30,15 @@ async function main() {
 
   const parsedRuntime = new URL(runtimeUrl);
   const local = isLoopbackHost(parsedRuntime.hostname);
+  if (
+    !local &&
+    parsedRuntime.hostname.endsWith(".pooler.supabase.com") &&
+    !decodeURIComponent(parsedRuntime.username).includes(".")
+  ) {
+    throw new Error(
+      "Supavisor pooler URLs require `<role>.<project-ref>` as the username (for example `indisoftpro_app.<ref>` or `app.<ref>`), not the bare role name.",
+    );
+  }
   console.log(`[preflight] Checking runtime target ${redactHost(runtimeUrl)}`);
 
   const sql = postgres(runtimeUrl, {
