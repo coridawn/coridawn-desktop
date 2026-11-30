@@ -110,4 +110,34 @@ describe("T4 — Proxy Unauthenticated Allow-List, Bearer Boundary & Camera Head
       }
     }
   });
+
+  it("enforces R1 service-layer SQL isolation across all capture API routes and UI modules", () => {
+    const roots = [
+      path.resolve(process.cwd(), "apps/app/src/app/api/capture"),
+      path.resolve(process.cwd(), "apps/app/src/modules/capture"),
+    ];
+    const files: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          if (entry.name !== "__tests__") walk(full);
+        } else if (/\.(ts|tsx)$/.test(entry.name)) {
+          files.push(full);
+        }
+      }
+    };
+    roots.forEach(walk);
+    assert.ok(files.length >= 20, `Expected >=20 capture route/UI files, got ${files.length}`);
+
+    for (const file of files) {
+      const rel = path.relative(process.cwd(), file).replace(/\\/g, "/");
+      const src = fs.readFileSync(file, "utf8");
+      assert.doesNotMatch(
+        src,
+        /\bcreateSql\b|\bwithTenantTx\b|\bwithUserTx\b|from\s+["']drizzle-orm["']|\bFROM\s+public\.|\bINSERT\s+INTO\s+public\.|\bUPDATE\s+public\.|\bDELETE\s+FROM\s+public\./i,
+        `R1 violation: raw SQL or DB client helper found in ${rel}`,
+      );
+    }
+  });
 });

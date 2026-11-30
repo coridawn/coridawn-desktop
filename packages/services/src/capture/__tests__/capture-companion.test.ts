@@ -43,6 +43,11 @@ describe("Wave 2 Capture Blob & Barcode Security (Unit / Hostile Input)", () => 
 
     const postMeta = await sharp(res.buffer).metadata();
     expect(postMeta.exif).toBeUndefined();
+    const rawLatin = res.buffer.toString("latin1");
+    expect(rawLatin).not.toContain("TestCam");
+    expect(rawLatin).not.toContain("SecretGPS");
+    // JPEG APP1 (FF E1) Exif marker must be absent from output bytes
+    expect(res.buffer.includes(Buffer.from([0xff, 0xe1]))).toBe(false);
     expect(res.buffer.toString("latin1")).not.toContain("SecretGPS");
   });
 
@@ -354,5 +359,127 @@ describe.skipIf(!url)("Wave 2 Companion Bridge (Real Postgres 17 RLS & Race Test
     });
     expect(res.ok).toBe(false);
     if (!res.ok) expect(res.status).toBe(401);
+  });
+
+  it("enforces FORCE RLS across every capture table, hardens SECURITY DEFINER search_path, and never leaks tokens/PINs to DB or logs", async () => {
+    // 1. Verify all SECURITY DEFINER capture functions pin search_path = ''
+    const secDefFns = await sql<{ proname: string; prosecdef: boolean; proconfig: string[] | null }[]>`
+      SELECT p.proname, p.prosecdef, p.proconfig
+      FROM pg_proc p
+      JOIN pg_namespace n ON n.oid = p.pronamespace
+      WHERE n.nspname = 'public'
+        AND p.proname IN (
+          'consume_capture_pair_rate_limit',
+          'claim_capture_session_by_pin',
+          'claim_capture_session_by_token',
+          'resolve_capture_session_bearer'
+        )
+    `;
+    expect(secDefFns).toHaveLength(4);
+    for (const fn of secDefFns) {
+      expect(fn.prosecdef).toBe(true);
+      expect((fn.proconfig ?? []).some((c) => /^search_path=(""|)$/.test(c))).toBe(true);
+    }
+
+    // 2. Capture logs / audit_log & DB columns never store raw PIN, raw QR token, or raw bearer token
+    const logMessages: string[] = [];
+    const origLog = console.log;
+    const origWarn = console.warn;
+    const origErr = console.error;
+    console.log = (...args: unknown[]) => logMessages.push(args.map(String).join(" "));
+    console.warn = (...args: unknown[]) => logMessages.push(args.map(String).join(" "));
+    console.error = (...args: unknown[]) => logMessages.push(args.map(String).join(" "));
+
+    let createdPin = "";
+    let createdToken = "";
+    let issuedBearer = "";
+    try {
+      const s = await createCaptureSession(scopeA(), {
+        targetContext: "inbox",
+        sqlClient: sql,
+      });
+      createdPin = s.pin;
+      createdToken = s.token;
+
+      const claimed = await claimCompanionSession({
+        pin: s.pin,
+        clientIp: "203.0.113.88",
+        userAgent: "LeakCheckPhone/1.0",
+        sqlClient: sql,
+      });
+      expect(claimed.ok).toBe(true);
+      if (claimed.ok) issuedBearer = claimed.bearerToken;
+    } finally {
+      console.log = origLog;
+      console.warn = origWarn;
+      console.error = origErr;
+    }
+
+    const joinedLogs = logMessages.join("\n");
+    expect(joinedLogs).not.toContain(createdPin);
+    expect(joinedLogs).not.toContain(createdToken);
+    expect(joinedLogs).not.toContain(issuedBearer);
+
+    const dbRows = await sql.begin(async (tx) => {
+      await tx`SELECT set_config('app.company_id', ${companyA}, true)`;
+      return tx<{ pin_hash: string; token_hash: string; bearer_hash: string | null }[]>`
+        SELECT pin_hash, token_hash, bearer_hash
+        FROM public.capture_sessions
+        WHERE company_id = ${companyA}::uuid
+        ORDER BY created_at DESC
+        LIMIT 1
+      `;
+    });
+    expect(dbRows[0]?.pin_hash).not.toBe(createdPin);
+    expect(dbRows[0]?.token_hash).not.toBe(createdToken);
+    expect(dbRows[0]?.bearer_hash).not.toBe(issuedBearer);
+
+    // 3. Cross-tenant RLS under non-BYPASSRLS `app` role set to companyB must yield 0 companyA rows across ALL capture tables
+    const captureTables = [
+      "capture_sessions",
+      "capture_events",
+      "capture_blobs",
+      "capture_documents",
+      "capture_document_blobs",
+      "voucher_attachments",
+      "capture_stock_count_sessions",
+      "capture_stock_count_lines",
+    ] as const;
+
+    const rlsCounts = await sql.begin(async (tx) => {
+      await tx`SET LOCAL ROLE app`;
+      await tx`SELECT set_config('app.company_id', ${companyB}, true)`;
+      const out: Array<{ table: string; count: number }> = [];
+      for (const tbl of captureTables) {
+        const rows = await tx.unsafe<{ cnt: number }[]>(
+          `SELECT COUNT(*)::int AS cnt FROM public.${tbl} WHERE company_id = $1::uuid`,
+          [companyA],
+        );
+        out.push({ table: tbl, count: Number(rows[0]?.cnt ?? -1) });
+      }
+      return out;
+    });
+    for (const r of rlsCounts) {
+      expect(r.count, `Expected 0 leaked companyA rows in ${r.table} for companyB`).toBe(0);
+    }
+
+    // 4. Distributed N×M PIN-guessing across 2 fresh sessions & multiple IPs yields 0 claims
+    const s1 = await createCaptureSession(scopeA(), { targetContext: "inbox", sqlClient: sql });
+    const s2 = await createCaptureSession(scopeA(), { targetContext: "voucher", sqlClient: sql });
+    let distributedWins = 0;
+    for (let ipIdx = 0; ipIdx < 8; ipIdx++) {
+      for (const target of [s1.pin, s2.pin]) {
+        const wrong = String((Number(target) + 100 + ipIdx) % 100_000_000).padStart(8, "0");
+        const attempt = await claimCompanionSession({
+          pin: wrong,
+          clientIp: `198.51.100.${120 + ipIdx}`,
+          userAgent: `Bot/${ipIdx}`,
+          skipDelay: true,
+          sqlClient: sql,
+        });
+        if (attempt.ok) distributedWins++;
+      }
+    }
+    expect(distributedWins).toBe(0);
   });
 });

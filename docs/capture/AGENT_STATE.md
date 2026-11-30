@@ -3,9 +3,9 @@
 ## NOW
 - **Wave:** W5 Hardening (`feat/capture-w5-hardening`)
 - **Next 3 actions:**
-  1. T7: Write `docs/capture/TEST_MATRIX.md` + high-value gap tests (R1 SQL isolation on W4 routes, distributed PIN N×M, EXIF strip check, float guard, prompt injection total-unchanged, E2E scanner/share-target).
-  2. T8: Audit capture deps (`sharp`, `pdf-parse`, `jsqr`, `zxing-wasm`) & harden `extractPdfTextSafe` (5 MB / 20 pages / 10s timeout + `destroy()` + `isEvalSupported: false` + encrypted rejection).
-  3. T9–T11: Wire purge schedule into `automation/index.ts`, enforce two-part `/s` bundle budget, diff GST state masters vs NIC.
+  1. T8: Audit capture deps (`sharp`, `pdf-parse`, `jsqr`, `zxing-wasm`) & harden `extractPdfTextSafe` (5 MB / 20 pages / 10s timeout + `destroy()` + `isEvalSupported: false` + encrypted rejection).
+  2. T9: Wire purge schedule into `packages/services/src/automation/index.ts` (`runDueJobs`) + `books-health.test.ts` + time-travel purge test.
+  3. T10–T13: Two-part `/s` bundle budget script, GST state master diff, `MORNING_REPORT.md`, `MERGE_PLAN.md`, and final full gate.
 
 ## DONE
 - [x] Setup `feat/capture-w5-hardening` from `f756ba13` (`5e9f1d84`)
@@ -14,7 +14,8 @@
 - [x] T3: `sw.js` `SW_VERSION` + `activate` cache purge, `unregisterCaptureServiceWorkersAndCaches()` across all logout paths, and User A -> logout -> User B Playwright test (`4a292983`)
 - [x] T4: Proxy unauthenticated allow-list documented + `auth-matrix.test.ts` (4/4 pass) + live HTTP anon/bearer E2E matrix added (`30deb1ac`)
 - [x] T5: Diff-scoped ESLint on 71 W1–W5 changed `.ts/.tsx/.js` files -> 0 errors, 0 new warnings (fixed unused `SW_VERSION` in `sw.js`) (`5bc34bea`)
-- [x] T6: Separated NIC IRN payload `Version: "1.1"` from IRP API `1.03`/`1.04`, updated `ca-signoff.md` & `BLOCKED.md` `BLK-014` (17/17 tests + typecheck pass)
+- [x] T6: Separated NIC IRN payload `Version: "1.1"` from IRP API `1.03`/`1.04`, updated `ca-signoff.md` & `BLOCKED.md` `BLK-014` (`e4f39cc5`)
+- [x] T7: Created `docs/capture/TEST_MATRIX.md`, moved SQL out of `blob/route.ts` into `getCaptureDocumentPrimaryBlob`, passed `auth-matrix` (5/5), `capture-companion` (8/8), `capture-documents` (8/8), `capture-barcode-stock` (7/7)
 
 ## INTERFACES
 - `apps/app/src/app/s/barcode-fallback.ts`: `hasNativeFullBarcodeDetector`, `initZxingFallback`, `decodeFrameWithZxingFallback`, `UNSUPPORTED_SCANNER_MESSAGE`

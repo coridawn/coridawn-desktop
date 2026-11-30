@@ -790,6 +790,37 @@ export async function updateCaptureDocumentDraft(
   return getCaptureDocument(scope, documentId, client);
 }
 
+export async function getCaptureDocumentPrimaryBlob(
+  scope: ReportScope,
+  documentId: string,
+  sqlClient?: ReturnType<typeof createSql>,
+): Promise<{ mime: string; data: Buffer; fileName: string | null } | null> {
+  const client = sqlClient ?? defaultSql;
+  return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
+    const rows = await tx.execute<{
+      mime: string;
+      data: Buffer | Uint8Array;
+      file_name: string | null;
+    }>(sql`
+      SELECT cb.mime, cb.data, d.file_name
+      FROM public.capture_document_blobs cdb
+      JOIN public.capture_blobs cb ON cb.id = cdb.blob_id
+      JOIN public.capture_documents d ON d.id = cdb.document_id
+      WHERE cdb.document_id = ${documentId}::uuid
+        AND cdb.company_id = ${scope.companyId}::uuid
+      ORDER BY cdb.page_index ASC
+      LIMIT 1
+    `);
+    const row = rows[0];
+    if (!row) return null;
+    return {
+      mime: row.mime,
+      data: Buffer.isBuffer(row.data) ? row.data : Buffer.from(row.data),
+      fileName: row.file_name,
+    };
+  });
+}
+
 /**
  * R1/R4/R6/R11/DEC-05: Confirms a reviewed capture document by creating & posting a balanced
  * voucher exclusively through `@indisoftpro/kernel`, enforcing period locks, duplicate purchase

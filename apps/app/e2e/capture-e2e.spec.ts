@@ -151,7 +151,7 @@ test.describe("Universal Capture E2E", () => {
     expect(shareRes.status()).toBe(303);
     expect(shareRes.headers()["location"]).toMatch(/\/capture\/inbox\/[0-9a-f-]+$/);
 
-    // Verify voucher page scanner settings button is keyboard-reachable
+    // Verify voucher page scanner settings button is keyboard-reachable AND hardware scanner keyboard burst resolves via /api/capture/resolve-barcode
     await page.goto(`${app}/vouchers/new?type=sales`);
     const scannerBtn = page.getByRole("button", { name: "Hardware scanner settings" });
     await expect(scannerBtn).toBeVisible({ timeout: 15_000 });
@@ -160,6 +160,15 @@ test.describe("Universal Capture E2E", () => {
     await expect(
       page.getByText("Hardware barcode & QR scanner"),
     ).toBeVisible();
+    await page.keyboard.press("Escape");
+    const resolvePromise = page.waitForResponse(
+      (res) => res.url().includes("/api/capture/resolve-barcode") && res.request().method() === "POST",
+    );
+    await page.locator("h1").first().click();
+    await page.keyboard.type("8901058000115", { delay: 4 });
+    await page.keyboard.press("Enter");
+    const resolveRes = await resolvePromise;
+    expect(resolveRes.status()).toBe(200);
   });
 
   test("T3: service worker never caches tenant HTML/API and logout purges caches + SW before User B login", async ({
@@ -242,6 +251,13 @@ test.describe("Universal Capture E2E", () => {
         expect(r.status()).toBe(307);
         expect(r.headers()["location"]).toContain("/sign-in");
       }
+      const unauthShare = await anonCtx.request.post(`${app}/api/capture/share-target`, {
+        multipart: {
+          file: { name: "unauth-share.png", mimeType: "image/png", buffer: TINY_PNG },
+        },
+        maxRedirects: 0,
+      });
+      expect(unauthShare.status()).toBe(401);
 
       // 2. Pair a real phone session so we have a real companion bearer token
       await signInAs(ownerCtx, { role: "owner", name: "T4 Matrix Owner" });
