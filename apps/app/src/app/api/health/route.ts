@@ -1,25 +1,13 @@
-import { createSql } from "@indisoftpro/db";
+export const dynamic = "force-dynamic";
 
-const sql = createSql();
-
-export async function GET(): Promise<Response> {
-  try {
-    await sql`SELECT 1`;
-    return Response.json(
-      {
-        status: "ok",
-        db: "connected",
-        version: process.env.npm_package_version ?? "0.1.0",
-      },
-      { headers: { "Cache-Control": "no-store" } },
-    );
-  } catch {
-    return Response.json(
-      {
-        status: "error",
-        db: "disconnected",
-      },
-      { status: 503, headers: { "Cache-Control": "no-store" } },
-    );
-  }
+export function GET(): Response {
+  return Response.json(
+    {
+      ok: true,
+      status: "ok",
+      service: "app",
+      sha: process.env.VERCEL_GIT_COMMIT_SHA ?? null,
+    },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }

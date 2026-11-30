@@ -130,3 +130,79 @@ export function getTrustedClientIp(
 
   return sanitizeIp(readHeaderValue(headers, "x-real-ip"));
 }
+
+const rateBuckets = new Map<string, { count: number; resetAt: number }>();
+
+export function checkInMemoryRateLimit(
+  key: string,
+  limit = 30,
+  windowMs = 60_000,
+  now = Date.now(),
+): { allowed: boolean; retryAfterSeconds: number; remaining: number } {
+  if (rateBuckets.size > 1024) {
+    for (const [k, v] of rateBuckets) {
+      if (v.resetAt <= now) rateBuckets.delete(k);
+    }
+  }
+  const existing = rateBuckets.get(key);
+  if (!existing || existing.resetAt <= now) {
+    rateBuckets.set(key, { count: 1, resetAt: now + windowMs });
+    return { allowed: true, retryAfterSeconds: 0, remaining: Math.max(0, limit - 1) };
+  }
+  if (existing.count >= limit) {
+    return {
+      allowed: false,
+      retryAfterSeconds: Math.max(1, Math.ceil((existing.resetAt - now) / 1000)),
+      remaining: 0,
+    };
+  }
+  existing.count += 1;
+  return {
+    allowed: true,
+    retryAfterSeconds: 0,
+    remaining: Math.max(0, limit - existing.count),
+  };
+}
+
+const SENSITIVE_KEY_PATTERN =
+  /^(?:password|pass|passwd|secret|token|api[-_]?key|authorization|cookie|set[-_]?cookie|private[-_]?key|client[-_]?secret|session[-_]?token|refresh[-_]?token|webhook[-_]?secret|cron[-_]?secret)$/i;
+
+export function redactSensitiveText(input: string): string {
+  return input
+    .replace(
+      /(postgres(?:ql)?:\/\/[^:\s/]+:)([^@\s]+)(@)/gi,
+      "$1[REDACTED]$3",
+    )
+    .replace(/\b(Bearer\s+)[A-Za-z0-9._~+/=-]{8,}\b/gi, "$1[REDACTED]")
+    .replace(/\b(?:re|sk|whsec|AIza)[A-Za-z0-9_-]{8,}\b/g, "[REDACTED]")
+    .replace(
+      /((?:indisoftpro\.session_token|__Secure-indisoftpro\.session_token)=)([^;\s]+)/g,
+      "$1[REDACTED]",
+    );
+}
+
+export function redactLogValue(value: unknown, depth = 0): unknown {
+  if (depth > 6) return "[TRUNCATED]";
+  if (typeof value === "string") return redactSensitiveText(value);
+  if (value === null || value === undefined || typeof value !== "object") {
+    return value;
+  }
+  if (value instanceof Error) {
+    return {
+      name: value.name,
+      message: redactSensitiveText(value.message),
+    };
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => redactLogValue(item, depth + 1));
+  }
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(value)) {
+    if (SENSITIVE_KEY_PATTERN.test(k)) {
+      out[k] = "[REDACTED]";
+    } else {
+      out[k] = redactLogValue(v, depth + 1);
+    }
+  }
+  return out;
+}
