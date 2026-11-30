@@ -8,5 +8,11 @@
     "src/app/api/**/*.ts": {
       "maxDuration": 60
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/internal/jobs/tick",
+      "schedule": "0 5 * * *"
+    }
+  ]
 }

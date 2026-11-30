@@ -26,6 +26,7 @@ import { type JobSchedule, nextRunAfter, runDedupeKey } from "./schedule";
 
 export * from "./schedule";
 export * from "./contracts";
+export * from "./tick";
 
 type Tx = ReturnType<typeof createDb>;
 
