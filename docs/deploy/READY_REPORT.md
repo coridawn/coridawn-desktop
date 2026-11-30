@@ -1,0 +1,35 @@
+# Indisoftpro — Go-Live Readiness Report (Private Beta)
+
+**Branch:** `feat/deploy-ready` (from `feat/capture-w5-hardening` @ `855985ad`)  
+**Started:** 2026-11-30 IST  
+**Posture:** `prod_enabled = false` everywhere; invite-only signup; demo launcher disabled in production; zero external deploy CLIs or production DB connections executed.
+
+## 1. Per-Task Verification & Evidence
+
+| Task | Command | Result | Commit |
+|---|---|---|---|
+| Setup (`0`) | `git checkout -b feat/deploy-ready 855985ad` | PASS (`docs/deploy/AGENT_STATE.md` + `READY_REPORT.md` skeleton initialized) | Pending commit |
+| G1 (Single URL source & host guard) | Pending | — | — |
+| G2 (Cross-subdomain auth + `localtest.me`) | Pending | — | — |
+| G3 (`apps/web` & brand cleanup) | Pending | — | — |
+| G4 (Prod env/safety guards & signup gate) | Pending | — | — |
+| G5 (Headers, CSP-RO, HSTS, CF proxy) | Pending | — | — |
+| G6 (Health, readiness & log redaction) | Pending | — | — |
+| G7 (Vercel config, pooler, `.env.production.example`) | Pending | — | — |
+| G8 (Prod DB preflight, `db:migrate:prod`, ref seeds) | Pending | — | — |
+| G9 (`POST /api/internal/jobs/tick` & cron) | Pending | — | — |
+| G10 (CI & `RELEASE.md`) | Pending | — | — |
+| G11 (`ENV.md`, `DNS.md`, `SMOKE.md`, `smoke-live.mjs`) | Pending | — | — |
+| G12 (Final Full Gate) | Pending | — | — |
+
+## 2. Exact Environment Variable Names Owner Must Supply
+- Pending G4/G11 consolidation.
+
+## 3. `NOT RUN` / `BLOCKED` Items
+- Live deployment actions (`vercel`, `cloudflare`, `supabase`, `resend`, `google`, `github` console settings) are outside agent scope and performed by the owner.
+
+## 4. Ranked Risk Register
+- Includes D-8 (shared `.ROOT` cookie scope across sibling subdomains), Cloudflare proxy + Vercel TLS/redirect interaction, SSE streaming behind Cloudflare proxy, Supavisor/transaction pooler `SET LOCAL` + `prepare: false` settings, and beta statutory limits (`prod_enabled = false`). Detailed after G1–G11.
+
+## 5. Confirmation Block
+- Verified at G12 completion.
