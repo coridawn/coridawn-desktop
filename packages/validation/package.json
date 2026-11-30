@@ -2,6 +2,7 @@
   "name": "@indisoftpro/validation",
   "version": "0.0.0",
   "private": true,
+  "license": "UNLICENSED",
   "type": "module",
   "description": "Shared client and server validation rules for Indian GST, statutory formats, and accounting vouchers with EN+HI plain messages and AutoFix suggestions.",
   "exports": {

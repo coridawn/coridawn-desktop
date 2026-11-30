@@ -2,6 +2,7 @@
   "name": "@indisoftpro/services",
   "version": "0.0.0",
   "private": true,
+  "license": "UNLICENSED",
   "type": "module",
   "description": "Read-side services implementing @indisoftpro/contracts, plus the Lane A transaction flows. Every query runs inside withTenantTx; every accounting row is written by packages/kernel.",
   "exports": {

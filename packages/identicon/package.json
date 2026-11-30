@@ -2,6 +2,7 @@
   "name": "@indisoftpro/identicon",
   "version": "0.0.0",
   "private": true,
+  "license": "UNLICENSED",
   "type": "module",
   "description": "Zero-dependency GitHub-style identicons: MD5 seed → mirrored 5x5 sprite with a hash-derived HSL colour.",
   "exports": {

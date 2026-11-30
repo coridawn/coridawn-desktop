@@ -2,6 +2,7 @@
   "name": "@indisoftpro/ai",
   "version": "0.0.0",
   "private": true,
+  "license": "UNLICENSED",
   "type": "module",
   "description": "AiProvider abstraction (Vercel AI SDK + Gemini). AI produces drafts and suggestions only.",
   "exports": {

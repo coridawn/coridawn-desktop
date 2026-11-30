@@ -1,6 +1,7 @@
 {
   "name": "indisoftpro",
   "private": true,
+  "license": "UNLICENSED",
   "version": "0.1.0",
   "description": "Indisoftpro — AI-first accounting app for Indian small businesses",
   "packageManager": "pnpm@12.15.0",

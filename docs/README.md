@@ -1,0 +1,21 @@
+# Documentation Index
+
+- **Go-Live & Production Deployment (`docs/deploy/`)**
+  - [`deploy/RELEASE.md`](deploy/RELEASE.md) — Private-beta Vercel Hobby deployment runbook & Hobby-to-Pro checklist
+  - [`deploy/ENV.md`](deploy/ENV.md) — Complete environment variable matrix across `web`, `accounts`, `app`, and migrations
+  - [`deploy/DNS.md`](deploy/DNS.md) — Subdomain architecture, Cloudflare DNS/redirect setup, Resend records, and `.ROOT_DOMAIN` cookie posture
+  - [`deploy/DATABASE.md`](deploy/DATABASE.md) — Supabase transaction vs session pooler rules, `indisoftpro_app` (`NOBYPASSRLS`) setup, and migration/seed safety
+  - [`deploy/SMOKE.md`](deploy/SMOKE.md) — Post-deploy verification checklist (`scripts/smoke-live.mjs`)
+  - [`deploy/READY_REPORT.md`](deploy/READY_REPORT.md) — G1–G12 verification evidence, env list, and risk register
+  - [`deploy/RELEASE_LOG.md`](deploy/RELEASE_LOG.md) & [`deploy/RELEASE_STATE.md`](deploy/RELEASE_STATE.md) — Release preparation audit trail & deletion log
+  - [`deploy/sql/create-app-role.sql`](deploy/sql/create-app-role.sql) — Least-privilege Supabase runtime role SQL
+- **Universal Capture & Compliance Evidence (`docs/capture/`)**
+  - [`capture/MASTER_DIGEST.md`](capture/MASTER_DIGEST.md) & [`capture/RECON.md`](capture/RECON.md) — Universal Capture architecture and statutory rulings (`R1`–`R16`)
+  - [`capture/sources/`](capture/sources/) — Pinned official statutory sources and `.sha256` digests
+  - [`capture/VERIFY_REPORT.md`](capture/VERIFY_REPORT.md), [`capture/TEST_MATRIX.md`](capture/TEST_MATRIX.md), [`capture/DIGEST.md`](capture/DIGEST.md), [`capture/MORNING_REPORT.md`](capture/MORNING_REPORT.md) — W1–W5 test, audit, bundle-budget, and migration verification reports
+  - [`capture/MERGE_PLAN.md`](capture/MERGE_PLAN.md) — Branch merge sequence
+- **Statutory & Governance**
+  - [`ca-signoff.md`](ca-signoff.md) & [`ca-interim-review.md`](ca-interim-review.md) — AI-CA interim sign-off ledger (`CAS-001`–`CAS-030`, human wet-ink review pending)
+  - [`QA/BLOCKED.md`](QA/BLOCKED.md) & [`QA/FINAL-REPORT.md`](QA/FINAL-REPORT.md) — Blocked items ledger & QA baseline
+  - [`STATE.md`](STATE.md) — Historical phase & current release status
+  - [`demo/README.md`](demo/README.md) — Local/QA showcase fixtures guide

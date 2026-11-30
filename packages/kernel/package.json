@@ -2,6 +2,7 @@
   "name": "@indisoftpro/kernel",
   "version": "0.0.0",
   "private": true,
+  "license": "UNLICENSED",
   "type": "module",
   "description": "Double-entry voucher kernel. The only module allowed to write vouchers.",
   "exports": {

@@ -2,6 +2,7 @@
   "name": "@indisoftpro/contracts",
   "version": "0.0.0",
   "private": true,
+  "license": "UNLICENSED",
   "type": "module",
   "description": "Cross-lane contracts (TaxEngine, StockEngine, ReportQueries, EInvoiceProvider, NotificationSink, Clock) with no-op implementations so lanes can build in parallel.",
   "exports": {

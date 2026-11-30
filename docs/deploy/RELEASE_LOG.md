@@ -38,3 +38,5 @@
 | `packages/db/src/run-fix.ts` | Unreferenced one-off `0004` hotfix runner |
 | `packages/db/src/run-migration.ts` | Unreferenced one-off `0000` initial migration runner (superseded by `drizzle-kit migrate`) |
 | `packages/db/src/run-raw-fix.js` | Unreferenced one-off raw fix runner |
+
+| 2026-11-30 15:06 | Phase C.2 | Updated all 17 `package.json` (`private: true`, `license: UNLICENSED`), wrote `README.md`, `docs/README.md`, `CHANGELOG.md`, `scripts/README.md`, updated `docs/STATE.md` | PASS — verified all documented scripts exist in root `package.json` and removed stale `demo:reset` reference |

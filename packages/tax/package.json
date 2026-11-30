@@ -2,6 +2,7 @@
   "name": "@indisoftpro/tax",
   "version": "0.0.0",
   "private": true,
+  "license": "UNLICENSED",
   "type": "module",
   "description": "Indian tax rules (GST/TDS). Every rate/section must cite an official source or be UNRESOLVED in docs/ca-signoff.md.",
   "exports": {

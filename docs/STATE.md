@@ -2,6 +2,15 @@
 
 ## Current phase
 
+Release Prep (`0.1.0` Private Beta — `chore/release-prep`, 2026-11-30):
+
+- **Universal Capture (W1–W5):** Completed and hardened on `feat/capture-w5-hardening` (`855985ad`); evidence in `docs/capture/`.
+- **Go-Live Readiness (G1–G12):** Completed on `feat/deploy-ready` (`411e668b`); evidence in `docs/deploy/READY_REPORT.md` (3-app Shopify-style split `www`/`accounts`/`app`, `ROOT_DOMAIN` derivation, cross-subdomain auth proved on `localtest.me`, Hobby `vercel.json`s, `db:migrate:prod`, `db:seed:reference`, `/api/internal/jobs/tick`).
+- **Release Prep & Audit:** Running `chore/release-prep` (repository cleanup, `.gitattributes`/`.editorconfig`, `?pgbouncer=true` & session-pooler doc/script fixes, clean-clone proof). See `docs/deploy/RELEASE_STATE.md` and `docs/deploy/RELEASE_LOG.md`.
+- **Statutory Boundary:** `PROD_ENABLED=false` (`EINVOICE_LIVE=OFF`, `EWAYBILL_LIVE=OFF`, `GST_FILING_LIVE=OFF`); highest status remains `AI-CA-INTERIM-APPROVED`.
+
+## Prior phases
+
 Release Merge Complete — **`qa-hardening` & `final-overhaul` MERGED INTO `main`** (2026-11-03):
 
 - **Integration Ref**: `main` fast-forward merged from `release/merge-qa-ui`.
