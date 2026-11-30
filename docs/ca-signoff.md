@@ -347,7 +347,7 @@ The following status lifecycle governs all items in this register:
   - Signed QR is a compact `RS256` JWT (`header.payload.signature`) with `header` containing `alg`, `kid`, `typ`, `x5t`, and `payload` containing `{ iss: "NIC", data: "<JSON string>" }`.
   - Fetched `data` fields: `SellerGstin`, `BuyerGstin`, `DocNo`, `DocTyp`, `DocDt` (`DD/MM/YYYY`), `TotInvVal`, `ItemCnt`, `MainHsnCode`, `Irn` (64-char hash), `IrnDt` (`YYYY-MM-DD HH:mm:ss`).
   - Fail-closed R3 display: `"Decoded from QR — signature not verified"` unless cryptographically verified against a loaded NIC verification key (`"Signature verified (key id/date)"`). Never call live IRP (`prod_enabled = false`); never store raw JWT beyond draft lifetime or log it.
-  - Note on `v1.04`: Fetched NIC sandbox docs show `v1.04` for authentication & GSTIN sync (`version1.04/authentication.html`) while `Generate IRN` remains `version1.03` (`version1.03/generate-irn.html`).
+  - Note on Schema vs API Versions (T6): Fetched NIC sandbox docs (`https://einv-apisandbox.nic.in/version1.03/generate-irn.html`, SHA-256 `46406cfc7da787e27e4d910c5995d5a4143cc1ffa45a10db17794f0e151dcc06`) explicitly require JSON payload `"Version": "1.1"`, while the IRP REST API path exposes `v1.03` (Generate IRN) and `v1.04` (`version1.04/authentication.html`, SHA-256 `c5731ce179f74219786b5421ee0bbfb055da25807f33da5c4ac5f1d8694fe995` for auth & GSTIN sync; `/version1.04/generate-irn.html` is 404). Code emits `"Version": "1.1"` (`NIC_EINVOICE_PAYLOAD_SCHEMA_VERSION`) independently of IRP API version `"1.03"` / `"1.04"`.
 
 ### CAS-023 Supplier identity, tax-type and place-of-supply defaults (R4–R6)
 

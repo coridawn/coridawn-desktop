@@ -2,38 +2,49 @@ import Decimal from "decimal.js";
 import { validateGstin } from "@indisoftpro/tax";
 
 /**
- * NIC E-Invoice JSON Schema & API Version Selector.
- * Verified against https://einv-apisandbox.nic.in/ (2026-11-29):
- *   - Invoice payload (Generate IRN) schema remains `1.03` (`version1.03/generate-irn.html`).
- *   - Auth & GSTIN Sync APIs expose `1.04` (`version1.04/authentication.html`).
- * Both versions remain explicitly selectable so pre-existing v1.03 callers stay compatible.
+ * NIC E-Invoice JSON Payload Schema vs IRP API Version Selector (T6).
+ * Verified against https://einv-apisandbox.nic.in/ (2026-11-30):
+ *   - Invoice JSON payload `"Version"` field MUST be `"1.1"` (`version1.03/generate-irn.html` sample JSON).
+ *   - IRP API endpoint paths remain `1.03` (`/v1.03`, including Generate IRN) and `1.04` (`/v1.04`, Auth & GSTIN Sync).
+ * Keeping these distinct prevents emitting `"Version": "1.03"` in IRN JSON payloads.
  */
-export const NIC_EINVOICE_SCHEMA_VERSION = "1.03";
-export const NIC_EINVOICE_SUPPORTED_VERSIONS = ["1.03", "1.04"] as const;
+export const NIC_EINVOICE_PAYLOAD_SCHEMA_VERSION = "1.1" as const;
+export const NIC_EINVOICE_SUPPORTED_PAYLOAD_VERSIONS = [
+  NIC_EINVOICE_PAYLOAD_SCHEMA_VERSION,
+] as const;
+/** JSON payload `Version` field (`"1.1"`). */
+export const NIC_EINVOICE_SCHEMA_VERSION = NIC_EINVOICE_PAYLOAD_SCHEMA_VERSION;
+
+export const NIC_EINVOICE_API_VERSION = "1.03" as const;
+export const NIC_EINVOICE_SUPPORTED_API_VERSIONS = ["1.03", "1.04"] as const;
+export const NIC_EINVOICE_SUPPORTED_VERSIONS = NIC_EINVOICE_SUPPORTED_API_VERSIONS;
 export type NicEInvoiceSchemaVersion =
-  (typeof NIC_EINVOICE_SUPPORTED_VERSIONS)[number];
+  (typeof NIC_EINVOICE_SUPPORTED_API_VERSIONS)[number];
 
 export interface NicEInvoiceSchemaProfile {
   version: NicEInvoiceSchemaVersion;
-  irnPayloadVersion: "1.03";
+  apiVersion: NicEInvoiceSchemaVersion;
+  irnPayloadVersion: typeof NIC_EINVOICE_PAYLOAD_SCHEMA_VERSION;
   authEndpointPrefix: "/v1.03" | "/v1.04";
   supportsForceRefreshAccessToken: boolean;
 }
 
 export function selectNicEInvoiceSchemaProfile(
-  version: NicEInvoiceSchemaVersion = "1.03",
+  version: NicEInvoiceSchemaVersion = NIC_EINVOICE_API_VERSION,
 ): NicEInvoiceSchemaProfile {
   if (version === "1.04") {
     return {
       version: "1.04",
-      irnPayloadVersion: "1.03",
+      apiVersion: "1.04",
+      irnPayloadVersion: NIC_EINVOICE_PAYLOAD_SCHEMA_VERSION,
       authEndpointPrefix: "/v1.04",
       supportsForceRefreshAccessToken: true,
     };
   }
   return {
     version: "1.03",
-    irnPayloadVersion: "1.03",
+    apiVersion: "1.03",
+    irnPayloadVersion: NIC_EINVOICE_PAYLOAD_SCHEMA_VERSION,
     authEndpointPrefix: "/v1.03",
     supportsForceRefreshAccessToken: false,
   };

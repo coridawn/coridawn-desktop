@@ -1,1 +1,2 @@
-﻿1fa9fe47133b47e0103022b47f2b8b40ae7363513968a78a7c3b678026e59e87  https://einv-apisandbox.nic.in/version1.03/generate-irn.html  verified=2026-11-29
+﻿46406cfc7da787e27e4d910c5995d5a4143cc1ffa45a10db17794f0e151dcc06  https://einv-apisandbox.nic.in/version1.03/generate-irn.html  len=84914  verified=2026-11-30  excerpt='"Version": "1.1"' (JSON payload schema Version is "1.1"; IRP endpoint path version is v1.03)
+30a04759e66d5b37f0d39de234b64c71bfad7725b6bcafe7f862dfb80972c5dd  https://einv-apisandbox.nic.in/  len=80208  verified=2026-11-30
