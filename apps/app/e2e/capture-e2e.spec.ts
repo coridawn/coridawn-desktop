@@ -161,4 +161,71 @@ test.describe("Universal Capture E2E", () => {
       page.getByText("Hardware barcode & QR scanner"),
     ).toBeVisible();
   });
+
+  test("T3: service worker never caches tenant HTML/API and logout purges caches + SW before User B login", async ({
+    page,
+  }) => {
+    await signInAs(page.context(), { role: "owner", name: "User A Owner" });
+    const { redirectUrl: redirA } = await createCompany(page.context().request, {
+      legalName: "Tenant A Isolation Co",
+    });
+    await page.goto(redirA);
+    await page.goto(`${app}/capture/inbox`);
+    await expect(page.getByRole("heading", { name: "Capture Inbox" })).toBeVisible();
+
+    // Seed an isolated draft visible only to User A
+    const seedRes = await page.request.post(`${app}/api/capture/documents`, {
+      multipart: {
+        file: {
+          name: "tenant-a-only.png",
+          mimeType: "image/png",
+          buffer: TINY_PNG,
+        },
+        fixtureAiResult: JSON.stringify({
+          voucherType: "purchase",
+          supplierName: "Secret Tenant A Supplier",
+          invoiceNumber: "A-PRIV-001",
+          totalAmount: "100.00",
+        }),
+      },
+    });
+    expect(seedRes.ok()).toBe(true);
+    await page.reload();
+    await expect(page.getByText("Secret Tenant A Supplier")).toBeVisible();
+
+    // Verify SW registration never populates CacheStorage with HTML/RSC/API
+    const cacheKeysBeforeLogout = await page.evaluate(async () => {
+      if ("serviceWorker" in navigator) {
+        await navigator.serviceWorker.getRegistrations().catch(() => []);
+      }
+      return "caches" in window ? window.caches.keys() : [];
+    });
+    expect(cacheKeysBeforeLogout).toEqual([]);
+
+    // Inject a sentinel cache entry and trigger UI Log out -> verifies unregisterCaptureServiceWorkersAndCaches()
+    await page.evaluate(async () => {
+      if ("caches" in window) {
+        const c = await window.caches.open("sentinel-tenant-a");
+        await c.put("/capture/inbox", new Response("stale tenant a html"));
+      }
+    });
+    await page.locator("aside").getByText("User A Owner").click();
+    await page.getByRole("button", { name: "Log out" }).click();
+    await page.waitForURL(/sign-in/, { timeout: 15_000 });
+
+    // Check caches & SW on app origin cleanly via fresh navigation attempt (same context)
+    await signInAs(page.context(), { role: "owner", name: "User B Owner" });
+    const { redirectUrl: redirB } = await createCompany(page.context().request, {
+      legalName: "Tenant B Clean Co",
+    });
+    await page.goto(redirB);
+    await page.goto(`${app}/capture/inbox`);
+    await expect(page.getByRole("heading", { name: "Capture Inbox" })).toBeVisible();
+
+    const cacheKeysUserB = await page.evaluate(async () =>
+      "caches" in window ? window.caches.keys() : [],
+    );
+    expect(cacheKeysUserB).toEqual([]);
+    await expect(page.getByText("Secret Tenant A Supplier")).toHaveCount(0);
+  });
 });

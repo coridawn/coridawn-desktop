@@ -25,6 +25,7 @@ import {
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { broadcastLogout } from "@indisoftpro/auth/client";
+import { unregisterCaptureServiceWorkersAndCaches } from "@/components/pwa-register";
 import { useCompanyHref } from "@/lib/company-urls";
 import type { Tenant } from "@/lib/tenant-context";
 
@@ -272,6 +273,7 @@ export function CompanySwitcherPopover({
     } catch {
       // ignore
     }
+    await unregisterCaptureServiceWorkersAndCaches();
     broadcastLogout();
     window.location.replace(signInTarget);
   };

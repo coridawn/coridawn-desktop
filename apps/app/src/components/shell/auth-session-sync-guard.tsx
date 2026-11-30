@@ -2,11 +2,14 @@
 
 import * as React from "react";
 import { subscribeLogoutEvents } from "@indisoftpro/auth/client";
+import { unregisterCaptureServiceWorkersAndCaches } from "@/components/pwa-register";
 
 export function AuthSessionSyncGuard({ signInUrl }: { signInUrl: string }) {
   React.useEffect(() => {
     const redirectOut = () => {
-      window.location.replace(signInUrl);
+      void unregisterCaptureServiceWorkersAndCaches().finally(() => {
+        window.location.replace(signInUrl);
+      });
     };
 
     const verifySession = async () => {

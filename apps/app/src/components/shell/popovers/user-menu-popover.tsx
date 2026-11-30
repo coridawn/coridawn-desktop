@@ -31,6 +31,7 @@ import {
   UsersIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { broadcastLogout } from "@indisoftpro/auth/client";
+import { unregisterCaptureServiceWorkersAndCaches } from "@/components/pwa-register";
 import { useAiPanel } from "../ai-panel-context";
 
 const DEFAULT_ACCOUNTS_URL =
@@ -106,6 +107,7 @@ export function UserMenuPopover() {
     } catch {
       // ignore
     }
+    await unregisterCaptureServiceWorkersAndCaches();
     broadcastLogout();
     window.location.replace(signInTarget);
   };

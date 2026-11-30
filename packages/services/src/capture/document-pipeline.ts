@@ -849,7 +849,7 @@ export async function confirmCaptureDocument(
     const invoiceDate = (draft.invoiceDate ?? currentIstIsoDate()) as IsoDate;
     const fyKey = computeIstFyKey(invoiceDate);
     if (
-      options?.duplicateOverrideReason !== undefined &&
+      typeof options?.duplicateOverrideReason === "string" &&
       options.duplicateOverrideReason.length > 0 &&
       !options.duplicateOverrideReason.trim()
     ) {

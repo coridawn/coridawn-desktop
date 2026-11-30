@@ -29,6 +29,7 @@ import {
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { formatCompanySubtitle } from "@/components/shell/popovers/company-switcher-popover";
+import { unregisterCaptureServiceWorkersAndCaches } from "@/components/pwa-register";
 
 export interface ChooserCompanyRow {
   id: string;
@@ -139,6 +140,7 @@ export function ChooseCompanyClient({
     } catch {
       // best effort
     }
+    await unregisterCaptureServiceWorkersAndCaches();
     broadcastLogout();
     window.location.replace(`${accountsUrl}/sign-in`);
   };
