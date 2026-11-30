@@ -79,6 +79,7 @@ export function CompanionClient({ initialToken }: { initialToken?: string }) {
   const [cameraState, setCameraState] = React.useState<
     "idle" | "active" | "denied" | "unsupported"
   >("idle");
+  const [liveScannerNotice, setLiveScannerNotice] = React.useState<string | null>(null);
   const [torchOn, setTorchOn] = React.useState(false);
   const [torchSupported, setTorchSupported] = React.useState(false);
   const [manualValue, setManualValue] = React.useState("");
@@ -339,6 +340,15 @@ export function CompanionClient({ initialToken }: { initialToken?: string }) {
         setTorchSupported(Boolean(caps?.torch));
         setCameraState("active");
 
+        const {
+          REQUIRED_COMPANION_FORMATS,
+          UNSUPPORTED_SCANNER_MESSAGE,
+          decodeFrameWithZxingFallback,
+          hasNativeFullBarcodeDetector,
+          initZxingFallback,
+        } = await import("./barcode-fallback");
+
+        const hasFullNative = await hasNativeFullBarcodeDetector();
         const DetectorCtor = (
           window as unknown as {
             BarcodeDetector?: new (opts?: { formats?: string[] }) => {
@@ -347,25 +357,24 @@ export function CompanionClient({ initialToken }: { initialToken?: string }) {
           }
         ).BarcodeDetector;
 
-        const detector = DetectorCtor
-          ? new DetectorCtor({
-              formats: [
-                "ean_13",
-                "ean_8",
-                "upc_a",
-                "upc_e",
-                "code_128",
-                "qr_code",
-              ],
-            })
-          : null;
+        const detector =
+          hasFullNative && DetectorCtor
+            ? new DetectorCtor({ formats: [...REQUIRED_COMPANION_FORMATS] })
+            : null;
 
+        let useWasmFallback = false;
         let jsQrFn:
           | ((data: Uint8ClampedArray, w: number, h: number) => { data: string } | null)
           | null = null;
         if (!detector) {
-          const mod = await import("jsqr").catch(() => null);
-          jsQrFn = mod?.default ?? null;
+          useWasmFallback = await initZxingFallback();
+          if (!useWasmFallback) {
+            const mod = await import("jsqr").catch(() => null);
+            jsQrFn = mod?.default ?? null;
+            setLiveScannerNotice(UNSUPPORTED_SCANNER_MESSAGE);
+          } else {
+            setLiveScannerNotice(null);
+          }
         }
 
         const canvas = document.createElement("canvas");
@@ -380,16 +389,23 @@ export function CompanionClient({ initialToken }: { initialToken?: string }) {
               if (hits[0]?.rawValue) {
                 void dispatchScanText(hits[0].rawValue);
               }
-            } else if (jsQrFn && ctx && v.videoWidth > 0) {
+            } else if (ctx && v.videoWidth > 0) {
               canvas.width = Math.min(640, v.videoWidth);
               canvas.height = Math.round(
                 (canvas.width / v.videoWidth) * v.videoHeight,
               );
               ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
               const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-              const hit = jsQrFn(imgData.data, canvas.width, canvas.height);
-              if (hit?.data) {
-                void dispatchScanText(hit.data);
+              if (useWasmFallback) {
+                const decoded = await decodeFrameWithZxingFallback(imgData);
+                if (decoded) {
+                  void dispatchScanText(decoded);
+                }
+              } else if (jsQrFn) {
+                const hit = jsQrFn(imgData.data, canvas.width, canvas.height);
+                if (hit?.data) {
+                  void dispatchScanText(hit.data);
+                }
               }
             }
           }
@@ -585,7 +601,7 @@ export function CompanionClient({ initialToken }: { initialToken?: string }) {
               />
               <div className="flex items-center justify-between gap-2 border-t border-border px-2.5 py-2">
                 <span className="text-xs text-muted-foreground">
-                  Point at barcode or GST QR
+                  {liveScannerNotice ?? "Point at barcode or GST QR"}
                 </span>
                 {torchSupported ? (
                   <Button size="sm" variant="secondary" onClick={() => void toggleTorch()}>
