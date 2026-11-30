@@ -1,1 +1,38 @@
-apps/app/src/components/shell/modules.generated.ts text eol=lf
+# Default text handling: normalize to LF across Linux (Vercel/CI) and Windows
+* text=auto eol=lf
+
+# Shell and code scripts
+*.sh text eol=lf
+*.mjs text eol=lf
+*.cjs text eol=lf
+*.js text eol=lf
+*.ts text eol=lf
+*.tsx text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.sql text eol=lf
+*.md text eol=lf
+*.go text eol=lf
+
+# Windows scripts preserve CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary files must never undergo line-ending conversion
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.wasm binary
+*.pdf binary
+*.xlsx binary
+*.xls binary
+*.zip binary
+*.mp4 binary
