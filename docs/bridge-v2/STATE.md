@@ -1,9 +1,9 @@
 # Bridge v2 — Execution State (`docs/bridge-v2/STATE.md`)
 
-**Last Updated:** 2026-12-01 20:44 IST
-**CURRENT_PHASE:** `B3`
-**COMPLETED_PHASES:** Planning, Setup (`release/bridge-v2`), `B0a` (PR #4 merged; standalone PR #5 open), `B0b` (PR #6 merged), `B1` (PR #7 merged), `B2` (`feat/bridge-b2` merged via PR #9)
-**ACTIVE_BRANCH:** `release/bridge-v2` -> branching `feat/bridge-b3`
+**Last Updated:** 2026-12-01 21:10 IST
+**CURRENT_PHASE:** `B4`
+**COMPLETED_PHASES:** Planning, Setup (`release/bridge-v2`), `B0a` (PR #4 merged; standalone PR #5 open), `B0b` (PR #6 merged), `B1` (PR #7 merged), `B2` (PR #9 merged), `B3` (`feat/bridge-b3` merged via PR #11)
+**ACTIVE_BRANCH:** `release/bridge-v2` -> branching `feat/bridge-b4`
 
 ---
 
@@ -54,12 +54,18 @@
     - `@indisoftpro/kernel`: exported explicit `parkOpeningDifferenceInSuspense`; removed silent `autoBalanceOpening: true` callers (`OQ-06`); fixed `Profit & Loss A/c` (`&#4; Primary`) predefined mapping (`CAS-003`/`ASM-06`).
     - `@indisoftpro/services/bridge`: `getOrCreateBridgeSettings`, `updateBridgeSettings`, `enqueueBridgeSyncJob`, `claimNextBridgeSyncJob`, `uploadBridgeChunk`, `purgeBridgeRawArtifactsInTx` (immediate raw XML purge on commit), `validateBridgeStageItem` (14-rule gate), `completeBridgeSyncJob`, `approveBridgeBatch`, `applyQuickFixToBatchItem`, `parkBatchOpeningDifferenceInSuspense`, `undoBridgeBatch`.
   - **Gates:** `pnpm db:migrate:lanes` (75/75 applied), `pnpm typecheck` (15/15 PASS), `pnpm lint` (14/14 PASS, `check:colors` 0, `check:privacy` 349 files 0), `pnpm --filter @indisoftpro/services test -- bridge-b1 bridge-b2` (2/2 files, 5/5 tests PASS under `app` role), `pnpm --filter @indisoftpro/kernel test -- b0a-migration-bugs migration-import` (13/13 PASS; full suite 71/71 PASS).
+- **Phase `B3` (`a3bed95d`, PR #11 merged into `release/bridge-v2`):**
+  - **Files:** `apps/app/src/config/nav-manifest.ts` (`settings.bridge`), `apps/app/src/app/(shell)/settings/bridge/page.tsx`, `apps/app/src/modules/bridge/bridge-settings-client.tsx`, `apps/app/src/app/api/bridge/v2/{status,stream,settings,diagnostics,items/[id]/fix}/route.ts`, `apps/app/e2e/bridge-settings.spec.ts`, `packages/services/src/bridge/{status,devices,staging,index}.ts`.
+  - **Exported Contracts:**
+    - UI Route: `/settings/bridge` (Polaris v2 / ReUI `PageHeader`, `StatStrip`, `Frame`/`FramePanel`, `Tabs`, `Table`, `DetailSheet`, `Dialog`, `AlertDialog`, `Accordion`, `Skeleton`, `Badge`, `Money`, `DateText`, Hugeicons only; zero `Card` imports, zero `COPY.md` banned words).
+    - Bounded 45s SSE `/api/bridge/v2/stream` with 3s fallback polling; redacted `/api/bridge/v2/diagnostics`; inline 1-click fixes (`/api/bridge/v2/items/[id]/fix`) and explicit Suspense action (`OQ-06`); `notification_event` hooks on offline/wrong-company/ready/needs-fixes.
+  - **Gates:** `pnpm --filter @indisoftpro/app typecheck` PASS, `pnpm lint` (14/14 PASS, `check:colors` 0, `check:privacy` 350 files 0), `pnpm build` + `pnpm qa:bundle-check` PASS, `playwright test --project=chromium e2e/bridge-settings.spec.ts` (1/1 PASS, 44.5s), `bridge-b1` + `bridge-b2` (2 files, 5/5 PASS).
 
 ## BLOCKED
 - None.
 
 ## NEXT_PHASE
-- **`B3` (`feat/bridge-b3` -> `release/bridge-v2`):**
-  1. Add `/settings/bridge` route + nav manifest entry, `GET /api/bridge/v2/stream` (45s bounded SSE + 3s poll fallback), `GET /api/bridge/v2/status`, `GET/PUT /api/bridge/v2/settings`, `POST /api/bridge/v2/items/[id]/fix`, `GET /api/bridge/v2/diagnostics`.
-  2. Build Polaris v2 / ReUI screens (`Frame`/`FramePanel`, Hugeicons only, `Money`, `DateText`, `DataGrid`, `Badge`, `Dialog`/`AlertDialog`, `Accordion`, `Skeleton`): Status KPI strip, Approval Inbox + Diff Sheet + 1-click fixes + explicit Suspense action (`OQ-06`), Bridge Settings (with entitlement flags off per `OQ-07`), Technical Details + Copy Diagnostics, and `notification_event` hooks.
-  3. Gates: `pnpm typecheck`, `pnpm lint`, `pnpm check:colors`, `pnpm check:privacy`, `pnpm ui:lint --static-only`, `pnpm qa:bundle-check`, and Chromium Playwright E2E for `/settings/bridge`.
+- **`B4` (`feat/bridge-b4` -> `release/bridge-v2`):**
+  1. Go agent (`apps/tally-bridge/internal/tally/incremental.go` & `internal/sync/`): **Index-Diff primary incremental export** (`(GUID, ALTERID)` index diff + changed-record export + optional XML-entity-escaped `$ALTERID &gt; N` fast path for Masters per `B0_RESULTS.md`), `ALTERID` reset detector (`maxAlterId < cursor`), and atomic local checkpoint persistence (`job_<id>.ckpt`).
+  2. Cloud services (`packages/services/src/bridge/{diff,conflict,auto-approve,reconcile-deletes}.ts`): canonical hash diff (`noop` skip), dual-modified `both_modified` conflict detection & resolution (`use_tally` / `keep_coridawn`), `ISCANCELLED=Yes` -> `reverseVoucher()`, scheduled `reconcile_deletes` GUID sweep, `auto_valid` (`₹10L` cap `OQ-05`) / `auto_per_entity` evaluator, plus 14-day artifact purge hook in `/api/internal/jobs/tick`.
+  3. Chaos & integration tests (`bridge-b4.test.ts` + Go `internal/sync/sync_test.go`).
