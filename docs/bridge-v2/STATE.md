@@ -1,9 +1,9 @@
 # Bridge v2 — Execution State (`docs/bridge-v2/STATE.md`)
 
-**Last Updated:** 2026-12-01 20:14 IST
-**CURRENT_PHASE:** `B2`
-**COMPLETED_PHASES:** Planning (`RECON.md`, `BRIDGE_V2_PLAN.md`, `QUICKFIX_PLAN.md`, `COPILOT_LEARNING_PLAN.md`, `ROADMAP.md`, `OPEN_QUESTIONS.md`), Setup (`release/bridge-v2`), `B0a` (PR #4 merged; standalone PR #5 open), `B0b` (PR #6 merged), `B1` (`feat/bridge-b1` merged via PR #7)
-**ACTIVE_BRANCH:** `release/bridge-v2` -> branching `feat/bridge-b2`
+**Last Updated:** 2026-12-01 20:44 IST
+**CURRENT_PHASE:** `B3`
+**COMPLETED_PHASES:** Planning, Setup (`release/bridge-v2`), `B0a` (PR #4 merged; standalone PR #5 open), `B0b` (PR #6 merged), `B1` (PR #7 merged), `B2` (`feat/bridge-b2` merged via PR #9)
+**ACTIVE_BRANCH:** `release/bridge-v2` -> branching `feat/bridge-b3`
 
 ---
 
@@ -47,13 +47,19 @@
     - Services (`@indisoftpro/services/bridge`): `createBridgePairSession`, `claimBridgePairSession`, `authenticateBridgeRequest` (Ed25519 + ±120s skew + atomic nonce replay protection), `recordBridgeHeartbeat`, `listBridgeDevices`, `revokeBridgeDevice`, `bindBridgeDeviceCompany`, `DEFAULT_IDLE_POLL_INTERVAL_SECONDS = 60`.
     - Go packages: `bridgecrypto.KeyStore` (`DPAPIKeyStore` on Windows / `FileKeyStore` on POSIX), `daemon.Daemon` (60s idle poll floor + `TestIdlePollingBudgetWithinHobbyLimit` `<= 1,440` calls/day), `tray.Controller` (`Shell_NotifyIconW` on Windows).
   - **Gates:** `pnpm db:migrate:lanes` (74/74 applied, `FORCE RLS` 0 missing), `pnpm --filter @indisoftpro/services test -- bridge-b1` (3/3 PASS under `app` role), `pnpm typecheck` (15/15 PASS), `pnpm lint` (14/14 PASS, `check:privacy` 348 files, 0 violations), `go vet ./...` & `go test ./...` (8/8 packages PASS).
+- **Phase `B2` (`34a6bb96`, PR #9 merged into `release/bridge-v2`):**
+  - **Files:** `packages/db/migrations/202612011500_bridge_sync-engine.sql`, `packages/db/src/schema/bridge.ts`, `packages/kernel/src/migration/commit.ts`, `packages/services/src/accounts/onboarding.ts`, `packages/services/src/bridge/{jobs,validator,staging,commit,undo,index}.ts`, `packages/services/src/__tests__/bridge-b2.test.ts`, `apps/app/src/app/api/import/[jobId]/run/route.ts`, `apps/app/src/app/api/bridge/v2/{sync-now,jobs/next,jobs/[id]/chunks,jobs/[id]/complete,batches,batches/[id]/{approve,undo,park-suspense}}/route.ts`.
+  - **Exported Contracts:**
+    - Schema tables (`FORCE RLS` + `GRANT ... TO app`): `bridge_company_settings`, `bridge_sync_job`, `bridge_sync_batch`, `bridge_sync_item`, `bridge_entity_map`, `bridge_sync_artifact`.
+    - `@indisoftpro/kernel`: exported explicit `parkOpeningDifferenceInSuspense`; removed silent `autoBalanceOpening: true` callers (`OQ-06`); fixed `Profit & Loss A/c` (`&#4; Primary`) predefined mapping (`CAS-003`/`ASM-06`).
+    - `@indisoftpro/services/bridge`: `getOrCreateBridgeSettings`, `updateBridgeSettings`, `enqueueBridgeSyncJob`, `claimNextBridgeSyncJob`, `uploadBridgeChunk`, `purgeBridgeRawArtifactsInTx` (immediate raw XML purge on commit), `validateBridgeStageItem` (14-rule gate), `completeBridgeSyncJob`, `approveBridgeBatch`, `applyQuickFixToBatchItem`, `parkBatchOpeningDifferenceInSuspense`, `undoBridgeBatch`.
+  - **Gates:** `pnpm db:migrate:lanes` (75/75 applied), `pnpm typecheck` (15/15 PASS), `pnpm lint` (14/14 PASS, `check:colors` 0, `check:privacy` 349 files 0), `pnpm --filter @indisoftpro/services test -- bridge-b1 bridge-b2` (2/2 files, 5/5 tests PASS under `app` role), `pnpm --filter @indisoftpro/kernel test -- b0a-migration-bugs migration-import` (13/13 PASS; full suite 71/71 PASS).
 
 ## BLOCKED
 - None.
 
 ## NEXT_PHASE
-- **`B2` (`feat/bridge-b2` -> `release/bridge-v2`):**
-  1. Additive migration `<yyyymmddhhmm>_bridge_sync-engine.sql` + Drizzle schema (`bridge_company_settings`, `bridge_sync_job`, `bridge_sync_batch`, `bridge_sync_item`, `bridge_entity_map`, `bridge_sync_artifact` with `FORCE RLS`, `GRANT ... TO app`, FK indexes).
-  2. `FOR UPDATE SKIP LOCKED` job claim (`GET /api/bridge/v2/jobs/next`), configurable initial import size cap + gzipped encrypted chunk upload (`/jobs/[id]/chunks`) + immediate purge of raw XML artifacts after commit (`Tightening`), `/jobs/[id]/complete` -> 14-rule Validation Gate -> `bridge_sync_batch` (`ready_for_approval` / `needs_fixes`).
-  3. Atomic `approveBatch()` via `packages/kernel` + `bridge_entity_map` upsert, reversible `undoBatch()`, **remove silent `autoBalanceOpening: true` (`OQ-06`)**, and fix root `Profit & Loss A/c` (`&#4; Primary`) predefined mapping (`B0_RESULTS.md`).
-  4. Acceptance tests: `fast-check` property tests on 14-rule gate, 2-company `FORCE RLS` test (`app` role), idempotent chunk upload & double-approve test, commit + undo Trial Balance tie-out test, raw XML purge assertion.
+- **`B3` (`feat/bridge-b3` -> `release/bridge-v2`):**
+  1. Add `/settings/bridge` route + nav manifest entry, `GET /api/bridge/v2/stream` (45s bounded SSE + 3s poll fallback), `GET /api/bridge/v2/status`, `GET/PUT /api/bridge/v2/settings`, `POST /api/bridge/v2/items/[id]/fix`, `GET /api/bridge/v2/diagnostics`.
+  2. Build Polaris v2 / ReUI screens (`Frame`/`FramePanel`, Hugeicons only, `Money`, `DateText`, `DataGrid`, `Badge`, `Dialog`/`AlertDialog`, `Accordion`, `Skeleton`): Status KPI strip, Approval Inbox + Diff Sheet + 1-click fixes + explicit Suspense action (`OQ-06`), Bridge Settings (with entitlement flags off per `OQ-07`), Technical Details + Copy Diagnostics, and `notification_event` hooks.
+  3. Gates: `pnpm typecheck`, `pnpm lint`, `pnpm check:colors`, `pnpm check:privacy`, `pnpm ui:lint --static-only`, `pnpm qa:bundle-check`, and Chromium Playwright E2E for `/settings/bridge`.
