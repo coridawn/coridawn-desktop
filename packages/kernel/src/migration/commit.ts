@@ -81,6 +81,7 @@ export function normaliseVoucherType(
   baseType?: string,
 ): string {
   const t = `${typeName} ${baseType ?? ""}`.toLowerCase();
+  if (t.includes("memorandum")) return "memorandum";
   if (t.includes("credit note") || t.includes("creditnote"))
     return "credit_note";
   if (t.includes("debit note") || t.includes("debitnote")) return "debit_note";
@@ -945,7 +946,7 @@ async function commitLedgers(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
            credit_period_days, import_job_id)
         VALUES
           (${ctx.companyId}, ${id}, ${bill.name}, ${bill.type ?? null}, ${billAmount.abs().toFixed(2)},
-           ${billAmount.isNegative() ? "Cr" : "Dr"}, ${bill.dueDate ?? null},
+           ${billAmount.isNegative() ? "Dr" : "Cr"}, ${bill.dueDate ?? null},
            ${bill.creditPeriodDays ?? null}, ${ctx.jobId})
       `);
     }
@@ -1946,7 +1947,12 @@ async function reconcile(
       SELECT vl.account_id, SUM(vl.debit - vl.credit) AS movement
       FROM voucher_line vl
       JOIN voucher v ON v.id = vl.voucher_id
-      WHERE v.company_id = ${ctx.companyId} AND v.status = 'posted' AND v.is_cancelled = false
+      WHERE v.company_id = ${ctx.companyId}
+        AND v.status = 'posted'
+        AND v.is_cancelled = false
+        AND v.is_optional = false
+        AND v.is_post_dated = false
+        AND v.voucher_type <> 'memorandum'
       GROUP BY vl.account_id
     ) m ON m.account_id = a.id
     WHERE a.company_id = ${ctx.companyId} AND a.closing_balance_source IS NOT NULL
@@ -2395,7 +2401,6 @@ export async function runImport(
 
   const voucherRows = await stagedRows(tx, input.jobId, "voucher");
   const voucherResult = await commitVouchers(tx, ctx, voucherRows);
-  totalQuarantined += voucherResult.quarantined;
 
   const voucherProgress = (await tx.execute(sql`
     SELECT COUNT(*) FILTER (WHERE status = 'committed')::int AS committed,
@@ -2408,6 +2413,7 @@ export async function runImport(
     quarantined: voucherResult.quarantined,
     total: voucherRows.length,
   };
+  totalQuarantined += voucherCounts.quarantined;
   await setProgress(tx, input.jobId, "voucher", {
     committed: voucherCounts.committed,
     quarantined: voucherCounts.quarantined,
