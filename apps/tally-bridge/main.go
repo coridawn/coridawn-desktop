@@ -1,6 +1,6 @@
 // Coridawn Desktop Bridge (Bridge v2 Windows Connector)
 //
-// Double-click to open the Desktop Bridge connector window, or run headless CLI:
+// Double-click to open the Coridawn Bridge desktop window, or run headless CLI:
 //
 //	tally-bridge.exe --dev --headless --server http://localhost:3000 --tally-port 9000 --code JD57-TGAJ
 package main
@@ -30,18 +30,32 @@ func main() {
 		headlessFlag  bool
 		devFlag       bool
 		onceFlag      bool
+		trayStartFlag bool
+		openURIFlag   string
 		dataDirFlag   string
 	)
 
-	flag.StringVar(&serverFlag, "server", "", "Coridawn server URL (defaults to https://app.coridawn.com; custom URLs require --dev)")
+	flag.StringVar(&serverFlag, "server", "", "Coridawn server URL (release defaults to https://app.coridawn.com; --dev defaults to http://localhost:3000)")
 	flag.StringVar(&cloudAlias, "cloud", "", "Alias for --server")
 	flag.StringVar(&codeFlag, "code", "", "8-character pairing code from Settings > Desktop Bridge (e.g. JD57-TGAJ)")
 	flag.IntVar(&tallyPortFlag, "tally-port", app.DefaultTallyPort, "TallyPrime XML HTTP port (default 9000)")
 	flag.BoolVar(&headlessFlag, "headless", false, "Run without launching the desktop GUI window")
-	flag.BoolVar(&devFlag, "dev", false, "Allow non-production loopback server URLs in UI/CLI")
+	flag.BoolVar(&devFlag, "dev", false, "Local Dev Mode (defaults to http://localhost:3000 and allows loopback URLs)")
 	flag.BoolVar(&onceFlag, "once", false, "Run one poll/sync cycle and exit cleanly (headless automation)")
+	flag.BoolVar(&trayStartFlag, "tray-start", false, "Start minimized in background tray (Windows startup launch)")
+	flag.StringVar(&openURIFlag, "open-uri", "", "Handle coridawn-bridge:// protocol invocation")
 	flag.StringVar(&dataDirFlag, "data-dir", "", "Override state/DPAPI storage directory (default %LOCALAPPDATA%\\Coridawn\\TallyBridge)")
 	flag.Parse()
+
+	openURI := strings.TrimSpace(openURIFlag)
+	if openURI == "" {
+		for _, a := range flag.Args() {
+			if desktopui.IsProtocolURI(a) {
+				openURI = strings.TrimSpace(a)
+				break
+			}
+		}
+	}
 
 	chosenServer := strings.TrimSpace(serverFlag)
 	if chosenServer == "" {
@@ -56,16 +70,13 @@ func main() {
 
 	var instLock *app.InstanceLock
 	if !headlessFlag && !onceFlag {
-		var existingURL string
 		var acquired bool
-		instLock, existingURL, acquired = app.TryAcquireSingleInstance(dataDir)
+		instLock, _, acquired = app.TryAcquireSingleInstance(dataDir, openURI, nil)
 		if !acquired {
-			if existingURL != "" {
-				_ = desktopui.LaunchWindow(existingURL, app.UIProfileDir(dataDir))
-			}
 			return
 		}
 		defer instLock.Close()
+		_ = desktopui.EnsureProtocolRegistered(devFlag)
 	}
 
 	var trayCtrl tray.Controller
@@ -124,14 +135,30 @@ func main() {
 
 		if instLock != nil {
 			instLock.RecordUIURL(uiSrv.URL())
+			instLock.SetFocusHandler(func(incomingURI string) {
+				if incomingURI != "" {
+					if parsed, parseErr := desktopui.ParseProtocolURI(incomingURI, devFlag); parseErr == nil && parsed.Action == "pair" {
+						rt.HandleProtocolPair(parsed.Code, parsed.ServerURL)
+					}
+				}
+				_ = desktopui.LaunchWindow(uiSrv.URL(), app.UIProfileDir(dataDir))
+			})
 		}
 
-		// Probe Tally before opening window so initial badge is immediately accurate.
+		if openURI != "" {
+			if parsed, parseErr := desktopui.ParseProtocolURI(openURI, devFlag); parseErr == nil && parsed.Action == "pair" {
+				rt.HandleProtocolPair(parsed.Code, parsed.ServerURL)
+			}
+		}
+
+		// Probe Tally before opening window so initial indicator is immediately accurate.
 		snap := rt.StatusSnapshot()
 		_, _ = rt.ProbeTally(snap.TallyPort)
 
-		if err := desktopui.LaunchWindow(uiSrv.URL(), app.UIProfileDir(dataDir)); err != nil {
-			fmt.Fprintf(os.Stderr, "Open %s in your browser to use Coridawn Desktop Bridge.\n", uiSrv.URL())
+		if !trayStartFlag || openURI != "" {
+			if err := desktopui.LaunchWindow(uiSrv.URL(), app.UIProfileDir(dataDir)); err != nil {
+				fmt.Fprintf(os.Stderr, "Open %s in your browser to use Coridawn Bridge.\n", uiSrv.URL())
+			}
 		}
 	}
 

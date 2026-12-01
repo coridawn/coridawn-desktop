@@ -14,23 +14,36 @@ import (
 
 const (
 	ProductionServerURL = "https://app.coridawn.com"
+	DefaultDevServerURL = "http://localhost:3000"
 	DefaultTallyPort    = 9000
-	AgentVersion        = "2.0.0"
+	AgentVersion        = "2.1.0"
+	currentConfigVer    = 2
 )
 
 // PersistedState holds non-secret Bridge v2 configuration under %LOCALAPPDATA%\Coridawn\TallyBridge\.
 // Private keys are stored separately via bridgecrypto.KeyStore (Windows DPAPI).
 type PersistedState struct {
-	DeviceID           string `json:"deviceId,omitempty"`
-	CompanyID          string `json:"companyId,omitempty"`
-	MaskedCompanyLabel string `json:"maskedCompanyLabel,omitempty"`
-	ExpectedCompany    string `json:"expectedCompany,omitempty"`
-	ServerURL          string `json:"serverUrl"`
-	TallyPort          int    `json:"tallyPort"`
-	PollIntervalSec    int    `json:"pollIntervalSec"`
-	LastCursor         int64  `json:"lastCursor"`
-	LastSyncedAt       string `json:"lastSyncedAt,omitempty"`
-	LastStatus         string `json:"lastStatus,omitempty"`
+	ConfigVersion        int    `json:"configVersion,omitempty"`
+	DeviceID             string `json:"deviceId,omitempty"`
+	DeviceName           string `json:"deviceName,omitempty"`
+	CompanyID            string `json:"companyId,omitempty"`
+	MaskedCompanyLabel   string `json:"maskedCompanyLabel,omitempty"`
+	ExpectedCompany      string `json:"expectedCompany,omitempty"`
+	ServerURL            string `json:"serverUrl"`
+	TallyPort            int    `json:"tallyPort"`
+	PollIntervalSec      int    `json:"pollIntervalSec"`
+	AutoSyncEnabled      bool   `json:"autoSyncEnabled"`
+	AutoSyncMinutes      int    `json:"autoSyncMinutes"`
+	StartWithWindows     bool   `json:"startWithWindows"`
+	KeepInTray           bool   `json:"keepInTray"`
+	Paused               bool   `json:"paused"`
+	NotificationsEnabled bool   `json:"notificationsEnabled"`
+	LastCursor           int64  `json:"lastCursor"`
+	LastSyncedAt         string `json:"lastSyncedAt,omitempty"`
+	LastStatus           string `json:"lastStatus,omitempty"`
+	LastAccountsCount    int    `json:"lastAccountsCount,omitempty"`
+	LastItemsCount       int    `json:"lastItemsCount,omitempty"`
+	LastVouchersCount    int    `json:"lastVouchersCount,omitempty"`
 }
 
 // DefaultDataDir resolves %LOCALAPPDATA%\Coridawn\TallyBridge on Windows
@@ -67,11 +80,39 @@ func UIProfileDir(dataDir string) string {
 }
 
 func DefaultState(devMode bool) PersistedState {
-	_ = devMode
+	serverURL := ProductionServerURL
+	if devMode {
+		serverURL = DefaultDevServerURL
+	}
 	return PersistedState{
-		ServerURL:       ProductionServerURL,
-		TallyPort:       DefaultTallyPort,
-		PollIntervalSec: 60,
+		ConfigVersion:        currentConfigVer,
+		ServerURL:            serverURL,
+		TallyPort:            DefaultTallyPort,
+		PollIntervalSec:      60,
+		AutoSyncEnabled:      true,
+		AutoSyncMinutes:      5,
+		StartWithWindows:     false,
+		KeepInTray:           true,
+		Paused:               false,
+		NotificationsEnabled: true,
+	}
+}
+
+func normalizeSyncMinutes(mins int) int {
+	switch mins {
+	case 0, 5, 15, 60:
+		return mins
+	default:
+		if mins < 0 {
+			return 0
+		}
+		if mins < 10 {
+			return 5
+		}
+		if mins < 30 {
+			return 15
+		}
+		return 60
 	}
 }
 
@@ -88,6 +129,19 @@ func LoadState(dataDir string, devMode bool) (PersistedState, error) {
 	if err := json.Unmarshal(raw, &st); err != nil {
 		return DefaultState(devMode), err
 	}
+	if st.ConfigVersion < currentConfigVer {
+		st.ConfigVersion = currentConfigVer
+		st.AutoSyncEnabled = true
+		if st.AutoSyncMinutes == 0 {
+			st.AutoSyncMinutes = 5
+		}
+		st.KeepInTray = true
+		st.NotificationsEnabled = true
+	}
+	st.AutoSyncMinutes = normalizeSyncMinutes(st.AutoSyncMinutes)
+	if st.AutoSyncMinutes == 0 {
+		st.AutoSyncEnabled = false
+	}
 	if st.TallyPort <= 0 || st.TallyPort > 65535 {
 		st.TallyPort = DefaultTallyPort
 	}
@@ -101,10 +155,16 @@ func LoadState(dataDir string, devMode bool) (PersistedState, error) {
 	} else {
 		st.ServerURL = validated
 	}
+	// If running in --dev mode and not yet paired, automatically default away from production URL to localhost:3000.
+	if devMode && st.DeviceID == "" && (st.ServerURL == "" || st.ServerURL == ProductionServerURL) {
+		st.ServerURL = DefaultDevServerURL
+	}
 	return st, nil
 }
 
 func SaveState(dataDir string, st PersistedState) error {
+	st.ConfigVersion = currentConfigVer
+	st.AutoSyncMinutes = normalizeSyncMinutes(st.AutoSyncMinutes)
 	if st.TallyPort <= 0 || st.TallyPort > 65535 {
 		st.TallyPort = DefaultTallyPort
 	}
@@ -132,6 +192,9 @@ func SaveState(dataDir string, st PersistedState) error {
 func ValidateServerURL(raw string, devMode bool) (string, error) {
 	trimmed := strings.TrimSpace(strings.TrimRight(raw, "/"))
 	if trimmed == "" {
+		if devMode {
+			return DefaultDevServerURL, nil
+		}
 		return ProductionServerURL, nil
 	}
 	parsed, err := url.Parse(trimmed)

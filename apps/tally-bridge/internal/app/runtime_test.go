@@ -221,3 +221,87 @@ func TestEndToEndPairPollAndSyncAgainstSimulatorAndMockV2(t *testing.T) {
 		t.Fatalf("unexpected sync counts: code=%q hb=%d chunks=%d complete=%d", claimedCode, heartbeats, uploadedChunks, completedJobs)
 	}
 }
+
+func TestDevModeDefaultsToLocalhostAndReleaseToProd(t *testing.T) {
+	dir := t.TempDir()
+
+	// Fresh release runtime -> https://app.coridawn.com
+	rtRel, err := NewRuntime(Options{
+		DataDir:  dir,
+		DevMode:  false,
+		KeyStore: bridgecrypto.NewMemoryKeyStore(),
+		Tray:     tray.NewNoopController(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := rtRel.StatusSnapshot().ServerURL; got != ProductionServerURL {
+		t.Fatalf("release ServerURL = %q, want %q", got, ProductionServerURL)
+	}
+
+	// Launching --dev on the same unpaired DataDir must auto-default to http://localhost:3000!
+	rtDev, err := NewRuntime(Options{
+		DataDir:  dir,
+		DevMode:  true,
+		KeyStore: bridgecrypto.NewMemoryKeyStore(),
+		Tray:     tray.NewNoopController(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := rtDev.StatusSnapshot().ServerURL; got != DefaultDevServerURL {
+		t.Fatalf("--dev ServerURL = %q, want %q", got, DefaultDevServerURL)
+	}
+	if !rtDev.StatusSnapshot().DevMode {
+		t.Fatalf("expected DevMode=true in snapshot")
+	}
+}
+
+func TestAutomationSettingsPersistenceAndPause(t *testing.T) {
+	dir := t.TempDir()
+	ks := bridgecrypto.NewMemoryKeyStore()
+	rt1, err := NewRuntime(Options{
+		DataDir:  dir,
+		DevMode:  true,
+		KeyStore: ks,
+		Tray:     tray.NewNoopController(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	mins := 15
+	keepTray := false
+	paused := true
+	notifs := false
+	autoSync := true
+	if err := rt1.UpdateSettings(AutomationSettings{
+		AutoSyncEnabled:      &autoSync,
+		AutoSyncMinutes:      &mins,
+		KeepInTray:           &keepTray,
+		Paused:               &paused,
+		NotificationsEnabled: &notifs,
+	}); err != nil {
+		t.Fatalf("UpdateSettings failed: %v", err)
+	}
+
+	rt2, err := NewRuntime(Options{
+		DataDir:  dir,
+		DevMode:  true,
+		KeyStore: ks,
+		Tray:     tray.NewNoopController(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	snap := rt2.StatusSnapshot()
+	if !snap.AutoSyncEnabled || snap.AutoSyncMinutes != 15 || snap.KeepInTray || !snap.Paused || snap.NotificationsEnabled {
+		t.Fatalf("automation preferences did not persist accurately: %+v", snap)
+	}
+
+	// Paused StepOnce returns extended idle poll (5m)
+	delay, _ := rt2.StepOnce(context.Background())
+	if delay < 5*time.Minute {
+		t.Fatalf("paused delay = %v, want >= 5m", delay)
+	}
+}

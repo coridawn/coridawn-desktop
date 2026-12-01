@@ -83,8 +83,17 @@
     - `BRIDGE_WRITEBACK_ENABLED=false` default flag, `buildLedgerWritebackXml` / `buildStockItemWritebackXml` / `buildVoucherWritebackXml` (`ACTION="Create|Alter|Cancel"`, `<REMOTEID>CORIDAWN_REF:<uuid></REMOTEID>`, strict `ISP_` guard), loop-prevention `isEchoedWriteback` check in `staging.ts`, `/api/bridge/v2/writeback/{next,ack}`, gated Two-Way Sync UI + Risk Modal in `/settings/bridge`, Go `DispatchWriteback` + simulator round-trip tests.
   - **Gates:** `pnpm db:migrate:lanes` (76/76 applied), `go vet ./...` & `go test ./...` (9/9 packages PASS), `@indisoftpro/services` `bridge-b1..bridge-b6` (5 files, 12/12 PASS under `app` role), `pnpm typecheck` (15/15 PASS), `pnpm lint` (14/14 PASS, 0 errors), `pnpm check:colors` (0 violations), `pnpm check:privacy` (360 files, 0 violations), `pnpm build` (both apps PASS), Playwright Chromium `e2e/bridge-settings.spec.ts` + `e2e/bridge-b5-unification.spec.ts` (2/2 PASS, 1.1m).
 
-- **Desktop Connector GUI & v2 Wiring (`feat/bridge-desktop-gui` -> `release/bridge-v2`):**
+- **Desktop Connector GUI & v2 Wiring (`e02ddbd9`, PR #18 merged into `release/bridge-v2`):**
   - **Files:** `apps/tally-bridge/main.go`, `apps/tally-bridge/main_test.go`, `apps/tally-bridge/internal/bridge/client_v2.go`, `apps/tally-bridge/internal/app/{state,runtime,instance,runtime_test}.go`, `apps/tally-bridge/internal/desktopui/{ui.html,server,server_test,browser_windows,browser_other}.go`, `apps/app/src/app/api/bridge/v2/sync-now/route.ts`, `docs/bridge-v2/{LOCAL_UAT,DEPLOY_RUNBOOK,UAT_CHECKLIST}.md`.
+
+- **Desktop Connector UX & 1-Click Automation Overhaul (`feat/bridge-desktop-ux` -> `release/bridge-v2`):**
+  - **Files:** `apps/tally-bridge/main.go`, `apps/tally-bridge/internal/bridge/{client_v2,client_v2_test,errors}.go`, `apps/tally-bridge/internal/app/{state,runtime,instance,runtime_test,autostart_windows,autostart_other}.go`, `apps/tally-bridge/internal/desktopui/{ui.html,server,browser_windows,protocol,protocol_windows,protocol_other,protocol_test}.go`, `apps/app/src/modules/bridge/bridge-settings-client.tsx`, `docs/bridge-v2/{LOCAL_UAT,STATE}.md`.
+  - **Key Upgrades:**
+    - Smart `--dev` default: `--dev` now automatically defaults to `http://localhost:3000` (with `"Local Dev Mode"` badge); release mode without `--dev` stays strictly locked to `https://app.coridawn.com`.
+    - Beginner-friendly HTML-free error translator (`internal/bridge/errors.go`) + collapsed redacted `"Copy diagnostic details"` action.
+    - 1-click `coridawn-bridge://pair?code=XXXX-XXXX` HKCU custom URL protocol registration, authenticated loopback handoff, and primary **Open Desktop Connector (1-click connect)** CTA in `/settings/bridge`.
+    - Expanded `860x620` two-region Polaris UI featuring Coridawn SVG brand mark, auto 3s TallyPrime detector, 5-stage animated sync stepper, Companies / Automations (`HKCU\...\Run` autostart, schedule, tray, pause, notifications) / Activity / Settings tabs.
+  - **Gates:** `CGO_ENABLED=0 go vet ./...`, `go build`, `go test -count=1 -v ./...` (11/11 packages PASS), `@indisoftpro/app typecheck` & `lint` (0 errors), `check:colors` (0 violations), `check:privacy` (378 files, 0 violations).
   - **Key Contracts & Hardening:**
     - `main.go` now wires `internal/app` + `internal/bridge` (`client_v2.go`) + `internal/crypto` (Windows DPAPI under `%LOCALAPPDATA%\Coridawn\TallyBridge\keys\`) + `internal/daemon` (60s idle poll floor) + `internal/sync` (checkpoint recovery) + `internal/tally` (`DispatchWriteback` with `ISP_` guard) + `internal/tray` (`Shell_NotifyIconW`).
     - Release server allowlist strictly restricts cloud URL to `https://app.coridawn.com` unless launched with `--dev`.

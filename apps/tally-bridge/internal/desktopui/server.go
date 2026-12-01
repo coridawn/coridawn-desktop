@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/indisoftpro/tally-bridge/internal/app"
+	"github.com/indisoftpro/tally-bridge/internal/bridge"
 )
 
 //go:embed ui.html
@@ -58,7 +59,12 @@ func NewServer(rt *app.Runtime, onQuit func()) (*Server, error) {
 	mux.HandleFunc("/api/status", s.handleStatus)
 	mux.HandleFunc("/api/probe", s.handleProbe)
 	mux.HandleFunc("/api/pair", s.handlePair)
+	mux.HandleFunc("/api/pair/dismiss", s.handlePairDismiss)
 	mux.HandleFunc("/api/sync-now", s.handleSyncNow)
+	mux.HandleFunc("/api/settings", s.handleSettings)
+	mux.HandleFunc("/api/companies/select", s.handleSelectCompany)
+	mux.HandleFunc("/api/diagnostics", s.handleDiagnostics)
+	mux.HandleFunc("/api/error/dismiss", s.handleErrorDismiss)
 	mux.HandleFunc("/api/disconnect", s.handleDisconnect)
 	mux.HandleFunc("/api/quit", s.handleQuit)
 
@@ -168,6 +174,15 @@ func writeJSON(w http.ResponseWriter, code int, v any) {
 	_ = json.NewEncoder(w).Encode(v)
 }
 
+func writeFriendlyError(w http.ResponseWriter, statusCode int, err error) {
+	msg := bridge.UserFriendlyError(err)
+	diag := bridge.DiagnosticDetail(err)
+	writeJSON(w, statusCode, map[string]string{
+		"error":      msg,
+		"diagnostic": diag,
+	})
+}
+
 func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
@@ -200,13 +215,22 @@ func (s *Server) handlePair(w http.ResponseWriter, r *http.Request) {
 		TallyPort int    `json:"tallyPort"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8192)).Decode(&body); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid JSON body"})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Could not read pairing form data."})
 		return
 	}
 	if err := s.rt.Pair(body.Code, body.ServerURL, body.TallyPort); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		writeFriendlyError(w, http.StatusBadRequest, err)
 		return
 	}
+	writeJSON(w, http.StatusOK, s.rt.StatusSnapshot())
+}
+
+func (s *Server) handlePairDismiss(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	s.rt.DismissPendingProtocol()
 	writeJSON(w, http.StatusOK, s.rt.StatusSnapshot())
 }
 
@@ -216,9 +240,68 @@ func (s *Server) handleSyncNow(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if _, err := s.rt.TriggerSyncNow(r.Context()); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		writeFriendlyError(w, http.StatusBadRequest, err)
 		return
 	}
+	writeJSON(w, http.StatusOK, s.rt.StatusSnapshot())
+}
+
+func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	var body app.AutomationSettings
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8192)).Decode(&body); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Could not read settings update."})
+		return
+	}
+	if err := s.rt.UpdateSettings(body); err != nil {
+		writeFriendlyError(w, http.StatusBadRequest, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, s.rt.StatusSnapshot())
+}
+
+func (s *Server) handleSelectCompany(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	var body struct {
+		Name string `json:"name"`
+		Sync bool   `json:"sync"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&body); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid company selection."})
+		return
+	}
+	s.rt.SelectCompany(body.Name)
+	if body.Sync && s.rt.IsPaired() {
+		if _, err := s.rt.TriggerSyncNow(r.Context()); err != nil {
+			writeFriendlyError(w, http.StatusBadRequest, err)
+			return
+		}
+	}
+	writeJSON(w, http.StatusOK, s.rt.StatusSnapshot())
+}
+
+func (s *Server) handleDiagnostics(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{
+		"summary": s.rt.DiagnosticSummary(),
+	})
+}
+
+func (s *Server) handleErrorDismiss(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	s.rt.ClearError()
 	writeJSON(w, http.StatusOK, s.rt.StatusSnapshot())
 }
 
