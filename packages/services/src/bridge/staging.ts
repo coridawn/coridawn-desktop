@@ -5,6 +5,7 @@ import { createSql, schema, withTenantTx } from "@indisoftpro/db";
 import { stageTallyBundle, stageTallyXml } from "@indisoftpro/kernel";
 import { GST_POS_STATES } from "@indisoftpro/tax";
 import { emitNotificationEventInTx } from "../notifications/events";
+import { isDualModifiedConflict, loadCoridawnUpdatedAtMapInTx } from "./diff";
 import { readJobArtifactsInTx } from "./jobs";
 import {
   computeOpeningBalanceDifference,
@@ -302,6 +303,11 @@ export async function completeBridgeSyncJob(input: {
     }> = [...dbLedgers];
 
     const itemsToInsert: Array<typeof schema.bridgeSyncItem.$inferInsert> = [];
+    const coridawnUpdatedMap = await loadCoridawnUpdatedAtMapInTx(
+      tx,
+      input.companyId,
+      existingMapRows,
+    );
 
     for (const r of orderedStaged) {
       const payload = (r.payload ?? {}) as Record<string, unknown>;
@@ -339,11 +345,23 @@ export async function completeBridgeSyncJob(input: {
         }
       }
 
+      const conflict = existing
+        ? isDualModifiedConflict({
+            mapEntry: existing,
+            incomingPayloadHash: hash,
+            coridawnUpdatedAt:
+              coridawnUpdatedMap.get(
+                `${existing.entityType}:${existing.coridawnId}`,
+              ) ?? null,
+          })
+        : false;
+
       const outcome = validateBridgeStageItem(
         {
           entityType: r.entity,
           sourceName,
           operation,
+          conflict,
           payload,
         },
         ctx,

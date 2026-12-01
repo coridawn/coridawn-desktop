@@ -1826,7 +1826,7 @@ export async function rebuildAccountBalances(
       FROM voucher_line vl
       JOIN voucher v ON v.id = vl.voucher_id
       WHERE v.company_id = ${companyId}
-        AND v.status = 'posted'
+        AND v.status IN ('posted', 'reversed', 'amended')
         AND v.is_cancelled = false
         AND v.is_optional = false
         AND v.is_post_dated = false
@@ -1966,7 +1966,7 @@ async function reconcile(
       FROM voucher_line vl
       JOIN voucher v ON v.id = vl.voucher_id
       WHERE v.company_id = ${ctx.companyId}
-        AND v.status = 'posted'
+        AND v.status IN ('posted', 'reversed', 'amended')
         AND v.is_cancelled = false
         AND v.is_optional = false
         AND v.is_post_dated = false
@@ -2298,7 +2298,7 @@ async function assertDoubleEntryBalanceInvariant(
     FROM voucher_line vl
     JOIN voucher v ON v.id = vl.voucher_id
     WHERE v.company_id = ${companyId}
-      AND v.status = 'posted'
+      AND v.status IN ('posted', 'reversed', 'amended')
       AND v.is_cancelled = false
       AND v.is_optional = false
       AND v.is_post_dated = false

@@ -8,3 +8,7 @@ export * from "./staging";
 export * from "./commit";
 export * from "./undo";
 export * from "./status";
+export * from "./diff";
+export * from "./conflict";
+export * from "./auto-approve";
+export * from "./reconcile-deletes";

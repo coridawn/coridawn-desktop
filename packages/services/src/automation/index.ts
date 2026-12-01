@@ -16,6 +16,7 @@ import {
   purgeExpiredCaptureDrafts,
   purgeExpiredCaptureSessions,
 } from "../capture";
+import { purgeExpiredBridgeArtifacts } from "../bridge";
 import {
   type Clock,
   type NotificationSink,
@@ -728,9 +729,7 @@ export function createAutomationService(deps?: {
     });
   }
 
-  async function runDueJobs(
-    clock: Clock = systemClock,
-  ): Promise<{
+  async function runDueJobs(clock: Clock = systemClock): Promise<{
     ran: number;
     failed: number;
     purgedCaptureDrafts: number;
@@ -799,6 +798,11 @@ export function createAutomationService(deps?: {
         });
         const s = await purgeExpiredCaptureSessions(sweepScope, {
           asOfIsoTimestamp: cutoffIso,
+          sqlClient: runnerSql,
+        });
+        await purgeExpiredBridgeArtifacts(sweepScope, {
+          asOfIsoTimestamp: cutoffIso,
+          maxAgeDays: 14,
           sqlClient: runnerSql,
         });
         purgedCaptureDrafts += d.purgedCount;
