@@ -3,7 +3,7 @@
 **Worktree:** `D:\coridawn\coridawn-desktop-ux`
 **Integration Branch:** `release/ux-copilot-grn`
 **Isolated QA Postgres:** `hisab_qa_0adeb33ec97f_postgres` on `127.0.0.1:54490` (75/75 lane migrations applied; default QA DB untouched)
-**Status:** `TRACK_3_COMPLETE`
+**Status:** `READY_FOR_MANUAL_UAT`
 
 ---
 
@@ -73,7 +73,9 @@
 
 ---
 
-## Track 3: Background-Learning AI Copilot / Sidekick Personalization (`feat/copilot-background-learning` -> `release/ux-copilot-grn`)
+## Track 3: Background-Learning AI Copilot / Sidekick Personalization (`feat/copilot-background-learning` -> `release/ux-copilot-grn`) — MERGED (PR #12)
+
+- **PR:** `https://github.com/coridawn/coridawn-desktop/pull/12` (merged into `release/ux-copilot-grn`)
 
 ### Architecture & Changes Landed
 
@@ -99,3 +101,23 @@
 - `pnpm typecheck`: **15/15 packages passed**
 - `pnpm lint` + `check-colors`: **14/14 packages passed (0 errors)**, `check-colors: OK (1234 files, 0 violations)`
 - ReUI static anti-pattern check on Track 3 UI files: **0 hits**
+
+
+---
+
+## Final Integration & UAT Readiness (`release/ux-copilot-grn`)
+
+- **UAT Checklist:** `docs/ux-copilot/UAT_CHECKLIST.md`
+- **Track PRs merged into `release/ux-copilot-grn`:**
+  - Track 1: PR #8 (`https://github.com/coridawn/coridawn-desktop/pull/8`)
+  - Track 2: PR #10 (`https://github.com/coridawn/coridawn-desktop/pull/10`)
+  - Track 3: PR #12 (`https://github.com/coridawn/coridawn-desktop/pull/12`)
+- **Final Workspace Verification:**
+  - `pnpm typecheck`: **15/15 passed**
+  - `pnpm lint` + `check-colors`: **14/14 passed (0 errors)**
+  - `pnpm build`: **2/2 apps passed (`@indisoftpro/accounts`, `@indisoftpro/app`)**
+  - `pnpm --filter @indisoftpro/validation test`: **10/10 passed** (3 files)
+  - `pnpm --filter @indisoftpro/ai test`: **106/106 passed** (7 files)
+  - `pnpm --filter @indisoftpro/db exec vitest run src/__tests__/rls-meta.test.ts`: **4/4 passed**
+  - `apps/app` unit tests (`grn-po-autofill.test.ts`, `quick-fix-card.test.ts`, `form-autofill.test.ts`): **10/10 passed**
+  - `@indisoftpro/services` isolated QA DB (`127.0.0.1:54490/hisab_qa`) tests (`grn-po-regression.test.ts`, `procurement-po-grn.test.ts`, `quick-fix.test.ts`, `adaptation-learning.test.ts`): **7/7 passed**
