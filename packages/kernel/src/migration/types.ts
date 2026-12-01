@@ -102,7 +102,8 @@ export type ReasonCode =
   | "UNKNOWN_VOUCHER_TYPE"
   | "INVALID_XML"
   | "UNMAPPED_GROUP"
-  | "PARTY_GROUP_MISMATCH";
+  | "PARTY_GROUP_MISMATCH"
+  | "NEGATIVE_OPENING_STOCK";
 
 export const REASON_MESSAGES: Record<ReasonCode, string> = {
   MISSING_NAME: "Record has no name or Tally GUID, so it cannot be identified.",
@@ -131,6 +132,8 @@ export const REASON_MESSAGES: Record<ReasonCode, string> = {
     "The ledger or group could not be mapped to an account group. Assign a group in the review queue before committing.",
   PARTY_GROUP_MISMATCH:
     "Party role conflicts with the selected account group subtree (customers must sit under Sundry Debtors; suppliers under Sundry Creditors).",
+  NEGATIVE_OPENING_STOCK:
+    "Stock item has a negative opening quantity, which is prohibited under AS 2 and quarantined for review.",
 };
 
 // ---------------------------------------------------------------------------
