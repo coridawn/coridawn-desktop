@@ -1,9 +1,9 @@
 # Bridge v2 — Execution State (`docs/bridge-v2/STATE.md`)
 
-**Last Updated:** 2026-12-01 19:35 IST
-**CURRENT_PHASE:** `B1`
-**COMPLETED_PHASES:** Planning (`RECON.md`, `BRIDGE_V2_PLAN.md`, `QUICKFIX_PLAN.md`, `COPILOT_LEARNING_PLAN.md`, `ROADMAP.md`, `OPEN_QUESTIONS.md`), Setup (`release/bridge-v2`), `B0a` (`fix/import-kernel-b0a` merged via PR #4; standalone PR #5 open against `main`), `B0b` (`feat/bridge-b0b` merged via PR #6)
-**ACTIVE_BRANCH:** `release/bridge-v2` -> branching `feat/bridge-b1`
+**Last Updated:** 2026-12-01 20:14 IST
+**CURRENT_PHASE:** `B2`
+**COMPLETED_PHASES:** Planning (`RECON.md`, `BRIDGE_V2_PLAN.md`, `QUICKFIX_PLAN.md`, `COPILOT_LEARNING_PLAN.md`, `ROADMAP.md`, `OPEN_QUESTIONS.md`), Setup (`release/bridge-v2`), `B0a` (PR #4 merged; standalone PR #5 open), `B0b` (PR #6 merged), `B1` (`feat/bridge-b1` merged via PR #7)
+**ACTIVE_BRANCH:** `release/bridge-v2` -> branching `feat/bridge-b2`
 
 ---
 
@@ -39,12 +39,21 @@
     - Read-only live probe (`127.0.0.1:9000`): CDATA `$ALTERID > N` refuted on TallyPrime; XML-entity-escaped `$ALTERID &gt; N` verified on Masters (`750` Ledgers, `560` StockItems); active company had `0` vouchers -> **B4 locks Index-Diff incremental strategy** as primary. `Profit & Loss A/c` `&#4; Primary` (`len=12`) verified for B2.
     - `OQ-02`: Azure Artifact Signing Public Trust does not currently support India-registered entities; private beta ships unsigned with SmartScreen instructions & UAT clean-Windows Defender check.
   - **Gates:** `pnpm check:privacy` (334 files scanned, 0 violations), `pnpm --filter @indisoftpro/config test` (8 files, 59 tests PASS), `pnpm typecheck` (15/15 PASS), `pnpm lint` (14/14 PASS, `check:colors` + `check:privacy` 0 violations), `go vet ./...` & `go test ./...` (5/5 packages PASS).
+- **Phase `B1` (`e950d8df`, PR #7 merged into `release/bridge-v2`):**
+  - **Files:** `packages/db/migrations/202612011400_bridge_devices-and-pairing.sql`, `packages/db/src/schema/{bridge,index}.ts`, `packages/services/{package.json,src/bridge/{auth,crypto,devices,pairing,index}.ts,src/__tests__/bridge-b1.test.ts}`, `apps/app/src/app/api/bridge/v2/{_shared,pair/route,pair/claim/route,heartbeat/route,devices/route,devices/[id]/route}.ts`, `apps/tally-bridge/internal/{bridge/client_v2{,_test}.go,crypto/{crypto,crypto_test,keystore,keystore_windows,keystore_other}.go,daemon/daemon{,_test}.go,tray/{tray,tray_windows,tray_other,tray_test}.go}`.
+  - **Exported Contracts:**
+    - Schema tables (`FORCE RLS` + `GRANT ... TO app`): `bridge_device`, `bridge_pair_session`, `bridge_company_binding`, `bridge_request_nonce`, `bridge_event_log`.
+    - `SECURITY DEFINER` RPCs: `claim_bridge_v2_pair_session(...)`, `resolve_bridge_device_auth(...)`.
+    - Services (`@indisoftpro/services/bridge`): `createBridgePairSession`, `claimBridgePairSession`, `authenticateBridgeRequest` (Ed25519 + ±120s skew + atomic nonce replay protection), `recordBridgeHeartbeat`, `listBridgeDevices`, `revokeBridgeDevice`, `bindBridgeDeviceCompany`, `DEFAULT_IDLE_POLL_INTERVAL_SECONDS = 60`.
+    - Go packages: `bridgecrypto.KeyStore` (`DPAPIKeyStore` on Windows / `FileKeyStore` on POSIX), `daemon.Daemon` (60s idle poll floor + `TestIdlePollingBudgetWithinHobbyLimit` `<= 1,440` calls/day), `tray.Controller` (`Shell_NotifyIconW` on Windows).
+  - **Gates:** `pnpm db:migrate:lanes` (74/74 applied, `FORCE RLS` 0 missing), `pnpm --filter @indisoftpro/services test -- bridge-b1` (3/3 PASS under `app` role), `pnpm typecheck` (15/15 PASS), `pnpm lint` (14/14 PASS, `check:privacy` 348 files, 0 violations), `go vet ./...` & `go test ./...` (8/8 packages PASS).
 
 ## BLOCKED
 - None.
 
 ## NEXT_PHASE
-- **`B1` (`feat/bridge-b1` -> `release/bridge-v2`):**
-  1. Additive SQL migration `<yyyymmddhhmm>_bridge_devices-and-pairing.sql` + Drizzle schema (`bridge_device`, `bridge_pair_session`, `bridge_company_binding`, `bridge_request_nonce`, `bridge_event_log` with `FORCE RLS`, `GRANT ... TO app`, FK indexes).
-  2. Services + API: 8-char Crockford Base32 pairing (`POST /api/bridge/v2/pair`, `/pair/claim`), Ed25519 signature + ±120s timestamp + atomic nonce dedup + revocation middleware, `POST /api/bridge/v2/heartbeat`, `GET/DELETE /api/bridge/v2/devices`.
-  3. Go agent (`apps/tally-bridge`): `internal/crypto` (Ed25519 + DPAPI keystore behind interface), `internal/tray` (`Shell_NotifyIcon` on Windows), `internal/daemon` (60s default idle polling + adaptive backoff + Hobby invocations/device/day budget test, offline/wrong-company detection, redacted `slog`).
+- **`B2` (`feat/bridge-b2` -> `release/bridge-v2`):**
+  1. Additive migration `<yyyymmddhhmm>_bridge_sync-engine.sql` + Drizzle schema (`bridge_company_settings`, `bridge_sync_job`, `bridge_sync_batch`, `bridge_sync_item`, `bridge_entity_map`, `bridge_sync_artifact` with `FORCE RLS`, `GRANT ... TO app`, FK indexes).
+  2. `FOR UPDATE SKIP LOCKED` job claim (`GET /api/bridge/v2/jobs/next`), configurable initial import size cap + gzipped encrypted chunk upload (`/jobs/[id]/chunks`) + immediate purge of raw XML artifacts after commit (`Tightening`), `/jobs/[id]/complete` -> 14-rule Validation Gate -> `bridge_sync_batch` (`ready_for_approval` / `needs_fixes`).
+  3. Atomic `approveBatch()` via `packages/kernel` + `bridge_entity_map` upsert, reversible `undoBatch()`, **remove silent `autoBalanceOpening: true` (`OQ-06`)**, and fix root `Profit & Loss A/c` (`&#4; Primary`) predefined mapping (`B0_RESULTS.md`).
+  4. Acceptance tests: `fast-check` property tests on 14-rule gate, 2-company `FORCE RLS` test (`app` role), idempotent chunk upload & double-approve test, commit + undo Trial Balance tie-out test, raw XML purge assertion.
