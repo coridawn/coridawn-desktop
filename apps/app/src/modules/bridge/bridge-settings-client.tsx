@@ -74,6 +74,7 @@ import {
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
 import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
+import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import {
   Table,
   TableBody,
@@ -190,6 +191,11 @@ export function BridgeSettingsClient({
   const [maxImportMb, setMaxImportMb] = React.useState(
     String(initial.settings.initialImportMaxMb),
   );
+  const [writebackEnabled, setWritebackEnabled] = React.useState(
+    initial.settings.writebackEnabled,
+  );
+  const [writebackDialogOpen, setWritebackDialogOpen] = React.useState(false);
+  const [savingWriteback, setSavingWriteback] = React.useState(false);
   const [savingSettings, setSavingSettings] = React.useState(false);
 
   const [copyingDiag, setCopyingDiag] = React.useState(false);
@@ -470,6 +476,40 @@ export function BridgeSettingsClient({
       await fetchSnapshot();
     } finally {
       setBusyBatchAction(null);
+    }
+  };
+
+  const applyWritebackSetting = async (
+    nextEnabled: boolean,
+    riskAcknowledged: boolean,
+  ) => {
+    setSavingWriteback(true);
+    setErrorMsg(null);
+    setNoticeMsg(null);
+    try {
+      const res = await fetch("/api/bridge/v2/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          writebackEnabled: nextEnabled,
+          writebackRiskAcknowledged: riskAcknowledged,
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        setErrorMsg(err?.error ?? "Unable to update two-way sync mode.");
+        return;
+      }
+      setWritebackEnabled(nextEnabled);
+      setWritebackDialogOpen(false);
+      setNoticeMsg(
+        nextEnabled
+          ? "Two-way desktop write-back enabled."
+          : "Two-way desktop write-back disabled (read-only mode).",
+      );
+      await fetchSnapshot();
+    } finally {
+      setSavingWriteback(false);
     }
   };
 
@@ -987,6 +1027,106 @@ export function BridgeSettingsClient({
               </form>
             </FramePanel>
           </Frame>
+
+          <Frame>
+            <FrameHeader className="flex flex-row items-center justify-between gap-4">
+              <div className="flex flex-col gap-0.5">
+                <FrameTitle>Two-Way Sync (Outbound Write-Back)</FrameTitle>
+                <FrameDescription>
+                  Push approved invoices and master records from Coridawn to
+                  your paired desktop company using loop-safe reference tags.
+                </FrameDescription>
+              </div>
+              <Badge
+                variant={
+                  !snapshot.writebackFeatureEnabled
+                    ? "secondary"
+                    : writebackEnabled
+                      ? "success-light"
+                      : "outline"
+                }
+              >
+                {!snapshot.writebackFeatureEnabled
+                  ? "Disabled by flag"
+                  : writebackEnabled
+                    ? "Two-way active"
+                    : "One-way read-only"}
+              </Badge>
+            </FrameHeader>
+            <FramePanel className="flex flex-col gap-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-col gap-1">
+                  <span className="text-sm font-medium text-foreground">
+                    Allow outbound write-back from workspace
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {snapshot.writebackFeatureEnabled
+                      ? "Requires explicit risk acknowledgment before dispatching Create, Alter, or Cancel updates."
+                      : "Turned off by default (`BRIDGE_WRITEBACK_ENABLED=false`) until two-way rollout is enabled for your workspace."}
+                  </span>
+                </div>
+                <Switch
+                  aria-label="Toggle two-way desktop write-back"
+                  checked={writebackEnabled}
+                  disabled={
+                    !canManage ||
+                    savingWriteback ||
+                    !snapshot.writebackFeatureEnabled
+                  }
+                  onCheckedChange={(checked) => {
+                    if (checked) {
+                      setWritebackDialogOpen(true);
+                    } else {
+                      void applyWritebackSetting(false, false);
+                    }
+                  }}
+                />
+              </div>
+
+              {snapshot.writebackItems.length > 0 && (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Record Type</TableHead>
+                      <TableHead>Action</TableHead>
+                      <TableHead>Target Company</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="text-right">Created</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {snapshot.writebackItems.slice(0, 10).map((wb) => (
+                      <TableRow key={wb.id}>
+                        <TableCell className="text-sm">
+                          {wb.entityType}
+                        </TableCell>
+                        <TableCell className="text-sm">{wb.action}</TableCell>
+                        <TableCell className="text-sm">
+                          {wb.targetCompanyName}
+                        </TableCell>
+                        <TableCell>
+                          <Badge
+                            variant={
+                              wb.status === "succeeded"
+                                ? "success-light"
+                                : wb.status === "failed"
+                                  ? "destructive-light"
+                                  : "info-light"
+                            }
+                          >
+                            {wb.status}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <DateText value={wb.createdAt} showTime />
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </FramePanel>
+          </Frame>
         </TabsPanel>
 
         <TabsPanel value="diagnostics" className="flex flex-col gap-4">
@@ -1269,6 +1409,41 @@ export function BridgeSettingsClient({
           </div>
         )}
       </DetailSheet>
+
+      {/* Two-way write-back risk acknowledgment AlertDialog */}
+      <AlertDialog
+        open={writebackDialogOpen}
+        onOpenChange={setWritebackDialogOpen}
+      >
+        <AlertDialogPopup>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Enable Two-Way Desktop Write-Back?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Turning on outbound write-back lets approved entries and accounts
+              be pushed directly to your paired desktop company. Test on a
+              sandbox company first and keep regular backups before enabling in
+              daily operations.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogClose render={<Button variant="secondary" />}>
+              Cancel
+            </AlertDialogClose>
+            <Button
+              variant="primary"
+              tone="critical"
+              disabled={savingWriteback}
+              onClick={() => void applyWritebackSetting(true, true)}
+            >
+              {savingWriteback
+                ? "Enabling..."
+                : "I understand — enable write-back"}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogPopup>
+      </AlertDialog>
     </div>
   );
 }

@@ -403,3 +403,49 @@ export const bridgeSyncArtifact = pgTable(
     index("idx_bridge_sync_artifact_expires").on(t.expiresAt),
   ],
 );
+
+export const bridgeWritebackItem = pgTable(
+  "bridge_writeback_item",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    deviceId: uuid("device_id").references(() => bridgeDevice.id, {
+      onDelete: "set null",
+    }),
+    entityType: text("entity_type").notNull(),
+    coridawnId: uuid("coridawn_id").notNull(),
+    remoteId: text("remote_id").notNull(),
+    action: text("action").notNull(),
+    targetCompanyName: text("target_company_name").notNull(),
+    payloadHash: text("payload_hash").notNull(),
+    xmlPayload: text("xml_payload").notNull(),
+    status: text("status").notNull().default("queued"),
+    attempts: integer("attempts").notNull().default(0),
+    tallyGuid: text("tally_guid"),
+    tallyAlterId: bigint("tally_alter_id", { mode: "number" }),
+    lastError: text("last_error"),
+    requestedBy: text("requested_by"),
+    claimedAt: timestamp("claimed_at", { withTimezone: true }),
+    acknowledgedAt: timestamp("acknowledged_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index("idx_bridge_writeback_item_company_status_created").on(
+      t.companyId,
+      t.status,
+      t.createdAt,
+    ),
+    index("idx_bridge_writeback_item_device_status").on(t.deviceId, t.status),
+    index("idx_bridge_writeback_item_company_remote").on(
+      t.companyId,
+      t.remoteId,
+    ),
+  ],
+);

@@ -52,7 +52,8 @@
     "./bridge": "./src/bridge/index.ts",
     "./nav-favorites": "./src/nav-favorites.ts",
     "./tally-safety": "./src/tally/tally-safety.ts",
-    "./tally-bridge": "./src/tally/tally-bridge-client.ts"
+    "./tally-bridge": "./src/tally/tally-bridge-client.ts",
+    "./tally-xml-export": "./src/tally/xml-export.ts"
   },
   "scripts": {
     "lint": "eslint .",

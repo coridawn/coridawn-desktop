@@ -1,10 +1,15 @@
 import { desc, eq } from "drizzle-orm";
 import { createSql, schema, withTenantTx } from "@indisoftpro/db";
+import { isBridgeWritebackEnabled } from "../tally/xml-export";
 import { listBridgeDevices, type BridgeDeviceSummary } from "./devices";
 import {
   getOrCreateBridgeSettings,
   type BridgeCompanySettingsView,
 } from "./jobs";
+import {
+  listBridgeWritebackItems,
+  type BridgeWritebackItemView,
+} from "./writeback";
 
 type DbSql = ReturnType<typeof createSql>;
 
@@ -55,6 +60,8 @@ export interface BridgeStatusSnapshot {
   };
   lastSeenAt: string | null;
   lastSyncedAt: string | null;
+  writebackFeatureEnabled: boolean;
+  writebackItems: BridgeWritebackItemView[];
 }
 
 export async function getBridgeStatusSnapshot(
@@ -63,9 +70,10 @@ export async function getBridgeStatusSnapshot(
   sqlInstance?: DbSql,
 ): Promise<BridgeStatusSnapshot> {
   const sql = sqlInstance ?? createSql();
-  const [devices, settings] = await Promise.all([
+  const [devices, settings, writebackItems] = await Promise.all([
     listBridgeDevices(companyId, userId, sql),
     getOrCreateBridgeSettings(companyId, userId, sql),
+    listBridgeWritebackItems(companyId, userId, sql),
   ]);
 
   const batches = await withTenantTx(sql, companyId, userId, async (tx) => {
@@ -154,6 +162,8 @@ export async function getBridgeStatusSnapshot(
     },
     lastSeenAt,
     lastSyncedAt,
+    writebackFeatureEnabled: isBridgeWritebackEnabled(),
+    writebackItems,
   };
 }
 

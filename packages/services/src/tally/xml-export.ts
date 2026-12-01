@@ -398,3 +398,5 @@ export async function exportFullTallyXml(
     return parts.join("\n");
   });
 }
+
+export * from "./writeback-xml";
