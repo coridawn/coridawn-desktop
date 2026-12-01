@@ -4,6 +4,7 @@ import { and, eq, sql as drizzleSql } from "drizzle-orm";
 import { createSql, schema, withTenantTx } from "@indisoftpro/db";
 import { stageTallyBundle, stageTallyXml } from "@indisoftpro/kernel";
 import { GST_POS_STATES } from "@indisoftpro/tax";
+import { emitNotificationEventInTx } from "../notifications/events";
 import { readJobArtifactsInTx } from "./jobs";
 import {
   computeOpeningBalanceDifference,
@@ -423,6 +424,27 @@ export async function completeBridgeSyncJob(input: {
         updatedAt: new Date(),
       })
       .where(eq(schema.bridgeSyncJob.id, input.jobId));
+
+    await emitNotificationEventInTx(tx, {
+      companyId: input.companyId,
+      actorUserId: input.userId,
+      eventType:
+        batchStatus === "ready_for_approval"
+          ? "bridge.batch.ready"
+          : "bridge.batch.needs_fixes",
+      category: batchStatus === "ready_for_approval" ? "approvals" : "system",
+      severity: batchStatus === "ready_for_approval" ? "info" : "warning",
+      title:
+        batchStatus === "ready_for_approval"
+          ? "Desktop Bridge sync ready for approval"
+          : "Desktop Bridge sync needs review",
+      body: `${itemsToInsert.length} staged record(s); ${quarantinedItems + conflictItems} need fixes before posting.`,
+      link: "/settings/bridge",
+      entityType: "bridge_sync_batch",
+      entityId: batch!.id,
+      dedupeKey: `bridge_batch_staged:${batch!.id}`,
+      targetMinRole: "admin",
+    });
 
     return {
       batchId: batch!.id,

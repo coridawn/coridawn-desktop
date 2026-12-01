@@ -1,0 +1,1274 @@
+"use client";
+
+import * as React from "react";
+import type {
+  BridgeStatusSnapshot,
+  BridgeBatchView,
+  BridgeBatchItemView,
+} from "@indisoftpro/services/bridge";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import {
+  Accordion,
+  AccordionItem,
+  AccordionPanel,
+  AccordionTrigger,
+} from "@indisoftpro/ui/components/ui/accordion";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@indisoftpro/ui/components/ui/alert";
+import {
+  AlertDialog,
+  AlertDialogClose,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogPopup,
+  AlertDialogTitle,
+} from "@indisoftpro/ui/components/ui/alert-dialog";
+import { Button } from "@indisoftpro/ui/components/ui/button";
+import { DateText } from "@indisoftpro/ui/components/ui/date-text";
+import {
+  Dialog,
+  DialogClose,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogPanel,
+  DialogPopup,
+  DialogTitle,
+} from "@indisoftpro/ui/components/ui/dialog";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@indisoftpro/ui/components/ui/empty";
+import {
+  Frame,
+  FrameDescription,
+  FrameHeader,
+  FramePanel,
+  FrameTitle,
+} from "@indisoftpro/ui/components/ui/frame";
+import {
+  CheckCircleIcon,
+  CopyIcon,
+  LinkIcon,
+  RefreshCwIcon,
+  SettingsIcon,
+  TriangleAlertIcon,
+  UndoIcon,
+} from "@indisoftpro/ui/components/ui/icons";
+import { Input } from "@indisoftpro/ui/components/ui/input";
+import { Label } from "@indisoftpro/ui/components/ui/label";
+import { Money } from "@indisoftpro/ui/components/ui/money";
+import {
+  Select,
+  SelectItem,
+  SelectPopup,
+  SelectTrigger,
+  SelectValue,
+} from "@indisoftpro/ui/components/ui/select";
+import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@indisoftpro/ui/components/ui/table";
+import {
+  Tabs,
+  TabsList,
+  TabsPanel,
+  TabsTab,
+} from "@indisoftpro/ui/components/ui/tabs";
+import { DetailSheet } from "@indisoftpro/ui/components/patterns/detail-sheet";
+import { PageHeader } from "@indisoftpro/ui/components/patterns/page-header";
+import { StatStrip } from "@indisoftpro/ui/components/patterns/stat-strip";
+
+interface BridgeSettingsClientProps {
+  initial: BridgeStatusSnapshot;
+  canManage: boolean;
+  canPost: boolean;
+  canReverse: boolean;
+  entitlementsEnabled?: boolean;
+}
+
+const APPROVAL_MODE_LABELS: Record<string, string> = {
+  manual: "Manual review for every sync",
+  auto_valid: "Auto-post valid batches up to limit",
+  auto_per_entity: "Auto-post by record rule",
+};
+
+function deviceStatusBadge(status: string) {
+  switch (status) {
+    case "online":
+      return <Badge variant="success-light">Connected</Badge>;
+    case "wrong_company":
+      return <Badge variant="warning-light">Wrong company open</Badge>;
+    case "tally_offline":
+      return <Badge variant="warning-light">Desktop app offline</Badge>;
+    case "revoked":
+      return <Badge variant="destructive-light">Revoked</Badge>;
+    default:
+      return <Badge variant="secondary">Paired</Badge>;
+  }
+}
+
+function batchStatusBadge(status: string) {
+  switch (status) {
+    case "committed":
+      return <Badge variant="success-light">Posted</Badge>;
+    case "ready_for_approval":
+      return <Badge variant="info-light">Ready to approve</Badge>;
+    case "needs_fixes":
+      return <Badge variant="warning-light">Needs fixes</Badge>;
+    case "undone":
+      return <Badge variant="secondary">Reversed</Badge>;
+    case "failed":
+      return <Badge variant="destructive-light">Failed</Badge>;
+    default:
+      return <Badge variant="secondary">{status}</Badge>;
+  }
+}
+
+export function BridgeSettingsClient({
+  initial,
+  canManage,
+  canPost,
+  canReverse,
+  entitlementsEnabled = false,
+}: BridgeSettingsClientProps) {
+  const [snapshot, setSnapshot] = React.useState<BridgeStatusSnapshot>(initial);
+  const [streamConnected, setStreamConnected] = React.useState(false);
+  const [loadingRefresh, setLoadingRefresh] = React.useState(false);
+  const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
+  const [noticeMsg, setNoticeMsg] = React.useState<string | null>(null);
+
+  // Pair code modal
+  const [pairDialogOpen, setPairDialogOpen] = React.useState(false);
+  const [pairCodeData, setPairCodeData] = React.useState<{
+    formattedCode: string;
+    expiresAt: string;
+  } | null>(null);
+  const [pairingBusy, setPairingBusy] = React.useState(false);
+
+  // Revoke confirm dialog
+  const [revokeTargetId, setRevokeTargetId] = React.useState<string | null>(
+    null,
+  );
+  const [revoking, setRevoking] = React.useState(false);
+
+  // Batch inspection & inline fix state
+  const [inspectBatchId, setInspectBatchId] = React.useState<string | null>(
+    null,
+  );
+  const [fixDrafts, setFixDrafts] = React.useState<Record<string, string>>({});
+  const [busyBatchAction, setBusyBatchAction] = React.useState<string | null>(
+    null,
+  );
+  const [undoTargetBatchId, setUndoTargetBatchId] = React.useState<
+    string | null
+  >(null);
+
+  // Settings form state
+  const [approvalMode, setApprovalMode] = React.useState<
+    "manual" | "auto_valid" | "auto_per_entity"
+  >(initial.settings.approvalMode);
+  const [autoCap, setAutoCap] = React.useState(
+    initial.settings.autoApproveValueCap,
+  );
+  const [pollInterval, setPollInterval] = React.useState(
+    String(initial.settings.pollIntervalSeconds),
+  );
+  const [maxImportMb, setMaxImportMb] = React.useState(
+    String(initial.settings.initialImportMaxMb),
+  );
+  const [savingSettings, setSavingSettings] = React.useState(false);
+
+  const [copyingDiag, setCopyingDiag] = React.useState(false);
+
+  const inspectedBatch: BridgeBatchView | null = React.useMemo(
+    () => snapshot.batches.find((b) => b.id === inspectBatchId) ?? null,
+    [snapshot.batches, inspectBatchId],
+  );
+
+  const fetchSnapshot = React.useCallback(async () => {
+    setLoadingRefresh(true);
+    try {
+      const res = await fetch("/api/bridge/v2/status", { cache: "no-store" });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        setErrorMsg(
+          typeof err?.error === "string"
+            ? err.error
+            : "Could not refresh bridge status.",
+        );
+        return;
+      }
+      const next = (await res.json()) as BridgeStatusSnapshot;
+      setSnapshot(next);
+      setErrorMsg(null);
+    } catch {
+      setErrorMsg("Network error while checking bridge status.");
+    } finally {
+      setLoadingRefresh(false);
+    }
+  }, []);
+
+  // Bounded 45s SSE stream with automatic reconnect + 3s poll fallback
+  React.useEffect(() => {
+    if (typeof EventSource === "undefined") {
+      const id = setInterval(() => {
+        void fetchSnapshot();
+      }, 3000);
+      return () => clearInterval(id);
+    }
+
+    let es: EventSource | null = null;
+    let fallbackTimer: ReturnType<typeof setInterval> | null = null;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    let unmounted = false;
+
+    const startPollingFallback = () => {
+      if (fallbackTimer) return;
+      fallbackTimer = setInterval(() => {
+        void fetchSnapshot();
+      }, 3000);
+    };
+
+    const stopPollingFallback = () => {
+      if (fallbackTimer) {
+        clearInterval(fallbackTimer);
+        fallbackTimer = null;
+      }
+    };
+
+    const connect = () => {
+      if (unmounted) return;
+      es = new EventSource("/api/bridge/v2/stream");
+      es.addEventListener("status", (ev) => {
+        try {
+          const parsed = JSON.parse(
+            (ev as MessageEvent<string>).data,
+          ) as BridgeStatusSnapshot;
+          setSnapshot(parsed);
+          setStreamConnected(true);
+          stopPollingFallback();
+        } catch {
+          // ignore malformed event frame
+        }
+      });
+      es.addEventListener("open", () => {
+        setStreamConnected(true);
+        stopPollingFallback();
+      });
+      es.onerror = () => {
+        setStreamConnected(false);
+        es?.close();
+        es = null;
+        startPollingFallback();
+        if (!unmounted && !reconnectTimer) {
+          reconnectTimer = setTimeout(() => {
+            reconnectTimer = null;
+            connect();
+          }, 3000);
+        }
+      };
+    };
+
+    connect();
+    return () => {
+      unmounted = true;
+      es?.close();
+      stopPollingFallback();
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+    };
+  }, [fetchSnapshot]);
+
+  const handleGeneratePairCode = async () => {
+    setPairingBusy(true);
+    setErrorMsg(null);
+    try {
+      const res = await fetch("/api/bridge/v2/pair", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ttlMinutes: 10 }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        setErrorMsg(err?.error ?? "Unable to generate pairing code.");
+        return;
+      }
+      const data = (await res.json()) as {
+        formattedCode: string;
+        expiresAt: string;
+      };
+      setPairCodeData(data);
+      setPairDialogOpen(true);
+    } finally {
+      setPairingBusy(false);
+    }
+  };
+
+  const handleSyncNow = async () => {
+    setBusyBatchAction("sync-now");
+    setErrorMsg(null);
+    setNoticeMsg(null);
+    try {
+      const res = await fetch("/api/bridge/v2/sync-now", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: "incremental" }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        setErrorMsg(err?.error ?? "Unable to queue sync request.");
+        return;
+      }
+      setNoticeMsg(
+        "Sync request queued. Your paired desktop agent will pick it up on its next check.",
+      );
+      await fetchSnapshot();
+    } finally {
+      setBusyBatchAction(null);
+    }
+  };
+
+  const handleRevokeDevice = async () => {
+    if (!revokeTargetId) return;
+    setRevoking(true);
+    setErrorMsg(null);
+    try {
+      const res = await fetch(`/api/bridge/v2/devices/${revokeTargetId}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        setErrorMsg(err?.error ?? "Unable to revoke device.");
+        return;
+      }
+      setRevokeTargetId(null);
+      setNoticeMsg("Device access revoked and local key invalidated.");
+      await fetchSnapshot();
+    } finally {
+      setRevoking(false);
+    }
+  };
+
+  const handleFixItem = async (item: BridgeBatchItemView) => {
+    const val = (fixDrafts[item.id] ?? "").trim();
+    if (!val) return;
+    setBusyBatchAction(`fix:${item.id}`);
+    setErrorMsg(null);
+
+    const patch: Record<string, string> = {};
+    if (item.reasonCode === "MISSING_PARENT_GROUP") patch.parent = val;
+    else if (
+      item.reasonCode === "INVALID_GSTIN" ||
+      item.reasonCode === "GSTIN_STATE_MISMATCH"
+    )
+      patch.gstin = val;
+    else if (item.reasonCode === "INVALID_HSN_SAC") patch.hsnCode = val;
+    else if (item.reasonCode === "NEGATIVE_OPENING_STOCK")
+      patch.openingQty = val;
+    else if (item.reasonCode === "MISSING_PLACE_OF_SUPPLY")
+      patch.placeOfSupplyCode = val;
+    else patch.parent = val;
+
+    try {
+      const res = await fetch(`/api/bridge/v2/items/${item.id}/fix`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        setErrorMsg(err?.error ?? "Unable to apply fix.");
+        return;
+      }
+      setNoticeMsg("Item fix applied and re-validated.");
+      await fetchSnapshot();
+    } finally {
+      setBusyBatchAction(null);
+    }
+  };
+
+  const handleApproveBatch = async (batchId: string) => {
+    setBusyBatchAction(`approve:${batchId}`);
+    setErrorMsg(null);
+    setNoticeMsg(null);
+    try {
+      const res = await fetch(`/api/bridge/v2/batches/${batchId}/approve`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        setErrorMsg(err?.error ?? "Unable to approve sync batch.");
+        return;
+      }
+      setInspectBatchId(null);
+      setNoticeMsg("Sync batch posted cleanly and raw XML artifacts purged.");
+      await fetchSnapshot();
+    } finally {
+      setBusyBatchAction(null);
+    }
+  };
+
+  const handleUndoBatch = async () => {
+    if (!undoTargetBatchId) return;
+    setBusyBatchAction(`undo:${undoTargetBatchId}`);
+    setErrorMsg(null);
+    try {
+      const res = await fetch(
+        `/api/bridge/v2/batches/${undoTargetBatchId}/undo`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reason: "Reversed from Bridge Settings" }),
+        },
+      );
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        setErrorMsg(err?.error ?? "Unable to reverse sync batch.");
+        return;
+      }
+      setUndoTargetBatchId(null);
+      setNoticeMsg("Batch reversed and account balances restored.");
+      await fetchSnapshot();
+    } finally {
+      setBusyBatchAction(null);
+    }
+  };
+
+  const handleParkSuspense = async (batchId: string) => {
+    setBusyBatchAction(`suspense:${batchId}`);
+    setErrorMsg(null);
+    try {
+      const res = await fetch(
+        `/api/bridge/v2/batches/${batchId}/park-suspense`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({}),
+        },
+      );
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        setErrorMsg(err?.error ?? "Unable to park opening difference.");
+        return;
+      }
+      setNoticeMsg("Opening balance difference parked explicitly in Suspense.");
+      await fetchSnapshot();
+    } finally {
+      setBusyBatchAction(null);
+    }
+  };
+
+  const handleSaveSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingSettings(true);
+    setErrorMsg(null);
+    setNoticeMsg(null);
+    try {
+      const res = await fetch("/api/bridge/v2/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          approvalMode,
+          autoApproveValueCap: autoCap,
+          pollIntervalSeconds: Math.max(60, Number(pollInterval) || 60),
+          initialImportMaxMb: Math.max(
+            1,
+            Math.min(500, Number(maxImportMb) || 50),
+          ),
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        setErrorMsg(err?.error ?? "Unable to save settings.");
+        return;
+      }
+      setNoticeMsg("Bridge preferences saved.");
+      await fetchSnapshot();
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
+  const handleCopyDiagnostics = async () => {
+    setCopyingDiag(true);
+    try {
+      const res = await fetch("/api/bridge/v2/diagnostics", {
+        cache: "no-store",
+      });
+      if (!res.ok) return;
+      const text = JSON.stringify(await res.json(), null, 2);
+      if (typeof navigator !== "undefined" && navigator.clipboard) {
+        await navigator.clipboard.writeText(text);
+      }
+      setNoticeMsg("Redacted diagnostics copied to clipboard.");
+    } finally {
+      setCopyingDiag(false);
+    }
+  };
+
+  const activeDevices = snapshot.devices.filter((d) => d.status !== "revoked");
+  const hasWrongCompany = snapshot.counts.wrongCompanyDevices > 0;
+  const hasOfflineDevice =
+    activeDevices.length > 0 && snapshot.counts.onlineDevices === 0;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        variant="detail"
+        parentHref="/settings"
+        parentLabel="Settings"
+        title="Desktop Bridge"
+        description="Connect local desktop accounting data with staged validation and reversible posting."
+        badge={
+          <Badge variant={streamConnected ? "success-light" : "secondary"}>
+            {streamConnected ? "Live updates active" : "Polling every 3s"}
+          </Badge>
+        }
+        primaryAction={
+          canManage ? (
+            <Button
+              size="sm"
+              onClick={handleGeneratePairCode}
+              disabled={pairingBusy}
+            >
+              <LinkIcon aria-hidden="true" />
+              {pairingBusy ? "Generating..." : "Pair device"}
+            </Button>
+          ) : undefined
+        }
+        secondaryActions={
+          <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={handleSyncNow}
+              disabled={
+                busyBatchAction === "sync-now" || activeDevices.length === 0
+              }
+            >
+              <RefreshCwIcon aria-hidden="true" />
+              Sync now
+            </Button>
+          </div>
+        }
+      />
+
+      {errorMsg && (
+        <Alert variant="error">
+          <TriangleAlertIcon className="size-4" aria-hidden="true" />
+          <AlertTitle>Bridge error</AlertTitle>
+          <AlertDescription className="flex items-center justify-between gap-4">
+            <span>{errorMsg}</span>
+            <Button size="sm" variant="secondary" onClick={fetchSnapshot}>
+              Retry
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {noticeMsg && (
+        <Alert variant="success">
+          <CheckCircleIcon className="size-4" aria-hidden="true" />
+          <AlertDescription>{noticeMsg}</AlertDescription>
+        </Alert>
+      )}
+
+      {hasWrongCompany && (
+        <Alert variant="warning">
+          <TriangleAlertIcon className="size-4" aria-hidden="true" />
+          <AlertTitle>Wrong company open on desktop</AlertTitle>
+          <AlertDescription className="flex items-center justify-between gap-4">
+            <span>
+              Your desktop agent detected a different active company. Switch to
+              the linked company and click retry.
+            </span>
+            <Button size="sm" variant="secondary" onClick={fetchSnapshot}>
+              Retry
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {!hasWrongCompany && hasOfflineDevice && (
+        <Alert variant="warning">
+          <TriangleAlertIcon className="size-4" aria-hidden="true" />
+          <AlertTitle>Desktop application unreachable</AlertTitle>
+          <AlertDescription className="flex items-center justify-between gap-4">
+            <span>
+              Open your local desktop accounting app on port 9000 to allow sync
+              checks to continue.
+            </span>
+            <Button size="sm" variant="secondary" onClick={fetchSnapshot}>
+              Retry
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+
+      <StatStrip
+        items={[
+          {
+            id: "online-devices",
+            label: "Connected devices",
+            value: (
+              <span className="tabular-nums">
+                {snapshot.counts.onlineDevices} / {activeDevices.length}
+              </span>
+            ),
+            sub: `${snapshot.counts.offlineDevices} offline`,
+          },
+          {
+            id: "pending-batches",
+            label: "Waiting approval",
+            value: (
+              <span className="tabular-nums">
+                {snapshot.counts.pendingBatches}
+              </span>
+            ),
+            sub: `${snapshot.counts.quarantinedItems} need fixes`,
+          },
+          {
+            id: "approval-policy",
+            label: "Approval policy",
+            value:
+              snapshot.settings.approvalMode === "manual"
+                ? "Manual"
+                : "Rule-based",
+            sub: APPROVAL_MODE_LABELS[snapshot.settings.approvalMode],
+          },
+          {
+            id: "last-sync",
+            label: "Last posted sync",
+            value: snapshot.lastSyncedAt ? (
+              <DateText value={snapshot.lastSyncedAt} showTime />
+            ) : (
+              "Never"
+            ),
+            sub: snapshot.lastSeenAt ? "Agent seen recently" : "Awaiting agent",
+          },
+        ]}
+      />
+
+      <Tabs defaultValue="inbox" className="flex flex-col gap-4">
+        <TabsList>
+          <TabsTab value="inbox">
+            Approval Inbox ({snapshot.counts.pendingBatches})
+          </TabsTab>
+          <TabsTab value="devices">
+            Connected Devices ({activeDevices.length})
+          </TabsTab>
+          <TabsTab value="settings">Sync Rules &amp; Limits</TabsTab>
+          <TabsTab value="diagnostics">Technical Details</TabsTab>
+        </TabsList>
+
+        <TabsPanel value="inbox" className="flex flex-col gap-4">
+          <Frame>
+            <FrameHeader className="flex flex-row items-center justify-between gap-4">
+              <div className="flex flex-col gap-0.5">
+                <FrameTitle>Staged Sync Batches</FrameTitle>
+                <FrameDescription>
+                  Nothing enters your books until every validation rule passes
+                  and an approver posts the batch.
+                </FrameDescription>
+              </div>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={fetchSnapshot}
+                disabled={loadingRefresh}
+              >
+                <RefreshCwIcon aria-hidden="true" />
+                Refresh
+              </Button>
+            </FrameHeader>
+            <FramePanel>
+              {loadingRefresh && snapshot.batches.length === 0 ? (
+                <div className="flex flex-col gap-3">
+                  <Skeleton className="h-10 w-full" />
+                  <Skeleton className="h-10 w-full" />
+                </div>
+              ) : snapshot.batches.length === 0 ? (
+                <Empty>
+                  <EmptyHeader>
+                    <EmptyMedia variant="icon">
+                      <CheckCircleIcon aria-hidden="true" />
+                    </EmptyMedia>
+                    <EmptyTitle>No staged sync batches yet</EmptyTitle>
+                    <EmptyDescription>
+                      Pair a desktop agent or trigger a manual sync to inspect
+                      incoming records safely before posting.
+                    </EmptyDescription>
+                  </EmptyHeader>
+                  <EmptyContent>
+                    {canManage && (
+                      <Button size="sm" onClick={handleGeneratePairCode}>
+                        Pair desktop device
+                      </Button>
+                    )}
+                  </EmptyContent>
+                </Empty>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Created</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Items</TableHead>
+                      <TableHead>Needs fixes</TableHead>
+                      <TableHead className="text-right">Total value</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {snapshot.batches.map((b) => (
+                      <TableRow key={b.id} className="transition-colors">
+                        <TableCell>
+                          <DateText value={b.createdAt} showTime />
+                        </TableCell>
+                        <TableCell>{batchStatusBadge(b.status)}</TableCell>
+                        <TableCell className="tabular-nums text-sm">
+                          {b.validItems} valid / {b.totalItems} total
+                        </TableCell>
+                        <TableCell className="tabular-nums text-sm">
+                          {b.quarantinedItems + b.conflictItems}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Money value={b.totalVoucherValue} />
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex justify-end gap-2">
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              onClick={() => setInspectBatchId(b.id)}
+                            >
+                              Inspect changes
+                            </Button>
+                            {canPost && b.status === "ready_for_approval" && (
+                              <Button
+                                size="sm"
+                                onClick={() => handleApproveBatch(b.id)}
+                                disabled={busyBatchAction === `approve:${b.id}`}
+                              >
+                                Approve &amp; post
+                              </Button>
+                            )}
+                            {canReverse && b.status === "committed" && (
+                              <Button
+                                size="sm"
+                                variant="secondary"
+                                onClick={() => setUndoTargetBatchId(b.id)}
+                              >
+                                <UndoIcon aria-hidden="true" />
+                                Undo
+                              </Button>
+                            )}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </FramePanel>
+          </Frame>
+        </TabsPanel>
+
+        <TabsPanel value="devices" className="flex flex-col gap-4">
+          <Frame>
+            <FrameHeader className="flex flex-row items-center justify-between gap-4">
+              <div className="flex flex-col gap-0.5">
+                <FrameTitle>Paired Windows Agents</FrameTitle>
+                <FrameDescription>
+                  Each device authenticates outbound requests with an encrypted
+                  hardware-bound signing key.
+                </FrameDescription>
+              </div>
+              {canManage && (
+                <Button size="sm" onClick={handleGeneratePairCode}>
+                  <LinkIcon aria-hidden="true" />
+                  New pairing code
+                </Button>
+              )}
+            </FrameHeader>
+            <FramePanel>
+              {snapshot.devices.length === 0 ? (
+                <Empty>
+                  <EmptyHeader>
+                    <EmptyMedia variant="icon">
+                      <LinkIcon aria-hidden="true" />
+                    </EmptyMedia>
+                    <EmptyTitle>No desktop devices paired</EmptyTitle>
+                    <EmptyDescription>
+                      Generate an 8-character pairing code and paste it into the
+                      desktop connector setup prompt.
+                    </EmptyDescription>
+                  </EmptyHeader>
+                  <EmptyContent>
+                    {canManage && (
+                      <Button size="sm" onClick={handleGeneratePairCode}>
+                        Generate pairing code
+                      </Button>
+                    )}
+                  </EmptyContent>
+                </Empty>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Device</TableHead>
+                      <TableHead>Platform</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Last seen</TableHead>
+                      <TableHead className="text-right">Action</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {snapshot.devices.map((d) => (
+                      <TableRow key={d.id} className="transition-colors">
+                        <TableCell className="text-sm font-medium text-foreground">
+                          <div className="flex flex-col gap-0.5">
+                            <span>{d.deviceName}</span>
+                            <span className="text-xs text-muted-foreground tabular-nums">
+                              Key {d.keyFingerprint.slice(0, 12)}
+                            </span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground">
+                          {d.os} ({d.arch}) · v{d.agentVersion}
+                        </TableCell>
+                        <TableCell>{deviceStatusBadge(d.status)}</TableCell>
+                        <TableCell>
+                          <DateText value={d.lastSeenAt} showTime />
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {canManage && d.status !== "revoked" && (
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              onClick={() => setRevokeTargetId(d.id)}
+                            >
+                              Revoke
+                            </Button>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </FramePanel>
+          </Frame>
+        </TabsPanel>
+
+        <TabsPanel value="settings" className="flex flex-col gap-4">
+          <Frame>
+            <FrameHeader>
+              <FrameTitle>Validation &amp; Auto-Post Controls</FrameTitle>
+              <FrameDescription>
+                Default policy requires manual review for every batch. Keep idle
+                polling at 60 seconds or higher.
+              </FrameDescription>
+            </FrameHeader>
+            <FramePanel>
+              <form
+                onSubmit={handleSaveSettings}
+                className="flex flex-col gap-4 max-w-xl"
+              >
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="approval-mode">Approval mode</Label>
+                  <Select
+                    value={approvalMode}
+                    onValueChange={(v) => {
+                      if (
+                        v === "manual" ||
+                        v === "auto_valid" ||
+                        v === "auto_per_entity"
+                      ) {
+                        setApprovalMode(v);
+                      }
+                    }}
+                  >
+                    <SelectTrigger id="approval-mode" size="sm">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectPopup>
+                      <SelectItem value="manual">
+                        Manual approval (Recommended)
+                      </SelectItem>
+                      <SelectItem value="auto_valid">
+                        Auto-post 100% valid batches below cap
+                      </SelectItem>
+                      <SelectItem value="auto_per_entity">
+                        Auto-post selected record types
+                      </SelectItem>
+                    </SelectPopup>
+                  </Select>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="auto-cap">Auto-post value cap (INR)</Label>
+                    <Input
+                      id="auto-cap"
+                      size="sm"
+                      value={autoCap}
+                      onChange={(e) => setAutoCap(e.target.value)}
+                      className="tabular-nums"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="poll-interval">
+                      Idle poll interval (seconds, min 60)
+                    </Label>
+                    <Input
+                      id="poll-interval"
+                      size="sm"
+                      type="number"
+                      min={60}
+                      max={3600}
+                      value={pollInterval}
+                      onChange={(e) => setPollInterval(e.target.value)}
+                      className="tabular-nums"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-1.5 max-w-xs">
+                  <Label htmlFor="max-import-mb">
+                    Initial import size cap (MB)
+                  </Label>
+                  <Input
+                    id="max-import-mb"
+                    size="sm"
+                    type="number"
+                    min={1}
+                    max={500}
+                    value={maxImportMb}
+                    onChange={(e) => setMaxImportMb(e.target.value)}
+                    className="tabular-nums"
+                  />
+                </div>
+
+                {!entitlementsEnabled && (
+                  <Alert variant="info">
+                    <SettingsIcon className="size-4" aria-hidden="true" />
+                    <AlertDescription>
+                      Plan-tier limits are currently open for all workspaces
+                      while billing gates remain off.
+                    </AlertDescription>
+                  </Alert>
+                )}
+
+                <div>
+                  <Button
+                    type="submit"
+                    size="sm"
+                    disabled={!canManage || savingSettings}
+                  >
+                    {savingSettings ? "Saving..." : "Save bridge preferences"}
+                  </Button>
+                </div>
+              </form>
+            </FramePanel>
+          </Frame>
+        </TabsPanel>
+
+        <TabsPanel value="diagnostics" className="flex flex-col gap-4">
+          <Frame>
+            <FrameHeader className="flex flex-row items-center justify-between gap-4">
+              <div className="flex flex-col gap-0.5">
+                <FrameTitle>Technical Details &amp; Diagnostics</FrameTitle>
+                <FrameDescription>
+                  Copy redacted transport status and SmartScreen installation
+                  notes without exposing business records.
+                </FrameDescription>
+              </div>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={handleCopyDiagnostics}
+                disabled={copyingDiag}
+              >
+                <CopyIcon aria-hidden="true" />
+                {copyingDiag ? "Copying..." : "Copy diagnostics"}
+              </Button>
+            </FrameHeader>
+            <FramePanel>
+              <Accordion className="w-full">
+                <AccordionItem value="smartscreen">
+                  <AccordionTrigger>
+                    Windows SmartScreen unsigned beta instructions
+                  </AccordionTrigger>
+                  <AccordionPanel>
+                    <p className="text-sm text-muted-foreground leading-relaxed">
+                      During private beta, Windows may display &ldquo;Windows
+                      protected your PC&rdquo; when launching the unsigned
+                      desktop connector. Click <strong>More info</strong> and
+                      choose <strong>Run anyway</strong> to start pairing.
+                    </p>
+                  </AccordionPanel>
+                </AccordionItem>
+                <AccordionItem value="storage">
+                  <AccordionTrigger>
+                    Payload retention &amp; purge policy
+                  </AccordionTrigger>
+                  <AccordionPanel>
+                    <p className="text-sm text-muted-foreground leading-relaxed">
+                      Raw XML sync payloads are purged immediately after
+                      approval completes. Only structured mappings and audit
+                      metadata are retained.
+                    </p>
+                  </AccordionPanel>
+                </AccordionItem>
+              </Accordion>
+            </FramePanel>
+          </Frame>
+        </TabsPanel>
+      </Tabs>
+
+      {/* Pair device code Dialog */}
+      <Dialog open={pairDialogOpen} onOpenChange={setPairDialogOpen}>
+        <DialogPopup>
+          <DialogHeader>
+            <DialogTitle>Pair Desktop Device</DialogTitle>
+            <DialogDescription>
+              Enter this single-use 8-character code inside the Windows desktop
+              connector within 10 minutes.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogPanel className="flex flex-col gap-3">
+            <Frame>
+              <FramePanel className="flex items-center justify-between">
+                <span className="text-lg font-semibold tracking-wider tabular-nums text-foreground">
+                  {pairCodeData?.formattedCode ?? "—"}
+                </span>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    if (pairCodeData && typeof navigator !== "undefined") {
+                      void navigator.clipboard?.writeText(
+                        pairCodeData.formattedCode,
+                      );
+                    }
+                  }}
+                >
+                  <CopyIcon aria-hidden="true" />
+                  Copy
+                </Button>
+              </FramePanel>
+            </Frame>
+            <p className="text-xs text-muted-foreground">
+              Private beta notice: if Windows SmartScreen appears, choose{" "}
+              <strong>More info</strong> then <strong>Run anyway</strong>.
+            </p>
+          </DialogPanel>
+          <DialogFooter>
+            <DialogClose render={<Button size="sm">Done</Button>} />
+          </DialogFooter>
+        </DialogPopup>
+      </Dialog>
+
+      {/* Revoke confirmation AlertDialog */}
+      <AlertDialog
+        open={revokeTargetId !== null}
+        onOpenChange={(open) => {
+          if (!open) setRevokeTargetId(null);
+        }}
+      >
+        <AlertDialogPopup>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Revoke desktop device?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This immediately blocks further sync requests and instructs the
+              desktop agent to wipe its signing key.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogClose
+              render={
+                <Button variant="secondary" size="sm">
+                  Cancel
+                </Button>
+              }
+            />
+            <Button
+              variant="primary"
+              tone="critical"
+              size="sm"
+              onClick={handleRevokeDevice}
+              disabled={revoking}
+            >
+              {revoking ? "Revoking..." : "Revoke access"}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogPopup>
+      </AlertDialog>
+
+      {/* Undo confirmation AlertDialog */}
+      <AlertDialog
+        open={undoTargetBatchId !== null}
+        onOpenChange={(open) => {
+          if (!open) setUndoTargetBatchId(null);
+        }}
+      >
+        <AlertDialogPopup>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Reverse posted sync batch?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This creates audited reversal entries for posted transactions and
+              archives unused new accounts created by this batch.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogClose
+              render={
+                <Button variant="secondary" size="sm">
+                  Cancel
+                </Button>
+              }
+            />
+            <Button
+              variant="primary"
+              tone="critical"
+              size="sm"
+              onClick={handleUndoBatch}
+              disabled={busyBatchAction?.startsWith("undo:")}
+            >
+              Reverse batch
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogPopup>
+      </AlertDialog>
+
+      {/* Staged Diff & Quick-Fix DetailSheet */}
+      <DetailSheet
+        open={inspectedBatch !== null}
+        onOpenChange={(open) => {
+          if (!open) setInspectBatchId(null);
+        }}
+        title="Inspect Staged Changes"
+        description={
+          inspectedBatch
+            ? `${inspectedBatch.validItems} valid · ${inspectedBatch.quarantinedItems} need fixes`
+            : undefined
+        }
+        footer={
+          inspectedBatch && (
+            <div className="flex w-full items-center justify-between gap-2">
+              {canPost && inspectedBatch.openingDifference !== "0.00" ? (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => handleParkSuspense(inspectedBatch.id)}
+                  disabled={busyBatchAction === `suspense:${inspectedBatch.id}`}
+                >
+                  Park opening diff in Suspense
+                </Button>
+              ) : (
+                <span />
+              )}
+              {canPost && inspectedBatch.status === "ready_for_approval" && (
+                <Button
+                  size="sm"
+                  onClick={() => handleApproveBatch(inspectedBatch.id)}
+                  disabled={busyBatchAction === `approve:${inspectedBatch.id}`}
+                >
+                  Approve &amp; post
+                </Button>
+              )}
+            </div>
+          )
+        }
+      >
+        {inspectedBatch && (
+          <div className="flex flex-col gap-3">
+            {inspectedBatch.openingDifference !== "0.00" && (
+              <Alert variant="warning">
+                <TriangleAlertIcon className="size-4" aria-hidden="true" />
+                <AlertDescription>
+                  Opening balances difference detected:{" "}
+                  <Money value={inspectedBatch.openingDifference} />. Resolve
+                  entries or explicitly park the remainder in Suspense.
+                </AlertDescription>
+              </Alert>
+            )}
+            {inspectedBatch.items.map((item) => (
+              <Frame key={item.id}>
+                <FramePanel className="flex flex-col gap-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-medium text-foreground">
+                      {item.sourceName}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <Money value={item.amount} />
+                      <Badge
+                        variant={
+                          item.validationStatus === "valid"
+                            ? "success-light"
+                            : item.validationStatus === "noop"
+                              ? "secondary"
+                              : "warning-light"
+                        }
+                      >
+                        {item.validationStatus === "valid"
+                          ? "Valid"
+                          : item.validationStatus === "noop"
+                            ? "Unchanged"
+                            : "Needs fix"}
+                      </Badge>
+                    </div>
+                  </div>
+                  {item.reasonDetail && (
+                    <p className="text-xs text-muted-foreground">
+                      {item.reasonDetail}
+                    </p>
+                  )}
+                  {item.validationStatus === "invalid" && canPost && (
+                    <div className="flex items-center gap-2">
+                      <Input
+                        size="sm"
+                        placeholder="Enter group, tax ID, or corrected value"
+                        value={fixDrafts[item.id] ?? ""}
+                        onChange={(e) =>
+                          setFixDrafts((prev) => ({
+                            ...prev,
+                            [item.id]: e.target.value,
+                          }))
+                        }
+                      />
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => handleFixItem(item)}
+                        disabled={busyBatchAction === `fix:${item.id}`}
+                      >
+                        Apply fix
+                      </Button>
+                    </div>
+                  )}
+                </FramePanel>
+              </Frame>
+            ))}
+          </div>
+        )}
+      </DetailSheet>
+    </div>
+  );
+}

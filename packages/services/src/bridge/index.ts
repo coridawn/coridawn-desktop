@@ -7,3 +7,4 @@ export * from "./validator";
 export * from "./staging";
 export * from "./commit";
 export * from "./undo";
+export * from "./status";
