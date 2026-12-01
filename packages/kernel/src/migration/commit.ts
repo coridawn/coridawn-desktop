@@ -743,9 +743,13 @@ async function commitLedgers(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
 
   const groupById = new Map(groupRows.map((g) => [g.id, g]));
   const groupsByKey = new Map<string, string>();
+  const groupsByReservedKey = new Map<string, string>();
   for (const g of groupRows) {
     if (!g.archived) {
       groupsByKey.set(normaliseKey(g.name), g.id);
+      if (g.reservedKey) {
+        groupsByReservedKey.set(g.reservedKey, g.id);
+      }
     }
   }
 
@@ -782,12 +786,26 @@ async function commitLedgers(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
   const resolveGroupIdForLedger = (
     parentInput: string,
     explicitGroupId?: string,
+    ledgerName?: string,
   ): string | undefined => {
     if (explicitGroupId) {
       const found = groupById.get(explicitGroupId);
       if (found && !found.archived) return found.id;
     }
     const raw = parentInput.trim();
+    const cleanedPrimary = raw
+      .replace(/^&#4;\s*/i, "")
+      .replace(String.fromCharCode(4), "")
+      .trim();
+    if (
+      normaliseKey(ledgerName ?? "") === "profit & loss a/c" &&
+      (!cleanedPrimary || normaliseKey(cleanedPrimary) === "primary")
+    ) {
+      return (
+        groupsByReservedKey.get("capital_account") ??
+        groupsByReservedKey.get("reserves_surplus")
+      );
+    }
     if (!raw) return undefined;
     const direct = groupsByKey.get(normaliseKey(raw));
     if (direct) return direct;
@@ -818,7 +836,7 @@ async function commitLedgers(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
     };
     const name = payload.name.trim();
     const parentName = (payload.parent ?? "").trim();
-    const groupId = resolveGroupIdForLedger(parentName, payload.groupId);
+    const groupId = resolveGroupIdForLedger(parentName, payload.groupId, name);
     if (!groupId) {
       const detail = parentName
         ? `Ledger "${name}" maps to "${parentName}", which does not match any active account group. Assign a group in Needs review.`
@@ -2173,14 +2191,18 @@ export async function assignQuarantinedRowGroup(
 // ---------------------------------------------------------------------------
 
 /**
- * Ensures the chart of accounts opening balances satisfy double-entry parity
- * (`ABS(SUM(debit) - SUM(credit)) < 0.01`) by posting any residual opening
- * imbalance to the statutory `Opening Balance Difference` suspense ledger.
+ * Explicit user-invoked helper (`UR-006`): parks residual opening balance difference
+ * into the statutory `Opening Balance Difference` suspense ledger only when the user
+ * explicitly triggers the Suspense action. Never invoked silently during import.
  */
-async function autoBalanceOpeningDifference(
+export async function parkOpeningDifferenceInSuspense(
   tx: Tx,
-  ctx: CommitContext,
-): Promise<void> {
+  ctx: { companyId: string; userId: string; jobId?: string | null },
+): Promise<{
+  difference: string;
+  direction: "Dr" | "Cr" | "Balanced";
+  ledgerId: string | null;
+}> {
   const [totals] = (await tx.execute(sql`
     SELECT
       COALESCE(SUM(CASE WHEN opening_balance_type = 'Dr' AND lower(name) <> 'opening balance difference'
@@ -2211,7 +2233,11 @@ async function autoBalanceOpeningDifference(
         WHERE id = ${existingSuspense[0].id}
       `);
     }
-    return;
+    return {
+      difference: "0.00",
+      direction: "Balanced",
+      ledgerId: existingSuspense[0]?.id ?? null,
+    };
   }
 
   const targetType = diff.greaterThan(0) ? "Cr" : "Dr";
@@ -2225,6 +2251,11 @@ async function autoBalanceOpeningDifference(
           updated_at = NOW()
       WHERE id = ${existingSuspense[0].id}
     `);
+    return {
+      difference: targetAmount,
+      direction: targetType,
+      ledgerId: existingSuspense[0].id,
+    };
   } else {
     const [suspenseGroup] = (await tx.execute(sql`
       SELECT id FROM account_group
@@ -2238,14 +2269,20 @@ async function autoBalanceOpeningDifference(
         "Suspense group missing; cannot balance opening difference.",
       );
     }
-    await tx.execute(sql`
+    const inserted = (await tx.execute(sql`
       INSERT INTO account
         (company_id, account_group_id, name, opening_balance, opening_balance_type,
          is_system, is_predefined, import_job_id)
       VALUES
         (${ctx.companyId}, ${suspenseGroup.id}, 'Opening Balance Difference',
-         ${targetAmount}, ${targetType}, true, true, ${ctx.jobId})
-    `);
+         ${targetAmount}, ${targetType}, true, true, ${ctx.jobId ?? null})
+      RETURNING id::text AS id
+    `)) as Array<{ id: string }>;
+    return {
+      difference: targetAmount,
+      direction: targetType,
+      ledgerId: inserted[0]?.id ?? null,
+    };
   }
 }
 
@@ -2446,12 +2483,12 @@ export async function runImport(
       )
   `);
 
-  if (input.autoBalanceOpening) {
-    await autoBalanceOpeningDifference(tx, ctx);
-  }
+  // OQ-06 / UR-006: Never silently plug an opening balance difference during import.
+  // Differences are surfaced in reconciliation for explicit correction or user-initiated
+  // parking via `parkOpeningDifferenceInSuspense(...)`.
   await rebuildAccountBalances(tx, input.companyId);
   await assertDoubleEntryBalanceInvariant(tx, input.companyId, {
-    checkTrialBalanceParity: Boolean(input.autoBalanceOpening),
+    checkTrialBalanceParity: false,
   });
   const controls = await reconcile(tx, ctx);
 
