@@ -3,6 +3,10 @@
 import { revalidatePath } from "next/cache";
 import Decimal from "decimal.js";
 import {
+  extractPrimaryItemToken,
+  recordAdaptationSignalBackground,
+} from "@indisoftpro/services/ai";
+import {
   createStockMasters,
   createStockValuation,
   suggestHsnAndTax,
@@ -166,7 +170,30 @@ export async function saveItemAction(
       ? masters.updateItem(scope, itemId, withAck)
       : masters.createItem(scope, withAck),
   );
-  if (res.ok) revalidateInventoryPaths();
+  if (res.ok && gate.ok) {
+    revalidateInventoryPaths();
+    const token = extractPrimaryItemToken(res.data.name);
+    if (res.data.hsnSac) {
+      recordAdaptationSignalBackground(gate.scope, {
+        signalKind: "item_pattern",
+        subjectKey: `item_token:${token}`,
+        featureKey: "hsnSac",
+        candidateValue: res.data.hsnSac,
+        candidateLabel: `${res.data.name} -> HSN ${res.data.hsnSac}`,
+        outcome: "observed",
+      });
+    }
+    if (res.data.gstRate !== null && res.data.gstRate !== undefined) {
+      recordAdaptationSignalBackground(gate.scope, {
+        signalKind: "item_pattern",
+        subjectKey: `item_token:${token}`,
+        featureKey: "gstRate",
+        candidateValue: String(Number(res.data.gstRate)),
+        candidateLabel: `${res.data.name} -> ${Number(res.data.gstRate)}% GST`,
+        outcome: "observed",
+      });
+    }
+  }
   return res;
 }
 

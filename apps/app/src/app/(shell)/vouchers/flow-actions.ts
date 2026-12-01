@@ -1,6 +1,7 @@
 "use server";
 
 import { APP_URL } from "@indisoftpro/config/urls";
+import { recordAdaptationSignalBackground } from "@indisoftpro/services/ai";
 import {
   systemClock,
   type ReportScope,
@@ -242,6 +243,40 @@ export async function postFlowAction(
           `);
         },
       ).catch(() => undefined);
+    }
+
+    // Non-blocking background workflow & party habit learning (zero added latency)
+    if (submission.partyAccountId) {
+      if (submission.creditPeriodDays !== undefined) {
+        recordAdaptationSignalBackground(gate.scope, {
+          signalKind: "party_default",
+          subjectKey: `party:${submission.partyAccountId}`,
+          featureKey: "creditPeriodDays",
+          candidateValue: String(submission.creditPeriodDays),
+          candidateLabel: `${submission.creditPeriodDays} days credit term`,
+          outcome: "observed",
+        });
+      }
+      if (submission.tds?.sectionCode) {
+        recordAdaptationSignalBackground(gate.scope, {
+          signalKind: "party_default",
+          subjectKey: `party:${submission.partyAccountId}`,
+          featureKey: "defaultTdsSection",
+          candidateValue: submission.tds.sectionCode,
+          candidateLabel: `TDS ${submission.tds.sectionCode}`,
+          outcome: "observed",
+        });
+      }
+    }
+    if (submission.roundOff && submission.roundOff !== "0.00" && submission.roundOff !== "0") {
+      recordAdaptationSignalBackground(gate.scope, {
+        signalKind: "workflow_habit",
+        subjectKey: `flow:${flowId}`,
+        featureKey: "rounding_mode",
+        candidateValue: "auto_round_off",
+        candidateLabel: "Round off invoice totals to ₹1",
+        outcome: "observed",
+      });
     }
 
     return {

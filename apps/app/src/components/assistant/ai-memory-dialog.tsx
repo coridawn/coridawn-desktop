@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import type { AdaptationProfileSummaryDto } from "@indisoftpro/services/ai";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
 import { Button } from "@indisoftpro/ui/components/ui/button";
@@ -30,6 +31,16 @@ export function AiMemoryDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const [items, setItems] = React.useState<MemoryPreferenceRow[]>([]);
+  const [adaptation, setAdaptation] = React.useState<AdaptationProfileSummaryDto>(
+    {
+      learningEnabled: true,
+      totalPatterns: 0,
+      suppressedCount: 0,
+      patterns: [],
+      promptLines: [],
+    },
+  );
+  const [adaptationBusy, setAdaptationBusy] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -37,23 +48,68 @@ export function AiMemoryDialog({
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/assistant/memory");
-      const json = (await res.json()) as {
+      const [memRes, adaptRes] = await Promise.all([
+        fetch("/api/assistant/memory"),
+        fetch("/api/assistant/adaptation", { cache: "no-store" }),
+      ]);
+      const json = (await memRes.json()) as {
         ok?: boolean;
         items?: MemoryPreferenceRow[];
         error?: string;
       };
-      if (!res.ok || !json.ok) {
+      if (!memRes.ok || !json.ok) {
         setError(json.error ?? "Could not load preferences.");
         return;
       }
       setItems(json.items ?? []);
+      if (adaptRes.ok) {
+        const aJson = (await adaptRes.json()) as AdaptationProfileSummaryDto & {
+          ok?: boolean;
+        };
+        if (aJson.ok) setAdaptation(aJson);
+      }
     } catch {
       setError("Could not reach AI preference store.");
     } finally {
       setLoading(false);
     }
   }, []);
+
+  const toggleLearning = async () => {
+    setAdaptationBusy(true);
+    try {
+      const res = await fetch("/api/assistant/adaptation", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ learningEnabled: !adaptation.learningEnabled }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as AdaptationProfileSummaryDto & {
+          ok?: boolean;
+        };
+        if (data.ok) setAdaptation(data);
+      }
+    } finally {
+      setAdaptationBusy(false);
+    }
+  };
+
+  const resetLearned = async () => {
+    setAdaptationBusy(true);
+    try {
+      const res = await fetch("/api/assistant/adaptation?all=true", {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        const data = (await res.json()) as AdaptationProfileSummaryDto & {
+          ok?: boolean;
+        };
+        if (data.ok) setAdaptation(data);
+      }
+    } finally {
+      setAdaptationBusy(false);
+    }
+  };
 
   React.useEffect(() => {
     if (open) void loadMemories();
@@ -129,6 +185,58 @@ export function AiMemoryDialog({
               ))}
             </div>
           )}
+
+          <div className="flex flex-col gap-2 border-t border-border pt-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-medium text-foreground">
+                  Background workflow learning
+                </span>
+                <Badge
+                  variant={
+                    adaptation.learningEnabled ? "success-light" : "secondary"
+                  }
+                  size="xs"
+                >
+                  {adaptation.learningEnabled ? "Active" : "Paused"}
+                </Badge>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  disabled={adaptationBusy}
+                  onClick={() => void toggleLearning()}
+                >
+                  {adaptation.learningEnabled ? "Pause" : "Resume"}
+                </Button>
+                {adaptation.patterns.length > 0 && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="tertiary"
+                    disabled={adaptationBusy}
+                    onClick={() => void resetLearned()}
+                  >
+                    Reset learned
+                  </Button>
+                )}
+              </div>
+            </div>
+            {adaptation.learningEnabled && adaptation.patterns.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {adaptation.patterns
+                  .filter((p) => !p.suppressed)
+                  .slice(0, 5)
+                  .map((p) => (
+                    <Badge key={p.id} variant="outline" size="xs">
+                      {p.candidateLabel} ({Math.round(p.confidence * 100)}%)
+                    </Badge>
+                  ))}
+              </div>
+            )}
+          </div>
         </DialogPanel>
 
         <DialogFooter>
