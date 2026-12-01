@@ -4,11 +4,11 @@
 // Usage: tally-bridge --cloud https://accounts.<ROOT_DOMAIN> --code <6-digit-code>
 //
 // TallyPrime configuration (one-time setup):
-//   1. Open TallyPrime → F1 (Help) → Settings → Connectivity
-//   2. Set "TallyPrime acts as" to "Both" (or "Server")
-//   3. Set Port to 9000 (default)
-//   4. Accept and restart TallyPrime
-//   Reference: https://help.tallysolutions.com/tally-prime/connectivity-tally-prime/tallyprime-as-client-and-server/
+//  1. Open TallyPrime → F1 (Help) → Settings → Connectivity
+//  2. Set "TallyPrime acts as" to "Both" (or "Server")
+//  3. Set Port to 9000 (default)
+//  4. Accept and restart TallyPrime
+//     Reference: https://help.tallysolutions.com/tally-prime/connectivity-tally-prime/tallyprime-as-client-and-server/
 package main
 
 import (
@@ -18,6 +18,7 @@ import (
 	"net"
 	"net/url"
 	"os"
+	"runtime"
 	"strings"
 	"time"
 
@@ -66,12 +67,8 @@ func main() {
 	// 2. Pair with cloud
 	bc := bridge.NewClient(targetCloudURL)
 	log.Printf("Pairing with cloud (code: %s)...", *code)
-	_, err := bc.Pair(bridge.PairRequest{
-		Code:      *code,
-		AgentID:   agentID,
-		AgentOS:   "windows",
-		TallyPort: *tallyPort,
-	})
+	_ = runtime.GOOS
+	_, err := bc.Pair(buildPairRequest(*code, agentID, *tallyPort))
 	if err != nil {
 		log.Fatalf("Pairing failed: %v", err)
 	}
@@ -279,6 +276,17 @@ func validateCloudURL(raw string) error {
 		return fmt.Errorf("refusing non-HTTPS server URL %q outside localhost", raw)
 	}
 	return nil
+}
+
+var currentOS = func() string { return runtime.GOOS }
+
+func buildPairRequest(code, agentID string, tallyPort int) bridge.PairRequest {
+	return bridge.PairRequest{
+		Code:      code,
+		AgentID:   agentID,
+		AgentOS:   currentOS(),
+		TallyPort: tallyPort,
+	}
 }
 
 func isServerAvailable(addr string) bool {

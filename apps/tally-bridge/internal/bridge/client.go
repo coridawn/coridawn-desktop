@@ -32,8 +32,8 @@ type PairRequest struct {
 
 // PairResponse is returned by the cloud when the code is valid.
 type PairResponse struct {
-	JobToken  string `json:"jobToken"` // short-lived bearer token for this job
-	JobID     string `json:"jobId"`    // import job UUID
+	JobToken  string `json:"jobToken"`  // short-lived bearer token for this job
+	JobID     string `json:"jobId"`     // import job UUID
 	ExpiresIn int    `json:"expiresIn"` // seconds
 }
 
@@ -44,14 +44,14 @@ type CompanyListPayload struct {
 
 // CompanyProfilePayload carries the normalised company profile.
 type CompanyProfilePayload struct {
-	LegalName   string `json:"legalName"`
-	Address     string `json:"address"`
-	StateName   string `json:"stateName"`
-	GSTIN       string `json:"gstin"`
-	PAN         string `json:"pan"`
-	FYStart     string `json:"fyStart"`     // ISO YYYY-MM-DD
-	BooksBegin  string `json:"booksBegin"`  // ISO YYYY-MM-DD
-	Currency    string `json:"currency"`
+	LegalName  string `json:"legalName"`
+	Address    string `json:"address"`
+	StateName  string `json:"stateName"`
+	GSTIN      string `json:"gstin"`
+	PAN        string `json:"pan"`
+	FYStart    string `json:"fyStart"`    // ISO YYYY-MM-DD
+	BooksBegin string `json:"booksBegin"` // ISO YYYY-MM-DD
+	Currency   string `json:"currency"`
 }
 
 // Client handles communication with the Indisoftpro cloud API.
@@ -221,6 +221,10 @@ func (c *Client) PollSelected() (string, error) {
 
 	if resp.StatusCode == http.StatusNoContent {
 		return "", nil // not selected yet
+	}
+	if resp.StatusCode >= 300 {
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 400))
+		return "", fmt.Errorf("poll selected returned %d: %s", resp.StatusCode, strings.TrimSpace(string(body)))
 	}
 
 	var result struct {

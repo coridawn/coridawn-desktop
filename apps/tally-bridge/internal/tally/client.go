@@ -57,12 +57,12 @@ var ErrResponseTooLarge = errors.New("tally response exceeded 25 MB limit")
 
 // Client talks to a local TallyPrime instance via XML/HTTP.
 type Client struct {
-	BaseURL         string // e.g. http://localhost:9000
-	HTTPClient      *http.Client
-	MaxBytes        int64
-	ThrottlePause   time.Duration
-	mu              sync.Mutex
-	lastRequestAt   time.Time
+	BaseURL       string // e.g. http://localhost:9000
+	HTTPClient    *http.Client
+	MaxBytes      int64
+	ThrottlePause time.Duration
+	mu            sync.Mutex
+	lastRequestAt time.Time
 }
 
 // NewClient creates a Tally client targeting the given base URL.
@@ -388,7 +388,10 @@ func (c *Client) getGSTINFromTaxUnit(companyName string) string {
 		return ""
 	}
 
-	gstList := extractTagValues(string(body), "GSTREGNUMBER")
+	gstList := append(
+		extractTagValues(string(body), "GSTREGNUMBER"),
+		extractTagValues(string(body), "GSTIN")...,
+	)
 	for _, g := range gstList {
 		g = strings.TrimSpace(g)
 		if len(g) == 15 {
