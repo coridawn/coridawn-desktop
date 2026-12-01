@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
 import type { IsoDate } from "@indisoftpro/contracts";
 import type {
+  BillableProcurementSource,
   GrnDetail,
   ProcurementAllocationEntry,
   PurchaseOrderDetail,
@@ -21,7 +22,7 @@ import type {
 import {
   cancelGrnAction,
   createGrnAction,
-  getPurchaseOrderAction,
+  listReceivablePurchaseOrderSourcesAction,
   type ProcurementMastersBundle,
 } from "@/app/(shell)/purchases/actions";
 import {
@@ -41,6 +42,7 @@ import {
 import {
   autofillItemLine,
   buildGrnLinesFromPo,
+  buildGrnLinesFromSources,
 } from "@/lib/procurement/autofill";
 import {
   isExpiryBeforeMfg,
@@ -69,24 +71,20 @@ import { Label } from "@indisoftpro/ui/components/ui/label";
 import { Money } from "@indisoftpro/ui/components/ui/money";
 import { DateField } from "@indisoftpro/ui/components/ui/date-field";
 import { DateText } from "@indisoftpro/ui/components/ui/date-text";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
 import { Table } from "@indisoftpro/ui/components/ui/table";
 import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
 import {
   ArrowLeftIcon,
   ChevronDownIcon,
   ChevronRightIcon,
+  FileTextIcon,
   PlusIcon,
   PrinterIcon,
   TrashIcon,
+  XIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { GrnPrint } from "@/components/print/grn-print";
+import { ProcurementSourcePickerDialog } from "./procurement-source-picker-dialog";
 
 type GrnLineState = {
   key: string;
@@ -314,6 +312,24 @@ export function GrnEditor({
   const [error, setError] = useState<string | null>(null);
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
+  const [poPickerOpen, setPoPickerOpen] = useState(false);
+  const [poSources, setPoSources] = useState<BillableProcurementSource[]>([]);
+  const [poFetching, setPoFetching] = useState(false);
+  const [poFetchError, setPoFetchError] = useState<string | null>(null);
+  const [linkedPoNumbers, setLinkedPoNumbers] = useState<
+    Record<string, string>
+  >(() => {
+    const init: Record<string, string> = {};
+    if (initialPo) init[initialPo.id] = initialPo.poNumber;
+    if (initialGrn?.linkedPos) {
+      for (const lp of initialGrn.linkedPos) {
+        init[lp.id] = lp.poNumber;
+      }
+    } else if (initialGrn?.purchaseOrderId && initialGrn.poNumber) {
+      init[initialGrn.purchaseOrderId] = initialGrn.poNumber;
+    }
+    return init;
+  });
 
   const isReadOnly = initialGrn !== null;
 
@@ -325,6 +341,9 @@ export function GrnEditor({
       if (!raw) return;
       const parsed = JSON.parse(raw) as Partial<{
         supplierAccountId: string;
+        linkedPoIds: string[];
+        purchaseOrderId: string;
+        linkedPoNumbers: Record<string, string>;
         grnDate: string;
         godownId: string;
         supplierChallanNo: string;
@@ -337,6 +356,11 @@ export function GrnEditor({
       }>;
       if (parsed.supplierAccountId)
         setSupplierAccountId(parsed.supplierAccountId);
+      if (Array.isArray(parsed.linkedPoIds) && parsed.linkedPoIds.length > 0) {
+        setLinkedPoIds(parsed.linkedPoIds);
+      }
+      if (parsed.purchaseOrderId) setPurchaseOrderId(parsed.purchaseOrderId);
+      if (parsed.linkedPoNumbers) setLinkedPoNumbers(parsed.linkedPoNumbers);
       if (parsed.grnDate) setGrnDate(parsed.grnDate);
       if (parsed.godownId) setGodownId(parsed.godownId);
       if (parsed.supplierChallanNo)
@@ -364,6 +388,9 @@ export function GrnEditor({
           DRAFT_STORAGE_KEY,
           JSON.stringify({
             supplierAccountId,
+            linkedPoIds,
+            purchaseOrderId,
+            linkedPoNumbers,
             grnDate,
             godownId,
             supplierChallanNo,
@@ -384,6 +411,9 @@ export function GrnEditor({
     isReadOnly,
     isDirty,
     supplierAccountId,
+    linkedPoIds,
+    purchaseOrderId,
+    linkedPoNumbers,
     grnDate,
     godownId,
     supplierChallanNo,
@@ -411,19 +441,37 @@ export function GrnEditor({
     setLines((prev) => [...prev, emptyGrnLine(godownId)]);
   }, [godownId]);
 
-  const filteredEligiblePos = useMemo(() => {
-    if (!supplierAccountId) return eligiblePos;
-    return eligiblePos.filter(
-      (po) => po.supplierAccountId === supplierAccountId,
-    );
-  }, [eligiblePos, supplierAccountId]);
+  const loadPoSources = useCallback(async () => {
+    setPoFetching(true);
+    setPoFetchError(null);
+    try {
+      const res = await listReceivablePurchaseOrderSourcesAction(
+        supplierAccountId || undefined,
+      );
+      if (res.ok) {
+        setPoSources(res.data);
+      } else {
+        setPoFetchError(res.error || "Could not load open Purchase Orders.");
+      }
+    } catch (err) {
+      setPoFetchError(
+        err instanceof Error
+          ? err.message
+          : "Could not load open Purchase Orders.",
+      );
+    } finally {
+      setPoFetching(false);
+    }
+  }, [supplierAccountId]);
 
   const handleSelectSupplier = (nextId: string) => {
     setIsDirty(true);
     setSupplierAccountId(nextId);
     if (linkedPoIds.length > 0) {
       const stillValid = linkedPoIds.filter((pid) => {
-        const linkedPo = eligiblePos.find((po) => po.id === pid);
+        const linkedPo =
+          eligiblePos.find((po) => po.id === pid) ??
+          poSources.find((po) => po.id === pid);
         return linkedPo && linkedPo.supplierAccountId === nextId;
       });
       if (stillValid.length !== linkedPoIds.length) {
@@ -450,51 +498,90 @@ export function GrnEditor({
     }
   };
 
-  const handleAddPo = (poId: string) => {
-    setIsDirty(true);
-    if (!poId) {
-      setLinkedPoIds([]);
-      setPurchaseOrderId("");
+  const handleApplyPoSources = (chosenSources: BillableProcurementSource[]) => {
+    if (chosenSources.length === 0) return;
+    setError(null);
+    const firstSupplierId = chosenSources[0]!.supplierAccountId;
+    const sameSupplier = chosenSources.filter(
+      (s) => s.supplierAccountId === firstSupplierId,
+    );
+    if (supplierAccountId && firstSupplierId !== supplierAccountId) {
+      setError(
+        `PO ${sameSupplier[0]!.number} belongs to ${sameSupplier[0]!.supplierName}. All POs on a single GRN must belong to the same supplier.`,
+      );
       return;
     }
-    if (linkedPoIds.includes(poId)) return;
-    startTransition(async () => {
-      const res = await getPurchaseOrderAction(poId);
-      if (!res.ok || !res.data) return;
-      const po = res.data;
-      if (supplierAccountId && po.supplierAccountId !== supplierAccountId) {
-        setError(
-          `PO ${po.poNumber} belongs to ${po.supplierName}. All POs on a single GRN must belong to the same supplier.`,
-        );
-        return;
+
+    const newSources = sameSupplier.filter(
+      (s) => !linkedPoIds.includes(s.id),
+    );
+    if (newSources.length === 0) {
+      setPoPickerOpen(false);
+      return;
+    }
+
+    const poLines = buildGrnLinesFromSources(
+      newSources,
+      itemsById,
+      godownId || singleGodownId,
+      godownNameById,
+    );
+    if (poLines.length === 0) {
+      setError("Selected Purchase Order(s) have no pending quantities to receive.");
+      return;
+    }
+
+    setIsDirty(true);
+    setSupplierAccountId(firstSupplierId);
+    setSuppliersList((prev) =>
+      prev.some((p) => p.id === firstSupplierId)
+        ? prev
+        : [
+            {
+              id: firstSupplierId,
+              name: sameSupplier[0]!.supplierName,
+              partyType: "creditor",
+              gstin: null,
+              stateCode: null,
+              creditPeriodDays: null,
+            },
+            ...prev,
+          ],
+    );
+    setLinkedPoIds((prev) => {
+      const next = [...prev];
+      for (const s of newSources) {
+        if (!next.includes(s.id)) next.push(s.id);
       }
-      setSupplierAccountId(po.supplierAccountId);
-      setLinkedPoIds((prev) =>
-        prev.includes(po.id) ? prev : [...prev, po.id],
-      );
-      setPurchaseOrderId((prev) => prev || po.id);
-      if (!isMultiGodown && po.deliveryGodownId) {
-        setGodownId(po.deliveryGodownId);
-      }
-      if (!costCentreId && po.costCentreId) {
-        setCostCentreId(po.costCentreId);
-      }
-      if (!profitCentreId && po.profitCentreId) {
-        setProfitCentreId(po.profitCentreId);
-      }
-      const poLines = buildGrnLinesFromPo(
-        po,
-        itemsById,
-        singleGodownId,
-        godownNameById,
-      );
-      if (poLines.length > 0) {
-        setLines((prev) => {
-          const nonBlank = prev.filter((l) => l.itemName.trim().length > 0);
-          return nonBlank.length > 0 ? [...nonBlank, ...poLines] : poLines;
-        });
-      }
+      return next;
     });
+    setLinkedPoNumbers((prev) => {
+      const next = { ...prev };
+      for (const s of newSources) {
+        next[s.id] = s.number;
+      }
+      return next;
+    });
+    setPurchaseOrderId((prev) => prev || newSources[0]!.id);
+
+    const firstLine = poLines[0];
+    if (!isMultiGodown && firstLine?.poGodownId) {
+      setGodownId(firstLine.poGodownId);
+    } else if (!godownId && firstLine?.poGodownId) {
+      setGodownId(firstLine.poGodownId);
+    }
+    if (!costCentreId && firstLine?.costCentreId) {
+      setCostCentreId(firstLine.costCentreId);
+    }
+    if (!profitCentreId && firstLine?.profitCentreId) {
+      setProfitCentreId(firstLine.profitCentreId);
+    }
+
+    setLines((prev) => {
+      const nonBlank = prev.filter((l) => l.itemName.trim().length > 0);
+      return nonBlank.length > 0 ? [...nonBlank, ...poLines] : poLines;
+    });
+    setPoPickerOpen(false);
   };
 
   const handleRemovePo = (poId: string) => {
@@ -881,51 +968,44 @@ export function GrnEditor({
                 <Label htmlFor="grn-po" className="text-xs font-medium">
                   Link Purchase Order(s) (optional)
                 </Label>
-                <Select
-                  items={[
-                    { value: "", label: "Add Purchase Order…" },
-                    ...filteredEligiblePos
-                      .filter((po) => !linkedPoIds.includes(po.id))
-                      .map((po) => ({
-                        value: po.id,
-                        label: supplierAccountId
-                          ? po.poNumber
-                          : `${po.poNumber} · ${po.supplierName}`,
-                      })),
-                  ]}
-                  value=""
-                  onValueChange={(v) => {
-                    if (v) handleAddPo(v);
-                  }}
-                >
-                  <SelectTrigger id="grn-po" size="sm">
-                    <SelectValue
-                      placeholder={
-                        supplierAccountId && filteredEligiblePos.length === 0
-                          ? "No open POs for this supplier"
-                          : linkedPoIds.length > 0
-                            ? "Add another PO for this supplier…"
-                            : "Standalone / Select PO"
-                      }
-                    />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {filteredEligiblePos
-                      .filter((po) => !linkedPoIds.includes(po.id))
-                      .map((po) => (
-                        <SelectItem key={po.id} value={po.id}>
-                          {supplierAccountId
-                            ? po.poNumber
-                            : `${po.poNumber} · ${po.supplierName}`}
-                        </SelectItem>
-                      ))}
-                  </SelectContent>
-                </Select>
+                <div className="flex items-center gap-2">
+                  <Button
+                    id="grn-po"
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                      void loadPoSources();
+                      setPoPickerOpen(true);
+                    }}
+                  >
+                    <FileTextIcon className="size-3.5" aria-hidden="true" />
+                    <span className="truncate">
+                      {linkedPoIds.length > 0
+                        ? "Add another PO…"
+                        : "Select Purchase Order(s)"}
+                    </span>
+                  </Button>
+                  {linkedPoIds.length === 0 && eligiblePos.length > 0 && (
+                    <span className="text-xs text-muted-foreground tabular-nums">
+                      {
+                        (supplierAccountId
+                          ? eligiblePos.filter(
+                              (p) => p.supplierAccountId === supplierAccountId,
+                            )
+                          : eligiblePos
+                        ).length
+                      }{" "}
+                      open
+                    </span>
+                  )}
+                </div>
                 {linkedPoIds.length > 0 && (
                   <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                     {linkedPoIds.map((pid) => {
                       const poMeta = eligiblePos.find((p) => p.id === pid);
                       const label =
+                        linkedPoNumbers[pid] ??
                         poMeta?.poNumber ??
                         (initialPo?.id === pid
                           ? initialPo.poNumber
@@ -946,7 +1026,7 @@ export function GrnEditor({
                             aria-label={`Remove ${label}`}
                             onClick={() => handleRemovePo(pid)}
                           >
-                            ×
+                            <XIcon className="size-3" aria-hidden="true" />
                           </Button>
                         </Badge>
                       );
@@ -1715,7 +1795,17 @@ export function GrnEditor({
           initialGrn?.supplierName ??
           "Supplier"
         }
-        poNumber={initialGrn?.poNumber ?? initialPo?.poNumber ?? null}
+        poNumber={
+          initialGrn?.poNumbers?.join(", ") ||
+          initialGrn?.poNumber ||
+          (linkedPoIds.length > 0
+            ? linkedPoIds
+                .map((id) => linkedPoNumbers[id] ?? id.slice(0, 8))
+                .join(", ")
+            : null) ||
+          initialPo?.poNumber ||
+          null
+        }
         godownName={godownNameById.get(godownId) ?? null}
         challanNumber={initialGrn?.supplierChallanNo ?? null}
         vehicleNumber={initialGrn?.vehicleNo ?? null}
@@ -1732,6 +1822,22 @@ export function GrnEditor({
             batchNo: l.batchName || null,
           }))}
       />
+
+      {!isReadOnly && (
+        <ProcurementSourcePickerDialog
+          open={poPickerOpen}
+          onOpenChange={setPoPickerOpen}
+          allowedSourceTypes={["po"]}
+          mode="receive"
+          supplierAccountId={supplierAccountId}
+          excludedKeys={linkedPoIds.map((id) => `po:${id}`)}
+          sources={poSources}
+          isFetching={poFetching}
+          fetchError={poFetchError}
+          onRetry={() => void loadPoSources()}
+          onApply={handleApplyPoSources}
+        />
+      )}
     </div>
   );
 }

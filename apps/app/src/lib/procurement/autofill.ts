@@ -1,6 +1,7 @@
 import Decimal from "decimal.js";
 import type { IsoDate } from "@indisoftpro/contracts";
 import type {
+  BillableProcurementSource,
   ProcurementAllocationEntry,
   PurchaseOrderDetail,
 } from "@indisoftpro/services/procurement";
@@ -251,62 +252,147 @@ export interface PrefilledGrnLine {
   shelfLifeDays?: number | null;
 }
 
+type GrnItemTrackingMeta = ReadonlyMap<
+  string,
+  {
+    isBatchWise?: boolean;
+    isSerialWise?: boolean;
+    trackExpiry?: boolean;
+    shelfLifeDays?: number | null;
+  }
+>;
+
+function toPrefilledGrnLine(args: {
+  key: string;
+  purchaseOrderId: string;
+  poNumber: string;
+  purchaseOrderLineId: string;
+  stockItemId: string | null;
+  itemName: string;
+  unitSymbol: string | null;
+  orderedQty: string;
+  pendingQty: string;
+  rate: string;
+  poGodownId: string;
+  poGodownName: string;
+  costCentreId: string | null;
+  profitCentreId: string | null;
+  allocationsJson: ProcurementAllocationEntry[] | null;
+  itemsById: GrnItemTrackingMeta;
+  fallbackGodownId: string;
+  godownNameById?: ReadonlyMap<string, string>;
+}): PrefilledGrnLine {
+  const master = args.stockItemId ? args.itemsById.get(args.stockItemId) : undefined;
+  const resolvedPoGodownName =
+    (args.poGodownId && args.godownNameById?.get(args.poGodownId)) ||
+    args.poGodownName ||
+    "";
+  return {
+    key: args.key,
+    purchaseOrderId: args.purchaseOrderId,
+    poNumber: args.poNumber,
+    purchaseOrderLineId: args.purchaseOrderLineId,
+    stockItemId: args.stockItemId ?? "",
+    itemName: args.itemName,
+    unitSymbol: args.unitSymbol ?? "Nos",
+    orderedQty: args.orderedQty,
+    pendingQty: args.pendingQty,
+    receivedQty: args.pendingQty,
+    acceptedQty: args.pendingQty,
+    rejectedQty: "0",
+    rejectionReason: "",
+    rate: args.rate,
+    batchName: "",
+    serialNumber: "",
+    manufacturingDate: "",
+    expiryDate: "",
+    godownId: args.poGodownId || args.fallbackGodownId,
+    poGodownId: args.poGodownId,
+    poGodownName: resolvedPoGodownName,
+    costCentreId: args.costCentreId,
+    profitCentreId: args.profitCentreId,
+    allocationsJson: args.allocationsJson,
+    isBatchWise: Boolean(master?.isBatchWise || master?.trackExpiry),
+    isSerialWise: Boolean(master?.isSerialWise),
+    trackExpiry: Boolean(master?.trackExpiry),
+    shelfLifeDays: master?.shelfLifeDays ?? null,
+  };
+}
+
 /**
  * Prefills GRN lines from a Purchase Order with pending quantities, PO godown provenance,
  * and item tracking flags. Never invents a fallback godown when `fallbackGodownId` is empty.
  */
 export function buildGrnLinesFromPo(
   po: PurchaseOrderDetail,
-  itemsById: ReadonlyMap<
-    string,
-    {
-      isBatchWise?: boolean;
-      isSerialWise?: boolean;
-      trackExpiry?: boolean;
-      shelfLifeDays?: number | null;
-    }
-  >,
+  itemsById: GrnItemTrackingMeta,
   fallbackGodownId: string,
   godownNameById?: ReadonlyMap<string, string>,
 ): PrefilledGrnLine[] {
   return po.lines
     .filter((l) => new Decimal(l.pendingReceiveQty).gt(0))
-    .map((l) => {
-      const master = l.stockItemId ? itemsById.get(l.stockItemId) : undefined;
-      const poGodownId = l.godownId ?? po.deliveryGodownId ?? "";
-      const poGodownName =
-        (poGodownId && godownNameById?.get(poGodownId)) ||
-        po.deliveryGodownName ||
-        "";
-      return {
+    .map((l) =>
+      toPrefilledGrnLine({
         key: l.id,
         purchaseOrderId: po.id,
         poNumber: po.poNumber,
         purchaseOrderLineId: l.id,
-        stockItemId: l.stockItemId ?? "",
+        stockItemId: l.stockItemId,
         itemName: l.itemName,
-        unitSymbol: l.unitSymbol ?? "Nos",
+        unitSymbol: l.unitSymbol,
         orderedQty: l.orderedQty,
         pendingQty: l.pendingReceiveQty,
-        receivedQty: l.pendingReceiveQty,
-        acceptedQty: l.pendingReceiveQty,
-        rejectedQty: "0",
-        rejectionReason: "",
         rate: l.rate,
-        batchName: "",
-        serialNumber: "",
-        manufacturingDate: "",
-        expiryDate: "",
-        godownId: poGodownId || fallbackGodownId,
-        poGodownId,
-        poGodownName,
+        poGodownId: l.godownId ?? po.deliveryGodownId ?? "",
+        poGodownName: po.deliveryGodownName ?? "",
         costCentreId: l.costCentreId ?? po.costCentreId ?? null,
         profitCentreId: l.profitCentreId ?? po.profitCentreId ?? null,
         allocationsJson: l.allocationsJson ?? null,
-        isBatchWise: Boolean(master?.isBatchWise || master?.trackExpiry),
-        isSerialWise: Boolean(master?.isSerialWise),
-        trackExpiry: Boolean(master?.trackExpiry),
-        shelfLifeDays: master?.shelfLifeDays ?? null,
-      };
-    });
+        itemsById,
+        fallbackGodownId,
+        godownNameById,
+      }),
+    );
+}
+
+/**
+ * Prefills GRN lines from unified tabular PO picker sources.
+ */
+export function buildGrnLinesFromSources(
+  sources: ReadonlyArray<BillableProcurementSource>,
+  itemsById: GrnItemTrackingMeta,
+  fallbackGodownId: string,
+  godownNameById?: ReadonlyMap<string, string>,
+): PrefilledGrnLine[] {
+  const result: PrefilledGrnLine[] = [];
+  for (const src of sources) {
+    if (src.sourceType !== "po") continue;
+    for (const l of src.lines) {
+      if (new Decimal(l.remainingBillableQty || "0").lte(0)) continue;
+      const lineId = l.purchaseOrderLineId ?? `${src.id}-${result.length + 1}`;
+      result.push(
+        toPrefilledGrnLine({
+          key: lineId,
+          purchaseOrderId: l.purchaseOrderId ?? src.id,
+          poNumber: l.purchaseOrderNumber ?? src.number,
+          purchaseOrderLineId: l.purchaseOrderLineId ?? "",
+          stockItemId: l.stockItemId,
+          itemName: l.itemName,
+          unitSymbol: l.unitSymbol,
+          orderedQty: l.orderedQty,
+          pendingQty: l.remainingBillableQty,
+          rate: l.rate,
+          poGodownId: l.godownId ?? "",
+          poGodownName: l.godownName ?? "",
+          costCentreId: l.costCentreId ?? null,
+          profitCentreId: l.profitCentreId ?? null,
+          allocationsJson: l.allocationsJson ?? null,
+          itemsById,
+          fallbackGodownId,
+          godownNameById,
+        }),
+      );
+    }
+  }
+  return result;
 }
