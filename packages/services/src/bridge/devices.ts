@@ -5,6 +5,7 @@ import {
   schema,
   withTenantTx,
 } from "@indisoftpro/db";
+import { emitNotificationEventInTx } from "../notifications/events";
 import { assertAuthorized } from "../security/rbac";
 import type { AuthenticatedBridgeDevice } from "./auth";
 
@@ -96,6 +97,28 @@ export async function recordBridgeHeartbeat(
         severity: nextStatus === "online" ? "info" : "warn",
         detail: { from: device.status, to: nextStatus },
       });
+
+      if (nextStatus === "tally_offline" || nextStatus === "wrong_company") {
+        await emitNotificationEventInTx(tx, {
+          companyId: device.companyId,
+          actorUserId: device.userId,
+          eventType: `bridge.device.${nextStatus}`,
+          category: "system",
+          severity: "warning",
+          title:
+            nextStatus === "wrong_company"
+              ? "Desktop Bridge company mismatch"
+              : "Desktop Bridge connection offline",
+          body:
+            nextStatus === "wrong_company"
+              ? "Open the linked company on your desktop machine to resume automatic sync."
+              : "The desktop bridge agent cannot reach the local desktop port.",
+          link: "/settings/bridge",
+          entityType: "bridge_device",
+          entityId: device.deviceId,
+          targetMinRole: "admin",
+        });
+      }
     }
   });
 

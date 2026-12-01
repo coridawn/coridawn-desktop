@@ -1422,6 +1422,27 @@ const RAW_MANIFEST: NavEntry[] = [
 
   // Group: "Data & connections"
   {
+    id: "settings.bridge",
+    kind: "setting",
+    title: "Desktop Bridge",
+    description:
+      "Connect local desktop books, inspect pending sync approvals, and manage devices.",
+    href: "/settings/bridge",
+    icon: "arrow-left-right",
+    section: "settings",
+    group: "Data & connections",
+    requires: "settings.write",
+    keywords: [
+      "bridge",
+      "desktop bridge",
+      "sync",
+      "pairing",
+      "devices",
+      "approvals",
+    ],
+    aliases: ["bridge", "desktop-bridge", "sync-bridge"],
+  },
+  {
     id: "settings.migration",
     kind: "setting",
     title: "Data Import & Migration",
@@ -1447,7 +1468,8 @@ const RAW_MANIFEST: NavEntry[] = [
     id: "settings.duplicates",
     kind: "setting",
     title: "Resolve Duplicates",
-    description: "Review colliding master records and verify unique index health.",
+    description:
+      "Review colliding master records and verify unique index health.",
     href: "/settings/duplicates",
     icon: "sliders",
     section: "settings",
