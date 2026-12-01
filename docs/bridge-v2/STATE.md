@@ -1,9 +1,9 @@
 # Bridge v2 — Execution State (`docs/bridge-v2/STATE.md`)
 
-**Last Updated:** 2026-12-01 21:26 IST
-**CURRENT_PHASE:** `B5`
-**COMPLETED_PHASES:** Planning, Setup (`release/bridge-v2`), `B0a` (PR #4 merged; standalone PR #5 open), `B0b` (PR #6 merged), `B1` (PR #7 merged), `B2` (PR #9 merged), `B3` (PR #11 merged), `B4` (PR #14 merged)
-**ACTIVE_BRANCH:** `release/bridge-v2` -> branching `feat/bridge-b5`
+**Last Updated:** 2026-12-01 21:50 IST
+**CURRENT_PHASE:** `B6`
+**COMPLETED_PHASES:** Planning, Setup (`release/bridge-v2`), `B0a` (PR #4 merged; standalone PR #5 open), `B0b` (PR #6 merged), `B1` (PR #7 merged), `B2` (PR #9 merged), `B3` (PR #11 merged), `B4` (PR #14 merged), `B5` (PR #15 merged)
+**ACTIVE_BRANCH:** `release/bridge-v2` -> branching `feat/bridge-b6`
 
 ---
 
@@ -68,12 +68,20 @@
     - `@indisoftpro/services/bridge`: `isDualModifiedConflict`, `loadCoridawnUpdatedAtMapInTx`, `resolveBridgeConflict` (`use_tally` / `keep_coridawn`), `reconcileDeletedTallyEntities` (explicit soft-archive / voucher reversal candidate sweep), `evaluateBatchAutoApprove` (`OQ-05` ₹10L cap + `manual` default + `OQ-06` opening diff block), `evaluateAndMaybeAutoApproveBatch`, `purgeExpiredBridgeArtifacts` (14d cron hook inside `runDueJobs`), `ISCANCELLED` -> `reverseVoucher()` + `rebuildAccountBalances` fixed to include `'reversed'`/`'amended'` vouchers (`packages/kernel/src/migration/commit.ts`).
   - **Gates:** `go vet ./...` & `go test ./...` (9/9 packages PASS), `@indisoftpro/kernel` `b0a-migration-bugs` + `migration-import` (2 files, 13/13 PASS), `@indisoftpro/services` `bridge-b1` + `bridge-b2` + `bridge-b4` (3 files, 7/7 PASS under `app` role), `pnpm typecheck` (15/15 PASS), `pnpm lint` (14/14 PASS, 0 errors), `pnpm check:colors` (1263 files, 0 violations), `pnpm check:privacy` (355 files, 0 violations).
 
+- **Phase `B5` (`51e118b1`, PR #15 merged into `release/bridge-v2`):**
+  - **Files:** `packages/services/src/bridge/staging.ts`, `packages/services/src/accounts/onboarding.ts`, `packages/services/src/__tests__/bridge-b5.test.ts`, `apps/accounts/src/app/api/onboarding/{pair,draft}/route.ts`, `apps/accounts/src/app/onboarding/onboarding-wizard.tsx`, `apps/app/src/app/api/erp-bridge/{upload,tally}/route.ts`, `apps/app/src/modules/import/import-hub-screen.tsx`, `apps/app/src/components/onboarding/dual-path-onboarding-wizard.tsx`, `apps/app/e2e/bridge-b5-unification.spec.ts`.
+  - **Exported Contracts:**
+    - `createBridgeBatchFromStagedImportInTx` & `isBridgeV2UnifiedOnboardingEnabled` in `@indisoftpro/services/bridge`: shared BridgeSyncEngine validation + `bridge_sync_batch`/`bridge_sync_item`/`bridge_entity_map` path invoked identically by live Bridge v2, `/api/erp-bridge/upload`, and `provisionOnboardedCompany`.
+    - Fixed `withUserTx()` RLS gaps on `apps/accounts/src/app/api/onboarding/{pair,draft}/route.ts`.
+    - Retired `/api/erp-bridge/tally` (HTTP `410 Gone` `BRIDGE_V1_DEPRECATED`), removed all UI fetches to `/api/erp-bridge/tally`, updated Import Hub `bridge` tab -> `/settings/bridge` Console CTA, and added `"bridge"` `StepBridge` option inside `OnboardingWizard` Step 3.
+  - **Gates:** `pnpm --filter @indisoftpro/accounts test` (1 file, 16/16 PASS), `pnpm --filter @indisoftpro/services test -- bridge-b5` (1 file, 3/3 PASS under `app` role; earlier `bridge-b1`+`bridge-b2`+`bridge-b4` 7/7 PASS), `pnpm typecheck` (15/15 PASS), `pnpm lint` (14/14 PASS, 0 errors), `pnpm check:colors` (0 violations), `pnpm check:privacy` (0 violations), `pnpm build` (both apps PASS), Playwright Chromium `e2e/bridge-b5-unification.spec.ts` (1/1 PASS, 39.6s).
+
 ## BLOCKED
 - None.
 
 ## NEXT_PHASE
-- **`B5` (`feat/bridge-b5` -> `release/bridge-v2`):**
-  1. Fix missing `withUserTx()` gaps in `apps/accounts/src/app/api/onboarding/{pair,draft}/route.ts` (`RECON §3.3`).
-  2. Unify file uploads (`apps/accounts/src/app/api/onboarding/import/file/route.ts`, `apps/app/src/app/api/erp-bridge/upload/route.ts`) & `StepBridge` onboarding behind `BRIDGE_V2_UNIFIED_ONBOARDING` so Bridge v2 pairing + staging creates identical `bridge_sync_batch` rows while preserving existing file-upload API contracts.
-  3. Deprecate legacy `/api/erp-bridge/tally` (HTTP 410 Gone) and replace Import Hub's legacy `bridge` tab (`apps/app/src/modules/import/import-hub-screen.tsx`) with Bridge v2 status & `/settings/bridge` CTA (zero COPY.md banned words).
-  4. Verify `@indisoftpro/accounts` tests, `@indisoftpro/services` `bridge-*` tests, `typecheck`, `lint`, `check:colors`, `check:privacy`, `pnpm build`, and a Chromium E2E covering Import Hub + `/settings/bridge` + onboarding bridge step.
+- **`B6` (`feat/bridge-b6` -> `release/bridge-v2`) — Flagged Coridawn -> Tally Write-Back:**
+  1. Additive migration `202612011600_bridge_writeback-queue.sql` (`bridge_writeback_item` with `FORCE RLS`, `GRANT ... TO app`, FK indexes) + Drizzle schema export.
+  2. Flag `BRIDGE_WRITEBACK_ENABLED` (default `"false"` in production), `packages/services/src/tally/xml-export.ts` (`ACTION="Create|Alter|Cancel"` with `<REMOTEID>CORIDAWN_REF:<uuid></REMOTEID>` + strict `assertTallyOutboundRequestSafe` `ISP_` guard), `packages/services/src/bridge/writeback.ts` (enqueue, skip-locked claim, ack, loop-prevention `bridge_entity_map` upsert).
+  3. `/api/bridge/v2/writeback/{next,ack,enqueue}` endpoints + gated Two-Way toggle & risk-acknowledgment modal in `/settings/bridge`.
+  4. Go `apps/tally-bridge/internal/tally/writeback.go` + round-trip loop test strictly against Go simulator (`internal/simulator`) proving 0 duplicates on subsequent incremental sync (ZERO writes to live port `9000` real companies).
