@@ -25,6 +25,7 @@ import {
   listReceivablePurchaseOrderSourcesAction,
   type ProcurementMastersBundle,
 } from "@/app/(shell)/purchases/actions";
+import { RecommendedFieldsNudge } from "@/components/patterns/recommended-fields-nudge";
 import {
   PartyPicker,
   type PartyOption,
@@ -904,10 +905,28 @@ export function GrnEditor({
         </div>
       </div>
 
-      {error && (
+          {error && (
         <Alert variant="error">
           <AlertDescription>{error}</AlertDescription>
         </Alert>
+      )}
+
+      {!isReadOnly && (
+        <RecommendedFieldsNudge
+          entityType="grn"
+          values={{
+            supplierChallanNo,
+            notes,
+          }}
+          onApplyPatch={(patch) => {
+            if (typeof patch.supplierChallanNo === "string") {
+              setSupplierChallanNo(patch.supplierChallanNo);
+            }
+            if (typeof patch.notes === "string") {
+              setNotes(patch.notes);
+            }
+          }}
+        />
       )}
 
       {masters.settings.grnAccrualEnabled ? (
