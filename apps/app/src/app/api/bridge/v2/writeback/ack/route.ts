@@ -34,7 +34,7 @@ export async function POST(req: Request) {
     );
   }
 
-  let body: unknown = null;
+  let body: unknown;
   try {
     body = JSON.parse(rawBody);
   } catch {
