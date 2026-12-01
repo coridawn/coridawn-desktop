@@ -2,3 +2,8 @@ export * from "./crypto";
 export * from "./pairing";
 export * from "./auth";
 export * from "./devices";
+export * from "./jobs";
+export * from "./validator";
+export * from "./staging";
+export * from "./commit";
+export * from "./undo";
