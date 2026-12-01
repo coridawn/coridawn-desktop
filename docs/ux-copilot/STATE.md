@@ -3,7 +3,7 @@
 **Worktree:** `D:\coridawn\coridawn-desktop-ux`
 **Integration Branch:** `release/ux-copilot-grn`
 **Isolated QA Postgres:** `hisab_qa_0adeb33ec97f_postgres` on `127.0.0.1:54490` (75/75 lane migrations applied; default QA DB untouched)
-**Status:** `TRACK_2_COMPLETE`
+**Status:** `TRACK_3_COMPLETE`
 
 ---
 
@@ -43,7 +43,9 @@
 
 ---
 
-## Track 2: Non-Blocking Optional-Field Warnings, AI Auto-Fill & Home Quick-Fix Card (`feat/quickfix-recommended-fields` -> `release/ux-copilot-grn`)
+## Track 2: Non-Blocking Optional-Field Warnings, AI Auto-Fill & Home Quick-Fix Card (`feat/quickfix-recommended-fields` -> `release/ux-copilot-grn`) — MERGED (PR #10)
+
+- **PR:** `https://github.com/coridawn/coridawn-desktop/pull/10` (merged into `release/ux-copilot-grn`)
 
 ### Architecture & Changes Landed
 
@@ -67,3 +69,33 @@
 - `pnpm typecheck`: **15/15 packages passed**
 - `pnpm lint` + `check-colors`: **14/14 packages passed (0 errors)**, `check-colors: OK (1231 files, 0 violations)`
 - ReUI static anti-pattern check on new UI files: **0 hits**
+
+
+---
+
+## Track 3: Background-Learning AI Copilot / Sidekick Personalization (`feat/copilot-background-learning` -> `release/ux-copilot-grn`)
+
+### Architecture & Changes Landed
+
+1. **Additive FORCE-RLS Schema & Migration (`packages/db`):**
+   - `packages/db/migrations/202612011400_ux_copilot-adaptation-profile.sql` & `packages/db/src/schema/copilot-adaptation.ts` (exported via `packages/db/src/schema/index.ts`):
+     - `ai_adaptation_setting`, `ai_adaptation_signal`, and `ai_adaptation_profile` strictly scoped by `(company_id, user_id)` with `FORCE ROW LEVEL SECURITY` (`app.company_id`) and `app` role grants.
+2. **Non-Blocking Background Learning Engine (`packages/services/src/ai/adaptation.ts`, `packages/services/src/ai/index.ts`):**
+   - `recordAdaptationSignalBackground` (`queueMicrotask` fire-and-forget; zero added latency on save/post paths) + `recordAdaptationSignal` + `computeAdaptationScore` (30-day exponential recency decay + acceptance rate; repeatedly dismissed patterns auto-suppress).
+   - PII/UUID/GSTIN redaction (`sanitizeAdaptationText`) and compact `<= 550`-char prompt block builder (`formatAdaptationProfilePromptLines`).
+3. **Personalization Integration Across Copilot, Form Autofill & Home Quick-Fix:**
+   - `packages/ai/src/sdk/prompt.ts` & `apps/app/src/app/api/assistant/chat/route.ts`: Injects active `LEARNED WORKFLOW ADAPTATION PROFILE` lines into Copilot context (bypassed immediately when paused or reset).
+   - `packages/services/src/quick-fix/index.ts` & `apps/app/src/app/api/ai/form-autofill/route.ts`: Feeds high-confidence learned choices into Home Quick-Fix and empty-field form autofills without overwriting user values.
+   - `apps/app/src/app/(shell)/parties/actions.ts`, `items/actions.ts`, and `vouchers/flow-actions.ts`: Non-blocking background capture of party terms, TDS sections, item HSN/GST patterns, and voucher rounding habits.
+4. **Pause / View / Reset Controls:**
+   - `apps/app/src/app/api/assistant/adaptation/route.ts` (`GET`, `PUT`, `POST`, `DELETE`), `apps/app/src/modules/settings/ai-settings.tsx`, and `apps/app/src/components/assistant/ai-memory-dialog.tsx`.
+
+### Gate Results (Track 3)
+
+- `node packages/db/scripts/migrate-lanes.mjs`: applied `202612011400_ux_copilot-adaptation-profile.sql` on isolated QA DB (`127.0.0.1:54490/hisab_qa`)
+- `pnpm --filter @indisoftpro/db exec vitest run src/__tests__/rls-meta.test.ts`: **4/4 passed**
+- `pnpm --filter @indisoftpro/services exec vitest run src/ai/__tests__/adaptation-learning.test.ts src/__tests__/quick-fix.test.ts`: **3/3 passed** (incl. `SET LOCAL ROLE app` RLS verification)
+- `pnpm --filter @indisoftpro/ai test`: **106/106 passed** (7 files)
+- `pnpm typecheck`: **15/15 packages passed**
+- `pnpm lint` + `check-colors`: **14/14 packages passed (0 errors)**, `check-colors: OK (1234 files, 0 violations)`
+- ReUI static anti-pattern check on Track 3 UI files: **0 hits**

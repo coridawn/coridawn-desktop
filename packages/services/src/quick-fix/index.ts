@@ -13,6 +13,11 @@ import {
 import { createPartyService } from "../parties/index";
 import { createStockMasters } from "../stock/index";
 import { getHsnCandidates, reRankCandidates } from "../stock/hsn-suggestions";
+import {
+  extractPrimaryItemToken,
+  getLearnedQuickFixOverrides,
+  recordAdaptationSignalBackground,
+} from "../ai/adaptation";
 
 const pgClient = createSql();
 const partyService = createPartyService();
@@ -333,13 +338,12 @@ export async function listHomeQuickFixes(
       email: p.email,
       creditPeriodDays: p.creditPeriodDays,
     };
-    const learnedOverrides = opts?.learnedProvider?.getLearnedOverridesForEntity
-      ? await opts.learnedProvider.getLearnedOverridesForEntity(
-          scope,
-          "party",
-          { ...record, id: p.accountId, side: p.side },
-        )
-      : undefined;
+    const learnedOverrides = await (
+      opts?.learnedProvider?.getLearnedOverridesForEntity ??
+      getLearnedQuickFixOverrides
+    )(scope, "party", { ...record, id: p.accountId, side: p.side }).catch(
+      () => undefined,
+    );
     const histDays = historicalDaysByParty.get(p.accountId);
     const ev = evaluateRecommendedFields("party", record, {
       companyStateCode,
@@ -394,12 +398,13 @@ export async function listHomeQuickFixes(
       reorderLevel: it.reorderLevel,
       sellingPrice: it.sellingPrice,
     };
-    const learnedOverrides = opts?.learnedProvider?.getLearnedOverridesForEntity
-      ? await opts.learnedProvider.getLearnedOverridesForEntity(scope, "item", {
-          ...record,
-          id: it.id,
-        })
-      : undefined;
+    const learnedOverrides = await (
+      opts?.learnedProvider?.getLearnedOverridesForEntity ??
+      getLearnedQuickFixOverrides
+    )(scope, "item", {
+      ...record,
+      id: it.id,
+    }).catch(() => undefined);
     const ev = evaluateRecommendedFields("item", record, { learnedOverrides });
     if (ev.missingCount > 0) {
       allItemsNeedingFix.push({
@@ -832,6 +837,28 @@ export async function applyQuickFixPatch(
       }
     }
 
+    // Background learning signal capture (zero added latency)
+    for (const f of appliedFields) {
+      const val = isUndo ? input.patch[f] : nextRecord[f];
+      const origVal = current[f];
+      const signalVal = isUndo ? origVal : val;
+      if (
+        (f === "creditPeriodDays" || f === "stateCode") &&
+        signalVal !== null &&
+        signalVal !== undefined &&
+        String(signalVal).trim() !== ""
+      ) {
+        recordAdaptationSignalBackground(scope, {
+          signalKind: "party_default",
+          subjectKey: `party:${input.recordId}`,
+          featureKey: f,
+          candidateValue: String(signalVal),
+          candidateLabel: `${party.name}: ${f}=${String(signalVal)}`,
+          outcome: isUndo ? "dismissed" : "accepted",
+        });
+      }
+    }
+
     return {
       appliedFields,
       skippedUserFields,
@@ -899,6 +926,27 @@ export async function applyQuickFixPatch(
         : {}),
       enforceSoftAck: true,
     });
+
+    // Background learning signal capture (zero added latency)
+    const token = extractPrimaryItemToken(item.name);
+    for (const f of appliedFields) {
+      const val = isUndo ? current[f] : nextRecord[f];
+      if (
+        (f === "hsnSac" || f === "gstRate" || f === "reorderLevel") &&
+        val !== null &&
+        val !== undefined &&
+        String(val).trim() !== ""
+      ) {
+        recordAdaptationSignalBackground(scope, {
+          signalKind: "item_pattern",
+          subjectKey: `item_token:${token}`,
+          featureKey: f,
+          candidateValue: String(val),
+          candidateLabel: `${item.name} -> ${f}: ${String(val)}`,
+          outcome: isUndo ? "dismissed" : "accepted",
+        });
+      }
+    }
 
     return {
       appliedFields,
