@@ -37,7 +37,7 @@ export function GradientPlanCard({
       className={`overflow-hidden rounded-card border-0 bg-card shadow-container transition-colors mb-4 ${className}`}
     >
       {/* Vibrant Magenta-to-Orange Glowing Gradient Header */}
-      <div className="relative flex items-center justify-between px-3.5 py-2.5 bg-gradient-to-r from-rose-600 via-orange-600 to-amber-500 text-primary-foreground">
+      <div className="relative flex items-center justify-between px-3.5 py-2.5 bg-gradient-to-r from-raspberry-600 via-orange-600 to-gold-500 text-primary-foreground">
         <div className="flex items-center gap-2">
           <span className="text-body font-bold tracking-tight text-primary-foreground drop-shadow-sm">
             {title}
@@ -64,11 +64,11 @@ export function GradientPlanCard({
                 <div className="flex items-center gap-2.5 flex-1 min-w-0">
                   {/* Status Indicator Icon */}
                   {isDone ? (
-                    <CheckCircle2Icon className="size-4 shrink-0 text-emerald-500" />
+                    <CheckCircle2Icon className="size-4 shrink-0 text-success" />
                   ) : isInProgress ? (
                     <div className="relative flex size-4 shrink-0 items-center justify-center">
-                      <div className="size-3.5 rounded-full border-2 border-purple-600 bg-purple-100" />
-                      <div className="absolute size-1.5 rounded-full bg-purple-600 animate-pulse" />
+                      <div className="size-3.5 rounded-full border-2 border-ai bg-ai-surface" />
+                      <div className="absolute size-1.5 rounded-full bg-ai animate-pulse" />
                     </div>
                   ) : (
                     <div className="size-3.5 rounded-full border-2 border-muted-foreground/40 shrink-0" />

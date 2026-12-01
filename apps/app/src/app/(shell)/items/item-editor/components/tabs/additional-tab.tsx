@@ -209,7 +209,7 @@ export function AdditionalTab() {
                     size="icon"
                     onClick={() => handleRemoveMedia(idx)}
                     title="Remove image"
-                    className="absolute right-2 top-2 rounded-full bg-background/90 text-destructive shadow-(--p-shadow-100) opacity-0 transition-opacity group-hover:opacity-100 hover:bg-destructive hover:text-destructive-foreground"
+                    className="absolute right-2 top-2 rounded-full bg-background/90 text-destructive shadow-100 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-destructive hover:text-destructive-foreground"
                   >
                     <TrashIcon className="size-3.5" />
                   </Button>

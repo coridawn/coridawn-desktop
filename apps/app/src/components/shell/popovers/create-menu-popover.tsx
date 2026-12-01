@@ -94,14 +94,12 @@ export function CreateMenuPopover({
               type="button"
               variant="tertiary"
               data-create-menu-trigger="expanded"
-              className="h-7.5 w-full text-shell-text"
+              className="h-7.5 [&>span]:w-full [&>span]:justify-between w-full text-shell-text"
             />
           }
         >
-          <span className="flex items-center gap-2">
-            <PlusCircleIcon className="size-4 shrink-0" aria-hidden="true" />
-            <span>Quick Create</span>
-          </span>
+          <PlusCircleIcon className="size-4 shrink-0" aria-hidden="true" />
+          <span>Quick Create</span>
         </PopoverTrigger>
       )}
 

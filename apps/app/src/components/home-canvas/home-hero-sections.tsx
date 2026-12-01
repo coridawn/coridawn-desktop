@@ -9,7 +9,6 @@ import {
   KpiSparklineCard,
   type SparklinePoint,
 } from "@indisoftpro/ui/components/analytics";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
   Dialog,
@@ -26,7 +25,6 @@ import {
 import {
   ArrowRightIcon,
   CheckCircle2Icon,
-  EditIcon,
   LandmarkIcon,
   PackageIcon,
   SalesIcon,
@@ -37,134 +35,12 @@ import {
 } from "@indisoftpro/ui/components/ui/icons";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
-import {
-  Tabs,
-  TabsList,
-  TabsTab,
-} from "@indisoftpro/ui/components/ui/tabs";
+import { Tabs, TabsList, TabsTab } from "@indisoftpro/ui/components/ui/tabs";
 import { toastManager } from "@indisoftpro/ui/components/ui/toast";
 import { useCompanyHref } from "@/lib/company-urls";
 import { updateBusinessProfileAction } from "@/app/(shell)/settings/[[...section]]/actions";
 import type { DashboardData } from "@/lib/dashboard-data";
 import type { CpcDashboardWidgets } from "@indisoftpro/services/cpc";
-
-export function TrialStatusPill({
-  status,
-  planName,
-  trialDaysLeft,
-  isDemo,
-}: {
-  status?: string;
-  planName?: string;
-  trialDaysLeft?: number;
-  isDemo?: boolean;
-}) {
-  const hrefFor = useCompanyHref();
-  const [expanded, setExpanded] = React.useState(false);
-
-  if (isDemo) {
-    return (
-      <div className="self-start">
-        <Badge variant="info-light">Demo workspace · Scale features</Badge>
-      </div>
-    );
-  }
-
-  const label = planName?.trim() || "Starter";
-
-  if (status === "active") {
-    return (
-      <div className="self-start">
-        <Link href={hrefFor("/billing")}>
-          <Badge variant="success-light">{label} plan · Active</Badge>
-        </Link>
-      </div>
-    );
-  }
-
-  if (status === "paused") {
-    return (
-      <div className="self-start">
-        <Link href={hrefFor("/billing")}>
-          <Badge variant="warning-light">{label} plan · Paused</Badge>
-        </Link>
-      </div>
-    );
-  }
-
-  if (status === "grace" || status === "past_due") {
-    return (
-      <div className="self-start">
-        <Link href={hrefFor("/billing")}>
-          <Badge variant="destructive-light">
-            {label} plan · Payment due
-          </Badge>
-        </Link>
-      </div>
-    );
-  }
-
-  if (status === "cancelled" || status === "locked") {
-    return (
-      <div className="self-start">
-        <Link href={hrefFor("/billing/plans")}>
-          <Badge variant="outline">{label} plan · Inactive</Badge>
-        </Link>
-      </div>
-    );
-  }
-
-  const days = trialDaysLeft ?? 14;
-
-  return (
-    <div className="self-start relative">
-      <div className="inline-flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-1 shadow-100 text-xs">
-        <Button
-          type="button"
-          variant="tertiary"
-          size="sm"
-          onClick={() => setExpanded((v) => !v)}
-          className="h-6 px-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
-        >
-          Trial · {days}d left
-        </Button>
-        <span aria-hidden="true" className="h-3 w-px bg-border" />
-        <Button
-          type="button"
-          variant="tertiary"
-          size="sm"
-          render={<Link href={hrefFor("/billing/checkout?plan=starter&interval=monthly")} />}
-          className="h-6 px-1.5 text-xs font-semibold text-primary"
-        >
-          Unlock for ₹20
-        </Button>
-      </div>
-
-      {expanded && (
-        <div className="mt-2 w-72 rounded-xl bg-surface p-3.5 shadow-popover space-y-2.5 duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-foreground">
-              14-day introductory offer
-            </span>
-            <Badge variant="success-light">₹20</Badge>
-          </div>
-          <p className="text-xs text-muted-foreground leading-relaxed">
-            Lock in Starter at ₹20 (incl. GST) for 14 days with UPI Autopay
-            and full SAC 998313 tax invoices.
-          </p>
-          <Button
-            variant="primary"
-            size="sm"
-            inlineSize="fill"
-            render={<Link href={hrefFor("/billing/checkout?plan=starter&interval=monthly")} />}
-          >
-            Continue to checkout
-          </Button>
-        </div>
-      )}
-    </div>
-  );
-}
 
 export function RenameCompanyTitle({
   companyName,
@@ -218,13 +94,9 @@ export function RenameCompanyTitle({
             variant="tertiary"
             onClick={() => setOpen(true)}
             title="Rename company"
-            className="h-auto px-1 py-0 text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl underline decoration-dotted decoration-muted-foreground/60 underline-offset-6 hover:bg-transparent"
+            className="h-auto px-1 py-0 text-kpi font-semibold leading-tight tracking-tight text-foreground rounded-md underline decoration-dotted decoration-muted-foreground/60 underline-offset-4 hover:text-foreground/75 hover:bg-transparent overflow-visible"
           >
             <span>{companyName}</span>
-            <EditIcon
-              className="size-4 text-muted-foreground ms-1"
-              aria-hidden="true"
-            />
           </Button>
         ) : (
           <span className="underline decoration-dotted decoration-muted-foreground/60 underline-offset-6">
@@ -299,9 +171,7 @@ export function LiveBusinessOverviewStrip({
   const salesKpi = dashboardData.kpis.find((k) => k.key === "sales");
   const cashKpi = dashboardData.kpis.find(
     (k) =>
-      k.key === "cash_and_bank" ||
-      k.key === "cash_balance" ||
-      k.key === "cash",
+      k.key === "cash_and_bank" || k.key === "cash_balance" || k.key === "cash",
   );
   const netCash = React.useMemo(() => {
     if (cashKpi) return cashKpi.value;
@@ -370,10 +240,9 @@ export function LiveBusinessOverviewStrip({
       value: dashboardData.receivablesSummary.total || "0.00",
       previousValue: null,
       changePercent: null,
-      subtitle:
-        new Decimal(overdueTotal).gt(0)
-          ? `${dashboardData.overdue.length} overdue`
-          : "All within terms",
+      subtitle: new Decimal(overdueTotal).gt(0)
+        ? `${dashboardData.overdue.length} overdue`
+        : "All within terms",
       href: "/reports/receivables",
       sparkline: [] as SparklinePoint[],
     },
@@ -382,12 +251,11 @@ export function LiveBusinessOverviewStrip({
       value: dashboardData.payablesSummary.total || "0.00",
       previousValue: null,
       changePercent: null,
-      subtitle:
-        new Decimal(
-          dashboardData.catchUpMetrics?.overduePayablesTotal ?? "0",
-        ).gt(0)
-          ? "Includes overdue bills"
-          : "Open supplier balance",
+      subtitle: new Decimal(
+        dashboardData.catchUpMetrics?.overduePayablesTotal ?? "0",
+      ).gt(0)
+        ? "Includes overdue bills"
+        : "Open supplier balance",
       href: "/reports/payables",
       sparkline: [] as SparklinePoint[],
     },
@@ -396,7 +264,9 @@ export function LiveBusinessOverviewStrip({
       value: netGstPayable,
       previousValue: null,
       changePercent: null,
-      subtitle: latestGst?.label ? `${latestGst.label} return` : "Current period",
+      subtitle: latestGst?.label
+        ? `${latestGst.label} return`
+        : "Current period",
       href: "/gst",
       sparkline: gstSpark,
     },
@@ -418,9 +288,7 @@ export function LiveBusinessOverviewStrip({
           onValueChange={(v) => {
             if (v === "this_month" || v === "this_quarter" || v === "this_fy") {
               setPeriodTab(v);
-              router.push(
-                hrefFor(v === "this_month" ? "/" : `/?period=${v}`),
-              );
+              router.push(hrefFor(v === "this_month" ? "/" : `/?period=${v}`));
             }
           }}
         >

@@ -97,7 +97,6 @@ import {
   TabsList,
   TabsTrigger,
 } from "@indisoftpro/ui/components/ui/tabs";
-import { cn } from "@indisoftpro/ui/lib/utils";
 import {
   SetupGuide,
   type SetupTask,
@@ -116,7 +115,6 @@ import {
   CatchUpRecommendedActions,
   LiveBusinessOverviewStrip,
   RenameCompanyTitle,
-  TrialStatusPill,
   VisualSetupCardPreview,
 } from "@/components/home-canvas/home-hero-sections";
 import {
@@ -1218,11 +1216,7 @@ function VouchersCommandGrid({
 
 export function HomeView({
   companyName,
-  isDemo = false,
   userRole,
-  subscriptionStatus,
-  subscriptionPlanName,
-  trialDaysLeft,
   dashboardData,
   checklist = [],
   initialCanvasState,
@@ -1987,18 +1981,9 @@ export function HomeView({
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col items-center px-4 py-8 sm:px-8 sm:py-10">
-      <div className="w-full flex justify-start pb-2">
-        <TrialStatusPill
-          status={subscriptionStatus}
-          planName={subscriptionPlanName}
-          trialDaysLeft={trialDaysLeft}
-          isDemo={isDemo}
-        />
-      </div>
-
       {/* Centered Two-Line Greeting */}
       <div className="space-y-1 pt-2 pb-6 text-center">
-        <h1 className="text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl">
+        <h1 className="text-kpi font-semibold leading-tight tracking-tight text-foreground">
           <span className="block">Welcome to Coridawn</span>
           <span className="block">
             Let&apos;s set up{" "}
@@ -2010,7 +1995,7 @@ export function HomeView({
       {/* Centered Composer Card */}
       <div
         data-home-composer=""
-        className="w-full max-w-2xl rounded-card border-0 bg-card px-4 pt-3.5 pb-3 shadow-container transition-colors focus-within:shadow-input-focus"
+        className="w-full max-w-2xl rounded-3xl border-0 bg-card px-2.5 pt-2 pb-2 shadow-100 transition-colors focus-within:shadow-input-focus"
       >
         <Input
           aria-label="Work with Indi"
@@ -2018,9 +2003,9 @@ export function HomeView({
           onChange={(e) => setPrompt(e.target.value)}
           onFocus={() => setIsFocused(true)}
           onKeyDown={handleKeyDown}
-          placeholder="Work with Indi — create an invoice, check GST, or import Tally"
+          placeholder="Help me get started"
           unstyled
-          className="flex h-control-lg w-full items-center [&_input]:bg-transparent [&_input]:px-0 [&_input]:text-body [&_input]:text-foreground [&_input]:placeholder:text-text-disabled [&_input]:focus-visible:outline-none"
+          className="[&>input]:px-1.5"
         />
 
         <div className="mt-3 flex items-center justify-between">
@@ -2032,7 +2017,7 @@ export function HomeView({
             onClick={() =>
               ask(prompt.trim() || "How can you help with my books?")
             }
-            className="flex size-7 items-center justify-center rounded-md border-transparent bg-ai/15 text-ai hover:bg-ai/25 hover:text-ai"
+            className="rounded-xl bg-ai/10 text-ai hover:bg-ai/15"
           >
             <SparklesIcon className="size-4" />
           </Button>
@@ -2043,13 +2028,12 @@ export function HomeView({
               variant="tertiary"
               size="sm"
               onClick={() => ask("Show my recent questions")}
-              className="h-7 gap-1.5 rounded-md border-transparent px-2.5 text-xs font-medium text-foreground hover:bg-surface-secondary"
             >
               <HistoryIcon className="size-4 text-muted-foreground" />
               <span>Recents</span>
             </Button>
 
-            <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
+            <span aria-hidden="true" className="mx-1 h-4 w-0.5 bg-border" />
 
             <Button
               type="button"
@@ -2057,7 +2041,6 @@ export function HomeView({
               size="icon"
               aria-label="Attach file or bill"
               onClick={() => ask("Attach a supplier bill")}
-              className="size-7 rounded-md border-transparent text-foreground hover:bg-surface-secondary"
             >
               <PlusIcon className="size-4" />
             </Button>
@@ -2065,14 +2048,10 @@ export function HomeView({
             <Button
               type="button"
               variant="tertiary"
+              tone={isListening ? "critical" : "auto"}
               size="icon"
               aria-label="Voice input"
               onClick={toggleMic}
-              className={cn(
-                "size-7 rounded-md border-transparent text-foreground transition-colors hover:bg-surface-secondary",
-                isListening &&
-                  "bg-destructive/15 text-destructive ring-1 ring-destructive/40",
-              )}
             >
               <MicIcon className="size-4" />
             </Button>
@@ -2099,12 +2078,7 @@ export function HomeView({
                 item.onClick();
               }}
               onClick={() => item.onClick()}
-              className={cn(
-                "flex h-9 w-full items-center justify-start gap-3 rounded-md border-transparent px-4 text-left text-sm text-foreground transition-colors",
-                idx === 0
-                  ? "bg-surface-secondary font-medium"
-                  : "font-normal hover:bg-surface-secondary/80",
-              )}
+              className="w-full justify-start rounded-xl"
             >
               <ArrowRightIcon className="size-4 shrink-0 text-muted-foreground" />
               <span className="truncate">{item.label}</span>
@@ -2174,7 +2148,7 @@ export function HomeView({
               <div
                 key={card.id}
                 data-slot="card"
-                className="flex flex-col justify-between rounded-card border-0 bg-card p-3 shadow-container"
+                className="flex flex-col justify-between rounded-card bg-card p-3 shadow-container"
               >
                 <div>
                   <div className="relative mb-3.5 flex h-36 w-full items-center justify-center overflow-hidden rounded-card bg-surface-secondary">
@@ -2310,7 +2284,7 @@ export function HomeView({
       {/* Collapsible Setup Checklist on populated workspaces */}
       {hasLiveActivity && (
         <div className="mt-8 w-full space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-3 shadow-container">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-card px-4 py-3 shadow-container">
             <div className="flex items-center gap-2.5">
               <Badge
                 variant={

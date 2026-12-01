@@ -14,7 +14,8 @@
     "./handles": "./src/handles.ts",
     "./plans": "./src/plans.ts",
     "./env": "./src/env.ts",
-    "./http": "./src/http.ts"
+    "./http": "./src/http.ts",
+    "./theme/static-colors": "./src/theme/static-colors.ts"
   },
   "scripts": {
     "lint": "eslint .",

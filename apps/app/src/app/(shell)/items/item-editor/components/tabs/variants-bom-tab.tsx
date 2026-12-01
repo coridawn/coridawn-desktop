@@ -128,7 +128,7 @@ export function VariantsBomTab() {
       {/* ---------------------------------------------------------------- */}
       {/* Section 1: Item Variants Matrix                                  */}
       {/* ---------------------------------------------------------------- */}
-      <Card className="shadow-(--p-shadow-100)">
+      <Card className="shadow-100">
         <CardHeader className="p-3.5 pb-2">
           <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Product Variants Matrix (SKUs, Colors, Sizes)
@@ -189,13 +189,13 @@ export function VariantsBomTab() {
             <Table>
               <TableHeader>
                 <TableRow className="h-8 text-xs">
-                  <TableHead className="w-[180px]">Variant Title</TableHead>
+                  <TableHead className="w-45">Variant Title</TableHead>
                   <TableHead>SKU</TableHead>
                   <TableHead>Selling Price (₹)</TableHead>
                   <TableHead>Buying Price (₹)</TableHead>
                   <TableHead>Opening Qty</TableHead>
-                  <TableHead className="w-[60px]">Active</TableHead>
-                  <TableHead className="w-[40px]"></TableHead>
+                  <TableHead className="w-15">Active</TableHead>
+                  <TableHead className="w-10"></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -310,7 +310,7 @@ export function VariantsBomTab() {
       {/* ---------------------------------------------------------------- */}
       {/* Section 2: Bill of Materials (BOM)                               */}
       {/* ---------------------------------------------------------------- */}
-      <Card className="shadow-(--p-shadow-100)">
+      <Card className="shadow-100">
         <CardHeader className="p-3.5 pb-2">
           <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Bill of Materials (BOM / Recipe for Assembly & Manufacturing)
@@ -321,12 +321,12 @@ export function VariantsBomTab() {
             <Table>
               <TableHeader>
                 <TableRow className="h-8 text-xs">
-                  <TableHead className="w-[260px]">Component Item</TableHead>
+                  <TableHead className="w-64">Component Item</TableHead>
                   <TableHead>Quantity</TableHead>
                   <TableHead>Scrap %</TableHead>
                   <TableHead>Unit</TableHead>
                   <TableHead>Notes</TableHead>
-                  <TableHead className="w-[40px]"></TableHead>
+                  <TableHead className="w-10"></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

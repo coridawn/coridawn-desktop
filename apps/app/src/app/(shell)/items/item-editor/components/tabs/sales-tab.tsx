@@ -67,8 +67,7 @@ export function SalesTab() {
     () => bundle.units.find((u) => u.id === data.unitId),
     [bundle.units, data.unitId],
   );
-  const baseUnitLabel =
-    baseUnitObj?.symbol || baseUnitObj?.name || "Base unit";
+  const baseUnitLabel = baseUnitObj?.symbol || baseUnitObj?.name || "Base unit";
   const salesUnitOptions = React.useMemo(() => {
     const opts: Array<{ id: string; label: string }> = [];
     if (data.unitId) {
@@ -280,7 +279,7 @@ export function SalesTab() {
       {/* ------------------------------------------------------------------ */}
       {/* Invoice Presentation & Template Layouts                            */}
       {/* ------------------------------------------------------------------ */}
-      <Card className="shadow-(--p-shadow-100)">
+      <Card className="shadow-100">
         <CardHeader className="p-3.5 pb-2">
           <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Invoice Presentation & Template Layouts

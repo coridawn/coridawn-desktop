@@ -79,8 +79,37 @@ function oklchToHex(lRaw: string, cRaw: string, hRaw: string): string {
   );
 }
 
-function extractThemeVars(css: string, selector: ":root" | ".dark") {
-  const vars: Record<string, string> = {};
+function resolveVarToHex(
+  raw: string,
+  allVars: Record<string, string>,
+  depth = 0,
+): string | undefined {
+  if (depth > 10) return undefined;
+  const val = raw.trim();
+  if (/^#[0-9a-fA-F]{3,6}$/.test(val)) return val;
+  const oklch = /^oklch\(\s*([\d.]+%?)\s+([\d.]+)\s+([\d.]+)\s*\)$/.exec(val);
+  if (oklch) return oklchToHex(oklch[1]!, oklch[2]!, oklch[3]!);
+  const varRef = /^var\(\s*(--[a-z0-9-]+)\s*\)$/i.exec(val);
+  if (varRef && allVars[varRef[1]!]) {
+    return resolveVarToHex(allVars[varRef[1]!]!, allVars, depth + 1);
+  }
+  return undefined;
+}
+
+function extractThemeVars(rawCss: string, selector: ":root" | ".dark") {
+  const css = rawCss.replace(/\r\n/g, "\n");
+  const rawTheme: Record<string, string> = {};
+  for (const m of css.matchAll(/@theme(?:\s+static)?\s*\{([\s\S]*?)^\}/gm)) {
+    const body = (m[1] ?? "").replace(/\/\*[\s\S]*?\*\//g, "");
+    for (const line of body.split(";")) {
+      const idx = line.indexOf(":");
+      if (idx === -1) continue;
+      const key = line.slice(0, idx).trim();
+      const val = line.slice(idx + 1).trim();
+      if (key.startsWith("--") && val) rawTheme[key] = val;
+    }
+  }
+  const rawSel: Record<string, string> = {};
   const blocks =
     selector === ":root"
       ? css.matchAll(/:root(?:,\s*:host)?\s*\{([^}]*)\}/gs)
@@ -92,18 +121,14 @@ function extractThemeVars(css: string, selector: ":root" | ".dark") {
       if (idx === -1) continue;
       const key = line.slice(0, idx).trim();
       const val = line.slice(idx + 1).trim();
-      if (!key.startsWith("--")) continue;
-      if (/^#[0-9a-fA-F]{3,6}$/.test(val)) {
-        vars[key] = val;
-      } else {
-        const oklch = /^oklch\(\s*([\d.]+%?)\s+([\d.]+)\s+([\d.]+)\s*\)$/.exec(
-          val,
-        );
-        if (oklch) {
-          vars[key] = oklchToHex(oklch[1]!, oklch[2]!, oklch[3]!);
-        }
-      }
+      if (key.startsWith("--") && val) rawSel[key] = val;
     }
+  }
+  const allVars = { ...rawTheme, ...rawSel };
+  const vars: Record<string, string> = {};
+  for (const [key, val] of Object.entries(rawSel)) {
+    const hex = resolveVarToHex(val, allVars);
+    if (hex) vars[key] = hex;
   }
   return vars;
 }

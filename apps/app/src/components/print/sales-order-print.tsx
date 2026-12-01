@@ -51,34 +51,34 @@ export function SalesOrderPrint({
       printOnly={printOnly}
       className="mx-auto max-w-[210mm] p-6"
     >
-      <div className="flex items-start justify-between border-b-2 border-neutral-900 pb-4">
+      <div className="flex items-start justify-between border-b-2 border-stone-900 pb-4">
         <div>
-          <h1 className="text-lg font-bold uppercase text-neutral-900">
+          <h1 className="text-lg font-bold uppercase text-stone-900">
             Sales Order Confirmation
           </h1>
-          <p className="mt-1 text-xs text-neutral-600">
+          <p className="mt-1 text-xs text-stone-600">
             Customer:{" "}
-            <strong className="text-neutral-900">{customerName}</strong>
+            <strong className="text-stone-900">{customerName}</strong>
           </p>
         </div>
         <div className="text-right text-xs">
           <div>
-            <span className="text-neutral-500">Order No:</span>{" "}
+            <span className="text-stone-500">Order No:</span>{" "}
             <strong className="tabular-nums">{orderNumber}</strong>
           </div>
           <div>
-            <span className="text-neutral-500">Order Date:</span>{" "}
+            <span className="text-stone-500">Order Date:</span>{" "}
             <span className="tabular-nums">{orderDate}</span>
           </div>
           {expectedDeliveryDate && (
             <div>
-              <span className="text-neutral-500">Delivery Date:</span>{" "}
+              <span className="text-stone-500">Delivery Date:</span>{" "}
               <span className="tabular-nums">{expectedDeliveryDate}</span>
             </div>
           )}
           {customerPoNumber && (
             <div>
-              <span className="text-neutral-500">Customer PO:</span>{" "}
+              <span className="text-stone-500">Customer PO:</span>{" "}
               {customerPoNumber}
             </div>
           )}
@@ -87,7 +87,7 @@ export function SalesOrderPrint({
 
       <div className="py-4">
         <Table className="w-full text-left text-xs">
-          <TableHeader className="border-y-2 border-neutral-900 bg-neutral-50 font-bold uppercase">
+          <TableHeader className="border-y-2 border-stone-900 bg-stone-50 font-bold uppercase">
             <TableRow>
               <TableHead className="py-2 pr-2">#</TableHead>
               <TableHead className="py-2 pr-4">Item Description</TableHead>
@@ -98,7 +98,7 @@ export function SalesOrderPrint({
               <TableHead className="py-2 text-right">Total</TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody className="divide-y divide-neutral-200">
+          <TableBody className="divide-y divide-stone-200">
             {lines.map((line, idx) => (
               <TableRow key={line.id}>
                 <TableCell className="py-2 pr-2 tabular-nums">
@@ -130,9 +130,9 @@ export function SalesOrderPrint({
 
       <div
         data-print-keep
-        className="flex items-start justify-between gap-8 border-t-2 border-neutral-900 pt-4 text-xs"
+        className="flex items-start justify-between gap-8 border-t-2 border-stone-900 pt-4 text-xs"
       >
-        <div className="max-w-md text-neutral-700">
+        <div className="max-w-md text-stone-700">
           {notes && (
             <p>
               <strong>Notes:</strong> {notes}
@@ -148,7 +148,7 @@ export function SalesOrderPrint({
             <span>Tax Total:</span>
             <span className="tabular-nums">{formatINR(taxTotal)}</span>
           </div>
-          <div className="flex justify-between border-t border-neutral-300 pt-1 text-sm font-bold">
+          <div className="flex justify-between border-t border-stone-300 pt-1 text-sm font-bold">
             <span>Grand Total:</span>
             <span className="tabular-nums">{formatINR(grandTotal)}</span>
           </div>
@@ -157,12 +157,12 @@ export function SalesOrderPrint({
 
       <div
         data-print-keep
-        className="mt-12 flex justify-between border-t border-neutral-300 pt-6 text-xs"
+        className="mt-12 flex justify-between border-t border-stone-300 pt-6 text-xs"
       >
-        <div className="w-44 border-t border-neutral-400 pt-1 text-neutral-600">
+        <div className="w-44 border-t border-stone-400 pt-1 text-stone-600">
           Customer Confirmation
         </div>
-        <div className="w-44 border-t border-neutral-400 pt-1 text-right text-neutral-600">
+        <div className="w-44 border-t border-stone-400 pt-1 text-right text-stone-600">
           Authorised Signatory
         </div>
       </div>

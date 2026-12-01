@@ -227,7 +227,7 @@ export function StepLogo({
             </Button>
 
             {!logoSeed && logoDataUri && (
-              <span className="flex items-center gap-1.5 text-xs text-emerald-600 font-medium">
+              <span className="flex items-center gap-1.5 text-xs text-jade-600 font-medium">
                 <CheckIcon className="size-3.5" />
                 Custom logo uploaded
               </span>

@@ -26,7 +26,7 @@ export function DocumentPrintShell({
       data-print-paper={paper}
       className={cn(
         printOnly ? "hidden print:block" : "block",
-        "bg-white text-neutral-900 print:w-full print:p-0 print:shadow-none",
+        "bg-white text-stone-900 print:w-full print:p-0 print:shadow-none",
         className,
       )}
     >

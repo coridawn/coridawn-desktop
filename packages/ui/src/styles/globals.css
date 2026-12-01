@@ -1,12 +1,14 @@
 /*
  * Indisoftpro UI design system — Tailwind CSS v4.
- * Palette values and semantic tokens adhere to the Indisoftpro Admin Design System.
+ * Palette: the Indisoftpro colour system (39 ramps x 12 steps, 50-1000, OKLCH) + alpha ladders.
+ * Semantic tokens adhere to the Indisoftpro Admin Design System (Shopify Polaris v2 structure, light-first).
  * Theme namespaces intentionally override Tailwind's stock tokens so existing
  * utilities (bg-red-500, text-slate-600, rounded-lg, text-sm, etc.)
  * resolve to this design system without a separate tailwind.config file.
  *
  * Architecture:
- * 1. `@theme` registers static design scales (palettes, fonts, type scale, radii, motion).
+ * 1. `@theme static` holds the colour system (ramps, alpha ladders, temporary legacy aliases);
+ *    `@theme` holds fonts, type scale, radii and motion.
  * 2. `@theme inline` maps runtime CSS variables into Tailwind utility namespaces so scoped
  *    theme overrides (`.dark`, `.voucher-a4-sheet`) cascade without variable indirection bugs.
  * 3. `:root` & `.dark` define runtime CSS custom properties (colors, layout metrics, shadows).
@@ -14,7 +16,7 @@
 @import "tailwindcss";
 @import "./print.css";
 
-/* Light-only mode locked via color-scheme: light (:root tokens only). */
+/* Light-first: cream-gray shell + white frame. Locked via color-scheme: light (:root tokens only). */
 
 @media (prefers-contrast: more) {
   :root,
@@ -33,492 +35,903 @@
 /* -------------------------------------------------------------------------- */
 /* 1. Static Design System Scales (Tree-shaken on demand by Tailwind v4)      */
 /* -------------------------------------------------------------------------- */
-@theme {
-  /* Red scale */
-  --color-red-50: #fef2f2;
-  --color-red-100: #ffe2e2;
-  --color-red-200: #ffcaca;
-  --color-red-300: #ffa3a4;
-  --color-red-400: #ff6568;
-  --color-red-500: #fb2c36;
-  --color-red-600: #e40016;
-  --color-red-700: #bf000f;
-  --color-red-800: #9f0712;
-  --color-red-900: #82181a;
-  --color-red-950: #460809;
-
-  /* Orange scale */
-  --color-orange-50: #fff7ed;
-  --color-orange-100: #ffedd5;
-  --color-orange-200: #ffd7a8;
-  --color-orange-300: #ffb970;
-  --color-orange-400: #ff8b1f;
-  --color-orange-500: #fc7100;
-  --color-orange-600: #ec5600;
-  --color-orange-700: #c43e00;
-  --color-orange-800: #9f2d00;
-  --color-orange-900: #7e2a0c;
-  --color-orange-950: #441306;
-
-  /* Amber scale */
-  --color-amber-50: #fffbeb;
-  --color-amber-100: #fef3c6;
-  --color-amber-200: #fee685;
-  --color-amber-300: #ffd237;
-  --color-amber-400: #fabc00;
-  --color-amber-500: #f69e00;
-  --color-amber-600: #da7700;
-  --color-amber-700: #b55200;
-  --color-amber-800: #953d00;
-  --color-amber-900: #7b3306;
-  --color-amber-950: #461901;
-
-  /* Yellow scale */
-  --color-yellow-50: #fefce8;
-  --color-yellow-100: #fef9c2;
-  --color-yellow-200: #fff085;
-  --color-yellow-300: #ffe02e;
-  --color-yellow-400: #f7c900;
-  --color-yellow-500: #eab300;
-  --color-yellow-600: #ca8a00;
-  --color-yellow-700: #a26200;
-  --color-yellow-800: #874c00;
-  --color-yellow-900: #733e0a;
-  --color-yellow-950: #432004;
-
-  /* Lime scale */
-  --color-lime-50: #f7fee7;
-  --color-lime-100: #ecfcca;
-  --color-lime-200: #d8f999;
-  --color-lime-300: #bbf451;
-  --color-lime-400: #9de500;
-  --color-lime-500: #83cc00;
-  --color-lime-600: #64a300;
-  --color-lime-700: #4b7c00;
-  --color-lime-800: #3d6300;
-  --color-lime-900: #35530e;
-  --color-lime-950: #192e03;
-
-  /* Green scale */
-  --color-green-50: #f0fdf4;
-  --color-green-100: #dcfce7;
-  --color-green-200: #b9f8cf;
-  --color-green-300: #7bf1a8;
-  --color-green-400: #05df72;
-  --color-green-500: #00c65a;
-  --color-green-600: #00a447;
-  --color-green-700: #00813a;
-  --color-green-800: #016630;
-  --color-green-900: #0d542b;
-  --color-green-950: #032e15;
-
-  /* Emerald scale */
-  --color-emerald-50: #ecfdf5;
-  --color-emerald-100: #d0fae5;
-  --color-emerald-200: #a4f4cf;
-  --color-emerald-300: #5ee9b5;
-  --color-emerald-400: #00d294;
-  --color-emerald-500: #00b981;
-  --color-emerald-600: #009669;
-  --color-emerald-700: #007857;
-  --color-emerald-800: #005f46;
-  --color-emerald-900: #004e3b;
-  --color-emerald-950: #002c22;
-
-  /* Teal scale */
-  --color-teal-50: #f0fdfa;
-  --color-teal-100: #cbfbf1;
-  --color-teal-200: #96f7e4;
-  --color-teal-300: #46ecd5;
-  --color-teal-400: #00d3bd;
-  --color-teal-500: #00b9a6;
-  --color-teal-600: #009488;
-  --color-teal-700: #00776e;
-  --color-teal-800: #005f5a;
-  --color-teal-900: #0b4f4a;
-  --color-teal-950: #022f2e;
-
-  /* Cyan scale */
-  --color-cyan-50: #ecfeff;
-  --color-cyan-100: #cefafe;
-  --color-cyan-200: #a2f4fd;
-  --color-cyan-300: #53eafd;
-  --color-cyan-400: #00d1ec;
-  --color-cyan-500: #00b6d4;
-  --color-cyan-600: #0091b3;
-  --color-cyan-700: #007491;
-  --color-cyan-800: #005f78;
-  --color-cyan-900: #104e64;
-  --color-cyan-950: #053345;
-
-  /* Sky scale */
-  --color-sky-50: #f0f9ff;
-  --color-sky-100: #dff2fe;
-  --color-sky-200: #b8e6fe;
-  --color-sky-300: #78d4ff;
-  --color-sky-400: #00bbfd;
-  --color-sky-500: #00a5ea;
-  --color-sky-600: #0084c7;
-  --color-sky-700: #0069a2;
-  --color-sky-800: #005986;
-  --color-sky-900: #024a70;
-  --color-sky-950: #052f4a;
-
-  /* Blue scale */
-  --color-blue-50: #eff6ff;
-  --color-blue-100: #dbeafe;
-  --color-blue-200: #bedbff;
-  --color-blue-300: #91c5ff;
-  --color-blue-400: #56a2ff;
-  --color-blue-500: #3280ff;
-  --color-blue-600: #155dfc;
-  --color-blue-700: #1447e6;
-  --color-blue-800: #193cb8;
-  --color-blue-900: #1c398e;
-  --color-blue-950: #162456;
-
-  /* Indigo scale */
-  --color-indigo-50: #eef2ff;
-  --color-indigo-100: #e0e7ff;
-  --color-indigo-200: #c7d2ff;
-  --color-indigo-300: #a4b4ff;
-  --color-indigo-400: #7d87ff;
-  --color-indigo-500: #6260ff;
-  --color-indigo-600: #4f39f6;
-  --color-indigo-700: #432dd7;
-  --color-indigo-800: #372aac;
-  --color-indigo-900: #312c85;
-  --color-indigo-950: #1e1a4d;
-
-  /* Violet scale */
-  --color-violet-50: #f5f3ff;
-  --color-violet-100: #ede9fe;
-  --color-violet-200: #ddd6ff;
-  --color-violet-300: #c4b4ff;
-  --color-violet-400: #a686ff;
-  --color-violet-500: #8d56ff;
-  --color-violet-600: #7f22fe;
-  --color-violet-700: #7008e7;
-  --color-violet-800: #5d0ec0;
-  --color-violet-900: #4d179a;
-  --color-violet-950: #2f0d68;
-
-  /* Purple scale */
-  --color-purple-50: #faf5ff;
-  --color-purple-100: #f3e8ff;
-  --color-purple-200: #e9d5ff;
-  --color-purple-300: #d8b4ff;
-  --color-purple-400: #bf7eff;
-  --color-purple-500: #ab4eff;
-  --color-purple-600: #9810fa;
-  --color-purple-700: #8200d9;
-  --color-purple-800: #6e11b0;
-  --color-purple-900: #59168b;
-  --color-purple-950: #3c0366;
-
-  /* Fuchsia scale */
-  --color-fuchsia-50: #fdf4ff;
-  --color-fuchsia-100: #fae8ff;
-  --color-fuchsia-200: #f6cfff;
-  --color-fuchsia-300: #f2a9ff;
-  --color-fuchsia-400: #ec6dff;
-  --color-fuchsia-500: #e12afb;
-  --color-fuchsia-600: #c500da;
-  --color-fuchsia-700: #a600b4;
-  --color-fuchsia-800: #8a0194;
-  --color-fuchsia-900: #721378;
-  --color-fuchsia-950: #4b004f;
-
-  /* Pink scale */
-  --color-pink-50: #fdf2f8;
-  --color-pink-100: #fce7f3;
-  --color-pink-200: #fccee8;
-  --color-pink-300: #fda5d5;
-  --color-pink-400: #fb64b6;
-  --color-pink-500: #f6339a;
-  --color-pink-600: #e30076;
-  --color-pink-700: #c2005c;
-  --color-pink-800: #a2004c;
-  --color-pink-900: #861043;
-  --color-pink-950: #510424;
-
-  /* Rose scale */
-  --color-rose-50: #fff1f2;
-  --color-rose-100: #ffe4e6;
-  --color-rose-200: #ffccd3;
-  --color-rose-300: #ffa3ae;
-  --color-rose-400: #ff6880;
-  --color-rose-500: #ff2357;
-  --color-rose-600: #e60045;
-  --color-rose-700: #c1003a;
-  --color-rose-800: #a30037;
-  --color-rose-900: #8b0836;
-  --color-rose-950: #4d0218;
-
-  /* Slate scale */
-  --color-slate-50: #f8fafc;
-  --color-slate-100: #f1f5f9;
-  --color-slate-200: #e2e8f0;
-  --color-slate-300: #cad5e2;
-  --color-slate-400: #90a1b9;
-  --color-slate-500: #62748e;
-  --color-slate-600: #45556c;
-  --color-slate-700: #314158;
-  --color-slate-800: #1d293d;
-  --color-slate-900: #0f172b;
-  --color-slate-950: #020618;
-
-  /* Gray scale */
-  --color-gray-50: #f9fafb;
-  --color-gray-100: #f3f4f6;
-  --color-gray-200: #e5e7eb;
-  --color-gray-300: #d1d5dc;
-  --color-gray-400: #99a1af;
-  --color-gray-500: #6a7282;
-  --color-gray-600: #4a5565;
-  --color-gray-700: #364153;
-  --color-gray-800: #1e2939;
-  --color-gray-900: #101828;
-  --color-gray-950: #030712;
-
-  /* Zinc scale */
-  --color-zinc-50: #fafafa;
-  --color-zinc-100: #f4f4f5;
-  --color-zinc-200: #e4e4e7;
-  --color-zinc-300: #d4d4d8;
-  --color-zinc-400: #9f9fa9;
-  --color-zinc-500: #71717b;
-  --color-zinc-600: #52525c;
-  --color-zinc-700: #3f3f46;
-  --color-zinc-800: #27272a;
-  --color-zinc-900: #18181b;
-  --color-zinc-950: #09090b;
-
-  /* Stone scale */
-  --color-stone-50: #fafaf9;
-  --color-stone-100: #f5f5f4;
-  --color-stone-200: #e7e5e4;
-  --color-stone-300: #d6d3d1;
-  --color-stone-400: #a6a09b;
-  --color-stone-500: #79716b;
-  --color-stone-600: #57534d;
-  --color-stone-700: #44403b;
-  --color-stone-800: #292524;
-  --color-stone-900: #1c1917;
-  --color-stone-950: #0c0a09;
+@theme static {
+  /* Wipe Tailwind's stock palette: only the Indisoftpro palette below exists. */
+  --color-*: initial;
 
   /* Base colors */
-  --color-black: #000;
-  --color-white: #fff;
+  --color-white: oklch(100% 0 0);
+  --color-black: oklch(0% 0 0);
 
-  /* Cool neutral scale */
-  --color-neutral-cool-50: #f1f1f3;
-  --color-neutral-cool-75: #eaebed;
-  --color-neutral-cool-100: #e3e4e8;
-  --color-neutral-cool-150: #d6d6dc;
-  --color-neutral-cool-200: #c8c9d0;
-  --color-neutral-cool-250: #babcc4;
-  --color-neutral-cool-300: #acaeb9;
-  --color-neutral-cool-350: #9fa1ad;
-  --color-neutral-cool-400: #9193a1;
-  --color-neutral-cool-450: #838695;
-  --color-neutral-cool-500: #75788a;
-  --color-neutral-cool-550: #6a6c7c;
-  --color-neutral-cool-600: #5e616e;
-  --color-neutral-cool-650: #525460;
-  --color-neutral-cool-700: #464853;
-  --color-neutral-cool-750: #3b3c45;
-  --color-neutral-cool-800: #2f3037;
-  --color-neutral-cool-850: #232429;
-  --color-neutral-cool-900: #17171c;
-  --color-neutral-cool-950: #131316;
+  /* ══════ Frame 1 · Steel set (cool slates, sage, gold, jade) ══════ */
+  /* steel — base #698EB0 (500) · blue-gray */
+  --color-steel-50: oklch(96.78% 0.0088 252.7);
+  --color-steel-100: oklch(93.46% 0.0173 252.7);
+  --color-steel-200: oklch(87.91% 0.0315 252.7);
+  --color-steel-300: oklch(81.72% 0.0495 250.38);
+  --color-steel-400: oklch(75.54% 0.0675 248.05);
+  --color-steel-500: oklch(63.22% 0.066 246.77);
+  --color-steel-600: oklch(50.93% 0.0531 247.03);
+  --color-steel-700: oklch(38.56% 0.0412 247.65);
+  --color-steel-800: oklch(26.32% 0.0281 248.94);
+  --color-steel-900: oklch(17.78% 0.019 245.56);
+  --color-steel-950: oklch(13.87% 0.0152 245.56);
+  --color-steel-1000: oklch(9.96% 0.011 245.56);
 
-  /* Neutral scale */
-  --color-neutral-50: #f2f2f2;
-  --color-neutral-100: #e6e6e6;
-  --color-neutral-150: #d9d9d9;
-  --color-neutral-200: #ccc;
-  --color-neutral-250: #bfbfbf;
-  --color-neutral-300: #b3b3b3;
-  --color-neutral-350: #a6a6a6;
-  --color-neutral-400: #999;
-  --color-neutral-450: #8c8c8c;
-  --color-neutral-500: #808080;
-  --color-neutral-550: #737373;
-  --color-neutral-600: #666;
-  --color-neutral-650: #595959;
-  --color-neutral-700: #4d4d4d;
-  --color-neutral-750: #404040;
-  --color-neutral-800: #333;
-  --color-neutral-850: #262626;
-  --color-neutral-900: #1a1a1a;
-  --color-neutral-950: #0d0d0d;
+  /* sage — base #88a98c (500) · muted green */
+  --color-sage-50: oklch(98.21% 0.0075 148.83);
+  --color-sage-100: oklch(97.02% 0.0147 148.83);
+  --color-sage-200: oklch(95.04% 0.0268 148.83);
+  --color-sage-300: oklch(88.75% 0.0464 148.56);
+  --color-sage-400: oklch(82.46% 0.0661 148.3);
+  --color-sage-500: oklch(70.19% 0.0554 148.29);
+  --color-sage-600: oklch(57.94% 0.046 148.11);
+  --color-sage-700: oklch(45.71% 0.0359 147.83);
+  --color-sage-800: oklch(33.65% 0.027 147);
+  --color-sage-900: oklch(21.27% 0.0156 149.02);
+  --color-sage-950: oklch(16.59% 0.0125 149.02);
+  --color-sage-1000: oklch(11.91% 0.0091 149.02);
 
-  /* Indisoftpro Admin static palette */
-  --color-polaris-nav-bg: #1a1a1a;
-  --color-polaris-nav-fg: #ebebeb;
-  --color-polaris-surface: #ffffff;
-  --color-polaris-surface-secondary: #f7f7f7;
-  --color-polaris-border: #e1e3e5;
-  --color-polaris-border-subdued: rgba(0, 0, 0, 0.08);
-  --color-polaris-border-strong: #8c9196;
-  --color-polaris-interactive: #101010;
-  --color-polaris-critical: #c63116;
-  --color-polaris-warning: #b98900;
-  --color-polaris-success: #008060;
-  --color-polaris-info: #2c5eca;
-  --color-polaris-ai: #8a3ffc;
+  /* cerulean — base #12a3ce (500) · bright cyan-blue */
+  --color-cerulean-50: oklch(97.58% 0.0128 235.12);
+  --color-cerulean-100: oklch(95.46% 0.0252 235.12);
+  --color-cerulean-200: oklch(91.92% 0.0458 235.12);
+  --color-cerulean-300: oklch(85.48% 0.0891 230.51);
+  --color-cerulean-400: oklch(79.03% 0.1385 225.9);
+  --color-cerulean-500: oklch(66.69% 0.1244 225.76);
+  --color-cerulean-600: oklch(54.63% 0.1015 225.37);
+  --color-cerulean-700: oklch(42.55% 0.079 225.19);
+  --color-cerulean-800: oklch(30.3% 0.0564 225.74);
+  --color-cerulean-900: oklch(17.78% 0.0335 224.39);
+  --color-cerulean-950: oklch(13.87% 0.0268 224.39);
+  --color-cerulean-1000: oklch(9.96% 0.0194 224.39);
 
-  /* Product and feature colors */
-  --color-product-data-pipeline-light: #2ea2d3;
-  --color-product-data-pipeline-dark: #54bdeb;
-  --color-product-product-analytics-light: #2f80fa;
-  --color-product-product-analytics-dark: #60a5fa;
-  --color-product-workflows-light: #2f80fa;
-  --color-product-workflows-dark: #609cff;
-  --color-product-web-analytics-light: #34af66;
-  --color-product-web-analytics-dark: #36c46f;
-  --color-product-endpoints-light: #f3996d;
-  --color-product-endpoints-dark: #fa9e78;
-  --color-product-session-replay-light: #eba212;
-  --color-product-session-replay-dark: #f7a501;
-  --color-product-heatmaps-light: #dc9810;
-  --color-product-heatmaps-dark: #f7a501;
-  --color-product-logs-light: #d6257b;
-  --color-product-logs-dark: #f05ca1;
-  --color-product-marketing-analytics-light: #d6257b;
-  --color-product-marketing-analytics-dark: #f05ca1;
-  --color-product-feature-flags-light: #30abc6;
-  --color-product-experiments-light: #b62ad9;
-  --color-product-error-tracking-light: #d39418;
-  --color-product-error-tracking-dark: #f7a501;
-  --color-product-autoresearch-light: #b62ad9;
-  --color-product-autoresearch-dark: #d46af0;
-  --color-product-alerts-light: #e58e00;
-  --color-product-alerts-dark: #ffa81c;
-  --color-product-surveys-light: #f35454;
-  --color-product-surveys-dark: #f87979;
-  --color-product-product-tours-light: #ec4899;
-  --color-product-product-tours-dark: #f472b6;
-  --color-product-customer-analytics-light: #179eac;
-  --color-product-customer-analytics-dark: #55c7d3;
-  --color-product-business-intelligence-light: #0891b2;
-  --color-product-business-intelligence-dark: #22d3ee;
-  --color-product-data-warehouse-light: #8567ff;
-  --color-product-data-warehouse-dark: #a087ff;
-  --color-product-data-catalog-light: #654ec4;
-  --color-product-data-catalog-dark: #8b76e8;
-  --color-product-llm-analytics-light: #6366f1;
-  --color-product-llm-analytics-dark: #818cf8;
-  --color-product-llm-clusters-light: #6e5cee;
-  --color-product-llm-datasets-light: #7957eb;
-  --color-product-llm-evaluations-light: #7e55ea;
-  --color-product-mcp-analytics-light: #8e4ee7;
-  --color-product-mcp-analytics-dark: #ad7df8;
-  --color-product-notebooks-light: #ef4444;
-  --color-product-notebooks-dark: #fca5a5;
-  --color-product-tracing-light: #06b6d4;
-  --color-product-tracing-dark: #22d3ee;
-  --color-product-metrics-light: #ea580c;
-  --color-product-metrics-dark: #fb923c;
-  --color-product-revenue-analytics-light: #34af66;
-  --color-product-revenue-analytics-dark: #36c46f;
-  --color-product-dashboards-light: #ff8b07;
-  --color-product-dashboards-dark: #ffa847;
-  --color-product-early-access-features-light: #27ab97;
-  --color-product-early-access-features-dark: #35d5bd;
-  --color-product-support-light: #f35454;
-  --color-product-support-dark: #f7a501;
-  --color-product-subscriptions-light: #1490e8;
-  --color-product-subscriptions-dark: #5dbbfa;
-  --color-product-visual-review-light: #65a30d;
-  --color-product-visual-review-dark: #a3e635;
-  --color-product-actions-light: #14b8a6;
-  --color-product-actions-dark: #5eead4;
-  --color-product-cohorts-light: #0d9488;
-  --color-product-cohorts-dark: #2dd4bf;
-  --color-product-activity-light: #e11d48;
-  --color-product-activity-dark: #fb7185;
-  --color-product-annotations-light: #16afc0;
-  --color-product-annotations-dark: #5eebee;
-  --color-product-warehouse-destinations-dark: #f97316;
-  --color-product-warehouse-destinations-light: #c2410c;
-  --color-product-llm-clusters-dark: #8880f8;
-  --color-product-llm-datasets-dark: #957ff8;
-  --color-product-llm-evaluations-dark: #9a7ef8;
-  --color-product-llm-playground-light: #a048e3;
-  --color-product-llm-playground-dark: #c07cf9;
-  --color-product-llm-prompts-light: #b242de;
-  --color-product-llm-prompts-dark: #d47af9;
-  --color-product-llm-tags-light: #c43cda;
-  --color-product-llm-tags-dark: #e879f9;
-  --color-product-event-definitions-light: #1891c8;
-  --color-product-event-definitions-dark: #5fd5f2;
-  --color-product-core-events-light: #ca8a04;
-  --color-product-core-events-dark: #facc15;
-  --color-product-property-definitions-light: #0891b2;
-  --color-product-property-definitions-dark: #22d3ee;
-  --color-product-property-groups-light: #65a30d;
-  --color-product-property-groups-dark: #a3e635;
-  --color-product-sql-variables-light: #1d4ed8;
-  --color-product-sql-variables-dark: #60a5fa;
-  --color-product-mcp-servers-light: #1b71d0;
-  --color-product-mcp-servers-dark: #5fbef6;
-  --color-product-warehouse-properties-light: #4f46e5;
-  --color-product-warehouse-properties-dark: #818cf8;
-  --color-product-sources-light: #d26a0b;
-  --color-product-sources-dark: #fba329;
-  --color-product-destinations-light: #eab308;
-  --color-product-destinations-dark: #fde047;
-  --color-product-transformations-light: #ca550b;
-  --color-product-transformations-dark: #fa8c20;
-  --color-product-event-filtering-light: #e29909;
-  --color-product-event-filtering-dark: #fccd3d;
-  --color-product-managed-migrations-light: #da800a;
-  --color-product-managed-migrations-dark: #fcb933;
-  --color-product-skills-light: #eb3e55;
-  --color-product-skills-dark: #fb9aa8;
-  --color-product-tasks-light: #e73867;
-  --color-product-tasks-dark: #f990ae;
-  --color-product-toolbar-light: #e3327a;
-  --color-product-toolbar-dark: #f886b7;
-  --color-product-web-scripts-light: #de2d8d;
-  --color-product-web-scripts-dark: #f67cc2;
-  --color-product-wizard-light: #d928a0;
-  --color-product-wizard-dark: #f472d0;
-  --color-product-self-driving-light: #ea580c;
-  --color-product-self-driving-dark: #ff7a45;
-  --color-product-business-knowledge-light: #ca8a04;
-  --color-product-business-knowledge-dark: #facc15;
-  --color-product-models-light: #4f46e5;
-  --color-product-models-dark: #818cf8;
-  --color-product-broadcasts-light: #0ea5e9;
-  --color-product-broadcasts-dark: #38bdf8;
-  --color-product-code-review-light: #16a34a;
-  --color-product-code-review-dark: #4ade80;
-  --color-product-engineering-analytics-light: #ea580c;
-  --color-product-engineering-analytics-dark: #fb923c;
-  --color-product-identity-matching-light: #0d9488;
-  --color-product-identity-matching-dark: #2dd4bf;
-  --color-product-managed-viewsets-light: #ca8a04;
-  --color-product-managed-viewsets-dark: #facc15;
-  --color-product-ai: #a135fc;
+  /* gold — base #bf9c3f (500) · warm amber-yellow */
+  --color-gold-50: oklch(98.29% 0.0103 80.63);
+  --color-gold-100: oklch(97.22% 0.0202 80.63);
+  --color-gold-200: oklch(95.45% 0.0367 80.63);
+  --color-gold-300: oklch(89.29% 0.0876 84.38);
+  --color-gold-400: oklch(83.13% 0.1385 88.12);
+  --color-gold-500: oklch(70.72% 0.1177 88.18);
+  --color-gold-600: oklch(58.51% 0.0972 87.82);
+  --color-gold-700: oklch(46.19% 0.077 88.84);
+  --color-gold-800: oklch(33.61% 0.0563 88.02);
+  --color-gold-900: oklch(21.38% 0.0348 87.16);
+  --color-gold-950: oklch(16.67% 0.0278 87.16);
+  --color-gold-1000: oklch(11.97% 0.0202 87.16);
+
+  /* jade — base #4a996f (500) · forest green */
+  --color-jade-50: oklch(96.46% 0.0397 157.95);
+  --color-jade-100: oklch(92.65% 0.0779 157.95);
+  --color-jade-200: oklch(86.31% 0.1417 157.95);
+  --color-jade-300: oklch(80.3% 0.1319 158);
+  --color-jade-400: oklch(74.3% 0.1221 158.04);
+  --color-jade-500: oklch(62.11% 0.1017 158.22);
+  --color-jade-600: oklch(50.17% 0.0833 157.74);
+  --color-jade-700: oklch(38.22% 0.0626 158.08);
+  --color-jade-800: oklch(25.95% 0.0419 158.04);
+  --color-jade-900: oklch(17.38% 0.029 156.9);
+  --color-jade-950: oklch(13.56% 0.0232 156.9);
+  --color-jade-1000: oklch(9.73% 0.0168 156.9);
+
+  /* mauve — base #AE9393 (500) · dusty rose-taupe */
+  --color-mauve-50: oklch(97.82% 0.0012 17.24);
+  --color-mauve-100: oklch(96.05% 0.0024 17.24);
+  --color-mauve-200: oklch(93.11% 0.0043 17.24);
+  --color-mauve-300: oklch(87.05% 0.0101 17.49);
+  --color-mauve-400: oklch(80.99% 0.0159 17.49);
+  --color-mauve-500: oklch(68.76% 0.0324 17.97);
+  --color-mauve-600: oklch(56.5% 0.0475 18.66);
+  --color-mauve-700: oklch(44.17% 0.0369 18.65);
+  --color-mauve-800: oklch(31.81% 0.0267 18.66);
+  --color-mauve-900: oklch(19.09% 0.0169 18.75);
+  --color-mauve-950: oklch(14.89% 0.0135 18.75);
+  --color-mauve-1000: oklch(10.69% 0.0098 18.75);
+
+  /* orchid — base #d582db (500) · soft magenta */
+  --color-orchid-50: oklch(98.29% 0.0065 323.61);
+  --color-orchid-100: oklch(97.22% 0.0127 323.61);
+  --color-orchid-200: oklch(95.43% 0.0231 323.61);
+  --color-orchid-300: oklch(89.67% 0.0538 323.65);
+  --color-orchid-400: oklch(83.91% 0.0846 323.69);
+  --color-orchid-500: oklch(72.48% 0.153 324.58);
+  --color-orchid-600: oklch(60.53% 0.1713 325.07);
+  --color-orchid-700: oklch(47.68% 0.135 324.79);
+  --color-orchid-800: oklch(34.95% 0.0983 325.07);
+  --color-orchid-900: oklch(22.24% 0.0626 324.66);
+  --color-orchid-950: oklch(17.34% 0.0501 324.66);
+  --color-orchid-1000: oklch(12.45% 0.0363 324.66);
+
+  /* royal — base #738bde (500) · indigo-blue */
+  --color-royal-50: oklch(97.11% 0.0101 277.01);
+  --color-royal-100: oklch(94.28% 0.0198 277.01);
+  --color-royal-200: oklch(89.56% 0.036 277.01);
+  --color-royal-300: oklch(83.57% 0.0573 275.47);
+  --color-royal-400: oklch(77.59% 0.0787 273.94);
+  --color-royal-500: oklch(65.43% 0.1271 270.39);
+  --color-royal-600: oklch(53.21% 0.1441 266.65);
+  --color-royal-700: oklch(40.73% 0.1107 266.64);
+  --color-royal-800: oklch(28.36% 0.076 266.21);
+  --color-royal-900: oklch(18.05% 0.0487 266.86);
+  --color-royal-950: oklch(14.08% 0.039 266.86);
+  --color-royal-1000: oklch(10.11% 0.0283 266.86);
+
+  /* ash — base #888b8e (500) · cool neutral */
+  --color-ash-50: oklch(96.83% 0.001 247.86);
+  --color-ash-100: oklch(93.56% 0.0019 247.86);
+  --color-ash-200: oklch(88.13% 0.0035 247.86);
+  --color-ash-300: oklch(81.98% 0.0054 247.92);
+  --color-ash-400: oklch(75.84% 0.0073 247.92);
+  --color-ash-500: oklch(63.52% 0.0057 247.92);
+  --color-ash-600: oklch(51.27% 0.004 247.9);
+  --color-ash-700: oklch(38.89% 0.0032 228.86);
+  --color-ash-800: oklch(26.38% 0.0024 247.92);
+  --color-ash-900: oklch(17.69% 0.0026 247.98);
+  --color-ash-950: oklch(13.8% 0.0021 247.98);
+  --color-ash-1000: oklch(9.91% 0.0015 247.98);
+
+  /* ══════ Frame 2 · Mint & violet set (primary brand frame) ══════ */
+  /* mint — base #5bb883 (500) · fresh green */
+  --color-mint-50: oklch(98.19% 0.0164 157.18);
+  --color-mint-100: oklch(96.98% 0.0323 157.18);
+  --color-mint-200: oklch(94.97% 0.0587 157.18);
+  --color-mint-300: oklch(89.11% 0.0988 156.95);
+  --color-mint-400: oklch(83.25% 0.1388 156.72);
+  --color-mint-500: oklch(71.12% 0.119 156.55);
+  --color-mint-600: oklch(59.06% 0.099 156.63);
+  --color-mint-700: oklch(47.05% 0.0778 156.88);
+  --color-mint-800: oklch(34.82% 0.0575 157.32);
+  --color-mint-900: oklch(22.87% 0.0388 156.63);
+  --color-mint-950: oklch(17.84% 0.0311 156.63);
+  --color-mint-1000: oklch(12.81% 0.0225 156.63);
+
+  /* violet — base #b27aed (500) · vivid violet */
+  --color-violet-50: oklch(97.52% 0.0115 304.3);
+  --color-violet-100: oklch(95.29% 0.0225 304.3);
+  --color-violet-200: oklch(91.59% 0.041 304.3);
+  --color-violet-300: oklch(85.76% 0.0723 304.22);
+  --color-violet-400: oklch(79.94% 0.1036 304.14);
+  --color-violet-500: oklch(68.37% 0.1708 304.78);
+  --color-violet-600: oklch(57.26% 0.2376 305.55);
+  --color-violet-700: oklch(44.45% 0.189 305.72);
+  --color-violet-800: oklch(31.39% 0.1346 305.21);
+  --color-violet-900: oklch(18.68% 0.0791 305.97);
+  --color-violet-950: oklch(14.57% 0.0633 305.97);
+  --color-violet-1000: oklch(10.46% 0.0459 305.97);
+
+  /* lime — base #79ae33 (500) · brand lime */
+  --color-lime-50: oklch(97.9% 0.0394 130.72);
+  --color-lime-100: oklch(96.26% 0.0773 130.72);
+  --color-lime-200: oklch(93.52% 0.1406 130.72);
+  --color-lime-300: oklch(87.26% 0.1652 130.4);
+  --color-lime-400: oklch(81% 0.1898 130.07);
+  --color-lime-500: oklch(68.95% 0.1612 130.07);
+  --color-lime-600: oklch(56.92% 0.1334 130.15);
+  --color-lime-700: oklch(44.57% 0.1042 130.24);
+  --color-lime-800: oklch(32.69% 0.077 130.06);
+  --color-lime-900: oklch(20.45% 0.047 129.41);
+  --color-lime-950: oklch(15.95% 0.0376 129.41);
+  --color-lime-1000: oklch(11.45% 0.0272 129.41);
+
+  /* iris — base #b89ff4 (500) · periwinkle-violet / AI */
+  --color-iris-50: oklch(98.37% 0.0053 295.86);
+  --color-iris-100: oklch(97.43% 0.0104 295.86);
+  --color-iris-200: oklch(95.85% 0.0189 295.86);
+  --color-iris-300: oklch(91.53% 0.0401 296.73);
+  --color-iris-400: oklch(87.21% 0.0614 297.6);
+  --color-iris-500: oklch(75.64% 0.1221 296.91);
+  --color-iris-600: oklch(64.01% 0.1844 296.44);
+  --color-iris-700: oklch(52.87% 0.244 296);
+  --color-iris-800: oklch(39.85% 0.1856 295.63);
+  --color-iris-900: oklch(26.78% 0.1251 296.04);
+  --color-iris-950: oklch(20.89% 0.1001 296.04);
+  --color-iris-1000: oklch(15% 0.0726 296.04);
+
+  /* teal — base #1da99f (500) · teal */
+  --color-teal-50: oklch(97.3% 0.0379 187.26);
+  --color-teal-100: oklch(94.76% 0.0765 187.26);
+  --color-teal-200: oklch(90.51% 0.1433 187.26);
+  --color-teal-300: oklch(84.44% 0.1369 187.31);
+  --color-teal-400: oklch(78.37% 0.1305 187.35);
+  --color-teal-500: oklch(66.42% 0.1107 187.17);
+  --color-teal-600: oklch(54.21% 0.0906 186.94);
+  --color-teal-700: oklch(42.25% 0.0707 186.76);
+  --color-teal-800: oklch(30.09% 0.0501 186.58);
+  --color-teal-900: oklch(17.71% 0.0292 186.76);
+  --color-teal-950: oklch(13.81% 0.0233 186.76);
+  --color-teal-1000: oklch(9.92% 0.0169 186.76);
+
+  /* magenta — base #D07FD7 (500) · orchid-pink */
+  --color-magenta-50: oklch(98.07% 0.0073 321.94);
+  --color-magenta-100: oklch(96.68% 0.0143 321.94);
+  --color-magenta-200: oklch(94.37% 0.026 321.94);
+  --color-magenta-300: oklch(88.54% 0.0559 322.51);
+  --color-magenta-400: oklch(82.71% 0.0859 323.09);
+  --color-magenta-500: oklch(71.27% 0.1511 324.13);
+  --color-magenta-600: oklch(59.16% 0.16 324.41);
+  --color-magenta-700: oklch(46.4% 0.127 324.56);
+  --color-magenta-800: oklch(33.77% 0.0914 324.82);
+  --color-magenta-900: oklch(20.73% 0.0569 324.3);
+  --color-magenta-950: oklch(16.17% 0.0455 324.3);
+  --color-magenta-1000: oklch(11.61% 0.033 324.3);
+
+  /* amethyst — base #bf93f1 (500) · purple */
+  --color-amethyst-50: oklch(98.36% 0.0058 304.03);
+  --color-amethyst-100: oklch(97.41% 0.0115 304.03);
+  --color-amethyst-200: oklch(95.81% 0.0209 304.03);
+  --color-amethyst-300: oklch(90.66% 0.0472 304.27);
+  --color-amethyst-400: oklch(85.52% 0.0735 304.51);
+  --color-amethyst-500: oklch(74% 0.139 304.78);
+  --color-amethyst-600: oklch(62.68% 0.2068 305.6);
+  --color-amethyst-700: oklch(50.69% 0.2155 306.31);
+  --color-amethyst-800: oklch(37.62% 0.1595 306.11);
+  --color-amethyst-900: oklch(24.54% 0.105 305.58);
+  --color-amethyst-950: oklch(19.14% 0.084 305.58);
+  --color-amethyst-1000: oklch(13.74% 0.0609 305.58);
+
+  /* grape — base #a782e8 (500) · deep violet */
+  --color-grape-50: oklch(97.56% 0.0101 299.72);
+  --color-grape-100: oklch(95.39% 0.0198 299.72);
+  --color-grape-200: oklch(91.78% 0.036 299.72);
+  --color-grape-300: oklch(85.91% 0.0638 299.55);
+  --color-grape-400: oklch(80.04% 0.0917 299.37);
+  --color-grape-500: oklch(68.37% 0.1496 299.14);
+  --color-grape-600: oklch(57.08% 0.2055 298.97);
+  --color-grape-700: oklch(44.53% 0.1846 299.06);
+  --color-grape-800: oklch(31.59% 0.1309 299.23);
+  --color-grape-900: oklch(18.01% 0.0745 298.92);
+  --color-grape-950: oklch(14.05% 0.0596 298.92);
+  --color-grape-1000: oklch(10.08% 0.0432 298.92);
+
+  /* pebble — base #a2a8a4 (500) · green-tinted neutral */
+  --color-pebble-50: oklch(98.31% 0.0012 157.18);
+  --color-pebble-100: oklch(97.27% 0.0023 157.18);
+  --color-pebble-200: oklch(95.53% 0.0041 157.18);
+  --color-pebble-300: oklch(90.15% 0.0072 155.06);
+  --color-pebble-400: oklch(84.76% 0.0102 155.06);
+  --color-pebble-500: oklch(72.56% 0.0089 157.01);
+  --color-pebble-600: oklch(60.15% 0.0074 159.95);
+  --color-pebble-700: oklch(47.86% 0.0049 157.05);
+  --color-pebble-800: oklch(35.64% 0.0053 156.96);
+  --color-pebble-900: oklch(23.36% 0.0024 145.5);
+  --color-pebble-950: oklch(18.22% 0.0019 145.5);
+  --color-pebble-1000: oklch(13.08% 0.0014 145.5);
+
+  /* ══════ Frame 3 · Sky & rose set ══════ */
+  /* sky — base #53a5d4 (500) · soft sky blue */
+  --color-sky-50: oklch(97.98% 0.007 246.2);
+  --color-sky-100: oklch(96.46% 0.0137 246.2);
+  --color-sky-200: oklch(93.91% 0.0248 246.2);
+  --color-sky-300: oklch(87.66% 0.0533 242.92);
+  --color-sky-400: oklch(81.41% 0.0817 239.63);
+  --color-sky-500: oklch(68.96% 0.1057 236.25);
+  --color-sky-600: oklch(56.68% 0.087 236.47);
+  --color-sky-700: oklch(44.38% 0.0689 237.27);
+  --color-sky-800: oklch(32.2% 0.0488 236.48);
+  --color-sky-900: oklch(19.98% 0.0306 236.41);
+  --color-sky-950: oklch(15.58% 0.0245 236.41);
+  --color-sky-1000: oklch(11.19% 0.0177 236.41);
+
+  /* raspberry — base #D364A8 (500) · raspberry pink */
+  --color-raspberry-50: oklch(96.96% 0.0113 345.44);
+  --color-raspberry-100: oklch(93.91% 0.0222 345.44);
+  --color-raspberry-200: oklch(88.81% 0.0404 345.44);
+  --color-raspberry-300: oklch(83% 0.0668 344.96);
+  --color-raspberry-400: oklch(77.2% 0.0932 344.48);
+  --color-raspberry-500: oklch(65.74% 0.1599 344.71);
+  --color-raspberry-600: oklch(53.04% 0.1349 344.67);
+  --color-raspberry-700: oklch(40.33% 0.1006 344.84);
+  --color-raspberry-800: oklch(27.7% 0.0696 344.74);
+  --color-raspberry-900: oklch(18.4% 0.0454 344.99);
+  --color-raspberry-950: oklch(14.35% 0.0364 344.99);
+  --color-raspberry-1000: oklch(10.3% 0.0264 344.99);
+
+  /* azure — base #2B94D5 (500) · azure blue / info */
+  --color-azure-50: oklch(96.94% 0.0146 251.07);
+  --color-azure-100: oklch(93.85% 0.0288 251.07);
+  --color-azure-200: oklch(88.7% 0.0523 251.07);
+  --color-azure-300: oklch(82.44% 0.087 248.27);
+  --color-azure-400: oklch(76.18% 0.1217 245.48);
+  --color-azure-500: oklch(63.85% 0.134 241.44);
+  --color-azure-600: oklch(51.58% 0.1083 241.64);
+  --color-azure-700: oklch(39.23% 0.0831 241.96);
+  --color-azure-800: oklch(27.26% 0.0567 240.77);
+  --color-azure-900: oklch(17.5% 0.0364 242.49);
+  --color-azure-950: oklch(13.65% 0.0291 242.49);
+  --color-azure-1000: oklch(9.8% 0.0211 242.49);
+
+  /* denim — base #65a4c8 (500) · dusty denim */
+  --color-denim-50: oklch(97.99% 0.0057 243.42);
+  --color-denim-100: oklch(96.48% 0.0112 243.42);
+  --color-denim-200: oklch(93.96% 0.0204 243.42);
+  --color-denim-300: oklch(87.72% 0.0456 240.28);
+  --color-denim-400: oklch(81.49% 0.0708 237.14);
+  --color-denim-500: oklch(69.01% 0.0839 234.86);
+  --color-denim-600: oklch(56.91% 0.0692 234.35);
+  --color-denim-700: oklch(44.53% 0.0547 234.74);
+  --color-denim-800: oklch(32.31% 0.0398 234.41);
+  --color-denim-900: oklch(20.12% 0.0244 236.76);
+  --color-denim-950: oklch(15.69% 0.0195 236.76);
+  --color-denim-1000: oklch(11.27% 0.0141 236.76);
+
+  /* harbor — base #5d9bb9 (500) · blue-gray teal */
+  --color-harbor-50: oklch(97.37% 0.0096 235.89);
+  --color-harbor-100: oklch(94.92% 0.0189 235.89);
+  --color-harbor-200: oklch(90.85% 0.0344 235.89);
+  --color-harbor-300: oklch(84.5% 0.0632 233.27);
+  --color-harbor-400: oklch(78.15% 0.092 230.66);
+  --color-harbor-500: oklch(65.92% 0.0781 230.53);
+  --color-harbor-600: oklch(53.76% 0.0634 230.27);
+  --color-harbor-700: oklch(41.53% 0.0485 229.06);
+  --color-harbor-800: oklch(29.21% 0.0344 231.33);
+  --color-harbor-900: oklch(17.47% 0.0206 232.83);
+  --color-harbor-950: oklch(13.62% 0.0165 232.83);
+  --color-harbor-1000: oklch(9.78% 0.012 232.83);
+
+  /* fern — base #6cad64 (500) · leaf green */
+  --color-fern-50: oklch(97.93% 0.0215 142.7);
+  --color-fern-100: oklch(96.34% 0.0422 142.7);
+  --color-fern-200: oklch(93.67% 0.0768 142.7);
+  --color-fern-300: oklch(87.17% 0.1105 142.16);
+  --color-fern-400: oklch(80.67% 0.1443 141.62);
+  --color-fern-500: oklch(68.57% 0.1233 141.68);
+  --color-fern-600: oklch(56.57% 0.1012 141.79);
+  --color-fern-700: oklch(44.23% 0.0789 141.47);
+  --color-fern-800: oklch(32.35% 0.0572 141.75);
+  --color-fern-900: oklch(19.98% 0.0351 142.67);
+  --color-fern-950: oklch(15.59% 0.0281 142.67);
+  --color-fern-1000: oklch(11.19% 0.0204 142.67);
+
+  /* fuchsia — base #da8ee6 (500) · bright fuchsia */
+  --color-fuchsia-50: oklch(98.37% 0.0061 318.96);
+  --color-fuchsia-100: oklch(97.44% 0.012 318.96);
+  --color-fuchsia-200: oklch(95.87% 0.0219 318.96);
+  --color-fuchsia-300: oklch(91.33% 0.048 320.39);
+  --color-fuchsia-400: oklch(86.78% 0.074 321.82);
+  --color-fuchsia-500: oklch(75.39% 0.1465 321.93);
+  --color-fuchsia-600: oklch(63.96% 0.2077 323.09);
+  --color-fuchsia-700: oklch(51.08% 0.1654 322.89);
+  --color-fuchsia-800: oklch(38.23% 0.124 323.31);
+  --color-fuchsia-900: oklch(25.46% 0.0832 323.57);
+  --color-fuchsia-950: oklch(19.86% 0.0666 323.57);
+  --color-fuchsia-1000: oklch(14.26% 0.0483 323.57);
+
+  /* lagoon — base #5bbbb0 (500) · aqua green */
+  --color-lagoon-50: oklch(98.18% 0.0155 186.52);
+  --color-lagoon-100: oklch(96.96% 0.0305 186.52);
+  --color-lagoon-200: oklch(94.92% 0.0554 186.52);
+  --color-lagoon-300: oklch(90% 0.0815 186.11);
+  --color-lagoon-400: oklch(85.07% 0.1075 185.71);
+  --color-lagoon-500: oklch(73.08% 0.0925 185.5);
+  --color-lagoon-600: oklch(60.86% 0.0776 185.27);
+  --color-lagoon-700: oklch(48.71% 0.0616 186.42);
+  --color-lagoon-800: oklch(36.68% 0.0469 184.84);
+  --color-lagoon-900: oklch(24.41% 0.0306 184.69);
+  --color-lagoon-950: oklch(19.04% 0.0245 184.69);
+  --color-lagoon-1000: oklch(13.67% 0.0178 184.69);
+
+  /* silver — base #9c9c9e (500) · neutral gray */
+  --color-silver-50: oklch(98% 0 0);
+  --color-silver-100: oklch(96.5% 0 0);
+  --color-silver-200: oklch(94.01% 0 0);
+  --color-silver-300: oklch(87.88% 0.0007 286.37);
+  --color-silver-400: oklch(81.75% 0.0014 286.37);
+  --color-silver-500: oklch(69.34% 0.0029 286.32);
+  --color-silver-600: oklch(56.99% 0.003 286.3);
+  --color-silver-700: oklch(44.69% 0.0048 286.2);
+  --color-silver-800: oklch(32.54% 0.0017 286.3);
+  --color-silver-900: oklch(20.06% 0.002 286.22);
+  --color-silver-950: oklch(15.65% 0.0016 286.22);
+  --color-silver-1000: oklch(11.23% 0.0011 286.22);
+
+  /* ══════ Frame 4 · Green, cream & blush set ══════ */
+  /* viridian — base #5CA382 (500) · sea green */
+  --color-viridian-50: oklch(97.29% 0.0296 162.61);
+  --color-viridian-100: oklch(94.74% 0.0581 162.61);
+  --color-viridian-200: oklch(90.47% 0.1057 162.61);
+  --color-viridian-300: oklch(84.31% 0.1051 162.55);
+  --color-viridian-400: oklch(78.15% 0.1046 162.49);
+  --color-viridian-500: oklch(65.92% 0.088 162.56);
+  --color-viridian-600: oklch(53.72% 0.0712 163.09);
+  --color-viridian-700: oklch(41.75% 0.056 162.04);
+  --color-viridian-800: oklch(29.59% 0.0393 162.74);
+  --color-viridian-900: oklch(17.19% 0.0231 163.68);
+  --color-viridian-950: oklch(13.41% 0.0185 163.68);
+  --color-viridian-1000: oklch(9.63% 0.0134 163.68);
+
+  /* stone — base #97978c (500) · CREAM-GRAY — UI neutral / sidebar / text */
+  --color-stone-50: oklch(97.57% 0.0056 103.69);
+  --color-stone-100: oklch(95.43% 0.011 103.69);
+  --color-stone-200: oklch(91.86% 0.02 103.69);
+  --color-stone-300: oklch(85.71% 0.019 103.46);
+  --color-stone-400: oklch(79.55% 0.018 103.22);
+  --color-stone-500: oklch(67.32% 0.0158 106.82);
+  --color-stone-600: oklch(54.96% 0.0121 106.79);
+  --color-stone-700: oklch(42.56% 0.0097 106.8);
+  --color-stone-800: oklch(30.38% 0.007 106.81);
+  --color-stone-900: oklch(17.68% 0.004 106.8);
+  --color-stone-950: oklch(13.79% 0.0032 106.8);
+  --color-stone-1000: oklch(9.9% 0.0023 106.8);
+
+  /* pistachio — base #7fb876 (500) · soft green */
+  --color-pistachio-50: oklch(98.23% 0.014 141.57);
+  --color-pistachio-100: oklch(97.06% 0.0274 141.57);
+  --color-pistachio-200: oklch(95.13% 0.0499 141.57);
+  --color-pistachio-300: oklch(89.93% 0.0892 141.33);
+  --color-pistachio-400: oklch(84.73% 0.1286 141.08);
+  --color-pistachio-500: oklch(72.64% 0.1103 141.11);
+  --color-pistachio-600: oklch(60.36% 0.0911 141.16);
+  --color-pistachio-700: oklch(48.35% 0.0736 140.77);
+  --color-pistachio-800: oklch(36.22% 0.0555 140.95);
+  --color-pistachio-900: oklch(24.11% 0.0376 141.56);
+  --color-pistachio-950: oklch(18.81% 0.0301 141.56);
+  --color-pistachio-1000: oklch(13.5% 0.0218 141.56);
+
+  /* bubblegum — base #e792cf (500) · candy pink */
+  --color-bubblegum-50: oklch(98.38% 0.0051 336.55);
+  --color-bubblegum-100: oklch(97.44% 0.0101 336.55);
+  --color-bubblegum-200: oklch(95.89% 0.0183 336.55);
+  --color-bubblegum-300: oklch(91.91% 0.0385 337.19);
+  --color-bubblegum-400: oklch(87.93% 0.0588 337.83);
+  --color-bubblegum-500: oklch(76.54% 0.1276 337.95);
+  --color-bubblegum-600: oklch(65.18% 0.1952 338.13);
+  --color-bubblegum-700: oklch(52.35% 0.1571 337.85);
+  --color-bubblegum-800: oklch(39.67% 0.118 338.39);
+  --color-bubblegum-900: oklch(26.74% 0.0796 337.98);
+  --color-bubblegum-950: oklch(20.85% 0.0637 337.98);
+  --color-bubblegum-1000: oklch(14.97% 0.0462 337.98);
+
+  /* fog — base #919694 (500) · green-gray neutral */
+  --color-fog-50: oklch(97.51% 0.0024 168.74);
+  --color-fog-100: oklch(95.29% 0.0047 168.74);
+  --color-fog-200: oklch(91.57% 0.0085 168.74);
+  --color-fog-300: oklch(85.38% 0.0087 168.68);
+  --color-fog-400: oklch(79.2% 0.0088 168.68);
+  --color-fog-500: oklch(66.84% 0.0065 170.34);
+  --color-fog-600: oklch(54.48% 0.0051 179.6);
+  --color-fog-700: oklch(42.17% 0.0031 164.95);
+  --color-fog-800: oklch(29.88% 0.0033 164.85);
+  --color-fog-900: oklch(17.65% 0.0016 197.01);
+  --color-fog-950: oklch(13.77% 0.0013 197.01);
+  --color-fog-1000: oklch(9.88% 0.0009 197.01);
+
+  /* ══════ Frame 5 · Blue, lilac & sand set ══════ */
+  /* cobalt — base #2d9ddb (500) · cobalt blue */
+  --color-cobalt-50: oklch(97.5% 0.0112 248.26);
+  --color-cobalt-100: oklch(95.26% 0.022 248.26);
+  --color-cobalt-200: oklch(91.51% 0.0399 248.26);
+  --color-cobalt-300: oklch(85.15% 0.0742 245.57);
+  --color-cobalt-400: oklch(78.78% 0.1086 242.88);
+  --color-cobalt-500: oklch(66.3% 0.1332 238.61);
+  --color-cobalt-600: oklch(54.22% 0.1087 238.5);
+  --color-cobalt-700: oklch(42.11% 0.0846 238.38);
+  --color-cobalt-800: oklch(29.85% 0.0601 238.84);
+  --color-cobalt-900: oklch(17.42% 0.0349 240.38);
+  --color-cobalt-950: oklch(13.59% 0.0279 240.38);
+  --color-cobalt-1000: oklch(9.76% 0.0202 240.38);
+
+  /* lilac — base #CC7ED3 (500) · lilac */
+  --color-lilac-50: oklch(97.93% 0.0079 324.03);
+  --color-lilac-100: oklch(96.33% 0.0156 324.03);
+  --color-lilac-200: oklch(93.65% 0.0283 324.03);
+  --color-lilac-300: oklch(87.81% 0.0564 323.53);
+  --color-lilac-400: oklch(81.96% 0.0844 323.02);
+  --color-lilac-500: oklch(70.49% 0.1464 324.01);
+  --color-lilac-600: oklch(58.38% 0.1495 324.59);
+  --color-lilac-700: oklch(45.61% 0.1169 324.23);
+  --color-lilac-800: oklch(32.96% 0.0841 324.52);
+  --color-lilac-900: oklch(20.05% 0.0508 323.82);
+  --color-lilac-950: oklch(15.64% 0.0406 323.82);
+  --color-lilac-1000: oklch(11.23% 0.0295 323.82);
+
+  /* lichen — base #9da291 (500) · olive-gray */
+  --color-lichen-50: oklch(98.19% 0.0091 120.26);
+  --color-lichen-100: oklch(96.97% 0.0179 120.26);
+  --color-lichen-200: oklch(94.95% 0.0325 120.26);
+  --color-lichen-300: oklch(88.76% 0.0303 120.44);
+  --color-lichen-400: oklch(82.57% 0.0281 120.61);
+  --color-lichen-500: oklch(70.33% 0.0248 120.38);
+  --color-lichen-600: oklch(57.9% 0.02 120.95);
+  --color-lichen-700: oklch(45.81% 0.0163 120.64);
+  --color-lichen-800: oklch(33.27% 0.0107 122.01);
+  --color-lichen-900: oklch(21.11% 0.006 121.95);
+  --color-lichen-950: oklch(16.47% 0.0048 121.95);
+  --color-lichen-1000: oklch(11.82% 0.0035 121.95);
+
+  /* sand — base #ad9d8b (500) · warm sand */
+  --color-sand-50: oklch(98.22% 0.0022 73.74);
+  --color-sand-100: oklch(97.04% 0.0044 73.74);
+  --color-sand-200: oklch(95.08% 0.008 73.74);
+  --color-sand-300: oklch(88.94% 0.0228 69.93);
+  --color-sand-400: oklch(82.8% 0.0375 69.93);
+  --color-sand-500: oklch(70.49% 0.0317 70.56);
+  --color-sand-600: oklch(58.05% 0.0263 69.34);
+  --color-sand-700: oklch(45.85% 0.021 72.8);
+  --color-sand-800: oklch(33.4% 0.0156 67.25);
+  --color-sand-900: oklch(21.23% 0.01 67.25);
+  --color-sand-950: oklch(16.56% 0.008 67.25);
+  --color-sand-1000: oklch(11.89% 0.0058 67.25);
+
+  /* zinc — base #92969a (500) · cool neutral */
+  --color-zinc-50: oklch(97.51% 0.0008 264.54);
+  --color-zinc-100: oklch(95.28% 0.0016 264.54);
+  --color-zinc-200: oklch(91.56% 0.0029 264.54);
+  --color-zinc-300: oklch(85.44% 0.0051 247.92);
+  --color-zinc-400: oklch(79.33% 0.0072 247.92);
+  --color-zinc-500: oklch(67.11% 0.0075 247.94);
+  --color-zinc-600: oklch(54.7% 0.0059 247.93);
+  --color-zinc-700: oklch(42.31% 0.0056 258.34);
+  --color-zinc-800: oklch(30.09% 0.0039 264.51);
+  --color-zinc-900: oklch(17.69% 0.0026 247.98);
+  --color-zinc-950: oklch(13.8% 0.0021 247.98);
+  --color-zinc-1000: oklch(9.91% 0.0015 247.98);
+
+  /* ══════ Added to complete the system (the PDF has no red / orange — same lightness & chroma curve as the rest) ══════ */
+  /* red — base #dd4b3e (500) · critical / destructive */
+  --color-red-50: oklch(96.96% 0.0132 27.81);
+  --color-red-100: oklch(93.9% 0.026 27.81);
+  --color-red-200: oklch(88.79% 0.0472 27.81);
+  --color-red-300: oklch(80.56% 0.0908 27.39);
+  --color-red-400: oklch(72.32% 0.1344 26.96);
+  --color-red-500: oklch(61.36% 0.1843 28.67);
+  --color-red-600: oklch(52.54% 0.1693 28.62);
+  --color-red-700: oklch(42.61% 0.1361 27.85);
+  --color-red-800: oklch(31.47% 0.0974 26.9);
+  --color-red-900: oklch(20.42% 0.0569 26.88);
+  --color-red-950: oklch(15.92% 0.0455 26.88);
+  --color-red-1000: oklch(11.43% 0.033 26.88);
+
+  /* orange — base #e57d34 (500) · warning / caution accent */
+  --color-orange-50: oklch(97.33% 0.0149 61.55);
+  --color-orange-100: oklch(94.83% 0.0292 61.55);
+  --color-orange-200: oklch(90.66% 0.0532 61.55);
+  --color-orange-300: oklch(84.1% 0.0879 58.32);
+  --color-orange-400: oklch(77.54% 0.1227 55.1);
+  --color-orange-500: oklch(69.4% 0.1534 51.89);
+  --color-orange-600: oklch(58.85% 0.141 49.91);
+  --color-orange-700: oklch(47.72% 0.1139 49.97);
+  --color-orange-800: oklch(35.22% 0.0821 50.05);
+  --color-orange-900: oklch(22.45% 0.0482 50.46);
+  --color-orange-950: oklch(17.51% 0.0386 50.46);
+  --color-orange-1000: oklch(12.57% 0.028 50.46);
+
+  /* ══════ Alpha colors (oklch with alpha) — use for overlays, fills, rings, glows ══════ */
+  /* black alpha — pure black (shadows, overlays, dark-on-light fills) */
+  --color-black-alpha-50: oklch(0% 0 0 / 2%);
+  --color-black-alpha-100: oklch(0% 0 0 / 4%);
+  --color-black-alpha-200: oklch(0% 0 0 / 6%);
+  --color-black-alpha-300: oklch(0% 0 0 / 8%);
+  --color-black-alpha-400: oklch(0% 0 0 / 12%);
+  --color-black-alpha-500: oklch(0% 0 0 / 16%);
+  --color-black-alpha-600: oklch(0% 0 0 / 24%);
+  --color-black-alpha-700: oklch(0% 0 0 / 40%);
+  --color-black-alpha-800: oklch(0% 0 0 / 56%);
+  --color-black-alpha-900: oklch(0% 0 0 / 72%);
+  --color-black-alpha-950: oklch(0% 0 0 / 88%);
+  --color-black-alpha-1000: oklch(0% 0 0 / 96%);
+
+  /* white alpha — pure white (highlights, glass, light-on-dark fills) */
+  --color-white-alpha-50: oklch(100% 0 0 / 2%);
+  --color-white-alpha-100: oklch(100% 0 0 / 4%);
+  --color-white-alpha-200: oklch(100% 0 0 / 6%);
+  --color-white-alpha-300: oklch(100% 0 0 / 8%);
+  --color-white-alpha-400: oklch(100% 0 0 / 12%);
+  --color-white-alpha-500: oklch(100% 0 0 / 16%);
+  --color-white-alpha-600: oklch(100% 0 0 / 24%);
+  --color-white-alpha-700: oklch(100% 0 0 / 40%);
+  --color-white-alpha-800: oklch(100% 0 0 / 56%);
+  --color-white-alpha-900: oklch(100% 0 0 / 72%);
+  --color-white-alpha-950: oklch(100% 0 0 / 88%);
+  --color-white-alpha-1000: oklch(100% 0 0 / 96%);
+
+  /* red alpha — red-500 at each opacity */
+  --color-red-alpha-50: oklch(61.36% 0.1843 28.67 / 2%);
+  --color-red-alpha-100: oklch(61.36% 0.1843 28.67 / 4%);
+  --color-red-alpha-200: oklch(61.36% 0.1843 28.67 / 6%);
+  --color-red-alpha-300: oklch(61.36% 0.1843 28.67 / 8%);
+  --color-red-alpha-400: oklch(61.36% 0.1843 28.67 / 12%);
+  --color-red-alpha-500: oklch(61.36% 0.1843 28.67 / 16%);
+  --color-red-alpha-600: oklch(61.36% 0.1843 28.67 / 24%);
+  --color-red-alpha-700: oklch(61.36% 0.1843 28.67 / 40%);
+  --color-red-alpha-800: oklch(61.36% 0.1843 28.67 / 56%);
+  --color-red-alpha-900: oklch(61.36% 0.1843 28.67 / 72%);
+  --color-red-alpha-950: oklch(61.36% 0.1843 28.67 / 88%);
+  --color-red-alpha-1000: oklch(61.36% 0.1843 28.67 / 96%);
+
+  /* orange alpha — orange-500 at each opacity */
+  --color-orange-alpha-50: oklch(69.4% 0.1534 51.89 / 2%);
+  --color-orange-alpha-100: oklch(69.4% 0.1534 51.89 / 4%);
+  --color-orange-alpha-200: oklch(69.4% 0.1534 51.89 / 6%);
+  --color-orange-alpha-300: oklch(69.4% 0.1534 51.89 / 8%);
+  --color-orange-alpha-400: oklch(69.4% 0.1534 51.89 / 12%);
+  --color-orange-alpha-500: oklch(69.4% 0.1534 51.89 / 16%);
+  --color-orange-alpha-600: oklch(69.4% 0.1534 51.89 / 24%);
+  --color-orange-alpha-700: oklch(69.4% 0.1534 51.89 / 40%);
+  --color-orange-alpha-800: oklch(69.4% 0.1534 51.89 / 56%);
+  --color-orange-alpha-900: oklch(69.4% 0.1534 51.89 / 72%);
+  --color-orange-alpha-950: oklch(69.4% 0.1534 51.89 / 88%);
+  --color-orange-alpha-1000: oklch(69.4% 0.1534 51.89 / 96%);
+
+  /* gold alpha — gold-400 at each opacity */
+  --color-gold-alpha-50: oklch(83.13% 0.1385 88.12 / 2%);
+  --color-gold-alpha-100: oklch(83.13% 0.1385 88.12 / 4%);
+  --color-gold-alpha-200: oklch(83.13% 0.1385 88.12 / 6%);
+  --color-gold-alpha-300: oklch(83.13% 0.1385 88.12 / 8%);
+  --color-gold-alpha-400: oklch(83.13% 0.1385 88.12 / 12%);
+  --color-gold-alpha-500: oklch(83.13% 0.1385 88.12 / 16%);
+  --color-gold-alpha-600: oklch(83.13% 0.1385 88.12 / 24%);
+  --color-gold-alpha-700: oklch(83.13% 0.1385 88.12 / 40%);
+  --color-gold-alpha-800: oklch(83.13% 0.1385 88.12 / 56%);
+  --color-gold-alpha-900: oklch(83.13% 0.1385 88.12 / 72%);
+  --color-gold-alpha-950: oklch(83.13% 0.1385 88.12 / 88%);
+  --color-gold-alpha-1000: oklch(83.13% 0.1385 88.12 / 96%);
+
+  /* jade alpha — jade-500 at each opacity */
+  --color-jade-alpha-50: oklch(62.11% 0.1017 158.22 / 2%);
+  --color-jade-alpha-100: oklch(62.11% 0.1017 158.22 / 4%);
+  --color-jade-alpha-200: oklch(62.11% 0.1017 158.22 / 6%);
+  --color-jade-alpha-300: oklch(62.11% 0.1017 158.22 / 8%);
+  --color-jade-alpha-400: oklch(62.11% 0.1017 158.22 / 12%);
+  --color-jade-alpha-500: oklch(62.11% 0.1017 158.22 / 16%);
+  --color-jade-alpha-600: oklch(62.11% 0.1017 158.22 / 24%);
+  --color-jade-alpha-700: oklch(62.11% 0.1017 158.22 / 40%);
+  --color-jade-alpha-800: oklch(62.11% 0.1017 158.22 / 56%);
+  --color-jade-alpha-900: oklch(62.11% 0.1017 158.22 / 72%);
+  --color-jade-alpha-950: oklch(62.11% 0.1017 158.22 / 88%);
+  --color-jade-alpha-1000: oklch(62.11% 0.1017 158.22 / 96%);
+
+  /* lime alpha — lime-400 at each opacity */
+  --color-lime-alpha-50: oklch(81% 0.1898 130.07 / 2%);
+  --color-lime-alpha-100: oklch(81% 0.1898 130.07 / 4%);
+  --color-lime-alpha-200: oklch(81% 0.1898 130.07 / 6%);
+  --color-lime-alpha-300: oklch(81% 0.1898 130.07 / 8%);
+  --color-lime-alpha-400: oklch(81% 0.1898 130.07 / 12%);
+  --color-lime-alpha-500: oklch(81% 0.1898 130.07 / 16%);
+  --color-lime-alpha-600: oklch(81% 0.1898 130.07 / 24%);
+  --color-lime-alpha-700: oklch(81% 0.1898 130.07 / 40%);
+  --color-lime-alpha-800: oklch(81% 0.1898 130.07 / 56%);
+  --color-lime-alpha-900: oklch(81% 0.1898 130.07 / 72%);
+  --color-lime-alpha-950: oklch(81% 0.1898 130.07 / 88%);
+  --color-lime-alpha-1000: oklch(81% 0.1898 130.07 / 96%);
+
+  /* azure alpha — azure-500 at each opacity */
+  --color-azure-alpha-50: oklch(63.85% 0.134 241.44 / 2%);
+  --color-azure-alpha-100: oklch(63.85% 0.134 241.44 / 4%);
+  --color-azure-alpha-200: oklch(63.85% 0.134 241.44 / 6%);
+  --color-azure-alpha-300: oklch(63.85% 0.134 241.44 / 8%);
+  --color-azure-alpha-400: oklch(63.85% 0.134 241.44 / 12%);
+  --color-azure-alpha-500: oklch(63.85% 0.134 241.44 / 16%);
+  --color-azure-alpha-600: oklch(63.85% 0.134 241.44 / 24%);
+  --color-azure-alpha-700: oklch(63.85% 0.134 241.44 / 40%);
+  --color-azure-alpha-800: oklch(63.85% 0.134 241.44 / 56%);
+  --color-azure-alpha-900: oklch(63.85% 0.134 241.44 / 72%);
+  --color-azure-alpha-950: oklch(63.85% 0.134 241.44 / 88%);
+  --color-azure-alpha-1000: oklch(63.85% 0.134 241.44 / 96%);
+
+  /* royal alpha — royal-600 at each opacity */
+  --color-royal-alpha-50: oklch(53.21% 0.1441 266.65 / 2%);
+  --color-royal-alpha-100: oklch(53.21% 0.1441 266.65 / 4%);
+  --color-royal-alpha-200: oklch(53.21% 0.1441 266.65 / 6%);
+  --color-royal-alpha-300: oklch(53.21% 0.1441 266.65 / 8%);
+  --color-royal-alpha-400: oklch(53.21% 0.1441 266.65 / 12%);
+  --color-royal-alpha-500: oklch(53.21% 0.1441 266.65 / 16%);
+  --color-royal-alpha-600: oklch(53.21% 0.1441 266.65 / 24%);
+  --color-royal-alpha-700: oklch(53.21% 0.1441 266.65 / 40%);
+  --color-royal-alpha-800: oklch(53.21% 0.1441 266.65 / 56%);
+  --color-royal-alpha-900: oklch(53.21% 0.1441 266.65 / 72%);
+  --color-royal-alpha-950: oklch(53.21% 0.1441 266.65 / 88%);
+  --color-royal-alpha-1000: oklch(53.21% 0.1441 266.65 / 96%);
+
+  /* iris alpha — iris-600 at each opacity */
+  --color-iris-alpha-50: oklch(64.01% 0.1844 296.44 / 2%);
+  --color-iris-alpha-100: oklch(64.01% 0.1844 296.44 / 4%);
+  --color-iris-alpha-200: oklch(64.01% 0.1844 296.44 / 6%);
+  --color-iris-alpha-300: oklch(64.01% 0.1844 296.44 / 8%);
+  --color-iris-alpha-400: oklch(64.01% 0.1844 296.44 / 12%);
+  --color-iris-alpha-500: oklch(64.01% 0.1844 296.44 / 16%);
+  --color-iris-alpha-600: oklch(64.01% 0.1844 296.44 / 24%);
+  --color-iris-alpha-700: oklch(64.01% 0.1844 296.44 / 40%);
+  --color-iris-alpha-800: oklch(64.01% 0.1844 296.44 / 56%);
+  --color-iris-alpha-900: oklch(64.01% 0.1844 296.44 / 72%);
+  --color-iris-alpha-950: oklch(64.01% 0.1844 296.44 / 88%);
+  --color-iris-alpha-1000: oklch(64.01% 0.1844 296.44 / 96%);
+
+  /* ink alpha — sky-900 at each opacity */
+  --color-ink-alpha-50: oklch(19.98% 0.0306 236.41 / 2%);
+  --color-ink-alpha-100: oklch(19.98% 0.0306 236.41 / 4%);
+  --color-ink-alpha-200: oklch(19.98% 0.0306 236.41 / 6%);
+  --color-ink-alpha-300: oklch(19.98% 0.0306 236.41 / 8%);
+  --color-ink-alpha-400: oklch(19.98% 0.0306 236.41 / 12%);
+  --color-ink-alpha-500: oklch(19.98% 0.0306 236.41 / 16%);
+  --color-ink-alpha-600: oklch(19.98% 0.0306 236.41 / 24%);
+  --color-ink-alpha-700: oklch(19.98% 0.0306 236.41 / 40%);
+  --color-ink-alpha-800: oklch(19.98% 0.0306 236.41 / 56%);
+  --color-ink-alpha-900: oklch(19.98% 0.0306 236.41 / 72%);
+  --color-ink-alpha-950: oklch(19.98% 0.0306 236.41 / 88%);
+  --color-ink-alpha-1000: oklch(19.98% 0.0306 236.41 / 96%);
+
+  /* orchid alpha — orchid-500 at each opacity */
+  --color-orchid-alpha-50: oklch(72.48% 0.153 324.58 / 2%);
+  --color-orchid-alpha-100: oklch(72.48% 0.153 324.58 / 4%);
+  --color-orchid-alpha-200: oklch(72.48% 0.153 324.58 / 6%);
+  --color-orchid-alpha-300: oklch(72.48% 0.153 324.58 / 8%);
+  --color-orchid-alpha-400: oklch(72.48% 0.153 324.58 / 12%);
+  --color-orchid-alpha-500: oklch(72.48% 0.153 324.58 / 16%);
+  --color-orchid-alpha-600: oklch(72.48% 0.153 324.58 / 24%);
+  --color-orchid-alpha-700: oklch(72.48% 0.153 324.58 / 40%);
+  --color-orchid-alpha-800: oklch(72.48% 0.153 324.58 / 56%);
+  --color-orchid-alpha-900: oklch(72.48% 0.153 324.58 / 72%);
+  --color-orchid-alpha-950: oklch(72.48% 0.153 324.58 / 88%);
+  --color-orchid-alpha-1000: oklch(72.48% 0.153 324.58 / 96%);
+
+  /* Indisoftpro Admin static palette (light shell) */
+  --color-polaris-nav-bg: var(--color-stone-200);
+  --color-polaris-nav-fg: var(--color-stone-800);
+  --color-polaris-surface: var(--color-white);
+  --color-polaris-surface-secondary: var(--color-stone-50);
+  --color-polaris-border: var(--color-stone-200);
+  --color-polaris-border-subdued: var(--color-black-alpha-300);
+  --color-polaris-border-strong: var(--color-stone-500);
+  --color-polaris-interactive: var(--color-sky-900);
+  --color-polaris-critical: var(--color-red-600);
+  --color-polaris-warning: var(--color-gold-600);
+  --color-polaris-success: var(--color-jade-600);
+  --color-polaris-info: var(--color-azure-600);
+  --color-polaris-ai: var(--color-iris-700);
+
+  /* Product and feature colors (snapped to the nearest palette token) */
+  --color-product-data-pipeline-light: var(--color-cerulean-500);
+  --color-product-data-pipeline-dark: var(--color-azure-400);
+  --color-product-product-analytics-light: var(--color-azure-500);
+  --color-product-product-analytics-dark: var(--color-azure-400);
+  --color-product-workflows-light: var(--color-azure-500);
+  --color-product-workflows-dark: var(--color-royal-500);
+  --color-product-web-analytics-light: var(--color-fern-500);
+  --color-product-web-analytics-dark: var(--color-jade-400);
+  --color-product-endpoints-light: var(--color-orange-500);
+  --color-product-endpoints-dark: var(--color-orange-400);
+  --color-product-session-replay-light: var(--color-gold-500);
+  --color-product-session-replay-dark: var(--color-orange-400);
+  --color-product-heatmaps-light: var(--color-gold-500);
+  --color-product-heatmaps-dark: var(--color-orange-400);
+  --color-product-logs-light: var(--color-bubblegum-600);
+  --color-product-logs-dark: var(--color-raspberry-500);
+  --color-product-marketing-analytics-light: var(--color-bubblegum-600);
+  --color-product-marketing-analytics-dark: var(--color-raspberry-500);
+  --color-product-feature-flags-light: var(--color-cerulean-500);
+  --color-product-experiments-light: var(--color-violet-600);
+  --color-product-error-tracking-light: var(--color-gold-500);
+  --color-product-error-tracking-dark: var(--color-orange-400);
+  --color-product-autoresearch-light: var(--color-violet-600);
+  --color-product-autoresearch-dark: var(--color-violet-500);
+  --color-product-alerts-light: var(--color-orange-500);
+  --color-product-alerts-dark: var(--color-gold-400);
+  --color-product-surveys-light: var(--color-red-500);
+  --color-product-surveys-dark: var(--color-red-400);
+  --color-product-product-tours-light: var(--color-bubblegum-600);
+  --color-product-product-tours-dark: var(--color-bubblegum-500);
+  --color-product-customer-analytics-light: var(--color-teal-500);
+  --color-product-customer-analytics-dark: var(--color-teal-400);
+  --color-product-business-intelligence-light: var(--color-sky-600);
+  --color-product-business-intelligence-dark: var(--color-cerulean-400);
+  --color-product-data-warehouse-light: var(--color-iris-600);
+  --color-product-data-warehouse-dark: var(--color-grape-500);
+  --color-product-data-catalog-light: var(--color-royal-600);
+  --color-product-data-catalog-dark: var(--color-grape-500);
+  --color-product-llm-analytics-light: var(--color-grape-600);
+  --color-product-llm-analytics-dark: var(--color-royal-500);
+  --color-product-llm-clusters-light: var(--color-grape-600);
+  --color-product-llm-datasets-light: var(--color-grape-600);
+  --color-product-llm-evaluations-light: var(--color-grape-600);
+  --color-product-mcp-analytics-light: var(--color-grape-600);
+  --color-product-mcp-analytics-dark: var(--color-violet-500);
+  --color-product-notebooks-light: var(--color-red-500);
+  --color-product-notebooks-dark: var(--color-red-300);
+  --color-product-tracing-light: var(--color-sky-500);
+  --color-product-tracing-dark: var(--color-cerulean-400);
+  --color-product-metrics-light: var(--color-red-500);
+  --color-product-metrics-dark: var(--color-orange-400);
+  --color-product-revenue-analytics-light: var(--color-fern-500);
+  --color-product-revenue-analytics-dark: var(--color-jade-400);
+  --color-product-dashboards-light: var(--color-orange-500);
+  --color-product-dashboards-dark: var(--color-orange-400);
+  --color-product-early-access-features-light: var(--color-teal-500);
+  --color-product-early-access-features-dark: var(--color-teal-400);
+  --color-product-support-light: var(--color-red-500);
+  --color-product-support-dark: var(--color-orange-400);
+  --color-product-subscriptions-light: var(--color-azure-500);
+  --color-product-subscriptions-dark: var(--color-azure-400);
+  --color-product-visual-review-light: var(--color-lime-500);
+  --color-product-visual-review-dark: var(--color-lime-400);
+  --color-product-actions-light: var(--color-lagoon-500);
+  --color-product-actions-dark: var(--color-lagoon-400);
+  --color-product-cohorts-light: var(--color-lagoon-600);
+  --color-product-cohorts-dark: var(--color-teal-400);
+  --color-product-activity-light: var(--color-red-500);
+  --color-product-activity-dark: var(--color-red-400);
+  --color-product-annotations-light: var(--color-cerulean-500);
+  --color-product-annotations-dark: var(--color-lagoon-400);
+  --color-product-warehouse-destinations-dark: var(--color-orange-500);
+  --color-product-warehouse-destinations-light: var(--color-red-600);
+  --color-product-llm-clusters-dark: var(--color-grape-500);
+  --color-product-llm-datasets-dark: var(--color-grape-500);
+  --color-product-llm-evaluations-dark: var(--color-grape-500);
+  --color-product-llm-playground-light: var(--color-violet-600);
+  --color-product-llm-playground-dark: var(--color-violet-500);
+  --color-product-llm-prompts-light: var(--color-violet-600);
+  --color-product-llm-prompts-dark: var(--color-orchid-500);
+  --color-product-llm-tags-light: var(--color-fuchsia-600);
+  --color-product-llm-tags-dark: var(--color-orchid-500);
+  --color-product-event-definitions-light: var(--color-azure-500);
+  --color-product-event-definitions-dark: var(--color-cerulean-400);
+  --color-product-core-events-light: var(--color-gold-500);
+  --color-product-core-events-dark: var(--color-gold-400);
+  --color-product-property-definitions-light: var(--color-sky-600);
+  --color-product-property-definitions-dark: var(--color-cerulean-400);
+  --color-product-property-groups-light: var(--color-lime-500);
+  --color-product-property-groups-dark: var(--color-lime-400);
+  --color-product-sql-variables-light: var(--color-royal-600);
+  --color-product-sql-variables-dark: var(--color-azure-400);
+  --color-product-mcp-servers-light: var(--color-royal-600);
+  --color-product-mcp-servers-dark: var(--color-azure-400);
+  --color-product-warehouse-properties-light: var(--color-iris-700);
+  --color-product-warehouse-properties-dark: var(--color-royal-500);
+  --color-product-sources-light: var(--color-orange-600);
+  --color-product-sources-dark: var(--color-orange-400);
+  --color-product-destinations-light: var(--color-gold-500);
+  --color-product-destinations-dark: var(--color-gold-400);
+  --color-product-transformations-light: var(--color-orange-600);
+  --color-product-transformations-dark: var(--color-orange-500);
+  --color-product-event-filtering-light: var(--color-gold-500);
+  --color-product-event-filtering-dark: var(--color-gold-400);
+  --color-product-managed-migrations-light: var(--color-orange-500);
+  --color-product-managed-migrations-dark: var(--color-gold-400);
+  --color-product-skills-light: var(--color-red-500);
+  --color-product-skills-dark: var(--color-red-300);
+  --color-product-tasks-light: var(--color-red-500);
+  --color-product-tasks-dark: var(--color-raspberry-400);
+  --color-product-toolbar-light: var(--color-raspberry-500);
+  --color-product-toolbar-dark: var(--color-bubblegum-500);
+  --color-product-web-scripts-light: var(--color-bubblegum-600);
+  --color-product-web-scripts-dark: var(--color-bubblegum-500);
+  --color-product-wizard-light: var(--color-bubblegum-600);
+  --color-product-wizard-dark: var(--color-orchid-500);
+  --color-product-self-driving-light: var(--color-red-500);
+  --color-product-self-driving-dark: var(--color-orange-500);
+  --color-product-business-knowledge-light: var(--color-gold-500);
+  --color-product-business-knowledge-dark: var(--color-gold-400);
+  --color-product-models-light: var(--color-iris-700);
+  --color-product-models-dark: var(--color-royal-500);
+  --color-product-broadcasts-light: var(--color-cobalt-500);
+  --color-product-broadcasts-dark: var(--color-azure-400);
+  --color-product-code-review-light: var(--color-jade-500);
+  --color-product-code-review-dark: var(--color-fern-400);
+  --color-product-engineering-analytics-light: var(--color-red-500);
+  --color-product-engineering-analytics-dark: var(--color-orange-400);
+  --color-product-identity-matching-light: var(--color-lagoon-600);
+  --color-product-identity-matching-dark: var(--color-teal-400);
+  --color-product-managed-viewsets-light: var(--color-gold-500);
+  --color-product-managed-viewsets-dark: var(--color-gold-400);
+  --color-product-ai: var(--color-violet-600);
+  --color-product-ai: var(--color-violet-600);
 
   /* Static brand & surface helpers */
-  --color-brand-accent-inverted: #ffffff;
-  --color-brand-accent-hover: #115e59;
-  --color-brand-accent-active: #042f2e;
-  --color-bg-surface-tertiary: #ffffff;
-  --color-bg-surface-tooltip: #0a0a0a;
-  --color-bg-surface-tooltip-foreground: #eeeeee;
-  --color-bg-surface-popover-inverse: #202223;
-  --color-bg-fill-tertiary: #ffffff;
-  --color-onboarding-from: #071416;
-  --color-onboarding-to: #02090a;
-  --color-auth-pill: #283133;
-  --color-chip-idle: #f1f4f5;
-  --color-chip-selected: #0b1314;
+  --color-brand-accent-inverted: var(--color-white);
+  --color-brand-accent-hover: var(--color-lime-600);
+  --color-brand-accent-active: var(--color-lime-700);
+  --color-bg-surface-tertiary: var(--color-white);
+  --color-bg-surface-tooltip: var(--color-stone-950);
+  --color-bg-surface-tooltip-foreground: var(--color-stone-100);
+  --color-bg-surface-popover-inverse: var(--color-stone-900);
+  --color-bg-fill-tertiary: var(--color-white);
+  --color-onboarding-from: var(--color-sky-900);
+  --color-onboarding-to: var(--color-sky-1000);
+  --color-auth-pill: var(--color-fog-800);
+  --color-chip-idle: var(--color-stone-100);
+  --color-chip-selected: var(--color-sky-900);
+}
 
+@theme {
   /* Typography — font families */
   --font-sans:
     "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system,
@@ -702,7 +1115,7 @@
   --color-bg-fill-primary: var(--color-polaris-surface);
   --color-bg-fill-secondary: var(--color-polaris-surface-secondary);
 
-  --color-bar-stale: var(--color-gray-200);
+  --color-bar-stale: var(--color-stone-200);
 
   /* Interactive fill & control state colors (`bg-fill-*`, `text-fill-*`, `hover:bg-primary-hover`) */
   --color-primary-hover: var(--primary-hover);
@@ -841,7 +1254,7 @@
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
 
-  /* Navigation & Dark Shell L0 colors */
+  /* Navigation & Light Shell L0 colors */
   --color-nav-bg: var(--nav-bg);
   --color-nav-fg: var(--nav-fg);
   --color-nav-fg-muted: var(--nav-fg-muted);
@@ -934,11 +1347,6 @@
   --spacing-control-lg: var(--control-h-lg);
   --spacing-control-xl: var(--control-h-xl);
   --spacing-top-bar: var(--top-bar-h);
-  --spacing-modal-max-h: 80vh;
-  --spacing-modal-scroll: calc(100% - 6.25rem);
-  --spacing-popover-viewport: calc(100vw - 2rem);
-  --spacing-chat-bubble: 85%;
-  --spacing-chat-user: 90%;
 
   /* Semantic Component Shadows (place BEFORE --shadow-100 .. --shadow-600) */
   --shadow-popover: var(--p-shadow-popover);
@@ -1140,17 +1548,17 @@
 
 /* -------------------------------------------------------------------------- */
 /* 3. Runtime Design Tokens (`:root` / `.dark`)                               */
-/*    FS-1 Contract: Dark Shell L0 + Light Frame L1                            */
+/*    Contract: Light Shell L0 (cream-gray) + Light Frame L1 (white)           */
 /* -------------------------------------------------------------------------- */
 :root,
 :host {
   color-scheme: light;
 
   /* Brand */
-  --brand: #7fc11c;
-  --brand-foreground: #ffffff;
+  --brand: var(--color-lime-500);
+  --brand-foreground: var(--color-lime-950);
 
-  /* Layer 0 (Admin Dark Shell Canvas & Navigation Sidebar) */
+  /* Layer 0 (Admin Light Shell Canvas & Navigation Sidebar — cream-gray, dark ink text) */
   --nav-width: 13.75rem; /* 220px */
   --nav-rail-width: 3.5rem; /* 56px */
   --nav-secondary-width: 15rem; /* 240px */
@@ -1168,117 +1576,117 @@
   --shell-card-radius: 1rem; /* 16px */
   --shell-gutter: 0.25rem; /* 4px */
 
-  --shell-bg: #0a0a0a;
-  --shell-text: rgba(255, 255, 255, 0.74);
-  --shell-hover-text: #ffffff;
-  --shell-text-muted: rgba(255, 255, 255, 0.54);
-  --shell-active-bg: rgba(255, 255, 255, 0.12);
-  --shell-active-highlight: rgba(255, 255, 255, 0.08);
-  --shell-hover-bg: rgba(255, 255, 255, 0.08);
-  --shell-search-bg: rgba(255, 255, 255, 0.18);
-  --shell-search-hover-bg: rgba(255, 255, 255, 0.23);
-  --shell-nav-hover-bg: rgba(255, 255, 255, 0.06);
-  --shell-sub-active-bg: rgba(255, 255, 255, 0.1);
-  --shell-pill-bg: rgba(255, 255, 255, 0.1);
-  --shell-pill-hover-bg: rgba(255, 255, 255, 0.14);
-  --shell-border: rgba(255, 255, 255, 0.1);
-  --shell-border-subtle: rgba(255, 255, 255, 0.06);
-  --shell-ring: rgba(255, 255, 255, 0.4);
-  --shell-glow-olive: rgba(75, 124, 0, 0.34);
-  --shell-glow-lime: rgba(131, 204, 0, 0.56);
+  --shell-bg: var(--color-stone-100);
+  --shell-text: var(--color-sand-700);
+  --shell-hover-text: var(--color-sand-800);
+  --shell-text-muted: var(--color-sand-500);
+  --shell-active-bg: var(--color-black-alpha-200);
+  --shell-active-highlight: var(--color-white-alpha-800);
+  --shell-hover-bg: var(--color-black-alpha-100);
+  --shell-search-bg: var(--color-white-alpha-800);
+  --shell-search-hover-bg: var(--color-white-alpha-900);
+  --shell-nav-hover-bg: var(--color-black-alpha-100);
+  --shell-sub-active-bg: var(--color-black-alpha-200);
+  --shell-pill-bg: var(--color-black-alpha-200);
+  --shell-pill-hover-bg: var(--color-black-alpha-400);
+  --shell-border: var(--color-black-alpha-200);
+  --shell-border-subtle: var(--color-black-alpha-200);
+  --shell-ring: var(--color-black-alpha-700);
+  --shell-glow-olive: var(--color-lime-alpha-500);
+  --shell-glow-lime: var(--color-lime-alpha-700);
 
-  --nav-bg: #0a0a0a;
-  --nav-fg: rgba(255, 255, 255, 0.74);
-  --nav-fg-muted: rgba(255, 255, 255, 0.54);
-  --nav-active: rgba(255, 255, 255, 0.12);
-  --nav-item-active: rgba(255, 255, 255, 0.12);
-  --nav-item-hover: rgba(255, 255, 255, 0.06);
-  --background: #ffffff;
+  --nav-bg: var(--shell-bg);
+  --nav-fg: var(--shell-text);
+  --nav-fg-muted: var(--shell-text-muted);
+  --nav-active: var(--shell-active-bg);
+  --nav-item-active: var(--shell-active-bg);
+  --nav-item-hover: var(--shell-nav-hover-bg);
+  --background: var(--color-white);
   --frame-gutter: 0.5rem; /* 8px */
 
   /* Layer 1 (Polaris #ffffff Admin Page Frame Canvas) */
-  --frame-bg: #ffffff;
-  --frame-text: #303030;
-  --page-bg: #ffffff;
-  --chrome-fg: #f4f4f5;
-  --chrome-fg-muted: rgba(255, 255, 255, 0.72);
-  --chrome-hover: rgba(255, 255, 255, 0.1);
-  --chrome-active: rgba(255, 255, 255, 0.14);
-  --chrome-ring: rgba(255, 255, 255, 0.4);
-  --chrome-border: rgba(255, 255, 255, 0.2);
-  --chrome-brand-bg: #a3e635;
-  --chrome-brand-fg: #0a0a0a;
-  --btn-primary-gradient: linear-gradient(180deg, #3a3a3e 0%, #1d1d20 100%);
-  --btn-primary-gradient-hover: linear-gradient(180deg, #2b2b2f 0%, #141416 100%);
-  --btn-critical-gradient: linear-gradient(180deg, #f02810 0%, #c91800 100%);
-  --btn-critical-gradient-hover: linear-gradient(180deg, #db220c 0%, #b01500 100%);
-  --star-active: #fabc00;
-  --star-active-hover: #da7700;
-  --brand-avatar-bg: #fee685;
-  --brand-avatar-fg: #1a1a1a;
-  --user-avatar-bg: #d946ef;
-  --user-avatar-fg: #ffffff;
-  --print-surface: #ffffff;
-  --warning-tint-bg: rgba(245, 158, 11, 0.12);
-  --warning-tint-fg: #b45309;
-  --surface: #ffffff;
-  --surface-secondary: #f7f7f7;
-  --surface-subdued: #f7f7f7;
-  --surface-hover: #f7f7f7;
-  --surface-selected: #ebebeb;
-  --foreground: #303030;
-  --fill-disabled: rgba(0, 0, 0, 0.06);
-  --fill-tertiary: rgba(0, 0, 0, 0.05);
-  --fill-tertiary-hover: rgba(0, 0, 0, 0.08);
-  --fill-tertiary-active: rgba(0, 0, 0, 0.12);
+  --frame-bg: var(--color-white);
+  --frame-text: var(--color-stone-800);
+  --page-bg: var(--color-white);
+  --chrome-fg: var(--color-sand-700);
+  --chrome-fg-muted: var(--color-stone-700);
+  --chrome-hover: var(--color-black-alpha-300);
+  --chrome-active: var(--color-black-alpha-400);
+  --chrome-ring: var(--color-black-alpha-700);
+  --chrome-border: var(--color-black-alpha-400);
+  --chrome-brand-bg: var(--color-lime-400);
+  --chrome-brand-fg: var(--color-lime-950);
+  --btn-primary-gradient: linear-gradient(180deg, var(--color-sky-800) 0%, var(--color-sky-900) 100%);
+  --btn-primary-gradient-hover: linear-gradient(180deg, var(--color-sky-900) 0%, var(--color-sky-950) 100%);
+  --btn-critical-gradient: linear-gradient(180deg, var(--color-red-500) 0%, var(--color-red-600) 100%);
+  --btn-critical-gradient-hover: linear-gradient(180deg, var(--color-red-600) 0%, var(--color-red-700) 100%);
+  --star-active: var(--color-gold-400);
+  --star-active-hover: var(--color-gold-500);
+  --brand-avatar-bg: var(--color-gold-300);
+  --brand-avatar-fg: var(--color-stone-900);
+  --user-avatar-bg: var(--color-orchid-700);
+  --user-avatar-fg: var(--color-white);
+  --print-surface: var(--color-white);
+  --warning-tint-bg: var(--color-gold-alpha-400);
+  --warning-tint-fg: var(--color-gold-700);
+  --surface: var(--color-white);
+  --surface-secondary: var(--color-stone-50);
+  --surface-subdued: var(--color-stone-50);
+  --surface-hover: var(--color-stone-50);
+  --surface-selected: var(--color-stone-100);
+  --foreground: var(--color-stone-800);
+  --fill-disabled: var(--color-black-alpha-200);
+  --fill-tertiary: var(--color-black-alpha-200);
+  --fill-tertiary-hover: var(--color-black-alpha-300);
+  --fill-tertiary-active: var(--color-black-alpha-400);
 
   /* Voucher Entry Studio & Paper Canvas Tokens */
-  --paper: #ffffff;
-  --paper-foreground: #1a1a1a;
-  --paper-muted: #5c5f62;
+  --paper: var(--color-white);
+  --paper-foreground: var(--color-stone-900);
+  --paper-muted: var(--color-stone-700);
   --paper-label: var(--paper-foreground);
-  --paper-border: #e3e1da;
-  --paper-accent: #f4f2ec;
-  --desk: #ffffff;
-  --desk-foreground: #1a1a1a;
+  --paper-border: var(--color-stone-200);
+  --paper-accent: var(--color-stone-100);
+  --desk: var(--color-white);
+  --desk-foreground: var(--color-stone-900);
 
   /* Layer 2 (Cards, Tables, Surfaces) */
-  --container: #ffffff;
-  --card: #ffffff;
-  --card-foreground: #303030;
-  --popover: #ffffff;
-  --popover-foreground: #303030;
+  --container: var(--color-white);
+  --card: var(--color-white);
+  --card-foreground: var(--color-stone-800);
+  --popover: var(--color-white);
+  --popover-foreground: var(--color-stone-800);
   --backdrop: oklch(0 0 0 / 71%);
-  --muted: #f1f1f1;
-  --muted-foreground: #616161;
-  --tint: #f7f7f7;
-  --accent: #f1f1f1;
-  --accent-foreground: #303030;
+  --muted: var(--color-stone-100);
+  --muted-foreground: var(--color-stone-600);
+  --tint: var(--color-stone-50);
+  --accent: var(--color-stone-100);
+  --accent-foreground: var(--color-stone-800);
 
   /* Hairline Borders */
-  --border: #e3e3e3;
-  --border-subdued: #ebebeb;
-  --border-strong: #8a8a8a;
-  --p-color-border: #e3e3e3;
-  --p-color-border-secondary: #ebebeb;
-  --p-color-border-tertiary: #cccccc;
-  --p-color-border-hover: #cccccc;
-  --p-color-border-focus: #005bd3;
-  --p-color-border-disabled: rgba(0, 0, 0, 0.12);
-  --p-color-border-highlight: #005bd3;
-  --p-color-border-critical-secondary: #c63116;
-  --p-color-border-ai-secondary: #7e5cff;
-  --p-color-border-ai-secondary-hover: #6541f5;
-  --p-color-input-border: #8a8a8a;
-  --p-color-input-border-hover: #616161;
-  --p-color-input-border-active: #005bd3;
-  --p-color-input-bg-surface: #ffffff;
-  --p-color-input-bg-surface-hover: #f7f7f7;
-  --p-color-input-bg-surface-active: #ffffff;
-  --p-color-input-bg-surface-error: #fff8f8;
-  --p-color-input-bg-surface-ai: #f5f2ff;
-  --input: #8a8a8a;
-  --ring: rgba(0, 91, 211, 0.45);
+  --border: var(--color-stone-200);
+  --border-subdued: var(--color-stone-100);
+  --border-strong: var(--color-stone-500);
+  --p-color-border: var(--color-stone-200);
+  --p-color-border-secondary: var(--color-stone-100);
+  --p-color-border-tertiary: var(--color-stone-300);
+  --p-color-border-hover: var(--color-stone-300);
+  --p-color-border-focus: var(--color-azure-600);
+  --p-color-border-disabled: var(--color-black-alpha-400);
+  --p-color-border-highlight: var(--color-azure-600);
+  --p-color-border-critical-secondary: var(--color-red-600);
+  --p-color-border-ai-secondary: var(--color-iris-600);
+  --p-color-border-ai-secondary-hover: var(--color-iris-700);
+  --p-color-input-border: var(--color-stone-500);
+  --p-color-input-border-hover: var(--color-stone-600);
+  --p-color-input-border-active: var(--color-azure-600);
+  --p-color-input-bg-surface: var(--color-white);
+  --p-color-input-bg-surface-hover: var(--color-stone-50);
+  --p-color-input-bg-surface-active: var(--color-white);
+  --p-color-input-bg-surface-error: var(--color-red-50);
+  --p-color-input-bg-surface-ai: var(--color-iris-100);
+  --input: var(--color-stone-500);
+  --ring: var(--color-azure-alpha-700);
 
   /* Dependent Border Width, Radius, Space, Z-Index & Motion Tokens */
   --p-border-width-0: 0rem;
@@ -1363,187 +1771,161 @@
   --p-motion-keyframes-bounce: toast-success-odd;
   --p-motion-keyframes-pulse: fade-in;
 
-  --p-color-bg: #ffffff;
-  --p-color-bg-surface: #ffffff;
-  --p-color-bg-surface-secondary: #f7f7f7;
-  --p-color-bg-surface-secondary-hover: #efefef;
-  --p-color-bg-surface-secondary-active: #e6e6e6;
-  --p-color-bg-surface-secondary-selected: #ebebeb;
-  --p-color-bg-surface-tertiary: #ffffff;
-  --p-color-bg-surface-hover: #f7f7f7;
-  --p-color-bg-surface-active: #ebebeb;
-  --p-color-bg-surface-selected: #ebebeb;
-  --p-color-bg-surface-disabled: #f4f4f5;
-  --p-color-bg-surface-brand-selected: #eef6ff;
-  --p-color-bg-surface-brand-hover: #e3f0ff;
-  --p-color-bg-surface-info: #f0f9ff;
-  --p-color-bg-surface-success: #f0fdf4;
-  --p-color-bg-surface-success-hover: #dcfce7;
-  --p-color-bg-surface-success-active: #bbf7d0;
-  --p-color-bg-surface-warning: #fffbeb;
-  --p-color-bg-surface-warning-hover: #fef3c7;
-  --p-color-bg-surface-warning-active: #fde68a;
-  --p-color-bg-surface-critical: #fef2f2;
-  --p-color-bg-surface-critical-hover: #fee2e2;
-  --p-color-bg-surface-critical-active: #fecaca;
-  --p-color-bg-surface-ai-hover: #e4dafe;
-  --p-color-bg-fill: #ffffff;
-  --p-color-bg-fill-disabled: rgba(0, 0, 0, 0.05);
-  --p-color-bg-fill-secondary: #ebebeb;
-  --p-color-bg-fill-secondary-active: #d6d6d6;
-  --p-color-bg-fill-tertiary: #ffffff;
-  --p-color-bg-fill-tertiary-hover: #e6e8ec;
-  --p-color-bg-fill-tertiary-active: #dce0e6;
-  --p-color-bg-fill-selected: #ebebeb;
-  --p-color-bg-fill-transparent-hover: rgba(0, 0, 0, 0.04);
-  --p-color-bg-fill-transparent-active: rgba(0, 0, 0, 0.08);
-  --p-color-bg-fill-transparent-selected: rgba(0, 0, 0, 0.06);
-  --p-color-bg-fill-transparent-secondary: rgba(0, 0, 0, 0.05);
-  --p-color-bg-fill-info: #dff2fe;
-  --p-color-bg-fill-ai-secondary: #ede6fe;
-  --p-color-bg-fill-ai-secondary-hover: #e1d6fe;
-  --p-color-bg-fill-ai-secondary-active: #d4c5fe;
-  --p-color-bg-brand-accent: #1a1a1a;
-  --p-color-bg-brand-accent-hover: #303030;
-  --p-color-bg-brand-accent-active: #101010;
-  --p-color-bg-brand-accent-disabled: rgba(26, 26, 26, 0.25);
-  --p-color-bg-success-accent-hover: #006e52;
-  --p-color-bg-success-accent-active: #005741;
-  --p-color-bg-accent: #005bd3;
-  --p-color-bg-inverse: #18181b;
-  --p-color-button-bg-fill: #ffffff;
-  --p-color-button-bg-fill-hover: #f7f7f7;
-  --p-color-button-bg-fill-active: #ebebeb;
-  --p-color-button-bg-fill-critical: #fee9e8;
-  --p-color-button-bg-fill-critical-hover: #fedad8;
-  --p-color-button-bg-fill-critical-active: #fcc7c3;
-  --p-color-button-gradient-bg-fill: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.08) 0%,
-    rgba(255, 255, 255, 0) 100%
-  );
-  --p-color-button-gradient-bg-fill-critical: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.12) 0%,
-    rgba(255, 255, 255, 0) 100%
-  );
-  --p-color-button-primary-bg-critical: #c63116;
-  --p-color-button-primary-bg-critical-hover: #bf2408;
-  --p-color-button-primary-bg-critical-active: #a31d05;
-  --p-color-button-primary-text-critical: #ffffff;
-  --p-color-page-button-bg-fill: #ffffff;
-  --p-color-page-button-bg-fill-hover: #f7f7f7;
-  --p-color-page-button-bg-fill-active: #ebebeb;
-  --p-color-choice-bg-surface-disabled: rgba(0, 0, 0, 0.04);
-  --p-color-choice-bg-checked-critical-active: #b91c1c;
-  --p-color-choice-icon-disabled: rgba(0, 0, 0, 0.25);
-  --p-color-icon: #303030;
-  --p-color-icon-hover: #1a1a1a;
-  --p-color-icon-active: #101010;
-  --p-color-icon-disabled: #8a8a8a;
-  --p-color-icon-secondary: #616161;
-  --p-color-icon-secondary-hover: #303030;
-  --p-color-icon-secondary-active: #1a1a1a;
-  --p-color-icon-inverse: #ffffff;
-  --p-color-icon-highlight: #005bd3;
-  --p-color-icon-info: #2c5eca;
-  --p-color-icon-success: #008060;
-  --p-color-icon-warning: #b98900;
-  --p-color-icon-caution: #916a00;
-  --p-color-icon-critical: #c63116;
-  --p-color-scrollbar-thumb-bg-hover: rgba(0, 0, 0, 0.28);
+  --p-color-bg: var(--color-white);
+  --p-color-bg-surface: var(--color-white);
+  --p-color-bg-surface-secondary: var(--color-stone-50);
+  --p-color-bg-surface-secondary-hover: var(--color-stone-100);
+  --p-color-bg-surface-secondary-active: var(--color-stone-200);
+  --p-color-bg-surface-secondary-selected: var(--color-stone-100);
+  --p-color-bg-surface-tertiary: var(--color-white);
+  --p-color-bg-surface-hover: var(--color-stone-50);
+  --p-color-bg-surface-active: var(--color-stone-100);
+  --p-color-bg-surface-selected: var(--color-stone-100);
+  --p-color-bg-surface-disabled: var(--color-stone-100);
+  --p-color-bg-surface-brand-selected: var(--color-azure-50);
+  --p-color-bg-surface-brand-hover: var(--color-azure-100);
+  --p-color-bg-surface-info: var(--color-azure-50);
+  --p-color-bg-surface-success: var(--color-jade-50);
+  --p-color-bg-surface-success-hover: var(--color-jade-100);
+  --p-color-bg-surface-success-active: var(--color-jade-200);
+  --p-color-bg-surface-warning: var(--color-gold-50);
+  --p-color-bg-surface-warning-hover: var(--color-gold-100);
+  --p-color-bg-surface-warning-active: var(--color-gold-200);
+  --p-color-bg-surface-critical: var(--color-red-50);
+  --p-color-bg-surface-critical-hover: var(--color-red-100);
+  --p-color-bg-surface-critical-active: var(--color-red-200);
+  --p-color-bg-surface-ai-hover: var(--color-iris-300);
+  --p-color-bg-fill: var(--color-white);
+  --p-color-bg-fill-disabled: var(--color-black-alpha-200);
+  --p-color-bg-fill-secondary: var(--color-stone-100);
+  --p-color-bg-fill-secondary-active: var(--color-stone-300);
+  --p-color-bg-fill-tertiary: var(--color-white);
+  --p-color-bg-fill-tertiary-hover: var(--color-stone-200);
+  --p-color-bg-fill-tertiary-active: var(--color-stone-300);
+  --p-color-bg-fill-selected: var(--color-stone-100);
+  --p-color-bg-fill-transparent-hover: var(--color-black-alpha-100);
+  --p-color-bg-fill-transparent-active: var(--color-black-alpha-300);
+  --p-color-bg-fill-transparent-selected: var(--color-black-alpha-200);
+  --p-color-bg-fill-transparent-secondary: var(--color-black-alpha-200);
+  --p-color-bg-fill-info: var(--color-azure-100);
+  --p-color-bg-fill-ai-secondary: var(--color-iris-200);
+  --p-color-bg-fill-ai-secondary-hover: var(--color-iris-300);
+  --p-color-bg-fill-ai-secondary-active: var(--color-iris-400);
+  --p-color-bg-brand-accent: var(--color-sky-900);
+  --p-color-bg-brand-accent-hover: var(--color-sky-800);
+  --p-color-bg-brand-accent-active: var(--color-sky-950);
+  --p-color-bg-brand-accent-disabled: var(--color-ink-alpha-600);
+  --p-color-bg-success-accent-hover: var(--color-jade-700);
+  --p-color-bg-success-accent-active: var(--color-jade-800);
+  --p-color-bg-accent: var(--color-azure-600);
+  --p-color-bg-inverse: var(--color-stone-900);
+  --p-color-button-bg-fill: var(--color-white);
+  --p-color-button-bg-fill-hover: var(--color-stone-50);
+  --p-color-button-bg-fill-active: var(--color-stone-100);
+  --p-color-button-bg-fill-critical: var(--color-red-100);
+  --p-color-button-bg-fill-critical-hover: var(--color-red-200);
+  --p-color-button-bg-fill-critical-active: var(--color-red-300);
+  --p-color-button-gradient-bg-fill: linear-gradient(180deg, var(--color-white-alpha-300) 0%, oklch(100% 0 0 / 0%) 100%);
+  --p-color-button-gradient-bg-fill-critical: linear-gradient(180deg, var(--color-white-alpha-400) 0%, oklch(100% 0 0 / 0%) 100%);
+  --p-color-button-primary-bg-critical: var(--color-red-600);
+  --p-color-button-primary-bg-critical-hover: var(--color-red-700);
+  --p-color-button-primary-bg-critical-active: var(--color-red-800);
+  --p-color-button-primary-text-critical: var(--color-white);
+  --p-color-page-button-bg-fill: var(--color-white);
+  --p-color-page-button-bg-fill-hover: var(--color-stone-50);
+  --p-color-page-button-bg-fill-active: var(--color-stone-100);
+  --p-color-choice-bg-surface-disabled: var(--color-black-alpha-100);
+  --p-color-choice-bg-checked-critical-active: var(--color-red-700);
+  --p-color-choice-icon-disabled: var(--color-black-alpha-600);
+  --p-color-icon: var(--color-stone-800);
+  --p-color-icon-hover: var(--color-stone-900);
+  --p-color-icon-active: var(--color-stone-950);
+  --p-color-icon-disabled: var(--color-stone-500);
+  --p-color-icon-secondary: var(--color-stone-600);
+  --p-color-icon-secondary-hover: var(--color-stone-800);
+  --p-color-icon-secondary-active: var(--color-stone-900);
+  --p-color-icon-inverse: var(--color-white);
+  --p-color-icon-highlight: var(--color-azure-600);
+  --p-color-icon-info: var(--color-azure-600);
+  --p-color-icon-success: var(--color-jade-600);
+  --p-color-icon-warning: var(--color-gold-600);
+  --p-color-icon-caution: var(--color-gold-700);
+  --p-color-icon-critical: var(--color-red-600);
+  --p-color-scrollbar-thumb-bg-hover: var(--color-black-alpha-600);
 
   /* Interactive Elements */
-  --interactive: #005bd3;
-  --interactive-primary: #1a1a1a;
-  --primary: #1a1a1a;
-  --primary-hover: #303030;
-  --primary-active: #101010;
-  --fill-secondary: #ebebeb;
-  --fill-secondary-hover: #e0e0e0;
-  --fill-secondary-active: #d6d6d6;
-  --fill-secondary-fg: #1a1a1a;
-  --fill-critical: #e51c00;
-  --fill-critical-hover: #c91800;
-  --fill-critical-active: #b01500;
-  --fill-critical-soft: #fee9e8;
-  --fill-critical-soft-hover: #fedad8;
-  --fill-critical-soft-active: #fcc7c3;
-  --fill-critical-soft-fg: #8e1f0b;
-  --fill-success: #008060;
-  --fill-success-hover: #006e52;
-  --fill-success-active: #005741;
-  --primary-foreground: #ffffff;
+  --interactive: var(--color-azure-600);
+  --interactive-primary: var(--color-sky-900);
+  --primary: var(--color-sky-900);
+  --primary-hover: var(--color-sky-800);
+  --primary-active: var(--color-sky-950);
+  --fill-secondary: var(--color-stone-100);
+  --fill-secondary-hover: var(--color-stone-200);
+  --fill-secondary-active: var(--color-stone-300);
+  --fill-secondary-fg: var(--color-stone-900);
+  --fill-critical: var(--color-red-600);
+  --fill-critical-hover: var(--color-red-700);
+  --fill-critical-active: var(--color-red-800);
+  --fill-critical-soft: var(--color-red-100);
+  --fill-critical-soft-hover: var(--color-red-200);
+  --fill-critical-soft-active: var(--color-red-300);
+  --fill-critical-soft-fg: var(--color-red-800);
+  --fill-success: var(--color-jade-600);
+  --fill-success-hover: var(--color-jade-700);
+  --fill-success-active: var(--color-jade-800);
+  --primary-foreground: var(--color-white);
   --primary-edge: transparent;
-  --secondary: #ffffff;
-  --secondary-foreground: #1a1a1a;
-  --destructive: #c63116;
-  --destructive-foreground: #ffffff;
-  --critical: #c63116;
-  --warning: #dba510;
-  --warning-foreground: #543b00;
-  --success: #068643;
-  --success-foreground: #068643;
-  --info: #2c5eca;
-  --info-foreground: #0c3691;
+  --secondary: var(--color-white);
+  --secondary-foreground: var(--color-stone-900);
+  --destructive: var(--color-red-600);
+  --destructive-foreground: var(--color-white);
+  --critical: var(--color-red-600);
+  --warning: var(--color-gold-500);
+  --warning-foreground: var(--color-gold-800);
+  --success: var(--color-jade-600);
+  --success-foreground: var(--color-jade-600);
+  --info: var(--color-azure-600);
+  --info-foreground: var(--color-azure-800);
 
   /* Semantic Polaris status colors used by badges */
-  --p-color-bg-info-accent: #5bc9eb;
-  --p-color-bg-success-accent: #8ae156;
-  --p-color-bg-warning-accent: #ff8a3e;
-  --p-color-bg-caution-accent: #ffdd34;
-  --s-token-color-bg-critical-accent-when-prefers-contrast: var(
-      --p-when-prefers-contrast
-    )
-    #981510;
-  --p-color-bg-critical-accent: var(
-    --s-token-color-bg-critical-accent-when-prefers-contrast,
-    rgba(216, 32, 25, 1)
-  );
-  --p-color-bg-ai-accent: #7854f6;
+  --p-color-bg-info-accent: var(--color-azure-400);
+  --p-color-bg-success-accent: var(--color-lime-400);
+  --p-color-bg-warning-accent: var(--color-orange-400);
+  --p-color-bg-caution-accent: var(--color-gold-400);
+  --s-token-color-bg-critical-accent-when-prefers-contrast: var(--p-when-prefers-contrast) var(--color-red-700);
+  --p-color-bg-critical-accent: var(--s-token-color-bg-critical-accent-when-prefers-contrast, var(--color-red-600));
+  --p-color-bg-ai-accent: var(--color-iris-600);
 
-  --s-token-color-text-info-secondary-when-prefers-contrast: var(
-      --p-when-prefers-contrast
-    )
-    #004253;
-  --p-color-text-info-secondary: var(
-    --s-token-color-text-info-secondary-when-prefers-contrast,
-    rgba(1, 89, 111, 1)
-  );
-  --p-color-text-success-secondary: #214b03;
-  --p-color-text-warning-secondary: #6f2e01;
-  --p-color-text-caution-secondary: #574100;
-  --p-color-text-critical: #360200;
-  --s-token-color-text-critical-secondary-when-prefers-contrast: var(
-      --p-when-prefers-contrast
-    )
-    #650a06;
-  --p-color-text-critical-secondary: var(
-    --s-token-color-text-critical-secondary-when-prefers-contrast,
-    rgba(126, 16, 12, 1)
-  );
-  --p-color-text-ai: #20016f;
-  --p-color-text-info-on-accent: #002c38;
-  --p-color-text-success-on-accent: #0f2400;
-  --p-color-text-warning-on-accent: #381600;
-  --p-color-text-caution-on-accent: #312500;
-  --p-color-text-critical-on-accent: #ffffff;
-  --p-color-text-ai-on-accent: #ede6fe;
-  --p-color-text-brand-on-accent: #ffffff;
-  --p-color-text-brand-on-accent-hover: #ffffff;
-  --p-color-text-brand-on-accent-active: #ffffff;
-  --p-color-text-brand-on-accent-disabled: rgba(255, 255, 255, 0.7);
-  --p-color-text-inverse: #ffffff;
+  --s-token-color-text-info-secondary-when-prefers-contrast: var(--p-when-prefers-contrast) var(--color-azure-800);
+  --p-color-text-info-secondary: var(--s-token-color-text-info-secondary-when-prefers-contrast, var(--color-azure-700));
+  --p-color-text-success-secondary: var(--color-jade-700);
+  --p-color-text-warning-secondary: var(--color-orange-800);
+  --p-color-text-caution-secondary: var(--color-gold-700);
+  --p-color-text-critical: var(--color-red-900);
+  --s-token-color-text-critical-secondary-when-prefers-contrast: var(--p-when-prefers-contrast) var(--color-red-800);
+  --p-color-text-critical-secondary: var(--s-token-color-text-critical-secondary-when-prefers-contrast, var(--color-red-700));
+  --p-color-text-ai: var(--color-iris-900);
+  --p-color-text-info-on-accent: var(--color-azure-800);
+  --p-color-text-success-on-accent: var(--color-lime-900);
+  --p-color-text-warning-on-accent: var(--color-orange-900);
+  --p-color-text-caution-on-accent: var(--color-gold-800);
+  --p-color-text-critical-on-accent: var(--color-white);
+  --p-color-text-ai-on-accent: var(--color-iris-100);
+  --p-color-text-brand-on-accent: var(--color-white);
+  --p-color-text-brand-on-accent-hover: var(--color-white);
+  --p-color-text-brand-on-accent-active: var(--color-white);
+  --p-color-text-brand-on-accent-disabled: var(--color-white-alpha-900);
+  --p-color-text-inverse: var(--color-white);
 
-  --p-color-bg-fill-info-secondary: #8ce1f8;
-  --p-color-bg-fill-success-secondary: #b3f782;
-  --p-color-bg-fill-warning-secondary: #ffbf80;
-  --p-color-bg-fill-caution-secondary: #fff5c5;
-  --p-color-bg-fill-critical-secondary: #ffd0cc;
-  --p-color-bg-surface-ai: #ede6fe;
+  --p-color-bg-fill-info-secondary: var(--color-azure-300);
+  --p-color-bg-fill-success-secondary: var(--color-lime-300);
+  --p-color-bg-fill-warning-secondary: var(--color-orange-300);
+  --p-color-bg-fill-caution-secondary: var(--color-gold-200);
+  --p-color-bg-fill-critical-secondary: var(--color-red-200);
+  --p-color-bg-surface-ai: var(--color-iris-200);
   --p-color-badge-bg-fill-info: var(--p-color-bg-fill-info-secondary);
   --p-color-badge-bg-fill-success: var(--p-color-bg-fill-success-secondary);
-  --p-color-badge-bg-fill-warning: #ffbf80;
+  --p-color-badge-bg-fill-warning: var(--color-orange-300);
   --p-color-badge-bg-fill-caution: var(--p-color-bg-fill-caution-secondary);
   --p-color-badge-bg-fill-critical: var(--p-color-bg-fill-critical-secondary);
   --p-color-badge-bg-fill-ai: var(--p-color-bg-surface-ai);
@@ -1554,77 +1936,77 @@
   --p-color-badge-text-critical: var(--p-color-text-critical-secondary);
   --p-color-badge-text-critical-on-bg-fill: var(--p-color-text-critical);
   --p-color-badge-text-ai: var(--p-color-text-ai);
-  --p-color-border-info: #8ce1f8;
-  --p-color-border-success: #c2f59e;
-  --p-color-border-warning: #ffe3c7;
-  --p-color-border-caution: #ffef9d;
-  --p-color-border-critical: #e2221a;
-  --p-color-border-ai: #ede6fe;
+  --p-color-border-info: var(--color-azure-300);
+  --p-color-border-success: var(--color-lime-200);
+  --p-color-border-warning: var(--color-orange-200);
+  --p-color-border-caution: var(--color-gold-300);
+  --p-color-border-critical: var(--color-red-600);
+  --p-color-border-ai: var(--color-iris-300);
 
-  --focus: #005bd3;
-  --focus-foreground: #004299;
-  --invert: #1a1a1a;
-  --invert-foreground: #fafafa;
-  --invert-hover: #303030;
-  --invert-muted: #b5b5b5;
-  --invert-border: rgba(255, 255, 255, 0.14);
+  --focus: var(--color-azure-600);
+  --focus-foreground: var(--color-azure-700);
+  --invert: var(--color-stone-900);
+  --invert-foreground: var(--color-stone-50);
+  --invert-hover: var(--color-stone-800);
+  --invert-muted: var(--color-stone-400);
+  --invert-border: var(--color-white-alpha-400);
   --top-bar-h: 3.25rem; /* 52px unified Shopify 2026 top bar */
 
   /* Data grid tokens */
   --grid-header-bg: var(--surface-secondary);
-  --grid-row-hover: color-mix(in srgb, var(--muted) 50%, transparent);
-  --grid-row-selected: color-mix(in srgb, var(--primary) 7%, transparent);
+  --grid-row-hover: color-mix(in oklch, var(--muted) 50%, transparent);
+  --grid-row-selected: color-mix(in oklch, var(--primary) 7%, transparent);
   --grid-border: var(--border-subdued);
 
   /* Typography Colors (WCAG AA >= 4.5:1 on #ffffff and #f7f7f7) */
-  --text: #303030;
-  --color-secondary: #616161;
-  --color-disabled: #8a8a8a;
+  --text: var(--color-stone-800);
+  --color-secondary: var(--color-stone-600);
+  --color-disabled: var(--color-stone-500);
 
-  /* Charts — Shopify Polaris Viz v2 light-theme series colors (oklch, converted from polaris-viz-core LIGHT_THEME) */
-  --chart-neutral: oklch(54.89% 0.0169 285.83);        /* gray-100 #70707B */
-  --chart-neutral-strong: oklch(45.03% 0.0194 285.59); /* gray-120 #545460 */
-  --chart-empty: oklch(94.94% 0.0013 286.37);          /* gray-20  #EEEEEF */
-  --chart-missing: oklch(84.33% 0.0055 286.28);        /* gray-40  #CBCBCF */
-  --chart-axis: oklch(65.62% 0.0132 286.03);           /* gray-80  #909099 */
-  --chart-compare: oklch(64.10% 0.1380 236.96);        /* comparison #0A97D5 */
+  /* Charts — 12 categorical series drawn from the Indisoftpro palette (consume via var(--chart-N)) */
+  --chart-neutral: var(--color-stone-600);
+  --chart-neutral-strong: var(--color-stone-700);
+  --chart-empty: var(--color-stone-100);
+  --chart-missing: var(--color-stone-300);
+  --chart-axis: var(--color-stone-500);
+  --chart-compare: var(--color-azure-600);
 
-  --chart-1: oklch(65.60% 0.1494 236.45);  /* light blue  #009CDF (Polaris "single" color, >=3:1 WCAG) */
-  --chart-2: oklch(52.99% 0.2347 286.26);  /* indigo      #6A42E9 */
-  --chart-3: oklch(62.16% 0.1718 267.40);  /* blue        #597EED */
-  --chart-4: oklch(62.16% 0.2034 340.12);  /* magenta     #D147AC */
-  --chart-5: oklch(64.92% 0.1165 194.87);  /* teal        #00A4A5 (>=3:1 WCAG) */
-  --chart-6: oklch(56.55% 0.2330 307.30);  /* purple      #9B3CDD */
-  --chart-7: oklch(67.95% 0.1587 292.59);  /* soft indigo #9C82F0 (>=3:1 WCAG) */
-  --chart-8: oklch(59.95% 0.1248 235.98);  /* deep sky    #128AC0 */
-  --chart-9: oklch(66.10% 0.1827 338.93);  /* soft magenta #D75EB7 */
-  --chart-10: oklch(53.75% 0.2148 265.41); /* royal blue  #305EE8 */
-  --chart-11: oklch(64.08% 0.1949 309.13); /* soft purple #AF63E4 */
-  --chart-12: oklch(81.15% 0.1294 194.91); /* aqua        #33DBDB */
+  --chart-1: var(--color-azure-500);
+  --chart-2: var(--color-iris-700);
+  --chart-3: var(--color-royal-600);
+  --chart-4: var(--color-raspberry-500);
+  --chart-5: var(--color-teal-600);
+  --chart-6: var(--color-amethyst-600);
+  --chart-7: var(--color-lime-600);
+  --chart-8: var(--color-gold-600);
+  --chart-9: var(--color-orange-600);
+  --chart-10: var(--color-jade-600);
+  --chart-11: var(--color-orchid-600);
+  --chart-12: var(--color-cerulean-600);
 
-  /* Sidebar Tokens (matches dark L0 shell) */
-  --sidebar: #1a1a1a;
-  --sidebar-accent: #303030;
-  --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #303030;
-  --sidebar-foreground: #ebebeb;
-  --sidebar-primary: #ffffff;
-  --sidebar-primary-foreground: #1a1a1a;
-  --sidebar-ring: rgba(255, 255, 255, 0.25);
+  /* Sidebar Tokens (mirror the light L0 shell) */
+  --sidebar: var(--shell-bg);
+  --sidebar-accent: var(--color-black-alpha-300);
+  --sidebar-accent-foreground: var(--color-stone-800);
+  --sidebar-border: var(--color-black-alpha-300);
+  --sidebar-foreground: var(--color-stone-700);
+  --sidebar-primary: var(--color-sky-800);
+  --sidebar-primary-foreground: var(--color-white);
+  --sidebar-ring: var(--color-black-alpha-600);
 
   /* Code & Assistant */
-  --code: #f6f6f7;
-  --code-foreground: #303030;
-  --code-highlight: rgba(0, 0, 0, 0.05);
-  --ai: #4308a7;
-  --ai-surface: #ede6fe;
-  --ai-field-bg: #faf5ff;
-  --ai-field-border: #d8b4fe;
-  --ai-field-accent: #7854f6;
-  --ai-field-glow: rgba(126, 92, 255, 0.16);
+  --code: var(--color-stone-50);
+  --code-foreground: var(--color-stone-800);
+  --code-highlight: var(--color-black-alpha-200);
+  --ai: var(--color-iris-800);
+  --ai-surface: var(--color-iris-200);
+  --ai-field-bg: var(--color-iris-100);
+  --ai-field-border: var(--color-iris-400);
+  --ai-field-accent: var(--color-iris-600);
+  --ai-field-glow: var(--color-iris-alpha-500);
   --panel-ai-w: 23.5%;
-  --highlight: #fffbed;
-  --avatar: #1a1a1a;
+  --highlight: var(--color-gold-50);
+  --avatar: var(--color-stone-900);
 
   /* Progressive Control Heights (`xs` -> `xl`) + Semantic Aliases */
   --control-h-xs: 1.5rem; /* 24px */
@@ -1662,75 +2044,75 @@
   --s-token-shadow-100-when-prefers-contrast-p1s0:
     var(--p-when-prefers-contrast) 0rem 0rem 0rem 0.0625rem
       var(--p-color-border-secondary),
-    0rem 0.3125rem 0.3125rem -0.15625rem #00000008,
-    0rem 0.1875rem 0.1875rem -0.09375rem #00000005,
-    0rem 0.125rem 0.125rem -0.0625rem #00000005,
-    0rem 0.0625rem 0.0625rem -0.03125rem #00000008,
-    0rem 0.03125rem 0.03125rem 0rem #0000000a,
-    0rem 0rem 0rem 0.0625rem #0000000f;
+    0rem 0.3125rem 0.3125rem -0.15625rem oklch(0% 0 0 / 3%),
+    0rem 0.1875rem 0.1875rem -0.09375rem oklch(0% 0 0 / 2%),
+    0rem 0.125rem 0.125rem -0.0625rem oklch(0% 0 0 / 2%),
+    0rem 0.0625rem 0.0625rem -0.03125rem oklch(0% 0 0 / 3%),
+    0rem 0.03125rem 0.03125rem 0rem oklch(0% 0 0 / 4%),
+    0rem 0rem 0rem 0.0625rem oklch(0% 0 0 / 6%);
   --p-shadow-100: var(
     --s-token-shadow-100-when-prefers-contrast-p1s0,
-    0rem 0.3125rem 0.3125rem -0.15625rem rgba(0, 0, 0, 0.03),
-    0rem 0.1875rem 0.1875rem -0.09375rem #00000005,
-    0rem 0.125rem 0.125rem -0.0625rem #00000005,
-    0rem 0.0625rem 0.0625rem -0.03125rem #00000008,
-    0rem 0.03125rem 0.03125rem 0rem #0000000a,
-    0rem 0rem 0rem 0.0625rem #0000000f
+    0rem 0.3125rem 0.3125rem -0.15625rem oklch(0% 0 0 / 3%),
+    0rem 0.1875rem 0.1875rem -0.09375rem oklch(0% 0 0 / 2%),
+    0rem 0.125rem 0.125rem -0.0625rem oklch(0% 0 0 / 2%),
+    0rem 0.0625rem 0.0625rem -0.03125rem oklch(0% 0 0 / 3%),
+    0rem 0.03125rem 0.03125rem 0rem oklch(0% 0 0 / 4%),
+    0rem 0rem 0rem 0.0625rem oklch(0% 0 0 / 6%)
   );
   --s-token-shadow-200-when-prefers-contrast-p1s0:
-    var(--p-when-prefers-contrast) 0rem 0rem 0rem 0.0625rem #d0d0d0,
-    0rem 0.5rem 0.625rem -0.3125rem #00000014,
-    0rem 0.3125rem 0.3125rem -0.15625rem #00000008,
-    0rem 0.1875rem 0.1875rem -0.09375rem #00000005,
-    0rem 0.125rem 0.125rem -0.0625rem #00000005,
-    0rem 0.0625rem 0.0625rem -0.03125rem #00000008,
-    0rem 0.03125rem 0.03125rem 0rem #0000000a,
-    0rem 0rem 0rem 0.0625rem #0000000f;
+    var(--p-when-prefers-contrast) 0rem 0rem 0rem 0.0625rem var(--color-stone-300),
+    0rem 0.5rem 0.625rem -0.3125rem oklch(0% 0 0 / 8%),
+    0rem 0.3125rem 0.3125rem -0.15625rem oklch(0% 0 0 / 3%),
+    0rem 0.1875rem 0.1875rem -0.09375rem oklch(0% 0 0 / 2%),
+    0rem 0.125rem 0.125rem -0.0625rem oklch(0% 0 0 / 2%),
+    0rem 0.0625rem 0.0625rem -0.03125rem oklch(0% 0 0 / 3%),
+    0rem 0.03125rem 0.03125rem 0rem oklch(0% 0 0 / 4%),
+    0rem 0rem 0rem 0.0625rem oklch(0% 0 0 / 6%);
   --p-shadow-200: var(
     --s-token-shadow-200-when-prefers-contrast-p1s0,
-    0rem 0.5rem 0.625rem -0.3125rem rgba(0, 0, 0, 0.08),
-    0rem 0.3125rem 0.3125rem -0.15625rem #00000008,
-    0rem 0.1875rem 0.1875rem -0.09375rem #00000005,
-    0rem 0.125rem 0.125rem -0.0625rem #00000005,
-    0rem 0.0625rem 0.0625rem -0.03125rem #00000008,
-    0rem 0.03125rem 0.03125rem 0rem #0000000a,
-    0rem 0rem 0rem 0.0625rem #0000000f
+    0rem 0.5rem 0.625rem -0.3125rem oklch(0% 0 0 / 8%),
+    0rem 0.3125rem 0.3125rem -0.15625rem oklch(0% 0 0 / 3%),
+    0rem 0.1875rem 0.1875rem -0.09375rem oklch(0% 0 0 / 2%),
+    0rem 0.125rem 0.125rem -0.0625rem oklch(0% 0 0 / 2%),
+    0rem 0.0625rem 0.0625rem -0.03125rem oklch(0% 0 0 / 3%),
+    0rem 0.03125rem 0.03125rem 0rem oklch(0% 0 0 / 4%),
+    0rem 0rem 0rem 0.0625rem oklch(0% 0 0 / 6%)
   );
   --p-shadow-300:
-    0rem 0.5rem 1.5rem -0.5rem #00000047, 0rem 0.5rem 1rem -0.25rem #0000000d,
-    0rem 0.1875rem 0.375rem 0rem #0000000d,
-    0rem 0.125rem 0.25rem 0rem #0000000d,
-    0rem 0.0625rem 0.125rem 0rem #0000000d, 0rem 0rem 0rem 0.0625rem #0000000f;
+    0rem 0.5rem 1.5rem -0.5rem oklch(0% 0 0 / 28%), 0rem 0.5rem 1rem -0.25rem oklch(0% 0 0 / 5%),
+    0rem 0.1875rem 0.375rem 0rem oklch(0% 0 0 / 5%),
+    0rem 0.125rem 0.25rem 0rem oklch(0% 0 0 / 5%),
+    0rem 0.0625rem 0.125rem 0rem oklch(0% 0 0 / 5%), 0rem 0rem 0rem 0.0625rem oklch(0% 0 0 / 6%);
   --p-shadow-400:
-    0rem 1.25rem 2rem -0.75rem #00000033,
-    0rem 0.625rem 1rem -0.375rem #00000014,
-    0rem 0.1875rem 0.375rem 0rem #00000014,
-    0rem 0.125rem 0.25rem 0rem #00000014,
-    0rem 0.0625rem 0.125rem 0rem #0000000d, 0rem 0rem 0rem 0.0625rem #0000000f;
+    0rem 1.25rem 2rem -0.75rem oklch(0% 0 0 / 20%),
+    0rem 0.625rem 1rem -0.375rem oklch(0% 0 0 / 8%),
+    0rem 0.1875rem 0.375rem 0rem oklch(0% 0 0 / 8%),
+    0rem 0.125rem 0.25rem 0rem oklch(0% 0 0 / 8%),
+    0rem 0.0625rem 0.125rem 0rem oklch(0% 0 0 / 5%), 0rem 0rem 0rem 0.0625rem oklch(0% 0 0 / 6%);
   --p-shadow-500:
-    0rem 1.5rem 2.25rem -0.75rem #0000001f,
-    0rem 1.5rem 1.5rem -0.75rem #00000014, 0rem 0.5rem 1rem -0.375rem #00000014,
-    0rem 0.1875rem 0.375rem 0rem #00000014,
-    0rem 0.125rem 0.25rem 0rem #00000014,
-    0rem 0.0625rem 0.125rem 0rem #0000000d, 0rem 0rem 0rem 0.0625rem #0000000f;
+    0rem 1.5rem 2.25rem -0.75rem oklch(0% 0 0 / 12%),
+    0rem 1.5rem 1.5rem -0.75rem oklch(0% 0 0 / 8%), 0rem 0.5rem 1rem -0.375rem oklch(0% 0 0 / 8%),
+    0rem 0.1875rem 0.375rem 0rem oklch(0% 0 0 / 8%),
+    0rem 0.125rem 0.25rem 0rem oklch(0% 0 0 / 8%),
+    0rem 0.0625rem 0.125rem 0rem oklch(0% 0 0 / 5%), 0rem 0rem 0rem 0.0625rem oklch(0% 0 0 / 6%);
   --p-shadow-600:
-    0rem 1.5rem 3.5rem -0.75rem #0000003d,
-    0rem 1.5rem 1.5rem -0.75rem #0000001f,
-    0rem 0.1875rem 0.375rem 0rem #0000000d,
-    0rem 0.125rem 0.25rem 0rem #0000000d,
-    0rem 0.0625rem 0.125rem 0rem #0000000d, 0rem 0rem 0rem 0.0625rem #00000012;
+    0rem 1.5rem 3.5rem -0.75rem oklch(0% 0 0 / 24%),
+    0rem 1.5rem 1.5rem -0.75rem oklch(0% 0 0 / 12%),
+    0rem 0.1875rem 0.375rem 0rem oklch(0% 0 0 / 5%),
+    0rem 0.125rem 0.25rem 0rem oklch(0% 0 0 / 5%),
+    0rem 0.0625rem 0.125rem 0rem oklch(0% 0 0 / 5%), 0rem 0rem 0rem 0.0625rem oklch(0% 0 0 / 7%);
   --p-shadow-bevel-100:
-    0.0625rem 0rem 0rem 0rem #00000021 inset,
-    -0.0625rem 0rem 0rem 0rem #00000021 inset,
-    0rem -0.0625rem 0rem 0rem #0000002b inset,
-    0rem 0.0625rem 0rem 0rem #cccccc80 inset;
+    0.0625rem 0rem 0rem 0rem oklch(0% 0 0 / 13%) inset,
+    -0.0625rem 0rem 0rem 0rem oklch(0% 0 0 / 13%) inset,
+    0rem -0.0625rem 0rem 0rem oklch(0% 0 0 / 17%) inset,
+    0rem 0.0625rem 0rem 0rem color-mix(in oklch, var(--color-stone-300) 50%, transparent) inset;
   --p-shadow-inset-100:
-    0rem 0.0625rem 0.125rem 0rem #1a1a1a26 inset,
-    0rem 0.0625rem 0.0625rem 0rem #1a1a1a26 inset;
+    0rem 0.0625rem 0.125rem 0rem oklch(0% 0 0 / 15%) inset,
+    0rem 0.0625rem 0.0625rem 0rem oklch(0% 0 0 / 15%) inset;
   --p-shadow-inset-200:
-    0rem 0.125rem 0.0625rem 0rem #1a1a1a33 inset,
-    0.0625rem 0rem 0.0625rem 0rem #1a1a1a1f inset,
-    -0.0625rem 0rem 0rem 0rem #1a1a1a1f inset;
+    0rem 0.125rem 0.0625rem 0rem oklch(0% 0 0 / 20%) inset,
+    0.0625rem 0rem 0.0625rem 0rem oklch(0% 0 0 / 12%) inset,
+    -0.0625rem 0rem 0rem 0rem oklch(0% 0 0 / 12%) inset;
   --s-token-shadow-button-when-prefers-contrast-p1s0: var(
       --p-when-prefers-contrast
     )
@@ -1749,10 +2131,10 @@
     inset 0rem 0rem 0rem 0.0625rem var(--p-color-border-hover);
   --p-shadow-button-hover: var(
     --s-token-shadow-button-hover-when-prefers-contrast-p1s0,
-    0rem 0.0625rem 0rem 0rem #ebebeb inset,
-    -0.0625rem 0rem 0rem 0rem #ebebeb inset,
-    0.0625rem 0rem 0rem 0rem #ebebeb inset,
-    0rem -0.0625rem 0rem 0rem #ccc inset
+    0rem 0.0625rem 0rem 0rem var(--color-stone-100) inset,
+    -0.0625rem 0rem 0rem 0rem var(--color-stone-100) inset,
+    0.0625rem 0rem 0rem 0rem var(--color-stone-100) inset,
+    0rem -0.0625rem 0rem 0rem var(--color-stone-300) inset
   );
   --s-token-shadow-button-inset-when-prefers-contrast-p1s0: var(
       --p-when-prefers-contrast
@@ -1760,46 +2142,46 @@
     inset 0rem 0rem 0rem 0.0625rem var(--p-color-border);
   --p-shadow-button-inset: var(
     --s-token-shadow-button-inset-when-prefers-contrast-p1s0,
-    inset 0rem 0.125rem 0.375rem -0.0625rem rgba(0, 0, 0, 0.07),
-    inset 0rem 0.1875rem 0.125rem -0.125rem #0000000d,
-    inset 0rem 0.125rem 0.1875rem -0.125rem #00000008,
-    inset 0rem 0.0625rem 0.0625rem -0.03125rem #0000000f,
-    inset 0rem 0rem 0rem 0.03125rem #0000000d
+    inset 0rem 0.125rem 0.375rem -0.0625rem oklch(0% 0 0 / 7%),
+    inset 0rem 0.1875rem 0.125rem -0.125rem oklch(0% 0 0 / 5%),
+    inset 0rem 0.125rem 0.1875rem -0.125rem oklch(0% 0 0 / 3%),
+    inset 0rem 0.0625rem 0.0625rem -0.03125rem oklch(0% 0 0 / 6%),
+    inset 0rem 0rem 0rem 0.03125rem oklch(0% 0 0 / 5%)
   );
   --p-shadow-button-primary:
-    0rem 0.0625rem 0.03125rem -0.03125rem #00000021,
-    0rem 0.0625rem 0.125rem -0.03125rem #00000021,
-    0rem 0.25rem 0.375rem -0.125rem #00000021,
-    0rem 0.125rem 0.1875rem -0.09375rem #00000021,
-    inset 0rem 0rem 0.25rem 0.0625rem #101010,
-    inset 0rem 0rem 0.25rem 0.125rem #ffffff1a,
-    inset 0rem 0rem 0.75rem -0.375rem #ffffffbf;
+    0rem 0.0625rem 0.03125rem -0.03125rem oklch(0% 0 0 / 13%),
+    0rem 0.0625rem 0.125rem -0.03125rem oklch(0% 0 0 / 13%),
+    0rem 0.25rem 0.375rem -0.125rem oklch(0% 0 0 / 13%),
+    0rem 0.125rem 0.1875rem -0.09375rem oklch(0% 0 0 / 13%),
+    inset 0rem 0rem 0.25rem 0.0625rem var(--color-sky-950),
+    inset 0rem 0rem 0.25rem 0.125rem oklch(100% 0 0 / 10%),
+    inset 0rem 0rem 0.75rem -0.375rem oklch(100% 0 0 / 75%);
   --p-shadow-button-primary-hover:
-    0rem 0.0625rem 0.03125rem -0.03125rem #00000021,
-    0rem 0.0625rem 0.125rem -0.03125rem #00000021,
-    0rem 0.25rem 0.375rem -0.125rem #00000021,
-    0rem 0.125rem 0.1875rem -0.09375rem #00000021,
-    inset 0rem 0rem 0.25rem 0.0625rem #101010,
-    inset 0rem 0rem 0.25rem 0.125rem #ffffff1a,
-    inset 0rem 0rem 0.75rem -0.375rem #ffffffbf;
+    0rem 0.0625rem 0.03125rem -0.03125rem oklch(0% 0 0 / 13%),
+    0rem 0.0625rem 0.125rem -0.03125rem oklch(0% 0 0 / 13%),
+    0rem 0.25rem 0.375rem -0.125rem oklch(0% 0 0 / 13%),
+    0rem 0.125rem 0.1875rem -0.09375rem oklch(0% 0 0 / 13%),
+    inset 0rem 0rem 0.25rem 0.0625rem var(--color-sky-950),
+    inset 0rem 0rem 0.25rem 0.125rem oklch(100% 0 0 / 10%),
+    inset 0rem 0rem 0.75rem -0.375rem oklch(100% 0 0 / 75%);
   --p-shadow-button-primary-inset:
-    0rem 0.0625rem 0.03125rem -0.03125rem #00000021,
-    inset 0rem 0rem 0.75rem -0.375rem #ffffffbf,
-    inset 0rem 0rem 0.25rem 0.125rem #ffffff1a,
-    inset 0rem 0rem 0.25rem 0.0625rem #101010;
+    0rem 0.0625rem 0.03125rem -0.03125rem oklch(0% 0 0 / 13%),
+    inset 0rem 0rem 0.75rem -0.375rem oklch(100% 0 0 / 75%),
+    inset 0rem 0rem 0.25rem 0.125rem oklch(100% 0 0 / 10%),
+    inset 0rem 0rem 0.25rem 0.0625rem var(--color-sky-950);
   --s-token-shadow-button-primary-critical-when-prefers-contrast-p1s0: var(
       --p-when-prefers-contrast
     )
     none;
   --p-shadow-button-primary-critical: var(
     --s-token-shadow-button-primary-critical-when-prefers-contrast-p1s0,
-    0rem 0.0625rem 0.03125rem -0.03125rem rgba(229, 0, 0, 0.16),
-    0rem 0.0625rem 0.125rem -0.03125rem #e5000029,
-    0rem 0.25rem 0.375rem -0.125rem #e5000029,
-    0rem 0.125rem 0.1875rem -0.09375rem #ff00001a,
-    inset 0rem 0rem 0.25rem 0.0625rem #f50000,
-    inset 0rem 0rem 0.25rem 0.125rem #ffffff1a,
-    inset 0rem 0rem 0.75rem -0.375rem #ffffffbf
+    0rem 0.0625rem 0.03125rem -0.03125rem color-mix(in oklch, var(--color-red-500) 16%, transparent),
+    0rem 0.0625rem 0.125rem -0.03125rem color-mix(in oklch, var(--color-red-500) 16%, transparent),
+    0rem 0.25rem 0.375rem -0.125rem color-mix(in oklch, var(--color-red-500) 16%, transparent),
+    0rem 0.125rem 0.1875rem -0.09375rem color-mix(in oklch, var(--color-red-500) 10%, transparent),
+    inset 0rem 0rem 0.25rem 0.0625rem var(--color-red-500),
+    inset 0rem 0rem 0.25rem 0.125rem oklch(100% 0 0 / 10%),
+    inset 0rem 0rem 0.75rem -0.375rem oklch(100% 0 0 / 75%)
   );
   --s-token-shadow-button-primary-critical-hover-when-prefers-contrast-p1s0: var(
       --p-when-prefers-contrast
@@ -1807,13 +2189,13 @@
     none;
   --p-shadow-button-primary-critical-hover: var(
     --s-token-shadow-button-primary-critical-hover-when-prefers-contrast-p1s0,
-    0rem 0.0625rem 0.03125rem -0.03125rem rgba(229, 0, 0, 0.12),
-    0rem 0.0625rem 0.125rem -0.03125rem #e500001f,
-    0rem 0.25rem 0.375rem -0.125rem #e500001f,
-    0rem 0.125rem 0.1875rem -0.09375rem #ff00001f,
-    inset 0rem 0rem 0.25rem 0.0625rem #f50000,
-    inset 0rem 0rem 0.25rem 0.125rem #ffffff1a,
-    inset 0rem 0rem 0.75rem -0.375rem #ffffffbf
+    0rem 0.0625rem 0.03125rem -0.03125rem color-mix(in oklch, var(--color-red-500) 12%, transparent),
+    0rem 0.0625rem 0.125rem -0.03125rem color-mix(in oklch, var(--color-red-500) 12%, transparent),
+    0rem 0.25rem 0.375rem -0.125rem color-mix(in oklch, var(--color-red-500) 12%, transparent),
+    0rem 0.125rem 0.1875rem -0.09375rem color-mix(in oklch, var(--color-red-500) 12%, transparent),
+    inset 0rem 0rem 0.25rem 0.0625rem var(--color-red-500),
+    inset 0rem 0rem 0.25rem 0.125rem oklch(100% 0 0 / 10%),
+    inset 0rem 0rem 0.75rem -0.375rem oklch(100% 0 0 / 75%)
   );
   --s-token-shadow-button-primary-critical-inset-when-prefers-contrast-p1s0: var(
       --p-when-prefers-contrast
@@ -1821,89 +2203,89 @@
     none;
   --p-shadow-button-primary-critical-inset: var(
     --s-token-shadow-button-primary-critical-inset-when-prefers-contrast-p1s0,
-    0rem 0.0625rem 0.03125rem -0.03125rem rgba(0, 0, 0, 0.13),
-    inset 0rem 0rem 0.75rem -0.375rem #ffffffbf,
-    inset 0rem 0rem 0.25rem 0.125rem #ffffff1a,
-    inset 0rem 0rem 0.25rem 0.0625rem #e0000b
+    0rem 0.0625rem 0.03125rem -0.03125rem oklch(0% 0 0 / 13%),
+    inset 0rem 0rem 0.75rem -0.375rem oklch(100% 0 0 / 75%),
+    inset 0rem 0rem 0.25rem 0.125rem oklch(100% 0 0 / 10%),
+    inset 0rem 0rem 0.25rem 0.0625rem var(--color-red-500)
   );
   --p-shadow-button-primary-success:
-    0rem -0.0625rem 0rem 0.0625rem #0c5132cc inset,
-    0rem 0rem 0rem 0.0625rem #136f45cc inset,
-    0rem 0.03125rem 0rem 0.09375rem #ffffff40 inset;
+    0rem -0.0625rem 0rem 0.0625rem color-mix(in oklch, var(--color-jade-700) 80%, transparent) inset,
+    0rem 0rem 0rem 0.0625rem color-mix(in oklch, var(--color-jade-600) 80%, transparent) inset,
+    0rem 0.03125rem 0rem 0.09375rem oklch(100% 0 0 / 25%) inset;
   --p-shadow-button-primary-success-hover:
-    0rem 0.0625rem 0rem 0rem #ffffff7a inset,
-    0.0625rem 0rem 0rem 0rem #ffffff33 inset,
-    -0.0625rem 0rem 0rem 0rem #ffffff33 inset,
-    0rem -0.09375rem 0rem 0rem #00000040 inset;
+    0rem 0.0625rem 0rem 0rem oklch(100% 0 0 / 48%) inset,
+    0.0625rem 0rem 0rem 0rem oklch(100% 0 0 / 20%) inset,
+    -0.0625rem 0rem 0rem 0rem oklch(100% 0 0 / 20%) inset,
+    0rem -0.09375rem 0rem 0rem oklch(0% 0 0 / 25%) inset;
   --p-shadow-button-primary-success-inset:
-    -0.0625rem 0rem 0.0625rem 0rem #00000033 inset,
-    0.0625rem 0rem 0.0625rem 0rem #00000033 inset,
-    0rem 0.125rem 0rem 0rem #00000099 inset;
-  --p-shadow-border-inset: 0rem 0rem 0rem 0.0625rem #00000014 inset;
+    -0.0625rem 0rem 0.0625rem 0rem oklch(0% 0 0 / 20%) inset,
+    0.0625rem 0rem 0.0625rem 0rem oklch(0% 0 0 / 20%) inset,
+    0rem 0.125rem 0rem 0rem oklch(0% 0 0 / 60%) inset;
+  --p-shadow-border-inset: 0rem 0rem 0rem 0.0625rem oklch(0% 0 0 / 8%) inset;
   --p-shadow-choice-checked:
-    0rem 0.0625rem 0.0625rem -0.03125rem #00000021,
-    inset 0rem 0rem 0rem 0.03125rem #00000066,
-    inset 0rem 0.09375rem 0.125rem -0.0625rem #ffffff6b;
+    0rem 0.0625rem 0.0625rem -0.03125rem oklch(0% 0 0 / 13%),
+    inset 0rem 0rem 0rem 0.03125rem oklch(0% 0 0 / 40%),
+    inset 0rem 0.09375rem 0.125rem -0.0625rem oklch(100% 0 0 / 42%);
   --p-shadow-choice-critical-checked:
-    0rem 0.0625rem 0.0625rem -0.03125rem #00000021,
-    inset 0rem 0rem 0rem 0.03125rem #0000001a,
-    inset 0rem 0.09375rem 0.125rem -0.0625rem #ffffff6b;
-  --p-shadow-checkbox-unchecked: inset 0 0 0 1px #8a8a8a;
-  --p-shadow-checkbox-hover: inset 0 0 0 1px #303030;
-  --p-shadow-checkbox-disabled: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
-  --p-shadow-grid-pinned: 0 0 8px 0 rgba(0, 0, 0, 0.06);
+    0rem 0.0625rem 0.0625rem -0.03125rem oklch(0% 0 0 / 13%),
+    inset 0rem 0rem 0rem 0.03125rem oklch(0% 0 0 / 10%),
+    inset 0rem 0.09375rem 0.125rem -0.0625rem oklch(100% 0 0 / 42%);
+  --p-shadow-checkbox-unchecked: inset 0 0 0 1px var(--color-stone-500);
+  --p-shadow-checkbox-hover: inset 0 0 0 1px var(--color-stone-800);
+  --p-shadow-checkbox-disabled: inset 0 0 0 1px oklch(0% 0 0 / 12%);
+  --p-shadow-grid-pinned: 0 0 8px 0 oklch(0% 0 0 / 6%);
   --s-token-shadow-input-when-prefers-contrast-p1s0:
-    var(--p-when-prefers-contrast) 0rem 0.125rem 0.1875rem -0.0625rem #0000000a,
-    0rem 0.1875rem 0.25rem -0.09375rem #0000000a,
+    var(--p-when-prefers-contrast) 0rem 0.125rem 0.1875rem -0.0625rem oklch(0% 0 0 / 4%),
+    0rem 0.1875rem 0.25rem -0.09375rem oklch(0% 0 0 / 4%),
     0rem 0rem 0rem 0.0625rem var(--p-color-border);
   --p-shadow-input: var(
     --s-token-shadow-input-when-prefers-contrast-p1s0,
-    0rem 0.125rem 0.1875rem -0.0625rem rgba(0, 0, 0, 0.04),
-    0rem 0.1875rem 0.25rem -0.09375rem #0000000a,
-    0rem 0rem 0rem 0.0625rem #00000021
+    0rem 0.125rem 0.1875rem -0.0625rem oklch(0% 0 0 / 4%),
+    0rem 0.1875rem 0.25rem -0.09375rem oklch(0% 0 0 / 4%),
+    0rem 0rem 0rem 0.0625rem oklch(0% 0 0 / 13%)
   );
   --p-shadow-input-ai:
-    0 0 0.5rem 0.0625rem #7e5cff0d inset,
-    0 0.125rem 0.1875rem -0.0625rem #0000000a,
-    0 0.1875rem 0.25rem -0.09375rem #0000000a,
-    0 0.25rem 0.3125rem -0.125rem #0000000a, 0 0 0 0.0625rem #7e5cff;
+    0 0 0.5rem 0.0625rem color-mix(in oklch, var(--color-iris-600) 5%, transparent) inset,
+    0 0.125rem 0.1875rem -0.0625rem oklch(0% 0 0 / 4%),
+    0 0.1875rem 0.25rem -0.09375rem oklch(0% 0 0 / 4%),
+    0 0.25rem 0.3125rem -0.125rem oklch(0% 0 0 / 4%), 0 0 0 0.0625rem var(--color-iris-600);
   --s-token-shadow-input-ai-focus-when-prefers-contrast-p1s0: var(
       --p-when-prefers-contrast
     )
     var(--p-shadow-input-focus);
   --p-shadow-input-ai-focus: var(
     --s-token-shadow-input-ai-focus-when-prefers-contrast-p1s0,
-    0rem 0.125rem 0.1875rem -0.0625rem rgba(0, 0, 0, 0.04),
-    0rem 0.1875rem 0.25rem -0.09375rem #0000000a,
-    0rem 0.25rem 0.3125rem -0.125rem #0000000a,
+    0rem 0.125rem 0.1875rem -0.0625rem oklch(0% 0 0 / 4%),
+    0rem 0.1875rem 0.25rem -0.09375rem oklch(0% 0 0 / 4%),
+    0rem 0.25rem 0.3125rem -0.125rem oklch(0% 0 0 / 4%),
     0rem 0rem 0rem 0.0625rem var(--p-color-border-ai-secondary),
-    0rem 0rem 0rem 0.1875rem rgba(126, 92, 255, 0.16),
-    inset 0rem 0rem 0.5rem 0.0625rem rgba(126, 92, 255, 0.06)
+    0rem 0rem 0rem 0.1875rem color-mix(in oklch, var(--color-iris-600) 16%, transparent),
+    inset 0rem 0rem 0.5rem 0.0625rem color-mix(in oklch, var(--color-iris-600) 6%, transparent)
   );
   --s-token-shadow-input-disabled-when-mobile-p1s0: var(--p-when-mobile) inset
-    0rem 0rem 0rem 0.125rem #d0d0d0;
+    0rem 0rem 0rem 0.125rem var(--color-stone-300);
   --p-shadow-input-disabled: var(
     --s-token-shadow-input-disabled-when-mobile-p1s0,
-    0rem 0rem 0rem 0.0625rem rgba(0, 0, 0, 0.1)
+    0rem 0rem 0rem 0.0625rem oklch(0% 0 0 / 10%)
   );
   --p-shadow-input-critical:
-    0rem 0rem 0rem 0.0625rem #eb0014,
-    0rem 0.25rem 0.3125rem -0.125rem #0000000a,
-    0rem 0.1875rem 0.25rem -0.09375rem #0000000a,
-    0rem 0.125rem 0.1875rem -0.0625rem #0000000a,
-    inset 0rem 0rem 0.5rem 0.0625rem #e03d500d;
+    0rem 0rem 0rem 0.0625rem var(--color-red-500),
+    0rem 0.25rem 0.3125rem -0.125rem oklch(0% 0 0 / 4%),
+    0rem 0.1875rem 0.25rem -0.09375rem oklch(0% 0 0 / 4%),
+    0rem 0.125rem 0.1875rem -0.0625rem oklch(0% 0 0 / 4%),
+    inset 0rem 0rem 0.5rem 0.0625rem color-mix(in oklch, var(--color-red-500) 5%, transparent);
   --s-token-shadow-input-critical-focus-when-prefers-contrast-p1s0: var(
       --p-when-prefers-contrast
     )
     var(--p-shadow-input-focus);
   --p-shadow-input-critical-focus: var(
     --s-token-shadow-input-critical-focus-when-prefers-contrast-p1s0,
-    0 0 0.5rem 0.0625rem rgba(255, 43, 58, 0.05) inset,
-    0 0 0 0.1875rem #ff2b3a24,
-    0 0 0 0.0625rem #ff2b3a,
-    0.25rem 0.3125rem -0.125rem #0000000a,
-    0.1875rem 0.25rem -0.09375rem #0000000a,
-    0.125rem 0.1875rem -0.0625rem #0000000a
+    0 0 0.5rem 0.0625rem color-mix(in oklch, var(--color-red-500) 5%, transparent) inset,
+    0 0 0 0.1875rem color-mix(in oklch, var(--color-red-500) 14%, transparent),
+    0 0 0 0.0625rem var(--color-red-500),
+    0.25rem 0.3125rem -0.125rem oklch(0% 0 0 / 4%),
+    0.1875rem 0.25rem -0.09375rem oklch(0% 0 0 / 4%),
+    0.125rem 0.1875rem -0.0625rem oklch(0% 0 0 / 4%)
   );
   --p-shadow-input-error: var(--p-shadow-input-critical);
   --p-shadow-input-error-focus: var(--p-shadow-input-critical-focus);
@@ -1917,24 +2299,24 @@
     --s-token-shadow-input-focus-when-prefers-contrast-p1s0,
     var(
       --s-token-shadow-input-focus-when-mobile-p1s0,
-      0rem 0.125rem 0.1875rem -0.0625rem rgba(0, 0, 0, 0.04),
-      0rem 0.1875rem 0.25rem -0.09375rem #0000000a,
-      0rem 0.25rem 0.3125rem -0.125rem #0000000a,
+      0rem 0.125rem 0.1875rem -0.0625rem oklch(0% 0 0 / 4%),
+      0rem 0.1875rem 0.25rem -0.09375rem oklch(0% 0 0 / 4%),
+      0rem 0.25rem 0.3125rem -0.125rem oklch(0% 0 0 / 4%),
       0rem 0rem 0rem 0.0625rem var(--p-color-border-focus),
-      0rem 0rem 0rem 0.1875rem #3573f60f,
-      0rem 0.25rem 1.25rem 0.125rem #3573f60f,
-      inset 0rem 0rem 0.5rem 0.0625rem #3573f60d
+      0rem 0rem 0rem 0.1875rem color-mix(in oklch, var(--color-azure-500) 6%, transparent),
+      0rem 0.25rem 1.25rem 0.125rem color-mix(in oklch, var(--color-azure-500) 6%, transparent),
+      inset 0rem 0rem 0.5rem 0.0625rem color-mix(in oklch, var(--color-azure-500) 5%, transparent)
     )
   );
   --s-token-shadow-input-strong-when-prefers-contrast-p1s0:
-    var(--p-when-prefers-contrast) 0rem 0.125rem 0.1875rem -0.0625rem #0000000a,
-    0rem 0.1875rem 0.25rem -0.09375rem #0000000a,
+    var(--p-when-prefers-contrast) 0rem 0.125rem 0.1875rem -0.0625rem oklch(0% 0 0 / 4%),
+    0rem 0.1875rem 0.25rem -0.09375rem oklch(0% 0 0 / 4%),
     0rem 0rem 0rem 0.0625rem var(--p-color-border-hover);
   --p-shadow-input-strong: var(
     --s-token-shadow-input-strong-when-prefers-contrast-p1s0,
-    0rem 0.125rem 0.1875rem -0.0625rem rgba(0, 0, 0, 0.04),
-    0rem 0.1875rem 0.25rem -0.09375rem #0000000a,
-    0rem 0rem 0rem 0.0625rem #00000033
+    0rem 0.125rem 0.1875rem -0.0625rem oklch(0% 0 0 / 4%),
+    0rem 0.1875rem 0.25rem -0.09375rem oklch(0% 0 0 / 4%),
+    0rem 0rem 0rem 0.0625rem oklch(0% 0 0 / 20%)
   );
   --s-token-shadow-item-focus-when-prefers-contrast-p1s0: var(
       --p-when-prefers-contrast
@@ -1943,8 +2325,8 @@
   --p-shadow-item-focus: var(
     --s-token-shadow-item-focus-when-prefers-contrast-p1s0,
     inset 0 0 0 0.0625rem var(--p-color-border-focus),
-    inset 0 0 0.5rem 0.0625rem #5083f00d,
-    inset 0 0.25rem 1.25rem 0.125rem #5083f00f
+    inset 0 0 0.5rem 0.0625rem color-mix(in oklch, var(--color-azure-500) 5%, transparent),
+    inset 0 0.25rem 1.25rem 0.125rem color-mix(in oklch, var(--color-azure-500) 6%, transparent)
   );
   --s-token-shadow-nav-item-active-when-prefers-contrast-p1s0: var(
       --p-when-prefers-contrast
@@ -1952,105 +2334,105 @@
     var(--p-shadow-button-inset);
   --p-shadow-nav-item-active: var(
     --s-token-shadow-nav-item-active-when-prefers-contrast-p1s0,
-    inset 0rem 0rem 0.75rem rgba(255, 255, 255, 0.04),
-    inset 0rem 0.0625rem 0.0625rem #ffffff0a,
-    inset 0rem 0rem 0rem 0.0625rem #ffffff05
+    inset 0rem 0rem 0.75rem oklch(100% 0 0 / 4%),
+    inset 0rem 0.0625rem 0.0625rem oklch(100% 0 0 / 4%),
+    inset 0rem 0rem 0rem 0.0625rem oklch(100% 0 0 / 2%)
   );
   --s-token-shadow-nav-selected-when-prefers-contrast-p1s0:
-    var(--p-when-prefers-contrast) 0rem 0rem 0rem 0.0625rem #8c8c8c,
-    0rem 0rem 0rem 0.0625rem #ffffff05 inset,
-    0rem 0.0625rem 0.0625rem 0rem #ffffff0f inset,
-    0rem 0rem 0.75rem 0.0625rem #ffffff0f inset,
-    0rem 0.0625rem 0.125rem 0rem #0000001a, 0rem 0rem 0rem 0.0625rem #0000001a;
+    var(--p-when-prefers-contrast) 0rem 0rem 0rem 0.0625rem var(--color-stone-500),
+    0rem 0rem 0rem 0.0625rem oklch(100% 0 0 / 2%) inset,
+    0rem 0.0625rem 0.0625rem 0rem oklch(100% 0 0 / 6%) inset,
+    0rem 0rem 0.75rem 0.0625rem oklch(100% 0 0 / 6%) inset,
+    0rem 0.0625rem 0.125rem 0rem oklch(0% 0 0 / 10%), 0rem 0rem 0rem 0.0625rem oklch(0% 0 0 / 10%);
   --p-shadow-nav-selected: var(
     --s-token-shadow-nav-selected-when-prefers-contrast-p1s0,
-    0rem 0rem 0rem 0.0625rem rgba(255, 255, 255, 0.02) inset,
-    0rem 0.0625rem 0.0625rem 0rem #ffffff0f inset,
-    0rem 0rem 0.75rem 0.0625rem #ffffff0f inset,
-    0rem 0.0625rem 0.125rem 0rem #0000001a,
-    0rem 0rem 0rem 0.0625rem #0000001a
+    0rem 0rem 0rem 0.0625rem oklch(100% 0 0 / 2%) inset,
+    0rem 0.0625rem 0.0625rem 0rem oklch(100% 0 0 / 6%) inset,
+    0rem 0rem 0.75rem 0.0625rem oklch(100% 0 0 / 6%) inset,
+    0rem 0.0625rem 0.125rem 0rem oklch(0% 0 0 / 10%),
+    0rem 0rem 0rem 0.0625rem oklch(0% 0 0 / 10%)
   );
   --s-token-shadow-toolbar-action-when-prefers-contrast-p1s0:
     var(--p-when-prefers-contrast) 0 0 0 0.0625rem var(--p-color-border),
-    0 0.125rem 1.25rem 0 #00000008, 0 0.3125rem 1.25rem 0 #00000008,
-    0 0.5rem 3.75rem 0 #00000008;
+    0 0.125rem 1.25rem 0 oklch(0% 0 0 / 3%), 0 0.3125rem 1.25rem 0 oklch(0% 0 0 / 3%),
+    0 0.5rem 3.75rem 0 oklch(0% 0 0 / 3%);
   --p-shadow-toolbar-action: var(
     --s-token-shadow-toolbar-action-when-prefers-contrast-p1s0,
-    0 0 0 0.0625rem rgba(0, 0, 0, 0.07),
-    0 0.125rem 1.25rem 0 #00000008,
-    0 0.3125rem 1.25rem 0 #00000008,
-    0 0.5rem 3.75rem 0 #00000008
+    0 0 0 0.0625rem oklch(0% 0 0 / 7%),
+    0 0.125rem 1.25rem 0 oklch(0% 0 0 / 3%),
+    0 0.3125rem 1.25rem 0 oklch(0% 0 0 / 3%),
+    0 0.5rem 3.75rem 0 oklch(0% 0 0 / 3%)
   );
   --s-token-shadow-toolbar-action-active-when-prefers-contrast-p1s0:
     var(--p-when-prefers-contrast) 0 0 0 0.0625rem var(--p-color-border),
-    0 0.125rem 1.25rem 0 #00000008, 0 0.3125rem 1.25rem 0 #00000008,
-    0 0.5rem 3.75rem 0 #00000008;
+    0 0.125rem 1.25rem 0 oklch(0% 0 0 / 3%), 0 0.3125rem 1.25rem 0 oklch(0% 0 0 / 3%),
+    0 0.5rem 3.75rem 0 oklch(0% 0 0 / 3%);
   --p-shadow-toolbar-action-active: var(
     --s-token-shadow-toolbar-action-active-when-prefers-contrast-p1s0,
-    0 0 0 0.0625rem rgba(0, 0, 0, 0.07),
-    0 0.125rem 1.25rem 0 #00000008,
-    0 0.3125rem 1.25rem 0 #00000008,
-    0 0.5rem 3.75rem 0 #00000008
+    0 0 0 0.0625rem oklch(0% 0 0 / 7%),
+    0 0.125rem 1.25rem 0 oklch(0% 0 0 / 3%),
+    0 0.3125rem 1.25rem 0 oklch(0% 0 0 / 3%),
+    0 0.5rem 3.75rem 0 oklch(0% 0 0 / 3%)
   );
   --p-shadow-page-button: var(--p-shadow-toolbar-action);
   --p-shadow-page-button-active: var(--p-shadow-toolbar-action-active);
   --p-shadow-control-knob:
-    0 0.0625rem 0.0625rem -0.03125rem #0000000f,
-    0 0.125rem 0.125rem -0.0625rem #0000000f,
-    0 0.25rem 0.25rem -0.125rem #0000000f, 0 0.125rem 0.5rem 0 #0000000f;
+    0 0.0625rem 0.0625rem -0.03125rem oklch(0% 0 0 / 6%),
+    0 0.125rem 0.125rem -0.0625rem oklch(0% 0 0 / 6%),
+    0 0.25rem 0.25rem -0.125rem oklch(0% 0 0 / 6%), 0 0.125rem 0.5rem 0 oklch(0% 0 0 / 6%);
   --p-shadow-control-inset:
-    inset 0rem 0rem 0rem 0.03125rem #00000005,
-    0rem 0rem 0rem 0.0625rem #ffffff8c, 0rem 0.0625rem 0rem 0rem #ffffff,
-    0rem 0rem 0.5rem 0rem #00000005,
-    inset 0rem 0.0625rem 0.125rem 0rem #00000005;
+    inset 0rem 0rem 0rem 0.03125rem oklch(0% 0 0 / 2%),
+    0rem 0rem 0rem 0.0625rem oklch(100% 0 0 / 55%), 0rem 0.0625rem 0rem 0rem var(--color-white),
+    0rem 0rem 0.5rem 0rem oklch(0% 0 0 / 2%),
+    inset 0rem 0.0625rem 0.125rem 0rem oklch(0% 0 0 / 2%);
   --p-shadow-switch-track: var(--p-shadow-control-inset);
   --p-shadow-switch-thumb: var(--p-shadow-control-knob);
   --p-shadow-boolean-picker-empty: none;
   --s-token-shadow-section-when-prefers-contrast-p1s0:
     var(--p-when-prefers-contrast) 0rem 0rem 0rem 0.0625rem
       var(--p-color-border-secondary),
-    0rem 0rem 0.125rem 0rem #0000003d, 0rem 0.125rem 0.75rem 0rem #00000005,
-    0rem 0.25rem 1rem 0rem #00000005, 0rem 0.25rem 3rem 0rem #00000005;
+    0rem 0rem 0.125rem 0rem oklch(0% 0 0 / 24%), 0rem 0.125rem 0.75rem 0rem oklch(0% 0 0 / 2%),
+    0rem 0.25rem 1rem 0rem oklch(0% 0 0 / 2%), 0rem 0.25rem 3rem 0rem oklch(0% 0 0 / 2%);
   --p-shadow-section: var(
     --s-token-shadow-section-when-prefers-contrast-p1s0,
-    0rem 0rem 0.125rem 0rem rgba(0, 0, 0, 0.24),
-    0rem 0.125rem 0.75rem 0rem #00000005,
-    0rem 0.25rem 1rem 0rem #00000005,
-    0rem 0.25rem 3rem 0rem #00000005
+    0rem 0rem 0.125rem 0rem oklch(0% 0 0 / 24%),
+    0rem 0.125rem 0.75rem 0rem oklch(0% 0 0 / 2%),
+    0rem 0.25rem 1rem 0rem oklch(0% 0 0 / 2%),
+    0rem 0.25rem 3rem 0rem oklch(0% 0 0 / 2%)
   );
   --s-token-shadow-container-when-mobile-p1s0:
-    var(--p-when-mobile) 0rem 0rem 0.0625rem 0rem #00000059,
-    0rem 0.125rem 0.75rem 0rem #00000005, 0rem 0.25rem 1rem 0rem #0000000a,
-    0rem 0.25rem 3rem 0rem #0000000a;
+    var(--p-when-mobile) 0rem 0rem 0.0625rem 0rem oklch(0% 0 0 / 35%),
+    0rem 0.125rem 0.75rem 0rem oklch(0% 0 0 / 2%), 0rem 0.25rem 1rem 0rem oklch(0% 0 0 / 4%),
+    0rem 0.25rem 3rem 0rem oklch(0% 0 0 / 4%);
   --s-token-shadow-container-when-prefers-contrast-p1s0:
     var(--p-when-prefers-contrast) 0rem 0rem 0rem 0.0625rem
       var(--p-color-border-secondary),
-    0rem 0rem 0.125rem 0rem #0000003d, 0rem 0.125rem 0.75rem 0rem #00000005,
-    0rem 0.25rem 1rem 0rem #00000005, 0rem 0.25rem 3rem 0rem #00000005;
+    0rem 0rem 0.125rem 0rem oklch(0% 0 0 / 24%), 0rem 0.125rem 0.75rem 0rem oklch(0% 0 0 / 2%),
+    0rem 0.25rem 1rem 0rem oklch(0% 0 0 / 2%), 0rem 0.25rem 3rem 0rem oklch(0% 0 0 / 2%);
   --p-shadow-container: var(
     --s-token-shadow-container-when-prefers-contrast-p1s0,
     var(
       --s-token-shadow-container-when-mobile-p1s0,
-      0rem 0rem 0.125rem 0rem rgba(0, 0, 0, 0.24),
-      0rem 0.125rem 0.75rem 0rem #00000005,
-      0rem 0.25rem 1rem 0rem #00000005,
-      0rem 0.25rem 3rem 0rem #00000005
+      0rem 0rem 0.125rem 0rem oklch(0% 0 0 / 24%),
+      0rem 0.125rem 0.75rem 0rem oklch(0% 0 0 / 2%),
+      0rem 0.25rem 1rem 0rem oklch(0% 0 0 / 2%),
+      0rem 0.25rem 3rem 0rem oklch(0% 0 0 / 2%)
     )
   );
   --p-shadow-banner:
-    0rem 0rem 0.125rem 0rem #0000003d, 0rem 0.125rem 0.75rem 0rem #00000005,
-    0rem 0.25rem 1rem 0rem #00000005, 0rem 0.25rem 3rem 0rem #00000005;
+    0rem 0rem 0.125rem 0rem oklch(0% 0 0 / 24%), 0rem 0.125rem 0.75rem 0rem oklch(0% 0 0 / 2%),
+    0rem 0.25rem 1rem 0rem oklch(0% 0 0 / 2%), 0rem 0.25rem 3rem 0rem oklch(0% 0 0 / 2%);
   --s-token-shadow-popover-when-prefers-contrast-p1s0: var(
       --p-when-prefers-contrast
     )
     0rem 0rem 0rem 0.125rem var(--p-color-border);
   --p-shadow-popover: var(
     --s-token-shadow-popover-when-prefers-contrast-p1s0,
-    0rem 0.125rem 0.125rem -0.0625rem rgba(0, 0, 0, 0.06),
-    0rem 0.1875rem 0.25rem -0.125rem #0000000f,
-    0rem 0.375rem 0.5rem -0.1875rem #0000000f,
-    0rem 0.75rem 1rem -0.25rem #0000000f,
-    0rem 0rem 0rem 0.0625rem #00000014
+    0rem 0.125rem 0.125rem -0.0625rem oklch(0% 0 0 / 6%),
+    0rem 0.1875rem 0.25rem -0.125rem oklch(0% 0 0 / 6%),
+    0rem 0.375rem 0.5rem -0.1875rem oklch(0% 0 0 / 6%),
+    0rem 0.75rem 1rem -0.25rem oklch(0% 0 0 / 6%),
+    0rem 0rem 0rem 0.0625rem oklch(0% 0 0 / 8%)
   );
   --s-token-shadow-dialog-when-prefers-contrast-p1s0: var(
       --p-when-prefers-contrast
@@ -2058,34 +2440,34 @@
     0rem 0rem 0rem 0.125rem var(--p-color-border);
   --p-shadow-dialog: var(
     --s-token-shadow-dialog-when-prefers-contrast-p1s0,
-    0rem 0.125rem 0.1875rem -0.0625rem rgba(0, 0, 0, 0.06),
-    0rem 0.25rem 0.375rem -0.125rem #0000000f,
-    0rem 0.5rem 0.75rem -0.25rem #0000000f,
-    0rem 1rem 1.5rem -0.375rem #0000000f,
-    0rem 2rem 3rem -0.5rem #0000000f,
-    0rem 0rem 0rem 0.0625rem #00000014
+    0rem 0.125rem 0.1875rem -0.0625rem oklch(0% 0 0 / 6%),
+    0rem 0.25rem 0.375rem -0.125rem oklch(0% 0 0 / 6%),
+    0rem 0.5rem 0.75rem -0.25rem oklch(0% 0 0 / 6%),
+    0rem 1rem 1.5rem -0.375rem oklch(0% 0 0 / 6%),
+    0rem 2rem 3rem -0.5rem oklch(0% 0 0 / 6%),
+    0rem 0rem 0rem 0.0625rem oklch(0% 0 0 / 8%)
   );
   --p-shadow-toast:
-    0rem 0.125rem 0.25rem -0.0625rem #00000014,
-    0rem 0.25rem 0.5rem -0.125rem #00000014,
-    0rem 0.5rem 1rem -0.25rem #00000014, 0rem 1rem 2rem -0.5rem #00000014,
-    0rem 2rem 4rem -1rem #00000014, 0rem 4rem 8rem -2rem #00000014,
-    0rem 0rem 0rem 0.0625rem #00000014;
+    0rem 0.125rem 0.25rem -0.0625rem oklch(0% 0 0 / 8%),
+    0rem 0.25rem 0.5rem -0.125rem oklch(0% 0 0 / 8%),
+    0rem 0.5rem 1rem -0.25rem oklch(0% 0 0 / 8%), 0rem 1rem 2rem -0.5rem oklch(0% 0 0 / 8%),
+    0rem 2rem 4rem -1rem oklch(0% 0 0 / 8%), 0rem 4rem 8rem -2rem oklch(0% 0 0 / 8%),
+    0rem 0rem 0rem 0.0625rem oklch(0% 0 0 / 8%);
 
   /* Dark floating tooltip shadow (deep drop elevation + crisp dark rim, no grey halo) */
   --p-shadow-tooltip:
-    0rem 0.625rem 1.5rem -0.25rem rgba(0, 0, 0, 0.34),
-    0rem 0.25rem 0.625rem -0.125rem rgba(0, 0, 0, 0.24),
-    0rem 0.125rem 0.25rem 0rem rgba(0, 0, 0, 0.2),
-    0rem 0rem 0rem 0.0625rem rgba(0, 0, 0, 0.85),
-    inset 0rem 0.0625rem 0rem 0rem rgba(255, 255, 255, 0.14);
+    0rem 0.625rem 1.5rem -0.25rem oklch(0% 0 0 / 34%),
+    0rem 0.25rem 0.625rem -0.125rem oklch(0% 0 0 / 24%),
+    0rem 0.125rem 0.25rem 0rem oklch(0% 0 0 / 20%),
+    0rem 0rem 0rem 0.0625rem oklch(0% 0 0 / 85%),
+    inset 0rem 0.0625rem 0rem 0rem oklch(100% 0 0 / 14%);
 
   /* Centered dark floating save pill shadow */
   --p-shadow-floating-pill:
-    0rem 0.75rem 1.75rem -0.375rem rgba(0, 0, 0, 0.28),
-    0rem 0.25rem 0.625rem -0.125rem rgba(0, 0, 0, 0.18),
-    0rem 0rem 0rem 0.0625rem rgba(0, 0, 0, 0.75),
-    inset 0rem 0.0625rem 0rem 0rem rgba(255, 255, 255, 0.12);
+    0rem 0.75rem 1.75rem -0.375rem oklch(0% 0 0 / 28%),
+    0rem 0.25rem 0.625rem -0.125rem oklch(0% 0 0 / 18%),
+    0rem 0rem 0rem 0.0625rem oklch(0% 0 0 / 75%),
+    inset 0rem 0.0625rem 0rem 0rem oklch(100% 0 0 / 12%);
 
   /* Indisoftpro semantic aliases (--isp-*) */
   --isp-bg: var(--background);
@@ -2209,7 +2591,7 @@
 
 @utility shell-nav-scroll {
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+  scrollbar-color: var(--color-black-alpha-600) transparent;
 
   &::-webkit-scrollbar {
     width: 5px;
@@ -2220,12 +2602,12 @@
   }
 
   &::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.22);
+    background: var(--color-black-alpha-600);
     border-radius: 9999px;
   }
 
   &::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.34);
+    background: var(--color-black-alpha-700);
   }
 }
 
@@ -2495,17 +2877,17 @@
 
 /* Code Editor / Report Studio SQL Syntax & Decoration Tokens */
 :root {
-  --th-keyword: #005cc5;
-  --th-view: #7c3aed;
-  --th-function: #0d7490;
-  --th-string: #116329;
-  --th-number: #b45309;
-  --th-comment: #6b7280;
-  --th-operator: #4b5563;
-  --th-punctuation: #6b7280;
-  --th-identifier: #111827;
-  --th-active-line: oklch(0.955 0.02 245 / 0.65);
-  --th-ghost: #9ca3af;
+  --th-keyword: var(--color-royal-600);
+  --th-view: var(--color-iris-700);
+  --th-function: var(--color-cerulean-600);
+  --th-string: var(--color-jade-700);
+  --th-number: var(--color-orange-600);
+  --th-comment: var(--color-stone-600);
+  --th-operator: var(--color-stone-700);
+  --th-punctuation: var(--color-stone-600);
+  --th-identifier: var(--color-stone-900);
+  --th-active-line: color-mix(in oklch, var(--color-royal-200) 65%, transparent);
+  --th-ghost: var(--color-stone-500);
 }
 
 .sql-deco-error {

@@ -69,7 +69,7 @@ export function KpiSparklineCard({
   return (
     <div
       className={cn(
-        "rounded-card border border-border bg-card p-4 shadow-container flex flex-col justify-between gap-3 transition-colors hover:border-border/80",
+        "rounded-card bg-card p-4 shadow-container flex flex-col justify-between gap-3",
         className,
       )}
     >
@@ -145,7 +145,11 @@ export function KpiSparklineCard({
             ) : isDown ? (
               <TrendingDownIcon className="size-3" aria-hidden="true" />
             ) : null}
-            <span>{deltaNum > 0 ? `+${deltaNum.toFixed(1)}%` : `${deltaNum.toFixed(1)}%`}</span>
+            <span>
+              {deltaNum > 0
+                ? `+${deltaNum.toFixed(1)}%`
+                : `${deltaNum.toFixed(1)}%`}
+            </span>
           </Badge>
         ) : (
           <span className="text-muted-foreground truncate">

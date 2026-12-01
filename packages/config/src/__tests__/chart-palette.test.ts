@@ -91,37 +91,68 @@ function oklchToHex(lRaw: string, cRaw: string, hRaw: string): string {
   return rgbToHex(toChannel(rLin), toChannel(gLin), toChannel(bLin));
 }
 
+function collectCssVars(css: string, selectorPrefix: string): Record<string, string> {
+  const vars: Record<string, string> = {};
+  let searchFrom = 0;
+  while (searchFrom < css.length) {
+    const start = css.indexOf(selectorPrefix, searchFrom);
+    if (start === -1) break;
+    const braceOpen = css.indexOf("{", start);
+    if (braceOpen === -1) break;
+    let depth = 1;
+    let pos = braceOpen + 1;
+    while (pos < css.length && depth > 0) {
+      if (css[pos] === "{") depth++;
+      else if (css[pos] === "}") depth--;
+      pos++;
+    }
+    const block = css.slice(braceOpen + 1, pos - 1).replace(/\/\*[\s\S]*?\*\//g, "");
+    for (const line of block.split(";")) {
+      const idx = line.indexOf(":");
+      if (idx === -1) continue;
+      const key = line.slice(0, idx).trim();
+      const val = line.slice(idx + 1).trim();
+      if (key.startsWith("--") && val) {
+        vars[key] = val;
+      }
+    }
+    searchFrom = pos;
+  }
+  return vars;
+}
+
+function resolveColorToHex(
+  raw: string,
+  allVars: Record<string, string>,
+  depth = 0,
+): string | undefined {
+  if (depth > 10) return undefined;
+  const trimmed = raw.trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(trimmed)) return trimmed.toLowerCase();
+  const oklch = /^oklch\(\s*([\d.]+%?)\s+([\d.]+)\s+([\d.]+)\s*\)$/.exec(trimmed);
+  if (oklch) return oklchToHex(oklch[1]!, oklch[2]!, oklch[3]!);
+  const varRef = /^var\(\s*(--[a-z0-9-]+)\s*\)$/i.exec(trimmed);
+  if (varRef && allVars[varRef[1]!]) {
+    return resolveColorToHex(allVars[varRef[1]!]!, allVars, depth + 1);
+  }
+  return undefined;
+}
+
 function extractCssVarsFromBlock(
   css: string,
   selectorPrefix: string,
 ): Record<string, string> {
-  const start = css.indexOf(selectorPrefix);
-  if (start === -1) {
-    throw new Error(`Missing CSS selector block: ${selectorPrefix}`);
-  }
-  const braceOpen = css.indexOf("{", start);
-  let depth = 1;
-  let pos = braceOpen + 1;
-  while (pos < css.length && depth > 0) {
-    if (css[pos] === "{") depth++;
-    else if (css[pos] === "}") depth--;
-    pos++;
-  }
-  const block = css.slice(braceOpen, pos);
+  const themeVars = {
+    ...collectCssVars(css, "@theme static {"),
+    ...collectCssVars(css, "@theme {"),
+  };
+  const rootVars = collectCssVars(css, selectorPrefix);
+  const allVars = { ...themeVars, ...rootVars };
   const vars: Record<string, string> = {};
-  const re =
-    /--(chart-[a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{6}|oklch\(\s*[\d.]+%?\s+[\d.]+\s+[\d.]+\s*\))\s*;/g;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(block)) !== null) {
-    const raw = m[2]!.trim();
-    if (raw.startsWith("#")) {
-      vars[m[1]!] = raw.toLowerCase();
-    } else {
-      const inner = /^oklch\(\s*([\d.]+%?)\s+([\d.]+)\s+([\d.]+)\s*\)$/.exec(raw);
-      if (inner) {
-        vars[m[1]!] = oklchToHex(inner[1]!, inner[2]!, inner[3]!);
-      }
-    }
+  for (const [k, v] of Object.entries(rootVars)) {
+    if (!k.startsWith("--chart-")) continue;
+    const hex = resolveColorToHex(v, allVars);
+    if (hex) vars[k.slice(2)] = hex;
   }
   return vars;
 }

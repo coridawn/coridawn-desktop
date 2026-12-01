@@ -329,7 +329,7 @@ export const dataGridCellSelectionCellClasses = cn(
   "data-[cell-selected]:bg-primary/4",
   "data-[cell-selected]:data-pinned:bg-[color-mix(in_oklab,var(--primary)_4%,var(--data-grid-surface,var(--data-grid-card-surface,var(--background))))]",
   "data-[cell-focused]:bg-transparent!",
-  "data-[cell-focused]:data-pinned:bg-[color:var(--data-grid-surface,var(--data-grid-card-surface,var(--background)))]!",
+  "data-[cell-focused]:data-pinned:bg-(--data-grid-surface,var(--data-grid-card-surface,var(--background)))!",
   // Every selection line is one layout-free ::before overlay per cell. It
   // reaches 1px BEYOND the cell so each line paints exactly ON the shared
   // gridline it replaces: the range perimeter and the interior dividers

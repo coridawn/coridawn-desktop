@@ -21,13 +21,13 @@ export default async function OnboardingPage() {
     const callbackURL = new URL("/onboarding", ACCOUNTS_URL).toString();
     // Stay signed-in gated even if accessed directly on accounts origin
     return (
-      <main className="relative flex min-h-dvh w-full flex-col items-center justify-center bg-linear-to-b from-onboarding-from to-onboarding-to px-4 py-16 text-white">
+      <main className="relative flex min-h-dvh w-full flex-col items-center justify-center bg-linear-to-b from-onboarding-from to-onboarding-to px-4 py-16 text-invert-foreground">
         <header className="absolute top-6 inset-x-6 flex items-center justify-between sm:top-8 sm:inset-x-8">
           <div className="flex items-center gap-2.5">
-            <div className="flex size-8 items-center justify-center rounded-lg bg-brand text-white shadow-(--p-shadow-100)">
-              <WalletIcon aria-hidden="true" className="size-4 text-white" />
+            <div className="flex size-8 items-center justify-center rounded-lg bg-brand text-brand-foreground shadow-(--p-shadow-100)">
+              <WalletIcon aria-hidden="true" className="size-4 text-brand-foreground" />
             </div>
-            <span className="font-semibold text-xl text-white tracking-tight">
+            <span className="font-semibold text-xl text-invert-foreground tracking-tight">
               Coridawn
             </span>
           </div>

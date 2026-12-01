@@ -40,11 +40,14 @@ export function HomeMyDayCard({
     <section
       aria-label="My day tasks"
       data-testid="home-my-day-card"
-      className="rounded-card border border-border bg-card p-4 shadow-container"
+      className="rounded-card bg-card p-4 shadow-container"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
         <div className="flex items-center gap-2">
-          <ClipboardIcon aria-hidden="true" className="size-4 text-foreground" />
+          <ClipboardIcon
+            aria-hidden="true"
+            className="size-4 text-foreground"
+          />
           <h2 className="text-sm font-semibold text-foreground">My day</h2>
           <Badge variant="secondary">{tasks.length} open</Badge>
         </div>

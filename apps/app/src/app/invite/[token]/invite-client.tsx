@@ -64,8 +64,8 @@ export function InviteAcceptClient({
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center bg-muted/30 px-4 py-12 text-foreground">
       <div className="mb-6 flex items-center gap-2.5">
-        <div className="flex size-8 items-center justify-center rounded-lg bg-brand text-white">
-          <WalletIcon className="size-4 text-white" aria-hidden="true" />
+        <div className="flex size-8 items-center justify-center rounded-lg bg-brand text-brand-foreground">
+          <WalletIcon className="size-4 text-brand-foreground" aria-hidden="true" />
         </div>
         <span className="text-xl font-semibold tracking-tight">
           Coridawn

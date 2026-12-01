@@ -47,42 +47,42 @@ export function GrnPrint({
       printOnly={printOnly}
       className="mx-auto max-w-[210mm] p-6"
     >
-      <div className="flex items-start justify-between border-b-2 border-neutral-900 pb-4">
+      <div className="flex items-start justify-between border-b-2 border-stone-900 pb-4">
         <div>
-          <h1 className="text-lg font-bold uppercase text-neutral-900">
+          <h1 className="text-lg font-bold uppercase text-stone-900">
             Goods Receipt Note (GRN)
           </h1>
-          <p className="mt-1 text-xs text-neutral-600">
+          <p className="mt-1 text-xs text-stone-600">
             Supplier:{" "}
-            <strong className="text-neutral-900">{supplierName}</strong>
+            <strong className="text-stone-900">{supplierName}</strong>
           </p>
           {godownName && (
-            <p className="text-xs text-neutral-600">Godown: {godownName}</p>
+            <p className="text-xs text-stone-600">Godown: {godownName}</p>
           )}
         </div>
         <div className="text-right text-xs">
           <div>
-            <span className="text-neutral-500">GRN No:</span>{" "}
+            <span className="text-stone-500">GRN No:</span>{" "}
             <strong className="tabular-nums">{grnNumber || "DRAFT"}</strong>
           </div>
           <div>
-            <span className="text-neutral-500">Date:</span>{" "}
+            <span className="text-stone-500">Date:</span>{" "}
             <span className="tabular-nums">{grnDate}</span>
           </div>
           {poNumber && (
             <div>
-              <span className="text-neutral-500">PO Ref:</span> {poNumber}
+              <span className="text-stone-500">PO Ref:</span> {poNumber}
             </div>
           )}
           {challanNumber && (
             <div>
-              <span className="text-neutral-500">Supplier Challan:</span>{" "}
+              <span className="text-stone-500">Supplier Challan:</span>{" "}
               {challanNumber}
             </div>
           )}
           {vehicleNumber && (
             <div>
-              <span className="text-neutral-500">Vehicle No:</span>{" "}
+              <span className="text-stone-500">Vehicle No:</span>{" "}
               {vehicleNumber}
             </div>
           )}
@@ -91,7 +91,7 @@ export function GrnPrint({
 
       <div className="py-4">
         <Table className="w-full text-left text-xs">
-          <TableHeader className="border-y-2 border-neutral-900 bg-neutral-50 font-bold uppercase">
+          <TableHeader className="border-y-2 border-stone-900 bg-stone-50 font-bold uppercase">
             <TableRow>
               <TableHead className="py-2 pr-2">#</TableHead>
               <TableHead className="py-2 pr-4">Item Description</TableHead>
@@ -101,7 +101,7 @@ export function GrnPrint({
               <TableHead className="py-2 text-right">Rejected</TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody className="divide-y divide-neutral-200">
+          <TableBody className="divide-y divide-stone-200">
             {lines.map((line, idx) => (
               <TableRow key={line.key}>
                 <TableCell className="py-2 pr-2 tabular-nums">
@@ -131,7 +131,7 @@ export function GrnPrint({
       {notes && (
         <div
           data-print-keep
-          className="border-t border-neutral-300 pt-3 text-xs text-neutral-700"
+          className="border-t border-stone-300 pt-3 text-xs text-stone-700"
         >
           <strong>Inspection Remarks / Notes:</strong> {notes}
         </div>
@@ -139,15 +139,15 @@ export function GrnPrint({
 
       <div
         data-print-keep
-        className="mt-12 grid grid-cols-3 gap-6 border-t border-neutral-300 pt-6 text-xs"
+        className="mt-12 grid grid-cols-3 gap-6 border-t border-stone-300 pt-6 text-xs"
       >
-        <div className="border-t border-neutral-400 pt-1 text-neutral-600">
+        <div className="border-t border-stone-400 pt-1 text-stone-600">
           Storekeeper Signature
         </div>
-        <div className="border-t border-neutral-400 pt-1 text-center text-neutral-600">
+        <div className="border-t border-stone-400 pt-1 text-center text-stone-600">
           QC Inspector Signature
         </div>
-        <div className="border-t border-neutral-400 pt-1 text-right text-neutral-600">
+        <div className="border-t border-stone-400 pt-1 text-right text-stone-600">
           Authorised Signatory
         </div>
       </div>

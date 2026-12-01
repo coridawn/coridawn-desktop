@@ -224,11 +224,11 @@ export default async function SettingsPage({
 
         {item.id === "messaging" && (
           <div className="flex flex-col gap-6">
-            <div className="rounded-xl border border-blue-200/80 bg-blue-50/50 p-4 text-xs text-blue-950">
-              <p className="font-semibold text-blue-900">
+            <div className="rounded-xl border border-azure-200/80 bg-azure-50/50 p-4 text-xs text-azure-950">
+              <p className="font-semibold text-azure-900">
                 Customer Messaging Strategy (Zero DLT Barrier)
               </p>
-              <p className="mt-1 leading-relaxed text-blue-800/90">
+              <p className="mt-1 leading-relaxed text-azure-800/90">
                 Indian government regulations require commercial SMS senders to
                 pay one-time DLT registration and template fees. Coridawn
                 provides a complete <strong>No-DLT communication stack</strong>{" "}
@@ -242,7 +242,7 @@ export default async function SettingsPage({
               <div className="rounded-xl bg-card p-5 shadow-(--p-shadow-container) flex flex-col gap-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
-                    <div className="flex size-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+                    <div className="flex size-9 items-center justify-center rounded-lg bg-jade-50 text-jade-600">
                       <MessageSquareIcon className="size-4" />
                     </div>
                     <div>
@@ -262,7 +262,7 @@ export default async function SettingsPage({
                     Uses your personal/business WhatsApp. Supports mobile Web
                     Share API for 1-tap PDF sharing.
                   </span>
-                  <span className="font-medium text-emerald-700">
+                  <span className="font-medium text-jade-700">
                     Ready to use
                   </span>
                 </div>
@@ -272,7 +272,7 @@ export default async function SettingsPage({
               <div className="rounded-xl bg-card p-5 shadow-(--p-shadow-container) flex flex-col gap-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
-                    <div className="flex size-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                    <div className="flex size-9 items-center justify-center rounded-lg bg-azure-50 text-azure-600">
                       <MailIcon className="size-4" />
                     </div>
                     <div>

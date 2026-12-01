@@ -176,10 +176,10 @@ export default async function VoucherPrintPage({
         <article
           data-print-root
           data-print-paper="a4-portrait"
-          className="mx-auto max-w-[210mm] bg-white text-neutral-900 p-8 shadow-xs print:max-w-none print:p-0 print:shadow-none"
+          className="mx-auto max-w-[210mm] bg-white text-stone-900 p-8 shadow-xs print:max-w-none print:p-0 print:shadow-none"
         >
           {/* Header */}
-          <div className="border-b-2 border-neutral-900 pb-4">
+          <div className="border-b-2 border-stone-900 pb-4">
             <div className="flex items-start justify-between">
               <div className="flex items-start gap-3">
                 {vm.company.logoUrl && (
@@ -191,47 +191,47 @@ export default async function VoucherPrintPage({
                   />
                 )}
                 <div>
-                  <h1 className="text-xl font-bold tracking-tight text-neutral-900 uppercase">
+                  <h1 className="text-xl font-bold tracking-tight text-stone-900 uppercase">
                     {vm.company.legalName}
                   </h1>
                   {vm.company.addressLine && (
-                    <p className="mt-1 text-xs text-neutral-600">
+                    <p className="mt-1 text-xs text-stone-600">
                       {vm.company.addressLine}
                     </p>
                   )}
                   {vm.company.contactLine && (
-                    <p className="text-xs text-neutral-600">
+                    <p className="text-xs text-stone-600">
                       {vm.company.contactLine}
                     </p>
                   )}
-                  <p className="mt-1 text-xs font-semibold text-neutral-800">
+                  <p className="mt-1 text-xs font-semibold text-stone-800">
                     {vm.company.gstin ? `GSTIN: ${vm.company.gstin} · ` : ""}
                     State: {vm.company.stateLabel}
                   </p>
                 </div>
               </div>
               <div className="text-right">
-                <div className="inline-block rounded border border-neutral-900 px-3 py-1 text-xs font-bold uppercase tracking-wider">
+                <div className="inline-block rounded border border-stone-900 px-3 py-1 text-xs font-bold uppercase tracking-wider">
                   {vm.documentTitle}
                 </div>
                 <div className="mt-2 text-xs">
-                  <span className="text-neutral-500">{docNumberLabel}</span>{" "}
+                  <span className="text-stone-500">{docNumberLabel}</span>{" "}
                   <span className="font-bold tabular-nums">
                     {vm.voucherNumber}
                   </span>
                 </div>
                 {vm.referenceNo && (
                   <div className="text-xs">
-                    <span className="text-neutral-500">Original Ref:</span>{" "}
+                    <span className="text-stone-500">Original Ref:</span>{" "}
                     <span className="font-semibold">{vm.referenceNo}</span>
                   </div>
                 )}
                 <div className="text-xs">
-                  <span className="text-neutral-500">Date:</span>{" "}
+                  <span className="text-stone-500">Date:</span>{" "}
                   <span className="font-semibold tabular-nums">{vm.date}</span>
                 </div>
                 <div className="text-xs">
-                  <span className="text-neutral-500">Place of Supply:</span>{" "}
+                  <span className="text-stone-500">Place of Supply:</span>{" "}
                   <span className="font-semibold">{vm.placeOfSupplyLabel}</span>
                 </div>
               </div>
@@ -239,45 +239,45 @@ export default async function VoucherPrintPage({
           </div>
 
           {/* Billed To / Shipped To */}
-          <div className="grid grid-cols-2 gap-4 border-b border-neutral-300 py-3 text-xs">
+          <div className="grid grid-cols-2 gap-4 border-b border-stone-300 py-3 text-xs">
             <div className="pr-4">
-              <span className="font-bold uppercase tracking-wider text-neutral-500">
+              <span className="font-bold uppercase tracking-wider text-stone-500">
                 Billed To
               </span>
               <p
-                className="mt-1 font-semibold text-sm text-neutral-900"
+                className="mt-1 font-semibold text-sm text-stone-900"
                 data-testid="print-billed-to-party"
               >
                 {vm.party.name}
               </p>
               {vm.party.address && (
-                <p className="text-neutral-600">{vm.party.address}</p>
+                <p className="text-stone-600">{vm.party.address}</p>
               )}
               {vm.party.gstin && (
                 <p className="mt-1 font-medium tabular-nums">
                   GSTIN: {vm.party.gstin}
                 </p>
               )}
-              <p className="text-neutral-600">State: {vm.party.stateLabel}</p>
+              <p className="text-stone-600">State: {vm.party.stateLabel}</p>
             </div>
-            <div className="border-l border-neutral-200 pl-4">
-              <span className="font-bold uppercase tracking-wider text-neutral-500">
+            <div className="border-l border-stone-200 pl-4">
+              <span className="font-bold uppercase tracking-wider text-stone-500">
                 Shipped To
               </span>
-              <p className="mt-1 font-semibold text-sm text-neutral-900">
+              <p className="mt-1 font-semibold text-sm text-stone-900">
                 {vm.party.name}
               </p>
-              <p className="text-neutral-600">
+              <p className="text-stone-600">
                 {vm.party.address || vm.party.stateLabel}
               </p>
-              <p className="mt-1 text-neutral-600">Reverse Charge: No</p>
+              <p className="mt-1 text-stone-600">Reverse Charge: No</p>
             </div>
           </div>
 
           {/* Items Table */}
           <div className="py-4">
             <Table className="w-full text-left text-xs">
-              <TableHeader className="border-y-2 border-neutral-900 bg-neutral-50 font-bold uppercase tracking-wider">
+              <TableHeader className="border-y-2 border-stone-900 bg-stone-50 font-bold uppercase tracking-wider">
                 <TableRow>
                   <TableHead className="py-2 pr-2">#</TableHead>
                   <TableHead className="py-2 pr-4">
@@ -291,10 +291,10 @@ export default async function VoucherPrintPage({
                   <TableHead className="py-2 text-right">Amount</TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody className="divide-y divide-neutral-200">
+              <TableBody className="divide-y divide-stone-200">
                 {vm.items.map((line, idx) => (
                   <TableRow key={line.id} className="break-inside-avoid">
-                    <TableCell className="py-2 pr-2 tabular-nums text-neutral-500">
+                    <TableCell className="py-2 pr-2 tabular-nums text-stone-500">
                       {idx + 1}
                     </TableCell>
                     <TableCell className="py-2 pr-4 font-medium">
@@ -303,7 +303,7 @@ export default async function VoucherPrintPage({
                         line.manufacturingDate ||
                         line.expiryDate ||
                         line.godownName) && (
-                        <div className="mt-0.5 text-xs font-normal text-neutral-600 tabular-nums">
+                        <div className="mt-0.5 text-xs font-normal text-stone-600 tabular-nums">
                           {[
                             line.godownName ? `Godown: ${line.godownName}` : null,
                             line.batchName ? `Batch: ${line.batchName}` : null,
@@ -317,7 +317,7 @@ export default async function VoucherPrintPage({
                         </div>
                       )}
                     </TableCell>
-                    <TableCell className="py-2 pr-4 text-center tabular-nums text-neutral-600">
+                    <TableCell className="py-2 pr-4 text-center tabular-nums text-stone-600">
                       {line.hsnSac ?? "—"}
                     </TableCell>
                     <TableCell className="py-2 pr-4 text-right tabular-nums">
@@ -336,19 +336,19 @@ export default async function VoucherPrintPage({
           </div>
 
           {/* Tax & Total Summary — driven strictly by unified tax engine / voucher ledgers */}
-          <div className="mt-2 grid grid-cols-2 gap-6 border-t-2 border-neutral-900 pt-4 text-xs">
+          <div className="mt-2 grid grid-cols-2 gap-6 border-t-2 border-stone-900 pt-4 text-xs">
             <div>
-              <span className="font-bold uppercase tracking-wider text-neutral-500">
+              <span className="font-bold uppercase tracking-wider text-stone-500">
                 Amount Chargeable (in words)
               </span>
-              <p className="mt-1 font-semibold capitalize text-neutral-900">
+              <p className="mt-1 font-semibold capitalize text-stone-900">
                 {vm.totals.amountInWords}
               </p>
 
               {(vm.company.bankName ||
                 vm.company.bankAccountNumber ||
                 vm.company.defaultTerms) && (
-                <div className="mt-4 rounded bg-neutral-50 p-2.5 text-neutral-700 space-y-1">
+                <div className="mt-4 rounded bg-stone-50 p-2.5 text-stone-700 space-y-1">
                   {vm.company.bankName && (
                     <p>
                       <span className="font-semibold">Bank:</span>{" "}
@@ -362,7 +362,7 @@ export default async function VoucherPrintPage({
                     </p>
                   )}
                   {vm.company.defaultTerms && (
-                    <p className="text-neutral-600">
+                    <p className="text-stone-600">
                       {vm.company.defaultTerms}
                     </p>
                   )}
@@ -375,7 +375,7 @@ export default async function VoucherPrintPage({
               data-testid="print-tax-totals"
             >
               <div className="flex justify-between py-0.5">
-                <span className="text-neutral-600">Taxable Amount:</span>
+                <span className="text-stone-600">Taxable Amount:</span>
                 <span
                   className="font-medium tabular-nums"
                   data-testid="print-taxable-amount"
@@ -384,7 +384,7 @@ export default async function VoucherPrintPage({
                 </span>
               </div>
               {hasDiscount && (
-                <div className="flex justify-between py-0.5 text-neutral-600">
+                <div className="flex justify-between py-0.5 text-stone-600">
                   <span>Discount:</span>
                   <span className="tabular-nums">
                     -{formatINR(vm.totals.discountTotal, { symbol: true })}
@@ -392,7 +392,7 @@ export default async function VoucherPrintPage({
                 </div>
               )}
               {hasCgst && (
-                <div className="flex justify-between py-0.5 text-neutral-600">
+                <div className="flex justify-between py-0.5 text-stone-600">
                   <span>CGST:</span>
                   <span
                     className="tabular-nums"
@@ -403,7 +403,7 @@ export default async function VoucherPrintPage({
                 </div>
               )}
               {hasSgst && (
-                <div className="flex justify-between py-0.5 text-neutral-600">
+                <div className="flex justify-between py-0.5 text-stone-600">
                   <span>SGST / UTGST:</span>
                   <span
                     className="tabular-nums"
@@ -414,7 +414,7 @@ export default async function VoucherPrintPage({
                 </div>
               )}
               {hasIgst && (
-                <div className="flex justify-between py-0.5 text-neutral-600">
+                <div className="flex justify-between py-0.5 text-stone-600">
                   <span>IGST:</span>
                   <span
                     className="tabular-nums"
@@ -425,7 +425,7 @@ export default async function VoucherPrintPage({
                 </div>
               )}
               {hasCess && (
-                <div className="flex justify-between py-0.5 text-neutral-600">
+                <div className="flex justify-between py-0.5 text-stone-600">
                   <span>Cess:</span>
                   <span className="tabular-nums">
                     {formatINR(vm.totals.cessTotal, { symbol: true })}
@@ -433,7 +433,7 @@ export default async function VoucherPrintPage({
                 </div>
               )}
               {hasRoundOff && (
-                <div className="flex justify-between py-0.5 text-neutral-600">
+                <div className="flex justify-between py-0.5 text-stone-600">
                   <span>Round Off:</span>
                   <span className="tabular-nums" data-testid="print-round-off">
                     {roundOffDec.isPositive() ? "+" : "-"}
@@ -441,7 +441,7 @@ export default async function VoucherPrintPage({
                   </span>
                 </div>
               )}
-              <div className="mt-1 flex justify-between border-y border-neutral-900 py-2 text-sm font-bold text-neutral-900">
+              <div className="mt-1 flex justify-between border-y border-stone-900 py-2 text-sm font-bold text-stone-900">
                 <span>Grand Total:</span>
                 <span className="tabular-nums" data-testid="print-grand-total">
                   {formatINR(vm.totals.grandTotal, { symbol: true })}
@@ -453,7 +453,7 @@ export default async function VoucherPrintPage({
           {/* Real UPI QR (only when valid UPI ID exists & balance > 0) & Signatory */}
           <div
             data-print-keep
-            className="mt-8 flex items-end justify-between border-t border-neutral-300 pt-4 text-xs"
+            className="mt-8 flex items-end justify-between border-t border-stone-300 pt-4 text-xs"
           >
             <div>
               {vm.showUpiQr && vm.upiQrDataUrl ? (
@@ -465,10 +465,10 @@ export default async function VoucherPrintPage({
                   <img
                     src={vm.upiQrDataUrl}
                     alt={`UPI payment QR for ${vm.voucherNumber}`}
-                    className="size-20 rounded border border-neutral-300 bg-white object-contain"
+                    className="size-20 rounded border border-stone-300 bg-white object-contain"
                   />
-                  <div className="text-xs text-neutral-600">
-                    <p className="font-semibold text-neutral-900">
+                  <div className="text-xs text-stone-600">
+                    <p className="font-semibold text-stone-900">
                       Scan to pay via UPI
                     </p>
                     {vm.company.upiId && <p>VPA: {vm.company.upiId}</p>}
@@ -482,7 +482,7 @@ export default async function VoucherPrintPage({
             </div>
 
             <div className="text-right">
-              <p className="font-semibold text-neutral-900">
+              <p className="font-semibold text-stone-900">
                 For {vm.company.legalName}
               </p>
               {vm.showSignatoryImage && vm.company.signatoryImageUrl ? (
@@ -497,11 +497,11 @@ export default async function VoucherPrintPage({
               ) : (
                 <div className="mt-10" />
               )}
-              <div className="w-44 border-t border-neutral-400 pt-1 text-xs text-neutral-600 ml-auto">
+              <div className="w-44 border-t border-stone-400 pt-1 text-xs text-stone-600 ml-auto">
                 Authorised Signatory
               </div>
               {vm.showComputerGeneratedNote && (
-                <p className="mt-2 text-xs text-neutral-500">
+                <p className="mt-2 text-xs text-stone-500">
                   Computer-generated e-Invoice document.
                 </p>
               )}
@@ -519,7 +519,7 @@ export default async function VoucherPrintPage({
             format === "thermal-58"
               ? "w-[58mm] max-w-[58mm] p-2.5"
               : "w-[80mm] max-w-[80mm] p-4"
-          } bg-white text-neutral-900 tabular-nums text-xs leading-tight shadow-xs print:p-0 print:shadow-none`}
+          } bg-white text-stone-900 tabular-nums text-xs leading-tight shadow-xs print:p-0 print:shadow-none`}
         >
           <div className="text-center">
             <p className="text-sm font-bold uppercase">
@@ -534,7 +534,7 @@ export default async function VoucherPrintPage({
             {vm.company.contactLine && (
               <p className="text-xs">{vm.company.contactLine}</p>
             )}
-            <p className="my-1 border-y border-solid border-neutral-400 py-0.5 text-xs font-bold">
+            <p className="my-1 border-y border-solid border-stone-400 py-0.5 text-xs font-bold">
               {vm.documentTitle.toUpperCase()}
             </p>
           </div>
@@ -547,21 +547,21 @@ export default async function VoucherPrintPage({
             Customer: <span className="font-semibold">{vm.party.name}</span>
           </div>
 
-          <div className="my-2 border-t border-neutral-900 pt-1">
+          <div className="my-2 border-t border-stone-900 pt-1">
             <div className="flex justify-between font-bold">
               <span>Item</span>
               <span>Qty x Rate = Amt</span>
             </div>
-            <div className="divide-y divide-solid divide-neutral-300 pt-1">
+            <div className="divide-y divide-solid divide-stone-300 pt-1">
               {vm.items.map((line) => (
                 <div key={line.id} className="py-1">
                   <div>{line.description}</div>
-                  <div className="flex justify-between text-neutral-600">
+                  <div className="flex justify-between text-stone-600">
                     <span>
                       {line.quantity} {line.unit} x{" "}
                       {formatINR(line.rate, { symbol: false })}
                     </span>
-                    <span className="font-semibold text-neutral-900">
+                    <span className="font-semibold text-stone-900">
                       {formatINR(line.taxableAmount, { symbol: false })}
                     </span>
                   </div>
@@ -570,31 +570,31 @@ export default async function VoucherPrintPage({
             </div>
           </div>
 
-          <div className="border-t border-neutral-900 pt-1.5 text-xs space-y-0.5">
+          <div className="border-t border-stone-900 pt-1.5 text-xs space-y-0.5">
             <div className="flex justify-between">
               <span>Taxable:</span>
               <span>{formatINR(vm.totals.taxableAmount)}</span>
             </div>
             {hasCgst && (
-              <div className="flex justify-between text-neutral-600">
+              <div className="flex justify-between text-stone-600">
                 <span>CGST:</span>
                 <span>{formatINR(vm.totals.cgstTotal)}</span>
               </div>
             )}
             {hasSgst && (
-              <div className="flex justify-between text-neutral-600">
+              <div className="flex justify-between text-stone-600">
                 <span>SGST:</span>
                 <span>{formatINR(vm.totals.sgstTotal)}</span>
               </div>
             )}
             {hasIgst && (
-              <div className="flex justify-between text-neutral-600">
+              <div className="flex justify-between text-stone-600">
                 <span>IGST:</span>
                 <span>{formatINR(vm.totals.igstTotal)}</span>
               </div>
             )}
             {hasRoundOff && (
-              <div className="flex justify-between text-neutral-600">
+              <div className="flex justify-between text-stone-600">
                 <span>Round Off:</span>
                 <span>
                   {roundOffDec.isPositive() ? "+" : "-"}
@@ -602,11 +602,11 @@ export default async function VoucherPrintPage({
                 </span>
               </div>
             )}
-            <div className="flex justify-between border-t border-neutral-400 pt-1 font-bold text-sm">
+            <div className="flex justify-between border-t border-stone-400 pt-1 font-bold text-sm">
               <span>NET TOTAL:</span>
               <span>{formatINR(vm.totals.grandTotal)}</span>
             </div>
-            <p className="mt-1 text-xs text-neutral-600">
+            <p className="mt-1 text-xs text-stone-600">
               {vm.totals.amountInWords}
             </p>
           </div>
@@ -619,14 +619,14 @@ export default async function VoucherPrintPage({
                 alt="UPI QR"
                 className="size-24 object-contain"
               />
-              <span className="text-xs text-neutral-600">
+              <span className="text-xs text-stone-600">
                 {vm.company.upiId}
               </span>
             </div>
           )}
 
           <div className="mt-4 text-center text-xs">
-            <p className="border-t border-solid border-neutral-400 pt-2">
+            <p className="border-t border-solid border-stone-400 pt-2">
               Thank you!
             </p>
           </div>
@@ -638,59 +638,59 @@ export default async function VoucherPrintPage({
         <article
           data-print-root
           data-print-paper="a4-portrait"
-          className="mx-auto max-w-[210mm] bg-white text-neutral-900 p-8 shadow-xs print:max-w-none print:p-0 print:shadow-none"
+          className="mx-auto max-w-[210mm] bg-white text-stone-900 p-8 shadow-xs print:max-w-none print:p-0 print:shadow-none"
         >
-          <div className="border-b-2 border-neutral-900 pb-4">
+          <div className="border-b-2 border-stone-900 pb-4">
             <div className="flex items-start justify-between">
               <div>
-                <h1 className="text-xl font-bold uppercase text-neutral-900">
+                <h1 className="text-xl font-bold uppercase text-stone-900">
                   {vm.company.legalName}
                 </h1>
                 {vm.company.addressLine && (
-                  <p className="mt-1 text-xs text-neutral-600">
+                  <p className="mt-1 text-xs text-stone-600">
                     {vm.company.addressLine}
                   </p>
                 )}
                 {vm.company.gstin && (
-                  <p className="text-xs text-neutral-600">
+                  <p className="text-xs text-stone-600">
                     GSTIN: {vm.company.gstin}
                   </p>
                 )}
               </div>
               <div className="text-right">
-                <div className="inline-block rounded border border-neutral-900 px-3 py-1 text-xs font-bold uppercase tracking-wider">
+                <div className="inline-block rounded border border-stone-900 px-3 py-1 text-xs font-bold uppercase tracking-wider">
                   Delivery Challan
                 </div>
                 <div className="mt-2 text-xs">
-                  <span className="text-neutral-500">Challan No:</span>{" "}
+                  <span className="text-stone-500">Challan No:</span>{" "}
                   <span className="font-bold">DC/{vm.voucherNumber}</span>
                 </div>
                 <div className="text-xs">
-                  <span className="text-neutral-500">Date:</span>{" "}
+                  <span className="text-stone-500">Date:</span>{" "}
                   <span className="font-semibold">{vm.date}</span>
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4 border-b border-neutral-300 py-3 text-xs">
+          <div className="grid grid-cols-2 gap-4 border-b border-stone-300 py-3 text-xs">
             <div>
-              <span className="font-bold uppercase tracking-wider text-neutral-500">
+              <span className="font-bold uppercase tracking-wider text-stone-500">
                 Consignee / Deliver To
               </span>
-              <p className="mt-1 font-semibold text-sm text-neutral-900">
+              <p className="mt-1 font-semibold text-sm text-stone-900">
                 {vm.party.name}
               </p>
-              <p className="text-neutral-600">
+              <p className="text-stone-600">
                 {vm.party.address || vm.party.stateLabel}
               </p>
             </div>
-            <div className="border-l border-neutral-200 pl-4">
-              <span className="font-bold uppercase tracking-wider text-neutral-500">
+            <div className="border-l border-stone-200 pl-4">
+              <span className="font-bold uppercase tracking-wider text-stone-500">
                 Transport Details
               </span>
-              <p className="mt-1 text-neutral-700">Mode of Transport: Road</p>
-              <p className="text-neutral-700">
+              <p className="mt-1 text-stone-700">Mode of Transport: Road</p>
+              <p className="text-stone-700">
                 Narration: {vm.narration || "Standard dispatch"}
               </p>
             </div>
@@ -698,7 +698,7 @@ export default async function VoucherPrintPage({
 
           <div className="py-4">
             <Table className="w-full text-left text-xs">
-              <TableHeader className="border-y-2 border-neutral-900 bg-neutral-50 font-bold uppercase tracking-wider">
+              <TableHeader className="border-y-2 border-stone-900 bg-stone-50 font-bold uppercase tracking-wider">
                 <TableRow>
                   <TableHead className="py-2 pr-2">#</TableHead>
                   <TableHead className="py-2 pr-4">
@@ -712,10 +712,10 @@ export default async function VoucherPrintPage({
                   </TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody className="divide-y divide-neutral-200">
+              <TableBody className="divide-y divide-stone-200">
                 {vm.items.map((line, idx) => (
                   <TableRow key={line.id} className="break-inside-avoid">
-                    <TableCell className="py-2 pr-2 tabular-nums text-neutral-500">
+                    <TableCell className="py-2 pr-2 tabular-nums text-stone-500">
                       {idx + 1}
                     </TableCell>
                     <TableCell className="py-2 pr-4 font-medium">
@@ -724,7 +724,7 @@ export default async function VoucherPrintPage({
                         line.manufacturingDate ||
                         line.expiryDate ||
                         line.godownName) && (
-                        <div className="mt-0.5 text-xs font-normal text-neutral-600 tabular-nums">
+                        <div className="mt-0.5 text-xs font-normal text-stone-600 tabular-nums">
                           {[
                             line.godownName ? `Godown: ${line.godownName}` : null,
                             line.batchName ? `Batch: ${line.batchName}` : null,
@@ -738,7 +738,7 @@ export default async function VoucherPrintPage({
                         </div>
                       )}
                     </TableCell>
-                    <TableCell className="py-2 pr-4 text-center tabular-nums text-neutral-600">
+                    <TableCell className="py-2 pr-4 text-center tabular-nums text-stone-600">
                       {line.hsnSac ?? "—"}
                     </TableCell>
                     <TableCell className="py-2 text-right font-semibold tabular-nums">
@@ -750,20 +750,20 @@ export default async function VoucherPrintPage({
             </Table>
           </div>
 
-          <div className="mt-12 grid grid-cols-2 gap-8 border-t border-neutral-300 pt-6 text-xs">
+          <div className="mt-12 grid grid-cols-2 gap-8 border-t border-stone-300 pt-6 text-xs">
             <div>
-              <p className="font-semibold text-neutral-900">
+              <p className="font-semibold text-stone-900">
                 Receiver&apos;s Signature
               </p>
-              <div className="mt-10 border-t border-neutral-400 pt-1 text-xs text-neutral-600">
+              <div className="mt-10 border-t border-stone-400 pt-1 text-xs text-stone-600">
                 Received goods in good condition
               </div>
             </div>
             <div className="text-right">
-              <p className="font-semibold text-neutral-900">
+              <p className="font-semibold text-stone-900">
                 For {vm.company.legalName}
               </p>
-              <div className="mt-10 border-t border-neutral-400 pt-1 text-xs text-neutral-600">
+              <div className="mt-10 border-t border-stone-400 pt-1 text-xs text-stone-600">
                 Authorised Signatory
               </div>
             </div>

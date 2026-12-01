@@ -1,8 +1,15 @@
 "use client";
 "use no memo";
 
-import { useEffect, useState, useTransition, useMemo, useCallback } from "react";
+import {
+  useEffect,
+  useState,
+  useTransition,
+  useMemo,
+  useCallback,
+} from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import Decimal from "decimal.js";
 import {
   useTable,
@@ -559,7 +566,8 @@ export function ItemsScreen({
     id: columnId,
     desc: direction === "desc",
   }));
-  const rowSelection: RowSelectionState = toRowSelectionState(activeSelectedIds);
+  const rowSelection: RowSelectionState =
+    toRowSelectionState(activeSelectedIds);
   const effectivePagination = {
     ...pagination,
     pageIndex: Math.min(
@@ -779,10 +787,13 @@ export function ItemsScreen({
                 <PlusIcon aria-hidden="true" />
                 Quick add
               </Button>
-              <Button variant="primary" size="md" onClick={openNew}>
-                <PlusIcon aria-hidden="true" />
-                New item
-              </Button>
+
+              <Link href="/items/new">
+                <Button variant="primary" size="md">
+                  <PlusIcon aria-hidden="true" />
+                  New item
+                </Button>
+              </Link>
             </div>
           )
         }

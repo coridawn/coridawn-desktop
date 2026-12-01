@@ -39,8 +39,7 @@ export function PurchasingTab() {
     () => bundle.units.find((u) => u.id === data.unitId),
     [bundle.units, data.unitId],
   );
-  const baseUnitLabel =
-    baseUnitObj?.symbol || baseUnitObj?.name || "Base unit";
+  const baseUnitLabel = baseUnitObj?.symbol || baseUnitObj?.name || "Base unit";
   const purchaseUnitOptions = React.useMemo(() => {
     const opts: Array<{ id: string; label: string }> = [];
     if (data.unitId) {
@@ -53,7 +52,10 @@ export function PurchasingTab() {
       const u = bundle.units.find((unitOpt) => unitOpt.id === conv.altUnitId);
       const sym = u?.symbol || u?.name;
       if (sym && !opts.some((o) => o.id === conv.altUnitId)) {
-        opts.push({ id: conv.altUnitId, label: `${sym} (1 = ${conv.factor} ${baseUnitLabel})` });
+        opts.push({
+          id: conv.altUnitId,
+          label: `${sym} (1 = ${conv.factor} ${baseUnitLabel})`,
+        });
       }
     }
     return opts;
@@ -94,7 +96,7 @@ export function PurchasingTab() {
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-1 gap-4 @3xl/main:grid-cols-2">
         {/* Preferred Supplier & Lead Time */}
-        <Card className="shadow-(--p-shadow-100)">
+        <Card className="shadow-100">
           <CardHeader className="p-3.5 pb-2">
             <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Default Vendor Settings
@@ -189,9 +191,7 @@ export function PurchasingTab() {
                 Default purchase unit
               </Label>
               <Select
-                value={
-                  data.defaultPurchaseUnitId ?? data.unitId ?? "__base__"
-                }
+                value={data.defaultPurchaseUnitId ?? data.unitId ?? "__base__"}
                 onValueChange={(v) => {
                   if (!v || v === data.unitId || v === "__base__") {
                     dispatch({
@@ -222,7 +222,8 @@ export function PurchasingTab() {
                 <SelectTrigger id="item-default-purchase-unit" size="sm">
                   <SelectValue>
                     {purchaseUnitOptions.find(
-                      (o) => o.id === (data.defaultPurchaseUnitId ?? data.unitId),
+                      (o) =>
+                        o.id === (data.defaultPurchaseUnitId ?? data.unitId),
                     )?.label ?? `${baseUnitLabel} (Base unit)`}
                   </SelectValue>
                 </SelectTrigger>
@@ -248,7 +249,7 @@ export function PurchasingTab() {
         </Card>
 
         {/* Purchase Description */}
-        <Card className="shadow-(--p-shadow-100)">
+        <Card className="shadow-100">
           <CardHeader className="p-3.5 pb-2">
             <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Purchase Orders
@@ -282,7 +283,7 @@ export function PurchasingTab() {
       </div>
 
       {/* Multi-Supplier Sourcing Table */}
-      <Card className="shadow-(--p-shadow-100)">
+      <Card className="shadow-100">
         <CardHeader className="p-3.5 pb-2">
           <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Multi-Supplier Sourcing & Lead Times
@@ -293,12 +294,12 @@ export function PurchasingTab() {
             <Table>
               <TableHeader>
                 <TableRow className="h-8 text-xs">
-                  <TableHead className="w-[200px]">Supplier</TableHead>
+                  <TableHead className="w-50">Supplier</TableHead>
                   <TableHead>Part #</TableHead>
                   <TableHead>Lead Time (Days)</TableHead>
                   <TableHead>Cost (₹)</TableHead>
-                  <TableHead className="w-[90px]">Preferred</TableHead>
-                  <TableHead className="w-[50px]"></TableHead>
+                  <TableHead className="w-22.5">Preferred</TableHead>
+                  <TableHead className="w-12.5"></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

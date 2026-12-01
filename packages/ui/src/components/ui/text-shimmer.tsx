@@ -28,7 +28,7 @@ export function TextShimmer({
         className={cn(
           "pointer-events-none absolute inset-0",
           "animate-text-shimmer",
-          "bg-[linear-gradient(110deg,transparent_38%,rgba(255,255,255,0.85)_50%,transparent_62%)]",
+          "bg-[linear-gradient(110deg,transparent_38%,var(--color-white-alpha-900)_50%,transparent_62%)]",
           "bg-[length:250%_100%] bg-clip-text text-transparent",
           "bg-blend-overlay bg-opacity-50",
           "motion-reduce:hidden",

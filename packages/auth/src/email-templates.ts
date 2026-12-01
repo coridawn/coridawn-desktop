@@ -1,3 +1,5 @@
+import { STATIC_COLORS } from "@indisoftpro/config/theme/static-colors";
+
 export interface BrandedEmailOutput {
   subject: string;
   html: string;
@@ -43,7 +45,7 @@ function renderEmailShell(params: {
     params.ctaLabel && params.ctaUrl
       ? `<tr>
           <td style="padding:20px 28px 8px 28px;">
-            <a href="${escapeHtml(params.ctaUrl)}" style="display:inline-block;background-color:#111215;color:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;font-weight:600;line-height:1;padding:13px 22px;border-radius:8px;text-decoration:none;border-bottom:2px solid #84cc16;">
+            <a href="${escapeHtml(params.ctaUrl)}" style="display:inline-block;background-color:${STATIC_COLORS.primary};color:${STATIC_COLORS.primaryForeground};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;font-weight:600;line-height:1;padding:13px 22px;border-radius:8px;text-decoration:none;border-bottom:2px solid ${STATIC_COLORS.brandAccent};">
               ${escapeHtml(params.ctaLabel)}
             </a>
           </td>
@@ -57,34 +59,34 @@ function renderEmailShell(params: {
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>${safeTitle}</title>
 </head>
-<body style="margin:0;padding:0;background-color:#f4f4f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#111215;">
+<body style="margin:0;padding:0;background-color:${STATIC_COLORS.stone100};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:${STATIC_COLORS.stone900};">
   <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${safePreheader}</div>
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f4f4f5;padding:28px 16px;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:${STATIC_COLORS.stone100};padding:28px 16px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background-color:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e4e4e7;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background-color:${STATIC_COLORS.white};border-radius:12px;overflow:hidden;border:1px solid ${STATIC_COLORS.stone200};">
           <tr>
-            <td style="background-color:#111215;padding:18px 28px;border-bottom:3px solid #84cc16;">
-              <span style="display:inline-block;vertical-align:middle;width:24px;height:24px;line-height:24px;text-align:center;border-radius:6px;background-color:#84cc16;color:#111215;font-weight:800;font-size:13px;">₹</span>
-              <span style="display:inline-block;vertical-align:middle;margin-left:10px;color:#ffffff;font-size:16px;font-weight:700;letter-spacing:-0.01em;">Coridawn</span>
+            <td style="background-color:${STATIC_COLORS.primary};padding:18px 28px;border-bottom:3px solid ${STATIC_COLORS.brandAccent};">
+              <span style="display:inline-block;vertical-align:middle;width:24px;height:24px;line-height:24px;text-align:center;border-radius:6px;background-color:${STATIC_COLORS.brandAccent};color:${STATIC_COLORS.brandForeground};font-weight:800;font-size:13px;">₹</span>
+              <span style="display:inline-block;vertical-align:middle;margin-left:10px;color:${STATIC_COLORS.primaryForeground};font-size:16px;font-weight:700;letter-spacing:-0.01em;">Coridawn</span>
             </td>
           </tr>
           <tr>
             <td style="padding:26px 28px 6px 28px;">
-              <h1 style="margin:0;font-size:20px;line-height:28px;font-weight:700;color:#111215;">${safeTitle}</h1>
+              <h1 style="margin:0;font-size:20px;line-height:28px;font-weight:700;color:${STATIC_COLORS.stone900};">${safeTitle}</h1>
             </td>
           </tr>
           <tr>
-            <td style="padding:8px 28px 0 28px;font-size:14px;line-height:22px;color:#3f3f46;">
+            <td style="padding:8px 28px 0 28px;font-size:14px;line-height:22px;color:${STATIC_COLORS.stone700};">
               ${params.bodyHtml}
             </td>
           </tr>
           ${ctaBlock}
           <tr>
             <td style="padding:24px 28px 22px 28px;">
-              <hr style="border:none;border-top:1px solid #e4e4e7;margin:0 0 14px 0;" />
-              <p style="margin:0;font-size:12px;line-height:18px;color:#71717a;">${safeFooter}</p>
-              <p style="margin:4px 0 0 0;font-size:11px;line-height:16px;color:#a1a1aa;">Sent ${escapeHtml(formatIstTimestamp())}</p>
+              <hr style="border:none;border-top:1px solid ${STATIC_COLORS.stone200};margin:0 0 14px 0;" />
+              <p style="margin:0;font-size:12px;line-height:18px;color:${STATIC_COLORS.stone600};">${safeFooter}</p>
+              <p style="margin:4px 0 0 0;font-size:11px;line-height:16px;color:${STATIC_COLORS.stone500};">Sent ${escapeHtml(formatIstTimestamp())}</p>
             </td>
           </tr>
         </table>
@@ -108,8 +110,8 @@ export function renderOtpEmail(params: {
       preheader: `Your Coridawn verification code is ${params.code}`,
       title: "Verify your email address",
       bodyHtml: `<p style="margin:0 0 14px 0;">Enter this 6-digit verification code to continue to Coridawn:</p>
-        <div style="display:inline-block;padding:12px 20px;background-color:#f4f4f5;border:1px solid #d4d4d8;border-radius:8px;font-family:'SFMono-Regular',Consolas,monospace;font-size:26px;font-weight:700;letter-spacing:6px;color:#111215;">${safeCode}</div>
-        <p style="margin:14px 0 0 0;font-size:13px;color:#52525b;">This code expires in ${expiry} minutes. Never share verification codes with anyone.</p>`,
+        <div style="display:inline-block;padding:12px 20px;background-color:${STATIC_COLORS.stone100};border:1px solid ${STATIC_COLORS.stone300};border-radius:8px;font-family:'SFMono-Regular',Consolas,monospace;font-size:26px;font-weight:700;letter-spacing:6px;color:${STATIC_COLORS.stone900};">${safeCode}</div>
+        <p style="margin:14px 0 0 0;font-size:13px;color:${STATIC_COLORS.stone600};">This code expires in ${expiry} minutes. Never share verification codes with anyone.</p>`,
     }),
   };
 }
@@ -144,7 +146,7 @@ export function renderSecurityAlertEmail(params: {
       preheader: params.headline,
       title: params.headline,
       bodyHtml: `<p style="margin:0 0 12px 0;">${escapeHtml(params.detail)}</p>
-        <p style="margin:0;font-size:13px;color:#52525b;">If this was not you, review your signed-in devices immediately.</p>`,
+        <p style="margin:0;font-size:13px;color:${STATIC_COLORS.stone600};">If this was not you, review your signed-in devices immediately.</p>`,
       ctaLabel: params.accountUrl ? "Review Account Security" : undefined,
       ctaUrl: params.accountUrl,
     }),
@@ -168,7 +170,7 @@ export function renderInvitationEmail(params: {
       preheader: `Join ${params.companyName} as ${roleLabel}`,
       title: `Join ${params.companyName}`,
       bodyHtml: `<p style="margin:0 0 12px 0;"><strong>${escapeHtml(params.inviterName)}</strong> invited you to collaborate in <strong>${escapeHtml(params.companyName)}</strong> with role <strong>${escapeHtml(roleLabel)}</strong>.</p>
-        <p style="margin:0;font-size:13px;color:#52525b;">This invitation link expires in 7 days.</p>`,
+        <p style="margin:0;font-size:13px;color:${STATIC_COLORS.stone600};">This invitation link expires in 7 days.</p>`,
       ctaLabel: "Accept invitation",
       ctaUrl: params.acceptUrl,
     }),

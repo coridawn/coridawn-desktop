@@ -76,7 +76,7 @@ const RECIPES: RecipeDef[] = [
       "Weekly reminder drafts created for unpaid customer invoices. You review and approve each message before it goes out.",
     scheduleText: "Weekly on Mondays at 09:00",
     icon: UsersIcon,
-    colorClass: "bg-blue-500/10 text-blue-600",
+    colorClass: "bg-azure-500/10 text-azure-600",
   },
   {
     id: "recurring_entry",
@@ -85,7 +85,7 @@ const RECIPES: RecipeDef[] = [
       "Automatically generate draft entries for recurring expenses like office rent, salaries, or loan EMIs.",
     scheduleText: "1st of every month at 00:00",
     icon: CalendarIcon,
-    colorClass: "bg-emerald-500/10 text-emerald-600",
+    colorClass: "bg-jade-500/10 text-jade-600",
   },
   {
     id: "low_stock_notice",
@@ -94,7 +94,7 @@ const RECIPES: RecipeDef[] = [
       "Get notified as soon as an item falls below its reorder level so you can reorder without stockouts.",
     scheduleText: "Checked on each stock movement",
     icon: WarehouseIcon,
-    colorClass: "bg-amber-500/10 text-amber-600",
+    colorClass: "bg-gold-500/10 text-gold-700",
   },
   {
     id: "daily_summary",
@@ -103,7 +103,7 @@ const RECIPES: RecipeDef[] = [
       "Receive a snapshot of sales, collections, and cash balance in your notices every morning.",
     scheduleText: "Every day at 08:30",
     icon: BarChart3Icon,
-    colorClass: "bg-purple-500/10 text-purple-600",
+    colorClass: "bg-amethyst-500/10 text-amethyst-600",
   },
   {
     id: "supplier_due",
@@ -112,7 +112,7 @@ const RECIPES: RecipeDef[] = [
       "Track incoming supplier due dates 3 days in advance to avoid late payment penalties.",
     scheduleText: "Daily check at 09:00",
     icon: ClockIcon,
-    colorClass: "bg-indigo-500/10 text-indigo-600",
+    colorClass: "bg-iris-500/10 text-iris-600",
   },
   {
     id: "bank_match",

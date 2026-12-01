@@ -347,10 +347,7 @@ function RailStarredFlyout({
                     className="size-1.5 shrink-0 rounded-full bg-chrome-fg"
                   />
                 )}
-                <Icon
-                  className="size-4 shrink-0 text-shell-text-muted"
-                  aria-hidden={true}
-                />
+                <Icon className="size-4 shrink-0" aria-hidden={true} />
                 <span className="truncate flex-1">{item.label}</span>
               </Link>
             );
@@ -872,7 +869,9 @@ export function PrimarySidebar({
               <span
                 className={cn(
                   "truncate",
-                  parentIsActive ? "font-semibold text-chrome-fg" : "font-medium",
+                  parentIsActive
+                    ? "font-semibold text-chrome-fg"
+                    : "font-medium",
                 )}
               >
                 {entry.title}
@@ -1227,7 +1226,7 @@ export function PrimarySidebar({
               type="button"
               variant="tertiary"
               onClick={() => setCommandOpen(true)}
-              className="h-7.5 w-full justify-between rounded-nav bg-shell-search-bg pl-2.5 pr-1.5 text-sm font-normal text-shell-text-muted transition-colors duration-fast hover:bg-shell-search-hover-bg"
+              className="h-7.5 [&>span]:w-full [&>span]:justify-between w-full justify-between rounded-nav bg-shell-search-bg pl-2.5 pr-1.5 text-sm font-normal text-shell-text-muted transition-colors duration-fast hover:bg-shell-search-hover-bg"
             >
               <span className="flex items-center gap-2">
                 <SearchIcon className="size-3.5 shrink-0" aria-hidden="true" />
@@ -1524,7 +1523,8 @@ export function PrimarySidebar({
                   className="w-full"
                 >
                   <Button
-                    variant="primary" tone="critical"
+                    variant="primary"
+                    tone="critical"
                     size="md"
                     className="w-full text-xs truncate"
                   >

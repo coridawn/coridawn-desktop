@@ -312,7 +312,7 @@ export function ReportsIndex() {
         <div className="relative w-full max-w-xs">
           <SearchIcon
             aria-hidden="true"
-            className="pointer-events-none absolute start-2.5 top-1/2 z-10 size-4 -translate-y-1/2 text-muted-foreground"
+            className="pointer-events-none absolute inset-s-2.5 top-1/2 z-10 size-4 -translate-y-1/2 text-muted-foreground"
           />
           <Input
             aria-label="Search reports"

@@ -21,7 +21,10 @@ import { RefreshCwIcon } from "@indisoftpro/ui/components/ui/icons";
 
 const BAND_BADGE: Record<
   HealthScoreBand,
-  { label: string; variant: "secondary" | "info-light" | "success-light" | "warning-light" }
+  {
+    label: string;
+    variant: "secondary" | "info-light" | "success-light" | "warning-light";
+  }
 > = {
   building: { label: "Building history", variant: "secondary" },
   getting_started: { label: "Getting started", variant: "warning-light" },
@@ -37,11 +40,7 @@ const PILLAR_LABELS: Record<HealthScorePillarKey, string> = {
   expense_discipline: "Expense discipline",
 };
 
-export function BusinessScoreCard({
-  compact = false,
-}: {
-  compact?: boolean;
-}) {
+export function BusinessScoreCard({ compact = false }: { compact?: boolean }) {
   const hrefFor = useCompanyHref();
   const [localeCode, setLocaleCode] = React.useState<"en" | "hi">("en");
   React.useEffect(() => {
@@ -80,7 +79,10 @@ export function BusinessScoreCard({
     };
     window.addEventListener("indisoftpro:work-score-updated", onPrefChange);
     return () => {
-      window.removeEventListener("indisoftpro:work-score-updated", onPrefChange);
+      window.removeEventListener(
+        "indisoftpro:work-score-updated",
+        onPrefChange,
+      );
     };
   }, [loadScore]);
 
@@ -109,7 +111,7 @@ export function BusinessScoreCard({
   return (
     <section
       data-testid="business-score-card"
-      className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 shadow-container"
+      className="flex flex-col gap-4 rounded-card bg-card p-4 shadow-container"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
@@ -154,31 +156,29 @@ export function BusinessScoreCard({
         />
 
         <div className="grid min-w-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-2">
-          {(Object.keys(PILLAR_LABELS) as HealthScorePillarKey[]).map(
-            (key) => {
-              const pillar = score.pillars[key];
-              const isExcluded = pillar?.status === "not_applicable";
-              return (
-                <div
-                  key={key}
-                  data-testid={`score-pillar-${key}`}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-border bg-surface-secondary/50 px-3 py-2 text-xs"
-                >
-                  <span className="truncate font-medium text-foreground">
-                    {PILLAR_LABELS[key]}
-                  </span>
-                  <span className="shrink-0 font-semibold text-muted-foreground tabular-nums">
-                    {isExcluded
-                      ? m.workScore.notApplicable
-                      : pillar?.status === "building" ||
-                          pillar?.score0to100 === null
-                        ? m.workScore.building
-                        : `${pillar.score0to100}/100`}
-                  </span>
-                </div>
-              );
-            },
-          )}
+          {(Object.keys(PILLAR_LABELS) as HealthScorePillarKey[]).map((key) => {
+            const pillar = score.pillars[key];
+            const isExcluded = pillar?.status === "not_applicable";
+            return (
+              <div
+                key={key}
+                data-testid={`score-pillar-${key}`}
+                className="flex items-center justify-between gap-2 rounded-lg border border-border bg-surface-secondary/50 px-3 py-2 text-xs"
+              >
+                <span className="truncate font-medium text-foreground">
+                  {PILLAR_LABELS[key]}
+                </span>
+                <span className="shrink-0 font-semibold text-muted-foreground tabular-nums">
+                  {isExcluded
+                    ? m.workScore.notApplicable
+                    : pillar?.status === "building" ||
+                        pillar?.score0to100 === null
+                      ? m.workScore.building
+                      : `${pillar.score0to100}/100`}
+                </span>
+              </div>
+            );
+          })}
         </div>
       </div>
 

@@ -1097,14 +1097,14 @@ export function OnboardingWizard({ userEmail = "" }: { userEmail?: string }) {
   const currentMeta = STEP_META[step] ?? STEP_META[0]!;
 
   return (
-    <main className="relative flex min-h-dvh w-full flex-col items-center justify-center bg-linear-to-b from-onboarding-from to-onboarding-to px-4 py-16 text-white sm:py-20">
+    <main className="relative flex min-h-dvh w-full flex-col items-center justify-center bg-linear-to-b from-onboarding-from to-onboarding-to px-4 py-16 text-invert-foreground sm:py-20">
       {/* Top Bar: Left brand logo */}
       <header className="absolute top-6 inset-x-6 flex items-center justify-between sm:top-8 sm:inset-x-8">
         <div className="flex items-center gap-2.5">
-          <div className="flex size-8 items-center justify-center rounded-lg bg-brand text-white shadow-(--p-shadow-100)">
-            <WalletIcon aria-hidden="true" className="size-4 text-white" />
+          <div className="flex size-8 items-center justify-center rounded-lg bg-brand text-brand-foreground shadow-(--p-shadow-100)">
+            <WalletIcon aria-hidden="true" className="size-4 text-brand-foreground" />
           </div>
-          <span className="font-semibold text-xl text-white tracking-tight">
+          <span className="font-semibold text-xl text-invert-foreground tracking-tight">
             Coridawn
           </span>
         </div>
@@ -1112,10 +1112,10 @@ export function OnboardingWizard({ userEmail = "" }: { userEmail?: string }) {
 
       {/* Centered white heading + subtitle ABOVE the card */}
       <div className="mb-8 max-w-2xl flex flex-col gap-2 text-center">
-        <h1 className="font-semibold text-2xl text-white tracking-tight sm:text-3xl">
+        <h1 className="font-semibold text-2xl text-invert-foreground tracking-tight sm:text-3xl">
           {currentMeta.title}
         </h1>
-        <p className="text-sm text-shell-text-muted">{currentMeta.subtitle}</p>
+        <p className="text-sm text-invert-muted">{currentMeta.subtitle}</p>
       </div>
 
       {/* Main row: Circular dark back button to the left of the centered card */}
@@ -1134,11 +1134,11 @@ export function OnboardingWizard({ userEmail = "" }: { userEmail?: string }) {
               if (step > 0) handleBack();
             }}
             className={cn(
-              "size-12 shrink-0 rounded-full bg-auth-pill text-white hover:bg-auth-pill/80 hover:text-white border-transparent self-start md:mt-1",
+              "size-12 shrink-0 rounded-full bg-auth-pill text-invert-foreground hover:bg-auth-pill/80 hover:text-invert-foreground border-transparent self-start md:mt-1",
               step === 0 && "opacity-75",
             )}
           >
-            <ChevronLeftIcon className="size-5 text-white" />
+            <ChevronLeftIcon className="size-5 text-invert-foreground" />
           </Button>
         )}
 
@@ -1170,12 +1170,12 @@ export function OnboardingWizard({ userEmail = "" }: { userEmail?: string }) {
                         className={cn(
                           "h-[42px] rounded-full px-4 text-sm font-medium transition-colors border-transparent",
                           isSelected
-                            ? "bg-chip-selected text-white hover:bg-chip-selected/90 hover:text-white"
+                            ? "bg-chip-selected text-invert-foreground hover:bg-chip-selected/90 hover:text-invert-foreground"
                             : "bg-chip-idle text-foreground hover:bg-muted",
                         )}
                       >
                         {isSelected ? (
-                          <CheckIcon className="size-4 text-white" />
+                          <CheckIcon className="size-4 text-invert-foreground" />
                         ) : (
                           <PlusIcon className="size-4 text-muted-foreground" />
                         )}
@@ -1211,12 +1211,12 @@ export function OnboardingWizard({ userEmail = "" }: { userEmail?: string }) {
                         className={cn(
                           "h-[42px] rounded-full px-4 text-sm font-medium transition-colors border-transparent",
                           isSelected
-                            ? "bg-chip-selected text-white hover:bg-chip-selected/90 hover:text-white"
+                            ? "bg-chip-selected text-invert-foreground hover:bg-chip-selected/90 hover:text-invert-foreground"
                             : "bg-chip-idle text-foreground hover:bg-muted",
                         )}
                       >
                         {isSelected ? (
-                          <CheckIcon className="size-4 text-white" />
+                          <CheckIcon className="size-4 text-invert-foreground" />
                         ) : (
                           <PlusIcon className="size-4 text-muted-foreground" />
                         )}
@@ -2161,7 +2161,7 @@ export function OnboardingWizard({ userEmail = "" }: { userEmail?: string }) {
                         className={cn(
                           "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border transition-colors",
                           isSelected
-                            ? "border-interactive bg-interactive text-white"
+                            ? "border-interactive bg-interactive text-primary-foreground"
                             : "border-border bg-surface text-muted-foreground",
                         )}
                       >

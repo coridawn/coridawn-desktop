@@ -108,7 +108,7 @@ export function StepHowToStart({
                     {opt.title}
                   </span>
                   {opt.badge && (
-                    <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-medium text-white">
+                    <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground">
                       {opt.badge}
                     </span>
                   )}
