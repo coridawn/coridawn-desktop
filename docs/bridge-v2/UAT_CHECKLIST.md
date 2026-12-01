@@ -33,10 +33,14 @@ Verify `FORCE ROW LEVEL SECURITY` and `GRANT ... TO app` are applied seamlessly 
 ---
 
 ## 3. Functional & Safety UAT (Run by Owner Before Merging to `main`)
-- [ ] **R1 Read-Only Sync (Real/Local TallyPrime 3.x–6.x):**
-  - Pair a Windows workstation via `/settings/bridge` 8-char Crockford code (`apps/tally-bridge`).
+See [`docs/bridge-v2/LOCAL_UAT.md`](./LOCAL_UAT.md) for non-developer step-by-step PowerShell setup (`--dev` local server) and [`docs/bridge-v2/DEPLOY_RUNBOOK.md`](./DEPLOY_RUNBOOK.md) for production rollout.
+
+- [ ] **R1 Read-Only Sync (Real/Local TallyPrime 3.x–6.x via Desktop Connector GUI):**
+  - Build pure-Go (`CGO_ENABLED=0 go build -o tally-bridge.exe .` inside `apps/tally-bridge`) and launch `.\tally-bridge.exe --dev` (or double-click `tally-bridge.exe` in production targeting `https://app.coridawn.com`).
+  - Confirm standalone Edge App Mode window opens (`127.0.0.1` random port + per-launch session token), shows TallyPrime status, and hides Server URL unless launched with `--dev`.
+  - Pair a Windows workstation via `/settings/bridge` 8-char Crockford code (`XXXX-XXXX`); confirm private key is DPAPI-encrypted under `%LOCALAPPDATA%\Coridawn\TallyBridge\keys\*.dpapi` (zero plaintext keys in `state.json`).
   - Confirm idle agent polls `/api/bridge/v2/jobs/next` at >= 60s intervals (within Hobby invocation budget).
-  - Trigger **Sync now** -> inspect staged batch in Approval Inbox -> verify 14 validation rules catch any missing GSTIN/parent group/date issues, resolve with 1-click fix, approve batch, inspect Trial Balance, and test atomic **Undo** (`reversed` voucher + restored `account_balance`).
+  - Trigger **Sync now** (from Desktop GUI or Web Console) -> inspect staged batch in Approval Inbox -> verify 14 validation rules catch any missing GSTIN/parent group/date issues, resolve with 1-click fix, approve batch, inspect Trial Balance, and test atomic **Undo** (`reversed` voucher + restored `account_balance`).
 - [ ] **OQ-05 & OQ-06 Safeguards:**
   - Verify new workspaces default to `approval_mode = 'manual'` and opt-in `auto_valid` respects `₹10,00,000` (`1000000.00`) voucher cap.
   - Verify an unbalanced Opening Trial Balance blocks auto-approval (`OPENING_BALANCE_DIFFERENCE`) and requires explicit Suspense posting (`no silent plugging`).

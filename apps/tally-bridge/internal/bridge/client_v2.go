@@ -192,3 +192,90 @@ func (c *Client) AckWritebackItem(deviceID string, priv ed25519.PrivateKey, reqP
 	_, err := c.DoSignedV2(deviceID, priv, http.MethodPost, "/api/bridge/v2/writeback/ack", reqPayload, now)
 	return err
 }
+
+type ClaimedJobV2 struct {
+	JobID        string  `json:"jobId"`
+	Kind         string  `json:"kind"`
+	FromDate     *string `json:"fromDate,omitempty"`
+	ToDate       *string `json:"toDate,omitempty"`
+	CursorBefore *int64  `json:"cursorBefore,omitempty"`
+}
+
+type UploadChunkV2Request struct {
+	Entity     string `json:"entity"`
+	ChunkIndex int    `json:"chunkIndex"`
+	RawXMLText string `json:"rawXmlText"`
+	SHA256Hex  string `json:"sha256Hex,omitempty"`
+}
+
+type CompleteJobV2Response struct {
+	BatchID          string `json:"batchId"`
+	Status           string `json:"status"`
+	TotalItems       int    `json:"totalItems"`
+	ValidItems       int    `json:"validItems"`
+	QuarantinedItems int    `json:"quarantinedItems"`
+	AutoApproved     bool   `json:"autoApproved"`
+}
+
+// ClaimNextJobV2 claims the oldest queued sync job for this device (nil when 204 No Content).
+func (c *Client) ClaimNextJobV2(deviceID string, priv ed25519.PrivateKey, now time.Time) (*ClaimedJobV2, error) {
+	raw, err := c.DoSignedV2(deviceID, priv, http.MethodGet, "/api/bridge/v2/jobs/next", nil, now)
+	if err != nil {
+		if strings.Contains(err.Error(), "returned 204") {
+			return nil, nil
+		}
+		return nil, err
+	}
+	var out struct {
+		Job ClaimedJobV2 `json:"job"`
+	}
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return nil, fmt.Errorf("decode job claim response: %w", err)
+	}
+	return &out.Job, nil
+}
+
+// UploadChunkV2 posts one chunk of extracted XML to /api/bridge/v2/jobs/{id}/chunks.
+func (c *Client) UploadChunkV2(deviceID string, priv ed25519.PrivateKey, jobID string, reqPayload UploadChunkV2Request, now time.Time) error {
+	pathname := "/api/bridge/v2/jobs/" + strings.TrimSpace(jobID) + "/chunks"
+	_, err := c.DoSignedV2(deviceID, priv, http.MethodPost, pathname, reqPayload, now)
+	return err
+}
+
+// CompleteJobV2 notifies the cloud that all chunks for jobID have been uploaded.
+func (c *Client) CompleteJobV2(deviceID string, priv ed25519.PrivateKey, jobID string, cursorAfter *int64, now time.Time) (*CompleteJobV2Response, error) {
+	pathname := "/api/bridge/v2/jobs/" + strings.TrimSpace(jobID) + "/complete"
+	payload := map[string]any{}
+	if cursorAfter != nil {
+		payload["cursorAfter"] = *cursorAfter
+	}
+	raw, err := c.DoSignedV2(deviceID, priv, http.MethodPost, pathname, payload, now)
+	if err != nil {
+		return nil, err
+	}
+	var out CompleteJobV2Response
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return nil, fmt.Errorf("decode job complete response: %w", err)
+	}
+	return &out, nil
+}
+
+// RequestSyncNowV2 triggers an immediate sync job on the server using Ed25519 device auth.
+func (c *Client) RequestSyncNowV2(deviceID string, priv ed25519.PrivateKey, kind string, now time.Time) (string, error) {
+	if kind == "" {
+		kind = "incremental"
+	}
+	raw, err := c.DoSignedV2(deviceID, priv, http.MethodPost, "/api/bridge/v2/sync-now", map[string]string{
+		"kind": kind,
+	}, now)
+	if err != nil {
+		return "", err
+	}
+	var out struct {
+		JobID string `json:"jobId"`
+	}
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return "", fmt.Errorf("decode sync-now response: %w", err)
+	}
+	return out.JobID, nil
+}
