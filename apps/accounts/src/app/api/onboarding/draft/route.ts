@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { auth } from "@indisoftpro/auth";
-import { createDb, schema } from "@indisoftpro/db";
+import { createSql, schema, withUserTx } from "@indisoftpro/db";
 import { ACCOUNTS_URL, isAllowedOrigin } from "@indisoftpro/config/urls";
 import {
   clearUserOnboardingState,
@@ -27,27 +27,25 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const db = createDb();
-  const [[draft], onboardingState] = await Promise.all([
-    db
-      .select()
-      .from(schema.onboardingDraft)
-      .where(eq(schema.onboardingDraft.userId, session.user.id))
-      .limit(1),
+  const sql = createSql();
+  const [draft, onboardingState] = await Promise.all([
+    withUserTx(sql, session.user.id, async (tx) => {
+      const [row] = await tx
+        .select()
+        .from(schema.onboardingDraft)
+        .where(eq(schema.onboardingDraft.userId, session.user.id))
+        .limit(1);
+      if (!row) return null;
+      if (new Date(row.expiresAt) < new Date()) {
+        await tx
+          .delete(schema.onboardingDraft)
+          .where(eq(schema.onboardingDraft.id, row.id));
+        return null;
+      }
+      return row;
+    }),
     getUserOnboardingState(session.user.id),
   ]);
-
-  if (!draft) {
-    return NextResponse.json({ draft: null, onboardingState });
-  }
-
-  // Check if draft has expired
-  if (new Date(draft.expiresAt) < new Date()) {
-    await db
-      .delete(schema.onboardingDraft)
-      .where(eq(schema.onboardingDraft.id, draft.id));
-    return NextResponse.json({ draft: null, onboardingState });
-  }
 
   return NextResponse.json({ draft, onboardingState });
 }
@@ -74,53 +72,56 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: parsed.error.format() }, { status: 400 });
   }
 
-  const db = createDb();
+  const sql = createSql();
   const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7-day TTL
   const stepStr = String(parsed.data.currentStep);
   const stepNum =
     parsed.data.stepNumber ??
     (typeof parsed.data.currentStep === "number" ? parsed.data.currentStep : 1);
 
-  const onboardingState = await saveUserOnboardingState({
-    userId: session.user.id,
-    currentStep: stepNum,
-    data: parsed.data.data,
-  });
-
-  const [existing] = await db
-    .select({ id: schema.onboardingDraft.id })
-    .from(schema.onboardingDraft)
-    .where(eq(schema.onboardingDraft.userId, session.user.id))
-    .limit(1);
-
-  if (existing) {
-    const [updated] = await db
-      .update(schema.onboardingDraft)
-      .set({
-        currentStep: stepStr,
-        sourcePath: parsed.data.sourcePath || null,
-        data: parsed.data.data,
-        expiresAt,
-        updatedAt: new Date(),
-      })
-      .where(eq(schema.onboardingDraft.id, existing.id))
-      .returning();
-
-    return NextResponse.json({ draft: updated, onboardingState });
-  }
-
-  const [created] = await db
-    .insert(schema.onboardingDraft)
-    .values({
+  const [onboardingState, draft] = await Promise.all([
+    saveUserOnboardingState({
       userId: session.user.id,
-      currentStep: stepStr,
-      sourcePath: parsed.data.sourcePath || null,
+      currentStep: stepNum,
       data: parsed.data.data,
-      expiresAt,
-    })
-    .returning();
+    }),
+    withUserTx(sql, session.user.id, async (tx) => {
+      const [existing] = await tx
+        .select({ id: schema.onboardingDraft.id })
+        .from(schema.onboardingDraft)
+        .where(eq(schema.onboardingDraft.userId, session.user.id))
+        .limit(1);
 
-  return NextResponse.json({ draft: created, onboardingState });
+      if (existing) {
+        const [updated] = await tx
+          .update(schema.onboardingDraft)
+          .set({
+            currentStep: stepStr,
+            sourcePath: parsed.data.sourcePath || null,
+            data: parsed.data.data,
+            expiresAt,
+            updatedAt: new Date(),
+          })
+          .where(eq(schema.onboardingDraft.id, existing.id))
+          .returning();
+        return updated;
+      }
+
+      const [created] = await tx
+        .insert(schema.onboardingDraft)
+        .values({
+          userId: session.user.id,
+          currentStep: stepStr,
+          sourcePath: parsed.data.sourcePath || null,
+          data: parsed.data.data,
+          expiresAt,
+        })
+        .returning();
+      return created;
+    }),
+  ]);
+
+  return NextResponse.json({ draft, onboardingState });
 }
 
 export async function DELETE(req: Request) {
@@ -139,11 +140,13 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const db = createDb();
+  const sql = createSql();
   await Promise.all([
-    db
-      .delete(schema.onboardingDraft)
-      .where(eq(schema.onboardingDraft.userId, session.user.id)),
+    withUserTx(sql, session.user.id, (tx) =>
+      tx
+        .delete(schema.onboardingDraft)
+        .where(eq(schema.onboardingDraft.userId, session.user.id)),
+    ),
     clearUserOnboardingState(session.user.id),
   ]);
 

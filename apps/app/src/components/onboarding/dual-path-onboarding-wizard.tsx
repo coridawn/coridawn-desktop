@@ -310,7 +310,7 @@ export function DualPathOnboardingWizard({
   const [selectedBridgeCompany, setSelectedBridgeCompany] =
     React.useState<string>("");
   const [syncingBridge, setSyncingBridge] = React.useState(false);
-  const [phaseLogs, setPhaseLogs] = React.useState<PhaseLog[]>([]);
+  const [phaseLogs] = React.useState<PhaseLog[]>([]);
 
   const [uploadingFile, setUploadingFile] = React.useState(false);
   const [importJobId, setImportJobId] = React.useState<string | null>(null);
@@ -468,21 +468,21 @@ export function DualPathOnboardingWizard({
 
   const handleTestBridge = async () => {
     setErrorMsg(null);
+    if (bridgeSystem === "tally") {
+      setBridgeConnected(false);
+      setErrorMsg(
+        "Direct browser connection is retired. Upload an XML/JSON export in the File Upload tab now, or connect Bridge v2 under Settings > Desktop Bridge after workspace creation.",
+      );
+      return;
+    }
     setTestingBridge(true);
     try {
-      const endpoint =
-        bridgeSystem === "busy"
-          ? "/api/erp-bridge/busy"
-          : "/api/erp-bridge/tally";
-      const payload =
-        bridgeSystem === "busy"
-          ? { action: "status", host: bridgeHost, port: Number(bridgePort) }
-          : {
-              action: "handshake",
-              host: bridgeHost,
-              port: Number(bridgePort),
-              companyName: selectedBridgeCompany || undefined,
-            };
+      const endpoint = "/api/erp-bridge/busy";
+      const payload = {
+        action: "status",
+        host: bridgeHost,
+        port: Number(bridgePort),
+      };
 
       const res = await fetch(endpoint, {
         method: "POST",
@@ -500,9 +500,7 @@ export function DualPathOnboardingWizard({
 
       setBridgeConnected(Boolean(json.connected));
       setBridgeLatency(json.latencyMs ?? null);
-      setBridgeVersion(
-        json.version ?? (bridgeSystem === "busy" ? "BUSY ODBC Relay" : null),
-      );
+      setBridgeVersion(json.version ?? "BUSY ODBC Relay");
       if (Array.isArray(json.companies)) {
         setBridgeCompanies(json.companies);
         const preferred = json.activeCompany ?? json.companies[0];
@@ -540,69 +538,10 @@ export function DualPathOnboardingWizard({
   };
 
   const handleRunLiveSync = async () => {
-    setErrorMsg(null);
-    setSyncingBridge(true);
-    setPhaseLogs([]);
-    try {
-      const res = await fetch("/api/erp-bridge/tally", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "sync",
-          host: bridgeHost,
-          port: Number(bridgePort),
-          companyName: selectedBridgeCompany || undefined,
-          fromDate,
-          toDate,
-        }),
-      });
-      const json = (await res.json()) as {
-        success?: boolean;
-        jobId?: string;
-        profile?: ExtractedProfile;
-        phases?: PhaseLog[];
-        reconciliation?: ReconciliationReport;
-        error?: string;
-      };
-      if (!res.ok || !json.success || !json.jobId || !json.reconciliation) {
-        throw new Error(json.error ?? "Tally sync failed.");
-      }
-      setPhaseLogs(json.phases ?? []);
-      setImportJobId(json.jobId);
-      setImportSource("tally_bridge");
-      setReconciliation(json.reconciliation);
-      const selectedMeta = bridgeCompanies.find(
-        (c) => c.name === selectedBridgeCompany,
-      );
-      if (selectedMeta) {
-        applyExtractedProfile({
-          legalName: selectedMeta.name,
-          tradeName: selectedMeta.tradeName ?? selectedMeta.name,
-          gstin: selectedMeta.gstin,
-          pan: selectedMeta.pan,
-          gstRegistrationType: selectedMeta.gstRegistrationType,
-          stateCode: selectedMeta.stateCode,
-          address: selectedMeta.address,
-          pincode: selectedMeta.pincode,
-          phone: selectedMeta.phone,
-          email: selectedMeta.email,
-          fyStart: selectedMeta.startingFrom ?? fyStart,
-          booksBeginDate: selectedMeta.booksFrom ?? booksBeginDate,
-        });
-      }
-      if (json.profile) {
-        applyExtractedProfile(json.profile);
-      }
-      setErpStep(1);
-    } catch (err) {
-      setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : "Failed to extract Tally masters & vouchers.",
-      );
-    } finally {
-      setSyncingBridge(false);
-    }
+    setErrorMsg(
+      "Direct browser sync is retired. Use XML/JSON file upload here or pair Bridge v2 in Settings > Desktop Bridge.",
+    );
+    setSyncingBridge(false);
   };
 
   const handleUploadFiles = async (files: File[]) => {

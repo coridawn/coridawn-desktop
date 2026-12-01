@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { eq, and } from "drizzle-orm";
 import { auth } from "@indisoftpro/auth";
-import { createDb, schema } from "@indisoftpro/db";
+import { createSql, schema, withUserTx } from "@indisoftpro/db";
 import { ACCOUNTS_URL, isAllowedOrigin } from "@indisoftpro/config/urls";
 
 function generate6DigitCode(): string {
@@ -29,17 +29,19 @@ export async function GET(req: Request) {
     );
   }
 
-  const db = createDb();
-  const [record] = await db
-    .select()
-    .from(schema.bridgePairCode)
-    .where(
-      and(
-        eq(schema.bridgePairCode.code, code),
-        eq(schema.bridgePairCode.userId, session.user.id),
-      ),
-    )
-    .limit(1);
+  const record = await withUserTx(createSql(), session.user.id, async (tx) => {
+    const [row] = await tx
+      .select()
+      .from(schema.bridgePairCode)
+      .where(
+        and(
+          eq(schema.bridgePairCode.code, code),
+          eq(schema.bridgePairCode.userId, session.user.id),
+        ),
+      )
+      .limit(1);
+    return row ?? null;
+  });
 
   if (!record) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -67,19 +69,20 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const db = createDb();
   const code = generate6DigitCode();
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
 
-  // Insert pair code
-  const [row] = await db
-    .insert(schema.bridgePairCode)
-    .values({
-      userId: session.user.id,
-      code,
-      expiresAt,
-    })
-    .returning();
+  const row = await withUserTx(createSql(), session.user.id, async (tx) => {
+    const [inserted] = await tx
+      .insert(schema.bridgePairCode)
+      .values({
+        userId: session.user.id,
+        code,
+        expiresAt,
+      })
+      .returning();
+    return inserted ?? null;
+  });
 
   if (!row) {
     return NextResponse.json(
