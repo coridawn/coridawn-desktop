@@ -126,6 +126,8 @@ import type { CpcDashboardWidgets } from "@indisoftpro/services/cpc";
 import type { WorkTaskDto } from "@indisoftpro/contracts";
 import type { DashboardData, GstLiabilityPoint } from "@/lib/dashboard-data";
 import { HomeMyDayCard } from "@/modules/work/home-my-day-card";
+import { HomeQuickFixCard } from "@/modules/work/home-quick-fix-card";
+import type { HomeQuickFixSummaryDto } from "@indisoftpro/services/quick-fix";
 import { BusinessScoreCard } from "@/modules/work/business-score-card";
 
 interface HomeViewProps {
@@ -140,6 +142,7 @@ interface HomeViewProps {
   checklist?: ChecklistItem[];
   initialCanvasState?: HomeCanvasState;
   initialMyDayTasks?: WorkTaskDto[];
+  initialQuickFixes?: HomeQuickFixSummaryDto;
   canWriteWorkTasks?: boolean;
   isLoading?: boolean;
   loadError?: string | null;
@@ -1221,6 +1224,7 @@ export function HomeView({
   checklist = [],
   initialCanvasState,
   initialMyDayTasks = [],
+  initialQuickFixes,
   canWriteWorkTasks = true,
   isLoading = false,
   loadError = null,
@@ -2122,8 +2126,14 @@ export function HomeView({
         />
       </div>
 
-      {/* Work Hub "My day" card + Business Score summary */}
+      {/* Quick-Fix + Work Hub "My day" card + Business Score summary */}
       <div className="mt-6 flex w-full flex-col gap-4">
+        {initialQuickFixes && (
+          <HomeQuickFixCard
+            initialSummary={initialQuickFixes}
+            canWrite={canWriteWorkTasks && canEdit}
+          />
+        )}
         <HomeMyDayCard
           initialTasks={initialMyDayTasks}
           canWrite={canWriteWorkTasks}

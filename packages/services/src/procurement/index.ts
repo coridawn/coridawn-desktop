@@ -515,7 +515,15 @@ export async function listPurchaseOrders(
              COALESCE((SELECT SUM(l.ordered_qty) FROM purchase_order_line l WHERE l.purchase_order_id = po.id), 0)::text AS ordered_qty_total,
              COALESCE((SELECT SUM(l.received_qty) FROM purchase_order_line l WHERE l.purchase_order_id = po.id), 0)::text AS received_qty_total,
              COALESCE((SELECT SUM(l.billed_qty) FROM purchase_order_line l WHERE l.purchase_order_id = po.id), 0)::text AS billed_qty_total,
-             COALESCE((SELECT COUNT(*) FROM goods_receipt_note g WHERE g.purchase_order_id = po.id AND g.status <> 'cancelled'), 0)::int AS grn_count,
+             COALESCE((
+               SELECT COUNT(DISTINCT g.id)
+               FROM goods_receipt_note g
+               LEFT JOIN grn_purchase_order gpo
+                 ON gpo.grn_id = g.id AND gpo.company_id = g.company_id
+               WHERE g.company_id = po.company_id
+                 AND g.status <> 'cancelled'
+                 AND (g.purchase_order_id = po.id OR gpo.purchase_order_id = po.id)
+             ), 0)::int AS grn_count,
              po.created_at::text
       FROM purchase_order po
       WHERE po.company_id = ${scope.companyId}::uuid
@@ -646,7 +654,15 @@ export async function getPurchaseOrder(
              COALESCE((SELECT SUM(gl.rejected_qty) FROM grn_line gl WHERE gl.grn_id = g.id), 0)::text AS rejected_qty_total
       FROM goods_receipt_note g
       WHERE g.company_id = ${scope.companyId}::uuid
-        AND g.purchase_order_id = ${poId}::uuid
+        AND (
+          g.purchase_order_id = ${poId}::uuid
+          OR EXISTS (
+            SELECT 1 FROM grn_purchase_order gpo
+            WHERE gpo.company_id = g.company_id
+              AND gpo.grn_id = g.id
+              AND gpo.purchase_order_id = ${poId}::uuid
+          )
+        )
       ORDER BY g.grn_date DESC, g.created_at DESC
     `);
 
@@ -1498,30 +1514,73 @@ export async function listGrns(
       WHERE g.company_id = ${scope.companyId}::uuid
         ${options?.status ? sql`AND g.status = ${options.status}` : sql``}
         ${options?.supplierAccountId ? sql`AND g.supplier_account_id = ${options.supplierAccountId}::uuid` : sql``}
-        ${options?.purchaseOrderId ? sql`AND g.purchase_order_id = ${options.purchaseOrderId}::uuid` : sql``}
+        ${options?.purchaseOrderId ? sql`AND (g.purchase_order_id = ${options.purchaseOrderId}::uuid OR EXISTS (SELECT 1 FROM grn_purchase_order gpo WHERE gpo.company_id = g.company_id AND gpo.grn_id = g.id AND gpo.purchase_order_id = ${options.purchaseOrderId}::uuid))` : sql``}
       ORDER BY g.grn_date DESC, g.created_at DESC
       LIMIT ${limit}
     `);
 
-    return rows.map((r) => ({
-      id: r.id,
-      grnNumber: r.grn_number,
-      grnDate: r.grn_date as IsoDate,
-      purchaseOrderId: r.purchase_order_id,
-      poNumber: r.po_number,
-      supplierAccountId: r.supplier_account_id,
-      supplierName: r.supplier_name,
-      godownId: r.godown_id,
-      godownName: r.godown_name,
-      supplierChallanNo: r.supplier_challan_no,
-      status: r.status,
-      subtotal: moneyStr(dec(r.subtotal)),
-      receivedQtyTotal: qtyStr(dec(r.received_qty_total)),
-      acceptedQtyTotal: qtyStr(dec(r.accepted_qty_total)),
-      rejectedQtyTotal: qtyStr(dec(r.rejected_qty_total)),
-      billedQtyTotal: qtyStr(dec(r.billed_qty_total)),
-      createdAt: r.created_at,
-    }));
+    const linkedPoMap = new Map<
+      string,
+      Array<{ id: string; poNumber: string }>
+    >();
+    if (rows.length > 0) {
+      const grnIds = rows.map((r) => r.id);
+      const poLinkRows = await tx.execute<{
+        grn_id: string;
+        po_id: string;
+        po_number: string;
+      }>(sql`
+        SELECT gpo.grn_id::text, po.id::text AS po_id, po.po_number
+        FROM grn_purchase_order gpo
+        JOIN purchase_order po ON po.id = gpo.purchase_order_id
+        WHERE gpo.company_id = ${scope.companyId}::uuid
+          AND gpo.grn_id IN (${sql.join(
+            grnIds.map((id) => sql`${id}::uuid`),
+            sql`, `,
+          )})
+        ORDER BY po.po_number ASC
+      `);
+      for (const link of poLinkRows) {
+        const list = linkedPoMap.get(link.grn_id) ?? [];
+        if (!list.some((x) => x.id === link.po_id)) {
+          list.push({ id: link.po_id, poNumber: link.po_number });
+          linkedPoMap.set(link.grn_id, list);
+        }
+      }
+    }
+
+    return rows.map((r) => {
+      const linkedPos = [...(linkedPoMap.get(r.id) ?? [])];
+      if (
+        r.purchase_order_id &&
+        r.po_number &&
+        !linkedPos.some((p) => p.id === r.purchase_order_id)
+      ) {
+        linkedPos.unshift({ id: r.purchase_order_id, poNumber: r.po_number });
+      }
+      const poNumbers = linkedPos.map((p) => p.poNumber);
+      return {
+        id: r.id,
+        grnNumber: r.grn_number,
+        grnDate: r.grn_date as IsoDate,
+        purchaseOrderId: r.purchase_order_id ?? linkedPos[0]?.id ?? null,
+        poNumber: r.po_number ?? linkedPos[0]?.poNumber ?? null,
+        linkedPos,
+        poNumbers,
+        supplierAccountId: r.supplier_account_id,
+        supplierName: r.supplier_name,
+        godownId: r.godown_id,
+        godownName: r.godown_name,
+        supplierChallanNo: r.supplier_challan_no,
+        status: r.status,
+        subtotal: moneyStr(dec(r.subtotal)),
+        receivedQtyTotal: qtyStr(dec(r.received_qty_total)),
+        acceptedQtyTotal: qtyStr(dec(r.accepted_qty_total)),
+        rejectedQtyTotal: qtyStr(dec(r.rejected_qty_total)),
+        billedQtyTotal: qtyStr(dec(r.billed_qty_total)),
+        createdAt: r.created_at,
+      };
+    });
   });
 }
 
@@ -1578,6 +1637,8 @@ export async function getGrn(
     const lineRows = await tx.execute<{
       id: string;
       line_no: number;
+      purchase_order_id: string | null;
+      po_number: string | null;
       purchase_order_line_id: string | null;
       stock_item_id: string | null;
       item_name: string;
@@ -1599,7 +1660,9 @@ export async function getGrn(
       expiry_date: string | null;
       notes: string | null;
     }>(sql`
-      SELECT gl.id::text, gl.line_no, gl.purchase_order_line_id::text,
+      SELECT gl.id::text, gl.line_no,
+             gl.purchase_order_id::text, lpo.po_number,
+             gl.purchase_order_line_id::text,
              gl.stock_item_id::text, gl.item_name, gl.unit_symbol,
              gl.godown_id::text, gd.name AS godown_name,
              gl.cost_centre_id::text, gl.profit_centre_id::text, gl.allocations_json,
@@ -1607,10 +1670,35 @@ export async function getGrn(
              gl.rejection_reason, gl.billed_qty::text, gl.rate::text,
              gl.batch_name, gl.serial_number, gl.manufacturing_date::text, gl.expiry_date::text, gl.notes
       FROM grn_line gl
+      LEFT JOIN purchase_order lpo ON lpo.id = gl.purchase_order_id
       LEFT JOIN godown gd ON gd.id = gl.godown_id
       WHERE gl.company_id = ${scope.companyId}::uuid AND gl.grn_id = ${grnId}::uuid
       ORDER BY gl.line_no ASC
     `);
+
+    const linkedPoRows = await tx.execute<{
+      id: string;
+      po_number: string;
+    }>(sql`
+      SELECT po.id::text, po.po_number
+      FROM grn_purchase_order gpo
+      JOIN purchase_order po ON po.id = gpo.purchase_order_id
+      WHERE gpo.company_id = ${scope.companyId}::uuid
+        AND gpo.grn_id = ${grnId}::uuid
+      ORDER BY po.po_number ASC
+    `);
+    const linkedPos = linkedPoRows.map((r) => ({
+      id: r.id,
+      poNumber: r.po_number,
+    }));
+    if (
+      h.purchase_order_id &&
+      h.po_number &&
+      !linkedPos.some((p) => p.id === h.purchase_order_id)
+    ) {
+      linkedPos.unshift({ id: h.purchase_order_id, poNumber: h.po_number });
+    }
+    const poNumbers = linkedPos.map((p) => p.poNumber);
 
     const billRows = await tx.execute<{
       voucher_id: string;
@@ -1632,8 +1720,10 @@ export async function getGrn(
       id: h.id,
       grnNumber: h.grn_number,
       grnDate: h.grn_date as IsoDate,
-      purchaseOrderId: h.purchase_order_id,
-      poNumber: h.po_number,
+      purchaseOrderId: h.purchase_order_id ?? linkedPos[0]?.id ?? null,
+      poNumber: h.po_number ?? linkedPos[0]?.poNumber ?? null,
+      linkedPos,
+      poNumbers,
       supplierAccountId: h.supplier_account_id,
       supplierName: h.supplier_name,
       godownId: h.godown_id,
@@ -1668,6 +1758,8 @@ export async function getGrn(
       lines: lineRows.map((l) => ({
         id: l.id,
         lineNo: l.line_no,
+        purchaseOrderId: l.purchase_order_id,
+        poNumber: l.po_number,
         purchaseOrderLineId: l.purchase_order_line_id,
         stockItemId: l.stock_item_id,
         itemName: l.item_name,
@@ -2096,7 +2188,7 @@ export async function createGrn(
           rate: item.rate,
           amount: item.lineAmount,
           poLineId: item.raw.purchaseOrderLineId || null,
-          purchaseOrderId: item.resolvedLinePoId || input.purchaseOrderId || null,
+          purchaseOrderId: item.resolvedLinePoId || null,
           batchName: item.raw.batchName?.trim() || null,
           serialNumber: item.raw.serialNumber?.trim() || null,
           manufacturingDate: item.raw.manufacturingDate || null,
@@ -2173,7 +2265,7 @@ export async function createGrn(
             narration: `GRN Accrual (Goods Received Not Invoiced) — ${grnNumber}`,
             partyName: supplier.name,
             referenceNo: grnNumber,
-            purchaseOrderId: input.purchaseOrderId || null,
+            purchaseOrderId: primaryPoId,
             grnId: createdGrn!.id,
             lines: [
               {
@@ -2483,121 +2575,160 @@ export async function listBillableProcurementSources(
       }
     }
 
-    const poRows = await tx.execute<{
-      po_id: string;
-      po_number: string;
-      po_date: string;
-      po_updated_at: string;
-      po_status: string;
-      supplier_account_id: string;
-      supplier_name: string;
-      po_line_id: string;
-      stock_item_id: string | null;
-      item_name: string;
-      hsn_sac: string | null;
-      unit_symbol: string | null;
-      godown_id: string | null;
-      godown_name: string | null;
-      cost_centre_id: string | null;
-      profit_centre_id: string | null;
-      allocations_json: ProcurementAllocationEntry[] | null;
-      ordered_qty: string;
-      received_qty: string;
-      billed_qty: string;
-      rate: string;
-      gst_rate: string;
-      discount: string;
-    }>(sql`
-      SELECT po.id::text AS po_id, po.po_number, po.po_date::text, po.updated_at::text AS po_updated_at, po.status AS po_status,
-             po.supplier_account_id::text, po.supplier_name,
-             pol.id::text AS po_line_id,
-             pol.stock_item_id::text, pol.item_name, pol.hsn_sac,
-             pol.unit_symbol, COALESCE(pol.godown_id, po.delivery_godown_id)::text AS godown_id,
-             gd.name AS godown_name,
-             COALESCE(pol.cost_centre_id, po.cost_centre_id)::text AS cost_centre_id,
-             COALESCE(pol.profit_centre_id, po.profit_centre_id)::text AS profit_centre_id,
-             pol.allocations_json,
-             pol.ordered_qty::text, pol.received_qty::text, pol.billed_qty::text,
-             pol.rate::text, pol.gst_rate::text, pol.discount::text
-      FROM purchase_order po
-      JOIN purchase_order_line pol ON pol.purchase_order_id = po.id
-      LEFT JOIN godown gd ON gd.id = COALESCE(pol.godown_id, po.delivery_godown_id)
-      WHERE po.company_id = ${scope.companyId}::uuid
-        AND po.status IN ('approved', 'partially_received', 'fully_received')
-        AND pol.ordered_qty > pol.billed_qty
-        ${supplierAccountId ? sql`AND po.supplier_account_id = ${supplierAccountId}::uuid` : sql``}
-      ORDER BY po.po_date DESC, pol.line_no ASC
-    `);
+    await appendPurchaseOrderSourcesInTx(
+      tx,
+      scope.companyId,
+      bySource,
+      "bill",
+      supplierAccountId,
+    );
 
-    for (const r of poRows) {
-      const key = `po:${r.po_id}`;
-      let src = bySource.get(key);
-      if (!src) {
-        src = {
-          sourceType: "po",
-          id: r.po_id,
-          number: r.po_number,
-          date: r.po_date as IsoDate,
-          updatedAt: r.po_updated_at,
-          status: r.po_status,
-          supplierAccountId: r.supplier_account_id,
-          supplierName: r.supplier_name,
-          purchaseOrderId: r.po_id,
-          poNumber: r.po_number,
-          orderedQtyTotal: "0.0000" as Quantity,
-          receivedQtyTotal: "0.0000" as Quantity,
-          billedQtyTotal: "0.0000" as Quantity,
-          totalBillableQty: "0.0000" as Quantity,
-          godownNames: [],
-          lines: [],
-        };
-        bySource.set(key, src);
+    return [...bySource.values()];
+  });
+}
+
+async function appendPurchaseOrderSourcesInTx(
+  tx: Tx,
+  companyId: string,
+  bySource: Map<string, BillableProcurementSource>,
+  mode: "bill" | "receive",
+  supplierAccountId?: string,
+): Promise<void> {
+  const poRows = await tx.execute<{
+    po_id: string;
+    po_number: string;
+    po_date: string;
+    po_updated_at: string;
+    po_status: string;
+    supplier_account_id: string;
+    supplier_name: string;
+    po_line_id: string;
+    stock_item_id: string | null;
+    item_name: string;
+    hsn_sac: string | null;
+    unit_symbol: string | null;
+    godown_id: string | null;
+    godown_name: string | null;
+    cost_centre_id: string | null;
+    profit_centre_id: string | null;
+    allocations_json: ProcurementAllocationEntry[] | null;
+    ordered_qty: string;
+    received_qty: string;
+    billed_qty: string;
+    rate: string;
+    gst_rate: string;
+    discount: string;
+  }>(sql`
+    SELECT po.id::text AS po_id, po.po_number, po.po_date::text, po.updated_at::text AS po_updated_at, po.status AS po_status,
+           po.supplier_account_id::text, po.supplier_name,
+           pol.id::text AS po_line_id,
+           pol.stock_item_id::text, pol.item_name, pol.hsn_sac,
+           pol.unit_symbol, COALESCE(pol.godown_id, po.delivery_godown_id)::text AS godown_id,
+           gd.name AS godown_name,
+           COALESCE(pol.cost_centre_id, po.cost_centre_id)::text AS cost_centre_id,
+           COALESCE(pol.profit_centre_id, po.profit_centre_id)::text AS profit_centre_id,
+           pol.allocations_json,
+           pol.ordered_qty::text, pol.received_qty::text, pol.billed_qty::text,
+           pol.rate::text, pol.gst_rate::text, pol.discount::text
+    FROM purchase_order po
+    JOIN purchase_order_line pol ON pol.purchase_order_id = po.id
+    LEFT JOIN godown gd ON gd.id = COALESCE(pol.godown_id, po.delivery_godown_id)
+    WHERE po.company_id = ${companyId}::uuid
+      AND ${
+        mode === "receive"
+          ? sql`po.status IN ('approved', 'partially_received') AND pol.ordered_qty > pol.received_qty`
+          : sql`po.status IN ('approved', 'partially_received', 'fully_received') AND pol.ordered_qty > pol.billed_qty`
       }
-      const ordered = dec(r.ordered_qty);
-      const received = dec(r.received_qty);
-      const billed = dec(r.billed_qty);
-      const remaining = Decimal.max(ZERO, ordered.minus(billed));
-      const line: BillableProcurementLine = {
+      ${supplierAccountId ? sql`AND po.supplier_account_id = ${supplierAccountId}::uuid` : sql``}
+    ORDER BY po.po_date DESC, pol.line_no ASC
+  `);
+
+  for (const r of poRows) {
+    const key = `po:${r.po_id}`;
+    let src = bySource.get(key);
+    if (!src) {
+      src = {
         sourceType: "po",
-        sourceId: r.po_id,
-        sourceNumber: r.po_number,
-        sourceDate: r.po_date as IsoDate,
+        id: r.po_id,
+        number: r.po_number,
+        date: r.po_date as IsoDate,
+        updatedAt: r.po_updated_at,
+        status: r.po_status,
+        supplierAccountId: r.supplier_account_id,
+        supplierName: r.supplier_name,
         purchaseOrderId: r.po_id,
-        purchaseOrderNumber: r.po_number,
-        purchaseOrderLineId: r.po_line_id,
-        grnId: null,
-        grnNumber: null,
-        grnLineId: null,
-        stockItemId: r.stock_item_id,
-        itemName: r.item_name,
-        hsnSac: r.hsn_sac,
-        unitSymbol: r.unit_symbol,
-        godownId: r.godown_id,
-        godownName: r.godown_name,
-        batchName: null,
-        manufacturingDate: null,
-        expiryDate: null,
-        costCentreId: r.cost_centre_id,
-        profitCentreId: r.profit_centre_id,
-        allocationsJson: r.allocations_json,
-        orderedQty: qtyStr(ordered),
-        receivedQty: qtyStr(received),
-        previouslyBilledQty: qtyStr(billed),
-        remainingBillableQty: qtyStr(remaining),
-        rate: moneyStr(dec(r.rate)),
-        gstRate: dec(r.gst_rate).toFixed(2),
-        discount: moneyStr(dec(r.discount)),
+        poNumber: r.po_number,
+        orderedQtyTotal: "0.0000" as Quantity,
+        receivedQtyTotal: "0.0000" as Quantity,
+        billedQtyTotal: "0.0000" as Quantity,
+        totalBillableQty: "0.0000" as Quantity,
+        godownNames: [],
+        lines: [],
       };
-      src.lines.push(line);
-      src.orderedQtyTotal = qtyStr(dec(src.orderedQtyTotal).plus(ordered));
-      src.receivedQtyTotal = qtyStr(dec(src.receivedQtyTotal).plus(received));
-      src.billedQtyTotal = qtyStr(dec(src.billedQtyTotal).plus(billed));
-      src.totalBillableQty = qtyStr(dec(src.totalBillableQty).plus(remaining));
-      if (r.godown_name && !src.godownNames.includes(r.godown_name)) {
-        src.godownNames.push(r.godown_name);
-      }
+      bySource.set(key, src);
     }
+    const ordered = dec(r.ordered_qty);
+    const received = dec(r.received_qty);
+    const billed = dec(r.billed_qty);
+    const remaining =
+      mode === "receive"
+        ? Decimal.max(ZERO, ordered.minus(received))
+        : Decimal.max(ZERO, ordered.minus(billed));
+    const line: BillableProcurementLine = {
+      sourceType: "po",
+      sourceId: r.po_id,
+      sourceNumber: r.po_number,
+      sourceDate: r.po_date as IsoDate,
+      purchaseOrderId: r.po_id,
+      purchaseOrderNumber: r.po_number,
+      purchaseOrderLineId: r.po_line_id,
+      grnId: null,
+      grnNumber: null,
+      grnLineId: null,
+      stockItemId: r.stock_item_id,
+      itemName: r.item_name,
+      hsnSac: r.hsn_sac,
+      unitSymbol: r.unit_symbol,
+      godownId: r.godown_id,
+      godownName: r.godown_name,
+      batchName: null,
+      manufacturingDate: null,
+      expiryDate: null,
+      costCentreId: r.cost_centre_id,
+      profitCentreId: r.profit_centre_id,
+      allocationsJson: r.allocations_json,
+      orderedQty: qtyStr(ordered),
+      receivedQty: qtyStr(received),
+      previouslyBilledQty: qtyStr(billed),
+      remainingBillableQty: qtyStr(remaining),
+      rate: moneyStr(dec(r.rate)),
+      gstRate: dec(r.gst_rate).toFixed(2),
+      discount: moneyStr(dec(r.discount)),
+    };
+    src.lines.push(line);
+    src.orderedQtyTotal = qtyStr(dec(src.orderedQtyTotal).plus(ordered));
+    src.receivedQtyTotal = qtyStr(dec(src.receivedQtyTotal).plus(received));
+    src.billedQtyTotal = qtyStr(dec(src.billedQtyTotal).plus(billed));
+    src.totalBillableQty = qtyStr(dec(src.totalBillableQty).plus(remaining));
+    if (r.godown_name && !src.godownNames.includes(r.godown_name)) {
+      src.godownNames.push(r.godown_name);
+    }
+  }
+}
 
+export async function listReceivablePurchaseOrderSources(
+  scope: ReportScope,
+  supplierAccountId?: string,
+): Promise<BillableProcurementSource[]> {
+  return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+    const bySource = new Map<string, BillableProcurementSource>();
+    await appendPurchaseOrderSourcesInTx(
+      tx,
+      scope.companyId,
+      bySource,
+      "receive",
+      supplierAccountId,
+    );
     return [...bySource.values()];
   });
 }

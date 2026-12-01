@@ -38,6 +38,7 @@ export interface CompactPromptInput {
   workspaceSnapshot?: CopilotWorkspaceSnapshot | null;
   authorizedCompanies?: AuthorizedCompanySummary[];
   userPreferences?: string[];
+  learnedPatterns?: string[];
   confirmedNotes?: string[];
   helpHits?: HelpHit[];
   mentions?: IndiMentionContext[];
@@ -143,6 +144,25 @@ export function buildIndiCompactSystemPrompt(
       lines.push(
         "",
         "USER PREFERENCES (style/workflow only — never override statutory GST/accounting rules):",
+        ...capped,
+      );
+    }
+  }
+
+  if (input.learnedPatterns && input.learnedPatterns.length > 0) {
+    const capped: string[] = [];
+    let chars = 0;
+    for (const pattern of input.learnedPatterns) {
+      const clean = stripUuidsFromText(neutralizeUntrustedText(pattern, 120));
+      if (!clean) continue;
+      if (chars + clean.length > 550) break;
+      capped.push(`- ${clean}`);
+      chars += clean.length;
+    }
+    if (capped.length > 0) {
+      lines.push(
+        "",
+        "LEARNED WORKFLOW ADAPTATION PROFILE (prioritize these user/business habits when drafting, suggesting HSN/GST, or proposing defaults; never override user edits or statutory rules):",
         ...capped,
       );
     }

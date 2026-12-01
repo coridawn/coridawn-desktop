@@ -9,6 +9,7 @@ import { getHomeCanvasStateAction } from "./canvas-actions";
 import { createBillingService } from "@indisoftpro/services";
 import { createSql } from "@indisoftpro/db";
 import { listWorkHubWorkspace } from "@indisoftpro/services/work-hub";
+import { listHomeQuickFixes } from "@indisoftpro/services/quick-fix";
 import { reportScope } from "@/lib/tenant-context";
 import { HomeView } from "./home-view";
 
@@ -43,7 +44,7 @@ export default async function HomePage({
 
   const today = new Date().toISOString().slice(0, 10);
   const workPeriod = { key: "custom" as const, from: today, to: today };
-  const [dashboardData, checklistRes, canvasRes, subRes, workRes] =
+  const [dashboardData, checklistRes, canvasRes, subRes, workRes, quickFixes] =
     await Promise.all([
       loadDashboard(tenantRes.tenant, period),
       getSetupChecklistAction(),
@@ -56,6 +57,13 @@ export default async function HomePage({
         reportScope(tenantRes.tenant, workPeriod),
         tenantRes.tenant.role,
       ).catch(() => null),
+      listHomeQuickFixes(reportScope(tenantRes.tenant, workPeriod)).catch(
+        () => ({
+          totalRecordsNeedingAttention: 0,
+          totalMissingFields: 0,
+          groups: [],
+        }),
+      ),
     ]);
 
   const myDayTasks =
@@ -79,6 +87,7 @@ export default async function HomePage({
         checklist={checklistRes.ok ? checklistRes.data : undefined}
         initialCanvasState={canvasRes.ok ? canvasRes.data : undefined}
         initialMyDayTasks={myDayTasks}
+      initialQuickFixes={quickFixes}
         canWriteWorkTasks={workRes?.canWrite ?? true}
       />
     </main>

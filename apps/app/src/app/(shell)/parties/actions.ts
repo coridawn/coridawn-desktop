@@ -1,6 +1,7 @@
 "use server";
 
 import type { IsoDate } from "@indisoftpro/contracts";
+import { recordAdaptationSignalBackground } from "@indisoftpro/services/ai";
 import {
   createPartyService,
   validateGstin,
@@ -142,9 +143,35 @@ export async function savePartyAction(
   input: PartyInput,
 ): Promise<GateResult<PartyRow>> {
   const gate = await writeGate("master:write");
-  return attempt(gate, "save that party", (scope) =>
+  const res = await attempt(gate, "save that party", (scope) =>
     service.updateParty(scope, accountId, { ...input, enforceSoftAck: true }),
   );
+  if (res.ok && gate.ok) {
+    if (
+      res.data.creditPeriodDays !== null &&
+      res.data.creditPeriodDays !== undefined
+    ) {
+      recordAdaptationSignalBackground(gate.scope, {
+        signalKind: "party_default",
+        subjectKey: `party:${res.data.accountId}`,
+        featureKey: "creditPeriodDays",
+        candidateValue: String(res.data.creditPeriodDays),
+        candidateLabel: `${res.data.name}: ${res.data.creditPeriodDays} days`,
+        outcome: "observed",
+      });
+    }
+    if (res.data.defaultTdsSection) {
+      recordAdaptationSignalBackground(gate.scope, {
+        signalKind: "party_default",
+        subjectKey: `party:${res.data.accountId}`,
+        featureKey: "defaultTdsSection",
+        candidateValue: res.data.defaultTdsSection,
+        candidateLabel: `${res.data.name}: TDS ${res.data.defaultTdsSection}`,
+        outcome: "observed",
+      });
+    }
+  }
+  return res;
 }
 
 export async function createPartyAction(
@@ -152,9 +179,25 @@ export async function createPartyAction(
   input: PartyInput,
 ): Promise<GateResult<PartyRow>> {
   const gate = await writeGate("master:write");
-  return attempt(gate, "create that party", (scope) =>
+  const res = await attempt(gate, "create that party", (scope) =>
     service.createParty(scope, side, { ...input, enforceSoftAck: true }),
   );
+  if (res.ok && gate.ok) {
+    if (
+      res.data.creditPeriodDays !== null &&
+      res.data.creditPeriodDays !== undefined
+    ) {
+      recordAdaptationSignalBackground(gate.scope, {
+        signalKind: "party_default",
+        subjectKey: `party:${res.data.accountId}`,
+        featureKey: "creditPeriodDays",
+        candidateValue: String(res.data.creditPeriodDays),
+        candidateLabel: `${res.data.name}: ${res.data.creditPeriodDays} days`,
+        outcome: "observed",
+      });
+    }
+  }
+  return res;
 }
 
 export async function checkGstinAction(

@@ -72,6 +72,7 @@ import {
   type FixWithIndiResult,
 } from "@/app/(shell)/vouchers/ai-actions";
 import { validateVoucherCandidate } from "@indisoftpro/validation";
+import { RecommendedFieldsNudge } from "@/components/patterns/recommended-fields-nudge";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
@@ -2529,6 +2530,22 @@ export function EntryFlowForm({
             setThreeWayRequiresOverride(false);
           }}
           onRequiresOverrideChange={setThreeWayRequiresOverride}
+        />
+      )}
+      {(flow.id === "sale" || flow.id === "purchase") && !isVoucherPosted && (
+        <RecommendedFieldsNudge
+          entityType="voucher"
+          values={{
+            reference,
+            placeOfSupplyStateCode,
+          }}
+          context={{
+            companyStateCode: companyProfile.stateCode ?? null,
+            partyStateCode: party?.stateCode ?? null,
+            partyGstin: party?.gstin ?? null,
+          }}
+          onApplyPatch={(patch) => applyValidationPatch(patch)}
+          className="mb-3"
         />
       )}
       <EntryStudio

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getIndiModelConfig } from "@indisoftpro/ai/server";
+import { getLearnedQuickFixOverrides } from "@indisoftpro/services/ai";
 import {
   autofillFormDeterministic,
   filterEmptyAndUnlockedFields,
@@ -174,6 +175,50 @@ export async function POST(request: Request) {
   }
 
   const tier0 = autofillFormDeterministic(parsed.data);
+
+  // Inject high-confidence learned user/company patterns for empty unlocked fields
+  if (gate.ok) {
+    const entityType =
+      parsed.data.formType === "item"
+        ? "item"
+        : parsed.data.formType === "party"
+          ? "party"
+          : null;
+    if (entityType) {
+      const learned = await getLearnedQuickFixOverrides(
+        gate.scope,
+        entityType,
+        parsed.data.values,
+      ).catch(() => []);
+      if (learned && learned.length > 0) {
+        const learnedFields: Record<string, string | number | boolean | null> =
+          {};
+        for (const l of learned) {
+          if (typeof l.value === "string" || typeof l.value === "number") {
+            learnedFields[l.field] = l.value;
+          }
+        }
+        const safeLearned = filterEmptyAndUnlockedFields(
+          learnedFields,
+          parsed.data.values,
+          new Set(parsed.data.manuallyEdited ?? []),
+        );
+        if (Object.keys(safeLearned).length > 0) {
+          tier0.fields = { ...tier0.fields, ...safeLearned };
+          tier0.confidence = Math.max(
+            tier0.confidence,
+            learned[0]?.confidence ?? 0.7,
+          );
+          tier0.reasoning = [
+            tier0.reasoning,
+            "Personalized from your learned choices",
+          ]
+            .filter(Boolean)
+            .join("; ");
+        }
+      }
+    }
+  }
 
   // Only escalate to Tier 1 fast LLM if Tier 0 left key fields unresolved
   const needsTier1 =

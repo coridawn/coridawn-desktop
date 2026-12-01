@@ -7,7 +7,10 @@ import type {
   WorkScorePayloadDto,
   WorkScorePrefDto,
 } from "@indisoftpro/contracts";
+import type { AdaptationProfileSummaryDto } from "@indisoftpro/services/ai";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
+import { TrashIcon } from "@indisoftpro/ui/components/ui/icons";
 import type { GateResult } from "@/lib/tenant-gate";
 import {
   setHostedAiConsentAction,
@@ -35,6 +38,14 @@ export function AiSettings({
     updatedAt: null,
   });
   const [scoreSaving, setScoreSaving] = useState(false);
+  const [adaptation, setAdaptation] = useState<AdaptationProfileSummaryDto>({
+    learningEnabled: true,
+    totalPatterns: 0,
+    suppressedCount: 0,
+    patterns: [],
+    promptLines: [],
+  });
+  const [adaptationSaving, setAdaptationSaving] = useState(false);
   const canManage = initial.ok && initial.data.canManage;
 
   useEffect(() => {
@@ -52,7 +63,58 @@ export function AiSettings({
         if (data?.pref) setScorePref(data.pref);
       })
       .catch(() => {});
+    fetch("/api/assistant/adaptation", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: (AdaptationProfileSummaryDto & { ok?: boolean }) | null) => {
+        if (data?.ok) {
+          setAdaptation({
+            learningEnabled: data.learningEnabled,
+            totalPatterns: data.totalPatterns,
+            suppressedCount: data.suppressedCount,
+            patterns: data.patterns,
+            promptLines: data.promptLines,
+          });
+        }
+      })
+      .catch(() => {});
   }, [palEnabled]);
+
+  async function toggleBackgroundLearning(enabled: boolean) {
+    setAdaptationSaving(true);
+    try {
+      const res = await fetch("/api/assistant/adaptation", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ learningEnabled: enabled }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as AdaptationProfileSummaryDto & {
+          ok?: boolean;
+        };
+        if (data.ok) setAdaptation(data);
+      }
+    } finally {
+      setAdaptationSaving(false);
+    }
+  }
+
+  async function resetBackgroundLearning(patternId?: string) {
+    setAdaptationSaving(true);
+    try {
+      const url = patternId
+        ? `/api/assistant/adaptation?id=${encodeURIComponent(patternId)}`
+        : "/api/assistant/adaptation?all=true";
+      const res = await fetch(url, { method: "DELETE" });
+      if (res.ok) {
+        const data = (await res.json()) as AdaptationProfileSummaryDto & {
+          ok?: boolean;
+        };
+        if (data.ok) setAdaptation(data);
+      }
+    } finally {
+      setAdaptationSaving(false);
+    }
+  }
 
   async function saveScorePref(patch: {
     showXpUi?: boolean;
@@ -252,6 +314,115 @@ export function AiSettings({
             ? "Team Pulse: Opted in"
             : "Team Pulse: Opted out"}
         </Button>
+      </section>
+
+      <div>
+        <h3 className="font-semibold text-base">
+          Copilot Background Learning &amp; Personalization
+        </h3>
+        <p className="text-muted-foreground text-sm">
+          Adapts HSN codes, payment terms, and Sidekick suggestions quietly from
+          your accepted choices within this company only. Dismissed patterns
+          fade automatically.
+        </p>
+      </div>
+      <section
+        data-testid="ai-adaptation-settings"
+        className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              disabled={adaptationSaving}
+              data-testid="adaptation-toggle"
+              variant={adaptation.learningEnabled ? "primary" : "secondary"}
+              onClick={() =>
+                void toggleBackgroundLearning(!adaptation.learningEnabled)
+              }
+            >
+              {adaptation.learningEnabled
+                ? "Background learning: On"
+                : "Background learning: Paused"}
+            </Button>
+            <Badge variant="secondary">
+              {adaptation.totalPatterns} learned pattern
+              {adaptation.totalPatterns === 1 ? "" : "s"}
+            </Badge>
+            {adaptation.suppressedCount > 0 && (
+              <Badge variant="outline">
+                {adaptation.suppressedCount} down-weighted
+              </Badge>
+            )}
+          </div>
+          {(adaptation.patterns.length > 0 || adaptation.suppressedCount > 0) && (
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              disabled={adaptationSaving}
+              data-testid="adaptation-reset"
+              onClick={() => void resetBackgroundLearning()}
+            >
+              Reset learned patterns
+            </Button>
+          )}
+        </div>
+
+        {!adaptation.learningEnabled ? (
+          <p className="text-xs text-muted-foreground">
+            Background learning is paused. Indi and Quick-Fix will not record or
+            apply learned habits until you turn it back on.
+          </p>
+        ) : adaptation.patterns.length === 0 ? (
+          <p className="text-xs text-muted-foreground">
+            No learned habits yet. Accept suggestions or save your usual item HSN
+            and party terms to build your company profile.
+          </p>
+        ) : (
+          <div className="flex flex-col gap-2">
+            {adaptation.patterns.slice(0, 8).map((p) => (
+              <div
+                key={p.id}
+                className="flex items-center justify-between gap-2 rounded-lg border border-border bg-surface-secondary/50 px-3 py-2"
+              >
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Badge variant="outline" size="xs">
+                      {p.signalKind.replace(/_/g, " ")}
+                    </Badge>
+                    <Badge
+                      variant={p.suppressed ? "warning-light" : "info-light"}
+                      size="xs"
+                    >
+                      {p.suppressed
+                        ? "Suppressed (dismissed)"
+                        : `${Math.round(p.confidence * 100)}% confident`}
+                    </Badge>
+                    <span className="truncate text-xs font-medium text-foreground">
+                      {p.candidateLabel}
+                    </span>
+                  </div>
+                  <span className="text-xs text-muted-foreground">
+                    Accepted {p.acceptCount + p.observeCount} · Dismissed{" "}
+                    {p.dismissCount}
+                  </span>
+                </div>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="tertiary"
+                  disabled={adaptationSaving}
+                  aria-label={`Remove learned pattern ${p.candidateLabel}`}
+                  onClick={() => void resetBackgroundLearning(p.id)}
+                >
+                  <TrashIcon className="size-3.5" aria-hidden="true" />
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
     </section>
   );

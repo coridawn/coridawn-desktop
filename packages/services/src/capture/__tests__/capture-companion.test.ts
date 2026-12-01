@@ -381,6 +381,55 @@ describe.skipIf(!url)("Wave 2 Companion Bridge (Real Postgres 17 RLS & Race Test
       expect((fn.proconfig ?? []).some((c) => /^search_path=(""|)$/.test(c))).toBe(true);
     }
 
+    const functionGrants = await sql`
+      SELECT r.rolname, p.proname,
+             has_function_privilege(r.oid, p.oid, 'EXECUTE') AS can_execute
+      FROM pg_roles r
+      CROSS JOIN pg_proc p
+      JOIN pg_namespace n ON n.oid = p.pronamespace
+      WHERE n.nspname = 'public'
+        AND p.proname IN (
+          'consume_capture_pair_rate_limit',
+          'claim_capture_session_by_pin',
+          'claim_capture_session_by_token',
+          'resolve_capture_session_bearer'
+        )
+        AND r.rolname IN ('app', 'indisoftpro_app')
+    `;
+    expect(functionGrants.filter((grant) => grant.rolname === "app")).toHaveLength(4);
+    expect(functionGrants.every((grant) => grant.can_execute)).toBe(true);
+
+    const publicFunctionGrants = await sql`
+      SELECT p.proname,
+             has_function_privilege('public', p.oid, 'EXECUTE') AS can_execute
+      FROM pg_proc p
+      JOIN pg_namespace n ON n.oid = p.pronamespace
+      WHERE n.nspname = 'public'
+        AND p.proname IN (
+          'consume_capture_pair_rate_limit',
+          'claim_capture_session_by_pin',
+          'claim_capture_session_by_token',
+          'resolve_capture_session_bearer'
+        )
+    `;
+    expect(publicFunctionGrants).toHaveLength(4);
+    expect(publicFunctionGrants.every((grant) => !grant.can_execute)).toBe(true);
+
+    if (functionGrants.some((grant) => grant.rolname === "indisoftpro_app")) {
+      const runtimeCall = await sql.begin(async (tx) => {
+        await tx`SET LOCAL ROLE indisoftpro_app`;
+        return tx<{ allowed: boolean }[]>`
+          SELECT allowed
+          FROM public.consume_capture_pair_rate_limit(
+            ${randomUUID().replaceAll("-", "").repeat(2)},
+            NULL
+          )
+        `;
+      });
+      expect(runtimeCall).toHaveLength(1);
+      expect(runtimeCall[0]?.allowed).toBe(true);
+    }
+
     // 2. Capture logs / audit_log & DB columns never store raw PIN, raw QR token, or raw bearer token
     const logMessages: string[] = [];
     const origLog = console.log;

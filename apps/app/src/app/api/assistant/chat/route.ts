@@ -24,6 +24,7 @@ import {
   createAiChatStore,
   createAiNotesStore,
   createIndiSdkTools,
+  getAdaptationProfileSummary,
   getMonthlyAiUsage,
   listAiAttachmentsByIds,
   listUserCompanies,
@@ -207,6 +208,7 @@ export async function POST(request: Request) {
     workspaceSnapshot,
     authorizedCompanies,
     preferenceMemories,
+    adaptationProfile,
   ] = await Promise.all([
     lastUserText && isHowToOrHelp
       ? searchHelpDocsHybrid(lastUserText, { limit: 3, useEmbeddings: false })
@@ -223,6 +225,13 @@ export async function POST(request: Request) {
     readWorkspaceSnapshot(scope, tenant.role).catch(() => null),
     listUserCompanies(tenant.userId).catch(() => []),
     listUserPreferenceMemories(scope).catch(() => []),
+    getAdaptationProfileSummary(scope).catch(() => ({
+      learningEnabled: true,
+      totalPatterns: 0,
+      suppressedCount: 0,
+      patterns: [],
+      promptLines: [] as string[],
+    })),
   ]);
 
   if (monthlyUsage.tokensUsed >= DEFAULT_MONTHLY_TOKEN_BUDGET) {
@@ -284,6 +293,9 @@ export async function POST(request: Request) {
       gstin: c.gstin,
     })),
     userPreferences: preferenceMemories.map((m) => m.value),
+    learnedPatterns: adaptationProfile.learningEnabled
+      ? adaptationProfile.promptLines
+      : undefined,
     confirmedNotes: notes.map((n) => n.text),
     helpHits: helpSearch.hits,
     mentions,
