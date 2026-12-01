@@ -65,6 +65,447 @@ export interface CompleteBridgeSyncResult {
   openingDifference: string;
 }
 
+export function isBridgeV2UnifiedOnboardingEnabled(): boolean {
+  const raw = process.env.BRIDGE_V2_UNIFIED_ONBOARDING?.trim().toLowerCase();
+  return raw !== "false" && raw !== "0" && raw !== "off";
+}
+
+export interface CreateBridgeBatchFromStagedImportInput {
+  companyId: string;
+  userId: string;
+  importJobId: string;
+  bridgeJobId?: string;
+  sourceKind?: "initial" | "incremental";
+  cursorAfter?: number | null;
+  committed?: boolean;
+  emitNotification?: boolean;
+}
+
+export interface CreateBridgeBatchFromStagedImportResult extends CompleteBridgeSyncResult {
+  bridgeJobId: string;
+}
+
+type DbTx = Parameters<Parameters<typeof withTenantTx>[3]>[0];
+
+/**
+ * Shared BridgeSyncEngine core: reads `import_staging` rows for `importJobId`,
+ * runs all 14 validation rules + `bridge_entity_map` diff, and writes the
+ * canonical `bridge_sync_batch` and `bridge_sync_item` records.
+ */
+export async function createBridgeBatchFromStagedImportInTx(
+  tx: DbTx,
+  input: CreateBridgeBatchFromStagedImportInput,
+): Promise<CreateBridgeBatchFromStagedImportResult> {
+  const now = new Date();
+  let bridgeJobId = input.bridgeJobId;
+  if (!bridgeJobId) {
+    const [createdJob] = await tx
+      .insert(schema.bridgeSyncJob)
+      .values({
+        companyId: input.companyId,
+        kind: input.sourceKind ?? "initial",
+        status: input.committed ? "committed" : "staged",
+        requestedBy: input.userId,
+        cursorAfter: input.cursorAfter ?? null,
+        completedAt: now,
+      })
+      .returning({ id: schema.bridgeSyncJob.id });
+    bridgeJobId = createdJob!.id;
+  }
+
+  // Build company validation context combining existing DB rows + incoming staged masters
+  const [companyRow] = await tx
+    .select({ booksBeginDate: schema.company.booksBeginDate })
+    .from(schema.company)
+    .where(eq(schema.company.id, input.companyId))
+    .limit(1);
+
+  const dbGroups = (await tx.execute(drizzleSql`
+    SELECT id::text, name, parent_id::text AS "parentId", reserved_key AS "reservedKey"
+    FROM account_group WHERE company_id = ${input.companyId} AND archived_at IS NULL
+  `)) as Array<{
+    id: string;
+    name: string;
+    parentId: string | null;
+    reservedKey: string | null;
+  }>;
+
+  const dbLedgers = (await tx.execute(drizzleSql`
+    SELECT name, opening_balance::text AS "openingBalance", opening_balance_type AS "openingBalanceType"
+    FROM account WHERE company_id = ${input.companyId} AND is_archived = false
+  `)) as Array<{
+    name: string;
+    openingBalance: string;
+    openingBalanceType: "Dr" | "Cr" | null;
+  }>;
+
+  const dbStockItems = (await tx.execute(drizzleSql`
+    SELECT name FROM stock_item WHERE company_id = ${input.companyId} AND is_active = true
+  `)) as Array<{ name: string }>;
+
+  const stagedRows = await tx
+    .select()
+    .from(schema.importStaging)
+    .where(eq(schema.importStaging.jobId, input.importJobId));
+
+  const existingMapRows = await tx
+    .select()
+    .from(schema.bridgeEntityMap)
+    .where(eq(schema.bridgeEntityMap.companyId, input.companyId));
+  const mapByEntityGuid = new Map(
+    existingMapRows.map((m) => [`${m.entityType}:${m.tallyGuid}`, m]),
+  );
+
+  const knownGroupNames = new Set(dbGroups.map((g) => norm(g.name)));
+  for (const g of [
+    "branch/divisions",
+    "capital account",
+    "current assets",
+    "current liabilities",
+    "direct expenses",
+    "direct incomes",
+    "fixed assets",
+    "indirect expenses",
+    "indirect incomes",
+    "investments",
+    "loans (liability)",
+    "misc. expenses (asset)",
+    "purchase accounts",
+    "sales accounts",
+    "suspense a/c",
+    "bank accounts",
+    "bank od a/c",
+    "cash-in-hand",
+    "deposits (asset)",
+    "duties & taxes",
+    "loans & advances (asset)",
+    "provisions",
+    "reserves & surplus",
+    "secured loans",
+    "stock-in-hand",
+    "sundry creditors",
+    "sundry debtors",
+    "unsecured loans",
+  ]) {
+    knownGroupNames.add(g);
+  }
+
+  const debtorGroupNames = new Set<string>(["sundry debtors"]);
+  const creditorGroupNames = new Set<string>(["sundry creditors"]);
+  const groupById = new Map(dbGroups.map((g) => [g.id, g]));
+  for (const g of dbGroups) {
+    let cur: (typeof dbGroups)[number] | undefined = g;
+    const seen = new Set<string>();
+    while (cur && !seen.has(cur.id)) {
+      seen.add(cur.id);
+      if (cur.reservedKey === "sundry_debtors") {
+        debtorGroupNames.add(norm(g.name));
+      }
+      if (cur.reservedKey === "sundry_creditors") {
+        creditorGroupNames.add(norm(g.name));
+      }
+      cur = cur.parentId ? groupById.get(cur.parentId) : undefined;
+    }
+  }
+
+  const knownLedgerNames = new Set(dbLedgers.map((l) => norm(l.name)));
+  const knownStockItemNames = new Set(dbStockItems.map((s) => norm(s.name)));
+
+  for (const r of stagedRows) {
+    const payload = (r.payload ?? {}) as Record<string, unknown>;
+    if (r.entity === "account_group") {
+      knownGroupNames.add(norm(r.sourceName ?? payload.name));
+      const parentNorm = norm(payload.parent);
+      if (debtorGroupNames.has(parentNorm)) {
+        debtorGroupNames.add(norm(r.sourceName ?? payload.name));
+      }
+      if (creditorGroupNames.has(parentNorm)) {
+        creditorGroupNames.add(norm(r.sourceName ?? payload.name));
+      }
+    } else if (r.entity === "account") {
+      knownLedgerNames.add(norm(r.sourceName ?? payload.name));
+    } else if (r.entity === "stock_item") {
+      knownStockItemNames.add(norm(r.sourceName ?? payload.name));
+    }
+  }
+
+  const ctx: ValidationContext = {
+    knownGroupNames,
+    debtorGroupNames,
+    creditorGroupNames,
+    knownLedgerNames,
+    knownStockItemNames,
+    booksBeginDate: companyRow?.booksBeginDate
+      ? String(companyRow.booksBeginDate).slice(0, 10)
+      : null,
+  };
+
+  const orderIdx = new Map<string, number>(
+    MASTER_ENTITY_ORDER.map((e, i) => [e, i]),
+  );
+  const orderedStaged = [...stagedRows].sort(
+    (a, b) => (orderIdx.get(a.entity) ?? 99) - (orderIdx.get(b.entity) ?? 99),
+  );
+
+  const [batch] = await tx
+    .insert(schema.bridgeSyncBatch)
+    .values({
+      companyId: input.companyId,
+      jobId: bridgeJobId,
+      importJobId: input.importJobId,
+      status: "validating",
+    })
+    .returning();
+
+  let validItems = 0;
+  let quarantinedItems = 0;
+  let noopItems = 0;
+  let conflictItems = 0;
+  let totalVoucherValue = new Decimal("0");
+
+  const stagedLedgersForParity: Array<{
+    openingBalance?: string | null;
+    openingBalanceType?: "Dr" | "Cr" | null;
+  }> = [...dbLedgers];
+
+  const itemsToInsert: Array<typeof schema.bridgeSyncItem.$inferInsert> = [];
+  const entityMapUpserts: Array<{
+    entityType: string;
+    tallyGuid: string;
+    tallyAlterId: number;
+    coridawnId: string;
+    payloadHash: string;
+  }> = [];
+
+  const coridawnUpdatedMap = await loadCoridawnUpdatedAtMapInTx(
+    tx,
+    input.companyId,
+    existingMapRows,
+  );
+
+  for (const r of orderedStaged) {
+    const payload = (r.payload ?? {}) as Record<string, unknown>;
+    const guid = (r.sourceGuid ?? r.sourceKey).trim();
+    const sourceName = (
+      r.sourceName ??
+      (typeof payload.name === "string" ? payload.name : "") ??
+      r.sourceKey
+    ).trim();
+
+    const mapKey = `${r.entity}:${guid}`;
+    const existing = mapByEntityGuid.get(mapKey);
+    const hash = stableHash(payload);
+
+    let operation: "create" | "update" | "cancel" | "delete" | "noop" =
+      "create";
+    if (payload.isCancelled === true) {
+      operation = "cancel";
+    } else if (existing) {
+      operation = existing.lastPayloadHash === hash ? "noop" : "update";
+    }
+
+    if (r.entity === "account") {
+      const stName = norm(payload.stateName);
+      if (stName && !payload.stateCode && STATE_NAME_TO_CODE.has(stName)) {
+        payload.stateCode = STATE_NAME_TO_CODE.get(stName);
+      }
+      if (
+        payload.openingBalance !== undefined &&
+        payload.openingBalance !== null
+      ) {
+        stagedLedgersForParity.push({
+          openingBalance: String(payload.openingBalance),
+        });
+      }
+    }
+
+    const conflict = existing
+      ? isDualModifiedConflict({
+          mapEntry: existing,
+          incomingPayloadHash: hash,
+          coridawnUpdatedAt:
+            coridawnUpdatedMap.get(
+              `${existing.entityType}:${existing.coridawnId}`,
+            ) ?? null,
+        })
+      : false;
+
+    const outcome = validateBridgeStageItem(
+      {
+        entityType: r.entity,
+        sourceName,
+        operation,
+        conflict,
+        payload,
+      },
+      ctx,
+    );
+
+    if (outcome.validationStatus === "noop") noopItems++;
+    else if (outcome.validationStatus === "conflict") conflictItems++;
+    else if (outcome.validationStatus === "invalid") quarantinedItems++;
+    else validItems++;
+
+    if (r.entity === "voucher" && outcome.validationStatus !== "noop") {
+      totalVoucherValue = totalVoucherValue.plus(new Decimal(outcome.amount));
+    }
+
+    const canonicalId =
+      input.committed && r.status === "committed" ? r.canonicalId : null;
+    const alterId = parseOptionalAlterId(payload);
+
+    itemsToInsert.push({
+      companyId: input.companyId,
+      batchId: batch!.id,
+      entityType: r.entity,
+      tallyGuid: guid,
+      tallyAlterId: alterId,
+      sourceName: sourceName || guid,
+      operation,
+      validationStatus: outcome.validationStatus,
+      reasonCode: outcome.reasonCode,
+      reasonDetail: outcome.reasonDetail,
+      resolution:
+        outcome.validationStatus === "noop" || canonicalId
+          ? "approved"
+          : "pending",
+      kernelEntityId: canonicalId,
+      amount: outcome.amount,
+      payloadHash: hash,
+      stagedPayload: payload,
+    });
+
+    if (canonicalId) {
+      entityMapUpserts.push({
+        entityType: r.entity,
+        tallyGuid: guid,
+        tallyAlterId: alterId ?? 0,
+        coridawnId: canonicalId,
+        payloadHash: hash,
+      });
+    }
+  }
+
+  if (itemsToInsert.length > 0) {
+    await tx.insert(schema.bridgeSyncItem).values(itemsToInsert);
+  }
+
+  for (const m of entityMapUpserts) {
+    await tx
+      .insert(schema.bridgeEntityMap)
+      .values({
+        companyId: input.companyId,
+        entityType: m.entityType,
+        tallyGuid: m.tallyGuid,
+        tallyAlterId: m.tallyAlterId,
+        coridawnId: m.coridawnId,
+        lastPayloadHash: m.payloadHash,
+        lastSyncedAt: now,
+        updatedAt: now,
+      })
+      .onConflictDoUpdate({
+        target: [
+          schema.bridgeEntityMap.companyId,
+          schema.bridgeEntityMap.entityType,
+          schema.bridgeEntityMap.tallyGuid,
+        ],
+        set: {
+          tallyAlterId: m.tallyAlterId,
+          coridawnId: m.coridawnId,
+          lastPayloadHash: m.payloadHash,
+          lastSyncedAt: now,
+          updatedAt: now,
+        },
+      });
+  }
+
+  const openingDifference = computeOpeningBalanceDifference(
+    stagedLedgersForParity,
+  );
+  const reviewStatus: "ready_for_approval" | "needs_fixes" =
+    quarantinedItems > 0 || conflictItems > 0
+      ? "needs_fixes"
+      : "ready_for_approval";
+  const persistedBatchStatus = input.committed ? "committed" : reviewStatus;
+
+  await tx
+    .update(schema.bridgeSyncBatch)
+    .set({
+      status: persistedBatchStatus,
+      totalItems: itemsToInsert.length,
+      validItems,
+      quarantinedItems,
+      noopItems,
+      conflictItems,
+      totalVoucherValue: totalVoucherValue.toFixed(2),
+      openingDifference,
+      approvedBy: input.committed ? input.userId : null,
+      approvedAt: input.committed ? now : null,
+      summary: {
+        byEntity: MASTER_ENTITY_ORDER.concat(["voucher" as never]).reduce<
+          Record<string, number>
+        >((acc, ent) => {
+          const count = itemsToInsert.filter(
+            (i) => i.entityType === ent,
+          ).length;
+          if (count > 0) acc[ent] = count;
+          return acc;
+        }, {}),
+      },
+      updatedAt: now,
+    })
+    .where(eq(schema.bridgeSyncBatch.id, batch!.id));
+
+  if (input.bridgeJobId) {
+    await tx
+      .update(schema.bridgeSyncJob)
+      .set({
+        status: input.committed ? "committed" : "staged",
+        cursorAfter: input.cursorAfter ?? null,
+        completedAt: now,
+        updatedAt: now,
+      })
+      .where(eq(schema.bridgeSyncJob.id, input.bridgeJobId));
+  }
+
+  if (input.emitNotification !== false && !input.committed) {
+    await emitNotificationEventInTx(tx, {
+      companyId: input.companyId,
+      actorUserId: input.userId,
+      eventType:
+        reviewStatus === "ready_for_approval"
+          ? "bridge.batch.ready"
+          : "bridge.batch.needs_fixes",
+      category: reviewStatus === "ready_for_approval" ? "approvals" : "system",
+      severity: reviewStatus === "ready_for_approval" ? "info" : "warning",
+      title:
+        reviewStatus === "ready_for_approval"
+          ? "Desktop Bridge sync ready for approval"
+          : "Desktop Bridge sync needs review",
+      body: `${itemsToInsert.length} staged record(s); ${quarantinedItems + conflictItems} need fixes before posting.`,
+      link: "/settings/bridge",
+      entityType: "bridge_sync_batch",
+      entityId: batch!.id,
+      dedupeKey: `bridge_batch_staged:${batch!.id}`,
+      targetMinRole: "admin",
+    });
+  }
+
+  return {
+    bridgeJobId,
+    batchId: batch!.id,
+    importJobId: input.importJobId,
+    status: reviewStatus,
+    totalItems: itemsToInsert.length,
+    validItems,
+    quarantinedItems,
+    noopItems,
+    conflictItems,
+    totalVoucherValue: totalVoucherValue.toFixed(2),
+    openingDifference,
+  };
+}
+
 /**
  * Stages uploaded Tally XML chunks through `@indisoftpro/kernel`'s parser into
  * `import_staging`, diffs against `bridge_entity_map`, validates all 14 rules, and
@@ -146,335 +587,14 @@ export async function completeBridgeSyncJob(input: {
       }
     }
 
-    // Build company validation context combining existing DB rows + incoming staged masters
-    const [companyRow] = await tx
-      .select({ booksBeginDate: schema.company.booksBeginDate })
-      .from(schema.company)
-      .where(eq(schema.company.id, input.companyId))
-      .limit(1);
-
-    const dbGroups = (await tx.execute(drizzleSql`
-      SELECT id::text, name, parent_id::text AS "parentId", reserved_key AS "reservedKey"
-      FROM account_group WHERE company_id = ${input.companyId} AND archived_at IS NULL
-    `)) as Array<{
-      id: string;
-      name: string;
-      parentId: string | null;
-      reservedKey: string | null;
-    }>;
-
-    const dbLedgers = (await tx.execute(drizzleSql`
-      SELECT name, opening_balance::text AS "openingBalance", opening_balance_type AS "openingBalanceType"
-      FROM account WHERE company_id = ${input.companyId} AND is_archived = false
-    `)) as Array<{
-      name: string;
-      openingBalance: string;
-      openingBalanceType: "Dr" | "Cr" | null;
-    }>;
-
-    const dbStockItems = (await tx.execute(drizzleSql`
-      SELECT name FROM stock_item WHERE company_id = ${input.companyId} AND is_active = true
-    `)) as Array<{ name: string }>;
-
-    const stagedRows = await tx
-      .select()
-      .from(schema.importStaging)
-      .where(eq(schema.importStaging.jobId, impJob!.id));
-
-    const existingMapRows = await tx
-      .select()
-      .from(schema.bridgeEntityMap)
-      .where(eq(schema.bridgeEntityMap.companyId, input.companyId));
-    const mapByEntityGuid = new Map(
-      existingMapRows.map((m) => [`${m.entityType}:${m.tallyGuid}`, m]),
-    );
-
-    const knownGroupNames = new Set(dbGroups.map((g) => norm(g.name)));
-    // Include predefined Tally primary group aliases recognized by kernel predefinedGroup()
-    for (const g of [
-      "branch/divisions",
-      "capital account",
-      "current assets",
-      "current liabilities",
-      "direct expenses",
-      "direct incomes",
-      "fixed assets",
-      "indirect expenses",
-      "indirect incomes",
-      "investments",
-      "loans (liability)",
-      "misc. expenses (asset)",
-      "purchase accounts",
-      "sales accounts",
-      "suspense a/c",
-      "bank accounts",
-      "bank od a/c",
-      "cash-in-hand",
-      "deposits (asset)",
-      "duties & taxes",
-      "loans & advances (asset)",
-      "provisions",
-      "reserves & surplus",
-      "secured loans",
-      "stock-in-hand",
-      "sundry creditors",
-      "sundry debtors",
-      "unsecured loans",
-    ]) {
-      knownGroupNames.add(g);
-    }
-
-    const debtorGroupNames = new Set<string>(["sundry debtors"]);
-    const creditorGroupNames = new Set<string>(["sundry creditors"]);
-    const groupById = new Map(dbGroups.map((g) => [g.id, g]));
-    for (const g of dbGroups) {
-      let cur: (typeof dbGroups)[number] | undefined = g;
-      const seen = new Set<string>();
-      while (cur && !seen.has(cur.id)) {
-        seen.add(cur.id);
-        if (cur.reservedKey === "sundry_debtors") {
-          debtorGroupNames.add(norm(g.name));
-        }
-        if (cur.reservedKey === "sundry_creditors") {
-          creditorGroupNames.add(norm(g.name));
-        }
-        cur = cur.parentId ? groupById.get(cur.parentId) : undefined;
-      }
-    }
-
-    const knownLedgerNames = new Set(dbLedgers.map((l) => norm(l.name)));
-    const knownStockItemNames = new Set(dbStockItems.map((s) => norm(s.name)));
-
-    for (const r of stagedRows) {
-      const payload = (r.payload ?? {}) as Record<string, unknown>;
-      if (r.entity === "account_group") {
-        knownGroupNames.add(norm(r.sourceName ?? payload.name));
-        const parentNorm = norm(payload.parent);
-        if (debtorGroupNames.has(parentNorm)) {
-          debtorGroupNames.add(norm(r.sourceName ?? payload.name));
-        }
-        if (creditorGroupNames.has(parentNorm)) {
-          creditorGroupNames.add(norm(r.sourceName ?? payload.name));
-        }
-      } else if (r.entity === "account") {
-        knownLedgerNames.add(norm(r.sourceName ?? payload.name));
-      } else if (r.entity === "stock_item") {
-        knownStockItemNames.add(norm(r.sourceName ?? payload.name));
-      }
-    }
-
-    const ctx: ValidationContext = {
-      knownGroupNames,
-      debtorGroupNames,
-      creditorGroupNames,
-      knownLedgerNames,
-      knownStockItemNames,
-      booksBeginDate: companyRow?.booksBeginDate
-        ? String(companyRow.booksBeginDate).slice(0, 10)
-        : null,
-    };
-
-    const orderIdx = new Map<string, number>(
-      MASTER_ENTITY_ORDER.map((e, i) => [e, i]),
-    );
-    const orderedStaged = [...stagedRows].sort(
-      (a, b) => (orderIdx.get(a.entity) ?? 99) - (orderIdx.get(b.entity) ?? 99),
-    );
-
-    const [batch] = await tx
-      .insert(schema.bridgeSyncBatch)
-      .values({
-        companyId: input.companyId,
-        jobId: input.jobId,
-        importJobId: impJob!.id,
-        status: "validating",
-      })
-      .returning();
-
-    let validItems = 0;
-    let quarantinedItems = 0;
-    let noopItems = 0;
-    let conflictItems = 0;
-    let totalVoucherValue = new Decimal("0");
-
-    const stagedLedgersForParity: Array<{
-      openingBalance?: string | null;
-      openingBalanceType?: "Dr" | "Cr" | null;
-    }> = [...dbLedgers];
-
-    const itemsToInsert: Array<typeof schema.bridgeSyncItem.$inferInsert> = [];
-    const coridawnUpdatedMap = await loadCoridawnUpdatedAtMapInTx(
-      tx,
-      input.companyId,
-      existingMapRows,
-    );
-
-    for (const r of orderedStaged) {
-      const payload = (r.payload ?? {}) as Record<string, unknown>;
-      const guid = (r.sourceGuid ?? r.sourceKey).trim();
-      const sourceName = (
-        r.sourceName ??
-        (typeof payload.name === "string" ? payload.name : "") ??
-        r.sourceKey
-      ).trim();
-
-      const mapKey = `${r.entity}:${guid}`;
-      const existing = mapByEntityGuid.get(mapKey);
-      const hash = stableHash(payload);
-
-      let operation: "create" | "update" | "cancel" | "delete" | "noop" =
-        "create";
-      if (payload.isCancelled === true) {
-        operation = "cancel";
-      } else if (existing) {
-        operation = existing.lastPayloadHash === hash ? "noop" : "update";
-      }
-
-      if (r.entity === "account") {
-        const stName = norm(payload.stateName);
-        if (stName && !payload.stateCode && STATE_NAME_TO_CODE.has(stName)) {
-          payload.stateCode = STATE_NAME_TO_CODE.get(stName);
-        }
-        if (
-          payload.openingBalance !== undefined &&
-          payload.openingBalance !== null
-        ) {
-          stagedLedgersForParity.push({
-            openingBalance: String(payload.openingBalance),
-          });
-        }
-      }
-
-      const conflict = existing
-        ? isDualModifiedConflict({
-            mapEntry: existing,
-            incomingPayloadHash: hash,
-            coridawnUpdatedAt:
-              coridawnUpdatedMap.get(
-                `${existing.entityType}:${existing.coridawnId}`,
-              ) ?? null,
-          })
-        : false;
-
-      const outcome = validateBridgeStageItem(
-        {
-          entityType: r.entity,
-          sourceName,
-          operation,
-          conflict,
-          payload,
-        },
-        ctx,
-      );
-
-      if (outcome.validationStatus === "noop") noopItems++;
-      else if (outcome.validationStatus === "conflict") conflictItems++;
-      else if (outcome.validationStatus === "invalid") quarantinedItems++;
-      else validItems++;
-
-      if (r.entity === "voucher" && outcome.validationStatus !== "noop") {
-        totalVoucherValue = totalVoucherValue.plus(new Decimal(outcome.amount));
-      }
-
-      itemsToInsert.push({
-        companyId: input.companyId,
-        batchId: batch!.id,
-        entityType: r.entity,
-        tallyGuid: guid,
-        tallyAlterId: parseOptionalAlterId(payload),
-        sourceName: sourceName || guid,
-        operation,
-        validationStatus: outcome.validationStatus,
-        reasonCode: outcome.reasonCode,
-        reasonDetail: outcome.reasonDetail,
-        resolution:
-          outcome.validationStatus === "noop" ? "approved" : "pending",
-        amount: outcome.amount,
-        payloadHash: hash,
-        stagedPayload: payload,
-      });
-    }
-
-    if (itemsToInsert.length > 0) {
-      await tx.insert(schema.bridgeSyncItem).values(itemsToInsert);
-    }
-
-    const openingDifference = computeOpeningBalanceDifference(
-      stagedLedgersForParity,
-    );
-    const batchStatus =
-      quarantinedItems > 0 || conflictItems > 0
-        ? "needs_fixes"
-        : "ready_for_approval";
-
-    await tx
-      .update(schema.bridgeSyncBatch)
-      .set({
-        status: batchStatus,
-        totalItems: itemsToInsert.length,
-        validItems,
-        quarantinedItems,
-        noopItems,
-        conflictItems,
-        totalVoucherValue: totalVoucherValue.toFixed(2),
-        openingDifference,
-        summary: {
-          byEntity: MASTER_ENTITY_ORDER.concat(["voucher" as never]).reduce<
-            Record<string, number>
-          >((acc, ent) => {
-            const count = itemsToInsert.filter(
-              (i) => i.entityType === ent,
-            ).length;
-            if (count > 0) acc[ent] = count;
-            return acc;
-          }, {}),
-        },
-        updatedAt: new Date(),
-      })
-      .where(eq(schema.bridgeSyncBatch.id, batch!.id));
-
-    await tx
-      .update(schema.bridgeSyncJob)
-      .set({
-        status: "staged",
-        cursorAfter: input.cursorAfter ?? null,
-        completedAt: new Date(),
-        updatedAt: new Date(),
-      })
-      .where(eq(schema.bridgeSyncJob.id, input.jobId));
-
-    await emitNotificationEventInTx(tx, {
+    return createBridgeBatchFromStagedImportInTx(tx, {
       companyId: input.companyId,
-      actorUserId: input.userId,
-      eventType:
-        batchStatus === "ready_for_approval"
-          ? "bridge.batch.ready"
-          : "bridge.batch.needs_fixes",
-      category: batchStatus === "ready_for_approval" ? "approvals" : "system",
-      severity: batchStatus === "ready_for_approval" ? "info" : "warning",
-      title:
-        batchStatus === "ready_for_approval"
-          ? "Desktop Bridge sync ready for approval"
-          : "Desktop Bridge sync needs review",
-      body: `${itemsToInsert.length} staged record(s); ${quarantinedItems + conflictItems} need fixes before posting.`,
-      link: "/settings/bridge",
-      entityType: "bridge_sync_batch",
-      entityId: batch!.id,
-      dedupeKey: `bridge_batch_staged:${batch!.id}`,
-      targetMinRole: "admin",
-    });
-
-    return {
-      batchId: batch!.id,
+      userId: input.userId,
       importJobId: impJob!.id,
-      status: batchStatus,
-      totalItems: itemsToInsert.length,
-      validItems,
-      quarantinedItems,
-      noopItems,
-      conflictItems,
-      totalVoucherValue: totalVoucherValue.toFixed(2),
-      openingDifference,
-    };
+      bridgeJobId: input.jobId,
+      cursorAfter: input.cursorAfter ?? null,
+      committed: false,
+      emitNotification: true,
+    });
   });
 }

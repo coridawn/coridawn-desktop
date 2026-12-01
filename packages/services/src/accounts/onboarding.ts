@@ -24,6 +24,10 @@ import {
   GST_STATE_MAP,
   validateGstin,
 } from "@indisoftpro/tax";
+import {
+  createBridgeBatchFromStagedImportInTx,
+  isBridgeV2UnifiedOnboardingEnabled,
+} from "../bridge/staging";
 import { createPartyService } from "../parties";
 import { createStockMasters } from "../stock/masters";
 import { ENTRY_FLOWS, createTransactionService } from "../transactions";
@@ -651,6 +655,17 @@ export async function provisionOnboardedCompany(params: {
           mastersCommitted,
           vouchersCommitted: importRes.vouchers.committed,
         };
+      }
+
+      if (isBridgeV2UnifiedOnboardingEnabled()) {
+        await createBridgeBatchFromStagedImportInTx(tx as never, {
+          companyId,
+          userId,
+          importJobId: input.importJobId,
+          sourceKind: "initial",
+          committed: Boolean(input.autoCommitImport),
+          emitNotification: !input.autoCommitImport,
+        });
       }
     }
 

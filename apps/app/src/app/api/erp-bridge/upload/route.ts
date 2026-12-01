@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { eq } from "drizzle-orm";
 import { auth } from "@indisoftpro/auth";
-import { createSql, withUserTx, schema } from "@indisoftpro/db";
+import { createSql, withTenantTx, withUserTx, schema } from "@indisoftpro/db";
 import {
   cleanTallyXml,
   computePreCommitReconciliation,
@@ -16,6 +16,10 @@ import {
   stageTallyJson,
   stageTallyXml,
 } from "@indisoftpro/kernel";
+import {
+  createBridgeBatchFromStagedImportInTx,
+  isBridgeV2UnifiedOnboardingEnabled,
+} from "@indisoftpro/services/bridge";
 import { authorize } from "@indisoftpro/services/security";
 import { isTrustedAppOrigin } from "@/lib/request-security";
 import { resolveTenant } from "@/lib/tenant-context";
@@ -125,80 +129,110 @@ export async function POST(req: Request) {
   }
 
   try {
-    const result = await withUserTx(
-      createSql(),
-      session.user.id,
-      async (tx) => {
-        const sourceType = isBusy ? "busy_xml" : "tally_xml";
-        const [job] = await tx
-          .insert(schema.importJob)
-          .values({
-            userId: session.user.id,
-            companyId: linkedCompanyId,
-            sourceType,
-            status: "profile_ready",
-            expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-          })
-          .returning();
+    const sqlClient = createSql();
+    const runTx = async (
+      tx: Parameters<Parameters<typeof withUserTx>[2]>[0],
+    ) => {
+      const sourceType = isBusy ? "busy_xml" : "tally_xml";
+      const [job] = await tx
+        .insert(schema.importJob)
+        .values({
+          userId: session.user.id,
+          companyId: linkedCompanyId,
+          sourceType,
+          status: "profile_ready",
+          expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+        })
+        .returning();
 
-        if (!job) throw new Error("Failed to create import job");
+      if (!job) throw new Error("Failed to create import job");
 
-        let profile: Record<string, unknown>;
-        if (isBusy) {
-          const staged = await stageBusyPayload(tx, {
-            jobId: job.id,
-            userId: session.user.id,
-            companyId: linkedCompanyId,
-            content: text,
-            filename,
-          });
-          profile = staged.profile as unknown as Record<string, unknown>;
-        } else if (isTallyJson) {
-          const staged = await stageTallyJson(tx, {
-            jobId: job.id,
-            userId: session.user.id,
-            companyId: linkedCompanyId,
-            json: trimmed,
-            filename,
-          });
-          profile = staged.profile as unknown as Record<string, unknown>;
-        } else {
-          const cleanXml = cleanTallyXml(trimmed);
-          profile = extractTallyCompanyProfile(cleanXml) as unknown as Record<
-            string,
-            unknown
-          >;
-          const bundleRes = await stageTallyBundle(tx, {
+      let profile: Record<string, unknown>;
+      if (isBusy) {
+        const staged = await stageBusyPayload(tx, {
+          jobId: job.id,
+          userId: session.user.id,
+          companyId: linkedCompanyId,
+          content: text,
+          filename,
+        });
+        profile = staged.profile as unknown as Record<string, unknown>;
+      } else if (isTallyJson) {
+        const staged = await stageTallyJson(tx, {
+          jobId: job.id,
+          userId: session.user.id,
+          companyId: linkedCompanyId,
+          json: trimmed,
+          filename,
+        });
+        profile = staged.profile as unknown as Record<string, unknown>;
+      } else {
+        const cleanXml = cleanTallyXml(trimmed);
+        profile = extractTallyCompanyProfile(cleanXml) as unknown as Record<
+          string,
+          unknown
+        >;
+        const bundleRes = await stageTallyBundle(tx, {
+          jobId: job.id,
+          userId: session.user.id,
+          companyId: linkedCompanyId,
+          xml: cleanXml,
+        });
+        if (bundleRes.totalStaged === 0) {
+          await stageTallyXml(tx, {
             jobId: job.id,
             userId: session.user.id,
             companyId: linkedCompanyId,
             xml: cleanXml,
           });
-          if (bundleRes.totalStaged === 0) {
-            await stageTallyXml(tx, {
-              jobId: job.id,
-              userId: session.user.id,
-              companyId: linkedCompanyId,
-              xml: cleanXml,
-            });
-          }
         }
+      }
 
-        const reconciliation = await computePreCommitReconciliation(tx, job.id);
-        await tx
-          .update(schema.importJob)
-          .set({
-            companyProfile: profile,
-            sourceCompany: String(profile.legalName ?? "Imported Company"),
-            totalMasters: String(reconciliation.counts.totalMasters),
-            totalVouchers: String(reconciliation.counts.vouchers),
-            updatedAt: new Date(),
-          })
-          .where(eq(schema.importJob.id, job.id));
+      const reconciliation = await computePreCommitReconciliation(tx, job.id);
+      await tx
+        .update(schema.importJob)
+        .set({
+          companyProfile: profile,
+          sourceCompany: String(profile.legalName ?? "Imported Company"),
+          totalMasters: String(reconciliation.counts.totalMasters),
+          totalVouchers: String(reconciliation.counts.vouchers),
+          updatedAt: new Date(),
+        })
+        .where(eq(schema.importJob.id, job.id));
 
-        return { jobId: job.id, profile, reconciliation };
-      },
-    );
+      let bridgeJobId: string | null = null;
+      let bridgeBatchId: string | null = null;
+      let bridgeStatus: string | null = null;
+      if (linkedCompanyId && isBridgeV2UnifiedOnboardingEnabled()) {
+        const stagedBatch = await createBridgeBatchFromStagedImportInTx(
+          tx as never,
+          {
+            companyId: linkedCompanyId,
+            userId: session.user.id,
+            importJobId: job.id,
+            sourceKind: "initial",
+            committed: false,
+            emitNotification: true,
+          },
+        );
+        bridgeJobId = stagedBatch.bridgeJobId;
+        bridgeBatchId = stagedBatch.batchId;
+        bridgeStatus = stagedBatch.status;
+      }
+
+      return {
+        jobId: job.id,
+        bridgeJobId,
+        bridgeBatchId,
+        bridgeStatus,
+        profile,
+        reconciliation,
+      };
+    };
+
+    const result = linkedCompanyId
+      ? await withTenantTx(sqlClient, linkedCompanyId, session.user.id, runTx)
+      : await withUserTx(sqlClient, session.user.id, runTx);
 
     return NextResponse.json({ success: true, ...result });
   } catch (err) {
