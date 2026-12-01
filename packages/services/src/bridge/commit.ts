@@ -8,6 +8,7 @@ import {
 } from "@indisoftpro/db";
 import {
   parkOpeningDifferenceInSuspense,
+  reverseVoucher,
   runImport,
 } from "@indisoftpro/kernel";
 import { assertAuthorized } from "../security/rbac";
@@ -87,6 +88,108 @@ export async function approveBridgeBatch(input: {
 
     if (!batch.importJobId) {
       throw new Error("Batch is missing backing import_job_id.");
+    }
+
+    const preBatchItems = await tx
+      .select()
+      .from(schema.bridgeSyncItem)
+      .where(eq(schema.bridgeSyncItem.batchId, batch.id));
+
+    const preNow = new Date();
+    for (const item of preBatchItems) {
+      if (item.resolution === "keep_coridawn") {
+        await tx
+          .update(schema.importStaging)
+          .set({ status: "committed", updatedAt: preNow })
+          .where(
+            and(
+              eq(schema.importStaging.jobId, batch.importJobId),
+              eq(schema.importStaging.entity, item.entityType),
+              eq(schema.importStaging.sourceGuid, item.tallyGuid),
+            ),
+          );
+        continue;
+      }
+
+      if (
+        item.operation === "cancel" &&
+        item.entityType === "voucher" &&
+        item.validationStatus === "valid"
+      ) {
+        const [mapped] = await tx
+          .select()
+          .from(schema.bridgeEntityMap)
+          .where(
+            and(
+              eq(schema.bridgeEntityMap.companyId, input.companyId),
+              eq(schema.bridgeEntityMap.entityType, "voucher"),
+              eq(schema.bridgeEntityMap.tallyGuid, item.tallyGuid),
+            ),
+          )
+          .limit(1);
+
+        if (mapped) {
+          await tx
+            .update(schema.importStaging)
+            .set({
+              status: "committed",
+              canonicalId: mapped.coridawnId,
+              updatedAt: preNow,
+            })
+            .where(
+              and(
+                eq(schema.importStaging.jobId, batch.importJobId),
+                eq(schema.importStaging.entity, "voucher"),
+                eq(schema.importStaging.sourceGuid, item.tallyGuid),
+              ),
+            );
+
+          const [existingV] = await tx
+            .select({
+              id: schema.voucher.id,
+              status: schema.voucher.status,
+            })
+            .from(schema.voucher)
+            .where(
+              and(
+                eq(schema.voucher.id, mapped.coridawnId),
+                eq(schema.voucher.companyId, input.companyId),
+              ),
+            )
+            .limit(1);
+
+          if (existingV?.status === "posted") {
+            const existingRev = await tx
+              .select({ id: schema.voucher.id })
+              .from(schema.voucher)
+              .where(
+                and(
+                  eq(schema.voucher.companyId, input.companyId),
+                  eq(schema.voucher.referenceId, existingV.id),
+                ),
+              )
+              .limit(1);
+
+            if (existingRev.length === 0) {
+              const rev = await reverseVoucher(
+                tx,
+                input.companyId,
+                input.userId,
+                existingV.id,
+                "Cancelled in desktop accounting software",
+              );
+              await tx
+                .update(schema.bridgeSyncItem)
+                .set({
+                  kernelEntityId: existingV.id,
+                  reversalVoucherId: rev.reversalVoucher.id,
+                  updatedAt: preNow,
+                })
+                .where(eq(schema.bridgeSyncItem.id, item.id));
+            }
+          }
+        }
+      }
     }
 
     // Kernel commit WITHOUT silent autoBalanceOpening (OQ-06)

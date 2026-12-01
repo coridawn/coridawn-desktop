@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   authenticateBridgeRequest,
   completeBridgeSyncJob,
+  evaluateAndMaybeAutoApproveBatch,
 } from "@indisoftpro/services/bridge";
 import { bridgeDisabledResponse, isBridgeV2Enabled } from "../../../_shared";
 
@@ -73,8 +74,21 @@ export async function POST(
     cursorAfter: parsed.data?.cursorAfter ?? null,
   });
 
-  return NextResponse.json(staged, {
-    status: 200,
-    headers: { "Cache-Control": "no-store" },
+  const autoEval = await evaluateAndMaybeAutoApproveBatch({
+    companyId: authResult.device.companyId,
+    userId: authResult.device.userId,
+    batchId: staged.batchId,
   });
+
+  return NextResponse.json(
+    {
+      ...staged,
+      autoApproved: autoEval.autoApproved,
+      autoDecision: autoEval.decision,
+    },
+    {
+      status: 200,
+      headers: { "Cache-Control": "no-store" },
+    },
+  );
 }
