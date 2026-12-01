@@ -23,28 +23,81 @@ import (
 )
 
 type ActivityEvent struct {
-	Time    string `json:"time"`
-	Level   string `json:"level"`
-	Message string `json:"message"`
+	Time     string `json:"time"`
+	Level    string `json:"level"`
+	Message  string `json:"message"`
+	Accounts int    `json:"accounts,omitempty"`
+	Items    int    `json:"items,omitempty"`
+	Vouchers int    `json:"vouchers,omitempty"`
+}
+
+type SyncProgress struct {
+	Active     bool   `json:"active"`
+	Stage      string `json:"stage"`     // idle, connecting, masters, vouchers, uploading, done, error
+	StepIndex  int    `json:"stepIndex"` // 0..5
+	Detail     string `json:"detail"`
+	Accounts   int    `json:"accounts"`
+	Items      int    `json:"items"`
+	Vouchers   int    `json:"vouchers"`
+	StartedAt  string `json:"startedAt,omitempty"`
+	FinishedAt string `json:"finishedAt,omitempty"`
+}
+
+type CompanyOverview struct {
+	Name         string `json:"name"`
+	IsSelected   bool   `json:"isSelected"`
+	IsExpected   bool   `json:"isExpected"`
+	Accounts     int    `json:"accounts"`
+	Items        int    `json:"items"`
+	Vouchers     int    `json:"vouchers"`
+	LastSyncedAt string `json:"lastSyncedAt,omitempty"`
+}
+
+type AutomationSettings struct {
+	AutoSyncEnabled      *bool   `json:"autoSyncEnabled,omitempty"`
+	AutoSyncMinutes      *int    `json:"autoSyncMinutes,omitempty"`
+	StartWithWindows     *bool   `json:"startWithWindows,omitempty"`
+	KeepInTray           *bool   `json:"keepInTray,omitempty"`
+	Paused               *bool   `json:"paused,omitempty"`
+	NotificationsEnabled *bool   `json:"notificationsEnabled,omitempty"`
+	TallyPort            *int    `json:"tallyPort,omitempty"`
+	DeviceName           *string `json:"deviceName,omitempty"`
+	ServerURL            *string `json:"serverUrl,omitempty"`
 }
 
 type StatusSnapshot struct {
-	Paired             bool            `json:"paired"`
-	DevMode            bool            `json:"devMode"`
-	DeviceID           string          `json:"deviceId,omitempty"`
-	CompanyID          string          `json:"companyId,omitempty"`
-	MaskedCompanyLabel string          `json:"maskedCompanyLabel,omitempty"`
-	ExpectedCompany    string          `json:"expectedCompany,omitempty"`
-	ServerURL          string          `json:"serverUrl"`
-	TallyPort          int             `json:"tallyPort"`
-	Status             string          `json:"status"`
-	TallyReachable     bool            `json:"tallyReachable"`
-	TallyActiveCompany string          `json:"tallyActiveCompany,omitempty"`
-	LastCursor         int64           `json:"lastCursor"`
-	LastSyncedAt       string          `json:"lastSyncedAt,omitempty"`
-	NextPollSec        int             `json:"nextPollSec"`
-	LastError          string          `json:"lastError,omitempty"`
-	Events             []ActivityEvent `json:"events"`
+	Paired                bool              `json:"paired"`
+	DevMode               bool              `json:"devMode"`
+	AgentVersion          string            `json:"agentVersion"`
+	DeviceID              string            `json:"deviceId,omitempty"`
+	DeviceName            string            `json:"deviceName"`
+	CompanyID             string            `json:"companyId,omitempty"`
+	MaskedCompanyLabel    string            `json:"maskedCompanyLabel,omitempty"`
+	ExpectedCompany       string            `json:"expectedCompany,omitempty"`
+	ServerURL             string            `json:"serverUrl"`
+	TallyPort             int               `json:"tallyPort"`
+	Status                string            `json:"status"`
+	TallyReachable        bool              `json:"tallyReachable"`
+	TallyActiveCompany    string            `json:"tallyActiveCompany,omitempty"`
+	TallyCompanies        []CompanyOverview `json:"tallyCompanies"`
+	LastCursor            int64             `json:"lastCursor"`
+	LastSyncedAt          string            `json:"lastSyncedAt,omitempty"`
+	LastAccountsCount     int               `json:"lastAccountsCount"`
+	LastItemsCount        int               `json:"lastItemsCount"`
+	LastVouchersCount     int               `json:"lastVouchersCount"`
+	AutoSyncEnabled       bool              `json:"autoSyncEnabled"`
+	AutoSyncMinutes       int               `json:"autoSyncMinutes"`
+	StartWithWindows      bool              `json:"startWithWindows"`
+	KeepInTray            bool              `json:"keepInTray"`
+	Paused                bool              `json:"paused"`
+	NotificationsEnabled  bool              `json:"notificationsEnabled"`
+	SyncProgress          SyncProgress      `json:"syncProgress"`
+	NextPollSec           int               `json:"nextPollSec"`
+	LastError             string            `json:"lastError,omitempty"`
+	LastDiagnostic        string            `json:"lastDiagnostic,omitempty"`
+	PendingProtocolCode   string            `json:"pendingProtocolCode,omitempty"`
+	PendingProtocolServer string            `json:"pendingProtocolServer,omitempty"`
+	Events                []ActivityEvent   `json:"events"`
 }
 
 type Options struct {
@@ -59,7 +112,7 @@ type Options struct {
 }
 
 // Runtime coordinates pairing, Ed25519 heartbeats, incremental/full sync jobs,
-// guarded write-back, Windows DPAPI keys, and tray status.
+// guarded write-back, Windows DPAPI keys, automation preferences, and tray status.
 type Runtime struct {
 	mu          sync.RWMutex
 	dataDir     string
@@ -72,14 +125,19 @@ type Runtime struct {
 	cloud       *bridge.Client
 	tallyClient *tally.Client
 
-	tallyReachable bool
-	tallyCompany   string
-	lastError      string
-	nextPollAt     time.Time
-	idleSince      time.Time
-	events         []ActivityEvent
-	wakeCh         chan struct{}
-	syncMu         sync.Mutex
+	tallyReachable        bool
+	tallyCompany          string
+	tallyCompanyNames     []string
+	lastError             string
+	lastDiagnostic        string
+	syncProgress          SyncProgress
+	nextPollAt            time.Time
+	idleSince             time.Time
+	pendingProtocolCode   string
+	pendingProtocolServer string
+	events                []ActivityEvent
+	wakeCh                chan struct{}
+	syncMu                sync.Mutex
 }
 
 func NewRuntime(opts Options) (*Runtime, error) {
@@ -99,6 +157,13 @@ func NewRuntime(opts Options) (*Runtime, error) {
 	if opts.TallyPort > 0 && opts.TallyPort <= 65535 {
 		st.TallyPort = opts.TallyPort
 	}
+	if strings.TrimSpace(st.DeviceName) == "" {
+		if host, err := os.Hostname(); err == nil && strings.TrimSpace(host) != "" {
+			st.DeviceName = strings.TrimSpace(host)
+		} else {
+			st.DeviceName = "Windows Desktop"
+		}
+	}
 
 	ks := opts.KeyStore
 	if ks == nil {
@@ -114,6 +179,9 @@ func NewRuntime(opts Options) (*Runtime, error) {
 			st.LastStatus = "unpaired"
 		}
 	}
+	if IsAutoStartEnabled() {
+		st.StartWithWindows = true
+	}
 	_ = SaveState(dataDir, st)
 
 	logger := opts.Logger
@@ -126,16 +194,18 @@ func NewRuntime(opts Options) (*Runtime, error) {
 	}
 
 	r := &Runtime{
-		dataDir:     dataDir,
-		devMode:     opts.DevMode,
-		state:       st,
-		keys:        ks,
-		tray:        opts.Tray,
-		logger:      logger,
-		now:         nowFn,
-		cloud:       bridge.NewClient(st.ServerURL),
-		tallyClient: tally.NewClient(fmt.Sprintf("http://127.0.0.1:%d", st.TallyPort)),
-		wakeCh:      make(chan struct{}, 1),
+		dataDir: dataDir,
+		devMode: opts.DevMode,
+		state:   st,
+		keys:    ks,
+		tray:    opts.Tray,
+		logger:  logger,
+		now:     nowFn,
+		syncProgress: SyncProgress{
+			Stage:  "idle",
+			Detail: "Ready",
+		},
+		wakeCh: make(chan struct{}, 1),
 	}
 	r.rebuildClientsLocked()
 	return r, nil
@@ -146,8 +216,8 @@ func (r *Runtime) rebuildClientsLocked() {
 	r.tallyClient = tally.NewClient(fmt.Sprintf("http://127.0.0.1:%d", r.state.TallyPort))
 }
 
-func (r *Runtime) recordEvent(level, msg string) {
-	clean := daemon.RedactString(strings.TrimSpace(msg))
+func (r *Runtime) recordEvent(level, msg string, counts ...int) {
+	clean := daemon.RedactString(bridge.SanitizeRawText(msg))
 	if clean == "" {
 		return
 	}
@@ -158,9 +228,14 @@ func (r *Runtime) recordEvent(level, msg string) {
 		Level:   level,
 		Message: clean,
 	}
+	if len(counts) >= 3 {
+		ev.Accounts = counts[0]
+		ev.Items = counts[1]
+		ev.Vouchers = counts[2]
+	}
 	r.events = append([]ActivityEvent{ev}, r.events...)
-	if len(r.events) > 25 {
-		r.events = r.events[:25]
+	if len(r.events) > 30 {
+		r.events = r.events[:30]
 	}
 }
 
@@ -171,17 +246,58 @@ func (r *Runtime) Wake() {
 	}
 }
 
+func (r *Runtime) setErrorLocked(err error) {
+	if err == nil {
+		r.lastError = ""
+		r.lastDiagnostic = ""
+		return
+	}
+	r.lastError = daemon.RedactString(bridge.UserFriendlyError(err))
+	r.lastDiagnostic = daemon.RedactString(bridge.DiagnosticDetail(err))
+}
+
+func (r *Runtime) setSyncProgress(p SyncProgress) {
+	r.mu.Lock()
+	r.syncProgress = p
+	r.mu.Unlock()
+}
+
+func (r *Runtime) IsPaired() bool {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return r.state.DeviceID != ""
+}
+
 func (r *Runtime) StatusSnapshot() StatusSnapshot {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	nextSec := 0
-	if !r.nextPollAt.IsZero() {
+	if !r.nextPollAt.IsZero() && !r.state.Paused {
 		if d := r.nextPollAt.Sub(r.now()); d > 0 {
 			nextSec = int(d.Seconds())
 		}
 	}
 	evCopy := make([]ActivityEvent, len(r.events))
 	copy(evCopy, r.events)
+
+	companies := make([]CompanyOverview, 0, len(r.tallyCompanyNames))
+	selected := pickCompany(r.state.ExpectedCompany, r.tallyCompanyNames)
+	for _, name := range r.tallyCompanyNames {
+		isSel := strings.EqualFold(strings.TrimSpace(name), strings.TrimSpace(selected))
+		isExp := r.state.ExpectedCompany != "" && strings.EqualFold(strings.TrimSpace(name), strings.TrimSpace(r.state.ExpectedCompany))
+		co := CompanyOverview{
+			Name:       name,
+			IsSelected: isSel,
+			IsExpected: isExp,
+		}
+		if isSel {
+			co.Accounts = r.state.LastAccountsCount
+			co.Items = r.state.LastItemsCount
+			co.Vouchers = r.state.LastVouchersCount
+			co.LastSyncedAt = r.state.LastSyncedAt
+		}
+		companies = append(companies, co)
+	}
 
 	status := r.state.LastStatus
 	if status == "" {
@@ -191,27 +307,48 @@ func (r *Runtime) StatusSnapshot() StatusSnapshot {
 			status = "connected"
 		}
 	}
+	if r.state.Paused && r.state.DeviceID != "" {
+		status = "paused"
+	}
+
 	return StatusSnapshot{
-		Paired:             r.state.DeviceID != "",
-		DevMode:            r.devMode,
-		DeviceID:           r.state.DeviceID,
-		CompanyID:          r.state.CompanyID,
-		MaskedCompanyLabel: r.state.MaskedCompanyLabel,
-		ExpectedCompany:    r.state.ExpectedCompany,
-		ServerURL:          r.state.ServerURL,
-		TallyPort:          r.state.TallyPort,
-		Status:             status,
-		TallyReachable:     r.tallyReachable,
-		TallyActiveCompany: r.tallyCompany,
-		LastCursor:         r.state.LastCursor,
-		LastSyncedAt:       r.state.LastSyncedAt,
-		NextPollSec:        nextSec,
-		LastError:          r.lastError,
-		Events:             evCopy,
+		Paired:                r.state.DeviceID != "",
+		DevMode:               r.devMode,
+		AgentVersion:          AgentVersion,
+		DeviceID:              r.state.DeviceID,
+		DeviceName:            r.state.DeviceName,
+		CompanyID:             r.state.CompanyID,
+		MaskedCompanyLabel:    r.state.MaskedCompanyLabel,
+		ExpectedCompany:       r.state.ExpectedCompany,
+		ServerURL:             r.state.ServerURL,
+		TallyPort:             r.state.TallyPort,
+		Status:                status,
+		TallyReachable:        r.tallyReachable,
+		TallyActiveCompany:    r.tallyCompany,
+		TallyCompanies:        companies,
+		LastCursor:            r.state.LastCursor,
+		LastSyncedAt:          r.state.LastSyncedAt,
+		LastAccountsCount:     r.state.LastAccountsCount,
+		LastItemsCount:        r.state.LastItemsCount,
+		LastVouchersCount:     r.state.LastVouchersCount,
+		AutoSyncEnabled:       r.state.AutoSyncEnabled,
+		AutoSyncMinutes:       r.state.AutoSyncMinutes,
+		StartWithWindows:      r.state.StartWithWindows,
+		KeepInTray:            r.state.KeepInTray,
+		Paused:                r.state.Paused,
+		NotificationsEnabled:  r.state.NotificationsEnabled,
+		SyncProgress:          r.syncProgress,
+		NextPollSec:           nextSec,
+		LastError:             r.lastError,
+		LastDiagnostic:        r.lastDiagnostic,
+		PendingProtocolCode:   r.pendingProtocolCode,
+		PendingProtocolServer: r.pendingProtocolServer,
+		Events:                evCopy,
 	}
 }
 
 // ProbeTally checks localhost:port (read-only GET/ListCompanies) and updates UI detector state.
+// Never logs company names to disk/stderr.
 func (r *Runtime) ProbeTally(tallyPort int) (bool, string) {
 	r.mu.Lock()
 	if tallyPort > 0 && tallyPort <= 65535 && tallyPort != r.state.TallyPort {
@@ -220,22 +357,25 @@ func (r *Runtime) ProbeTally(tallyPort int) (bool, string) {
 		_ = SaveState(r.dataDir, r.state)
 	}
 	tc := r.tallyClient
+	expected := r.state.ExpectedCompany
 	r.mu.Unlock()
 
 	if err := tc.Ping(); err != nil {
 		r.mu.Lock()
 		r.tallyReachable = false
 		r.tallyCompany = ""
+		r.tallyCompanyNames = nil
 		r.mu.Unlock()
 		return false, ""
 	}
 	companies, err := tc.ListCompanies()
-	active := ""
-	if err == nil && len(companies) > 0 {
-		active = companies[0]
+	if err != nil {
+		companies = nil
 	}
+	active := pickCompany(expected, companies)
 	r.mu.Lock()
 	r.tallyReachable = true
+	r.tallyCompanyNames = companies
 	r.tallyCompany = active
 	r.mu.Unlock()
 	return true, active
@@ -246,7 +386,7 @@ func (r *Runtime) ProbeTally(tallyPort int) (bool, string) {
 func (r *Runtime) Pair(rawCode, serverURL string, tallyPort int) error {
 	normalizedCode, err := NormalizePairCode(rawCode)
 	if err != nil {
-		return err
+		return errors.New("Please enter a valid 8-character pairing code (example: JD57-TGAJ).")
 	}
 
 	r.mu.Lock()
@@ -265,23 +405,22 @@ func (r *Runtime) Pair(rawCode, serverURL string, tallyPort int) error {
 	}
 	r.state.ServerURL = validatedURL
 	r.state.TallyPort = port
+	deviceName := strings.TrimSpace(r.state.DeviceName)
+	if deviceName == "" {
+		deviceName = "Windows Desktop"
+	}
 	r.rebuildClientsLocked()
 	cloud := r.cloud
 	r.mu.Unlock()
 
 	_, priv, pubB64, err := bridgecrypto.GenerateKeyPair()
 	if err != nil {
-		return fmt.Errorf("generate device key: %w", err)
-	}
-
-	host, _ := os.Hostname()
-	if host == "" {
-		host = "Windows Desktop"
+		return fmt.Errorf("Could not create encrypted computer key: %w", err)
 	}
 
 	resp, err := cloud.ClaimPairV2(bridge.ClaimPairV2Request{
 		Code:         normalizedCode,
-		DeviceName:   host,
+		DeviceName:   deviceName,
 		OS:           runtime.GOOS,
 		Arch:         runtime.GOARCH,
 		AgentVersion: AgentVersion,
@@ -289,12 +428,16 @@ func (r *Runtime) Pair(rawCode, serverURL string, tallyPort int) error {
 		TallyPort:    port,
 	})
 	if err != nil {
-		r.recordEvent("error", "Pairing failed: "+err.Error())
-		return err
+		friendly := bridge.UserFriendlyError(err)
+		r.mu.Lock()
+		r.setErrorLocked(err)
+		r.mu.Unlock()
+		r.recordEvent("error", "Could not connect: "+friendly)
+		return errors.New(friendly)
 	}
 
 	if err := r.keys.Save(resp.DeviceID, priv); err != nil {
-		return fmt.Errorf("save encrypted device key: %w", err)
+		return fmt.Errorf("Could not save encrypted computer key: %w", err)
 	}
 
 	r.mu.Lock()
@@ -306,13 +449,177 @@ func (r *Runtime) Pair(rawCode, serverURL string, tallyPort int) error {
 	}
 	r.state.LastStatus = "online"
 	r.lastError = ""
+	r.lastDiagnostic = ""
+	r.pendingProtocolCode = ""
+	r.pendingProtocolServer = ""
 	r.idleSince = r.now()
 	_ = SaveState(r.dataDir, r.state)
 	r.mu.Unlock()
 
-	r.recordEvent("info", "Paired with Coridawn workspace ("+resp.MaskedCompanyLabel+").")
+	r.recordEvent("info", "Connected to Coridawn workspace ("+resp.MaskedCompanyLabel+").")
 	r.Wake()
 	return nil
+}
+
+// HandleProtocolPair processes a validated coridawn-bridge://pair invocation.
+// If unpaired, it connects immediately using the valid single-use pairing code.
+// If already paired, it stores a pending confirmation banner in StatusSnapshot so existing pairing is never silently overwritten.
+func (r *Runtime) HandleProtocolPair(code, serverURL string) {
+	if code == "" {
+		return
+	}
+	if !r.IsPaired() {
+		_ = r.Pair(code, serverURL, 0)
+		return
+	}
+	r.mu.Lock()
+	r.pendingProtocolCode = code
+	if r.devMode && serverURL != "" {
+		r.pendingProtocolServer = serverURL
+	} else {
+		r.pendingProtocolServer = ""
+	}
+	r.mu.Unlock()
+	r.recordEvent("info", "New pairing link received — confirm in Settings if you want to switch workspaces.")
+}
+
+func (r *Runtime) DismissPendingProtocol() {
+	r.mu.Lock()
+	r.pendingProtocolCode = ""
+	r.pendingProtocolServer = ""
+	r.mu.Unlock()
+}
+
+// UpdateSettings updates automation toggles, Tally port, device name, pause state, and --dev server URL.
+func (r *Runtime) UpdateSettings(patch AutomationSettings) error {
+	r.mu.Lock()
+	st := r.state
+	prevPort := st.TallyPort
+	prevServer := st.ServerURL
+
+	if patch.AutoSyncEnabled != nil {
+		st.AutoSyncEnabled = *patch.AutoSyncEnabled
+		if *patch.AutoSyncEnabled && st.AutoSyncMinutes == 0 {
+			st.AutoSyncMinutes = 5
+		}
+	}
+	if patch.AutoSyncMinutes != nil {
+		mins := normalizeSyncMinutes(*patch.AutoSyncMinutes)
+		st.AutoSyncMinutes = mins
+		st.AutoSyncEnabled = mins > 0
+	}
+	if patch.KeepInTray != nil {
+		st.KeepInTray = *patch.KeepInTray
+	}
+	if patch.Paused != nil {
+		st.Paused = *patch.Paused
+	}
+	if patch.NotificationsEnabled != nil {
+		st.NotificationsEnabled = *patch.NotificationsEnabled
+	}
+	if patch.TallyPort != nil && *patch.TallyPort > 0 && *patch.TallyPort <= 65535 {
+		st.TallyPort = *patch.TallyPort
+	}
+	if patch.DeviceName != nil {
+		cleanedName := bridge.SanitizeRawText(*patch.DeviceName)
+		if cleanedName != "" {
+			st.DeviceName = cleanedName
+		}
+	}
+	if patch.ServerURL != nil && strings.TrimSpace(*patch.ServerURL) != "" {
+		validated, err := ValidateServerURL(*patch.ServerURL, r.devMode)
+		if err != nil {
+			r.mu.Unlock()
+			return err
+		}
+		st.ServerURL = validated
+	}
+
+	if patch.StartWithWindows != nil {
+		wantAuto := *patch.StartWithWindows
+		r.mu.Unlock()
+		if err := SetAutoStart(wantAuto, r.devMode); err != nil {
+			return err
+		}
+		r.mu.Lock()
+		st.StartWithWindows = wantAuto
+	}
+
+	r.state = st
+	if st.TallyPort != prevPort || st.ServerURL != prevServer {
+		r.rebuildClientsLocked()
+	}
+	err := SaveState(r.dataDir, st)
+	r.mu.Unlock()
+	if err != nil {
+		return err
+	}
+
+	if r.tray != nil {
+		if st.Paused {
+			r.tray.SetStatus(tray.StatusPaused, "Coridawn Bridge syncing paused")
+		} else if st.DeviceID != "" {
+			r.tray.SetStatus(tray.StatusOnline, "Coridawn Desktop Bridge connected")
+		}
+	}
+	if patch.Paused != nil {
+		if *patch.Paused {
+			r.recordEvent("info", "Automatic syncing paused by user.")
+		} else {
+			r.recordEvent("info", "Automatic syncing resumed.")
+			r.Wake()
+		}
+	}
+	return nil
+}
+
+// SelectCompany updates the preferred TallyPrime company for syncing (read-only).
+func (r *Runtime) SelectCompany(name string) {
+	trimmed := strings.TrimSpace(name)
+	if trimmed == "" {
+		return
+	}
+	r.mu.Lock()
+	r.state.ExpectedCompany = trimmed
+	r.tallyCompany = trimmed
+	_ = SaveState(r.dataDir, r.state)
+	r.mu.Unlock()
+	r.recordEvent("info", "Selected active company for sync.")
+}
+
+// ClearError resets the UI error banner after retry/acknowledge.
+func (r *Runtime) ClearError() {
+	r.mu.Lock()
+	r.lastError = ""
+	r.lastDiagnostic = ""
+	r.mu.Unlock()
+}
+
+// DiagnosticSummary returns redacted, PII-free diagnostic metadata for support copy.
+func (r *Runtime) DiagnosticSummary() string {
+	s := r.StatusSnapshot()
+	lines := []string{
+		"Coridawn Desktop Bridge Diagnostics (Redacted)",
+		fmt.Sprintf("Version: %s (%s/%s)", s.AgentVersion, runtime.GOOS, runtime.GOARCH),
+		fmt.Sprintf("Mode: %s", map[bool]string{true: "Local Dev (--dev)", false: "Standard Release"}[s.DevMode]),
+		fmt.Sprintf("Server URL: %s", s.ServerURL),
+		fmt.Sprintf("Paired: %v", s.Paired),
+		fmt.Sprintf("Tally Port: %d (Reachable: %v, Open Companies: %d)", s.TallyPort, s.TallyReachable, len(s.TallyCompanies)),
+		fmt.Sprintf("Auto-Sync: %v (%dm) · Paused: %v", s.AutoSyncEnabled, s.AutoSyncMinutes, s.Paused),
+		fmt.Sprintf("Last Synced: %s (Accounts: %d, Items: %d, Vouchers: %d)",
+			emptyDash(s.LastSyncedAt), s.LastAccountsCount, s.LastItemsCount, s.LastVouchersCount),
+	}
+	if s.LastDiagnostic != "" {
+		lines = append(lines, "Last Technical Note: "+s.LastDiagnostic)
+	}
+	return strings.Join(lines, "\n")
+}
+
+func emptyDash(s string) string {
+	if strings.TrimSpace(s) == "" {
+		return "Never"
+	}
+	return s
 }
 
 // Disconnect wipes the local DPAPI device key and resets state to unpaired.
@@ -321,11 +628,26 @@ func (r *Runtime) Disconnect() error {
 	deviceID := r.state.DeviceID
 	serverURL := r.state.ServerURL
 	port := r.state.TallyPort
+	deviceName := r.state.DeviceName
+	autoSync := r.state.AutoSyncEnabled
+	autoMins := r.state.AutoSyncMinutes
+	startWin := r.state.StartWithWindows
+	keepTray := r.state.KeepInTray
+	notifs := r.state.NotificationsEnabled
+
 	r.state = DefaultState(r.devMode)
 	r.state.ServerURL = serverURL
 	r.state.TallyPort = port
+	r.state.DeviceName = deviceName
+	r.state.AutoSyncEnabled = autoSync
+	r.state.AutoSyncMinutes = autoMins
+	r.state.StartWithWindows = startWin
+	r.state.KeepInTray = keepTray
+	r.state.NotificationsEnabled = notifs
 	r.state.LastStatus = "unpaired"
 	r.lastError = ""
+	r.lastDiagnostic = ""
+	r.syncProgress = SyncProgress{Stage: "idle", Detail: "Ready"}
 	_ = SaveState(r.dataDir, r.state)
 	r.mu.Unlock()
 
@@ -335,23 +657,27 @@ func (r *Runtime) Disconnect() error {
 	if r.tray != nil {
 		r.tray.SetStatus(tray.StatusPaused, "Desktop Bridge disconnected")
 	}
-	r.recordEvent("info", "Disconnected device from Coridawn workspace.")
+	r.recordEvent("info", "Disconnected this computer from Coridawn.")
 	return nil
 }
 
-// TriggerSyncNow requests an incremental sync job on the server and runs immediately.
+// TriggerSyncNow requests an incremental/initial sync job on the server and runs immediately.
 func (r *Runtime) TriggerSyncNow(ctx context.Context) (string, error) {
 	r.mu.RLock()
 	deviceID := r.state.DeviceID
 	cloud := r.cloud
+	paused := r.state.Paused
 	r.mu.RUnlock()
 
 	if deviceID == "" {
-		return "", errors.New("device is not paired yet")
+		return "", errors.New("Connect this computer to Coridawn before syncing.")
+	}
+	if paused {
+		return "", errors.New("Syncing is currently paused. Turn off Pause Syncing in Automations to sync.")
 	}
 	priv, err := r.keys.Load(deviceID)
 	if err != nil {
-		return "", err
+		return "", errors.New("Saved security key was unavailable. Reconnect this computer.")
 	}
 
 	kind := "incremental"
@@ -361,12 +687,35 @@ func (r *Runtime) TriggerSyncNow(ctx context.Context) (string, error) {
 	}
 	r.mu.RUnlock()
 
+	r.setSyncProgress(SyncProgress{
+		Active:    true,
+		Stage:     "connecting",
+		StepIndex: 1,
+		Detail:    "Starting sync request with Coridawn...",
+		StartedAt: r.now().Format(time.RFC3339),
+	})
+
 	jobID, err := cloud.RequestSyncNowV2(deviceID, priv, kind, r.now())
 	if err != nil {
-		r.recordEvent("error", "Sync trigger failed: "+err.Error())
-		return "", err
+		friendly := bridge.UserFriendlyError(err)
+		r.mu.Lock()
+		r.setErrorLocked(err)
+		r.mu.Unlock()
+		r.setSyncProgress(SyncProgress{
+			Active:     false,
+			Stage:      "error",
+			StepIndex:  0,
+			Detail:     friendly,
+			FinishedAt: r.now().Format(time.RFC3339),
+		})
+		r.recordEvent("error", "Sync request failed: "+friendly)
+		return "", errors.New(friendly)
 	}
-	r.recordEvent("info", "Sync requested — processing now.")
+	r.mu.Lock()
+	r.lastError = ""
+	r.lastDiagnostic = ""
+	r.mu.Unlock()
+	r.recordEvent("info", "Sync requested — checking TallyPrime now.")
 	r.Wake()
 	_ = ctx
 	return jobID, nil
@@ -380,19 +729,18 @@ func (r *Runtime) StepOnce(ctx context.Context) (time.Duration, error) {
 	tc := r.tallyClient
 	r.mu.RUnlock()
 
-	if st.DeviceID == "" {
+	if st.DeviceID == "" || st.Paused {
 		_, _ = r.ProbeTally(st.TallyPort)
-		return daemon.DefaultIdlePollInterval, nil
+		return r.nextIdleDelay(st), nil
 	}
 
 	priv, err := r.keys.Load(st.DeviceID)
 	if err != nil {
-		r.recordEvent("error", "Encrypted device key unavailable; please re-pair.")
+		r.recordEvent("error", "Saved computer security key unavailable; please reconnect.")
 		_ = r.Disconnect()
 		return daemon.DefaultIdlePollInterval, err
 	}
 
-	// Probe Tally + record state for UI + Heartbeat
 	reachable, activeCo := r.ProbeTally(st.TallyPort)
 	hb := bridge.HeartbeatV2Request{
 		TallyReachable: reachable,
@@ -400,45 +748,47 @@ func (r *Runtime) StepOnce(ctx context.Context) (time.Duration, error) {
 		AgentVersion:   AgentVersion,
 	}
 	if !reachable {
-		msg := "TallyPrime not detected on localhost"
+		msg := "TallyPrime not detected locally"
 		hb.LastError = &msg
 	} else if activeCo != "" {
-		chosen := pickCompany(st.ExpectedCompany, []string{activeCo})
-		hb.TallyCompanyName = &chosen
+		hb.TallyCompanyName = &activeCo
 	}
 
 	hbResp, err := cloud.SendHeartbeatV2(st.DeviceID, priv, hb, r.now())
 	if err != nil {
 		if errors.Is(err, bridge.ErrDeviceRevoked) {
-			r.recordEvent("warn", "Device access revoked in Coridawn; local key wiped.")
+			r.recordEvent("warn", "Access revoked in Coridawn; disconnected locally.")
 			_ = r.Disconnect()
 			return daemon.DefaultIdlePollInterval, err
 		}
+		friendly := bridge.UserFriendlyError(err)
 		r.mu.Lock()
-		r.lastError = daemon.RedactString(err.Error())
+		r.setErrorLocked(err)
 		r.state.LastStatus = "error"
 		_ = SaveState(r.dataDir, r.state)
 		r.mu.Unlock()
-		r.recordEvent("error", "Connection issue: "+err.Error())
-		return daemon.NextPollInterval(daemon.PollState{ConsecutiveFailures: 1}), err
+		r.recordEvent("error", "Connection issue: "+friendly)
+		return daemon.NextPollInterval(daemon.PollState{ConsecutiveFailures: 1}), errors.New(friendly)
 	}
 
 	r.mu.Lock()
 	r.lastError = ""
+	r.lastDiagnostic = ""
 	r.state.LastStatus = hbResp.Status
-	if hbResp.ExpectedTallyCompany != nil && *hbResp.ExpectedTallyCompany != "" {
+	if hbResp.ExpectedTallyCompany != nil && *hbResp.ExpectedTallyCompany != "" && r.state.ExpectedCompany == "" {
 		r.state.ExpectedCompany = *hbResp.ExpectedTallyCompany
 	}
 	if hbResp.PollIntervalSeconds >= 60 {
 		r.state.PollIntervalSec = hbResp.PollIntervalSeconds
 	}
 	_ = SaveState(r.dataDir, r.state)
+	st = r.state
 	r.mu.Unlock()
 
 	if r.tray != nil {
 		switch hbResp.Status {
 		case string(tray.StatusWrongCompany):
-			r.tray.SetStatus(tray.StatusWrongCompany, "Wrong company open in Tally")
+			r.tray.SetStatus(tray.StatusWrongCompany, "Wrong company open in TallyPrime")
 		case string(tray.StatusTallyOffline):
 			r.tray.SetStatus(tray.StatusTallyOffline, "Start TallyPrime to sync")
 		default:
@@ -448,19 +798,31 @@ func (r *Runtime) StepOnce(ctx context.Context) (time.Duration, error) {
 
 	hasActiveWork := false
 
-	// Poll & execute pending sync jobs when Tally is reachable
 	if reachable {
 		worked, jobErr := r.processOneSyncJob(ctx, st, priv, cloud, tc)
 		if jobErr != nil {
-			r.recordEvent("error", "Sync error: "+jobErr.Error())
+			friendly := bridge.UserFriendlyError(jobErr)
+			r.recordEvent("error", "Sync paused: "+friendly)
 		}
 		if worked {
 			hasActiveWork = true
+		} else if st.AutoSyncEnabled && st.AutoSyncMinutes > 0 && st.LastSyncedAt != "" {
+			if lastT, parseErr := time.Parse(time.RFC3339, st.LastSyncedAt); parseErr == nil {
+				if r.now().Sub(lastT) >= time.Duration(st.AutoSyncMinutes)*time.Minute {
+					if _, trigErr := cloud.RequestSyncNowV2(st.DeviceID, priv, "incremental", r.now()); trigErr == nil {
+						worked2, _ := r.processOneSyncJob(ctx, st, priv, cloud, tc)
+						if worked2 {
+							hasActiveWork = true
+						}
+					}
+				}
+			}
 		}
 
 		wbWorked, wbErr := r.processWritebackQueue(ctx, st, priv, cloud, tc)
 		if wbErr != nil {
-			r.recordEvent("error", "Write-back error: "+wbErr.Error())
+			friendly := bridge.UserFriendlyError(wbErr)
+			r.recordEvent("error", "Write-back issue: "+friendly)
 		}
 		if wbWorked {
 			hasActiveWork = true
@@ -481,12 +843,40 @@ func (r *Runtime) StepOnce(ctx context.Context) (time.Duration, error) {
 		r.mu.Unlock()
 	}
 
-	next := daemon.NextPollInterval(daemon.PollState{
-		HasActiveWork:      hasActiveWork,
+	if hasActiveWork {
+		return daemon.ActivePollInterval, nil
+	}
+	return r.nextIdleDelayWithHint(st, idleFor, suggested), nil
+}
+
+func (r *Runtime) nextIdleDelay(st PersistedState) time.Duration {
+	if st.Paused {
+		return daemon.ExtendedIdlePollInterval
+	}
+	return daemon.NextPollInterval(daemon.PollState{
+		ServerSuggestedSec: st.PollIntervalSec,
+	})
+}
+
+func (r *Runtime) nextIdleDelayWithHint(st PersistedState, idleFor time.Duration, suggested int) time.Duration {
+	if !st.AutoSyncEnabled || st.Paused {
+		return daemon.ExtendedIdlePollInterval
+	}
+	// Honor server >= 60s cadence while letting "Every 15 min" / "Hourly" back off smoothly when nothing is queued.
+	d := daemon.NextPollInterval(daemon.PollState{
 		IdleDuration:       idleFor,
 		ServerSuggestedSec: suggested,
 	})
-	return next, nil
+	if st.AutoSyncMinutes >= 15 && idleFor >= 3*time.Minute {
+		target := time.Duration(st.AutoSyncMinutes) * time.Minute
+		if target > daemon.ExtendedIdlePollInterval {
+			target = daemon.ExtendedIdlePollInterval
+		}
+		if target > d {
+			return target
+		}
+	}
+	return d
 }
 
 func (r *Runtime) processOneSyncJob(
@@ -507,11 +897,27 @@ func (r *Runtime) processOneSyncJob(
 		return false, nil
 	}
 
-	r.recordEvent("info", "Sync started ("+job.Kind+").")
+	startedAt := r.now().Format(time.RFC3339)
+	r.setSyncProgress(SyncProgress{
+		Active:    true,
+		Stage:     "connecting",
+		StepIndex: 1,
+		Detail:    "Connecting to TallyPrime...",
+		StartedAt: startedAt,
+	})
+	r.recordEvent("info", "Started syncing with TallyPrime...")
 
 	companies, err := tc.ListCompanies()
 	if err != nil || len(companies) == 0 {
-		return true, fmt.Errorf("no open company in TallyPrime: %w", err)
+		msg := "Please open a company inside TallyPrime before syncing."
+		r.setSyncProgress(SyncProgress{
+			Active:     false,
+			Stage:      "error",
+			Detail:     msg,
+			StartedAt:  startedAt,
+			FinishedAt: r.now().Format(time.RFC3339),
+		})
+		return true, errors.New(msg)
 	}
 	companyName := pickCompany(st.ExpectedCompany, companies)
 
@@ -538,11 +944,17 @@ func (r *Runtime) processOneSyncJob(
 		now:      r.now,
 	}
 
-	var uploaded int
+	var accountsCount, itemsCount, vouchersCount int
 	var maxCursor int64 = cursorBefore
 
 	if job.Kind == "initial" {
-		// Initial full sync: export all MasterCollections + adaptive DayBook vouchers
+		r.setSyncProgress(SyncProgress{
+			Active:    true,
+			Stage:     "masters",
+			StepIndex: 2,
+			Detail:    "Reading accounts, groups, and stock items...",
+			StartedAt: startedAt,
+		})
 		for _, col := range tally.MasterCollections {
 			xmlBytes, expErr := tc.ExportCollection(companyName, col)
 			if expErr != nil {
@@ -552,12 +964,38 @@ func (r *Runtime) processOneSyncJob(
 			if obsMax > maxCursor {
 				maxCursor = obsMax
 			}
+			c := countEntityRecords(col.Entity, xmlBytes)
+			switch col.Entity {
+			case "account", "group":
+				accountsCount += c
+			case "item", "unit", "godown":
+				itemsCount += c
+			}
+			r.setSyncProgress(SyncProgress{
+				Active:    true,
+				Stage:     "masters",
+				StepIndex: 2,
+				Detail:    fmt.Sprintf("Reading accounts and items (%d accounts, %d items)...", accountsCount, itemsCount),
+				Accounts:  accountsCount,
+				Items:     itemsCount,
+				Vouchers:  vouchersCount,
+				StartedAt: startedAt,
+			})
 			sum := sha256.Sum256(xmlBytes)
 			if err := uploader.UploadChunk(ctx, job.JobID, col.Entity, 0, string(xmlBytes), hex.EncodeToString(sum[:])); err != nil {
 				return true, err
 			}
-			uploaded++
 		}
+
+		r.setSyncProgress(SyncProgress{
+			Active:    true,
+			Stage:     "vouchers",
+			StepIndex: 3,
+			Detail:    "Reading vouchers and invoices...",
+			Accounts:  accountsCount,
+			Items:     itemsCount,
+			StartedAt: startedAt,
+		})
 		chunks, expErr := tc.ExportVouchersAdaptive(companyName, fromTally, toTally)
 		if expErr == nil {
 			for idx, chunk := range chunks {
@@ -565,21 +1003,85 @@ func (r *Runtime) processOneSyncJob(
 				if obsMax > maxCursor {
 					maxCursor = obsMax
 				}
+				vouchersCount += countEntityRecords("voucher", chunk)
+				r.setSyncProgress(SyncProgress{
+					Active:    true,
+					Stage:     "uploading",
+					StepIndex: 4,
+					Detail:    fmt.Sprintf("Sending %d vouchers to Approval Inbox...", vouchersCount),
+					Accounts:  accountsCount,
+					Items:     itemsCount,
+					Vouchers:  vouchersCount,
+					StartedAt: startedAt,
+				})
 				sum := sha256.Sum256(chunk)
 				if err := uploader.UploadChunk(ctx, job.JobID, "voucher", idx, string(chunk), hex.EncodeToString(sum[:])); err != nil {
 					return true, err
 				}
-				uploaded++
 			}
 		}
+
+		r.setSyncProgress(SyncProgress{
+			Active:    true,
+			Stage:     "uploading",
+			StepIndex: 4,
+			Detail:    "Finalizing Approval Inbox batch in Coridawn...",
+			Accounts:  accountsCount,
+			Items:     itemsCount,
+			Vouchers:  vouchersCount,
+			StartedAt: startedAt,
+		})
 		res, compErr := cloud.CompleteJobV2(st.DeviceID, priv, job.JobID, &maxCursor, r.now())
 		if compErr != nil {
 			return true, compErr
 		}
-		r.markSyncCompleted(maxCursor, res)
+		r.markSyncCompleted(maxCursor, res, accountsCount, itemsCount, vouchersCount, startedAt)
 	} else {
-		// Incremental sync via internal/sync/engine.go with crash-resumable checkpoints
-		uploaded, maxCursor, err = syncengine.RunIncrementalWithCheckpoint(
+		countingUp := &progressCountingUploader{
+			inner: uploader,
+			onChunk: func(entity string, rawXML string) {
+				c := countEntityRecords(entity, []byte(rawXML))
+				switch entity {
+				case "voucher":
+					vouchersCount += c
+					r.setSyncProgress(SyncProgress{
+						Active:    true,
+						Stage:     "vouchers",
+						StepIndex: 3,
+						Detail:    fmt.Sprintf("Reading vouchers (%d checked)...", vouchersCount),
+						Accounts:  accountsCount,
+						Items:     itemsCount,
+						Vouchers:  vouchersCount,
+						StartedAt: startedAt,
+					})
+				default:
+					accountsCount += c
+					r.setSyncProgress(SyncProgress{
+						Active:    true,
+						Stage:     "masters",
+						StepIndex: 2,
+						Detail:    fmt.Sprintf("Checking account updates (%d)...", accountsCount),
+						Accounts:  accountsCount,
+						Items:     itemsCount,
+						Vouchers:  vouchersCount,
+						StartedAt: startedAt,
+					})
+				}
+			},
+			onComplete: func() {
+				r.setSyncProgress(SyncProgress{
+					Active:    true,
+					Stage:     "uploading",
+					StepIndex: 4,
+					Detail:    "Sending updates to Approval Inbox...",
+					Accounts:  accountsCount,
+					Items:     itemsCount,
+					Vouchers:  vouchersCount,
+					StartedAt: startedAt,
+				})
+			},
+		}
+		_, maxCursor, err = syncengine.RunIncrementalWithCheckpoint(
 			ctx,
 			CheckpointDir(r.dataDir),
 			job.JobID,
@@ -589,30 +1091,90 @@ func (r *Runtime) processOneSyncJob(
 			nil,
 			cursorBefore,
 			&syncengine.HTTPTallySource{Client: tc},
-			uploader,
+			countingUp,
 			-1,
 		)
 		if err != nil {
+			r.setSyncProgress(SyncProgress{
+				Active:     false,
+				Stage:      "error",
+				Detail:     bridge.UserFriendlyError(err),
+				StartedAt:  startedAt,
+				FinishedAt: r.now().Format(time.RFC3339),
+			})
 			return true, err
 		}
-		r.markSyncCompleted(maxCursor, nil)
+		r.markSyncCompleted(maxCursor, nil, accountsCount, itemsCount, vouchersCount, startedAt)
 	}
 
-	r.recordEvent("info", fmt.Sprintf("Sync uploaded (%d chunk(s)) — ready for review.", uploaded))
 	return true, nil
 }
 
-func (r *Runtime) markSyncCompleted(maxCursor int64, res *bridge.CompleteJobV2Response) {
+func (r *Runtime) markSyncCompleted(maxCursor int64, res *bridge.CompleteJobV2Response, accounts, items, vouchers int, startedAt string) {
+	finishedAt := r.now().Format(time.RFC3339)
 	r.mu.Lock()
 	if maxCursor > r.state.LastCursor {
 		r.state.LastCursor = maxCursor
 	}
-	r.state.LastSyncedAt = r.now().Format(time.RFC3339)
+	r.state.LastSyncedAt = finishedAt
+	if accounts > 0 {
+		r.state.LastAccountsCount = accounts
+	}
+	if items > 0 {
+		r.state.LastItemsCount = items
+	}
+	if vouchers > 0 {
+		r.state.LastVouchersCount = vouchers
+	}
+	r.lastError = ""
+	r.lastDiagnostic = ""
 	_ = SaveState(r.dataDir, r.state)
 	r.mu.Unlock()
+
+	summary := fmt.Sprintf("Synced %d accounts, %d items, %d vouchers — ready to review in Coridawn.", accounts, items, vouchers)
 	if res != nil && res.AutoApproved {
-		r.recordEvent("info", fmt.Sprintf("Posted %d record(s) automatically.", res.ValidItems))
+		summary = fmt.Sprintf("Synced and posted %d record(s) to Coridawn.", res.ValidItems)
 	}
+	r.setSyncProgress(SyncProgress{
+		Active:     false,
+		Stage:      "done",
+		StepIndex:  5,
+		Detail:     summary,
+		Accounts:   accounts,
+		Items:      items,
+		Vouchers:   vouchers,
+		StartedAt:  startedAt,
+		FinishedAt: finishedAt,
+	})
+	r.recordEvent("info", summary, accounts, items, vouchers)
+}
+
+func countEntityRecords(entity string, xmlBytes []byte) int {
+	raw := strings.ToUpper(string(xmlBytes))
+	var tag string
+	switch entity {
+	case "voucher":
+		tag = "<VOUCHER"
+	case "account":
+		tag = "<LEDGER"
+	case "group":
+		tag = "<GROUP"
+	case "item":
+		tag = "<STOCKITEM"
+	case "unit":
+		tag = "<UNIT"
+	case "godown":
+		tag = "<GODOWN"
+	default:
+		entries, _ := tally.ParseEntityIndex(xmlBytes)
+		return len(entries)
+	}
+	count := strings.Count(raw, tag+" ") + strings.Count(raw, tag+">")
+	if count == 0 {
+		entries, _ := tally.ParseEntityIndex(xmlBytes)
+		return len(entries)
+	}
+	return count
 }
 
 func (r *Runtime) processWritebackQueue(
@@ -639,7 +1201,7 @@ func (r *Runtime) processWritebackQueue(
 		if err != nil {
 			ack.Success = false
 			ack.ErrorMessage = err.Error()
-			r.recordEvent("warn", "Write-back blocked/failed: "+err.Error())
+			r.recordEvent("warn", "Write-back skipped: "+bridge.SanitizeRawText(err.Error()))
 		} else {
 			ack.Success = out.Success
 			ack.TallyGUID = out.TallyGUID
@@ -647,9 +1209,9 @@ func (r *Runtime) processWritebackQueue(
 			ack.TallyAlterID = &alterCopy
 			ack.ErrorMessage = out.ErrorMessage
 			if out.Success {
-				r.recordEvent("info", "Pushed "+item.EntityType+" update cleanly.")
+				r.recordEvent("info", "Updated "+item.EntityType+" in TallyPrime.")
 			} else {
-				r.recordEvent("warn", "Desktop app rejected "+item.EntityType+": "+out.ErrorMessage)
+				r.recordEvent("warn", "TallyPrime rejected "+item.EntityType+" update: "+bridge.SanitizeRawText(out.ErrorMessage))
 			}
 		}
 		if ackErr := cloud.AckWritebackItem(st.DeviceID, priv, ack, r.now()); ackErr != nil {
@@ -704,6 +1266,26 @@ func (u *v2ChunkUploader) UploadChunk(_ context.Context, jobID, entity string, c
 func (u *v2ChunkUploader) CompleteJob(_ context.Context, jobID string, cursorAfter int64) error {
 	_, err := u.cloud.CompleteJobV2(u.deviceID, u.priv, jobID, &cursorAfter, u.now())
 	return err
+}
+
+type progressCountingUploader struct {
+	inner      syncengine.ChunkUploader
+	onChunk    func(entity string, rawXML string)
+	onComplete func()
+}
+
+func (p *progressCountingUploader) UploadChunk(ctx context.Context, jobID, entity string, chunkIndex int, rawXML string, shaHex string) error {
+	if p.onChunk != nil {
+		p.onChunk(entity, rawXML)
+	}
+	return p.inner.UploadChunk(ctx, jobID, entity, chunkIndex, rawXML, shaHex)
+}
+
+func (p *progressCountingUploader) CompleteJob(ctx context.Context, jobID string, cursorAfter int64) error {
+	if p.onComplete != nil {
+		p.onComplete()
+	}
+	return p.inner.CompleteJob(ctx, jobID, cursorAfter)
 }
 
 func pickCompany(expected string, companies []string) string {

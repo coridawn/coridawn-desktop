@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -79,5 +80,69 @@ func TestClientV2ClaimHeartbeatAndRevoked(t *testing.T) {
 	_, err = c.SendHeartbeatV2(claimed.DeviceID, priv, HeartbeatV2Request{TallyReachable: true}, now)
 	if err != ErrDeviceRevoked {
 		t.Fatalf("expected ErrDeviceRevoked, got %v", err)
+	}
+}
+
+func TestHumanFriendlyErrorTranslationStripsHTML(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.Header.Get("X-Case") {
+		case "html404":
+			w.Header().Set("Content-Type", "text/html")
+			w.WriteHeader(http.StatusNotFound)
+			_, _ = w.Write([]byte(`<!DOCTYPE html><html><head><title>404: This page could not be found.</title></head><body><h1>404</h1></body></html>`))
+		case "json401":
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusUnauthorized)
+			_, _ = w.Write([]byte(`{"error":"Pairing code expired"}`))
+		default:
+			w.WriteHeader(http.StatusInternalServerError)
+			_, _ = w.Write([]byte(`<html><body>Internal error stack</body></html>`))
+		}
+	}))
+	defer srv.Close()
+
+	// Test HTML 404 from pair claim
+	c := NewClient(srv.URL)
+	_, err := c.ClaimPairV2(ClaimPairV2Request{
+		Code:       "JD57-TGAJ",
+		DeviceName: "TestPC",
+		OS:         "windows",
+		PublicKey:  "abc",
+	})
+	if err == nil {
+		t.Fatal("expected error")
+	}
+	msg := err.Error()
+	if strings.Contains(strings.ToLower(msg), "<!doctype") || strings.Contains(strings.ToLower(msg), "<html") {
+		t.Fatalf("error leaked raw HTML: %q", msg)
+	}
+	if !strings.Contains(msg, "temporarily unavailable") {
+		// default handler returned 500
+		t.Fatalf("unexpected 500 friendly msg: %q", msg)
+	}
+
+	// Test direct newHTTPAPIError cases
+	err404 := newHTTPAPIError("pair", http.MethodPost, "/api/bridge/v2/pair/claim", 404, []byte(`<!DOCTYPE html><html><body>Not Found</body></html>`))
+	if strings.Contains(strings.ToLower(err404.Error()), "<html") || strings.Contains(strings.ToLower(err404.Error()), "doctype") {
+		t.Fatalf("404 leaked HTML: %q", err404.Error())
+	}
+	if !strings.Contains(err404.Error(), "Couldn't reach the Coridawn sync service") {
+		t.Fatalf("404 copy mismatch: %q", err404.Error())
+	}
+	diag := DiagnosticDetail(err404)
+	if strings.Contains(strings.ToLower(diag), "<html") || !strings.Contains(diag, "status=404") {
+		t.Fatalf("diagnostic mismatch: %q", diag)
+	}
+
+	err401 := newHTTPAPIError("pair", http.MethodPost, "/api/bridge/v2/pair/claim", 401, []byte(`{"error":"invalid"}`))
+	if !strings.Contains(err401.Error(), "expired or was already used") {
+		t.Fatalf("401 copy mismatch: %q", err401.Error())
+	}
+
+	// Unreachable port -> clean offline message
+	deadClient := NewClient("http://127.0.0.1:1")
+	_, deadErr := deadClient.ClaimPairV2(ClaimPairV2Request{Code: "JD57-TGAJ"})
+	if deadErr == nil || !strings.Contains(deadErr.Error(), "Cannot reach Coridawn right now") {
+		t.Fatalf("unexpected transport error message: %v", deadErr)
 	}
 }

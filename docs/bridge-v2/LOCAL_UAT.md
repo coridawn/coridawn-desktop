@@ -59,17 +59,16 @@ go build -o tally-bridge.exe .
 .\tally-bridge.exe --dev
 ```
 What happens:
-- Release builds only permit `https://app.coridawn.com` to prevent connecting to untrusted servers. Passing `--dev` unlocks the **Server URL** box inside **Advanced** so you can point at `http://localhost:3000`.
-- A standalone desktop window opens showing the TallyPrime detector status.
+- Passing `--dev` automatically defaults the connector to `http://localhost:3000` (shows a **Local Dev Mode** badge), while standard release runs without `--dev` remain locked to `https://app.coridawn.com`.
+- A wide Coridawn desktop window (`860x620`) opens and **auto-detects TallyPrime every 3 seconds** (no manual Check click needed), while registering `coridawn-bridge://` 1-click links for this Windows user.
 
-## Step 7: Pair, Sync, Approve & Test Undo
-1. In the Desktop Connector window, verify **TallyPrime detected** shows green (click **Check** if needed).
-2. Expand **Advanced**, set **Coridawn Server URL (--dev)** to `http://localhost:3000`, keep port `9000`.
-3. Paste your 8-character pairing code (e.g. `JD57-TGAJ`) and click **Connect Workspace**.
-4. Once **Connected**, click **Sync now**.
-5. Click **Open Approval Inbox in Coridawn** (or refresh `http://localhost:3000/settings/bridge`).
-6. Inspect the staged batch, apply any suggested inline fix if prompted, click **Approve & Post**, and verify your entries in Reports / Chart of Accounts.
-7. Return to `http://localhost:3000/settings/bridge` and test **Undo** on the posted batch to verify atomic reversal and restored balances.
+## Step 7: Pair (1-Click or Code), Sync, Approve & Test Undo
+1. In the Desktop Connector window, verify **TallyPrime is connected and ready** turns green automatically.
+2. In `http://localhost:3000/settings/bridge`, click **Pair device** and click **Open Desktop Connector (1-click connect)** — OR copy/paste the 8-character code (`JD57-TGAJ`) into the connector and click **Connect This Computer**.
+3. Click **Sync Now** and watch the live stepper (`Connecting` → `Reading Masters` → `Reading Vouchers` → `Approval Inbox` → `Done`).
+4. Click **Open Approval Inbox** (or refresh `http://localhost:3000/settings/bridge`).
+5. Inspect the staged batch, apply any suggested inline fix if prompted, click **Approve & Post**, and verify your entries in Reports / Chart of Accounts.
+6. Return to `http://localhost:3000/settings/bridge` and test **Undo** on the posted batch to verify atomic reversal and restored balances.
 
 *(Clean up after testing: `Remove-Item D:\coridawn\coridawn-desktop\apps\tally-bridge\tally-bridge.exe` so no binary stays in the working tree.)*
 

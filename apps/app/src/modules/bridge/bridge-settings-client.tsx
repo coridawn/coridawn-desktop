@@ -57,6 +57,8 @@ import {
 import {
   CheckCircleIcon,
   CopyIcon,
+  DownloadIcon,
+  ExternalLinkIcon,
   LinkIcon,
   RefreshCwIcon,
   SettingsIcon,
@@ -159,6 +161,7 @@ export function BridgeSettingsClient({
     expiresAt: string;
   } | null>(null);
   const [pairingBusy, setPairingBusy] = React.useState(false);
+  const [showConnectorHelp, setShowConnectorHelp] = React.useState(false);
 
   // Revoke confirm dialog
   const [revokeTargetId, setRevokeTargetId] = React.useState<string | null>(
@@ -565,6 +568,19 @@ export function BridgeSettingsClient({
   const hasWrongCompany = snapshot.counts.wrongCompanyDevices > 0;
   const hasOfflineDevice =
     activeDevices.length > 0 && snapshot.counts.onlineDevices === 0;
+
+  const pairProtocolHref = React.useMemo(() => {
+    if (!pairCodeData) return "#";
+    const params = new URLSearchParams({ code: pairCodeData.formattedCode });
+    if (
+      typeof window !== "undefined" &&
+      (window.location.hostname === "localhost" ||
+        window.location.hostname === "127.0.0.1")
+    ) {
+      params.set("server", window.location.origin);
+    }
+    return `coridawn-bridge://pair?${params.toString()}`;
+  }, [pairCodeData]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -1188,24 +1204,41 @@ export function BridgeSettingsClient({
           <DialogHeader>
             <DialogTitle>Pair Desktop Device</DialogTitle>
             <DialogDescription>
-              Enter this single-use 8-character code inside the Windows desktop
-              connector within 10 minutes.
+              Connect your TallyPrime PC in one click, or enter this single-use
+              8-character code inside the Windows Desktop Connector within 10
+              minutes.
             </DialogDescription>
           </DialogHeader>
           <DialogPanel className="flex flex-col gap-3">
+            <Button
+              size="sm"
+              variant="primary"
+              render={<a href={pairProtocolHref} />}
+            >
+              <ExternalLinkIcon aria-hidden="true" />
+              Open Desktop Connector (1-click connect)
+            </Button>
+
             <Frame>
-              <FramePanel className="flex items-center justify-between">
-                <span className="text-lg font-semibold tracking-wider tabular-nums text-foreground">
-                  {pairCodeData?.formattedCode ?? "—"}
-                </span>
+              <FramePanel className="flex items-center justify-between gap-2">
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-xs text-muted-foreground">
+                    Or enter code manually
+                  </span>
+                  <span className="text-lg font-semibold tracking-wider tabular-nums text-foreground">
+                    {pairCodeData?.formattedCode ?? "—"}
+                  </span>
+                </div>
                 <Button
                   size="sm"
                   variant="secondary"
+                  type="button"
                   onClick={() => {
                     if (pairCodeData && typeof navigator !== "undefined") {
                       void navigator.clipboard?.writeText(
                         pairCodeData.formattedCode,
                       );
+                      setNoticeMsg("Pairing code copied to clipboard.");
                     }
                   }}
                 >
@@ -1214,10 +1247,38 @@ export function BridgeSettingsClient({
                 </Button>
               </FramePanel>
             </Frame>
-            <p className="text-xs text-muted-foreground">
-              Private beta notice: if Windows SmartScreen appears, choose{" "}
-              <strong>More info</strong> then <strong>Run anyway</strong>.
-            </p>
+
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs text-muted-foreground">
+                First time setting up this PC?
+              </span>
+              <Button
+                size="sm"
+                variant="secondary"
+                type="button"
+                onClick={() => setShowConnectorHelp((v) => !v)}
+              >
+                <DownloadIcon aria-hidden="true" />
+                Download Connector &amp; Setup Help
+              </Button>
+            </div>
+
+            {showConnectorHelp && (
+              <Alert variant="info">
+                <AlertDescription className="flex flex-col gap-1 text-xs leading-relaxed">
+                  <span>
+                    1. Run <strong>Coridawn Desktop Connector</strong> (
+                    <code>tally-bridge.exe</code>) on the PC where TallyPrime is
+                    open. Running it once registers 1-click links automatically.
+                  </span>
+                  <span>
+                    2. Private beta notice: if Windows SmartScreen appears,
+                    click <strong>More info</strong> then{" "}
+                    <strong>Run anyway</strong>.
+                  </span>
+                </AlertDescription>
+              </Alert>
+            )}
           </DialogPanel>
           <DialogFooter>
             <DialogClose render={<Button size="sm">Done</Button>} />

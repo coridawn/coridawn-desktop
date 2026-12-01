@@ -40,7 +40,7 @@ func LaunchWindow(targetURL, profileDir string) error {
 		cmd := exec.Command(
 			edge,
 			"--app="+targetURL,
-			"--window-size=480,680",
+			"--window-size=860,620",
 			"--user-data-dir="+profileDir,
 			"--no-first-run",
 		)
@@ -59,7 +59,7 @@ func LaunchWindow(targetURL, profileDir string) error {
 		cmd := exec.Command(
 			chrome,
 			"--app="+targetURL,
-			"--window-size=480,680",
+			"--window-size=860,620",
 			"--user-data-dir="+profileDir,
 			"--no-first-run",
 		)

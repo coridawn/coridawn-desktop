@@ -68,13 +68,13 @@ func (c *Client) ClaimPairV2(reqPayload ClaimPairV2Request) (*ClaimPairV2Respons
 
 	resp, err := c.HTTPClient.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("pair claim: %w", err)
+		return nil, newTransportAPIError("pair", http.MethodPost, "/api/bridge/v2/pair/claim", err)
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode >= 300 {
-		rawErr, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
-		return nil, fmt.Errorf("pair claim failed (%d): %s", resp.StatusCode, strings.TrimSpace(string(rawErr)))
+		rawErr, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+		return nil, newHTTPAPIError("pair", http.MethodPost, "/api/bridge/v2/pair/claim", resp.StatusCode, rawErr)
 	}
 
 	var out ClaimPairV2Response
@@ -115,24 +115,23 @@ func (c *Client) DoSignedV2(deviceID string, priv ed25519.PrivateKey, method, pa
 
 	resp, err := c.HTTPClient.Do(req)
 	if err != nil {
-		return nil, err
+		return nil, newTransportAPIError("sync", method, pathname, err)
 	}
 	defer resp.Body.Close()
 
-	respBytes, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
-	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-		var errBody struct {
-			Code  string `json:"code"`
-			Error string `json:"error"`
+	if resp.StatusCode == http.StatusNoContent {
+		return nil, &APIError{
+			Action:     "sync",
+			Endpoint:   pathname,
+			StatusCode: http.StatusNoContent,
+			UserMsg:    "No pending tasks right now.",
+			Diagnostic: fmt.Sprintf("method=%s endpoint=%s status=204", method, pathname),
 		}
-		_ = json.Unmarshal(respBytes, &errBody)
-		if errBody.Code == "DEVICE_REVOKED" {
-			return nil, ErrDeviceRevoked
-		}
-		return nil, fmt.Errorf("%w (%s): %s", ErrUnauthorized, errBody.Code, errBody.Error)
 	}
+
+	respBytes, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if resp.StatusCode >= 300 {
-		return nil, fmt.Errorf("bridge API %s %s returned %d: %s", method, pathname, resp.StatusCode, strings.TrimSpace(string(respBytes)))
+		return nil, newHTTPAPIError("sync", method, pathname, resp.StatusCode, respBytes)
 	}
 	return respBytes, nil
 }
@@ -173,7 +172,8 @@ type AckWritebackV2Request struct {
 func (c *Client) ClaimWritebackItems(deviceID string, priv ed25519.PrivateKey, now time.Time) ([]ClaimedWritebackV2Item, error) {
 	raw, err := c.DoSignedV2(deviceID, priv, http.MethodGet, "/api/bridge/v2/writeback/next", nil, now)
 	if err != nil {
-		if strings.Contains(err.Error(), "returned 204") {
+		var apiErr *APIError
+		if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNoContent {
 			return nil, nil
 		}
 		return nil, err
@@ -221,7 +221,8 @@ type CompleteJobV2Response struct {
 func (c *Client) ClaimNextJobV2(deviceID string, priv ed25519.PrivateKey, now time.Time) (*ClaimedJobV2, error) {
 	raw, err := c.DoSignedV2(deviceID, priv, http.MethodGet, "/api/bridge/v2/jobs/next", nil, now)
 	if err != nil {
-		if strings.Contains(err.Error(), "returned 204") {
+		var apiErr *APIError
+		if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNoContent {
 			return nil, nil
 		}
 		return nil, err
