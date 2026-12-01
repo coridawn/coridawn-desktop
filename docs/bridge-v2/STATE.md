@@ -1,9 +1,9 @@
 # Bridge v2 — Execution State (`docs/bridge-v2/STATE.md`)
 
-**Last Updated:** 2026-12-01 21:50 IST
-**CURRENT_PHASE:** `B6`
-**COMPLETED_PHASES:** Planning, Setup (`release/bridge-v2`), `B0a` (PR #4 merged; standalone PR #5 open), `B0b` (PR #6 merged), `B1` (PR #7 merged), `B2` (PR #9 merged), `B3` (PR #11 merged), `B4` (PR #14 merged), `B5` (PR #15 merged)
-**ACTIVE_BRANCH:** `release/bridge-v2` -> branching `feat/bridge-b6`
+**Last Updated:** 2026-12-01 22:25 IST
+**CURRENT_PHASE:** `READY_FOR_MANUAL_UAT`
+**COMPLETED_PHASES:** Planning, Setup (`release/bridge-v2`), `B0a` (PR #4 merged; standalone PR #5 open), `B0b` (PR #6 merged), `B1` (PR #7 merged), `B2` (PR #9 merged), `B3` (PR #11 merged), `B4` (PR #14 merged), `B5` (PR #15 merged), `B6` (PR #16 merged)
+**ACTIVE_BRANCH:** `release/bridge-v2` (PR -> `main` pending Manual UAT)
 
 ---
 
@@ -76,12 +76,16 @@
     - Retired `/api/erp-bridge/tally` (HTTP `410 Gone` `BRIDGE_V1_DEPRECATED`), removed all UI fetches to `/api/erp-bridge/tally`, updated Import Hub `bridge` tab -> `/settings/bridge` Console CTA, and added `"bridge"` `StepBridge` option inside `OnboardingWizard` Step 3.
   - **Gates:** `pnpm --filter @indisoftpro/accounts test` (1 file, 16/16 PASS), `pnpm --filter @indisoftpro/services test -- bridge-b5` (1 file, 3/3 PASS under `app` role; earlier `bridge-b1`+`bridge-b2`+`bridge-b4` 7/7 PASS), `pnpm typecheck` (15/15 PASS), `pnpm lint` (14/14 PASS, 0 errors), `pnpm check:colors` (0 violations), `pnpm check:privacy` (0 violations), `pnpm build` (both apps PASS), Playwright Chromium `e2e/bridge-b5-unification.spec.ts` (1/1 PASS, 39.6s).
 
+- **Phase `B6` (`8434d217`, PR #16 merged into `release/bridge-v2`):**
+  - **Files:** `packages/db/migrations/202612011600_bridge_writeback-queue.sql`, `packages/db/src/schema/bridge.ts`, `packages/services/package.json`, `packages/services/src/tally/{writeback-xml,xml-export}.ts`, `packages/services/src/bridge/{writeback,staging,status,jobs,index}.ts`, `packages/services/src/__tests__/bridge-b6.test.ts`, `apps/app/src/app/api/bridge/v2/{settings,writeback/route,writeback/next,writeback/ack}.ts`, `apps/app/src/modules/bridge/bridge-settings-client.tsx`, `apps/tally-bridge/internal/{bridge/client_v2,tally/client,tally/writeback,tally/writeback_test}.go`.
+  - **Exported Contracts:**
+    - `bridge_writeback_item` table (`FORCE RLS`, `GRANT ... TO app`, `FOR UPDATE SKIP LOCKED` claim).
+    - `BRIDGE_WRITEBACK_ENABLED=false` default flag, `buildLedgerWritebackXml` / `buildStockItemWritebackXml` / `buildVoucherWritebackXml` (`ACTION="Create|Alter|Cancel"`, `<REMOTEID>CORIDAWN_REF:<uuid></REMOTEID>`, strict `ISP_` guard), loop-prevention `isEchoedWriteback` check in `staging.ts`, `/api/bridge/v2/writeback/{next,ack}`, gated Two-Way Sync UI + Risk Modal in `/settings/bridge`, Go `DispatchWriteback` + simulator round-trip tests.
+  - **Gates:** `pnpm db:migrate:lanes` (76/76 applied), `go vet ./...` & `go test ./...` (9/9 packages PASS), `@indisoftpro/services` `bridge-b1..bridge-b6` (5 files, 12/12 PASS under `app` role), `pnpm typecheck` (15/15 PASS), `pnpm lint` (14/14 PASS, 0 errors), `pnpm check:colors` (0 violations), `pnpm check:privacy` (360 files, 0 violations), `pnpm build` (both apps PASS), Playwright Chromium `e2e/bridge-settings.spec.ts` + `e2e/bridge-b5-unification.spec.ts` (2/2 PASS, 1.1m).
+
 ## BLOCKED
 - None.
 
 ## NEXT_PHASE
-- **`B6` (`feat/bridge-b6` -> `release/bridge-v2`) — Flagged Coridawn -> Tally Write-Back:**
-  1. Additive migration `202612011600_bridge_writeback-queue.sql` (`bridge_writeback_item` with `FORCE RLS`, `GRANT ... TO app`, FK indexes) + Drizzle schema export.
-  2. Flag `BRIDGE_WRITEBACK_ENABLED` (default `"false"` in production), `packages/services/src/tally/xml-export.ts` (`ACTION="Create|Alter|Cancel"` with `<REMOTEID>CORIDAWN_REF:<uuid></REMOTEID>` + strict `assertTallyOutboundRequestSafe` `ISP_` guard), `packages/services/src/bridge/writeback.ts` (enqueue, skip-locked claim, ack, loop-prevention `bridge_entity_map` upsert).
-  3. `/api/bridge/v2/writeback/{next,ack,enqueue}` endpoints + gated Two-Way toggle & risk-acknowledgment modal in `/settings/bridge`.
-  4. Go `apps/tally-bridge/internal/tally/writeback.go` + round-trip loop test strictly against Go simulator (`internal/simulator`) proving 0 duplicates on subsequent incremental sync (ZERO writes to live port `9000` real companies).
+- **Manual UAT Gate (`docs/bridge-v2/UAT_CHECKLIST.md`):**
+  - PR `release/bridge-v2 -> main` is ready for owner review and Manual UAT sign-off (`DO NOT MERGE UNTIL OWNER MANUAL UAT PASSES`).
