@@ -311,7 +311,7 @@ func TestClosedCompanyIsAnError(t *testing.T) {
 <ENVELOPE>
  <HEADER><VERSION>1</VERSION><STATUS>0</STATUS></HEADER>
  <BODY><DATA>
-  <LINEERROR>Could not set &apos;SVCurrentCompany&apos; to &apos;Nav Bharat Trading Corporation (Demo)&apos;</LINEERROR>
+  <LINEERROR>Could not set &apos;SVCurrentCompany&apos; to &apos;Synthetic Trading Co (Demo)&apos;</LINEERROR>
  </DATA></BODY>
 </ENVELOPE>`
 
@@ -322,7 +322,7 @@ func TestClosedCompanyIsAnError(t *testing.T) {
 	defer server.Close()
 
 	client := NewClient(server.URL)
-	_, err := client.ExportCollection("Nav Bharat Trading Corporation (Demo)", CollectionExport{
+	_, err := client.ExportCollection("Synthetic Trading Co (Demo)", CollectionExport{
 		Entity: "account",
 		Report: "Indisoftpro Ledgers",
 		Type:   "Collection",
