@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useTransition } from "react";
 import { validateSettingsCandidate } from "@indisoftpro/validation";
 import { FormIssue } from "@/components/patterns/form-issue";
+import { RecommendedFieldsNudge } from "@/components/patterns/recommended-fields-nudge";
 import {
   normalizeGstinInput,
   useGstinAutofill,
@@ -388,6 +389,27 @@ export function ProfileSettingsPanel({
             <AlertDescription>{status.text}</AlertDescription>
           </Alert>
         )}
+
+        <RecommendedFieldsNudge
+          entityType="company"
+          values={{
+            legalName,
+            gstin,
+            gstRegistrationType,
+            stateCode: bundle.company.stateCode,
+            phone,
+            email,
+            address,
+            pincode,
+          }}
+          onApplyPatch={(patch) => {
+            if (typeof patch.gstin === "string") setGstin(patch.gstin);
+            if (typeof patch.phone === "string") setPhone(patch.phone);
+            if (typeof patch.email === "string") setEmail(patch.email);
+            if (typeof patch.address === "string") setAddress(patch.address);
+            if (typeof patch.pincode === "string") setPincode(patch.pincode);
+          }}
+        />
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">

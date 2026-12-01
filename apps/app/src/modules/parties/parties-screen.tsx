@@ -10,6 +10,7 @@ import { validatePartyCandidate } from "@indisoftpro/validation";
 import { DuplicateHint } from "@/components/duplicates/duplicate-hint";
 import { useDuplicateCheck } from "@/components/duplicates/use-duplicate-check";
 import { FormIssue } from "@/components/patterns/form-issue";
+import { RecommendedFieldsNudge } from "@/components/patterns/recommended-fields-nudge";
 import { CpcAnalysisDefaultsSection } from "@/components/patterns/cpc-defaults-fields";
 import {
   useTable,
@@ -1741,6 +1742,20 @@ export function EditPartyDialog({
               />
             ) : null;
           })()}
+          <RecommendedFieldsNudge
+            entityType="party"
+            values={{
+              name: form.name,
+              gstin: form.gstin,
+              gstRegistrationType: party?.gstRegistrationType ?? null,
+              pan: form.pan,
+              stateCode: form.stateCode,
+              phone: form.phone,
+              email: form.email,
+              creditPeriodDays: form.creditPeriodDays,
+            }}
+            onApplyPatch={(patch) => set(patch as Partial<PartyInput>)}
+          />
 
           <FormCard>
             <FormCardHeader

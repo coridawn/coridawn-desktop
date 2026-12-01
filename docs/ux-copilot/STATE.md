@@ -3,11 +3,13 @@
 **Worktree:** `D:\coridawn\coridawn-desktop-ux`
 **Integration Branch:** `release/ux-copilot-grn`
 **Isolated QA Postgres:** `hisab_qa_0adeb33ec97f_postgres` on `127.0.0.1:54490` (75/75 lane migrations applied; default QA DB untouched)
-**Status:** `TRACK_1_MERGING`
+**Status:** `TRACK_2_COMPLETE`
 
 ---
 
-## Track 1: GRN + PO Entry Error & Tabular PO/GRN Selector (`fix/grn-po-selector` -> `release/ux-copilot-grn`)
+## Track 1: GRN + PO Entry Error & Tabular PO/GRN Selector (`fix/grn-po-selector` -> `release/ux-copilot-grn`) — MERGED (PR #8)
+
+- **PR:** `https://github.com/coridawn/coridawn-desktop/pull/8` (merged into `release/ux-copilot-grn`)
 
 ### Root-Cause Diagnosis
 
@@ -37,3 +39,31 @@
 - `pnpm typecheck`: **15/15 packages passed**
 - `pnpm lint`: **14/14 packages passed (0 errors)** + `check-colors` OK (1225 files, 0 violations)
 - ReUI static anti-pattern check on changed UI files: **0 hits**
+
+
+---
+
+## Track 2: Non-Blocking Optional-Field Warnings, AI Auto-Fill & Home Quick-Fix Card (`feat/quickfix-recommended-fields` -> `release/ux-copilot-grn`)
+
+### Architecture & Changes Landed
+
+1. **Declarative Recommended-Optional Field Engine (`packages/validation`):**
+   - `packages/validation/src/recommended-fields.ts` (exported via `packages/validation/src/index.ts`): Declarative `RECOMMENDED_FIELD_REGISTRY` for `company`, `party`, `item`, `voucher`, and `grn`, `evaluateRecommendedFields`, and `applyRecommendedPatchSafe`.
+   - `packages/validation/src/indian-formats.ts`: Exported `inferStateCodeFromPin` reusing `PIN2_TO_STATES`.
+   - **Hard behavioral guarantee:** `blocking: false`, `canSave: true` — missing recommended fields never block create, save, or post; `applyRecommendedPatchSafe` never silently overwrites non-empty user-entered values and computes exact `undoPatch` deltas.
+2. **Tenant-Scoped Quick-Fix Service & Server Actions (`packages/services/src/quick-fix/index.ts`, `apps/app/src/app/(shell)/quick-fix-actions.ts`):**
+   - `listHomeQuickFixes`: Evaluates Company Profile, active Parties (with posted voucher historical payment terms inference), active Stock Items (with CBIC HSN/GST deterministic suggestions), and unposted Draft Vouchers inside `withTenantTx`.
+   - `suggestAiQuickFixForRecord`: Generates rule + AI-ranked HSN/tax or party suggestions (`provenance`: `"rule" | "history" | "ai"`, confidence score, beginner-friendly reason).
+   - `applyQuickFixPatch`: Applies patches via existing `updateParty`, `updateItem`, `company`, or draft `voucher` update paths without overwriting existing user values, with full 1-click Undo support (including exact `NULL` restoration on party fields).
+3. **Inline Form Nudges & Home Quick-Fix Card (`apps/app`):**
+   - `apps/app/src/components/patterns/recommended-fields-nudge.tsx`: Calm low-intensity `Alert variant="info"` strip with 1-click Auto-fill & Undo wired into `parties-screen.tsx`, `item-editor/components/overview-tab.tsx`, `company-settings-panels.tsx`, `grn-editor.tsx`, and `entry-flow-form.tsx`.
+   - `apps/app/src/modules/work/home-quick-fix-card.tsx` & `home-quick-fix-state.ts`, wired into `apps/app/src/app/(shell)/page.tsx` & `home-view.tsx`: Collapsible/dismissible Home Quick-Fix card grouped by entity type with inline fields, 1-click Auto-fill, Ask AI, immediate optimistic resolution, and 1-click Undo.
+
+### Gate Results (Track 2)
+
+- `pnpm --filter @indisoftpro/validation test`: **10/10 passed** (3 files, incl. `recommended-fields.test.ts`)
+- `pnpm --filter @indisoftpro/services exec vitest run src/__tests__/quick-fix.test.ts`: **1/1 passed** on isolated QA DB (`127.0.0.1:54490/hisab_qa`)
+- `pnpm exec tsx --test "apps/app/src/modules/work/__tests__/quick-fix-card.test.ts"`: **2/2 passed**
+- `pnpm typecheck`: **15/15 packages passed**
+- `pnpm lint` + `check-colors`: **14/14 packages passed (0 errors)**, `check-colors: OK (1231 files, 0 violations)`
+- ReUI static anti-pattern check on new UI files: **0 hits**

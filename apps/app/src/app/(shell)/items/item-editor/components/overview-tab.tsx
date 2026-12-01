@@ -21,6 +21,7 @@ import {
 import { HsnSacCombobox } from "@/components/patterns/hsn-sac-combobox";
 import { validateItemCandidate } from "@indisoftpro/validation";
 import { FormIssue } from "@/components/patterns/form-issue";
+import { RecommendedFieldsNudge } from "@/components/patterns/recommended-fields-nudge";
 import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
@@ -1433,6 +1434,27 @@ export function OverviewTab() {
                 gstRate: data.gstRate,
               }).issues
             }
+          />
+          <RecommendedFieldsNudge
+            entityType="item"
+            values={{
+              name: data.name,
+              description: data.description,
+              itemType: data.itemType,
+              hsnSac: data.hsnSac,
+              gstRate: data.gstRate,
+              reorderLevel: data.reorderLevel,
+              sellingPrice: data.sellingPrice,
+            }}
+            onApplyPatch={(patch) => {
+              for (const [k, v] of Object.entries(patch)) {
+                dispatch({
+                  type: "SET_FIELD",
+                  field: k as keyof typeof data,
+                  value: v,
+                });
+              }
+            }}
           />
         </FormCardBody>
       </FormCard>

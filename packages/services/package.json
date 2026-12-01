@@ -31,6 +31,7 @@
     "./procurement": "./src/procurement/index.ts",
     "./charges": "./src/charges/index.ts",
     "./parties": "./src/parties/index.ts",
+    "./quick-fix": "./src/quick-fix/index.ts",
     "./accounts": "./src/accounts/index.ts",
     "./cpc": "./src/cpc/index.ts",
     "./cpc/types": "./src/cpc/types.ts",

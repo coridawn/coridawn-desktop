@@ -141,6 +141,19 @@ export function checkPinCodeMatch(
   };
 }
 
+/**
+ * Infers a single unambiguous GST 2-digit state code from a valid 6-digit Indian PIN.
+ * Returns null if the PIN prefix spans multiple states or is invalid.
+ */
+export function inferStateCodeFromPin(
+  pin: string | null | undefined,
+): string | null {
+  const clean = (pin ?? "").trim();
+  if (!INDIAN_PIN_REGEX.test(clean)) return null;
+  const states = PIN2_TO_STATES[clean.slice(0, 2)];
+  return states && states.length === 1 ? (states[0] ?? null) : null;
+}
+
 export function checkPanFormat(pan: string | null | undefined): {
   valid: boolean;
   entityHint?: string;
