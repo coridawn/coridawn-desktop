@@ -16,6 +16,7 @@ import {
   listBillableProcurementSources,
   listGrns,
   listPurchaseOrders,
+  listReceivablePurchaseOrderSources,
   savePoReleaseStrategy,
   submitPoForApproval,
   updateProcurementSettings,
@@ -232,6 +233,15 @@ export async function listBillableProcurementSourcesAction(
   const gate = await readGate();
   return attempt(gate, "load POs and GRNs for billing", (scope) =>
     listBillableProcurementSources(scope, supplierAccountId),
+  );
+}
+
+export async function listReceivablePurchaseOrderSourcesAction(
+  supplierAccountId?: string,
+): Promise<GateResult<BillableProcurementSource[]>> {
+  const gate = await readGate();
+  return attempt(gate, "load open purchase orders for receipt", (scope) =>
+    listReceivablePurchaseOrderSources(scope, supplierAccountId),
   );
 }
 

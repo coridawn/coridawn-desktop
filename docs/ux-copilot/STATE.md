@@ -1,0 +1,39 @@
+# UX / Copilot / GRN Parallel Pipeline State
+
+**Worktree:** `D:\coridawn\coridawn-desktop-ux`
+**Integration Branch:** `release/ux-copilot-grn`
+**Isolated QA Postgres:** `hisab_qa_0adeb33ec97f_postgres` on `127.0.0.1:54490` (75/75 lane migrations applied; default QA DB untouched)
+**Status:** `TRACK_1_MERGING`
+
+---
+
+## Track 1: GRN + PO Entry Error & Tabular PO/GRN Selector (`fix/grn-po-selector` -> `release/ux-copilot-grn`)
+
+### Root-Cause Diagnosis
+
+1. **Wrong RLS session variable & missing `app` grants on `grn_purchase_order`:**
+   - `packages/db/src/index.ts:310-312`: `withTenantTx` sets `set_config('app.company_id', companyId, true)` and `set_config('app.user_id', userId, true)`.
+   - `packages/db/migrations/202611200030_v11_phase1-godown-integrity.sql:75-82`: Enables and forces RLS on `grn_purchase_order`, but defines policy `grn_purchase_order_tenant_isolation` using `current_setting('app.current_company_id', true)::uuid` (never set) and omits explicit `GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE grn_purchase_order TO "app"`.
+   - `packages/services/src/procurement/index.ts:2034-2043`: `createGrn` inserts into `grn_purchase_order` whenever any PO is selected (`linkedPoIds.length > 0`). Standalone GRNs skip this insert and succeed, whereas GRNs with a PO selected fail RLS under non-BYPASSRLS `app` / non-superuser connections (`new row violates row-level security policy for table "grn_purchase_order"`).
+2. **GRN Accrual voucher & multi-PO read/write gaps:**
+   - `packages/services/src/procurement/index.ts:1986,2176`: `primaryPoId` was computed at line 1986, but line 2176 passed `input.purchaseOrderId || null` to `createAndPostVoucher` instead of `primaryPoId`.
+   - `packages/services/src/procurement/index.ts:518,648,1495,1631`: `listPurchaseOrders`, `getPurchaseOrder`, `listGrns`, and `getGrn` did not aggregate `grn_purchase_order` multi-PO links.
+3. **PO selection UI & hydration defects in `GrnEditor`:**
+   - `apps/app/src/modules/procurement/grn-editor.tsx:884-923`: Used a flat `<Select value="">` without search, filters, or tabular preview instead of Bill entry's `DataGrid` dialog (`apps/app/src/modules/procurement/purchase-bill-match-panel.tsx:1014-1216`).
+   - `apps/app/src/modules/procurement/grn-editor.tsx:462-475`: `handleAddPo` returned silently on `!res.ok`, mutated `linkedPoIds` before checking `poLines.length > 0`, and `DRAFT_STORAGE_KEY` omitted `linkedPoIds` / `purchaseOrderId`.
+
+### Changes Landed
+
+- `packages/db/migrations/202612011200_ux_fix-grn-purchase-order-rls.sql`: Additive migration setting `tenant_isolation` policy on `grn_purchase_order` using `app.company_id` + `GRANT SELECT, INSERT, UPDATE, DELETE ... TO "app"`.
+- `packages/services/src/procurement/index.ts` & `apps/app/src/app/(shell)/purchases/actions.ts`: Fixed `primaryPoId` accrual voucher linkage, multi-PO hydration in `getGrn` / `listGrns` / `getPurchaseOrder` / `listPurchaseOrders`, and added shared `appendPurchaseOrderSourcesInTx` + `listReceivablePurchaseOrderSources` / `listReceivablePurchaseOrderSourcesAction`.
+- `apps/app/src/lib/procurement/autofill.ts`: Shared `toPrefilledGrnLine` mapper and exported `buildGrnLinesFromSources`.
+- `apps/app/src/modules/procurement/procurement-source-picker-dialog.tsx`: Extracted shared tabular `ProcurementSourcePickerDialog` (`DataGrid` + `TableFilterBar` search/sort/filter pills + expandable line details + single-supplier lock) supporting `allowedSourceTypes` (`["po"]` for GRN entry, `["po", "grn"]` for Bill entry).
+- `apps/app/src/modules/procurement/purchase-bill-match-panel.tsx` & `apps/app/src/modules/procurement/grn-editor.tsx`: Both consume `ProcurementSourcePickerDialog` with zero duplicated picker logic; `GrnEditor` hydrates supplier, lines, pending quantities, rates, godown, and PO links cleanly.
+
+### Gate Results (Track 1)
+
+- `packages/services/src/__tests__/grn-po-regression.test.ts` + `procurement-po-grn.test.ts`: **4/4 passed** (isolated QA DB `127.0.0.1:54490/hisab_qa`, incl. `SET LOCAL ROLE app` RLS verification)
+- `apps/app/src/modules/procurement/__tests__/grn-po-autofill.test.ts`: **2/2 passed**
+- `pnpm typecheck`: **15/15 packages passed**
+- `pnpm lint`: **14/14 packages passed (0 errors)** + `check-colors` OK (1225 files, 0 violations)
+- ReUI static anti-pattern check on changed UI files: **0 hits**

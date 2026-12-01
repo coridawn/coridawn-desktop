@@ -103,6 +103,39 @@ async function main() {
       `[preflight] App roles verified NOBYPASSRLS: ${rlsRoles.map((r) => r.rolname).join(", ") || "none yet (apply create-app-role.sql in Supabase)"}`,
     );
 
+    const captureFunctionPermissions = await sql`
+      SELECT p.proname,
+             has_function_privilege(current_user, p.oid, 'EXECUTE') AS runtime_can_execute,
+             has_function_privilege('public', p.oid, 'EXECUTE') AS public_can_execute
+      FROM pg_proc p
+      JOIN pg_namespace n ON n.oid = p.pronamespace
+      WHERE n.nspname = 'public'
+        AND p.proname IN (
+          'consume_capture_pair_rate_limit',
+          'claim_capture_session_by_pin',
+          'claim_capture_session_by_token',
+          'resolve_capture_session_bearer'
+        )
+    `;
+    const missingCaptureFunctions = captureFunctionPermissions.filter(
+      (fn) => !fn.runtime_can_execute,
+    );
+    const publicCaptureFunctions = captureFunctionPermissions.filter(
+      (fn) => fn.public_can_execute,
+    );
+    if (
+      captureFunctionPermissions.length !== 4 ||
+      missingCaptureFunctions.length > 0 ||
+      publicCaptureFunctions.length > 0
+    ) {
+      throw new Error(
+        `Capture RPC permission check failed: found=${captureFunctionPermissions.length}/4 runtime_missing=[${missingCaptureFunctions.map((fn) => fn.proname).join(",")}] public_execute=[${publicCaptureFunctions.map((fn) => fn.proname).join(",")}]`,
+      );
+    }
+    console.log(
+      `[preflight] Capture pairing RPC execution verified for ${identity.role_name}; PUBLIC has no execute grants.`,
+    );
+
     const tenantTables = [
       "company",
       "membership",
