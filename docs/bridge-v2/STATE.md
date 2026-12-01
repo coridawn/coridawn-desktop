@@ -83,6 +83,14 @@
     - `BRIDGE_WRITEBACK_ENABLED=false` default flag, `buildLedgerWritebackXml` / `buildStockItemWritebackXml` / `buildVoucherWritebackXml` (`ACTION="Create|Alter|Cancel"`, `<REMOTEID>CORIDAWN_REF:<uuid></REMOTEID>`, strict `ISP_` guard), loop-prevention `isEchoedWriteback` check in `staging.ts`, `/api/bridge/v2/writeback/{next,ack}`, gated Two-Way Sync UI + Risk Modal in `/settings/bridge`, Go `DispatchWriteback` + simulator round-trip tests.
   - **Gates:** `pnpm db:migrate:lanes` (76/76 applied), `go vet ./...` & `go test ./...` (9/9 packages PASS), `@indisoftpro/services` `bridge-b1..bridge-b6` (5 files, 12/12 PASS under `app` role), `pnpm typecheck` (15/15 PASS), `pnpm lint` (14/14 PASS, 0 errors), `pnpm check:colors` (0 violations), `pnpm check:privacy` (360 files, 0 violations), `pnpm build` (both apps PASS), Playwright Chromium `e2e/bridge-settings.spec.ts` + `e2e/bridge-b5-unification.spec.ts` (2/2 PASS, 1.1m).
 
+- **Desktop Connector GUI & v2 Wiring (`feat/bridge-desktop-gui` -> `release/bridge-v2`):**
+  - **Files:** `apps/tally-bridge/main.go`, `apps/tally-bridge/main_test.go`, `apps/tally-bridge/internal/bridge/client_v2.go`, `apps/tally-bridge/internal/app/{state,runtime,instance,runtime_test}.go`, `apps/tally-bridge/internal/desktopui/{ui.html,server,server_test,browser_windows,browser_other}.go`, `apps/app/src/app/api/bridge/v2/sync-now/route.ts`, `docs/bridge-v2/{LOCAL_UAT,DEPLOY_RUNBOOK,UAT_CHECKLIST}.md`.
+  - **Key Contracts & Hardening:**
+    - `main.go` now wires `internal/app` + `internal/bridge` (`client_v2.go`) + `internal/crypto` (Windows DPAPI under `%LOCALAPPDATA%\Coridawn\TallyBridge\keys\`) + `internal/daemon` (60s idle poll floor) + `internal/sync` (checkpoint recovery) + `internal/tally` (`DispatchWriteback` with `ISP_` guard) + `internal/tray` (`Shell_NotifyIconW`).
+    - Release server allowlist strictly restricts cloud URL to `https://app.coridawn.com` unless launched with `--dev`.
+    - Hardened `127.0.0.1:0` embedded Edge App Mode UI (`//go:embed ui.html`) enforces strict `Host`, `Origin` (zero CORS), and per-launch 256-bit token authentication.
+    - Pure-Go (`CGO_ENABLED=0`) build + `TestBuiltExecutablePairSyncCompleteEndToEnd` verifying real binary headless `pair -> heartbeat -> sync -> complete` against `internal/simulator`.
+
 ## BLOCKED
 - None.
 

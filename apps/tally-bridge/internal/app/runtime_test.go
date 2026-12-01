@@ -1,0 +1,223 @@
+package app
+
+import (
+	"context"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	bridgecrypto "github.com/indisoftpro/tally-bridge/internal/crypto"
+	"github.com/indisoftpro/tally-bridge/internal/simulator"
+	"github.com/indisoftpro/tally-bridge/internal/tray"
+)
+
+func TestServerURLAllowlist(t *testing.T) {
+	if _, err := ValidateServerURL("https://app.coridawn.com", false); err != nil {
+		t.Fatalf("expected production URL allowed in release mode: %v", err)
+	}
+	if _, err := ValidateServerURL("http://localhost:3000", false); err == nil {
+		t.Fatalf("expected localhost URL blocked when devMode=false")
+	}
+	if got, err := ValidateServerURL("http://localhost:3000/", true); err != nil || got != "http://localhost:3000" {
+		t.Fatalf("expected localhost allowed in devMode=true, got (%q, %v)", got, err)
+	}
+	if _, err := ValidateServerURL("http://evil.example.com", true); err == nil {
+		t.Fatalf("expected non-loopback plain HTTP rejected even in devMode")
+	}
+}
+
+func TestNormalizePairCode(t *testing.T) {
+	got, err := NormalizePairCode(" jd57 tgaj ")
+	if err != nil || got != "JD57-TGAJ" {
+		t.Fatalf("got (%q, %v), want (JD57-TGAJ, nil)", got, err)
+	}
+	if _, err := NormalizePairCode("123456"); err == nil {
+		t.Fatalf("expected 6-digit v1 code rejected by v2 Crockford normalizer")
+	}
+}
+
+func TestStateAndDPAPIKeyReuse(t *testing.T) {
+	dir := t.TempDir()
+	ks := bridgecrypto.NewPlatformKeyStore(KeyStoreDir(dir))
+
+	rt1, err := NewRuntime(Options{
+		DataDir:   dir,
+		DevMode:   true,
+		TallyPort: 9000,
+		ServerURL: "http://localhost:3000",
+		KeyStore:  ks,
+		Tray:      tray.NewNoopController(),
+	})
+	if err != nil {
+		t.Fatalf("NewRuntime 1: %v", err)
+	}
+	_, priv, _, err := bridgecrypto.GenerateKeyPair()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := ks.Save("dev-123", priv); err != nil {
+		t.Fatal(err)
+	}
+	rt1.mu.Lock()
+	rt1.state.DeviceID = "dev-123"
+	rt1.state.MaskedCompanyLabel = "Sy***d"
+	_ = SaveState(dir, rt1.state)
+	rt1.mu.Unlock()
+
+	// Re-open Runtime on the same DataDir -> key & identity must persist seamlessly.
+	rt2, err := NewRuntime(Options{
+		DataDir:  dir,
+		DevMode:  true,
+		KeyStore: bridgecrypto.NewPlatformKeyStore(KeyStoreDir(dir)),
+		Tray:     tray.NewNoopController(),
+	})
+	if err != nil {
+		t.Fatalf("NewRuntime 2: %v", err)
+	}
+	snap := rt2.StatusSnapshot()
+	if !snap.Paired || snap.DeviceID != "dev-123" || snap.ServerURL != "http://localhost:3000" {
+		t.Fatalf("persisted snapshot mismatch: %+v", snap)
+	}
+
+	// Simulate crash recovery of state.json without any key material inside JSON.
+	rawState, err := osReadFile(filepath.Join(dir, "state.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(strings.ToLower(rawState), "private") {
+		t.Fatalf("state.json must never store private key material")
+	}
+}
+
+func osReadFile(p string) (string, error) {
+	b, err := os.ReadFile(p)
+	return string(b), err
+}
+
+func TestEndToEndPairPollAndSyncAgainstSimulatorAndMockV2(t *testing.T) {
+	sim := simulator.NewServer()
+	defer sim.Close()
+
+	var (
+		mu             sync.Mutex
+		claimedCode    string
+		heartbeats     int
+		uploadedChunks int
+		completedJobs  int
+		jobServed      bool
+	)
+
+	cloud := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		mu.Lock()
+		defer mu.Unlock()
+		switch {
+		case r.Method == http.MethodPost && r.URL.Path == "/api/bridge/v2/pair/claim":
+			var req struct {
+				Code string `json:"code"`
+			}
+			_ = json.Unmarshal(body, &req)
+			claimedCode = req.Code
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"deviceId":            "dev-e2e-1",
+				"companyId":           "comp-e2e-1",
+				"maskedCompanyLabel":  "Sy***td",
+				"pollIntervalSeconds": 60,
+			})
+		case r.Method == http.MethodPost && r.URL.Path == "/api/bridge/v2/heartbeat":
+			heartbeats++
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"ok":                  true,
+				"status":              "online",
+				"pollIntervalSeconds": 60,
+			})
+		case r.Method == http.MethodGet && r.URL.Path == "/api/bridge/v2/jobs/next":
+			if jobServed {
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
+			jobServed = true
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"job": map[string]any{
+					"jobId":        "job-e2e-1",
+					"kind":         "incremental",
+					"fromDate":     "2026-04-01",
+					"toDate":       "2026-04-30",
+					"cursorBefore": 0,
+				},
+			})
+		case r.Method == http.MethodPost && r.URL.Path == "/api/bridge/v2/jobs/job-e2e-1/chunks":
+			uploadedChunks++
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"ok":true,"replayed":false,"byteLength":100,"totalJobBytes":100}`))
+		case r.Method == http.MethodPost && r.URL.Path == "/api/bridge/v2/jobs/job-e2e-1/complete":
+			completedJobs++
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"batchId":"batch-1","status":"ready_for_approval","totalItems":2,"validItems":2,"quarantinedItems":0,"autoApproved":false}`))
+		case r.Method == http.MethodGet && r.URL.Path == "/api/bridge/v2/writeback/next":
+			w.WriteHeader(http.StatusNoContent)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer cloud.Close()
+
+	// Extract simulator ephemeral port
+	simPort := 0
+	for i := len(sim.URL()) - 1; i >= 0; i-- {
+		if sim.URL()[i] == ':' {
+			for _, ch := range sim.URL()[i+1:] {
+				simPort = simPort*10 + int(ch-'0')
+			}
+			break
+		}
+	}
+
+	dir := t.TempDir()
+	rt, err := NewRuntime(Options{
+		DataDir:   dir,
+		DevMode:   true,
+		ServerURL: cloud.URL,
+		TallyPort: simPort,
+		Tray:      tray.NewNoopController(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := rt.Pair("jd57 tgaj", cloud.URL, simPort); err != nil {
+		t.Fatalf("Pair failed: %v", err)
+	}
+	delay, err := rt.StepOnce(context.Background())
+	if err != nil {
+		t.Fatalf("StepOnce failed: %v", err)
+	}
+	if delay != 5*time.Second {
+		t.Fatalf("expected ActivePollInterval 5s after active job, got %v", delay)
+	}
+
+	// Next idle poll must be >= 60s
+	delayIdle, err := rt.StepOnce(context.Background())
+	if err != nil {
+		t.Fatalf("StepOnce idle failed: %v", err)
+	}
+	if delayIdle < 60*time.Second {
+		t.Fatalf("expected >= 60s idle poll, got %v", delayIdle)
+	}
+
+	mu.Lock()
+	defer mu.Unlock()
+	if claimedCode != "JD57-TGAJ" || heartbeats < 2 || uploadedChunks == 0 || completedJobs != 1 {
+		t.Fatalf("unexpected sync counts: code=%q hb=%d chunks=%d complete=%d", claimedCode, heartbeats, uploadedChunks, completedJobs)
+	}
+}

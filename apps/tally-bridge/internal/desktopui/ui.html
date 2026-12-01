@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Coridawn Desktop Bridge</title>
+  <style>
+    :root {
+      --shell-bg: oklch(95.43% 0.011 103.69);
+      --surface: oklch(100% 0 0);
+      --surface-subdued: oklch(97.57% 0.0056 103.69);
+      --foreground: oklch(26.86% 0.0057 106.56);
+      --muted: oklch(54.96% 0.0121 106.79);
+      --border: oklch(91.86% 0.02 103.69);
+      --border-strong: oklch(67.32% 0.0158 106.82);
+      --brand: oklch(83.9% 0.175 130);
+      --brand-ink: oklch(20% 0.04 130);
+      --btn-primary: linear-gradient(180deg, oklch(32.2% 0.0488 236.48) 0%, oklch(19.98% 0.0306 236.41) 100%);
+      --btn-primary-hover: linear-gradient(180deg, oklch(19.98% 0.0306 236.41) 0%, oklch(15.58% 0.0245 236.41) 100%);
+      --success-bg: oklch(92.65% 0.0779 157.95);
+      --success-ink: oklch(38.22% 0.0626 158.08);
+      --warn-bg: oklch(95.45% 0.0367 80.63);
+      --warn-ink: oklch(46.19% 0.077 88.84);
+      --danger-bg: oklch(95% 0.035 25);
+      --danger-ink: oklch(46% 0.16 25);
+      --shadow-card: 0 1px 2px oklch(0% 0 0 / 6%), 0 4px 12px oklch(0% 0 0 / 4%), 0 0 0 1px var(--border);
+      --radius-card: 12px;
+      --radius-btn: 8px;
+      --font-sans: "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--shell-bg);
+      color: var(--foreground);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 460px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 100vh;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 4px 2px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: var(--brand);
+      color: var(--brand-ink);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 15px;
+      box-shadow: 0 1px 2px oklch(0% 0 0 / 12%);
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+    }
+
+    .title-group p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .pill::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      background: currentColor;
+    }
+    .pill-success { background: var(--success-bg); color: var(--success-ink); }
+    .pill-warn { background: var(--warn-bg); color: var(--warn-ink); }
+    .pill-danger { background: var(--danger-bg); color: var(--danger-ink); }
+
+    .tally-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--surface-subdued);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+
+    label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"], input[type="number"], input[type="url"] {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      font-size: 14px;
+      background: var(--surface);
+      color: var(--foreground);
+      outline: none;
+    }
+    input.code-input {
+      text-align: center;
+      letter-spacing: 0.14em;
+      font-size: 18px;
+      font-weight: 700;
+      text-transform: uppercase;
+      font-variant-numeric: tabular-nums;
+    }
+    input:focus {
+      border-color: oklch(54.63% 0.1015 225.37);
+      box-shadow: 0 0 0 3px oklch(66.69% 0.1244 225.76 / 18%);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      border-radius: var(--radius-btn);
+      padding: 9px 14px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      white-space: nowrap;
+      transition: background 120ms ease, opacity 120ms ease;
+    }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--btn-primary);
+      color: oklch(100% 0 0);
+      flex: 1;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--btn-primary-hover); }
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--foreground);
+      border-color: var(--border);
+      box-shadow: 0 1px 1px oklch(0% 0 0 / 5%);
+    }
+    .btn-secondary:hover:not(:disabled) { background: var(--surface-subdued); }
+    .btn-danger {
+      background: var(--danger-bg);
+      color: var(--danger-ink);
+    }
+
+    details {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+    summary {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+    .adv-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .stat {
+      background: var(--surface-subdued);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .stat-label { font-size: 11.5px; color: var(--muted); }
+    .stat-val { font-size: 13px; font-weight: 650; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+    .feed {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+    .feed li {
+      display: flex;
+      gap: 8px;
+      font-size: 12px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: var(--surface-subdued);
+    }
+    .feed-time { color: var(--muted); font-variant-numeric: tabular-nums; flex-shrink: 0; }
+    .alert {
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 12.5px;
+      background: var(--danger-bg);
+      color: var(--danger-ink);
+    }
+    .hidden { display: none !important; }
+    .footer-note {
+      margin-top: auto;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+      padding-bottom: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="header">
+      <div class="brand">
+        <div class="logo-badge">C</div>
+        <div class="title-group">
+          <h1>Coridawn Desktop Bridge</h1>
+          <p id="subhead">Secure local connector</p>
+        </div>
+      </div>
+      <span id="conn-pill" class="pill pill-warn">Unpaired</span>
+    </header>
+
+    <div class="tally-bar">
+      <span id="tally-text">Checking TallyPrime on port 9000...</span>
+      <button type="button" class="btn-secondary" style="padding:4px 9px;font-size:12px" id="btn-recheck">Check</button>
+    </div>
+
+    <div id="err-box" class="alert hidden"></div>
+
+    <!-- Unpaired View -->
+    <section id="view-unpaired" class="card">
+      <div>
+        <label for="pair-code">8-character pairing code</label>
+        <input id="pair-code" class="code-input" type="text" maxlength="9" placeholder="JD57-TGAJ" autocomplete="off" />
+        <div style="font-size:12px;color:var(--muted);margin-top:6px;">
+          Open <strong>Settings &gt; Desktop Bridge</strong> in Coridawn and click <strong>Pair device</strong> to generate this code.
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button id="btn-pair" type="button" class="btn-primary">Connect Workspace</button>
+      </div>
+
+      <details id="adv-details">
+        <summary>Advanced</summary>
+        <div class="adv-grid">
+          <div id="dev-server-row" class="hidden">
+            <label for="server-url">Coridawn Server URL (--dev)</label>
+            <input id="server-url" type="url" placeholder="http://localhost:3000" />
+          </div>
+          <div>
+            <label for="tally-port">TallyPrime XML Port</label>
+            <input id="tally-port" type="number" min="1" max="65535" value="9000" />
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- Connected View -->
+    <section id="view-connected" class="card hidden">
+      <div class="stat-grid">
+        <div class="stat">
+          <div class="stat-label">Workspace</div>
+          <div class="stat-val" id="stat-company">-</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Last synced</div>
+          <div class="stat-val" id="stat-synced">Never</div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button id="btn-sync" type="button" class="btn-primary">Sync now</button>
+        <button id="btn-open-web" type="button" class="btn-secondary">Open Approval Inbox in Coridawn</button>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="font-size:12.5px;">Recent Activity</strong>
+        <span id="next-poll" style="font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;"></span>
+      </div>
+      <ul id="activity-feed" class="feed"></ul>
+
+      <div class="btn-row" style="border-top:1px solid var(--border);padding-top:12px;">
+        <button id="btn-disconnect" type="button" class="btn-danger" style="flex:1;">Disconnect</button>
+        <button id="btn-quit" type="button" class="btn-secondary">Quit Agent</button>
+      </div>
+    </section>
+
+    <div class="footer-note">
+      Read-only by default · Keys protected with Windows DPAPI
+    </div>
+  </div>
+
+  <script>
+    const TOKEN = new URLSearchParams(window.location.search).get("token") || "";
+    const headers = () => ({
+      "Content-Type": "application/json",
+      "X-Bridge-Token": TOKEN
+    });
+
+    const el = (id) => document.getElementById(id);
+    let currentServerUrl = "https://app.coridawn.com";
+
+    function showError(msg) {
+      const box = el("err-box");
+      if (!msg) {
+        box.classList.add("hidden");
+        box.textContent = "";
+      } else {
+        box.textContent = msg;
+        box.classList.remove("hidden");
+      }
+    }
+
+    async function api(path, method = "GET", body = null) {
+      const res = await fetch(path, {
+        method,
+        headers: headers(),
+        body: body ? JSON.stringify(body) : undefined
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || ("Request failed (" + res.status + ")"));
+      return json;
+    }
+
+    function renderStatus(s) {
+      currentServerUrl = s.serverUrl || "https://app.coridawn.com";
+      el("dev-server-row").classList.toggle("hidden", !s.devMode);
+      if (s.devMode && !el("server-url").value) {
+        el("server-url").value = currentServerUrl;
+      }
+      if (!el("tally-port").matches(":focus")) {
+        el("tally-port").value = String(s.tallyPort || 9000);
+      }
+
+      const tallyText = el("tally-text");
+      if (s.tallyReachable) {
+        tallyText.textContent = s.tallyActiveCompany
+          ? "TallyPrime detected (" + s.tallyActiveCompany + ")"
+          : "TallyPrime detected on port " + s.tallyPort;
+      } else {
+        tallyText.textContent = "Start TallyPrime on port " + s.tallyPort + " to connect";
+      }
+
+      const pill = el("conn-pill");
+      if (!s.paired) {
+        pill.className = "pill pill-warn";
+        pill.textContent = "Unpaired";
+        el("view-unpaired").classList.remove("hidden");
+        el("view-connected").classList.add("hidden");
+        el("subhead").textContent = "Secure local connector";
+        return;
+      }
+
+      el("view-unpaired").classList.add("hidden");
+      el("view-connected").classList.remove("hidden");
+      el("subhead").textContent = s.devMode ? "Dev mode · " + currentServerUrl : "Connected to Coridawn";
+
+      if (s.status === "wrong_company") {
+        pill.className = "pill pill-warn";
+        pill.textContent = "Wrong company";
+      } else if (s.lastError || s.status === "error") {
+        pill.className = "pill pill-danger";
+        pill.textContent = "Issue";
+      } else if (!s.tallyReachable) {
+        pill.className = "pill pill-warn";
+        pill.textContent = "Waiting for Tally";
+      } else {
+        pill.className = "pill pill-success";
+        pill.textContent = "Connected";
+      }
+
+      el("stat-company").textContent = s.maskedCompanyLabel || "-";
+      el("stat-synced").textContent = s.lastSyncedAt
+        ? new Date(s.lastSyncedAt).toLocaleTimeString()
+        : "Never";
+      el("next-poll").textContent = s.nextPollSec > 0 ? "Next check in " + s.nextPollSec + "s" : "";
+
+      const feed = el("activity-feed");
+      feed.innerHTML = "";
+      const events = (s.events || []).slice(0, 10);
+      if (events.length === 0) {
+        const li = document.createElement("li");
+        li.textContent = "Ready. Waiting for sync tasks.";
+        feed.appendChild(li);
+      } else {
+        for (const ev of events) {
+          const li = document.createElement("li");
+          const t = document.createElement("span");
+          t.className = "feed-time";
+          t.textContent = ev.time;
+          const m = document.createElement("span");
+          m.textContent = ev.message;
+          li.appendChild(t);
+          li.appendChild(m);
+          feed.appendChild(li);
+        }
+      }
+      if (s.lastError) showError(s.lastError);
+    }
+
+    async function refresh() {
+      try {
+        const s = await api("/api/status");
+        renderStatus(s);
+      } catch (e) {
+        showError(e.message);
+      }
+    }
+
+    el("btn-recheck").addEventListener("click", async () => {
+      showError("");
+      try {
+        const port = Number(el("tally-port").value) || 9000;
+        const s = await api("/api/probe", "POST", { tallyPort: port });
+        renderStatus(s);
+      } catch (e) { showError(e.message); }
+    });
+
+    el("btn-pair").addEventListener("click", async () => {
+      showError("");
+      const btn = el("btn-pair");
+      btn.disabled = true;
+      try {
+        const code = el("pair-code").value.trim();
+        const serverUrl = el("server-url").value.trim();
+        const tallyPort = Number(el("tally-port").value) || 9000;
+        const s = await api("/api/pair", "POST", { code, serverUrl, tallyPort });
+        el("pair-code").value = "";
+        renderStatus(s);
+      } catch (e) {
+        showError(e.message);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    el("btn-sync").addEventListener("click", async () => {
+      showError("");
+      const btn = el("btn-sync");
+      btn.disabled = true;
+      try {
+        const s = await api("/api/sync-now", "POST", {});
+        renderStatus(s);
+      } catch (e) {
+        showError(e.message);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    el("btn-open-web").addEventListener("click", () => {
+      window.open(currentServerUrl.replace(/\/$/, "") + "/settings/bridge", "_blank", "noopener");
+    });
+
+    el("btn-disconnect").addEventListener("click", async () => {
+      showError("");
+      try {
+        const s = await api("/api/disconnect", "POST", {});
+        renderStatus(s);
+      } catch (e) { showError(e.message); }
+    });
+
+    el("btn-quit").addEventListener("click", async () => {
+      try { await api("/api/quit", "POST", {}); } catch {}
+      window.close();
+    });
+
+    refresh();
+    setInterval(refresh, 3000);
+  </script>
+</body>
+</html>
