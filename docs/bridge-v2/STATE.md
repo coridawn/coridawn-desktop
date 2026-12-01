@@ -1,9 +1,9 @@
 # Bridge v2 — Execution State (`docs/bridge-v2/STATE.md`)
 
-**Last Updated:** 2026-12-01 21:10 IST
-**CURRENT_PHASE:** `B4`
-**COMPLETED_PHASES:** Planning, Setup (`release/bridge-v2`), `B0a` (PR #4 merged; standalone PR #5 open), `B0b` (PR #6 merged), `B1` (PR #7 merged), `B2` (PR #9 merged), `B3` (`feat/bridge-b3` merged via PR #11)
-**ACTIVE_BRANCH:** `release/bridge-v2` -> branching `feat/bridge-b4`
+**Last Updated:** 2026-12-01 21:26 IST
+**CURRENT_PHASE:** `B5`
+**COMPLETED_PHASES:** Planning, Setup (`release/bridge-v2`), `B0a` (PR #4 merged; standalone PR #5 open), `B0b` (PR #6 merged), `B1` (PR #7 merged), `B2` (PR #9 merged), `B3` (PR #11 merged), `B4` (PR #14 merged)
+**ACTIVE_BRANCH:** `release/bridge-v2` -> branching `feat/bridge-b5`
 
 ---
 
@@ -61,11 +61,19 @@
     - Bounded 45s SSE `/api/bridge/v2/stream` with 3s fallback polling; redacted `/api/bridge/v2/diagnostics`; inline 1-click fixes (`/api/bridge/v2/items/[id]/fix`) and explicit Suspense action (`OQ-06`); `notification_event` hooks on offline/wrong-company/ready/needs-fixes.
   - **Gates:** `pnpm --filter @indisoftpro/app typecheck` PASS, `pnpm lint` (14/14 PASS, `check:colors` 0, `check:privacy` 350 files 0), `pnpm build` + `pnpm qa:bundle-check` PASS, `playwright test --project=chromium e2e/bridge-settings.spec.ts` (1/1 PASS, 44.5s), `bridge-b1` + `bridge-b2` (2 files, 5/5 PASS).
 
+- **Phase `B4` (`e1867a02`, PR #14 merged into `release/bridge-v2`):**
+  - **Files:** `apps/tally-bridge/internal/tally/incremental.go`, `apps/tally-bridge/internal/sync/{checkpoint,engine,sync_test}.go`, `packages/kernel/src/migration/commit.ts`, `packages/services/src/bridge/{diff,conflict,auto-approve,reconcile-deletes,staging,commit,index}.ts`, `packages/services/src/automation/index.ts`, `packages/services/src/__tests__/bridge-b4.test.ts`, `apps/app/src/app/api/bridge/v2/{items/[id]/resolve-conflict,reconcile-deletes,jobs/[id]/complete}/route.ts`.
+  - **Exported Contracts:**
+    - Go `internal/tally/incremental.go` & `internal/sync/{checkpoint,engine}.go`: Index-Diff primary incremental export (`(GUID, ALTERID)` diff + changed records + optional XML-entity-escaped `$ALTERID &gt; N` fast path), `ALTERID` reset detector (`maxAlterId < cursor`), crash-resumable `job_<id>.ckpt`.
+    - `@indisoftpro/services/bridge`: `isDualModifiedConflict`, `loadCoridawnUpdatedAtMapInTx`, `resolveBridgeConflict` (`use_tally` / `keep_coridawn`), `reconcileDeletedTallyEntities` (explicit soft-archive / voucher reversal candidate sweep), `evaluateBatchAutoApprove` (`OQ-05` ₹10L cap + `manual` default + `OQ-06` opening diff block), `evaluateAndMaybeAutoApproveBatch`, `purgeExpiredBridgeArtifacts` (14d cron hook inside `runDueJobs`), `ISCANCELLED` -> `reverseVoucher()` + `rebuildAccountBalances` fixed to include `'reversed'`/`'amended'` vouchers (`packages/kernel/src/migration/commit.ts`).
+  - **Gates:** `go vet ./...` & `go test ./...` (9/9 packages PASS), `@indisoftpro/kernel` `b0a-migration-bugs` + `migration-import` (2 files, 13/13 PASS), `@indisoftpro/services` `bridge-b1` + `bridge-b2` + `bridge-b4` (3 files, 7/7 PASS under `app` role), `pnpm typecheck` (15/15 PASS), `pnpm lint` (14/14 PASS, 0 errors), `pnpm check:colors` (1263 files, 0 violations), `pnpm check:privacy` (355 files, 0 violations).
+
 ## BLOCKED
 - None.
 
 ## NEXT_PHASE
-- **`B4` (`feat/bridge-b4` -> `release/bridge-v2`):**
-  1. Go agent (`apps/tally-bridge/internal/tally/incremental.go` & `internal/sync/`): **Index-Diff primary incremental export** (`(GUID, ALTERID)` index diff + changed-record export + optional XML-entity-escaped `$ALTERID &gt; N` fast path for Masters per `B0_RESULTS.md`), `ALTERID` reset detector (`maxAlterId < cursor`), and atomic local checkpoint persistence (`job_<id>.ckpt`).
-  2. Cloud services (`packages/services/src/bridge/{diff,conflict,auto-approve,reconcile-deletes}.ts`): canonical hash diff (`noop` skip), dual-modified `both_modified` conflict detection & resolution (`use_tally` / `keep_coridawn`), `ISCANCELLED=Yes` -> `reverseVoucher()`, scheduled `reconcile_deletes` GUID sweep, `auto_valid` (`₹10L` cap `OQ-05`) / `auto_per_entity` evaluator, plus 14-day artifact purge hook in `/api/internal/jobs/tick`.
-  3. Chaos & integration tests (`bridge-b4.test.ts` + Go `internal/sync/sync_test.go`).
+- **`B5` (`feat/bridge-b5` -> `release/bridge-v2`):**
+  1. Fix missing `withUserTx()` gaps in `apps/accounts/src/app/api/onboarding/{pair,draft}/route.ts` (`RECON §3.3`).
+  2. Unify file uploads (`apps/accounts/src/app/api/onboarding/import/file/route.ts`, `apps/app/src/app/api/erp-bridge/upload/route.ts`) & `StepBridge` onboarding behind `BRIDGE_V2_UNIFIED_ONBOARDING` so Bridge v2 pairing + staging creates identical `bridge_sync_batch` rows while preserving existing file-upload API contracts.
+  3. Deprecate legacy `/api/erp-bridge/tally` (HTTP 410 Gone) and replace Import Hub's legacy `bridge` tab (`apps/app/src/modules/import/import-hub-screen.tsx`) with Bridge v2 status & `/settings/bridge` CTA (zero COPY.md banned words).
+  4. Verify `@indisoftpro/accounts` tests, `@indisoftpro/services` `bridge-*` tests, `typecheck`, `lint`, `check:colors`, `check:privacy`, `pnpm build`, and a Chromium E2E covering Import Hub + `/settings/bridge` + onboarding bridge step.
