@@ -5,6 +5,7 @@ import {
   getOrCreateBridgeSettings,
   updateBridgeSettings,
 } from "@indisoftpro/services/bridge";
+import { isBridgeWritebackEnabled } from "@indisoftpro/services/tally-xml-export";
 import { isTrustedAppOrigin } from "@/lib/request-security";
 import { resolveTenant } from "@/lib/tenant-context";
 import { bridgeDisabledResponse, isBridgeV2Enabled } from "../_shared";
@@ -30,6 +31,8 @@ const settingsPatchSchema = z.object({
     .regex(/^\d{2}:\d{2}$/)
     .nullable()
     .optional(),
+  writebackEnabled: z.boolean().optional(),
+  writebackRiskAcknowledged: z.boolean().optional(),
 });
 
 export async function GET() {
@@ -90,11 +93,35 @@ export async function PUT(req: Request) {
     );
   }
 
+  if (parsed.data.writebackEnabled === true) {
+    if (!isBridgeWritebackEnabled()) {
+      return NextResponse.json(
+        {
+          error:
+            "Two-way write-back is disabled on this environment (`BRIDGE_WRITEBACK_ENABLED=false`).",
+          code: "BRIDGE_WRITEBACK_DISABLED",
+        },
+        { status: 403, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+    if (!parsed.data.writebackRiskAcknowledged) {
+      return NextResponse.json(
+        {
+          error:
+            "Explicit risk acknowledgment is required before enabling Two-way write-back.",
+          code: "RISK_ACKNOWLEDGMENT_REQUIRED",
+        },
+        { status: 400, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+  }
+
+  const { writebackRiskAcknowledged: _ack, ...patch } = parsed.data;
   const updated = await updateBridgeSettings({
     companyId: tenant.companyId,
     userId: tenant.userId,
     role: tenant.role,
-    patch: parsed.data,
+    patch,
   });
 
   return NextResponse.json(

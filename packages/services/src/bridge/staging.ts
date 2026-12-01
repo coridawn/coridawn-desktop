@@ -44,10 +44,28 @@ function stableHash(obj: unknown): string {
 }
 
 function parseOptionalAlterId(payload: Record<string, unknown>): number | null {
-  const raw = payload.alterId ?? payload.alterid;
+  const rawObj =
+    payload.raw && typeof payload.raw === "object"
+      ? (payload.raw as Record<string, unknown>)
+      : null;
+  const raw = payload.alterId ?? payload.alterid ?? rawObj?.ALTERID;
   if (typeof raw === "number" && Number.isFinite(raw)) return Math.trunc(raw);
   if (typeof raw === "string" && /^\d+$/.test(raw.trim())) {
     return Number.parseInt(raw.trim(), 10);
+  }
+  return null;
+}
+
+function parseOptionalRemoteId(
+  payload: Record<string, unknown>,
+): string | null {
+  const rawObj =
+    payload.raw && typeof payload.raw === "object"
+      ? (payload.raw as Record<string, unknown>)
+      : null;
+  const raw = payload.remoteId ?? rawObj?.REMOTEID;
+  if (typeof raw === "string" && raw.trim().length > 0) {
+    return raw.trim();
   }
   return null;
 }
@@ -154,6 +172,11 @@ export async function createBridgeBatchFromStagedImportInTx(
     .where(eq(schema.bridgeEntityMap.companyId, input.companyId));
   const mapByEntityGuid = new Map(
     existingMapRows.map((m) => [`${m.entityType}:${m.tallyGuid}`, m]),
+  );
+  const mapByRemoteId = new Map(
+    existingMapRows
+      .filter((m) => Boolean(m.tallyRemoteId))
+      .map((m) => [`${m.entityType}:${m.tallyRemoteId}`, m]),
   );
 
   const knownGroupNames = new Set(dbGroups.map((g) => norm(g.name)));
@@ -292,13 +315,28 @@ export async function createBridgeBatchFromStagedImportInTx(
       r.sourceKey
     ).trim();
 
+    const remoteId = parseOptionalRemoteId(payload);
+    const alterId = parseOptionalAlterId(payload);
     const mapKey = `${r.entity}:${guid}`;
-    const existing = mapByEntityGuid.get(mapKey);
+    const existing =
+      mapByEntityGuid.get(mapKey) ??
+      (remoteId ? mapByRemoteId.get(`${r.entity}:${remoteId}`) : undefined);
     const hash = stableHash(payload);
+
+    // Loop prevention (B6): records pushed from Coridawn carry REMOTEID="CORIDAWN_REF:<uuid>".
+    // When Tally echoes them back with no newer external AlterID, classify as noop (0 duplicates).
+    const isEchoedWriteback =
+      Boolean(remoteId?.startsWith("CORIDAWN_REF:")) &&
+      Boolean(existing) &&
+      (alterId === null ||
+        existing!.tallyAlterId === 0 ||
+        alterId <= existing!.tallyAlterId);
 
     let operation: "create" | "update" | "cancel" | "delete" | "noop" =
       "create";
-    if (payload.isCancelled === true) {
+    if (isEchoedWriteback) {
+      operation = "noop";
+    } else if (payload.isCancelled === true) {
       operation = "cancel";
     } else if (existing) {
       operation = existing.lastPayloadHash === hash ? "noop" : "update";
@@ -352,7 +390,6 @@ export async function createBridgeBatchFromStagedImportInTx(
 
     const canonicalId =
       input.committed && r.status === "committed" ? r.canonicalId : null;
-    const alterId = parseOptionalAlterId(payload);
 
     itemsToInsert.push({
       companyId: input.companyId,

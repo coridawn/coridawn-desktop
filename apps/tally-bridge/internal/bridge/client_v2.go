@@ -149,3 +149,46 @@ func (c *Client) SendHeartbeatV2(deviceID string, priv ed25519.PrivateKey, reqPa
 	}
 	return &out, nil
 }
+
+type ClaimedWritebackV2Item struct {
+	ID                string `json:"id"`
+	EntityType        string `json:"entityType"`
+	CoridawnID        string `json:"coridawnId"`
+	RemoteID          string `json:"remoteId"`
+	Action            string `json:"action"`
+	TargetCompanyName string `json:"targetCompanyName"`
+	XMLPayload        string `json:"xmlPayload"`
+	Attempts          int    `json:"attempts"`
+}
+
+type AckWritebackV2Request struct {
+	ItemID       string `json:"itemId"`
+	Success      bool   `json:"success"`
+	TallyGUID    string `json:"tallyGuid,omitempty"`
+	TallyAlterID *int64 `json:"tallyAlterId,omitempty"`
+	ErrorMessage string `json:"errorMessage,omitempty"`
+}
+
+// ClaimWritebackItems pulls queued Coridawn->Tally write-back payloads using Ed25519 auth.
+func (c *Client) ClaimWritebackItems(deviceID string, priv ed25519.PrivateKey, now time.Time) ([]ClaimedWritebackV2Item, error) {
+	raw, err := c.DoSignedV2(deviceID, priv, http.MethodGet, "/api/bridge/v2/writeback/next", nil, now)
+	if err != nil {
+		if strings.Contains(err.Error(), "returned 204") {
+			return nil, nil
+		}
+		return nil, err
+	}
+	var out struct {
+		Items []ClaimedWritebackV2Item `json:"items"`
+	}
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return nil, fmt.Errorf("decode writeback claim response: %w", err)
+	}
+	return out.Items, nil
+}
+
+// AckWritebackItem reports Tally's CREATED/ALTERED/ERROR result and resolved GUID/AlterID back to cloud.
+func (c *Client) AckWritebackItem(deviceID string, priv ed25519.PrivateKey, reqPayload AckWritebackV2Request, now time.Time) error {
+	_, err := c.DoSignedV2(deviceID, priv, http.MethodPost, "/api/bridge/v2/writeback/ack", reqPayload, now)
+	return err
+}

@@ -155,7 +155,7 @@ func (c *Client) doRequest(xmlBody string) ([]byte, error) {
 
 		// TallyPrime returns <RESPONSE> for rejected requests or server errors
 		trimmed := strings.TrimSpace(raw)
-		if strings.HasPrefix(trimmed, "<RESPONSE>") && !strings.Contains(trimmed, "<DATA>") {
+		if strings.HasPrefix(trimmed, "<RESPONSE>") && !strings.Contains(trimmed, "<DATA>") && !strings.Contains(trimmed, "<CREATED>") {
 			lineErrors := extractTagValues(raw, "LINEERROR")
 			if len(lineErrors) > 0 {
 				return nil, fmt.Errorf("tally error: %s", unescapeXMLText(lineErrors[0]))

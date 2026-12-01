@@ -13,6 +13,7 @@ import {
   withTenantTx,
 } from "@indisoftpro/db";
 import { assertAuthorized } from "../security/rbac";
+import { isBridgeWritebackEnabled } from "../tally/xml-export";
 import type { AuthenticatedBridgeDevice } from "./auth";
 
 type DbSql = ReturnType<typeof createSql>;
@@ -149,6 +150,11 @@ export async function updateBridgeSettings(input: {
   sql?: DbSql;
 }): Promise<BridgeCompanySettingsView> {
   assertAuthorized(input.role, "settings:manage");
+  if (input.patch.writebackEnabled === true && !isBridgeWritebackEnabled()) {
+    throw new Error(
+      "BRIDGE_WRITEBACK_DISABLED: Two-way write-back is disabled by platform configuration.",
+    );
+  }
   const sql = input.sql ?? createSql();
   return withTenantTx(sql, input.companyId, input.userId, async (tx) => {
     await tx
