@@ -50,13 +50,20 @@ describe("Bridge v2 Approve & Undo with Seeded Master Collisions", () => {
 
     await withTenantTx(ownerSql, companyId, userId, async (tx) => {
       await seedCompanyMasters({ tx, companyId });
-      await tx.insert(schema.fiscalYear).values({
-        companyId,
-        name: "FY 2026-27",
-        startDate: "2026-04-01",
-        endDate: "2027-03-31",
-        isClosed: false,
-      });
+      const existingFy = await tx
+        .select({ id: schema.fiscalYear.id })
+        .from(schema.fiscalYear)
+        .where(drizzleSql`${schema.fiscalYear.companyId} = ${companyId}::uuid`)
+        .limit(1);
+      if (existingFy.length === 0) {
+        await tx.insert(schema.fiscalYear).values({
+          companyId,
+          name: "FY 2026-27",
+          startDate: "2026-04-01",
+          endDate: "2027-03-31",
+          isClosed: false,
+        });
+      }
 
       const [mtr] = (await tx.execute(drizzleSql`
         SELECT id::text AS id FROM unit
@@ -64,6 +71,22 @@ describe("Bridge v2 Approve & Undo with Seeded Master Collisions", () => {
         LIMIT 1
       `)) as Array<{ id: string }>;
       seededMtrUnitId = mtr!.id;
+
+      await tx.execute(drizzleSql`
+        INSERT INTO currency_master (company_id, name, symbol, formal_name, decimal_places, is_base)
+        SELECT ${companyId}::uuid, 'INR', '₹', 'Indian Rupees', 2, true
+        WHERE NOT EXISTS (
+          SELECT 1 FROM currency_master WHERE company_id = ${companyId}::uuid AND public.norm_dup_key(name) = 'inr'
+        )
+      `);
+
+      await tx.execute(drizzleSql`
+        INSERT INTO godown (company_id, name, code, is_default, is_primary, is_active)
+        SELECT ${companyId}::uuid, 'Main Location', 'MAINLOC', true, true, true
+        WHERE NOT EXISTS (
+          SELECT 1 FROM godown WHERE company_id = ${companyId}::uuid AND public.norm_dup_key(name) = 'main location'
+        )
+      `);
 
       const [expGrp] = (await tx.execute(drizzleSql`
         SELECT id::text AS id FROM account_group
@@ -101,9 +124,51 @@ describe("Bridge v2 Approve & Undo with Seeded Master Collisions", () => {
       cursorAfter: 5,
       xmlBlobs: [
         {
+          entity: "account_group",
+          xml: `<ENVELOPE><BODY><DATA><COLLECTION>
+            <GROUP NAME="Trade Distributors"><NAME>Trade Distributors</NAME><PARENT>Sundry Debtors</PARENT><GUID>b2-grp-1</GUID></GROUP>
+          </COLLECTION></DATA></BODY></ENVELOPE>`,
+        },
+        {
           entity: "unit",
           xml: `<ENVELOPE><BODY><DATA><COLLECTION>
             <UNIT NAME="Mtr"><NAME>Mtr</NAME><GUID>b2-mtr-guid-1</GUID><ISSIMPLEUNIT>Yes</ISSIMPLEUNIT><DECIMALPLACES>2</DECIMALPLACES></UNIT>
+          </COLLECTION></DATA></BODY></ENVELOPE>`,
+        },
+        {
+          entity: "currency",
+          xml: `<ENVELOPE><BODY><DATA><COLLECTION>
+            <CURRENCY NAME="INR"><NAME>INR</NAME><GUID>b2-cur-inr-1</GUID><ORIGINALNAME>Indian Rupees</ORIGINALNAME></CURRENCY>
+          </COLLECTION></DATA></BODY></ENVELOPE>`,
+        },
+        {
+          entity: "godown",
+          xml: `<ENVELOPE><BODY><DATA><COLLECTION>
+            <GODOWN NAME="Main Location"><NAME>Main Location</NAME><GUID>b2-gd-main-1</GUID></GODOWN>
+          </COLLECTION></DATA></BODY></ENVELOPE>`,
+        },
+        {
+          entity: "stock_group",
+          xml: `<ENVELOPE><BODY><DATA><COLLECTION>
+            <STOCKGROUP NAME="Cables"><NAME>Cables</NAME><PARENT>Primary</PARENT><GUID>b2-sg-1</GUID></STOCKGROUP>
+          </COLLECTION></DATA></BODY></ENVELOPE>`,
+        },
+        {
+          entity: "stock_category",
+          xml: `<ENVELOPE><BODY><DATA><COLLECTION>
+            <STOCKCATEGORY NAME="Shielded"><NAME>Shielded</NAME><PARENT>Primary</PARENT><GUID>b2-sc-1</GUID></STOCKCATEGORY>
+          </COLLECTION></DATA></BODY></ENVELOPE>`,
+        },
+        {
+          entity: "cost_centre",
+          xml: `<ENVELOPE><BODY><DATA><COLLECTION>
+            <COSTCENTRE NAME="Warehouse Ops"><NAME>Warehouse Ops</NAME><PARENT>Primary</PARENT><GUID>b2-cc-1</GUID></COSTCENTRE>
+          </COLLECTION></DATA></BODY></ENVELOPE>`,
+        },
+        {
+          entity: "voucher_type",
+          xml: `<ENVELOPE><BODY><DATA><COLLECTION>
+            <VOUCHERTYPE NAME="Sales"><NAME>Sales</NAME><PARENT>Sales</PARENT><GUID>b2-vt-sales-1</GUID></VOUCHERTYPE>
           </COLLECTION></DATA></BODY></ENVELOPE>`,
         },
         {
@@ -111,12 +176,36 @@ describe("Bridge v2 Approve & Undo with Seeded Master Collisions", () => {
           xml: `<ENVELOPE><BODY><DATA><COLLECTION>
             <LEDGER NAME="Office Supplies"><NAME>Office Supplies</NAME><PARENT>Indirect Expenses</PARENT><GUID>b2-led-existing</GUID></LEDGER>
             <LEDGER NAME="Synthetic New Vendor"><NAME>Synthetic New Vendor</NAME><PARENT>Sundry Creditors</PARENT><GUID>b2-led-new-1</GUID></LEDGER>
+            <LEDGER NAME="Synthetic Dist Buyer"><NAME>Synthetic Dist Buyer</NAME><PARENT>Trade Distributors</PARENT><GUID>b2-led-buyer-1</GUID></LEDGER>
+            <LEDGER NAME="Synthetic Sales Account"><NAME>Synthetic Sales Account</NAME><PARENT>Sales Accounts</PARENT><GUID>b2-led-sales-1</GUID></LEDGER>
           </COLLECTION></DATA></BODY></ENVELOPE>`,
         },
         {
           entity: "stock_item",
           xml: `<ENVELOPE><BODY><DATA><COLLECTION>
-            <STOCKITEM NAME="Synthetic Fiber Cable"><NAME>Synthetic Fiber Cable</NAME><GUID>b2-stk-1</GUID><BASEUNITS>Mtr</BASEUNITS></STOCKITEM>
+            <STOCKITEM NAME="Synthetic Fiber Cable"><NAME>Synthetic Fiber Cable</NAME><PARENT>Cables</PARENT><CATEGORY>Shielded</CATEGORY><GUID>b2-stk-1</GUID><BASEUNITS>Mtr</BASEUNITS></STOCKITEM>
+          </COLLECTION></DATA></BODY></ENVELOPE>`,
+        },
+        {
+          entity: "voucher",
+          xml: `<ENVELOPE><BODY><DATA><COLLECTION>
+            <VOUCHER VCHTYPE="Sales" ACTION="Create">
+              <GUID>b2-vch-1</GUID>
+              <VOUCHERTYPENAME>Sales</VOUCHERTYPENAME>
+              <VOUCHERNUMBER>B2-MU-001</VOUCHERNUMBER>
+              <DATE>20260415</DATE>
+              <PARTYLEDGERNAME>Synthetic Dist Buyer</PARTYLEDGERNAME>
+              <ALLLEDGERENTRIES.LIST>
+                <LEDGERNAME>Synthetic Dist Buyer</LEDGERNAME>
+                <ISDEEMEDPOSITIVE>Yes</ISDEEMEDPOSITIVE>
+                <AMOUNT>-500.00</AMOUNT>
+              </ALLLEDGERENTRIES.LIST>
+              <ALLLEDGERENTRIES.LIST>
+                <LEDGERNAME>Synthetic Sales Account</LEDGERNAME>
+                <ISDEEMEDPOSITIVE>No</ISDEEMEDPOSITIVE>
+                <AMOUNT>500.00</AMOUNT>
+              </ALLLEDGERENTRIES.LIST>
+            </VOUCHER>
           </COLLECTION></DATA></BODY></ENVELOPE>`,
         },
       ],
