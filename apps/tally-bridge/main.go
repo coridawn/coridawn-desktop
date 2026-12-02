@@ -138,16 +138,16 @@ func main() {
 			instLock.SetFocusHandler(func(incomingURI string) {
 				if incomingURI != "" {
 					if parsed, parseErr := desktopui.ParseProtocolURI(incomingURI, devFlag); parseErr == nil && parsed.Action == "pair" {
-						rt.HandleProtocolPair(parsed.Code, parsed.ServerURL)
+						rt.HandleProtocolPair(parsed.Code, parsed.ServerURL, parsed.Path)
 					}
 				}
-				_ = desktopui.LaunchWindow(uiSrv.URL(), app.UIProfileDir(dataDir))
+				_ = desktopui.FocusOrLaunchWindow(uiSrv.URL(), app.UIProfileDir(dataDir))
 			})
 		}
 
 		if openURI != "" {
 			if parsed, parseErr := desktopui.ParseProtocolURI(openURI, devFlag); parseErr == nil && parsed.Action == "pair" {
-				rt.HandleProtocolPair(parsed.Code, parsed.ServerURL)
+				rt.HandleProtocolPair(parsed.Code, parsed.ServerURL, parsed.Path)
 			}
 		}
 
@@ -156,7 +156,7 @@ func main() {
 		_, _ = rt.ProbeTallyForce(snap.TallyPort)
 
 		if !trayStartFlag || openURI != "" {
-			if err := desktopui.LaunchWindow(uiSrv.URL(), app.UIProfileDir(dataDir)); err != nil {
+			if err := desktopui.FocusOrLaunchWindow(uiSrv.URL(), app.UIProfileDir(dataDir)); err != nil {
 				fmt.Fprintf(os.Stderr, "Open %s in your browser to use Coridawn Bridge.\n", uiSrv.URL())
 			}
 		}

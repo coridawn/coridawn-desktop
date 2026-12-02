@@ -64,6 +64,10 @@ function normaliseKey(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/g, " ").replace(/\.$/, "");
 }
 
+function normAlphaNumId(value: string): string {
+  return value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+}
+
 function mapStateCode(stateName?: string): string | undefined {
   if (!stateName) return undefined;
   const needle = normaliseKey(stateName);
@@ -382,24 +386,133 @@ async function setProgress(
   `);
 }
 
-async function findId(
+type MasterLookupTable =
+  | "account_group"
+  | "account"
+  | "stock_group"
+  | "stock_category"
+  | "godown"
+  | "cost_centre"
+  | "currency_master"
+  | "voucher_type"
+  | "unit"
+  | "stock_item"
+  | "price_list";
+
+interface MasterMatch {
+  id: string;
+  tallyGuid: string | null;
+  preserveIdentity: boolean;
+}
+
+interface FindIdOpts {
+  symbol?: string | null;
+  code?: string | null;
+  originalName?: string | null;
+}
+
+async function findMasterMatch(
   tx: Tx,
-  table: string,
+  table: MasterLookupTable,
   companyId: string,
   guid: string | null,
   name: string,
-): Promise<string | null> {
+  opts: FindIdOpts = {},
+): Promise<MasterMatch | null> {
+  const symbol = opts.symbol?.trim() || null;
+  const code = opts.code?.trim() || null;
+  const originalName = opts.originalName?.trim() || null;
+
+  let activeFilter = sql`true`;
+  let preserveExpr = sql`false`;
+  let matchExpr = sql`lower(trim(name)) = lower(trim(${name}))`;
+
+  switch (table) {
+    case "unit":
+      activeFilter = sql`is_active = true`;
+      preserveExpr = sql`COALESCE(seed_source = 'product_default', false)`;
+      matchExpr = sql`(
+        public.norm_dup_key(name) = public.norm_dup_key(${name})
+        OR (${symbol}::text IS NOT NULL AND public.norm_dup_id(${symbol}) <> '' AND symbol IS NOT NULL AND public.norm_dup_id(symbol) = public.norm_dup_id(${symbol}))
+        OR (public.norm_dup_id(${name}) <> '' AND symbol IS NOT NULL AND public.norm_dup_id(symbol) = public.norm_dup_id(${name}))
+        OR (${symbol}::text IS NOT NULL AND public.norm_dup_key(${symbol}) <> '' AND public.norm_dup_key(name) = public.norm_dup_key(${symbol}))
+        OR (${originalName}::text IS NOT NULL AND public.norm_dup_key(${originalName}) <> '' AND public.norm_dup_key(name) = public.norm_dup_key(${originalName}))
+      )`;
+      break;
+    case "godown":
+      activeFilter = sql`is_active = true`;
+      matchExpr = sql`(
+        public.norm_dup_key(name) = public.norm_dup_key(${name})
+        OR (${code}::text IS NOT NULL AND public.norm_dup_id(${code}) <> '' AND code IS NOT NULL AND public.norm_dup_id(code) = public.norm_dup_id(${code}))
+      )`;
+      break;
+    case "stock_group":
+    case "stock_category":
+    case "stock_item":
+      activeFilter = sql`is_active = true`;
+      matchExpr = sql`public.norm_dup_key(name) = public.norm_dup_key(${name})`;
+      break;
+    case "cost_centre":
+      activeFilter = sql`status = 'active'`;
+      matchExpr = sql`public.norm_dup_key(name) = public.norm_dup_key(${name})`;
+      break;
+    case "currency_master":
+      matchExpr = sql`(
+        public.norm_dup_key(name) = public.norm_dup_key(${name})
+        OR (${symbol}::text IS NOT NULL AND public.norm_dup_key(${symbol}) <> '' AND symbol IS NOT NULL AND public.norm_dup_key(symbol) = public.norm_dup_key(${symbol}))
+      )`;
+      break;
+    case "voucher_type":
+      activeFilter = sql`is_active = true`;
+      preserveExpr = sql`COALESCE(is_predefined, false)`;
+      matchExpr = sql`public.norm_dup_key(name) = public.norm_dup_key(${name})`;
+      break;
+    case "price_list":
+      activeFilter = sql`is_active = true`;
+      matchExpr = sql`public.norm_dup_key(name) = public.norm_dup_key(${name})`;
+      break;
+    case "account":
+      activeFilter = sql`is_archived = false`;
+      preserveExpr = sql`COALESCE(is_system, false)`;
+      matchExpr = sql`lower(trim(name)) = lower(trim(${name}))`;
+      break;
+    case "account_group":
+      activeFilter = sql`archived_at IS NULL`;
+      preserveExpr = sql`COALESCE(is_predefined, false)`;
+      matchExpr = sql`lower(trim(name)) = lower(trim(${name}))`;
+      break;
+  }
+
   const rows = (await tx.execute(sql`
-    SELECT id FROM ${sql.raw(`"${table}"`)}
+    SELECT
+      id::text AS id,
+      tally_guid AS "tallyGuid",
+      (${preserveExpr}) AS "preserveIdentity"
+    FROM ${sql.raw(`"${table}"`)}
     WHERE company_id = ${companyId}
       AND (
         (${guid}::text IS NOT NULL AND tally_guid = ${guid})
-        OR lower(name) = lower(${name})
+        OR ((${activeFilter}) AND (${matchExpr}))
       )
-    ORDER BY (tally_guid IS NOT NULL AND tally_guid = ${guid}) DESC, created_at ASC
+    ORDER BY
+      CASE WHEN (${guid}::text IS NOT NULL AND tally_guid = ${guid}) THEN 1 ELSE 0 END DESC,
+      CASE WHEN ${activeFilter} THEN 1 ELSE 0 END DESC,
+      created_at ASC
     LIMIT 1
-  `)) as Array<{ id: string }>;
-  return rows[0]?.id ?? null;
+  `)) as MasterMatch[];
+  return rows[0] ?? null;
+}
+
+async function findId(
+  tx: Tx,
+  table: MasterLookupTable,
+  companyId: string,
+  guid: string | null,
+  name: string,
+  opts: FindIdOpts = {},
+): Promise<string | null> {
+  const match = await findMasterMatch(tx, table, companyId, guid, name, opts);
+  return match?.id ?? null;
 }
 
 async function upsertSimpleMaster(
@@ -418,7 +531,15 @@ async function upsertSimpleMaster(
 ): Promise<string> {
   const name = String(row.payload["name"] ?? row.source_name ?? "").trim();
   const guid = row.source_guid;
-  const existing = await findId(tx, table, ctx.companyId, guid, name);
+  const match = await findMasterMatch(tx, table, ctx.companyId, guid, name, {
+    symbol:
+      typeof columns["symbol"] === "string" ? columns["symbol"] : undefined,
+    code: typeof columns["code"] === "string" ? columns["code"] : undefined,
+    originalName:
+      typeof columns["original_name"] === "string"
+        ? columns["original_name"]
+        : undefined,
+  });
 
   const entries = Object.entries(columns).filter(
     ([, value]) => value !== undefined,
@@ -438,19 +559,36 @@ async function upsertSimpleMaster(
     ...entries.map(([, v]) => v),
   ];
 
-  if (existing) {
-    const assignments = entries.map(([key]) => `${key} = ?`).join(", ");
-    void assignments;
-    const setFragments = entries.map(
+  if (match) {
+    // Preserve seeded / predefined / pre-existing Coridawn masters (never clobber name/symbol/numbering/import_job_id)
+    if (match.preserveIdentity || match.tallyGuid === null) {
+      await tx.execute(sql`
+        UPDATE ${sql.raw(`"${table}"`)}
+        SET tally_guid = COALESCE(tally_guid, ${guid}),
+            updated_at = NOW()
+        WHERE id = ${match.id}
+      `);
+      return match.id;
+    }
+
+    const safeEntries = entries.filter(
+      ([key]) =>
+        key !== "import_job_id" &&
+        key !== "symbol" &&
+        key !== "code" &&
+        key !== "seed_source",
+    );
+    const setFragments = safeEntries.map(
       ([key, value]) => sql`${sql.raw(`"${key}"`)} = ${value}`,
     );
+    setFragments.push(sql`tally_guid = COALESCE(tally_guid, ${guid})`);
     setFragments.push(sql`updated_at = NOW()`);
     await tx.execute(sql`
       UPDATE ${sql.raw(`"${table}"`)}
       SET ${sql.join(setFragments, sql`, `)}
-      WHERE id = ${existing}
+      WHERE id = ${match.id}
     `);
-    return existing;
+    return match.id;
   }
 
   const columnSql = allColumns.map((c) => sql.raw(`"${c}"`));
@@ -593,7 +731,6 @@ async function commitGroups(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
           tally_guid = COALESCE(${row.source_guid}, tally_guid),
           alias = COALESCE(${(row.payload["alias"] as string | undefined) ?? null}, alias),
           description = COALESCE(${(row.payload["description"] as string | undefined) ?? null}, description),
-          import_job_id = ${ctx.jobId},
           updated_at = NOW()
         WHERE id = ${existingMeta.id}
       `);
@@ -683,7 +820,6 @@ async function commitGroups(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
           nature = ${nature},
           normal_balance = ${normalBalance},
           sort_order = ${sortOrder},
-          import_job_id = ${ctx.jobId},
           updated_at = NOW()
         WHERE id = ${existingMeta.id}
       `);
@@ -924,7 +1060,7 @@ async function commitLedgers(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
           bank_account_number = ${values.bank_account_number}, bank_ifsc = ${values.bank_ifsc},
           bank_branch = ${values.bank_branch}, closing_balance_source = ${values.closing_balance_source},
           currency_name = ${values.currency_name}, opening_balance = ${values.opening_balance},
-          opening_balance_type = ${values.opening_balance_type}, import_job_id = ${values.import_job_id},
+          opening_balance_type = ${values.opening_balance_type},
           updated_at = NOW()
         WHERE id = ${existing}
       `);
@@ -1020,9 +1156,14 @@ async function commitUnits(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
   for (const item of parentsToResolve) {
     if (item.baseUnit) {
       const [base] = (await tx.execute(sql`
-        SELECT id FROM unit WHERE company_id = ${ctx.companyId} AND lower(symbol) = lower(${item.baseUnit})
-        UNION ALL
-        SELECT id FROM unit WHERE company_id = ${ctx.companyId} AND lower(name) = lower(${item.baseUnit})
+        SELECT id FROM unit
+        WHERE company_id = ${ctx.companyId}
+          AND is_active = true
+          AND (
+            (symbol IS NOT NULL AND public.norm_dup_id(symbol) = public.norm_dup_id(${item.baseUnit}))
+            OR public.norm_dup_key(name) = public.norm_dup_key(${item.baseUnit})
+          )
+        ORDER BY created_at ASC
         LIMIT 1
       `)) as Array<{ id: string }>;
       if (!base) {
@@ -1049,6 +1190,7 @@ async function commitStockGroups(
   let committed = 0;
   const pending: Array<{
     id: string;
+    name: string;
     parentName: string | null;
     row: StagedRow;
   }> = [];
@@ -1060,21 +1202,39 @@ async function commitStockGroups(
       is_primary:
         !payload.parent || String(payload.parent).toLowerCase() === "primary",
     });
-    pending.push({ id, parentName: payload.parent ?? null, row });
+    pending.push({
+      id,
+      name: String(payload.name ?? row.source_name ?? "").trim(),
+      parentName: payload.parent ?? null,
+      row,
+    });
     committed += 1;
   }
   const rowsNow = (await tx.execute(sql`
-    SELECT id, name FROM stock_group WHERE company_id = ${ctx.companyId}
+    SELECT id, name FROM stock_group WHERE company_id = ${ctx.companyId} AND is_active = true
   `)) as Array<{ id: string; name: string }>;
   const byName = new Map(rowsNow.map((r) => [normaliseKey(r.name), r.id]));
   for (const item of pending) {
-    const parentId = item.parentName
-      ? byName.get(normaliseKey(item.parentName))
-      : null;
-    if (parentId) {
-      await tx.execute(
-        sql`UPDATE stock_group SET parent_id = ${parentId} WHERE id = ${item.id}`,
-      );
+    const cleanedParent = item.parentName?.trim() || null;
+    const parentId =
+      cleanedParent && normaliseKey(cleanedParent) !== "primary"
+        ? byName.get(normaliseKey(cleanedParent))
+        : null;
+    if (parentId && parentId !== item.id) {
+      const conflict = (await tx.execute(sql`
+        SELECT id FROM stock_group
+        WHERE company_id = ${ctx.companyId}
+          AND is_active = true
+          AND id <> ${item.id}
+          AND parent_id = ${parentId}
+          AND public.norm_dup_key(name) = public.norm_dup_key(${item.name})
+        LIMIT 1
+      `)) as Array<{ id: string }>;
+      if (conflict.length === 0) {
+        await tx.execute(
+          sql`UPDATE stock_group SET parent_id = ${parentId} WHERE id = ${item.id}`,
+        );
+      }
     }
     await markCommitted(tx, item.row.id, item.id);
   }
@@ -1178,10 +1338,10 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
     SELECT id, name FROM stock_category WHERE company_id = ${ctx.companyId}
   `)) as Array<{ id: string; name: string }>;
   const units = (await tx.execute(sql`
-    SELECT id, name, symbol FROM unit WHERE company_id = ${ctx.companyId}
+    SELECT id, name, symbol FROM unit WHERE company_id = ${ctx.companyId} AND is_active = true
   `)) as Array<{ id: string; name: string; symbol: string | null }>;
   const godowns = (await tx.execute(sql`
-    SELECT id, name FROM godown WHERE company_id = ${ctx.companyId}
+    SELECT id, name FROM godown WHERE company_id = ${ctx.companyId} AND is_active = true
   `)) as Array<{ id: string; name: string }>;
 
   const groupMap = new Map(groups.map((g) => [normaliseKey(g.name), g.id]));
@@ -1191,7 +1351,13 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
   const unitMap = new Map<string, string>();
   for (const unit of units) {
     unitMap.set(normaliseKey(unit.name), unit.id);
-    if (unit.symbol) unitMap.set(normaliseKey(unit.symbol), unit.id);
+    const nameId = normAlphaNumId(unit.name);
+    if (nameId && !unitMap.has(nameId)) unitMap.set(nameId, unit.id);
+    if (unit.symbol) {
+      unitMap.set(normaliseKey(unit.symbol), unit.id);
+      const symId = normAlphaNumId(unit.symbol);
+      if (symId && !unitMap.has(symId)) unitMap.set(symId, unit.id);
+    }
   }
   const godownMap = new Map(godowns.map((g) => [normaliseKey(g.name), g.id]));
 
@@ -1224,7 +1390,9 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
       ? (categoryMap.get(normaliseKey(payload.category)) ?? null)
       : null;
     const unitId = payload.baseUnit
-      ? (unitMap.get(normaliseKey(payload.baseUnit)) ?? null)
+      ? (unitMap.get(normaliseKey(payload.baseUnit)) ??
+        unitMap.get(normAlphaNumId(payload.baseUnit)) ??
+        null)
       : null;
 
     const qtyDec = new Decimal(payload.openingQuantity ?? "0");
@@ -1330,7 +1498,7 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
           is_serial_wise = ${values.is_serial_wise}, standard_cost = ${values.standard_cost},
           standard_selling_price = ${values.standard_selling_price},
           tally_guid = COALESCE(${values.tally_guid}, tally_guid),
-          import_job_id = ${values.import_job_id}, updated_at = NOW()
+          updated_at = NOW()
         WHERE id = ${existing}
       `);
       id = existing;
@@ -1437,7 +1605,7 @@ async function commitPriceLists(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
     if (existing) {
       await tx.execute(sql`
         UPDATE price_list SET applicable_from = ${payload.applicableFrom ?? null},
-          tally_guid = COALESCE(${payload.guid ?? null}, tally_guid), import_job_id = ${ctx.jobId},
+          tally_guid = COALESCE(${payload.guid ?? null}, tally_guid),
           updated_at = NOW()
         WHERE id = ${existing}
       `);

@@ -13,6 +13,7 @@ type ParsedProtocolURI struct {
 	Action    string // "pair" or "open"
 	Code      string // Normalized XXXX-XXXX Crockford Base32 code (when Action == "pair")
 	ServerURL string // Empty unless devMode=true AND valid loopback HTTPS/HTTP URL
+	Path      string // Validated workspace bridge path (e.g. "/c/co-xxxx/settings/bridge")
 }
 
 // ParseProtocolURI validates and sanitizes an incoming coridawn-bridge:// URI.
@@ -59,6 +60,7 @@ func ParseProtocolURI(raw string, devMode bool) (*ParsedProtocolURI, error) {
 			Action:    "pair",
 			Code:      normalized,
 			ServerURL: serverURL,
+			Path:      app.NormalizeBridgeWorkspacePath(q.Get("path")),
 		}, nil
 	default:
 		return nil, errors.New("unsupported protocol action")

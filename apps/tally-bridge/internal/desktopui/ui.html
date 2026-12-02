@@ -1179,9 +1179,14 @@
       return data;
     }
 
-    function openCoridawnPath(path) {
-      const base = ((latestState && latestState.serverUrl) || "https://app.coridawn.com").replace(/\/+$/, "");
-      window.open(base + path, "_blank", "noopener");
+    async function openCoridawnTarget(target) {
+      try {
+        await api("/api/open-web", "POST", { target });
+      } catch (e) {
+        const base = ((latestState && latestState.serverUrl) || "https://app.coridawn.com").replace(/\/+$/, "");
+        const wsPath = (latestState && latestState.workspaceBridgePath) || "/settings/bridge";
+        window.open(base + wsPath, "_blank", "noopener");
+      }
     }
 
     function render(s) {
@@ -1469,10 +1474,10 @@
       render(s);
     });
 
-    el("btn-open-get-code").addEventListener("click", () => openCoridawnPath("/settings/bridge"));
-    el("btn-open-inbox").addEventListener("click", () => openCoridawnPath("/settings/bridge"));
-    el("btn-review-banner").addEventListener("click", () => openCoridawnPath("/settings/bridge"));
-    el("btn-activity-review").addEventListener("click", () => openCoridawnPath("/settings/bridge"));
+    el("btn-open-get-code").addEventListener("click", () => openCoridawnTarget("pair"));
+    el("btn-open-inbox").addEventListener("click", () => openCoridawnTarget("inbox"));
+    el("btn-review-banner").addEventListener("click", () => openCoridawnTarget("inbox"));
+    el("btn-activity-review").addEventListener("click", () => openCoridawnTarget("inbox"));
 
     el("btn-sync-now").addEventListener("click", async () => {
       showError("");

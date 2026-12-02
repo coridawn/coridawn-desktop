@@ -682,12 +682,19 @@ export function BridgeSettingsClient({
   const pairProtocolHref = React.useMemo(() => {
     if (!pairCodeData) return "#";
     const params = new URLSearchParams({ code: pairCodeData.formattedCode });
-    if (
-      typeof window !== "undefined" &&
-      (window.location.hostname === "localhost" ||
-        window.location.hostname === "127.0.0.1")
-    ) {
-      params.set("server", window.location.origin);
+    if (typeof window !== "undefined") {
+      if (
+        window.location.hostname === "localhost" ||
+        window.location.hostname === "127.0.0.1"
+      ) {
+        params.set("server", window.location.origin);
+      }
+      const pathMatch = /^(\/c\/[a-zA-Z0-9_-]+\/settings\/bridge)$/.exec(
+        window.location.pathname,
+      );
+      if (pathMatch?.[1]) {
+        params.set("path", pathMatch[1]);
+      }
     }
     return `coridawn-bridge://pair?${params.toString()}`;
   }, [pairCodeData]);

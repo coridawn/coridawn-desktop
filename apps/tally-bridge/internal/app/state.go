@@ -27,6 +27,7 @@ type PersistedState struct {
 	DeviceID             string `json:"deviceId,omitempty"`
 	DeviceName           string `json:"deviceName,omitempty"`
 	CompanyID            string `json:"companyId,omitempty"`
+	WorkspaceBridgePath  string `json:"workspaceBridgePath,omitempty"`
 	MaskedCompanyLabel   string `json:"maskedCompanyLabel,omitempty"`
 	ExpectedCompany      string `json:"expectedCompany,omitempty"`
 	ServerURL            string `json:"serverUrl"`
@@ -226,6 +227,29 @@ func isLoopbackHost(host string) bool {
 	}
 	ip := net.ParseIP(h)
 	return ip != nil && ip.IsLoopback()
+}
+
+// NormalizeBridgeWorkspacePath validates an app bridge settings path ("/settings/bridge"
+// or "/c/<handle>/settings/bridge"), returning "" for anything unexpected to prevent open redirects.
+func NormalizeBridgeWorkspacePath(raw string) string {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "/settings/bridge" {
+		return "/settings/bridge"
+	}
+	if !strings.HasPrefix(trimmed, "/c/") || !strings.HasSuffix(trimmed, "/settings/bridge") {
+		return ""
+	}
+	handle := strings.TrimSuffix(strings.TrimPrefix(trimmed, "/c/"), "/settings/bridge")
+	if len(handle) == 0 || len(handle) > 64 {
+		return ""
+	}
+	for i := 0; i < len(handle); i++ {
+		c := handle[i]
+		if !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_') {
+			return ""
+		}
+	}
+	return "/c/" + handle + "/settings/bridge"
 }
 
 // NormalizePairCode validates and normalizes an 8-character Crockford Base32 pairing code (e.g. JD57-TGAJ).
