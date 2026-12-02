@@ -91,6 +91,10 @@ export function ItemContextProvider({
   initialType = "stock",
   initialHsn,
   initialName,
+  initialBarcode,
+  initialSuggestedCategory,
+  initialSuggestedGst,
+  initialSuggestedUnit,
 }: {
   children: React.ReactNode;
   bundle: ItemEditorBundle;
@@ -100,6 +104,10 @@ export function ItemContextProvider({
   initialType?: string;
   initialHsn?: string;
   initialName?: string;
+  initialBarcode?: string;
+  initialSuggestedCategory?: string;
+  initialSuggestedGst?: string;
+  initialSuggestedUnit?: string;
 }) {
   const router = useRouter();
   const [liveItem, setLiveItem] = useState<StockItemRow | null>(item);
@@ -115,6 +123,25 @@ export function ItemContextProvider({
       ? "service"
       : initialType;
 
+  const matchedUnit = initialSuggestedUnit?.trim()
+    ? bundle.units.find((u) => {
+        const needle = initialSuggestedUnit.trim().toLowerCase();
+        return (
+          u.symbol?.toLowerCase() === needle || u.name.toLowerCase() === needle
+        );
+      })
+    : undefined;
+
+  const matchedCategory = initialSuggestedCategory?.trim()
+    ? bundle.categories.find(
+        (c) =>
+          c.name.toLowerCase() ===
+          initialSuggestedCategory.trim().toLowerCase(),
+      )
+    : undefined;
+
+  const cleanSuggestedGst = initialSuggestedGst?.trim() || "";
+
   const initialData: ItemFormData = liveItem
     ? mapStockItemRecordToFormData(liveItem, {
         openingBalances: liveOpeningBalances,
@@ -126,18 +153,32 @@ export function ItemContextProvider({
             (effectiveInitialType as "stock" | "service" | "non-stock") ||
             "stock",
           booksBeginDate: bundle.booksBeginDate ?? "2026-04-01",
+          defaultUnitId: matchedUnit?.id ?? null,
         }),
         ...(initialName?.trim() ? { name: initialName.trim() } : {}),
+        ...(initialBarcode?.trim() ? { barcode: initialBarcode.trim() } : {}),
+        ...(matchedCategory ? { stockCategoryId: matchedCategory.id } : {}),
+        ...(matchedUnit
+          ? {
+              unitId: matchedUnit.id,
+              defaultSalesUnitId: matchedUnit.id,
+              defaultPurchaseUnitId: matchedUnit.id,
+              defaultSalesUnit: matchedUnit.symbol ?? matchedUnit.name,
+              defaultPurchaseUnit: matchedUnit.symbol ?? matchedUnit.name,
+            }
+          : {}),
         ...(cleanInitialHsn
           ? {
               hsnSac: cleanInitialHsn,
-              gstRate: curatedHsn?.gstRate ?? "18",
+              gstRate: cleanSuggestedGst || curatedHsn?.gstRate || "18",
               gstSupplyType:
                 curatedHsn?.isService || cleanInitialHsn.startsWith("99")
                   ? ("services" as const)
                   : ("goods" as const),
             }
-          : {}),
+          : cleanSuggestedGst
+            ? { gstRate: cleanSuggestedGst }
+            : {}),
       };
 
   const initialProvenance: Record<string, FieldProvenance> = {};

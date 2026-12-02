@@ -5,159 +5,230 @@ import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@indisoftpro/ui/components/ui/card";
+import {
+  ActivityIcon,
   CheckCircleIcon,
+  ChevronDownIcon,
+  ChevronUpIcon,
+  EyeIcon,
+  ImageAdd02Icon,
+  PhoneIcon,
+  PlusIcon,
   QrCodeIcon,
   RefreshCwIcon,
+  TriangleAlertIcon,
   UploadIcon,
-  XIcon,
+  ZapIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
+import { Spinner } from "@indisoftpro/ui/components/ui/spinner";
+import {
+  decodeFrameWithZxingFallback,
+  hasNativeFullBarcodeDetector,
+  initZxingFallback,
+} from "./barcode-fallback";
 import {
   enqueueOfflineItem,
   listOfflineItems,
-  nextBackoffMs,
   removeOfflineItem,
   type QueuedCaptureItem,
 } from "./offline-queue";
+import {
+  evaluateScanAttempt,
+  type LastAcceptedScanState,
+} from "@/lib/capture/companion-scan-guard";
+import { classifyScanPayload } from "@/lib/capture/scan-classifier";
 
-interface CompanionSessionInfo {
+interface ClaimedSession {
   bearerToken: string;
   sessionId: string;
   maskedCompanyLabel: string;
-  targetContext: string;
   expiresAt: string;
+  targetContext: "inbox" | "voucher" | "item" | "stock_count";
 }
 
-function makeUuid(): string {
-  if (typeof crypto !== "undefined" && crypto.randomUUID) {
+interface ExtendedTrackCapabilities {
+  torch?: boolean;
+  zoom?: { min: number; max: number; step?: number };
+  focusMode?: string[];
+}
+
+interface RecentSendItem {
+  idempotencyKey: string;
+  payloadLabel: string;
+  formatLabel: string;
+  kind: "json" | "file";
+  type: "barcode" | "tax_qr" | "document" | "label_image";
+  source: "companion_scan" | "companion_photo" | "gst_qr";
+  status: "sending" | "delivered" | "queued" | "failed";
+  errorMessage?: string | null;
+  repeatCount: number;
+  previewUrl?: string | null;
+  fileBlob?: Blob;
+  fileName?: string;
+}
+
+const TOKEN_STORAGE_KEY = "coridawn.companion.session.v1";
+
+function newIdempotencyKey(): string {
+  if (
+    typeof crypto !== "undefined" &&
+    typeof crypto.randomUUID === "function"
+  ) {
     return crypto.randomUUID();
   }
-  return `cap-${Date.now()}-${Math.random().toString(16).slice(2)}`;
-}
-
-async function downscaleImageForUpload(file: File): Promise<{ blob: Blob; name: string }> {
-  if (file.type === "application/pdf") {
-    return { blob: file, name: file.name || "bill.pdf" };
-  }
-  try {
-    const bitmap = await createImageBitmap(file);
-    const maxEdge = 1600;
-    const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
-    const width = Math.max(1, Math.round(bitmap.width * scale));
-    const height = Math.max(1, Math.round(bitmap.height * scale));
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) {
-      bitmap.close();
-      return { blob: file, name: file.name || "capture.jpg" };
-    }
-    ctx.drawImage(bitmap, 0, 0, width, height);
-    bitmap.close();
-    const out = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob((b) => resolve(b), "image/jpeg", 0.86),
-    );
-    if (out && out.size > 0) {
-      return { blob: out, name: file.name.replace(/\.\w+$/, ".jpg") || "capture.jpg" };
-    }
-  } catch {
-    // Fallback to original file if canvas/bitmap unavailable
-  }
-  return { blob: file, name: file.name || "capture.jpg" };
+  return `scan-${Math.round(performance.timeOrigin + performance.now())}`;
 }
 
 export function CompanionClient({ initialToken }: { initialToken?: string }) {
   const [pinInput, setPinInput] = React.useState("");
-  const [pairing, setPairing] = React.useState(Boolean(initialToken));
-  const [pairError, setPairError] = React.useState<string | null>(null);
-  const [session, setSession] = React.useState<CompanionSessionInfo | null>(null);
-  const [sessionExpired, setSessionExpired] = React.useState(false);
+  const [claiming, setClaiming] = React.useState(false);
+  const [claimError, setClaimError] = React.useState<string | null>(null);
+  const [session, setSession] = React.useState<ClaimedSession | null>(null);
 
-  const [activeTab, setActiveTab] = React.useState<"scan" | "snap">("scan");
+  const [manualText, setManualText] = React.useState("");
+  const [manualExpanded, setManualExpanded] = React.useState(false);
+  const [statusMessage, setStatusMessage] = React.useState<string | null>(null);
+  const [queueCount, setQueueCount] = React.useState(0);
+  const [isOnline, setIsOnline] = React.useState(true);
+
   const [cameraState, setCameraState] = React.useState<
-    "idle" | "active" | "denied" | "unsupported"
-  >("idle");
-  const [liveScannerNotice, setLiveScannerNotice] = React.useState<string | null>(null);
-  const [torchOn, setTorchOn] = React.useState(false);
+    "starting" | "active" | "denied" | "unsupported"
+  >("starting");
+  const [fullscreenCamera, setFullscreenCamera] = React.useState(false);
+  const [facingMode, setFacingMode] = React.useState<"environment" | "user">(
+    "environment",
+  );
+  const [hasMultipleCameras, setHasMultipleCameras] = React.useState(false);
+
   const [torchSupported, setTorchSupported] = React.useState(false);
-  const [manualValue, setManualValue] = React.useState("");
-  const [statusNotice, setStatusNotice] = React.useState<string | null>(null);
-  const [queuedCount, setQueuedCount] = React.useState(0);
-  const [sentCount, setSentCount] = React.useState(0);
+  const [torchOn, setTorchOn] = React.useState(false);
+  const [zoomRange, setZoomRange] = React.useState<{
+    min: number;
+    max: number;
+    step: number;
+  } | null>(null);
+  const [zoomLevel, setZoomLevel] = React.useState(1);
+
+  const [tapFocusPoint, setTapFocusPoint] = React.useState<{
+    x: number;
+    y: number;
+  } | null>(null);
+  const [reticleFlash, setReticleFlash] = React.useState(false);
+  const [ignoredQrHint, setIgnoredQrHint] = React.useState<string | null>(null);
+  const [cooldownCandidate, setCooldownCandidate] = React.useState<{
+    value: string;
+    formatLabel: string;
+  } | null>(null);
+
+  const [recentSends, setRecentSends] = React.useState<RecentSendItem[]>([]);
+  const [photoUploading, setPhotoUploading] = React.useState(false);
+  const [lastPhotoPreview, setLastPhotoPreview] = React.useState<string | null>(
+    null,
+  );
 
   const videoRef = React.useRef<HTMLVideoElement | null>(null);
+  const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
   const streamRef = React.useRef<MediaStream | null>(null);
-  const fileFallbackRef = React.useRef<HTMLInputElement | null>(null);
-  const snapFileRef = React.useRef<HTMLInputElement | null>(null);
-  const lastScanRef = React.useRef<{ value: string; at: number }>({
-    value: "",
-    at: 0,
-  });
+  const videoTrackRef = React.useRef<MediaStreamTrack | null>(null);
+  const lastAcceptedScanRef = React.useRef<LastAcceptedScanState | null>(null);
+  const cameraFileInputRef = React.useRef<HTMLInputElement | null>(null);
+  const galleryFileInputRef = React.useRef<HTMLInputElement | null>(null);
 
-  // Strip raw pairing token from URL bar immediately so it never lingers in history/Referer
-  React.useEffect(() => {
-    if (initialToken && typeof window !== "undefined") {
-      window.history.replaceState(null, "", "/s/paired");
-    }
-  }, [initialToken]);
+  const refreshQueueCount = React.useCallback(async () => {
+    const items = await listOfflineItems();
+    setQueueCount(items.length);
+  }, []);
 
   const claimSession = React.useCallback(
-    async (payload: { token?: string; pin?: string }) => {
-      setPairing(true);
-      setPairError(null);
-      setSessionExpired(false);
+    async (payload: { pin?: string; token?: string }) => {
+      setClaiming(true);
+      setClaimError(null);
       try {
         const res = await fetch("/api/capture/pair", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
+          body: JSON.stringify({
+            ...payload,
+            deviceLabel:
+              typeof navigator !== "undefined" &&
+              /Android/i.test(navigator.userAgent)
+                ? "Android Phone"
+                : typeof navigator !== "undefined" &&
+                    /iPhone|iPad/i.test(navigator.userAgent)
+                  ? "iPhone / iPad"
+                  : "Phone Browser",
+          }),
         });
-        const data = (await res.json()) as CompanionSessionInfo & {
+        const data = (await res.json()) as Partial<ClaimedSession> & {
           error?: string;
         };
-        if (!res.ok) {
-          setPairError(
-            data.error ?? "Pairing code is invalid, expired, or already used.",
+        if (!res.ok || !data.bearerToken) {
+          setClaimError(
+            data.error ?? "Pairing code invalid, expired, or already used.",
           );
           return;
         }
-        setSession(data);
+        const claimed: ClaimedSession = {
+          bearerToken: data.bearerToken,
+          sessionId: data.sessionId ?? "",
+          maskedCompanyLabel: data.maskedCompanyLabel ?? "Workspace",
+          expiresAt: data.expiresAt ?? "",
+          targetContext: data.targetContext ?? "inbox",
+        };
+        setSession(claimed);
+        try {
+          window.sessionStorage.setItem(
+            TOKEN_STORAGE_KEY,
+            JSON.stringify(claimed),
+          );
+        } catch {
+          // Ignore storage quota errors
+        }
       } catch {
-        setPairError("Network error while pairing. Check connection and retry.");
+        setClaimError("Network error while pairing phone.");
       } finally {
-        setPairing(false);
+        setClaiming(false);
       }
     },
     [],
   );
 
   React.useEffect(() => {
+    if (typeof window === "undefined") return;
+    setIsOnline(navigator.onLine);
+    try {
+      const saved = window.sessionStorage.getItem(TOKEN_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as ClaimedSession;
+        if (parsed.bearerToken) {
+          setSession(parsed);
+          return;
+        }
+      }
+    } catch {
+      // Ignore storage read errors
+    }
     if (initialToken) {
       void claimSession({ token: initialToken });
     }
-  }, [claimSession, initialToken]);
+  }, [initialToken, claimSession]);
 
   const sendQueueItem = React.useCallback(
     async (
       item: QueuedCaptureItem,
       bearerToken: string,
-    ): Promise<"ok" | "expired" | "retry"> => {
+    ): Promise<{ ok: boolean; status: number; error?: string }> => {
       try {
-        let res: Response;
-        if (item.kind === "file" && item.fileBlob) {
-          const fd = new FormData();
-          fd.set("idempotencyKey", item.idempotencyKey);
-          fd.set("type", item.type);
-          fd.set("file", item.fileBlob, item.fileName ?? "capture.jpg");
-          res = await fetch("/api/capture/ingest", {
-            method: "POST",
-            headers: { Authorization: `Bearer ${bearerToken}` },
-            body: fd,
-          });
-        } else {
-          res = await fetch("/api/capture/ingest", {
+        if (item.kind === "json") {
+          const res = await fetch("/api/capture/ingest", {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
@@ -165,504 +236,1087 @@ export function CompanionClient({ initialToken }: { initialToken?: string }) {
             },
             body: JSON.stringify({
               idempotencyKey: item.idempotencyKey,
-              type: item.type === "tax_qr" ? "tax_qr" : "barcode",
-              source: item.source === "gst_qr" ? "gst_qr" : "companion_scan",
-              payloadText: item.payloadText ?? "",
+              type: item.type,
+              source: item.source,
+              payloadText: item.payloadText,
             }),
           });
+          if (!res.ok) {
+            const errJson = (await res.json().catch(() => ({}))) as {
+              error?: string;
+            };
+            return { ok: false, status: res.status, error: errJson.error };
+          }
+          return { ok: true, status: res.status };
         }
-        if (res.status === 401) return "expired";
-        if (!res.ok) return res.status >= 500 ? "retry" : "ok";
-        return "ok";
+
+        const form = new FormData();
+        form.append("idempotencyKey", item.idempotencyKey);
+        form.append("type", item.type);
+        form.append("source", item.source);
+        if (item.fileBlob) {
+          form.append("file", item.fileBlob, item.fileName ?? "capture.jpg");
+        }
+        const res = await fetch("/api/capture/ingest", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${bearerToken}` },
+          body: form,
+        });
+        if (!res.ok) {
+          const errJson = (await res.json().catch(() => ({}))) as {
+            error?: string;
+          };
+          return { ok: false, status: res.status, error: errJson.error };
+        }
+        return { ok: true, status: res.status };
       } catch {
-        return "retry";
+        return { ok: false, status: 0, error: "Network unreachable" };
       }
     },
     [],
   );
 
   const flushQueue = React.useCallback(async () => {
+    if (!session || typeof navigator === "undefined" || !navigator.onLine) {
+      return;
+    }
     const items = await listOfflineItems();
-    setQueuedCount(items.length);
-    if (!session || items.length === 0) return;
-
     for (const item of items) {
-      const outcome = await sendQueueItem(item, session.bearerToken);
-      if (outcome === "expired") {
-        setSessionExpired(true);
-        return;
-      }
-      if (outcome === "ok") {
+      const result = await sendQueueItem(item, session.bearerToken);
+      if (result.ok) {
         await removeOfflineItem(item.idempotencyKey);
-        setSentCount((c) => c + 1);
+        setRecentSends((prev) =>
+          prev.map((row) =>
+            row.idempotencyKey === item.idempotencyKey
+              ? { ...row, status: "delivered", errorMessage: null }
+              : row,
+          ),
+        );
+      } else if (result.status === 401) {
+        setSession(null);
+        setClaimError(
+          "Desktop closed this capture session. Scan QR to pair again.",
+        );
+        break;
       } else {
-        const delay = nextBackoffMs(item.attempts + 1);
-        window.setTimeout(() => {
-          void flushQueue();
-        }, delay);
         break;
       }
     }
-    const remaining = await listOfflineItems();
-    setQueuedCount(remaining.length);
-  }, [sendQueueItem, session]);
+    await refreshQueueCount();
+  }, [session, sendQueueItem, refreshQueueCount]);
 
   React.useEffect(() => {
-    const onOnline = () => void flushQueue();
+    void refreshQueueCount();
+    const onOnline = () => {
+      setIsOnline(true);
+      void flushQueue();
+    };
+    const onOffline = () => {
+      setIsOnline(false);
+    };
     window.addEventListener("online", onOnline);
-    void flushQueue();
-    return () => window.removeEventListener("online", onOnline);
-  }, [flushQueue]);
+    window.addEventListener("offline", onOffline);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+    };
+  }, [flushQueue, refreshQueueCount]);
+
+  const upsertRecentSend = React.useCallback((entry: RecentSendItem) => {
+    setRecentSends((prev) => {
+      const idx = prev.findIndex(
+        (r) => r.idempotencyKey === entry.idempotencyKey,
+      );
+      if (idx >= 0) {
+        return prev.map((r, i) => (i === idx ? entry : r));
+      }
+      return [entry, ...prev].slice(0, 12);
+    });
+  }, []);
+
+  const transmitQueuedItem = React.useCallback(
+    async (
+      item: QueuedCaptureItem,
+      meta: {
+        payloadLabel: string;
+        formatLabel: string;
+        repeatCount: number;
+        previewUrl?: string | null;
+      },
+    ) => {
+      if (!session) return;
+      upsertRecentSend({
+        idempotencyKey: item.idempotencyKey,
+        payloadLabel: meta.payloadLabel,
+        formatLabel: meta.formatLabel,
+        kind: item.kind,
+        type: item.type,
+        source: item.source,
+        status: "sending",
+        repeatCount: meta.repeatCount,
+        previewUrl: meta.previewUrl ?? null,
+        fileBlob: item.fileBlob,
+        fileName: item.fileName,
+      });
+
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        await enqueueOfflineItem(item);
+        await refreshQueueCount();
+        setStatusMessage("Queued offline — will deliver when back online");
+        upsertRecentSend({
+          idempotencyKey: item.idempotencyKey,
+          payloadLabel: meta.payloadLabel,
+          formatLabel: meta.formatLabel,
+          kind: item.kind,
+          type: item.type,
+          source: item.source,
+          status: "queued",
+          repeatCount: meta.repeatCount,
+          previewUrl: meta.previewUrl ?? null,
+          fileBlob: item.fileBlob,
+          fileName: item.fileName,
+        });
+        return;
+      }
+
+      const res = await sendQueueItem(item, session.bearerToken);
+      if (res.ok) {
+        setStatusMessage(`Delivered ${meta.formatLabel} to desktop`);
+        upsertRecentSend({
+          idempotencyKey: item.idempotencyKey,
+          payloadLabel: meta.payloadLabel,
+          formatLabel: meta.formatLabel,
+          kind: item.kind,
+          type: item.type,
+          source: item.source,
+          status: "delivered",
+          repeatCount: meta.repeatCount,
+          previewUrl: meta.previewUrl ?? null,
+        });
+      } else if (res.status === 401) {
+        setSession(null);
+        setClaimError("Capture session ended by desktop.");
+      } else if (res.status === 0) {
+        await enqueueOfflineItem(item);
+        await refreshQueueCount();
+        setStatusMessage("Queued offline — will sync automatically");
+        upsertRecentSend({
+          idempotencyKey: item.idempotencyKey,
+          payloadLabel: meta.payloadLabel,
+          formatLabel: meta.formatLabel,
+          kind: item.kind,
+          type: item.type,
+          source: item.source,
+          status: "queued",
+          repeatCount: meta.repeatCount,
+          previewUrl: meta.previewUrl ?? null,
+          fileBlob: item.fileBlob,
+          fileName: item.fileName,
+        });
+      } else {
+        setStatusMessage(res.error ?? "Delivery failed");
+        upsertRecentSend({
+          idempotencyKey: item.idempotencyKey,
+          payloadLabel: meta.payloadLabel,
+          formatLabel: meta.formatLabel,
+          kind: item.kind,
+          type: item.type,
+          source: item.source,
+          status: "failed",
+          errorMessage: res.error ?? "Delivery rejected by desktop.",
+          repeatCount: meta.repeatCount,
+          previewUrl: meta.previewUrl ?? null,
+          fileBlob: item.fileBlob,
+          fileName: item.fileName,
+        });
+      }
+    },
+    [refreshQueueCount, sendQueueItem, session, upsertRecentSend],
+  );
 
   const dispatchScanText = React.useCallback(
-    async (raw: string) => {
-      const value = raw.trim();
-      if (!value || !session) return;
-      const now = Date.now();
-      if (
-        lastScanRef.current.value === value &&
-        now - lastScanRef.current.at < 1500
-      ) {
+    async (raw: string, forceRepeat = false) => {
+      if (!session) return;
+      const nowMs = performance.now();
+      const decision = evaluateScanAttempt({
+        rawValue: raw,
+        nowMs,
+        lastAccepted: lastAcceptedScanRef.current,
+        forceRepeat,
+      });
+
+      if (!decision.allow) {
+        if (decision.reason === "pairing_qr") {
+          setIgnoredQrHint(
+            "Coridawn pairing QR ignored — point at a product, GSTIN, or invoice QR.",
+          );
+          window.setTimeout(() => setIgnoredQrHint(null), 2600);
+        } else if (decision.reason === "cooldown") {
+          setCooldownCandidate({
+            value: decision.normalizedValue,
+            formatLabel: decision.formatLabel,
+          });
+        }
         return;
       }
-      lastScanRef.current = { value, at: now };
-      if (typeof navigator !== "undefined" && navigator.vibrate) {
-        navigator.vibrate(60);
+
+      lastAcceptedScanRef.current = decision.nextState;
+      setCooldownCandidate(null);
+      setIgnoredQrHint(null);
+
+      // Visual green reticle flash + haptic pulse
+      setReticleFlash(true);
+      window.setTimeout(() => setReticleFlash(false), 320);
+      if (
+        typeof navigator !== "undefined" &&
+        typeof navigator.vibrate === "function"
+      ) {
+        try {
+          navigator.vibrate(40);
+        } catch {
+          // Ignore vibrate restrictions
+        }
       }
 
-      const isQr = value.startsWith("eyJ") && value.split(".").length === 3;
+      const classified = classifyScanPayload(decision.normalizedValue);
+      const isQr =
+        classified.scanClass === "einvoice_qr" ||
+        classified.scanClass === "upi_qr" ||
+        classified.scanClass === "url" ||
+        decision.normalizedValue.length > 64;
+
       const item: QueuedCaptureItem = {
-        idempotencyKey: makeUuid(),
+        idempotencyKey: newIdempotencyKey(),
         kind: "json",
         type: isQr ? "tax_qr" : "barcode",
-        source: isQr ? "gst_qr" : "companion_scan",
-        payloadText: value,
+        source:
+          classified.scanClass === "einvoice_qr" ? "gst_qr" : "companion_scan",
+        payloadText: decision.normalizedValue,
         attempts: 0,
-        createdAt: now,
+        createdAt: Math.round(performance.timeOrigin + performance.now()),
       };
 
-      const outcome = navigator.onLine
-        ? await sendQueueItem(item, session.bearerToken)
-        : "retry";
-
-      if (outcome === "expired") {
-        await enqueueOfflineItem(item);
-        setQueuedCount((await listOfflineItems()).length);
-        setSessionExpired(true);
-        return;
-      }
-      if (outcome === "retry") {
-        await enqueueOfflineItem(item);
-        const rows = await listOfflineItems();
-        setQueuedCount(rows.length);
-        setStatusNotice(`Queued offline (${rows.length} waiting to sync)`);
-        return;
-      }
-
-      setSentCount((c) => c + 1);
-      setStatusNotice(`Sent ${isQr ? "GST QR" : "barcode"} to desktop`);
+      await transmitQueuedItem(item, {
+        payloadLabel: decision.normalizedValue,
+        formatLabel: decision.formatLabel,
+        repeatCount: decision.nextState.repeatCount,
+      });
     },
-    [sendQueueItem, session],
+    [session, transmitQueuedItem],
   );
 
-  const handleFileUpload = React.useCallback(
-    async (files: FileList | null, targetType: "document" | "label_image") => {
-      if (!files || files.length === 0 || !session) return;
-      const list = Array.from(files).slice(0, 12);
-      for (const f of list) {
-        const prepared = await downscaleImageForUpload(f);
-        const item: QueuedCaptureItem = {
-          idempotencyKey: makeUuid(),
-          kind: "file",
-          type: targetType,
-          source: "companion_photo",
-          fileBlob: prepared.blob,
-          fileName: prepared.name,
-          attempts: 0,
-          createdAt: Date.now(),
-        };
-        const outcome = navigator.onLine
-          ? await sendQueueItem(item, session.bearerToken)
-          : "retry";
-
-        if (outcome === "expired") {
-          await enqueueOfflineItem(item);
-          setQueuedCount((await listOfflineItems()).length);
-          setSessionExpired(true);
-          return;
-        }
-        if (outcome === "retry") {
-          await enqueueOfflineItem(item);
-          const rows = await listOfflineItems();
-          setQueuedCount(rows.length);
-          setStatusNotice(`Queued offline (${rows.length} waiting to sync)`);
-        } else {
-          setSentCount((c) => c + 1);
-          setStatusNotice(`Uploaded ${prepared.name}`);
-        }
-      }
+  const retryRecentSend = React.useCallback(
+    async (row: RecentSendItem) => {
+      if (!session) return;
+      const item: QueuedCaptureItem = {
+        idempotencyKey: row.idempotencyKey,
+        kind: row.kind,
+        type: row.type,
+        source: row.source,
+        payloadText: row.kind === "json" ? row.payloadLabel : undefined,
+        fileBlob: row.fileBlob,
+        fileName: row.fileName,
+        attempts: 1,
+        createdAt: Math.round(performance.timeOrigin + performance.now()),
+      };
+      await transmitQueuedItem(item, {
+        payloadLabel: row.payloadLabel,
+        formatLabel: row.formatLabel,
+        repeatCount: row.repeatCount,
+        previewUrl: row.previewUrl,
+      });
     },
-    [sendQueueItem, session],
+    [session, transmitQueuedItem],
   );
 
-  // Camera live scanner lifecycle
+  // Camera lifecycle + capabilities detection
   React.useEffect(() => {
-    if (!session || activeTab !== "scan") {
-      streamRef.current?.getTracks().forEach((t) => t.stop());
-      streamRef.current = null;
-      return;
-    }
-
-    let cancelled = false;
+    if (!session) return;
+    let active = true;
     let rafId = 0;
 
     async function startCamera() {
-      if (!navigator.mediaDevices?.getUserMedia) {
+      if (
+        typeof navigator === "undefined" ||
+        !navigator.mediaDevices ||
+        typeof navigator.mediaDevices.getUserMedia !== "function"
+      ) {
         setCameraState("unsupported");
         return;
       }
+
+      if (navigator.mediaDevices.enumerateDevices) {
+        try {
+          const devices = await navigator.mediaDevices.enumerateDevices();
+          const videoInputs = devices.filter((d) => d.kind === "videoinput");
+          if (active) setHasMultipleCameras(videoInputs.length > 1);
+        } catch {
+          // Ignore enumeration failure
+        }
+      }
+
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: "environment" } },
+          video: {
+            facingMode: { ideal: facingMode },
+            width: { ideal: 1920 },
+            height: { ideal: 1080 },
+          },
           audio: false,
         });
-        if (cancelled) {
+        if (!active) {
           stream.getTracks().forEach((t) => t.stop());
           return;
         }
         streamRef.current = stream;
+        const track = stream.getVideoTracks()[0] ?? null;
+        videoTrackRef.current = track;
+
+        if (track && typeof track.getCapabilities === "function") {
+          const caps =
+            track.getCapabilities() as unknown as ExtendedTrackCapabilities;
+          setTorchSupported(Boolean(caps.torch));
+          if (
+            caps.zoom &&
+            typeof caps.zoom.max === "number" &&
+            caps.zoom.max > caps.zoom.min
+          ) {
+            setZoomRange({
+              min: caps.zoom.min,
+              max: caps.zoom.max,
+              step: caps.zoom.step ?? 0.5,
+            });
+            setZoomLevel(Math.max(caps.zoom.min, 1));
+          } else {
+            setZoomRange(null);
+          }
+        }
+
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
-          await videoRef.current.play().catch(() => {});
+          await videoRef.current.play();
         }
-        const track = stream.getVideoTracks()[0];
-        const caps = track?.getCapabilities?.() as { torch?: boolean } | undefined;
-        setTorchSupported(Boolean(caps?.torch));
         setCameraState("active");
+        setTorchOn(false);
 
-        const {
-          REQUIRED_COMPANION_FORMATS,
-          UNSUPPORTED_SCANNER_MESSAGE,
-          decodeFrameWithZxingFallback,
-          hasNativeFullBarcodeDetector,
-          initZxingFallback,
-        } = await import("./barcode-fallback");
-
-        const hasFullNative = await hasNativeFullBarcodeDetector();
-        const DetectorCtor = (
-          window as unknown as {
-            BarcodeDetector?: new (opts?: { formats?: string[] }) => {
-              detect: (source: HTMLVideoElement) => Promise<Array<{ rawValue?: string }>>;
-            };
-          }
-        ).BarcodeDetector;
-
-        const detector =
-          hasFullNative && DetectorCtor
-            ? new DetectorCtor({ formats: [...REQUIRED_COMPANION_FORMATS] })
-            : null;
-
-        let useWasmFallback = false;
-        let jsQrFn:
-          | ((data: Uint8ClampedArray, w: number, h: number) => { data: string } | null)
-          | null = null;
-        if (!detector) {
-          useWasmFallback = await initZxingFallback();
-          if (!useWasmFallback) {
-            const mod = await import("jsqr").catch(() => null);
-            jsQrFn = mod?.default ?? null;
-            setLiveScannerNotice(UNSUPPORTED_SCANNER_MESSAGE);
-          } else {
-            setLiveScannerNotice(null);
-          }
+        const hasNative = await hasNativeFullBarcodeDetector();
+        let detector: {
+          detect: (
+            src: CanvasImageSource,
+          ) => Promise<Array<{ rawValue?: string }>>;
+        } | null = null;
+        if (hasNative) {
+          const Ctor = (
+            window as unknown as {
+              BarcodeDetector: new (opts: {
+                formats: string[];
+              }) => typeof detector;
+            }
+          ).BarcodeDetector;
+          detector = new Ctor({
+            formats: ["ean_13", "ean_8", "upc_a", "code_128", "qr_code"],
+          });
+        } else {
+          await initZxingFallback();
         }
 
-        const canvas = document.createElement("canvas");
-        const ctx = canvas.getContext("2d");
-
-        const tick = async () => {
-          if (cancelled || !videoRef.current) return;
-          const v = videoRef.current;
-          if (v.readyState >= 2) {
-            if (detector) {
-              const hits = await detector.detect(v).catch(() => []);
-              if (hits[0]?.rawValue) {
-                void dispatchScanText(hits[0].rawValue);
-              }
-            } else if (ctx && v.videoWidth > 0) {
-              canvas.width = Math.min(640, v.videoWidth);
-              canvas.height = Math.round(
-                (canvas.width / v.videoWidth) * v.videoHeight,
-              );
-              ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
-              const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-              if (useWasmFallback) {
-                const decoded = await decodeFrameWithZxingFallback(imgData);
-                if (decoded) {
-                  void dispatchScanText(decoded);
+        let lastScanTick = 0;
+        const scanLoop = async (ts: number) => {
+          if (!active) return;
+          if (
+            ts - lastScanTick >= 180 &&
+            videoRef.current &&
+            videoRef.current.readyState >= 2
+          ) {
+            lastScanTick = ts;
+            try {
+              if (detector) {
+                const found = await detector.detect(videoRef.current);
+                const firstValue = found[0]?.rawValue?.trim();
+                if (firstValue) {
+                  await dispatchScanText(firstValue);
                 }
-              } else if (jsQrFn) {
-                const hit = jsQrFn(imgData.data, canvas.width, canvas.height);
-                if (hit?.data) {
-                  void dispatchScanText(hit.data);
+              } else if (canvasRef.current) {
+                const video = videoRef.current;
+                const canvas = canvasRef.current;
+                const w = video.videoWidth || 640;
+                const h = video.videoHeight || 480;
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext("2d", {
+                  willReadFrequently: true,
+                });
+                if (ctx) {
+                  ctx.drawImage(video, 0, 0, w, h);
+                  const imageData = ctx.getImageData(0, 0, w, h);
+                  const decoded = await decodeFrameWithZxingFallback(imageData);
+                  if (decoded) {
+                    await dispatchScanText(decoded);
+                  }
                 }
               }
+            } catch {
+              // Ignore transient frame read error
             }
           }
-          rafId = window.setTimeout(() => void tick(), 250);
+          rafId = window.requestAnimationFrame((t) => {
+            void scanLoop(t);
+          });
         };
-        void tick();
-      } catch (err) {
-        if (cancelled) return;
-        const name = err instanceof Error ? err.name : "";
-        setCameraState(
-          name === "NotAllowedError" || name === "PermissionDeniedError"
-            ? "denied"
-            : "unsupported",
-        );
+
+        rafId = window.requestAnimationFrame((t) => {
+          void scanLoop(t);
+        });
+      } catch {
+        if (active) setCameraState("denied");
       }
     }
 
     void startCamera();
 
     return () => {
-      cancelled = true;
-      window.clearTimeout(rafId);
+      active = false;
+      if (rafId) window.cancelAnimationFrame(rafId);
       streamRef.current?.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
+      videoTrackRef.current = null;
     };
-  }, [activeTab, dispatchScanText, session]);
+  }, [dispatchScanText, facingMode, session]);
 
-  const toggleTorch = async () => {
-    const track = streamRef.current?.getVideoTracks()[0];
-    if (!track) return;
+  async function toggleTorch() {
+    const track = videoTrackRef.current;
+    if (!track || !torchSupported) return;
     const next = !torchOn;
     try {
       await track.applyConstraints({
-        advanced: [{ torch: next } as MediaTrackConstraintSet],
+        advanced: [{ torch: next } as unknown as MediaTrackConstraintSet],
       });
       setTorchOn(next);
     } catch {
-      setTorchSupported(false);
+      // Torch constraint rejected on this hardware
     }
-  };
+  }
 
+  async function applyZoom(nextZoom: number) {
+    const track = videoTrackRef.current;
+    if (!track || !zoomRange) return;
+    const clamped = Math.min(zoomRange.max, Math.max(zoomRange.min, nextZoom));
+    try {
+      await track.applyConstraints({
+        advanced: [{ zoom: clamped } as unknown as MediaTrackConstraintSet],
+      });
+      setZoomLevel(clamped);
+    } catch {
+      // Zoom constraint rejected on this hardware
+    }
+  }
+
+  async function handleTapToFocus(e: React.MouseEvent<HTMLDivElement>) {
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const xPct = Math.min(
+      95,
+      Math.max(5, ((e.clientX - rect.left) / rect.width) * 100),
+    );
+    const yPct = Math.min(
+      95,
+      Math.max(5, ((e.clientY - rect.top) / rect.height) * 100),
+    );
+    setTapFocusPoint({ x: xPct, y: yPct });
+    window.setTimeout(() => setTapFocusPoint(null), 900);
+
+    const track = videoTrackRef.current;
+    if (!track) return;
+    try {
+      await track.applyConstraints({
+        advanced: [
+          {
+            focusMode: "single-shot",
+            pointsOfInterest: [{ x: xPct / 100, y: yPct / 100 }],
+          } as unknown as MediaTrackConstraintSet,
+        ],
+      });
+    } catch {
+      // Most desktop/iOS browsers ignore pointsOfInterest; visual ring still reassures user
+    }
+  }
+
+  async function handleManualSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const val = manualText.trim();
+    if (!val) return;
+    setManualText("");
+    await dispatchScanText(val, false);
+  }
+
+  async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !session) return;
+
+    setPhotoUploading(true);
+    let previewUrl: string | null = null;
+    if (file.type.startsWith("image/") && typeof URL !== "undefined") {
+      previewUrl = URL.createObjectURL(file);
+      setLastPhotoPreview(previewUrl);
+    } else {
+      setLastPhotoPreview(null);
+    }
+
+    const item: QueuedCaptureItem = {
+      idempotencyKey: newIdempotencyKey(),
+      kind: "file",
+      type: "document",
+      source: "companion_photo",
+      fileBlob: file,
+      fileName: file.name,
+      attempts: 0,
+      createdAt: Math.round(performance.timeOrigin + performance.now()),
+    };
+
+    try {
+      await transmitQueuedItem(item, {
+        payloadLabel: file.name,
+        formatLabel:
+          file.type === "application/pdf" ? "Invoice PDF" : "Bill Photo",
+        repeatCount: 1,
+        previewUrl,
+      });
+    } finally {
+      setPhotoUploading(false);
+    }
+  }
+
+  // Unpaired state: PIN entry
   if (!session) {
     return (
-      <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4">
-        <div className="flex items-center gap-2">
-          <QrCodeIcon aria-hidden="true" className="size-5 text-primary" />
-          <h1 className="text-base font-semibold">Pair phone companion</h1>
+      <div className="mx-auto flex w-full max-w-md flex-col gap-4 py-6">
+        <div className="flex items-center gap-2.5">
+          <QrCodeIcon aria-hidden="true" className="size-6 text-primary" />
+          <div className="flex flex-col gap-0.5">
+            <h1 className="text-base font-semibold tracking-tight">
+              Coridawn Phone Capture
+            </h1>
+            <p className="text-xs text-muted-foreground">
+              Scan bills, product barcodes, GSTINs, or UPI QRs right to your
+              desktop.
+            </p>
+          </div>
         </div>
 
-        <p className="text-sm text-muted-foreground">
-          Enter the 8-digit PIN shown on your desktop screen, or scan the QR
-          code on desktop.
-        </p>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-sm font-semibold">
+              Pair with desktop
+            </CardTitle>
+            <CardDescription className="text-xs">
+              Enter the 6-digit PIN from Coridawn&apos;s Pair Phone Camera
+              dialog.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form
+              className="flex flex-col gap-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!pinInput.trim()) return;
+                void claimSession({ pin: pinInput.trim() });
+              }}
+            >
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="companion-pin-input">6-digit pairing PIN</Label>
+                <Input
+                  id="companion-pin-input"
+                  autoComplete="one-time-code"
+                  inputMode="numeric"
+                  onChange={(e) => setPinInput(e.target.value)}
+                  placeholder="Enter 6-digit PIN"
+                  value={pinInput}
+                />
+              </div>
 
-        {pairError ? (
-          <Alert variant="error">
-            <AlertDescription>{pairError}</AlertDescription>
-          </Alert>
-        ) : null}
+              {claimError ? (
+                <Alert variant="error">
+                  <AlertDescription>{claimError}</AlertDescription>
+                </Alert>
+              ) : null}
 
-        <form
-          className="flex flex-col gap-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void claimSession({ pin: pinInput });
-          }}
-        >
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="companion-pin-input">8-digit pairing PIN</Label>
-            <Input
-              id="companion-pin-input"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              placeholder="1234 5678"
-              value={pinInput}
-              onChange={(e) => setPinInput(e.target.value)}
-              className="tabular-nums"
-            />
-          </div>
-          <Button type="submit" disabled={pairing || pinInput.replace(/\s+/g, "").length !== 8}>
-            {pairing ? "Pairing…" : "Connect to desktop"}
-          </Button>
-        </form>
-      </section>
+              <Button disabled={claiming} type="submit" variant="primary">
+                {claiming ? <Spinner className="size-4" /> : null}
+                <span>{claiming ? "Connecting…" : "Connect phone"}</span>
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      </div>
     );
   }
 
+  const showManualInput = manualExpanded || cameraState !== "active";
+
   return (
-    <section className="flex flex-col gap-4">
-      <header className="flex items-center justify-between gap-2 rounded-xl border border-border bg-card px-3 py-2.5">
-        <div className="flex flex-col gap-0.5">
-          <span className="text-xs text-muted-foreground">Pairing with</span>
-          <span className="text-sm font-semibold">{session.maskedCompanyLabel}</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          {queuedCount > 0 ? (
-            <Badge variant="warning-light">{queuedCount} queued — syncing</Badge>
-          ) : (
-            <Badge variant="success-light">Connected ({sentCount} sent)</Badge>
-          )}
-          <Button
-            size="sm"
-            variant="secondary"
-            aria-label="Disconnect phone"
-            onClick={() => {
-              setSession(null);
-              setStatusNotice(null);
-            }}
-          >
-            <XIcon aria-hidden="true" className="size-3.5" />
-          </Button>
-        </div>
-      </header>
-
-      {sessionExpired ? (
-        <Alert variant="error">
-          <AlertDescription>
-            This capture session expired or was disconnected on desktop.{" "}
-            {queuedCount > 0
-              ? `${queuedCount} queued item(s) remain saved locally — pair again to finish syncing.`
-              : "Scan the new QR code on desktop to reconnect."}
-          </AlertDescription>
-        </Alert>
-      ) : null}
-
-      {statusNotice ? (
-        <div
-          role="status"
-          aria-live="polite"
-          className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium"
-        >
-          <CheckCircleIcon aria-hidden="true" className="size-4 text-primary" />
-          <span>{statusNotice}</span>
-        </div>
-      ) : null}
-
-      <div className="grid grid-cols-2 gap-2" role="tablist" aria-label="Capture mode">
-        <Button
-          role="tab"
-          aria-selected={activeTab === "scan"}
-          variant={activeTab === "scan" ? "primary" : "secondary"}
-          onClick={() => setActiveTab("scan")}
-        >
-          Scan barcode / QR
-        </Button>
-        <Button
-          role="tab"
-          aria-selected={activeTab === "snap"}
-          variant={activeTab === "snap" ? "primary" : "secondary"}
-          onClick={() => setActiveTab("snap")}
-        >
-          Snap bill / PDF
-        </Button>
-      </div>
-
-      {activeTab === "scan" ? (
-        <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3">
-          {cameraState === "denied" || cameraState === "unsupported" ? (
-            <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3 text-sm">
-              <p className="font-medium">
-                {cameraState === "denied"
-                  ? "Camera permission is blocked"
-                  : "Live camera scanner unavailable in this browser"}
-              </p>
-              <ol className="list-decimal pl-5 text-xs text-muted-foreground">
-                <li>Tap the lock/camera icon in your browser address bar.</li>
-                <li>Allow camera access for this site and reload, or choose a photo below.</li>
-              </ol>
-              <Input
-                ref={fileFallbackRef}
-                type="file"
-                accept="image/*"
-                capture="environment"
-                className="sr-only"
-                aria-label="Choose photo instead"
-                onChange={(e) => void handleFileUpload(e.target.files, "label_image")}
-              />
-              <Button
-                variant="secondary"
-                onClick={() => fileFallbackRef.current?.click()}
-              >
-                <UploadIcon aria-hidden="true" className="size-4" />
-                <span>Choose photo instead</span>
-              </Button>
+    <div
+      className={
+        fullscreenCamera
+          ? "flex min-h-dvh w-full flex-col gap-3"
+          : "flex w-full flex-col gap-4"
+      }
+    >
+      {/* Top connection header */}
+      {!fullscreenCamera ? (
+        <header className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <PhoneIcon
+              aria-hidden="true"
+              className="size-4 shrink-0 text-primary"
+            />
+            <div className="flex min-w-0 flex-col">
+              <span className="truncate text-sm font-semibold">
+                {session.maskedCompanyLabel}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                Live companion camera
+              </span>
             </div>
-          ) : (
-            <div className="relative overflow-hidden rounded-lg border border-border bg-surface">
-              <video
-                ref={videoRef}
-                playsInline
-                muted
-                className="aspect-video w-full object-cover"
-              />
-              <div className="flex items-center justify-between gap-2 border-t border-border px-2.5 py-2">
-                <span className="text-xs text-muted-foreground">
-                  {liveScannerNotice ?? "Point at barcode or GST QR"}
-                </span>
-                {torchSupported ? (
-                  <Button size="sm" variant="secondary" onClick={() => void toggleTorch()}>
-                    {torchOn ? "Torch off" : "Torch on"}
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <Badge
+              size="sm"
+              variant={isOnline ? "success-light" : "warning-light"}
+            >
+              <ActivityIcon aria-hidden="true" className="size-3" />
+              <span>{isOnline ? "Live" : "Offline"}</span>
+            </Badge>
+            {queueCount > 0 ? (
+              <Badge size="sm" variant="info-light">
+                Queued ({queueCount})
+              </Badge>
+            ) : null}
+          </div>
+        </header>
+      ) : null}
+
+      {/* Edge-to-edge Viewfinder */}
+      <Card className="overflow-hidden border-border bg-foreground/95 p-0 text-background">
+        <div
+          className={
+            fullscreenCamera
+              ? "relative h-[88dvh] w-full overflow-hidden"
+              : "relative min-h-[56dvh] w-full overflow-hidden"
+          }
+          onClick={(e) => {
+            if (cameraState === "active") {
+              void handleTapToFocus(e);
+            }
+          }}
+        >
+          <video
+            ref={videoRef}
+            className="h-full w-full object-cover"
+            muted
+            playsInline
+          />
+          <canvas ref={canvasRef} className="hidden" />
+
+          {/* Crisp corner-bracket scanning reticle */}
+          {cameraState === "active" ? (
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+              <div
+                className={
+                  reticleFlash
+                    ? "relative h-44 w-64 rounded-control border-2 border-primary bg-primary/10 transition-colors duration-150"
+                    : "relative h-44 w-64 transition-colors duration-150"
+                }
+              >
+                <span className="absolute top-0 left-0 size-5 border-t-2 border-l-2 border-background/90" />
+                <span className="absolute top-0 right-0 size-5 border-t-2 border-r-2 border-background/90" />
+                <span className="absolute bottom-0 left-0 size-5 border-b-2 border-l-2 border-background/90" />
+                <span className="absolute right-0 bottom-0 size-5 border-r-2 border-b-2 border-background/90" />
+              </div>
+            </div>
+          ) : null}
+
+          {/* Tap-to-focus ring */}
+          {tapFocusPoint ? (
+            <div
+              className="pointer-events-none absolute size-12 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-primary/90 bg-primary/10 transition-opacity duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+              style={{
+                left: `${tapFocusPoint.x}%`,
+                top: `${tapFocusPoint.y}%`,
+              }}
+            />
+          ) : null}
+
+          {/* Self-scan / Pairing QR transient hint */}
+          {ignoredQrHint ? (
+            <div className="pointer-events-none absolute top-14 right-3 left-3 flex justify-center">
+              <Badge size="sm" variant="warning-light">
+                <TriangleAlertIcon aria-hidden="true" className="size-3.5" />
+                <span>{ignoredQrHint}</span>
+              </Badge>
+            </div>
+          ) : null}
+
+          {/* Top overlay controls */}
+          <div
+            className="absolute top-3 right-3 left-3 flex items-center justify-between gap-2"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-1.5">
+              {torchSupported ? (
+                <Button
+                  aria-label={torchOn ? "Turn torch off" : "Turn torch on"}
+                  className="bg-background/85 text-foreground backdrop-blur-sm"
+                  onClick={() => void toggleTorch()}
+                  size="sm"
+                  type="button"
+                  variant={torchOn ? "primary" : "secondary"}
+                >
+                  <ZapIcon aria-hidden="true" className="size-3.5" />
+                  <span>{torchOn ? "Flash On" : "Flash"}</span>
+                </Button>
+              ) : null}
+
+              {hasMultipleCameras ? (
+                <Button
+                  aria-label="Switch camera"
+                  className="bg-background/85 text-foreground backdrop-blur-sm"
+                  onClick={() =>
+                    setFacingMode((prev) =>
+                      prev === "environment" ? "user" : "environment",
+                    )
+                  }
+                  size="sm"
+                  type="button"
+                  variant="secondary"
+                >
+                  <RefreshCwIcon aria-hidden="true" className="size-3.5" />
+                  <span>Flip</span>
+                </Button>
+              ) : null}
+            </div>
+
+            <Button
+              aria-label={
+                fullscreenCamera
+                  ? "Exit fullscreen camera"
+                  : "Fullscreen camera"
+              }
+              className="bg-background/85 text-foreground backdrop-blur-sm"
+              onClick={() => setFullscreenCamera((prev) => !prev)}
+              size="sm"
+              type="button"
+              variant="secondary"
+            >
+              <EyeIcon aria-hidden="true" className="size-3.5" />
+              <span>{fullscreenCamera ? "Exit Fullscreen" : "Fullscreen"}</span>
+            </Button>
+          </div>
+
+          {/* Bottom zoom pills */}
+          {cameraState === "active" && zoomRange ? (
+            <div
+              className="absolute right-3 bottom-3 left-3 flex items-center justify-center gap-2"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center gap-1 rounded-full bg-background/85 px-2 py-1 text-foreground backdrop-blur-sm">
+                <Button
+                  onClick={() => void applyZoom(1)}
+                  size="sm"
+                  type="button"
+                  variant={zoomLevel < 1.5 ? "primary" : "tertiary"}
+                >
+                  1x
+                </Button>
+                {zoomRange.max >= 2 ? (
+                  <Button
+                    onClick={() => void applyZoom(2)}
+                    size="sm"
+                    type="button"
+                    variant={zoomLevel >= 1.5 ? "primary" : "tertiary"}
+                  >
+                    2x
                   </Button>
                 ) : null}
               </div>
             </div>
-          )}
+          ) : null}
 
-          <form
-            className="flex items-end gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void dispatchScanText(manualValue);
-              setManualValue("");
-            }}
-          >
-            <div className="flex flex-1 flex-col gap-1">
-              <Label htmlFor="manual-scan-input">Manual barcode / QR text</Label>
-              <Input
-                id="manual-scan-input"
-                placeholder="8901058000115"
-                value={manualValue}
-                onChange={(e) => setManualValue(e.target.value)}
-                className="tabular-nums"
-              />
+          {/* Camera unavailable overlay */}
+          {cameraState !== "active" ? (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-card px-6 text-center text-foreground">
+              {cameraState === "starting" ? (
+                <>
+                  <Spinner className="size-6 text-primary" />
+                  <p className="text-xs font-medium">
+                    Starting camera viewfinder…
+                  </p>
+                </>
+              ) : (
+                <>
+                  <QrCodeIcon
+                    aria-hidden="true"
+                    className="size-8 text-muted-foreground"
+                  />
+                  <p className="text-sm font-medium">
+                    {cameraState === "denied"
+                      ? "Camera permission blocked"
+                      : "Live camera unavailable on this browser"}
+                  </p>
+                  <p className="text-xs text-foreground/80">
+                    Use Snap bill / PDF or type the code below to send straight
+                    to desktop.
+                  </p>
+                </>
+              )}
             </div>
-            <Button type="submit" disabled={!manualValue.trim()}>
-              Send
-            </Button>
-          </form>
-        </div>
-      ) : (
-        <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
-          <p className="text-sm text-muted-foreground">
-            Snap a bill photo or pick a PDF (max 5 MB, up to 12 pages). Photos
-            are resized on your phone before upload.
-          </p>
-          <Input
-            ref={snapFileRef}
-            type="file"
-            accept="image/*,application/pdf"
-            multiple
-            capture="environment"
-            className="sr-only"
-            aria-label="Take photo or pick bill file"
-            onChange={(e) => void handleFileUpload(e.target.files, "document")}
-          />
-          <Button onClick={() => snapFileRef.current?.click()}>
-            <UploadIcon aria-hidden="true" className="size-4" />
-            <span>Snap bill photo or choose PDF</span>
-          </Button>
-          {queuedCount > 0 ? (
-            <Button variant="secondary" onClick={() => void flushQueue()}>
-              <RefreshCwIcon aria-hidden="true" className="size-4" />
-              <span>Retry queued uploads ({queuedCount})</span>
-            </Button>
           ) : null}
         </div>
-      )}
-    </section>
+      </Card>
+
+      {/* Cooldown quick-override chip */}
+      {cooldownCandidate ? (
+        <div className="flex items-center justify-between gap-2 rounded-control border border-border bg-card px-3 py-2">
+          <span className="truncate text-xs text-muted-foreground">
+            Same {cooldownCandidate.formatLabel} scanned recently
+          </span>
+          <Button
+            className="whitespace-nowrap"
+            onClick={() => void dispatchScanText(cooldownCandidate.value, true)}
+            size="sm"
+            type="button"
+            variant="secondary"
+          >
+            <PlusIcon aria-hidden="true" className="size-3" />
+            <span>Scan same code again (+1)</span>
+          </Button>
+        </div>
+      ) : null}
+
+      {/* Status banner (kept visible with role="status" for live announcements & E2E checks) */}
+      {statusMessage || !isOnline || queueCount > 0 ? (
+        <Alert variant={isOnline ? "default" : "warning"}>
+          <AlertDescription role="status">
+            {!isOnline
+              ? `Queued offline (${queueCount} pending). Scans auto-deliver when back online.`
+              : (statusMessage ?? `${queueCount} queued scan(s) syncing…`)}
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
+      {!fullscreenCamera ? (
+        <>
+          {/* Bill / Invoice Photo & PDF Capture Card */}
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-semibold">
+                Snap bill / invoice photo or PDF
+              </CardTitle>
+              <CardDescription className="text-xs">
+                Captures full-res photos directly into Coridawn&apos;s Capture
+                Inbox.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-3">
+              <Input
+                ref={cameraFileInputRef}
+                accept="image/*"
+                capture="environment"
+                className="hidden"
+                onChange={(e) => void handleFileUpload(e)}
+                type="file"
+              />
+              <Input
+                ref={galleryFileInputRef}
+                accept="image/jpeg,image/png,image/webp,application/pdf"
+                className="hidden"
+                onChange={(e) => void handleFileUpload(e)}
+                type="file"
+              />
+
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <Button
+                  className="whitespace-nowrap"
+                  disabled={photoUploading}
+                  onClick={() => cameraFileInputRef.current?.click()}
+                  size="sm"
+                  type="button"
+                  variant="primary"
+                >
+                  {photoUploading ? (
+                    <Spinner className="size-4" />
+                  ) : (
+                    <ImageAdd02Icon aria-hidden="true" className="size-4" />
+                  )}
+                  <span>Open Camera (Full-Res Photo)</span>
+                </Button>
+
+                <Button
+                  className="whitespace-nowrap"
+                  disabled={photoUploading}
+                  onClick={() => galleryFileInputRef.current?.click()}
+                  size="sm"
+                  type="button"
+                  variant="secondary"
+                >
+                  <UploadIcon aria-hidden="true" className="size-4" />
+                  <span>Upload PDF / Gallery</span>
+                </Button>
+              </div>
+
+              {lastPhotoPreview ? (
+                <div className="flex items-center gap-3 rounded-control border border-border bg-card p-2">
+                  <img
+                    alt="Last captured bill preview"
+                    className="size-12 rounded-control object-cover"
+                    src={lastPhotoPreview}
+                  />
+                  <div className="flex min-w-0 flex-col">
+                    <span className="truncate text-xs font-medium">
+                      Latest bill photo
+                    </span>
+                    <span className="text-xs text-foreground/80">
+                      {photoUploading ? "Uploading…" : "Sent to Capture Inbox"}
+                    </span>
+                  </div>
+                </div>
+              ) : null}
+            </CardContent>
+          </Card>
+
+          {/* Collapsible Manual Code Fallback (auto-open when camera !== active) */}
+          <Card>
+            <CardHeader className="pb-2">
+              <div className="flex items-center justify-between gap-2">
+                <CardTitle className="text-sm font-semibold">
+                  Type code manually
+                </CardTitle>
+                {cameraState === "active" ? (
+                  <Button
+                    aria-expanded={showManualInput}
+                    onClick={() => setManualExpanded((prev) => !prev)}
+                    size="sm"
+                    type="button"
+                    variant="tertiary"
+                  >
+                    {showManualInput ? (
+                      <ChevronUpIcon aria-hidden="true" className="size-4" />
+                    ) : (
+                      <ChevronDownIcon aria-hidden="true" className="size-4" />
+                    )}
+                    <span>{showManualInput ? "Hide" : "Type"}</span>
+                  </Button>
+                ) : null}
+              </div>
+            </CardHeader>
+
+            {showManualInput ? (
+              <CardContent>
+                <form
+                  className="flex items-center gap-2"
+                  onSubmit={(e) => void handleManualSubmit(e)}
+                >
+                  <Label htmlFor="manual-scan-input" className="sr-only">
+                    Barcode, GSTIN, or QR payload
+                  </Label>
+                  <Input
+                    id="manual-scan-input"
+                    onChange={(e) => setManualText(e.target.value)}
+                    placeholder="Barcode, ISBN, GSTIN, or QR…"
+                    value={manualText}
+                  />
+                  <Button size="sm" type="submit" variant="primary">
+                    Send
+                  </Button>
+                </form>
+              </CardContent>
+            ) : null}
+          </Card>
+
+          {/* Recent Sends Delivery Receipt Feed */}
+          <Card>
+            <CardHeader className="pb-2">
+              <div className="flex items-center justify-between gap-2">
+                <CardTitle className="text-sm font-semibold">
+                  Recent Sends
+                </CardTitle>
+                <span className="text-xs text-muted-foreground">
+                  {recentSends.length} item{recentSends.length === 1 ? "" : "s"}
+                </span>
+              </div>
+            </CardHeader>
+
+            <CardContent>
+              {recentSends.length === 0 ? (
+                <p className="text-xs text-muted-foreground">
+                  Nothing sent yet. Scan any barcode, QR, or bill photo above.
+                </p>
+              ) : (
+                <ul className="flex flex-col gap-2">
+                  {recentSends.map((row) => (
+                    <li
+                      key={row.idempotencyKey}
+                      className="flex items-center justify-between gap-2 rounded-control border border-border bg-card p-2.5"
+                    >
+                      <div className="flex min-w-0 flex-col gap-0.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Badge size="xs" variant="info-light">
+                            {row.formatLabel}
+                          </Badge>
+                          {row.repeatCount > 1 ? (
+                            <Badge size="xs" variant="neutral">
+                              ×{row.repeatCount}
+                            </Badge>
+                          ) : null}
+                        </div>
+                        <span className="truncate text-xs text-foreground tabular-nums">
+                          {row.payloadLabel}
+                        </span>
+                        {row.errorMessage ? (
+                          <span className="text-xs text-destructive">
+                            {row.errorMessage}
+                          </span>
+                        ) : null}
+                      </div>
+
+                      <div className="shrink-0">
+                        {row.status === "sending" ? (
+                          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                            <Spinner className="size-3.5" />
+                            <span>Sending…</span>
+                          </div>
+                        ) : row.status === "delivered" ? (
+                          <Badge size="xs" variant="success-light">
+                            <CheckCircleIcon
+                              aria-hidden="true"
+                              className="size-3"
+                            />
+                            <span>Delivered · Just now</span>
+                          </Badge>
+                        ) : row.status === "queued" ? (
+                          <Badge size="xs" variant="warning-light">
+                            <span>Queued offline</span>
+                          </Badge>
+                        ) : (
+                          <Button
+                            onClick={() => void retryRecentSend(row)}
+                            size="sm"
+                            type="button"
+                            variant="secondary"
+                          >
+                            Failed · Tap to retry
+                          </Button>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+        </>
+      ) : null}
+    </div>
   );
 }

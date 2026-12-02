@@ -323,7 +323,6 @@ function AppFrameContent({
   return (
     <TooltipProvider>
       <ToastProvider>
-        <CaptureProvider>
         <FavoritesProvider
           initialBundle={initialNavFavorites}
           companyId={initialTenant?.companyId}
@@ -332,6 +331,7 @@ function AppFrameContent({
         >
           <FavoritesShellBridge />
           <AssistantContextProvider value={ai}>
+            <CaptureProvider>
             <PageTopBarProvider LinkComponent={Link}>
               <Suspense fallback={null}>
                 <SearchParamsSync onQueryChange={setQueryString} />
@@ -482,9 +482,9 @@ function AppFrameContent({
               <KeyboardShortcutsModal />
             </SidebarProvider>
             </PageTopBarProvider>
+            </CaptureProvider>
           </AssistantContextProvider>
         </FavoritesProvider>
-        </CaptureProvider>
       </ToastProvider>
     </TooltipProvider>
   );

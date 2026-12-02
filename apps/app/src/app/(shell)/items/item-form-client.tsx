@@ -14,6 +14,10 @@ export interface ItemFormClientProps {
   initialType?: string;
   initialHsn?: string;
   initialName?: string;
+  initialBarcode?: string;
+  initialSuggestedCategory?: string;
+  initialSuggestedGst?: string;
+  initialSuggestedUnit?: string;
 }
 
 export function ItemFormClient({
@@ -24,16 +28,24 @@ export function ItemFormClient({
   initialType = "stock",
   initialHsn,
   initialName,
+  initialBarcode,
+  initialSuggestedCategory,
+  initialSuggestedGst,
+  initialSuggestedUnit,
 }: ItemFormClientProps) {
   return (
     <ItemContextProvider
       bundle={bundle}
+      initialBarcode={initialBarcode}
       initialHsn={initialHsn}
       initialName={initialName}
+      initialSuggestedCategory={initialSuggestedCategory}
+      initialSuggestedGst={initialSuggestedGst}
+      initialSuggestedUnit={initialSuggestedUnit}
+      initialType={initialType}
+      isNew={isNew}
       item={item}
       openingBalances={openingBalances}
-      isNew={isNew}
-      initialType={initialType}
     >
       <ItemEditorMain />
     </ItemContextProvider>

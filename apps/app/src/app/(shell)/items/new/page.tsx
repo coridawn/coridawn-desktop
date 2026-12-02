@@ -17,6 +17,11 @@ export default async function NewItemPage({
     name?: string;
     hsn?: string;
     fresh?: string;
+    barcode?: string;
+    suggestedCategory?: string;
+    suggestedHsn?: string;
+    suggestedGst?: string;
+    suggestedUnit?: string;
   }>;
 }) {
   const resolution = await resolveTenant();
@@ -64,10 +69,20 @@ export default async function NewItemPage({
 
   return (
     <ItemFormClient
-      key={params.fresh ?? params.hsn ?? "new"}
+      key={
+        params.fresh ??
+        params.barcode ??
+        params.suggestedHsn ??
+        params.hsn ??
+        "new"
+      }
       bundle={result.data}
-      initialHsn={params.hsn}
+      initialBarcode={params.barcode}
+      initialHsn={params.suggestedHsn ?? params.hsn}
       initialName={params.name}
+      initialSuggestedCategory={params.suggestedCategory}
+      initialSuggestedGst={params.suggestedGst}
+      initialSuggestedUnit={params.suggestedUnit}
       initialType={initialType}
       isNew
     />

@@ -15,6 +15,7 @@ import {
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import { SceneHeader } from "@/components/shell/scene-header";
+import { useOptionalCaptureContext } from "./capture-provider";
 import { CompanionModal } from "./companion-modal";
 
 export interface InboxDocumentItem {
@@ -54,7 +55,15 @@ export function CaptureInboxClient({
   const [qrText, setQrText] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  const [companionOpen, setCompanionOpen] = React.useState(false);
+  const capture = useOptionalCaptureContext();
+  const [localCompanionOpen, setLocalCompanionOpen] = React.useState(false);
+  const openPairModal = () => {
+    if (capture) {
+      capture.openCompanion("inbox");
+    } else {
+      setLocalCompanionOpen(true);
+    }
+  };
 
   async function refreshList() {
     const res = await fetch("/api/capture/documents", { cache: "no-store" });
@@ -128,7 +137,7 @@ export function CaptureInboxClient({
               type="button"
               variant="secondary"
               size="sm"
-              onClick={() => setCompanionOpen(true)}
+              onClick={openPairModal}
             >
               Pair phone camera
             </Button>
@@ -140,12 +149,15 @@ export function CaptureInboxClient({
         <div className="flex flex-col gap-3 rounded-lg border bg-card p-4">
           <div className="flex items-center gap-2">
             <UploadIcon className="size-4 text-primary" aria-hidden="true" />
-            <h2 className="text-sm font-semibold">Upload invoice PDF or image</h2>
+            <h2 className="text-sm font-semibold">
+              Upload invoice PDF or image
+            </h2>
           </div>
           <p className="text-xs text-muted-foreground">
-            Accepts JPEG, PNG, WebP, HEIC, or text PDF up to 5 MB (max 20 pages). Android
-            users can also share directly via the installed PWA Share Sheet; on iOS Safari,
-            use this upload box or Pair phone camera.
+            Accepts JPEG, PNG, WebP, HEIC, or text PDF up to 5 MB (max 20
+            pages). Android users can also share directly via the installed PWA
+            Share Sheet; on iOS Safari, use this upload box or Pair phone
+            camera.
           </p>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="capture-inbox-file">Choose bill file</Label>
@@ -165,11 +177,14 @@ export function CaptureInboxClient({
         >
           <div className="flex items-center gap-2">
             <QrCodeIcon className="size-4 text-primary" aria-hidden="true" />
-            <h2 className="text-sm font-semibold">Decode NIC e-Invoice QR JWT</h2>
+            <h2 className="text-sm font-semibold">
+              Decode NIC e-Invoice QR JWT
+            </h2>
           </div>
           <p className="text-xs text-muted-foreground">
-            Tier 1 deterministic decode runs with RS256 verification when public keys are
-            loaded; unverified signatures remain flagged before confirmation.
+            Tier 1 deterministic decode runs with RS256 verification when public
+            keys are loaded; unverified signatures remain flagged before
+            confirmation.
           </p>
           <div className="flex gap-2">
             <Input
@@ -213,10 +228,14 @@ export function CaptureInboxClient({
 
         {documents.length === 0 ? (
           <div className="flex flex-col items-center gap-2 p-8 text-center">
-            <FileTextIcon className="size-6 text-muted-foreground" aria-hidden="true" />
+            <FileTextIcon
+              className="size-6 text-muted-foreground"
+              aria-hidden="true"
+            />
             <p className="text-sm font-medium">No captured documents yet</p>
             <p className="text-xs text-muted-foreground">
-              Upload a supplier bill or pair your phone camera to create your first draft.
+              Upload a supplier bill or pair your phone camera to create your
+              first draft.
             </p>
           </div>
         ) : (
@@ -232,16 +251,22 @@ export function CaptureInboxClient({
                       href={`/capture/inbox/${doc.id}`}
                       className="font-medium text-foreground underline-offset-4 hover:underline"
                     >
-                      {doc.draft.supplierName || doc.fileName || "Untitled capture"}
+                      {doc.draft.supplierName ||
+                        doc.fileName ||
+                        "Untitled capture"}
                     </Link>
                     <Badge
                       variant={
-                        doc.status === "confirmed" ? "success-light" : "warning-light"
+                        doc.status === "confirmed"
+                          ? "success-light"
+                          : "warning-light"
                       }
                     >
                       {doc.status}
                     </Badge>
-                    <Badge variant="outline">{doc.sourceConfidence ?? doc.sourceChannel}</Badge>
+                    <Badge variant="outline">
+                      {doc.sourceConfidence ?? doc.sourceChannel}
+                    </Badge>
                     {doc.itcRiskFlags.length > 0 && (
                       <Badge variant="destructive">
                         {doc.itcRiskFlags.length} risk flag(s)
@@ -261,7 +286,9 @@ export function CaptureInboxClient({
                   </span>
                   <Button
                     size="sm"
-                    variant={doc.status === "confirmed" ? "secondary" : "primary"}
+                    variant={
+                      doc.status === "confirmed" ? "secondary" : "primary"
+                    }
                     render={<Link href={`/capture/inbox/${doc.id}`} />}
                   >
                     {doc.status === "confirmed" ? "View" : "Review draft"}
@@ -273,11 +300,13 @@ export function CaptureInboxClient({
         )}
       </div>
 
-      <CompanionModal
-        open={companionOpen}
-        onOpenChange={setCompanionOpen}
-        targetContext="inbox"
-      />
+      {!capture ? (
+        <CompanionModal
+          open={localCompanionOpen}
+          onOpenChange={setLocalCompanionOpen}
+          targetContext="inbox"
+        />
+      ) : null}
     </div>
   );
 }

@@ -205,6 +205,13 @@ export interface EntryFlowFormProps {
   onCancelMode?: () => void;
   initialPoId?: string | null;
   initialGrnId?: string | null;
+  initialItemId?: string | null;
+  initialPartyId?: string | null;
+  initialAmount?: string | null;
+  initialReference?: string | null;
+  initialNarration?: string | null;
+  initialScannedBarcode?: string | null;
+  initialSuggestedName?: string | null;
 }
 
 const inFlightChargesCache = new Map<
@@ -262,6 +269,13 @@ export function EntryFlowForm({
   onCancelMode,
   initialPoId = null,
   initialGrnId = null,
+  initialItemId = null,
+  initialPartyId = null,
+  initialAmount = null,
+  initialReference = null,
+  initialNarration = null,
+  initialScannedBarcode = null,
+  initialSuggestedName = null,
 }: EntryFlowFormProps) {
   const router = useRouter();
 
@@ -315,7 +329,7 @@ export function EntryFlowForm({
   };
 
   const [partyAccountId, setPartyAccountId] = useState(
-    hydrated?.partyAccountId ?? "",
+    hydrated?.partyAccountId ?? initialPartyId ?? "",
   );
   const selectedPartyLabel = useMemo(
     () => parties.find((p) => p.id === partyAccountId)?.name ?? null,
@@ -352,9 +366,15 @@ export function EntryFlowForm({
   >(hydrated?.defaultProfitCentreId ?? null);
   const [businessProfileOpen, setBusinessProfileOpen] = useState(false);
   const [signatureModalOpen, setSignatureModalOpen] = useState(false);
-  const [reference, setReference] = useState(hydrated?.reference ?? "");
-  const [narration, setNarration] = useState(hydrated?.narration ?? "");
-  const [amount, setAmount] = useState(hydrated?.amount ?? "0.00");
+  const [reference, setReference] = useState(
+    hydrated?.reference ?? initialReference ?? "",
+  );
+  const [narration, setNarration] = useState(
+    hydrated?.narration ?? initialNarration ?? "",
+  );
+  const [amount, setAmount] = useState(
+    hydrated?.amount ?? initialAmount ?? "0.00",
+  );
   const [taxInclusive, setTaxInclusive] = useState(false);
   const [items, setItems] = useState<FlowLine[]>(() =>
     hydrated
@@ -525,6 +545,46 @@ export function EntryFlowForm({
     },
     [defaultLedger, flow.party, taxRates],
   );
+
+  const urlPrefillAppliedRef = useRef(false);
+  useEffect(() => {
+    if (urlPrefillAppliedRef.current || mode !== "create") return;
+    if (initialItemId && flow.hasItems) {
+      const found = stockItems.find((s) => s.id === initialItemId);
+      if (found) {
+        urlPrefillAppliedRef.current = true;
+        appendOrIncrementScannedItem({
+          stockItemId: found.id,
+          name: found.name,
+          unitName: found.baseUnit,
+          hsnSac: found.hsnSac,
+          gstRate: found.gstRate,
+          standardCost: found.standardCost,
+          standardSellingPrice: found.standardSellingPrice,
+          incomeAccountId: found.incomeAccountId,
+          expenseAccountId: found.expenseAccountId,
+          incrementBy: "1",
+        });
+        return;
+      }
+    }
+    if (initialScannedBarcode && flow.hasItems) {
+      urlPrefillAppliedRef.current = true;
+      setCaptureQuickPrefill({
+        barcode: initialScannedBarcode,
+        name: initialSuggestedName ?? undefined,
+      });
+      setCaptureQuickOpen(true);
+    }
+  }, [
+    appendOrIncrementScannedItem,
+    flow.hasItems,
+    initialItemId,
+    initialScannedBarcode,
+    initialSuggestedName,
+    mode,
+    stockItems,
+  ]);
 
   useCaptureConsumer(
     ["barcode"],
