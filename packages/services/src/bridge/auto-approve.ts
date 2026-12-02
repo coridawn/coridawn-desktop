@@ -36,6 +36,7 @@ export function evaluateBridgeAutoApprovalPolicy(
     conflictItems: number;
     totalVoucherValue: string;
     openingDifference: string;
+    summary?: unknown;
   },
   items: Array<{ entityType: string; validationStatus: string }>,
   incrementalEnabled = process.env.BRIDGE_INCREMENTAL_ENABLED !== "false",
@@ -46,10 +47,19 @@ export function evaluateBridgeAutoApprovalPolicy(
   if (settings.approvalMode === "manual") {
     return { eligible: false, reason: "MANUAL_POLICY" };
   }
+  const summary =
+    batch.summary && typeof batch.summary === "object"
+      ? (batch.summary as {
+          integrityReport?: { criticalFailures?: number };
+          aiAudit?: { status?: string };
+        })
+      : null;
   if (
     batch.status !== "ready_for_approval" ||
     batch.quarantinedItems > 0 ||
-    batch.conflictItems > 0
+    batch.conflictItems > 0 ||
+    (summary?.integrityReport?.criticalFailures ?? 0) > 0 ||
+    summary?.aiAudit?.status === "critical_anomalies"
   ) {
     return { eligible: false, reason: "UNRESOLVED_ITEMS" };
   }

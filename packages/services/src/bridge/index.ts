@@ -14,3 +14,5 @@ export * from "./conflict";
 export * from "./auto-approve";
 export * from "./reconcile-deletes";
 export * from "./writeback";
+export * from "./integrity-guard";
+export * from "./ai-auditor";

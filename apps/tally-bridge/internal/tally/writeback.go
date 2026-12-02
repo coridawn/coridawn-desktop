@@ -100,21 +100,29 @@ func (c *Client) verifyWritebackByRemoteID(companyName, entityType, remoteID str
 	if strings.TrimSpace(remoteID) == "" {
 		return "", 0
 	}
-	var raw []byte
-	var err error
+	var documents []string
 	if entityType == "voucher" {
-		raw, err = c.ExportVouchers(companyName, "20200401", "20990331")
+		chunks, cerr := c.ExportVouchersAdaptive(companyName, "20200401", "20990331")
+		if cerr != nil {
+			return "", 0
+		}
+		for _, ch := range chunks {
+			documents = append(documents, string(ch))
+		}
 	} else if entityType == "stock_item" {
-		raw, err = c.ExportMasterIncremental(companyName, "ISP_WritebackStockItems", "StockItem", 0)
+		raw, rerr := c.ExportMasterIncremental(companyName, "ISP_WritebackStockItems", "StockItem", 0)
+		if rerr != nil {
+			return "", 0
+		}
+		documents = append(documents, string(raw))
 	} else {
-		raw, err = c.ExportMasterIncremental(companyName, "ISP_WritebackLedgers", "Ledger", 0)
-	}
-	if err != nil {
-		return "", 0
+		raw, rerr := c.ExportMasterIncremental(companyName, "ISP_WritebackLedgers", "Ledger", 0)
+		if rerr != nil {
+			return "", 0
+		}
+		documents = append(documents, string(raw))
 	}
 
-	// Scan individual <VOUCHER ...> or <LEDGER ...> blocks for matching <REMOTEID>.
-	text := string(raw)
 	tag := "LEDGER"
 	if entityType == "voucher" {
 		tag = "VOUCHER"
@@ -122,36 +130,42 @@ func (c *Client) verifyWritebackByRemoteID(companyName, entityType, remoteID str
 		tag = "STOCKITEM"
 	}
 
-	openPrefix := "<" + tag
 	closeTag := "</" + tag + ">"
-	searchFrom := 0
-	for {
-		start := strings.Index(text[searchFrom:], openPrefix)
-		if start < 0 {
-			break
-		}
-		absStart := searchFrom + start
-		end := strings.Index(text[absStart:], closeTag)
-		if end < 0 {
-			break
-		}
-		block := text[absStart : absStart+end+len(closeTag)]
-		searchFrom = absStart + end + len(closeTag)
+	for _, text := range documents {
+		searchFrom := 0
+		for {
+			startSpace := strings.Index(text[searchFrom:], "<"+tag+" ")
+			startClose := strings.Index(text[searchFrom:], "<"+tag+">")
+			start := startSpace
+			if start < 0 || (startClose >= 0 && startClose < start) {
+				start = startClose
+			}
+			if start < 0 {
+				break
+			}
+			absStart := searchFrom + start
+			end := strings.Index(text[absStart:], closeTag)
+			if end < 0 {
+				break
+			}
+			block := text[absStart : absStart+end+len(closeTag)]
+			searchFrom = absStart + end + len(closeTag)
 
-		if !strings.Contains(block, "<REMOTEID>"+remoteID+"</REMOTEID>") && !strings.Contains(block, `REMOTEID="`+remoteID+`"`) {
-			continue
+			if !strings.Contains(block, "<REMOTEID>"+remoteID+"</REMOTEID>") && !strings.Contains(block, `REMOTEID="`+remoteID+`"`) {
+				continue
+			}
+			guids := extractTagValues(block, "GUID")
+			alters := extractTagValues(block, "ALTERID")
+			var g string
+			if len(guids) > 0 {
+				g = strings.TrimSpace(guids[0])
+			}
+			var aid int64
+			if len(alters) > 0 {
+				aid, _ = strconv.ParseInt(strings.TrimSpace(alters[0]), 10, 64)
+			}
+			return g, aid
 		}
-		guids := extractTagValues(block, "GUID")
-		alters := extractTagValues(block, "ALTERID")
-		var g string
-		if len(guids) > 0 {
-			g = strings.TrimSpace(guids[0])
-		}
-		var aid int64
-		if len(alters) > 0 {
-			aid, _ = strconv.ParseInt(strings.TrimSpace(alters[0]), 10, 64)
-		}
-		return g, aid
 	}
 	return "", 0
 }

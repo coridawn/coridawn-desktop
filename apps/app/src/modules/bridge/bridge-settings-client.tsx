@@ -126,6 +126,7 @@ const INLINE_FIX_PROMPTS: Record<string, string> = {
   GSTIN_STATE_MISMATCH: "Enter 15-character GSTIN",
   INVALID_HSN_SAC: "Enter 4, 6, or 8-digit HSN/SAC",
   NEGATIVE_OPENING_STOCK: "Enter non-negative opening quantity",
+  UNIT_CONCAT_SUSPECT: "Enter corrected primary opening quantity",
   MISSING_PLACE_OF_SUPPLY: "Enter 2-digit state code or state name",
 };
 
@@ -139,6 +140,18 @@ function inlineFixHint(reasonCode: string | null): string {
       return "Referenced master is missing from this batch — discard this batch and run Sync now to pull all groups, ledgers, and stock items.";
     case "DATE_OUTSIDE_BOOKS_OR_FY":
       return "Voucher date falls outside Books Beginning or Fiscal Year dates — update books/FY dates in Settings, then discard and re-sync.";
+    case "ALT_UNIT_RATIO_MISMATCH":
+      return "Alternate unit conversion factor does not match the dual-unit quantities — check Additional Units / Conversion in TallyPrime, then re-sync.";
+    case "VALUATION_MISMATCH":
+      return "Opening stock value does not reconcile with Quantity × Rate — verify Opening Balance, Rate, and Value in TallyPrime.";
+    case "ITEM_TYPE_CONFLICT":
+      return "Stock item Goods/Service type conflicts with its unit or SAC code — verify GST Type of Supply in TallyPrime.";
+    case "MISSING_REQUIRED_TAX_META":
+      return "Taxable item is missing GST rate or HSN/SAC code — configure HSN/GST details in TallyPrime or edit after posting.";
+    case "SIGN_CONVERSION_ANOMALY":
+      return "Debit/Credit or stock movement sign conflicts with voucher direction — review the voucher in TallyPrime.";
+    case "VOUCHER_INVENTORY_LEDGER_MISMATCH":
+      return "Inventory line subtotal diverges from inventory/sales ledger entries — inspect allocations in TallyPrime.";
     default:
       return "Fix this entry in TallyPrime, then discard this staged batch and re-sync.";
   }
@@ -432,7 +445,10 @@ export function BridgeSettingsClient({
     )
       patch.gstin = val;
     else if (item.reasonCode === "INVALID_HSN_SAC") patch.hsnCode = val;
-    else if (item.reasonCode === "NEGATIVE_OPENING_STOCK")
+    else if (
+      item.reasonCode === "NEGATIVE_OPENING_STOCK" ||
+      item.reasonCode === "UNIT_CONCAT_SUSPECT"
+    )
       patch.openingQty = val;
     else if (item.reasonCode === "MISSING_PLACE_OF_SUPPLY")
       patch.placeOfSupplyCode = val;
@@ -1647,6 +1663,11 @@ export function BridgeSettingsClient({
                     variant="primary"
                     type="button"
                     loading={busyBatchAction === `approve:${inspectedBatch.id}`}
+                    disabled={
+                      (inspectedBatch.integrityReport?.criticalFailures ?? 0) >
+                        0 ||
+                      inspectedBatch.aiAudit?.status === "critical_anomalies"
+                    }
                     onClick={() => handleApproveBatch(inspectedBatch.id)}
                   >
                     Approve &amp; post
@@ -1676,8 +1697,148 @@ export function BridgeSettingsClient({
                 : drawerFilter === "valid"
                   ? validItemsList
                   : inspectedBatch.items;
+            const report = inspectedBatch.integrityReport;
+            const aiAudit = inspectedBatch.aiAudit;
             return (
               <div className="flex flex-col gap-3">
+                {report && (
+                  <Frame>
+                    <FrameHeader>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <FrameTitle>Sync Integrity Check</FrameTitle>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Badge
+                            variant={
+                              report.guardrailStatus === "blocked"
+                                ? "destructive-light"
+                                : report.guardrailStatus === "warnings_only"
+                                  ? "warning-light"
+                                  : "success-light"
+                            }
+                          >
+                            {report.guardrailStatus === "blocked"
+                              ? `Blocked (${report.criticalFailures} critical)`
+                              : report.guardrailStatus === "warnings_only"
+                                ? `${report.warningCount} warning(s)`
+                                : "Deterministic checks passed"}
+                          </Badge>
+                          {aiAudit && (
+                            <Badge
+                              variant={
+                                aiAudit.status === "solid"
+                                  ? "success-light"
+                                  : aiAudit.status === "warnings"
+                                    ? "warning-light"
+                                    : aiAudit.status === "critical_anomalies"
+                                      ? "destructive-light"
+                                      : "secondary"
+                              }
+                            >
+                              {aiAudit.status === "solid"
+                                ? "AI audit: Solid"
+                                : aiAudit.status === "warnings"
+                                  ? "AI audit: Warnings"
+                                  : aiAudit.status === "critical_anomalies"
+                                    ? "AI audit: Critical"
+                                    : "AI audit: Skipped"}
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+                      <FrameDescription>
+                        Pre-post reconciliation across stock units, HSN/GST
+                        coverage, and ledger parity.
+                      </FrameDescription>
+                    </FrameHeader>
+                    <FramePanel className="flex flex-col gap-3">
+                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                        <div className="flex flex-col gap-0.5">
+                          <span className="text-xs text-muted-foreground">
+                            Opening stock
+                          </span>
+                          <span className="text-sm font-medium tabular-nums text-foreground">
+                            <Money
+                              value={report.stockSummary.totalOpeningValue}
+                            />
+                          </span>
+                          <span className="text-xs tabular-nums text-muted-foreground">
+                            {report.stockSummary.goodsCount} goods ·{" "}
+                            {report.stockSummary.serviceCount} svc
+                          </span>
+                        </div>
+                        <div className="flex flex-col gap-0.5">
+                          <span className="text-xs text-muted-foreground">
+                            Units &amp; HSN
+                          </span>
+                          <span className="text-sm font-medium tabular-nums text-foreground">
+                            {report.stockSummary.unitCoveragePct}% ·{" "}
+                            {report.stockSummary.hsnCoveragePct}%
+                          </span>
+                          <span className="text-xs tabular-nums text-muted-foreground">
+                            {report.stockSummary.itemsWithAltUnits} dual-unit
+                            items
+                          </span>
+                        </div>
+                        <div className="flex flex-col gap-0.5">
+                          <span className="text-xs text-muted-foreground">
+                            Ledgers
+                          </span>
+                          <span className="text-sm font-medium tabular-nums text-foreground">
+                            {report.ledgerSummary.totalLedgers}
+                          </span>
+                          <span className="text-xs tabular-nums text-muted-foreground">
+                            Diff{" "}
+                            <Money
+                              value={report.ledgerSummary.openingDifference}
+                            />
+                          </span>
+                        </div>
+                        <div className="flex flex-col gap-0.5">
+                          <span className="text-xs text-muted-foreground">
+                            Vouchers
+                          </span>
+                          <span className="text-sm font-medium tabular-nums text-foreground">
+                            {report.voucherSummary.balancedVouchers}/
+                            {report.voucherSummary.totalVouchers}
+                          </span>
+                          <span className="text-xs tabular-nums text-muted-foreground">
+                            {report.voucherSummary.totalInventoryLines} stock
+                            lines
+                          </span>
+                        </div>
+                      </div>
+                      {aiAudit && (
+                        <div className="flex flex-col gap-1.5 border-t pt-2">
+                          <p className="text-xs text-muted-foreground">
+                            {aiAudit.summary}
+                            {aiAudit.status !== "skipped_unconfigured" && (
+                              <span className="tabular-nums">
+                                {" "}
+                                ({Math.round(aiAudit.confidence * 100)}%
+                                confidence)
+                              </span>
+                            )}
+                          </p>
+                          {aiAudit.findings.length > 0 && (
+                            <ul className="flex flex-col gap-1">
+                              {aiAudit.findings.slice(0, 5).map((f, idx) => (
+                                <li
+                                  key={`${f.code}-${idx}`}
+                                  className="text-xs text-foreground"
+                                >
+                                  <span className="font-medium">
+                                    [{f.severity}] {f.code}:
+                                  </span>{" "}
+                                  {f.message}
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      )}
+                    </FramePanel>
+                  </Frame>
+                )}
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <Button

@@ -12,6 +12,8 @@ import {
   runImport,
 } from "@indisoftpro/kernel";
 import { assertAuthorized } from "../security/rbac";
+import type { AiBatchAuditResult } from "./ai-auditor";
+import { buildBatchReconciliationReport } from "./integrity-guard";
 import { purgeBridgeRawArtifactsInTx } from "./jobs";
 import { validateBridgeStageItem, type ValidationContext } from "./validator";
 
@@ -77,13 +79,28 @@ export async function approveBridgeBatch(input: {
       throw new Error("Cannot approve a batch that has already been undone.");
     }
 
-    if (
-      (batch.quarantinedItems > 0 || batch.conflictItems > 0) &&
-      !input.skipInvalid
-    ) {
-      throw new Error(
-        `Batch has ${batch.quarantinedItems + batch.conflictItems} unresolved item(s). Fix them before approving or pass skipInvalid=true.`,
-      );
+    const summaryObj = (batch.summary ?? {}) as Record<string, unknown>;
+    const existingIntegrity = summaryObj.integrityReport as
+      { criticalFailures?: number } | undefined;
+    const existingAiAudit = summaryObj.aiAudit as
+      AiBatchAuditResult | undefined;
+
+    if (!input.skipInvalid) {
+      if (batch.quarantinedItems > 0 || batch.conflictItems > 0) {
+        throw new Error(
+          `Batch has ${batch.quarantinedItems + batch.conflictItems} unresolved item(s). Fix them before approving or pass skipInvalid=true.`,
+        );
+      }
+      if ((existingIntegrity?.criticalFailures ?? 0) > 0) {
+        throw new Error(
+          `Batch has ${existingIntegrity?.criticalFailures} critical integrity failure(s). Resolve them before approving or pass skipInvalid=true.`,
+        );
+      }
+      if (existingAiAudit?.status === "critical_anomalies") {
+        throw new Error(
+          `AI sanity auditor flagged critical anomalies (${existingAiAudit.summary}). Review them before approving or pass skipInvalid=true.`,
+        );
+      }
     }
 
     if (!batch.importJobId) {
@@ -425,6 +442,12 @@ export async function applyQuickFixToBatchItem(input: {
     }
     if (input.patch.openingQty !== undefined) {
       mergedPayload.openingQuantity = input.patch.openingQty;
+      const pq = new Decimal(String(input.patch.openingQty || "0"));
+      if (pq.isZero()) {
+        mergedPayload.openingQuantityOverridden = true;
+      } else {
+        delete mergedPayload.openingQuantityOverridden;
+      }
     }
 
     // Recompute opening value cleanly if qty/rate patched; zero qty clears rate/value too
@@ -526,10 +549,30 @@ export async function applyQuickFixToBatchItem(input: {
     const conflictItems = allItems.filter(
       (i) => i.validationStatus === "conflict",
     ).length;
+    const nextIntegrityReport = buildBatchReconciliationReport(
+      allItems.map((row) => ({
+        entityType: row.entityType,
+        sourceName: row.sourceName,
+        tallyGuid: row.tallyGuid,
+        stagedPayload: row.stagedPayload as Record<string, unknown>,
+        validationStatus: row.validationStatus as
+          "valid" | "invalid" | "noop" | "conflict",
+        reasonCode: row.reasonCode,
+        reasonDetail: row.reasonDetail,
+        amount: String(row.amount ?? "0.00"),
+      })),
+      String(batch.openingDifference ?? "0.00"),
+    );
     const nextBatchStatus =
-      quarantinedItems > 0 || conflictItems > 0
+      quarantinedItems > 0 ||
+      conflictItems > 0 ||
+      nextIntegrityReport.criticalFailures > 0
         ? "needs_fixes"
         : "ready_for_approval";
+    const existingSummary =
+      batch.summary && typeof batch.summary === "object"
+        ? (batch.summary as Record<string, unknown>)
+        : {};
 
     await tx
       .update(schema.bridgeSyncBatch)
@@ -538,6 +581,10 @@ export async function applyQuickFixToBatchItem(input: {
         quarantinedItems,
         conflictItems,
         status: nextBatchStatus,
+        summary: {
+          ...existingSummary,
+          integrityReport: nextIntegrityReport,
+        },
         updatedAt: now,
       })
       .where(eq(schema.bridgeSyncBatch.id, batch.id));

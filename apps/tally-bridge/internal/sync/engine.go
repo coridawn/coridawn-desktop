@@ -157,7 +157,15 @@ func RunIncrementalWithCheckpoint(
 			_ = SaveCheckpoint(checkpointDir, ckpt)
 			return uploadedCount, maxCursor, err
 		}
-		_, observedMax := tally.ParseEntityIndex(itemXML)
+		observedItems, observedMax := tally.ParseEntityIndex(itemXML)
+		_, resetItems := tally.DiffEntityIndex(observedItems, priorAlterIDs, cursorBefore)
+		if resetItems && cursorBefore > 0 {
+			itemXML, err = src.ExportStockItemsIncremental(companyName, 0)
+			if err != nil {
+				return uploadedCount, maxCursor, err
+			}
+			_, observedMax = tally.ParseEntityIndex(itemXML)
+		}
 		if observedMax > maxCursor {
 			maxCursor = observedMax
 			ckpt.LastCursor = maxCursor

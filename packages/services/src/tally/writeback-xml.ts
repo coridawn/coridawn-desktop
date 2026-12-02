@@ -107,12 +107,151 @@ export interface ExportStockItemWritebackInput {
   baseUnit: string;
   parentGroup?: string | null;
   hsnCode?: string | null;
+  hsnDescription?: string | null;
+  altUnit?: string | null;
+  altConversion?: string | null;
+  altUnitDenominator?: string | null;
+  gstRate?: string | null;
+  taxability?: string | null;
+  gstSupplyType?: string | null;
+  valuationMethod?: string | null;
+  openingQuantity?: string | null;
+  openingAltQuantity?: string | null;
+  openingRate?: string | null;
+  openingValue?: string | null;
+  effectiveFrom?: string | null;
+}
+
+function mapTaxabilityToTallyLabel(taxability?: string | null): string | null {
+  if (!taxability) return null;
+  const low = taxability.trim().toLowerCase();
+  if (low === "exempt") return "Exempt";
+  if (low === "nil_rated" || low === "nil rated") return "Nil Rated";
+  if (low === "non_gst" || low === "non-gst") return "Non-GST";
+  if (low === "taxable") return "Taxable";
+  return taxability.trim();
+}
+
+function mapSupplyTypeToTallyLabel(
+  gstSupplyType?: string | null,
+): string | null {
+  if (!gstSupplyType) return null;
+  const low = gstSupplyType.trim().toLowerCase();
+  if (low === "service" || low === "services") return "Services";
+  if (low === "goods" || low === "stock") return "Goods";
+  return gstSupplyType.trim();
+}
+
+function mapValuationMethodToTally(method?: string | null): string | null {
+  if (!method) return null;
+  const low = method.trim().toLowerCase();
+  if (low === "fifo") return "FIFO";
+  if (low === "lifo") return "LIFO Annual";
+  if (low === "weighted_average" || low === "avg_cost") return "Avg. Cost";
+  if (low === "standard" || low === "std_cost") return "Std. Cost";
+  return method.trim();
+}
+
+function formatDualQty(
+  qty: string | null | undefined,
+  baseUnit: string,
+  altQty?: string | null,
+  altUnit?: string | null,
+): string | null {
+  if (!qty) return null;
+  const d = new Decimal(qty);
+  if (d.isZero()) return null;
+  const primary = `${d.toString()} ${baseUnit}`;
+  if (altQty && altUnit) {
+    const a = new Decimal(altQty);
+    if (!a.isZero()) {
+      return `${primary} = ${a.toString()} ${altUnit}`;
+    }
+  }
+  return primary;
 }
 
 export function buildStockItemWritebackXml(
   input: ExportStockItemWritebackInput,
 ): { remoteId: string; xml: string } {
   const remoteId = buildCoridawnRemoteId(input.coridawnId);
+  const effectiveDate = input.effectiveFrom
+    ? toTallyDateYyyymmdd(input.effectiveFrom)
+    : "20250401";
+  const supplyType = mapSupplyTypeToTallyLabel(input.gstSupplyType);
+  const valuation = mapValuationMethodToTally(input.valuationMethod);
+  const tallyTaxability = mapTaxabilityToTallyLabel(input.taxability);
+
+  const gstRateDec =
+    input.gstRate !== undefined &&
+    input.gstRate !== null &&
+    input.gstRate !== ""
+      ? new Decimal(input.gstRate)
+      : null;
+  const halfRate = gstRateDec ? gstRateDec.div(2).toFixed(2) : null;
+
+  const openingQtyText = formatDualQty(
+    input.openingQuantity,
+    input.baseUnit,
+    input.openingAltQuantity,
+    input.altUnit,
+  );
+  const openingQtyDec = input.openingQuantity
+    ? new Decimal(input.openingQuantity)
+    : null;
+  const openingRateDec = input.openingRate
+    ? new Decimal(input.openingRate)
+    : null;
+  const openingValDec = input.openingValue
+    ? new Decimal(input.openingValue)
+    : openingQtyDec && openingRateDec
+      ? openingQtyDec.times(openingRateDec).toDecimalPlaces(2)
+      : null;
+  // Tally convention: Stock-in-Hand is a Debit Asset -> negative OPENINGVALUE for positive stock
+  const signedOpeningVal =
+    openingValDec && !openingValDec.isZero()
+      ? openingValDec.negated().toFixed(2)
+      : null;
+
+  const hsnDetailsXml = input.hsnCode
+    ? [
+        `          <HSNDETAILS.LIST>`,
+        `            <APPLICABLEFROM>${effectiveDate}</APPLICABLEFROM>`,
+        `            <HSNCODE>${escapeTallyXml(input.hsnCode)}</HSNCODE>`,
+        input.hsnDescription
+          ? `            <HSNDESCRIPTION>${escapeTallyXml(input.hsnDescription)}</HSNDESCRIPTION>`
+          : "",
+        `            <SRCOFHSNDETAILS>Specify Details Here</SRCOFHSNDETAILS>`,
+        `          </HSNDETAILS.LIST>`,
+      ]
+        .filter(Boolean)
+        .join("\n")
+    : "";
+
+  const gstDetailsXml =
+    gstRateDec || tallyTaxability
+      ? [
+          `          <GSTDETAILS.LIST>`,
+          `            <APPLICABLEFROM>${effectiveDate}</APPLICABLEFROM>`,
+          tallyTaxability
+            ? `            <TAXABILITY>${escapeTallyXml(tallyTaxability)}</TAXABILITY>`
+            : "",
+          gstRateDec
+            ? [
+                `            <STATEWISEDETAILS.LIST>`,
+                `              <STATENAME>Any</STATENAME>`,
+                `              <RATEDETAILS.LIST><GSTRATEDUTYHEAD>CGST</GSTRATEDUTYHEAD><GSTRATE>${halfRate}</GSTRATE></RATEDETAILS.LIST>`,
+                `              <RATEDETAILS.LIST><GSTRATEDUTYHEAD>SGST/UTGST</GSTRATEDUTYHEAD><GSTRATE>${halfRate}</GSTRATE></RATEDETAILS.LIST>`,
+                `              <RATEDETAILS.LIST><GSTRATEDUTYHEAD>IGST</GSTRATEDUTYHEAD><GSTRATE>${gstRateDec.toFixed(2)}</GSTRATE></RATEDETAILS.LIST>`,
+                `            </STATEWISEDETAILS.LIST>`,
+              ].join("\n")
+            : "",
+          `          </GSTDETAILS.LIST>`,
+        ]
+          .filter(Boolean)
+          .join("\n")
+      : "";
+
   const xml = [
     `<?xml version="1.0" encoding="utf-8"?>`,
     `<ENVELOPE>`,
@@ -128,9 +267,35 @@ export function buildStockItemWritebackXml(
       ? `          <PARENT>${escapeTallyXml(input.parentGroup)}</PARENT>`
       : "",
     `          <BASEUNITS>${escapeTallyXml(input.baseUnit)}</BASEUNITS>`,
+    input.altUnit
+      ? `          <ADDITIONALUNITS>${escapeTallyXml(input.altUnit)}</ADDITIONALUNITS>`
+      : "",
+    input.altConversion
+      ? `          <CONVERSION>${escapeTallyXml(input.altConversion)}</CONVERSION>`
+      : "",
+    input.altUnitDenominator
+      ? `          <DENOMINATOR>${escapeTallyXml(input.altUnitDenominator)}</DENOMINATOR>`
+      : "",
+    supplyType
+      ? `          <GSTTYPEOFSUPPLY>${escapeTallyXml(supplyType)}</GSTTYPEOFSUPPLY>`
+      : "",
+    valuation
+      ? `          <VALUATIONMETHOD>${escapeTallyXml(valuation)}</VALUATIONMETHOD>`
+      : "",
     input.hsnCode
       ? `          <HSNCODE>${escapeTallyXml(input.hsnCode)}</HSNCODE>`
       : "",
+    openingQtyText
+      ? `          <OPENINGBALANCE>${escapeTallyXml(openingQtyText)}</OPENINGBALANCE>`
+      : "",
+    openingRateDec && !openingRateDec.isZero()
+      ? `          <OPENINGRATE>${openingRateDec.toFixed(2)}/${escapeTallyXml(input.baseUnit)}</OPENINGRATE>`
+      : "",
+    signedOpeningVal
+      ? `          <OPENINGVALUE>${signedOpeningVal}</OPENINGVALUE>`
+      : "",
+    hsnDetailsXml,
+    gstDetailsXml,
     `        </STOCKITEM>`,
     `      </TALLYMESSAGE>`,
     `    </DATA>`,
@@ -150,6 +315,22 @@ export interface ExportVoucherLineInput {
   credit: string;
 }
 
+export interface ExportVoucherStockLineInput {
+  itemName: string;
+  quantity: string;
+  billedQuantity?: string | null;
+  alternateQty?: string | null;
+  unitSymbol: string;
+  alternateUnit?: string | null;
+  rate: string;
+  amount: string;
+  godownName?: string | null;
+  batchName?: string | null;
+  hsnCode?: string | null;
+  gstRate?: string | null;
+  isDeemedPositive?: boolean | null;
+}
+
 export interface ExportVoucherWritebackInput {
   targetCompanyName: string;
   coridawnId: string;
@@ -161,6 +342,7 @@ export interface ExportVoucherWritebackInput {
   partyLedgerName?: string | null;
   narration?: string | null;
   ledgerEntries: ExportVoucherLineInput[];
+  stockEntries?: ExportVoucherStockLineInput[];
 }
 
 export function buildVoucherWritebackXml(input: ExportVoucherWritebackInput): {
@@ -198,6 +380,89 @@ export function buildVoucherWritebackXml(input: ExportVoucherWritebackInput): {
     );
   }
 
+  const vTypeLow = input.voucherTypeName.trim().toLowerCase();
+  const defaultInward =
+    vTypeLow.includes("purchase") ||
+    vTypeLow.includes("credit note") ||
+    vTypeLow.includes("receipt note");
+
+  const inventoryXml = (input.stockEntries ?? [])
+    .map((sLine) => {
+      const qtyDec = new Decimal(sLine.quantity || "0").abs();
+      const billedDec = sLine.billedQuantity
+        ? new Decimal(sLine.billedQuantity).abs()
+        : qtyDec;
+      const rateDec = new Decimal(sLine.rate || "0").abs();
+      const amtDec = new Decimal(sLine.amount || "0").abs();
+      const isDeemedPos =
+        typeof sLine.isDeemedPositive === "boolean"
+          ? sLine.isDeemedPositive
+          : defaultInward;
+      const signedAmt = isDeemedPos ? amtDec.negated() : amtDec;
+      const actualQtyStr =
+        formatDualQty(
+          qtyDec.toString(),
+          sLine.unitSymbol,
+          sLine.alternateQty,
+          sLine.alternateUnit,
+        ) ?? `${qtyDec.toString()} ${sLine.unitSymbol}`;
+      const billedQtyStr =
+        formatDualQty(
+          billedDec.toString(),
+          sLine.unitSymbol,
+          sLine.alternateQty,
+          sLine.alternateUnit,
+        ) ?? `${billedDec.toString()} ${sLine.unitSymbol}`;
+      const gstDec =
+        sLine.gstRate !== undefined &&
+        sLine.gstRate !== null &&
+        sLine.gstRate !== ""
+          ? new Decimal(sLine.gstRate)
+          : null;
+      const halfRate = gstDec ? gstDec.div(2).toFixed(2) : null;
+
+      return [
+        `          <ALLINVENTORYENTRIES.LIST>`,
+        `            <STOCKITEMNAME>${escapeTallyXml(sLine.itemName)}</STOCKITEMNAME>`,
+        `            <ISDEEMEDPOSITIVE>${isDeemedPos ? "Yes" : "No"}</ISDEEMEDPOSITIVE>`,
+        `            <RATE>${rateDec.toFixed(2)}/${escapeTallyXml(sLine.unitSymbol)}</RATE>`,
+        `            <AMOUNT>${signedAmt.toFixed(2)}</AMOUNT>`,
+        `            <ACTUALQTY>${escapeTallyXml(actualQtyStr)}</ACTUALQTY>`,
+        `            <BILLEDQTY>${escapeTallyXml(billedQtyStr)}</BILLEDQTY>`,
+        sLine.hsnCode
+          ? `            <HSNDETAILS.LIST><HSNCODE>${escapeTallyXml(sLine.hsnCode)}</HSNCODE></HSNDETAILS.LIST>`
+          : "",
+        gstDec
+          ? [
+              `            <RATEDETAILS.LIST><GSTRATEDUTYHEAD>CGST</GSTRATEDUTYHEAD><GSTRATE>${halfRate}</GSTRATE></RATEDETAILS.LIST>`,
+              `            <RATEDETAILS.LIST><GSTRATEDUTYHEAD>SGST/UTGST</GSTRATEDUTYHEAD><GSTRATE>${halfRate}</GSTRATE></RATEDETAILS.LIST>`,
+              `            <RATEDETAILS.LIST><GSTRATEDUTYHEAD>IGST</GSTRATEDUTYHEAD><GSTRATE>${gstDec.toFixed(2)}</GSTRATE></RATEDETAILS.LIST>`,
+            ].join("\n")
+          : "",
+        sLine.godownName || sLine.batchName
+          ? [
+              `            <BATCHALLOCATIONS.LIST>`,
+              sLine.godownName
+                ? `              <GODOWNNAME>${escapeTallyXml(sLine.godownName)}</GODOWNNAME>`
+                : "",
+              sLine.batchName
+                ? `              <BATCHNAME>${escapeTallyXml(sLine.batchName)}</BATCHNAME>`
+                : "",
+              `              <ACTUALQTY>${escapeTallyXml(actualQtyStr)}</ACTUALQTY>`,
+              `              <BILLEDQTY>${escapeTallyXml(billedQtyStr)}</BILLEDQTY>`,
+              `              <AMOUNT>${signedAmt.toFixed(2)}</AMOUNT>`,
+              `            </BATCHALLOCATIONS.LIST>`,
+            ]
+              .filter(Boolean)
+              .join("\n")
+          : "",
+        `          </ALLINVENTORYENTRIES.LIST>`,
+      ]
+        .filter(Boolean)
+        .join("\n");
+    })
+    .join("\n");
+
   const remoteId = buildCoridawnRemoteId(input.coridawnId);
   const tallyDate = toTallyDateYyyymmdd(input.date);
 
@@ -225,6 +490,7 @@ export function buildVoucherWritebackXml(input: ExportVoucherWritebackInput): {
       ? `          <NARRATION>${escapeTallyXml(input.narration)}</NARRATION>`
       : "",
     entriesXml,
+    inventoryXml,
     `        </VOUCHER>`,
     `      </TALLYMESSAGE>`,
     `    </DATA>`,

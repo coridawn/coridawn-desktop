@@ -1,7 +1,9 @@
 import { and, desc, eq, ne } from "drizzle-orm";
 import { createSql, schema, withTenantTx } from "@indisoftpro/db";
 import { isBridgeWritebackEnabled } from "../tally/xml-export";
+import type { AiBatchAuditResult } from "./ai-auditor";
 import { listBridgeDevices, type BridgeDeviceSummary } from "./devices";
+import type { BatchReconciliationReport } from "./integrity-guard";
 import {
   getOrCreateBridgeSettings,
   type BridgeCompanySettingsView,
@@ -44,6 +46,8 @@ export interface BridgeBatchView {
   approvedAt: string | null;
   undoneAt: string | null;
   createdAt: string;
+  integrityReport: BatchReconciliationReport | null;
+  aiAudit: AiBatchAuditResult | null;
   items: BridgeBatchItemView[];
 }
 
@@ -97,6 +101,7 @@ export async function getBridgeStatusSnapshot(
         .where(eq(schema.bridgeSyncItem.batchId, b.id))
         .limit(200);
 
+      const sumObj = (b.summary as Record<string, unknown>) ?? {};
       out.push({
         id: b.id,
         jobId: b.jobId,
@@ -113,6 +118,10 @@ export async function getBridgeStatusSnapshot(
         approvedAt: b.approvedAt ? b.approvedAt.toISOString() : null,
         undoneAt: b.undoneAt ? b.undoneAt.toISOString() : null,
         createdAt: b.createdAt.toISOString(),
+        integrityReport:
+          (sumObj.integrityReport as BatchReconciliationReport | undefined) ??
+          null,
+        aiAudit: (sumObj.aiAudit as AiBatchAuditResult | undefined) ?? null,
         items: items.map((i) => ({
           id: i.id,
           entityType: i.entityType,

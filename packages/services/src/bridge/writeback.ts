@@ -14,6 +14,7 @@ import {
   isBridgeWritebackEnabled,
   type TallyWritebackAction,
 } from "../tally/xml-export";
+import { assertOutboundWritebackPayloadSafe } from "./integrity-guard";
 import { getOrCreateBridgeSettings } from "./jobs";
 
 type DbSql = ReturnType<typeof createSql>;
@@ -136,6 +137,18 @@ export async function enqueueBridgeWritebackItem(input: {
         .limit(1);
 
       sourceLabel = acc.name;
+      assertOutboundWritebackPayloadSafe({
+        entityType: "account",
+        name: acc.name,
+        action,
+        payload: {
+          name: acc.name,
+          parentGroup: grp?.name ?? "Sundry Debtors",
+          gstin: acc.gstin,
+          stateName: acc.stateCode,
+          openingBalance: acc.openingBalance,
+        },
+      });
       built = buildLedgerWritebackXml({
         targetCompanyName: input.targetCompanyName,
         coridawnId: acc.id,
@@ -168,15 +181,84 @@ export async function enqueueBridgeWritebackItem(input: {
             .limit(1)
         : [];
       const unitRow = unitRows[0];
+      const altUnitRows = item.alternateUnitId
+        ? await tx
+            .select({ symbol: schema.unit.symbol })
+            .from(schema.unit)
+            .where(eq(schema.unit.id, item.alternateUnitId))
+            .limit(1)
+        : [];
+      const altUnitSymbol = altUnitRows[0]?.symbol ?? item.altUnit ?? null;
+      const resolvedBaseUnit = unitRow?.symbol ?? item.baseUnit ?? "Nos";
+
+      let parentGroupName = item.stockGroupName ?? null;
+      if (!parentGroupName && item.stockGroupId) {
+        const [sg] = await tx
+          .select({ name: schema.stockGroup.name })
+          .from(schema.stockGroup)
+          .where(eq(schema.stockGroup.id, item.stockGroupId))
+          .limit(1);
+        parentGroupName = sg?.name ?? null;
+      }
+
+      const openQtyNum = Number(item.openingQuantity ?? 0);
+      const convNum = Number(item.altConversion ?? 0);
+      const denomNum = Number(item.altUnitDenominator ?? 0);
+      const numerNum = Number(item.altUnitNumerator ?? 0);
+      let openingAltQuantity: string | null = null;
+      if (openQtyNum > 0 && altUnitSymbol) {
+        if (numerNum > 0 && denomNum > 0) {
+          openingAltQuantity = String(
+            Number(((openQtyNum * denomNum) / numerNum).toFixed(4)),
+          );
+        } else if (convNum > 0) {
+          openingAltQuantity = String(
+            Number((openQtyNum / convNum).toFixed(4)),
+          );
+        }
+      }
 
       sourceLabel = item.name;
+      assertOutboundWritebackPayloadSafe({
+        entityType: "stock_item",
+        name: item.name,
+        action,
+        payload: {
+          name: item.name,
+          baseUnit: resolvedBaseUnit,
+          altUnit: altUnitSymbol,
+          altConversion: item.altConversion,
+          altUnitNumerator: item.altUnitNumerator,
+          altUnitDenominator: item.altUnitDenominator,
+          hsnSac: item.hsnSac,
+          gstRate: item.gstRate,
+          gstSupplyType: item.gstSupplyType,
+          itemType: item.itemType,
+          openingQuantity: item.openingQuantity,
+          openingRate: item.openingRate,
+          openingValue: item.openingValue,
+        },
+      });
       built = buildStockItemWritebackXml({
         targetCompanyName: input.targetCompanyName,
         coridawnId: item.id,
         action,
         name: item.name,
-        baseUnit: unitRow?.symbol ?? "Nos",
+        baseUnit: resolvedBaseUnit,
+        parentGroup: parentGroupName,
         hsnCode: item.hsnSac,
+        hsnDescription: item.hsnDescription,
+        altUnit: altUnitSymbol,
+        altConversion: item.altConversion,
+        altUnitDenominator: item.altUnitDenominator,
+        gstRate: item.gstRate,
+        taxability: item.taxability,
+        gstSupplyType: item.gstSupplyType,
+        valuationMethod: item.valuationMethod,
+        openingQuantity: item.openingQuantity,
+        openingAltQuantity,
+        openingRate: item.openingRate,
+        openingValue: item.openingValue,
       });
     } else {
       const [v] = await tx
@@ -205,7 +287,54 @@ export async function enqueueBridgeWritebackItem(input: {
         )
         .where(eq(schema.voucherLine.voucherId, v.id));
 
+      const stockLines = await tx
+        .select({
+          itemName: schema.voucherStockLine.stockItemName,
+          quantity: schema.voucherStockLine.quantity,
+          billedQuantity: schema.voucherStockLine.billedQuantity,
+          unitSymbol: schema.voucherStockLine.unitSymbol,
+          rate: schema.voucherStockLine.rate,
+          amount: schema.voucherStockLine.amount,
+          godownName: schema.voucherStockLine.godownName,
+          batchName: schema.voucherStockLine.batchName,
+          hsnCode: schema.voucherStockLine.hsnSac,
+          gstRate: schema.voucherStockLine.gstRate,
+          isDeemedPositive: schema.voucherStockLine.isDeemedPositive,
+        })
+        .from(schema.voucherStockLine)
+        .where(eq(schema.voucherStockLine.voucherId, v.id));
+
+      const ledgerEntries = lines.map((l) => ({
+        ledgerName: l.ledgerName ?? l.accountName,
+        debit: String(l.debit),
+        credit: String(l.credit),
+      }));
+      const stockEntries = stockLines.map((s) => ({
+        itemName: s.itemName,
+        quantity: String(s.quantity),
+        billedQuantity: String(s.billedQuantity),
+        unitSymbol: s.unitSymbol ?? "Nos",
+        rate: String(s.rate),
+        amount: String(s.amount),
+        godownName: s.godownName,
+        batchName: s.batchName,
+        hsnCode: s.hsnCode,
+        gstRate: s.gstRate ? String(s.gstRate) : null,
+        isDeemedPositive: s.isDeemedPositive,
+      }));
+
       sourceLabel = v.voucherNumber;
+      assertOutboundWritebackPayloadSafe({
+        entityType: "voucher",
+        name: v.voucherNumber,
+        action,
+        payload: {
+          voucherType: v.voucherTypeName ?? v.voucherType,
+          voucherNumber: v.voucherNumber,
+          ledgerEntries,
+          stockEntries,
+        },
+      });
       built = buildVoucherWritebackXml({
         targetCompanyName: input.targetCompanyName,
         coridawnId: v.id,
@@ -216,11 +345,8 @@ export async function enqueueBridgeWritebackItem(input: {
         voucherNumber: v.voucherNumber,
         partyLedgerName: v.partyName,
         narration: v.narration,
-        ledgerEntries: lines.map((l) => ({
-          ledgerName: l.ledgerName ?? l.accountName,
-          debit: String(l.debit),
-          credit: String(l.credit),
-        })),
+        ledgerEntries,
+        stockEntries,
       });
     }
 

@@ -86,6 +86,14 @@ export function normaliseVoucherType(
 ): string {
   const t = `${typeName} ${baseType ?? ""}`.toLowerCase();
   if (t.includes("memorandum")) return "memorandum";
+  if (t.includes("delivery note") || t.includes("deliverynote"))
+    return "delivery_note";
+  if (t.includes("receipt note") || t.includes("receiptnote"))
+    return "receipt_note";
+  if (t.includes("purchase order") || t.includes("purchaseorder"))
+    return "purchase_order";
+  if (t.includes("stock journal") || t.includes("manufacturing"))
+    return "stock_journal";
   if (t.includes("credit note") || t.includes("creditnote"))
     return "credit_note";
   if (t.includes("debit note") || t.includes("debitnote")) return "debit_note";
@@ -1131,7 +1139,13 @@ async function commitUnits(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
     row: StagedRow;
   }> = [];
 
-  for (const row of rows) {
+  const sortedRows = [...rows].sort((a, b) => {
+    const ap = a.payload as unknown as UnitRecord;
+    const bp = b.payload as unknown as UnitRecord;
+    return (ap.isSimple === false ? 1 : 0) - (bp.isSimple === false ? 1 : 0);
+  });
+
+  for (const row of sortedRows) {
     const payload = row.payload as unknown as UnitRecord;
     const isSimple = payload.isSimple !== false;
     if (!isSimple && (!payload.baseUnit || !payload.additionalUnit)) {
@@ -1159,23 +1173,29 @@ async function commitUnits(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
       additionalUnit: payload.additionalUnit,
       row,
     });
-    committed += 1;
   }
 
+  const resolveUnitId = async (ref: string): Promise<string | null> => {
+    const [found] = (await tx.execute(sql`
+      SELECT id FROM unit
+      WHERE company_id = ${ctx.companyId}
+        AND is_active = true
+        AND (
+          (symbol IS NOT NULL AND public.norm_dup_id(symbol) = public.norm_dup_id(${ref}))
+          OR public.norm_dup_key(name) = public.norm_dup_key(${ref})
+        )
+      ORDER BY created_at ASC
+      LIMIT 1
+    `)) as Array<{ id: string }>;
+    return found?.id ?? null;
+  };
+
   for (const item of parentsToResolve) {
+    let baseUnitId: string | null = null;
+    let secondaryUnitId: string | null = null;
     if (item.baseUnit) {
-      const [base] = (await tx.execute(sql`
-        SELECT id FROM unit
-        WHERE company_id = ${ctx.companyId}
-          AND is_active = true
-          AND (
-            (symbol IS NOT NULL AND public.norm_dup_id(symbol) = public.norm_dup_id(${item.baseUnit}))
-            OR public.norm_dup_key(name) = public.norm_dup_key(${item.baseUnit})
-          )
-        ORDER BY created_at ASC
-        LIMIT 1
-      `)) as Array<{ id: string }>;
-      if (!base) {
+      baseUnitId = await resolveUnitId(item.baseUnit);
+      if (!baseUnitId) {
         await quarantine(
           tx,
           ctx,
@@ -1186,7 +1206,20 @@ async function commitUnits(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
         continue;
       }
     }
+    if (item.additionalUnit) {
+      secondaryUnitId = await resolveUnitId(item.additionalUnit);
+    }
+    if (baseUnitId || secondaryUnitId) {
+      await tx.execute(sql`
+        UPDATE unit SET
+          base_unit_id = COALESCE(${baseUnitId}, base_unit_id),
+          secondary_unit_id = COALESCE(${secondaryUnitId}, secondary_unit_id),
+          updated_at = NOW()
+        WHERE id = ${item.id}
+      `);
+    }
     await markCommitted(tx, item.row.id, item.id);
+    committed += 1;
   }
   return committed;
 }
@@ -1210,6 +1243,11 @@ async function commitStockGroups(
       alias: payload.alias ?? null,
       is_primary:
         !payload.parent || String(payload.parent).toLowerCase() === "primary",
+      should_quantities_be_added: payload.shouldQuantitiesBeAdded ?? true,
+      default_hsn_sac: payload.defaultHsnSac ?? null,
+      default_gst_taxability: payload.defaultGstTaxability ?? null,
+      default_gst_rate: payload.defaultGstRate ?? null,
+      default_valuation_method: payload.defaultValuationMethod ?? null,
     });
     pending.push({
       id,
@@ -1288,14 +1326,36 @@ async function commitCostCentres(
   rows: StagedRow[],
 ) {
   let committed = 0;
+  const pending: Array<{
+    id: string;
+    parentName: string | null;
+    row: StagedRow;
+  }> = [];
   for (const row of rows) {
     const payload = row.payload as unknown as CostCentreRecord;
     const id = await upsertSimpleMaster(tx, ctx, "cost_centre", row, {
       parent_name: payload.parent ?? null,
       alias: payload.alias ?? null,
     });
-    await markCommitted(tx, row.id, id);
+    pending.push({ id, parentName: payload.parent ?? null, row });
     committed += 1;
+  }
+  const allCentres = (await tx.execute(sql`
+    SELECT id, name FROM cost_centre WHERE company_id = ${ctx.companyId}
+  `)) as Array<{ id: string; name: string }>;
+  const byName = new Map(allCentres.map((c) => [normaliseKey(c.name), c.id]));
+  for (const item of pending) {
+    const cleaned = item.parentName?.trim() || null;
+    const parentId =
+      cleaned && normaliseKey(cleaned) !== "primary"
+        ? byName.get(normaliseKey(cleaned))
+        : null;
+    if (parentId && parentId !== item.id) {
+      await tx.execute(
+        sql`UPDATE cost_centre SET parent_id = ${parentId}, updated_at = NOW() WHERE id = ${item.id}`,
+      );
+    }
+    await markCommitted(tx, item.row.id, item.id);
   }
   return committed;
 }
@@ -1341,8 +1401,19 @@ async function commitVoucherTypes(
 
 async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
   const groups = (await tx.execute(sql`
-    SELECT id, name FROM stock_group WHERE company_id = ${ctx.companyId}
-  `)) as Array<{ id: string; name: string }>;
+    SELECT id, name, parent_id,
+           default_hsn_sac, default_gst_taxability, default_gst_rate::text,
+           default_valuation_method
+    FROM stock_group WHERE company_id = ${ctx.companyId}
+  `)) as Array<{
+    id: string;
+    name: string;
+    parent_id: string | null;
+    default_hsn_sac: string | null;
+    default_gst_taxability: string | null;
+    default_gst_rate: string | null;
+    default_valuation_method: string | null;
+  }>;
   const categories = (await tx.execute(sql`
     SELECT id, name FROM stock_category WHERE company_id = ${ctx.companyId}
   `)) as Array<{ id: string; name: string }>;
@@ -1354,6 +1425,27 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
   `)) as Array<{ id: string; name: string }>;
 
   const groupMap = new Map(groups.map((g) => [normaliseKey(g.name), g.id]));
+  const groupById = new Map(groups.map((g) => [g.id, g]));
+  const resolveGroupDefaults = (groupId: string | null) => {
+    let curId = groupId;
+    const visited = new Set<string>();
+    let hsn: string | null = null;
+    let gstRate: string | null = null;
+    let taxability: string | null = null;
+    let valMethod: string | null = null;
+    while (curId && !visited.has(curId)) {
+      visited.add(curId);
+      const g = groupById.get(curId);
+      if (!g) break;
+      hsn ??= g.default_hsn_sac;
+      gstRate ??= g.default_gst_rate;
+      taxability ??= g.default_gst_taxability;
+      valMethod ??= g.default_valuation_method;
+      curId = g.parent_id;
+    }
+    return { hsn, gstRate, taxability, valMethod };
+  };
+
   const categoryMap = new Map(
     categories.map((c) => [normaliseKey(c.name), c.id]),
   );
@@ -1368,6 +1460,43 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
       if (symId && !unitMap.has(symId)) unitMap.set(symId, unit.id);
     }
   }
+  const ensureUnitId = async (
+    rawUnitName: string | undefined,
+  ): Promise<string | null> => {
+    const clean = rawUnitName?.trim();
+    if (!clean || clean.toLowerCase() === "not applicable") return null;
+    const existingUnitId =
+      unitMap.get(normaliseKey(clean)) ??
+      unitMap.get(normAlphaNumId(clean)) ??
+      null;
+    if (existingUnitId) return existingUnitId;
+    const insertedUnits = (await tx.execute(sql`
+      INSERT INTO unit (company_id, name, symbol, is_simple, is_active, import_job_id)
+      VALUES (${ctx.companyId}, ${clean}, ${clean}, true, true, ${ctx.jobId})
+      ON CONFLICT DO NOTHING
+      RETURNING id
+    `)) as Array<{ id: string }>;
+    let resolvedId = insertedUnits[0]?.id ?? null;
+    if (!resolvedId) {
+      const refetch = (await tx.execute(sql`
+        SELECT id FROM unit
+        WHERE company_id = ${ctx.companyId}
+          AND is_active = true
+          AND (
+            (symbol IS NOT NULL AND public.norm_dup_id(symbol) = public.norm_dup_id(${clean}))
+            OR public.norm_dup_key(name) = public.norm_dup_key(${clean})
+          )
+        LIMIT 1
+      `)) as Array<{ id: string }>;
+      resolvedId = refetch[0]?.id ?? null;
+    }
+    if (resolvedId) {
+      unitMap.set(normaliseKey(clean), resolvedId);
+      const idKey = normAlphaNumId(clean);
+      if (idKey) unitMap.set(idKey, resolvedId);
+    }
+    return resolvedId;
+  };
   const godownMap = new Map(godowns.map((g) => [normaliseKey(g.name), g.id]));
 
   let committed = 0;
@@ -1395,14 +1524,30 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
     const groupId = groupName
       ? (groupMap.get(normaliseKey(groupName)) ?? null)
       : null;
+    const groupDefaults = resolveGroupDefaults(groupId);
     const categoryId = payload.category
       ? (categoryMap.get(normaliseKey(payload.category)) ?? null)
       : null;
-    const unitId = payload.baseUnit
-      ? (unitMap.get(normaliseKey(payload.baseUnit)) ??
-        unitMap.get(normAlphaNumId(payload.baseUnit)) ??
-        null)
-      : null;
+    const unitId = await ensureUnitId(payload.baseUnit);
+    const alternateUnitId = await ensureUnitId(payload.altUnit);
+
+    const effectiveHsnSac =
+      (payload.hsnSource === "group_or_company" && !payload.hsnSac
+        ? groupDefaults.hsn
+        : (payload.hsnSac ?? groupDefaults.hsn)) ?? null;
+    const effectiveGstRate = payload.gstRate ?? groupDefaults.gstRate ?? null;
+    const effectiveTaxability = (payload.taxability ??
+      groupDefaults.taxability ??
+      "taxable") as "taxable" | "exempt" | "nil_rated" | "non_gst";
+    const effectiveValuation =
+      payload.valuationMethod ?? groupDefaults.valMethod ?? "weighted_average";
+    const isService =
+      payload.itemType === "service" ||
+      payload.gstSupplyType === "services" ||
+      Boolean(effectiveHsnSac && /^99\d{2,6}$/.test(effectiveHsnSac));
+    const itemType = isService ? "service" : "stock";
+    const gstSupplyType =
+      payload.gstSupplyType ?? (isService ? "services" : "goods");
 
     const qtyDec = new Decimal(payload.openingQuantity ?? "0");
     const valDec = new Decimal(payload.openingValue ?? "0");
@@ -1471,10 +1616,23 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
       unit_id: unitId,
       base_unit: payload.baseUnit ?? null,
       alt_unit: payload.altUnit ?? null,
+      alternate_unit_id: alternateUnitId,
       alt_conversion: payload.altConversion ?? null,
-      hsn_sac: payload.hsnSac ?? null,
-      gst_rate: payload.gstRate ?? null,
-      gst_supply_type: payload.gstSupplyType ?? null,
+      alt_unit_numerator: payload.altUnitNumerator ?? null,
+      alt_unit_denominator: payload.altUnitDenominator ?? null,
+      hsn_sac: effectiveHsnSac,
+      hsn_description: payload.hsnDescription ?? null,
+      gst_rate: effectiveGstRate,
+      gst_supply_type: gstSupplyType,
+      taxability: effectiveTaxability,
+      is_exempt: effectiveTaxability === "exempt",
+      is_nil_rated: effectiveTaxability === "nil_rated",
+      is_non_gst: effectiveTaxability === "non_gst",
+      reverse_charge: payload.reverseCharge ?? false,
+      cess_rate: payload.cessRate ?? "0.00",
+      tax_effective_from: payload.taxEffectiveFrom ?? null,
+      item_type: itemType,
+      valuation_method: effectiveValuation,
       mrp: payload.mrp ?? null,
       reorder_level: payload.reorderLevel ?? null,
       minimum_order_qty: payload.minimumOrderQty ?? null,
@@ -1498,8 +1656,17 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
           stock_category_id = ${values.stock_category_id},
           stock_category_name = ${values.stock_category_name}, unit_id = ${values.unit_id},
           base_unit = ${values.base_unit}, alt_unit = ${values.alt_unit},
-          alt_conversion = ${values.alt_conversion}, hsn_sac = ${values.hsn_sac},
+          alternate_unit_id = ${values.alternate_unit_id},
+          alt_conversion = ${values.alt_conversion},
+          alt_unit_numerator = ${values.alt_unit_numerator},
+          alt_unit_denominator = ${values.alt_unit_denominator},
+          hsn_sac = ${values.hsn_sac}, hsn_description = ${values.hsn_description},
           gst_rate = ${values.gst_rate}, gst_supply_type = ${values.gst_supply_type},
+          taxability = ${values.taxability},
+          is_exempt = ${values.is_exempt}, is_nil_rated = ${values.is_nil_rated},
+          is_non_gst = ${values.is_non_gst}, reverse_charge = ${values.reverse_charge},
+          cess_rate = ${values.cess_rate}, tax_effective_from = ${values.tax_effective_from},
+          item_type = ${values.item_type}, valuation_method = ${values.valuation_method},
           mrp = ${values.mrp}, reorder_level = ${values.reorder_level},
           minimum_order_qty = ${values.minimum_order_qty},
           opening_quantity = ${values.opening_quantity}, opening_rate = ${values.opening_rate},
@@ -1515,15 +1682,22 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
       const [inserted] = (await tx.execute(sql`
         INSERT INTO stock_item
           (company_id, name, alias, description, stock_group_id, stock_group_name,
-           stock_category_id, stock_category_name, unit_id, base_unit, alt_unit, alt_conversion,
-           hsn_sac, gst_rate, gst_supply_type, mrp, reorder_level, minimum_order_qty,
+           stock_category_id, stock_category_name, unit_id, base_unit, alt_unit, alternate_unit_id,
+           alt_conversion, alt_unit_numerator, alt_unit_denominator,
+           hsn_sac, hsn_description, gst_rate, gst_supply_type, taxability,
+           is_exempt, is_nil_rated, is_non_gst, reverse_charge, cess_rate, tax_effective_from,
+           item_type, valuation_method, mrp, reorder_level, minimum_order_qty,
            opening_quantity, opening_rate, opening_value, is_batch_wise, is_serial_wise,
            standard_cost, standard_selling_price, tally_guid, import_job_id)
         VALUES
           (${ctx.companyId}, ${name}, ${values.alias}, ${values.description}, ${values.stock_group_id},
            ${values.stock_group_name}, ${values.stock_category_id}, ${values.stock_category_name},
-           ${values.unit_id}, ${values.base_unit}, ${values.alt_unit}, ${values.alt_conversion},
-           ${values.hsn_sac}, ${values.gst_rate}, ${values.gst_supply_type}, ${values.mrp},
+           ${values.unit_id}, ${values.base_unit}, ${values.alt_unit}, ${values.alternate_unit_id},
+           ${values.alt_conversion}, ${values.alt_unit_numerator}, ${values.alt_unit_denominator},
+           ${values.hsn_sac}, ${values.hsn_description}, ${values.gst_rate}, ${values.gst_supply_type},
+           ${values.taxability}, ${values.is_exempt}, ${values.is_nil_rated}, ${values.is_non_gst},
+           ${values.reverse_charge}, ${values.cess_rate}, ${values.tax_effective_from},
+           ${values.item_type}, ${values.valuation_method}, ${values.mrp},
            ${values.reorder_level}, ${values.minimum_order_qty}, ${values.opening_quantity},
            ${values.opening_rate}, ${values.opening_value}, ${values.is_batch_wise},
            ${values.is_serial_wise}, ${values.standard_cost}, ${values.standard_selling_price},
@@ -1534,20 +1708,51 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
       id = inserted.id;
     }
 
+    if (
+      unitId &&
+      alternateUnitId &&
+      alternateUnitId !== unitId &&
+      values.alt_conversion &&
+      new Decimal(values.alt_conversion).gt(0)
+    ) {
+      await tx.execute(sql`
+        INSERT INTO item_unit_conversion
+          (company_id, item_id, alt_unit_id, base_unit_id, factor, role, sort_order)
+        VALUES
+          (${ctx.companyId}, ${id}, ${alternateUnitId}, ${unitId},
+           ${values.alt_conversion}::numeric, 'both', 0)
+        ON CONFLICT (company_id, item_id, alt_unit_id)
+        DO UPDATE SET
+          base_unit_id = EXCLUDED.base_unit_id,
+          factor = EXCLUDED.factor,
+          updated_at = NOW()
+      `);
+    }
+
     await tx.execute(sql`
       DELETE FROM stock_opening WHERE stock_item_id = ${id} AND company_id = ${ctx.companyId}
+    `);
+    await tx.execute(sql`
+      DELETE FROM stock_movement
+      WHERE stock_item_id = ${id} AND company_id = ${ctx.companyId} AND kind = 'opening'
     `);
     const openings =
       payload.openings && payload.openings.length > 0
         ? payload.openings.map((op) => {
-            const opVal = new Decimal(op.value ?? "0");
             const opQty = new Decimal(op.quantity ?? "0");
+            const rawVal = new Decimal(op.value ?? "0");
+            let opVal = rawVal.isNegative() ? rawVal.abs() : rawVal;
+            let opRate = new Decimal(op.rate ?? "0");
+            if (opVal.isZero() && !opQty.isZero() && !opRate.isZero()) {
+              opVal = opQty.times(opRate);
+            } else if (opRate.isZero() && !opQty.isZero() && !opVal.isZero()) {
+              opRate = opVal.div(opQty.abs());
+            }
             return {
               ...op,
               quantity: opQty.toFixed(4),
-              value: opVal.isNegative()
-                ? opVal.abs().toFixed(2)
-                : opVal.toFixed(2),
+              rate: opRate.toFixed(2),
+              value: opVal.toFixed(2),
             };
           })
         : !qtyDec.isZero()
@@ -1560,7 +1765,8 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
               },
             ]
           : [];
-    for (const opening of openings) {
+    for (let opIdx = 0; opIdx < openings.length; opIdx += 1) {
+      const opening = openings[opIdx]!;
       const godownId = opening.godown
         ? (godownMap.get(normaliseKey(opening.godown)) ?? null)
         : (godownMap.get(normaliseKey("Main Location")) ?? null);
@@ -1578,16 +1784,21 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
         await tx.execute(sql`
           INSERT INTO stock_movement
             (company_id, stock_item_id, godown_id, direction, kind, quantity, rate, value,
+             batch_name, serial_number, manufacturing_date, expiry_date,
              occurred_on, idempotency_key)
           VALUES
             (${ctx.companyId}, ${id}, ${godownId}, 'in', 'opening',
              ${opening.quantity}::numeric, ${opening.rate}::numeric, ${opening.value}::numeric,
+             ${opening.batch ?? null}, ${opening.serial ?? null},
+             ${opening.manufacturingDate ?? null}, ${opening.expiryDate ?? null},
              COALESCE((SELECT start_date FROM fiscal_year WHERE company_id = ${ctx.companyId} ORDER BY start_date ASC LIMIT 1), CURRENT_DATE),
-             ${`opening:${id}:${godownId ?? "primary"}`})
+             ${`opening:${id}:${godownId ?? "primary"}:${opIdx}`})
           ON CONFLICT (company_id, idempotency_key) DO UPDATE SET
             quantity = EXCLUDED.quantity,
             rate = EXCLUDED.rate,
-            value = EXCLUDED.value
+            value = EXCLUDED.value,
+            batch_name = EXCLUDED.batch_name,
+            serial_number = EXCLUDED.serial_number
         `);
       }
     }
@@ -1858,6 +2069,9 @@ async function commitVouchers(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
         sql`DELETE FROM voucher_tax_line WHERE voucher_id = ${voucherId}`,
       );
       await tx.execute(
+        sql`DELETE FROM stock_movement WHERE company_id = ${ctx.companyId} AND voucher_id = ${voucherId}`,
+      );
+      await tx.execute(
         sql`DELETE FROM voucher_line WHERE voucher_id = ${voucherId}`,
       );
     } else {
@@ -1922,7 +2136,17 @@ async function commitVouchers(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
       }
     }
 
-    for (const stock of payload.stockEntries) {
+    const affectsStock =
+      !payload.isCancelled &&
+      !payload.isOptional &&
+      !payload.isPostDated &&
+      voucherType !== "memorandum" &&
+      voucherType !== "purchase_order";
+    const inwardTypes = new Set(["purchase", "credit_note", "receipt_note"]);
+
+    for (let sIdx = 0; sIdx < payload.stockEntries.length; sIdx += 1) {
+      const stock = payload.stockEntries[sIdx]!;
+      const stockItemId = itemMap.get(stock.item) ?? null;
       const [godown] = stock.godown
         ? ((await tx.execute(sql`
             SELECT id FROM godown WHERE company_id = ${ctx.companyId} AND lower(name) = lower(${stock.godown})
@@ -1935,13 +2159,46 @@ async function commitVouchers(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
            serial_number, quantity, billed_quantity, unit_symbol, rate, amount, discount, hsn_sac,
            gst_rate, is_deemed_positive, narration, import_job_id)
         VALUES
-          (${ctx.companyId}, ${voucherId}, ${itemMap.get(stock.item) ?? null}, ${stock.item},
+          (${ctx.companyId}, ${voucherId}, ${stockItemId}, ${stock.item},
            ${godown?.id ?? null}, ${stock.godown ?? null}, ${stock.batch ?? null},
            ${stock.serial ?? null}, ${stock.quantity}, ${stock.billedQuantity}, ${stock.unit ?? null},
            ${stock.rate}, ${stock.amount}, ${stock.discount ?? "0.00"}, ${stock.hsnSac ?? null},
            ${stock.gstRate ?? null}, ${stock.isDeemedPositive ?? null}, ${stock.narration ?? null},
            ${ctx.jobId})
       `);
+
+      const moveQty = new Decimal(stock.quantity || "0").abs();
+      if (affectsStock && stockItemId && moveQty.gt(0)) {
+        const outwardTypes = new Set(["sales", "debit_note", "delivery_note"]);
+        const direction = inwardTypes.has(voucherType)
+          ? "in"
+          : outwardTypes.has(voucherType)
+            ? "out"
+            : stock.isDeemedPositive
+              ? "in"
+              : "out";
+        const moveKind =
+          voucherType === "stock_journal" ? "transfer" : "document";
+        const moveVal = new Decimal(stock.amount || "0").abs().toFixed(2);
+        const moveRate = new Decimal(stock.rate || "0").abs().toFixed(2);
+        await tx.execute(sql`
+          INSERT INTO stock_movement
+            (company_id, stock_item_id, godown_id, direction, kind, quantity, rate, value,
+             occurred_on, voucher_id, batch_name, serial_number, idempotency_key)
+          VALUES
+            (${ctx.companyId}, ${stockItemId}, ${godown?.id ?? null}, ${direction},
+             ${moveKind}, ${moveQty.toFixed(4)}::numeric, ${moveRate}::numeric, ${moveVal}::numeric,
+             ${payload.date}::date, ${voucherId}, ${stock.batch ?? null}, ${stock.serial ?? null},
+             ${`voucher:${voucherId}:${sIdx}`})
+          ON CONFLICT (company_id, idempotency_key) DO UPDATE SET
+            direction = EXCLUDED.direction,
+            kind = EXCLUDED.kind,
+            quantity = EXCLUDED.quantity,
+            rate = EXCLUDED.rate,
+            value = EXCLUDED.value,
+            occurred_on = EXCLUDED.occurred_on
+        `);
+      }
     }
 
     for (const tax of payload.taxDetails) {
