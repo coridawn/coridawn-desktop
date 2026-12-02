@@ -148,7 +148,7 @@ export function CompanionModal({
                   6-digit PIN fallback
                 </span>
                 <div
-                  className="font-mono text-2xl font-semibold tracking-widest text-foreground tabular-nums"
+                  className="text-2xl font-semibold tracking-widest text-foreground tabular-nums"
                   data-testid="companion-pin-display"
                 >
                   {companionSession?.pin ?? "------"}
@@ -246,7 +246,7 @@ export function CompanionModal({
                             </span>
                           </div>
                           {item.payloadText ? (
-                            <span className="truncate font-mono text-xs text-muted-foreground">
+                            <span className="truncate text-xs tabular-nums text-muted-foreground">
                               {item.payloadText}
                             </span>
                           ) : null}

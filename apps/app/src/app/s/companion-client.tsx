@@ -1270,7 +1270,7 @@ export function CompanionClient({ initialToken }: { initialToken?: string }) {
                             </Badge>
                           ) : null}
                         </div>
-                        <span className="truncate font-mono text-xs text-foreground">
+                        <span className="truncate text-xs text-foreground tabular-nums">
                           {row.payloadLabel}
                         </span>
                         {row.errorMessage ? (

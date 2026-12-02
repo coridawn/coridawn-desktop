@@ -280,7 +280,7 @@ export function SmartScanActionCard({
                 : (resolution?.title ?? "Ready to act on scan")}
             </CardTitle>
             <CardDescription className="flex flex-col gap-0.5 text-xs">
-              <span className="truncate font-mono text-foreground/80">
+              <span className="truncate tabular-nums text-foreground/80">
                 {rawValue.length > 56 ? `${rawValue.slice(0, 56)}…` : rawValue}
               </span>
               {resolution?.subtitle ? (
