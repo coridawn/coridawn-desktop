@@ -1,6 +1,9 @@
 package tally
 
 import (
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 )
@@ -48,8 +51,8 @@ func TestExtractTagValues(t *testing.T) {
         <COMPANY NAME="Acme Pvt Ltd">
           <NAME TYPE="String">Acme Pvt Ltd</NAME>
           <BOOKSFROM TYPE="Date">1-4-2025</BOOKSFROM>
-          <GSTREGNUMBER TYPE="String">27AABCU9603R1ZX</GSTREGNUMBER>
-          <INCOMETAXNUMBER TYPE="String">AABCU9603R</INCOMETAXNUMBER>
+          <GSTREGNUMBER TYPE="String">27SYNTH0000A1Z0</GSTREGNUMBER>
+          <INCOMETAXNUMBER TYPE="String">SYNTH0000A</INCOMETAXNUMBER>
           <STATENAME TYPE="String">Maharashtra</STATENAME>
           <BASECURRENCYNAME TYPE="String">Indian Rupees</BASECURRENCYNAME>
         </COMPANY>
@@ -75,8 +78,8 @@ func TestExtractTagValues(t *testing.T) {
 	check("COMPANYNAME", "Acme Pvt Ltd") // same tag, different case → normalised
 	check("NAME", "Acme Pvt Ltd")
 	check("BOOKSFROM", "1-4-2025")
-	check("GSTREGNUMBER", "27AABCU9603R1ZX")
-	check("INCOMETAXNUMBER", "AABCU9603R")
+	check("GSTREGNUMBER", "27SYNTH0000A1Z0")
+	check("INCOMETAXNUMBER", "SYNTH0000A")
 	check("STATENAME", "Maharashtra")
 	check("BASECURRENCYNAME", "Indian Rupees")
 }
@@ -169,8 +172,8 @@ func TestGetCompanyProfileParse(t *testing.T) {
           <STATENAME TYPE="String">Maharashtra</STATENAME>
           <BOOKSFROM TYPE="Date">1-4-2025</BOOKSFROM>
           <STARTINGFROM TYPE="Date">1-4-2025</STARTINGFROM>
-          <GSTREGNUMBER TYPE="String">27AABCU9603R1ZX</GSTREGNUMBER>
-          <INCOMETAXNUMBER TYPE="String">AABCU9603R</INCOMETAXNUMBER>
+          <GSTREGNUMBER TYPE="String">27SYNTH0000A1Z0</GSTREGNUMBER>
+          <INCOMETAXNUMBER TYPE="String">SYNTH0000A</INCOMETAXNUMBER>
           <BASECURRENCYNAME TYPE="String">Indian Rupees</BASECURRENCYNAME>
         </COMPANY>
       </TALLYMESSAGE>
@@ -201,10 +204,10 @@ func TestGetCompanyProfileParse(t *testing.T) {
 	if info.StateName != "Maharashtra" {
 		t.Errorf("StateName = %q", info.StateName)
 	}
-	if info.GSTIN != "27AABCU9603R1ZX" {
+	if info.GSTIN != "27SYNTH0000A1Z0" {
 		t.Errorf("GSTIN = %q", info.GSTIN)
 	}
-	if info.PAN != "AABCU9603R" {
+	if info.PAN != "SYNTH0000A" {
 		t.Errorf("PAN = %q", info.PAN)
 	}
 	if info.BooksBegin != "2025-04-01" {
@@ -212,5 +215,43 @@ func TestGetCompanyProfileParse(t *testing.T) {
 	}
 	if info.Currency != "Indian Rupees" {
 		t.Errorf("Currency = %q", info.Currency)
+	}
+}
+
+func TestGetCompanyProfileTaxUnitGSTINFallback(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		reqStr := string(body)
+		w.WriteHeader(http.StatusOK)
+		if strings.Contains(reqStr, "TaxUnitCollection") {
+			_, _ = w.Write([]byte(`<ENVELOPE><BODY><DATA><COLLECTION>
+				<TAXUNIT NAME="Default Tax Unit">
+					<NAME TYPE="String">Default Tax Unit</NAME>
+					<GSTIN TYPE="String">27SYNTH0000A1Z0</GSTIN>
+				</TAXUNIT>
+			</COLLECTION></DATA></BODY></ENVELOPE>`))
+			return
+		}
+		_, _ = w.Write([]byte(`<ENVELOPE><BODY><DATA><TALLYMESSAGE>
+			<COMPANY NAME="Synthetic Co">
+				<NAME TYPE="String">Synthetic Co</NAME>
+				<BOOKSFROM TYPE="Date">1-4-2026</BOOKSFROM>
+				<STATENAME TYPE="String">Maharashtra</STATENAME>
+			</COMPANY>
+		</TALLYMESSAGE></DATA></BODY></ENVELOPE>`))
+	}))
+	defer srv.Close()
+
+	c := NewClient(srv.URL)
+	c.ThrottlePause = 0
+	info, err := c.GetCompanyProfile("Synthetic Co")
+	if err != nil {
+		t.Fatalf("GetCompanyProfile failed: %v", err)
+	}
+	if info.GSTIN != "27SYNTH0000A1Z0" {
+		t.Fatalf("GSTIN = %q, want %q from <GSTIN> fallback", info.GSTIN, "27SYNTH0000A1Z0")
+	}
+	if info.PAN != "SYNTH0000A" {
+		t.Fatalf("PAN = %q, want %q derived from GSTIN", info.PAN, "SYNTH0000A")
 	}
 }

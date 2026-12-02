@@ -24,6 +24,10 @@ import {
   GST_STATE_MAP,
   validateGstin,
 } from "@indisoftpro/tax";
+import {
+  createBridgeBatchFromStagedImportInTx,
+  isBridgeV2UnifiedOnboardingEnabled,
+} from "../bridge/staging";
 import { createPartyService } from "../parties";
 import { createStockMasters } from "../stock/masters";
 import { ENTRY_FLOWS, createTransactionService } from "../transactions";
@@ -63,103 +67,105 @@ const BUSINESS_CONSTITUTIONS = [
 
 const CONSTITUTION_SET = new Set<string>(BUSINESS_CONSTITUTIONS);
 
-export const onboardCompanySchema = z.object({
-  idempotencyKey: optionalTrimmed(120),
-  legalName: z
-    .string()
-    .trim()
-    .min(2, "Business / Legal name must be at least 2 characters")
-    .max(200),
-  tradeName: optionalTrimmed(200),
-  businessConstitution: z.enum(BUSINESS_CONSTITUTIONS).optional(),
-  constitutionOther: optionalTrimmed(120),
-  businessType: z.string().trim().min(1).max(60).default("retail"),
-  handle: optionalTrimmed(60),
-  selectedIndustries: z.array(z.string().trim().max(60)).max(20).optional(),
-  selectedGoals: z.array(z.string().trim().max(60)).max(20).optional(),
-  seedSampleData: z.boolean().optional().default(false),
-  gstRegistrationType: z
-    .enum(["regular", "composition", "unregistered"])
-    .default("regular"),
-  gstin: optionalTrimmed(15),
-  pan: optionalTrimmed(10),
-  stateCode: z.preprocess(
-    (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
-    z
+export const onboardCompanySchema = z
+  .object({
+    idempotencyKey: optionalTrimmed(120),
+    legalName: z
       .string()
       .trim()
-      .regex(/^\d{2}$/, "Select a valid 2-digit Indian state/UT")
-      .optional(),
-  ),
-  address: optionalTrimmed(500),
-  city: optionalTrimmed(100),
-  pincode: z.preprocess(
-    (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
-    z
+      .min(2, "Business / Legal name must be at least 2 characters")
+      .max(200),
+    tradeName: optionalTrimmed(200),
+    businessConstitution: z.enum(BUSINESS_CONSTITUTIONS).optional(),
+    constitutionOther: optionalTrimmed(120),
+    businessType: z.string().trim().min(1).max(60).default("retail"),
+    handle: optionalTrimmed(60),
+    selectedIndustries: z.array(z.string().trim().max(60)).max(20).optional(),
+    selectedGoals: z.array(z.string().trim().max(60)).max(20).optional(),
+    seedSampleData: z.boolean().optional().default(false),
+    gstRegistrationType: z
+      .enum(["regular", "composition", "unregistered"])
+      .default("regular"),
+    gstin: optionalTrimmed(15),
+    pan: optionalTrimmed(10),
+    stateCode: z.preprocess(
+      (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+      z
+        .string()
+        .trim()
+        .regex(/^\d{2}$/, "Select a valid 2-digit Indian state/UT")
+        .optional(),
+    ),
+    address: optionalTrimmed(500),
+    city: optionalTrimmed(100),
+    pincode: z.preprocess(
+      (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+      z
+        .string()
+        .trim()
+        .regex(/^\d{6}$/, "Pin code must be 6 digits")
+        .optional(),
+    ),
+    email: z.preprocess(
+      (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+      z.string().trim().email("Enter a valid email address").optional(),
+    ),
+    phone: optionalTrimmed(60),
+    fyStart: z
       .string()
       .trim()
-      .regex(/^\d{6}$/, "Pin code must be 6 digits")
-      .optional(),
-  ),
-  email: z.preprocess(
-    (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
-    z.string().trim().email("Enter a valid email address").optional(),
-  ),
-  phone: optionalTrimmed(60),
-  fyStart: z
-    .string()
-    .trim()
-    .regex(isoDateRegex, "Financial year start must be YYYY-MM-DD")
-    .default("2026-04-01"),
-  booksBeginDate: z.preprocess(
-    (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
-    z
-      .string()
-      .trim()
-      .regex(isoDateRegex, "Books beginning date must be YYYY-MM-DD")
-      .optional(),
-  ),
-  enableGodowns: z.boolean().default(false),
-  defaultInvoicePrefix: optionalTrimmed(24),
-  currency: z.string().trim().min(3).max(6).default("INR"),
-  numberFormat: z.enum(["indian", "international"]).default("indian"),
-  logoUrl: optionalTrimmed(250_000),
-  logoSeed: optionalTrimmed(120),
-  importSource: z
-    .enum(["fresh", "tally_bridge", "tally_xml", "busy_xml", "csv"])
-    .default("fresh"),
-  importJobId: z.preprocess(
-    (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
-    z.string().uuid().optional(),
-  ),
-  autoCommitImport: z.boolean().default(true),
-  // Step A3: Banking & Opening Balances
-  bankName: optionalTrimmed(120),
-  bankAccountNumber: optionalTrimmed(32),
-  bankIfsc: z.preprocess(
-    (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
-    z
-      .string()
-      .trim()
-      .toUpperCase()
-      .regex(/^[A-Z]{4}0[A-Z0-9]{6}$/, "Enter a valid 11-character IFSC code")
-      .optional(),
-  ),
-  upiId: optionalTrimmed(120),
-  openingBankBalance: optionalMoney,
-  openingCashBalance: optionalMoney,
-}).superRefine((val, ctx) => {
-  if (
-    val.businessConstitution === "others" &&
-    (!val.constitutionOther || val.constitutionOther.trim().length === 0)
-  ) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      path: ["constitutionOther"],
-      message: "Specify the business constitution when selecting Others.",
-    });
-  }
-});
+      .regex(isoDateRegex, "Financial year start must be YYYY-MM-DD")
+      .default("2026-04-01"),
+    booksBeginDate: z.preprocess(
+      (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+      z
+        .string()
+        .trim()
+        .regex(isoDateRegex, "Books beginning date must be YYYY-MM-DD")
+        .optional(),
+    ),
+    enableGodowns: z.boolean().default(false),
+    defaultInvoicePrefix: optionalTrimmed(24),
+    currency: z.string().trim().min(3).max(6).default("INR"),
+    numberFormat: z.enum(["indian", "international"]).default("indian"),
+    logoUrl: optionalTrimmed(250_000),
+    logoSeed: optionalTrimmed(120),
+    importSource: z
+      .enum(["fresh", "tally_bridge", "tally_xml", "busy_xml", "csv"])
+      .default("fresh"),
+    importJobId: z.preprocess(
+      (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+      z.string().uuid().optional(),
+    ),
+    autoCommitImport: z.boolean().default(true),
+    // Step A3: Banking & Opening Balances
+    bankName: optionalTrimmed(120),
+    bankAccountNumber: optionalTrimmed(32),
+    bankIfsc: z.preprocess(
+      (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+      z
+        .string()
+        .trim()
+        .toUpperCase()
+        .regex(/^[A-Z]{4}0[A-Z0-9]{6}$/, "Enter a valid 11-character IFSC code")
+        .optional(),
+    ),
+    upiId: optionalTrimmed(120),
+    openingBankBalance: optionalMoney,
+    openingCashBalance: optionalMoney,
+  })
+  .superRefine((val, ctx) => {
+    if (
+      val.businessConstitution === "others" &&
+      (!val.constitutionOther || val.constitutionOther.trim().length === 0)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["constitutionOther"],
+        message: "Specify the business constitution when selecting Others.",
+      });
+    }
+  });
 
 export type OnboardCompanyInput = z.input<typeof onboardCompanySchema>;
 export type ParsedOnboardCompanyInput = z.infer<typeof onboardCompanySchema>;
@@ -252,9 +258,7 @@ export async function provisionOnboardedCompany(params: {
       ? input.constitutionOther?.trim() || null
       : null;
   if (input.businessConstitution === "others" && !resolvedConstitutionOther) {
-    throw new Error(
-      "Specify the business constitution when selecting Others.",
-    );
+    throw new Error("Specify the business constitution when selecting Others.");
   }
   const storedBusinessType = input.businessConstitution ?? input.businessType;
 
@@ -642,7 +646,6 @@ export async function provisionOnboardedCompany(params: {
           jobId: input.importJobId,
           userId,
           companyId,
-          autoBalanceOpening: true,
         });
         const mastersCommitted = importRes.entities.reduce(
           (acc, e) => acc + e.committed,
@@ -652,6 +655,17 @@ export async function provisionOnboardedCompany(params: {
           mastersCommitted,
           vouchersCommitted: importRes.vouchers.committed,
         };
+      }
+
+      if (isBridgeV2UnifiedOnboardingEnabled()) {
+        await createBridgeBatchFromStagedImportInTx(tx as never, {
+          companyId,
+          userId,
+          importJobId: input.importJobId,
+          sourceKind: "initial",
+          committed: Boolean(input.autoCommitImport),
+          emitNotification: !input.autoCommitImport,
+        });
       }
     }
 
@@ -969,7 +983,9 @@ async function seedSampleCompanyData(params: {
   const moneyInFlow = ENTRY_FLOWS.find((f) => f.id === "money-in");
   const moneyOutFlow = ENTRY_FLOWS.find((f) => f.id === "money-out");
   const saleReturnFlow = ENTRY_FLOWS.find((f) => f.id === "sale-return");
-  const purchaseReturnFlow = ENTRY_FLOWS.find((f) => f.id === "purchase-return");
+  const purchaseReturnFlow = ENTRY_FLOWS.find(
+    (f) => f.id === "purchase-return",
+  );
   const adjustmentFlow = ENTRY_FLOWS.find((f) => f.id === "adjustment");
 
   // 1. Purchase Bills (intra-state + inter-state IGST)

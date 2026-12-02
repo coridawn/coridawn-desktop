@@ -1,0 +1,1592 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Coridawn Bridge</title>
+  <style>
+    :root {
+      color-scheme: light;
+      /* Coridawn OKLCH Tokens (derived from packages/ui/src/styles/globals.css) */
+      --stone-50: oklch(97.57% 0.0056 103.69);
+      --stone-100: oklch(95.43% 0.011 103.69);
+      --stone-200: oklch(91.86% 0.02 103.69);
+      --stone-300: oklch(85.71% 0.019 103.46);
+      --stone-500: oklch(67.32% 0.0158 106.82);
+      --stone-600: oklch(54.96% 0.0121 106.79);
+      --stone-700: oklch(42.56% 0.0097 106.8);
+      --stone-800: oklch(30.38% 0.007 106.81);
+      --stone-900: oklch(17.68% 0.004 106.8);
+
+      --sky-800: oklch(32.2% 0.0488 236.48);
+      --sky-900: oklch(19.98% 0.0306 236.41);
+      --sky-950: oklch(15.58% 0.0245 236.41);
+      --azure-50: oklch(96.94% 0.0146 251.07);
+      --azure-600: oklch(51.58% 0.1083 241.64);
+      --azure-700: oklch(39.23% 0.0831 241.96);
+      --lime-300: oklch(87.26% 0.1652 130.4);
+      --lime-400: oklch(81% 0.1898 130.07);
+      --lime-950: oklch(15.95% 0.0376 129.41);
+      --jade-50: oklch(96.46% 0.0397 157.95);
+      --jade-100: oklch(92.65% 0.0779 157.95);
+      --jade-200: oklch(86.31% 0.1417 157.95);
+      --jade-600: oklch(50.17% 0.0833 157.74);
+      --jade-700: oklch(38.22% 0.0626 158.08);
+      --gold-50: oklch(98.29% 0.0103 80.63);
+      --gold-200: oklch(95.45% 0.0367 80.63);
+      --gold-300: oklch(89.29% 0.0876 84.38);
+      --gold-600: oklch(58.51% 0.0972 87.82);
+      --gold-700: oklch(46.19% 0.077 88.84);
+      --red-50: oklch(96.96% 0.0132 27.81);
+      --red-100: oklch(93.9% 0.026 27.81);
+      --red-300: oklch(80.56% 0.0908 27.39);
+      --red-600: oklch(52.54% 0.1693 28.62);
+      --red-700: oklch(42.61% 0.1361 27.85);
+
+      --shell-bg: var(--stone-100);
+      --surface: oklch(100% 0 0);
+      --surface-subdued: var(--stone-50);
+      --foreground: var(--stone-800);
+      --muted: var(--stone-600);
+      --border: var(--stone-200);
+      --border-strong: var(--stone-500);
+      --btn-primary: linear-gradient(180deg, var(--sky-800) 0%, var(--sky-900) 100%);
+      --btn-primary-hover: linear-gradient(180deg, var(--sky-900) 0%, var(--sky-950) 100%);
+      --shadow-frame:
+        0 0 0 1px var(--border),
+        0 2px 12px oklch(0% 0 0 / 3%),
+        0 4px 16px oklch(0% 0 0 / 3%);
+      --shadow-card:
+        0 1px 2px oklch(0% 0 0 / 4%),
+        0 0 0 1px var(--border);
+      --radius-frame: 16px;
+      --radius-card: 12px;
+      --radius-control: 8px;
+      --font-sans: "Inter Variable", Inter, "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--shell-bg);
+      color: var(--foreground);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: 208px 1fr;
+      height: 100vh;
+      min-height: 540px;
+      padding: 8px 8px 8px 0;
+    }
+
+    /* Left Rail */
+    .rail {
+      display: flex;
+      flex-direction: column;
+      padding: 12px 10px 10px 12px;
+      gap: 14px;
+      user-select: none;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 6px;
+    }
+
+    .brand-title {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .brand-title strong {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--stone-900);
+      white-space: nowrap;
+    }
+    .brand-title span {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .dev-badge {
+      display: inline-flex;
+      align-items: center;
+      align-self: flex-start;
+      gap: 5px;
+      margin: -6px 6px 0;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      background: var(--azure-50);
+      color: var(--azure-700);
+      border: 1px solid oklch(82.44% 0.087 248.27);
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      flex: 1;
+    }
+
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 0;
+      background: transparent;
+      color: var(--stone-700);
+      font-size: 13.5px;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1), color 150ms ease;
+    }
+    .nav-btn:hover {
+      background: oklch(0% 0 0 / 4%);
+      color: var(--stone-900);
+    }
+    .nav-btn.active {
+      background: oklch(0% 0 0 / 6.5%);
+      color: var(--stone-900);
+      font-weight: 600;
+      box-shadow: inset 0 1px 0 oklch(100% 0 0 / 56%);
+    }
+    .nav-btn svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      opacity: 0.85;
+    }
+    .nav-btn.active svg { opacity: 1; }
+
+    .rail-status {
+      background: oklch(100% 0 0 / 65%);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 12px;
+    }
+    .rail-status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .status-dot-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 550;
+      color: var(--stone-800);
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      flex-shrink: 0;
+    }
+    .dot-green { background: var(--jade-600); }
+    .dot-amber { background: var(--gold-600); }
+    .dot-red { background: var(--red-600); }
+    .dot-muted { background: var(--stone-500); }
+
+    .rail-foot {
+      padding: 2px 6px 0;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    /* Main Content Frame */
+    .main-frame {
+      background: var(--surface);
+      border-radius: var(--radius-frame);
+      box-shadow: var(--shadow-frame);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 24px 14px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .topbar h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 650;
+      letter-spacing: -0.015em;
+      color: var(--stone-900);
+    }
+    .topbar p {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .content-scroll {
+      padding: 20px 24px 24px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      flex: 1;
+    }
+
+    /* Pills & Badges */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .pill::before {
+      content: "";
+      width: 6.5px;
+      height: 6.5px;
+      border-radius: 9999px;
+      background: currentColor;
+    }
+    .pill-success { background: var(--jade-100); color: var(--jade-700); }
+    .pill-warn { background: var(--gold-200); color: var(--gold-700); }
+    .pill-danger { background: var(--red-100); color: var(--red-700); }
+    .pill-info { background: var(--azure-50); color: var(--azure-700); }
+    .pill-neutral { background: var(--stone-100); color: var(--stone-700); }
+
+    /* Cards & Surface Blocks */
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .card-soft {
+      background: var(--surface-subdued);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card-success {
+      background: var(--jade-50);
+      border: 1px solid var(--jade-200);
+      border-radius: var(--radius-card);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .card-warn {
+      background: var(--gold-50);
+      border: 1px solid var(--gold-300);
+      border-radius: var(--radius-card);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .step-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 650;
+      color: var(--stone-700);
+    }
+    .step-num {
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      background: var(--stone-900);
+      color: var(--surface);
+      display: inline-grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .tally-steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .tally-step-box {
+      background: var(--surface);
+      border: 1px solid var(--gold-300);
+      border-radius: 9px;
+      padding: 10px 11px;
+      font-size: 12px;
+    }
+    .tally-step-box strong {
+      display: block;
+      margin-bottom: 2px;
+      color: var(--stone-900);
+      font-size: 12.5px;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.82); }
+    }
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 9999px;
+      background: var(--gold-600);
+      display: inline-block;
+      animation: pulseDot 1.6s ease-in-out infinite;
+    }
+
+    /* Alert & Error Banner (HTML-free calm copy) */
+    .alert {
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 13px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .alert-danger {
+      background: var(--red-50);
+      border: 1px solid var(--red-300);
+      color: var(--red-700);
+    }
+    .alert-info {
+      background: var(--azure-50);
+      border: 1px solid oklch(82.44% 0.087 248.27);
+      color: var(--azure-700);
+    }
+    .alert-success {
+      background: var(--jade-50);
+      border: 1px solid var(--jade-200);
+      color: var(--jade-700);
+    }
+    .alert-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* Controls & Inputs */
+    label.field-label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--stone-800);
+      margin-bottom: 6px;
+    }
+    .field-hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 5px;
+    }
+    input[type="text"], input[type="number"], input[type="url"], select {
+      width: 100%;
+      padding: 8px 11px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-control);
+      font-family: inherit;
+      font-size: 13.5px;
+      background: var(--surface);
+      color: var(--foreground);
+      outline: none;
+      transition: border-color 140ms ease, box-shadow 140ms ease;
+    }
+    input:focus, select:focus {
+      border-color: var(--azure-600);
+      box-shadow: 0 0 0 3px oklch(63.85% 0.134 241.44 / 16%);
+    }
+    input.code-input {
+      text-align: center;
+      letter-spacing: 0.16em;
+      font-size: 20px;
+      font-weight: 700;
+      text-transform: uppercase;
+      font-variant-numeric: tabular-nums;
+      padding: 11px 14px;
+    }
+
+    .btn-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-wrap: wrap;
+    }
+    button.btn {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: var(--radius-control);
+      padding: 8px 14px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      white-space: nowrap;
+      transition: background 140ms ease, border-color 140ms ease, opacity 140ms ease;
+    }
+    button.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--btn-primary);
+      color: oklch(100% 0 0);
+      box-shadow: 0 1px 2px oklch(0% 0 0 / 12%);
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--btn-primary-hover); }
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--foreground);
+      border-color: var(--border);
+      box-shadow: 0 1px 1px oklch(0% 0 0 / 4%);
+    }
+    .btn-secondary:hover:not(:disabled) { background: var(--surface-subdued); border-color: var(--stone-300); }
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 10px;
+    }
+    .btn-ghost:hover:not(:disabled) { background: var(--stone-100); color: var(--foreground); }
+    .btn-danger {
+      background: var(--red-100);
+      color: var(--red-700);
+      border-color: var(--red-300);
+    }
+    .btn-danger:hover:not(:disabled) { background: var(--red-50); }
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+    .btn-lg {
+      padding: 10px 16px;
+      font-size: 14px;
+    }
+
+    /* Stats & Connected Overview */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .stat-box {
+      background: var(--surface-subdued);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 13px;
+    }
+    .stat-label { font-size: 11.5px; color: var(--muted); }
+    .stat-val {
+      font-size: 14px;
+      font-weight: 650;
+      margin-top: 3px;
+      color: var(--stone-900);
+      font-variant-numeric: tabular-nums;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Live Animated Sync Stepper */
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .step-pill {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 9px 10px;
+      border-radius: 9px;
+      background: var(--surface-subdued);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      transition: background 200ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms ease;
+    }
+    .step-pill.is-done {
+      background: var(--jade-50);
+      border-color: var(--jade-200);
+      color: var(--jade-700);
+    }
+    .step-pill.is-active {
+      background: var(--azure-50);
+      border-color: var(--azure-600);
+      color: var(--azure-700);
+      font-weight: 600;
+    }
+    .step-pill-bar {
+      height: 3px;
+      border-radius: 9999px;
+      background: var(--stone-200);
+      overflow: hidden;
+    }
+    .step-pill.is-done .step-pill-bar { background: var(--jade-600); }
+    .step-pill.is-active .step-pill-bar { background: var(--azure-600); }
+    .step-pill.is-error {
+      background: var(--red-50);
+      border-color: var(--red-300);
+      color: var(--red-700);
+      font-weight: 600;
+    }
+    .step-pill.is-error .step-pill-bar { background: var(--red-600); }
+
+    /* Automations Rows & Switch */
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .setting-row:last-child { border-bottom: 0; padding-bottom: 0; }
+    .setting-row:first-child { padding-top: 0; }
+    .setting-meta strong { display: block; font-size: 13.5px; color: var(--stone-900); }
+    .setting-meta span { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 40px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      inset: 0;
+      cursor: pointer;
+      background: var(--stone-300);
+      border-radius: 9999px;
+      transition: background 150ms ease;
+    }
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      left: 3px;
+      top: 3px;
+      background: var(--surface);
+      border-radius: 9999px;
+      box-shadow: 0 1px 2px oklch(0% 0 0 / 20%);
+      transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .switch input:checked + .slider { background: var(--sky-900); }
+    .switch input:checked + .slider::before { transform: translateX(18px); }
+
+    /* Timeline Feed */
+    .timeline {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .timeline li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: var(--surface-subdued);
+      border: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .timeline-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .timeline-time {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .company-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px;
+      border-radius: 10px;
+      background: var(--surface-subdued);
+      border: 1px solid var(--border);
+    }
+
+    .reassure-foot {
+      margin-top: auto;
+      padding-top: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .link-btn {
+      border: 0;
+      background: transparent;
+      padding: 0;
+      color: var(--azure-700);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+    .hidden { display: none !important; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Slim Left Navigation Rail -->
+    <aside class="rail" aria-label="Primary navigation">
+      <div class="brand-row">
+        <!-- Exact Coridawn Vector Mark -->
+        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="oklch(19.98% 0.0306 236.41)" />
+          <path d="M8.5 11.5C8.5 10.12 9.62 9 11 9h10c1.38 0 2.5 1.12 2.5 2.5v9c0 1.38-1.12 2.5-2.5 2.5H11c-1.38 0-2.5-1.12-2.5-2.5v-9Z" stroke="oklch(100% 0 0)" stroke-width="2" />
+          <path d="M18.5 16h5" stroke="oklch(81% 0.1898 130.07)" stroke-width="2" stroke-linecap="round" />
+          <circle cx="19" cy="16" r="1.25" fill="oklch(81% 0.1898 130.07)" />
+        </svg>
+        <div class="brand-title">
+          <strong>Coridawn Bridge</strong>
+          <span>TallyPrime Connector</span>
+        </div>
+      </div>
+
+      <span id="dev-mode-badge" class="dev-badge hidden">Local Dev Mode</span>
+
+      <nav class="nav-list">
+        <button class="nav-btn active" data-tab="home" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h5v-6h4v6h5V9.5"/></svg>
+          Home
+        </button>
+        <button class="nav-btn" data-tab="companies" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V7a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v14"/><path d="M15 11h3a2 2 0 0 1 2 2v8"/><path d="M2 21h20"/><path d="M8 9h3"/><path d="M8 13h3"/></svg>
+          Companies
+        </button>
+        <button class="nav-btn" data-tab="automations" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4"/><path d="M12 18v4"/><path d="m4.93 4.93 2.83 2.83"/><path d="m16.24 16.24 2.83 2.83"/><path d="M2 12h4"/><path d="M18 12h4"/><circle cx="12" cy="12" r="3"/></svg>
+          Automations
+        </button>
+        <button class="nav-btn" data-tab="activity" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>
+          Activity
+        </button>
+        <button class="nav-btn" data-tab="settings" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c0 .7.4 1.33 1.03 1.62.2.09.42.14.64.14H21a2 2 0 1 1 0 4h-.09c-.66 0-1.26.39-1.51 1Z"/></svg>
+          Settings
+        </button>
+      </nav>
+
+      <div class="rail-status">
+        <div class="rail-status-row">
+          <span class="status-dot-label">
+            <span id="rail-cloud-dot" class="dot dot-amber"></span>
+            Coridawn
+          </span>
+          <span id="rail-cloud-text" style="color:var(--muted);">Setup needed</span>
+        </div>
+        <div class="rail-status-row">
+          <span class="status-dot-label">
+            <span id="rail-tally-dot" class="dot dot-amber"></span>
+            TallyPrime
+          </span>
+          <span id="rail-tally-text" style="color:var(--muted);">Checking...</span>
+        </div>
+      </div>
+
+      <div class="rail-foot">
+        Encrypted on this PC · Read-only sync
+      </div>
+    </aside>
+
+    <!-- Right Polaris Frame -->
+    <main class="main-frame">
+      <header class="topbar">
+        <div>
+          <h1 id="page-title">Connect TallyPrime to Coridawn</h1>
+          <p id="page-subtitle">Two quick steps to start syncing safely</p>
+        </div>
+        <span id="header-pill" class="pill pill-warn">Ready to connect</span>
+      </header>
+
+      <div class="content-scroll">
+        <!-- Global Calm Error Banner (Never HTML) -->
+        <div id="err-box" class="alert alert-danger hidden" role="alert">
+          <div>
+            <strong style="display:block;font-size:13px;">Action needed</strong>
+            <span id="err-text"></span>
+          </div>
+          <div class="alert-actions">
+            <button id="btn-copy-err-diag" type="button" class="btn btn-secondary btn-sm">Copy diagnostic details</button>
+            <button id="btn-dismiss-err" type="button" class="btn btn-ghost btn-sm">Dismiss</button>
+          </div>
+        </div>
+
+        <!-- Global Calm Notice Banner -->
+        <div id="notice-box" class="alert alert-success hidden">
+          <span id="notice-text"></span>
+        </div>
+
+        <!-- Incoming coridawn-bridge:// confirmation when already paired -->
+        <div id="protocol-confirm-box" class="alert alert-info hidden">
+          <div>
+            <strong style="display:block;font-size:13px;">New Coridawn pairing link opened</strong>
+            <span id="protocol-confirm-text"></span>
+          </div>
+          <div class="alert-actions">
+            <button id="btn-protocol-confirm" type="button" class="btn btn-primary btn-sm">Switch workspace</button>
+            <button id="btn-protocol-dismiss" type="button" class="btn btn-secondary btn-sm">Keep current</button>
+          </div>
+        </div>
+
+        <!-- TAB 1: HOME -->
+        <section id="tab-home" class="hidden" style="display:flex;flex-direction:column;gap:16px;flex:1;">
+          <!-- Unpaired Onboarding View -->
+          <div id="home-unpaired" style="display:flex;flex-direction:column;gap:14px;flex:1;">
+            <!-- Step 1: Live TallyPrime Detector -->
+            <div class="card">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+                <span class="step-chip"><span class="step-num">1</span>TallyPrime Detection</span>
+                <span id="unpaired-tally-pill" class="pill pill-warn">Waiting for TallyPrime...</span>
+              </div>
+
+              <div id="tally-ready-card" class="card-success hidden">
+                <div>
+                  <strong style="display:block;color:var(--jade-700);font-size:14px;">TallyPrime is connected and ready</strong>
+                  <span id="tally-ready-detail" style="font-size:12.5px;color:var(--jade-700);">Detected 1 open company ready to sync.</span>
+                </div>
+                <span class="pill pill-success">Auto-detected</span>
+              </div>
+
+              <div id="tally-guide-card" class="card-warn">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+                  <strong style="font-size:13.5px;color:var(--stone-900);">Turn on TallyPrime connectivity once</strong>
+                  <span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--gold-700);font-weight:600;">
+                    <span class="pulse-dot"></span> Listening automatically
+                  </span>
+                </div>
+                <div class="tally-steps">
+                  <div class="tally-step-box">
+                    <strong>1. Open TallyPrime</strong>
+                    Open the company you want to connect on this PC.
+                  </div>
+                  <div class="tally-step-box">
+                    <strong>2. Open Connectivity</strong>
+                    Press <b>F1</b> → <b>Settings</b> → <b>Connectivity</b>.
+                  </div>
+                  <div class="tally-step-box">
+                    <strong>3. Enable Client/Server</strong>
+                    Set acts as <b>Both</b> (Port 9000). This flips green automatically.
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Step 2: Connect to Coridawn -->
+            <div class="card">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+                <span class="step-chip"><span class="step-num">2</span>Connect to Coridawn</span>
+                <button id="btn-open-get-code" type="button" class="btn btn-secondary btn-sm">Open Coridawn to Get Code</button>
+              </div>
+
+              <div>
+                <label class="field-label" for="pair-code">Enter your 8-character pairing code</label>
+                <input id="pair-code" class="code-input" type="text" maxlength="9" placeholder="JD57-TGAJ" autocomplete="off" spellcheck="false" />
+                <div class="field-hint">
+                  Or click <b>Open Desktop Connector</b> inside Coridawn to pair this PC in one click.
+                </div>
+              </div>
+
+              <button id="btn-pair" type="button" class="btn btn-primary btn-lg" style="width:100%;">Connect This Computer</button>
+
+              <div class="reassure-foot" style="padding-top:2px;">
+                <span>Your credentials stay encrypted on this PC.</span>
+                <button type="button" class="link-btn" id="link-goto-settings">Connection settings &amp; port</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Connected Home Overview -->
+          <div id="home-connected" class="hidden" style="display:flex;flex-direction:column;gap:14px;flex:1;">
+            <div class="card">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+                <div>
+                  <span style="font-size:12px;color:var(--muted);">Connected Workspace</span>
+                  <div id="hero-workspace" style="font-size:17px;font-weight:700;color:var(--stone-900);margin-top:2px;">—</div>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center;">
+                  <span id="hero-tally-pill" class="pill pill-success">TallyPrime Ready</span>
+                </div>
+              </div>
+
+              <div class="hero-grid">
+                <div class="stat-box">
+                  <div class="stat-label">Active Tally Company</div>
+                  <div class="stat-val" id="stat-active-co">Waiting for Tally</div>
+                </div>
+                <div class="stat-box">
+                  <div class="stat-label">Last Synced</div>
+                  <div class="stat-val" id="stat-last-sync">Never</div>
+                </div>
+                <div class="stat-box">
+                  <div class="stat-label">Auto-Sync</div>
+                  <div class="stat-val" id="stat-auto-mode">Every 5 min</div>
+                </div>
+              </div>
+
+              <div class="btn-row">
+                <button id="btn-sync-now" type="button" class="btn btn-primary btn-lg" style="flex:1;">Sync Now</button>
+                <button id="btn-open-inbox" type="button" class="btn btn-secondary btn-lg">Open Approval Inbox</button>
+              </div>
+            </div>
+
+            <!-- Live Animated Sync Stepper -->
+            <div class="card">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+                <strong style="font-size:13.5px;color:var(--stone-900);">Sync Progress</strong>
+                <span id="sync-status-summary" style="font-size:12.5px;color:var(--muted);">Ready whenever you are</span>
+              </div>
+
+              <div class="stepper" id="sync-stepper">
+                <div class="step-pill" data-step="1"><div class="step-pill-bar"></div><span>1. Connecting</span></div>
+                <div class="step-pill" data-step="2"><div class="step-pill-bar"></div><span>2. Reading Masters</span></div>
+                <div class="step-pill" data-step="3"><div class="step-pill-bar"></div><span>3. Reading Vouchers</span></div>
+                <div class="step-pill" data-step="4"><div class="step-pill-bar"></div><span>4. Approval Inbox</span></div>
+                <div class="step-pill" data-step="5"><div class="step-pill-bar"></div><span>5. Done</span></div>
+              </div>
+
+              <div id="sync-counts-banner" class="card-success hidden">
+                <span id="sync-counts-text" style="font-size:13px;font-weight:600;color:var(--jade-700);"></span>
+                <button id="btn-review-banner" type="button" class="btn btn-secondary btn-sm">Review</button>
+              </div>
+            </div>
+
+            <div class="reassure-foot">
+              <span>Safe read-only sync — Coridawn never edits your Tally books without your approval.</span>
+              <span id="next-poll-note">Auto-sync checks every minute</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: COMPANIES -->
+        <section id="tab-companies" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+          <div class="card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+              <div>
+                <strong style="font-size:14.5px;color:var(--stone-900);">Detected TallyPrime Companies</strong>
+                <div style="font-size:12.5px;color:var(--muted);margin-top:2px;">Open companies detected automatically on this computer</div>
+              </div>
+              <div class="btn-row">
+                <span id="companies-tally-pill" class="pill pill-warn">Waiting</span>
+                <button id="btn-refresh-companies" type="button" class="btn btn-secondary btn-sm">Refresh</button>
+              </div>
+            </div>
+
+            <div id="companies-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+
+            <div id="companies-empty" class="card-soft">
+              <strong style="font-size:13.5px;">No open TallyPrime company detected yet</strong>
+              <span style="font-size:12.5px;color:var(--muted);">Open TallyPrime and select your company. It will appear here automatically or click Refresh.</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: AUTOMATIONS -->
+        <section id="tab-automations" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+          <div class="card">
+            <div class="setting-row">
+              <div class="setting-meta">
+                <strong>Automatic Background Sync</strong>
+                <span>Checks TallyPrime on schedule and sends new vouchers to your Approval Inbox</span>
+              </div>
+              <label class="switch">
+                <input id="opt-auto-sync" type="checkbox" />
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-meta">
+                <strong>Sync Frequency</strong>
+                <span>How often to check for new or changed vouchers (keeps background load light)</span>
+              </div>
+              <div style="width:165px;">
+                <select id="opt-sync-freq" aria-label="Sync frequency">
+                  <option value="5">Every 5 min</option>
+                  <option value="15">Every 15 min</option>
+                  <option value="60">Hourly</option>
+                  <option value="0">Manual only</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-meta">
+                <strong>Start Automatically When Windows Starts</strong>
+                <span>Launches quietly when you sign in to Windows so books stay up to date</span>
+              </div>
+              <label class="switch">
+                <input id="opt-start-windows" type="checkbox" />
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-meta">
+                <strong>Keep Running in Background (System Tray)</strong>
+                <span>Closing this window keeps syncing smoothly from the Windows system tray</span>
+              </div>
+              <label class="switch">
+                <input id="opt-keep-tray" type="checkbox" />
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-meta">
+                <strong>Pause Syncing</strong>
+                <span>Temporarily stop all background checks without disconnecting this PC</span>
+              </div>
+              <label class="switch">
+                <input id="opt-paused" type="checkbox" />
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-meta">
+                <strong>Sync Notifications</strong>
+                <span>Show a calm confirmation when a new batch reaches your Approval Inbox</span>
+              </div>
+              <label class="switch">
+                <input id="opt-notifications" type="checkbox" />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: ACTIVITY -->
+        <section id="tab-activity" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+          <div class="card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+              <div>
+                <strong style="font-size:14.5px;color:var(--stone-900);">Recent Sync Activity</strong>
+                <div style="font-size:12.5px;color:var(--muted);margin-top:2px;">Summary history (no private ledger or customer details stored here)</div>
+              </div>
+              <button id="btn-activity-review" type="button" class="btn btn-secondary btn-sm">Review in Coridawn</button>
+            </div>
+            <ul id="activity-list" class="timeline"></ul>
+          </div>
+        </section>
+
+        <!-- TAB 5: SETTINGS -->
+        <section id="tab-settings" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+          <div class="card">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+              <div>
+                <label class="field-label" for="set-device-name">This Computer Name</label>
+                <input id="set-device-name" type="text" maxlength="80" placeholder="Office Reception PC" />
+              </div>
+              <div>
+                <label class="field-label" for="set-tally-port">TallyPrime Local Port (Default 9000)</label>
+                <div style="display:flex;gap:8px;">
+                  <input id="set-tally-port" type="number" min="1" max="65535" value="9000" />
+                  <button id="btn-test-port" type="button" class="btn btn-secondary">Test</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="set-dev-server-wrap" class="hidden">
+              <label class="field-label" for="set-server-url">Server URL (Local Dev Mode)</label>
+              <input id="set-server-url" type="url" placeholder="http://localhost:3000" />
+              <div class="field-hint">Unlocked only because this session started with Local Dev Mode enabled.</div>
+            </div>
+
+            <div class="btn-row" style="justify-content:space-between;">
+              <button id="btn-save-settings" type="button" class="btn btn-primary">Save Settings</button>
+              <button id="btn-copy-diag" type="button" class="btn btn-secondary">Copy Diagnostic Details</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+              <div>
+                <strong style="font-size:13.5px;color:var(--stone-900);">Connection &amp; Service</strong>
+                <div style="font-size:12px;color:var(--muted);margin-top:2px;">Remove this PC's connection or stop the background connector</div>
+              </div>
+              <div class="btn-row">
+                <button id="btn-disconnect-ask" type="button" class="btn btn-danger btn-sm hidden">Disconnect This Computer</button>
+                <button id="btn-quit" type="button" class="btn btn-secondary btn-sm">Quit Bridge</button>
+              </div>
+            </div>
+
+            <div id="disconnect-confirm" class="card-warn hidden" style="padding:12px 14px;">
+              <strong style="font-size:13px;">Disconnect this computer from Coridawn?</strong>
+              <span style="font-size:12px;color:var(--stone-700);">Your TallyPrime books won't be changed, and you can reconnect anytime with a new code.</span>
+              <div class="btn-row">
+                <button id="btn-disconnect-yes" type="button" class="btn btn-danger btn-sm">Yes, disconnect</button>
+                <button id="btn-disconnect-no" type="button" class="btn btn-secondary btn-sm">Cancel</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const TOKEN = new URLSearchParams(window.location.search).get("token") || "";
+    const headers = () => ({ "Content-Type": "application/json", "X-Bridge-Token": TOKEN });
+    const el = (id) => document.getElementById(id);
+
+    let activeTab = "home";
+    let latestState = null;
+    let pollTimer = null;
+
+    const TAB_HEADERS = {
+      home: { title: "Coridawn Bridge", subtitle: "Safe, read-only sync with TallyPrime" },
+      companies: { title: "TallyPrime Companies", subtitle: "Open companies ready for review on this PC" },
+      automations: { title: "Sync Automations", subtitle: "Control schedule, startup behavior, and tray status" },
+      activity: { title: "Recent Activity", subtitle: "Sync history and counts sent to Coridawn" },
+      settings: { title: "Settings & Diagnostics", subtitle: "Adjust local port, computer label, or support info" }
+    };
+
+    function setTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll(".nav-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.tab === tab);
+      });
+      ["home", "companies", "automations", "activity", "settings"].forEach((t) => {
+        el("tab-" + t).classList.toggle("hidden", t !== tab);
+      });
+      if (latestState) updateHeaderText(latestState);
+    }
+
+    function updateHeaderText(s) {
+      if (activeTab === "home" && !s.paired) {
+        el("page-title").textContent = "Connect TallyPrime to Coridawn";
+        el("page-subtitle").textContent = "Two quick steps to start syncing safely";
+        return;
+      }
+      const meta = TAB_HEADERS[activeTab] || TAB_HEADERS.home;
+      el("page-title").textContent = meta.title;
+      el("page-subtitle").textContent = meta.subtitle;
+    }
+
+    function showNotice(msg) {
+      const box = el("notice-box");
+      if (!msg) { box.classList.add("hidden"); return; }
+      el("notice-text").textContent = msg;
+      box.classList.remove("hidden");
+      setTimeout(() => box.classList.add("hidden"), 4000);
+    }
+
+    function showError(msg) {
+      const box = el("err-box");
+      if (!msg) {
+        box.classList.add("hidden");
+        el("err-text").textContent = "";
+      } else {
+        el("err-text").textContent = msg;
+        box.classList.remove("hidden");
+      }
+    }
+
+    function formatPairCode(raw) {
+      const clean = (raw || "").toUpperCase().replace(/[^0-9A-Z]/g, "").slice(0, 8);
+      if (clean.length > 4) return clean.slice(0, 4) + "-" + clean.slice(4);
+      return clean;
+    }
+
+    function formatRelativeTime(iso) {
+      if (!iso) return "Never";
+      const ms = Date.now() - new Date(iso).getTime();
+      if (isNaN(ms) || ms < 0) return "Just now";
+      const sec = Math.floor(ms / 1000);
+      if (sec < 45) return "Just now";
+      const min = Math.floor(sec / 60);
+      if (min < 60) return min + "m ago";
+      const hr = Math.floor(min / 60);
+      if (hr < 24) return hr + "h ago";
+      return new Date(iso).toLocaleDateString();
+    }
+
+    async function api(path, method = "GET", body = null) {
+      const res = await fetch(path, {
+        method,
+        headers: headers(),
+        body: body ? JSON.stringify(body) : undefined
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || "Something went wrong. Please retry.");
+      }
+      return data;
+    }
+
+    async function openCoridawnTarget(target) {
+      try {
+        await api("/api/open-web", "POST", { target });
+      } catch (e) {
+        const base = ((latestState && latestState.serverUrl) || "https://app.coridawn.com").replace(/\/+$/, "");
+        const wsPath = (latestState && latestState.workspaceBridgePath) || "/settings/bridge";
+        window.open(base + wsPath, "_blank", "noopener");
+      }
+    }
+
+    function render(s) {
+      latestState = s;
+      updateHeaderText(s);
+      el("dev-mode-badge").classList.toggle("hidden", !s.devMode);
+      el("set-dev-server-wrap").classList.toggle("hidden", !s.devMode);
+
+      if (!el("set-device-name").matches(":focus")) el("set-device-name").value = s.deviceName || "";
+      if (!el("set-tally-port").matches(":focus")) el("set-tally-port").value = String(s.tallyPort || 9000);
+      if (s.devMode && !el("set-server-url").matches(":focus")) el("set-server-url").value = s.serverUrl || "http://localhost:3000";
+
+      // Rail & header status
+      const railTallyDot = el("rail-tally-dot");
+      const railTallyText = el("rail-tally-text");
+      if (s.tallyReachable) {
+        railTallyDot.className = "dot dot-green";
+        railTallyText.textContent = "Ready";
+      } else {
+        railTallyDot.className = "dot dot-amber";
+        railTallyText.textContent = "Offline";
+      }
+
+      const railCloudDot = el("rail-cloud-dot");
+      const railCloudText = el("rail-cloud-text");
+      const headerPill = el("header-pill");
+
+      if (!s.paired) {
+        railCloudDot.className = "dot dot-amber";
+        railCloudText.textContent = "Setup needed";
+        headerPill.className = "pill pill-warn";
+        headerPill.textContent = "Ready to connect";
+      } else if (s.paused) {
+        railCloudDot.className = "dot dot-muted";
+        railCloudText.textContent = "Paused";
+        headerPill.className = "pill pill-neutral";
+        headerPill.textContent = "Syncing paused";
+      } else if (s.lastError || s.status === "error") {
+        railCloudDot.className = "dot dot-red";
+        railCloudText.textContent = "Needs attention";
+        headerPill.className = "pill pill-danger";
+        headerPill.textContent = "Needs attention";
+      } else {
+        railCloudDot.className = "dot dot-green";
+        railCloudText.textContent = "Connected";
+        headerPill.className = "pill pill-success";
+        headerPill.textContent = s.tallyReachable ? "Connected & Ready" : "Connected · Waiting for Tally";
+      }
+
+      // Pending protocol link banner
+      if (s.pendingProtocolCode) {
+        el("protocol-confirm-text").textContent = "Switch this computer to the new pairing code " + s.pendingProtocolCode + "?";
+        el("protocol-confirm-box").classList.remove("hidden");
+      } else {
+        el("protocol-confirm-box").classList.add("hidden");
+      }
+
+      // Unpaired vs Connected home view
+      el("home-unpaired").classList.toggle("hidden", s.paired);
+      el("home-connected").classList.toggle("hidden", !s.paired);
+      el("btn-disconnect-ask").classList.toggle("hidden", !s.paired);
+
+      if (!s.paired) {
+        el("tally-ready-card").classList.toggle("hidden", !s.tallyReachable);
+        el("tally-guide-card").classList.toggle("hidden", s.tallyReachable);
+        const pill = el("unpaired-tally-pill");
+        if (s.tallyReachable) {
+          pill.className = "pill pill-success";
+          pill.textContent = "TallyPrime Ready";
+          const count = (s.tallyCompanies || []).length;
+          el("tally-ready-detail").textContent = count > 0
+            ? "Detected " + count + (count === 1 ? " open company" : " open companies") + " ready to sync."
+            : "TallyPrime connectivity is active on this computer.";
+        } else {
+          pill.className = "pill pill-warn";
+          pill.textContent = "Waiting for TallyPrime...";
+        }
+      } else {
+        el("hero-workspace").textContent = s.maskedCompanyLabel || "Coridawn Workspace";
+        const heroPill = el("hero-tally-pill");
+        if (s.status === "wrong_company") {
+          heroPill.className = "pill pill-warn";
+          heroPill.textContent = "Switch company in Tally";
+        } else if (!s.tallyReachable) {
+          heroPill.className = "pill pill-warn";
+          heroPill.textContent = "Open TallyPrime to sync";
+        } else {
+          heroPill.className = "pill pill-success";
+          heroPill.textContent = "TallyPrime Ready";
+        }
+
+        el("stat-active-co").textContent = s.tallyActiveCompany || (s.tallyReachable ? "Ready" : "Tally offline");
+        el("stat-last-sync").textContent = formatRelativeTime(s.lastSyncedAt);
+        el("stat-auto-mode").textContent = s.paused
+          ? "Paused"
+          : (s.autoSyncEnabled && s.autoSyncMinutes > 0
+              ? (s.autoSyncMinutes === 60 ? "Hourly" : "Every " + s.autoSyncMinutes + " min")
+              : "Manual only");
+
+        // Sync Progress Stepper
+        const prog = s.syncProgress || { stepIndex: 0, stage: "idle" };
+        el("sync-status-summary").textContent = prog.detail || "Ready whenever you are";
+        document.querySelectorAll("#sync-stepper .step-pill").forEach((node) => {
+          const step = Number(node.dataset.step);
+          node.classList.remove("is-done", "is-active", "is-error");
+          if (prog.stage === "error") {
+            if (step < prog.stepIndex) {
+              node.classList.add("is-done");
+            } else if (step === prog.stepIndex || (prog.stepIndex === 0 && step === 1)) {
+              node.classList.add("is-error");
+            }
+          } else if (prog.stage === "done" || step < prog.stepIndex) {
+            node.classList.add("is-done");
+          } else if (prog.active && step === prog.stepIndex) {
+            node.classList.add("is-active");
+          }
+        });
+
+        const countsBanner = el("sync-counts-banner");
+        if (prog.stage === "done" && (prog.accounts > 0 || prog.items > 0 || prog.vouchers > 0)) {
+          el("sync-counts-text").textContent = "Synced " + prog.accounts + " accounts, " + prog.items + " items, " + prog.vouchers + " vouchers — ready to review in Coridawn";
+          countsBanner.classList.remove("hidden");
+        } else {
+          countsBanner.classList.add("hidden");
+        }
+
+        el("next-poll-note").textContent = s.paused
+          ? "Syncing paused"
+          : (s.autoSyncEnabled ? "Auto-sync checks every minute" : "Manual sync mode");
+      }
+
+      // Companies Tab
+      const cos = s.tallyCompanies || [];
+      const coPill = el("companies-tally-pill");
+      coPill.className = s.tallyReachable ? "pill pill-success" : "pill pill-warn";
+      coPill.textContent = s.tallyReachable ? (cos.length + " detected") : "Tally offline";
+      const coList = el("companies-list");
+      coList.innerHTML = "";
+      el("companies-empty").classList.toggle("hidden", cos.length > 0);
+      for (const co of cos) {
+        const row = document.createElement("div");
+        row.className = "company-row";
+        const left = document.createElement("div");
+        const title = document.createElement("strong");
+        title.style.display = "block";
+        title.textContent = co.name;
+        const meta = document.createElement("span");
+        meta.style.fontSize = "12px";
+        meta.style.color = "var(--muted)";
+        meta.textContent = (co.accounts || co.items || co.vouchers)
+          ? (co.accounts + " accounts · " + co.items + " items · " + co.vouchers + " vouchers")
+          : "Open in TallyPrime · ready to sync";
+        left.appendChild(title);
+        left.appendChild(meta);
+
+        const right = document.createElement("div");
+        right.className = "btn-row";
+        if (co.isSelected) {
+          const b = document.createElement("span");
+          b.className = "pill pill-success";
+          b.textContent = "Active";
+          right.appendChild(b);
+        }
+        if (s.paired) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "btn btn-secondary btn-sm";
+          btn.textContent = "Sync company";
+          btn.onclick = async () => {
+            try {
+              const next = await api("/api/companies/select", "POST", { name: co.name, sync: true });
+              render(next);
+              showNotice("Sync started for selected company.");
+            } catch (e) { showError(e.message); }
+          };
+          right.appendChild(btn);
+        }
+        row.appendChild(left);
+        row.appendChild(right);
+        coList.appendChild(row);
+      }
+
+      // Automations controls
+      el("opt-auto-sync").checked = !!s.autoSyncEnabled;
+      el("opt-sync-freq").value = String(s.autoSyncEnabled ? (s.autoSyncMinutes || 5) : 0);
+      el("opt-start-windows").checked = !!s.startWithWindows;
+      el("opt-keep-tray").checked = !!s.keepInTray;
+      el("opt-paused").checked = !!s.paused;
+      el("opt-notifications").checked = !!s.notificationsEnabled;
+
+      // Activity Tab
+      const act = el("activity-list");
+      act.innerHTML = "";
+      const events = s.events || [];
+      if (events.length === 0) {
+        const li = document.createElement("li");
+        li.textContent = "No sync events yet. Connect this PC and click Sync Now to begin.";
+        act.appendChild(li);
+      } else {
+        for (const ev of events) {
+          const li = document.createElement("li");
+          const left = document.createElement("div");
+          left.className = "timeline-left";
+          const dot = document.createElement("span");
+          dot.className = "dot " + (ev.level === "error" ? "dot-red" : (ev.level === "warn" ? "dot-amber" : "dot-green"));
+          const msg = document.createElement("span");
+          msg.textContent = ev.message;
+          left.appendChild(dot);
+          left.appendChild(msg);
+          const tm = document.createElement("span");
+          tm.className = "timeline-time";
+          tm.textContent = ev.time;
+          li.appendChild(left);
+          li.appendChild(tm);
+          act.appendChild(li);
+        }
+      }
+
+      if (s.lastError) showError(s.lastError);
+    }
+
+    async function pollLoop() {
+      try {
+        if (latestState && !latestState.paired) {
+          // Local 127.0.0.1 Tally liveness check every 5s while unpaired (GET ping only; Company XML runs once on offline->online).
+          const s = await api("/api/probe", "POST", { tallyPort: Number(el("set-tally-port").value) || 9000, refreshCompanies: false });
+          render(s);
+        } else {
+          const s = await api("/api/status");
+          render(s);
+        }
+      } catch (e) {
+        showError(e.message);
+      } finally {
+        const fast = latestState && latestState.syncProgress && latestState.syncProgress.active;
+        const delayMs = fast ? 1000 : (!latestState || !latestState.paired ? 5000 : 3000);
+        pollTimer = setTimeout(pollLoop, delayMs);
+      }
+    }
+
+    // Wire Navigation
+    document.querySelectorAll(".nav-btn").forEach((b) => {
+      b.addEventListener("click", () => setTab(b.dataset.tab));
+    });
+    el("link-goto-settings").addEventListener("click", () => setTab("settings"));
+
+    // Auto-format 8-char code on input & paste, submit on Enter
+    const pairInput = el("pair-code");
+    pairInput.addEventListener("input", () => {
+      pairInput.value = formatPairCode(pairInput.value);
+    });
+    pairInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); el("btn-pair").click(); }
+    });
+
+    async function submitPair(codeOverride, serverOverride) {
+      showError("");
+      const btn = el("btn-pair");
+      btn.disabled = true;
+      try {
+        const code = codeOverride || pairInput.value.trim();
+        const serverUrl = serverOverride !== undefined
+          ? serverOverride
+          : (latestState && latestState.devMode ? el("set-server-url").value.trim() : "");
+        const tallyPort = Number(el("set-tally-port").value) || 9000;
+        const s = await api("/api/pair", "POST", { code, serverUrl, tallyPort });
+        pairInput.value = "";
+        render(s);
+        showNotice("Connected to Coridawn smoothly!");
+      } catch (e) {
+        showError(e.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    el("btn-pair").addEventListener("click", () => submitPair());
+    el("btn-protocol-confirm").addEventListener("click", () => {
+      if (latestState && latestState.pendingProtocolCode) {
+        submitPair(latestState.pendingProtocolCode, latestState.pendingProtocolServer || "");
+      }
+    });
+    el("btn-protocol-dismiss").addEventListener("click", async () => {
+      const s = await api("/api/pair/dismiss", "POST", {});
+      render(s);
+    });
+
+    el("btn-open-get-code").addEventListener("click", () => openCoridawnTarget("pair"));
+    el("btn-open-inbox").addEventListener("click", () => openCoridawnTarget("inbox"));
+    el("btn-review-banner").addEventListener("click", () => openCoridawnTarget("inbox"));
+    el("btn-activity-review").addEventListener("click", () => openCoridawnTarget("inbox"));
+
+    el("btn-sync-now").addEventListener("click", async () => {
+      showError("");
+      const btn = el("btn-sync-now");
+      btn.disabled = true;
+      try {
+        const s = await api("/api/sync-now", "POST", {});
+        render(s);
+      } catch (e) {
+        showError(e.message);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // Automations live persistence
+    async function saveAutomation(patch) {
+      try {
+        const s = await api("/api/settings", "POST", patch);
+        render(s);
+        showNotice("Automation preference saved.");
+      } catch (e) {
+        showError(e.message);
+      }
+    }
+    el("opt-auto-sync").addEventListener("change", (e) => {
+      const enabled = e.target.checked;
+      saveAutomation({ autoSyncEnabled: enabled, autoSyncMinutes: enabled ? (Number(el("opt-sync-freq").value) || 5) : 0 });
+    });
+    el("opt-sync-freq").addEventListener("change", (e) => {
+      const mins = Number(e.target.value);
+      saveAutomation({ autoSyncMinutes: mins, autoSyncEnabled: mins > 0 });
+    });
+    el("opt-start-windows").addEventListener("change", (e) => saveAutomation({ startWithWindows: e.target.checked }));
+    el("opt-keep-tray").addEventListener("change", (e) => saveAutomation({ keepInTray: e.target.checked }));
+    el("opt-paused").addEventListener("change", (e) => saveAutomation({ paused: e.target.checked }));
+    el("opt-notifications").addEventListener("change", (e) => saveAutomation({ notificationsEnabled: e.target.checked }));
+
+    // Settings Tab actions
+    el("btn-test-port").addEventListener("click", async () => {
+      showError("");
+      try {
+        const port = Number(el("set-tally-port").value) || 9000;
+        const s = await api("/api/probe", "POST", { tallyPort: port, refreshCompanies: true });
+        render(s);
+        showNotice(s.tallyReachable ? "TallyPrime responded cleanly on port " + port + "." : "TallyPrime did not respond on port " + port + " yet.");
+      } catch (e) { showError(e.message); }
+    });
+
+    el("btn-refresh-companies").addEventListener("click", async () => {
+      showError("");
+      try {
+        const port = Number(el("set-tally-port").value) || 9000;
+        const s = await api("/api/probe", "POST", { tallyPort: port, refreshCompanies: true });
+        render(s);
+        showNotice(s.tallyReachable ? "Updated detected TallyPrime companies." : "TallyPrime did not respond yet.");
+      } catch (e) { showError(e.message); }
+    });
+
+    el("btn-save-settings").addEventListener("click", async () => {
+      showError("");
+      try {
+        const patch = {
+          deviceName: el("set-device-name").value.trim(),
+          tallyPort: Number(el("set-tally-port").value) || 9000
+        };
+        if (latestState && latestState.devMode) {
+          patch.serverUrl = el("set-server-url").value.trim();
+        }
+        const s = await api("/api/settings", "POST", patch);
+        render(s);
+        showNotice("Settings saved.");
+      } catch (e) { showError(e.message); }
+    });
+
+    async function copyDiagnostics() {
+      try {
+        const res = await api("/api/diagnostics");
+        await navigator.clipboard?.writeText(res.summary || "");
+        showNotice("Diagnostic details copied (no company data included).");
+      } catch (e) { showError(e.message); }
+    }
+    el("btn-copy-diag").addEventListener("click", copyDiagnostics);
+    el("btn-copy-err-diag").addEventListener("click", copyDiagnostics);
+    el("btn-dismiss-err").addEventListener("click", async () => {
+      showError("");
+      try {
+        const s = await api("/api/error/dismiss", "POST", {});
+        render(s);
+      } catch {}
+    });
+
+    el("btn-disconnect-ask").addEventListener("click", () => el("disconnect-confirm").classList.remove("hidden"));
+    el("btn-disconnect-no").addEventListener("click", () => el("disconnect-confirm").classList.add("hidden"));
+    el("btn-disconnect-yes").addEventListener("click", async () => {
+      el("disconnect-confirm").classList.add("hidden");
+      const s = await api("/api/disconnect", "POST", {});
+      setTab("home");
+      render(s);
+      showNotice("This computer has been disconnected.");
+    });
+
+    el("btn-quit").addEventListener("click", async () => {
+      try { await api("/api/quit", "POST", {}); } catch {}
+      window.close();
+    });
+
+    setTab("home");
+    pollLoop();
+  </script>
+</body>
+</html>

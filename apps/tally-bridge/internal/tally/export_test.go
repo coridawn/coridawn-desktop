@@ -1,10 +1,14 @@
 package tally
 
 import (
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 )
 
 // TestMonthsBetweenChunksVoucherPeriod asserts the Day Book is sliced into
@@ -311,7 +315,7 @@ func TestClosedCompanyIsAnError(t *testing.T) {
 <ENVELOPE>
  <HEADER><VERSION>1</VERSION><STATUS>0</STATUS></HEADER>
  <BODY><DATA>
-  <LINEERROR>Could not set &apos;SVCurrentCompany&apos; to &apos;Nav Bharat Trading Corporation (Demo)&apos;</LINEERROR>
+  <LINEERROR>Could not set &apos;SVCurrentCompany&apos; to &apos;Synthetic Trading Co (Demo)&apos;</LINEERROR>
  </DATA></BODY>
 </ENVELOPE>`
 
@@ -322,7 +326,7 @@ func TestClosedCompanyIsAnError(t *testing.T) {
 	defer server.Close()
 
 	client := NewClient(server.URL)
-	_, err := client.ExportCollection("Nav Bharat Trading Corporation (Demo)", CollectionExport{
+	_, err := client.ExportCollection("Synthetic Trading Co (Demo)", CollectionExport{
 		Entity: "account",
 		Report: "Indisoftpro Ledgers",
 		Type:   "Collection",
@@ -362,5 +366,87 @@ func TestEmptyResultIsNotAnError(t *testing.T) {
 	}
 	if !strings.Contains(string(body), "<COLLECTION") {
 		t.Fatalf("expected the raw body, got %s", body)
+	}
+}
+
+func TestTallyClientStrictSingleFlightSerialization(t *testing.T) {
+	var inFlight atomic.Int32
+	var maxInFlight atomic.Int32
+	var totalCalls atomic.Int32
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		cur := inFlight.Add(1)
+		for {
+			prev := maxInFlight.Load()
+			if cur <= prev || maxInFlight.CompareAndSwap(prev, cur) {
+				break
+			}
+		}
+		totalCalls.Add(1)
+		_, _ = io.ReadAll(r.Body)
+		time.Sleep(12 * time.Millisecond)
+		inFlight.Add(-1)
+
+		if r.Method == http.MethodGet {
+			_, _ = w.Write([]byte("<RESPONSE>TallyPrime Server is Running</RESPONSE>"))
+			return
+		}
+		_, _ = w.Write([]byte(`<ENVELOPE><HEADER><STATUS>1</STATUS></HEADER><BODY><DATA><COLLECTION><COMPANY NAME="ISP_Test"><NAME>ISP_Test</NAME></COMPANY><GROUP NAME="Primary"><NAME>Primary</NAME><GUID>g1</GUID></GROUP><VOUCHER><GUID>v1</GUID></VOUCHER></COLLECTION></DATA></BODY></ENVELOPE>`))
+	}))
+	defer srv.Close()
+
+	// Create two distinct Client instances targeting the exact same URL to prove process-wide port locking.
+	c1 := NewClient(srv.URL)
+	c1.ThrottlePause = 5 * time.Millisecond
+	c2 := NewClient(srv.URL)
+	c2.ThrottlePause = 5 * time.Millisecond
+
+	var wg sync.WaitGroup
+	errs := make(chan error, 16)
+	for i := 0; i < 4; i++ {
+		wg.Add(4)
+		go func() {
+			defer wg.Done()
+			errs <- c1.Ping()
+		}()
+		go func() {
+			defer wg.Done()
+			_, err := c2.ListCompanies()
+			errs <- err
+		}()
+		go func() {
+			defer wg.Done()
+			_, err := c1.ExportCollection("ISP_Test", MasterCollections[0])
+			errs <- err
+		}()
+		go func() {
+			defer wg.Done()
+			_, err := c2.ExportVouchers("ISP_Test", "20260401", "20260430")
+			errs <- err
+		}()
+	}
+	wg.Wait()
+	close(errs)
+
+	for err := range errs {
+		if err != nil {
+			t.Fatalf("concurrent serialized Tally request failed: %v", err)
+		}
+	}
+	if max := maxInFlight.Load(); max != 1 {
+		t.Fatalf("expected strict single-flight maxInFlight == 1, got %d (total calls=%d)", max, totalCalls.Load())
+	}
+}
+
+func TestVoucherTDLOmitsDuplicateLedgerEntriesList(t *testing.T) {
+	tdl := voucherTDL()
+	if !strings.Contains(tdl, "<FETCH>ALLLEDGERENTRIES.LIST</FETCH>") {
+		t.Fatalf("expected ALLLEDGERENTRIES.LIST in voucher TDL")
+	}
+	if !strings.Contains(tdl, "<FETCH>ALTERID</FETCH>") {
+		t.Fatalf("expected ALTERID in voucher TDL")
+	}
+	if strings.Contains(tdl, "<FETCH>LEDGERENTRIES.LIST</FETCH>") {
+		t.Fatalf("voucher TDL must not fetch duplicate LEDGERENTRIES.LIST alongside ALLLEDGERENTRIES.LIST")
 	}
 }

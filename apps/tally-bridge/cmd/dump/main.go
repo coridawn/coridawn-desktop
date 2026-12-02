@@ -110,19 +110,9 @@ func main() {
 	if err != nil {
 		log.Fatalf("months: %v", err)
 	}
-	vouchers := 0
-	for i, month := range months {
-		body, err := client.ExportVouchers(*company, month[0], month[1])
-		if err != nil {
-			log.Fatalf("export vouchers %s..%s: %v", month[0], month[1], err)
-		}
-		name := fmt.Sprintf("1%02d-voucher-%s.xml", i, month[0])
-		if err := os.WriteFile(filepath.Join(*out, name), body, 0o644); err != nil {
-			log.Fatalf("write %s: %v", name, err)
-		}
-		count := countTag(body, "VOUCHER")
-		vouchers += count
-		fmt.Printf("%s\t%d bytes\t%d vouchers\n", name, len(body), count)
+	vouchers, err := dumpVouchers(client, *company, *out, months)
+	if err != nil {
+		log.Fatal(err)
 	}
 	if vouchers == 0 {
 		log.Printf(
@@ -131,6 +121,29 @@ func main() {
 			*from, *to,
 		)
 	}
+}
+
+func dumpVouchers(client *tally.Client, company, out string, months [][2]string) (int, error) {
+	vouchers := 0
+	for i, month := range months {
+		chunks, err := client.ExportVouchersAdaptive(company, month[0], month[1])
+		if err != nil {
+			return 0, fmt.Errorf("export vouchers %s..%s: %w", month[0], month[1], err)
+		}
+		for cIdx, body := range chunks {
+			name := fmt.Sprintf("1%02d-voucher-%s.xml", i, month[0])
+			if len(chunks) > 1 {
+				name = fmt.Sprintf("1%02d-voucher-%s-p%02d.xml", i, month[0], cIdx+1)
+			}
+			if err := os.WriteFile(filepath.Join(out, name), body, 0o644); err != nil {
+				return 0, fmt.Errorf("write %s: %w", name, err)
+			}
+			count := countTag(body, "VOUCHER")
+			vouchers += count
+			fmt.Printf("%s\t%d bytes\t%d vouchers\n", name, len(body), count)
+		}
+	}
+	return vouchers, nil
 }
 
 // containsCompany reports whether name is one of the companies Tally has open,

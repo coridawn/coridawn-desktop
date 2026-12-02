@@ -43,11 +43,47 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"sort"
 	"strings"
 	"sync"
 	"time"
 )
+
+var (
+	portMutexRegistryMu sync.Mutex
+	portMutexRegistry   = make(map[string]*sync.Mutex)
+)
+
+// portMutexFor returns a process-wide mutex keyed by normalized Tally host:port (or base URL),
+// guaranteeing strict single-flight serialization even across distinct Client instances.
+func portMutexFor(baseURL string) *sync.Mutex {
+	key := strings.TrimSpace(strings.ToLower(baseURL))
+	if u, err := url.Parse(key); err == nil && u.Host != "" {
+		host := strings.ToLower(u.Hostname())
+		port := u.Port()
+		if port == "" {
+			if strings.EqualFold(u.Scheme, "https") {
+				port = "443"
+			} else {
+				port = "80"
+			}
+		}
+		if host == "localhost" {
+			host = "127.0.0.1"
+		}
+		key = host + ":" + port
+	}
+
+	portMutexRegistryMu.Lock()
+	defer portMutexRegistryMu.Unlock()
+	m, ok := portMutexRegistry[key]
+	if !ok {
+		m = &sync.Mutex{}
+		portMutexRegistry[key] = m
+	}
+	return m
+}
 
 // MaxResponseBytes caps any single Tally XML HTTP response at 25 MB to prevent OOM.
 const MaxResponseBytes = 25 * 1024 * 1024
@@ -57,20 +93,26 @@ var ErrResponseTooLarge = errors.New("tally response exceeded 25 MB limit")
 
 // Client talks to a local TallyPrime instance via XML/HTTP.
 type Client struct {
-	BaseURL         string // e.g. http://localhost:9000
-	HTTPClient      *http.Client
-	MaxBytes        int64
-	ThrottlePause   time.Duration
-	mu              sync.Mutex
-	lastRequestAt   time.Time
+	BaseURL       string // e.g. http://localhost:9000
+	HTTPClient    *http.Client
+	MaxBytes      int64
+	ThrottlePause time.Duration
+	TraceFn       func(step string, statusCode int, bodyBytes int, recordCount int)
+	lastRequestAt time.Time
 }
 
-// NewClient creates a Tally client targeting the given base URL.
+// NewClient creates a Tally client targeting the given base URL with strict
+// single-connection transport settings (`DisableKeepAlives: true`, `MaxConnsPerHost: 1`).
 func NewClient(baseURL string) *Client {
 	return &Client{
 		BaseURL: baseURL,
 		HTTPClient: &http.Client{
 			Timeout: 60 * time.Second,
+			Transport: &http.Transport{
+				MaxConnsPerHost:     1,
+				MaxIdleConnsPerHost: 1,
+				DisableKeepAlives:   true,
+			},
 		},
 		MaxBytes:      MaxResponseBytes,
 		ThrottlePause: 150 * time.Millisecond,
@@ -91,15 +133,18 @@ type CompanyInfo struct {
 }
 
 // doRequest sends an XML request to TallyPrime and returns the raw response body.
+// Holds the process-wide port mutex from request start through full body read + close + cooldown.
 func (c *Client) doRequest(xmlBody string) ([]byte, error) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
+	portMu := portMutexFor(c.BaseURL)
+	portMu.Lock()
+	defer portMu.Unlock()
 
 	maxBytes := c.MaxBytes
 	if maxBytes <= 0 {
 		maxBytes = MaxResponseBytes
 	}
 
+	stepName := firstOf(extractTagValues(xmlBody, "ID"), "xml_request")
 	var lastErr error
 	for attempt := 0; attempt < 3; attempt++ {
 		if !c.lastRequestAt.IsZero() && c.ThrottlePause > 0 {
@@ -113,12 +158,16 @@ func (c *Client) doRequest(xmlBody string) ([]byte, error) {
 		if err != nil {
 			return nil, fmt.Errorf("build request: %w", err)
 		}
+		req.Close = true
 		req.Header.Set("Content-Type", "text/xml;charset=utf-8")
 		req.ContentLength = int64(len(xmlBody))
 
 		resp, err := c.HTTPClient.Do(req)
-		c.lastRequestAt = time.Now()
 		if err != nil {
+			c.lastRequestAt = time.Now()
+			if c.ThrottlePause > 0 {
+				time.Sleep(c.ThrottlePause)
+			}
 			lastErr = fmt.Errorf("tally http: %w", err)
 			if attempt < 2 {
 				time.Sleep(time.Duration(250*(1<<attempt)) * time.Millisecond)
@@ -130,6 +179,11 @@ func (c *Client) doRequest(xmlBody string) ([]byte, error) {
 		limited := io.LimitReader(resp.Body, maxBytes+1)
 		body, readErr := io.ReadAll(limited)
 		resp.Body.Close()
+		c.lastRequestAt = time.Now()
+		if c.ThrottlePause > 0 {
+			time.Sleep(c.ThrottlePause)
+		}
+
 		if readErr != nil {
 			lastErr = fmt.Errorf("read body: %w", readErr)
 			if attempt < 2 {
@@ -140,6 +194,10 @@ func (c *Client) doRequest(xmlBody string) ([]byte, error) {
 		}
 		if int64(len(body)) > maxBytes {
 			return nil, fmt.Errorf("%w (%d bytes > %d)", ErrResponseTooLarge, len(body), maxBytes)
+		}
+
+		if c.TraceFn != nil {
+			c.TraceFn(stepName, resp.StatusCode, len(body), len(extractTagValues(string(body), "GUID")))
 		}
 
 		if resp.StatusCode != http.StatusOK {
@@ -155,7 +213,7 @@ func (c *Client) doRequest(xmlBody string) ([]byte, error) {
 
 		// TallyPrime returns <RESPONSE> for rejected requests or server errors
 		trimmed := strings.TrimSpace(raw)
-		if strings.HasPrefix(trimmed, "<RESPONSE>") && !strings.Contains(trimmed, "<DATA>") {
+		if strings.HasPrefix(trimmed, "<RESPONSE>") && !strings.Contains(trimmed, "<DATA>") && !strings.Contains(trimmed, "<CREATED>") {
 			lineErrors := extractTagValues(raw, "LINEERROR")
 			if len(lineErrors) > 0 {
 				return nil, fmt.Errorf("tally error: %s", unescapeXMLText(lineErrors[0]))
@@ -188,16 +246,40 @@ func (c *Client) doRequest(xmlBody string) ([]byte, error) {
 	return nil, lastErr
 }
 
-// Ping checks that TallyPrime's HTTP server is reachable and responding.
-// An HTTP GET to Tally's port returns HTTP 200 with '<RESPONSE>TallyPrime Server is Running</RESPONSE>'.
+// Ping checks that TallyPrime's HTTP server is reachable and responding (lightweight GET, no XML/TDL body).
+// Serialized through the shared port mutex so it never overlaps an active Tally XML operation.
 func (c *Client) Ping() error {
-	resp, err := c.HTTPClient.Get(c.BaseURL)
+	portMu := portMutexFor(c.BaseURL)
+	portMu.Lock()
+	defer portMu.Unlock()
+
+	if !c.lastRequestAt.IsZero() && c.ThrottlePause > 0 {
+		elapsed := time.Since(c.lastRequestAt)
+		if elapsed < c.ThrottlePause {
+			time.Sleep(c.ThrottlePause - elapsed)
+		}
+	}
+
+	req, err := http.NewRequest(http.MethodGet, c.BaseURL, nil)
 	if err != nil {
+		return fmt.Errorf("tally ping build request: %w", err)
+	}
+	req.Close = true
+	resp, err := c.HTTPClient.Do(req)
+	if err != nil {
+		c.lastRequestAt = time.Now()
+		if c.ThrottlePause > 0 {
+			time.Sleep(c.ThrottlePause)
+		}
 		return fmt.Errorf("tally connection: %w", err)
 	}
-	defer resp.Body.Close()
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+	resp.Body.Close()
+	c.lastRequestAt = time.Now()
+	if c.ThrottlePause > 0 {
+		time.Sleep(c.ThrottlePause)
+	}
 
-	body, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("tally returned HTTP %d: %.200s", resp.StatusCode, string(body))
 	}
@@ -388,7 +470,10 @@ func (c *Client) getGSTINFromTaxUnit(companyName string) string {
 		return ""
 	}
 
-	gstList := extractTagValues(string(body), "GSTREGNUMBER")
+	gstList := append(
+		extractTagValues(string(body), "GSTREGNUMBER"),
+		extractTagValues(string(body), "GSTIN")...,
+	)
 	for _, g := range gstList {
 		g = strings.TrimSpace(g)
 		if len(g) == 15 {
@@ -444,7 +529,7 @@ var MasterCollections = []CollectionExport{
 		Type:    "Collection",
 		TDLType: "Group",
 		Fetch: []string{
-			"NAME", "PARENT", "GUID", "ALIAS", "DESCRIPTION",
+			"NAME", "PARENT", "GUID", "ALTERID", "ALIAS", "DESCRIPTION",
 			"ISSUBLEDGER", "ISREVENUE", "AFFECTSGROSSPROFIT",
 		},
 	},
@@ -512,20 +597,11 @@ var MasterCollections = []CollectionExport{
 		// GUID/PARENT/OPENINGBALANCE/CLOSINGBALANCE for all 711 ledgers in the
 		// demo company without a TDL error dialog.
 		Fetch: []string{
-			"NAME", "PARENT", "GUID", "ALIAS", "DESCRIPTION",
+			"NAME", "PARENT", "GUID", "ALTERID", "ALIAS", "DESCRIPTION",
 			"OPENINGBALANCE", "CLOSINGBALANCE", "ISBILLWISEON",
 			"PARTYGSTIN", "GSTREGISTRATIONTYPE", "LEDSTATENAME", "INCOMETAXNUMBER",
 			"EMAIL", "LEDGERPHONE", "CREDITLIMIT", "CREDITPERIOD",
 			"BILLALLOCATIONS.LIST", "ADDRESS.LIST", "BANKDETAILS.LIST",
-		},
-	},
-	{
-		Entity:  "price_list",
-		Report:  "Indisoftpro Price Lists",
-		Type:    "Collection",
-		TDLType: "PriceList",
-		Fetch: []string{
-			"NAME", "GUID", "PRICELEVEL", "APPLICABLEFROM", "PRICELEVELLIST.LIST",
 		},
 	},
 	{
@@ -534,7 +610,7 @@ var MasterCollections = []CollectionExport{
 		Type:    "Collection",
 		TDLType: "StockItem",
 		Fetch: []string{
-			"NAME", "PARENT", "CATEGORY", "GUID", "ALIAS", "DESCRIPTION",
+			"NAME", "PARENT", "CATEGORY", "GUID", "ALTERID", "ALIAS", "DESCRIPTION",
 			"BASEUNITS", "ADDITIONALUNITS", "ALTCONVERSION", "CONVERSION",
 			"OPENINGBALANCE", "OPENINGRATE", "OPENINGVALUE",
 			"HSNCODE", "GSTSUPPLYTYPE", "MRP", "REORDERLEVEL", "MINIMUMORDERQTY",
@@ -626,6 +702,16 @@ func (c *Client) ExportCollection(companyName string, collection CollectionExpor
 	return body, nil
 }
 
+// CollectionByEntity returns the MasterCollections definition matching entity.
+func CollectionByEntity(entity string) (CollectionExport, bool) {
+	for _, col := range MasterCollections {
+		if col.Entity == entity {
+			return col, true
+		}
+	}
+	return CollectionExport{}, false
+}
+
 // voucherCollectionName is the name of the voucher collection defined by each
 // request. It is not a Tally built-in, so it cannot drift between versions.
 const voucherCollectionName = "Indisoftpro Vouchers"
@@ -633,12 +719,15 @@ const voucherCollectionName = "Indisoftpro Vouchers"
 // voucherFetch lists the voucher fields the importer reads. A collection with no
 // FETCH returns no voucher rows at all (verified live, 2026-10-29), so the field
 // list is mandatory rather than an optimisation.
+// ALLLEDGERENTRIES.LIST holds the complete consolidated accounting view (including
+// item-allocated Sales/Purchase lines); omit LEDGERENTRIES.LIST to avoid duplicate
+// party/tax payloads on Invoice-mode vouchers.
 var voucherFetch = []string{
-	"DATE", "GUID", "VOUCHERTYPENAME", "VOUCHERNUMBER", "VOUCHERSUBTYPE",
+	"DATE", "GUID", "ALTERID", "VOUCHERTYPENAME", "VOUCHERNUMBER", "VOUCHERSUBTYPE",
 	"REFERENCE", "REFERENCEDATE", "NARRATION", "PARTYLEDGERNAME", "PARTYGSTIN",
 	"PLACEOFSUPPLY", "ISINVOICE", "ISCANCELLED", "ISOPTIONAL", "ISPOSTDATED",
 	"EFFECTIVEDATE",
-	"ALLLEDGERENTRIES.LIST", "LEDGERENTRIES.LIST", "ALLINVENTORYENTRIES.LIST",
+	"ALLLEDGERENTRIES.LIST", "ALLINVENTORYENTRIES.LIST",
 	"BILLALLOCATIONS.LIST", "BATCHALLOCATIONS.LIST", "CATEGORYALLOCATIONS.LIST",
 	"COSTCENTREALLOCATIONS.LIST", "GST.LIST", "GSTDETAILS.LIST",
 }

@@ -1,9 +1,7 @@
 "use client";
 
 import * as React from "react";
-import {
-  getClientAppUrl,
-} from "@indisoftpro/config/urls";
+import { getClientAppUrl } from "@indisoftpro/config/urls";
 import {
   isValidCompanyHandle,
   slugifyCompanyHandle,
@@ -51,6 +49,7 @@ import { Progress } from "@indisoftpro/ui/components/ui/progress";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { OnboardingStateCombobox } from "./state-combobox";
+import { StepBridge } from "./steps/step-bridge";
 
 const BUSINESS_CONSTITUTIONS = [
   { value: "proprietorship", label: "Sole Proprietorship" },
@@ -144,6 +143,12 @@ const DATA_SOURCES = [
     label: "Explore with sample data",
     desc: "Pre-load 8 Indian items, 5 parties, and sample invoices, purchases, receipts, payments & returns",
     icon: CheckIcon,
+  },
+  {
+    id: "bridge",
+    label: "Connect live via Desktop Bridge",
+    desc: "Pair the outbound Windows Bridge v2 agent to sync directly from desktop accounting software",
+    icon: RefreshCwIcon,
   },
   {
     id: "xml_import",
@@ -376,7 +381,11 @@ export function OnboardingWizard({ userEmail = "" }: { userEmail?: string }) {
       currentStep: `step_${targetStep}`,
       stepNumber: Math.min(4, Math.max(1, targetStep + 1)),
       sourcePath:
-        dataSource === "fresh" || dataSource === "sample" ? "fresh" : "file",
+        dataSource === "bridge"
+          ? "bridge"
+          : dataSource === "fresh" || dataSource === "sample"
+            ? "fresh"
+            : "file",
       data: {
         step: targetStep,
         selectedIndustries,
@@ -607,13 +616,15 @@ export function OnboardingWizard({ userEmail = "" }: { userEmail?: string }) {
           currency: "INR",
           numberFormat: "indian",
           importSource:
-            dataSource === "xml_import"
-              ? isBusy
-                ? "busy_xml"
-                : "tally_xml"
-              : dataSource === "csv"
-                ? "csv"
-                : "fresh",
+            dataSource === "bridge"
+              ? "tally_bridge"
+              : dataSource === "xml_import"
+                ? isBusy
+                  ? "busy_xml"
+                  : "tally_xml"
+                : dataSource === "csv"
+                  ? "csv"
+                  : "fresh",
           importJobId: importJobId ?? undefined,
           autoCommitImport: Boolean(importJobId),
         }),
@@ -733,10 +744,7 @@ export function OnboardingWizard({ userEmail = "" }: { userEmail?: string }) {
           setTradeName(resolvedTrade);
           nextAi.push("tradeName");
         }
-        if (
-          json.stateCode &&
-          !manuallyEditedRef.current.has("stateCode")
-        ) {
+        if (json.stateCode && !manuallyEditedRef.current.has("stateCode")) {
           setStateCode(json.stateCode);
           nextAi.push("stateCode");
         }
@@ -943,18 +951,13 @@ export function OnboardingWizard({ userEmail = "" }: { userEmail?: string }) {
           setCity(json.city);
           nextAi.push("city");
         }
-        if (
-          json.stateCode &&
-          !manuallyEditedRef.current.has("stateCode")
-        ) {
+        if (json.stateCode && !manuallyEditedRef.current.has("stateCode")) {
           setStateCode(json.stateCode);
           nextAi.push("stateCode");
         }
         markFieldsAi(nextAi);
         if (json.city || json.state) {
-          setPincodeHint(
-            [json.city, json.state].filter(Boolean).join(", "),
-          );
+          setPincodeHint([json.city, json.state].filter(Boolean).join(", "));
         }
       } catch {
         // Non-blocking PIN fallback
@@ -997,9 +1000,7 @@ export function OnboardingWizard({ userEmail = "" }: { userEmail?: string }) {
         if (controller.signal.aborted) return;
         lastIfscFetchedRef.current = clean;
         const snap = latestFormRef.current;
-        const bankLabel = [json.bank, json.branch]
-          .filter(Boolean)
-          .join(" — ");
+        const bankLabel = [json.bank, json.branch].filter(Boolean).join(" — ");
         if (
           bankLabel &&
           !manuallyEditedRef.current.has("bankName") &&
@@ -1102,7 +1103,10 @@ export function OnboardingWizard({ userEmail = "" }: { userEmail?: string }) {
       <header className="absolute top-6 inset-x-6 flex items-center justify-between sm:top-8 sm:inset-x-8">
         <div className="flex items-center gap-2.5">
           <div className="flex size-8 items-center justify-center rounded-lg bg-brand text-brand-foreground shadow-(--p-shadow-100)">
-            <WalletIcon aria-hidden="true" className="size-4 text-brand-foreground" />
+            <WalletIcon
+              aria-hidden="true"
+              className="size-4 text-brand-foreground"
+            />
           </div>
           <span className="font-semibold text-xl text-invert-foreground tracking-tight">
             Coridawn
@@ -1147,9 +1151,7 @@ export function OnboardingWizard({ userEmail = "" }: { userEmail?: string }) {
           data-slot="card"
           className={cn(
             "w-full rounded-2xl bg-card text-card-foreground shadow-(--p-shadow-container)",
-            step === 2
-              ? "max-w-3xl p-6 sm:p-8 md:p-10"
-              : "max-w-xl p-6 sm:p-7",
+            step === 2 ? "max-w-3xl p-6 sm:p-8 md:p-10" : "max-w-xl p-6 sm:p-7",
           )}
         >
           {/* STEP 0: What do you sell? (Pill choice chips matching Twin 01) */}
@@ -1674,7 +1676,9 @@ export function OnboardingWizard({ userEmail = "" }: { userEmail?: string }) {
                         <SelectItem value="exempt">
                           GST-exempt supplies
                         </SelectItem>
-                        <SelectItem value="not_sure">Configure later</SelectItem>
+                        <SelectItem value="not_sure">
+                          Configure later
+                        </SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -2184,6 +2188,34 @@ export function OnboardingWizard({ userEmail = "" }: { userEmail?: string }) {
                   );
                 })}
               </div>
+
+              {dataSource === "bridge" ? (
+                <div className="rounded-lg border border-border p-4">
+                  <StepBridge
+                    onBack={() => setDataSource("fresh")}
+                    onProfileReceived={(profile, jobId) => {
+                      setImportJobId(jobId);
+                      if (profile.legalName && !legalName.trim()) {
+                        setLegalName(profile.legalName);
+                        setTradeName(profile.tradeName ?? profile.legalName);
+                      }
+                      if (profile.gstin && !gstin.trim()) {
+                        setGstin(profile.gstin);
+                      }
+                      if (profile.stateCode) {
+                        setStateCode(profile.stateCode);
+                      }
+                      setReconSummary({
+                        sourceSystem: "tally_bridge",
+                        totalMasters: 0,
+                        vouchers: 0,
+                        difference: "0.00",
+                        differenceType: "Balanced",
+                      });
+                    }}
+                  />
+                </div>
+              ) : null}
 
               {dataSource === "xml_import" ? (
                 <div className="flex flex-col gap-3">

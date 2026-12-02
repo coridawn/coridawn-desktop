@@ -18,16 +18,6 @@ import {
   CardTitle,
 } from "@indisoftpro/ui/components/patterns";
 import { FileUpload } from "@indisoftpro/ui/components/ui/file-upload";
-import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
 import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
 import {
   Tabs,
@@ -40,7 +30,6 @@ import {
   BoxesIcon,
   FileTextIcon,
   RefreshCwIcon,
-  SpreadsheetIcon,
   UndoIcon,
   UploadIcon,
 } from "@indisoftpro/ui/components/ui/icons";
@@ -51,7 +40,6 @@ import {
   type ImportHubJobSummary,
 } from "@/app/(shell)/import/actions";
 import { GuidedImportWizard } from "@/components/import/guided-import-wizard";
-import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
 import { toastManager } from "@indisoftpro/ui/components/ui/toast";
 
 interface ImportHubScreenProps {
@@ -134,199 +122,55 @@ export function ImportHubScreen({
     }
   }
 
-  const [bridgeHost, setBridgeHost] = React.useState("127.0.0.1");
-  const [bridgePort, setBridgePort] = React.useState("9000");
-  const [bridgeFrom, setBridgeFrom] = React.useState("2026-04-01");
-  const [bridgeTo, setBridgeTo] = React.useState("2027-03-31");
-  const [bridgeTesting, setBridgeTesting] = React.useState(false);
-  const [bridgePreviewing, setBridgePreviewing] = React.useState(false);
-  const [bridgeSyncing, setBridgeSyncing] = React.useState(false);
-  const [bridgeError, setBridgeError] = React.useState<string | null>(null);
-  const [bridgeVersion, setBridgeVersion] = React.useState<string | null>(null);
-  const [bridgeLatencyMs, setBridgeLatencyMs] = React.useState<number | null>(
-    null,
-  );
-  const [bridgeCompanies, setBridgeCompanies] = React.useState<
-    Array<{ name: string; gstin?: string; stateName?: string }>
-  >([]);
-  const [selectedBridgeCompany, setSelectedBridgeCompany] =
-    React.useState<string>("");
-  const [bridgeIncludeMasters, setBridgeIncludeMasters] = React.useState(true);
-  const [bridgeIncludeVouchers, setBridgeIncludeVouchers] =
-    React.useState(true);
-  const [bridgePreviewData, setBridgePreviewData] = React.useState<{
-    counts: Record<string, number>;
-    sampleRows: Array<{
-      entity: string;
-      name: string;
-      parent: string;
-      balance: string;
-    }>;
-    trialBalanceChecksum: {
-      totalDebit: string;
-      totalCredit: string;
-      balanced: boolean;
-    };
+  const [bridgeV2Loading, setBridgeV2Loading] = React.useState(false);
+  const [bridgeV2Status, setBridgeV2Status] = React.useState<{
+    pairedDevices: number;
+    onlineDevices: number;
+    pendingBatches: number;
+    lastSyncAt: string | null;
   } | null>(null);
+  const [bridgeError, setBridgeError] = React.useState<string | null>(null);
 
-  async function handleTestTallyBridge() {
-    setBridgeTesting(true);
+  const loadBridgeV2Status = React.useCallback(async () => {
+    setBridgeV2Loading(true);
     setBridgeError(null);
     try {
-      const response = await fetch("/api/erp-bridge/tally", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "handshake",
-          host: bridgeHost.trim() || "127.0.0.1",
-          port: Number(bridgePort) || 9000,
-        }),
+      const response = await fetch("/api/bridge/v2/status", {
+        cache: "no-store",
       });
-      const json = (await response.json()) as {
-        connected?: boolean;
-        version?: string | null;
-        latencyMs?: number | null;
-        companies?: Array<{ name: string; gstin?: string; stateName?: string }>;
-        activeCompany?: { name: string } | null;
-        error?: string;
-      };
-      if (!response.ok || !json.connected) {
-        setBridgeVersion(null);
-        setBridgeCompanies([]);
-        setBridgeError(
-          json.error ??
-            "Could not reach Tally XML listener. Enable F12 > Client/Server XML Server on port 9000.",
-        );
+      if (!response.ok) {
+        setBridgeV2Status(null);
         return;
       }
-      const list = json.companies ?? [];
-      setBridgeVersion(json.version ?? "Tally");
-      setBridgeLatencyMs(json.latencyMs ?? null);
-      setBridgeCompanies(list);
-      setSelectedBridgeCompany(json.activeCompany?.name || list[0]?.name || "");
-    } catch (err) {
-      setBridgeError(
-        err instanceof Error ? err.message : "Live Tally handshake failed.",
-      );
-    } finally {
-      setBridgeTesting(false);
-    }
-  }
-
-  function getSelectedBridgePhases(): string[] {
-    const phases: string[] = [];
-    if (bridgeIncludeMasters) {
-      phases.push(
-        "company",
-        "tax_unit",
-        "currency",
-        "unit",
-        "godown",
-        "stock_group",
-        "stock_category",
-        "account_group",
-        "account",
-        "stock_item",
-        "price_list",
-        "voucher_type",
-      );
-    }
-    if (bridgeIncludeVouchers) {
-      phases.push("voucher");
-    }
-    return phases;
-  }
-
-  async function handlePreviewTallyBridge() {
-    setBridgePreviewing(true);
-    setBridgeError(null);
-    try {
-      const response = await fetch("/api/erp-bridge/tally", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "preview",
-          host: bridgeHost.trim() || "127.0.0.1",
-          port: Number(bridgePort) || 9000,
-          companyName: selectedBridgeCompany || undefined,
-          selectedPhases: getSelectedBridgePhases(),
-        }),
-      });
       const json = (await response.json()) as {
-        success?: boolean;
-        counts?: Record<string, number>;
-        sampleRows?: Array<{
-          entity: string;
-          name: string;
-          parent: string;
-          balance: string;
-        }>;
-        trialBalanceChecksum?: {
-          totalDebit: string;
-          totalCredit: string;
-          balanced: boolean;
-        };
-        error?: string;
+        devices?: Array<{ status?: string; lastSeenAt?: string | null }>;
+        recentBatches?: Array<{ status?: string; createdAt?: string | null }>;
       };
-      if (!response.ok || !json.success) {
-        setBridgeError(json.error ?? "Could not preview Tally masters.");
-        return;
-      }
-      setBridgePreviewData({
-        counts: json.counts ?? {},
-        sampleRows: json.sampleRows ?? [],
-        trialBalanceChecksum: json.trialBalanceChecksum ?? {
-          totalDebit: "0.00",
-          totalCredit: "0.00",
-          balanced: true,
-        },
+      const devices = json.devices ?? [];
+      const batches = json.recentBatches ?? [];
+      setBridgeV2Status({
+        pairedDevices: devices.length,
+        onlineDevices: devices.filter((d) => d.status === "online").length,
+        pendingBatches: batches.filter(
+          (b) =>
+            b.status === "ready_for_approval" || b.status === "needs_fixes",
+        ).length,
+        lastSyncAt: batches[0]?.createdAt ?? null,
       });
     } catch (err) {
       setBridgeError(
-        err instanceof Error ? err.message : "Live Tally preview failed.",
+        err instanceof Error
+          ? err.message
+          : "Could not load Desktop Bridge status.",
       );
     } finally {
-      setBridgePreviewing(false);
+      setBridgeV2Loading(false);
     }
-  }
+  }, []);
 
-  async function handleRunTallyBridgeSync() {
-    if (!canWrite) return;
-    setBridgeSyncing(true);
-    setBridgeError(null);
-    try {
-      const response = await fetch("/api/erp-bridge/tally", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "sync",
-          host: bridgeHost.trim() || "127.0.0.1",
-          port: Number(bridgePort) || 9000,
-          companyName: selectedBridgeCompany || undefined,
-          fromDate: bridgeFrom || "2026-04-01",
-          toDate: bridgeTo || "2027-03-31",
-          selectedPhases: getSelectedBridgePhases(),
-          linkActiveCompany: true,
-        }),
-      });
-      const json = (await response.json()) as {
-        success?: boolean;
-        jobId?: string;
-        error?: string;
-      };
-      if (!response.ok || !json.success || !json.jobId) {
-        setBridgeError(json.error ?? "Live Tally sync failed.");
-        return;
-      }
-      router.push(`/import/${json.jobId}`);
-    } catch (err) {
-      setBridgeError(
-        err instanceof Error ? err.message : "Live Tally extraction failed.",
-      );
-    } finally {
-      setBridgeSyncing(false);
-    }
-  }
+  React.useEffect(() => {
+    void loadBridgeV2Status();
+  }, [loadBridgeV2Status]);
 
   async function handleErpUpload() {
     if (!erpFile) return;
@@ -518,235 +362,84 @@ export function ImportHubScreen({
         <TabsContent value="bridge" className="flex flex-col gap-4">
           <Card>
             <CardHeader>
-              <CardTitle>Live TallyPrime / Tally.ERP 9 Bridge</CardTitle>
+              <CardTitle>Desktop Bridge (v2)</CardTitle>
               <CardDescription>
-                Connects read-only to Tally&apos;s local XML Server (port 9000)
-                to pull groups, ledgers, units, stock items, and vouchers into
-                Import Centre.
+                Pair the lightweight Windows connector once for ongoing outbound
+                syncs, conflict review, and atomic batch approvals—no manual
+                port forwarding needed.
               </CardDescription>
             </CardHeader>
             <CardPanel className="flex flex-col gap-4">
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="bridge-host">Loopback Host</Label>
-                  <Input
-                    id="bridge-host"
-                    value={bridgeHost}
-                    onChange={(e) => setBridgeHost(e.target.value)}
-                    disabled={bridgeTesting || bridgeSyncing}
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="bridge-port">Listener Port</Label>
-                  <Input
-                    id="bridge-port"
-                    value={bridgePort}
-                    onChange={(e) => setBridgePort(e.target.value)}
-                    disabled={bridgeTesting || bridgeSyncing}
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="bridge-from">Sync Period From</Label>
-                  <DateField
-                    id="bridge-from"
-                    value={bridgeFrom}
-                    onChange={setBridgeFrom}
-                    disabled={bridgeTesting || bridgeSyncing}
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="bridge-to">Sync Period To</Label>
-                  <DateField
-                    id="bridge-to"
-                    value={bridgeTo}
-                    onChange={setBridgeTo}
-                    disabled={bridgeTesting || bridgeSyncing}
-                  />
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-3">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  disabled={bridgeSyncing}
-                  loading={bridgeTesting}
-                  onClick={handleTestTallyBridge}
-                >
-                  <RefreshCwIcon aria-hidden="true" className="size-3.5" />
-                  Test Connection
-                </Button>
-                {bridgeVersion && (
-                  <Badge variant="success-light">
-                    Connected · {bridgeVersion}
-                    {bridgeLatencyMs !== null ? ` (${bridgeLatencyMs} ms)` : ""}
-                  </Badge>
-                )}
-              </div>
-
-              {bridgeTesting && (
+              {bridgeV2Loading ? (
                 <div className="flex flex-col gap-2" role="status">
                   <Skeleton className="h-4 w-1/2" />
+                  <Skeleton className="h-4 w-2/3" />
                 </div>
-              )}
-
-              {bridgeCompanies.length > 0 ? (
-                <div className="flex flex-col gap-3">
-                  <div className="flex flex-col gap-1.5 max-w-md">
-                    <Label htmlFor="bridge-company">Open Tally Company</Label>
-                    <Select
-                      value={selectedBridgeCompany}
-                      items={bridgeCompanies.map((c) => ({
-                        value: c.name,
-                        label: c.name,
-                      }))}
-                      onValueChange={(value) => {
-                        if (typeof value === "string")
-                          setSelectedBridgeCompany(value);
-                      }}
-                    >
-                      <SelectTrigger id="bridge-company">
-                        <SelectValue placeholder="Choose open company" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {bridgeCompanies.map((c) => (
-                          <SelectItem key={c.name} value={c.name}>
-                            {c.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-4">
-                    <label className="flex items-center gap-2 text-xs text-foreground">
-                      <Checkbox
-                        checked={bridgeIncludeMasters}
-                        onCheckedChange={(checked) =>
-                          setBridgeIncludeMasters(Boolean(checked))
+              ) : bridgeV2Status && bridgeV2Status.pairedDevices > 0 ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-4">
+                  <div className="flex flex-col gap-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge
+                        variant={
+                          bridgeV2Status.onlineDevices > 0
+                            ? "success-light"
+                            : "outline"
                         }
-                      />
-                      Masters (Groups, Ledgers, Units, Items, Godowns)
-                    </label>
-                    <label className="flex items-center gap-2 text-xs text-foreground">
-                      <Checkbox
-                        checked={bridgeIncludeVouchers}
-                        onCheckedChange={(checked) =>
-                          setBridgeIncludeVouchers(Boolean(checked))
-                        }
-                      />
-                      DayBook Vouchers (chunked in 7-day windows)
-                    </label>
+                      >
+                        {bridgeV2Status.onlineDevices > 0
+                          ? `${bridgeV2Status.onlineDevices} device online`
+                          : `${bridgeV2Status.pairedDevices} paired device(s)`}
+                      </Badge>
+                      {bridgeV2Status.pendingBatches > 0 && (
+                        <Badge variant="warning-light">
+                          {bridgeV2Status.pendingBatches} batch(es) awaiting
+                          review
+                        </Badge>
+                      )}
+                    </div>
+                    <span className="text-xs text-muted-foreground">
+                      Manage connected PCs, trigger an immediate pull, or review
+                      staged imports inside the Bridge Console.
+                    </span>
                   </div>
-
-                  <div className="flex flex-wrap items-center gap-3">
+                  <div className="flex items-center gap-2">
                     <Button
                       type="button"
                       variant="secondary"
-                      disabled={bridgeSyncing || !selectedBridgeCompany}
-                      loading={bridgePreviewing}
-                      onClick={handlePreviewTallyBridge}
+                      onClick={loadBridgeV2Status}
                     >
-                      <SpreadsheetIcon
-                        aria-hidden="true"
-                        className="size-3.5"
-                      />
-                      Preview Tally Data &amp; Checksum
+                      <RefreshCwIcon aria-hidden="true" className="size-3.5" />
+                      Refresh
                     </Button>
                     <Button
-                      type="button"
+                      render={<Link href="/settings/bridge" />}
                       variant="primary"
-                      disabled={
-                        !canWrite ||
-                        !selectedBridgeCompany ||
-                        (!bridgeIncludeMasters && !bridgeIncludeVouchers)
-                      }
-                      loading={bridgeSyncing}
-                      onClick={handleRunTallyBridgeSync}
                     >
-                      <UploadIcon aria-hidden="true" className="size-3.5" />
-                      Extract &amp; Stage to Import Centre
+                      Open Bridge Console
+                      <ArrowRightIcon aria-hidden="true" className="size-3.5" />
                     </Button>
                   </div>
-
-                  {bridgePreviewData && (
-                    <div className="flex flex-col gap-3 rounded-lg border border-border p-3 bg-muted/20">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-foreground">
-                          Live Tally Sample &amp; Opening Trial Balance Checksum
-                        </span>
-                        <Badge
-                          variant={
-                            bridgePreviewData.trialBalanceChecksum.balanced
-                              ? "success-light"
-                              : "warning-light"
-                          }
-                        >
-                          Dr {bridgePreviewData.trialBalanceChecksum.totalDebit}{" "}
-                          · Cr{" "}
-                          {bridgePreviewData.trialBalanceChecksum.totalCredit}
-                        </Badge>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        {Object.entries(bridgePreviewData.counts).map(
-                          ([entity, count]) => (
-                            <Badge key={entity} variant="outline">
-                              {entity}: {count}
-                            </Badge>
-                          ),
-                        )}
-                      </div>
-                      {bridgePreviewData.sampleRows.length > 0 && (
-                        <div className="divide-y divide-border text-xs">
-                          {bridgePreviewData.sampleRows.map((row, idx) => (
-                            <div
-                              key={`${row.name}-${idx}`}
-                              className="flex items-center justify-between gap-2 py-1.5"
-                            >
-                              <span className="font-medium text-foreground">
-                                {row.name}
-                              </span>
-                              <span className="text-muted-foreground">
-                                {row.parent} · {row.balance}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  )}
                 </div>
               ) : (
-                !bridgeTesting && (
-                  <EmptyScene
-                    icon={BoxesIcon}
-                    title="Tally listener not connected yet"
-                    description="Open TallyPrime or Tally.ERP 9 with F12 > Client/Server XML enabled on port 9000, then click Test Connection above."
-                  />
-                )
-              )}
-
-              {bridgeSyncing && (
-                <div className="flex flex-col gap-2" role="status">
-                  <Skeleton className="h-4 w-2/3" />
-                  <Skeleton className="h-4 w-1/2" />
-                </div>
+                <EmptyScene
+                  icon={BoxesIcon}
+                  title="Pair Desktop Bridge to sync automatically"
+                  description="Connect your Windows workstation once with an 8-character pairing code, or upload XML/JSON exports from the tab above."
+                  action="Open Bridge Console"
+                  actionHref="/settings/bridge"
+                />
               )}
 
               {bridgeError && (
                 <Alert variant="error">
-                  <AlertTitle>Tally bridge error</AlertTitle>
+                  <AlertTitle>Unable to check connector status</AlertTitle>
                   <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
                     <span>{bridgeError}</span>
                     <Button
                       type="button"
                       size="sm"
                       variant="secondary"
-                      onClick={
-                        bridgeVersion
-                          ? handleRunTallyBridgeSync
-                          : handleTestTallyBridge
-                      }
+                      onClick={loadBridgeV2Status}
                     >
                       <RefreshCwIcon aria-hidden="true" className="size-3.5" />
                       Retry
@@ -761,9 +454,13 @@ export function ImportHubScreen({
         <TabsContent value="csv" className="flex flex-col gap-4">
           <Card>
             <CardHeader>
-              <CardTitle>Guided Spreadsheet, Excel &amp; Google Sheets Import</CardTitle>
+              <CardTitle>
+                Guided Spreadsheet, Excel &amp; Google Sheets Import
+              </CardTitle>
               <CardDescription>
-                Download workspace-aware Excel templates (.xlsx) with dropdowns and formulas, map columns automatically, edit flagged rows inline, and undo batches safely.
+                Download workspace-aware Excel templates (.xlsx) with dropdowns
+                and formulas, map columns automatically, edit flagged rows
+                inline, and undo batches safely.
               </CardDescription>
             </CardHeader>
             <CardPanel>

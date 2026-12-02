@@ -64,6 +64,10 @@ function normaliseKey(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/g, " ").replace(/\.$/, "");
 }
 
+function normAlphaNumId(value: string): string {
+  return value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+}
+
 function mapStateCode(stateName?: string): string | undefined {
   if (!stateName) return undefined;
   const needle = normaliseKey(stateName);
@@ -81,6 +85,7 @@ export function normaliseVoucherType(
   baseType?: string,
 ): string {
   const t = `${typeName} ${baseType ?? ""}`.toLowerCase();
+  if (t.includes("memorandum")) return "memorandum";
   if (t.includes("credit note") || t.includes("creditnote"))
     return "credit_note";
   if (t.includes("debit note") || t.includes("debitnote")) return "debit_note";
@@ -381,24 +386,142 @@ async function setProgress(
   `);
 }
 
-async function findId(
+type MasterLookupTable =
+  | "account_group"
+  | "account"
+  | "stock_group"
+  | "stock_category"
+  | "godown"
+  | "cost_centre"
+  | "currency_master"
+  | "voucher_type"
+  | "unit"
+  | "stock_item"
+  | "price_list";
+
+interface MasterMatch {
+  id: string;
+  tallyGuid: string | null;
+  preserveIdentity: boolean;
+}
+
+interface FindIdOpts {
+  symbol?: string | null;
+  code?: string | null;
+  originalName?: string | null;
+}
+
+async function findMasterMatch(
   tx: Tx,
-  table: string,
+  table: MasterLookupTable,
   companyId: string,
   guid: string | null,
   name: string,
-): Promise<string | null> {
+  opts: FindIdOpts = {},
+): Promise<MasterMatch | null> {
+  const symbol = opts.symbol?.trim() || null;
+  const code = opts.code?.trim() || null;
+  const originalName = opts.originalName?.trim() || null;
+
+  let activeFilter: ReturnType<typeof sql> | null = null;
+  let preserveExpr = sql`false`;
+  let matchExpr = sql`lower(trim(name)) = lower(trim(${name}))`;
+
+  switch (table) {
+    case "unit":
+      activeFilter = sql`is_active = true`;
+      preserveExpr = sql`COALESCE(seed_source = 'product_default', false)`;
+      matchExpr = sql`(
+        public.norm_dup_key(name) = public.norm_dup_key(${name})
+        OR (${symbol}::text IS NOT NULL AND public.norm_dup_id(${symbol}) <> '' AND symbol IS NOT NULL AND public.norm_dup_id(symbol) = public.norm_dup_id(${symbol}))
+        OR (public.norm_dup_id(${name}) <> '' AND symbol IS NOT NULL AND public.norm_dup_id(symbol) = public.norm_dup_id(${name}))
+        OR (${symbol}::text IS NOT NULL AND public.norm_dup_key(${symbol}) <> '' AND public.norm_dup_key(name) = public.norm_dup_key(${symbol}))
+        OR (${originalName}::text IS NOT NULL AND public.norm_dup_key(${originalName}) <> '' AND public.norm_dup_key(name) = public.norm_dup_key(${originalName}))
+      )`;
+      break;
+    case "godown":
+      activeFilter = sql`is_active = true`;
+      matchExpr = sql`(
+        public.norm_dup_key(name) = public.norm_dup_key(${name})
+        OR (${code}::text IS NOT NULL AND public.norm_dup_id(${code}) <> '' AND code IS NOT NULL AND public.norm_dup_id(code) = public.norm_dup_id(${code}))
+      )`;
+      break;
+    case "stock_group":
+    case "stock_category":
+    case "stock_item":
+      activeFilter = sql`is_active = true`;
+      matchExpr = sql`public.norm_dup_key(name) = public.norm_dup_key(${name})`;
+      break;
+    case "cost_centre":
+      activeFilter = sql`status = 'active'`;
+      matchExpr = sql`public.norm_dup_key(name) = public.norm_dup_key(${name})`;
+      break;
+    case "currency_master":
+      matchExpr = sql`(
+        public.norm_dup_key(name) = public.norm_dup_key(${name})
+        OR (${symbol}::text IS NOT NULL AND public.norm_dup_key(${symbol}) <> '' AND symbol IS NOT NULL AND public.norm_dup_key(symbol) = public.norm_dup_key(${symbol}))
+      )`;
+      break;
+    case "voucher_type":
+      activeFilter = sql`is_active = true`;
+      preserveExpr = sql`COALESCE(is_predefined, false)`;
+      matchExpr = sql`public.norm_dup_key(name) = public.norm_dup_key(${name})`;
+      break;
+    case "price_list":
+      activeFilter = sql`is_active = true`;
+      matchExpr = sql`public.norm_dup_key(name) = public.norm_dup_key(${name})`;
+      break;
+    case "account":
+      activeFilter = sql`is_archived = false`;
+      preserveExpr = sql`COALESCE(is_system, false)`;
+      matchExpr = sql`lower(trim(name)) = lower(trim(${name}))`;
+      break;
+    case "account_group":
+      activeFilter = sql`archived_at IS NULL`;
+      preserveExpr = sql`COALESCE(is_predefined, false)`;
+      matchExpr = sql`lower(trim(name)) = lower(trim(${name}))`;
+      break;
+  }
+
+  const namePredicate = activeFilter
+    ? sql`((${activeFilter}) AND (${matchExpr}))`
+    : matchExpr;
+
+  const orderParts = [
+    sql`CASE WHEN (${guid}::text IS NOT NULL AND tally_guid = ${guid}) THEN 1 ELSE 0 END DESC`,
+  ];
+  if (activeFilter) {
+    orderParts.push(sql`CASE WHEN (${activeFilter}) THEN 1 ELSE 0 END DESC`);
+  }
+  orderParts.push(sql`created_at ASC`);
+
   const rows = (await tx.execute(sql`
-    SELECT id FROM ${sql.raw(`"${table}"`)}
+    SELECT
+      id::text AS id,
+      tally_guid AS "tallyGuid",
+      (${preserveExpr}) AS "preserveIdentity"
+    FROM ${sql.raw(`"${table}"`)}
     WHERE company_id = ${companyId}
       AND (
         (${guid}::text IS NOT NULL AND tally_guid = ${guid})
-        OR lower(name) = lower(${name})
+        OR (${namePredicate})
       )
-    ORDER BY (tally_guid IS NOT NULL AND tally_guid = ${guid}) DESC, created_at ASC
+    ORDER BY ${sql.join(orderParts, sql`, `)}
     LIMIT 1
-  `)) as Array<{ id: string }>;
-  return rows[0]?.id ?? null;
+  `)) as MasterMatch[];
+  return rows[0] ?? null;
+}
+
+async function findId(
+  tx: Tx,
+  table: MasterLookupTable,
+  companyId: string,
+  guid: string | null,
+  name: string,
+  opts: FindIdOpts = {},
+): Promise<string | null> {
+  const match = await findMasterMatch(tx, table, companyId, guid, name, opts);
+  return match?.id ?? null;
 }
 
 async function upsertSimpleMaster(
@@ -417,7 +540,15 @@ async function upsertSimpleMaster(
 ): Promise<string> {
   const name = String(row.payload["name"] ?? row.source_name ?? "").trim();
   const guid = row.source_guid;
-  const existing = await findId(tx, table, ctx.companyId, guid, name);
+  const match = await findMasterMatch(tx, table, ctx.companyId, guid, name, {
+    symbol:
+      typeof columns["symbol"] === "string" ? columns["symbol"] : undefined,
+    code: typeof columns["code"] === "string" ? columns["code"] : undefined,
+    originalName:
+      typeof columns["original_name"] === "string"
+        ? columns["original_name"]
+        : undefined,
+  });
 
   const entries = Object.entries(columns).filter(
     ([, value]) => value !== undefined,
@@ -437,19 +568,36 @@ async function upsertSimpleMaster(
     ...entries.map(([, v]) => v),
   ];
 
-  if (existing) {
-    const assignments = entries.map(([key]) => `${key} = ?`).join(", ");
-    void assignments;
-    const setFragments = entries.map(
+  if (match) {
+    // Preserve seeded / predefined / pre-existing Coridawn masters (never clobber name/symbol/numbering/import_job_id)
+    if (match.preserveIdentity || match.tallyGuid === null) {
+      await tx.execute(sql`
+        UPDATE ${sql.raw(`"${table}"`)}
+        SET tally_guid = COALESCE(tally_guid, ${guid}),
+            updated_at = NOW()
+        WHERE id = ${match.id}
+      `);
+      return match.id;
+    }
+
+    const safeEntries = entries.filter(
+      ([key]) =>
+        key !== "import_job_id" &&
+        key !== "symbol" &&
+        key !== "code" &&
+        key !== "seed_source",
+    );
+    const setFragments = safeEntries.map(
       ([key, value]) => sql`${sql.raw(`"${key}"`)} = ${value}`,
     );
+    setFragments.push(sql`tally_guid = COALESCE(tally_guid, ${guid})`);
     setFragments.push(sql`updated_at = NOW()`);
     await tx.execute(sql`
       UPDATE ${sql.raw(`"${table}"`)}
       SET ${sql.join(setFragments, sql`, `)}
-      WHERE id = ${existing}
+      WHERE id = ${match.id}
     `);
-    return existing;
+    return match.id;
   }
 
   const columnSql = allColumns.map((c) => sql.raw(`"${c}"`));
@@ -592,7 +740,6 @@ async function commitGroups(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
           tally_guid = COALESCE(${row.source_guid}, tally_guid),
           alias = COALESCE(${(row.payload["alias"] as string | undefined) ?? null}, alias),
           description = COALESCE(${(row.payload["description"] as string | undefined) ?? null}, description),
-          import_job_id = ${ctx.jobId},
           updated_at = NOW()
         WHERE id = ${existingMeta.id}
       `);
@@ -682,7 +829,6 @@ async function commitGroups(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
           nature = ${nature},
           normal_balance = ${normalBalance},
           sort_order = ${sortOrder},
-          import_job_id = ${ctx.jobId},
           updated_at = NOW()
         WHERE id = ${existingMeta.id}
       `);
@@ -742,9 +888,13 @@ async function commitLedgers(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
 
   const groupById = new Map(groupRows.map((g) => [g.id, g]));
   const groupsByKey = new Map<string, string>();
+  const groupsByReservedKey = new Map<string, string>();
   for (const g of groupRows) {
     if (!g.archived) {
       groupsByKey.set(normaliseKey(g.name), g.id);
+      if (g.reservedKey) {
+        groupsByReservedKey.set(g.reservedKey, g.id);
+      }
     }
   }
 
@@ -781,12 +931,26 @@ async function commitLedgers(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
   const resolveGroupIdForLedger = (
     parentInput: string,
     explicitGroupId?: string,
+    ledgerName?: string,
   ): string | undefined => {
     if (explicitGroupId) {
       const found = groupById.get(explicitGroupId);
       if (found && !found.archived) return found.id;
     }
     const raw = parentInput.trim();
+    const cleanedPrimary = raw
+      .replace(/^&#4;\s*/i, "")
+      .replace(String.fromCharCode(4), "")
+      .trim();
+    if (
+      normaliseKey(ledgerName ?? "") === "profit & loss a/c" &&
+      (!cleanedPrimary || normaliseKey(cleanedPrimary) === "primary")
+    ) {
+      return (
+        groupsByReservedKey.get("capital_account") ??
+        groupsByReservedKey.get("reserves_surplus")
+      );
+    }
     if (!raw) return undefined;
     const direct = groupsByKey.get(normaliseKey(raw));
     if (direct) return direct;
@@ -817,7 +981,7 @@ async function commitLedgers(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
     };
     const name = payload.name.trim();
     const parentName = (payload.parent ?? "").trim();
-    const groupId = resolveGroupIdForLedger(parentName, payload.groupId);
+    const groupId = resolveGroupIdForLedger(parentName, payload.groupId, name);
     if (!groupId) {
       const detail = parentName
         ? `Ledger "${name}" maps to "${parentName}", which does not match any active account group. Assign a group in Needs review.`
@@ -905,7 +1069,7 @@ async function commitLedgers(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
           bank_account_number = ${values.bank_account_number}, bank_ifsc = ${values.bank_ifsc},
           bank_branch = ${values.bank_branch}, closing_balance_source = ${values.closing_balance_source},
           currency_name = ${values.currency_name}, opening_balance = ${values.opening_balance},
-          opening_balance_type = ${values.opening_balance_type}, import_job_id = ${values.import_job_id},
+          opening_balance_type = ${values.opening_balance_type},
           updated_at = NOW()
         WHERE id = ${existing}
       `);
@@ -945,7 +1109,7 @@ async function commitLedgers(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
            credit_period_days, import_job_id)
         VALUES
           (${ctx.companyId}, ${id}, ${bill.name}, ${bill.type ?? null}, ${billAmount.abs().toFixed(2)},
-           ${billAmount.isNegative() ? "Cr" : "Dr"}, ${bill.dueDate ?? null},
+           ${billAmount.isNegative() ? "Dr" : "Cr"}, ${bill.dueDate ?? null},
            ${bill.creditPeriodDays ?? null}, ${ctx.jobId})
       `);
     }
@@ -1001,9 +1165,14 @@ async function commitUnits(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
   for (const item of parentsToResolve) {
     if (item.baseUnit) {
       const [base] = (await tx.execute(sql`
-        SELECT id FROM unit WHERE company_id = ${ctx.companyId} AND lower(symbol) = lower(${item.baseUnit})
-        UNION ALL
-        SELECT id FROM unit WHERE company_id = ${ctx.companyId} AND lower(name) = lower(${item.baseUnit})
+        SELECT id FROM unit
+        WHERE company_id = ${ctx.companyId}
+          AND is_active = true
+          AND (
+            (symbol IS NOT NULL AND public.norm_dup_id(symbol) = public.norm_dup_id(${item.baseUnit}))
+            OR public.norm_dup_key(name) = public.norm_dup_key(${item.baseUnit})
+          )
+        ORDER BY created_at ASC
         LIMIT 1
       `)) as Array<{ id: string }>;
       if (!base) {
@@ -1030,6 +1199,7 @@ async function commitStockGroups(
   let committed = 0;
   const pending: Array<{
     id: string;
+    name: string;
     parentName: string | null;
     row: StagedRow;
   }> = [];
@@ -1041,21 +1211,39 @@ async function commitStockGroups(
       is_primary:
         !payload.parent || String(payload.parent).toLowerCase() === "primary",
     });
-    pending.push({ id, parentName: payload.parent ?? null, row });
+    pending.push({
+      id,
+      name: String(payload.name ?? row.source_name ?? "").trim(),
+      parentName: payload.parent ?? null,
+      row,
+    });
     committed += 1;
   }
   const rowsNow = (await tx.execute(sql`
-    SELECT id, name FROM stock_group WHERE company_id = ${ctx.companyId}
+    SELECT id, name FROM stock_group WHERE company_id = ${ctx.companyId} AND is_active = true
   `)) as Array<{ id: string; name: string }>;
   const byName = new Map(rowsNow.map((r) => [normaliseKey(r.name), r.id]));
   for (const item of pending) {
-    const parentId = item.parentName
-      ? byName.get(normaliseKey(item.parentName))
-      : null;
-    if (parentId) {
-      await tx.execute(
-        sql`UPDATE stock_group SET parent_id = ${parentId} WHERE id = ${item.id}`,
-      );
+    const cleanedParent = item.parentName?.trim() || null;
+    const parentId =
+      cleanedParent && normaliseKey(cleanedParent) !== "primary"
+        ? byName.get(normaliseKey(cleanedParent))
+        : null;
+    if (parentId && parentId !== item.id) {
+      const conflict = (await tx.execute(sql`
+        SELECT id FROM stock_group
+        WHERE company_id = ${ctx.companyId}
+          AND is_active = true
+          AND id <> ${item.id}
+          AND parent_id = ${parentId}
+          AND public.norm_dup_key(name) = public.norm_dup_key(${item.name})
+        LIMIT 1
+      `)) as Array<{ id: string }>;
+      if (conflict.length === 0) {
+        await tx.execute(
+          sql`UPDATE stock_group SET parent_id = ${parentId} WHERE id = ${item.id}`,
+        );
+      }
     }
     await markCommitted(tx, item.row.id, item.id);
   }
@@ -1159,10 +1347,10 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
     SELECT id, name FROM stock_category WHERE company_id = ${ctx.companyId}
   `)) as Array<{ id: string; name: string }>;
   const units = (await tx.execute(sql`
-    SELECT id, name, symbol FROM unit WHERE company_id = ${ctx.companyId}
+    SELECT id, name, symbol FROM unit WHERE company_id = ${ctx.companyId} AND is_active = true
   `)) as Array<{ id: string; name: string; symbol: string | null }>;
   const godowns = (await tx.execute(sql`
-    SELECT id, name FROM godown WHERE company_id = ${ctx.companyId}
+    SELECT id, name FROM godown WHERE company_id = ${ctx.companyId} AND is_active = true
   `)) as Array<{ id: string; name: string }>;
 
   const groupMap = new Map(groups.map((g) => [normaliseKey(g.name), g.id]));
@@ -1172,7 +1360,13 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
   const unitMap = new Map<string, string>();
   for (const unit of units) {
     unitMap.set(normaliseKey(unit.name), unit.id);
-    if (unit.symbol) unitMap.set(normaliseKey(unit.symbol), unit.id);
+    const nameId = normAlphaNumId(unit.name);
+    if (nameId && !unitMap.has(nameId)) unitMap.set(nameId, unit.id);
+    if (unit.symbol) {
+      unitMap.set(normaliseKey(unit.symbol), unit.id);
+      const symId = normAlphaNumId(unit.symbol);
+      if (symId && !unitMap.has(symId)) unitMap.set(symId, unit.id);
+    }
   }
   const godownMap = new Map(godowns.map((g) => [normaliseKey(g.name), g.id]));
 
@@ -1205,7 +1399,9 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
       ? (categoryMap.get(normaliseKey(payload.category)) ?? null)
       : null;
     const unitId = payload.baseUnit
-      ? (unitMap.get(normaliseKey(payload.baseUnit)) ?? null)
+      ? (unitMap.get(normaliseKey(payload.baseUnit)) ??
+        unitMap.get(normAlphaNumId(payload.baseUnit)) ??
+        null)
       : null;
 
     const qtyDec = new Decimal(payload.openingQuantity ?? "0");
@@ -1311,7 +1507,7 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
           is_serial_wise = ${values.is_serial_wise}, standard_cost = ${values.standard_cost},
           standard_selling_price = ${values.standard_selling_price},
           tally_guid = COALESCE(${values.tally_guid}, tally_guid),
-          import_job_id = ${values.import_job_id}, updated_at = NOW()
+          updated_at = NOW()
         WHERE id = ${existing}
       `);
       id = existing;
@@ -1418,7 +1614,7 @@ async function commitPriceLists(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
     if (existing) {
       await tx.execute(sql`
         UPDATE price_list SET applicable_from = ${payload.applicableFrom ?? null},
-          tally_guid = COALESCE(${payload.guid ?? null}, tally_guid), import_job_id = ${ctx.jobId},
+          tally_guid = COALESCE(${payload.guid ?? null}, tally_guid),
           updated_at = NOW()
         WHERE id = ${existing}
       `);
@@ -1807,7 +2003,7 @@ export async function rebuildAccountBalances(
       FROM voucher_line vl
       JOIN voucher v ON v.id = vl.voucher_id
       WHERE v.company_id = ${companyId}
-        AND v.status = 'posted'
+        AND v.status IN ('posted', 'reversed', 'amended')
         AND v.is_cancelled = false
         AND v.is_optional = false
         AND v.is_post_dated = false
@@ -1946,7 +2142,12 @@ async function reconcile(
       SELECT vl.account_id, SUM(vl.debit - vl.credit) AS movement
       FROM voucher_line vl
       JOIN voucher v ON v.id = vl.voucher_id
-      WHERE v.company_id = ${ctx.companyId} AND v.status = 'posted' AND v.is_cancelled = false
+      WHERE v.company_id = ${ctx.companyId}
+        AND v.status IN ('posted', 'reversed', 'amended')
+        AND v.is_cancelled = false
+        AND v.is_optional = false
+        AND v.is_post_dated = false
+        AND v.voucher_type <> 'memorandum'
       GROUP BY vl.account_id
     ) m ON m.account_id = a.id
     WHERE a.company_id = ${ctx.companyId} AND a.closing_balance_source IS NOT NULL
@@ -2167,14 +2368,18 @@ export async function assignQuarantinedRowGroup(
 // ---------------------------------------------------------------------------
 
 /**
- * Ensures the chart of accounts opening balances satisfy double-entry parity
- * (`ABS(SUM(debit) - SUM(credit)) < 0.01`) by posting any residual opening
- * imbalance to the statutory `Opening Balance Difference` suspense ledger.
+ * Explicit user-invoked helper (`UR-006`): parks residual opening balance difference
+ * into the statutory `Opening Balance Difference` suspense ledger only when the user
+ * explicitly triggers the Suspense action. Never invoked silently during import.
  */
-async function autoBalanceOpeningDifference(
+export async function parkOpeningDifferenceInSuspense(
   tx: Tx,
-  ctx: CommitContext,
-): Promise<void> {
+  ctx: { companyId: string; userId: string; jobId?: string | null },
+): Promise<{
+  difference: string;
+  direction: "Dr" | "Cr" | "Balanced";
+  ledgerId: string | null;
+}> {
   const [totals] = (await tx.execute(sql`
     SELECT
       COALESCE(SUM(CASE WHEN opening_balance_type = 'Dr' AND lower(name) <> 'opening balance difference'
@@ -2205,7 +2410,11 @@ async function autoBalanceOpeningDifference(
         WHERE id = ${existingSuspense[0].id}
       `);
     }
-    return;
+    return {
+      difference: "0.00",
+      direction: "Balanced",
+      ledgerId: existingSuspense[0]?.id ?? null,
+    };
   }
 
   const targetType = diff.greaterThan(0) ? "Cr" : "Dr";
@@ -2219,6 +2428,11 @@ async function autoBalanceOpeningDifference(
           updated_at = NOW()
       WHERE id = ${existingSuspense[0].id}
     `);
+    return {
+      difference: targetAmount,
+      direction: targetType,
+      ledgerId: existingSuspense[0].id,
+    };
   } else {
     const [suspenseGroup] = (await tx.execute(sql`
       SELECT id FROM account_group
@@ -2232,14 +2446,20 @@ async function autoBalanceOpeningDifference(
         "Suspense group missing; cannot balance opening difference.",
       );
     }
-    await tx.execute(sql`
+    const inserted = (await tx.execute(sql`
       INSERT INTO account
         (company_id, account_group_id, name, opening_balance, opening_balance_type,
          is_system, is_predefined, import_job_id)
       VALUES
         (${ctx.companyId}, ${suspenseGroup.id}, 'Opening Balance Difference',
-         ${targetAmount}, ${targetType}, true, true, ${ctx.jobId})
-    `);
+         ${targetAmount}, ${targetType}, true, true, ${ctx.jobId ?? null})
+      RETURNING id::text AS id
+    `)) as Array<{ id: string }>;
+    return {
+      difference: targetAmount,
+      direction: targetType,
+      ledgerId: inserted[0]?.id ?? null,
+    };
   }
 }
 
@@ -2255,7 +2475,7 @@ async function assertDoubleEntryBalanceInvariant(
     FROM voucher_line vl
     JOIN voucher v ON v.id = vl.voucher_id
     WHERE v.company_id = ${companyId}
-      AND v.status = 'posted'
+      AND v.status IN ('posted', 'reversed', 'amended')
       AND v.is_cancelled = false
       AND v.is_optional = false
       AND v.is_post_dated = false
@@ -2395,7 +2615,6 @@ export async function runImport(
 
   const voucherRows = await stagedRows(tx, input.jobId, "voucher");
   const voucherResult = await commitVouchers(tx, ctx, voucherRows);
-  totalQuarantined += voucherResult.quarantined;
 
   const voucherProgress = (await tx.execute(sql`
     SELECT COUNT(*) FILTER (WHERE status = 'committed')::int AS committed,
@@ -2408,6 +2627,7 @@ export async function runImport(
     quarantined: voucherResult.quarantined,
     total: voucherRows.length,
   };
+  totalQuarantined += voucherCounts.quarantined;
   await setProgress(tx, input.jobId, "voucher", {
     committed: voucherCounts.committed,
     quarantined: voucherCounts.quarantined,
@@ -2440,12 +2660,12 @@ export async function runImport(
       )
   `);
 
-  if (input.autoBalanceOpening) {
-    await autoBalanceOpeningDifference(tx, ctx);
-  }
+  // OQ-06 / UR-006: Never silently plug an opening balance difference during import.
+  // Differences are surfaced in reconciliation for explicit correction or user-initiated
+  // parking via `parkOpeningDifferenceInSuspense(...)`.
   await rebuildAccountBalances(tx, input.companyId);
   await assertDoubleEntryBalanceInvariant(tx, input.companyId, {
-    checkTrialBalanceParity: Boolean(input.autoBalanceOpening),
+    checkTrialBalanceParity: false,
   });
   const controls = await reconcile(tx, ctx);
 

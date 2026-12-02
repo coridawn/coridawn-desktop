@@ -27,3 +27,4 @@ export * from "./work-hub";
 export * from "./sidekick-pal";
 export * from "./work-score";
 export * from "./capture";
+export * from "./bridge";
