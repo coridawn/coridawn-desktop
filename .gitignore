@@ -54,3 +54,5 @@ Thumbs.db
 *credentials*.json
 *indisoftpro-erp*.json
 *.sa.json
+
+.vercel

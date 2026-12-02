@@ -508,7 +508,7 @@ export function OverviewTab() {
               m.kind === "godown",
           ).length > 0 && (
             <Alert variant="info">
-              <AlertDescription className="flex flex-col gap-2">
+              <AlertDescription>
                 <span className="text-xs font-medium text-foreground">
                   Missing masters queued to create atomically on save:
                 </span>
@@ -562,7 +562,8 @@ export function OverviewTab() {
           <div className="flex flex-col gap-1.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Label htmlFor="item-unit" className="text-foreground">
-                Base unit (stock-keeping) <span className="text-destructive">*</span>
+                Base unit (stock-keeping){" "}
+                <span className="text-destructive">*</span>
               </Label>
             </div>
             <MasterPickerCombobox
@@ -1419,8 +1420,8 @@ export function OverviewTab() {
               <AlertDescription className="text-foreground">
                 <div>
                   <span className="font-semibold">Review needed:</span> GST rate
-                  or HSN code is not yet specified. Coridawn never defaults
-                  to 18% automatically to ensure tax compliance.
+                  or HSN code is not yet specified. Coridawn never defaults to
+                  18% automatically to ensure tax compliance.
                 </div>
               </AlertDescription>
             </Alert>

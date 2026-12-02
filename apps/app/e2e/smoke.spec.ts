@@ -11,7 +11,7 @@ test("shell: home, sidebar, command palette, AI panel, quick start", async ({
   await createCompany(page.context().request);
   await page.goto(`${app}/`);
   await expect(
-    page.getByRole("heading", { name: /^(?:Hello|Welcome to Indisoftpro)/ }),
+    page.getByRole("heading", { name: /^(?:Hello|Welcome to Coridawn)/ }),
   ).toBeVisible();
 
   // The sidebar collapses to an icon rail and expands back.
@@ -59,7 +59,7 @@ test("copy stays English whatever lang is asked for", async ({ page }) => {
   await createCompany(page.context().request);
   await page.goto(`${app}/?lang=hi`);
   await expect(
-    page.getByRole("heading", { name: /^(?:Hello|Welcome to Indisoftpro)/ }),
+    page.getByRole("heading", { name: /^(?:Hello|Welcome to Coridawn)/ }),
   ).toBeVisible();
   await expect(page.locator("main[lang]")).toHaveAttribute("lang", "en");
 });

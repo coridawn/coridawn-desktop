@@ -11,7 +11,11 @@ import type {
 } from "@indisoftpro/contracts";
 import { useCompanyHref } from "@/lib/company-urls";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+} from "@indisoftpro/ui/components/ui/alert";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
   ArrowRightIcon,
@@ -196,7 +200,8 @@ export function WorkPeekPanel({
                     Linked workspace record
                   </span>
                   <span className="truncate text-xs text-muted-foreground">
-                    {task.sourceRef.entityType} · {task.sourceRef.signalType.replace(/_/g, " ")}
+                    {task.sourceRef.entityType} ·{" "}
+                    {task.sourceRef.signalType.replace(/_/g, " ")}
                   </span>
                 </div>
                 <Button
@@ -364,8 +369,10 @@ export function WorkPeekPanel({
 
             {loadError && (
               <Alert variant="error">
-                <AlertDescription className="flex items-center justify-between gap-2 text-xs">
-                  <span>{loadError}</span>
+                <AlertDescription className="text-xs">
+                  {loadError}
+                </AlertDescription>
+                <AlertAction>
                   <Button
                     type="button"
                     size="sm"
@@ -374,7 +381,7 @@ export function WorkPeekPanel({
                   >
                     Retry
                   </Button>
-                </AlertDescription>
+                </AlertAction>
               </Alert>
             )}
 
@@ -448,7 +455,9 @@ export function WorkPeekPanel({
               {loading ? (
                 <Skeleton className="h-8 w-full" />
               ) : events.length === 0 ? (
-                <p className="text-xs text-muted-foreground">No events recorded.</p>
+                <p className="text-xs text-muted-foreground">
+                  No events recorded.
+                </p>
               ) : (
                 <div className="flex flex-col gap-1.5">
                   {events.slice(0, 10).map((ev) => (

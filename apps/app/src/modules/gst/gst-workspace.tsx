@@ -30,6 +30,7 @@ import {
 } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
 import {
   Alert,
+  AlertAction,
   AlertDescription,
   AlertTitle,
 } from "@indisoftpro/ui/components/ui/alert";
@@ -740,9 +741,7 @@ export function GstWorkspace({
     >
       <SceneHeader
         description="Output GST, eligible Input Tax Credit, return preparation and e-invoicing for the selected return period."
-        icon={
-          <TaxesIcon aria-hidden="true" className="size-5 text-chart-1" />
-        }
+        icon={<TaxesIcon aria-hidden="true" className="size-5 text-chart-1" />}
         title="GST"
         actions={
           <div className="flex flex-wrap items-center gap-2 print:hidden">
@@ -759,7 +758,12 @@ export function GstWorkspace({
               <MenuPopup align="end" className="w-52">
                 <MenuItem
                   onClick={() => {
-                    window.location.href = exportHref("json", "gstr1", from, to);
+                    window.location.href = exportHref(
+                      "json",
+                      "gstr1",
+                      from,
+                      to,
+                    );
                   }}
                 >
                   <DownloadIcon className="size-3.5" aria-hidden="true" />
@@ -770,14 +774,10 @@ export function GstWorkspace({
                   <span>Print summary</span>
                 </MenuItem>
                 <MenuSeparator />
-                <MenuItem
-                  onClick={() => router.push(hrefFor("/gst/rates"))}
-                >
+                <MenuItem onClick={() => router.push(hrefFor("/gst/rates"))}>
                   <span>Tax rates</span>
                 </MenuItem>
-                <MenuItem
-                  onClick={() => router.push(hrefFor("/gst/tds-tcs"))}
-                >
+                <MenuItem onClick={() => router.push(hrefFor("/gst/tds-tcs"))}>
                   <span>TDS &amp; TCS</span>
                 </MenuItem>
               </MenuPopup>
@@ -1024,11 +1024,11 @@ export function GstWorkspace({
       {summary.hasUnverifiedRates && (
         <Alert variant="warning">
           <AlertTitle>Unverified GST rates detected</AlertTitle>
-          <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
-            <span>
-              Some documents use placeholder or unverified tax rates. Review and
-              verify them in Rates &amp; settings before filing.
-            </span>
+          <AlertDescription>
+            Some documents use placeholder or unverified tax rates. Review and
+            verify them in Rates &amp; settings before filing.
+          </AlertDescription>
+          <AlertAction>
             <Button
               size="sm"
               variant="secondary"
@@ -1036,7 +1036,7 @@ export function GstWorkspace({
             >
               Review rates
             </Button>
-          </AlertDescription>
+          </AlertAction>
         </Alert>
       )}
 

@@ -21,7 +21,11 @@ import {
   subscribeNotificationsStream,
 } from "@/lib/notifications-stream";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+} from "@indisoftpro/ui/components/ui/alert";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
   BellIcon,
@@ -253,7 +257,7 @@ export function AlertsPopover({
         {counts.unread > 0 && (
           <span
             aria-hidden="true"
-            className="absolute top-1 right-1 flex size-3.5 aspect-square items-center justify-center rounded-full bg-product-activity-light text-3xs font-semibold leading-none text-chrome-fg tabular-nums"
+            className="absolute top-1 right-1 flex size-3.5 aspect-square items-center justify-center rounded-full bg-product-activity-light text-3xs font-semibold leading-none text-tooltip-foreground tabular-nums"
           >
             {counts.unread > 99 ? "99+" : counts.unread}
           </span>
@@ -331,8 +335,8 @@ export function AlertsPopover({
         {error && (
           <div className="border-b border-border/70 p-3">
             <Alert variant="error">
-              <AlertDescription className="flex items-center justify-between gap-2">
-                <span>{error}</span>
+              <AlertDescription>{error}</AlertDescription>
+              <AlertAction>
                 <Button
                   type="button"
                   size="sm"
@@ -342,7 +346,7 @@ export function AlertsPopover({
                   <RefreshCwIcon className="size-3.5" aria-hidden="true" />
                   Retry
                 </Button>
-              </AlertDescription>
+              </AlertAction>
             </Alert>
           </div>
         )}
@@ -368,18 +372,18 @@ export function AlertsPopover({
                       type="button"
                       variant="tertiary"
                       onClick={() => handleOpenLink(notice)}
-                      className="flex h-auto min-w-0 flex-1 items-start justify-start gap-2.5 rounded-none p-0 text-left font-normal whitespace-normal hover:bg-transparent"
+                      className="flex h-auto! max-h-auto! min-w-0 flex-1 items-start justify-start p-0 rounded-none text-left font-normal whitespace-normal hover:bg-transparent"
                     >
                       <span
                         aria-hidden="true"
                         className={cn(
-                          "mt-1.5 size-2 shrink-0 rounded-full",
+                          "size-2 mr-1 shrink-0 rounded-full",
                           notice.readAt
                             ? "bg-transparent"
                             : severityDotClass(notice.severity),
                         )}
                       />
-                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span className="flex h-full min-w-0 flex-1 flex-col gap-0.5">
                         <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                           <span>
                             {NOTIFICATION_CATEGORY_LABELS[notice.category]}

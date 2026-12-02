@@ -23,6 +23,7 @@ import type {
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import {
   Alert,
+  AlertAction,
   AlertDescription,
   AlertTitle,
 } from "@indisoftpro/ui/components/ui/alert";
@@ -479,9 +480,9 @@ export function ImportReviewGrid({
       {error && (
         <Alert variant="error" role="alert">
           <AlertTitle>Review check encountered an error</AlertTitle>
-          <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
-            <span>{error}</span>
-            {onRetryReview && (
+          <AlertDescription>{error}</AlertDescription>
+          {onRetryReview && (
+            <AlertAction>
               <Button
                 type="button"
                 size="sm"
@@ -491,8 +492,8 @@ export function ImportReviewGrid({
                 <RefreshCwIcon aria-hidden="true" className="size-3.5" />
                 <span>Retry</span>
               </Button>
-            )}
-          </AlertDescription>
+            </AlertAction>
+          )}
         </Alert>
       )}
 
@@ -502,7 +503,8 @@ export function ImportReviewGrid({
             {orphanAllocations.length} Opening Stock row(s) do not match an item
           </AlertTitle>
           <AlertDescription>
-            Orphan Item Name / SKU values on the &apos;Opening Stock&apos; sheet:{" "}
+            Orphan Item Name / SKU values on the &apos;Opening Stock&apos;
+            sheet:{" "}
             {orphanAllocations
               .slice(0, 5)
               .map((o) => o.itemKey)

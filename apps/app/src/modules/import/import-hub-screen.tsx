@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Alert,
+  AlertAction,
   AlertDescription,
   AlertTitle,
 } from "@indisoftpro/ui/components/ui/alert";
@@ -319,8 +320,8 @@ export function ImportHubScreen({
               {erpError && (
                 <Alert variant="error">
                   <AlertTitle>Import staging failed</AlertTitle>
-                  <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
-                    <span>{erpError}</span>
+                  <AlertDescription>{erpError}</AlertDescription>
+                  <AlertAction>
                     <Button
                       type="button"
                       size="sm"
@@ -330,7 +331,7 @@ export function ImportHubScreen({
                       <RefreshCwIcon aria-hidden="true" className="size-3.5" />
                       Retry
                     </Button>
-                  </AlertDescription>
+                  </AlertAction>
                 </Alert>
               )}
 
@@ -433,8 +434,8 @@ export function ImportHubScreen({
               {bridgeError && (
                 <Alert variant="error">
                   <AlertTitle>Unable to check connector status</AlertTitle>
-                  <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
-                    <span>{bridgeError}</span>
+                  <AlertDescription>{bridgeError}</AlertDescription>
+                  <AlertAction>
                     <Button
                       type="button"
                       size="sm"
@@ -444,7 +445,7 @@ export function ImportHubScreen({
                       <RefreshCwIcon aria-hidden="true" className="size-3.5" />
                       Retry
                     </Button>
-                  </AlertDescription>
+                  </AlertAction>
                 </Alert>
               )}
             </CardPanel>
@@ -503,8 +504,8 @@ export function ImportHubScreen({
               {exportError && (
                 <Alert variant="error">
                   <AlertTitle>Export failed</AlertTitle>
-                  <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
-                    <span>{exportError}</span>
+                  <AlertDescription>{exportError}</AlertDescription>
+                  <AlertAction>
                     <Button
                       type="button"
                       size="sm"
@@ -514,7 +515,7 @@ export function ImportHubScreen({
                       <RefreshCwIcon aria-hidden="true" className="size-3.5" />
                       Retry
                     </Button>
-                  </AlertDescription>
+                  </AlertAction>
                 </Alert>
               )}
             </CardPanel>

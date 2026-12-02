@@ -1579,7 +1579,9 @@
   --shell-bg: var(--color-stone-100);
   --shell-text: var(--color-sand-700);
   --shell-hover-text: var(--color-sand-800);
-  --shell-text-muted: var(--color-sand-500);
+  --shell-text-muted: oklch(
+    51.5% 0.022 72
+  ); /* WCAG AA >= 4.9:1 on --shell-bg */
   --shell-active-bg: var(--color-black-alpha-200);
   --shell-active-highlight: var(--color-white-alpha-800);
   --shell-hover-bg: var(--color-black-alpha-100);
@@ -1616,10 +1618,26 @@
   --chrome-border: var(--color-black-alpha-400);
   --chrome-brand-bg: var(--color-lime-400);
   --chrome-brand-fg: var(--color-lime-950);
-  --btn-primary-gradient: linear-gradient(180deg, var(--color-sky-800) 0%, var(--color-sky-900) 100%);
-  --btn-primary-gradient-hover: linear-gradient(180deg, var(--color-sky-900) 0%, var(--color-sky-950) 100%);
-  --btn-critical-gradient: linear-gradient(180deg, var(--color-red-500) 0%, var(--color-red-600) 100%);
-  --btn-critical-gradient-hover: linear-gradient(180deg, var(--color-red-600) 0%, var(--color-red-700) 100%);
+  --btn-primary-gradient: linear-gradient(
+    180deg,
+    var(--color-sky-800) 0%,
+    var(--color-sky-900) 100%
+  );
+  --btn-primary-gradient-hover: linear-gradient(
+    180deg,
+    var(--color-sky-900) 0%,
+    var(--color-sky-950) 100%
+  );
+  --btn-critical-gradient: linear-gradient(
+    180deg,
+    var(--color-red-500) 0%,
+    var(--color-red-600) 100%
+  );
+  --btn-critical-gradient-hover: linear-gradient(
+    180deg,
+    var(--color-red-600) 0%,
+    var(--color-red-700) 100%
+  );
   --star-active: var(--color-gold-400);
   --star-active-hover: var(--color-gold-500);
   --brand-avatar-bg: var(--color-gold-300);
@@ -1825,8 +1843,16 @@
   --p-color-button-bg-fill-critical: var(--color-red-100);
   --p-color-button-bg-fill-critical-hover: var(--color-red-200);
   --p-color-button-bg-fill-critical-active: var(--color-red-300);
-  --p-color-button-gradient-bg-fill: linear-gradient(180deg, var(--color-white-alpha-300) 0%, oklch(100% 0 0 / 0%) 100%);
-  --p-color-button-gradient-bg-fill-critical: linear-gradient(180deg, var(--color-white-alpha-400) 0%, oklch(100% 0 0 / 0%) 100%);
+  --p-color-button-gradient-bg-fill: linear-gradient(
+    180deg,
+    var(--color-white-alpha-300) 0%,
+    oklch(100% 0 0 / 0%) 100%
+  );
+  --p-color-button-gradient-bg-fill-critical: linear-gradient(
+    180deg,
+    var(--color-white-alpha-400) 0%,
+    oklch(100% 0 0 / 0%) 100%
+  );
   --p-color-button-primary-bg-critical: var(--color-red-600);
   --p-color-button-primary-bg-critical-hover: var(--color-red-700);
   --p-color-button-primary-bg-critical-active: var(--color-red-800);
@@ -1880,8 +1906,8 @@
   --destructive: var(--color-red-600);
   --destructive-foreground: var(--color-white);
   --critical: var(--color-red-600);
-  --warning: var(--color-gold-500);
-  --warning-foreground: var(--color-gold-800);
+  --warning: var(--color-gold-400);
+  --warning-foreground: var(--color-gold-700);
   --success: var(--color-jade-600);
   --success-foreground: var(--color-jade-600);
   --info: var(--color-azure-600);
@@ -1892,18 +1918,36 @@
   --p-color-bg-success-accent: var(--color-lime-400);
   --p-color-bg-warning-accent: var(--color-orange-400);
   --p-color-bg-caution-accent: var(--color-gold-400);
-  --s-token-color-bg-critical-accent-when-prefers-contrast: var(--p-when-prefers-contrast) var(--color-red-700);
-  --p-color-bg-critical-accent: var(--s-token-color-bg-critical-accent-when-prefers-contrast, var(--color-red-600));
+  --s-token-color-bg-critical-accent-when-prefers-contrast: var(
+      --p-when-prefers-contrast
+    )
+    var(--color-red-700);
+  --p-color-bg-critical-accent: var(
+    --s-token-color-bg-critical-accent-when-prefers-contrast,
+    var(--color-red-600)
+  );
   --p-color-bg-ai-accent: var(--color-iris-600);
 
-  --s-token-color-text-info-secondary-when-prefers-contrast: var(--p-when-prefers-contrast) var(--color-azure-800);
-  --p-color-text-info-secondary: var(--s-token-color-text-info-secondary-when-prefers-contrast, var(--color-azure-700));
+  --s-token-color-text-info-secondary-when-prefers-contrast: var(
+      --p-when-prefers-contrast
+    )
+    var(--color-azure-800);
+  --p-color-text-info-secondary: var(
+    --s-token-color-text-info-secondary-when-prefers-contrast,
+    var(--color-azure-700)
+  );
   --p-color-text-success-secondary: var(--color-jade-700);
   --p-color-text-warning-secondary: var(--color-orange-800);
   --p-color-text-caution-secondary: var(--color-gold-700);
   --p-color-text-critical: var(--color-red-900);
-  --s-token-color-text-critical-secondary-when-prefers-contrast: var(--p-when-prefers-contrast) var(--color-red-800);
-  --p-color-text-critical-secondary: var(--s-token-color-text-critical-secondary-when-prefers-contrast, var(--color-red-700));
+  --s-token-color-text-critical-secondary-when-prefers-contrast: var(
+      --p-when-prefers-contrast
+    )
+    var(--color-red-800);
+  --p-color-text-critical-secondary: var(
+    --s-token-color-text-critical-secondary-when-prefers-contrast,
+    var(--color-red-700)
+  );
   --p-color-text-ai: var(--color-iris-900);
   --p-color-text-info-on-accent: var(--color-azure-800);
   --p-color-text-success-on-accent: var(--color-lime-900);
@@ -2060,7 +2104,8 @@
     0rem 0rem 0rem 0.0625rem oklch(0% 0 0 / 6%)
   );
   --s-token-shadow-200-when-prefers-contrast-p1s0:
-    var(--p-when-prefers-contrast) 0rem 0rem 0rem 0.0625rem var(--color-stone-300),
+    var(--p-when-prefers-contrast) 0rem 0rem 0rem 0.0625rem
+      var(--color-stone-300),
     0rem 0.5rem 0.625rem -0.3125rem oklch(0% 0 0 / 8%),
     0rem 0.3125rem 0.3125rem -0.15625rem oklch(0% 0 0 / 3%),
     0rem 0.1875rem 0.1875rem -0.09375rem oklch(0% 0 0 / 2%),
@@ -2079,33 +2124,40 @@
     0rem 0rem 0rem 0.0625rem oklch(0% 0 0 / 6%)
   );
   --p-shadow-300:
-    0rem 0.5rem 1.5rem -0.5rem oklch(0% 0 0 / 28%), 0rem 0.5rem 1rem -0.25rem oklch(0% 0 0 / 5%),
+    0rem 0.5rem 1.5rem -0.5rem oklch(0% 0 0 / 28%),
+    0rem 0.5rem 1rem -0.25rem oklch(0% 0 0 / 5%),
     0rem 0.1875rem 0.375rem 0rem oklch(0% 0 0 / 5%),
     0rem 0.125rem 0.25rem 0rem oklch(0% 0 0 / 5%),
-    0rem 0.0625rem 0.125rem 0rem oklch(0% 0 0 / 5%), 0rem 0rem 0rem 0.0625rem oklch(0% 0 0 / 6%);
+    0rem 0.0625rem 0.125rem 0rem oklch(0% 0 0 / 5%),
+    0rem 0rem 0rem 0.0625rem oklch(0% 0 0 / 6%);
   --p-shadow-400:
     0rem 1.25rem 2rem -0.75rem oklch(0% 0 0 / 20%),
     0rem 0.625rem 1rem -0.375rem oklch(0% 0 0 / 8%),
     0rem 0.1875rem 0.375rem 0rem oklch(0% 0 0 / 8%),
     0rem 0.125rem 0.25rem 0rem oklch(0% 0 0 / 8%),
-    0rem 0.0625rem 0.125rem 0rem oklch(0% 0 0 / 5%), 0rem 0rem 0rem 0.0625rem oklch(0% 0 0 / 6%);
+    0rem 0.0625rem 0.125rem 0rem oklch(0% 0 0 / 5%),
+    0rem 0rem 0rem 0.0625rem oklch(0% 0 0 / 6%);
   --p-shadow-500:
     0rem 1.5rem 2.25rem -0.75rem oklch(0% 0 0 / 12%),
-    0rem 1.5rem 1.5rem -0.75rem oklch(0% 0 0 / 8%), 0rem 0.5rem 1rem -0.375rem oklch(0% 0 0 / 8%),
+    0rem 1.5rem 1.5rem -0.75rem oklch(0% 0 0 / 8%),
+    0rem 0.5rem 1rem -0.375rem oklch(0% 0 0 / 8%),
     0rem 0.1875rem 0.375rem 0rem oklch(0% 0 0 / 8%),
     0rem 0.125rem 0.25rem 0rem oklch(0% 0 0 / 8%),
-    0rem 0.0625rem 0.125rem 0rem oklch(0% 0 0 / 5%), 0rem 0rem 0rem 0.0625rem oklch(0% 0 0 / 6%);
+    0rem 0.0625rem 0.125rem 0rem oklch(0% 0 0 / 5%),
+    0rem 0rem 0rem 0.0625rem oklch(0% 0 0 / 6%);
   --p-shadow-600:
     0rem 1.5rem 3.5rem -0.75rem oklch(0% 0 0 / 24%),
     0rem 1.5rem 1.5rem -0.75rem oklch(0% 0 0 / 12%),
     0rem 0.1875rem 0.375rem 0rem oklch(0% 0 0 / 5%),
     0rem 0.125rem 0.25rem 0rem oklch(0% 0 0 / 5%),
-    0rem 0.0625rem 0.125rem 0rem oklch(0% 0 0 / 5%), 0rem 0rem 0rem 0.0625rem oklch(0% 0 0 / 7%);
+    0rem 0.0625rem 0.125rem 0rem oklch(0% 0 0 / 5%),
+    0rem 0rem 0rem 0.0625rem oklch(0% 0 0 / 7%);
   --p-shadow-bevel-100:
     0.0625rem 0rem 0rem 0rem oklch(0% 0 0 / 13%) inset,
     -0.0625rem 0rem 0rem 0rem oklch(0% 0 0 / 13%) inset,
     0rem -0.0625rem 0rem 0rem oklch(0% 0 0 / 17%) inset,
-    0rem 0.0625rem 0rem 0rem color-mix(in oklch, var(--color-stone-300) 50%, transparent) inset;
+    0rem 0.0625rem 0rem 0rem
+      color-mix(in oklch, var(--color-stone-300) 50%, transparent) inset;
   --p-shadow-inset-100:
     0rem 0.0625rem 0.125rem 0rem oklch(0% 0 0 / 15%) inset,
     0rem 0.0625rem 0.0625rem 0rem oklch(0% 0 0 / 15%) inset;
@@ -2175,10 +2227,14 @@
     none;
   --p-shadow-button-primary-critical: var(
     --s-token-shadow-button-primary-critical-when-prefers-contrast-p1s0,
-    0rem 0.0625rem 0.03125rem -0.03125rem color-mix(in oklch, var(--color-red-500) 16%, transparent),
-    0rem 0.0625rem 0.125rem -0.03125rem color-mix(in oklch, var(--color-red-500) 16%, transparent),
-    0rem 0.25rem 0.375rem -0.125rem color-mix(in oklch, var(--color-red-500) 16%, transparent),
-    0rem 0.125rem 0.1875rem -0.09375rem color-mix(in oklch, var(--color-red-500) 10%, transparent),
+    0rem 0.0625rem 0.03125rem -0.03125rem
+      color-mix(in oklch, var(--color-red-500) 16%, transparent),
+    0rem 0.0625rem 0.125rem -0.03125rem
+      color-mix(in oklch, var(--color-red-500) 16%, transparent),
+    0rem 0.25rem 0.375rem -0.125rem
+      color-mix(in oklch, var(--color-red-500) 16%, transparent),
+    0rem 0.125rem 0.1875rem -0.09375rem
+      color-mix(in oklch, var(--color-red-500) 10%, transparent),
     inset 0rem 0rem 0.25rem 0.0625rem var(--color-red-500),
     inset 0rem 0rem 0.25rem 0.125rem oklch(100% 0 0 / 10%),
     inset 0rem 0rem 0.75rem -0.375rem oklch(100% 0 0 / 75%)
@@ -2189,10 +2245,14 @@
     none;
   --p-shadow-button-primary-critical-hover: var(
     --s-token-shadow-button-primary-critical-hover-when-prefers-contrast-p1s0,
-    0rem 0.0625rem 0.03125rem -0.03125rem color-mix(in oklch, var(--color-red-500) 12%, transparent),
-    0rem 0.0625rem 0.125rem -0.03125rem color-mix(in oklch, var(--color-red-500) 12%, transparent),
-    0rem 0.25rem 0.375rem -0.125rem color-mix(in oklch, var(--color-red-500) 12%, transparent),
-    0rem 0.125rem 0.1875rem -0.09375rem color-mix(in oklch, var(--color-red-500) 12%, transparent),
+    0rem 0.0625rem 0.03125rem -0.03125rem
+      color-mix(in oklch, var(--color-red-500) 12%, transparent),
+    0rem 0.0625rem 0.125rem -0.03125rem
+      color-mix(in oklch, var(--color-red-500) 12%, transparent),
+    0rem 0.25rem 0.375rem -0.125rem
+      color-mix(in oklch, var(--color-red-500) 12%, transparent),
+    0rem 0.125rem 0.1875rem -0.09375rem
+      color-mix(in oklch, var(--color-red-500) 12%, transparent),
     inset 0rem 0rem 0.25rem 0.0625rem var(--color-red-500),
     inset 0rem 0rem 0.25rem 0.125rem oklch(100% 0 0 / 10%),
     inset 0rem 0rem 0.75rem -0.375rem oklch(100% 0 0 / 75%)
@@ -2209,8 +2269,10 @@
     inset 0rem 0rem 0.25rem 0.0625rem var(--color-red-500)
   );
   --p-shadow-button-primary-success:
-    0rem -0.0625rem 0rem 0.0625rem color-mix(in oklch, var(--color-jade-700) 80%, transparent) inset,
-    0rem 0rem 0rem 0.0625rem color-mix(in oklch, var(--color-jade-600) 80%, transparent) inset,
+    0rem -0.0625rem 0rem 0.0625rem
+      color-mix(in oklch, var(--color-jade-700) 80%, transparent) inset,
+    0rem 0rem 0rem 0.0625rem
+      color-mix(in oklch, var(--color-jade-600) 80%, transparent) inset,
     0rem 0.03125rem 0rem 0.09375rem oklch(100% 0 0 / 25%) inset;
   --p-shadow-button-primary-success-hover:
     0rem 0.0625rem 0rem 0rem oklch(100% 0 0 / 48%) inset,
@@ -2235,7 +2297,8 @@
   --p-shadow-checkbox-disabled: inset 0 0 0 1px oklch(0% 0 0 / 12%);
   --p-shadow-grid-pinned: 0 0 8px 0 oklch(0% 0 0 / 6%);
   --s-token-shadow-input-when-prefers-contrast-p1s0:
-    var(--p-when-prefers-contrast) 0rem 0.125rem 0.1875rem -0.0625rem oklch(0% 0 0 / 4%),
+    var(--p-when-prefers-contrast) 0rem 0.125rem 0.1875rem -0.0625rem
+      oklch(0% 0 0 / 4%),
     0rem 0.1875rem 0.25rem -0.09375rem oklch(0% 0 0 / 4%),
     0rem 0rem 0rem 0.0625rem var(--p-color-border);
   --p-shadow-input: var(
@@ -2245,10 +2308,12 @@
     0rem 0rem 0rem 0.0625rem oklch(0% 0 0 / 13%)
   );
   --p-shadow-input-ai:
-    0 0 0.5rem 0.0625rem color-mix(in oklch, var(--color-iris-600) 5%, transparent) inset,
+    0 0 0.5rem 0.0625rem
+      color-mix(in oklch, var(--color-iris-600) 5%, transparent) inset,
     0 0.125rem 0.1875rem -0.0625rem oklch(0% 0 0 / 4%),
     0 0.1875rem 0.25rem -0.09375rem oklch(0% 0 0 / 4%),
-    0 0.25rem 0.3125rem -0.125rem oklch(0% 0 0 / 4%), 0 0 0 0.0625rem var(--color-iris-600);
+    0 0.25rem 0.3125rem -0.125rem oklch(0% 0 0 / 4%),
+    0 0 0 0.0625rem var(--color-iris-600);
   --s-token-shadow-input-ai-focus-when-prefers-contrast-p1s0: var(
       --p-when-prefers-contrast
     )
@@ -2259,8 +2324,10 @@
     0rem 0.1875rem 0.25rem -0.09375rem oklch(0% 0 0 / 4%),
     0rem 0.25rem 0.3125rem -0.125rem oklch(0% 0 0 / 4%),
     0rem 0rem 0rem 0.0625rem var(--p-color-border-ai-secondary),
-    0rem 0rem 0rem 0.1875rem color-mix(in oklch, var(--color-iris-600) 16%, transparent),
-    inset 0rem 0rem 0.5rem 0.0625rem color-mix(in oklch, var(--color-iris-600) 6%, transparent)
+    0rem 0rem 0rem 0.1875rem
+      color-mix(in oklch, var(--color-iris-600) 16%, transparent),
+    inset 0rem 0rem 0.5rem 0.0625rem
+      color-mix(in oklch, var(--color-iris-600) 6%, transparent)
   );
   --s-token-shadow-input-disabled-when-mobile-p1s0: var(--p-when-mobile) inset
     0rem 0rem 0rem 0.125rem var(--color-stone-300);
@@ -2273,14 +2340,16 @@
     0rem 0.25rem 0.3125rem -0.125rem oklch(0% 0 0 / 4%),
     0rem 0.1875rem 0.25rem -0.09375rem oklch(0% 0 0 / 4%),
     0rem 0.125rem 0.1875rem -0.0625rem oklch(0% 0 0 / 4%),
-    inset 0rem 0rem 0.5rem 0.0625rem color-mix(in oklch, var(--color-red-500) 5%, transparent);
+    inset 0rem 0rem 0.5rem 0.0625rem
+      color-mix(in oklch, var(--color-red-500) 5%, transparent);
   --s-token-shadow-input-critical-focus-when-prefers-contrast-p1s0: var(
       --p-when-prefers-contrast
     )
     var(--p-shadow-input-focus);
   --p-shadow-input-critical-focus: var(
     --s-token-shadow-input-critical-focus-when-prefers-contrast-p1s0,
-    0 0 0.5rem 0.0625rem color-mix(in oklch, var(--color-red-500) 5%, transparent) inset,
+    0 0 0.5rem 0.0625rem
+      color-mix(in oklch, var(--color-red-500) 5%, transparent) inset,
     0 0 0 0.1875rem color-mix(in oklch, var(--color-red-500) 14%, transparent),
     0 0 0 0.0625rem var(--color-red-500),
     0.25rem 0.3125rem -0.125rem oklch(0% 0 0 / 4%),
@@ -2303,13 +2372,17 @@
       0rem 0.1875rem 0.25rem -0.09375rem oklch(0% 0 0 / 4%),
       0rem 0.25rem 0.3125rem -0.125rem oklch(0% 0 0 / 4%),
       0rem 0rem 0rem 0.0625rem var(--p-color-border-focus),
-      0rem 0rem 0rem 0.1875rem color-mix(in oklch, var(--color-azure-500) 6%, transparent),
-      0rem 0.25rem 1.25rem 0.125rem color-mix(in oklch, var(--color-azure-500) 6%, transparent),
-      inset 0rem 0rem 0.5rem 0.0625rem color-mix(in oklch, var(--color-azure-500) 5%, transparent)
+      0rem 0rem 0rem 0.1875rem
+        color-mix(in oklch, var(--color-azure-500) 6%, transparent),
+      0rem 0.25rem 1.25rem 0.125rem
+        color-mix(in oklch, var(--color-azure-500) 6%, transparent),
+      inset 0rem 0rem 0.5rem 0.0625rem
+        color-mix(in oklch, var(--color-azure-500) 5%, transparent)
     )
   );
   --s-token-shadow-input-strong-when-prefers-contrast-p1s0:
-    var(--p-when-prefers-contrast) 0rem 0.125rem 0.1875rem -0.0625rem oklch(0% 0 0 / 4%),
+    var(--p-when-prefers-contrast) 0rem 0.125rem 0.1875rem -0.0625rem
+      oklch(0% 0 0 / 4%),
     0rem 0.1875rem 0.25rem -0.09375rem oklch(0% 0 0 / 4%),
     0rem 0rem 0rem 0.0625rem var(--p-color-border-hover);
   --p-shadow-input-strong: var(
@@ -2325,8 +2398,10 @@
   --p-shadow-item-focus: var(
     --s-token-shadow-item-focus-when-prefers-contrast-p1s0,
     inset 0 0 0 0.0625rem var(--p-color-border-focus),
-    inset 0 0 0.5rem 0.0625rem color-mix(in oklch, var(--color-azure-500) 5%, transparent),
-    inset 0 0.25rem 1.25rem 0.125rem color-mix(in oklch, var(--color-azure-500) 6%, transparent)
+    inset 0 0 0.5rem 0.0625rem
+      color-mix(in oklch, var(--color-azure-500) 5%, transparent),
+    inset 0 0.25rem 1.25rem 0.125rem
+      color-mix(in oklch, var(--color-azure-500) 6%, transparent)
   );
   --s-token-shadow-nav-item-active-when-prefers-contrast-p1s0: var(
       --p-when-prefers-contrast
@@ -2339,11 +2414,13 @@
     inset 0rem 0rem 0rem 0.0625rem oklch(100% 0 0 / 2%)
   );
   --s-token-shadow-nav-selected-when-prefers-contrast-p1s0:
-    var(--p-when-prefers-contrast) 0rem 0rem 0rem 0.0625rem var(--color-stone-500),
+    var(--p-when-prefers-contrast) 0rem 0rem 0rem 0.0625rem
+      var(--color-stone-500),
     0rem 0rem 0rem 0.0625rem oklch(100% 0 0 / 2%) inset,
     0rem 0.0625rem 0.0625rem 0rem oklch(100% 0 0 / 6%) inset,
     0rem 0rem 0.75rem 0.0625rem oklch(100% 0 0 / 6%) inset,
-    0rem 0.0625rem 0.125rem 0rem oklch(0% 0 0 / 10%), 0rem 0rem 0rem 0.0625rem oklch(0% 0 0 / 10%);
+    0rem 0.0625rem 0.125rem 0rem oklch(0% 0 0 / 10%),
+    0rem 0rem 0rem 0.0625rem oklch(0% 0 0 / 10%);
   --p-shadow-nav-selected: var(
     --s-token-shadow-nav-selected-when-prefers-contrast-p1s0,
     0rem 0rem 0rem 0.0625rem oklch(100% 0 0 / 2%) inset,
@@ -2354,7 +2431,8 @@
   );
   --s-token-shadow-toolbar-action-when-prefers-contrast-p1s0:
     var(--p-when-prefers-contrast) 0 0 0 0.0625rem var(--p-color-border),
-    0 0.125rem 1.25rem 0 oklch(0% 0 0 / 3%), 0 0.3125rem 1.25rem 0 oklch(0% 0 0 / 3%),
+    0 0.125rem 1.25rem 0 oklch(0% 0 0 / 3%),
+    0 0.3125rem 1.25rem 0 oklch(0% 0 0 / 3%),
     0 0.5rem 3.75rem 0 oklch(0% 0 0 / 3%);
   --p-shadow-toolbar-action: var(
     --s-token-shadow-toolbar-action-when-prefers-contrast-p1s0,
@@ -2365,7 +2443,8 @@
   );
   --s-token-shadow-toolbar-action-active-when-prefers-contrast-p1s0:
     var(--p-when-prefers-contrast) 0 0 0 0.0625rem var(--p-color-border),
-    0 0.125rem 1.25rem 0 oklch(0% 0 0 / 3%), 0 0.3125rem 1.25rem 0 oklch(0% 0 0 / 3%),
+    0 0.125rem 1.25rem 0 oklch(0% 0 0 / 3%),
+    0 0.3125rem 1.25rem 0 oklch(0% 0 0 / 3%),
     0 0.5rem 3.75rem 0 oklch(0% 0 0 / 3%);
   --p-shadow-toolbar-action-active: var(
     --s-token-shadow-toolbar-action-active-when-prefers-contrast-p1s0,
@@ -2379,10 +2458,12 @@
   --p-shadow-control-knob:
     0 0.0625rem 0.0625rem -0.03125rem oklch(0% 0 0 / 6%),
     0 0.125rem 0.125rem -0.0625rem oklch(0% 0 0 / 6%),
-    0 0.25rem 0.25rem -0.125rem oklch(0% 0 0 / 6%), 0 0.125rem 0.5rem 0 oklch(0% 0 0 / 6%);
+    0 0.25rem 0.25rem -0.125rem oklch(0% 0 0 / 6%),
+    0 0.125rem 0.5rem 0 oklch(0% 0 0 / 6%);
   --p-shadow-control-inset:
     inset 0rem 0rem 0rem 0.03125rem oklch(0% 0 0 / 2%),
-    0rem 0rem 0rem 0.0625rem oklch(100% 0 0 / 55%), 0rem 0.0625rem 0rem 0rem var(--color-white),
+    0rem 0rem 0rem 0.0625rem oklch(100% 0 0 / 55%),
+    0rem 0.0625rem 0rem 0rem var(--color-white),
     0rem 0rem 0.5rem 0rem oklch(0% 0 0 / 2%),
     inset 0rem 0.0625rem 0.125rem 0rem oklch(0% 0 0 / 2%);
   --p-shadow-switch-track: var(--p-shadow-control-inset);
@@ -2391,8 +2472,10 @@
   --s-token-shadow-section-when-prefers-contrast-p1s0:
     var(--p-when-prefers-contrast) 0rem 0rem 0rem 0.0625rem
       var(--p-color-border-secondary),
-    0rem 0rem 0.125rem 0rem oklch(0% 0 0 / 24%), 0rem 0.125rem 0.75rem 0rem oklch(0% 0 0 / 2%),
-    0rem 0.25rem 1rem 0rem oklch(0% 0 0 / 2%), 0rem 0.25rem 3rem 0rem oklch(0% 0 0 / 2%);
+    0rem 0rem 0.125rem 0rem oklch(0% 0 0 / 24%),
+    0rem 0.125rem 0.75rem 0rem oklch(0% 0 0 / 2%),
+    0rem 0.25rem 1rem 0rem oklch(0% 0 0 / 2%),
+    0rem 0.25rem 3rem 0rem oklch(0% 0 0 / 2%);
   --p-shadow-section: var(
     --s-token-shadow-section-when-prefers-contrast-p1s0,
     0rem 0rem 0.125rem 0rem oklch(0% 0 0 / 24%),
@@ -2402,13 +2485,16 @@
   );
   --s-token-shadow-container-when-mobile-p1s0:
     var(--p-when-mobile) 0rem 0rem 0.0625rem 0rem oklch(0% 0 0 / 35%),
-    0rem 0.125rem 0.75rem 0rem oklch(0% 0 0 / 2%), 0rem 0.25rem 1rem 0rem oklch(0% 0 0 / 4%),
+    0rem 0.125rem 0.75rem 0rem oklch(0% 0 0 / 2%),
+    0rem 0.25rem 1rem 0rem oklch(0% 0 0 / 4%),
     0rem 0.25rem 3rem 0rem oklch(0% 0 0 / 4%);
   --s-token-shadow-container-when-prefers-contrast-p1s0:
     var(--p-when-prefers-contrast) 0rem 0rem 0rem 0.0625rem
       var(--p-color-border-secondary),
-    0rem 0rem 0.125rem 0rem oklch(0% 0 0 / 24%), 0rem 0.125rem 0.75rem 0rem oklch(0% 0 0 / 2%),
-    0rem 0.25rem 1rem 0rem oklch(0% 0 0 / 2%), 0rem 0.25rem 3rem 0rem oklch(0% 0 0 / 2%);
+    0rem 0rem 0.125rem 0rem oklch(0% 0 0 / 24%),
+    0rem 0.125rem 0.75rem 0rem oklch(0% 0 0 / 2%),
+    0rem 0.25rem 1rem 0rem oklch(0% 0 0 / 2%),
+    0rem 0.25rem 3rem 0rem oklch(0% 0 0 / 2%);
   --p-shadow-container: var(
     --s-token-shadow-container-when-prefers-contrast-p1s0,
     var(
@@ -2420,8 +2506,10 @@
     )
   );
   --p-shadow-banner:
-    0rem 0rem 0.125rem 0rem oklch(0% 0 0 / 24%), 0rem 0.125rem 0.75rem 0rem oklch(0% 0 0 / 2%),
-    0rem 0.25rem 1rem 0rem oklch(0% 0 0 / 2%), 0rem 0.25rem 3rem 0rem oklch(0% 0 0 / 2%);
+    0rem 0rem 0.125rem 0rem oklch(0% 0 0 / 24%),
+    0rem 0.125rem 0.75rem 0rem oklch(0% 0 0 / 2%),
+    0rem 0.25rem 1rem 0rem oklch(0% 0 0 / 2%),
+    0rem 0.25rem 3rem 0rem oklch(0% 0 0 / 2%);
   --s-token-shadow-popover-when-prefers-contrast-p1s0: var(
       --p-when-prefers-contrast
     )
@@ -2450,8 +2538,10 @@
   --p-shadow-toast:
     0rem 0.125rem 0.25rem -0.0625rem oklch(0% 0 0 / 8%),
     0rem 0.25rem 0.5rem -0.125rem oklch(0% 0 0 / 8%),
-    0rem 0.5rem 1rem -0.25rem oklch(0% 0 0 / 8%), 0rem 1rem 2rem -0.5rem oklch(0% 0 0 / 8%),
-    0rem 2rem 4rem -1rem oklch(0% 0 0 / 8%), 0rem 4rem 8rem -2rem oklch(0% 0 0 / 8%),
+    0rem 0.5rem 1rem -0.25rem oklch(0% 0 0 / 8%),
+    0rem 1rem 2rem -0.5rem oklch(0% 0 0 / 8%),
+    0rem 2rem 4rem -1rem oklch(0% 0 0 / 8%),
+    0rem 4rem 8rem -2rem oklch(0% 0 0 / 8%),
     0rem 0rem 0rem 0.0625rem oklch(0% 0 0 / 8%);
 
   /* Dark floating tooltip shadow (deep drop elevation + crisp dark rim, no grey halo) */
@@ -2886,7 +2976,11 @@
   --th-operator: var(--color-stone-700);
   --th-punctuation: var(--color-stone-600);
   --th-identifier: var(--color-stone-900);
-  --th-active-line: color-mix(in oklch, var(--color-royal-200) 65%, transparent);
+  --th-active-line: color-mix(
+    in oklch,
+    var(--color-royal-200) 65%,
+    transparent
+  );
   --th-ghost: var(--color-stone-500);
 }
 

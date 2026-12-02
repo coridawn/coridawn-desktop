@@ -27,7 +27,11 @@ import {
   subscribeNotificationsStream,
 } from "@/lib/notifications-stream";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+} from "@indisoftpro/ui/components/ui/alert";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
   Dialog,
@@ -416,8 +420,8 @@ export function NotificationsScreen({
 
       {error && (
         <Alert variant="error">
-          <AlertDescription className="flex items-center justify-between gap-3">
-            <span>{error}</span>
+          <AlertDescription>{error}</AlertDescription>
+          <AlertAction>
             <Button
               type="button"
               size="sm"
@@ -427,7 +431,7 @@ export function NotificationsScreen({
               <RefreshCwIcon className="size-3.5" aria-hidden="true" />
               Retry
             </Button>
-          </AlertDescription>
+          </AlertAction>
         </Alert>
       )}
 

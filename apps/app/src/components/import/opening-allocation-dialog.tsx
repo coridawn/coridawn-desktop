@@ -11,6 +11,7 @@ import {
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import {
   Alert,
+  AlertAction,
   AlertDescription,
   AlertTitle,
 } from "@indisoftpro/ui/components/ui/alert";
@@ -224,7 +225,10 @@ export function OpeningAllocationDialog({
     );
   };
 
-  const handleSave = async (summaryOverride?: { qty: string; rate: string }) => {
+  const handleSave = async (summaryOverride?: {
+    qty: string;
+    rate: string;
+  }) => {
     setSaving(true);
     try {
       await onApply(rows, summaryOverride);
@@ -289,48 +293,46 @@ export function OpeningAllocationDialog({
           {liveReconciliation.status === "mismatch" && (
             <Alert variant="warning">
               <AlertTitle>Opening quantity mismatch (Rule C)</AlertTitle>
-              <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
-                <span>
-                  Items sheet shows {Number(summaryQty || "0").toFixed(4)}{" "}
-                  {baseUnitSymbol}, while split rows sum to{" "}
-                  {liveReconciliation.allocationsBaseTotal} {baseUnitSymbol}.
-                </span>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    loading={saving}
-                    onClick={() =>
-                      void handleSave({
-                        qty: liveReconciliation.allocationsBaseTotal,
-                        rate: liveReconciliation.effectiveRate,
-                      })
-                    }
-                  >
-                    Use Opening Stock sum
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => setRows([])}
-                  >
-                    Clear Opening Stock split
-                  </Button>
-                </div>
+              <AlertDescription>
+                Items sheet shows {Number(summaryQty || "0").toFixed(4)}{" "}
+                {baseUnitSymbol}, while split rows sum to{" "}
+                {liveReconciliation.allocationsBaseTotal} {baseUnitSymbol}.
               </AlertDescription>
+              <AlertAction>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  loading={saving}
+                  onClick={() =>
+                    void handleSave({
+                      qty: liveReconciliation.allocationsBaseTotal,
+                      rate: liveReconciliation.effectiveRate,
+                    })
+                  }
+                >
+                  Use Opening Stock sum
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => setRows([])}
+                >
+                  Clear Opening Stock split
+                </Button>
+              </AlertAction>
             </Alert>
           )}
 
           {liveReconciliation.duplicatePairs.length > 0 && (
             <Alert variant="warning">
               <AlertTitle>Duplicate godown + batch rows</AlertTitle>
-              <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
-                <span>
-                  Duplicate allocations found for:{" "}
-                  {liveReconciliation.duplicatePairs.join(", ")}.
-                </span>
+              <AlertDescription>
+                Duplicate allocations found for:{" "}
+                {liveReconciliation.duplicatePairs.join(", ")}.
+              </AlertDescription>
+              <AlertAction>
                 <Button
                   type="button"
                   size="sm"
@@ -339,14 +341,14 @@ export function OpeningAllocationDialog({
                 >
                   Merge duplicate rows
                 </Button>
-              </AlertDescription>
+              </AlertAction>
             </Alert>
           )}
 
           {liveReconciliation.errors.length > 0 && (
             <Alert variant="error">
               <AlertTitle>Blocking issues</AlertTitle>
-              <AlertDescription className="flex flex-col gap-1">
+              <AlertDescription>
                 {liveReconciliation.errors.map((err, i) => (
                   <span key={i}>{err}</span>
                 ))}
@@ -357,7 +359,7 @@ export function OpeningAllocationDialog({
           {liveReconciliation.warnings.length > 0 && (
             <Alert variant="warning">
               <AlertTitle>Warnings</AlertTitle>
-              <AlertDescription className="flex flex-col gap-1">
+              <AlertDescription>
                 {liveReconciliation.warnings.map((w, i) => (
                   <span key={i}>{w}</span>
                 ))}
@@ -368,7 +370,8 @@ export function OpeningAllocationDialog({
           {rows.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border py-8 text-center">
               <p className="text-sm text-muted-foreground">
-                No per-godown or per-batch split rows defined on the Opening Stock sheet.
+                No per-godown or per-batch split rows defined on the Opening
+                Stock sheet.
               </p>
               {!isService && (
                 <Button
@@ -406,7 +409,11 @@ export function OpeningAllocationDialog({
                     let basePreview = "";
                     try {
                       const q = new Decimal(r.quantity || "0");
-                      if (q.isFinite() && q.gt(0) && sym !== baseUnitSymbol.toUpperCase()) {
+                      if (
+                        q.isFinite() &&
+                        q.gt(0) &&
+                        sym !== baseUnitSymbol.toUpperCase()
+                      ) {
                         basePreview = `= ${q.mul(factor).toFixed(4)} ${baseUnitSymbol}`;
                       }
                     } catch {
@@ -415,7 +422,9 @@ export function OpeningAllocationDialog({
                     return (
                       <TableRow key={r.id ?? idx}>
                         <TableCell>
-                          <Label className="sr-only">Godown row {idx + 1}</Label>
+                          <Label className="sr-only">
+                            Godown row {idx + 1}
+                          </Label>
                           <Select
                             value={r.godownName}
                             onValueChange={(v) =>
@@ -440,7 +449,9 @@ export function OpeningAllocationDialog({
                           <Input
                             size="sm"
                             aria-label={`Batch row ${idx + 1}`}
-                            placeholder={batchTracking ? "Required" : "Optional"}
+                            placeholder={
+                              batchTracking ? "Required" : "Optional"
+                            }
                             value={r.batchName ?? ""}
                             onChange={(e) =>
                               handlePatchRow(idx, {
@@ -486,7 +497,9 @@ export function OpeningAllocationDialog({
                               className="w-24 text-right tabular-nums"
                               value={r.quantity}
                               onChange={(e) =>
-                                handlePatchRow(idx, { quantity: e.target.value })
+                                handlePatchRow(idx, {
+                                  quantity: e.target.value,
+                                })
                               }
                             />
                             {basePreview && (
@@ -537,7 +550,10 @@ export function OpeningAllocationDialog({
                             aria-label={`Remove split row ${idx + 1}`}
                             onClick={() => handleRemoveRow(idx)}
                           >
-                            <TrashIcon aria-hidden="true" className="size-3.5" />
+                            <TrashIcon
+                              aria-hidden="true"
+                              className="size-3.5"
+                            />
                           </Button>
                         </TableCell>
                       </TableRow>

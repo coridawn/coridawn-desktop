@@ -17,6 +17,7 @@ import type {
 import type { AccountGroupRow } from "@indisoftpro/services/accounts";
 import {
   Alert,
+  AlertAction,
   AlertDescription,
   AlertTitle,
 } from "@indisoftpro/ui/components/ui/alert";
@@ -604,8 +605,8 @@ export function BudgetsWorkspace({
       {loadError && (
         <Alert variant="error">
           <AlertTitle>Unable to load budget</AlertTitle>
-          <AlertDescription className="flex items-center justify-between gap-4">
-            <span>{loadError}</span>
+          <AlertDescription>{loadError}</AlertDescription>
+          <AlertAction>
             <Button
               size="sm"
               variant="secondary"
@@ -613,7 +614,7 @@ export function BudgetsWorkspace({
             >
               Retry
             </Button>
-          </AlertDescription>
+          </AlertAction>
         </Alert>
       )}
 
@@ -1367,7 +1368,10 @@ export function BudgetsWorkspace({
             )}
           </div>
           <DialogFooter>
-            <Button variant="secondary" onClick={() => setPhasingTargetKey(null)}>
+            <Button
+              variant="secondary"
+              onClick={() => setPhasingTargetKey(null)}
+            >
               Cancel
             </Button>
             <Button
