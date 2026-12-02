@@ -32,11 +32,11 @@ const alertVariants = cva(
         default: "bg-card text-card-foreground [&>svg]:text-muted-foreground",
         error:
           "bg-badge-critical/50 text-badge-critical-foreground [&>svg]:text-destructive",
-        info: "bg-badge-info/50 text-badge-info-foreground [&>svg]:text-info",
+        info: "bg-badge-info/30 text-badge-info-foreground [&>svg]:text-info",
         success:
-          "bg-badge-success/50 text-badge-success-foreground [&>svg]:text-success",
+          "bg-badge-success/30 text-badge-success-foreground [&>svg]:text-success",
         warning:
-          "bg-badge-caution/50 text-badge-warning-foreground [&>svg]:text-warning",
+          "bg-badge-caution text-badge-warning-foreground [&>svg]:text-warning",
       },
     },
   },
