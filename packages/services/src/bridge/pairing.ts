@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { createSql, schema, withTenantTx } from "@indisoftpro/db";
 import { assertAuthorized } from "../security/rbac";
 import {
@@ -102,6 +103,8 @@ export type ClaimPairSessionResult =
       ok: true;
       deviceId: string;
       companyId: string;
+      companyHandle: string | null;
+      bridgeSettingsPath: string;
       maskedCompanyLabel: string;
       pollIntervalSeconds: number;
     }
@@ -198,10 +201,30 @@ export async function claimBridgePairSession(
       return { ok: false, status: 500, error: "Unexpected claim state." };
     }
 
+    let companyHandle: string | null = null;
+    if (row.user_id) {
+      const companyRows = await withTenantTx(
+        sql,
+        row.company_id,
+        row.user_id,
+        async (tx) =>
+          tx
+            .select({ handle: schema.company.handle })
+            .from(schema.company)
+            .where(eq(schema.company.id, row.company_id!))
+            .limit(1),
+      );
+      companyHandle = companyRows[0]?.handle ?? null;
+    }
+
     return {
       ok: true,
       deviceId: row.device_id,
       companyId: row.company_id,
+      companyHandle,
+      bridgeSettingsPath: companyHandle
+        ? `/c/${companyHandle}/settings/bridge`
+        : "/settings/bridge",
       maskedCompanyLabel: row.masked_company_label ?? "****",
       pollIntervalSeconds: 60,
     };

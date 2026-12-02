@@ -159,6 +159,7 @@ export async function undoBridgeBatch(input: {
         WHERE a.company_id = ${input.companyId}
           AND a.import_job_id = ${batch.importJobId}
           AND a.is_system = false
+          AND COALESCE(a.is_predefined, false) = false
           AND NOT EXISTS (
             SELECT 1 FROM voucher_line vl
             JOIN voucher v ON v.id = vl.voucher_id

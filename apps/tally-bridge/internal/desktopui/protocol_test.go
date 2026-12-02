@@ -44,3 +44,21 @@ func TestParseProtocolURI(t *testing.T) {
 		}
 	}
 }
+
+func TestParseProtocolURIWorkspacePath(t *testing.T) {
+	u, err := ParseProtocolURI("coridawn-bridge://pair?code=E53Z-HDQ4&server=http://localhost:3000&path=%2Fc%2Fco-f2955f62%2Fsettings%2Fbridge", true)
+	if err != nil {
+		t.Fatalf("ParseProtocolURI: %v", err)
+	}
+	if u.Path != "/c/co-f2955f62/settings/bridge" {
+		t.Fatalf("expected workspace path preserved, got %q", u.Path)
+	}
+
+	evil, err := ParseProtocolURI("coridawn-bridge://pair?code=E53Z-HDQ4&path=%2F%2Fevil.com%2Fpwn", true)
+	if err != nil {
+		t.Fatalf("ParseProtocolURI evil path: %v", err)
+	}
+	if evil.Path != "" {
+		t.Fatalf("expected unsafe path stripped, got %q", evil.Path)
+	}
+}

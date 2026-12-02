@@ -72,6 +72,7 @@ type StatusSnapshot struct {
 	DeviceID              string            `json:"deviceId,omitempty"`
 	DeviceName            string            `json:"deviceName"`
 	CompanyID             string            `json:"companyId,omitempty"`
+	WorkspaceBridgePath   string            `json:"workspaceBridgePath,omitempty"`
 	MaskedCompanyLabel    string            `json:"maskedCompanyLabel,omitempty"`
 	ExpectedCompany       string            `json:"expectedCompany,omitempty"`
 	ServerURL             string            `json:"serverUrl"`
@@ -137,6 +138,7 @@ type Runtime struct {
 	idleSince             time.Time
 	pendingProtocolCode   string
 	pendingProtocolServer string
+	pendingProtocolPath   string
 	events                []ActivityEvent
 	wakeCh                chan struct{}
 	syncMu                sync.Mutex
@@ -176,6 +178,7 @@ func NewRuntime(opts Options) (*Runtime, error) {
 		if _, err := ks.Load(st.DeviceID); err != nil {
 			st.DeviceID = ""
 			st.CompanyID = ""
+			st.WorkspaceBridgePath = ""
 			st.MaskedCompanyLabel = ""
 			st.ExpectedCompany = ""
 			st.LastStatus = "unpaired"
@@ -337,6 +340,7 @@ func (r *Runtime) StatusSnapshot() StatusSnapshot {
 		DeviceID:              r.state.DeviceID,
 		DeviceName:            r.state.DeviceName,
 		CompanyID:             r.state.CompanyID,
+		WorkspaceBridgePath:   r.state.WorkspaceBridgePath,
 		MaskedCompanyLabel:    r.state.MaskedCompanyLabel,
 		ExpectedCompany:       r.state.ExpectedCompany,
 		ServerURL:             r.state.ServerURL,
@@ -487,6 +491,13 @@ func (r *Runtime) Pair(rawCode, serverURL string, tallyPort int) error {
 	r.mu.Lock()
 	r.state.DeviceID = resp.DeviceID
 	r.state.CompanyID = resp.CompanyID
+	if wsPath := NormalizeBridgeWorkspacePath(resp.BridgeSettingsPath); wsPath != "" {
+		r.state.WorkspaceBridgePath = wsPath
+	} else if r.pendingProtocolPath != "" {
+		r.state.WorkspaceBridgePath = r.pendingProtocolPath
+	} else if r.state.WorkspaceBridgePath == "" {
+		r.state.WorkspaceBridgePath = "/settings/bridge"
+	}
 	r.state.MaskedCompanyLabel = resp.MaskedCompanyLabel
 	if resp.PollIntervalSeconds >= 60 {
 		r.state.PollIntervalSec = resp.PollIntervalSeconds
@@ -496,6 +507,7 @@ func (r *Runtime) Pair(rawCode, serverURL string, tallyPort int) error {
 	r.lastDiagnostic = ""
 	r.pendingProtocolCode = ""
 	r.pendingProtocolServer = ""
+	r.pendingProtocolPath = ""
 	r.idleSince = r.now()
 	_ = SaveState(r.dataDir, r.state)
 	r.mu.Unlock()
@@ -508,11 +520,17 @@ func (r *Runtime) Pair(rawCode, serverURL string, tallyPort int) error {
 // HandleProtocolPair processes a validated coridawn-bridge://pair invocation.
 // If unpaired, it connects immediately using the valid single-use pairing code.
 // If already paired, it stores a pending confirmation banner in StatusSnapshot so existing pairing is never silently overwritten.
-func (r *Runtime) HandleProtocolPair(code, serverURL string) {
+func (r *Runtime) HandleProtocolPair(code, serverURL, bridgePath string) {
 	if code == "" {
 		return
 	}
+	normPath := NormalizeBridgeWorkspacePath(bridgePath)
 	if !r.IsPaired() {
+		if normPath != "" {
+			r.mu.Lock()
+			r.pendingProtocolPath = normPath
+			r.mu.Unlock()
+		}
 		_ = r.Pair(code, serverURL, 0)
 		return
 	}
@@ -523,6 +541,7 @@ func (r *Runtime) HandleProtocolPair(code, serverURL string) {
 	} else {
 		r.pendingProtocolServer = ""
 	}
+	r.pendingProtocolPath = normPath
 	r.mu.Unlock()
 	r.recordEvent("info", "New pairing link received — confirm in Settings if you want to switch workspaces.")
 }
@@ -531,7 +550,28 @@ func (r *Runtime) DismissPendingProtocol() {
 	r.mu.Lock()
 	r.pendingProtocolCode = ""
 	r.pendingProtocolServer = ""
+	r.pendingProtocolPath = ""
 	r.mu.Unlock()
+}
+
+// ResolveBridgeWebURL returns a validated http(s) URL pointing at the active Coridawn workspace's Desktop Bridge page.
+func (r *Runtime) ResolveBridgeWebURL(_ string) (string, error) {
+	r.mu.RLock()
+	serverURL := r.state.ServerURL
+	wsPath := NormalizeBridgeWorkspacePath(r.state.WorkspaceBridgePath)
+	if wsPath == "" {
+		wsPath = NormalizeBridgeWorkspacePath(r.pendingProtocolPath)
+	}
+	r.mu.RUnlock()
+
+	if wsPath == "" {
+		wsPath = "/settings/bridge"
+	}
+	base, err := ValidateServerURL(serverURL, r.devMode)
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimRight(base, "/") + wsPath, nil
 }
 
 // UpdateSettings updates automation toggles, Tally port, device name, pause state, and --dev server URL.
@@ -828,6 +868,9 @@ func (r *Runtime) StepOnce(ctx context.Context) (time.Duration, error) {
 	}
 	if hbResp.ExpectedTallyCompany != nil && *hbResp.ExpectedTallyCompany != "" && r.state.ExpectedCompany == "" {
 		r.state.ExpectedCompany = *hbResp.ExpectedTallyCompany
+	}
+	if wsPath := NormalizeBridgeWorkspacePath(hbResp.BridgeSettingsPath); wsPath != "" {
+		r.state.WorkspaceBridgePath = wsPath
 	}
 	if hbResp.PollIntervalSeconds >= 60 {
 		r.state.PollIntervalSec = hbResp.PollIntervalSeconds

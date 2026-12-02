@@ -26,12 +26,13 @@ const uiCookieName = "coridawn_bridge_ui"
 // 2) Per-launch 256-bit cryptographic token (?token= or X-Bridge-Token or HttpOnly cookie)
 // 3) Strict Origin verification on state-changing POST requests with zero CORS headers
 type Server struct {
-	rt     *app.Runtime
-	ln     net.Listener
-	srv    *http.Server
-	addr   string
-	token  string
-	onQuit func()
+	rt        *app.Runtime
+	ln        net.Listener
+	srv       *http.Server
+	addr      string
+	token     string
+	onQuit    func()
+	openBrowser func(string) error
 }
 
 func NewServer(rt *app.Runtime, onQuit func()) (*Server, error) {
@@ -47,11 +48,12 @@ func NewServer(rt *app.Runtime, onQuit func()) (*Server, error) {
 	}
 
 	s := &Server{
-		rt:     rt,
-		ln:     ln,
-		addr:   ln.Addr().String(),
-		token:  token,
-		onQuit: onQuit,
+		rt:          rt,
+		ln:          ln,
+		addr:        ln.Addr().String(),
+		token:       token,
+		onQuit:      onQuit,
+		openBrowser: OpenInDefaultBrowser,
 	}
 
 	mux := http.NewServeMux()
@@ -65,6 +67,7 @@ func NewServer(rt *app.Runtime, onQuit func()) (*Server, error) {
 	mux.HandleFunc("/api/companies/select", s.handleSelectCompany)
 	mux.HandleFunc("/api/diagnostics", s.handleDiagnostics)
 	mux.HandleFunc("/api/error/dismiss", s.handleErrorDismiss)
+	mux.HandleFunc("/api/open-web", s.handleOpenWeb)
 	mux.HandleFunc("/api/disconnect", s.handleDisconnect)
 	mux.HandleFunc("/api/quit", s.handleQuit)
 
@@ -308,6 +311,40 @@ func (s *Server) handleErrorDismiss(w http.ResponseWriter, r *http.Request) {
 	}
 	s.rt.ClearError()
 	writeJSON(w, http.StatusOK, s.rt.StatusSnapshot())
+}
+
+func (s *Server) handleOpenWeb(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	var body struct {
+		Target string `json:"target"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&body); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid request payload."})
+		return
+	}
+	switch body.Target {
+	case "inbox", "pair":
+	default:
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Unsupported target."})
+		return
+	}
+	targetURL, err := s.rt.ResolveBridgeWebURL(body.Target)
+	if err != nil {
+		writeFriendlyError(w, http.StatusBadRequest, err)
+		return
+	}
+	openFn := s.openBrowser
+	if openFn == nil {
+		openFn = OpenInDefaultBrowser
+	}
+	if err := openFn(targetURL); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "Could not open your web browser."})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "url": targetURL})
 }
 
 func (s *Server) handleDisconnect(w http.ResponseWriter, r *http.Request) {

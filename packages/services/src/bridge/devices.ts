@@ -31,6 +31,8 @@ export interface RecordHeartbeatResult {
   status: "online" | "tally_offline" | "wrong_company";
   pollIntervalSeconds: number;
   expectedTallyCompany: string | null;
+  companyHandle: string | null;
+  bridgeSettingsPath: string;
   writebackEnabled: boolean;
   hasPostedBaseline: boolean;
   syncMode: "full" | "incremental";
@@ -145,7 +147,14 @@ export async function recordBridgeHeartbeat(
         LIMIT 1
       `)) as Array<{ ok: number }>;
 
+      const [companyRow] = await tx
+        .select({ handle: schema.company.handle })
+        .from(schema.company)
+        .where(eq(schema.company.id, device.companyId))
+        .limit(1);
+
       return {
+        companyHandle: companyRow?.handle ?? null,
         writebackEnabled:
           isBridgeWritebackEnabled() && Boolean(settingsRow?.writebackEnabled),
         hasPostedBaseline: baselineRows.length > 0,
@@ -158,6 +167,10 @@ export async function recordBridgeHeartbeat(
     status: nextStatus,
     pollIntervalSeconds: DEFAULT_IDLE_POLL_INTERVAL_SECONDS,
     expectedTallyCompany: device.expectedTallyCompany,
+    companyHandle: meta.companyHandle,
+    bridgeSettingsPath: meta.companyHandle
+      ? `/c/${meta.companyHandle}/settings/bridge`
+      : "/settings/bridge",
     writebackEnabled: meta.writebackEnabled,
     hasPostedBaseline: meta.hasPostedBaseline,
     syncMode: meta.hasPostedBaseline ? "incremental" : "full",

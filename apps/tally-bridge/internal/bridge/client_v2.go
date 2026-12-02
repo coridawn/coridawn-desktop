@@ -33,6 +33,8 @@ type ClaimPairV2Request struct {
 type ClaimPairV2Response struct {
 	DeviceID            string `json:"deviceId"`
 	CompanyID           string `json:"companyId"`
+	CompanyHandle       string `json:"companyHandle,omitempty"`
+	BridgeSettingsPath  string `json:"bridgeSettingsPath,omitempty"`
 	MaskedCompanyLabel  string `json:"maskedCompanyLabel"`
 	PollIntervalSeconds int    `json:"pollIntervalSeconds"`
 }
@@ -51,6 +53,8 @@ type HeartbeatV2Response struct {
 	Status               string  `json:"status"`
 	PollIntervalSeconds  int     `json:"pollIntervalSeconds"`
 	ExpectedTallyCompany *string `json:"expectedTallyCompany,omitempty"`
+	CompanyHandle        string  `json:"companyHandle,omitempty"`
+	BridgeSettingsPath   string  `json:"bridgeSettingsPath,omitempty"`
 	WritebackEnabled     bool    `json:"writebackEnabled,omitempty"`
 	HasPostedBaseline    *bool   `json:"hasPostedBaseline,omitempty"`
 	SyncMode             string  `json:"syncMode,omitempty"`

@@ -581,3 +581,86 @@ func TestIdlePollingSkipsWritebackWhenDisabledAndEnforcesBaselineUntilPosted(t *
 		t.Fatalf("expected 1 /writeback/next poll when writebackEnabled=true, got %d", gotPolls)
 	}
 }
+
+func TestNormalizeBridgeWorkspacePath(t *testing.T) {
+	if got := NormalizeBridgeWorkspacePath("/c/co-f2955f62/settings/bridge"); got != "/c/co-f2955f62/settings/bridge" {
+		t.Fatalf("expected valid workspace bridge path, got %q", got)
+	}
+	if got := NormalizeBridgeWorkspacePath("/settings/bridge"); got != "/settings/bridge" {
+		t.Fatalf("expected /settings/bridge allowed, got %q", got)
+	}
+	for _, bad := range []string{"https://evil.example/settings/bridge", "//evil.example/c/foo/settings/bridge", "/c/../admin", "/c/foo/billing", "/c/co-123/settings/bridge?x=1"} {
+		if got := NormalizeBridgeWorkspacePath(bad); got != "" {
+			t.Fatalf("expected %q rejected, got %q", bad, got)
+		}
+	}
+}
+
+func TestWorkspaceBridgePathPersistsOnPairHeartbeatAndClearsOnDisconnect(t *testing.T) {
+	dir := t.TempDir()
+	ks := bridgecrypto.NewPlatformKeyStore(KeyStoreDir(dir))
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/bridge/v2/pair/claim":
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"deviceId":            "dev-ws-1",
+				"companyId":           "co-uuid-1",
+				"companyHandle":       "co-f2955f62",
+				"bridgeSettingsPath":  "/c/co-f2955f62/settings/bridge",
+				"maskedCompanyLabel":  "In***ro",
+				"pollIntervalSeconds": 60,
+			})
+		case "/api/bridge/v2/heartbeat":
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"ok":                  true,
+				"status":              "tally_offline",
+				"pollIntervalSeconds": 60,
+				"companyHandle":       "co-renamed9",
+				"bridgeSettingsPath":  "/c/co-renamed9/settings/bridge",
+				"hasPostedBaseline":   true,
+			})
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+
+	rt, err := NewRuntime(Options{
+		DataDir:   dir,
+		DevMode:   true,
+		TallyPort: 59999,
+		ServerURL: srv.URL,
+		KeyStore:  ks,
+		Tray:      tray.NewNoopController(),
+	})
+	if err != nil {
+		t.Fatalf("NewRuntime: %v", err)
+	}
+
+	// Default unpaired URL points to /settings/bridge
+	unpairedURL, err := rt.ResolveBridgeWebURL("pair")
+	if err != nil || unpairedURL != srv.URL+"/settings/bridge" {
+		t.Fatalf("unpaired ResolveBridgeWebURL = (%q, %v)", unpairedURL, err)
+	}
+
+	if err := rt.Pair("E53Z-HDQ4", srv.URL, 59999); err != nil {
+		t.Fatalf("Pair: %v", err)
+	}
+	pairedURL, err := rt.ResolveBridgeWebURL("inbox")
+	if err != nil || pairedURL != srv.URL+"/c/co-f2955f62/settings/bridge" {
+		t.Fatalf("paired ResolveBridgeWebURL = (%q, %v)", pairedURL, err)
+	}
+
+	_, _ = rt.StepOnce(context.Background())
+	updatedURL, err := rt.ResolveBridgeWebURL("inbox")
+	if err != nil || updatedURL != srv.URL+"/c/co-renamed9/settings/bridge" {
+		t.Fatalf("heartbeat-updated ResolveBridgeWebURL = (%q, %v)", updatedURL, err)
+	}
+
+	_ = rt.Disconnect()
+	if snap := rt.StatusSnapshot(); snap.WorkspaceBridgePath != "" {
+		t.Fatalf("expected WorkspaceBridgePath cleared on Disconnect, got %q", snap.WorkspaceBridgePath)
+	}
+}
+

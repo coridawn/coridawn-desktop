@@ -64,6 +64,8 @@ export async function POST(req: Request) {
     {
       deviceId: result.deviceId,
       companyId: result.companyId,
+      companyHandle: result.companyHandle,
+      bridgeSettingsPath: result.bridgeSettingsPath,
       maskedCompanyLabel: result.maskedCompanyLabel,
       pollIntervalSeconds: result.pollIntervalSeconds,
     },
