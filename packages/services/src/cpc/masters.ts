@@ -1124,6 +1124,7 @@ export async function listCostCentresInTx(
     parent_id: string | null;
     code: string | null;
     name: string;
+    alias: string | null;
     type: CostCentreType;
     owner_user_id: string | null;
     owner_user_name: string | null;
@@ -1146,6 +1147,7 @@ export async function listCostCentresInTx(
       cc.parent_id::text,
       cc.code,
       cc.name,
+      cc.alias,
       cc.type,
       cc.owner_user_id,
       u.name AS owner_user_name,
@@ -1250,6 +1252,7 @@ export async function listCostCentresInTx(
       parentId: r.parent_id,
       code: r.code ?? "",
       name: r.name,
+      alias: r.alias,
       type: r.type,
       ownerUserId: r.owner_user_id,
       ownerUserName: r.owner_user_name ?? r.owner_user_email ?? null,
@@ -1291,6 +1294,30 @@ export async function listCostCentres(
   );
 }
 
+async function assertProfitCentreValidInTx(
+  tx: Tx,
+  companyId: string,
+  profitCentreId: string | null | undefined,
+): Promise<void> {
+  if (!profitCentreId) return;
+  const rows = await tx.execute<{ id: string; status: string }>(sql`
+    SELECT id::text, status
+    FROM profit_centre
+    WHERE company_id = ${companyId}::uuid
+      AND id = ${profitCentreId}::uuid
+    LIMIT 1
+  `);
+  const pc = rows[0];
+  if (!pc) {
+    throw new CpcValidationError("Selected profit centre was not found.");
+  }
+  if (pc.status === "closed") {
+    throw new CpcValidationError(
+      "Closed profit centres cannot be assigned as default.",
+    );
+  }
+}
+
 export async function createCostCentreInTx(
   tx: Tx,
   scope: ReportScope,
@@ -1298,6 +1325,11 @@ export async function createCostCentreInTx(
 ): Promise<CostCentreRow> {
   const input = createCostCentreSchema.parse(rawInput);
   await assertCpcPermission(tx, scope, "cc.manage");
+  await assertProfitCentreValidInTx(
+    tx,
+    scope.companyId,
+    input.defaultProfitCentreId,
+  );
   const primaryCat = await ensurePrimaryCategoryInTx(tx, scope.companyId);
   const categoryId = input.categoryId || primaryCat.id;
 
@@ -1387,7 +1419,7 @@ export async function createCostCentreInTx(
 
   const inserted = await tx.execute<{ id: string }>(sql`
     INSERT INTO cost_centre (
-      company_id, category_id, parent_id, code, name, parent_name, type,
+      company_id, category_id, parent_id, code, name, alias, parent_name, type,
       owner_user_id, default_profit_centre_id, valid_from, valid_to, status,
       path, depth, sort_order, budget_control_mode, notes
     ) VALUES (
@@ -1396,6 +1428,7 @@ export async function createCostCentreInTx(
       ${input.parentId ? sql`${input.parentId}::uuid` : sql`NULL`},
       ${code},
       ${input.name.trim()},
+      ${input.alias?.trim() || null},
       ${parentName},
       ${input.type},
       ${input.ownerUserId ?? null},
@@ -1469,6 +1502,7 @@ export async function updateCostCentreInTx(
     parent_id: string | null;
     code: string | null;
     name: string;
+    alias: string | null;
     type: CostCentreType;
     owner_user_id: string | null;
     default_profit_centre_id: string | null;
@@ -1481,7 +1515,7 @@ export async function updateCostCentreInTx(
     budget_control_mode: string | null;
     notes: string | null;
   }>(sql`
-    SELECT id::text, category_id::text, parent_id::text, code, name, type,
+    SELECT id::text, category_id::text, parent_id::text, code, name, alias, type,
       owner_user_id, default_profit_centre_id::text, valid_from::text, valid_to::text,
       status, path, depth, sort_order, budget_control_mode, notes
     FROM cost_centre
@@ -1630,6 +1664,9 @@ export async function updateCostCentreInTx(
     input.defaultProfitCentreId !== undefined
       ? input.defaultProfitCentreId
       : current.default_profit_centre_id;
+  if (input.defaultProfitCentreId !== undefined && nextPcId) {
+    await assertProfitCentreValidInTx(tx, scope.companyId, nextPcId);
+  }
 
   await tx.execute(sql`
     UPDATE cost_centre
@@ -1638,6 +1675,7 @@ export async function updateCostCentreInTx(
       parent_name = COALESCE(${nextParentName}, parent_name),
       code = ${nextCode},
       name = ${nextName},
+      alias = ${input.alias !== undefined ? input.alias?.trim() || null : current.alias},
       type = ${input.type ?? current.type},
       owner_user_id = ${input.ownerUserId !== undefined ? input.ownerUserId : current.owner_user_id},
       default_profit_centre_id = ${nextPcId ? sql`${nextPcId}::uuid` : sql`NULL`},

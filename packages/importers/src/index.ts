@@ -15,6 +15,7 @@ import {
   type VoucherRecord,
 } from "@indisoftpro/kernel";
 import { normaliseHeader, parseDelimitedText } from "@indisoftpro/services";
+import { MASTER_IMPORT_CATALOG } from "./master-catalog";
 
 export type ImporterKind = "tally_xml" | "busy_backup" | "excel_csv";
 export type ImportTemplateKind = "parties" | "items" | "opening_balances";
@@ -488,10 +489,24 @@ export function detectAccountingImporter(
   );
 }
 
-export function getImportTemplateCsv(kind: ImportTemplateKind): {
+export function getImportTemplateCsv(
+  kind: ImportTemplateKind | "cost_centres",
+): {
   filename: string;
   csv: string;
 } {
+  if (kind === "cost_centres") {
+    const spec = MASTER_IMPORT_CATALOG.cost_centres;
+    const headers = spec.advancedColumns.map((c) =>
+      c.header.replace(/\s*\*$/, ""),
+    );
+    const lines = [headers, ...spec.advancedSamples];
+    return {
+      filename: "indisoftpro-cost-centres-template.csv",
+      csv:
+        lines.map((r) => r.map(formatSafeCsvCell).join(",")).join("\n") + "\n",
+    };
+  }
   if (kind === "parties") {
     const lines = [
       [

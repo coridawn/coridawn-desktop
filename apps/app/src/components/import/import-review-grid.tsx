@@ -49,6 +49,15 @@ import { cn } from "@indisoftpro/ui/lib/utils";
 
 export type ReviewBucketFilter = "all" | ImportReviewBucket;
 
+export interface ImportProfitCentreOption {
+  id: string;
+  name: string;
+  code: string;
+  status: string;
+}
+
+const UNASSIGNED_PC_VALUE = "__unassigned__";
+
 export interface ImportReviewGridProps {
   rows: ImportReviewRowItem[];
   counts: ImportReviewSummaryCounts;
@@ -59,11 +68,18 @@ export interface ImportReviewGridProps {
   error?: string | null;
   downloadingIssues?: boolean;
   isItemEntity?: boolean;
+  isCostCentreEntity?: boolean;
+  availableProfitCentres?: ImportProfitCentreOption[];
   reconciliationsByRow?: Record<number, OpeningReconciliationResult>;
   orphanAllocations?: WorkbookOpeningAllocationRow[];
   onOpenOpeningEditor?: (rowNumber: number) => void;
   onRetryReview?: () => void;
   onCellCommit: (rowIndex: number, colIndex: number, value: string) => void;
+  onProfitCentreChange?: (rowIndex: number, profitCentreName: string) => void;
+  onBulkAssignProfitCentre?: (
+    profitCentreName: string,
+    target: "unassigned" | "all",
+  ) => void;
   onResolutionChange: (
     rowNumber: number,
     choice: ImportRowResolutionChoice,
@@ -171,11 +187,15 @@ export function ImportReviewGrid({
   error = null,
   downloadingIssues = false,
   isItemEntity = false,
+  isCostCentreEntity = false,
+  availableProfitCentres,
   reconciliationsByRow,
   orphanAllocations,
   onOpenOpeningEditor,
   onRetryReview,
   onCellCommit,
+  onProfitCentreChange,
+  onBulkAssignProfitCentre,
   onResolutionChange,
   onBulkSkipExact,
   onBulkUpdateExact,
@@ -185,16 +205,68 @@ export function ImportReviewGrid({
   const [filterBucket, setFilterBucket] =
     React.useState<ReviewBucketFilter>("all");
   const [attentionOnly, setAttentionOnly] = React.useState(false);
+  const [showOptionalColumns, setShowOptionalColumns] = React.useState(false);
+  const [bulkProfitCentre, setBulkProfitCentre] =
+    React.useState<string>(UNASSIGNED_PC_VALUE);
   const [search, setSearch] = React.useState("");
   const scrollParentRef = React.useRef<HTMLDivElement>(null);
 
-  const visibleFields = React.useMemo(
+  const mappedFields = React.useMemo(
     () =>
-      targetFields
-        .filter((f) => columnMap[f.key] !== undefined && columnMap[f.key]! >= 0)
-        .slice(0, 6),
-    [targetFields, columnMap],
+      targetFields.filter(
+        (f) =>
+          columnMap[f.key] !== undefined &&
+          columnMap[f.key]! >= 0 &&
+          (!isCostCentreEntity || f.key !== "profitCentreName"),
+      ),
+    [targetFields, columnMap, isCostCentreEntity],
   );
+
+  const hiddenOptionalCount = Math.max(0, mappedFields.length - 6);
+
+  const visibleFields = React.useMemo(
+    () => (showOptionalColumns ? mappedFields : mappedFields.slice(0, 6)),
+    [mappedFields, showOptionalColumns],
+  );
+
+  const pcSelectItems = React.useMemo(() => {
+    const items: Array<{ value: string; label: string }> = [
+      { value: UNASSIGNED_PC_VALUE, label: "Unassigned (None)" },
+    ];
+    for (const pc of availableProfitCentres ?? []) {
+      items.push({
+        value: pc.name,
+        label: pc.code ? `${pc.name} (${pc.code})` : pc.name,
+      });
+    }
+    return items;
+  }, [availableProfitCentres]);
+
+  const pcLookupByNormalized = React.useMemo(() => {
+    const map = new Map<string, ImportProfitCentreOption>();
+    for (const pc of availableProfitCentres ?? []) {
+      map.set(pc.name.trim().toLowerCase(), pc);
+      if (pc.code.trim()) {
+        map.set(pc.code.trim().toLowerCase(), pc);
+        map.set(`${pc.name.trim()} (${pc.code.trim()})`.toLowerCase(), pc);
+      }
+    }
+    return map;
+  }, [availableProfitCentres]);
+
+  const unassignedPcCount = React.useMemo(() => {
+    if (!isCostCentreEntity) return 0;
+    const pcColIdx = columnMap["profitCentreName"];
+    return rows.filter((r) => {
+      const val =
+        (pcColIdx !== undefined && pcColIdx >= 0
+          ? r.rawCells[pcColIdx]
+          : undefined) ??
+        r.values["profitCentreName"] ??
+        "";
+      return val.trim() === "";
+    }).length;
+  }, [isCostCentreEntity, rows, columnMap]);
 
   const filteredRows = React.useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -392,8 +464,12 @@ export function ImportReviewGrid({
           );
         },
       },
-      ...visibleFields.map(
-        (field): ColumnDef<DataGridFeatures, ImportReviewRowItem, unknown> => {
+      ...(() => {
+        const mappedCols: ColumnDef<
+          DataGridFeatures,
+          ImportReviewRowItem,
+          unknown
+        >[] = visibleFields.map((field) => {
           const colIdx = columnMap[field.key]!;
           return {
             id: `field:${field.key}`,
@@ -416,8 +492,83 @@ export function ImportReviewGrid({
               );
             },
           };
-        },
-      ),
+        });
+
+        if (isCostCentreEntity) {
+          const pcColIdx = columnMap["profitCentreName"];
+          const pcCol: ColumnDef<
+            DataGridFeatures,
+            ImportReviewRowItem,
+            unknown
+          > = {
+            id: "field:profitCentreName",
+            header: "Profit Centre",
+            size: 220,
+            cell: ({ row }) => {
+              const item = row.original;
+              const rawVal =
+                (pcColIdx !== undefined && pcColIdx >= 0
+                  ? item.rawCells[pcColIdx]
+                  : undefined) ??
+                item.values["profitCentreName"] ??
+                "";
+              const trimmed = rawVal.trim();
+              const matchedPc = trimmed
+                ? pcLookupByNormalized.get(trimmed.toLowerCase())
+                : undefined;
+              const selectedVal = !trimmed
+                ? UNASSIGNED_PC_VALUE
+                : matchedPc
+                  ? matchedPc.name
+                  : trimmed;
+              const rowItems =
+                trimmed && !matchedPc
+                  ? [
+                      ...pcSelectItems,
+                      {
+                        value: trimmed,
+                        label: `${trimmed} (Not found)`,
+                      },
+                    ]
+                  : pcSelectItems;
+
+              return (
+                <Select
+                  value={selectedVal}
+                  items={rowItems}
+                  onValueChange={(nextVal) => {
+                    onProfitCentreChange?.(
+                      item.rowIndex,
+                      nextVal === UNASSIGNED_PC_VALUE ? "" : (nextVal ?? ""),
+                    );
+                  }}
+                >
+                  <SelectTrigger
+                    aria-label={`Profit centre row ${item.rowNumber}`}
+                    size="sm"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {rowItems.map((it) => (
+                      <SelectItem key={it.value} value={it.value}>
+                        {it.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              );
+            },
+          };
+          const namePos = mappedCols.findIndex((c) => c.id === "field:name");
+          if (namePos >= 0) {
+            mappedCols.splice(namePos + 1, 0, pcCol);
+          } else {
+            mappedCols.unshift(pcCol);
+          }
+        }
+        return mappedCols;
+      })(),
     ],
     [
       visibleFields,
@@ -427,6 +578,10 @@ export function ImportReviewGrid({
       onCellCommit,
       handleFocusNextCell,
       isItemEntity,
+      isCostCentreEntity,
+      pcSelectItems,
+      pcLookupByNormalized,
+      onProfitCentreChange,
       reconciliationsByRow,
       onOpenOpeningEditor,
     ],
@@ -603,6 +758,18 @@ export function ImportReviewGrid({
               Accept all similar
             </Button>
           )}
+          {hiddenOptionalCount > 0 && (
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => setShowOptionalColumns((prev) => !prev)}
+            >
+              {showOptionalColumns
+                ? "Show fewer columns"
+                : `Show ${hiddenOptionalCount} optional columns`}
+            </Button>
+          )}
           {counts.needingAttention > 0 && (
             <Button
               type="button"
@@ -617,6 +784,71 @@ export function ImportReviewGrid({
           )}
         </div>
       </div>
+
+      {isCostCentreEntity && onBulkAssignProfitCentre && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 py-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-medium text-muted-foreground">
+              Bulk assign Profit Centre
+            </span>
+            <Select
+              value={bulkProfitCentre}
+              items={pcSelectItems}
+              onValueChange={(val) =>
+                setBulkProfitCentre(val ?? UNASSIGNED_PC_VALUE)
+              }
+            >
+              <SelectTrigger
+                aria-label="Bulk assign profit centre value"
+                size="sm"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {pcSelectItems.map((it) => (
+                  <SelectItem key={it.value} value={it.value}>
+                    {it.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {unassignedPcCount > 0 && (
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() =>
+                  onBulkAssignProfitCentre(
+                    bulkProfitCentre === UNASSIGNED_PC_VALUE
+                      ? ""
+                      : bulkProfitCentre,
+                    "unassigned",
+                  )
+                }
+              >
+                Assign unassigned ({unassignedPcCount})
+              </Button>
+            )}
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() =>
+                onBulkAssignProfitCentre(
+                  bulkProfitCentre === UNASSIGNED_PC_VALUE
+                    ? ""
+                    : bulkProfitCentre,
+                  "all",
+                )
+              }
+            >
+              Apply to all rows
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Virtualized Review DataGrid */}
       {loading ? (
