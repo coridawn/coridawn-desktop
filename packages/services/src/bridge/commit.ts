@@ -13,7 +13,7 @@ import {
 } from "@indisoftpro/kernel";
 import { assertAuthorized } from "../security/rbac";
 import type { AiBatchAuditResult } from "./ai-auditor";
-import { buildBatchReconciliationReport } from "./integrity-guard";
+import { computeBatchReadinessFromRows } from "./integrity-guard";
 import { purgeBridgeRawArtifactsInTx } from "./jobs";
 import { validateBridgeStageItem, type ValidationContext } from "./validator";
 
@@ -540,39 +540,17 @@ export async function applyQuickFixToBatchItem(input: {
       .from(schema.bridgeSyncItem)
       .where(eq(schema.bridgeSyncItem.batchId, batch.id));
 
-    const validItems = allItems.filter(
-      (i) => i.validationStatus === "valid",
-    ).length;
-    const quarantinedItems = allItems.filter(
-      (i) => i.validationStatus === "invalid",
-    ).length;
-    const conflictItems = allItems.filter(
-      (i) => i.validationStatus === "conflict",
-    ).length;
-    const nextIntegrityReport = buildBatchReconciliationReport(
-      allItems.map((row) => ({
-        entityType: row.entityType,
-        sourceName: row.sourceName,
-        tallyGuid: row.tallyGuid,
-        stagedPayload: row.stagedPayload as Record<string, unknown>,
-        validationStatus: row.validationStatus as
-          "valid" | "invalid" | "noop" | "conflict",
-        reasonCode: row.reasonCode,
-        reasonDetail: row.reasonDetail,
-        amount: String(row.amount ?? "0.00"),
-      })),
+    const {
+      validItems,
+      quarantinedItems,
+      conflictItems,
+      nextBatchStatus,
+      summary: nextSummary,
+    } = computeBatchReadinessFromRows(
+      allItems,
       String(batch.openingDifference ?? "0.00"),
+      batch.summary,
     );
-    const nextBatchStatus =
-      quarantinedItems > 0 ||
-      conflictItems > 0 ||
-      nextIntegrityReport.criticalFailures > 0
-        ? "needs_fixes"
-        : "ready_for_approval";
-    const existingSummary =
-      batch.summary && typeof batch.summary === "object"
-        ? (batch.summary as Record<string, unknown>)
-        : {};
 
     await tx
       .update(schema.bridgeSyncBatch)
@@ -581,10 +559,7 @@ export async function applyQuickFixToBatchItem(input: {
         quarantinedItems,
         conflictItems,
         status: nextBatchStatus,
-        summary: {
-          ...existingSummary,
-          integrityReport: nextIntegrityReport,
-        },
+        summary: nextSummary,
         updatedAt: now,
       })
       .where(eq(schema.bridgeSyncBatch.id, batch.id));

@@ -629,6 +629,69 @@ export function buildBatchReconciliationReport(
   };
 }
 
+/** Recomputes item counts, batch readiness status, and Tier 1 report after inline fixes or conflict resolutions. */
+export function computeBatchReadinessFromRows(
+  allItems: ReadonlyArray<{
+    entityType: string;
+    tallyGuid: string;
+    sourceName: string;
+    operation?: string;
+    validationStatus: string;
+    reasonCode: string | null;
+    reasonDetail: string | null;
+    stagedPayload: unknown;
+  }>,
+  openingDifference: string,
+  existingSummary: unknown,
+): {
+  validItems: number;
+  quarantinedItems: number;
+  conflictItems: number;
+  noopItems: number;
+  nextBatchStatus: "needs_fixes" | "ready_for_approval";
+  integrityReport: BatchReconciliationReport;
+  summary: Record<string, unknown>;
+} {
+  const validItems = allItems.filter(
+    (i) => i.validationStatus === "valid",
+  ).length;
+  const quarantinedItems = allItems.filter(
+    (i) => i.validationStatus === "invalid",
+  ).length;
+  const conflictItems = allItems.filter(
+    (i) => i.validationStatus === "conflict",
+  ).length;
+  const noopItems = allItems.filter(
+    (i) => i.validationStatus === "noop",
+  ).length;
+  const integrityReport = buildBatchReconciliationReport(
+    allItems,
+    openingDifference,
+  );
+  const nextBatchStatus =
+    quarantinedItems > 0 ||
+    conflictItems > 0 ||
+    integrityReport.criticalFailures > 0
+      ? "needs_fixes"
+      : "ready_for_approval";
+  const prev =
+    existingSummary && typeof existingSummary === "object"
+      ? (existingSummary as Record<string, unknown>)
+      : {};
+  return {
+    validItems,
+    quarantinedItems,
+    conflictItems,
+    noopItems,
+    nextBatchStatus,
+    integrityReport,
+    summary: {
+      ...prev,
+      integrityReport,
+    },
+  };
+}
+
 /** Pre-flight Tier 1 guardrail executed before outbound TallyPrime writeback XML is enqueued. */
 export function assertOutboundWritebackPayloadSafe(input: {
   entityType: "account" | "stock_item" | "voucher";
