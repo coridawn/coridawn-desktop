@@ -206,8 +206,14 @@ export function validateBridgeStageItem(
       const qty = new Decimal(String(p.openingQuantity ?? p.openingQty ?? "0"));
       const rate = new Decimal(String(p.openingRate ?? "0"));
       const val = new Decimal(String(p.openingValue ?? "0"));
-      // ICAI AS 2: opening inventory qty, rate, and normalized asset value cannot be negative
-      if (qty.isNegative() || rate.isNegative() || val.isNegative()) {
+      // ICAI AS 2: opening inventory qty and rate cannot be negative.
+      // TallyPrime exports Asset (Stock-in-Hand) Debit opening balances with
+      // qty > 0 and negative OPENINGVALUE (< 0), so normalize Debit-negative
+      // values cleanly to positive while still rejecting qty < 0 or Credit-side
+      // non-zero opening values when qty <= 0.
+      const isNegativeStock =
+        qty.isNegative() || rate.isNegative() || (qty.lte(0) && !val.isZero());
+      if (isNegativeStock) {
         return {
           validationStatus: "invalid",
           reasonCode: "NEGATIVE_OPENING_STOCK",
@@ -215,11 +221,12 @@ export function validateBridgeStageItem(
           amount: "0.00",
         };
       }
+      const normalizedVal = val.abs();
       return {
         validationStatus: "valid",
         reasonCode: null,
         reasonDetail: null,
-        amount: val.abs().toFixed(2),
+        amount: normalizedVal.toFixed(2),
       };
     } catch {
       return {
