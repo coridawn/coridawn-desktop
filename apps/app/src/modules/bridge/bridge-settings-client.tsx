@@ -60,10 +60,16 @@ import {
   CopyIcon,
   DownloadIcon,
   ExternalLinkIcon,
+  HelpCircleIcon,
   LinkIcon,
   RefreshCwIcon,
   UndoIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import {
+  Tooltip,
+  TooltipPopup,
+  TooltipTrigger,
+} from "@indisoftpro/ui/components/ui/tooltip";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import { Money } from "@indisoftpro/ui/components/ui/money";
@@ -94,12 +100,17 @@ import { DetailSheet } from "@indisoftpro/ui/components/patterns/detail-sheet";
 import { PageHeader } from "@indisoftpro/ui/components/patterns/page-header";
 import { StatStrip } from "@indisoftpro/ui/components/patterns/stat-strip";
 
+type BridgeClientSnapshot = BridgeStatusSnapshot & {
+  downloadAvailable?: boolean;
+};
+
 interface BridgeSettingsClientProps {
-  initial: BridgeStatusSnapshot;
+  initial: BridgeClientSnapshot;
   canManage: boolean;
   canPost: boolean;
   canReverse: boolean;
   entitlementsEnabled?: boolean;
+  downloadAvailable?: boolean;
 }
 
 const APPROVAL_MODE_LABELS: Record<string, string> = {
@@ -171,8 +182,11 @@ export function BridgeSettingsClient({
   canPost,
   canReverse,
   entitlementsEnabled = false,
+  downloadAvailable: initialDownloadAvailable = false,
 }: BridgeSettingsClientProps) {
-  const [snapshot, setSnapshot] = React.useState<BridgeStatusSnapshot>(initial);
+  const [snapshot, setSnapshot] = React.useState<BridgeClientSnapshot>(initial);
+  const downloadAvailable =
+    snapshot.downloadAvailable ?? initialDownloadAvailable;
   const [streamConnected, setStreamConnected] = React.useState(false);
   const [loadingRefresh, setLoadingRefresh] = React.useState(false);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
@@ -251,7 +265,7 @@ export function BridgeSettingsClient({
         );
         return;
       }
-      const next = (await res.json()) as BridgeStatusSnapshot;
+      const next = (await res.json()) as BridgeClientSnapshot;
       setSnapshot(next);
       setErrorMsg(null);
     } catch {
@@ -1388,30 +1402,70 @@ export function BridgeSettingsClient({
               </FramePanel>
             </Frame>
 
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs text-muted-foreground">
-                First time setting up this PC?
-              </span>
-              <Button
-                size="sm"
-                variant="secondary"
-                type="button"
-                onClick={() => setShowConnectorHelp((v) => !v)}
-              >
-                <DownloadIcon aria-hidden="true" />
-                Download Connector &amp; Setup Help
-              </Button>
+            <div className="flex flex-col gap-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                {downloadAvailable ? (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    render={
+                      <a
+                        href="/api/bridge/v2/download"
+                        download="Coridawn-Bridge.exe"
+                      />
+                    }
+                  >
+                    <DownloadIcon aria-hidden="true" />
+                    Download for Windows (.exe)
+                  </Button>
+                ) : (
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={<span className="inline-flex" tabIndex={0} />}
+                    >
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        type="button"
+                        disabled
+                      >
+                        <DownloadIcon aria-hidden="true" />
+                        Download for Windows (.exe)
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipPopup>
+                      Windows installer download is rolling out in private beta.
+                    </TooltipPopup>
+                  </Tooltip>
+                )}
+
+                <Button
+                  size="sm"
+                  variant="tertiary"
+                  type="button"
+                  onClick={() => setShowConnectorHelp((v) => !v)}
+                >
+                  <HelpCircleIcon aria-hidden="true" />
+                  Setup help
+                </Button>
+              </div>
+              {!downloadAvailable && (
+                <span className="text-xs text-muted-foreground">
+                  Windows installer download is rolling out in private beta.
+                </span>
+              )}
             </div>
 
             {showConnectorHelp && (
               <Alert variant="info">
                 <AlertDescription className="text-xs leading-relaxed">
-                  <span>
+                  <span className="block">
                     1. Run <strong>Coridawn Desktop Connector</strong> (
-                    <code>tally-bridge.exe</code>) on the PC where TallyPrime is
-                    open. Running it once registers 1-click links automatically.
+                    <code>Coridawn-Bridge.exe</code>) on the PC where TallyPrime
+                    is open. Running it once registers 1-click links
+                    automatically.
                   </span>
-                  <span>
+                  <span className="block">
                     2. Private beta notice: if Windows SmartScreen appears,
                     click <strong>More info</strong> then{" "}
                     <strong>Run anyway</strong>.

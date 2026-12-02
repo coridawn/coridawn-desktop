@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import { getBridgeStatusSnapshot } from "@indisoftpro/services/bridge";
 import { resolveTenant } from "@/lib/tenant-context";
-import { bridgeDisabledResponse, isBridgeV2Enabled } from "../_shared";
+import {
+  bridgeDisabledResponse,
+  isBridgeDownloadAvailable,
+  isBridgeV2Enabled,
+} from "../_shared";
 
 export const dynamic = "force-dynamic";
 
@@ -20,8 +24,14 @@ export async function GET() {
     resolution.tenant.companyId,
     resolution.tenant.userId,
   );
-  return NextResponse.json(snapshot, {
-    status: 200,
-    headers: { "Cache-Control": "no-store" },
-  });
+  return NextResponse.json(
+    {
+      ...snapshot,
+      downloadAvailable: isBridgeDownloadAvailable(),
+    },
+    {
+      status: 200,
+      headers: { "Cache-Control": "no-store" },
+    },
+  );
 }
