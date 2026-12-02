@@ -1045,7 +1045,7 @@ export function CompanionClient({ initialToken }: { initialToken?: string }) {
 
           {/* Camera unavailable overlay */}
           {cameraState !== "active" ? (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-muted px-6 text-center text-foreground">
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-card px-6 text-center text-foreground">
               {cameraState === "starting" ? (
                 <>
                   <Spinner className="size-6 text-primary" />
@@ -1064,7 +1064,7 @@ export function CompanionClient({ initialToken }: { initialToken?: string }) {
                       ? "Camera permission blocked"
                       : "Live camera unavailable on this browser"}
                   </p>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-xs text-foreground/80">
                     Use Snap bill / PDF or type the code below to send straight
                     to desktop.
                   </p>
@@ -1166,7 +1166,7 @@ export function CompanionClient({ initialToken }: { initialToken?: string }) {
               </div>
 
               {lastPhotoPreview ? (
-                <div className="flex items-center gap-3 rounded-control border border-border bg-muted/30 p-2">
+                <div className="flex items-center gap-3 rounded-control border border-border bg-card p-2">
                   <img
                     alt="Last captured bill preview"
                     className="size-12 rounded-control object-cover"
@@ -1176,7 +1176,7 @@ export function CompanionClient({ initialToken }: { initialToken?: string }) {
                     <span className="truncate text-xs font-medium">
                       Latest bill photo
                     </span>
-                    <span className="text-xs text-muted-foreground">
+                    <span className="text-xs text-foreground/80">
                       {photoUploading ? "Uploading…" : "Sent to Capture Inbox"}
                     </span>
                   </div>
