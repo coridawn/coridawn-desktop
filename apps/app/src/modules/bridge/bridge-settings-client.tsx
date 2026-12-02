@@ -197,6 +197,9 @@ export function BridgeSettingsClient({
   const [inspectBatchId, setInspectBatchId] = React.useState<string | null>(
     null,
   );
+  const [drawerFilter, setDrawerFilter] = React.useState<
+    "invalid" | "valid" | "all"
+  >("all");
   const [fixDrafts, setFixDrafts] = React.useState<Record<string, string>>({});
   const [busyBatchAction, setBusyBatchAction] = React.useState<string | null>(
     null,
@@ -398,8 +401,11 @@ export function BridgeSettingsClient({
     }
   };
 
-  const handleFixItem = async (item: BridgeBatchItemView) => {
-    const val = (fixDrafts[item.id] ?? "").trim();
+  const handleFixItem = async (
+    item: BridgeBatchItemView,
+    overrideVal?: string,
+  ) => {
+    const val = (overrideVal ?? fixDrafts[item.id] ?? "").trim();
     if (!val) return;
     setBusyBatchAction(`fix:${item.id}`);
     setErrorMsg(null);
@@ -430,6 +436,34 @@ export function BridgeSettingsClient({
         return;
       }
       setNoticeMsg("Item fix applied and re-validated.");
+      await fetchSnapshot();
+    } finally {
+      setBusyBatchAction(null);
+    }
+  };
+
+  const handleBulkZeroNegativeStock = async (items: BridgeBatchItemView[]) => {
+    if (items.length === 0) return;
+    setBusyBatchAction("fix:bulk-neg-stock");
+    setErrorMsg(null);
+    try {
+      for (const item of items) {
+        const res = await fetch(`/api/bridge/v2/items/${item.id}/fix`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ openingQty: "0" }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          setErrorMsg(
+            err?.error ?? "Unable to zero all negative opening stock.",
+          );
+          return;
+        }
+      }
+      setNoticeMsg(
+        `Zeroed opening stock on ${items.length} item(s) and re-validated batch.`,
+      );
       await fetchSnapshot();
     } finally {
       setBusyBatchAction(null);
@@ -886,7 +920,14 @@ export function BridgeSettingsClient({
                             <Button
                               size="sm"
                               variant="secondary"
-                              onClick={() => setInspectBatchId(b.id)}
+                              onClick={() => {
+                                setDrawerFilter(
+                                  b.quarantinedItems + b.conflictItems > 0
+                                    ? "invalid"
+                                    : "all",
+                                );
+                                setInspectBatchId(b.id);
+                              }}
                             >
                               Inspect changes
                             </Button>
@@ -1555,90 +1596,181 @@ export function BridgeSettingsClient({
           )
         }
       >
-        {inspectedBatch && (
-          <div className="flex flex-col gap-3">
-            {inspectedBatch.openingDifference !== "0.00" && (
-              <Alert variant="warning">
-                <AlertDescription>
-                  Opening balances difference detected:{" "}
-                  <Money value={inspectedBatch.openingDifference} />. Resolve
-                  entries or explicitly park the remainder in Suspense.
-                </AlertDescription>
-              </Alert>
-            )}
-            {inspectedBatch.items.map((item) => (
-              <Frame key={item.id}>
-                <FramePanel className="flex flex-col gap-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-medium text-foreground">
-                      {item.sourceName}
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <Money value={item.amount} />
-                      <Badge
-                        variant={
-                          item.validationStatus === "valid"
-                            ? "success-light"
-                            : item.validationStatus === "noop"
-                              ? "secondary"
-                              : "warning-light"
-                        }
-                      >
-                        {item.validationStatus === "valid"
-                          ? "Valid"
-                          : item.validationStatus === "noop"
-                            ? "Unchanged"
-                            : "Needs fix"}
-                      </Badge>
-                    </div>
-                  </div>
-                  {item.reasonDetail && (
-                    <p className="text-xs text-muted-foreground">
-                      {item.reasonDetail}
-                    </p>
-                  )}
-                  {item.validationStatus === "invalid" &&
-                    canPost &&
-                    (() => {
-                      const prompt = item.reasonCode
-                        ? INLINE_FIX_PROMPTS[item.reasonCode]
-                        : undefined;
-                      if (!prompt) {
-                        return (
-                          <p className="text-xs text-muted-foreground">
-                            {inlineFixHint(item.reasonCode)}
-                          </p>
-                        );
+        {inspectedBatch &&
+          (() => {
+            const invalidItems = inspectedBatch.items.filter(
+              (i) =>
+                i.validationStatus === "invalid" ||
+                i.validationStatus === "conflict",
+            );
+            const validItemsList = inspectedBatch.items.filter(
+              (i) => i.validationStatus === "valid",
+            );
+            const negStockItems = invalidItems.filter(
+              (i) => i.reasonCode === "NEGATIVE_OPENING_STOCK",
+            );
+            const visibleItems =
+              drawerFilter === "invalid"
+                ? invalidItems
+                : drawerFilter === "valid"
+                  ? validItemsList
+                  : inspectedBatch.items;
+            return (
+              <div className="flex flex-col gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      size="sm"
+                      type="button"
+                      variant={
+                        drawerFilter === "invalid" ? "primary" : "secondary"
                       }
-                      return (
-                        <div className="flex items-center gap-2">
-                          <Input
-                            size="sm"
-                            placeholder={prompt}
-                            value={fixDrafts[item.id] ?? ""}
-                            onChange={(e) =>
-                              setFixDrafts((prev) => ({
-                                ...prev,
-                                [item.id]: e.target.value,
-                              }))
-                            }
-                          />
-                          <Button
-                            size="sm"
-                            variant="secondary"
-                            onClick={() => handleFixItem(item)}
-                            disabled={busyBatchAction === `fix:${item.id}`}
-                          >
-                            Apply fix
-                          </Button>
+                      onClick={() => setDrawerFilter("invalid")}
+                    >
+                      Needs fix ({invalidItems.length})
+                    </Button>
+                    <Button
+                      size="sm"
+                      type="button"
+                      variant={
+                        drawerFilter === "valid" ? "primary" : "secondary"
+                      }
+                      onClick={() => setDrawerFilter("valid")}
+                    >
+                      Valid ({validItemsList.length})
+                    </Button>
+                    <Button
+                      size="sm"
+                      type="button"
+                      variant={drawerFilter === "all" ? "primary" : "secondary"}
+                      onClick={() => setDrawerFilter("all")}
+                    >
+                      All ({inspectedBatch.items.length})
+                    </Button>
+                  </div>
+                  {canPost && negStockItems.length > 1 && (
+                    <Button
+                      size="sm"
+                      type="button"
+                      variant="secondary"
+                      loading={busyBatchAction === "fix:bulk-neg-stock"}
+                      onClick={() =>
+                        void handleBulkZeroNegativeStock(negStockItems)
+                      }
+                    >
+                      Zero out all negative opening stock (
+                      {negStockItems.length})
+                    </Button>
+                  )}
+                </div>
+                {inspectedBatch.openingDifference !== "0.00" && (
+                  <Alert variant="warning">
+                    <AlertDescription>
+                      Opening balances difference detected:{" "}
+                      <Money value={inspectedBatch.openingDifference} />.
+                      Resolve entries or explicitly park the remainder in
+                      Suspense.
+                    </AlertDescription>
+                  </Alert>
+                )}
+                {visibleItems.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    No items match the current filter.
+                  </p>
+                ) : (
+                  visibleItems.map((item) => (
+                    <Frame key={item.id}>
+                      <FramePanel className="flex flex-col gap-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-medium text-foreground">
+                            {item.sourceName}
+                          </span>
+                          <div className="flex items-center gap-2">
+                            <Money value={item.amount} />
+                            <Badge
+                              variant={
+                                item.validationStatus === "valid"
+                                  ? "success-light"
+                                  : item.validationStatus === "noop"
+                                    ? "secondary"
+                                    : "warning-light"
+                              }
+                            >
+                              {item.validationStatus === "valid"
+                                ? "Valid"
+                                : item.validationStatus === "noop"
+                                  ? "Unchanged"
+                                  : "Needs fix"}
+                            </Badge>
+                          </div>
                         </div>
-                      );
-                    })()}
-                </FramePanel>
-              </Frame>
-            ))}
-          </div>
-        )}
+                        {item.reasonDetail && (
+                          <p className="text-xs text-muted-foreground">
+                            {item.reasonDetail}
+                          </p>
+                        )}
+                        {item.validationStatus === "invalid" &&
+                          canPost &&
+                          (() => {
+                            const prompt = item.reasonCode
+                              ? INLINE_FIX_PROMPTS[item.reasonCode]
+                              : undefined;
+                            if (!prompt) {
+                              return (
+                                <p className="text-xs text-muted-foreground">
+                                  {inlineFixHint(item.reasonCode)}
+                                </p>
+                              );
+                            }
+                            return (
+                              <div className="flex items-center gap-2">
+                                <Input
+                                  size="sm"
+                                  placeholder={prompt}
+                                  value={fixDrafts[item.id] ?? ""}
+                                  onChange={(e) =>
+                                    setFixDrafts((prev) => ({
+                                      ...prev,
+                                      [item.id]: e.target.value,
+                                    }))
+                                  }
+                                />
+                                {item.reasonCode ===
+                                  "NEGATIVE_OPENING_STOCK" && (
+                                  <Button
+                                    size="sm"
+                                    type="button"
+                                    variant="secondary"
+                                    onClick={() =>
+                                      void handleFixItem(item, "0")
+                                    }
+                                    disabled={
+                                      busyBatchAction === `fix:${item.id}`
+                                    }
+                                  >
+                                    Set to 0
+                                  </Button>
+                                )}
+                                <Button
+                                  size="sm"
+                                  variant="secondary"
+                                  onClick={() => void handleFixItem(item)}
+                                  disabled={
+                                    busyBatchAction === `fix:${item.id}`
+                                  }
+                                >
+                                  Apply fix
+                                </Button>
+                              </div>
+                            );
+                          })()}
+                      </FramePanel>
+                    </Frame>
+                  ))
+                )}
+              </div>
+            );
+          })()}
       </DetailSheet>
 
       {/* Two-way write-back risk acknowledgment AlertDialog */}

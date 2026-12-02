@@ -427,7 +427,7 @@ export async function applyQuickFixToBatchItem(input: {
       mergedPayload.openingQuantity = input.patch.openingQty;
     }
 
-    // Recompute opening value with abs() if qty/rate patched cleanly
+    // Recompute opening value cleanly if qty/rate patched; zero qty clears rate/value too
     if (
       input.patch.openingQty !== undefined ||
       input.patch.openingRate !== undefined
@@ -437,9 +437,17 @@ export async function applyQuickFixToBatchItem(input: {
           mergedPayload.openingQuantity ?? mergedPayload.openingQty ?? "0",
         ),
       );
-      const r = new Decimal(String(mergedPayload.openingRate ?? "0"));
-      if (input.patch.openingValue === undefined) {
-        mergedPayload.openingValue = q.times(r).toDecimalPlaces(2).toFixed(2);
+      if (q.isZero()) {
+        mergedPayload.openingQuantity = "0.0000";
+        mergedPayload.openingRate = "0.00";
+        if (input.patch.openingValue === undefined) {
+          mergedPayload.openingValue = "0.00";
+        }
+      } else {
+        const r = new Decimal(String(mergedPayload.openingRate ?? "0"));
+        if (input.patch.openingValue === undefined) {
+          mergedPayload.openingValue = q.times(r).toDecimalPlaces(2).toFixed(2);
+        }
       }
     }
 

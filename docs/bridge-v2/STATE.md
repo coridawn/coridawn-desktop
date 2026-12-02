@@ -1,6 +1,6 @@
 # Bridge v2 — Execution State (`docs/bridge-v2/STATE.md`)
 
-**Last Updated:** 2026-12-02 12:23 IST
+**Last Updated:** 2026-12-02 12:41 IST
 **CURRENT_PHASE:** `READY_FOR_MANUAL_UAT`
 **COMPLETED_PHASES:** Planning, Setup (`release/bridge-v2`), `B0a` (PR #4 merged; standalone PR #5 open), `B0b` (PR #6 merged), `B1` (PR #7 merged), `B2` (PR #9 merged), `B3` (PR #11 merged), `B4` (PR #14 merged), `B5` (PR #15 merged), `B6` (PR #16 merged)
 **ACTIVE_BRANCH:** `release/bridge-v2` (PR -> `main` pending Manual UAT)
@@ -113,6 +113,10 @@
     - Server (`heartbeat`, `jobs/next`, `enqueueBridgeSyncJob`) now returns `hasPostedBaseline`, `syncMode` (`full`/`incremental`), and `writebackEnabled`; promotes un-baselined `incremental` jobs to `initial`, and Go `runtime.go` enforces full baseline export (all 10 `MasterCollections` + `Voucher`) and holds `LastCursor = 0` until a batch is committed. Incremental `sync/engine.go` now also exports `account_group`, full-field `account`, and full-field `stock_item` before `voucher`; `staging.ts` propagates multi-level custom sub-groups in-batch regardless of XML order.
     - Go `StepOnce` skips `/api/bridge/v2/writeback/next` unless `heartbeat` reports `writebackEnabled == true`; `Inspect Staged Changes` only renders inline `<Input>` for inline-fixable codes and shows a diagnostic hint for structural voucher errors.
   - **Gates:** `CGO_ENABLED=0 go vet ./...`, `go build`, `go test -count=1 -v ./...` (11/11 Go packages PASS on Windows; `go test -race` runs on Linux CI), `@indisoftpro/kernel` migration suite (`6/6` files, `47/47` tests PASS), `@indisoftpro/services` (`QA_MODE=1`, `bridge-b1..b6` + `bridge-reject` + `bridge-baseline`: `7/7` files, `14/14` tests PASS under `app` role), `typecheck`, `lint` (`0` errors), `check:colors` (`0`), `check:privacy` (`0`).
+- **Stock Opening Debit-Negative Sign Fix (`fix/stock-opening-debit-sign` -> `release/bridge-v2`):**
+  - **Files:** `packages/services/src/bridge/{validator,commit}.ts`, `packages/services/src/__tests__/bridge-stock-opening.test.ts`, `apps/app/src/modules/bridge/bridge-settings-client.tsx`.
+  - **Root Fix & Drawer UX:** `validator.ts` previously rejected negative `openingValue` unconditionally instead of treating Tally's Asset debit-negative convention (`qty > 0` with `<OPENINGVALUE> < 0`) as a positive opening value (`abs()`), causing 333/568 valid live StockItems to fail `NEGATIVE_OPENING_STOCK` (`ICAI AS 2`) and show `₹0.00`. Updated `validator.ts` to normalize `qty > 0, rate >= 0` with `abs(openingValue)` (`amount = normalizedVal.toFixed(2)`) while still quarantining `qty < 0`, `rate < 0`, or non-zero `openingValue` when `qty <= 0`. Live port `9000` validation dropped `needsFixes` from `333` (`NEGATIVE_OPENING_STOCK: 333`) to **`0`** (`1,267/1,267` valid; `333` non-zero positive opening values). Added drawer filter buttons (`Needs fix` / `Valid` / `All`), `"Set to 0"`, and bulk `"Zero out all negative opening stock"` in `bridge-settings-client.tsx`.
+  - **Gates:** `@indisoftpro/kernel` (`stock-opening-debit-negative`, `tally-invoice-balance`, `migration-parse`), `@indisoftpro/services` (`QA_MODE=1`, `bridge-b1..b6` + `bridge-reject` + `bridge-baseline` + `bridge-stock-opening`: `8/8` files PASS), `pnpm --filter @indisoftpro/{kernel,services,app} typecheck`, `@indisoftpro/app lint`, `check:colors`, `check:privacy`.
 
 ## BLOCKED
 - None.
