@@ -145,12 +145,50 @@ describe("Tally master upsert deduplication & seeded default preservation", () =
       <CURRENCY NAME="INR"><NAME>INR</NAME><GUID>guid-cur-inr-1</GUID><ORIGINALNAME>Indian Rupees</ORIGINALNAME></CURRENCY>
     </COLLECTION></DATA></BODY></ENVELOPE>`;
 
+    const groupXml = `<ENVELOPE><BODY><DATA><COLLECTION>
+      <GROUP NAME="Regional Trade Debtors"><NAME>Regional Trade Debtors</NAME><PARENT>Sundry Debtors</PARENT><GUID>guid-grp-1</GUID></GROUP>
+    </COLLECTION></DATA></BODY></ENVELOPE>`;
+
+    const stockGroupXml = `<ENVELOPE><BODY><DATA><COLLECTION>
+      <STOCKGROUP NAME="Electricals"><NAME>Electricals</NAME><PARENT>Primary</PARENT><GUID>guid-sg-1</GUID></STOCKGROUP>
+    </COLLECTION></DATA></BODY></ENVELOPE>`;
+
+    const stockCatXml = `<ENVELOPE><BODY><DATA><COLLECTION>
+      <STOCKCATEGORY NAME="Heavy Duty"><NAME>Heavy Duty</NAME><PARENT>Primary</PARENT><GUID>guid-sc-1</GUID></STOCKCATEGORY>
+    </COLLECTION></DATA></BODY></ENVELOPE>`;
+
+    const costCentreXml = `<ENVELOPE><BODY><DATA><COLLECTION>
+      <COSTCENTRE NAME="North Plant"><NAME>North Plant</NAME><PARENT>Primary</PARENT><GUID>guid-cc-1</GUID></COSTCENTRE>
+    </COLLECTION></DATA></BODY></ENVELOPE>`;
+
     const stockXml = `<ENVELOPE><BODY><DATA><COLLECTION>
-      <STOCKITEM NAME="Synthetic Cable Roll"><NAME>Synthetic Cable Roll</NAME><GUID>guid-stk-cable-1</GUID><BASEUNITS>Mtr</BASEUNITS></STOCKITEM>
+      <STOCKITEM NAME="Synthetic Cable Roll"><NAME>Synthetic Cable Roll</NAME><PARENT>Electricals</PARENT><CATEGORY>Heavy Duty</CATEGORY><GUID>guid-stk-cable-1</GUID><BASEUNITS>Mtr</BASEUNITS></STOCKITEM>
     </COLLECTION></DATA></BODY></ENVELOPE>`;
 
     const ledgerXml = `<ENVELOPE><BODY><DATA><COLLECTION>
       <LEDGER NAME="Bank Charges"><NAME>Bank Charges</NAME><PARENT>Indirect Expenses</PARENT><GUID>guid-led-bankchg-1</GUID></LEDGER>
+      <LEDGER NAME="Synthetic Cable Buyer"><NAME>Synthetic Cable Buyer</NAME><PARENT>Regional Trade Debtors</PARENT><GUID>guid-led-buyer-1</GUID></LEDGER>
+      <LEDGER NAME="Synthetic Local Sales"><NAME>Synthetic Local Sales</NAME><PARENT>Sales Accounts</PARENT><GUID>guid-led-sales-1</GUID></LEDGER>
+    </COLLECTION></DATA></BODY></ENVELOPE>`;
+
+    const voucherXml = `<ENVELOPE><BODY><DATA><COLLECTION>
+      <VOUCHER VCHTYPE="Sales" ACTION="Create">
+        <GUID>guid-vch-all10-1</GUID>
+        <VOUCHERTYPENAME>Sales</VOUCHERTYPENAME>
+        <VOUCHERNUMBER>MU-001</VOUCHERNUMBER>
+        <DATE>20260415</DATE>
+        <PARTYLEDGERNAME>Synthetic Cable Buyer</PARTYLEDGERNAME>
+        <ALLLEDGERENTRIES.LIST>
+          <LEDGERNAME>Synthetic Cable Buyer</LEDGERNAME>
+          <ISDEEMEDPOSITIVE>Yes</ISDEEMEDPOSITIVE>
+          <AMOUNT>-1000.00</AMOUNT>
+        </ALLLEDGERENTRIES.LIST>
+        <ALLLEDGERENTRIES.LIST>
+          <LEDGERNAME>Synthetic Local Sales</LEDGERNAME>
+          <ISDEEMEDPOSITIVE>No</ISDEEMEDPOSITIVE>
+          <AMOUNT>1000.00</AMOUNT>
+        </ALLLEDGERENTRIES.LIST>
+      </VOUCHER>
     </COLLECTION></DATA></BODY></ENVELOPE>`;
 
     await withTenantTx(appSql, companyId, owner, async (tx) => {
@@ -186,6 +224,34 @@ describe("Tally master upsert deduplication & seeded default preservation", () =
         jobId,
         userId: owner,
         companyId,
+        entityHint: "account_group",
+        xml: groupXml,
+      });
+      await stageTallyXml(tx, {
+        jobId,
+        userId: owner,
+        companyId,
+        entityHint: "stock_group",
+        xml: stockGroupXml,
+      });
+      await stageTallyXml(tx, {
+        jobId,
+        userId: owner,
+        companyId,
+        entityHint: "stock_category",
+        xml: stockCatXml,
+      });
+      await stageTallyXml(tx, {
+        jobId,
+        userId: owner,
+        companyId,
+        entityHint: "cost_centre",
+        xml: costCentreXml,
+      });
+      await stageTallyXml(tx, {
+        jobId,
+        userId: owner,
+        companyId,
         entityHint: "stock_item",
         xml: stockXml,
       });
@@ -196,12 +262,20 @@ describe("Tally master upsert deduplication & seeded default preservation", () =
         entityHint: "ledger",
         xml: ledgerXml,
       });
+      await stageTallyXml(tx, {
+        jobId,
+        userId: owner,
+        companyId,
+        entityHint: "voucher",
+        xml: voucherXml,
+      });
     });
 
     const res = await withTenantTx(appSql, companyId, owner, (tx) =>
       runImport(tx, { jobId, userId: owner, companyId }),
     );
     expect(res.quarantined).toBe(0);
+    expect(res.vouchers.committed).toBe(1);
 
     await withTenantTx(appSql, companyId, owner, async (tx) => {
       const unitRows = (await tx.execute(sql`

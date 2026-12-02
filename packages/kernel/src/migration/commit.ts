@@ -423,7 +423,7 @@ async function findMasterMatch(
   const code = opts.code?.trim() || null;
   const originalName = opts.originalName?.trim() || null;
 
-  let activeFilter = sql`true`;
+  let activeFilter: ReturnType<typeof sql> | null = null;
   let preserveExpr = sql`false`;
   let matchExpr = sql`lower(trim(name)) = lower(trim(${name}))`;
 
@@ -483,6 +483,18 @@ async function findMasterMatch(
       break;
   }
 
+  const namePredicate = activeFilter
+    ? sql`((${activeFilter}) AND (${matchExpr}))`
+    : matchExpr;
+
+  const orderParts = [
+    sql`CASE WHEN (${guid}::text IS NOT NULL AND tally_guid = ${guid}) THEN 1 ELSE 0 END DESC`,
+  ];
+  if (activeFilter) {
+    orderParts.push(sql`CASE WHEN (${activeFilter}) THEN 1 ELSE 0 END DESC`);
+  }
+  orderParts.push(sql`created_at ASC`);
+
   const rows = (await tx.execute(sql`
     SELECT
       id::text AS id,
@@ -492,12 +504,9 @@ async function findMasterMatch(
     WHERE company_id = ${companyId}
       AND (
         (${guid}::text IS NOT NULL AND tally_guid = ${guid})
-        OR ((${activeFilter}) AND (${matchExpr}))
+        OR (${namePredicate})
       )
-    ORDER BY
-      CASE WHEN (${guid}::text IS NOT NULL AND tally_guid = ${guid}) THEN 1 ELSE 0 END DESC,
-      CASE WHEN ${activeFilter} THEN 1 ELSE 0 END DESC,
-      created_at ASC
+    ORDER BY ${sql.join(orderParts, sql`, `)}
     LIMIT 1
   `)) as MasterMatch[];
   return rows[0] ?? null;
