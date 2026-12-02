@@ -1112,7 +1112,7 @@ export async function commitUniversalCostCentreRows(
       (codeRaw ? ccByCode.get(codeRaw.toLowerCase()) : undefined);
 
     let action = row.action;
-    let targetId = row.targetId ?? existingByNameOrCode?.id ?? null;
+    const targetId = row.targetId ?? existingByNameOrCode?.id ?? null;
     if (!action) {
       if (targetId) {
         action = duplicateMode === "update" ? "update" : "skip";
