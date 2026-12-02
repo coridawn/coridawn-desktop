@@ -1,6 +1,7 @@
 {
   "extends": "@indisoftpro/config/tsconfig/library.json",
   "compilerOptions": {
+    "jsx": "react-jsx",
     "paths": { "@indisoftpro/ui/*": ["./src/*"] }
   },
   "include": ["src", "*.ts", "*.mjs"]
