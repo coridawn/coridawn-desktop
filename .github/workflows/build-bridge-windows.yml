@@ -1,0 +1,55 @@
+name: Build Coridawn Bridge (Windows)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Optional connector version label (e.g. v2.1.0)"
+        required: false
+        default: ""
+  push:
+    tags:
+      - "bridge-v*"
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/tally-bridge
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: apps/tally-bridge/go.mod
+
+      - name: Vet Windows build
+        env:
+          GOOS: windows
+          GOARCH: amd64
+          CGO_ENABLED: "0"
+        run: go vet ./...
+
+      - name: Build Coridawn-Bridge.exe (Pure Go)
+        env:
+          GOOS: windows
+          GOARCH: amd64
+          CGO_ENABLED: "0"
+        run: |
+          go build -trimpath -ldflags="-s -w -H windowsgui" -o Coridawn-Bridge.exe .
+          sha256sum Coridawn-Bridge.exe > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Upload Windows installer artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: coridawn-bridge-windows-amd64${{ inputs.version && format('-{0}', inputs.version) || '' }}
+          path: |
+            apps/tally-bridge/Coridawn-Bridge.exe
+            apps/tally-bridge/SHA256SUMS.txt
+          retention-days: 90

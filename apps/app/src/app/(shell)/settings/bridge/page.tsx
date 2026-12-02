@@ -3,6 +3,7 @@ import { getBridgeStatusSnapshot } from "@indisoftpro/services/bridge";
 import { authorize } from "@indisoftpro/services/security";
 import { TenantBlocked } from "@/components/patterns/tenant-blocked";
 import { resolveTenant } from "@/lib/tenant-context";
+import { isBridgeDownloadAvailable } from "@/app/api/bridge/v2/_shared";
 import { BridgeSettingsClient } from "@/modules/bridge/bridge-settings-client";
 
 export const dynamic = "force-dynamic";
@@ -46,6 +47,7 @@ export default async function BridgeSettingsPage() {
         canPost={authorize(tenant.role, "voucher:post").allowed}
         canReverse={authorize(tenant.role, "voucher:reverse").allowed}
         entitlementsEnabled={entitlementsEnabled}
+        downloadAvailable={isBridgeDownloadAvailable()}
       />
     </div>
   );

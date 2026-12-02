@@ -15,6 +15,28 @@ export function bridgeDisabledResponse() {
   );
 }
 
+export function resolveBridgeDownloadUrl(
+  env: Record<string, string | undefined> = process.env,
+): string | null {
+  const raw = env.BRIDGE_DOWNLOAD_URL?.trim();
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== "https:" || !parsed.hostname) {
+      return null;
+    }
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+export function isBridgeDownloadAvailable(
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  return resolveBridgeDownloadUrl(env) !== null;
+}
+
 export function extractBridgeClientIp(req: Request): string {
   const fwd = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
   if (fwd && isIP(fwd)) return fwd;
