@@ -197,10 +197,15 @@ func (s *Server) handleProbe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body struct {
-		TallyPort int `json:"tallyPort"`
+		TallyPort        int  `json:"tallyPort"`
+		RefreshCompanies bool `json:"refreshCompanies"`
 	}
 	_ = json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&body)
-	_, _ = s.rt.ProbeTally(body.TallyPort)
+	if body.RefreshCompanies {
+		_, _ = s.rt.ProbeTallyForce(body.TallyPort)
+	} else {
+		_, _ = s.rt.ProbeTally(body.TallyPort)
+	}
 	writeJSON(w, http.StatusOK, s.rt.StatusSnapshot())
 }
 

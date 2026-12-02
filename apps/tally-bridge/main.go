@@ -151,9 +151,9 @@ func main() {
 			}
 		}
 
-		// Probe Tally before opening window so initial indicator is immediately accurate.
+		// Probe Tally once at startup before opening window so initial indicator is immediately accurate.
 		snap := rt.StatusSnapshot()
-		_, _ = rt.ProbeTally(snap.TallyPort)
+		_, _ = rt.ProbeTallyForce(snap.TallyPort)
 
 		if !trayStartFlag || openURI != "" {
 			if err := desktopui.LaunchWindow(uiSrv.URL(), app.UIProfileDir(dataDir)); err != nil {

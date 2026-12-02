@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, ne } from "drizzle-orm";
 import { createSql, schema, withTenantTx } from "@indisoftpro/db";
 import { resolveTenant } from "@/lib/tenant-context";
 import { bridgeDisabledResponse, isBridgeV2Enabled } from "../_shared";
@@ -27,7 +27,12 @@ export async function GET() {
       const rows = await tx
         .select()
         .from(schema.bridgeSyncBatch)
-        .where(eq(schema.bridgeSyncBatch.companyId, tenant.companyId))
+        .where(
+          and(
+            eq(schema.bridgeSyncBatch.companyId, tenant.companyId),
+            ne(schema.bridgeSyncBatch.status, "rejected"),
+          ),
+        )
         .orderBy(desc(schema.bridgeSyncBatch.createdAt))
         .limit(25);
 

@@ -131,6 +131,7 @@ type Runtime struct {
 	lastError             string
 	lastDiagnostic        string
 	syncProgress          SyncProgress
+	syncInProgress        bool
 	nextPollAt            time.Time
 	idleSince             time.Time
 	pendingProtocolCode   string
@@ -212,8 +213,25 @@ func NewRuntime(opts Options) (*Runtime, error) {
 }
 
 func (r *Runtime) rebuildClientsLocked() {
-	r.cloud = bridge.NewClient(r.state.ServerURL)
-	r.tallyClient = tally.NewClient(fmt.Sprintf("http://127.0.0.1:%d", r.state.TallyPort))
+	targetServer := strings.TrimSpace(r.state.ServerURL)
+	if r.cloud == nil || r.cloud.BaseURL != targetServer {
+		r.cloud = bridge.NewClient(targetServer)
+	}
+	targetTally := fmt.Sprintf("http://127.0.0.1:%d", r.state.TallyPort)
+	if r.tallyClient == nil || r.tallyClient.BaseURL != targetTally {
+		tc := tally.NewClient(targetTally)
+		tc.TraceFn = func(step string, statusCode int, bodyBytes int, recordCount int) {
+			if r.logger != nil {
+				r.logger.Info("tally_xml_step",
+					"step", step,
+					"status", statusCode,
+					"bytes", bodyBytes,
+					"count", recordCount,
+				)
+			}
+		}
+		r.tallyClient = tc
+	}
 }
 
 func (r *Runtime) recordEvent(level, msg string, counts ...int) {
@@ -347,17 +365,38 @@ func (r *Runtime) StatusSnapshot() StatusSnapshot {
 	}
 }
 
-// ProbeTally checks localhost:port (read-only GET/ListCompanies) and updates UI detector state.
-// Never logs company names to disk/stderr.
+// ProbeTally performs a lightweight localhost GET ping check and only queries the XML
+// Company collection on startup or offline -> online transition. While syncInProgress is true,
+// returns cached status immediately without touching port 9000.
 func (r *Runtime) ProbeTally(tallyPort int) (bool, string) {
+	return r.probeTally(tallyPort, false)
+}
+
+// ProbeTallyForce runs a serialized liveness + Company collection refresh (explicit user Test/Refresh).
+// Never runs while a sync job is actively streaming on port 9000.
+func (r *Runtime) ProbeTallyForce(tallyPort int) (bool, string) {
+	return r.probeTally(tallyPort, true)
+}
+
+func (r *Runtime) probeTally(tallyPort int, forceCompanyRefresh bool) (bool, string) {
 	r.mu.Lock()
+	if r.syncInProgress {
+		reachable := r.tallyReachable
+		active := r.tallyCompany
+		r.mu.Unlock()
+		return reachable, active
+	}
 	if tallyPort > 0 && tallyPort <= 65535 && tallyPort != r.state.TallyPort {
 		r.state.TallyPort = tallyPort
 		r.rebuildClientsLocked()
 		_ = SaveState(r.dataDir, r.state)
+		forceCompanyRefresh = true
 	}
 	tc := r.tallyClient
 	expected := r.state.ExpectedCompany
+	wasReachable := r.tallyReachable
+	hasCachedCompanies := len(r.tallyCompanyNames) > 0
+	cachedCompanies := append([]string(nil), r.tallyCompanyNames...)
 	r.mu.Unlock()
 
 	if err := tc.Ping(); err != nil {
@@ -368,9 +407,13 @@ func (r *Runtime) ProbeTally(tallyPort int) (bool, string) {
 		r.mu.Unlock()
 		return false, ""
 	}
-	companies, err := tc.ListCompanies()
-	if err != nil {
-		companies = nil
+
+	companies := cachedCompanies
+	if forceCompanyRefresh || !wasReachable || !hasCachedCompanies {
+		fetched, err := tc.ListCompanies()
+		if err == nil {
+			companies = fetched
+		}
 	}
 	active := pickCompany(expected, companies)
 	r.mu.Lock()
@@ -879,6 +922,56 @@ func (r *Runtime) nextIdleDelayWithHint(st PersistedState, idleFor time.Duration
 	return d
 }
 
+func (r *Runtime) failSync(
+	st PersistedState,
+	priv ed25519.PrivateKey,
+	cloud *bridge.Client,
+	jobID string,
+	stepIndex int,
+	stepLabel string,
+	accounts int,
+	items int,
+	vouchers int,
+	startedAt string,
+	rawErr error,
+) error {
+	friendly := bridge.UserFriendlyError(rawErr)
+	if strings.Contains(strings.ToLower(rawErr.Error()), "tally") ||
+		strings.Contains(strings.ToLower(rawErr.Error()), "eof") ||
+		strings.Contains(strings.ToLower(rawErr.Error()), "reset") ||
+		strings.Contains(strings.ToLower(rawErr.Error()), "refused") ||
+		strings.Contains(strings.ToLower(rawErr.Error()), "timeout") {
+		if stepIndex == 3 {
+			friendly = "TallyPrime stopped responding while reading vouchers. Make sure TallyPrime is open with no error popups, then click Retry."
+		} else if stepIndex == 2 {
+			friendly = "TallyPrime stopped responding while reading masters. Make sure TallyPrime is open with no error popups, then click Retry."
+		}
+	}
+	diag := bridge.DiagnosticDetail(rawErr)
+
+	r.mu.Lock()
+	r.lastError = daemon.RedactString(friendly)
+	r.lastDiagnostic = fmt.Sprintf("step=%s detail=%s", stepLabel, daemon.RedactString(diag))
+	r.syncProgress = SyncProgress{
+		Active:     false,
+		Stage:      "error",
+		StepIndex:  stepIndex,
+		Detail:     friendly,
+		Accounts:   accounts,
+		Items:      items,
+		Vouchers:   vouchers,
+		StartedAt:  startedAt,
+		FinishedAt: r.now().Format(time.RFC3339),
+	}
+	r.mu.Unlock()
+
+	r.recordEvent("error", friendly)
+	if cloud != nil && st.DeviceID != "" && priv != nil && jobID != "" {
+		_ = cloud.FailJobV2(st.DeviceID, priv, jobID, friendly, r.now())
+	}
+	return errors.New(friendly)
+}
+
 func (r *Runtime) processOneSyncJob(
 	ctx context.Context,
 	st PersistedState,
@@ -897,6 +990,15 @@ func (r *Runtime) processOneSyncJob(
 		return false, nil
 	}
 
+	r.mu.Lock()
+	r.syncInProgress = true
+	r.mu.Unlock()
+	defer func() {
+		r.mu.Lock()
+		r.syncInProgress = false
+		r.mu.Unlock()
+	}()
+
 	startedAt := r.now().Format(time.RFC3339)
 	r.setSyncProgress(SyncProgress{
 		Active:    true,
@@ -909,15 +1011,11 @@ func (r *Runtime) processOneSyncJob(
 
 	companies, err := tc.ListCompanies()
 	if err != nil || len(companies) == 0 {
-		msg := "Please open a company inside TallyPrime before syncing."
-		r.setSyncProgress(SyncProgress{
-			Active:     false,
-			Stage:      "error",
-			Detail:     msg,
-			StartedAt:  startedAt,
-			FinishedAt: r.now().Format(time.RFC3339),
-		})
-		return true, errors.New(msg)
+		msg := errors.New("please open a company inside TallyPrime before syncing")
+		if err != nil {
+			msg = err
+		}
+		return true, r.failSync(st, priv, cloud, job.JobID, 1, "connecting", 0, 0, 0, startedAt, msg)
 	}
 	companyName := pickCompany(st.ExpectedCompany, companies)
 
@@ -958,7 +1056,7 @@ func (r *Runtime) processOneSyncJob(
 		for _, col := range tally.MasterCollections {
 			xmlBytes, expErr := tc.ExportCollection(companyName, col)
 			if expErr != nil {
-				continue
+				return true, r.failSync(st, priv, cloud, job.JobID, 2, "masters:"+col.Entity, accountsCount, itemsCount, vouchersCount, startedAt, expErr)
 			}
 			_, obsMax := tally.ParseEntityIndex(xmlBytes)
 			if obsMax > maxCursor {
@@ -966,9 +1064,9 @@ func (r *Runtime) processOneSyncJob(
 			}
 			c := countEntityRecords(col.Entity, xmlBytes)
 			switch col.Entity {
-			case "account", "group":
+			case "account", "account_group", "group":
 				accountsCount += c
-			case "item", "unit", "godown":
+			case "stock_item", "item", "unit", "godown":
 				itemsCount += c
 			}
 			r.setSyncProgress(SyncProgress{
@@ -983,7 +1081,7 @@ func (r *Runtime) processOneSyncJob(
 			})
 			sum := sha256.Sum256(xmlBytes)
 			if err := uploader.UploadChunk(ctx, job.JobID, col.Entity, 0, string(xmlBytes), hex.EncodeToString(sum[:])); err != nil {
-				return true, err
+				return true, r.failSync(st, priv, cloud, job.JobID, 4, "upload:"+col.Entity, accountsCount, itemsCount, vouchersCount, startedAt, err)
 			}
 		}
 
@@ -997,27 +1095,28 @@ func (r *Runtime) processOneSyncJob(
 			StartedAt: startedAt,
 		})
 		chunks, expErr := tc.ExportVouchersAdaptive(companyName, fromTally, toTally)
-		if expErr == nil {
-			for idx, chunk := range chunks {
-				_, obsMax := tally.ParseEntityIndex(chunk)
-				if obsMax > maxCursor {
-					maxCursor = obsMax
-				}
-				vouchersCount += countEntityRecords("voucher", chunk)
-				r.setSyncProgress(SyncProgress{
-					Active:    true,
-					Stage:     "uploading",
-					StepIndex: 4,
-					Detail:    fmt.Sprintf("Sending %d vouchers to Approval Inbox...", vouchersCount),
-					Accounts:  accountsCount,
-					Items:     itemsCount,
-					Vouchers:  vouchersCount,
-					StartedAt: startedAt,
-				})
-				sum := sha256.Sum256(chunk)
-				if err := uploader.UploadChunk(ctx, job.JobID, "voucher", idx, string(chunk), hex.EncodeToString(sum[:])); err != nil {
-					return true, err
-				}
+		if expErr != nil {
+			return true, r.failSync(st, priv, cloud, job.JobID, 3, "vouchers", accountsCount, itemsCount, vouchersCount, startedAt, expErr)
+		}
+		for idx, chunk := range chunks {
+			_, obsMax := tally.ParseEntityIndex(chunk)
+			if obsMax > maxCursor {
+				maxCursor = obsMax
+			}
+			vouchersCount += countEntityRecords("voucher", chunk)
+			r.setSyncProgress(SyncProgress{
+				Active:    true,
+				Stage:     "uploading",
+				StepIndex: 4,
+				Detail:    fmt.Sprintf("Sending %d vouchers to Approval Inbox...", vouchersCount),
+				Accounts:  accountsCount,
+				Items:     itemsCount,
+				Vouchers:  vouchersCount,
+				StartedAt: startedAt,
+			})
+			sum := sha256.Sum256(chunk)
+			if err := uploader.UploadChunk(ctx, job.JobID, "voucher", idx, string(chunk), hex.EncodeToString(sum[:])); err != nil {
+				return true, r.failSync(st, priv, cloud, job.JobID, 4, "upload:voucher", accountsCount, itemsCount, vouchersCount, startedAt, err)
 			}
 		}
 
@@ -1033,16 +1132,18 @@ func (r *Runtime) processOneSyncJob(
 		})
 		res, compErr := cloud.CompleteJobV2(st.DeviceID, priv, job.JobID, &maxCursor, r.now())
 		if compErr != nil {
-			return true, compErr
+			return true, r.failSync(st, priv, cloud, job.JobID, 4, "complete", accountsCount, itemsCount, vouchersCount, startedAt, compErr)
 		}
 		r.markSyncCompleted(maxCursor, res, accountsCount, itemsCount, vouchersCount, startedAt)
 	} else {
+		lastIncStage := 2
 		countingUp := &progressCountingUploader{
 			inner: uploader,
 			onChunk: func(entity string, rawXML string) {
 				c := countEntityRecords(entity, []byte(rawXML))
 				switch entity {
 				case "voucher":
+					lastIncStage = 3
 					vouchersCount += c
 					r.setSyncProgress(SyncProgress{
 						Active:    true,
@@ -1055,6 +1156,7 @@ func (r *Runtime) processOneSyncJob(
 						StartedAt: startedAt,
 					})
 				default:
+					lastIncStage = 2
 					accountsCount += c
 					r.setSyncProgress(SyncProgress{
 						Active:    true,
@@ -1069,6 +1171,7 @@ func (r *Runtime) processOneSyncJob(
 				}
 			},
 			onComplete: func() {
+				lastIncStage = 4
 				r.setSyncProgress(SyncProgress{
 					Active:    true,
 					Stage:     "uploading",
@@ -1095,14 +1198,11 @@ func (r *Runtime) processOneSyncJob(
 			-1,
 		)
 		if err != nil {
-			r.setSyncProgress(SyncProgress{
-				Active:     false,
-				Stage:      "error",
-				Detail:     bridge.UserFriendlyError(err),
-				StartedAt:  startedAt,
-				FinishedAt: r.now().Format(time.RFC3339),
-			})
-			return true, err
+			step := lastIncStage
+			if strings.Contains(strings.ToLower(err.Error()), "voucher") {
+				step = 3
+			}
+			return true, r.failSync(st, priv, cloud, job.JobID, step, "incremental", accountsCount, itemsCount, vouchersCount, startedAt, err)
 		}
 		r.markSyncCompleted(maxCursor, nil, accountsCount, itemsCount, vouchersCount, startedAt)
 	}
@@ -1157,24 +1257,29 @@ func countEntityRecords(entity string, xmlBytes []byte) int {
 		tag = "<VOUCHER"
 	case "account":
 		tag = "<LEDGER"
-	case "group":
+	case "account_group", "group":
 		tag = "<GROUP"
-	case "item":
+	case "stock_item", "item":
 		tag = "<STOCKITEM"
+	case "stock_group":
+		tag = "<STOCKGROUP"
+	case "stock_category":
+		tag = "<STOCKCATEGORY"
 	case "unit":
 		tag = "<UNIT"
 	case "godown":
 		tag = "<GODOWN"
+	case "currency":
+		tag = "<CURRENCY"
+	case "cost_centre":
+		tag = "<COSTCENTRE"
+	case "voucher_type":
+		tag = "<VOUCHERTYPE"
 	default:
 		entries, _ := tally.ParseEntityIndex(xmlBytes)
 		return len(entries)
 	}
-	count := strings.Count(raw, tag+" ") + strings.Count(raw, tag+">")
-	if count == 0 {
-		entries, _ := tally.ParseEntityIndex(xmlBytes)
-		return len(entries)
-	}
-	return count
+	return strings.Count(raw, tag+" ") + strings.Count(raw, tag+">")
 }
 
 func (r *Runtime) processWritebackQueue(

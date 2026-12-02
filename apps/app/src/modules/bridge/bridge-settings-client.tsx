@@ -180,6 +180,9 @@ export function BridgeSettingsClient({
   const [undoTargetBatchId, setUndoTargetBatchId] = React.useState<
     string | null
   >(null);
+  const [rejectTargetBatchId, setRejectTargetBatchId] = React.useState<
+    string | null
+  >(null);
 
   // Settings form state
   const [approvalMode, setApprovalMode] = React.useState<
@@ -458,6 +461,55 @@ export function BridgeSettingsClient({
     }
   };
 
+  const handleRejectBatch = async () => {
+    if (!rejectTargetBatchId) return;
+    const targetId = rejectTargetBatchId;
+    setBusyBatchAction(`reject:${targetId}`);
+    setErrorMsg(null);
+    setNoticeMsg(null);
+    try {
+      const res = await fetch(`/api/bridge/v2/batches/${targetId}/reject`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason: "Discarded from Approval Inbox" }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        setErrorMsg(err?.error ?? "Unable to discard staged sync batch.");
+        return;
+      }
+      setRejectTargetBatchId(null);
+      if (inspectBatchId === targetId) {
+        setInspectBatchId(null);
+      }
+      setSnapshot((prev) => {
+        const remaining = prev.batches.filter((b) => b.id !== targetId);
+        const pending = remaining.filter(
+          (b) =>
+            b.status === "ready_for_approval" || b.status === "needs_fixes",
+        );
+        return {
+          ...prev,
+          batches: remaining,
+          counts: {
+            ...prev.counts,
+            pendingBatches: pending.length,
+            quarantinedItems: pending.reduce(
+              (sum, b) => sum + b.quarantinedItems + b.conflictItems,
+              0,
+            ),
+          },
+        };
+      });
+      setNoticeMsg(
+        "Staged sync batch discarded and temporary sync data removed.",
+      );
+      await fetchSnapshot();
+    } finally {
+      setBusyBatchAction(null);
+    }
+  };
+
   const handleParkSuspense = async (batchId: string) => {
     setBusyBatchAction(`suspense:${batchId}`);
     setErrorMsg(null);
@@ -662,17 +714,17 @@ export function BridgeSettingsClient({
 
       {!hasWrongCompany && hasOfflineDevice && (
         <Alert variant="warning">
-          <TriangleAlertIcon className="size-4" aria-hidden="true" />
           <AlertTitle>Desktop application unreachable</AlertTitle>
-          <AlertDescription className="flex items-center justify-between gap-4">
+          <AlertDescription>
             <span>
               Open your local desktop accounting app on port 9000 to allow sync
               checks to continue.
             </span>
-            <Button size="sm" variant="secondary" onClick={fetchSnapshot}>
-              Retry
-            </Button>
           </AlertDescription>
+
+          <Button size="sm" variant="secondary" onClick={fetchSnapshot}>
+            Retry
+          </Button>
         </Alert>
       )}
 
@@ -815,11 +867,29 @@ export function BridgeSettingsClient({
                             >
                               Inspect changes
                             </Button>
+                            {canPost &&
+                              (b.status === "ready_for_approval" ||
+                                b.status === "needs_fixes" ||
+                                b.status === "validating" ||
+                                b.status === "failed") && (
+                                <Button
+                                  size="sm"
+                                  variant="secondary"
+                                  tone="critical"
+                                  type="button"
+                                  loading={busyBatchAction === `reject:${b.id}`}
+                                  onClick={() => setRejectTargetBatchId(b.id)}
+                                >
+                                  Discard
+                                </Button>
+                              )}
                             {canPost && b.status === "ready_for_approval" && (
                               <Button
                                 size="sm"
+                                variant="primary"
+                                type="button"
+                                loading={busyBatchAction === `approve:${b.id}`}
                                 onClick={() => handleApproveBatch(b.id)}
-                                disabled={busyBatchAction === `approve:${b.id}`}
                               >
                                 Approve &amp; post
                               </Button>
@@ -1358,6 +1428,49 @@ export function BridgeSettingsClient({
         </AlertDialogPopup>
       </AlertDialog>
 
+      {/* Reject / Discard confirmation AlertDialog */}
+      <AlertDialog
+        open={rejectTargetBatchId !== null}
+        onOpenChange={(open) => {
+          if (!open && !busyBatchAction?.startsWith("reject:")) {
+            setRejectTargetBatchId(null);
+          }
+        }}
+      >
+        <AlertDialogPopup>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Discard this staged batch?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Nothing will be posted to your books and temporary sync data will
+              be removed.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogClose
+              render={
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={busyBatchAction?.startsWith("reject:")}
+                >
+                  Cancel
+                </Button>
+              }
+            />
+            <Button
+              variant="primary"
+              tone="critical"
+              size="sm"
+              type="button"
+              onClick={handleRejectBatch}
+              loading={busyBatchAction?.startsWith("reject:")}
+            >
+              Discard batch
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogPopup>
+      </AlertDialog>
+
       {/* Staged Diff & Quick-Fix DetailSheet */}
       <DetailSheet
         open={inspectedBatch !== null}
@@ -1385,15 +1498,37 @@ export function BridgeSettingsClient({
               ) : (
                 <span />
               )}
-              {canPost && inspectedBatch.status === "ready_for_approval" && (
-                <Button
-                  size="sm"
-                  onClick={() => handleApproveBatch(inspectedBatch.id)}
-                  disabled={busyBatchAction === `approve:${inspectedBatch.id}`}
-                >
-                  Approve &amp; post
-                </Button>
-              )}
+              <div className="flex items-center gap-2">
+                {canPost &&
+                  (inspectedBatch.status === "ready_for_approval" ||
+                    inspectedBatch.status === "needs_fixes" ||
+                    inspectedBatch.status === "validating" ||
+                    inspectedBatch.status === "failed") && (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      tone="critical"
+                      type="button"
+                      loading={
+                        busyBatchAction === `reject:${inspectedBatch.id}`
+                      }
+                      onClick={() => setRejectTargetBatchId(inspectedBatch.id)}
+                    >
+                      Discard
+                    </Button>
+                  )}
+                {canPost && inspectedBatch.status === "ready_for_approval" && (
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    type="button"
+                    loading={busyBatchAction === `approve:${inspectedBatch.id}`}
+                    onClick={() => handleApproveBatch(inspectedBatch.id)}
+                  >
+                    Approve &amp; post
+                  </Button>
+                )}
+              </div>
             </div>
           )
         }

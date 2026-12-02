@@ -1,6 +1,6 @@
 # Bridge v2 — Execution State (`docs/bridge-v2/STATE.md`)
 
-**Last Updated:** 2026-12-01 22:25 IST
+**Last Updated:** 2026-12-02 11:39 IST
 **CURRENT_PHASE:** `READY_FOR_MANUAL_UAT`
 **COMPLETED_PHASES:** Planning, Setup (`release/bridge-v2`), `B0a` (PR #4 merged; standalone PR #5 open), `B0b` (PR #6 merged), `B1` (PR #7 merged), `B2` (PR #9 merged), `B3` (PR #11 merged), `B4` (PR #14 merged), `B5` (PR #15 merged), `B6` (PR #16 merged)
 **ACTIVE_BRANCH:** `release/bridge-v2` (PR -> `main` pending Manual UAT)
@@ -99,6 +99,13 @@
     - Release server allowlist strictly restricts cloud URL to `https://app.coridawn.com` unless launched with `--dev`.
     - Hardened `127.0.0.1:0` embedded Edge App Mode UI (`//go:embed ui.html`) enforces strict `Host`, `Origin` (zero CORS), and per-launch 256-bit token authentication.
     - Pure-Go (`CGO_ENABLED=0`) build + `TestBuiltExecutablePairSyncCompleteEndToEnd` verifying real binary headless `pair -> heartbeat -> sync -> complete` against `internal/simulator`.
+- **Serial XML, Fail-Fast Abort & Staged Batch Discard Fix (`fix/tally-serial-xml-and-failfast` -> `release/bridge-v2`):**
+  - **Files:** `apps/tally-bridge/{main.go,internal/tally/{client,writeback,export_test}.go,internal/bridge/{client_v2,errors}.go,internal/app/{runtime,runtime_test}.go,internal/desktopui/{server,ui.html}}`, `packages/db/migrations/{202612021130_bridge_batch-rejected-status.sql,202612021140_bridge_event-log-types.sql}`, `packages/services/src/{bridge/{jobs,reject,status,index}.ts,__tests__/bridge-reject.test.ts}`, `apps/app/src/{app/api/bridge/v2/{batches/route,batches/[id]/reject/route,jobs/[id]/fail/route}.ts,modules/bridge/bridge-settings-client.tsx}`.
+  - **Root Fixes:**
+    - Live read-only diagnostic on `127.0.0.1:9000` proved `<TYPE>PriceList</TYPE>` caused TallyPrime to time out/crash (`Incorrect Object Type!`), while `Voucher` export succeeded cleanly (`HTTP 200`, `1` voucher, zero `LINEERROR`). Removed `<TYPE>PriceList</TYPE>` from `MasterCollections` (Standard Selling price list is already populated from `StockItem`), replaced non-collection writeback labels in `writeback.go`, and enforced strict process-wide per-port mutex + `DisableKeepAlives` + `MaxConnsPerHost: 1` + `150ms` inter-request pause in `tally.Client`.
+    - `runtime.go` now pauses UI port `9000` probing during active syncs (`ProbeTally` skips when `syncInProgress`; polls `Ping()`-only every 5s unless forced) and fails fast (`FailJobV2` -> `POST /api/bridge/v2/jobs/{id}/fail`, red error state) instead of silently marking crashed/partial exports complete.
+    - Added Staged Batch Discard/Reject (`rejectBridgeBatch`, `POST /api/bridge/v2/batches/[id]/reject`, `bridge_sync_batch.status = 'rejected'`, artifact purge, and `Discard` buttons + confirmation `AlertDialog` in `/settings/bridge`).
+  - **Gates:** `CGO_ENABLED=0 go vet ./...` & `go test -count=1 -v ./...` (11/11 Go packages PASS on Windows; `go test -race` runs on Linux CI), `CGO_ENABLED=0 go build` PASS, `pnpm db:migrate:lanes` (78/78 applied), `pnpm --filter @indisoftpro/{db,services,app} typecheck` PASS, `pnpm --filter @indisoftpro/app lint` (0 errors), `pnpm check:colors` (0 violations), `pnpm check:privacy` (379 files, 0 violations), `pnpm --filter @indisoftpro/services test -- bridge-b1 bridge-b2 bridge-b4 bridge-b5 bridge-b6 bridge-reject` (6/6 files, 13/13 tests PASS under `app` role). Live port `9000` full re-test post-fix `NOT RUN` (TallyPrime offline after earlier `PriceList` crash until reopened by owner).
 
 ## BLOCKED
 - None.
