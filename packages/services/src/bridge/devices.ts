@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql as drizzleSql } from "drizzle-orm";
 import {
   createSql,
   recordAuditLogInTx,
@@ -7,6 +7,7 @@ import {
 } from "@indisoftpro/db";
 import { emitNotificationEventInTx } from "../notifications/events";
 import { assertAuthorized } from "../security/rbac";
+import { isBridgeWritebackEnabled } from "../tally/xml-export";
 import type { AuthenticatedBridgeDevice } from "./auth";
 
 type DbSql = ReturnType<typeof createSql>;
@@ -30,6 +31,9 @@ export interface RecordHeartbeatResult {
   status: "online" | "tally_offline" | "wrong_company";
   pollIntervalSeconds: number;
   expectedTallyCompany: string | null;
+  writebackEnabled: boolean;
+  hasPostedBaseline: boolean;
+  syncMode: "full" | "incremental";
 }
 
 function normalizeCompanyName(name: string | null | undefined): string {
@@ -67,66 +71,96 @@ export async function recordBridgeHeartbeat(
   const now = new Date();
   const sanitizedError = sanitizeErrorSummary(input.lastError);
 
-  await withTenantTx(sql, device.companyId, device.userId, async (tx) => {
-    await tx
-      .update(schema.bridgeDevice)
-      .set({
-        status: nextStatus,
-        activeTallyCompany: input.tallyReachable ? activeCompany : null,
-        tallyPort:
-          input.tallyPort && input.tallyPort >= 1 && input.tallyPort <= 65535
-            ? input.tallyPort
-            : undefined,
-        agentVersion: input.agentVersion?.trim().slice(0, 32) || undefined,
-        lastSeenAt: now,
-        lastError: sanitizedError,
-        updatedAt: now,
-      })
-      .where(
-        and(
-          eq(schema.bridgeDevice.id, device.deviceId),
-          eq(schema.bridgeDevice.companyId, device.companyId),
-        ),
-      );
+  const meta = await withTenantTx(
+    sql,
+    device.companyId,
+    device.userId,
+    async (tx) => {
+      await tx
+        .update(schema.bridgeDevice)
+        .set({
+          status: nextStatus,
+          activeTallyCompany: input.tallyReachable ? activeCompany : null,
+          tallyPort:
+            input.tallyPort && input.tallyPort >= 1 && input.tallyPort <= 65535
+              ? input.tallyPort
+              : undefined,
+          agentVersion: input.agentVersion?.trim().slice(0, 32) || undefined,
+          lastSeenAt: now,
+          lastError: sanitizedError,
+          updatedAt: now,
+        })
+        .where(
+          and(
+            eq(schema.bridgeDevice.id, device.deviceId),
+            eq(schema.bridgeDevice.companyId, device.companyId),
+          ),
+        );
 
-    if (nextStatus !== device.status) {
-      await tx.insert(schema.bridgeEventLog).values({
-        companyId: device.companyId,
-        deviceId: device.deviceId,
-        eventType: "status_changed",
-        severity: nextStatus === "online" ? "info" : "warn",
-        detail: { from: device.status, to: nextStatus },
-      });
-
-      if (nextStatus === "tally_offline" || nextStatus === "wrong_company") {
-        await emitNotificationEventInTx(tx, {
+      if (nextStatus !== device.status) {
+        await tx.insert(schema.bridgeEventLog).values({
           companyId: device.companyId,
-          actorUserId: device.userId,
-          eventType: `bridge.device.${nextStatus}`,
-          category: "system",
-          severity: "warning",
-          title:
-            nextStatus === "wrong_company"
-              ? "Desktop Bridge company mismatch"
-              : "Desktop Bridge connection offline",
-          body:
-            nextStatus === "wrong_company"
-              ? "Open the linked company on your desktop machine to resume automatic sync."
-              : "The desktop bridge agent cannot reach the local desktop port.",
-          link: "/settings/bridge",
-          entityType: "bridge_device",
-          entityId: device.deviceId,
-          targetMinRole: "admin",
+          deviceId: device.deviceId,
+          eventType: "status_changed",
+          severity: nextStatus === "online" ? "info" : "warn",
+          detail: { from: device.status, to: nextStatus },
         });
+
+        if (nextStatus === "tally_offline" || nextStatus === "wrong_company") {
+          await emitNotificationEventInTx(tx, {
+            companyId: device.companyId,
+            actorUserId: device.userId,
+            eventType: `bridge.device.${nextStatus}`,
+            category: "system",
+            severity: "warning",
+            title:
+              nextStatus === "wrong_company"
+                ? "Desktop Bridge company mismatch"
+                : "Desktop Bridge connection offline",
+            body:
+              nextStatus === "wrong_company"
+                ? "Open the linked company on your desktop machine to resume automatic sync."
+                : "The desktop bridge agent cannot reach the local desktop port.",
+            link: "/settings/bridge",
+            entityType: "bridge_device",
+            entityId: device.deviceId,
+            targetMinRole: "admin",
+          });
+        }
       }
-    }
-  });
+
+      const [settingsRow] = await tx
+        .select({
+          writebackEnabled: schema.bridgeCompanySettings.writebackEnabled,
+        })
+        .from(schema.bridgeCompanySettings)
+        .where(eq(schema.bridgeCompanySettings.companyId, device.companyId))
+        .limit(1);
+
+      const baselineRows = (await tx.execute(drizzleSql`
+        SELECT 1 AS ok
+        FROM bridge_sync_batch
+        WHERE company_id = ${device.companyId}::uuid
+          AND status = 'committed'
+        LIMIT 1
+      `)) as Array<{ ok: number }>;
+
+      return {
+        writebackEnabled:
+          isBridgeWritebackEnabled() && Boolean(settingsRow?.writebackEnabled),
+        hasPostedBaseline: baselineRows.length > 0,
+      };
+    },
+  );
 
   return {
     ok: true,
     status: nextStatus,
     pollIntervalSeconds: DEFAULT_IDLE_POLL_INTERVAL_SECONDS,
     expectedTallyCompany: device.expectedTallyCompany,
+    writebackEnabled: meta.writebackEnabled,
+    hasPostedBaseline: meta.hasPostedBaseline,
+    syncMode: meta.hasPostedBaseline ? "incremental" : "full",
   };
 }
 

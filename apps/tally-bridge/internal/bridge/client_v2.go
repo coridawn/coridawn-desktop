@@ -51,6 +51,9 @@ type HeartbeatV2Response struct {
 	Status               string  `json:"status"`
 	PollIntervalSeconds  int     `json:"pollIntervalSeconds"`
 	ExpectedTallyCompany *string `json:"expectedTallyCompany,omitempty"`
+	WritebackEnabled     bool    `json:"writebackEnabled,omitempty"`
+	HasPostedBaseline    *bool   `json:"hasPostedBaseline,omitempty"`
+	SyncMode             string  `json:"syncMode,omitempty"`
 }
 
 // ClaimPairV2 pairs a local bridge device using an 8-char Crockford Base32 code and its Ed25519 public key.
@@ -194,11 +197,13 @@ func (c *Client) AckWritebackItem(deviceID string, priv ed25519.PrivateKey, reqP
 }
 
 type ClaimedJobV2 struct {
-	JobID        string  `json:"jobId"`
-	Kind         string  `json:"kind"`
-	FromDate     *string `json:"fromDate,omitempty"`
-	ToDate       *string `json:"toDate,omitempty"`
-	CursorBefore *int64  `json:"cursorBefore,omitempty"`
+	JobID             string  `json:"jobId"`
+	Kind              string  `json:"kind"`
+	FromDate          *string `json:"fromDate,omitempty"`
+	ToDate            *string `json:"toDate,omitempty"`
+	CursorBefore      *int64  `json:"cursorBefore,omitempty"`
+	HasPostedBaseline *bool   `json:"hasPostedBaseline,omitempty"`
+	SyncMode          string  `json:"syncMode,omitempty"`
 }
 
 type UploadChunkV2Request struct {

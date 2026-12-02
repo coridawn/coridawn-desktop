@@ -17,30 +17,54 @@ type EntityIndexEntry struct {
 // Per B0_RESULTS.md ASM-01: TallyPrime silently ignores `<![CDATA[$ALTERID > N]]>`
 // and requires XML-entity-escaped `&gt;`.
 func BuildIncrementalMasterTDL(collectionName, tdlType string, sinceAlterID int64) string {
+	return BuildIncrementalCollectionTDL(collectionName, tdlType, []string{"NAME", "GUID", "ALTERID", "PARENT"}, sinceAlterID)
+}
+
+// BuildIncrementalCollectionTDL builds a full-field TDL collection with optional `$ALTERID &gt; N` filtering.
+func BuildIncrementalCollectionTDL(collectionName, tdlType string, fetch []string, sinceAlterID int64) string {
+	if len(fetch) == 0 {
+		fetch = []string{"NAME", "GUID", "ALTERID", "PARENT"}
+	}
+	hasAlter := false
+	var fetchBlock strings.Builder
+	for _, f := range fetch {
+		if strings.EqualFold(strings.TrimSpace(f), "ALTERID") {
+			hasAlter = true
+		}
+		fetchBlock.WriteString("          <FETCH>" + xmlEscape(f) + "</FETCH>\n")
+	}
+	if !hasAlter {
+		fetchBlock.WriteString("          <FETCH>ALTERID</FETCH>\n")
+	}
+
 	filterBlock := ""
 	if sinceAlterID > 0 {
-		filterBlock = fmt.Sprintf(`
-          <FILTERS>AlterIdFilter</FILTERS>`)
+		filterBlock = "\n          <FILTERS>AlterIdFilter</FILTERS>"
 	}
 	systemBlock := ""
 	if sinceAlterID > 0 {
-		systemBlock = fmt.Sprintf(`
-        <SYSTEM TYPE="Formulae" NAME="AlterIdFilter">$ALTERID &gt; %d</SYSTEM>`, sinceAlterID)
+		systemBlock = fmt.Sprintf("\n        <SYSTEM TYPE=\"Formulae\" NAME=\"AlterIdFilter\">$ALTERID &gt; %d</SYSTEM>", sinceAlterID)
 	}
 	return fmt.Sprintf(`<TDL>
       <TDLMESSAGE>
         <COLLECTION NAME="%s" ISMODIFY="No">
           <TYPE>%s</TYPE>%s
-          <FETCH>NAME, GUID, ALTERID, PARENT</FETCH>
-        </COLLECTION>%s
+%s        </COLLECTION>%s
       </TDLMESSAGE>
-    </TDL>`, xmlEscape(collectionName), xmlEscape(tdlType), filterBlock, systemBlock)
+    </TDL>`, xmlEscape(collectionName), xmlEscape(tdlType), filterBlock, fetchBlock.String(), systemBlock)
 }
 
 // ExportMasterIncremental fetches Masters with `$ALTERID &gt; N` when sinceAlterID > 0.
 func (c *Client) ExportMasterIncremental(companyName, collectionName, tdlType string, sinceAlterID int64) ([]byte, error) {
 	tdl := BuildIncrementalMasterTDL(collectionName, tdlType, sinceAlterID)
 	xmlBody := exportEnvelope(companyName, collectionName, "Collection", tdl, nil)
+	return c.doRequest(xmlBody)
+}
+
+// ExportCollectionIncremental fetches a full-field MasterCollection with `$ALTERID &gt; N` when sinceAlterID > 0.
+func (c *Client) ExportCollectionIncremental(companyName string, col CollectionExport, sinceAlterID int64) ([]byte, error) {
+	tdl := BuildIncrementalCollectionTDL(col.Report, col.TDLType, col.Fetch, sinceAlterID)
+	xmlBody := exportEnvelope(companyName, col.Report, "Collection", tdl, nil)
 	return c.doRequest(xmlBody)
 }
 

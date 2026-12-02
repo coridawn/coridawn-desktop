@@ -15,6 +15,7 @@ import {
 } from "@indisoftpro/ui/components/ui/accordion";
 import {
   Alert,
+  AlertAction,
   AlertDescription,
   AlertTitle,
 } from "@indisoftpro/ui/components/ui/alert";
@@ -61,8 +62,6 @@ import {
   ExternalLinkIcon,
   LinkIcon,
   RefreshCwIcon,
-  SettingsIcon,
-  TriangleAlertIcon,
   UndoIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { Input } from "@indisoftpro/ui/components/ui/input";
@@ -108,6 +107,31 @@ const APPROVAL_MODE_LABELS: Record<string, string> = {
   auto_valid: "Auto-post valid batches up to limit",
   auto_per_entity: "Auto-post by record rule",
 };
+
+const INLINE_FIX_PROMPTS: Record<string, string> = {
+  MISSING_PARENT_GROUP: "Enter active account group (e.g. Sundry Debtors)",
+  PARTY_GROUP_MISMATCH: "Enter Sundry Debtors or Sundry Creditors",
+  INVALID_GSTIN: "Enter 15-character GSTIN",
+  GSTIN_STATE_MISMATCH: "Enter 15-character GSTIN",
+  INVALID_HSN_SAC: "Enter 4, 6, or 8-digit HSN/SAC",
+  NEGATIVE_OPENING_STOCK: "Enter non-negative opening quantity",
+  MISSING_PLACE_OF_SUPPLY: "Enter 2-digit state code or state name",
+};
+
+function inlineFixHint(reasonCode: string | null): string {
+  switch (reasonCode) {
+    case "UNBALANCED_VOUCHER":
+    case "EMPTY_VOUCHER_LINES":
+      return "Structural voucher issue — check debit and credit entries in TallyPrime, then discard this batch and re-sync.";
+    case "MISSING_VOUCHER_LEDGER":
+    case "MISSING_VOUCHER_STOCK_ITEM":
+      return "Referenced master is missing from this batch — discard this batch and run Sync now to pull all groups, ledgers, and stock items.";
+    case "DATE_OUTSIDE_BOOKS_OR_FY":
+      return "Voucher date falls outside Books Beginning or Fiscal Year dates — update books/FY dates in Settings, then discard and re-sync.";
+    default:
+      return "Fix this entry in TallyPrime, then discard this staged batch and re-sync.";
+  }
+}
 
 function deviceStatusBadge(status: string) {
   switch (status) {
@@ -678,37 +702,34 @@ export function BridgeSettingsClient({
 
       {errorMsg && (
         <Alert variant="error">
-          <TriangleAlertIcon className="size-4" aria-hidden="true" />
           <AlertTitle>Bridge error</AlertTitle>
-          <AlertDescription className="flex items-center justify-between gap-4">
-            <span>{errorMsg}</span>
+          <AlertDescription>{errorMsg}</AlertDescription>
+          <AlertAction>
             <Button size="sm" variant="secondary" onClick={fetchSnapshot}>
               Retry
             </Button>
-          </AlertDescription>
+          </AlertAction>
         </Alert>
       )}
 
       {noticeMsg && (
         <Alert variant="success">
-          <CheckCircleIcon className="size-4" aria-hidden="true" />
           <AlertDescription>{noticeMsg}</AlertDescription>
         </Alert>
       )}
 
       {hasWrongCompany && (
         <Alert variant="warning">
-          <TriangleAlertIcon className="size-4" aria-hidden="true" />
           <AlertTitle>Wrong company open on desktop</AlertTitle>
-          <AlertDescription className="flex items-center justify-between gap-4">
-            <span>
-              Your desktop agent detected a different active company. Switch to
-              the linked company and click retry.
-            </span>
+          <AlertDescription>
+            Your desktop agent detected a different active company. Switch to
+            the linked company and click retry.
+          </AlertDescription>
+          <AlertAction>
             <Button size="sm" variant="secondary" onClick={fetchSnapshot}>
               Retry
             </Button>
-          </AlertDescription>
+          </AlertAction>
         </Alert>
       )}
 
@@ -722,9 +743,11 @@ export function BridgeSettingsClient({
             </span>
           </AlertDescription>
 
-          <Button size="sm" variant="secondary" onClick={fetchSnapshot}>
-            Retry
-          </Button>
+          <AlertAction>
+            <Button size="sm" variant="secondary" onClick={fetchSnapshot}>
+              Retry
+            </Button>
+          </AlertAction>
         </Alert>
       )}
 
@@ -1093,7 +1116,6 @@ export function BridgeSettingsClient({
 
                 {!entitlementsEnabled && (
                   <Alert variant="info">
-                    <SettingsIcon className="size-4" aria-hidden="true" />
                     <AlertDescription>
                       Plan-tier limits are currently open for all workspaces
                       while billing gates remain off.
@@ -1335,7 +1357,7 @@ export function BridgeSettingsClient({
 
             {showConnectorHelp && (
               <Alert variant="info">
-                <AlertDescription className="flex flex-col gap-1 text-xs leading-relaxed">
+                <AlertDescription className="text-xs leading-relaxed">
                   <span>
                     1. Run <strong>Coridawn Desktop Connector</strong> (
                     <code>tally-bridge.exe</code>) on the PC where TallyPrime is
@@ -1537,7 +1559,6 @@ export function BridgeSettingsClient({
           <div className="flex flex-col gap-3">
             {inspectedBatch.openingDifference !== "0.00" && (
               <Alert variant="warning">
-                <TriangleAlertIcon className="size-4" aria-hidden="true" />
                 <AlertDescription>
                   Opening balances difference detected:{" "}
                   <Money value={inspectedBatch.openingDifference} />. Resolve
@@ -1576,29 +1597,43 @@ export function BridgeSettingsClient({
                       {item.reasonDetail}
                     </p>
                   )}
-                  {item.validationStatus === "invalid" && canPost && (
-                    <div className="flex items-center gap-2">
-                      <Input
-                        size="sm"
-                        placeholder="Enter group, tax ID, or corrected value"
-                        value={fixDrafts[item.id] ?? ""}
-                        onChange={(e) =>
-                          setFixDrafts((prev) => ({
-                            ...prev,
-                            [item.id]: e.target.value,
-                          }))
-                        }
-                      />
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        onClick={() => handleFixItem(item)}
-                        disabled={busyBatchAction === `fix:${item.id}`}
-                      >
-                        Apply fix
-                      </Button>
-                    </div>
-                  )}
+                  {item.validationStatus === "invalid" &&
+                    canPost &&
+                    (() => {
+                      const prompt = item.reasonCode
+                        ? INLINE_FIX_PROMPTS[item.reasonCode]
+                        : undefined;
+                      if (!prompt) {
+                        return (
+                          <p className="text-xs text-muted-foreground">
+                            {inlineFixHint(item.reasonCode)}
+                          </p>
+                        );
+                      }
+                      return (
+                        <div className="flex items-center gap-2">
+                          <Input
+                            size="sm"
+                            placeholder={prompt}
+                            value={fixDrafts[item.id] ?? ""}
+                            onChange={(e) =>
+                              setFixDrafts((prev) => ({
+                                ...prev,
+                                [item.id]: e.target.value,
+                              }))
+                            }
+                          />
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => handleFixItem(item)}
+                            disabled={busyBatchAction === `fix:${item.id}`}
+                          >
+                            Apply fix
+                          </Button>
+                        </div>
+                      );
+                    })()}
                 </FramePanel>
               </Frame>
             ))}

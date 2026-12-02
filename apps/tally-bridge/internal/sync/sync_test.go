@@ -71,7 +71,7 @@ func TestChaosCheckpointResumeZeroDuplicateUploads(t *testing.T) {
 	ckptDir := t.TempDir()
 	up := &recordingUploader{}
 
-	// 1. Crash after uploading first chunk (account:0)
+	// 1. Crash after uploading first chunk (account_group:0)
 	n1, _, err := RunIncrementalWithCheckpoint(
 		context.Background(), ckptDir, "job-chaos-1", "Synthetic Alpha Mfg Pvt Ltd",
 		"20260401", "20260430", map[string]int64{}, 0, src, up, 1,
@@ -89,7 +89,7 @@ func TestChaosCheckpointResumeZeroDuplicateUploads(t *testing.T) {
 		t.Fatalf("expected checkpoint after crash, got err=%v ckpt=%v", loadErr, ckpt)
 	}
 
-	// 2. Resume after crash — account:0 is skipped, voucher chunk uploads, checkpoint deleted
+	// 2. Resume after crash — account_group:0 is skipped; account, stock_item, and voucher upload; checkpoint deleted
 	n2, cursorAfter, err2 := RunIncrementalWithCheckpoint(
 		context.Background(), ckptDir, "job-chaos-1", "Synthetic Alpha Mfg Pvt Ltd",
 		"20260401", "20260430", map[string]int64{}, 0, src, up, -1,
@@ -97,8 +97,8 @@ func TestChaosCheckpointResumeZeroDuplicateUploads(t *testing.T) {
 	if err2 != nil {
 		t.Fatalf("resume failed: %v", err2)
 	}
-	if n2 != 1 {
-		t.Fatalf("expected only remaining 1 chunk on resume, got %d (total chunks=%v)", n2, up.chunks)
+	if n2 != 3 {
+		t.Fatalf("expected remaining 3 chunks (account, stock_item, voucher) on resume, got %d (total chunks=%v)", n2, up.chunks)
 	}
 	if cursorAfter <= 0 {
 		t.Fatalf("expected positive cursorAfter, got %d", cursorAfter)

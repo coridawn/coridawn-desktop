@@ -132,6 +132,7 @@ type Runtime struct {
 	lastDiagnostic        string
 	syncProgress          SyncProgress
 	syncInProgress        bool
+	writebackEnabled      bool
 	nextPollAt            time.Time
 	idleSince             time.Time
 	pendingProtocolCode   string
@@ -723,10 +724,10 @@ func (r *Runtime) TriggerSyncNow(ctx context.Context) (string, error) {
 		return "", errors.New("Saved security key was unavailable. Reconnect this computer.")
 	}
 
-	kind := "incremental"
+	kind := "initial"
 	r.mu.RLock()
-	if r.state.LastCursor == 0 && r.state.LastSyncedAt == "" {
-		kind = "initial"
+	if r.state.HasPostedBaseline {
+		kind = "incremental"
 	}
 	r.mu.RUnlock()
 
@@ -818,6 +819,13 @@ func (r *Runtime) StepOnce(ctx context.Context) (time.Duration, error) {
 	r.lastError = ""
 	r.lastDiagnostic = ""
 	r.state.LastStatus = hbResp.Status
+	r.writebackEnabled = hbResp.WritebackEnabled
+	if hbResp.HasPostedBaseline != nil {
+		r.state.HasPostedBaseline = *hbResp.HasPostedBaseline
+		if !*hbResp.HasPostedBaseline {
+			r.state.LastCursor = 0
+		}
+	}
 	if hbResp.ExpectedTallyCompany != nil && *hbResp.ExpectedTallyCompany != "" && r.state.ExpectedCompany == "" {
 		r.state.ExpectedCompany = *hbResp.ExpectedTallyCompany
 	}
@@ -826,6 +834,7 @@ func (r *Runtime) StepOnce(ctx context.Context) (time.Duration, error) {
 	}
 	_ = SaveState(r.dataDir, r.state)
 	st = r.state
+	writebackOn := r.writebackEnabled
 	r.mu.Unlock()
 
 	if r.tray != nil {
@@ -852,7 +861,11 @@ func (r *Runtime) StepOnce(ctx context.Context) (time.Duration, error) {
 		} else if st.AutoSyncEnabled && st.AutoSyncMinutes > 0 && st.LastSyncedAt != "" {
 			if lastT, parseErr := time.Parse(time.RFC3339, st.LastSyncedAt); parseErr == nil {
 				if r.now().Sub(lastT) >= time.Duration(st.AutoSyncMinutes)*time.Minute {
-					if _, trigErr := cloud.RequestSyncNowV2(st.DeviceID, priv, "incremental", r.now()); trigErr == nil {
+					autoKind := "initial"
+					if st.HasPostedBaseline {
+						autoKind = "incremental"
+					}
+					if _, trigErr := cloud.RequestSyncNowV2(st.DeviceID, priv, autoKind, r.now()); trigErr == nil {
 						worked2, _ := r.processOneSyncJob(ctx, st, priv, cloud, tc)
 						if worked2 {
 							hasActiveWork = true
@@ -862,13 +875,15 @@ func (r *Runtime) StepOnce(ctx context.Context) (time.Duration, error) {
 			}
 		}
 
-		wbWorked, wbErr := r.processWritebackQueue(ctx, st, priv, cloud, tc)
-		if wbErr != nil {
-			friendly := bridge.UserFriendlyError(wbErr)
-			r.recordEvent("error", "Write-back issue: "+friendly)
-		}
-		if wbWorked {
-			hasActiveWork = true
+		if writebackOn {
+			wbWorked, wbErr := r.processWritebackQueue(ctx, st, priv, cloud, tc)
+			if wbErr != nil {
+				friendly := bridge.UserFriendlyError(wbErr)
+				r.recordEvent("error", "Write-back issue: "+friendly)
+			}
+			if wbWorked {
+				hasActiveWork = true
+			}
 		}
 	}
 
@@ -1030,9 +1045,27 @@ func (r *Runtime) processOneSyncJob(
 	fromTally := strings.ReplaceAll(fromDate, "-", "")
 	toTally := strings.ReplaceAll(toDate, "-", "")
 
+	if job.HasPostedBaseline != nil {
+		r.mu.Lock()
+		r.state.HasPostedBaseline = *job.HasPostedBaseline
+		if !*job.HasPostedBaseline {
+			r.state.LastCursor = 0
+		}
+		_ = SaveState(r.dataDir, r.state)
+		st = r.state
+		r.mu.Unlock()
+	}
+
 	cursorBefore := st.LastCursor
 	if job.CursorBefore != nil {
 		cursorBefore = *job.CursorBefore
+	}
+
+	runFull := job.Kind == "initial" ||
+		job.SyncMode == "full" ||
+		(job.HasPostedBaseline != nil && !*job.HasPostedBaseline)
+	if runFull && cursorBefore != 0 && !st.HasPostedBaseline {
+		cursorBefore = 0
 	}
 
 	uploader := &v2ChunkUploader{
@@ -1045,7 +1078,7 @@ func (r *Runtime) processOneSyncJob(
 	var accountsCount, itemsCount, vouchersCount int
 	var maxCursor int64 = cursorBefore
 
-	if job.Kind == "initial" {
+	if runFull {
 		r.setSyncProgress(SyncProgress{
 			Active:    true,
 			Stage:     "masters",
@@ -1155,6 +1188,19 @@ func (r *Runtime) processOneSyncJob(
 						Vouchers:  vouchersCount,
 						StartedAt: startedAt,
 					})
+				case "stock_item", "item", "unit", "godown":
+					lastIncStage = 2
+					itemsCount += c
+					r.setSyncProgress(SyncProgress{
+						Active:    true,
+						Stage:     "masters",
+						StepIndex: 2,
+						Detail:    fmt.Sprintf("Checking item updates (%d)...", itemsCount),
+						Accounts:  accountsCount,
+						Items:     itemsCount,
+						Vouchers:  vouchersCount,
+						StartedAt: startedAt,
+					})
 				default:
 					lastIncStage = 2
 					accountsCount += c
@@ -1213,7 +1259,10 @@ func (r *Runtime) processOneSyncJob(
 func (r *Runtime) markSyncCompleted(maxCursor int64, res *bridge.CompleteJobV2Response, accounts, items, vouchers int, startedAt string) {
 	finishedAt := r.now().Format(time.RFC3339)
 	r.mu.Lock()
-	if maxCursor > r.state.LastCursor {
+	// Never advance the local incremental cursor until a baseline batch has been
+	// committed/posted in Coridawn; otherwise discarded or unposted runs cause
+	// the next Sync Now to skip masters/groups/items.
+	if r.state.HasPostedBaseline && maxCursor > r.state.LastCursor {
 		r.state.LastCursor = maxCursor
 	}
 	r.state.LastSyncedAt = finishedAt

@@ -437,3 +437,16 @@ func TestTallyClientStrictSingleFlightSerialization(t *testing.T) {
 		t.Fatalf("expected strict single-flight maxInFlight == 1, got %d (total calls=%d)", max, totalCalls.Load())
 	}
 }
+
+func TestVoucherTDLOmitsDuplicateLedgerEntriesList(t *testing.T) {
+	tdl := voucherTDL()
+	if !strings.Contains(tdl, "<FETCH>ALLLEDGERENTRIES.LIST</FETCH>") {
+		t.Fatalf("expected ALLLEDGERENTRIES.LIST in voucher TDL")
+	}
+	if !strings.Contains(tdl, "<FETCH>ALTERID</FETCH>") {
+		t.Fatalf("expected ALTERID in voucher TDL")
+	}
+	if strings.Contains(tdl, "<FETCH>LEDGERENTRIES.LIST</FETCH>") {
+		t.Fatalf("voucher TDL must not fetch duplicate LEDGERENTRIES.LIST alongside ALLLEDGERENTRIES.LIST")
+	}
+}
