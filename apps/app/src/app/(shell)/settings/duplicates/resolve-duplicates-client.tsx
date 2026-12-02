@@ -6,6 +6,7 @@ import type { DuplicateEntityType } from "@indisoftpro/services/duplicates";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import {
   Alert,
+  AlertAction,
   AlertDescription,
   AlertTitle,
 } from "@indisoftpro/ui/components/ui/alert";
@@ -124,8 +125,8 @@ export function ResolveDuplicatesClient({
       {error && (
         <Alert variant="error" role="alert">
           <AlertTitle>Action could not complete</AlertTitle>
-          <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
-            <span>{error}</span>
+          <AlertDescription>{error}</AlertDescription>
+          <AlertAction>
             <Button
               type="button"
               size="sm"
@@ -134,7 +135,7 @@ export function ResolveDuplicatesClient({
             >
               Retry
             </Button>
-          </AlertDescription>
+          </AlertAction>
         </Alert>
       )}
 

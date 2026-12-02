@@ -2,7 +2,11 @@
 
 import React from "react";
 import type { GstinLookupResult } from "@indisoftpro/services/gst";
-import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+} from "@indisoftpro/ui/components/ui/alert";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
@@ -91,7 +95,9 @@ export function GstinField({
             <>
               <Badge
                 variant={
-                  lookupResult.isInactive ? "destructive-light" : "success-light"
+                  lookupResult.isInactive
+                    ? "destructive-light"
+                    : "success-light"
                 }
                 size="xs"
               >
@@ -141,19 +147,21 @@ export function GstinField({
             onChange(normalizeGstinInput(e.target.value));
           }}
         />
-        {clean.length === 15 && validation?.valid && (lookupResult || fetchError) && (
-          <Button
-            type="button"
-            size="icon"
-            variant="tertiary"
-            disabled={disabled || loading}
-            aria-label="Refresh GSTIN details"
-            title="Refresh GSTIN details"
-            onClick={() => refresh(true)}
-          >
-            <RefreshCwIcon className="size-3.5" aria-hidden="true" />
-          </Button>
-        )}
+        {clean.length === 15 &&
+          validation?.valid &&
+          (lookupResult || fetchError) && (
+            <Button
+              type="button"
+              size="icon"
+              variant="tertiary"
+              disabled={disabled || loading}
+              aria-label="Refresh GSTIN details"
+              title="Refresh GSTIN details"
+              onClick={() => refresh(true)}
+            >
+              <RefreshCwIcon className="size-3.5" aria-hidden="true" />
+            </Button>
+          )}
       </div>
 
       {clean.length > 0 && validation && !validation.valid && (
@@ -162,8 +170,8 @@ export function GstinField({
 
       {fetchError && (
         <Alert variant="error">
-          <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
-            <span>{fetchError}</span>
+          <AlertDescription>{fetchError}</AlertDescription>
+          <AlertAction>
             <Button
               type="button"
               size="sm"
@@ -173,7 +181,7 @@ export function GstinField({
             >
               Retry lookup
             </Button>
-          </AlertDescription>
+          </AlertAction>
         </Alert>
       )}
 

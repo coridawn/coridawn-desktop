@@ -3,6 +3,7 @@
 import * as React from "react";
 import {
   Alert,
+  AlertAction,
   AlertDescription,
   AlertTitle,
 } from "@indisoftpro/ui/components/ui/alert";
@@ -59,15 +60,15 @@ export function RouteSegmentError({
     <main className="flex flex-col gap-6 px-6 py-4">
       <Alert variant="error" role="alert">
         <AlertTitle>{title} could not be loaded</AlertTitle>
-        <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-          <span className="text-xs text-muted-foreground">
-            {error.message || "An unexpected error occurred while loading data."}
-          </span>
+        <AlertDescription>
+          {error.message || "An unexpected error occurred while loading data."}
+        </AlertDescription>
+        <AlertAction>
           <Button type="button" size="sm" variant="secondary" onClick={reset}>
             <RefreshCwIcon aria-hidden="true" className="size-3.5" />
             Retry
           </Button>
-        </AlertDescription>
+        </AlertAction>
       </Alert>
     </main>
   );

@@ -4,7 +4,11 @@ import React from "react";
 import Decimal from "decimal.js";
 import { getMessages, isLocale } from "@indisoftpro/i18n";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+} from "@indisoftpro/ui/components/ui/alert";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { ContextualSaveBar } from "@indisoftpro/ui/components/ui/contextual-save-bar";
 import {
@@ -18,7 +22,7 @@ import {
   FormPageHeader,
   FormPageMain,
 } from "@indisoftpro/ui/components/ui/form-page";
-import { PackageIcon, SparklesIcon } from "@indisoftpro/ui/components/ui/icons";
+import { PackageIcon } from "@indisoftpro/ui/components/ui/icons";
 import {
   SegmentedControl,
   SegmentedControlItem,
@@ -114,39 +118,34 @@ export function ItemEditorMain() {
       {draftAvailable && (
         <div className="mx-auto mt-4 w-full max-w-6xl px-4 sm:px-6">
           <Alert variant="warning">
-            <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-xs">
-                <SparklesIcon aria-hidden="true" className="size-4 shrink-0" />
-                <span>
-                  Unsaved draft from{" "}
-                  <strong>
-                    {new Date(draftAvailable.timestamp).toLocaleTimeString([], {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                  </strong>{" "}
-                  found for this item.
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={discardDraft}
-                >
-                  {m.formSystem.discard}
-                </Button>
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="sm"
-                  onClick={restoreDraft}
-                >
-                  Restore draft
-                </Button>
-              </div>
+            <AlertDescription>
+              Unsaved draft from{" "}
+              <strong>
+                {new Date(draftAvailable.timestamp).toLocaleTimeString([], {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+              </strong>{" "}
+              found for this item.
             </AlertDescription>
+            <AlertAction>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={discardDraft}
+              >
+                {m.formSystem.discard}
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={restoreDraft}
+              >
+                Restore draft
+              </Button>
+            </AlertAction>
           </Alert>
         </div>
       )}

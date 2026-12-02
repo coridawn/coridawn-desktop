@@ -42,7 +42,11 @@ import {
   Suggestions,
   type MentionCandidate,
 } from "@indisoftpro/ui/components/ai-elements";
-import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+} from "@indisoftpro/ui/components/ui/alert";
 import {
   AlertDialog,
   AlertDialogBackdrop,
@@ -278,7 +282,10 @@ export function IndiWorkspace({
 
   // Top-anchor active user turn when a new user message is added
   React.useLayoutEffect(() => {
-    if (!lastUserMessageId || lastUserMessageId === lastScrolledUserIdRef.current) {
+    if (
+      !lastUserMessageId ||
+      lastUserMessageId === lastScrolledUserIdRef.current
+    ) {
       return;
     }
     const viewport = scrollViewportRef.current;
@@ -464,7 +471,8 @@ export function IndiWorkspace({
             part.state === "output-available" &&
             part.output &&
             typeof part.output === "object" &&
-            (part.output as { kind?: string }).kind === "staged_workspace_change"
+            (part.output as { kind?: string }).kind ===
+              "staged_workspace_change"
           ) {
             collected.push(part.output as StagedWorkspaceChange);
           }
@@ -530,16 +538,19 @@ export function IndiWorkspace({
     }
   };
 
-  const handleAudioTranscribe = React.useCallback(async (blob: Blob): Promise<string> => {
-    const form = new FormData();
-    form.append("audio", blob, "recording.webm");
-    const res = await fetch("/api/assistant/transcribe", {
-      method: "POST",
-      body: form,
-    });
-    const json = (await res.json()) as { ok?: boolean; transcript?: string };
-    return json.ok && json.transcript ? json.transcript : "";
-  }, []);
+  const handleAudioTranscribe = React.useCallback(
+    async (blob: Blob): Promise<string> => {
+      const form = new FormData();
+      form.append("audio", blob, "recording.webm");
+      const res = await fetch("/api/assistant/transcribe", {
+        method: "POST",
+        body: form,
+      });
+      const json = (await res.json()) as { ok?: boolean; transcript?: string };
+      return json.ok && json.transcript ? json.transcript : "";
+    },
+    [],
+  );
 
   const toggleLiveVoice = React.useCallback(async () => {
     if (voiceState !== "idle") {
@@ -570,9 +581,7 @@ export function IndiWorkspace({
     } catch (err) {
       setVoiceState("idle");
       setVoiceError(
-        err instanceof Error
-          ? err.message
-          : "Microphone access unavailable.",
+        err instanceof Error ? err.message : "Microphone access unavailable.",
       );
     }
   }, [handleAudioTranscribe, handleSubmitText, voiceState]);
@@ -932,7 +941,9 @@ export function IndiWorkspace({
                               {item.title}
                             </span>
                             <span className="shrink-0 text-xs text-muted-foreground">
-                              {new Date(item.updatedAt).toLocaleDateString("en-IN")}
+                              {new Date(item.updatedAt).toLocaleDateString(
+                                "en-IN",
+                              )}
                             </span>
                           </Button>
                         ))
@@ -1232,12 +1243,10 @@ export function IndiWorkspace({
                       idx === messages.length - 1 &&
                       msg.role === "assistant"
                     }
-                    hideInlineClarification={
-                      Boolean(
-                        activeClarification &&
-                          activeClarification.messageId === msg.id,
-                      )
-                    }
+                    hideInlineClarification={Boolean(
+                      activeClarification &&
+                      activeClarification.messageId === msg.id,
+                    )}
                     onRegenerate={
                       msg.role === "assistant" && idx === messages.length - 1
                         ? () => void regenerate()
@@ -1276,13 +1285,13 @@ export function IndiWorkspace({
 
             {(error || uploadError) && (
               <Alert variant="error">
-                <AlertDescription className="flex items-center justify-between gap-2 text-xs">
-                  <span>
-                    {uploadError ??
-                      error?.message ??
-                      "Request failed. Please retry."}
-                  </span>
-                  {error && (
+                <AlertDescription className="text-xs">
+                  {uploadError ??
+                    error?.message ??
+                    "Request failed. Please retry."}
+                </AlertDescription>
+                {error && (
+                  <AlertAction>
                     <Button
                       type="button"
                       size="sm"
@@ -1291,8 +1300,8 @@ export function IndiWorkspace({
                     >
                       Retry
                     </Button>
-                  )}
-                </AlertDescription>
+                  </AlertAction>
+                )}
               </Alert>
             )}
 
@@ -1406,73 +1415,79 @@ export function IndiWorkspace({
             <div className="min-w-0 flex-1">
               <PromptInput
                 value={input}
-            onChange={setInput}
-            onSearchMentions={async (q) => {
-              const res = await fetch(
-                `/api/assistant/mentions?q=${encodeURIComponent(q)}`,
-              );
-              if (!res.ok) return [];
-              const json = (await res.json()) as {
-                ok?: boolean;
-                items?: Array<{
-                  kind: "page" | "table_row" | "item" | "party" | "voucher" | "report";
-                  id: string;
-                  label: string;
-                  meta?: string;
-                  href?: string;
-                }>;
-              };
-              return json.ok && Array.isArray(json.items) ? json.items : [];
-            }}
-            onSubmit={(val) => void handleSubmitText(val)}
-            onStop={stop}
-            onAttachClick={() => fileInputRef.current?.click()}
-            onAudioRecorded={handleAudioTranscribe}
-            effortLevel={effortLevel}
-            onEffortLevelChange={setEffortLevel}
-            availablePages={availablePages}
-            onOpenContextPicker={collectLiveDomTableRecords}
-            activePageTitle={pageContext.pageTitle}
-            mentions={mentions}
-            onAddMention={(m) =>
-              setMentions((prev) =>
-                prev.some((x) => x.id === m.id) ? prev : [...prev, m],
-              )
-            }
-            onRemoveMention={(id) =>
-              setMentions((prev) => prev.filter((m) => m.id !== id))
-            }
-            attachmentSlot={
-              pendingFiles.length > 0 ? (
-                <Attachments variant="inline">
-                  {pendingFiles.map((f) => (
-                    <Attachment
-                      key={f.id}
-                      data={{
-                        id: f.id,
-                        type: "file",
-                        mediaType: f.mimeType,
-                        filename: f.fileName,
-                        url: f.previewUrl ?? "",
-                      }}
-                      onRemove={() =>
-                        setPendingFiles((prev) =>
-                          prev.filter((x) => x.id !== f.id),
-                        )
-                      }
-                    >
-                      <AttachmentPreview />
-                      <AttachmentInfo />
-                      <AttachmentRemove />
-                    </Attachment>
-                  ))}
-                </Attachments>
-              ) : null
-            }
-            lastUserMessage={lastUserMessageText}
-            pending={isBusy || uploading}
-            textareaRef={textareaRef}
-          />
+                onChange={setInput}
+                onSearchMentions={async (q) => {
+                  const res = await fetch(
+                    `/api/assistant/mentions?q=${encodeURIComponent(q)}`,
+                  );
+                  if (!res.ok) return [];
+                  const json = (await res.json()) as {
+                    ok?: boolean;
+                    items?: Array<{
+                      kind:
+                        | "page"
+                        | "table_row"
+                        | "item"
+                        | "party"
+                        | "voucher"
+                        | "report";
+                      id: string;
+                      label: string;
+                      meta?: string;
+                      href?: string;
+                    }>;
+                  };
+                  return json.ok && Array.isArray(json.items) ? json.items : [];
+                }}
+                onSubmit={(val) => void handleSubmitText(val)}
+                onStop={stop}
+                onAttachClick={() => fileInputRef.current?.click()}
+                onAudioRecorded={handleAudioTranscribe}
+                effortLevel={effortLevel}
+                onEffortLevelChange={setEffortLevel}
+                availablePages={availablePages}
+                onOpenContextPicker={collectLiveDomTableRecords}
+                activePageTitle={pageContext.pageTitle}
+                mentions={mentions}
+                onAddMention={(m) =>
+                  setMentions((prev) =>
+                    prev.some((x) => x.id === m.id) ? prev : [...prev, m],
+                  )
+                }
+                onRemoveMention={(id) =>
+                  setMentions((prev) => prev.filter((m) => m.id !== id))
+                }
+                attachmentSlot={
+                  pendingFiles.length > 0 ? (
+                    <Attachments variant="inline">
+                      {pendingFiles.map((f) => (
+                        <Attachment
+                          key={f.id}
+                          data={{
+                            id: f.id,
+                            type: "file",
+                            mediaType: f.mimeType,
+                            filename: f.fileName,
+                            url: f.previewUrl ?? "",
+                          }}
+                          onRemove={() =>
+                            setPendingFiles((prev) =>
+                              prev.filter((x) => x.id !== f.id),
+                            )
+                          }
+                        >
+                          <AttachmentPreview />
+                          <AttachmentInfo />
+                          <AttachmentRemove />
+                        </Attachment>
+                      ))}
+                    </Attachments>
+                  ) : null
+                }
+                lastUserMessage={lastUserMessageText}
+                pending={isBusy || uploading}
+                textareaRef={textareaRef}
+              />
             </div>
             <Button
               type="button"
@@ -1521,7 +1536,8 @@ export function IndiWorkspace({
             </AlertDialogClose>
             <Button
               type="button"
-              variant="primary" tone="critical"
+              variant="primary"
+              tone="critical"
               loading={deleting}
               onClick={() => void confirmDeleteThread()}
             >

@@ -77,7 +77,7 @@ export function DuplicateHint({
             <span>Already exists in your books</span>
             <Badge variant="destructive-light">{tierLabel(hard[0]!)}</Badge>
           </AlertTitle>
-          <AlertDescription className="flex flex-col gap-2">
+          <AlertDescription>
             <ul className="flex flex-col gap-1.5">
               {hard.slice(0, compact ? 1 : 3).map((m) => (
                 <li
@@ -148,7 +148,7 @@ export function DuplicateHint({
             </span>
             <Badge variant="warning-light">{tierLabel(soft[0]!)}</Badge>
           </AlertTitle>
-          <AlertDescription className="flex flex-col gap-2.5">
+          <AlertDescription>
             <ul className="flex flex-col gap-1.5">
               {soft.slice(0, compact ? 2 : 3).map((m) => (
                 <li

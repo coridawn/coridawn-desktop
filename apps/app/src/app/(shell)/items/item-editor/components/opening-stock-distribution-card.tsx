@@ -12,7 +12,11 @@ import {
   type OpeningBalanceFormRow,
 } from "@indisoftpro/contracts";
 import { getMessages, isLocale } from "@indisoftpro/i18n";
-import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+} from "@indisoftpro/ui/components/ui/alert";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
@@ -41,7 +45,11 @@ import { useItemEditor } from "../context/item-context";
 import { MasterPickerCombobox } from "./master-picker-combobox";
 
 function addDaysIso(isoDate: string, days: number): string | null {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate) || !Number.isFinite(days) || days <= 0) {
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(isoDate) ||
+    !Number.isFinite(days) ||
+    days <= 0
+  ) {
     return null;
   }
   const parsed = Date.parse(`${isoDate}T00:00:00Z`);
@@ -169,7 +177,10 @@ export function OpeningStockDistributionCard() {
     }
     return set;
   }, [duplicateGroups]);
-  const todayIso = React.useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const todayIso = React.useMemo(
+    () => new Date().toISOString().slice(0, 10),
+    [],
+  );
   const distinctGodownCount = React.useMemo(() => {
     const ids = new Set(
       rows
@@ -248,10 +259,7 @@ export function OpeningStockDistributionCard() {
   );
 
   const updateRowAt = React.useCallback(
-    (
-      index: number,
-      patch: Partial<OpeningBalanceFormRow>,
-    ) => {
+    (index: number, patch: Partial<OpeningBalanceFormRow>) => {
       if (openingLocked) return;
       const next = rows.map((row, idx) =>
         idx === index ? { ...row, ...patch } : row,
@@ -272,7 +280,9 @@ export function OpeningStockDistributionCard() {
             value: g.id,
             label: g.parentName ? `${g.parentName} / ${g.name}` : g.name,
           }));
-          const selectedGodown = directGodowns.find((g) => g.id === row.godownId);
+          const selectedGodown = directGodowns.find(
+            (g) => g.id === row.godownId,
+          );
           const derivedBranch = selectedGodown?.parentId
             ? branchById.get(selectedGodown.parentId)?.name
             : selectedGodown?.branchGstinId
@@ -370,7 +380,7 @@ export function OpeningStockDistributionCard() {
                     const autoExpiry =
                       mfg && !row.expiryDate && data.shelfLifeDays
                         ? addDaysIso(mfg, data.shelfLifeDays)
-                        : row.expiryDate ?? null;
+                        : (row.expiryDate ?? null);
                     updateRowAt(idx, {
                       manufacturingDate: mfg,
                       expiryDate: autoExpiry,
@@ -386,8 +396,8 @@ export function OpeningStockDistributionCard() {
               renderCell: (row: OpeningBalanceFormRow, idx: number) => {
                 const invalidRange = Boolean(
                   row.manufacturingDate &&
-                    row.expiryDate &&
-                    row.expiryDate < row.manufacturingDate,
+                  row.expiryDate &&
+                  row.expiryDate < row.manufacturingDate,
                 );
                 const expiryStatus = computeBatchExpiryStatus(
                   row.expiryDate,
@@ -575,8 +585,10 @@ export function OpeningStockDistributionCard() {
       <FormCardBody className="@container/card flex flex-col gap-4">
         {openingLocked && (
           <Alert variant="warning">
-            <AlertDescription className="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span>{m.openingLockedNotice}</span>
+            <AlertDescription className="text-xs">
+              {m.openingLockedNotice}
+            </AlertDescription>
+            <AlertAction>
               <Button
                 size="sm"
                 variant="secondary"
@@ -584,7 +596,7 @@ export function OpeningStockDistributionCard() {
               >
                 {m.goToStockAdjustments}
               </Button>
-            </AlertDescription>
+            </AlertAction>
           </Alert>
         )}
 
@@ -655,11 +667,11 @@ export function OpeningStockDistributionCard() {
 
         {duplicateGroups.length > 0 && !openingLocked && (
           <Alert variant="warning">
-            <AlertDescription className="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span>
-                Duplicate opening rows detected for the same godown and batch
-                number.
-              </span>
+            <AlertDescription className="text-xs">
+              Duplicate opening rows detected for the same godown and batch
+              number.
+            </AlertDescription>
+            <AlertAction>
               <Button
                 type="button"
                 size="sm"
@@ -677,7 +689,7 @@ export function OpeningStockDistributionCard() {
               >
                 Merge duplicate rows
               </Button>
-            </AlertDescription>
+            </AlertAction>
           </Alert>
         )}
 

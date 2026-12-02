@@ -17,7 +17,7 @@ const ALERT_ICONS = {
 } as const;
 
 const alertVariants = cva(
-  "relative grid w-full items-start gap-x-2.5 rounded-card border-0 bg-card p-card-pad-sm text-card-foreground text-label has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] sm:has-data-[slot=alert-action]:grid-cols-[1fr_auto] sm:has-[>svg]:has-data-[slot=alert-action]:grid-cols-[calc(var(--spacing)*4)_1fr_auto] [&>svg]:mt-0.5 [&>svg]:size-4.5",
+  "relative grid w-full items-start gap-x-3 rounded-card border-0 bg-card p-card-pad-sm text-card-foreground text-label has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] sm:has-data-[slot=alert-action]:grid-cols-[1fr_auto] sm:has-[>svg]:has-data-[slot=alert-action]:grid-cols-[calc(var(--spacing)*4)_1fr_auto] [&>svg]:size-5",
   {
     defaultVariants: {
       emphasis: "soft",
