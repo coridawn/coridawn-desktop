@@ -105,9 +105,9 @@ func (c *Client) verifyWritebackByRemoteID(companyName, entityType, remoteID str
 	if entityType == "voucher" {
 		raw, err = c.ExportVouchers(companyName, "20200401", "20990331")
 	} else if entityType == "stock_item" {
-		raw, err = c.ExportMasterIncremental(companyName, "List of Stock Items", "StockItem", 0)
+		raw, err = c.ExportMasterIncremental(companyName, "ISP_WritebackStockItems", "StockItem", 0)
 	} else {
-		raw, err = c.ExportMasterIncremental(companyName, "List of Ledgers", "Ledger", 0)
+		raw, err = c.ExportMasterIncremental(companyName, "ISP_WritebackLedgers", "Ledger", 0)
 	}
 	if err != nil {
 		return "", 0

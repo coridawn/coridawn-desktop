@@ -530,3 +530,77 @@ export async function purgeBridgeRawArtifactsInTx(
     purgedImportArtifacts,
   };
 }
+
+/**
+ * Records an explicit fail-fast abort from the desktop agent when TallyPrime drops
+ * or errors mid-sync, purging any partial XML chunks uploaded for that failed job.
+ */
+export async function failBridgeSyncJob(input: {
+  companyId: string;
+  userId: string;
+  deviceId: string;
+  jobId: string;
+  errorMessage: string;
+  sql?: DbSql;
+}): Promise<{ ok: true; jobId: string; purgedArtifacts: number }> {
+  const sql = input.sql ?? createSql();
+  const cleanError =
+    input.errorMessage.trim().slice(0, 500) ||
+    "Sync aborted due to a TallyPrime connection error.";
+  const now = new Date();
+
+  return withTenantTx(sql, input.companyId, input.userId, async (tx) => {
+    const [job] = await tx
+      .select()
+      .from(schema.bridgeSyncJob)
+      .where(
+        and(
+          eq(schema.bridgeSyncJob.id, input.jobId),
+          eq(schema.bridgeSyncJob.companyId, input.companyId),
+        ),
+      )
+      .for("update");
+
+    if (!job) {
+      throw new Error("Bridge sync job not found.");
+    }
+
+    const deleted = await tx
+      .delete(schema.bridgeSyncArtifact)
+      .where(
+        and(
+          eq(schema.bridgeSyncArtifact.companyId, input.companyId),
+          eq(schema.bridgeSyncArtifact.jobId, input.jobId),
+        ),
+      )
+      .returning({ id: schema.bridgeSyncArtifact.id });
+
+    await tx
+      .update(schema.bridgeSyncJob)
+      .set({
+        status: "failed",
+        lastError: cleanError,
+        completedAt: now,
+        updatedAt: now,
+      })
+      .where(eq(schema.bridgeSyncJob.id, input.jobId));
+
+    await tx.insert(schema.bridgeEventLog).values({
+      companyId: input.companyId,
+      deviceId: input.deviceId,
+      eventType: "job_failed",
+      severity: "error",
+      detail: {
+        jobId: input.jobId,
+        purgedArtifacts: deleted.length,
+        error: cleanError,
+      },
+    });
+
+    return {
+      ok: true,
+      jobId: input.jobId,
+      purgedArtifacts: deleted.length,
+    };
+  });
+}

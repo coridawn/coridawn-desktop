@@ -261,6 +261,22 @@ func (c *Client) CompleteJobV2(deviceID string, priv ed25519.PrivateKey, jobID s
 	return &out, nil
 }
 
+// FailJobV2 reports a failed/aborted sync job back to Coridawn cleanly.
+func (c *Client) FailJobV2(deviceID string, priv ed25519.PrivateKey, jobID, errMsg string, now time.Time) error {
+	pathname := "/api/bridge/v2/jobs/" + strings.TrimSpace(jobID) + "/fail"
+	_, err := c.DoSignedV2(deviceID, priv, http.MethodPost, pathname, map[string]string{
+		"errorMessage": SanitizeRawText(errMsg),
+	}, now)
+	if err != nil {
+		var apiErr *APIError
+		if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNotFound {
+			return nil
+		}
+		return err
+	}
+	return nil
+}
+
 // RequestSyncNowV2 triggers an immediate sync job on the server using Ed25519 device auth.
 func (c *Client) RequestSyncNowV2(deviceID string, priv ed25519.PrivateKey, kind string, now time.Time) (string, error) {
 	if kind == "" {

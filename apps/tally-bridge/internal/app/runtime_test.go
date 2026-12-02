@@ -305,3 +305,134 @@ func TestAutomationSettingsPersistenceAndPause(t *testing.T) {
 		t.Fatalf("paused delay = %v, want >= 5m", delay)
 	}
 }
+
+func TestSyncAbortsOnTallyCrashDuringVoucherExport(t *testing.T) {
+	// 1 ListCompanies + 10 MasterCollections = 11 POST requests before voucher export triggers POST #12.
+	// Note: Ping uses GET, ProbeTallyForce/initial ProbeTally uses ListCompanies, then processOneSyncJob calls ListCompanies again.
+	// Configure simulator to drop right when voucher export starts by flipping DropAfterRequests once all masters finish.
+	sim := simulator.NewServer()
+	defer sim.Close()
+
+	var (
+		mu             sync.Mutex
+		completedCalls int
+		failedCalls    int
+		failedMsg      string
+		jobClaimed     bool
+		chunksSent     int
+	)
+
+	cloud := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		mu.Lock()
+		defer mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.Method == http.MethodPost && r.URL.Path == "/api/bridge/v2/pair/claim":
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"deviceId":            "dev-abort-1",
+				"companyId":           "comp-abort-1",
+				"maskedCompanyLabel":  "Sy***td",
+				"pollIntervalSeconds": 60,
+			})
+		case r.Method == http.MethodPost && r.URL.Path == "/api/bridge/v2/heartbeat":
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"ok":                  true,
+				"status":              "online",
+				"pollIntervalSeconds": 60,
+			})
+		case r.Method == http.MethodGet && r.URL.Path == "/api/bridge/v2/jobs/next":
+			if jobClaimed {
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
+			jobClaimed = true
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"job": map[string]any{
+					"jobId":        "job-abort-1",
+					"kind":         "initial",
+					"fromDate":     "2026-04-01",
+					"toDate":       "2026-04-30",
+					"cursorBefore": 0,
+				},
+			})
+		case r.Method == http.MethodPost && r.URL.Path == "/api/bridge/v2/jobs/job-abort-1/chunks":
+			chunksSent++
+			// After the last master collection chunk is uploaded, simulate Tally crashing on the next POST (voucher export)!
+			var chunkPayload struct {
+				Entity string `json:"entity"`
+			}
+			_ = json.Unmarshal(body, &chunkPayload)
+			if chunkPayload.Entity == "stock_item" {
+				sim.Faults.DropAfterRequests = sim.PostRequests
+			}
+			_, _ = w.Write([]byte(`{"ok":true,"replayed":false,"byteLength":100,"totalJobBytes":100}`))
+		case r.Method == http.MethodPost && r.URL.Path == "/api/bridge/v2/jobs/job-abort-1/complete":
+			completedCalls++
+			_, _ = w.Write([]byte(`{"batchId":"should-never-exist"}`))
+		case r.Method == http.MethodPost && r.URL.Path == "/api/bridge/v2/jobs/job-abort-1/fail":
+			failedCalls++
+			var p struct {
+				ErrorMessage string `json:"errorMessage"`
+			}
+			_ = json.Unmarshal(body, &p)
+			failedMsg = p.ErrorMessage
+			_, _ = w.Write([]byte(`{"ok":true}`))
+		case r.Method == http.MethodGet && r.URL.Path == "/api/bridge/v2/writeback/next":
+			w.WriteHeader(http.StatusNoContent)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer cloud.Close()
+
+	simPort := 0
+	for i := len(sim.URL()) - 1; i >= 0; i-- {
+		if sim.URL()[i] == ':' {
+			for _, ch := range sim.URL()[i+1:] {
+				simPort = simPort*10 + int(ch-'0')
+			}
+			break
+		}
+	}
+
+	dir := t.TempDir()
+	rt, err := NewRuntime(Options{
+		DataDir:   dir,
+		DevMode:   true,
+		ServerURL: cloud.URL,
+		TallyPort: simPort,
+		Tray:      tray.NewNoopController(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := rt.Pair("JD57-TGAJ", cloud.URL, simPort); err != nil {
+		t.Fatalf("Pair failed: %v", err)
+	}
+
+	_, _ = rt.StepOnce(context.Background())
+
+	mu.Lock()
+	defer mu.Unlock()
+	if completedCalls != 0 {
+		t.Fatalf("CRITICAL: CompleteJobV2 was called %d time(s) despite voucher crash", completedCalls)
+	}
+	if failedCalls != 1 {
+		t.Fatalf("expected FailJobV2 called once, got %d (chunksSent=%d)", failedCalls, chunksSent)
+	}
+	if !strings.Contains(strings.ToLower(failedMsg), "reading vouchers") {
+		t.Fatalf("expected friendly voucher failure message, got %q", failedMsg)
+	}
+
+	snap := rt.StatusSnapshot()
+	if snap.SyncProgress.Stage == "done" {
+		t.Fatalf("CRITICAL: SyncProgress marked 'done' despite voucher export failure: %+v", snap.SyncProgress)
+	}
+	if snap.SyncProgress.Stage != "error" || snap.SyncProgress.StepIndex != 3 {
+		t.Fatalf("expected error at step 3, got stage=%q step=%d", snap.SyncProgress.Stage, snap.SyncProgress.StepIndex)
+	}
+	if snap.LastSyncedAt != "" {
+		t.Fatalf("expected LastSyncedAt empty on aborted sync, got %q", snap.LastSyncedAt)
+	}
+}

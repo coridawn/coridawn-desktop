@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, ne } from "drizzle-orm";
 import { createSql, schema, withTenantTx } from "@indisoftpro/db";
 import { isBridgeWritebackEnabled } from "../tally/xml-export";
 import { listBridgeDevices, type BridgeDeviceSummary } from "./devices";
@@ -80,7 +80,12 @@ export async function getBridgeStatusSnapshot(
     const batchRows = await tx
       .select()
       .from(schema.bridgeSyncBatch)
-      .where(eq(schema.bridgeSyncBatch.companyId, companyId))
+      .where(
+        and(
+          eq(schema.bridgeSyncBatch.companyId, companyId),
+          ne(schema.bridgeSyncBatch.status, "rejected"),
+        ),
+      )
       .orderBy(desc(schema.bridgeSyncBatch.createdAt))
       .limit(15);
 

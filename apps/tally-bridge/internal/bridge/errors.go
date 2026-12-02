@@ -76,6 +76,16 @@ func translateTransportError(err error) string {
 	}
 	lower := strings.ToLower(err.Error())
 	switch {
+	case strings.Contains(lower, "tally http:") || strings.Contains(lower, "tally connection:") || strings.Contains(lower, "tally returned"):
+		return "TallyPrime stopped responding while syncing. Make sure TallyPrime is open with no error popups, then click Retry."
+	case strings.Contains(lower, "tally error:"):
+		clean := SanitizeRawText(err.Error())
+		if clean == "" {
+			return "TallyPrime reported an issue. Check TallyPrime and try again."
+		}
+		return clean
+	case strings.Contains(lower, "no company is open in tallyprime"):
+		return "Please open your company inside TallyPrime, then click Retry."
 	case strings.Contains(lower, "connection refused"),
 		strings.Contains(lower, "connectex"),
 		strings.Contains(lower, "actively refused"),
