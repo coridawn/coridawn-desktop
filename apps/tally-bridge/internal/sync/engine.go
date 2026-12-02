@@ -17,7 +17,9 @@ type ChunkUploader interface {
 
 // TallySource abstracts incremental export calls from TallyPrime / simulator.
 type TallySource interface {
+	ExportGroupsIncremental(companyName string) ([]byte, error)
 	ExportLedgersIncremental(companyName string, sinceAlterID int64) ([]byte, error)
+	ExportStockItemsIncremental(companyName string, sinceAlterID int64) ([]byte, error)
 	ExportVouchersWindow(companyName, fromYYYYMMDD, toYYYYMMDD string) ([][]byte, error)
 }
 
@@ -25,16 +27,33 @@ type HTTPTallySource struct {
 	Client *tally.Client
 }
 
+func (h *HTTPTallySource) ExportGroupsIncremental(companyName string) ([]byte, error) {
+	if col, ok := tally.CollectionByEntity("account_group"); ok {
+		return h.Client.ExportCollectionIncremental(companyName, col, 0)
+	}
+	return h.Client.ExportMasterIncremental(companyName, "ISP_GroupsInc", "Group", 0)
+}
+
 func (h *HTTPTallySource) ExportLedgersIncremental(companyName string, sinceAlterID int64) ([]byte, error) {
+	if col, ok := tally.CollectionByEntity("account"); ok {
+		return h.Client.ExportCollectionIncremental(companyName, col, sinceAlterID)
+	}
 	return h.Client.ExportMasterIncremental(companyName, "IndisoftproLedgersInc", "Ledger", sinceAlterID)
+}
+
+func (h *HTTPTallySource) ExportStockItemsIncremental(companyName string, sinceAlterID int64) ([]byte, error) {
+	if col, ok := tally.CollectionByEntity("stock_item"); ok {
+		return h.Client.ExportCollectionIncremental(companyName, col, sinceAlterID)
+	}
+	return h.Client.ExportMasterIncremental(companyName, "IndisoftproStockItemsInc", "StockItem", sinceAlterID)
 }
 
 func (h *HTTPTallySource) ExportVouchersWindow(companyName, fromYYYYMMDD, toYYYYMMDD string) ([][]byte, error) {
 	return h.Client.ExportVouchersAdaptive(companyName, fromYYYYMMDD, toYYYYMMDD)
 }
 
-// RunIncrementalWithCheckpoint executes ledger + voucher incremental export with atomic checkpoint recovery.
-// If crashAtChunk >= 0 (chaos hook), returns ErrSimulatedCrash after N chunk uploads without removing .ckpt.
+// RunIncrementalWithCheckpoint executes group + ledger + stock item + voucher incremental export with atomic checkpoint recovery.
+// If crashAfterUploads >= 0 (chaos hook), returns a simulated crash error after N chunk uploads without removing .ckpt.
 func RunIncrementalWithCheckpoint(
 	ctx context.Context,
 	checkpointDir string,
@@ -79,6 +98,28 @@ func RunIncrementalWithCheckpoint(
 
 	maxCursor = ckpt.LastCursor
 
+	if !ckpt.CompletedEntities["account_group"] {
+		groupXML, err := src.ExportGroupsIncremental(companyName)
+		if err != nil {
+			_ = SaveCheckpoint(checkpointDir, ckpt)
+			return uploadedCount, maxCursor, err
+		}
+		_, observedMax := tally.ParseEntityIndex(groupXML)
+		if observedMax > maxCursor {
+			maxCursor = observedMax
+			ckpt.LastCursor = maxCursor
+		}
+		if len(groupXML) > 0 {
+			if err := recordAndUpload("account_group", 0, groupXML); err != nil {
+				return uploadedCount, maxCursor, err
+			}
+		}
+		ckpt.CompletedEntities["account_group"] = true
+		if err := SaveCheckpoint(checkpointDir, ckpt); err != nil {
+			return uploadedCount, maxCursor, err
+		}
+	}
+
 	if !ckpt.CompletedEntities["account"] {
 		ledgerXML, err := src.ExportLedgersIncremental(companyName, cursorBefore)
 		if err != nil {
@@ -105,6 +146,28 @@ func RunIncrementalWithCheckpoint(
 			}
 		}
 		ckpt.CompletedEntities["account"] = true
+		if err := SaveCheckpoint(checkpointDir, ckpt); err != nil {
+			return uploadedCount, maxCursor, err
+		}
+	}
+
+	if !ckpt.CompletedEntities["stock_item"] {
+		itemXML, err := src.ExportStockItemsIncremental(companyName, cursorBefore)
+		if err != nil {
+			_ = SaveCheckpoint(checkpointDir, ckpt)
+			return uploadedCount, maxCursor, err
+		}
+		_, observedMax := tally.ParseEntityIndex(itemXML)
+		if observedMax > maxCursor {
+			maxCursor = observedMax
+			ckpt.LastCursor = maxCursor
+		}
+		if len(itemXML) > 0 {
+			if err := recordAndUpload("stock_item", 0, itemXML); err != nil {
+				return uploadedCount, maxCursor, err
+			}
+		}
+		ckpt.CompletedEntities["stock_item"] = true
 		if err := SaveCheckpoint(checkpointDir, ckpt); err != nil {
 			return uploadedCount, maxCursor, err
 		}

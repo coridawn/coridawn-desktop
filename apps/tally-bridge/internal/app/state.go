@@ -38,6 +38,7 @@ type PersistedState struct {
 	KeepInTray           bool   `json:"keepInTray"`
 	Paused               bool   `json:"paused"`
 	NotificationsEnabled bool   `json:"notificationsEnabled"`
+	HasPostedBaseline    bool   `json:"hasPostedBaseline,omitempty"`
 	LastCursor           int64  `json:"lastCursor"`
 	LastSyncedAt         string `json:"lastSyncedAt,omitempty"`
 	LastStatus           string `json:"lastStatus,omitempty"`

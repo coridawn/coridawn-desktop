@@ -529,7 +529,7 @@ var MasterCollections = []CollectionExport{
 		Type:    "Collection",
 		TDLType: "Group",
 		Fetch: []string{
-			"NAME", "PARENT", "GUID", "ALIAS", "DESCRIPTION",
+			"NAME", "PARENT", "GUID", "ALTERID", "ALIAS", "DESCRIPTION",
 			"ISSUBLEDGER", "ISREVENUE", "AFFECTSGROSSPROFIT",
 		},
 	},
@@ -597,7 +597,7 @@ var MasterCollections = []CollectionExport{
 		// GUID/PARENT/OPENINGBALANCE/CLOSINGBALANCE for all 711 ledgers in the
 		// demo company without a TDL error dialog.
 		Fetch: []string{
-			"NAME", "PARENT", "GUID", "ALIAS", "DESCRIPTION",
+			"NAME", "PARENT", "GUID", "ALTERID", "ALIAS", "DESCRIPTION",
 			"OPENINGBALANCE", "CLOSINGBALANCE", "ISBILLWISEON",
 			"PARTYGSTIN", "GSTREGISTRATIONTYPE", "LEDSTATENAME", "INCOMETAXNUMBER",
 			"EMAIL", "LEDGERPHONE", "CREDITLIMIT", "CREDITPERIOD",
@@ -610,7 +610,7 @@ var MasterCollections = []CollectionExport{
 		Type:    "Collection",
 		TDLType: "StockItem",
 		Fetch: []string{
-			"NAME", "PARENT", "CATEGORY", "GUID", "ALIAS", "DESCRIPTION",
+			"NAME", "PARENT", "CATEGORY", "GUID", "ALTERID", "ALIAS", "DESCRIPTION",
 			"BASEUNITS", "ADDITIONALUNITS", "ALTCONVERSION", "CONVERSION",
 			"OPENINGBALANCE", "OPENINGRATE", "OPENINGVALUE",
 			"HSNCODE", "GSTSUPPLYTYPE", "MRP", "REORDERLEVEL", "MINIMUMORDERQTY",
@@ -702,6 +702,16 @@ func (c *Client) ExportCollection(companyName string, collection CollectionExpor
 	return body, nil
 }
 
+// CollectionByEntity returns the MasterCollections definition matching entity.
+func CollectionByEntity(entity string) (CollectionExport, bool) {
+	for _, col := range MasterCollections {
+		if col.Entity == entity {
+			return col, true
+		}
+	}
+	return CollectionExport{}, false
+}
+
 // voucherCollectionName is the name of the voucher collection defined by each
 // request. It is not a Tally built-in, so it cannot drift between versions.
 const voucherCollectionName = "Indisoftpro Vouchers"
@@ -709,12 +719,15 @@ const voucherCollectionName = "Indisoftpro Vouchers"
 // voucherFetch lists the voucher fields the importer reads. A collection with no
 // FETCH returns no voucher rows at all (verified live, 2026-10-29), so the field
 // list is mandatory rather than an optimisation.
+// ALLLEDGERENTRIES.LIST holds the complete consolidated accounting view (including
+// item-allocated Sales/Purchase lines); omit LEDGERENTRIES.LIST to avoid duplicate
+// party/tax payloads on Invoice-mode vouchers.
 var voucherFetch = []string{
-	"DATE", "GUID", "VOUCHERTYPENAME", "VOUCHERNUMBER", "VOUCHERSUBTYPE",
+	"DATE", "GUID", "ALTERID", "VOUCHERTYPENAME", "VOUCHERNUMBER", "VOUCHERSUBTYPE",
 	"REFERENCE", "REFERENCEDATE", "NARRATION", "PARTYLEDGERNAME", "PARTYGSTIN",
 	"PLACEOFSUPPLY", "ISINVOICE", "ISCANCELLED", "ISOPTIONAL", "ISPOSTDATED",
 	"EFFECTIVEDATE",
-	"ALLLEDGERENTRIES.LIST", "LEDGERENTRIES.LIST", "ALLINVENTORYENTRIES.LIST",
+	"ALLLEDGERENTRIES.LIST", "ALLINVENTORYENTRIES.LIST",
 	"BILLALLOCATIONS.LIST", "BATCHALLOCATIONS.LIST", "CATEGORYALLOCATIONS.LIST",
 	"COSTCENTREALLOCATIONS.LIST", "GST.LIST", "GSTDETAILS.LIST",
 }

@@ -213,6 +213,20 @@ export async function updateBridgeSettings(input: {
   });
 }
 
+export async function hasPostedBridgeBaselineInTx(
+  tx: Parameters<Parameters<typeof withTenantTx>[3]>[0],
+  companyId: string,
+): Promise<boolean> {
+  const rows = (await tx.execute(drizzleSql`
+    SELECT 1 AS ok
+    FROM bridge_sync_batch
+    WHERE company_id = ${companyId}::uuid
+      AND status = 'committed'
+    LIMIT 1
+  `)) as Array<{ ok: number }>;
+  return rows.length > 0;
+}
+
 export async function enqueueBridgeSyncJob(input: {
   companyId: string;
   userId: string;
@@ -229,12 +243,22 @@ export async function enqueueBridgeSyncJob(input: {
   }
   const sql = input.sql ?? createSql();
   return withTenantTx(sql, input.companyId, input.userId, async (tx) => {
+    let resolvedKind = input.kind;
+    if (resolvedKind === "incremental") {
+      const hasBaseline = await hasPostedBridgeBaselineInTx(
+        tx,
+        input.companyId,
+      );
+      if (!hasBaseline) {
+        resolvedKind = "initial";
+      }
+    }
     const [job] = await tx
       .insert(schema.bridgeSyncJob)
       .values({
         companyId: input.companyId,
         deviceId: input.deviceId ?? null,
-        kind: input.kind,
+        kind: resolvedKind,
         status: "queued",
         fromDate: input.fromDate ?? null,
         toDate: input.toDate ?? null,
@@ -256,6 +280,8 @@ export interface ClaimedBridgeJob {
   fromDate: string | null;
   toDate: string | null;
   cursorBefore: number | null;
+  hasPostedBaseline: boolean;
+  syncMode: "full" | "incremental";
 }
 
 /**
@@ -288,11 +314,21 @@ export async function claimNextBridgeSyncJob(
     const picked = rows[0];
     if (!picked) return null;
 
+    const hasPostedBaseline = await hasPostedBridgeBaselineInTx(
+      tx,
+      device.companyId,
+    );
+    const effectiveKind =
+      !hasPostedBaseline && picked.kind === "incremental"
+        ? "initial"
+        : picked.kind;
+
     await tx
       .update(schema.bridgeSyncJob)
       .set({
         status: "claimed",
         deviceId: device.deviceId,
+        kind: effectiveKind,
         claimedAt: new Date(),
         updatedAt: new Date(),
       })
@@ -305,11 +341,13 @@ export async function claimNextBridgeSyncJob(
 
     return {
       jobId: picked.id,
-      kind: picked.kind,
+      kind: effectiveKind,
       fromDate: picked.fromDate,
       toDate: picked.toDate,
       cursorBefore:
         picked.cursorBefore !== null ? Number(picked.cursorBefore) : null,
+      hasPostedBaseline,
+      syncMode: hasPostedBaseline ? "incremental" : "full",
     };
   });
 }

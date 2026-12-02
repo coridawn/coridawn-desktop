@@ -655,17 +655,29 @@ function mapCostCentres(
   return allocations.length > 0 ? allocations : undefined;
 }
 
-function mapLedgerEntry(node: XmlNode): LedgerEntryRecord | null {
+function mapLedgerEntry(
+  node: XmlNode,
+  hasSignedNegative = false,
+): LedgerEntryRecord | null {
   const ledger = firstText(node, "LEDGERNAME", "LEDGER");
   const raw = parseNumber(firstText(node, "AMOUNT"), 2);
   if (!ledger || raw === null) return null;
-  // Tally writes credit-side amounts as negative and carries direction in
-  // ISDEEMEDPOSITIVE; store the magnitude so Dr/Cr totals stay additive.
-  const amount = new Decimal(raw).abs().toFixed(2);
+  const rawDec = new Decimal(raw);
+  const idpFlag = isTruthyTally(firstText(node, "ISDEEMEDPOSITIVE"));
+  // Tally writes debit-side amounts as negative and credit-side as positive
+  // (even when Round-Off / Discount deductions leave ISDEEMEDPOSITIVE="No").
+  // Prefer the sign whenever the voucher uses signed amounts; store magnitude
+  // so Dr/Cr totals stay additive.
+  const isDeemedPositive = rawDec.isZero()
+    ? idpFlag
+    : hasSignedNegative
+      ? rawDec.isNegative()
+      : idpFlag;
+  const amount = rawDec.abs().toFixed(2);
   return {
     ledger,
     amount,
-    isDeemedPositive: isTruthyTally(firstText(node, "ISDEEMEDPOSITIVE")),
+    isDeemedPositive,
     isParty: isTruthyTally(firstText(node, "ISPARTYLEDGER")),
     narration: firstText(node, "NARRATION"),
     billAllocations: mapBillAllocations(node),
@@ -763,17 +775,36 @@ function mapVoucher(node: XmlNode, name: string): VoucherRecord {
     firstText(node, "VOUCHERTYPENAME", "VOUCHERTYPE") ??
     attrs(node)["vchtype"] ??
     "Journal";
-  const ledgerEntries = listNodes(
-    node,
-    "LEDGERENTRIES.LIST",
-    "ALLLEDGERENTRIES.LIST",
-  )
-    .map(mapLedgerEntry)
+  // When both ALLLEDGERENTRIES.LIST and LEDGERENTRIES.LIST are present on an
+  // invoice voucher, ALLLEDGERENTRIES.LIST is the complete consolidated ledger
+  // view (LEDGERENTRIES.LIST omits item ACCOUNTINGALLOCATIONS.LIST lines and
+  // would double-count party/tax entries if merged).
+  const allLedgerNodes = listNodes(node, "ALLLEDGERENTRIES.LIST").filter(
+    (n) =>
+      Boolean(firstText(n, "LEDGERNAME", "LEDGER")) &&
+      parseNumber(firstText(n, "AMOUNT"), 2) !== null,
+  );
+  const allInvNodes = listNodes(node, "ALLINVENTORYENTRIES.LIST");
+  const chosenLedgerNodes =
+    allLedgerNodes.length > 0
+      ? allLedgerNodes
+      : [
+          ...listNodes(node, "LEDGERENTRIES.LIST"),
+          ...allInvNodes.flatMap((ie) =>
+            listNodes(ie, "ACCOUNTINGALLOCATIONS.LIST"),
+          ),
+        ];
+  const hasSignedNegative = chosenLedgerNodes.some((n) => {
+    const raw = parseNumber(firstText(n, "AMOUNT"), 2);
+    return raw !== null && new Decimal(raw).isNegative();
+  });
+  const ledgerEntries = chosenLedgerNodes
+    .map((n) => mapLedgerEntry(n, hasSignedNegative))
     .filter((entry): entry is LedgerEntryRecord => entry !== null);
-  const stockEntries = listNodes(
-    node,
-    "ALLINVENTORYENTRIES.LIST",
-    "INVENTORYALLOCATIONS.LIST",
+  const stockEntries = (
+    allInvNodes.length > 0
+      ? allInvNodes
+      : listNodes(node, "INVENTORYALLOCATIONS.LIST")
   ).flatMap(mapStockEntry);
   const taxDetails: TaxDetailRecord[] = [];
   for (const detail of listNodes(node, "GST.LIST", "TAXDETAILS.LIST")) {

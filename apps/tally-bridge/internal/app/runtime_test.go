@@ -436,3 +436,148 @@ func TestSyncAbortsOnTallyCrashDuringVoucherExport(t *testing.T) {
 		t.Fatalf("expected LastSyncedAt empty on aborted sync, got %q", snap.LastSyncedAt)
 	}
 }
+
+func TestIdlePollingSkipsWritebackWhenDisabledAndEnforcesBaselineUntilPosted(t *testing.T) {
+	sim := simulator.NewServer()
+	defer sim.Close()
+
+	var (
+		mu              sync.Mutex
+		writebackPolls  int
+		writebackOn     bool
+		postedBaseline  bool
+		claimedKind     string
+		uploadedChunks  []string
+	)
+
+	cloud := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		mu.Lock()
+		defer mu.Unlock()
+		switch {
+		case r.Method == http.MethodPost && r.URL.Path == "/api/bridge/v2/pair/claim":
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"deviceId":            "dev-wb-1",
+				"companyId":           "comp-wb-1",
+				"maskedCompanyLabel":  "Sy***td",
+				"pollIntervalSeconds": 60,
+			})
+		case r.Method == http.MethodPost && r.URL.Path == "/api/bridge/v2/heartbeat":
+			syncMode := "full"
+			if postedBaseline {
+				syncMode = "incremental"
+			}
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"ok":                  true,
+				"status":              "online",
+				"pollIntervalSeconds": 60,
+				"writebackEnabled":    writebackOn,
+				"hasPostedBaseline":   postedBaseline,
+				"syncMode":            syncMode,
+			})
+		case r.Method == http.MethodGet && r.URL.Path == "/api/bridge/v2/jobs/next":
+			if len(uploadedChunks) > 0 {
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
+			// Even if job says incremental on server mock, hasPostedBaseline=false + syncMode="full" forces full master export
+			claimedKind = "incremental"
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"job": map[string]any{
+					"jobId":             "job-base-1",
+					"kind":              claimedKind,
+					"fromDate":          "2026-04-01",
+					"toDate":            "2026-04-30",
+					"cursorBefore":      999,
+					"hasPostedBaseline": postedBaseline,
+					"syncMode":          "full",
+				},
+			})
+		case r.Method == http.MethodPost && r.URL.Path == "/api/bridge/v2/jobs/job-base-1/chunks":
+			var p struct {
+				Entity string `json:"entity"`
+			}
+			_ = json.Unmarshal(body, &p)
+			uploadedChunks = append(uploadedChunks, p.Entity)
+			_, _ = w.Write([]byte(`{"ok":true,"replayed":false,"byteLength":100,"totalJobBytes":100}`))
+		case r.Method == http.MethodPost && r.URL.Path == "/api/bridge/v2/jobs/job-base-1/complete":
+			_, _ = w.Write([]byte(`{"batchId":"b-1","status":"ready_for_approval","totalItems":5,"validItems":5,"quarantinedItems":0,"autoApproved":false}`))
+		case r.Method == http.MethodGet && r.URL.Path == "/api/bridge/v2/writeback/next":
+			writebackPolls++
+			w.WriteHeader(http.StatusNoContent)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer cloud.Close()
+
+	simPort := 0
+	for i := len(sim.URL()) - 1; i >= 0; i-- {
+		if sim.URL()[i] == ':' {
+			for _, ch := range sim.URL()[i+1:] {
+				simPort = simPort*10 + int(ch-'0')
+			}
+			break
+		}
+	}
+
+	dir := t.TempDir()
+	rt, err := NewRuntime(Options{
+		DataDir:   dir,
+		DevMode:   true,
+		ServerURL: cloud.URL,
+		TallyPort: simPort,
+		Tray:      tray.NewNoopController(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := rt.Pair("JD57-TGAJ", cloud.URL, simPort); err != nil {
+		t.Fatalf("Pair failed: %v", err)
+	}
+
+	// Step 1: writebackEnabled=false, hasPostedBaseline=false -> 0 writeback polls, full master export ran, cursor NOT prematurely advanced
+	_, _ = rt.StepOnce(context.Background())
+
+	mu.Lock()
+	if writebackPolls != 0 {
+		t.Fatalf("expected 0 /writeback/next polls when writebackEnabled=false, got %d", writebackPolls)
+	}
+	hasGroup := false
+	hasItem := false
+	hasVoucher := false
+	for _, ent := range uploadedChunks {
+		switch ent {
+		case "account_group":
+			hasGroup = true
+		case "stock_item":
+			hasItem = true
+		case "voucher":
+			hasVoucher = true
+		}
+	}
+	mu.Unlock()
+
+	if !hasGroup || !hasItem || !hasVoucher {
+		t.Fatalf("expected full baseline export (groups, items, vouchers) when hasPostedBaseline=false, got entities=%v", uploadedChunks)
+	}
+	if snap := rt.StatusSnapshot(); snap.LastCursor != 0 {
+		t.Fatalf("expected LastCursor to stay 0 until server confirms posted baseline, got %d", snap.LastCursor)
+	}
+
+	// Step 2: flip writebackEnabled=true on heartbeat -> /writeback/next is polled once
+	mu.Lock()
+	writebackOn = true
+	mu.Unlock()
+	_, _ = rt.StepOnce(context.Background())
+
+	mu.Lock()
+	gotPolls := writebackPolls
+	mu.Unlock()
+	if gotPolls != 1 {
+		t.Fatalf("expected 1 /writeback/next poll when writebackEnabled=true, got %d", gotPolls)
+	}
+}

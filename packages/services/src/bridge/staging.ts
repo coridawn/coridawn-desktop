@@ -234,21 +234,39 @@ export async function createBridgeBatchFromStagedImportInTx(
   const knownLedgerNames = new Set(dbLedgers.map((l) => norm(l.name)));
   const knownStockItemNames = new Set(dbStockItems.map((s) => norm(s.name)));
 
+  const stagedGroups: Array<{ name: string; parent: string }> = [];
   for (const r of stagedRows) {
     const payload = (r.payload ?? {}) as Record<string, unknown>;
     if (r.entity === "account_group") {
-      knownGroupNames.add(norm(r.sourceName ?? payload.name));
-      const parentNorm = norm(payload.parent);
-      if (debtorGroupNames.has(parentNorm)) {
-        debtorGroupNames.add(norm(r.sourceName ?? payload.name));
-      }
-      if (creditorGroupNames.has(parentNorm)) {
-        creditorGroupNames.add(norm(r.sourceName ?? payload.name));
+      const grpName = norm(r.sourceName ?? payload.name);
+      if (grpName) {
+        knownGroupNames.add(grpName);
+        stagedGroups.push({
+          name: grpName,
+          parent: norm(payload.parent),
+        });
       }
     } else if (r.entity === "account") {
       knownLedgerNames.add(norm(r.sourceName ?? payload.name));
     } else if (r.entity === "stock_item") {
       knownStockItemNames.add(norm(r.sourceName ?? payload.name));
+    }
+  }
+
+  // Propagate Sundry Debtors / Creditors hierarchy across multi-level in-batch
+  // custom groups regardless of XML element order.
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const g of stagedGroups) {
+      if (debtorGroupNames.has(g.parent) && !debtorGroupNames.has(g.name)) {
+        debtorGroupNames.add(g.name);
+        changed = true;
+      }
+      if (creditorGroupNames.has(g.parent) && !creditorGroupNames.has(g.name)) {
+        creditorGroupNames.add(g.name);
+        changed = true;
+      }
     }
   }
 
