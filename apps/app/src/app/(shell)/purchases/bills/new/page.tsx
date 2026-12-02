@@ -9,6 +9,10 @@ interface PageProps {
   searchParams: Promise<{
     poId?: string;
     grnId?: string;
+    itemId?: string;
+    partyId?: string;
+    scannedBarcode?: string;
+    suggestedName?: string;
   }>;
 }
 

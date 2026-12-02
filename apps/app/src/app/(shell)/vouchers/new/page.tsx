@@ -43,6 +43,13 @@ interface NewVoucherPageProps {
     type?: string;
     poId?: string;
     grnId?: string;
+    itemId?: string;
+    partyId?: string;
+    amount?: string;
+    reference?: string;
+    narration?: string;
+    scannedBarcode?: string;
+    suggestedName?: string;
   }>;
 }
 
@@ -218,6 +225,13 @@ export default async function NewVoucherPage({
       }
       initialPoId={params.poId ?? null}
       initialGrnId={params.grnId ?? null}
+      initialItemId={params.itemId ?? null}
+      initialPartyId={params.partyId ?? null}
+      initialAmount={params.amount ?? null}
+      initialReference={params.reference ?? null}
+      initialNarration={params.narration ?? null}
+      initialScannedBarcode={params.scannedBarcode ?? null}
+      initialSuggestedName={params.suggestedName ?? null}
     />
   );
 }
