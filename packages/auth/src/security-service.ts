@@ -100,7 +100,7 @@ export async function emitAuthEmail(
     ) VALUES (
       ${full.to.trim().toLowerCase()},
       'DEV_EMAIL_SINK',
-      ${JSON.stringify(full)}::jsonb
+      ${JSON.stringify(full)}::text::jsonb
     )
   `.catch(() => {});
 
@@ -132,7 +132,11 @@ export async function readDevAuthEmails(
         ORDER BY created_at DESC
         LIMIT 20
       `;
-  return rows.map((r) => r.metadata);
+  return rows.map((r) =>
+    typeof r.metadata === "string"
+      ? (JSON.parse(r.metadata) as DevEmailEntry)
+      : r.metadata,
+  );
 }
 
 export function parseUserAgentSummary(ua: string | null | undefined): string {
@@ -174,7 +178,7 @@ export async function recordSecurityEvent(params: {
       ${params.eventType},
       ${params.ipAddress ?? null},
       ${params.userAgent ?? null},
-      ${JSON.stringify(params.metadata ?? {})}::jsonb
+      ${JSON.stringify(params.metadata ?? {})}::text::jsonb
     )
   `;
 }
@@ -885,7 +889,9 @@ function resolvePasskeyRpId(originUrl: URL): string {
   const host = originUrl.hostname.toLowerCase();
   const rawDomain =
     process.env.COOKIE_DOMAIN?.trim().toLowerCase().replace(/^\.+/, "") ||
-    normalizeRootDomain(process.env.ROOT_DOMAIN ?? process.env.NEXT_PUBLIC_ROOT_DOMAIN);
+    normalizeRootDomain(
+      process.env.ROOT_DOMAIN ?? process.env.NEXT_PUBLIC_ROOT_DOMAIN,
+    );
   if (rawDomain && (host === rawDomain || host.endsWith(`.${rawDomain}`))) {
     return rawDomain;
   }
@@ -1001,7 +1007,7 @@ export async function verifyAndSavePasskeyRegistration(params: {
       ${verified.counter},
       ${verified.deviceType},
       ${verified.backedUp},
-      ${JSON.stringify(params.credential.response.transports ?? ["internal"])}::jsonb,
+      ${JSON.stringify(params.credential.response.transports ?? ["internal"])}::text::jsonb,
       ${passkeyName}
     )
     ON CONFLICT (credential_id) DO UPDATE SET name = EXCLUDED.name
