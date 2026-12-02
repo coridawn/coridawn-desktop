@@ -9,6 +9,7 @@ export interface SmartTemplateContext {
   stockCategories?: string[];
   units?: string[];
   godowns?: string[];
+  costCategories?: string[];
   costCentres?: string[];
   profitCentres?: string[];
   ledgers?: string[];

@@ -310,7 +310,8 @@ export function GuidedImportWizard({
   const canDownloadCsv =
     entityType === "parties" ||
     entityType === "items" ||
-    entityType === "opening_balances";
+    entityType === "opening_balances" ||
+    entityType === "cost_centres";
 
   async function handleDownloadTemplate(mode: "blank" | "prefilled" | "csv") {
     setError(null);
@@ -324,7 +325,8 @@ export function GuidedImportWizard({
           return;
         }
         const res = await downloadImportTemplateAction(
-          entityType as "parties" | "items" | "opening_balances",
+          entityType as
+            "parties" | "items" | "opening_balances" | "cost_centres",
         );
         if (!res.ok) {
           setError(res.error);
@@ -537,7 +539,9 @@ export function GuidedImportWizard({
     rowIndex: number,
     colIndex: number,
     value: string,
+    mapOverride?: Record<string, number>,
   ) {
+    const activeMap = mapOverride ?? columnMap;
     const nextRows = editedRows.map((row, idx) => {
       if (idx !== rowIndex) return row;
       const cloned = [...row];
@@ -558,7 +562,7 @@ export function GuidedImportWizard({
       rowIndex,
       rowNumber,
       rawCells,
-      columnMap,
+      columnMap: activeMap,
       peerRows,
       unitConversions: workbookUnitConversions,
       openingAllocations: workbookOpeningAllocations,
@@ -593,6 +597,62 @@ export function GuidedImportWizard({
         matchedId: updatedItem.matches[0]?.id ?? null,
       },
     }));
+  }
+
+  function ensureProfitCentreColumn(): {
+    colIdx: number;
+    nextMap: Record<string, number>;
+  } {
+    const existingIdx = columnMap["profitCentreName"];
+    if (existingIdx !== undefined && existingIdx >= 0) {
+      return { colIdx: existingIdx, nextMap: columnMap };
+    }
+    const maxRowLen = editedRows.reduce((m, r) => Math.max(m, r.length), 0);
+    const maxMapped = Object.values(columnMap).reduce(
+      (m, c) => (c >= 0 ? Math.max(m, c + 1) : m),
+      0,
+    );
+    const colIdx = Math.max(preview?.headers.length ?? 0, maxRowLen, maxMapped);
+    const nextMap = { ...columnMap, profitCentreName: colIdx };
+    setColumnMap(nextMap);
+    setPreview((prev) => {
+      if (!prev) return prev;
+      const nextHeaders = [...prev.headers];
+      while (nextHeaders.length < colIdx) {
+        nextHeaders.push(`Column ${nextHeaders.length + 1}`);
+      }
+      nextHeaders[colIdx] = "Profit Centre";
+      return { ...prev, headers: nextHeaders };
+    });
+    return { colIdx, nextMap };
+  }
+
+  async function handleProfitCentreChange(
+    rowIndex: number,
+    profitCentreName: string,
+  ) {
+    const { colIdx, nextMap } = ensureProfitCentreColumn();
+    await handleCellCommit(rowIndex, colIdx, profitCentreName, nextMap);
+  }
+
+  async function handleBulkAssignProfitCentre(
+    profitCentreName: string,
+    target: "unassigned" | "all",
+  ) {
+    const { colIdx, nextMap } = ensureProfitCentreColumn();
+    const nextRows = editedRows.map((row, idx) => {
+      const cloned = [...row];
+      while (cloned.length <= colIdx) cloned.push("");
+      const existingVal =
+        (cloned[colIdx] ?? "").trim() ||
+        (reviewResult?.rows[idx]?.values["profitCentreName"] ?? "").trim();
+      if (target === "all" || !existingVal) {
+        cloned[colIdx] = profitCentreName;
+      }
+      return cloned;
+    });
+    setEditedRows(nextRows);
+    await runServerValidation(nextRows, nextMap);
   }
 
   async function handleSaveOpeningAllocations(
@@ -1684,6 +1744,8 @@ export function GuidedImportWizard({
               entityType === "goods" ||
               entityType === "services"
             }
+            isCostCentreEntity={entityType === "cost_centres"}
+            availableProfitCentres={preview.availableProfitCentres}
             reconciliationsByRow={reconciliationsByRow}
             orphanAllocations={orphanOpeningAllocations}
             onOpenOpeningEditor={(rowNum) => setEditingOpeningRowNumber(rowNum)}
@@ -1692,6 +1754,12 @@ export function GuidedImportWizard({
             }
             onCellCommit={(rowIdx, colIdx, val) =>
               void handleCellCommit(rowIdx, colIdx, val)
+            }
+            onProfitCentreChange={(rowIdx, pcName) =>
+              void handleProfitCentreChange(rowIdx, pcName)
+            }
+            onBulkAssignProfitCentre={(pcName, target) =>
+              void handleBulkAssignProfitCentre(pcName, target)
             }
             onResolutionChange={(rowNumber, choice) =>
               setRowResolutions((prev) => ({
@@ -1879,7 +1947,8 @@ export function GuidedImportWizard({
           const rowName = (revRow.values["name"] ?? "").trim();
           const rowSku = (revRow.values["sku"] ?? "").trim();
           const isServ =
-            entityType === "services" || revRow.values["itemType"] === "service";
+            entityType === "services" ||
+            revRow.values["itemType"] === "service";
           const baseSym = (
             revRow.values["unit"] || (isServ ? "HRS" : "NOS")
           ).trim();
@@ -1912,7 +1981,9 @@ export function GuidedImportWizard({
               }
             }
           }
-          const godownSet = new Set<string>(preview?.availableGodownNames ?? []);
+          const godownSet = new Set<string>(
+            preview?.availableGodownNames ?? [],
+          );
           if (revRow.values["godown"]?.trim()) {
             godownSet.add(revRow.values["godown"].trim());
           }
@@ -1938,12 +2009,14 @@ export function GuidedImportWizard({
               summaryMfgDate={revRow.values["openingMfgDate"] ?? null}
               summaryExpiryDate={revRow.values["openingExpiryDate"] ?? null}
               batchTracking={
-                (revRow.values["batchTracking"] ?? "").toLowerCase() === "yes" ||
+                (revRow.values["batchTracking"] ?? "").toLowerCase() ===
+                  "yes" ||
                 (revRow.values["isBatchWise"] ?? "").toLowerCase() === "yes" ||
                 (revRow.values["expiryTracking"] ?? "").toLowerCase() === "yes"
               }
               expiryTracking={
-                (revRow.values["expiryTracking"] ?? "").toLowerCase() === "yes" ||
+                (revRow.values["expiryTracking"] ?? "").toLowerCase() ===
+                  "yes" ||
                 (revRow.values["trackExpiry"] ?? "").toLowerCase() === "yes"
               }
               unitOptions={itemUnitOptions}

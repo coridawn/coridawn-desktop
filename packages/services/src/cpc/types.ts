@@ -146,6 +146,7 @@ export interface CostCentreRow {
   parentId: string | null;
   code: string;
   name: string;
+  alias?: string | null;
   type: CostCentreType;
   ownerUserId: string | null;
   ownerUserName?: string | null;
@@ -172,6 +173,7 @@ export const createCostCentreSchema = z.object({
   parentId: z.string().uuid().optional().nullable(),
   code: z.string().trim().max(32).optional().nullable(),
   name: z.string().trim().min(1, "Enter a cost centre name.").max(120),
+  alias: z.string().trim().max(120).optional().nullable(),
   type: z.enum(COST_CENTRE_TYPES).optional().default("other"),
   ownerUserId: z.string().trim().optional().nullable(),
   defaultProfitCentreId: z.string().uuid().optional().nullable(),

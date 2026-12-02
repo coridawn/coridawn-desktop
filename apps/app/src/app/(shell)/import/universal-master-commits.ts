@@ -4,6 +4,7 @@ import type {
   CatalogWorkbookContext,
   CatalogWorkbookMode,
   MappableEntityType,
+  TemplateDepth,
   TransformRowsResult,
 } from "@indisoftpro/importers";
 import { sortHierarchicalImportRows } from "@indisoftpro/importers";
@@ -28,12 +29,12 @@ import {
   setLedgerOpeningBalance,
 } from "@indisoftpro/services/accounts";
 import {
-  createCostCategory,
-  createCostCentre,
+  commitUniversalCostCentreRows,
   createProfitCentre,
   listCostCategories,
   listCostCentres,
   listProfitCentres,
+  validateUniversalCostCentreRows,
 } from "@indisoftpro/services/cpc";
 import {
   DuplicateGuardError,
@@ -51,7 +52,10 @@ import {
 
 const dbSql = createSql();
 
-export function parseImportBoolean(raw: string | undefined, fallback: boolean): boolean {
+export function parseImportBoolean(
+  raw: string | undefined,
+  fallback: boolean,
+): boolean {
   const s = (raw ?? "").trim().toLowerCase();
   if (!s) return fallback;
   if (s === "yes" || s === "true" || s === "1" || s === "y") return true;
@@ -75,7 +79,8 @@ export async function resolveOrCreateGroupPath(
     let match = existingGroups.find(
       (g) =>
         g.name.trim().toLowerCase() === segLower &&
-        ((g.parentId ?? null) === parentId || (segments.length === 1 && !parentId)),
+        ((g.parentId ?? null) === parentId ||
+          (segments.length === 1 && !parentId)),
     );
     if (!match && segLower !== "primary") {
       match = await stockMasters
@@ -112,7 +117,8 @@ export async function resolveOrCreateCategoryPath(
     let match = existingCategories.find(
       (c) =>
         c.name.trim().toLowerCase() === segLower &&
-        ((c.parentId ?? null) === parentId || (segments.length === 1 && !parentId)),
+        ((c.parentId ?? null) === parentId ||
+          (segments.length === 1 && !parentId)),
     );
     if (!match) {
       match = await stockMasters
@@ -138,12 +144,14 @@ export function extractUnitConversionsFromImportRow(
   unitBySymbol: Map<string, UnitRow>,
   baseUnitId: string,
   extraSheetConversions: ReadonlyArray<WorkbookUnitConversionRow> = [],
-): Array<{
-  altUnitId: string;
-  factor: string;
-  role: ItemUnitRole;
-  sortOrder: number;
-}> | undefined {
+):
+  | Array<{
+      altUnitId: string;
+      factor: string;
+      role: ItemUnitRole;
+      sortOrder: number;
+    }>
+  | undefined {
   const out: Array<{
     altUnitId: string;
     factor: string;
@@ -207,31 +215,36 @@ export async function buildCatalogWorkbookContextForCompany(
       listProfitCentres(scope).catch(() => []),
     ]);
 
-  const [existingItems, existingConvs, existingOpeningSplits] = options.populated
-    ? await Promise.all([
-        stockMasters.listItems(scope),
-        stockMasters.listAllItemUnitConversions(scope),
-        withTenantTx(dbSql, scope.companyId, scope.userId, async (tx) => {
-          const rows = await tx
-            .select({
-              stockItemId: schema.stockOpening.stockItemId,
-              godownId: schema.stockOpening.godownId,
-              godownName: schema.stockOpening.godownName,
-              quantity: schema.stockOpening.quantity,
-              rate: schema.stockOpening.rate,
-              batchName: schema.stockOpening.batchName,
-              manufacturingDate: schema.stockOpening.manufacturingDate,
-              expiryDate: schema.stockOpening.expiryDate,
-            })
-            .from(schema.stockOpening)
-            .where(eq(schema.stockOpening.companyId, scope.companyId));
-          return rows;
-        }).catch(() => []),
-      ])
-    : [[], [], []];
+  const [existingItems, existingConvs, existingOpeningSplits] =
+    options.populated
+      ? await Promise.all([
+          stockMasters.listItems(scope),
+          stockMasters.listAllItemUnitConversions(scope),
+          withTenantTx(dbSql, scope.companyId, scope.userId, async (tx) => {
+            const rows = await tx
+              .select({
+                stockItemId: schema.stockOpening.stockItemId,
+                godownId: schema.stockOpening.godownId,
+                godownName: schema.stockOpening.godownName,
+                quantity: schema.stockOpening.quantity,
+                rate: schema.stockOpening.rate,
+                batchName: schema.stockOpening.batchName,
+                manufacturingDate: schema.stockOpening.manufacturingDate,
+                expiryDate: schema.stockOpening.expiryDate,
+              })
+              .from(schema.stockOpening)
+              .where(eq(schema.stockOpening.companyId, scope.companyId));
+            return rows;
+          }).catch(() => []),
+        ])
+      : [[], [], []];
 
-  const groupPathById = new Map(groups.map((g) => [g.id, g.fullPath || g.name]));
-  const catPathById = new Map(categories.map((c) => [c.id, c.fullPath || c.name]));
+  const groupPathById = new Map(
+    groups.map((g) => [g.id, g.fullPath || g.name]),
+  );
+  const catPathById = new Map(
+    categories.map((c) => [c.id, c.fullPath || c.name]),
+  );
   const unitSymById = new Map(units.map((u) => [u.id, u.symbol || u.name]));
   const godownNameById = new Map(godowns.map((g) => [g.id, g.name]));
   const ccNameById = new Map(costCentres.map((c) => [c.id, c.name]));
@@ -275,7 +288,9 @@ export async function buildCatalogWorkbookContextForCompany(
       allowDirectStock: g.allowDirectStock,
     })),
     costCentres: costCentres.map((c) => c.name),
-    profitCentres: profitCentres.map((p) => p.name),
+    profitCentres: profitCentres
+      .filter((p) => p.status !== "closed")
+      .map((p) => p.name),
     existingItems: existingItems.map((it) => {
       const cvs = convsByItem.get(it.id) ?? [];
       return {
@@ -286,7 +301,9 @@ export async function buildCatalogWorkbookContextForCompany(
           it.stockGroupName ??
           "Primary",
         categoryPath:
-          (it.stockCategoryId ? catPathById.get(it.stockCategoryId) : undefined) ??
+          (it.stockCategoryId
+            ? catPathById.get(it.stockCategoryId)
+            : undefined) ??
           it.stockCategoryName ??
           "",
         baseUnitSymbol:
@@ -300,7 +317,7 @@ export async function buildCatalogWorkbookContextForCompany(
         openingQuantity: it.openingQuantity ?? "0",
         openingRate: it.openingRate ?? "0.00",
         godownName: it.defaultGodownId
-          ? godownNameById.get(it.defaultGodownId) ?? ""
+          ? (godownNameById.get(it.defaultGodownId) ?? "")
           : "",
         sku: it.sku ?? "",
         alias: it.alias ?? "",
@@ -339,10 +356,10 @@ export async function buildCatalogWorkbookContextForCompany(
         reverseCharge: Boolean(it.reverseCharge),
         itcEligibility: it.itcEligibility ?? "eligible",
         defaultCostCentre: it.defaultCostCentreId
-          ? ccNameById.get(it.defaultCostCentreId) ?? ""
+          ? (ccNameById.get(it.defaultCostCentreId) ?? "")
           : "",
         defaultProfitCentre: it.defaultProfitCentreId
-          ? pcNameById.get(it.defaultProfitCentreId) ?? ""
+          ? (pcNameById.get(it.defaultProfitCentreId) ?? "")
           : "",
         mrp: it.mrp ?? "",
         description: it.description ?? "",
@@ -394,6 +411,7 @@ export async function loadCompanyTemplateLookups(scope: ReportScope) {
     stockGroups,
     stockCategories,
     godowns,
+    costCategories,
     costCentres,
     profitCentres,
   ] = await Promise.all([
@@ -402,6 +420,7 @@ export async function loadCompanyTemplateLookups(scope: ReportScope) {
     stockMasters.listStockGroups(scope).catch(() => []),
     stockMasters.listStockCategories(scope).catch(() => []),
     stockMasters.listGodowns(scope).catch(() => []),
+    listCostCategories(scope).catch(() => []),
     listCostCentres(scope).catch(() => []),
     listProfitCentres(scope).catch(() => []),
   ]);
@@ -414,6 +433,7 @@ export async function loadCompanyTemplateLookups(scope: ReportScope) {
     stockGroupsList: stockGroups,
     stockCategoriesList: stockCategories,
     godownsList: godowns,
+    costCategoriesList: costCategories,
     costCentresList: costCentres,
     profitCentresList: profitCentres,
     context: {
@@ -424,8 +444,11 @@ export async function loadCompanyTemplateLookups(scope: ReportScope) {
       godowns: godowns
         .filter((g) => g.allowDirectStock && g.isActive)
         .map((g) => g.name),
+      costCategories: costCategories.map((c) => c.name),
       costCentres: costCentres.map((c) => c.name),
-      profitCentres: profitCentres.map((p) => p.name),
+      profitCentres: profitCentres
+        .filter((p) => p.status !== "closed")
+        .map((p) => p.name),
       ledgers: Array.from(new Set(ledgers)).slice(0, 300),
     },
   };
@@ -434,37 +457,42 @@ export async function loadCompanyTemplateLookups(scope: ReportScope) {
 export async function buildPrefilledRowsForMaster(
   scope: ReportScope,
   entityType: MappableEntityType,
+  templateDepth: TemplateDepth = "basic",
 ): Promise<string[][] | undefined> {
   const stockMasters = createStockMasters();
   const partyService = createPartyService();
 
   if (entityType === "parties") {
     const parties = await partyService.listParties(scope).catch(() => []);
-    return parties.slice(0, 500).map((p) => [
-      p.name,
-      p.side === "creditor" ? "Sundry Creditors" : "Sundry Debtors",
-      p.gstin ?? "",
-      p.pan ?? "",
-      p.phone ?? "",
-      p.email ?? "",
-      "",
-      p.openingBalance ?? "0.00",
-      p.openingBalanceType ?? "Dr",
-    ]);
+    return parties
+      .slice(0, 500)
+      .map((p) => [
+        p.name,
+        p.side === "creditor" ? "Sundry Creditors" : "Sundry Debtors",
+        p.gstin ?? "",
+        p.pan ?? "",
+        p.phone ?? "",
+        p.email ?? "",
+        "",
+        p.openingBalance ?? "0.00",
+        p.openingBalanceType ?? "Dr",
+      ]);
   }
   if (entityType === "units") {
     const units = await stockMasters.listUnits(scope).catch(() => []);
-    return units.slice(0, 500).map((u) => [
-      u.name,
-      u.symbol ?? u.name,
-      u.uqc ?? "OTH",
-      u.isSimple ? "simple" : "compound",
-      String(u.decimalPlaces),
-      u.baseUnit ?? "",
-      u.conversion ?? "",
-      u.additionalUnit ?? "",
-      u.isActive ? "Yes" : "No",
-    ]);
+    return units
+      .slice(0, 500)
+      .map((u) => [
+        u.name,
+        u.symbol ?? u.name,
+        u.uqc ?? "OTH",
+        u.isSimple ? "simple" : "compound",
+        String(u.decimalPlaces),
+        u.baseUnit ?? "",
+        u.conversion ?? "",
+        u.additionalUnit ?? "",
+        u.isActive ? "Yes" : "No",
+      ]);
   }
   if (entityType === "stock_groups") {
     const groups = await stockMasters.listStockGroups(scope).catch(() => []);
@@ -485,38 +513,46 @@ export async function buildPrefilledRowsForMaster(
   }
   if (entityType === "stock_categories") {
     const cats = await stockMasters.listStockCategories(scope).catch(() => []);
-    return cats.slice(0, 500).map((c) => [
-      c.name,
-      c.parentName ?? "",
-      c.alias ?? "",
-      c.description ?? "",
-      c.isActive ? "Yes" : "No",
-    ]);
+    return cats
+      .slice(0, 500)
+      .map((c) => [
+        c.name,
+        c.parentName ?? "",
+        c.alias ?? "",
+        c.description ?? "",
+        c.isActive ? "Yes" : "No",
+      ]);
   }
   if (entityType === "godowns") {
     const godowns = await stockMasters.listGodowns(scope).catch(() => []);
-    return godowns.slice(0, 500).map((g) => [
-      g.name,
-      g.code ?? "",
-      g.alias ?? "",
-      g.parentName ?? "",
-      g.godownType,
-      g.allowDirectStock ? "Yes" : "No",
-      g.includeInStockReports ? "Yes" : "No",
-      g.includeInAvailableStock ? "Yes" : "No",
-      g.rollupToParentReports ? "Yes" : "No",
-      g.isDefault ? "Yes" : "No",
-      g.branchGstin ?? "",
-      g.address ?? "",
-      g.city ?? "",
-      g.stateCode ?? "",
-      g.pincode ?? "",
-      g.managerName ?? "",
-      g.contactPhone ?? "",
-      g.isActive ? "Yes" : "No",
-    ]);
+    return godowns
+      .slice(0, 500)
+      .map((g) => [
+        g.name,
+        g.code ?? "",
+        g.alias ?? "",
+        g.parentName ?? "",
+        g.godownType,
+        g.allowDirectStock ? "Yes" : "No",
+        g.includeInStockReports ? "Yes" : "No",
+        g.includeInAvailableStock ? "Yes" : "No",
+        g.rollupToParentReports ? "Yes" : "No",
+        g.isDefault ? "Yes" : "No",
+        g.branchGstin ?? "",
+        g.address ?? "",
+        g.city ?? "",
+        g.stateCode ?? "",
+        g.pincode ?? "",
+        g.managerName ?? "",
+        g.contactPhone ?? "",
+        g.isActive ? "Yes" : "No",
+      ]);
   }
-  if (entityType === "items" || entityType === "goods" || entityType === "services") {
+  if (
+    entityType === "items" ||
+    entityType === "goods" ||
+    entityType === "services"
+  ) {
     const [items, units, groups] = await Promise.all([
       stockMasters.listItems(scope).catch(() => []),
       stockMasters.listUnits(scope).catch(() => []),
@@ -530,17 +566,20 @@ export async function buildPrefilledRowsForMaster(
         : entityType === "services"
           ? items.filter((i) => i.itemType === "service")
           : items;
-    return filtered.slice(0, 500).map((it) => [
-      it.name,
-      (it.unitId ? unitById.get(it.unitId) : undefined) ?? "NOS",
-      (it.stockGroupId ? groupById.get(it.stockGroupId) : undefined) ?? "Primary",
-      it.hsnSac ?? "",
-      it.gstRate ?? "0",
-      it.sellingPrice ?? "0.00",
-      it.buyingPrice ?? it.openingRate ?? "0.00",
-      it.openingQuantity ?? "0",
-      "",
-    ]);
+    return filtered
+      .slice(0, 500)
+      .map((it) => [
+        it.name,
+        (it.unitId ? unitById.get(it.unitId) : undefined) ?? "NOS",
+        (it.stockGroupId ? groupById.get(it.stockGroupId) : undefined) ??
+          "Primary",
+        it.hsnSac ?? "",
+        it.gstRate ?? "0",
+        it.sellingPrice ?? "0.00",
+        it.buyingPrice ?? it.openingRate ?? "0.00",
+        it.openingQuantity ?? "0",
+        "",
+      ]);
   }
   if (entityType === "opening_balances" || entityType === "ledgers") {
     const accountGroups = await listAccountMasters(scope).catch(() => []);
@@ -561,28 +600,54 @@ export async function buildPrefilledRowsForMaster(
   if (entityType === "account_groups") {
     const accountGroups = await listAccountMasters(scope).catch(() => []);
     const byId = new Map(accountGroups.map((g) => [g.id, g.name]));
-    return accountGroups.slice(0, 500).map((g) => [
-      g.name,
-      g.parentId ? (byId.get(g.parentId) ?? "") : "",
-      g.nature,
-    ]);
+    return accountGroups
+      .slice(0, 500)
+      .map((g) => [
+        g.name,
+        g.parentId ? (byId.get(g.parentId) ?? "") : "",
+        g.nature,
+      ]);
   }
   if (entityType === "cost_centres") {
     const ccs = await listCostCentres(scope).catch(() => []);
     const byId = new Map(ccs.map((c) => [c.id, c.name]));
-    return ccs.slice(0, 500).map((c) => [
-      c.name,
-      c.categoryName ?? "Primary Cost Category",
-      c.parentId ? (byId.get(c.parentId) ?? "") : "",
-    ]);
+    return ccs
+      .slice(0, 500)
+      .map((c) =>
+        templateDepth === "advanced"
+          ? [
+              c.name,
+              c.defaultProfitCentreName ?? "",
+              c.categoryName ?? "Primary Cost Category",
+              c.parentId ? (byId.get(c.parentId) ?? "") : "",
+              c.code ?? "",
+              c.alias ?? "",
+              c.type ?? "other",
+              c.status ?? "active",
+              c.validFrom ?? "",
+              c.validTo ?? "",
+              c.budgetControlMode ?? "",
+              String(c.sortOrder ?? 0),
+              c.ownerUserEmail ?? "",
+              c.notes ?? "",
+            ]
+          : [
+              c.name,
+              c.defaultProfitCentreName ?? "",
+              c.categoryName ?? "Primary Cost Category",
+              c.parentId ? (byId.get(c.parentId) ?? "") : "",
+              c.code ?? "",
+              c.type ?? "other",
+              c.status ?? "active",
+            ],
+      );
   }
   if (entityType === "profit_centres") {
     const pcs = await listProfitCentres(scope).catch(() => []);
     const byId = new Map(pcs.map((p) => [p.id, p.name]));
-    return pcs.slice(0, 500).map((p) => [
-      p.name,
-      p.parentId ? (byId.get(p.parentId) ?? "") : "",
-    ]);
+    return pcs
+      .slice(0, 500)
+      .map((p) => [p.name, p.parentId ? (byId.get(p.parentId) ?? "") : ""]);
   }
   return undefined;
 }
@@ -605,9 +670,15 @@ export async function loadExistingNamesAndValidateHierarchy(
   let existingNames: string[] = [];
 
   if (entityType === "parties") {
-    const parties = await createPartyService().listParties(scope).catch(() => []);
+    const parties = await createPartyService()
+      .listParties(scope)
+      .catch(() => []);
     existingNames = parties.map((p) => p.name.trim().toLowerCase());
-  } else if (entityType === "items" || entityType === "goods" || entityType === "services") {
+  } else if (
+    entityType === "items" ||
+    entityType === "goods" ||
+    entityType === "services"
+  ) {
     const items = await stockMasters.listItems(scope).catch(() => []);
     existingNames = items.map((i) => i.name.trim().toLowerCase());
   } else if (entityType === "units") {
@@ -624,7 +695,9 @@ export async function loadExistingNamesAndValidateHierarchy(
     existingNames = godowns.map((g) => g.name.trim().toLowerCase());
   } else if (entityType === "opening_balances" || entityType === "ledgers") {
     const groups = await listAccountMasters(scope).catch(() => []);
-    existingNames = groups.flatMap((g) => g.ledgers.map((l) => l.name.trim().toLowerCase()));
+    existingNames = groups.flatMap((g) =>
+      g.ledgers.map((l) => l.name.trim().toLowerCase()),
+    );
   } else if (entityType === "account_groups") {
     const groups = await listAccountMasters(scope).catch(() => []);
     existingNames = groups.map((g) => g.name.trim().toLowerCase());
@@ -639,7 +712,10 @@ export async function loadExistingNamesAndValidateHierarchy(
   let nextValidation = validation;
 
   // Cycle check on preview for hierarchical masters
-  if (HIERARCHICAL_ENTITIES.has(entityType) && validation.validRows.length > 0) {
+  if (
+    HIERARCHICAL_ENTITIES.has(entityType) &&
+    validation.validRows.length > 0
+  ) {
     const sorted = sortHierarchicalImportRows(
       validation.validRows.map((r) => ({
         rowNumber: r.rowNumber,
@@ -649,7 +725,9 @@ export async function loadExistingNamesAndValidateHierarchy(
       })),
     );
     if (sorted.cycleRows.length > 0) {
-      const cycleRowNums = new Map(sorted.cycleRows.map((c) => [c.rowNumber, c.reason]));
+      const cycleRowNums = new Map(
+        sorted.cycleRows.map((c) => [c.rowNumber, c.reason]),
+      );
       const keptValid = [];
       const movedInvalid = [...validation.invalidRows];
       for (const r of validation.validRows) {
@@ -763,6 +841,23 @@ export async function validateItemsForImport(
   const errorsByRow = new Map<number, string[]>();
   const warningsByRow = new Map<number, string[]>();
   const reconciliationsByRow: Record<number, OpeningReconciliationResult> = {};
+  if (entityType === "cost_centres") {
+    if (rows.length === 0) {
+      return {
+        errorsByRow,
+        warningsByRow,
+        reconciliationsByRow,
+        orphanAllocations: [],
+      };
+    }
+    const ccValidation = await validateUniversalCostCentreRows(scope, rows);
+    return {
+      errorsByRow: ccValidation.errorsByRow,
+      warningsByRow: ccValidation.warningsByRow,
+      reconciliationsByRow,
+      orphanAllocations: [],
+    };
+  }
   if (
     (entityType !== "items" &&
       entityType !== "goods" &&
@@ -821,7 +916,11 @@ export async function validateItemsForImport(
         rowErrs.push(
           `Row ${r.rowNumber}: Godown "${matched.name}" is container-only or inactive and cannot hold direct stock.`,
         );
-      } else if (!gName && Number(r.values["quantity"] ?? "0") > 0 && effectiveIsMultiGodown) {
+      } else if (
+        !gName &&
+        Number(r.values["quantity"] ?? "0") > 0 &&
+        effectiveIsMultiGodown
+      ) {
         rowErrs.push(
           `Row ${r.rowNumber}: Select a godown for every opening stock row with quantity > 0.`,
         );
@@ -832,9 +931,7 @@ export async function validateItemsForImport(
 
     const isService =
       entityType === "services" || r.values["itemType"] === "service";
-    const baseSym = (
-      r.values["unit"] || (isService ? "HRS" : "NOS")
-    ).trim();
+    const baseSym = (r.values["unit"] || (isService ? "HRS" : "NOS")).trim();
     const matchedSheetConvs = matchWorkbookRowsByItem(
       sheetConvs,
       itemName,
@@ -916,8 +1013,13 @@ export async function validateItemsForImport(
     // Enforce Godown direct-stock & multi-godown rules on every resolved allocation
     for (const alloc of reconcile.resolvedAllocations) {
       const allocG = alloc.godownName.trim();
-      const matchedAllocG = allocG ? byName.get(allocG.toLowerCase()) : undefined;
-      if (matchedAllocG && (!matchedAllocG.allowDirectStock || !matchedAllocG.isActive)) {
+      const matchedAllocG = allocG
+        ? byName.get(allocG.toLowerCase())
+        : undefined;
+      if (
+        matchedAllocG &&
+        (!matchedAllocG.allowDirectStock || !matchedAllocG.isActive)
+      ) {
         rowErrs.push(
           `Row ${r.rowNumber}: Godown "${matchedAllocG.name}" is container-only or inactive and cannot hold direct stock.`,
         );
@@ -933,8 +1035,10 @@ export async function validateItemsForImport(
       }
     }
 
-    if (rowErrs.length > 0) errorsByRow.set(r.rowNumber, Array.from(new Set(rowErrs)));
-    if (rowWarns.length > 0) warningsByRow.set(r.rowNumber, Array.from(new Set(rowWarns)));
+    if (rowErrs.length > 0)
+      errorsByRow.set(r.rowNumber, Array.from(new Set(rowErrs)));
+    if (rowWarns.length > 0)
+      warningsByRow.set(r.rowNumber, Array.from(new Set(rowWarns)));
   }
 
   const orphanAllocations =
@@ -1091,7 +1195,11 @@ export async function commitExtendedMasterRows(params: {
     errors: string[];
   }> = [];
 
-  const captureRowError = (rowNumber: number, fallbackLabel: string, err: unknown): boolean => {
+  const captureRowError = (
+    rowNumber: number,
+    fallbackLabel: string,
+    err: unknown,
+  ): boolean => {
     if (err instanceof DuplicateGuardError) {
       skipped += 1;
       errorRows.push({
@@ -1128,7 +1236,8 @@ export async function commitExtendedMasterRows(params: {
       const dp = Number.parseInt(row.values["decimalPlaces"] || "2", 10);
       const baseSym = (row.values["baseUnit"] ?? "").trim().toLowerCase();
       const secSym = (row.values["secondaryUnit"] ?? "").trim().toLowerCase();
-      const existing = byKey.get(name.toLowerCase()) ?? byKey.get(symbol.toLowerCase());
+      const existing =
+        byKey.get(name.toLowerCase()) ?? byKey.get(symbol.toLowerCase());
       const policy = resolveImportRowPolicy({
         resolution: rowResolutions?.[row.rowNumber],
         existingId: existing?.id,
@@ -1162,8 +1271,8 @@ export async function commitExtendedMasterRows(params: {
           uqc: row.values["uqc"] || "OTH",
           isSimple,
           decimalPlaces: Number.isNaN(dp) ? 2 : dp,
-          baseUnitId: baseSym ? byKey.get(baseSym)?.id ?? null : null,
-          secondaryUnitId: secSym ? byKey.get(secSym)?.id ?? null : null,
+          baseUnitId: baseSym ? (byKey.get(baseSym)?.id ?? null) : null,
+          secondaryUnitId: secSym ? (byKey.get(secSym)?.id ?? null) : null,
           baseUnit: row.values["baseUnit"] || null,
           additionalUnit: row.values["secondaryUnit"] || null,
           conversion: row.values["conversion"] || null,
@@ -1183,7 +1292,9 @@ export async function commitExtendedMasterRows(params: {
     }
   } else if (entityType === "stock_groups") {
     const existingGroups = await stockMasters.listStockGroups(scope);
-    const byName = new Map(existingGroups.map((g) => [g.name.trim().toLowerCase(), g]));
+    const byName = new Map(
+      existingGroups.map((g) => [g.name.trim().toLowerCase(), g]),
+    );
     const topo = sortHierarchicalImportRows(
       validRows.map((r) => ({
         rowNumber: r.rowNumber,
@@ -1201,7 +1312,7 @@ export async function commitExtendedMasterRows(params: {
       const name = node.name.trim();
       if (!name) continue;
       const parentId = node.parentName
-        ? byName.get(node.parentName.trim().toLowerCase())?.id ?? null
+        ? (byName.get(node.parentName.trim().toLowerCase())?.id ?? null)
         : null;
       const existing = byName.get(name.toLowerCase());
       const policy = resolveImportRowPolicy({
@@ -1253,7 +1364,9 @@ export async function commitExtendedMasterRows(params: {
     }
   } else if (entityType === "stock_categories") {
     const existingCats = await stockMasters.listStockCategories(scope);
-    const byName = new Map(existingCats.map((c) => [c.name.trim().toLowerCase(), c]));
+    const byName = new Map(
+      existingCats.map((c) => [c.name.trim().toLowerCase(), c]),
+    );
     const topo = sortHierarchicalImportRows(
       validRows.map((r) => ({
         rowNumber: r.rowNumber,
@@ -1271,7 +1384,7 @@ export async function commitExtendedMasterRows(params: {
       const name = node.name.trim();
       if (!name) continue;
       const parentId = node.parentName
-        ? byName.get(node.parentName.trim().toLowerCase())?.id ?? null
+        ? (byName.get(node.parentName.trim().toLowerCase())?.id ?? null)
         : null;
       const existing = byName.get(name.toLowerCase());
       const policy = resolveImportRowPolicy({
@@ -1336,10 +1449,12 @@ export async function commitExtendedMasterRows(params: {
       const name = node.name.trim();
       if (!name) continue;
       const parentId = node.parentName
-        ? byName.get(node.parentName.trim().toLowerCase())?.id ?? null
+        ? (byName.get(node.parentName.trim().toLowerCase())?.id ?? null)
         : null;
       const rawType = (row.values["godownType"] || "standard").toLowerCase();
-      const godownType: GodownType = GODOWN_TYPES.includes(rawType as GodownType)
+      const godownType: GodownType = GODOWN_TYPES.includes(
+        rawType as GodownType,
+      )
         ? (rawType as GodownType)
         : "standard";
       const existing = byName.get(name.toLowerCase());
@@ -1442,7 +1557,9 @@ export async function commitExtendedMasterRows(params: {
       const parentId = parentEntry?.id ?? groups[0]?.id;
       if (!parentId) {
         skipped += 1;
-        warnings.push(`Row ${row.rowNumber}: Could not resolve parent group for "${name}".`);
+        warnings.push(
+          `Row ${row.rowNumber}: Could not resolve parent group for "${name}".`,
+        );
         continue;
       }
       const createdAg = await createAccountGroup(scope, {
@@ -1471,7 +1588,8 @@ export async function commitExtendedMasterRows(params: {
         ledgerByName.set(l.name.trim().toLowerCase(), l.id);
       }
     }
-    const fallbackGroupId = groupByName.get("indirect expenses") ?? groups[0]?.id;
+    const fallbackGroupId =
+      groupByName.get("indirect expenses") ?? groups[0]?.id;
     for (const row of validRows) {
       const name = (row.values["name"] ?? "").trim();
       if (!name) continue;
@@ -1530,7 +1648,9 @@ export async function commitExtendedMasterRows(params: {
         if (!code || !desc) continue;
         const rate = row.values["gstRate"] || "0.00";
         const cess = row.values["cessRate"] || "0.00";
-        const effFrom = /^\d{4}-\d{2}-\d{2}$/.test(row.values["effectiveFrom"] ?? "")
+        const effFrom = /^\d{4}-\d{2}-\d{2}$/.test(
+          row.values["effectiveFrom"] ?? "",
+        )
           ? row.values["effectiveFrom"]!
           : scope.period.from;
         await tx.insert(schema.taxRate).values({
@@ -1549,12 +1669,15 @@ export async function commitExtendedMasterRows(params: {
       }
     });
   } else if (entityType === "cost_centres") {
-    const [categories, existingCcs] = await Promise.all([
-      listCostCategories(scope),
-      listCostCentres(scope),
-    ]);
-    const catByName = new Map(categories.map((c) => [c.name.trim().toLowerCase(), c.id]));
-    const ccByName = new Map(existingCcs.map((c) => [c.name.trim().toLowerCase(), c.id]));
+    const existingCcs = await listCostCentres(scope);
+    const existingByName = new Map(
+      existingCcs.map((c) => [c.name.trim().toLowerCase(), c]),
+    );
+    const existingByCode = new Map(
+      existingCcs
+        .filter((c) => c.code.trim().length > 0)
+        .map((c) => [c.code.trim().toLowerCase(), c]),
+    );
     const topo = sortHierarchicalImportRows(
       validRows.map((r) => ({
         rowNumber: r.rowNumber,
@@ -1565,45 +1688,39 @@ export async function commitExtendedMasterRows(params: {
     );
     if (topo.cycleRows.length > 0) throw new Error(topo.cycleRows[0]!.reason);
 
-    for (const node of topo.ordered) {
-      const row = node.payload;
-      const name = node.name.trim();
-      if (!name) continue;
-      if (ccByName.has(name.toLowerCase())) {
-        skipped += 1;
-        continue;
-      }
-      const catName = (row.values["categoryName"] || "Departments").trim();
-      let categoryId = catByName.get(catName.toLowerCase());
-      if (!categoryId) {
-        const catCode =
-          catName
-            .toUpperCase()
-            .replace(/[^A-Z0-9]+/g, "_")
-            .replace(/^_+|_+$/g, "")
-            .slice(0, 24) || "CATEGORY";
-        const createdCat = await createCostCategory(scope, {
-          code: catCode,
-          name: catName,
+    const ccResult = await commitUniversalCostCentreRows(scope, {
+      orderedRows: topo.ordered.map((node) => {
+        const row = node.payload;
+        const nameKey = (row.values["name"] ?? "").trim().toLowerCase();
+        const codeKey = (row.values["code"] ?? "").trim().toLowerCase();
+        const existing =
+          existingByName.get(nameKey) ??
+          (codeKey ? existingByCode.get(codeKey) : undefined);
+        const policy = resolveImportRowPolicy({
+          resolution: rowResolutions?.[row.rowNumber],
+          existingId: existing?.id,
+          duplicateMode,
         });
-        categoryId = createdCat.id;
-        catByName.set(catName.toLowerCase(), categoryId);
-      }
-      const parentId = node.parentName
-        ? ccByName.get(node.parentName.trim().toLowerCase()) ?? null
-        : null;
-      const createdCc = await createCostCentre(scope, {
-        name,
-        categoryId,
-        parentId,
-        code: row.values["code"] || undefined,
-      });
-      ccByName.set(name.toLowerCase(), createdCc.id);
-      created += 1;
-    }
+        return {
+          rowNumber: row.rowNumber,
+          values: row.values,
+          action: policy.action,
+          targetId: policy.targetId,
+        };
+      }),
+      duplicateMode,
+      rawRowsByNumber,
+    });
+    created += ccResult.created;
+    updated += ccResult.updated;
+    skipped += ccResult.skipped;
+    warnings.push(...ccResult.warnings);
+    errorRows.push(...ccResult.errorRows);
   } else if (entityType === "profit_centres") {
     const existingPcs = await listProfitCentres(scope);
-    const pcByName = new Map(existingPcs.map((p) => [p.name.trim().toLowerCase(), p.id]));
+    const pcByName = new Map(
+      existingPcs.map((p) => [p.name.trim().toLowerCase(), p.id]),
+    );
     const topo = sortHierarchicalImportRows(
       validRows.map((r) => ({
         rowNumber: r.rowNumber,
@@ -1623,7 +1740,7 @@ export async function commitExtendedMasterRows(params: {
         continue;
       }
       const parentId = node.parentName
-        ? pcByName.get(node.parentName.trim().toLowerCase()) ?? null
+        ? (pcByName.get(node.parentName.trim().toLowerCase()) ?? null)
         : null;
       const createdPc = await createProfitCentre(scope, {
         name,
@@ -1691,7 +1808,9 @@ export async function commitExtendedMasterRows(params: {
       qtyPositive: boolean,
     ) => {
       const trimmed = gName.trim();
-      let matched = trimmed ? godownByName.get(trimmed.toLowerCase()) : undefined;
+      let matched = trimmed
+        ? godownByName.get(trimmed.toLowerCase())
+        : undefined;
       if (matched && (!matched.allowDirectStock || !matched.isActive)) {
         throw new Error(
           `Row ${rowNumber}: Cannot assign opening stock to container-only or inactive godown "${matched.name}".`,
@@ -1740,7 +1859,8 @@ export async function commitExtendedMasterRows(params: {
       const name = (row.values["name"] ?? "").trim();
       if (!name) continue;
       const skuRaw = (row.values["sku"] ?? "").trim();
-      const isService = entityType === "services" || row.values["itemType"] === "service";
+      const isService =
+        entityType === "services" || row.values["itemType"] === "service";
       const unitSymbol = (row.values["unit"] || (isService ? "HRS" : "NOS"))
         .trim()
         .toUpperCase();
@@ -1806,7 +1926,8 @@ export async function commitExtendedMasterRows(params: {
         isService,
         baseUnitSymbol: unitSymbol,
         summaryQty: row.values["openingQty"] ?? "0.0000",
-        summaryRate: row.values["openingRate"] ?? row.values["buyingPrice"] ?? "0.00",
+        summaryRate:
+          row.values["openingRate"] ?? row.values["buyingPrice"] ?? "0.00",
         summaryGodown,
         summaryBatch: row.values["openingBatch"],
         summaryMfgDate: row.values["openingMfgDate"],
@@ -1884,7 +2005,9 @@ export async function commitExtendedMasterRows(params: {
           Number(alloc.baseQuantity) > 0,
         );
         if (!matchedGodown && gRow) matchedGodown = gRow;
-        const allocUnitSym = (alloc.unitSymbol ?? unitSymbol).trim().toUpperCase();
+        const allocUnitSym = (alloc.unitSymbol ?? unitSymbol)
+          .trim()
+          .toUpperCase();
         const allocUnitRow = unitBySymbol.get(allocUnitSym) ?? unit;
         resolvedOpeningBalances.push({
           godownId: gRow?.id ?? null,
@@ -1955,9 +2078,7 @@ export async function commitExtendedMasterRows(params: {
             defPurchaseUnitRow?.name ??
             unit.symbol ??
             unit.name),
-        defaultSalesUnitId: isService
-          ? null
-          : (defSalesUnitRow?.id ?? unit.id),
+        defaultSalesUnitId: isService ? null : (defSalesUnitRow?.id ?? unit.id),
         defaultSalesUnit: isService
           ? null
           : (defSalesUnitRow?.symbol ??
@@ -2037,7 +2158,9 @@ export async function commitExtendedMasterRows(params: {
     }
   } else if (entityType === "price_lists") {
     const items = await stockMasters.listItems(scope);
-    const itemByName = new Map(items.map((i) => [i.name.trim().toLowerCase(), i]));
+    const itemByName = new Map(
+      items.map((i) => [i.name.trim().toLowerCase(), i]),
+    );
 
     await withTenantTx(dbSql, scope.companyId, scope.userId, async (tx) => {
       const existingPls = await tx
@@ -2059,7 +2182,9 @@ export async function commitExtendedMasterRows(params: {
             .values({
               companyId: scope.companyId,
               name: levelName,
-              applicableFrom: /^\d{4}-\d{2}-\d{2}$/.test(row.values["effectiveFrom"] ?? "")
+              applicableFrom: /^\d{4}-\d{2}-\d{2}$/.test(
+                row.values["effectiveFrom"] ?? "",
+              )
                 ? row.values["effectiveFrom"]!
                 : scope.period.from,
               isActive: true,
@@ -2079,7 +2204,9 @@ export async function commitExtendedMasterRows(params: {
           discountPercent: row.values["discountPercent"]
             ? new Decimal(row.values["discountPercent"]).toFixed(2)
             : null,
-          applicableFrom: /^\d{4}-\d{2}-\d{2}$/.test(row.values["effectiveFrom"] ?? "")
+          applicableFrom: /^\d{4}-\d{2}-\d{2}$/.test(
+            row.values["effectiveFrom"] ?? "",
+          )
             ? row.values["effectiveFrom"]!
             : null,
           importJobId: jobId,
@@ -2092,7 +2219,9 @@ export async function commitExtendedMasterRows(params: {
       stockMasters.listItems(scope),
       stockMasters.listGodowns(scope),
     ]);
-    const itemByName = new Map(items.map((i) => [i.name.trim().toLowerCase(), i]));
+    const itemByName = new Map(
+      items.map((i) => [i.name.trim().toLowerCase(), i]),
+    );
     const godownByName = new Map(
       godowns.map((g) => [g.name.trim().toLowerCase(), g]),
     );
@@ -2102,7 +2231,11 @@ export async function commitExtendedMasterRows(params: {
       {
         itemLabel: string;
         defaultRate: string;
-        rows: Array<{ godownId: string | null; quantity: string; rate: string }>;
+        rows: Array<{
+          godownId: string | null;
+          quantity: string;
+          rate: string;
+        }>;
       }
     >();
 
@@ -2112,7 +2245,9 @@ export async function commitExtendedMasterRows(params: {
       const item = itemByName.get(itemName.toLowerCase());
       const godown = godownByName.get(godownName.toLowerCase());
       if (!item) {
-        throw new Error(`Row ${row.rowNumber}: Item "${itemName}" was not found.`);
+        throw new Error(
+          `Row ${row.rowNumber}: Item "${itemName}" was not found.`,
+        );
       }
       if (item.itemType === "service") {
         throw new Error(
@@ -2120,7 +2255,9 @@ export async function commitExtendedMasterRows(params: {
         );
       }
       if (!godown) {
-        throw new Error(`Row ${row.rowNumber}: Godown "${godownName}" was not found.`);
+        throw new Error(
+          `Row ${row.rowNumber}: Godown "${godownName}" was not found.`,
+        );
       }
       if (!godown.allowDirectStock || !godown.isActive) {
         throw new Error(

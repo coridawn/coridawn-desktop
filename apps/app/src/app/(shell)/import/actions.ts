@@ -129,7 +129,7 @@ export async function listRecentImportJobsAction(): Promise<
 }
 
 export async function downloadImportTemplateAction(
-  kind: ImportTemplateKind,
+  kind: ImportTemplateKind | "cost_centres",
 ): Promise<ActionResult<{ filename: string; csv: string }>> {
   const gate = await readGate();
   if (!gate.ok) return { ok: false, error: gate.error };
@@ -552,8 +552,7 @@ export async function rollbackImportJobAction(jobId: string): Promise<
           changes: {
             reversedVouchers,
             deletedDrafts,
-            removedAccounts:
-              removedAccountsRes.length + extraRemovedAccounts,
+            removedAccounts: removedAccountsRes.length + extraRemovedAccounts,
             removedItems: removedItemsRes.length,
           },
         });
@@ -634,13 +633,24 @@ export interface UniversalImportPreviewData {
   workbookOpeningAllocations?: WorkbookOpeningAllocationRow[];
   availableGodownNames?: string[];
   availableUnitSymbols?: string[];
+  availableProfitCentres?: Array<{
+    id: string;
+    name: string;
+    code: string;
+    status: string;
+  }>;
 }
 
 export async function downloadCatalogWorkbookAction(input: {
   mode: CatalogWorkbookMode;
   populated?: boolean;
 }): Promise<
-  ActionResult<{ filename: string; base64: string; catalogHash: string; cacheHit: boolean }>
+  ActionResult<{
+    filename: string;
+    base64: string;
+    catalogHash: string;
+    cacheHit: boolean;
+  }>
 > {
   const gate = await readGate();
   if (!gate.ok) return { ok: false, error: gate.error };
@@ -690,7 +700,11 @@ export async function downloadSmartXlsxTemplateAction(
     const lookups = await loadCompanyTemplateLookups(gate.scope);
     const existingRows =
       mode === "prefilled"
-        ? await buildPrefilledRowsForMaster(gate.scope, entityType)
+        ? await buildPrefilledRowsForMaster(
+            gate.scope,
+            entityType,
+            templateDepth,
+          )
         : undefined;
 
     const companyName =
@@ -792,7 +806,10 @@ export async function validateImportRowsAction(input: {
           .join(", ")}).`,
       );
     }
-    if (validationRes.errorsByRow.size > 0 || validationRes.warningsByRow.size > 0) {
+    if (
+      validationRes.errorsByRow.size > 0 ||
+      validationRes.warningsByRow.size > 0
+    ) {
       const keptValid = [];
       const movedInvalid = [...transformed.invalidRows];
       for (const r of transformed.validRows) {
@@ -1009,7 +1026,9 @@ export async function revalidateImportRowAction(input: {
     return {
       ok: false,
       error:
-        err instanceof Error ? err.message : "Could not re-validate edited row.",
+        err instanceof Error
+          ? err.message
+          : "Could not re-validate edited row.",
     };
   }
 }
@@ -1189,7 +1208,8 @@ export async function previewUniversalImportAction(input: {
     const companyLookups =
       input.entityType === "items" ||
       input.entityType === "goods" ||
-      input.entityType === "services"
+      input.entityType === "services" ||
+      input.entityType === "cost_centres"
         ? await loadCompanyTemplateLookups(gate.scope)
         : null;
     if (catalogWarnings.length > 0) {
@@ -1217,6 +1237,14 @@ export async function previewUniversalImportAction(input: {
         workbookOpeningAllocations,
         availableGodownNames: companyLookups?.context.godowns,
         availableUnitSymbols: companyLookups?.context.units,
+        availableProfitCentres: companyLookups?.profitCentresList
+          .filter((p) => p.status !== "closed")
+          .map((p) => ({
+            id: p.id,
+            name: p.name,
+            code: p.code,
+            status: p.status,
+          })),
       },
     };
   } catch (err) {
@@ -1338,7 +1366,9 @@ export async function commitUniversalImportAction(input: {
             created: meta.summary?.created ?? 0,
             updated: meta.summary?.updated ?? 0,
             skipped: meta.summary?.skipped ?? 0,
-            warnings: ["Idempotent replay: returned previously committed batch."],
+            warnings: [
+              "Idempotent replay: returned previously committed batch.",
+            ],
             errorRows: [],
           },
         };
@@ -1393,13 +1423,9 @@ export async function commitUniversalImportAction(input: {
               status: "running",
               stage: "committing",
               totalMasters:
-                input.entityType === "vouchers"
-                  ? "0"
-                  : String(rawRows.length),
+                input.entityType === "vouchers" ? "0" : String(rawRows.length),
               totalVouchers:
-                input.entityType === "vouchers"
-                  ? String(rawRows.length)
-                  : "0",
+                input.entityType === "vouchers" ? String(rawRows.length) : "0",
               expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
               startedAt: new Date(),
               tallyMeta: { entityType: input.entityType },
@@ -1485,8 +1511,7 @@ export async function commitUniversalImportAction(input: {
               address: row.values["address"] || null,
               stateCode: existing?.stateCode ?? null,
               openingBalance: row.values["openingBalance"] || "0.00",
-              openingBalanceType:
-                (row.values["drCr"] as "Dr" | "Cr") || "Dr",
+              openingBalanceType: (row.values["drCr"] as "Dr" | "Cr") || "Dr",
               enforceSoftAck: policy.enforceSoftAck,
               acknowledgeSimilar: policy.acknowledgeSimilar,
               acknowledgedMatchIds: policy.acknowledgedMatchIds,
@@ -1498,19 +1523,23 @@ export async function commitUniversalImportAction(input: {
           const uniqueName = policy.autoRename
             ? `${name} (${row.rowNumber})`
             : name;
-          const createdParty = await partyService.createParty(gate.scope, side, {
-            name: uniqueName,
-            gstin: row.values["gstin"] || null,
-            pan: row.values["pan"] || null,
-            phone: row.values["phone"] || null,
-            email: row.values["email"] || null,
-            address: row.values["address"] || null,
-            openingBalance: row.values["openingBalance"] || "0.00",
-            openingBalanceType: (row.values["drCr"] as "Dr" | "Cr") || "Dr",
-            enforceSoftAck: policy.enforceSoftAck,
-            acknowledgeSimilar: policy.acknowledgeSimilar,
-            acknowledgedMatchIds: policy.acknowledgedMatchIds,
-          });
+          const createdParty = await partyService.createParty(
+            gate.scope,
+            side,
+            {
+              name: uniqueName,
+              gstin: row.values["gstin"] || null,
+              pan: row.values["pan"] || null,
+              phone: row.values["phone"] || null,
+              email: row.values["email"] || null,
+              address: row.values["address"] || null,
+              openingBalance: row.values["openingBalance"] || "0.00",
+              openingBalanceType: (row.values["drCr"] as "Dr" | "Cr") || "Dr",
+              enforceSoftAck: policy.enforceSoftAck,
+              acknowledgeSimilar: policy.acknowledgeSimilar,
+              acknowledgedMatchIds: policy.acknowledgedMatchIds,
+            },
+          );
           createdAccountIds.push(createdParty.accountId);
           byName.set(createdParty.name.trim().toLowerCase(), createdParty);
           created += 1;
@@ -1532,7 +1561,12 @@ export async function commitUniversalImportAction(input: {
       const groups = await listAccountMasters(gate.scope);
       const ledgerByName = new Map<
         string,
-        { id: string; groupId: string; openingBalance: string; openingBalanceType: "Dr" | "Cr" }
+        {
+          id: string;
+          groupId: string;
+          openingBalance: string;
+          openingBalanceType: "Dr" | "Cr";
+        }
       >();
       const groupByName = new Map<string, string>();
       for (const g of groups) {
@@ -1555,7 +1589,7 @@ export async function commitUniversalImportAction(input: {
         const accountName = (row.values["accountName"] ?? "").trim();
         if (!accountName) continue;
         const amount = row.values["amount"] || "0.00";
-        const type = ((row.values["drCr"] as "Dr" | "Cr") || "Dr");
+        const type = (row.values["drCr"] as "Dr" | "Cr") || "Dr";
         const existing = ledgerByName.get(accountName.toLowerCase());
 
         if (existing) {
@@ -1578,8 +1612,7 @@ export async function commitUniversalImportAction(input: {
           const targetGroupName = (row.values["group"] ?? "")
             .trim()
             .toLowerCase();
-          const groupId =
-            groupByName.get(targetGroupName) ?? fallbackGroupId;
+          const groupId = groupByName.get(targetGroupName) ?? fallbackGroupId;
           if (!groupId) continue;
           const createdLedger = await createLedger(gate.scope, {
             name: accountName,
@@ -1650,9 +1683,13 @@ export async function commitUniversalImportAction(input: {
             }
 
             const isDebitParty =
-              vType === "sales" || vType === "payment" || vType === "debit_note";
+              vType === "sales" ||
+              vType === "payment" ||
+              vType === "debit_note";
             const amtStr = amountDec.toFixed(2);
-            const rawDate = (row.values["date"] || gate.scope.period.from).trim();
+            const rawDate = (
+              row.values["date"] || gate.scope.period.from
+            ).trim();
             const isoDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDate)
               ? rawDate
               : gate.scope.period.from;

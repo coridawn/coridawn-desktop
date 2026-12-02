@@ -374,9 +374,7 @@ export async function generateImportErrorReportXlsx(params: {
 
   for (const row of params.invalidRows) {
     const errorMsg =
-      row.errors.join("; ") ||
-      row.warnings?.join("; ") ||
-      "Needs attention";
+      row.errors.join("; ") || row.warnings?.join("; ") || "Needs attention";
     const rowCells = [
       String(row.rowNumber),
       ...(hasStatus
@@ -454,6 +452,10 @@ function resolveLookupValues(
       return ctx.ledgers && ctx.ledgers.length > 0
         ? ctx.ledgers
         : ["Sales", "Purchase", "Cash", "HDFC Current A/c"];
+    case "companyCostCategories":
+      return ctx.costCategories && ctx.costCategories.length > 0
+        ? ctx.costCategories
+        : ["Primary Cost Category"];
     case "companyCostCentres":
       return ctx.costCentres && ctx.costCentres.length > 0
         ? ctx.costCentres
@@ -619,7 +621,9 @@ export async function generateMasterTemplateXlsx(
   };
 
   // Hidden _Lookups sheet for dynamic Excel Data Validation dropdowns
-  const lookupSheet = workbook.addWorksheet("_Lookups", { state: "veryHidden" });
+  const lookupSheet = workbook.addWorksheet("_Lookups", {
+    state: "veryHidden",
+  });
   const lookupRangeByKey = new Map<TemplateLookupKey, string>();
   let lookupColCounter = 1;
 
@@ -629,7 +633,9 @@ export async function generateMasterTemplateXlsx(
     }
     const values = Array.from(
       new Set(
-        resolveLookupValues(colMeta.lookupKey, ctx).filter((v) => v.trim() !== ""),
+        resolveLookupValues(colMeta.lookupKey, ctx).filter(
+          (v) => v.trim() !== "",
+        ),
       ),
     );
     const safeValues = values.length > 0 ? values : ["Standard"];
@@ -772,6 +778,8 @@ export async function generateMasterTemplateXlsx(
   refSheet.getColumn(3).width = 26;
   refSheet.getColumn(4).width = 24;
   refSheet.getColumn(5).width = 26;
+  refSheet.getColumn(6).width = 28;
+  refSheet.getColumn(7).width = 26;
 
   const refHeader = refSheet.addRow([
     "Indian State Code & Name",
@@ -779,6 +787,8 @@ export async function generateMasterTemplateXlsx(
     "Company Stock Groups",
     "Company Units",
     "Company Godowns",
+    "Company Profit Centres",
+    "Company Cost Categories",
   ]);
   refHeader.eachCell((cell) => {
     cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
@@ -792,12 +802,16 @@ export async function generateMasterTemplateXlsx(
   const cGroups = ctx.stockGroups ?? [];
   const cUnits = ctx.units ?? [];
   const cGodowns = ctx.godowns ?? [];
+  const cProfitCentres = ctx.profitCentres ?? [];
+  const cCostCategories = ctx.costCategories ?? [];
   const maxRefRows = Math.max(
     STANDARD_INDIAN_STATES_AND_CODES.length,
     OFFICIAL_GST_UQC_LIST.length,
     cGroups.length,
     cUnits.length,
     cGodowns.length,
+    cProfitCentres.length,
+    cCostCategories.length,
   );
   for (let i = 0; i < maxRefRows; i += 1) {
     refSheet.addRow([
@@ -806,6 +820,8 @@ export async function generateMasterTemplateXlsx(
       cGroups[i] ?? "",
       cUnits[i] ?? "",
       cGodowns[i] ?? "",
+      cProfitCentres[i] ?? "",
+      cCostCategories[i] ?? "",
     ]);
   }
 

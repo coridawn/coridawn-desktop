@@ -21,9 +21,13 @@ import {
   writeCpcAudit,
 } from "./masters";
 import {
+  BUDGET_CONTROL_MODES,
   COST_CENTRE_TYPES,
+  CpcValidationError,
+  type BudgetControlMode,
   type CentreStatus,
   type CostCentreType,
+  type ProfitCentreRow,
 } from "./types";
 
 const pgClient = createSql();
@@ -56,35 +60,47 @@ export function getCpcMastersCsvTemplate(
       [
         "code",
         "name",
+        "alias",
         "category",
         "parent_code",
+        "profit_centre",
         "type",
         "status",
         "valid_from",
         "valid_to",
+        "budget_control_mode",
+        "sort_order",
         "notes",
       ],
       [
         [
           "PROD",
           "Production",
+          "Shop Floor",
           "Primary Cost Category",
+          "",
           "",
           "production",
           "active",
           "2026-04-01",
           "",
+          "warn",
+          "10",
           "Main shop floor",
         ],
         [
           "PROD-MACH",
           "Machining",
+          "CNC Dept",
           "Primary Cost Category",
           "PROD",
+          "",
           "production",
           "active",
           "2026-04-01",
           "",
+          "warn",
+          "20",
           "CNC line",
         ],
       ],
@@ -143,12 +159,97 @@ export interface MastersDryRunResult {
     rowNumber: number;
     code: string;
     name: string;
+    alias?: string | null;
     parentCode: string | null;
     categoryName: string | null;
+    defaultProfitCentreId?: string | null;
+    defaultProfitCentreName?: string | null;
+    hasProfitCentreColumn?: boolean;
     type: CostCentreType;
     status: CentreStatus;
+    validFrom?: string | null;
+    validTo?: string | null;
+    budgetControlMode?: BudgetControlMode | null;
+    sortOrder?: number;
+    notes?: string | null;
+    hasOptionalColumns?: {
+      alias: boolean;
+      validFrom: boolean;
+      validTo: boolean;
+      budgetControlMode: boolean;
+      sortOrder: boolean;
+      notes: boolean;
+    };
     action: "create" | "update";
   }>;
+}
+
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+export interface ProfitCentreLookupEntry {
+  id: string;
+  name: string;
+  code: string;
+  status: string;
+}
+
+export function buildProfitCentreLookup(
+  profitCentres: ReadonlyArray<
+    Pick<ProfitCentreRow, "id" | "name" | "code" | "status">
+  >,
+): Map<string, ProfitCentreLookupEntry> {
+  const lookup = new Map<string, ProfitCentreLookupEntry>();
+  for (const pc of profitCentres) {
+    const entry: ProfitCentreLookupEntry = {
+      id: pc.id,
+      name: pc.name,
+      code: pc.code,
+      status: pc.status,
+    };
+    const normName = pc.name.trim().toLowerCase();
+    if (normName && !lookup.has(normName)) {
+      lookup.set(normName, entry);
+    }
+    const normCode = pc.code.trim().toLowerCase();
+    if (normCode) {
+      lookup.set(normCode, entry);
+      lookup.set(`${normName} (${normCode})`, entry);
+    }
+  }
+  return lookup;
+}
+
+export function resolveProfitCentreRef(
+  lookup: ReadonlyMap<string, ProfitCentreLookupEntry>,
+  rawValue: string | null | undefined,
+):
+  | { ok: true; id: string | null; name: string | null }
+  | { ok: false; error: string } {
+  const trimmed = (rawValue ?? "").trim();
+  if (!trimmed) {
+    return { ok: true, id: null, name: null };
+  }
+  const matched = lookup.get(trimmed.toLowerCase());
+  if (!matched) {
+    return {
+      ok: false,
+      error: `Profit centre "${trimmed}" not found — pick one from the dropdown.`,
+    };
+  }
+  if (matched.status === "closed") {
+    return {
+      ok: false,
+      error: `Profit centre "${trimmed}" is closed and cannot be assigned.`,
+    };
+  }
+  return { ok: true, id: matched.id, name: matched.name };
+}
+
+function hasAnyHeader(
+  colIndex: Map<string, number>,
+  ...keys: string[]
+): boolean {
+  return keys.some((k) => colIndex.has(k));
 }
 
 export async function dryRunImportCpcMastersCsv(
@@ -175,13 +276,40 @@ export async function dryRunImportCpcMastersCsv(
   };
 
   const existingCodes = new Set<string>();
+  let pcLookup = new Map<string, ProfitCentreLookupEntry>();
   if (kind === "cost_centre") {
-    const existing = await listCostCentres(scope, undefined, customClient);
+    const [existing, profitCentres] = await Promise.all([
+      listCostCentres(scope, undefined, customClient),
+      listProfitCentres(scope, undefined, customClient),
+    ]);
     for (const c of existing) existingCodes.add(c.code.toLowerCase());
+    pcLookup = buildProfitCentreLookup(profitCentres);
   } else {
     const existing = await listProfitCentres(scope, undefined, customClient);
     for (const p of existing) existingCodes.add(p.code.toLowerCase());
   }
+
+  const hasProfitCentreCol = hasAnyHeader(
+    colIndex,
+    "profitcentre",
+    "profitcentrename",
+    "profitcentrecode",
+    "defaultprofitcentre",
+    "profitcenter",
+    "pc",
+  );
+  const hasOptionalColumns = {
+    alias: hasAnyHeader(colIndex, "alias"),
+    validFrom: hasAnyHeader(colIndex, "validfrom", "effectivefrom"),
+    validTo: hasAnyHeader(colIndex, "validto", "effectiveto"),
+    budgetControlMode: hasAnyHeader(
+      colIndex,
+      "budgetcontrolmode",
+      "budgetcontrol",
+    ),
+    sortOrder: hasAnyHeader(colIndex, "sortorder"),
+    notes: hasAnyHeader(colIndex, "notes", "description"),
+  };
 
   const fileCodes = new Map<string, string | null>();
   const errors: DryRunImportRowError[] = [];
@@ -192,10 +320,29 @@ export async function dryRunImportCpcMastersCsv(
     const rowNumber = parsed.rowNumbers?.[i] ?? i + 2;
     const code = cell(row, "code", "centrecode").toUpperCase();
     const name = cell(row, "name", "centrename");
+    const alias = cell(row, "alias") || null;
     const parentCode = cell(row, "parentcode", "parent") || null;
     const categoryName = cell(row, "category", "costcategory") || null;
+    const profitCentreRaw = cell(
+      row,
+      "profitcentre",
+      "profitcentrename",
+      "profitcentrecode",
+      "defaultprofitcentre",
+      "profitcenter",
+      "pc",
+    );
     const typeRaw = (cell(row, "type") || "other").toLowerCase();
     const statusRaw = (cell(row, "status") || "active").toLowerCase();
+    const validFrom = cell(row, "validfrom", "effectivefrom") || null;
+    const validTo = cell(row, "validto", "effectiveto") || null;
+    const budgetControlRaw = cell(
+      row,
+      "budgetcontrolmode",
+      "budgetcontrol",
+    ).toLowerCase();
+    const sortOrderRaw = cell(row, "sortorder");
+    const notes = cell(row, "notes", "description") || null;
 
     if (!code) {
       errors.push({ rowNumber, code, name, error: "Code is required." });
@@ -236,6 +383,90 @@ export async function dryRunImportCpcMastersCsv(
       continue;
     }
 
+    let defaultProfitCentreId: string | null = null;
+    let defaultProfitCentreName: string | null = null;
+    if (kind === "cost_centre" && profitCentreRaw) {
+      const pcRes = resolveProfitCentreRef(pcLookup, profitCentreRaw);
+      if (!pcRes.ok) {
+        errors.push({
+          rowNumber,
+          code,
+          name,
+          error: pcRes.error,
+        });
+        continue;
+      }
+      defaultProfitCentreId = pcRes.id;
+      defaultProfitCentreName = pcRes.name;
+    }
+
+    if (validFrom && !ISO_DATE_RE.test(validFrom)) {
+      errors.push({
+        rowNumber,
+        code,
+        name,
+        error: `Invalid valid_from date "${validFrom}". Expected YYYY-MM-DD.`,
+      });
+      continue;
+    }
+    if (validTo && !ISO_DATE_RE.test(validTo)) {
+      errors.push({
+        rowNumber,
+        code,
+        name,
+        error: `Invalid valid_to date "${validTo}". Expected YYYY-MM-DD.`,
+      });
+      continue;
+    }
+    if (validFrom && validTo && validTo < validFrom) {
+      errors.push({
+        rowNumber,
+        code,
+        name,
+        error: "valid_to cannot be earlier than valid_from.",
+      });
+      continue;
+    }
+
+    let budgetControlMode: BudgetControlMode | null = null;
+    if (kind === "cost_centre" && budgetControlRaw) {
+      if (
+        !(BUDGET_CONTROL_MODES as readonly string[]).includes(budgetControlRaw)
+      ) {
+        errors.push({
+          rowNumber,
+          code,
+          name,
+          error: `Invalid budget_control_mode "${budgetControlRaw}". Expected one of: ${BUDGET_CONTROL_MODES.join(", ")}.`,
+        });
+        continue;
+      }
+      budgetControlMode = budgetControlRaw as BudgetControlMode;
+    }
+
+    let sortOrder = 0;
+    if (kind === "cost_centre" && sortOrderRaw) {
+      if (!/^\d+$/.test(sortOrderRaw)) {
+        errors.push({
+          rowNumber,
+          code,
+          name,
+          error: `Invalid sort_order "${sortOrderRaw}". Expected integer 0-9999.`,
+        });
+        continue;
+      }
+      sortOrder = Number.parseInt(sortOrderRaw, 10);
+      if (sortOrder < 0 || sortOrder > 9999) {
+        errors.push({
+          rowNumber,
+          code,
+          name,
+          error: `Invalid sort_order "${sortOrderRaw}". Expected integer 0-9999.`,
+        });
+        continue;
+      }
+    }
+
     fileCodes.set(
       code.toLowerCase(),
       parentCode ? parentCode.toLowerCase() : null,
@@ -244,10 +475,20 @@ export async function dryRunImportCpcMastersCsv(
       rowNumber,
       code,
       name,
+      alias,
       parentCode,
       categoryName,
+      defaultProfitCentreId,
+      defaultProfitCentreName,
+      hasProfitCentreColumn: hasProfitCentreCol,
       type: typeRaw as CostCentreType,
       status: statusRaw as CentreStatus,
+      validFrom,
+      validTo,
+      budgetControlMode,
+      sortOrder,
+      notes,
+      hasOptionalColumns,
       action: existingCodes.has(code.toLowerCase()) ? "update" : "create",
     });
   }
@@ -342,6 +583,27 @@ export async function commitImportCpcMastersCsv(
               parentId,
               type: row.type,
               status: row.status,
+              ...(row.hasProfitCentreColumn
+                ? { defaultProfitCentreId: row.defaultProfitCentreId ?? null }
+                : {}),
+              ...(row.hasOptionalColumns?.alias
+                ? { alias: row.alias ?? null }
+                : {}),
+              ...(row.hasOptionalColumns?.validFrom
+                ? { validFrom: row.validFrom ?? null }
+                : {}),
+              ...(row.hasOptionalColumns?.validTo
+                ? { validTo: row.validTo ?? null }
+                : {}),
+              ...(row.hasOptionalColumns?.budgetControlMode
+                ? { budgetControlMode: row.budgetControlMode ?? null }
+                : {}),
+              ...(row.hasOptionalColumns?.sortOrder
+                ? { sortOrder: row.sortOrder ?? 0 }
+                : {}),
+              ...(row.hasOptionalColumns?.notes
+                ? { notes: row.notes ?? null }
+                : {}),
             },
             customClient,
           );
@@ -354,8 +616,15 @@ export async function commitImportCpcMastersCsv(
               parentId,
               code: row.code,
               name: row.name,
+              alias: row.alias ?? null,
+              defaultProfitCentreId: row.defaultProfitCentreId ?? null,
               type: row.type,
               status: row.status,
+              validFrom: row.validFrom ?? null,
+              validTo: row.validTo ?? null,
+              budgetControlMode: row.budgetControlMode ?? null,
+              sortOrder: row.sortOrder ?? 0,
+              notes: row.notes ?? null,
             },
             customClient,
           );
@@ -441,23 +710,31 @@ export async function exportCpcMastersCsv(
       [
         "code",
         "name",
+        "alias",
         "category",
         "parent_code",
+        "profit_centre",
         "type",
         "status",
         "valid_from",
         "valid_to",
+        "budget_control_mode",
+        "sort_order",
         "notes",
       ],
       rows.map((r) => [
         r.code,
         r.name,
+        r.alias ?? "",
         r.categoryName,
         r.parentId ? (codeById.get(r.parentId) ?? "") : "",
+        r.defaultProfitCentreName ?? "",
         r.type,
         r.status,
         r.validFrom ?? "",
         r.validTo ?? "",
+        r.budgetControlMode ?? "",
+        String(r.sortOrder ?? 0),
         r.notes ?? "",
       ]),
     );
@@ -643,6 +920,394 @@ function escapeXml(value: string): string {
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
+}
+
+async function loadCompanyMemberEmailMap(
+  scope: ReportScope,
+  customClient?: Sql,
+): Promise<Map<string, string>> {
+  const client = customClient ?? pgClient;
+  const memberRows = await withTenantTx(
+    client,
+    scope.companyId,
+    scope.userId,
+    async (tx) =>
+      tx.execute<{ user_id: string; email: string }>(sql`
+        SELECT m.user_id, lower(btrim(u.email)) AS email
+        FROM membership m
+        JOIN "user" u ON u.id = m.user_id
+        WHERE m.company_id = ${scope.companyId}::uuid
+          AND m.is_active = true
+          AND u.email IS NOT NULL
+      `),
+  );
+  return new Map(
+    memberRows
+      .filter((m) => m.email)
+      .map((m) => [m.email.trim().toLowerCase(), m.user_id]),
+  );
+}
+
+export async function validateUniversalCostCentreRows(
+  scope: ReportScope,
+  rows: ReadonlyArray<{ rowNumber: number; values: Record<string, string> }>,
+  customClient?: Sql,
+): Promise<{
+  errorsByRow: Map<number, string[]>;
+  warningsByRow: Map<number, string[]>;
+}> {
+  const errorsByRow = new Map<number, string[]>();
+  const warningsByRow = new Map<number, string[]>();
+  if (rows.length === 0) {
+    return { errorsByRow, warningsByRow };
+  }
+
+  const [profitCentres, costCentres, memberByEmail] = await Promise.all([
+    listProfitCentres(scope, undefined, customClient).catch(() => []),
+    listCostCentres(scope, undefined, customClient).catch(() => []),
+    loadCompanyMemberEmailMap(scope, customClient),
+  ]);
+
+  const pcLookup = buildProfitCentreLookup(profitCentres);
+  const existingNames = new Set(
+    costCentres.map((c) => c.name.trim().toLowerCase()),
+  );
+  const existingCodes = new Set(
+    costCentres
+      .map((c) => c.code.trim().toUpperCase())
+      .filter((c) => c.length > 0),
+  );
+  const batchNames = new Set(
+    rows
+      .map((r) => (r.values["name"] ?? "").trim().toLowerCase())
+      .filter((n) => n.length > 0),
+  );
+  const seenCodes = new Map<string, number>();
+
+  for (const r of rows) {
+    const errs: string[] = [];
+    const name = (r.values["name"] ?? "").trim();
+    const pcRaw = (r.values["profitCentreName"] ?? "").trim();
+    if (pcRaw) {
+      const pcRes = resolveProfitCentreRef(pcLookup, pcRaw);
+      if (!pcRes.ok) {
+        errs.push(`Row ${r.rowNumber}: ${pcRes.error}`);
+      }
+    }
+
+    const ownerEmail = (r.values["ownerEmail"] ?? "").trim().toLowerCase();
+    if (ownerEmail && !memberByEmail.has(ownerEmail)) {
+      errs.push(
+        `Row ${r.rowNumber}: Owner email "${ownerEmail}" is not a member of this company.`,
+      );
+    }
+
+    const parentName = (r.values["parentName"] ?? "").trim();
+    const isPrimary =
+      !parentName ||
+      parentName.toLowerCase() === "primary" ||
+      parentName === "\u0004 Primary";
+    if (!isPrimary) {
+      if (name && parentName.toLowerCase() === name.toLowerCase()) {
+        errs.push(
+          `Row ${r.rowNumber}: Cost centre "${name}" cannot be its own parent.`,
+        );
+      } else if (
+        !existingNames.has(parentName.toLowerCase()) &&
+        !existingCodes.has(parentName.toUpperCase()) &&
+        !batchNames.has(parentName.toLowerCase())
+      ) {
+        errs.push(
+          `Row ${r.rowNumber}: Parent cost centre "${parentName}" was not found in existing centres or this file.`,
+        );
+      }
+    }
+
+    const code = (r.values["code"] ?? "").trim().toUpperCase();
+    if (code) {
+      const firstRow = seenCodes.get(code);
+      if (firstRow !== undefined && firstRow !== r.rowNumber) {
+        errs.push(
+          `Row ${r.rowNumber}: Duplicate code "${code}" already used on row ${firstRow}.`,
+        );
+      } else {
+        seenCodes.set(code, r.rowNumber);
+      }
+    }
+
+    if (errs.length > 0) {
+      errorsByRow.set(r.rowNumber, errs);
+    }
+  }
+
+  return { errorsByRow, warningsByRow };
+}
+
+export interface UniversalCostCentreCommitRowInput {
+  rowNumber: number;
+  values: Record<string, string>;
+  action?: "create" | "update" | "skip";
+  targetId?: string | null;
+}
+
+export interface UniversalCostCentreCommitResult {
+  created: number;
+  updated: number;
+  skipped: number;
+  warnings: string[];
+  errorRows: Array<{ rowNumber: number; values: string[]; errors: string[] }>;
+}
+
+export async function commitUniversalCostCentreRows(
+  scope: ReportScope,
+  params: {
+    orderedRows: ReadonlyArray<UniversalCostCentreCommitRowInput>;
+    duplicateMode?: "skip" | "update" | "create";
+    rawRowsByNumber?: Map<number, string[]>;
+  },
+  customClient?: Sql,
+): Promise<UniversalCostCentreCommitResult> {
+  const { orderedRows, duplicateMode = "skip", rawRowsByNumber } = params;
+  const [categories, existingCcs, profitCentres, memberByEmail] =
+    await Promise.all([
+      listCostCategories(scope, customClient),
+      listCostCentres(scope, undefined, customClient),
+      listProfitCentres(scope, undefined, customClient),
+      loadCompanyMemberEmailMap(scope, customClient),
+    ]);
+
+  const catByName = new Map(
+    categories.map((c) => [c.name.trim().toLowerCase(), c.id]),
+  );
+  const ccByName = new Map(
+    existingCcs.map((c) => [c.name.trim().toLowerCase(), c]),
+  );
+  const ccByCode = new Map(
+    existingCcs
+      .filter((c) => c.code.trim().length > 0)
+      .map((c) => [c.code.trim().toLowerCase(), c]),
+  );
+  const pcLookup = buildProfitCentreLookup(profitCentres);
+
+  let created = 0;
+  let updated = 0;
+  let skipped = 0;
+  const warnings: string[] = [];
+  const errorRows: Array<{
+    rowNumber: number;
+    values: string[];
+    errors: string[];
+  }> = [];
+
+  for (const row of orderedRows) {
+    const name = (row.values["name"] ?? "").trim();
+    if (!name) {
+      skipped += 1;
+      continue;
+    }
+    const rawValues = rawRowsByNumber?.get(row.rowNumber) ?? [name];
+    const codeRaw = (row.values["code"] ?? "").trim().toUpperCase();
+    const existingByNameOrCode =
+      ccByName.get(name.toLowerCase()) ??
+      (codeRaw ? ccByCode.get(codeRaw.toLowerCase()) : undefined);
+
+    let action = row.action;
+    const targetId = row.targetId ?? existingByNameOrCode?.id ?? null;
+    if (!action) {
+      if (targetId) {
+        action = duplicateMode === "update" ? "update" : "skip";
+      } else {
+        action = "create";
+      }
+    } else if (action === "update" && !targetId) {
+      action = "skip";
+    }
+
+    if (action === "skip") {
+      skipped += 1;
+      continue;
+    }
+
+    const pcRes = resolveProfitCentreRef(
+      pcLookup,
+      row.values["profitCentreName"],
+    );
+    if (!pcRes.ok) {
+      skipped += 1;
+      errorRows.push({
+        rowNumber: row.rowNumber,
+        values: rawValues,
+        errors: [pcRes.error],
+      });
+      warnings.push(`Row ${row.rowNumber}: ${pcRes.error}`);
+      continue;
+    }
+
+    const ownerEmailRaw = (row.values["ownerEmail"] ?? "").trim().toLowerCase();
+    let ownerUserId: string | null | undefined = undefined;
+    if ("ownerEmail" in row.values) {
+      if (!ownerEmailRaw) {
+        ownerUserId = null;
+      } else {
+        const matchedUid = memberByEmail.get(ownerEmailRaw);
+        if (!matchedUid) {
+          const msg = `Owner email "${ownerEmailRaw}" is not a member of this company.`;
+          skipped += 1;
+          errorRows.push({
+            rowNumber: row.rowNumber,
+            values: rawValues,
+            errors: [msg],
+          });
+          warnings.push(`Row ${row.rowNumber}: ${msg}`);
+          continue;
+        }
+        ownerUserId = matchedUid;
+      }
+    }
+
+    try {
+      const catName = (row.values["categoryName"] ?? "").trim();
+      let categoryId: string | undefined;
+      if (catName) {
+        categoryId = catByName.get(catName.toLowerCase());
+        if (!categoryId) {
+          const createdCat = await createCostCategory(
+            scope,
+            {
+              code: catName
+                .toUpperCase()
+                .replace(/[^A-Z0-9]+/g, "_")
+                .slice(0, 20),
+              name: catName,
+            },
+            customClient,
+          );
+          categoryId = createdCat.id;
+          catByName.set(catName.toLowerCase(), categoryId);
+        }
+      }
+
+      const parentNameRaw = (row.values["parentName"] ?? "").trim();
+      let parentId: string | null | undefined = undefined;
+      if ("parentName" in row.values) {
+        const isPrimary =
+          !parentNameRaw ||
+          parentNameRaw.toLowerCase() === "primary" ||
+          parentNameRaw === "\u0004 Primary";
+        if (isPrimary) {
+          parentId = null;
+        } else {
+          const matchedParent =
+            ccByName.get(parentNameRaw.toLowerCase()) ??
+            ccByCode.get(parentNameRaw.toLowerCase());
+          if (!matchedParent) {
+            throw new CpcValidationError(
+              `Parent cost centre "${parentNameRaw}" was not found.`,
+            );
+          }
+          parentId = matchedParent.id;
+        }
+      }
+
+      const typeVal = (row.values["type"]?.trim() || "other") as CostCentreType;
+      const statusVal = (row.values["status"]?.trim() ||
+        "active") as CentreStatus;
+      const budgetControlVal = row.values["budgetControlMode"]?.trim()
+        ? (row.values["budgetControlMode"].trim() as BudgetControlMode)
+        : null;
+      const sortOrderVal =
+        row.values["sortOrder"]?.trim() !== undefined &&
+        row.values["sortOrder"]?.trim() !== ""
+          ? Number.parseInt(row.values["sortOrder"].trim(), 10)
+          : undefined;
+
+      if (action === "update" && targetId) {
+        const updatedCc = await updateCostCentre(
+          scope,
+          targetId,
+          {
+            name,
+            ...(parentId !== undefined ? { parentId } : {}),
+            ...(codeRaw ? { code: codeRaw } : {}),
+            ...("alias" in row.values
+              ? { alias: row.values["alias"]?.trim() || null }
+              : {}),
+            ...("profitCentreName" in row.values
+              ? { defaultProfitCentreId: pcRes.id }
+              : {}),
+            ...("type" in row.values ? { type: typeVal } : {}),
+            ...("status" in row.values || "isActive" in row.values
+              ? { status: statusVal }
+              : {}),
+            ...("validFrom" in row.values
+              ? { validFrom: row.values["validFrom"]?.trim() || null }
+              : {}),
+            ...("validTo" in row.values
+              ? { validTo: row.values["validTo"]?.trim() || null }
+              : {}),
+            ...("budgetControlMode" in row.values
+              ? { budgetControlMode: budgetControlVal }
+              : {}),
+            ...(sortOrderVal !== undefined ? { sortOrder: sortOrderVal } : {}),
+            ...(ownerUserId !== undefined ? { ownerUserId } : {}),
+            ...("notes" in row.values
+              ? { notes: row.values["notes"]?.trim() || null }
+              : {}),
+          },
+          customClient,
+        );
+        ccByName.set(updatedCc.name.trim().toLowerCase(), updatedCc);
+        if (updatedCc.code.trim()) {
+          ccByCode.set(updatedCc.code.trim().toLowerCase(), updatedCc);
+        }
+        updated += 1;
+      } else {
+        const createdCc = await createCostCentre(
+          scope,
+          {
+            name,
+            categoryId: categoryId ?? null,
+            parentId: parentId ?? null,
+            code: codeRaw || null,
+            alias: row.values["alias"]?.trim() || null,
+            defaultProfitCentreId: pcRes.id,
+            type: typeVal,
+            status: statusVal,
+            validFrom: row.values["validFrom"]?.trim() || null,
+            validTo: row.values["validTo"]?.trim() || null,
+            budgetControlMode: budgetControlVal,
+            sortOrder: sortOrderVal ?? 0,
+            ownerUserId: ownerUserId ?? null,
+            notes: row.values["notes"]?.trim() || null,
+          },
+          customClient,
+        );
+        ccByName.set(createdCc.name.trim().toLowerCase(), createdCc);
+        if (createdCc.code.trim()) {
+          ccByCode.set(createdCc.code.trim().toLowerCase(), createdCc);
+        }
+        created += 1;
+      }
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : "Failed to save cost centre.";
+      skipped += 1;
+      errorRows.push({
+        rowNumber: row.rowNumber,
+        values: rawValues,
+        errors: [msg],
+      });
+      warnings.push(`Row ${row.rowNumber}: ${msg}`);
+    }
+  }
+
+  return {
+    created,
+    updated,
+    skipped,
+    warnings,
+    errorRows,
+  };
 }
 
 export async function exportTallyCostCentresXml(
