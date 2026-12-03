@@ -438,8 +438,20 @@ export function ProfileSettingsPanel({
               <Label htmlFor="company-gstin">GSTIN</Label>
               <div className="flex items-center gap-1.5">
                 {gstinAutofill.status === "verified" && (
-                  <Badge variant="success-light" size="xs">
-                    Verified{gstinAutofill.lookupResult?.stateName ? ` · ${gstinAutofill.lookupResult.stateName}` : ""}
+                  <Badge
+                    variant={
+                      gstinAutofill.lookupResult?.provider === "manual"
+                        ? "outline"
+                        : "success-light"
+                    }
+                    size="xs"
+                  >
+                    {gstinAutofill.lookupResult?.provider === "manual"
+                      ? "Format only"
+                      : "Verified"}
+                    {gstinAutofill.lookupResult?.stateName
+                      ? ` · ${gstinAutofill.lookupResult.stateName}`
+                      : ""}
                   </Badge>
                 )}
                 {gstinAutofill.status === "invalid" && (
@@ -473,6 +485,10 @@ export function ProfileSettingsPanel({
               placeholder="22AAAAA0000A1Z5"
               className="uppercase tabular-nums"
             />
+            <span className="text-xs text-muted-foreground">
+              GSTIN lookup fills registration details; enter business phone and
+              email manually.
+            </span>
             {gstinAutofill.error && (
               <p className="text-xs text-destructive">{gstinAutofill.error}</p>
             )}

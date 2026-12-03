@@ -18,7 +18,7 @@ Indisoftpro supports zero-cost offline validation by default and cleanly plugs i
 Set `SANDBOX_API_KEY`, `SANDBOX_API_SECRET`, and `SANDBOX_BASE_URL` (default `https://api.sandbox.co.in`) in `.env` (per-tenant NIC IRP & E-Way sub-user credentials are stored encrypted per company on `/gst/settings`):
 
 1. **Auth Lifecycle (`SandboxClient`)**: `POST /authenticate` with `x-api-key`, `x-api-secret`, and `x-api-version: 1.0`. The returned JWT `access_token` is cached in memory with a 23-hour TTL, single-flight dedup, and a single auto-retry on HTTP `401`. Downstream calls pass raw `Authorization: <access_token>` (no `Bearer ` prefix).
-2. **GSTIN Search & Auto-fill**: `POST /gst/compliance/public/gstin/search` (7-day cache) -> Legal/Trade Name, Constitution, Taxpayer Type (Regular vs Composition), Status (`Active`/`Cancelled`/`Suspended`), Address, Nature of Business.
+2. **GSTIN Search & Auto-fill**: `POST /gst/compliance/public/gstin/search` (7-day cache) -> Legal/Trade Name, Constitution, Taxpayer Type (Regular vs Composition), Status (`Active`/`Cancelled`/`Suspended`), Address, Nature of Business. Business phone and email are not part of the fields currently mapped by this integration and must be entered manually.
 3. **Vendor Return Track (Sec. 16(2)(aa))**: `POST /gst/compliance/public/gstrs/track` -> Filing frequency (Monthly vs QRMP) & `"ITC Safe"` vs `"ITC at Risk (GSTR-1 Pending)"`.
 4. **PAN & TDS Check (Sec. 194C / Sec. 206AA)**: `POST /kyc/pan/verify` -> Entity category (`Individual/HUF` 1% vs `Company/Firm/LLP` 2%) & Inoperative PAN alert (`20%` u/s 206AA).
 5. **IFSC & Bank Account Verification**: `GET /bank/{ifsc}` and `GET /bank/{ifsc}/accounts/{account_number}/penniless-verify` (30-day cache).

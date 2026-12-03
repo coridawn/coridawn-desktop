@@ -111,6 +111,93 @@ describe("Step 5: GSTIN Lookup, MSME 43B(h), GSTR-2B, Tally XML, CA Role & Hindi
     ).toBe("verified");
   });
 
+  it("bypasses a cached format-only result when live Sandbox lookup becomes available", async () => {
+    const gstin = "27AAACP2997H1Z3";
+    const previousEnv = {
+      gstinProvider: process.env.GSTIN_PROVIDER,
+      indiGstinProvider: process.env.INDI_GSTIN_PROVIDER,
+      sandboxApiKey: process.env.SANDBOX_API_KEY,
+      sandboxApiSecret: process.env.SANDBOX_API_SECRET,
+    };
+
+    try {
+      process.env.GSTIN_PROVIDER = "manual";
+      const fallback = await lookupGstin(scope(), gstin, { forceRefresh: true });
+      expect(fallback.provider).toBe("manual");
+      expect(fallback.status).toBe("Format Verified");
+      expect(fallback.providerNotice).toBeTruthy();
+
+      const cachedFallback = await lookupGstin(scope(), gstin);
+      expect(cachedFallback.cached).toBe(true);
+      expect(cachedFallback.providerNotice).toBeTruthy();
+
+      process.env.GSTIN_PROVIDER = "auto";
+      process.env.INDI_GSTIN_PROVIDER = "auto";
+      process.env.SANDBOX_API_KEY = `key_test_cache_refresh_${randomUUID()}`;
+      process.env.SANDBOX_API_SECRET = "secret_test_cache_refresh";
+      const jsonResponse = (body: unknown) =>
+        new Response(JSON.stringify(body), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      const mockFetch: typeof fetch = async (input) => {
+        const path = new URL(String(input)).pathname;
+        if (path === "/authenticate") {
+          return jsonResponse({ access_token: "jwt_cache_refresh" });
+        }
+        return jsonResponse({
+          code: 200,
+          data: {
+            status_cd: "1",
+            data: {
+              gstin,
+              lgnm: "LIVE GSTIN LEGAL NAME",
+              tradeNam: "Live Trade Name",
+              sts: "Active",
+              dty: "Regular",
+              ctb: "Private Limited Company",
+              pradr: {
+                addr: {
+                  bno: "12",
+                  st: "Test Road",
+                  dst: "Mumbai",
+                  pncd: "400001",
+                },
+              },
+            },
+          },
+        });
+      };
+
+      const live = await lookupGstin(scope(), gstin, { fetchFn: mockFetch });
+      expect(live.provider).toBe("sandbox_gsp");
+      expect(live.source).toBe("sandbox");
+      expect(live.legalName).toBe("LIVE GSTIN LEGAL NAME");
+      expect(live.tradeName).toBe("Live Trade Name");
+    } finally {
+      if (previousEnv.gstinProvider === undefined) {
+        delete process.env.GSTIN_PROVIDER;
+      } else {
+        process.env.GSTIN_PROVIDER = previousEnv.gstinProvider;
+      }
+      if (previousEnv.indiGstinProvider === undefined) {
+        delete process.env.INDI_GSTIN_PROVIDER;
+      } else {
+        process.env.INDI_GSTIN_PROVIDER = previousEnv.indiGstinProvider;
+      }
+      if (previousEnv.sandboxApiKey === undefined) {
+        delete process.env.SANDBOX_API_KEY;
+      } else {
+        process.env.SANDBOX_API_KEY = previousEnv.sandboxApiKey;
+      }
+      if (previousEnv.sandboxApiSecret === undefined) {
+        delete process.env.SANDBOX_API_SECRET;
+      } else {
+        process.env.SANDBOX_API_SECRET = previousEnv.sandboxApiSecret;
+      }
+    }
+  });
+
   it("tracks MSME 45-day Sec. 43B(h) payables, compliance calendar & GSTR-2B JSON reconciliation", async () => {
     const groups = await listAccountMasters(scope());
     const purchaseAcc = groups
