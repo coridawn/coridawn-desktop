@@ -366,7 +366,8 @@ export function CentresWorkspace({
   const [formValidTo, setFormValidTo] = React.useState("");
   const [formStatus, setFormStatus] = React.useState<CentreStatus>("active");
   const [formGstin, setFormGstin] = React.useState("");
-  const [formBudgetControl, setFormBudgetControl] = React.useState<string>("inherit");
+  const [formBudgetControl, setFormBudgetControl] =
+    React.useState<string>("inherit");
   const [formNotes, setFormNotes] = React.useState("");
   const [formError, setFormError] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
@@ -1309,7 +1310,12 @@ export function CentresWorkspace({
                               ] as Array<[ColumnKey, string]>)
                             : []),
                           ["owner", "Owner"],
-                          ["mtd", dimension === "cost_centre" ? "Period spend" : "Net margin"],
+                          [
+                            "mtd",
+                            dimension === "cost_centre"
+                              ? "Period spend"
+                              : "Net margin",
+                          ],
                           ["budgetUsed", "Budget used"],
                           ["txns", "Txns"],
                           ["status", "Status"],
@@ -1603,14 +1609,15 @@ export function CentresWorkspace({
                   <div className="flex flex-col gap-1.5">
                     <div className="flex items-center justify-between gap-2">
                       <Label htmlFor="cpc-form-code">Code</Label>
-                      <button
+                      <Button
                         type="button"
-                        className="text-xs text-primary hover:underline disabled:text-muted-foreground"
+                        variant="tertiary"
+                        size="sm"
                         disabled={!formName.trim()}
                         onClick={() => setFormCode(generateCleanCode(formName))}
                       >
                         Auto-generate
-                      </button>
+                      </Button>
                     </div>
                     <Input
                       id="cpc-form-code"
@@ -1673,7 +1680,8 @@ export function CentresWorkspace({
                     options={buildHierarchicalOptions(
                       rows
                         .filter(
-                          (r) => !r.isSystem && r.id !== editingId && r.depth < 6,
+                          (r) =>
+                            !r.isSystem && r.id !== editingId && r.depth < 6,
                         )
                         .map((r) => ({
                           id: r.id,
@@ -1860,7 +1868,8 @@ export function CentresWorkspace({
             </AlertDialogClose>
             <Button
               type="button"
-              variant="primary" tone="critical"
+              variant="primary"
+              tone="critical"
               disabled={saving}
               onClick={confirmArchiveOrDelete}
             >
@@ -2206,7 +2215,9 @@ export function CentresWorkspace({
                         id: "dimension",
                         accessorFn: (c) => c.dim,
                         header: "Dimension",
-                        meta: { cellClassName: "text-xs text-muted-foreground" },
+                        meta: {
+                          cellClassName: "text-xs text-muted-foreground",
+                        },
                         cell: ({ row }) =>
                           row.original.dim === "cost_centre"
                             ? "Cost centre"

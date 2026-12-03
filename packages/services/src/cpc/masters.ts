@@ -8,7 +8,7 @@ import {
 } from "@indisoftpro/db";
 
 type Sql = ReturnType<typeof createSql>;
-import type { IsoDate, Money, ReportScope } from "@indisoftpro/contracts";
+import type { IsoDate, ReportScope } from "@indisoftpro/contracts";
 import { authorize, type Permission } from "../security/rbac";
 import { paiseToMoney } from "./split-rounding";
 import {
@@ -190,7 +190,10 @@ export async function setUserAnalysisAccess(
       const found = await tx.execute<{ id: string }>(sql`
         SELECT id::text FROM cost_centre
         WHERE company_id = ${scope.companyId}::uuid
-          AND id IN (${sql.join(ccEntryIds.map((id) => sql`${id}::uuid`), sql`, `)})
+          AND id IN (${sql.join(
+            ccEntryIds.map((id) => sql`${id}::uuid`),
+            sql`, `,
+          )})
       `);
       if (found.length !== ccEntryIds.length) {
         throw new CpcValidationError(
@@ -202,7 +205,10 @@ export async function setUserAnalysisAccess(
       const found = await tx.execute<{ id: string }>(sql`
         SELECT id::text FROM profit_centre
         WHERE company_id = ${scope.companyId}::uuid
-          AND id IN (${sql.join(pcEntryIds.map((id) => sql`${id}::uuid`), sql`, `)})
+          AND id IN (${sql.join(
+            pcEntryIds.map((id) => sql`${id}::uuid`),
+            sql`, `,
+          )})
       `);
       if (found.length !== pcEntryIds.length) {
         throw new CpcValidationError(
@@ -551,7 +557,10 @@ export async function updateAccountGroupAnalysisModes(
       const foundCc = await tx.execute<{ id: string }>(sql`
         SELECT id::text FROM cost_centre
         WHERE company_id = ${scope.companyId}::uuid
-          AND id IN (${sql.join(ccIdsToCheck.map((id) => sql`${id}::uuid`), sql`, `)})
+          AND id IN (${sql.join(
+            ccIdsToCheck.map((id) => sql`${id}::uuid`),
+            sql`, `,
+          )})
       `);
       if (foundCc.length !== ccIdsToCheck.length) {
         throw new CpcValidationError(
@@ -1671,7 +1680,11 @@ export async function updateCostCentreInTx(
       const p = pRows[0];
       if (!p)
         throw new CpcValidationError("Target parent cost centre not found.");
-      if (p.category_id && current.category_id && p.category_id !== current.category_id) {
+      if (
+        p.category_id &&
+        current.category_id &&
+        p.category_id !== current.category_id
+      ) {
         throw new CpcValidationError(
           "Parent cost centre belongs to a different cost category.",
         );
@@ -1965,7 +1978,9 @@ export async function getCentreImpactPreviewInTx(
   if (budgetLineCount > 0) parts.push(`${budgetLineCount} budget lines`);
   if (childCount > 0) parts.push(`${childCount} sub-centres`);
   if (otherReferenceCount > 0)
-    parts.push(`${otherReferenceCount} linked records (GRNs/SOs/cycles/defaults)`);
+    parts.push(
+      `${otherReferenceCount} linked records (GRNs/SOs/cycles/defaults)`,
+    );
 
   return {
     centreId,

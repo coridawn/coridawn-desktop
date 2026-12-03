@@ -115,7 +115,11 @@ function formatCellText(
   numeric?: boolean,
 ): string {
   if (!cell) return "—";
-  if (numeric && cell.value !== undefined && /^-?\d+\.\d{2}$/.test(cell.value)) {
+  if (
+    numeric &&
+    cell.value !== undefined &&
+    /^-?\d+\.\d{2}$/.test(cell.value)
+  ) {
     return formatINR(cell.value);
   }
   return cell.text || "—";
@@ -168,15 +172,18 @@ function exportReportToCsv(report: CpcReportResult, filename: string) {
         .join(","),
     );
   }
-  downloadBlob(filename, `\uFEFF${lines.join("\n")}\n`, "text/csv;charset=utf-8");
+  downloadBlob(
+    filename,
+    `\uFEFF${lines.join("\n")}\n`,
+    "text/csv;charset=utf-8",
+  );
 }
 
 function exportReportToExcel(report: CpcReportResult, filename: string) {
   const buildRow = (cells: Array<{ text: string; numeric?: boolean }>) =>
     `<Row>${cells
       .map((cell) => {
-        const isNum =
-          cell.numeric && /^-?\d+(\.\d+)?$/.test(cell.text.trim());
+        const isNum = cell.numeric && /^-?\d+(\.\d+)?$/.test(cell.text.trim());
         return isNum
           ? `<Cell><Data ss:Type="Number">${escapeXml(cell.text.trim())}</Data></Cell>`
           : `<Cell><Data ss:Type="String">${escapeXml(cell.text)}</Data></Cell>`;
@@ -278,7 +285,8 @@ export function CpcReportsSuite({
   profitCentres,
   canReclassify,
 }: CpcReportsSuiteProps) {
-  const [suite, setSuite] = React.useState<CpcReportsSuitePayload>(initialSuite);
+  const [suite, setSuite] =
+    React.useState<CpcReportsSuitePayload>(initialSuite);
   const [activeTab, setActiveTab] = React.useState<ActiveTab>("pc-pnl");
   const [fromDate, setFromDate] = React.useState<string>(initialSuite.fromDate);
   const [toDate, setToDate] = React.useState<string>(initialSuite.toDate);
@@ -304,7 +312,10 @@ export function CpcReportsSuite({
     () => new Set(),
   );
   const [draftAssignments, setDraftAssignments] = React.useState<
-    Record<string, { costCentreId: string | null; profitCentreId: string | null }>
+    Record<
+      string,
+      { costCentreId: string | null; profitCentreId: string | null }
+    >
   >({});
   const [applyingAudit, setApplyingAudit] = React.useState(false);
 
@@ -451,7 +462,9 @@ export function CpcReportsSuite({
         <SceneHeader
           title="Cost & profit centre reports"
           description="Ledger-accurate P&L, spend breakdown, cross-allocation matrix, and data purity audit."
-          icon={<BarChart3Icon className="size-4 text-chart-1" aria-hidden="true" />}
+          icon={
+            <BarChart3Icon className="size-4 text-chart-1" aria-hidden="true" />
+          }
         />
         <Empty>
           <EmptyHeader>
@@ -639,7 +652,9 @@ export function CpcReportsSuite({
         <div className="flex items-center gap-2">
           <Badge
             variant={
-              suite.reconciliation.reconciled ? "success-light" : "warning-light"
+              suite.reconciliation.reconciled
+                ? "success-light"
+                : "warning-light"
             }
           >
             {suite.reconciliation.reconciled
@@ -974,21 +989,24 @@ export function CpcReportsSuite({
                                         col.numeric
                                           ? "text-right tabular-nums"
                                           : undefined,
-                                        cell?.strong ? "font-medium" : undefined,
+                                        cell?.strong
+                                          ? "font-medium"
+                                          : undefined,
                                       ]
                                         .filter(Boolean)
                                         .join(" ")}
                                     >
                                       {idx === 0 ? (
-                                        <button
+                                        <Button
                                           type="button"
-                                          className="text-left text-foreground hover:text-primary hover:underline"
+                                          variant="tertiary"
+                                          size="sm"
                                           onClick={() =>
                                             void toggleDrilldown(row.id)
                                           }
                                         >
                                           {content}
-                                        </button>
+                                        </Button>
                                       ) : (
                                         content
                                       )}

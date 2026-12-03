@@ -5,7 +5,6 @@ import type { IsoDate, Money, ReportScope } from "@indisoftpro/contracts";
 import {
   resolveEffectiveAnalysisMode,
   type AccountGroupAnalysisNode,
-  type LedgerAnalysisConfig,
 } from "./derivation";
 import type { AnalysisMode } from "./types";
 import { paiseToMoney } from "./split-rounding";
@@ -688,7 +687,10 @@ export async function getCostCentreSummaryReport(
 
     const totalNetExpense =
       totalRootDr - totalRootCr + unallocDr - unallocCr + totalRootAlloc;
-    const spendDenominator = Math.max(0, totalRootDr + unallocDr + totalRootAlloc);
+    const spendDenominator = Math.max(
+      0,
+      totalRootDr + unallocDr + totalRootAlloc,
+    );
     let totalBudgetPaise = 0;
     for (const cc of ccList) {
       if (!cc.parentId || !ccIdsSet.has(cc.parentId)) {
@@ -877,7 +879,8 @@ export async function getCostCentrePnlReport(
     for (const a of snap.allocs) {
       if (a.costCategoryId !== catId) continue;
       if (!allowedCc.has(a.costCentreId)) continue;
-      if (targetCcSubtreeIds && !targetCcSubtreeIds.has(a.costCentreId)) continue;
+      if (targetCcSubtreeIds && !targetCcSubtreeIds.has(a.costCentreId))
+        continue;
       const p = postingMap.get(a.voucherLineId);
       if (!p) continue;
       const key = `${p.nature}|${p.accountGroupId}|${p.accountId}`;
@@ -1376,7 +1379,9 @@ export async function getProfitCentrePnlReport(
           p.id === opts.profitCentreId ||
           p.path.includes(`/${opts.profitCentreId}/`),
       );
-      displayUnalloc = unallocBuckets.filter((b) => b.id === opts.profitCentreId);
+      displayUnalloc = unallocBuckets.filter(
+        (b) => b.id === opts.profitCentreId,
+      );
     }
 
     let totRev = 0;
@@ -1681,8 +1686,12 @@ export async function getProfitCentreCostCentreMatrixReport(
     for (const rc of snap.reclassRows) {
       const fromPc = ccMap.get(rc.fromCostCentreId)?.defaultProfitCentreId;
       const toPc = ccMap.get(rc.toCostCentreId)?.defaultProfitCentreId;
-      const fromKey = fromPc && userPcs.some((p) => p.id === fromPc) ? fromPc : "__unallocated__";
-      const toKey = toPc && userPcs.some((p) => p.id === toPc) ? toPc : "__unallocated__";
+      const fromKey =
+        fromPc && userPcs.some((p) => p.id === fromPc)
+          ? fromPc
+          : "__unallocated__";
+      const toKey =
+        toPc && userPcs.some((p) => p.id === toPc) ? toPc : "__unallocated__";
       if (fromKey === "__unallocated__" || toKey === "__unallocated__") {
         hasUnallocatedPcCol = true;
       }
@@ -1708,7 +1717,9 @@ export async function getProfitCentreCostCentreMatrixReport(
       const cellMap = matrix.get(cc.id);
       if (!cellMap && ccList.length > 25) continue;
       const cells: CpcGridRow["cells"] = {
-        costCentre: { text: `${"  ".repeat(Math.max(0, cc.depth - 1))}${cc.name}` },
+        costCentre: {
+          text: `${"  ".repeat(Math.max(0, cc.depth - 1))}${cc.name}`,
+        },
       };
       let rowTotal = 0;
       for (const col of pcCols) {

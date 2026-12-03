@@ -7,7 +7,6 @@ import type {
 } from "@indisoftpro/services/transactions";
 import type { EntryFlow } from "@indisoftpro/services/transactions/flows";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import {
   Select,
@@ -140,8 +139,8 @@ export function SettingsRail({
   onlinePayment,
   onOnlinePaymentChange,
   onGeneratePaymentLink,
-  recurring,
-  onRecurringChange,
+  recurring: _recurring,
+  onRecurringChange: _onRecurringChange,
   reminders,
   onRemindersChange,
   lateFee,
