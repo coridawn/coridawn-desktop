@@ -23,7 +23,13 @@ import {
   getThreeWayMatchVarianceReport,
 } from "@indisoftpro/services/procurement";
 import { createChargeService } from "@indisoftpro/services/charges";
-import { runCpcReport, type CpcReportId } from "@indisoftpro/services/cpc";
+import {
+  listCostCategories,
+  listCostCentres,
+  listProfitCentres,
+  runCpcReport,
+  type CpcReportId,
+} from "@indisoftpro/services/cpc";
 import { formatDate, formatINR } from "@indisoftpro/i18n";
 import { identiconDataUri } from "@indisoftpro/identicon";
 import { reportScope, type Tenant } from "./tenant-context";
@@ -103,6 +109,10 @@ export type ReportPage = {
   accountGroups: AccountGroupRow[];
   selectedGroupId: string | null;
   includeSubgroups: boolean;
+  costCentres?: Array<{ id: string; name: string; code: string }>;
+  profitCentres?: Array<{ id: string; name: string; code: string }>;
+  costCategories?: Array<{ id: string; name: string; code: string }>;
+  selectedCostCategoryId?: string | null;
   letterhead: Letterhead | null;
   ledgerReport?: LedgerReport | null;
   trialBalanceRows?: TrialBalanceRow[];
@@ -121,6 +131,7 @@ export type ReportParams = {
   alloc?: string;
   costCentreId?: string;
   profitCentreId?: string;
+  costCategoryId?: string;
   excluded?: string;
 };
 
@@ -1640,14 +1651,20 @@ export async function loadReport(
     }
     const allocationMode =
       params.alloc === "pre" ? "pre_allocation" : "post_allocation";
-    const [cpcRes, letterhead] = await Promise.all([
-      runCpcReport(scope, params.report as CpcReportId, {
-        allocationMode,
-        costCentreId: params.costCentreId ?? null,
-        profitCentreId: params.profitCentreId ?? null,
-      }),
-      loadLetterhead(tenant),
-    ]);
+    const [cpcRes, letterhead, costCentres, profitCentres, costCategories] =
+      await Promise.all([
+        runCpcReport(scope, params.report as CpcReportId, {
+          allocationMode,
+          costCentreId: params.costCentreId ?? null,
+          profitCentreId: params.profitCentreId ?? null,
+          costCategoryId: params.costCategoryId ?? null,
+          accountGroupId: params.groupId ?? null,
+        }),
+        loadLetterhead(tenant),
+        listCostCentres(scope),
+        listProfitCentres(scope),
+        listCostCategories(scope),
+      ]);
 
     const grid: ReportGrid = {
       caption: cpcRes.title,
@@ -1699,6 +1716,24 @@ export async function loadReport(
         accountGroups: [],
         selectedGroupId: null,
         includeSubgroups: true,
+        costCentres: costCentres.map((c) => ({
+          id: c.id,
+          name: c.name,
+          code: c.code,
+        })),
+        profitCentres: profitCentres
+          .filter((p) => !p.isSystem)
+          .map((p) => ({
+            id: p.id,
+            name: p.name,
+            code: p.code,
+          })),
+        costCategories: costCategories.map((c) => ({
+          id: c.id,
+          name: c.name,
+          code: c.code,
+        })),
+        selectedCostCategoryId: params.costCategoryId ?? null,
         letterhead,
         model: {
           id: params.report,

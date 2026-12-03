@@ -266,6 +266,7 @@ export function hydrateFlowStateFromVoucher(params: {
 
       const firstGodownId = stockLines.find((s) => s.godownId)?.godownId ?? null;
       selectedGodownId = firstGodownId;
+      const consumedLedgerLineIds = new Set<string>();
 
       items = stockLines.map((s, idx) => {
         const key = `init-line-${idx + 1}`;
@@ -305,9 +306,30 @@ export function hydrateFlowStateFromVoucher(params: {
           discountPercent: "0",
         };
 
-        const matchedVl =
-          itemLedgerLines[idx] ??
-          itemLedgerLines.find((vl) => vl.accountId === ledgerAccountId);
+        const stockAmtDec = new Decimal(s.amount || "0");
+        let matchedVl: (typeof itemLedgerLines)[number] | undefined;
+        if (stockAmtDec.gt(0)) {
+          matchedVl =
+            itemLedgerLines.find(
+              (vl) =>
+                !consumedLedgerLineIds.has(vl.id) &&
+                vl.accountId === ledgerAccountId &&
+                new Decimal(vl.debit || "0")
+                  .plus(vl.credit || "0")
+                  .minus(stockAmtDec)
+                  .abs()
+                  .lte("0.05"),
+            ) ??
+            itemLedgerLines.find(
+              (vl) =>
+                !consumedLedgerLineIds.has(vl.id) &&
+                vl.accountId === ledgerAccountId,
+            ) ??
+            itemLedgerLines.find((vl) => !consumedLedgerLineIds.has(vl.id));
+          if (matchedVl) {
+            consumedLedgerLineIds.add(matchedVl.id);
+          }
+        }
 
         return {
           key,

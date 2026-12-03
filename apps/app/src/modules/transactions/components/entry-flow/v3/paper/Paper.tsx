@@ -3,6 +3,7 @@
 import * as React from "react";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import {
+  isThermalTemplate,
   normalizeTemplateId,
   type CanonicalTemplateId,
 } from "../templates/registry";
@@ -155,6 +156,8 @@ export function Paper({
         ? "gap-6"
         : undefined;
 
+  const isThermal = isThermalTemplate(canonicalTemplate);
+
   return (
     <article
       data-testid="voucher-paper"
@@ -181,8 +184,8 @@ export function Paper({
         />
       )}
 
-      {/* Perforated receipt header notch for 80mm Thermal POS */}
-      {canonicalTemplate === "thermal-pos-80mm" && (
+      {/* Perforated receipt header notch for Thermal POS */}
+      {isThermal && (
         <div
           className="w-full border-b border-solid border-paper-border py-1 text-center text-caption tracking-widest text-paper-muted"
           aria-hidden="true"
@@ -191,7 +194,13 @@ export function Paper({
         </div>
       )}
 
-      <div className={cn("flex-1 flex flex-col", frame.bodyClass, densityGap)}>
+      <div
+        className={cn(
+          "flex-1 flex flex-col print:p-0",
+          frame.bodyClass,
+          densityGap,
+        )}
+      >
         {header && <div className="shrink-0">{header}</div>}
 
         <div className="flex-1 flex flex-col gap-5">{children}</div>
@@ -200,7 +209,7 @@ export function Paper({
           <div
             className={cn(
               "mt-auto shrink-0 pt-5",
-              canonicalTemplate === "thermal-pos-80mm"
+              isThermal
                 ? "border-t border-solid border-paper-border"
                 : canonicalTemplate === "classic-tally-gst"
                   ? "border-t border-paper-foreground"
@@ -221,7 +230,7 @@ export function Paper({
         )}
       </div>
 
-      {canonicalTemplate === "thermal-pos-80mm" && (
+      {isThermal && (
         <div
           className="w-full border-t border-solid border-paper-border py-1 text-center text-caption tracking-widest text-paper-muted"
           aria-hidden="true"

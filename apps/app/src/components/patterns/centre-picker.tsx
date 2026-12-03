@@ -11,6 +11,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogPanel,
   DialogPopup,
   DialogTitle,
 } from "@indisoftpro/ui/components/ui/dialog";
@@ -411,75 +412,77 @@ function SharedCentrePicker({
                 : "Track which part of the business earns revenue and margin."}
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleQuickCreate} className="flex flex-col gap-3">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="quick-cc-name">Name</Label>
-              <Input
-                id="quick-cc-name"
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-                placeholder={
-                  dimension === "cost_centre"
-                    ? "e.g. Machining"
-                    : "e.g. Retail Store"
-                }
-                autoFocus
-              />
-            </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <form onSubmit={handleQuickCreate} className="flex flex-col">
+            <DialogPanel className="flex flex-col gap-3">
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="quick-cc-code">Code (optional)</Label>
+                <Label htmlFor="quick-cc-name">Name</Label>
                 <Input
-                  id="quick-cc-code"
-                  value={newCode}
-                  onChange={(e) => setNewCode(e.target.value)}
-                  placeholder="Auto-suggested"
+                  id="quick-cc-name"
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  placeholder={
+                    dimension === "cost_centre"
+                      ? "e.g. Machining"
+                      : "e.g. Retail Store"
+                  }
+                  autoFocus
                 />
               </div>
-              {dimension === "cost_centre" && (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="flex flex-col gap-1.5">
-                  <Label>Type</Label>
-                  <Select
-                    value={newType}
-                    onValueChange={(v) =>
-                      setNewType((v as CostCentreType) ?? "other")
-                    }
-                  >
-                    <SelectTrigger size="sm">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="production">Production</SelectItem>
-                      <SelectItem value="service">Service</SelectItem>
-                      <SelectItem value="administration">
-                        Administration
-                      </SelectItem>
-                      <SelectItem value="selling">Selling</SelectItem>
-                      <SelectItem value="project">Project</SelectItem>
-                      <SelectItem value="other">Other</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <Label htmlFor="quick-cc-code">Code (optional)</Label>
+                  <Input
+                    id="quick-cc-code"
+                    value={newCode}
+                    onChange={(e) => setNewCode(e.target.value)}
+                    placeholder="Auto-suggested"
+                  />
                 </div>
+                {dimension === "cost_centre" && (
+                  <div className="flex flex-col gap-1.5">
+                    <Label>Type</Label>
+                    <Select
+                      value={newType}
+                      onValueChange={(v) =>
+                        setNewType((v as CostCentreType) ?? "other")
+                      }
+                    >
+                      <SelectTrigger size="sm">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="production">Production</SelectItem>
+                        <SelectItem value="service">Service</SelectItem>
+                        <SelectItem value="administration">
+                          Administration
+                        </SelectItem>
+                        <SelectItem value="selling">Selling</SelectItem>
+                        <SelectItem value="project">Project</SelectItem>
+                        <SelectItem value="other">Other</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label>Parent (optional)</Label>
+                <HierarchicalCombobox
+                  clearable
+                  options={parentTreeOptions}
+                  placeholder="Top level"
+                  searchPlaceholder="Search parent centre…"
+                  showPathInTrigger
+                  size="sm"
+                  value={newParentId || null}
+                  onValueChange={(nextId) => setNewParentId(nextId ?? "")}
+                />
+              </div>
+              {createError && (
+                <p role="alert" className="text-xs text-destructive">
+                  {createError}
+                </p>
               )}
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label>Parent (optional)</Label>
-              <HierarchicalCombobox
-                clearable
-                options={parentTreeOptions}
-                placeholder="Top level"
-                searchPlaceholder="Search parent centre…"
-                showPathInTrigger
-                size="sm"
-                value={newParentId || null}
-                onValueChange={(nextId) => setNewParentId(nextId ?? "")}
-              />
-            </div>
-            {createError && (
-              <p role="alert" className="text-xs text-destructive">
-                {createError}
-              </p>
-            )}
+            </DialogPanel>
             <DialogFooter>
               <Button
                 type="button"

@@ -161,14 +161,26 @@ export type BillAllocationInput = z.input<typeof billAllocationSchema>;
 
 export const costCentreAllocationSchema = z.object({
   id: z.string().uuid().optional(),
+  costCategoryId: z.string().uuid().optional().nullable(),
   costCentreId: z.string().uuid().optional().nullable(),
   costCentreName: z.string().min(1, "Cost centre name is required"),
   amount: z.string().refine(isPositiveDecimalString, {
     message: "Cost centre amount must be a positive number string",
   }),
+  amountPaise: z.number().int().nonnegative().optional(),
+  sharePercent: z.string().optional().nullable(),
+  shareBasis: z
+    .enum(["amount", "percent", "equal", "derived"])
+    .optional()
+    .default("amount"),
+  source: z
+    .enum(["user", "rule", "default", "suggestion"])
+    .optional()
+    .default("user"),
+  createdBy: z.string().optional().nullable(),
 });
 
-export type CostCentreAllocationInput = z.infer<
+export type CostCentreAllocationInput = z.input<
   typeof costCentreAllocationSchema
 >;
 
@@ -213,6 +225,11 @@ export const voucherLineSchema = z.object({
   ledgerName: z.string().optional().nullable(),
   isParty: z.boolean().optional(),
   costCentreName: z.string().optional().nullable(),
+  profitCentreId: z.string().uuid().optional().nullable(),
+  profitCentreSource: z
+    .enum(["user", "rule", "default", "suggestion"])
+    .optional()
+    .nullable(),
   billAllocations: z.array(billAllocationSchema).optional().default([]),
   costCentreAllocations: z
     .array(costCentreAllocationSchema)
@@ -227,6 +244,7 @@ export const createVoucherSchema = z.object({
   userId: z.string(),
   voucherType: z.enum(VOUCHER_TYPES),
   voucherNumber: z.string().optional(),
+  customVoucherNumber: z.boolean().optional(),
   date: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, { message: "Date must be YYYY-MM-DD" }),
@@ -257,6 +275,8 @@ export const createVoucherSchema = z.object({
     .optional()
     .nullable(),
   serviceMilestoneLabel: z.string().max(120).optional().nullable(),
+  defaultCostCentreId: z.string().uuid().optional().nullable(),
+  defaultProfitCentreId: z.string().uuid().optional().nullable(),
   lines: z
     .array(voucherLineSchema)
     .min(1, { message: "Voucher must have at least 1 line" }),

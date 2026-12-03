@@ -837,12 +837,151 @@ function pdfText(text: string): string {
   return `(${ascii})`;
 }
 
+export type PdfPaperFormat = "a4" | "thermal-80" | "thermal-58";
+
+export interface RenderVoucherPdfOptions {
+  format?: PdfPaperFormat;
+}
+
 /**
  * Pure TypeScript PDF 1.4 renderer driven directly by VoucherDocumentViewModel so PDF
  * downloads and email attachments match print and Voucher Studio to the paisa.
+ * Supports multi-page A4 pagination and 80mm / 58mm thermal receipt roll widths.
  */
-export function renderVoucherPdfBuffer(vm: VoucherDocumentViewModel): Buffer {
-  const ops: string[] = [];
+export function renderVoucherPdfBuffer(
+  vm: VoucherDocumentViewModel,
+  options?: RenderVoucherPdfOptions,
+): Buffer {
+  const format: PdfPaperFormat = options?.format ?? "a4";
+
+  const assemblePdf = (
+    pageStreams: string[],
+    mediaWidth: number,
+    mediaHeight: number,
+  ): Buffer => {
+    const pageObjIds: number[] = [];
+    const pageAndStreamObjects: string[] = [];
+    for (let i = 0; i < pageStreams.length; i++) {
+      const pageId = 5 + i * 2;
+      const streamId = 6 + i * 2;
+      const content = pageStreams[i] ?? "";
+      const len = Buffer.byteLength(content, "utf8");
+      pageObjIds.push(pageId);
+      pageAndStreamObjects.push(
+        `${pageId} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${mediaWidth} ${mediaHeight}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${streamId} 0 R >>\nendobj\n`,
+        `${streamId} 0 obj\n<< /Length ${len} >>\nstream\n${content}\nendstream\nendobj\n`,
+      );
+    }
+
+    const objects: string[] = [
+      "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
+      `2 0 obj\n<< /Type /Pages /Kids [${pageObjIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pageObjIds.length} >>\nendobj\n`,
+      "3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n",
+      "4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>\nendobj\n",
+      ...pageAndStreamObjects,
+    ];
+
+    let body = "%PDF-1.4\n";
+    const offsets: number[] = [0];
+    for (const obj of objects) {
+      offsets.push(Buffer.byteLength(body, "utf8"));
+      body += obj;
+    }
+    const xrefOffset = Buffer.byteLength(body, "utf8");
+    let xref = `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+    for (let i = 1; i <= objects.length; i++) {
+      xref += `${String(offsets[i]).padStart(10, "0")} 00000 n \n`;
+    }
+    const trailer = `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
+    return Buffer.from(body + xref + trailer, "utf8");
+  };
+
+  if (format === "thermal-80" || format === "thermal-58") {
+    const is58 = format === "thermal-58";
+    const pageW = is58 ? 164 : 226;
+    const marginX = 8;
+    const rightX = pageW - marginX;
+    const maxChars = is58 ? 26 : 38;
+    const pageH = Math.max(420, 260 + vm.items.length * 26);
+    const ops: string[] = [];
+    let ty = pageH - 22;
+
+    const tText = (
+      x: number,
+      font: "F1" | "F2",
+      size: number,
+      text: string,
+      yy = ty,
+    ) => {
+      ops.push(
+        `BT /${font} ${size} Tf 1 0 0 1 ${x} ${yy} Tm ${pdfText(text)} Tj ET`,
+      );
+    };
+    const tLine = (yy = ty) => {
+      ops.push(`0.5 w ${marginX} ${yy} m ${rightX} ${yy} l S`);
+    };
+
+    tText(marginX, "F2", is58 ? 9 : 11, vm.company.legalName.toUpperCase().slice(0, maxChars));
+    ty -= 12;
+    if (vm.company.gstin) {
+      tText(marginX, "F1", 7, `GSTIN: ${vm.company.gstin}`);
+      ty -= 10;
+    }
+    tText(marginX, "F2", 8, `${vm.documentTitle} #${vm.voucherNumber}`.slice(0, maxChars));
+    ty -= 10;
+    tText(marginX, "F1", 7, `Date: ${vm.date}`);
+    ty -= 10;
+    if (vm.party.name) {
+      tText(marginX, "F1", 7, `Party: ${vm.party.name}`.slice(0, maxChars));
+      ty -= 10;
+    }
+    tLine(ty);
+    ty -= 12;
+
+    for (const item of vm.items) {
+      tText(marginX, "F2", 7.5, item.description.slice(0, maxChars));
+      ty -= 10;
+      tText(
+        marginX,
+        "F1",
+        7,
+        `${item.quantity} ${item.unit} x Rs.${item.rate} (${Number(item.gstRatePct || 0)}%)`.slice(
+          0,
+          is58 ? 20 : 28,
+        ),
+      );
+      tText(is58 ? 114 : 162, "F2", 7.5, `Rs.${item.taxableAmount}`);
+      ty -= 13;
+    }
+
+    tLine(ty + 4);
+    ty -= 10;
+    tText(marginX, "F1", 7.5, "Taxable:");
+    tText(is58 ? 114 : 162, "F1", 7.5, `Rs.${vm.totals.taxableAmount}`);
+    ty -= 10;
+    const taxSum = new Decimal(vm.totals.cgstTotal)
+      .plus(vm.totals.sgstTotal)
+      .plus(vm.totals.igstTotal)
+      .plus(vm.totals.cessTotal)
+      .toFixed(2);
+    tText(marginX, "F1", 7.5, "GST:");
+    tText(is58 ? 114 : 162, "F1", 7.5, `Rs.${taxSum}`);
+    ty -= 12;
+    tText(marginX, "F2", is58 ? 8.5 : 9.5, "TOTAL:");
+    tText(is58 ? 110 : 156, "F2", is58 ? 8.5 : 9.5, `Rs.${vm.totals.grandTotal}`);
+    ty -= 16;
+    if (vm.showUpiQr && vm.company.upiId) {
+      tText(marginX, "F1", 7, `UPI: ${vm.company.upiId}`.slice(0, maxChars));
+      ty -= 12;
+    }
+    tText(marginX, "F2", 7.5, "THANK YOU! VISIT AGAIN");
+
+    return assemblePdf([ops.join("\n")], pageW, pageH);
+  }
+
+  // A4 Multi-page Renderer (595 x 842 pt)
+  const pagesOps: string[][] = [[]];
+  let currentOps = pagesOps[0]!;
   let y = 795;
 
   const drawText = (
@@ -852,7 +991,7 @@ export function renderVoucherPdfBuffer(vm: VoucherDocumentViewModel): Buffer {
     text: string,
     yy = y,
   ) => {
-    ops.push(
+    currentOps.push(
       `BT /${font} ${size} Tf 1 0 0 1 ${x} ${yy} Tm ${pdfText(text)} Tj ET`,
     );
   };
@@ -863,7 +1002,36 @@ export function renderVoucherPdfBuffer(vm: VoucherDocumentViewModel): Buffer {
     y2: number,
     width = 0.7,
   ) => {
-    ops.push(`${width} w ${x1} ${y1} m ${x2} ${y2} l S`);
+    currentOps.push(`${width} w ${x1} ${y1} m ${x2} ${y2} l S`);
+  };
+
+  const drawTableHeader = () => {
+    drawLine(40, y, 555, y, 1);
+    y -= 14;
+    drawText(40, "F2", 9, "#");
+    drawText(58, "F2", 9, "Item & Description");
+    drawText(250, "F2", 9, "HSN");
+    drawText(305, "F2", 9, "Qty");
+    drawText(365, "F2", 9, "Rate");
+    drawText(435, "F2", 9, "GST");
+    drawText(480, "F2", 9, "Amount");
+    y -= 6;
+    drawLine(40, y, 555, y, 1);
+    y -= 14;
+  };
+
+  const startContinuationPage = () => {
+    currentOps = [];
+    pagesOps.push(currentOps);
+    y = 795;
+    drawText(
+      40,
+      "F2",
+      11,
+      `${vm.company.legalName.toUpperCase()} — ${vm.documentTitle} #${vm.voucherNumber} (cont.)`,
+      y,
+    );
+    y -= 18;
   };
 
   drawText(40, "F2", 16, vm.company.legalName.toUpperCase(), y);
@@ -913,27 +1081,27 @@ export function renderVoucherPdfBuffer(vm: VoucherDocumentViewModel): Buffer {
   drawText(40, "F1", 9, `State: ${vm.party.stateLabel}`, y);
   y -= 14;
 
-  drawLine(40, y, 555, y, 1);
-  y -= 14;
-  drawText(40, "F2", 9, "#", y);
-  drawText(60, "F2", 9, "Item & Description", y);
-  drawText(270, "F2", 9, "HSN/SAC", y);
-  drawText(335, "F2", 9, "Qty", y);
-  drawText(405, "F2", 9, "Rate", y);
-  drawText(485, "F2", 9, "Amount", y);
-  y -= 6;
-  drawLine(40, y, 555, y, 1);
-  y -= 14;
+  drawTableHeader();
 
-  for (let idx = 0; idx < vm.items.length && y > 190; idx++) {
+  for (let idx = 0; idx < vm.items.length; idx++) {
+    if (y < 95) {
+      startContinuationPage();
+      drawTableHeader();
+    }
     const item = vm.items[idx]!;
-    drawText(40, "F1", 9, String(idx + 1), y);
-    drawText(60, "F1", 9, item.description.slice(0, 38), y);
-    drawText(270, "F1", 9, item.hsnSac || "-", y);
-    drawText(335, "F1", 9, `${item.quantity} ${item.unit}`, y);
-    drawText(405, "F1", 9, `Rs. ${item.rate}`, y);
-    drawText(485, "F1", 9, `Rs. ${item.taxableAmount}`, y);
+    const gstPct = Number(item.gstRatePct || 0);
+    drawText(40, "F1", 9, String(idx + 1));
+    drawText(58, "F1", 9, item.description.slice(0, 32));
+    drawText(250, "F1", 9, (item.hsnSac || "-").slice(0, 8));
+    drawText(305, "F1", 9, `${item.quantity} ${item.unit}`.slice(0, 10));
+    drawText(365, "F1", 9, `Rs. ${item.rate}`);
+    drawText(435, "F1", 9, `${Number.isInteger(gstPct) ? gstPct : gstPct.toFixed(2)}%`);
+    drawText(480, "F1", 9, `Rs. ${item.taxableAmount}`);
     y -= 15;
+  }
+
+  if (y < 230) {
+    startContinuationPage();
   }
 
   y -= 6;
@@ -1035,29 +1203,17 @@ export function renderVoucherPdfBuffer(vm: VoucherDocumentViewModel): Buffer {
     );
   }
 
-  const streamContent = ops.join("\n");
-  const streamLen = Buffer.byteLength(streamContent, "utf8");
-
-  const objects: string[] = [
-    "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-    "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
-    "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>\nendobj\n",
-    "4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n",
-    "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>\nendobj\n",
-    `6 0 obj\n<< /Length ${streamLen} >>\nstream\n${streamContent}\nendstream\nendobj\n`,
-  ];
-
-  let body = "%PDF-1.4\n";
-  const offsets: number[] = [0];
-  for (const obj of objects) {
-    offsets.push(Buffer.byteLength(body, "utf8"));
-    body += obj;
+  if (pagesOps.length > 1) {
+    for (let i = 0; i < pagesOps.length; i++) {
+      pagesOps[i]!.push(
+        `BT /F1 8 Tf 1 0 0 1 490 28 Tm ${pdfText(`Page ${i + 1} of ${pagesOps.length}`)} Tj ET`,
+      );
+    }
   }
-  const xrefOffset = Buffer.byteLength(body, "utf8");
-  let xref = `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
-  for (let i = 1; i <= objects.length; i++) {
-    xref += `${String(offsets[i]).padStart(10, "0")} 00000 n \n`;
-  }
-  const trailer = `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
-  return Buffer.from(body + xref + trailer, "utf8");
+
+  return assemblePdf(
+    pagesOps.map((p) => p.join("\n")),
+    595,
+    842,
+  );
 }

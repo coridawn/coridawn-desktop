@@ -901,6 +901,28 @@ const RAW_MANIFEST: NavEntry[] = [
     ],
   },
   {
+    id: "accounting.cpc-reports",
+    kind: "page",
+    title: "Cost & profit reports",
+    description:
+      "Profit centre P&L, cost centre summary, cross-allocation matrix, and audit.",
+    href: "/reports/cost-profit-centres",
+    icon: "reports",
+    parentId: "accounting",
+    section: "main",
+    group: "Cost & profit",
+    advanced: true,
+    cpcOnly: true,
+    aliases: ["cpc reports", "profit centre p&l", "cost centre summary"],
+    keywords: [
+      "cost centre report",
+      "profit centre p&l",
+      "allocation matrix",
+      "cpc",
+      "audit",
+    ],
+  },
+  {
     id: "accounting.cost-centres.wizard",
     kind: "page",
     title: "Cost & profit wizard",

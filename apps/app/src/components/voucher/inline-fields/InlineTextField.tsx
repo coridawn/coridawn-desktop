@@ -180,6 +180,7 @@ export function InlineTextField({
         >
           {prefix}
           <span
+            data-print-empty={!value ? "true" : undefined}
             className={cn(
               "min-w-0",
               noWrap ? "whitespace-nowrap" : "wrap-break-word",

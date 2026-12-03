@@ -6,7 +6,7 @@ import {
 } from "../support/qa-company-setup";
 import { assertNoLeak, assertNoOverflow } from "../support/helpers";
 
-test.describe("Defect L-01: Form column never below 520px at 1366x768", () => {
+test.describe("Defect L-01: Paper canvas column never below 520px at 1366x768", () => {
   let fixture: QaCompanyFixture;
 
   test.beforeEach(async ({ context }) => {
@@ -17,7 +17,7 @@ test.describe("Defect L-01: Form column never below 520px at 1366x768", () => {
     if (fixture?.companyId) await teardownQaCompany(fixture.companyId);
   });
 
-  test("form column width is >= 520px on 1366x768 laptop viewport and heading does not wrap to 3 lines", async ({
+  test("paper canvas width is >= 520px on 1366x768 laptop viewport without horizontal overflow", async ({
     page,
   }) => {
     const appUrl = process.env.E2E_APP_URL ?? "http://localhost:3300";
@@ -26,20 +26,15 @@ test.describe("Defect L-01: Form column never below 520px at 1366x768", () => {
       waitUntil: "networkidle",
     });
 
-    // In Form View at 1366x768, the form column container must be >= 520px
-    const formCard = page
-      .locator('text="Who are you billing?"')
-      .locator(
-        "xpath=ancestor::div[contains(@class, 'rounded') or contains(@class, 'card') or contains(@class, 'border')][1]",
-      );
-    await expect(formCard).toBeVisible({ timeout: 5000 });
+    const paperCanvas = page.getByTestId("voucher-paper").first();
+    await expect(paperCanvas).toBeVisible({ timeout: 5000 });
 
-    const box = await formCard.boundingBox();
-    expect(box, "Form card bounding box").not.toBeNull();
+    const box = await paperCanvas.boundingBox();
+    expect(box, "Paper canvas bounding box").not.toBeNull();
     if (box) {
       expect(
         box.width,
-        `Form column width ${box.width}px is less than required 520px`,
+        `Paper canvas width ${box.width}px is less than required 520px`,
       ).toBeGreaterThanOrEqual(520);
     }
 

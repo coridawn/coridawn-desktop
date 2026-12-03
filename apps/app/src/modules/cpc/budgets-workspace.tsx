@@ -29,6 +29,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogPanel,
   DialogPopup,
   DialogTitle,
 } from "@indisoftpro/ui/components/ui/dialog";
@@ -1221,54 +1222,56 @@ export function BudgetsWorkspace({
               Start a draft Apr–Mar budget for Cost Centres or Profit Centres.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="budget-name">Budget Name</Label>
-              <Input
-                id="budget-name"
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="budget-fy">Fiscal Year</Label>
+          <DialogPanel>
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="budget-name">Budget Name</Label>
                 <Input
-                  id="budget-fy"
-                  value={newFy}
-                  onChange={(e) => setNewFy(e.target.value)}
-                  placeholder="FY 2026-27"
+                  id="budget-name"
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
                 />
               </div>
-              <div className="space-y-1.5">
-                <Label>Dimension</Label>
-                <Select
-                  value={newDim}
-                  onValueChange={(v) =>
-                    setNewDim((v as BudgetDimension) ?? "cost_centre")
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="cost_centre">Cost Centres</SelectItem>
-                    <SelectItem value="profit_centre">
-                      Profit Centres
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="budget-fy">Fiscal Year</Label>
+                  <Input
+                    id="budget-fy"
+                    value={newFy}
+                    onChange={(e) => setNewFy(e.target.value)}
+                    placeholder="FY 2026-27"
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label>Dimension</Label>
+                  <Select
+                    value={newDim}
+                    onValueChange={(v) =>
+                      setNewDim((v as BudgetDimension) ?? "cost_centre")
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="cost_centre">Cost Centres</SelectItem>
+                      <SelectItem value="profit_centre">
+                        Profit Centres
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="budget-ver">Version Label</Label>
+                <Input
+                  id="budget-ver"
+                  value={newVerLabel}
+                  onChange={(e) => setNewVerLabel(e.target.value)}
+                />
               </div>
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="budget-ver">Version Label</Label>
-              <Input
-                id="budget-ver"
-                value={newVerLabel}
-                onChange={(e) => setNewVerLabel(e.target.value)}
-              />
-            </div>
-          </div>
+          </DialogPanel>
           <DialogFooter>
             <Button variant="secondary" onClick={() => setCreateOpen(false)}>
               Cancel
@@ -1299,74 +1302,77 @@ export function BudgetsWorkspace({
               profile.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-1.5">
-              <Label>Phasing Method</Label>
-              <Select
-                value={phasingMethod}
-                onValueChange={(v) =>
-                  setPhasingMethod((v as BudgetPhasingMethod) ?? "even")
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="even">Even 12-Month Split</SelectItem>
-                  <SelectItem value="seasonal_pct">
-                    Seasonal Percentage Weights
-                  </SelectItem>
-                  <SelectItem value="same_as_last_year">
-                    Same as Last Year&apos;s Monthly Spend
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="phasing-total">Annual Target Amount (₹)</Label>
-              <Input
-                id="phasing-total"
-                type="number"
-                step="0.01"
-                value={phasingAnnualRupees}
-                onChange={(e) => setPhasingAnnualRupees(e.target.value)}
-              />
-            </div>
-            {phasingMethod === "same_as_last_year" && (
-              <div className="space-y-1.5">
-                <Label htmlFor="phasing-growth">
-                  Growth / Inflation Adjustment (%)
-                </Label>
+          <DialogPanel>
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1.5">
+                <Label>Phasing Method</Label>
+                <Select
+                  value={phasingMethod}
+                  onValueChange={(v) =>
+                    setPhasingMethod((v as BudgetPhasingMethod) ?? "even")
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="even">Even 12-Month Split</SelectItem>
+                    <SelectItem value="seasonal_pct">
+                      Seasonal Percentage Weights
+                    </SelectItem>
+                    <SelectItem value="same_as_last_year">
+                      Same as Last Year&apos;s Monthly Spend
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="phasing-total">Annual Target Amount (₹)</Label>
                 <Input
-                  id="phasing-growth"
+                  id="phasing-total"
                   type="number"
-                  step="0.5"
-                  value={phasingGrowthPct}
-                  onChange={(e) => setPhasingGrowthPct(e.target.value)}
+                  step="0.01"
+                  value={phasingAnnualRupees}
+                  onChange={(e) => setPhasingAnnualRupees(e.target.value)}
                 />
               </div>
-            )}
-            {phasingMethod === "seasonal_pct" && (
-              <div className="grid grid-cols-4 gap-2">
-                {FISCAL_MONTH_LABELS.map((lbl, idx) => (
-                  <div key={lbl} className="space-y-1">
-                    <Label className="text-xs">{lbl}</Label>
-                    <Input
-                      type="number"
-                      step="0.1"
-                      className="h-8 text-right text-xs tabular-nums"
-                      value={phasingWeights[idx] ?? "0"}
-                      onChange={(e) => {
-                        const next = [...phasingWeights];
-                        next[idx] = e.target.value;
-                        setPhasingWeights(next);
-                      }}
-                    />
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+              {phasingMethod === "same_as_last_year" && (
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="phasing-growth">
+                    Growth / Inflation Adjustment (%)
+                  </Label>
+                  <Input
+                    id="phasing-growth"
+                    type="number"
+                    step="0.5"
+                    value={phasingGrowthPct}
+                    onChange={(e) => setPhasingGrowthPct(e.target.value)}
+                  />
+                </div>
+              )}
+              {phasingMethod === "seasonal_pct" && (
+                <div className="grid grid-cols-4 gap-2">
+                  {FISCAL_MONTH_LABELS.map((lbl, idx) => (
+                    <div key={lbl} className="flex flex-col gap-1">
+                      <Label className="text-xs">{lbl}</Label>
+                      <Input
+                        type="number"
+                        step="0.1"
+                        size="sm"
+                        className="text-right text-xs tabular-nums"
+                        value={phasingWeights[idx] ?? "0"}
+                        onChange={(e) => {
+                          const next = [...phasingWeights];
+                          next[idx] = e.target.value;
+                          setPhasingWeights(next);
+                        }}
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </DialogPanel>
           <DialogFooter>
             <Button
               variant="secondary"
@@ -1394,15 +1400,17 @@ export function BudgetsWorkspace({
               keeping the approved/locked version intact for audit history.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-1.5">
-            <Label htmlFor="rev-label">Revision Label</Label>
-            <Input
-              id="rev-label"
-              value={revLabel}
-              onChange={(e) => setRevLabel(e.target.value)}
-              placeholder="e.g. Q3 Revised Forecast"
-            />
-          </div>
+          <DialogPanel>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="rev-label">Revision Label</Label>
+              <Input
+                id="rev-label"
+                value={revLabel}
+                onChange={(e) => setRevLabel(e.target.value)}
+                placeholder="e.g. Q3 Revised Forecast"
+              />
+            </div>
+          </DialogPanel>
           <DialogFooter>
             <Button variant="secondary" onClick={() => setReviseOpen(false)}>
               Cancel

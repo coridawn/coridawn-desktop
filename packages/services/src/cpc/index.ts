@@ -7,3 +7,4 @@ export * from "./reclassify";
 export * from "./reports";
 export * from "./budgets";
 export * from "./allocations";
+export * from "./cpc-intelligence";

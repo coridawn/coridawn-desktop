@@ -6,7 +6,7 @@ import {
 } from "@/lib/vouchers/document-viewmodel";
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   context: { params: Promise<{ id: string }> },
 ): Promise<NextResponse> {
   const tenantRes = await resolveTenant();
@@ -19,6 +19,12 @@ export async function GET(
     return NextResponse.json({ error: "Invalid voucher ID" }, { status: 400 });
   }
 
+  const rawFormat = request.nextUrl.searchParams.get("format");
+  const format =
+    rawFormat === "thermal-80" || rawFormat === "thermal-58"
+      ? rawFormat
+      : "a4";
+
   const vm = await loadVoucherDocumentViewModel({
     companyId: tenantRes.tenant.companyId,
     userId: tenantRes.tenant.userId,
@@ -29,7 +35,7 @@ export async function GET(
     return NextResponse.json({ error: "Voucher not found" }, { status: 404 });
   }
 
-  const pdfBuffer = renderVoucherPdfBuffer(vm);
+  const pdfBuffer = renderVoucherPdfBuffer(vm, { format });
   const safeFilename = vm.voucherNumber.replace(/[^A-Za-z0-9_-]/g, "_");
 
   return new NextResponse(new Uint8Array(pdfBuffer), {

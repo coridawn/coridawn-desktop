@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type {
+  BudgetControlMode,
   CentreImpactPreview,
   CentreStatus,
   CompanyMemberForAccessDto,
@@ -25,12 +26,14 @@ import {
 } from "@indisoftpro/ui/components/ui/alert-dialog";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Card } from "@indisoftpro/ui/components/ui/card";
 import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
 import {
   Dialog,
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogPanel,
   DialogPopup,
   DialogTitle,
 } from "@indisoftpro/ui/components/ui/dialog";
@@ -46,16 +49,21 @@ import {
   FramePanel,
 } from "@indisoftpro/ui/components/ui/frame";
 import {
+  BarChart3Icon,
   BuildingIcon,
   ChevronDownIcon,
   ChevronRightIcon,
   DownloadIcon,
+  EditIcon,
+  ExternalLinkIcon,
   PlusIcon,
   SearchIcon,
   SlidersIcon,
   StoreIcon,
+  TrashIcon,
   UploadIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import { Separator } from "@indisoftpro/ui/components/ui/separator";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import {
   HierarchicalCombobox,
@@ -81,7 +89,9 @@ import {
   Sheet,
   SheetContent,
   SheetDescription,
+  SheetFooter,
   SheetHeader,
+  SheetPanel,
   SheetTitle,
 } from "@indisoftpro/ui/components/ui/sheet";
 import {
@@ -154,8 +164,14 @@ interface UnifiedRow {
   mtdActual: string;
   budgetAmount: string;
   budgetUsedPct: number | null;
+  budgetControlMode: BudgetControlMode | null;
   notes: string | null;
   fullPathLabel: string;
+  transactionCount: number;
+  periodRevenue: string;
+  periodExpense: string;
+  netMargin: string;
+  linkedCostCentreCount?: number;
 }
 
 type ColumnKey =
@@ -166,6 +182,7 @@ type ColumnKey =
   | "profitCentre"
   | "mtd"
   | "budgetUsed"
+  | "txns"
   | "status";
 
 const STATUS_BADGE: Record<
@@ -192,6 +209,7 @@ export function CentresWorkspace({
   categories,
   costCentres,
   profitCentres,
+  unallocatedCount = 0,
   canManage,
 }: {
   dimension: Dimension;
@@ -199,6 +217,7 @@ export function CentresWorkspace({
   categories: CostCategoryRow[];
   costCentres: CostCentreRow[];
   profitCentres: ProfitCentreRow[];
+  unallocatedCount?: number;
   canManage: boolean;
 }) {
   const router = useRouter();
@@ -226,8 +245,13 @@ export function CentresWorkspace({
             mtdActual: c.mtdActual,
             budgetAmount: c.budgetAmount,
             budgetUsedPct: c.budgetUsedPct,
+            budgetControlMode: c.budgetControlMode,
             notes: c.notes,
             fullPathLabel: c.fullPathLabel,
+            transactionCount: c.transactionCount ?? 0,
+            periodRevenue: c.periodRevenue ?? "0.00",
+            periodExpense: c.periodExpense ?? "0.00",
+            netMargin: c.netMargin ?? "0.00",
           }))
         : profitCentres.map((p) => ({
             id: p.id,
@@ -246,11 +270,37 @@ export function CentresWorkspace({
             mtdActual: p.mtdActual,
             budgetAmount: p.budgetAmount,
             budgetUsedPct: p.budgetUsedPct,
+            budgetControlMode: p.budgetControlMode,
             notes: p.notes,
             fullPathLabel: p.fullPathLabel,
+            transactionCount: p.transactionCount ?? 0,
+            periodRevenue: p.periodRevenue ?? "0.00",
+            periodExpense: p.periodExpense ?? "0.00",
+            netMargin: p.netMargin ?? "0.00",
+            linkedCostCentreCount: p.linkedCostCentreCount ?? 0,
           })),
     [dimension, costCentres, profitCentres],
   );
+
+  const kpiSummary = React.useMemo(() => {
+    const nonSystem = rows.filter((r) => !r.isSystem);
+    const activeCount = nonSystem.filter((r) => r.status === "active").length;
+    let revTotal = 0;
+    let expTotal = 0;
+    for (const r of nonSystem) {
+      revTotal += Number(r.periodRevenue || 0);
+      expTotal += Number(r.periodExpense || 0);
+    }
+    const netMargin = revTotal - expTotal;
+    return {
+      activeCount,
+      totalCount: nonSystem.length,
+      allocatedRevenue: revTotal.toFixed(2),
+      allocatedCost: expTotal.toFixed(2),
+      netMargin: netMargin.toFixed(2),
+      netMarginNegative: netMargin < 0,
+    };
+  }, [rows]);
 
   const [search, setSearch] = React.useState("");
   const [statusFilter, setStatusFilter] = React.useState<string>("all");
@@ -274,11 +324,12 @@ export function CentresWorkspace({
     return {
       code: true,
       name: true,
-      type: dimension === "cost_centre",
+      type: true,
       owner: true,
-      profitCentre: dimension === "cost_centre",
+      profitCentre: true,
       mtd: true,
       budgetUsed: true,
+      txns: true,
       status: true,
     };
   });
@@ -315,6 +366,8 @@ export function CentresWorkspace({
   const [formValidTo, setFormValidTo] = React.useState("");
   const [formStatus, setFormStatus] = React.useState<CentreStatus>("active");
   const [formGstin, setFormGstin] = React.useState("");
+  const [formBudgetControl, setFormBudgetControl] =
+    React.useState<string>("inherit");
   const [formNotes, setFormNotes] = React.useState("");
   const [formError, setFormError] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
@@ -457,6 +510,22 @@ export function CentresWorkspace({
     if (res.ok) setImpact(res.data);
   };
 
+  const generateCleanCode = (rawName: string): string => {
+    const words = rawName
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9\s]+/g, " ")
+      .split(/\s+/)
+      .filter(Boolean);
+    if (words.length === 0) return "";
+    if (words.length === 1) return words[0]!.slice(0, 8);
+    return words
+      .slice(0, 3)
+      .map((w) => w.slice(0, 4))
+      .join("-")
+      .slice(0, 16);
+  };
+
   const openCreate = (parentId = "") => {
     setEditingId(null);
     setFormCode("");
@@ -469,6 +538,7 @@ export function CentresWorkspace({
     setFormValidTo("");
     setFormStatus("active");
     setFormGstin("");
+    setFormBudgetControl("inherit");
     setFormNotes("");
     setFormError(null);
     setEditOpen(true);
@@ -486,10 +556,16 @@ export function CentresWorkspace({
     setFormValidTo(row.validTo ?? "");
     setFormStatus(row.status);
     setFormGstin(row.gstin ?? "");
+    setFormBudgetControl(row.budgetControlMode ?? "inherit");
     setFormNotes(row.notes ?? "");
     setFormError(null);
     setEditOpen(true);
   };
+
+  const validDateRangeError =
+    formValidFrom && formValidTo && formValidTo < formValidFrom
+      ? "Valid-to date cannot be earlier than valid-from date."
+      : null;
 
   const handleSaveForm = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -497,6 +573,14 @@ export function CentresWorkspace({
       setFormError("Enter a name.");
       return;
     }
+    if (validDateRangeError) {
+      setFormError(validDateRangeError);
+      return;
+    }
+    const nextBudgetControl =
+      formBudgetControl === "inherit"
+        ? null
+        : (formBudgetControl as BudgetControlMode);
     setSaving(true);
     setFormError(null);
     try {
@@ -511,6 +595,7 @@ export function CentresWorkspace({
               validFrom: formValidFrom || null,
               validTo: formValidTo || null,
               status: formStatus,
+              budgetControlMode: nextBudgetControl,
               notes: formNotes || null,
             })
           : await createCostCentreAction({
@@ -523,6 +608,7 @@ export function CentresWorkspace({
               validFrom: formValidFrom || null,
               validTo: formValidTo || null,
               status: formStatus,
+              budgetControlMode: nextBudgetControl,
               notes: formNotes || null,
             });
         if (!res.ok) {
@@ -539,6 +625,7 @@ export function CentresWorkspace({
               validFrom: formValidFrom || null,
               validTo: formValidTo || null,
               status: formStatus,
+              budgetControlMode: nextBudgetControl,
               notes: formNotes || null,
             })
           : await createProfitCentreAction({
@@ -549,6 +636,7 @@ export function CentresWorkspace({
               validFrom: formValidFrom || null,
               validTo: formValidTo || null,
               status: formStatus,
+              budgetControlMode: nextBudgetControl,
               notes: formNotes || null,
             });
         if (!res.ok) {
@@ -813,16 +901,42 @@ export function CentresWorkspace({
         ),
       });
     }
+    if (dimension === "profit_centre" && visibleCols.profitCentre) {
+      cols.push({
+        id: "linkedCostCentres",
+        accessorFn: (row) => row.linkedCostCentreCount ?? 0,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Linked CCs" />
+        ),
+        meta: { headerClassName: "text-right tabular-nums" },
+        cell: ({ row }) => (
+          <div className="text-right text-xs text-muted-foreground tabular-nums">
+            {row.original.isSystem
+              ? "—"
+              : String(row.original.linkedCostCentreCount ?? 0)}
+          </div>
+        ),
+      });
+    }
     if (visibleCols.mtd) {
       cols.push({
-        accessorKey: "mtdActual",
+        id: "periodPerf",
+        accessorFn: (row) =>
+          dimension === "cost_centre"
+            ? Number(row.periodExpense || 0)
+            : Number(row.netMargin || 0),
         header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="MTD actual" />
+          <DataGridColumnHeader
+            column={column}
+            title={dimension === "cost_centre" ? "Period spend" : "Net margin"}
+          />
         ),
         meta: { headerClassName: "text-right tabular-nums" },
         cell: ({ row }) => (
           <div className="text-right font-medium tabular-nums">
-            {formatInr(row.original.mtdActual)}
+            {dimension === "cost_centre"
+              ? formatInr(row.original.periodExpense)
+              : formatInr(row.original.netMargin)}
           </div>
         ),
       });
@@ -849,6 +963,20 @@ export function CentresWorkspace({
           ),
       });
     }
+    if (visibleCols.txns) {
+      cols.push({
+        accessorKey: "transactionCount",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Txns" />
+        ),
+        meta: { headerClassName: "text-right tabular-nums" },
+        cell: ({ row }) => (
+          <div className="text-right text-xs text-muted-foreground tabular-nums">
+            {row.original.transactionCount}
+          </div>
+        ),
+      });
+    }
     if (visibleCols.status) {
       cols.push({
         accessorKey: "status",
@@ -862,6 +990,63 @@ export function CentresWorkspace({
         ),
       });
     }
+    cols.push({
+      id: "actions",
+      header: "",
+      enableSorting: false,
+      size: 112,
+      cell: ({ row }) => {
+        const reportHref =
+          dimension === "cost_centre"
+            ? `/reports/cc-voucher-register?costCentreId=${row.original.id}`
+            : `/reports/pc-breakup?profitCentreId=${row.original.id}`;
+        return (
+          <div
+            className="flex items-center justify-end gap-1"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <Button
+              type="button"
+              size="icon"
+              variant="tertiary"
+              aria-label={`View report for ${row.original.name}`}
+              render={<Link href={reportHref} />}
+            >
+              <ExternalLinkIcon className="size-3.5" aria-hidden="true" />
+            </Button>
+            {canManage && !row.original.isSystem && (
+              <>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="tertiary"
+                  aria-label={`Edit ${row.original.name}`}
+                  onClick={() => openEdit(row.original)}
+                >
+                  <EditIcon className="size-3.5" aria-hidden="true" />
+                </Button>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="tertiary"
+                  aria-label={`Archive or delete ${row.original.name}`}
+                  onClick={async () => {
+                    const res = await getCentreImpactPreviewAction(
+                      dimension,
+                      row.original.id,
+                    );
+                    if (res.ok) setImpact(res.data);
+                    setArchiveTarget(row.original);
+                  }}
+                >
+                  <TrashIcon className="size-3.5" aria-hidden="true" />
+                </Button>
+              </>
+            )}
+          </div>
+        );
+      },
+    });
     return cols;
   }, [
     dimension,
@@ -896,6 +1081,16 @@ export function CentresWorkspace({
             <Button
               variant="secondary"
               size="sm"
+              className="whitespace-nowrap"
+              render={<Link href="/reports/cost-profit-centres" />}
+            >
+              <BarChart3Icon className="size-4" aria-hidden="true" />
+              Financial reports
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              className="whitespace-nowrap"
               render={<Link href="/accounting/cost-centres/wizard" />}
             >
               Setup wizard
@@ -911,6 +1106,7 @@ export function CentresWorkspace({
               type="button"
               variant="secondary"
               size="sm"
+              className="whitespace-nowrap"
               onClick={() => setImportOpen(true)}
             >
               <UploadIcon className="size-4" aria-hidden="true" />
@@ -921,13 +1117,19 @@ export function CentresWorkspace({
                 type="button"
                 variant="secondary"
                 size="sm"
+                className="whitespace-nowrap"
                 onClick={() => void openAccessControl()}
               >
                 Access control
               </Button>
             )}
             {canManage && (
-              <Button type="button" size="sm" onClick={() => openCreate("")}>
+              <Button
+                type="button"
+                size="sm"
+                className="whitespace-nowrap"
+                onClick={() => openCreate("")}
+              >
                 <PlusIcon className="size-4" aria-hidden="true" />
                 {dimension === "cost_centre"
                   ? "New cost centre"
@@ -937,6 +1139,51 @@ export function CentresWorkspace({
           </div>
         }
       />
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        <Card className="gap-1 p-4">
+          <span className="text-xs text-muted-foreground">Active centres</span>
+          <div className="text-lg font-semibold text-foreground tabular-nums">
+            {kpiSummary.activeCount} / {kpiSummary.totalCount}
+          </div>
+        </Card>
+        <Card className="gap-1 p-4">
+          <span className="text-xs text-muted-foreground">
+            Allocated revenue
+          </span>
+          <div className="text-lg font-semibold text-foreground tabular-nums">
+            {formatInr(kpiSummary.allocatedRevenue)}
+          </div>
+        </Card>
+        <Card className="gap-1 p-4">
+          <span className="text-xs text-muted-foreground">Allocated cost</span>
+          <div className="text-lg font-semibold text-foreground tabular-nums">
+            {formatInr(kpiSummary.allocatedCost)}
+          </div>
+        </Card>
+        <Card className="gap-1 p-4">
+          <span className="text-xs text-muted-foreground">Net margin</span>
+          <div className="text-lg font-semibold text-foreground tabular-nums">
+            {formatInr(kpiSummary.netMargin)}
+          </div>
+        </Card>
+        <Card className="gap-1 p-4">
+          <span className="text-xs text-muted-foreground">
+            Unallocated transactions
+          </span>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-lg font-semibold text-foreground tabular-nums">
+              {unallocatedCount}
+            </span>
+            <Link
+              href="/reports/cost-profit-centres?tab=audit"
+              className="text-xs font-medium text-primary hover:underline whitespace-nowrap"
+            >
+              Review audit
+            </Link>
+          </div>
+        </Card>
+      </div>
 
       <Frame>
         <FramePanel>
@@ -1063,8 +1310,14 @@ export function CentresWorkspace({
                               ] as Array<[ColumnKey, string]>)
                             : []),
                           ["owner", "Owner"],
-                          ["mtd", "Month-to-date"],
+                          [
+                            "mtd",
+                            dimension === "cost_centre"
+                              ? "Period spend"
+                              : "Net margin",
+                          ],
                           ["budgetUsed", "Budget used"],
+                          ["txns", "Txns"],
                           ["status", "Status"],
                         ] as Array<[ColumnKey, string]>
                       ).map(([key, label]) => (
@@ -1172,12 +1425,9 @@ export function CentresWorkspace({
         open={Boolean(detailRow)}
         onOpenChange={(open) => !open && setDetailRow(null)}
       >
-        <SheetContent
-          side="right"
-          className="w-full sm:max-w-md overflow-y-auto"
-        >
+        <SheetContent side="right" className="w-full sm:max-w-md">
           {detailRow && (
-            <div className="flex flex-col gap-5 p-1">
+            <>
               <SheetHeader>
                 <div className="flex items-center justify-between gap-2">
                   <SheetTitle>{detailRow.name}</SheetTitle>
@@ -1188,269 +1438,388 @@ export function CentresWorkspace({
                 <SheetDescription>{detailRow.fullPathLabel}</SheetDescription>
               </SheetHeader>
 
-              <div className="grid grid-cols-2 gap-3 rounded-card border border-border p-3 text-sm">
-                <div>
-                  <span className="text-xs text-muted-foreground">Code</span>
-                  <div className="font-medium tabular-nums">
-                    {detailRow.code}
+              <SheetPanel className="flex flex-col gap-5">
+                <div className="grid grid-cols-2 gap-3 rounded-card border border-border p-3 text-sm">
+                  <div>
+                    <span className="text-xs text-muted-foreground">Code</span>
+                    <div className="font-medium tabular-nums">
+                      {detailRow.code}
+                    </div>
                   </div>
-                </div>
-                <div>
-                  <span className="text-xs text-muted-foreground">
-                    Month-to-date actual
-                  </span>
-                  <div className="font-medium tabular-nums">
-                    {formatInr(detailRow.mtdActual)}
+                  <div>
+                    <span className="text-xs text-muted-foreground">
+                      Month-to-date actual
+                    </span>
+                    <div className="font-medium tabular-nums">
+                      {formatInr(detailRow.mtdActual)}
+                    </div>
                   </div>
-                </div>
-                <div>
-                  <span className="text-xs text-muted-foreground">Owner</span>
-                  <div className="mt-0.5">
-                    <EntityCell
-                      name={detailRow.ownerUserName}
-                      secondary={detailRow.ownerUserEmail}
-                      fallback="Unassigned"
-                      showAvatar={Boolean(detailRow.ownerUserName)}
-                    />
+                  <div>
+                    <span className="text-xs text-muted-foreground">Owner</span>
+                    <div className="mt-0.5">
+                      <EntityCell
+                        name={detailRow.ownerUserName}
+                        secondary={detailRow.ownerUserEmail}
+                        fallback="Unassigned"
+                        showAvatar={Boolean(detailRow.ownerUserName)}
+                      />
+                    </div>
                   </div>
-                </div>
-                {dimension === "cost_centre" && (
-                  <>
+                  <div>
+                    <span className="text-xs text-muted-foreground">
+                      Transactions
+                    </span>
+                    <div className="font-medium tabular-nums">
+                      {detailRow.transactionCount}
+                    </div>
+                  </div>
+                  {dimension === "cost_centre" ? (
+                    <>
+                      <div>
+                        <span className="text-xs text-muted-foreground">
+                          Type
+                        </span>
+                        <div className="capitalize font-medium">
+                          {detailRow.type}
+                        </div>
+                      </div>
+                      <div>
+                        <span className="text-xs text-muted-foreground">
+                          Default profit centre
+                        </span>
+                        <div className="font-medium">
+                          {detailRow.defaultProfitCentreName ?? "None"}
+                        </div>
+                      </div>
+                    </>
+                  ) : (
                     <div>
                       <span className="text-xs text-muted-foreground">
-                        Type
+                        Linked cost centres
                       </span>
-                      <div className="capitalize font-medium">
-                        {detailRow.type}
+                      <div className="font-medium tabular-nums">
+                        {detailRow.linkedCostCentreCount}
                       </div>
                     </div>
-                    <div>
-                      <span className="text-xs text-muted-foreground">
-                        Default profit centre
-                      </span>
-                      <div className="font-medium">
-                        {detailRow.defaultProfitCentreName ?? "None"}
-                      </div>
+                  )}
+                </div>
+
+                {impact && (
+                  <div className="rounded-card border border-border p-3 text-xs text-muted-foreground">
+                    <div className="font-medium text-foreground mb-1">
+                      Posting impact
                     </div>
-                  </>
+                    <p>{impact.summary}</p>
+                  </div>
                 )}
-              </div>
 
-              {impact && (
-                <div className="rounded-card border border-border p-3 text-xs text-muted-foreground">
-                  <div className="font-medium text-foreground mb-1">
-                    Posting impact
+                {detailRow.notes && (
+                  <div className="text-sm">
+                    <span className="text-xs text-muted-foreground">Notes</span>
+                    <p className="mt-0.5 text-foreground">{detailRow.notes}</p>
                   </div>
-                  <p>{impact.summary}</p>
-                </div>
-              )}
+                )}
+              </SheetPanel>
 
-              {detailRow.notes && (
-                <div className="text-sm">
-                  <span className="text-xs text-muted-foreground">Notes</span>
-                  <p className="mt-0.5 text-foreground">{detailRow.notes}</p>
-                </div>
-              )}
-
-              {canManage && !detailRow.isSystem && (
-                <div className="flex flex-wrap gap-2 pt-2 border-t border-border">
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() => openEdit(detailRow)}
-                  >
-                    Edit
-                  </Button>
-                  {detailRow.depth < 6 && (
+              <SheetFooter>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => router.push("/reports/cost-profit-centres")}
+                >
+                  <BarChart3Icon className="size-3.5" aria-hidden="true" />
+                  View report
+                </Button>
+                {canManage && !detailRow.isSystem && (
+                  <>
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => openEdit(detailRow)}
+                    >
+                      Edit
+                    </Button>
+                    {detailRow.depth < 6 && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => openCreate(detailRow.id)}
+                      >
+                        Add child
+                      </Button>
+                    )}
                     <Button
                       type="button"
                       size="sm"
                       variant="secondary"
-                      onClick={() => openCreate(detailRow.id)}
+                      onClick={() => setArchiveTarget(detailRow)}
                     >
-                      Add child
+                      {impact?.canHardDelete ? "Delete" : "Close / Archive"}
                     </Button>
-                  )}
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => setArchiveTarget(detailRow)}
-                  >
-                    {impact?.canHardDelete ? "Delete" : "Close / Archive"}
-                  </Button>
-                </div>
-              )}
-            </div>
+                  </>
+                )}
+              </SheetFooter>
+            </>
           )}
         </SheetContent>
       </Sheet>
 
       {/* Create / Edit Sheet */}
       <Sheet open={editOpen} onOpenChange={setEditOpen}>
-        <SheetContent
-          side="right"
-          className="w-full sm:max-w-md overflow-y-auto"
-        >
+        <SheetContent side="right" className="w-full sm:max-w-md">
           <SheetHeader>
             <SheetTitle>
               {editingId
                 ? `Edit ${dimension === "cost_centre" ? "cost centre" : "profit centre"}`
                 : `New ${dimension === "cost_centre" ? "cost centre" : "profit centre"}`}
             </SheetTitle>
+            <SheetDescription>
+              Configure identity, hierarchy placement, validity dates, and
+              budget behaviour.
+            </SheetDescription>
           </SheetHeader>
-          <form onSubmit={handleSaveForm} className="mt-4 flex flex-col gap-3">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="cpc-form-name">Name</Label>
-              <Input
-                id="cpc-form-name"
-                value={formName}
-                onChange={(e) => setFormName(e.target.value)}
-                required
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="cpc-form-code">Code</Label>
-                <Input
-                  id="cpc-form-code"
-                  value={formCode}
-                  onChange={(e) => setFormCode(e.target.value)}
-                  placeholder="Auto-suggested"
-                />
-              </div>
-              {dimension === "cost_centre" ? (
+          <form
+            onSubmit={handleSaveForm}
+            className="flex min-h-0 flex-1 flex-col"
+          >
+            <SheetPanel className="flex flex-col gap-5">
+              {/* Section 1: Identity */}
+              <div className="flex flex-col gap-3">
+                <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  Identity
+                </div>
                 <div className="flex flex-col gap-1.5">
-                  <Label>Type</Label>
+                  <Label htmlFor="cpc-form-name">Name</Label>
+                  <Input
+                    id="cpc-form-name"
+                    value={formName}
+                    onChange={(e) => setFormName(e.target.value)}
+                    placeholder={
+                      dimension === "cost_centre"
+                        ? "e.g. Warehouse Operations"
+                        : "e.g. Bengaluru Retail Branch"
+                    }
+                    required
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <Label htmlFor="cpc-form-code">Code</Label>
+                      <Button
+                        type="button"
+                        variant="tertiary"
+                        size="sm"
+                        disabled={!formName.trim()}
+                        onClick={() => setFormCode(generateCleanCode(formName))}
+                      >
+                        Auto-generate
+                      </Button>
+                    </div>
+                    <Input
+                      id="cpc-form-code"
+                      value={formCode}
+                      onChange={(e) => setFormCode(e.target.value)}
+                      placeholder="Auto-suggested"
+                    />
+                  </div>
+                  {dimension === "cost_centre" ? (
+                    <div className="flex flex-col gap-1.5">
+                      <Label>Type</Label>
+                      <Select
+                        value={formType}
+                        onValueChange={(v) =>
+                          setFormType((v as CostCentreType) ?? "other")
+                        }
+                      >
+                        <SelectTrigger size="sm">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="production">Production</SelectItem>
+                          <SelectItem value="service">Service</SelectItem>
+                          <SelectItem value="administration">
+                            Administration
+                          </SelectItem>
+                          <SelectItem value="selling">Selling</SelectItem>
+                          <SelectItem value="project">Project</SelectItem>
+                          <SelectItem value="other">Other</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col gap-1.5">
+                      <Label htmlFor="cpc-form-gstin">Branch GSTIN</Label>
+                      <Input
+                        id="cpc-form-gstin"
+                        value={formGstin}
+                        onChange={(e) =>
+                          setFormGstin(e.target.value.toUpperCase())
+                        }
+                        placeholder="15-char GSTIN"
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <Separator />
+
+              {/* Section 2: Hierarchy & Linkage */}
+              <div className="flex flex-col gap-3">
+                <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  Hierarchy &amp; linkage
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label>Parent</Label>
+                  <HierarchicalCombobox
+                    clearable
+                    options={buildHierarchicalOptions(
+                      rows
+                        .filter(
+                          (r) =>
+                            !r.isSystem && r.id !== editingId && r.depth < 6,
+                        )
+                        .map((r) => ({
+                          id: r.id,
+                          name: r.name,
+                          parentId: r.parentId,
+                          code: r.code,
+                          fullPath: r.fullPathLabel,
+                        })),
+                    )}
+                    placeholder="Top level"
+                    searchPlaceholder="Search parent centre…"
+                    showPathInTrigger
+                    size="sm"
+                    value={formParentId || null}
+                    onValueChange={(nextId) => setFormParentId(nextId ?? "")}
+                  />
+                </div>
+
+                {dimension === "cost_centre" && (
+                  <div className="flex flex-col gap-1.5">
+                    <Label>Default profit centre</Label>
+                    <ProfitCentrePicker
+                      profitCentres={profitCentres}
+                      value={formPcId}
+                      onChange={(id) => setFormPcId(id)}
+                    />
+                  </div>
+                )}
+              </div>
+
+              <Separator />
+
+              {/* Section 3: Validity & Status */}
+              <div className="flex flex-col gap-3">
+                <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  Validity &amp; status
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="cpc-valid-from">Valid from</Label>
+                    <DateField
+                      id="cpc-valid-from"
+                      value={formValidFrom}
+                      onChange={setFormValidFrom}
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="cpc-valid-to">Valid to</Label>
+                    <DateField
+                      id="cpc-valid-to"
+                      value={formValidTo}
+                      onChange={setFormValidTo}
+                    />
+                  </div>
+                </div>
+                {validDateRangeError && (
+                  <p role="alert" className="text-xs text-destructive">
+                    {validDateRangeError}
+                  </p>
+                )}
+
+                <div className="flex flex-col gap-1.5">
+                  <Label>Status</Label>
                   <Select
-                    value={formType}
+                    value={formStatus}
                     onValueChange={(v) =>
-                      setFormType((v as CostCentreType) ?? "other")
+                      setFormStatus((v as CentreStatus) ?? "active")
                     }
                   >
                     <SelectTrigger size="sm">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="production">Production</SelectItem>
-                      <SelectItem value="service">Service</SelectItem>
-                      <SelectItem value="administration">
-                        Administration
+                      <SelectItem value="active">Active</SelectItem>
+                      <SelectItem value="blocked">
+                        Blocked (reporting only, no new postings)
                       </SelectItem>
-                      <SelectItem value="selling">Selling</SelectItem>
-                      <SelectItem value="project">Project</SelectItem>
-                      <SelectItem value="other">Other</SelectItem>
+                      <SelectItem value="closed">Closed</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
-              ) : (
+              </div>
+
+              <Separator />
+
+              {/* Section 4: Budget & Notes */}
+              <div className="flex flex-col gap-3">
+                <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  Budget &amp; notes
+                </div>
+                {dimension === "cost_centre" && (
+                  <div className="flex flex-col gap-1.5">
+                    <Label>Budget control</Label>
+                    <Select
+                      value={formBudgetControl}
+                      onValueChange={(v) =>
+                        setFormBudgetControl(v ?? "inherit")
+                      }
+                    >
+                      <SelectTrigger size="sm">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="inherit">
+                          Inherit company default
+                        </SelectItem>
+                        <SelectItem value="warn">
+                          Warn when over budget
+                        </SelectItem>
+                        <SelectItem value="block">
+                          Block posting when over budget
+                        </SelectItem>
+                        <SelectItem value="off">Off (tracking only)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="cpc-form-gstin">Branch GSTIN</Label>
-                  <Input
-                    id="cpc-form-gstin"
-                    value={formGstin}
-                    onChange={(e) => setFormGstin(e.target.value.toUpperCase())}
-                    placeholder="15-char GSTIN"
+                  <Label htmlFor="cpc-notes">Notes</Label>
+                  <Textarea
+                    id="cpc-notes"
+                    value={formNotes}
+                    onChange={(e) => setFormNotes(e.target.value)}
+                    placeholder="Department scope, cost owner instructions, or budget notes"
+                    rows={2}
                   />
                 </div>
+              </div>
+
+              {formError && (
+                <p role="alert" className="text-xs text-destructive">
+                  {formError}
+                </p>
               )}
-            </div>
+            </SheetPanel>
 
-            <div className="flex flex-col gap-1.5">
-              <Label>Parent</Label>
-              <HierarchicalCombobox
-                clearable
-                options={buildHierarchicalOptions(
-                  rows
-                    .filter(
-                      (r) => !r.isSystem && r.id !== editingId && r.depth < 6,
-                    )
-                    .map((r) => ({
-                      id: r.id,
-                      name: r.name,
-                      parentId: r.parentId,
-                      code: r.code,
-                      fullPath: r.fullPathLabel,
-                    })),
-                )}
-                placeholder="Top level"
-                searchPlaceholder="Search parent centre…"
-                showPathInTrigger
-                size="sm"
-                value={formParentId || null}
-                onValueChange={(nextId) => setFormParentId(nextId ?? "")}
-              />
-            </div>
-
-            {dimension === "cost_centre" && (
-              <div className="flex flex-col gap-1.5">
-                <Label>Default profit centre</Label>
-                <ProfitCentrePicker
-                  profitCentres={profitCentres}
-                  value={formPcId}
-                  onChange={(id) => setFormPcId(id)}
-                />
-              </div>
-            )}
-
-            <div className="grid grid-cols-2 gap-3">
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="cpc-valid-from">Valid from</Label>
-                <DateField
-                  id="cpc-valid-from"
-                  value={formValidFrom}
-                  onChange={setFormValidFrom}
-                />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="cpc-valid-to">Valid to</Label>
-                <DateField
-                  id="cpc-valid-to"
-                  value={formValidTo}
-                  onChange={setFormValidTo}
-                />
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <Label>Status</Label>
-              <Select
-                value={formStatus}
-                onValueChange={(v) =>
-                  setFormStatus((v as CentreStatus) ?? "active")
-                }
-              >
-                <SelectTrigger size="sm">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="active">Active</SelectItem>
-                  <SelectItem value="blocked">
-                    Blocked (reporting only, no new postings)
-                  </SelectItem>
-                  <SelectItem value="closed">Closed</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="cpc-notes">Notes</Label>
-              <Textarea
-                id="cpc-notes"
-                value={formNotes}
-                onChange={(e) => setFormNotes(e.target.value)}
-                rows={2}
-              />
-            </div>
-
-            {formError && (
-              <p role="alert" className="text-xs text-destructive">
-                {formError}
-              </p>
-            )}
-
-            <div className="flex justify-end gap-2 pt-2">
+            <SheetFooter>
               <Button
                 type="button"
                 variant="secondary"
@@ -1458,10 +1827,14 @@ export function CentresWorkspace({
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={saving} loading={saving}>
+              <Button
+                type="submit"
+                disabled={saving || Boolean(validDateRangeError)}
+                loading={saving}
+              >
                 Save
               </Button>
-            </div>
+            </SheetFooter>
           </form>
         </SheetContent>
       </Sheet>
@@ -1495,7 +1868,8 @@ export function CentresWorkspace({
             </AlertDialogClose>
             <Button
               type="button"
-              variant="primary" tone="critical"
+              variant="primary"
+              tone="critical"
               disabled={saving}
               onClick={confirmArchiveOrDelete}
             >
@@ -1518,26 +1892,28 @@ export function CentresWorkspace({
               Choose the new parent node (depth and cycle rules are validated).
             </DialogDescription>
           </DialogHeader>
-          <Select
-            value={moveTargetParentId || "__none__"}
-            onValueChange={(v) =>
-              setMoveTargetParentId(v === "__none__" ? "" : (v ?? ""))
-            }
-          >
-            <SelectTrigger size="sm">
-              <SelectValue placeholder="Top level" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="__none__">Top level</SelectItem>
-              {rows
-                .filter((r) => !selectedIds.has(r.id) && r.depth < 6)
-                .map((r) => (
-                  <SelectItem key={r.id} value={r.id}>
-                    {r.fullPathLabel}
-                  </SelectItem>
-                ))}
-            </SelectContent>
-          </Select>
+          <DialogPanel>
+            <Select
+              value={moveTargetParentId || "__none__"}
+              onValueChange={(v) =>
+                setMoveTargetParentId(v === "__none__" ? "" : (v ?? ""))
+              }
+            >
+              <SelectTrigger size="sm">
+                <SelectValue placeholder="Top level" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__none__">Top level</SelectItem>
+                {rows
+                  .filter((r) => !selectedIds.has(r.id) && r.depth < 6)
+                  .map((r) => (
+                    <SelectItem key={r.id} value={r.id}>
+                      {r.fullPathLabel}
+                    </SelectItem>
+                  ))}
+              </SelectContent>
+            </Select>
+          </DialogPanel>
           <DialogFooter>
             <Button variant="secondary" onClick={() => setMoveOpen(false)}>
               Cancel
@@ -1563,150 +1939,152 @@ export function CentresWorkspace({
               Tally XML cost categories &amp; hierarchy.
             </DialogDescription>
           </DialogHeader>
-          <Tabs defaultValue="csv">
-            <TabsList>
-              <TabsTrigger value="csv">CSV / Excel</TabsTrigger>
-              {dimension === "cost_centre" && (
-                <TabsTrigger value="tally">Tally XML</TabsTrigger>
-              )}
-            </TabsList>
-            <TabsContent value="csv" className="mt-3 flex flex-col gap-3">
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  onClick={handleDownloadTemplate}
-                >
-                  <DownloadIcon className="size-3.5" aria-hidden="true" />
-                  Download template
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  onClick={handleExportCsv}
-                >
-                  <DownloadIcon className="size-3.5" aria-hidden="true" />
-                  Export existing CSV
-                </Button>
-              </div>
-              <Textarea
-                value={csvText}
-                onChange={(e) => {
-                  setCsvText(e.target.value);
-                  setDryRun(null);
-                }}
-                placeholder="Paste CSV rows here…"
-                rows={6}
-              />
-              {dryRun && (
-                <div className="rounded-control border border-border p-3 text-xs">
-                  <div>
-                    Checked {dryRun.totalRows} row(s):{" "}
-                    <strong>{dryRun.validCount}</strong> valid,{" "}
-                    <strong>{dryRun.errorCount}</strong> error(s).
-                  </div>
-                  {dryRun.errors.length > 0 && (
-                    <div className="mt-2 flex flex-col gap-1">
-                      {dryRun.errors.slice(0, 5).map((err) => (
-                        <div
-                          key={`${err.rowNumber}-${err.code}`}
-                          className="text-destructive"
-                        >
-                          Row {err.rowNumber}: {err.error}
-                        </div>
-                      ))}
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="secondary"
-                        onClick={() =>
-                          downloadTextFile(
-                            "import-errors.csv",
-                            dryRun.errorReportCsv,
-                            "text/csv;charset=utf-8",
-                          )
-                        }
-                      >
-                        Download error report CSV
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              )}
-              <DialogFooter>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  disabled={!csvText.trim()}
-                  onClick={handleDryRunCsv}
-                >
-                  Validate (Dry run)
-                </Button>
-                <Button
-                  type="button"
-                  disabled={!dryRun || dryRun.errorCount > 0 || !canManage}
-                  onClick={handleCommitCsv}
-                >
-                  Import rows
-                </Button>
-              </DialogFooter>
-            </TabsContent>
-
-            {dimension === "cost_centre" && (
-              <TabsContent value="tally" className="mt-3 flex flex-col gap-3">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  className="self-start"
-                  onClick={async () => {
-                    const res = await exportTallyCostCentresXmlAction();
-                    if (res.ok) {
-                      downloadTextFile(
-                        "tally-cost-centres.xml",
-                        res.data,
-                        "application/xml",
-                      );
-                    }
-                  }}
-                >
-                  <DownloadIcon className="size-3.5" aria-hidden="true" />
-                  Export Tally XML
-                </Button>
-                <Textarea
-                  value={xmlText}
-                  onChange={(e) => setXmlText(e.target.value)}
-                  placeholder="Paste Tally XML containing COSTCATEGORY / COSTCENTRE nodes…"
-                  rows={6}
-                />
-                <DialogFooter>
+          <DialogPanel>
+            <Tabs defaultValue="csv">
+              <TabsList>
+                <TabsTrigger value="csv">CSV / Excel</TabsTrigger>
+                {dimension === "cost_centre" && (
+                  <TabsTrigger value="tally">Tally XML</TabsTrigger>
+                )}
+              </TabsList>
+              <TabsContent value="csv" className="mt-3 flex flex-col gap-3">
+                <div className="flex flex-wrap gap-2">
                   <Button
                     type="button"
-                    disabled={!xmlText.trim() || !canManage}
+                    size="sm"
+                    variant="secondary"
+                    onClick={handleDownloadTemplate}
+                  >
+                    <DownloadIcon className="size-3.5" aria-hidden="true" />
+                    Download template
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={handleExportCsv}
+                  >
+                    <DownloadIcon className="size-3.5" aria-hidden="true" />
+                    Export existing CSV
+                  </Button>
+                </div>
+                <Textarea
+                  value={csvText}
+                  onChange={(e) => {
+                    setCsvText(e.target.value);
+                    setDryRun(null);
+                  }}
+                  placeholder="Paste CSV rows here…"
+                  rows={6}
+                />
+                {dryRun && (
+                  <div className="rounded-control border border-border p-3 text-xs">
+                    <div>
+                      Checked {dryRun.totalRows} row(s):{" "}
+                      <strong>{dryRun.validCount}</strong> valid,{" "}
+                      <strong>{dryRun.errorCount}</strong> error(s).
+                    </div>
+                    {dryRun.errors.length > 0 && (
+                      <div className="mt-2 flex flex-col gap-1">
+                        {dryRun.errors.slice(0, 5).map((err) => (
+                          <div
+                            key={`${err.rowNumber}-${err.code}`}
+                            className="text-destructive"
+                          >
+                            Row {err.rowNumber}: {err.error}
+                          </div>
+                        ))}
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          onClick={() =>
+                            downloadTextFile(
+                              "import-errors.csv",
+                              dryRun.errorReportCsv,
+                              "text/csv;charset=utf-8",
+                            )
+                          }
+                        >
+                          Download error report CSV
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                )}
+                <div className="flex justify-end gap-2 border-t border-border pt-3">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    disabled={!csvText.trim()}
+                    onClick={handleDryRunCsv}
+                  >
+                    Validate (Dry run)
+                  </Button>
+                  <Button
+                    type="button"
+                    disabled={!dryRun || dryRun.errorCount > 0 || !canManage}
+                    onClick={handleCommitCsv}
+                  >
+                    Import rows
+                  </Button>
+                </div>
+              </TabsContent>
+
+              {dimension === "cost_centre" && (
+                <TabsContent value="tally" className="mt-3 flex flex-col gap-3">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    className="self-start"
                     onClick={async () => {
-                      const res =
-                        await importTallyCostCentresXmlAction(xmlText);
-                      if (!res.ok) {
-                        toastManager.add({ title: res.error, type: "error" });
-                        return;
+                      const res = await exportTallyCostCentresXmlAction();
+                      if (res.ok) {
+                        downloadTextFile(
+                          "tally-cost-centres.xml",
+                          res.data,
+                          "application/xml",
+                        );
                       }
-                      toastManager.add({
-                        title: `Imported ${res.data.categoriesCreated} categories & ${res.data.costCentresCreated} cost centres.`,
-                        type: "success",
-                      });
-                      setImportOpen(false);
-                      setXmlText("");
-                      router.refresh();
                     }}
                   >
-                    Import Tally XML
+                    <DownloadIcon className="size-3.5" aria-hidden="true" />
+                    Export Tally XML
                   </Button>
-                </DialogFooter>
-              </TabsContent>
-            )}
-          </Tabs>
+                  <Textarea
+                    value={xmlText}
+                    onChange={(e) => setXmlText(e.target.value)}
+                    placeholder="Paste Tally XML containing COSTCATEGORY / COSTCENTRE nodes…"
+                    rows={6}
+                  />
+                  <div className="flex justify-end gap-2 border-t border-border pt-3">
+                    <Button
+                      type="button"
+                      disabled={!xmlText.trim() || !canManage}
+                      onClick={async () => {
+                        const res =
+                          await importTallyCostCentresXmlAction(xmlText);
+                        if (!res.ok) {
+                          toastManager.add({ title: res.error, type: "error" });
+                          return;
+                        }
+                        toastManager.add({
+                          title: `Imported ${res.data.categoriesCreated} categories & ${res.data.costCentresCreated} cost centres.`,
+                          type: "success",
+                        });
+                        setImportOpen(false);
+                        setXmlText("");
+                        router.refresh();
+                      }}
+                    >
+                      Import Tally XML
+                    </Button>
+                  </div>
+                </TabsContent>
+              )}
+            </Tabs>
+          </DialogPanel>
         </DialogPopup>
       </Dialog>
 
@@ -1719,26 +2097,28 @@ export function CentresWorkspace({
               Add a parallel dimension (for example Project or Vehicle).
             </DialogDescription>
           </DialogHeader>
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="cat-code">Code</Label>
-              <Input
-                id="cat-code"
-                value={newCatCode}
-                onChange={(e) => setNewCatCode(e.target.value)}
-                placeholder="PROJECT"
-              />
+          <DialogPanel>
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="cat-code">Code</Label>
+                <Input
+                  id="cat-code"
+                  value={newCatCode}
+                  onChange={(e) => setNewCatCode(e.target.value)}
+                  placeholder="PROJECT"
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="cat-name">Name</Label>
+                <Input
+                  id="cat-name"
+                  value={newCatName}
+                  onChange={(e) => setNewCatName(e.target.value)}
+                  placeholder="Project / Job"
+                />
+              </div>
             </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="cat-name">Name</Label>
-              <Input
-                id="cat-name"
-                value={newCatName}
-                onChange={(e) => setNewCatName(e.target.value)}
-                placeholder="Project / Job"
-              />
-            </div>
-          </div>
+          </DialogPanel>
           <DialogFooter>
             <Button variant="secondary" onClick={() => setNewCatOpen(false)}>
               Cancel
@@ -1780,136 +2160,140 @@ export function CentresWorkspace({
               centres.
             </DialogDescription>
           </DialogHeader>
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1.5">
-              <Label>Team member</Label>
-              <Select
-                value={accessUserId}
-                onValueChange={(v) => {
-                  const uid = v ?? "";
-                  setAccessUserId(uid);
-                  if (uid) void loadAccessForUser(uid);
-                }}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Choose user" />
-                </SelectTrigger>
-                <SelectContent>
-                  {accessMembers.map((m) => (
-                    <SelectItem key={m.userId} value={m.userId}>
-                      {m.name} ({m.role})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="max-h-72 overflow-y-auto">
-              <RecordDataGrid
-                data={[
-                  ...costCentres.map((c) => ({
-                    dim: "cost_centre" as const,
-                    id: c.id,
-                    name: c.name,
-                  })),
-                  ...profitCentres
-                    .filter((p) => !p.isSystem)
-                    .map((p) => ({
-                      dim: "profit_centre" as const,
-                      id: p.id,
-                      name: p.name,
+          <DialogPanel>
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1.5">
+                <Label>Team member</Label>
+                <Select
+                  value={accessUserId}
+                  onValueChange={(v) => {
+                    const uid = v ?? "";
+                    setAccessUserId(uid);
+                    if (uid) void loadAccessForUser(uid);
+                  }}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Choose user" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {accessMembers.map((m) => (
+                      <SelectItem key={m.userId} value={m.userId}>
+                        {m.name} ({m.role})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="max-h-72 overflow-y-auto">
+                <RecordDataGrid
+                  data={[
+                    ...costCentres.map((c) => ({
+                      dim: "cost_centre" as const,
+                      id: c.id,
+                      name: c.name,
                     })),
-                ]}
-                getRowId={(c) => `${c.dim}:${c.id}`}
-                emptyMessage="No centres available for permission assignment."
-                columns={
-                  [
-                    {
-                      id: "name",
-                      accessorFn: (c) => c.name,
-                      header: "Centre",
-                      meta: { cellClassName: "text-sm" },
-                      cell: ({ row }) => row.original.name,
-                    },
-                    {
-                      id: "dimension",
-                      accessorFn: (c) => c.dim,
-                      header: "Dimension",
-                      meta: { cellClassName: "text-xs text-muted-foreground" },
-                      cell: ({ row }) =>
-                        row.original.dim === "cost_centre"
-                          ? "Cost centre"
-                          : "Profit centre",
-                    },
-                    {
-                      id: "canView",
-                      header: "View",
-                      enableSorting: false,
-                      meta: {
-                        headerClassName: "text-center",
-                        cellClassName: "text-center",
+                    ...profitCentres
+                      .filter((p) => !p.isSystem)
+                      .map((p) => ({
+                        dim: "profit_centre" as const,
+                        id: p.id,
+                        name: p.name,
+                      })),
+                  ]}
+                  getRowId={(c) => `${c.dim}:${c.id}`}
+                  emptyMessage="No centres available for permission assignment."
+                  columns={
+                    [
+                      {
+                        id: "name",
+                        accessorFn: (c) => c.name,
+                        header: "Centre",
+                        meta: { cellClassName: "text-sm" },
+                        cell: ({ row }) => row.original.name,
                       },
-                      cell: ({ row }) => {
-                        const key = `${row.original.dim}:${row.original.id}`;
-                        const cur = accessMap[key] ?? {
-                          canView: false,
-                          canPost: false,
-                        };
-                        return (
-                          <Checkbox
-                            checked={cur.canView}
-                            onCheckedChange={(chk) =>
-                              setAccessMap((prev) => ({
-                                ...prev,
-                                [key]: { ...cur, canView: Boolean(chk) },
-                              }))
-                            }
-                          />
-                        );
+                      {
+                        id: "dimension",
+                        accessorFn: (c) => c.dim,
+                        header: "Dimension",
+                        meta: {
+                          cellClassName: "text-xs text-muted-foreground",
+                        },
+                        cell: ({ row }) =>
+                          row.original.dim === "cost_centre"
+                            ? "Cost centre"
+                            : "Profit centre",
                       },
-                    },
-                    {
-                      id: "canPost",
-                      header: "Post",
-                      enableSorting: false,
-                      meta: {
-                        headerClassName: "text-center",
-                        cellClassName: "text-center",
+                      {
+                        id: "canView",
+                        header: "View",
+                        enableSorting: false,
+                        meta: {
+                          headerClassName: "text-center",
+                          cellClassName: "text-center",
+                        },
+                        cell: ({ row }) => {
+                          const key = `${row.original.dim}:${row.original.id}`;
+                          const cur = accessMap[key] ?? {
+                            canView: false,
+                            canPost: false,
+                          };
+                          return (
+                            <Checkbox
+                              checked={cur.canView}
+                              onCheckedChange={(chk) =>
+                                setAccessMap((prev) => ({
+                                  ...prev,
+                                  [key]: { ...cur, canView: Boolean(chk) },
+                                }))
+                              }
+                            />
+                          );
+                        },
                       },
-                      cell: ({ row }) => {
-                        const key = `${row.original.dim}:${row.original.id}`;
-                        const cur = accessMap[key] ?? {
-                          canView: false,
-                          canPost: false,
-                        };
-                        return (
-                          <Checkbox
-                            checked={cur.canPost}
-                            onCheckedChange={(chk) =>
-                              setAccessMap((prev) => ({
-                                ...prev,
-                                [key]: {
-                                  canView: cur.canView || Boolean(chk),
-                                  canPost: Boolean(chk),
-                                },
-                              }))
-                            }
-                          />
-                        );
+                      {
+                        id: "canPost",
+                        header: "Post",
+                        enableSorting: false,
+                        meta: {
+                          headerClassName: "text-center",
+                          cellClassName: "text-center",
+                        },
+                        cell: ({ row }) => {
+                          const key = `${row.original.dim}:${row.original.id}`;
+                          const cur = accessMap[key] ?? {
+                            canView: false,
+                            canPost: false,
+                          };
+                          return (
+                            <Checkbox
+                              checked={cur.canPost}
+                              onCheckedChange={(chk) =>
+                                setAccessMap((prev) => ({
+                                  ...prev,
+                                  [key]: {
+                                    canView: cur.canView || Boolean(chk),
+                                    canPost: Boolean(chk),
+                                  },
+                                }))
+                              }
+                            />
+                          );
+                        },
                       },
-                    },
-                  ] satisfies ColumnDef<
-                    DataGridFeatures,
-                    {
-                      dim: "cost_centre" | "profit_centre";
-                      id: string;
-                      name: string;
-                    },
-                    unknown
-                  >[]
-                }
-              />
+                    ] satisfies ColumnDef<
+                      DataGridFeatures,
+                      {
+                        dim: "cost_centre" | "profit_centre";
+                        id: string;
+                        name: string;
+                      },
+                      unknown
+                    >[]
+                  }
+                />
+              </div>
             </div>
-          </div>
+          </DialogPanel>
           <DialogFooter>
             <Button variant="secondary" onClick={() => setAccessOpen(false)}>
               Cancel

@@ -166,6 +166,10 @@ export interface CostCentreRow {
   budgetAmount: Money;
   budgetUsedPct: number | null;
   isUsed: boolean;
+  transactionCount?: number;
+  periodRevenue?: Money;
+  periodExpense?: Money;
+  netMargin?: Money;
 }
 
 export const createCostCentreSchema = z.object({
@@ -234,6 +238,11 @@ export interface ProfitCentreRow {
   budgetAmount: Money;
   budgetUsedPct: number | null;
   isUsed: boolean;
+  transactionCount?: number;
+  periodRevenue?: Money;
+  periodExpense?: Money;
+  netMargin?: Money;
+  linkedCostCentreCount?: number;
 }
 
 export const createProfitCentreSchema = z.object({
@@ -272,6 +281,7 @@ export interface CentreImpactPreview {
   openPoCount: number;
   budgetLineCount: number;
   childCount: number;
+  otherReferenceCount?: number;
   canHardDelete: boolean;
   summary: string;
 }

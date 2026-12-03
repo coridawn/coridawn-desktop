@@ -41,12 +41,6 @@ import {
 export interface CollectTabProps {
   onlinePayment: OnlinePaymentConfig;
   onOnlinePaymentChange: (cfg: OnlinePaymentConfig) => void;
-  showBankDetails?: boolean;
-  onShowBankDetailsChange?: (val: boolean) => void;
-  showUpiQr?: boolean;
-  onShowUpiQrChange?: (val: boolean) => void;
-  hasBankConfigured?: boolean;
-  hasUpiConfigured?: boolean;
   lateFee: LateFeeConfig;
   onLateFeeChange: (cfg: LateFeeConfig) => void;
   onOpenPaymentsSheet?: () => void;
@@ -62,12 +56,6 @@ export interface CollectTabProps {
 export function CollectTab({
   onlinePayment,
   onOnlinePaymentChange,
-  showBankDetails = true,
-  onShowBankDetailsChange,
-  showUpiQr = true,
-  onShowUpiQrChange,
-  hasBankConfigured = true,
-  hasUpiConfigured = true,
   lateFee,
   onLateFeeChange,
   onOpenPaymentsSheet,
@@ -341,56 +329,10 @@ export function CollectTab({
         </div>
       </section>
 
-      {/* 2. Document Presentation Settings Card */}
-      <section
-        aria-label="Document payment options"
-        className="rounded-xl bg-surface p-4 shadow-2xs"
-      >
-        <h3 className="text-xs font-semibold text-foreground pb-2">
-          Print on Document
-        </h3>
-
-        <SettingRow
-          label="Show bank details"
-          description={
-            hasBankConfigured
-              ? "Print Account No. & IFSC on invoice"
-              : "Add bank details in profile first"
-          }
-          control={
-            <Switch
-              data-testid="toggle-bank"
-              aria-label="Show bank details"
-              checked={Boolean(showBankDetails && hasBankConfigured)}
-              disabled={!hasBankConfigured}
-              onCheckedChange={(c) => onShowBankDetailsChange?.(Boolean(c))}
-            />
-          }
-        />
-
-        <SettingRow
-          label="Show UPI QR code"
-          description={
-            hasUpiConfigured
-              ? "Print dynamic or UPI scan-to-pay QR"
-              : "Add UPI ID in profile first"
-          }
-          control={
-            <Switch
-              data-testid="toggle-upi"
-              aria-label="Show UPI QR code"
-              checked={Boolean(showUpiQr && hasUpiConfigured)}
-              disabled={!hasUpiConfigured}
-              onCheckedChange={(c) => onShowUpiQrChange?.(Boolean(c))}
-            />
-          }
-        />
-      </section>
-
-      {/* 3. Late Fees & Interest Card */}
+      {/* 2. Late Fees & Interest Card */}
       <section
         aria-label="Late fee settings"
-        className="rounded-xl bg-surface p-4 shadow-2xs"
+        className="rounded-card bg-surface p-4 shadow-container"
       >
         <h3 className="text-xs font-semibold text-foreground pb-2">
           Late Fees &amp; Interest

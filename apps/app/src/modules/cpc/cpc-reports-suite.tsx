@@ -1,0 +1,1602 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import type { IsoDate } from "@indisoftpro/contracts";
+import type {
+  AllocationViewMode,
+  CostCategoryRow,
+  CostCentreDrilldownRow,
+  CostCentreRow,
+  CpcAuditIssueItem,
+  CpcReportResult,
+  CpcSettings,
+  ProfitCentreRow,
+} from "@indisoftpro/services/cpc";
+import { sanitizeCsvCell } from "@indisoftpro/ui/components/data-grid";
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+  AlertTitle,
+} from "@indisoftpro/ui/components/ui/alert";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { Button } from "@indisoftpro/ui/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@indisoftpro/ui/components/ui/card";
+import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
+import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@indisoftpro/ui/components/ui/empty";
+import {
+  Frame,
+  FrameDescription,
+  FrameHeader,
+  FramePanel,
+  FrameTitle,
+} from "@indisoftpro/ui/components/ui/frame";
+import {
+  BarChart3Icon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  DownloadIcon,
+  ExternalLinkIcon,
+  FileTextIcon,
+  PrinterIcon,
+  RefreshCwIcon,
+  SparklesIcon,
+} from "@indisoftpro/ui/components/ui/icons";
+import { Label } from "@indisoftpro/ui/components/ui/label";
+import {
+  Menu,
+  MenuItem,
+  MenuPopup,
+  MenuTrigger,
+} from "@indisoftpro/ui/components/ui/menu";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@indisoftpro/ui/components/ui/select";
+import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
+import { Switch } from "@indisoftpro/ui/components/ui/switch";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@indisoftpro/ui/components/ui/table";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@indisoftpro/ui/components/ui/tabs";
+import { toastManager } from "@indisoftpro/ui/components/ui/toast";
+import { formatDate, formatINR } from "@indisoftpro/i18n";
+import {
+  CostCentrePicker,
+  ProfitCentrePicker,
+} from "@/components/patterns/centre-picker";
+import { SceneHeader } from "@/components/shell/scene-header";
+import {
+  bulkReclassifyAuditItemsAction,
+  getCostCentreDrilldownAction,
+  getCpcReportsSuiteAction,
+  type CpcReportsSuitePayload,
+} from "@/app/(shell)/accounting/cpc-actions";
+
+interface CpcReportsSuiteProps {
+  initialSuite: CpcReportsSuitePayload;
+  settings: CpcSettings;
+  categories: CostCategoryRow[];
+  costCentres: CostCentreRow[];
+  profitCentres: ProfitCentreRow[];
+  canReclassify: boolean;
+}
+
+type ActiveTab = "pc-pnl" | "cc-summary" | "matrix" | "audit";
+
+function formatCellText(
+  cell: { text: string; value?: string } | undefined,
+  numeric?: boolean,
+): string {
+  if (!cell) return "—";
+  if (
+    numeric &&
+    cell.value !== undefined &&
+    /^-?\d+\.\d{2}$/.test(cell.value)
+  ) {
+    return formatINR(cell.value);
+  }
+  return cell.text || "—";
+}
+
+function downloadBlob(filename: string, content: string, mime: string) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function exportReportToCsv(report: CpcReportResult, filename: string) {
+  const header = report.columns.map((c) => sanitizeCsvCell(c.label)).join(",");
+  const rows = report.rows.map((r) =>
+    report.columns
+      .map((c) => {
+        const cell = r.cells[c.key];
+        const raw =
+          c.numeric && cell?.value !== undefined
+            ? cell.value
+            : (cell?.text ?? "");
+        return sanitizeCsvCell(raw);
+      })
+      .join(","),
+  );
+  const lines = [header, ...rows];
+  if (report.footer) {
+    lines.push(
+      report.columns
+        .map((c) => {
+          const cell = report.footer?.[c.key];
+          const raw =
+            c.numeric && cell?.value !== undefined
+              ? cell.value
+              : (cell?.text ?? "");
+          return sanitizeCsvCell(raw);
+        })
+        .join(","),
+    );
+  }
+  downloadBlob(
+    filename,
+    `\uFEFF${lines.join("\n")}\n`,
+    "text/csv;charset=utf-8",
+  );
+}
+
+function exportReportToExcel(report: CpcReportResult, filename: string) {
+  const buildRow = (cells: Array<{ text: string; numeric?: boolean }>) =>
+    `<Row>${cells
+      .map((cell) => {
+        const isNum = cell.numeric && /^-?\d+(\.\d+)?$/.test(cell.text.trim());
+        return isNum
+          ? `<Cell><Data ss:Type="Number">${escapeXml(cell.text.trim())}</Data></Cell>`
+          : `<Cell><Data ss:Type="String">${escapeXml(cell.text)}</Data></Cell>`;
+      })
+      .join("")}</Row>`;
+
+  const xmlRows: string[] = [
+    buildRow(report.columns.map((c) => ({ text: c.label }))),
+    ...report.rows.map((r) =>
+      buildRow(
+        report.columns.map((c) => {
+          const cell = r.cells[c.key];
+          return {
+            text:
+              c.numeric && cell?.value !== undefined
+                ? cell.value
+                : (cell?.text ?? ""),
+            numeric: c.numeric,
+          };
+        }),
+      ),
+    ),
+  ];
+
+  if (report.footer) {
+    xmlRows.push(
+      buildRow(
+        report.columns.map((c) => {
+          const cell = report.footer?.[c.key];
+          return {
+            text:
+              c.numeric && cell?.value !== undefined
+                ? cell.value
+                : (cell?.text ?? ""),
+            numeric: c.numeric,
+          };
+        }),
+      ),
+    );
+  }
+
+  const xml = `<?xml version="1.0"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+  <Worksheet ss:Name="${escapeXml(report.title.slice(0, 31))}">
+    <Table>${xmlRows.join("")}</Table>
+  </Worksheet>
+</Workbook>`;
+  downloadBlob(filename, xml, "application/vnd.ms-excel;charset=utf-8");
+}
+
+function exportAuditToCsv(items: CpcAuditIssueItem[], filename: string) {
+  const header = [
+    "Date",
+    "Voucher",
+    "Type",
+    "Party",
+    "Ledger",
+    "Amount",
+    "Issue",
+    "Current Cost Centre",
+    "Current Profit Centre",
+    "Suggested Cost Centre",
+    "Suggested Profit Centre",
+    "Reason",
+  ]
+    .map(sanitizeCsvCell)
+    .join(",");
+  const rows = items.map((item) =>
+    [
+      item.date,
+      item.voucherNumber,
+      item.voucherType,
+      item.partyName ?? "",
+      item.ledgerName,
+      item.amount,
+      item.kind,
+      item.currentCostCentreName ?? "",
+      item.currentProfitCentreName ?? "",
+      item.suggestedCostCentreName ?? "",
+      item.suggestedProfitCentreName ?? "",
+      item.reason,
+    ]
+      .map(sanitizeCsvCell)
+      .join(","),
+  );
+  downloadBlob(
+    filename,
+    `\uFEFF${[header, ...rows].join("\n")}\n`,
+    "text/csv;charset=utf-8",
+  );
+}
+
+export function CpcReportsSuite({
+  initialSuite,
+  settings,
+  categories,
+  costCentres,
+  profitCentres,
+  canReclassify,
+}: CpcReportsSuiteProps) {
+  const [suite, setSuite] =
+    React.useState<CpcReportsSuitePayload>(initialSuite);
+  const [activeTab, setActiveTab] = React.useState<ActiveTab>("pc-pnl");
+  const [fromDate, setFromDate] = React.useState<string>(initialSuite.fromDate);
+  const [toDate, setToDate] = React.useState<string>(initialSuite.toDate);
+  const [allocationMode, setAllocationMode] =
+    React.useState<AllocationViewMode>(initialSuite.allocationMode);
+  const [categoryId, setCategoryId] = React.useState<string>(
+    categories.find((c) => c.isPrimary)?.id ?? categories[0]?.id ?? "",
+  );
+  const [loading, setLoading] = React.useState(false);
+  const [loadError, setLoadError] = React.useState<string | null>(null);
+
+  const [expandedCcIds, setExpandedCcIds] = React.useState<Set<string>>(
+    () => new Set(),
+  );
+  const [drilldownByCcId, setDrilldownByCcId] = React.useState<
+    Record<string, CostCentreDrilldownRow[]>
+  >({});
+  const [drilldownLoadingId, setDrilldownLoadingId] = React.useState<
+    string | null
+  >(null);
+
+  const [selectedAuditIds, setSelectedAuditIds] = React.useState<Set<string>>(
+    () => new Set(),
+  );
+  const [draftAssignments, setDraftAssignments] = React.useState<
+    Record<
+      string,
+      { costCentreId: string | null; profitCentreId: string | null }
+    >
+  >({});
+  const [applyingAudit, setApplyingAudit] = React.useState(false);
+
+  const allAuditItems = React.useMemo(
+    () => [...suite.audit.unallocatedItems, ...suite.audit.mismatchedItems],
+    [suite.audit.mismatchedItems, suite.audit.unallocatedItems],
+  );
+
+  const refreshSuite = React.useCallback(
+    async (override?: {
+      from?: string;
+      to?: string;
+      mode?: AllocationViewMode;
+      catId?: string;
+    }) => {
+      const nextFrom = (override?.from ?? fromDate) as IsoDate;
+      const nextTo = (override?.to ?? toDate) as IsoDate;
+      const nextMode = override?.mode ?? allocationMode;
+      const nextCat = override?.catId ?? categoryId;
+      if (nextFrom > nextTo) {
+        setLoadError("From date cannot be later than To date.");
+        return;
+      }
+      setLoading(true);
+      setLoadError(null);
+      try {
+        const res = await getCpcReportsSuiteAction({
+          fromDate: nextFrom,
+          toDate: nextTo,
+          allocationMode: nextMode,
+          costCategoryId: nextCat || null,
+        });
+        if (!res.ok) {
+          setLoadError(res.error);
+          return;
+        }
+        setSuite(res.data);
+        setExpandedCcIds(new Set());
+        setDrilldownByCcId({});
+        setSelectedAuditIds(new Set());
+        setDraftAssignments({});
+      } finally {
+        setLoading(false);
+      }
+    },
+    [allocationMode, categoryId, fromDate, toDate],
+  );
+
+  const toggleDrilldown = async (ccId: string) => {
+    const next = new Set(expandedCcIds);
+    if (next.has(ccId)) {
+      next.delete(ccId);
+      setExpandedCcIds(next);
+      return;
+    }
+    next.add(ccId);
+    setExpandedCcIds(next);
+    if (drilldownByCcId[ccId]) return;
+    setDrilldownLoadingId(ccId);
+    try {
+      const res = await getCostCentreDrilldownAction({
+        costCentreId: ccId,
+        fromDate: suite.fromDate,
+        toDate: suite.toDate,
+        costCategoryId: categoryId || null,
+      });
+      if (!res.ok) {
+        toastManager.add({ title: res.error, type: "error" });
+        return;
+      }
+      setDrilldownByCcId((prev) => ({ ...prev, [ccId]: res.data }));
+    } finally {
+      setDrilldownLoadingId(null);
+    }
+  };
+
+  const getDraftForItem = (item: CpcAuditIssueItem) =>
+    draftAssignments[item.voucherLineId] ?? {
+      costCentreId: item.suggestedCostCentreId ?? item.currentCostCentreId,
+      profitCentreId:
+        item.suggestedProfitCentreId ?? item.currentProfitCentreId,
+    };
+
+  const handleApplyAuditItems = async (
+    items: Array<{
+      voucherLineId: string;
+      costCentreId: string | null;
+      profitCentreId: string | null;
+    }>,
+    reason: string,
+  ) => {
+    const actionable = items.filter(
+      (i) => Boolean(i.costCentreId) || Boolean(i.profitCentreId),
+    );
+    if (actionable.length === 0) {
+      toastManager.add({
+        title: "Choose a cost centre or profit centre before applying.",
+        type: "error",
+      });
+      return;
+    }
+    setApplyingAudit(true);
+    try {
+      const res = await bulkReclassifyAuditItemsAction({
+        items: actionable,
+        reason,
+      });
+      if (!res.ok) {
+        toastManager.add({ title: res.error, type: "error" });
+        return;
+      }
+      toastManager.add({
+        title: `Updated ${res.data.updated} transaction line(s).`,
+        type: "success",
+      });
+      await refreshSuite();
+    } finally {
+      setApplyingAudit(false);
+    }
+  };
+
+  const handleExport = (kind: "csv" | "xls") => {
+    const suffix = `${suite.fromDate}_${suite.toDate}`;
+    if (activeTab === "audit") {
+      exportAuditToCsv(allAuditItems, `cpc-audit-${suffix}.csv`);
+      return;
+    }
+    const report =
+      activeTab === "pc-pnl"
+        ? suite.profitCentrePnl
+        : activeTab === "cc-summary"
+          ? suite.costCentreSummary
+          : suite.allocationMatrix;
+    if (kind === "csv") {
+      exportReportToCsv(report, `${report.reportId}-${suffix}.csv`);
+    } else {
+      exportReportToExcel(report, `${report.reportId}-${suffix}.xls`);
+    }
+  };
+
+  if (!settings.costProfitCentresEnabled) {
+    return (
+      <main className="flex flex-col gap-6 p-6">
+        <SceneHeader
+          title="Cost & profit centre reports"
+          description="Ledger-accurate P&L, spend breakdown, cross-allocation matrix, and data purity audit."
+          icon={
+            <BarChart3Icon className="size-4 text-chart-1" aria-hidden="true" />
+          }
+        />
+        <Empty>
+          <EmptyHeader>
+            <EmptyTitle>Cost &amp; profit centres are turned off</EmptyTitle>
+            <EmptyDescription>
+              Enable Cost Centres or Profit Centres in settings to view
+              branch-level P&amp;L and departmental spend reports.
+            </EmptyDescription>
+          </EmptyHeader>
+          <Button
+            size="sm"
+            render={<Link href="/accounting/cost-centres/wizard" />}
+          >
+            Run setup wizard
+          </Button>
+        </Empty>
+      </main>
+    );
+  }
+
+  const rangeLabel = `${formatDate(suite.fromDate)} to ${formatDate(suite.toDate)}`;
+
+  return (
+    <main
+      data-print-root=""
+      data-print-paper="a4-landscape"
+      className="flex flex-col gap-5 p-6 print:max-w-none print:p-0"
+    >
+      {/* Print-only header */}
+      <header className="hidden items-baseline justify-between border-b border-border pb-3 print:flex">
+        <div>
+          <h1 className="text-base font-semibold text-foreground">
+            Cost &amp; Profit Centre Financial Reports
+          </h1>
+          <p className="text-xs text-muted-foreground">{rangeLabel}</p>
+        </div>
+        <span className="text-xs text-muted-foreground">
+          {allocationMode === "post_allocation"
+            ? "Post-allocation view"
+            : "Pre-allocation view"}
+        </span>
+      </header>
+
+      <div className="print:hidden voucher-no-print">
+        <SceneHeader
+          variant="analytics"
+          title="Cost & profit centre reports"
+          description={`${rangeLabel} · Reconciled directly to company GL`}
+          icon={
+            <BarChart3Icon className="size-4 text-chart-1" aria-hidden="true" />
+          }
+          actions={
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                size="sm"
+                variant="secondary"
+                render={<Link href="/accounting/cost-centres" />}
+              >
+                Cost centres
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                render={<Link href="/accounting/profit-centres" />}
+              >
+                Profit centres
+              </Button>
+              <Menu>
+                <MenuTrigger
+                  render={
+                    <Button size="sm" variant="secondary">
+                      <DownloadIcon className="size-3.5" aria-hidden="true" />
+                      Export
+                    </Button>
+                  }
+                />
+                <MenuPopup align="end" className="w-52">
+                  <MenuItem onClick={() => handleExport("csv")}>
+                    <DownloadIcon
+                      className="size-4 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                    Export CSV
+                  </MenuItem>
+                  {activeTab !== "audit" && (
+                    <MenuItem onClick={() => handleExport("xls")}>
+                      <FileTextIcon
+                        className="size-4 text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                      Export Excel (.xls)
+                    </MenuItem>
+                  )}
+                  <MenuItem onClick={() => window.print()}>
+                    <PrinterIcon
+                      className="size-4 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                    Print / Save PDF
+                  </MenuItem>
+                </MenuPopup>
+              </Menu>
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={loading}
+                onClick={() => void refreshSuite()}
+              >
+                <RefreshCwIcon className="size-3.5" aria-hidden="true" />
+                Refresh
+              </Button>
+            </div>
+          }
+        />
+      </div>
+
+      {/* Filters Strip */}
+      <div className="flex flex-wrap items-end justify-between gap-3 rounded-card bg-card p-4 shadow-container print:hidden voucher-no-print">
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="cpc-rpt-from" className="text-xs">
+              From
+            </Label>
+            <DateField
+              id="cpc-rpt-from"
+              className="w-40"
+              value={fromDate}
+              onChange={setFromDate}
+            />
+          </div>
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="cpc-rpt-to" className="text-xs">
+              To
+            </Label>
+            <DateField
+              id="cpc-rpt-to"
+              className="w-40"
+              value={toDate}
+              onChange={setToDate}
+            />
+          </div>
+          {categories.length > 1 && (
+            <div className="flex flex-col gap-1">
+              <Label className="text-xs">Cost category</Label>
+              <Select
+                value={categoryId}
+                onValueChange={(v) => setCategoryId(v ?? "")}
+              >
+                <SelectTrigger size="sm" className="w-44">
+                  <SelectValue placeholder="Primary category" />
+                </SelectTrigger>
+                <SelectContent>
+                  {categories.map((cat) => (
+                    <SelectItem key={cat.id} value={cat.id}>
+                      {cat.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+          <div className="flex items-center gap-2 pb-1">
+            <Switch
+              aria-label="Include overhead allocations"
+              checked={allocationMode === "post_allocation"}
+              onCheckedChange={(checked) =>
+                setAllocationMode(
+                  checked ? "post_allocation" : "pre_allocation",
+                )
+              }
+            />
+            <Label className="text-xs text-muted-foreground">
+              Post-allocation
+            </Label>
+          </div>
+          <Button
+            size="sm"
+            disabled={loading}
+            onClick={() => void refreshSuite()}
+          >
+            Apply filters
+          </Button>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Badge
+            variant={
+              suite.reconciliation.reconciled
+                ? "success-light"
+                : "warning-light"
+            }
+          >
+            {suite.reconciliation.reconciled
+              ? "GL reconciled 100%"
+              : "Reconciliation variance"}
+          </Badge>
+          {suite.audit.summary.totalActionableCount > 0 && (
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => setActiveTab("audit")}
+            >
+              {suite.audit.summary.totalActionableCount} audit item(s)
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {loadError && (
+        <Alert variant="error">
+          <AlertTitle>Could not refresh reports</AlertTitle>
+          <AlertDescription>{loadError}</AlertDescription>
+          <AlertAction>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => void refreshSuite()}
+            >
+              Retry
+            </Button>
+          </AlertAction>
+        </Alert>
+      )}
+
+      {/* KPI Reconciliation Strip */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Card>
+          <CardHeader className="pb-1">
+            <CardTitle className="text-xs font-medium text-muted-foreground">
+              Company GL revenue
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="text-lg font-semibold tabular-nums">
+            {formatINR(suite.reconciliation.glIncome)}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-1">
+            <CardTitle className="text-xs font-medium text-muted-foreground">
+              Company GL expense
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="text-lg font-semibold tabular-nums">
+            {formatINR(suite.reconciliation.glExpense)}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-1">
+            <CardTitle className="text-xs font-medium text-muted-foreground">
+              Company net profit
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="text-lg font-semibold tabular-nums">
+            {formatINR(suite.reconciliation.glNetProfit)}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-1">
+            <CardTitle className="text-xs font-medium text-muted-foreground">
+              Data purity &amp; unallocated
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex items-baseline justify-between gap-2">
+            <span className="text-lg font-semibold tabular-nums">
+              {suite.audit.summary.unallocatedCount} unallocated
+            </span>
+            <Badge
+              variant={
+                suite.audit.healthy &&
+                suite.audit.summary.totalActionableCount === 0
+                  ? "success-light"
+                  : "warning-light"
+              }
+            >
+              {suite.audit.summary.mismatchedCount > 0
+                ? `${suite.audit.summary.mismatchedCount} flagged`
+                : formatINR(suite.audit.summary.unallocatedVolume)}
+            </Badge>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* 4-Tab Financial Suite */}
+      <Tabs
+        value={activeTab}
+        onValueChange={(v) => setActiveTab((v as ActiveTab) ?? "pc-pnl")}
+      >
+        <TabsList className="print:hidden voucher-no-print">
+          <TabsTrigger value="pc-pnl">Profit Centre P&amp;L</TabsTrigger>
+          <TabsTrigger value="cc-summary">Cost Centre Summary</TabsTrigger>
+          <TabsTrigger value="matrix">Allocation Matrix</TabsTrigger>
+          <TabsTrigger value="audit">
+            Data Purity &amp; Audit
+            {suite.audit.summary.totalActionableCount > 0 && (
+              <Badge variant="warning-light" className="ms-1.5">
+                {suite.audit.summary.totalActionableCount}
+              </Badge>
+            )}
+          </TabsTrigger>
+        </TabsList>
+
+        {/* TAB 1: Profit Centre P&L */}
+        <TabsContent value="pc-pnl" className="mt-4">
+          <Frame>
+            <FramePanel>
+              <FrameHeader>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <FrameTitle>{suite.profitCentrePnl.title}</FrameTitle>
+                    <FrameDescription>
+                      {suite.profitCentrePnl.subtitle}
+                    </FrameDescription>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="print:hidden voucher-no-print"
+                    render={<Link href="/reports/pc-pnl" />}
+                  >
+                    <ExternalLinkIcon className="size-3.5" aria-hidden="true" />
+                    Standalone report
+                  </Button>
+                </div>
+              </FrameHeader>
+              {loading ? (
+                <div className="flex flex-col gap-2 p-4">
+                  <Skeleton className="h-8 w-full" />
+                  <Skeleton className="h-8 w-full" />
+                  <Skeleton className="h-8 w-full" />
+                </div>
+              ) : suite.profitCentrePnl.rows.length === 0 ? (
+                <Empty>
+                  <EmptyHeader>
+                    <EmptyTitle>No P&amp;L activity in this period</EmptyTitle>
+                    <EmptyDescription>
+                      Post a sales invoice, purchase bill, or journal entry
+                      within {rangeLabel} to populate Profit Centre P&amp;L.
+                    </EmptyDescription>
+                  </EmptyHeader>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    render={<Link href="/vouchers/new?type=sales" />}
+                  >
+                    Record sales invoice
+                  </Button>
+                </Empty>
+              ) : (
+                <div className="p-4 pt-0">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        {suite.profitCentrePnl.columns.map((col) => (
+                          <TableHead
+                            key={col.key}
+                            className={col.numeric ? "text-right" : undefined}
+                          >
+                            {col.label}
+                          </TableHead>
+                        ))}
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {suite.profitCentrePnl.rows.map((row) => (
+                        <TableRow key={row.id}>
+                          {suite.profitCentrePnl.columns.map((col, idx) => {
+                            const cell = row.cells[col.key];
+                            const content = formatCellText(cell, col.numeric);
+                            return (
+                              <TableCell
+                                key={col.key}
+                                className={[
+                                  col.numeric
+                                    ? "text-right tabular-nums"
+                                    : undefined,
+                                  cell?.strong ? "font-medium" : undefined,
+                                ]
+                                  .filter(Boolean)
+                                  .join(" ")}
+                              >
+                                {idx === 0 && row.href ? (
+                                  <Link
+                                    href={row.href}
+                                    className="text-foreground hover:text-primary hover:underline"
+                                  >
+                                    {content}
+                                  </Link>
+                                ) : (
+                                  content
+                                )}
+                              </TableCell>
+                            );
+                          })}
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                    {suite.profitCentrePnl.footer && (
+                      <TableFooter>
+                        <TableRow>
+                          {suite.profitCentrePnl.columns.map((col) => (
+                            <TableCell
+                              key={col.key}
+                              className={
+                                col.numeric
+                                  ? "text-right tabular-nums font-semibold"
+                                  : "font-semibold"
+                              }
+                            >
+                              {formatCellText(
+                                suite.profitCentrePnl.footer?.[col.key],
+                                col.numeric,
+                              )}
+                            </TableCell>
+                          ))}
+                        </TableRow>
+                      </TableFooter>
+                    )}
+                  </Table>
+                </div>
+              )}
+            </FramePanel>
+          </Frame>
+        </TabsContent>
+
+        {/* TAB 2: Cost Centre Summary with Expandable Drilldown */}
+        <TabsContent value="cc-summary" className="mt-4">
+          <Frame>
+            <FramePanel>
+              <FrameHeader>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <FrameTitle>{suite.costCentreSummary.title}</FrameTitle>
+                    <FrameDescription>
+                      Click any cost centre row to expand its underlying
+                      vouchers and purchase bills.
+                    </FrameDescription>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="print:hidden voucher-no-print"
+                    render={<Link href="/reports/cc-summary" />}
+                  >
+                    <ExternalLinkIcon className="size-3.5" aria-hidden="true" />
+                    Standalone report
+                  </Button>
+                </div>
+              </FrameHeader>
+              {loading ? (
+                <div className="flex flex-col gap-2 p-4">
+                  <Skeleton className="h-8 w-full" />
+                  <Skeleton className="h-8 w-full" />
+                  <Skeleton className="h-8 w-full" />
+                </div>
+              ) : suite.costCentreSummary.rows.length === 0 ? (
+                <Empty>
+                  <EmptyHeader>
+                    <EmptyTitle>No cost centre spend recorded</EmptyTitle>
+                    <EmptyDescription>
+                      Tag purchase bills or expense vouchers to cost centres to
+                      view spend breakdown and variance.
+                    </EmptyDescription>
+                  </EmptyHeader>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    render={<Link href="/purchases/bills/new" />}
+                  >
+                    New purchase bill
+                  </Button>
+                </Empty>
+              ) : (
+                <div className="p-4 pt-0">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="w-8 print:hidden voucher-no-print" />
+                        {suite.costCentreSummary.columns.map((col) => (
+                          <TableHead
+                            key={col.key}
+                            className={col.numeric ? "text-right" : undefined}
+                          >
+                            {col.label}
+                          </TableHead>
+                        ))}
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {suite.costCentreSummary.rows.map((row) => {
+                        const isExpanded = expandedCcIds.has(row.id);
+                        const drillRows = drilldownByCcId[row.id];
+                        const isDrillLoading = drilldownLoadingId === row.id;
+                        return (
+                          <React.Fragment key={row.id}>
+                            <TableRow>
+                              <TableCell className="w-8 print:hidden voucher-no-print">
+                                <Button
+                                  type="button"
+                                  size="icon"
+                                  variant="tertiary"
+                                  aria-label={`Toggle drilldown for ${row.cells[suite.costCentreSummary.columns[0]?.key ?? "name"]?.text ?? row.id}`}
+                                  onClick={() => void toggleDrilldown(row.id)}
+                                >
+                                  {isExpanded ? (
+                                    <ChevronDownIcon className="size-3.5" />
+                                  ) : (
+                                    <ChevronRightIcon className="size-3.5" />
+                                  )}
+                                </Button>
+                              </TableCell>
+                              {suite.costCentreSummary.columns.map(
+                                (col, idx) => {
+                                  const cell = row.cells[col.key];
+                                  const content = formatCellText(
+                                    cell,
+                                    col.numeric,
+                                  );
+                                  return (
+                                    <TableCell
+                                      key={col.key}
+                                      className={[
+                                        col.numeric
+                                          ? "text-right tabular-nums"
+                                          : undefined,
+                                        cell?.strong
+                                          ? "font-medium"
+                                          : undefined,
+                                      ]
+                                        .filter(Boolean)
+                                        .join(" ")}
+                                    >
+                                      {idx === 0 ? (
+                                        <Button
+                                          type="button"
+                                          variant="tertiary"
+                                          size="sm"
+                                          onClick={() =>
+                                            void toggleDrilldown(row.id)
+                                          }
+                                        >
+                                          {content}
+                                        </Button>
+                                      ) : (
+                                        content
+                                      )}
+                                    </TableCell>
+                                  );
+                                },
+                              )}
+                            </TableRow>
+                            {isExpanded && (
+                              <TableRow className="bg-muted/30 hover:bg-muted/30">
+                                <TableCell
+                                  colSpan={
+                                    suite.costCentreSummary.columns.length + 1
+                                  }
+                                  className="whitespace-normal p-3"
+                                >
+                                  {isDrillLoading ? (
+                                    <div className="flex flex-col gap-2">
+                                      <Skeleton className="h-6 w-full" />
+                                      <Skeleton className="h-6 w-2/3" />
+                                    </div>
+                                  ) : !drillRows || drillRows.length === 0 ? (
+                                    <p className="text-xs text-muted-foreground">
+                                      No direct voucher postings found for this
+                                      cost centre in {rangeLabel}.
+                                    </p>
+                                  ) : (
+                                    <div className="flex flex-col gap-2">
+                                      <div className="text-xs font-medium text-muted-foreground">
+                                        Underlying vouchers &amp; bills (
+                                        {drillRows.length})
+                                      </div>
+                                      <Table>
+                                        <TableHeader>
+                                          <TableRow>
+                                            <TableHead>Date</TableHead>
+                                            <TableHead>Voucher</TableHead>
+                                            <TableHead>Party</TableHead>
+                                            <TableHead>Ledger</TableHead>
+                                            <TableHead>Profit centre</TableHead>
+                                            <TableHead className="text-right">
+                                              Share
+                                            </TableHead>
+                                            <TableHead className="text-right">
+                                              Amount
+                                            </TableHead>
+                                          </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                          {drillRows.map((d) => (
+                                            <TableRow
+                                              key={`${d.voucherLineId}-${d.costCentreName}`}
+                                            >
+                                              <TableCell className="text-xs tabular-nums">
+                                                {formatDate(d.date)}
+                                              </TableCell>
+                                              <TableCell className="text-xs">
+                                                <Link
+                                                  href={`/vouchers/${d.voucherId}`}
+                                                  className="font-medium text-primary hover:underline"
+                                                >
+                                                  {d.voucherNumber}
+                                                </Link>
+                                                <span className="ms-1.5 text-muted-foreground">
+                                                  ({d.voucherType})
+                                                </span>
+                                              </TableCell>
+                                              <TableCell className="text-xs">
+                                                {d.partyName ?? "—"}
+                                              </TableCell>
+                                              <TableCell className="text-xs">
+                                                {d.ledgerName}
+                                              </TableCell>
+                                              <TableCell className="text-xs text-muted-foreground">
+                                                {d.profitCentreName ?? "—"}
+                                              </TableCell>
+                                              <TableCell className="text-right text-xs tabular-nums">
+                                                {d.sharePercent}%
+                                              </TableCell>
+                                              <TableCell className="text-right text-xs font-medium tabular-nums">
+                                                {formatINR(d.amount)}
+                                              </TableCell>
+                                            </TableRow>
+                                          ))}
+                                        </TableBody>
+                                      </Table>
+                                    </div>
+                                  )}
+                                </TableCell>
+                              </TableRow>
+                            )}
+                          </React.Fragment>
+                        );
+                      })}
+                    </TableBody>
+                    {suite.costCentreSummary.footer && (
+                      <TableFooter>
+                        <TableRow>
+                          <TableCell className="print:hidden voucher-no-print" />
+                          {suite.costCentreSummary.columns.map((col) => (
+                            <TableCell
+                              key={col.key}
+                              className={
+                                col.numeric
+                                  ? "text-right tabular-nums font-semibold"
+                                  : "font-semibold"
+                              }
+                            >
+                              {formatCellText(
+                                suite.costCentreSummary.footer?.[col.key],
+                                col.numeric,
+                              )}
+                            </TableCell>
+                          ))}
+                        </TableRow>
+                      </TableFooter>
+                    )}
+                  </Table>
+                </div>
+              )}
+            </FramePanel>
+          </Frame>
+        </TabsContent>
+
+        {/* TAB 3: Allocation Matrix */}
+        <TabsContent value="matrix" className="mt-4">
+          <Frame>
+            <FramePanel>
+              <FrameHeader>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <FrameTitle>{suite.allocationMatrix.title}</FrameTitle>
+                    <FrameDescription>
+                      Cross-tab distribution of every Cost Centre across Profit
+                      Centres with row and column totals.
+                    </FrameDescription>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="print:hidden voucher-no-print"
+                    render={<Link href="/reports/pc-cc-cross" />}
+                  >
+                    <ExternalLinkIcon className="size-3.5" aria-hidden="true" />
+                    Standalone report
+                  </Button>
+                </div>
+              </FrameHeader>
+              {loading ? (
+                <div className="flex flex-col gap-2 p-4">
+                  <Skeleton className="h-8 w-full" />
+                  <Skeleton className="h-8 w-full" />
+                </div>
+              ) : suite.allocationMatrix.rows.length === 0 ? (
+                <Empty>
+                  <EmptyHeader>
+                    <EmptyTitle>No cross-allocation data yet</EmptyTitle>
+                    <EmptyDescription>
+                      Assign both Cost Centres and Profit Centres on posted
+                      entries to inspect the cross-tab matrix.
+                    </EmptyDescription>
+                  </EmptyHeader>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    render={<Link href="/accounting/cost-centres" />}
+                  >
+                    Manage centres
+                  </Button>
+                </Empty>
+              ) : (
+                <div className="p-4 pt-0">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        {suite.allocationMatrix.columns.map((col) => (
+                          <TableHead
+                            key={col.key}
+                            className={col.numeric ? "text-right" : undefined}
+                          >
+                            {col.label}
+                          </TableHead>
+                        ))}
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {suite.allocationMatrix.rows.map((row) => (
+                        <TableRow key={row.id}>
+                          {suite.allocationMatrix.columns.map((col) => {
+                            const cell = row.cells[col.key];
+                            return (
+                              <TableCell
+                                key={col.key}
+                                className={[
+                                  col.numeric
+                                    ? "text-right tabular-nums"
+                                    : undefined,
+                                  cell?.strong ? "font-medium" : undefined,
+                                ]
+                                  .filter(Boolean)
+                                  .join(" ")}
+                              >
+                                {formatCellText(cell, col.numeric)}
+                              </TableCell>
+                            );
+                          })}
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                    {suite.allocationMatrix.footer && (
+                      <TableFooter>
+                        <TableRow>
+                          {suite.allocationMatrix.columns.map((col) => (
+                            <TableCell
+                              key={col.key}
+                              className={
+                                col.numeric
+                                  ? "text-right tabular-nums font-semibold"
+                                  : "font-semibold"
+                              }
+                            >
+                              {formatCellText(
+                                suite.allocationMatrix.footer?.[col.key],
+                                col.numeric,
+                              )}
+                            </TableCell>
+                          ))}
+                        </TableRow>
+                      </TableFooter>
+                    )}
+                  </Table>
+                </div>
+              )}
+            </FramePanel>
+          </Frame>
+        </TabsContent>
+
+        {/* TAB 4: Data Purity & Audit */}
+        <TabsContent value="audit" className="mt-4 flex flex-col gap-4">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <Card>
+              <CardHeader className="pb-1">
+                <CardTitle className="text-xs font-medium text-muted-foreground">
+                  Orphan allocations
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="flex items-center justify-between">
+                <span className="text-lg font-semibold tabular-nums">
+                  {suite.audit.checks.orphanAllocationsCount}
+                </span>
+                <Badge
+                  variant={
+                    suite.audit.checks.orphanAllocationsCount === 0
+                      ? "success-light"
+                      : "destructive-light"
+                  }
+                >
+                  {suite.audit.checks.orphanAllocationsCount === 0
+                    ? "Clean"
+                    : "Error"}
+                </Badge>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="pb-1">
+                <CardTitle className="text-xs font-medium text-muted-foreground">
+                  Split sum mismatches
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="flex items-center justify-between">
+                <span className="text-lg font-semibold tabular-nums">
+                  {suite.audit.checks.sumMismatchCount}
+                </span>
+                <Badge
+                  variant={
+                    suite.audit.checks.sumMismatchCount === 0
+                      ? "success-light"
+                      : "destructive-light"
+                  }
+                >
+                  {suite.audit.checks.sumMismatchCount === 0
+                    ? "Exact"
+                    : "Mismatch"}
+                </Badge>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="pb-1">
+                <CardTitle className="text-xs font-medium text-muted-foreground">
+                  Invalid profit centres
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="flex items-center justify-between">
+                <span className="text-lg font-semibold tabular-nums">
+                  {suite.audit.checks.invalidProfitCentreCount}
+                </span>
+                <Badge
+                  variant={
+                    suite.audit.checks.invalidProfitCentreCount === 0
+                      ? "success-light"
+                      : "destructive-light"
+                  }
+                >
+                  {suite.audit.checks.invalidProfitCentreCount === 0
+                    ? "Valid"
+                    : "Invalid"}
+                </Badge>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="pb-1">
+                <CardTitle className="text-xs font-medium text-muted-foreground">
+                  GL reconciliation diff
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="flex items-center justify-between">
+                <span className="text-lg font-semibold tabular-nums">
+                  {formatINR(suite.audit.checks.glReconciliationDiff)}
+                </span>
+                <Badge
+                  variant={
+                    suite.audit.checks.glReconciled
+                      ? "success-light"
+                      : "warning-light"
+                  }
+                >
+                  {suite.audit.checks.glReconciled ? "Matched" : "Check"}
+                </Badge>
+              </CardContent>
+            </Card>
+          </div>
+
+          <Frame>
+            <FramePanel>
+              <FrameHeader>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <FrameTitle>
+                      Unallocated &amp; flagged transactions
+                    </FrameTitle>
+                    <FrameDescription>
+                      Tag missing Cost or Profit Centres inline or accept
+                      historical / rule-based suggestions in batch.
+                    </FrameDescription>
+                  </div>
+                  {canReclassify && allAuditItems.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-2 print:hidden voucher-no-print">
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        disabled={applyingAudit || selectedAuditIds.size === 0}
+                        onClick={() => {
+                          const selected = allAuditItems
+                            .filter((i) =>
+                              selectedAuditIds.has(i.voucherLineId),
+                            )
+                            .map((item) => {
+                              const draft = getDraftForItem(item);
+                              return {
+                                voucherLineId: item.voucherLineId,
+                                costCentreId: draft.costCentreId,
+                                profitCentreId: draft.profitCentreId,
+                              };
+                            });
+                          void handleApplyAuditItems(
+                            selected,
+                            "Bulk tagged from CPC Data Purity Audit",
+                          );
+                        }}
+                      >
+                        Apply selected ({selectedAuditIds.size})
+                      </Button>
+                      <Button
+                        size="sm"
+                        disabled={
+                          applyingAudit ||
+                          allAuditItems.every(
+                            (i) =>
+                              !i.suggestedCostCentreId &&
+                              !i.suggestedProfitCentreId,
+                          )
+                        }
+                        onClick={() => {
+                          const suggested = allAuditItems
+                            .filter(
+                              (i) =>
+                                Boolean(i.suggestedCostCentreId) ||
+                                Boolean(i.suggestedProfitCentreId),
+                            )
+                            .map((i) => ({
+                              voucherLineId: i.voucherLineId,
+                              costCentreId: i.suggestedCostCentreId,
+                              profitCentreId: i.suggestedProfitCentreId,
+                            }));
+                          void handleApplyAuditItems(
+                            suggested,
+                            "Batch applied CPC recommendations",
+                          );
+                        }}
+                      >
+                        <SparklesIcon className="size-3.5" aria-hidden="true" />
+                        Apply all suggestions
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </FrameHeader>
+
+              {loading ? (
+                <div className="flex flex-col gap-2 p-4">
+                  <Skeleton className="h-8 w-full" />
+                  <Skeleton className="h-8 w-full" />
+                </div>
+              ) : allAuditItems.length === 0 ? (
+                <Empty>
+                  <EmptyHeader>
+                    <EmptyTitle>All transactions are cleanly tagged</EmptyTitle>
+                    <EmptyDescription>
+                      Zero unallocated entries and zero historical mismatches
+                      were detected between {rangeLabel}.
+                    </EmptyDescription>
+                  </EmptyHeader>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => setActiveTab("pc-pnl")}
+                  >
+                    View Profit Centre P&amp;L
+                  </Button>
+                </Empty>
+              ) : (
+                <div className="p-4 pt-0">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="w-8 print:hidden voucher-no-print">
+                          <Checkbox
+                            aria-label="Select all audit items"
+                            checked={
+                              selectedAuditIds.size > 0 &&
+                              selectedAuditIds.size === allAuditItems.length
+                            }
+                            onCheckedChange={(chk) => {
+                              if (chk) {
+                                setSelectedAuditIds(
+                                  new Set(
+                                    allAuditItems.map((i) => i.voucherLineId),
+                                  ),
+                                );
+                              } else {
+                                setSelectedAuditIds(new Set());
+                              }
+                            }}
+                          />
+                        </TableHead>
+                        <TableHead>Voucher</TableHead>
+                        <TableHead>Ledger &amp; party</TableHead>
+                        <TableHead className="text-right">Amount</TableHead>
+                        <TableHead>Flag</TableHead>
+                        <TableHead>Cost centre</TableHead>
+                        <TableHead>Profit centre</TableHead>
+                        <TableHead className="text-right print:hidden voucher-no-print">
+                          Action
+                        </TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {allAuditItems.map((item) => {
+                        const draft = getDraftForItem(item);
+                        return (
+                          <TableRow key={item.voucherLineId}>
+                            <TableCell className="print:hidden voucher-no-print">
+                              <Checkbox
+                                checked={selectedAuditIds.has(
+                                  item.voucherLineId,
+                                )}
+                                onCheckedChange={(chk) => {
+                                  const next = new Set(selectedAuditIds);
+                                  if (chk) next.add(item.voucherLineId);
+                                  else next.delete(item.voucherLineId);
+                                  setSelectedAuditIds(next);
+                                }}
+                              />
+                            </TableCell>
+                            <TableCell className="text-xs">
+                              <Link
+                                href={`/vouchers/${item.voucherId}`}
+                                className="font-medium text-primary hover:underline"
+                              >
+                                {item.voucherNumber}
+                              </Link>
+                              <div className="text-muted-foreground tabular-nums">
+                                {formatDate(item.date)}
+                              </div>
+                            </TableCell>
+                            <TableCell className="whitespace-normal text-xs">
+                              <div className="font-medium text-foreground">
+                                {item.ledgerName}
+                              </div>
+                              <div className="text-muted-foreground">
+                                {item.partyName ?? item.reason}
+                              </div>
+                            </TableCell>
+                            <TableCell className="text-right text-xs font-medium tabular-nums">
+                              {formatINR(item.amount)}
+                            </TableCell>
+                            <TableCell>
+                              <Badge
+                                variant={
+                                  item.kind === "mismatch"
+                                    ? "warning-light"
+                                    : "destructive-light"
+                                }
+                              >
+                                {item.kind === "mismatch"
+                                  ? "Mismatch"
+                                  : "Unallocated"}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="min-w-44">
+                              <CostCentrePicker
+                                costCentres={costCentres}
+                                postingDate={item.date}
+                                value={draft.costCentreId}
+                                disabled={!canReclassify || applyingAudit}
+                                onChange={(id) =>
+                                  setDraftAssignments((prev) => ({
+                                    ...prev,
+                                    [item.voucherLineId]: {
+                                      ...draft,
+                                      costCentreId: id,
+                                    },
+                                  }))
+                                }
+                              />
+                            </TableCell>
+                            <TableCell className="min-w-44">
+                              <ProfitCentrePicker
+                                profitCentres={profitCentres}
+                                postingDate={item.date}
+                                value={draft.profitCentreId}
+                                disabled={!canReclassify || applyingAudit}
+                                onChange={(id) =>
+                                  setDraftAssignments((prev) => ({
+                                    ...prev,
+                                    [item.voucherLineId]: {
+                                      ...draft,
+                                      profitCentreId: id,
+                                    },
+                                  }))
+                                }
+                              />
+                            </TableCell>
+                            <TableCell className="text-right print:hidden voucher-no-print">
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="secondary"
+                                disabled={
+                                  !canReclassify ||
+                                  applyingAudit ||
+                                  (!draft.costCentreId && !draft.profitCentreId)
+                                }
+                                onClick={() =>
+                                  void handleApplyAuditItems(
+                                    [
+                                      {
+                                        voucherLineId: item.voucherLineId,
+                                        costCentreId: draft.costCentreId,
+                                        profitCentreId: draft.profitCentreId,
+                                      },
+                                    ],
+                                    "Inline tagged from CPC Data Purity Audit",
+                                  )
+                                }
+                              >
+                                Apply
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </FramePanel>
+          </Frame>
+        </TabsContent>
+      </Tabs>
+    </main>
+  );
+}

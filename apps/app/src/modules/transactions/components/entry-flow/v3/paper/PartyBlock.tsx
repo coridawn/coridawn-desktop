@@ -20,7 +20,10 @@ import {
 } from "@/components/voucher/inline-fields";
 import { INDIAN_STATES } from "../../indian-states";
 import type { VoucherBlueprint } from "../blueprints/types";
-import { normalizeTemplateId } from "../templates/registry";
+import {
+  isThermalTemplate,
+  normalizeTemplateId,
+} from "../templates/registry";
 
 export interface PartyBlockProps {
   blueprint: VoucherBlueprint;
@@ -114,20 +117,21 @@ export function PartyBlock({
       effectivePoS !== effectiveCompanyState,
   );
 
+  const isThermal = isThermalTemplate(canonicalTemplate);
   const blockTitle =
     canonicalTemplate === "minimal-service-proforma"
       ? "Prepared For"
       : canonicalTemplate === "classic-tally-gst"
         ? "Buyer (Bill To)"
-        : canonicalTemplate === "thermal-pos-80mm"
+        : isThermal
           ? "Customer"
           : blueprint.partyLabel || "Billed To";
 
-  if (canonicalTemplate === "thermal-pos-80mm") {
+  if (isThermal) {
     return (
       <section
         data-testid="paper-party-block"
-        data-template-party="thermal-pos-80mm"
+        data-template-party={canonicalTemplate}
         className={cn(
           "flex flex-col gap-1.5 border-b border-solid border-paper-border pb-2.5 text-caption tabular-nums",
           className,
@@ -198,20 +202,22 @@ export function PartyBlock({
       </div>
 
       {/* FreshBooks 3-state inline Party / Client Combobox */}
-      <InlineEntityCombobox
-        id="party-picker-button"
-        label={blockTitle}
-        placeholder="Select a Client or Enter GSTIN"
-        entities={entities}
-        selectedId={selectedPartyId}
-        onSelect={onSelectPartyId}
-        onCreateClient={onOpenCreateParty}
-        onGstinAutofill={onGstinAutofill}
-        allowWalkIn
-        allowOwner
-        invalid={isInvalid || Boolean(error)}
-        aiFilled={aiFilledParty}
-      />
+      <div data-print-empty={!selectedPartyId ? "true" : undefined}>
+        <InlineEntityCombobox
+          id="party-picker-button"
+          label={blockTitle}
+          placeholder="Select a Client or Enter GSTIN"
+          entities={entities}
+          selectedId={selectedPartyId}
+          onSelect={onSelectPartyId}
+          onCreateClient={onOpenCreateParty}
+          onGstinAutofill={onGstinAutofill}
+          allowWalkIn
+          allowOwner
+          invalid={isInvalid || Boolean(error)}
+          aiFilled={aiFilledParty}
+        />
+      </div>
 
       {error && (
         <p className="text-caption font-medium text-destructive">{error}</p>
@@ -287,11 +293,13 @@ export function PartyBlock({
               />
             </div>
           ) : (
-            <PolarisActionPill
-              icon={<TruckIcon className="size-3.5" />}
-              label="Add Shipping Address"
-              onClick={() => onToggleShipTo(true)}
-            />
+            <div className="voucher-no-print print:hidden">
+              <PolarisActionPill
+                icon={<TruckIcon className="size-3.5" />}
+                label="Add Shipping Address"
+                onClick={() => onToggleShipTo(true)}
+              />
+            </div>
           )}
         </div>
       )}

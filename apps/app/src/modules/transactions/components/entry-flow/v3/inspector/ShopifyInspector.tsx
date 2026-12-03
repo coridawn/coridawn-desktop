@@ -5,32 +5,39 @@ import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
   FileTextIcon,
   CreditCardIcon,
-  AlarmClockIcon,
   ScaleIcon,
-  PaletteIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { DocumentTab, type DocumentTabProps } from "./DocumentTab";
 import { CollectTab, type CollectTabProps } from "./CollectTab";
-import { RemindTab, type RemindTabProps } from "./RemindTab";
 import { BooksTab, type BooksTabProps } from "./BooksTab";
-import { StyleTab, type StyleTabProps } from "./StyleTab";
+import type { RemindTabProps } from "./RemindTab";
+import type { StyleTabProps } from "./StyleTab";
 import type { EntryFlow } from "@indisoftpro/services/transactions/flows";
 
-export type InspectorTabId =
-  "document" | "collect" | "remind" | "books" | "style";
+export type InspectorTabId = "books" | "document" | "collect";
 
-const TAB_DEFS: readonly {
+const ALL_TAB_DEFS: readonly {
   id: InspectorTabId;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   shortcut: string;
+  salesOnly?: boolean;
 }[] = [
-  { id: "document", label: "Setup", icon: FileTextIcon, shortcut: "Alt+1" },
-  { id: "collect", label: "Collect", icon: CreditCardIcon, shortcut: "Alt+2" },
-  { id: "remind", label: "Remind", icon: AlarmClockIcon, shortcut: "Alt+3" },
-  { id: "books", label: "Books", icon: ScaleIcon, shortcut: "Alt+4" },
-  { id: "style", label: "Style", icon: PaletteIcon, shortcut: "Alt+5" },
+  { id: "books", label: "Books & CPC", icon: ScaleIcon, shortcut: "Alt+1" },
+  {
+    id: "document",
+    label: "Document",
+    icon: FileTextIcon,
+    shortcut: "Alt+2",
+  },
+  {
+    id: "collect",
+    label: "Collect",
+    icon: CreditCardIcon,
+    shortcut: "Alt+3",
+    salesOnly: true,
+  },
 ] as const;
 
 const STORAGE_KEY = "isp_voucher_inspector_tab";
@@ -39,9 +46,9 @@ export interface ShopifyInspectorProps {
   flow: EntryFlow;
   documentProps: Omit<DocumentTabProps, "className">;
   collectProps: Omit<CollectTabProps, "className">;
-  remindProps: Omit<RemindTabProps, "className">;
+  remindProps?: Omit<RemindTabProps, "className">;
   booksProps: Omit<BooksTabProps, "className">;
-  styleProps: Omit<StyleTabProps, "className">;
+  styleProps?: Omit<StyleTabProps, "className">;
   className?: string;
 }
 
@@ -49,66 +56,62 @@ export function ShopifyInspector({
   flow,
   documentProps,
   collectProps,
-  remindProps,
   booksProps,
-  styleProps,
   className,
 }: ShopifyInspectorProps) {
-  const [activeTab, setActiveTab] = React.useState<InspectorTabId>("document");
+  const isSalesFlow = flow.id === "sale";
+  const tabDefs = React.useMemo(
+    () => ALL_TAB_DEFS.filter((t) => !t.salesOnly || isSalesFlow),
+    [isSalesFlow],
+  );
+  const [activeTab, setActiveTab] = React.useState<InspectorTabId>("books");
 
-  // Load persisted tab from localStorage
   React.useEffect(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
-      if (
-        saved === "document" ||
-        saved === "collect" ||
-        saved === "remind" ||
-        saved === "books" ||
-        saved === "style"
-      ) {
+      if (saved === "books" || saved === "document") {
         setActiveTab(saved);
+      } else if (saved === "collect" && isSalesFlow) {
+        setActiveTab("collect");
+      } else {
+        setActiveTab("books");
       }
     } catch {
       // Ignore localStorage errors (e.g. private browsing)
     }
-  }, []);
+  }, [isSalesFlow]);
 
-  const handleSelectTab = (tabId: InspectorTabId) => {
+  const effectiveTab: InspectorTabId =
+    activeTab === "collect" && !isSalesFlow ? "books" : activeTab;
+
+  const handleSelectTab = React.useCallback((tabId: InspectorTabId) => {
     setActiveTab(tabId);
     try {
       localStorage.setItem(STORAGE_KEY, tabId);
     } catch {
       // Ignore
     }
-  };
+  }, []);
 
-  // Keyboard shortcuts Alt+1 through Alt+5
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
         if (e.key === "1") {
           e.preventDefault();
-          handleSelectTab("document");
+          handleSelectTab("books");
         } else if (e.key === "2") {
           e.preventDefault();
+          handleSelectTab("document");
+        } else if (e.key === "3" && isSalesFlow) {
+          e.preventDefault();
           handleSelectTab("collect");
-        } else if (e.key === "3") {
-          e.preventDefault();
-          handleSelectTab("remind");
-        } else if (e.key === "4") {
-          e.preventDefault();
-          handleSelectTab("books");
-        } else if (e.key === "5") {
-          e.preventDefault();
-          handleSelectTab("style");
         }
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  }, [handleSelectTab, isSalesFlow]);
 
   return (
     <div
@@ -118,16 +121,19 @@ export function ShopifyInspector({
         className,
       )}
     >
-      {/* Segmented Sticky Header (Shopify-Style 5-Tab Bar) */}
-      <div className="sticky top-0 z-10 shrink-0">
+      {/* Calm 2- or 3-Tab Contextual Inspector Header */}
+      <div className="sticky top-0 z-10 shrink-0 border-b border-border/70">
         <div
           role="tablist"
           aria-label="Document settings inspector tabs"
-          className="grid grid-cols-5 p-2"
+          className={cn(
+            "grid gap-1 p-2",
+            tabDefs.length === 3 ? "grid-cols-3" : "grid-cols-2",
+          )}
         >
-          {TAB_DEFS.map((tab) => {
+          {tabDefs.map((tab) => {
             const Icon = tab.icon;
-            const isSelected = activeTab === tab.id;
+            const isSelected = effectiveTab === tab.id;
 
             return (
               <Button
@@ -142,16 +148,14 @@ export function ShopifyInspector({
                 onClick={() => handleSelectTab(tab.id)}
                 title={`${tab.label} (${tab.shortcut})`}
                 className={cn(
-                  "flex h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-control px-1 py-1 text-caption font-medium transition-colors",
+                  "flex min-w-0 items-center justify-center gap-1.5 rounded-control px-2 py-1.5 text-label font-medium whitespace-nowrap transition-colors",
                   isSelected
-                    ? "bg-surface text-info-foreground shadow-2xs"
+                    ? "bg-surface text-foreground shadow-container"
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                <Icon className="size-4 shrink-0" />
-                <span className="truncate max-w-full leading-none">
-                  {tab.label}
-                </span>
+                <Icon className="size-3.5 shrink-0" />
+                <span className="truncate">{tab.label}</span>
               </Button>
             );
           })}
@@ -161,15 +165,15 @@ export function ShopifyInspector({
       {/* Tab Panel Content (Scrollable & Clipping-Proof) */}
       <div
         role="tabpanel"
-        id={`inspector-panel-${activeTab}`}
-        aria-labelledby={`inspector-tab-${activeTab}`}
-        className="flex-1 overflow-y-auto overflow-x-hidden px-4 py-2 space-y-4"
+        id={`inspector-panel-${effectiveTab}`}
+        aria-labelledby={`inspector-tab-${effectiveTab}`}
+        className="flex-1 overflow-y-auto overflow-x-hidden px-4 py-3 flex flex-col gap-4"
       >
-        {activeTab === "document" && <DocumentTab {...documentProps} />}
-        {activeTab === "collect" && <CollectTab {...collectProps} />}
-        {activeTab === "remind" && <RemindTab {...remindProps} />}
-        {activeTab === "books" && <BooksTab {...booksProps} flow={flow} />}
-        {activeTab === "style" && <StyleTab {...styleProps} />}
+        {effectiveTab === "books" && <BooksTab {...booksProps} flow={flow} />}
+        {effectiveTab === "document" && <DocumentTab {...documentProps} />}
+        {effectiveTab === "collect" && isSalesFlow && (
+          <CollectTab {...collectProps} />
+        )}
       </div>
     </div>
   );

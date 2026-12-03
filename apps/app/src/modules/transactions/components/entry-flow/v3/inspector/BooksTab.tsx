@@ -145,12 +145,22 @@ function getBooksFlowMeta(
   }
 }
 
+export interface BooksCpcSummary {
+  enabled: boolean;
+  headerCostCentreName?: string | null;
+  headerProfitCentreName?: string | null;
+  splitByLine: boolean;
+  allocatedLinesCount: number;
+  totalLinesCount: number;
+}
+
 export interface BooksTabProps {
   preview: FlowPreview | null;
   onExpandBooks?: () => void;
   selectedPartyName?: string | null;
   totalAmount?: string;
   flow?: EntryFlow;
+  cpcSummary?: BooksCpcSummary | null;
   className?: string;
 }
 
@@ -160,6 +170,7 @@ export function BooksTab({
   selectedPartyName,
   totalAmount = "0.00",
   flow,
+  cpcSummary,
   className,
 }: BooksTabProps) {
   const debits = (preview?.lines ?? []).reduce(
@@ -189,6 +200,42 @@ export function BooksTab({
 
   return (
     <div className={cn("flex flex-col gap-4 text-xs", className)}>
+      {cpcSummary?.enabled && (
+        <section
+          aria-label="Cost and profit centre summary"
+          className="rounded-card bg-card p-4 shadow-container"
+        >
+          <div className="flex items-center justify-between gap-2 pb-2 border-b border-border/70">
+            <h3 className="text-xs font-semibold text-foreground">
+              Cost &amp; Profit Centres
+            </h3>
+            <Badge variant="secondary">
+              {cpcSummary.splitByLine ? "Per-line split" : "Header default"}
+            </Badge>
+          </div>
+          <dl className="mt-2.5 flex flex-col gap-1.5 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <dt className="text-muted-foreground">Cost centre</dt>
+              <dd className="truncate font-medium text-foreground">
+                {cpcSummary.headerCostCentreName ?? "Auto / Unassigned"}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <dt className="text-muted-foreground">Profit centre</dt>
+              <dd className="truncate font-medium text-foreground">
+                {cpcSummary.headerProfitCentreName ?? "Auto / Inherited"}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <dt className="text-muted-foreground">Lines tagged</dt>
+              <dd className="tabular-nums font-medium text-foreground">
+                {cpcSummary.allocatedLinesCount} / {cpcSummary.totalLinesCount}
+              </dd>
+            </div>
+          </dl>
+        </section>
+      )}
+
       {/* 1. Double-Entry Balance Status Card */}
       <section
         aria-label="Accounting double-entry status"

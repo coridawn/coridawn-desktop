@@ -20,6 +20,7 @@ import { cn } from "@indisoftpro/ui/lib/utils";
 export interface InlineSelectOption {
   value: string;
   label: string;
+  displayLabel?: string;
   description?: string;
   hint?: string;
   keywords?: string;
@@ -109,7 +110,9 @@ export function InlineSelect({
   const trimmedDisplayValue = displayValue?.trim();
   const hasDisplayValue = Boolean(trimmedDisplayValue);
   const triggerLabel =
-    selectedOption?.label ?? (trimmedDisplayValue || placeholder);
+    selectedOption?.displayLabel ??
+    selectedOption?.label ??
+    (trimmedDisplayValue || placeholder);
 
   const filteredOptions = React.useMemo(() => {
     const q = query.trim().toLowerCase();

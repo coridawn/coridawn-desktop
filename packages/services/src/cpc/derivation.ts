@@ -70,10 +70,45 @@ export interface AccountGroupAnalysisNode {
   name: string;
   parentId: string | null;
   nature: string;
+  reservedKey?: string | null;
   costCentreMode: AnalysisMode;
   profitCentreMode: AnalysisMode;
   defaultCostCentreId: string | null;
   defaultProfitCentreId: string | null;
+}
+
+const NON_OPERATING_SYSTEM_LEDGER_NAMES = new Set([
+  "round off",
+  "opening balance difference",
+  "profit & loss a/c",
+]);
+
+/**
+ * Returns true for party control ledgers and non-operating system ledgers
+ * (Balance Sheet, Duties & Taxes, Round Off, Opening Balance Difference).
+ * Operating system P&L ledgers like Sales Account, Purchase Account,
+ * Sales Return, and Purchase Return are NOT non-operating control ledgers
+ * and MUST remain eligible for Cost/Profit Centre allocation.
+ */
+export function isNonOperatingControlLedger(
+  ledger: Pick<
+    LedgerAnalysisConfig,
+    "accountName" | "nature" | "isParty" | "isSystem"
+  >,
+  groupChain: Array<Pick<AccountGroupAnalysisNode, "name" | "reservedKey">>,
+): boolean {
+  if (ledger.isParty) return true;
+  if (!ledger.isSystem) return false;
+  if (ledger.nature !== "income" && ledger.nature !== "expense") return true;
+  const isTaxGroup = groupChain.some(
+    (g) =>
+      g.reservedKey === "duties_taxes" ||
+      g.name.trim().toLowerCase() === "duties & taxes",
+  );
+  if (isTaxGroup) return true;
+  const normalizedName = ledger.accountName.trim().toLowerCase();
+  if (NON_OPERATING_SYSTEM_LEDGER_NAMES.has(normalizedName)) return true;
+  return false;
 }
 
 export interface LedgerAnalysisConfig {
@@ -150,9 +185,9 @@ export function resolveEffectiveAnalysisMode(
     }
   }
 
-  // System/GST/TDS/party control ledgers are never allocation-eligible unless explicitly overridden on the ledger
+  // Tax/balance-sheet/party control ledgers default to none unless explicitly overridden
   const isNonOperatingControl =
-    (ledger.isParty || ledger.isSystem) &&
+    isNonOperatingControlLedger(ledger, groupChain) &&
     !ledger.costCentreModeOverride &&
     !ledger.profitCentreModeOverride;
   if (isNonOperatingControl && !overrides?.allowBalanceSheetLedgers) {

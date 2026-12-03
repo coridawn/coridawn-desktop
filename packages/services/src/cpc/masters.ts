@@ -8,7 +8,7 @@ import {
 } from "@indisoftpro/db";
 
 type Sql = ReturnType<typeof createSql>;
-import type { IsoDate, Money, ReportScope } from "@indisoftpro/contracts";
+import type { IsoDate, ReportScope } from "@indisoftpro/contracts";
 import { authorize, type Permission } from "../security/rbac";
 import { paiseToMoney } from "./split-rounding";
 import {
@@ -172,6 +172,50 @@ export async function setUserAnalysisAccess(
   const client = customClient ?? pgClient;
   return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
     await assertCpcPermission(tx, scope, "cc.manage");
+    const ccEntryIds = Array.from(
+      new Set(
+        input.entries
+          .filter((e) => e.dimension === "cost_centre")
+          .map((e) => e.centreId),
+      ),
+    );
+    const pcEntryIds = Array.from(
+      new Set(
+        input.entries
+          .filter((e) => e.dimension === "profit_centre")
+          .map((e) => e.centreId),
+      ),
+    );
+    if (ccEntryIds.length > 0) {
+      const found = await tx.execute<{ id: string }>(sql`
+        SELECT id::text FROM cost_centre
+        WHERE company_id = ${scope.companyId}::uuid
+          AND id IN (${sql.join(
+            ccEntryIds.map((id) => sql`${id}::uuid`),
+            sql`, `,
+          )})
+      `);
+      if (found.length !== ccEntryIds.length) {
+        throw new CpcValidationError(
+          "One or more cost centres do not belong to this company.",
+        );
+      }
+    }
+    if (pcEntryIds.length > 0) {
+      const found = await tx.execute<{ id: string }>(sql`
+        SELECT id::text FROM profit_centre
+        WHERE company_id = ${scope.companyId}::uuid
+          AND id IN (${sql.join(
+            pcEntryIds.map((id) => sql`${id}::uuid`),
+            sql`, `,
+          )})
+      `);
+      if (found.length !== pcEntryIds.length) {
+        throw new CpcValidationError(
+          "One or more profit centres do not belong to this company.",
+        );
+      }
+    }
     await tx.execute(sql`
       DELETE FROM user_analysis_access
       WHERE company_id = ${scope.companyId}::uuid AND user_id = ${input.targetUserId}
@@ -422,6 +466,13 @@ export async function updateCpcSettings(
   return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
     await assertCpcPermission(tx, scope, "cc.manage");
     const before = await getCpcSettingsInTx(tx, scope.companyId);
+    const nextDefaultPcId =
+      input.defaultProfitCentreId !== undefined
+        ? input.defaultProfitCentreId
+        : before.defaultProfitCentreId;
+    if (input.defaultProfitCentreId !== undefined && nextDefaultPcId) {
+      await assertProfitCentreValidInTx(tx, scope.companyId, nextDefaultPcId);
+    }
     const nextEnabled =
       input.costProfitCentresEnabled ?? before.costProfitCentresEnabled;
     const defaultApplyDate =
@@ -488,6 +539,38 @@ export async function updateAccountGroupAnalysisModes(
   const client = customClient ?? pgClient;
   return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
     await assertCpcPermission(tx, scope, "cc.manage");
+    const ccIdsToCheck = Array.from(
+      new Set(
+        updates
+          .map((u) => u.defaultCostCentreId)
+          .filter((x): x is string => Boolean(x)),
+      ),
+    );
+    const pcIdsToCheck = Array.from(
+      new Set(
+        updates
+          .map((u) => u.defaultProfitCentreId)
+          .filter((x): x is string => Boolean(x)),
+      ),
+    );
+    if (ccIdsToCheck.length > 0) {
+      const foundCc = await tx.execute<{ id: string }>(sql`
+        SELECT id::text FROM cost_centre
+        WHERE company_id = ${scope.companyId}::uuid
+          AND id IN (${sql.join(
+            ccIdsToCheck.map((id) => sql`${id}::uuid`),
+            sql`, `,
+          )})
+      `);
+      if (foundCc.length !== ccIdsToCheck.length) {
+        throw new CpcValidationError(
+          "Selected default cost centre does not belong to this company.",
+        );
+      }
+    }
+    for (const pcId of pcIdsToCheck) {
+      await assertProfitCentreValidInTx(tx, scope.companyId, pcId);
+    }
     for (const u of updates) {
       await tx.execute(sql`
         UPDATE account_group
@@ -1185,23 +1268,42 @@ export async function listCostCentresInTx(
   const mtdRows = await tx.execute<{
     cost_centre_id: string;
     mtd_paise: string;
+    txn_count: number;
+    rev_paise: string;
+    exp_paise: string;
   }>(sql`
     SELECT
       cca.cost_centre_id::text,
-      COALESCE(SUM(cca.amount_paise), 0)::text AS mtd_paise
+      COALESCE(SUM(CASE WHEN v.date >= ${monthStart}::date THEN cca.amount_paise ELSE 0 END), 0)::text AS mtd_paise,
+      COUNT(DISTINCT v.id)::int AS txn_count,
+      COALESCE(SUM(CASE WHEN g.nature = 'income' THEN CASE WHEN vl.credit >= vl.debit THEN cca.amount_paise ELSE -cca.amount_paise END ELSE 0 END), 0)::text AS rev_paise,
+      COALESCE(SUM(CASE WHEN g.nature = 'expense' THEN CASE WHEN vl.debit >= vl.credit THEN cca.amount_paise ELSE -cca.amount_paise END ELSE 0 END), 0)::text AS exp_paise
     FROM cost_centre_allocation cca
+    JOIN voucher_line vl ON vl.id = cca.voucher_line_id AND vl.company_id = cca.company_id
     JOIN voucher v ON v.id = cca.voucher_id AND v.company_id = cca.company_id
+    JOIN account a ON a.id = vl.account_id
+    JOIN account_group g ON g.id = a.account_group_id
     WHERE cca.company_id = ${scope.companyId}::uuid
       AND cca.cost_centre_id IS NOT NULL
       AND cca.superseded_by IS NULL
       AND v.status = 'posted'
       AND v.is_cancelled = false
-      AND v.date >= ${monthStart}::date
+      AND v.date >= ${scope.period.from}::date
       AND v.date <= ${mtdEnd}::date
     GROUP BY cca.cost_centre_id
   `);
   const mtdMap = new Map(
     mtdRows.map((r) => [r.cost_centre_id, Number(r.mtd_paise || 0)]),
+  );
+  const ccStatsMap = new Map(
+    mtdRows.map((r) => [
+      r.cost_centre_id,
+      {
+        txnCount: r.txn_count,
+        revPaise: Number(r.rev_paise || 0),
+        expPaise: Number(r.exp_paise || 0),
+      },
+    ]),
   );
 
   const usedRows = await tx.execute<{ id: string }>(sql`
@@ -1240,6 +1342,9 @@ export async function listCostCentresInTx(
 
   return filteredRows.map((r) => {
     const mtdPaise = mtdMap.get(r.id) ?? 0;
+    const stats = ccStatsMap.get(r.id);
+    const revPaise = stats?.revPaise ?? 0;
+    const expPaise = stats?.expPaise ?? 0;
     const budgetPaise = budgetMap.get(r.id) ?? 0;
     const usedPct =
       budgetPaise > 0
@@ -1273,6 +1378,10 @@ export async function listCostCentresInTx(
       budgetAmount: paiseToMoney(budgetPaise),
       budgetUsedPct: usedPct,
       isUsed: usedSet.has(r.id),
+      transactionCount: stats?.txnCount ?? 0,
+      periodRevenue: paiseToMoney(revPaise),
+      periodExpense: paiseToMoney(expPaise),
+      netMargin: paiseToMoney(revPaise - expPaise),
     };
   });
 }
@@ -1500,6 +1609,7 @@ export async function updateCostCentreInTx(
     id: string;
     category_id: string | null;
     parent_id: string | null;
+    parent_name: string | null;
     code: string | null;
     name: string;
     alias: string | null;
@@ -1515,7 +1625,7 @@ export async function updateCostCentreInTx(
     budget_control_mode: string | null;
     notes: string | null;
   }>(sql`
-    SELECT id::text, category_id::text, parent_id::text, code, name, alias, type,
+    SELECT id::text, category_id::text, parent_id::text, parent_name, code, name, alias, type,
       owner_user_id, default_profit_centre_id::text, valid_from::text, valid_to::text,
       status, path, depth, sort_order, budget_control_mode, notes
     FROM cost_centre
@@ -1544,7 +1654,8 @@ export async function updateCostCentreInTx(
 
   let nextPath = current.path;
   let nextDepth = current.depth;
-  let nextParentName: string | null = null;
+  let nextParentName: string | null =
+    nextParentId === current.parent_id ? current.parent_name : null;
 
   if (nextParentId !== current.parent_id) {
     if (nextParentId === id) {
@@ -1560,14 +1671,24 @@ export async function updateCostCentreInTx(
         name: string;
         path: string;
         depth: number;
+        category_id: string | null;
       }>(sql`
-        SELECT id::text, name, path, depth FROM cost_centre
+        SELECT id::text, name, path, depth, category_id::text FROM cost_centre
         WHERE company_id = ${scope.companyId}::uuid AND id = ${nextParentId}::uuid
         LIMIT 1
       `);
       const p = pRows[0];
       if (!p)
         throw new CpcValidationError("Target parent cost centre not found.");
+      if (
+        p.category_id &&
+        current.category_id &&
+        p.category_id !== current.category_id
+      ) {
+        throw new CpcValidationError(
+          "Parent cost centre belongs to a different cost category.",
+        );
+      }
       if (p.path.includes(`/${id}/`)) {
         throw new CpcValidationError(
           "Cannot move a cost centre under one of its descendants (cycle detected).",
@@ -1612,7 +1733,7 @@ export async function updateCostCentreInTx(
         await tx.execute(sql`
           UPDATE cost_centre
           SET path = ${updatedDescPath}, depth = ${d.depth + depthDelta}, updated_at = NOW()
-          WHERE id = ${d.id}::uuid
+          WHERE company_id = ${scope.companyId}::uuid AND id = ${d.id}::uuid
         `);
       }
     }
@@ -1672,7 +1793,7 @@ export async function updateCostCentreInTx(
     UPDATE cost_centre
     SET
       parent_id = ${nextParentId ? sql`${nextParentId}::uuid` : sql`NULL`},
-      parent_name = COALESCE(${nextParentName}, parent_name),
+      parent_name = ${nextParentId ? nextParentName : null},
       code = ${nextCode},
       name = ${nextName},
       alias = ${input.alias !== undefined ? input.alias?.trim() || null : current.alias},
@@ -1720,6 +1841,20 @@ export async function getCentreImpactPreviewInTx(
   dimension: "cost_centre" | "profit_centre",
   centreId: string,
 ): Promise<CentreImpactPreview> {
+  const existsRows = await tx.execute<{ id: string }>(
+    dimension === "cost_centre"
+      ? sql`SELECT id::text FROM cost_centre WHERE company_id = ${scope.companyId}::uuid AND id = ${centreId}::uuid LIMIT 1`
+      : sql`SELECT id::text FROM profit_centre WHERE company_id = ${scope.companyId}::uuid AND id = ${centreId}::uuid LIMIT 1`,
+  );
+  if (!existsRows[0]) {
+    throw new CpcValidationError(
+      dimension === "cost_centre"
+        ? "Cost centre not found."
+        : "Profit centre not found.",
+      "NOT_FOUND",
+    );
+  }
+
   const childRows = await tx.execute<{ cnt: number }>(
     dimension === "cost_centre"
       ? sql`SELECT COUNT(*)::int AS cnt FROM cost_centre WHERE company_id = ${scope.companyId}::uuid AND parent_id = ${centreId}::uuid`
@@ -1769,26 +1904,29 @@ export async function getCentreImpactPreviewInTx(
   );
   const postedVoucherCount = postedRows[0]?.cnt ?? 0;
 
-  const poRows = await tx.execute<{ cnt: number }>(
+  const poRows = await tx.execute<{ open_cnt: number; all_cnt: number }>(
     dimension === "cost_centre"
       ? sql`
-          SELECT COUNT(DISTINCT po.id)::int AS cnt
+          SELECT
+            COUNT(DISTINCT CASE WHEN po.status NOT IN ('cancelled', 'closed', 'fully_billed') THEN po.id END)::int AS open_cnt,
+            COUNT(DISTINCT po.id)::int AS all_cnt
           FROM purchase_order po
           LEFT JOIN purchase_order_line pol ON pol.purchase_order_id = po.id
           WHERE po.company_id = ${scope.companyId}::uuid
-            AND po.status NOT IN ('cancelled', 'closed', 'fully_billed')
             AND (po.cost_centre_id = ${centreId}::uuid OR pol.cost_centre_id = ${centreId}::uuid)
         `
       : sql`
-          SELECT COUNT(DISTINCT po.id)::int AS cnt
+          SELECT
+            COUNT(DISTINCT CASE WHEN po.status NOT IN ('cancelled', 'closed', 'fully_billed') THEN po.id END)::int AS open_cnt,
+            COUNT(DISTINCT po.id)::int AS all_cnt
           FROM purchase_order po
           LEFT JOIN purchase_order_line pol ON pol.purchase_order_id = po.id
           WHERE po.company_id = ${scope.companyId}::uuid
-            AND po.status NOT IN ('cancelled', 'closed', 'fully_billed')
             AND (po.profit_centre_id = ${centreId}::uuid OR pol.profit_centre_id = ${centreId}::uuid)
         `,
   );
-  const openPoCount = poRows[0]?.cnt ?? 0;
+  const openPoCount = poRows[0]?.open_cnt ?? 0;
+  const allPoCount = poRows[0]?.all_cnt ?? 0;
 
   const budgetRows = await tx.execute<{ cnt: number }>(sql`
     SELECT COUNT(*)::int AS cnt FROM budget_line
@@ -1796,12 +1934,41 @@ export async function getCentreImpactPreviewInTx(
   `);
   const budgetLineCount = budgetRows[0]?.cnt ?? 0;
 
+  // Additional references that prevent safe hard deletion (reclassifications, GRNs, SOs, cycles/templates, SKFs)
+  const extraRows = await tx.execute<{ cnt: number }>(
+    dimension === "cost_centre"
+      ? sql`
+          SELECT (
+            (SELECT COUNT(*)::int FROM cost_reclassification WHERE company_id = ${scope.companyId}::uuid AND (from_cost_centre_id = ${centreId}::uuid OR to_cost_centre_id = ${centreId}::uuid)) +
+            (SELECT COUNT(*)::int FROM goods_receipt_note WHERE company_id = ${scope.companyId}::uuid AND cost_centre_id = ${centreId}::uuid) +
+            (SELECT COUNT(*)::int FROM grn_line WHERE company_id = ${scope.companyId}::uuid AND cost_centre_id = ${centreId}::uuid) +
+            (SELECT COUNT(*)::int FROM sales_order WHERE company_id = ${scope.companyId}::uuid AND cost_centre_id = ${centreId}::uuid) +
+            (SELECT COUNT(*)::int FROM sales_order_line WHERE company_id = ${scope.companyId}::uuid AND cost_centre_id = ${centreId}::uuid) +
+            (SELECT COUNT(*)::int FROM statistical_key_value WHERE company_id = ${scope.companyId}::uuid AND cost_centre_id = ${centreId}::uuid) +
+            (SELECT COUNT(*)::int FROM allocation_template WHERE company_id = ${scope.companyId}::uuid AND rows::text LIKE ${`%${centreId}%`}) +
+            (SELECT COUNT(*)::int FROM allocation_cycle WHERE company_id = ${scope.companyId}::uuid AND (sender_cost_centre_ids::text LIKE ${`%${centreId}%`} OR receivers::text LIKE ${`%${centreId}%`}))
+          )::int AS cnt
+        `
+      : sql`
+          SELECT (
+            (SELECT COUNT(*)::int FROM goods_receipt_note WHERE company_id = ${scope.companyId}::uuid AND profit_centre_id = ${centreId}::uuid) +
+            (SELECT COUNT(*)::int FROM grn_line WHERE company_id = ${scope.companyId}::uuid AND profit_centre_id = ${centreId}::uuid) +
+            (SELECT COUNT(*)::int FROM sales_order WHERE company_id = ${scope.companyId}::uuid AND profit_centre_id = ${centreId}::uuid) +
+            (SELECT COUNT(*)::int FROM sales_order_line WHERE company_id = ${scope.companyId}::uuid AND profit_centre_id = ${centreId}::uuid) +
+            (SELECT COUNT(*)::int FROM cost_centre WHERE company_id = ${scope.companyId}::uuid AND default_profit_centre_id = ${centreId}::uuid)
+          )::int AS cnt
+        `,
+  );
+  const otherReferenceCount =
+    (extraRows[0]?.cnt ?? 0) + Math.max(0, allPoCount - openPoCount);
+
   const canHardDelete =
     childCount === 0 &&
     draftVoucherCount === 0 &&
     postedVoucherCount === 0 &&
-    openPoCount === 0 &&
-    budgetLineCount === 0;
+    allPoCount === 0 &&
+    budgetLineCount === 0 &&
+    otherReferenceCount === 0;
 
   const parts: string[] = [];
   if (draftVoucherCount > 0) parts.push(`${draftVoucherCount} draft vouchers`);
@@ -1810,6 +1977,10 @@ export async function getCentreImpactPreviewInTx(
   if (openPoCount > 0) parts.push(`${openPoCount} open POs`);
   if (budgetLineCount > 0) parts.push(`${budgetLineCount} budget lines`);
   if (childCount > 0) parts.push(`${childCount} sub-centres`);
+  if (otherReferenceCount > 0)
+    parts.push(
+      `${otherReferenceCount} linked records (GRNs/SOs/cycles/defaults)`,
+    );
 
   return {
     centreId,
@@ -1818,6 +1989,7 @@ export async function getCentreImpactPreviewInTx(
     openPoCount,
     budgetLineCount,
     childCount,
+    otherReferenceCount,
     canHardDelete,
     summary:
       parts.length > 0
@@ -2030,10 +2202,16 @@ export async function listProfitCentresInTx(
   const mtdRows = await tx.execute<{
     profit_centre_id: string;
     net_paise: string;
+    txn_count: number;
+    rev_paise: string;
+    exp_paise: string;
   }>(sql`
     SELECT
       vl.profit_centre_id::text,
-      COALESCE(SUM(ROUND((vl.credit - vl.debit) * 100)), 0)::text AS net_paise
+      COALESCE(SUM(CASE WHEN v.date >= ${monthStart}::date THEN ROUND((vl.credit - vl.debit) * 100) ELSE 0 END), 0)::text AS net_paise,
+      COUNT(DISTINCT v.id)::int AS txn_count,
+      COALESCE(SUM(CASE WHEN g.nature = 'income' THEN ROUND((vl.credit - vl.debit) * 100) ELSE 0 END), 0)::text AS rev_paise,
+      COALESCE(SUM(CASE WHEN g.nature = 'expense' THEN ROUND((vl.debit - vl.credit) * 100) ELSE 0 END), 0)::text AS exp_paise
     FROM voucher_line vl
     JOIN voucher v ON v.id = vl.voucher_id AND v.company_id = vl.company_id
     JOIN account a ON a.id = vl.account_id
@@ -2043,54 +2221,103 @@ export async function listProfitCentresInTx(
       AND v.status = 'posted'
       AND v.is_cancelled = false
       AND g.nature IN ('income', 'expense')
-      AND v.date >= ${monthStart}::date
+      AND v.date >= ${scope.period.from}::date
       AND v.date <= ${mtdEnd}::date
     GROUP BY vl.profit_centre_id
   `);
   const mtdMap = new Map(
     mtdRows.map((r) => [r.profit_centre_id, Number(r.net_paise || 0)]),
   );
+  const pcStatsMap = new Map(
+    mtdRows.map((r) => [
+      r.profit_centre_id,
+      {
+        txnCount: r.txn_count,
+        revPaise: Number(r.rev_paise || 0),
+        expPaise: Number(r.exp_paise || 0),
+      },
+    ]),
+  );
 
-  const usedRows = await tx.execute<{ id: string }>(sql`
-    SELECT DISTINCT profit_centre_id::text AS id
-    FROM voucher_line
-    WHERE company_id = ${scope.companyId}::uuid AND profit_centre_id IS NOT NULL
-  `);
+  const [usedRows, budgetRows, linkedCcRows] = await Promise.all([
+    tx.execute<{ id: string }>(sql`
+      SELECT DISTINCT profit_centre_id::text AS id
+      FROM voucher_line
+      WHERE company_id = ${scope.companyId}::uuid AND profit_centre_id IS NOT NULL
+    `),
+    tx.execute<{ dimension_id: string; total_paise: string }>(sql`
+      SELECT
+        bl.dimension_id::text,
+        COALESCE(SUM(bl.total_paise), 0)::text AS total_paise
+      FROM budget_line bl
+      JOIN budget b ON b.id = bl.budget_id AND b.company_id = bl.company_id
+      WHERE bl.company_id = ${scope.companyId}::uuid
+        AND b.dimension = 'profit_centre'
+        AND b.status IN ('approved', 'locked')
+      GROUP BY bl.dimension_id
+    `),
+    tx.execute<{ pc_id: string; cnt: number }>(sql`
+      SELECT default_profit_centre_id::text AS pc_id, COUNT(*)::int AS cnt
+      FROM cost_centre
+      WHERE company_id = ${scope.companyId}::uuid
+        AND default_profit_centre_id IS NOT NULL
+      GROUP BY default_profit_centre_id
+    `),
+  ]);
   const usedSet = new Set(usedRows.map((r) => r.id));
+  const budgetMap = new Map(
+    budgetRows.map((r) => [r.dimension_id, Number(r.total_paise || 0)]),
+  );
+  const linkedCcMap = new Map(linkedCcRows.map((r) => [r.pc_id, r.cnt]));
 
   const pathLabels = buildFullPathLabels(
     rows.map((r) => ({ id: r.id, parentId: r.parent_id, name: r.name })),
   );
 
-  return filteredRows.map((r) => ({
-    id: r.id,
-    parentId: r.parent_id,
-    code: r.code,
-    name: r.name,
-    segmentId: r.segment_id,
-    segmentName: r.segment_name,
-    ownerUserId: r.owner_user_id,
-    ownerUserName: r.owner_user_name ?? r.owner_user_email ?? null,
-    ownerUserEmail: r.owner_user_email ?? null,
-    gstin: r.gstin,
-    godownId: r.godown_id,
-    godownName: r.godown_name,
-    validFrom: r.valid_from as IsoDate | null,
-    validTo: r.valid_to as IsoDate | null,
-    status: r.status,
-    isSystem: r.is_system,
-    path: r.path,
-    fullPathLabel: pathLabels.get(r.id) ?? r.name,
-    depth: r.depth,
-    sortOrder: r.sort_order,
-    budgetControlMode:
-      (r.budget_control_mode as ProfitCentreRow["budgetControlMode"]) ?? null,
-    notes: r.notes,
-    mtdActual: paiseToMoney(mtdMap.get(r.id) ?? 0),
-    budgetAmount: "0.00" as Money,
-    budgetUsedPct: null,
-    isUsed: usedSet.has(r.id) || r.is_system,
-  }));
+  return filteredRows.map((r) => {
+    const stats = pcStatsMap.get(r.id);
+    const revPaise = stats?.revPaise ?? 0;
+    const expPaise = stats?.expPaise ?? 0;
+    const budgetPaise = budgetMap.get(r.id) ?? 0;
+    const usedPct =
+      budgetPaise > 0
+        ? Number(new Decimal(expPaise).div(budgetPaise).times(100).toFixed(1))
+        : null;
+    return {
+      id: r.id,
+      parentId: r.parent_id,
+      code: r.code,
+      name: r.name,
+      segmentId: r.segment_id,
+      segmentName: r.segment_name,
+      ownerUserId: r.owner_user_id,
+      ownerUserName: r.owner_user_name ?? r.owner_user_email ?? null,
+      ownerUserEmail: r.owner_user_email ?? null,
+      gstin: r.gstin,
+      godownId: r.godown_id,
+      godownName: r.godown_name,
+      validFrom: r.valid_from as IsoDate | null,
+      validTo: r.valid_to as IsoDate | null,
+      status: r.status,
+      isSystem: r.is_system,
+      path: r.path,
+      fullPathLabel: pathLabels.get(r.id) ?? r.name,
+      depth: r.depth,
+      sortOrder: r.sort_order,
+      budgetControlMode:
+        (r.budget_control_mode as ProfitCentreRow["budgetControlMode"]) ?? null,
+      notes: r.notes,
+      mtdActual: paiseToMoney(mtdMap.get(r.id) ?? 0),
+      budgetAmount: paiseToMoney(budgetPaise),
+      budgetUsedPct: usedPct,
+      isUsed: usedSet.has(r.id) || r.is_system,
+      transactionCount: stats?.txnCount ?? 0,
+      periodRevenue: paiseToMoney(revPaise),
+      periodExpense: paiseToMoney(expPaise),
+      netMargin: paiseToMoney(revPaise - expPaise),
+      linkedCostCentreCount: linkedCcMap.get(r.id) ?? 0,
+    };
+  });
 }
 
 export async function listProfitCentres(
@@ -2115,6 +2342,11 @@ export async function createProfitCentreInTx(
 ): Promise<ProfitCentreRow> {
   const input = createProfitCentreSchema.parse(rawInput);
   await assertCpcPermission(tx, scope, "pc.manage");
+  if (input.validFrom && input.validTo && input.validTo < input.validFrom) {
+    throw new CpcValidationError(
+      "Valid-to date cannot be earlier than valid-from date.",
+    );
+  }
   let parentPath = "/";
   let depth = 1;
   let parentName: string | null = null;
@@ -2279,6 +2511,21 @@ export async function updateProfitCentreInTx(
 
   const nextParentId =
     input.parentId !== undefined ? input.parentId : cur.parent_id;
+  const nextName = input.name !== undefined ? input.name.trim() : cur.name;
+  const nextCode =
+    input.code !== undefined && input.code !== null && input.code.trim()
+      ? input.code.trim().toUpperCase()
+      : cur.code;
+  const nextValidFrom =
+    input.validFrom !== undefined ? input.validFrom : cur.valid_from;
+  const nextValidTo =
+    input.validTo !== undefined ? input.validTo : cur.valid_to;
+  if (nextValidFrom && nextValidTo && nextValidTo < nextValidFrom) {
+    throw new CpcValidationError(
+      "Valid-to date cannot be earlier than valid-from date.",
+    );
+  }
+
   let nextPath = cur.path;
   let nextDepth = cur.depth;
 
@@ -2339,9 +2586,46 @@ export async function updateProfitCentreInTx(
       await tx.execute(sql`
         UPDATE profit_centre
         SET path = ${nextPath + d.path.slice(cur.path.length)}, depth = ${d.depth + delta}, updated_at = NOW()
-        WHERE id = ${d.id}::uuid
+        WHERE company_id = ${scope.companyId}::uuid AND id = ${d.id}::uuid
       `);
     }
+  }
+
+  await tx.execute(sql`
+    SELECT pg_advisory_xact_lock(
+      hashtext(${scope.companyId} || ':profit_centre:' || ${nextParentId ?? "root"} || ':' || lower(btrim(${nextName})))
+    )
+  `);
+
+  const dupSibling = await tx.execute<{ id: string }>(sql`
+    SELECT id::text FROM profit_centre
+    WHERE company_id = ${scope.companyId}::uuid
+      AND id <> ${id}::uuid
+      AND lower(btrim(name)) = lower(btrim(${nextName}))
+      AND ${
+        nextParentId
+          ? sql`parent_id = ${nextParentId}::uuid`
+          : sql`parent_id IS NULL`
+      }
+    LIMIT 1
+  `);
+  if (dupSibling[0]) {
+    throw new CpcValidationError(
+      `${nextName} already exists under this parent.`,
+    );
+  }
+
+  const dupCode = await tx.execute<{ id: string }>(sql`
+    SELECT id::text FROM profit_centre
+    WHERE company_id = ${scope.companyId}::uuid
+      AND id <> ${id}::uuid
+      AND lower(code) = lower(${nextCode})
+    LIMIT 1
+  `);
+  if (dupCode[0]) {
+    throw new CpcValidationError(
+      `Profit centre code "${nextCode}" is already in use.`,
+    );
   }
 
   const nextSegmentId =
@@ -2353,14 +2637,14 @@ export async function updateProfitCentreInTx(
     UPDATE profit_centre
     SET
       parent_id = ${nextParentId ? sql`${nextParentId}::uuid` : sql`NULL`},
-      code = ${input.code?.trim().toUpperCase() || cur.code},
-      name = ${input.name?.trim() || cur.name},
+      code = ${nextCode},
+      name = ${nextName},
       segment_id = ${nextSegmentId ? sql`${nextSegmentId}::uuid` : sql`NULL`},
       owner_user_id = ${input.ownerUserId !== undefined ? input.ownerUserId : cur.owner_user_id},
       gstin = ${input.gstin !== undefined ? input.gstin?.trim().toUpperCase() || null : cur.gstin},
       godown_id = ${nextGodownId ? sql`${nextGodownId}::uuid` : sql`NULL`},
-      valid_from = ${input.validFrom !== undefined ? input.validFrom : cur.valid_from},
-      valid_to = ${input.validTo !== undefined ? input.validTo : cur.valid_to},
+      valid_from = ${nextValidFrom},
+      valid_to = ${nextValidTo},
       status = ${input.status ?? cur.status},
       path = ${nextPath},
       depth = ${nextDepth},

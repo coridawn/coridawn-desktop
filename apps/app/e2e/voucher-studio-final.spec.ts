@@ -1,4 +1,5 @@
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
 import { createCompany, signInAs } from "./support/qa-session";
 import { createSql } from "@indisoftpro/db";
@@ -26,7 +27,7 @@ async function addCookiesForBothOrigins(page: import("@playwright/test").Page) {
 
 test.describe("PHASE J — End-to-End Voucher Studio Verification", () => {
   const evidenceDir = path.resolve(
-    __dirname,
+    path.dirname(fileURLToPath(import.meta.url)),
     "../../docs/voucher-entry/evidence",
   );
   let activeCompanyId: string = "";
@@ -38,18 +39,9 @@ test.describe("PHASE J — End-to-End Voucher Studio Verification", () => {
     });
     activeCompanyId = compRes.companyId;
     await addCookiesForBothOrigins(page);
-
-    // Ensure clean Form view default in test context
-    await page.addInitScript(() => {
-      try {
-        localStorage.setItem("isp_voucher_view_mode", "form");
-      } catch {
-        // ignore
-      }
-    });
   });
 
-  test("1. Full Voucher Lifecycle: Simple Mode → Masters Auto-Seeding → AI Assist → Totals → Post", async ({
+  test("1. Full Voucher Lifecycle: Paper Canvas → Masters Auto-Seeding → AI Assist → Totals → Post", async ({
     page,
   }) => {
     // -------------------------------------------------------------
@@ -60,21 +52,14 @@ test.describe("PHASE J — End-to-End Voucher Studio Verification", () => {
       waitUntil: "networkidle",
     });
 
-    // Ensure Form view is active
-    const formRadio = page.getByRole("radio", { name: "Form" });
-    if (await formRadio.isVisible()) {
-      await formRadio.click();
-    }
-
-    // Assert Simple Mode (3-Step Cards) is visible
-    await expect(page.getByText("Who are you billing?")).toBeVisible({
+    // Assert Paper-only WYSIWYG canvas is active (no Paper | Form toggle)
+    await expect(page.getByRole("radio", { name: "Form" })).toHaveCount(0);
+    await expect(page.getByRole("radio", { name: "Paper" })).toHaveCount(0);
+    await expect(page.getByTestId("voucher-paper").first()).toBeVisible({
       timeout: 10000,
     });
-    await expect(page.getByText("What did you sell?")).toBeVisible();
-    await expect(page.getByText("Review & Totals")).toBeVisible();
-    await expect(page.getByText(/This decides if GST splits/i)).toBeVisible();
 
-    // Capture Evidence: Empty Invoice in Simple Mode (1920x1080)
+    // Capture Evidence: Empty Invoice in Paper Canvas (1920x1080)
     await page.screenshot({
       path: path.join(evidenceDir, "01-empty-invoice-simple-1920x1080.png"),
       fullPage: true,
@@ -104,69 +89,46 @@ test.describe("PHASE J — End-to-End Voucher Studio Verification", () => {
     // -------------------------------------------------------------
     // STEP 3: Sidekick AI Natural Language Parser & Master Matching
     // -------------------------------------------------------------
-    const describeBtn = page.getByRole("button", {
-      name: /Describe this entry/i,
-    });
+    const describeBtn = page.getByTestId("ai-assistant-trigger");
     await expect(describeBtn).toBeVisible();
     await describeBtn.click();
 
-    await expect(
-      page.getByText("Sidekick Natural Language Assistant"),
-    ).toBeVisible();
-    const promptInput = page.getByPlaceholder(/Sold 10 industrial pumps/i);
+    const assistantPanel = page.getByTestId("ai-assistant-panel");
+    await expect(assistantPanel).toBeVisible();
+    const promptInput = page.getByTestId("ai-assistant-input");
     await promptInput.fill(
-      "Sold 10 industrial pumps @ 4,500 with 18% GST to Apex Logistics",
+      "Sold 10 industrial pumps at ₹4,500 + 18% GST to Apex Logistics",
     );
 
-    await page.getByRole("button", { name: /Parse Entry/i }).click();
+    await page.getByTestId("ai-assistant-submit").click();
 
     // Verify Diff Preview & Master Matching chips
-    await expect(page.getByText(/Live Voucher Diff/i)).toBeVisible();
-    await expect(page.getByText(/Customer: Apex Logistics/i)).toBeVisible();
-    await expect(page.getByText(/10 Nos @/i)).toBeVisible();
+    const preview = page.getByTestId("ai-assistant-preview");
+    await expect(preview).toBeVisible({ timeout: 10_000 });
+    await expect(preview.getByText("Apex Logistics")).toBeVisible();
 
     await page.screenshot({
       path: path.join(evidenceDir, "06-ai-diff-preview-master-match.png"),
     });
 
     // Apply to Voucher
-    await page.getByRole("button", { name: /Apply to Voucher/i }).click();
+    await page.getByTestId("ai-assistant-apply").click();
 
     // -------------------------------------------------------------
-    // STEP 4: Verify Auto-Created Customer & Lines Populated (Form View)
+    // STEP 4 & 5: Verify Auto-Created Customer & Lines on Paper Canvas
     // -------------------------------------------------------------
-    // Verify Billed To is now Apex Logistics
-    await expect(
-      page.getByRole("combobox").filter({ hasText: "Apex Logistics" }),
-    ).toBeVisible({ timeout: 10000 });
+    const paper = page.getByTestId("voucher-paper").first();
+    await expect(paper).toBeVisible({ timeout: 10000 });
 
-    // Verify Line Item: industrial pumps
-    await expect(
-      page.getByRole("combobox", { name: /Search catalog/i }),
-    ).toHaveValue("industrial pumps");
-
-    // Verify AI Review Banner is visible with Undo and Accept
-    await expect(page.getByText(/Suggested by AI — review/i)).toBeVisible();
-
-    await page.screenshot({
-      path: path.join(evidenceDir, "07-filled-invoice-ai-applied.png"),
-      fullPage: true,
+    // Verify AI Review Banner is visible with Undo and Keep
+    await expect(page.getByTestId("ai-autofill-banner")).toBeVisible({
+      timeout: 10000,
     });
 
-    // -------------------------------------------------------------
-    // STEP 5: Switch to Paper View & Verify FreshBooks A4 Sheet
-    // -------------------------------------------------------------
-    const paperRadio = page.getByRole("radio", { name: "Paper" });
-    if (await paperRadio.isVisible()) {
-      await paperRadio.click();
-    }
-    const paper = page
-      .locator("article[aria-label='Invoice document sheet']")
-      .first();
-    await expect(paper).toBeVisible();
-
     // Verify Apex Logistics & industrial pumps appear on the paper
-    await expect(paper.getByText("Apex Logistics").first()).toBeVisible();
+    await expect(paper.getByText("Apex Logistics").first()).toBeVisible({
+      timeout: 10000,
+    });
     await expect(paper.getByText(/industrial pump/i).first()).toBeVisible();
 
     await page.screenshot({
@@ -201,9 +163,8 @@ test.describe("PHASE J — End-to-End Voucher Studio Verification", () => {
     }
 
     // -------------------------------------------------------------
-    // STEP 7: Settings Rail Inspector Tabs
+    // STEP 7: Settings Rail Inspector Tabs (Books & CPC, Document, Collect) + Customize PDF
     // -------------------------------------------------------------
-    // Check "Collect" tab
     const collectBtn = page.getByRole("tab", { name: /Collect/i });
     if (await collectBtn.isVisible()) {
       await collectBtn.click();
@@ -213,18 +174,19 @@ test.describe("PHASE J — End-to-End Voucher Studio Verification", () => {
       });
     }
 
-    // Check "Style" tab
-    const styleBtn = page.getByRole("tab", { name: /Style/i });
-    if (await styleBtn.isVisible()) {
-      await styleBtn.click();
+    const customizePdfBtn = page.getByRole("button", {
+      name: /Customize PDF/i,
+    });
+    if (await customizePdfBtn.isVisible()) {
+      await customizePdfBtn.click();
       await page.waitForTimeout(200);
       await page.screenshot({
         path: path.join(evidenceDir, "09-inspector-style-tab.png"),
       });
+      await page.getByRole("button", { name: "Done" }).click();
     }
 
-    // Check "Books" tab
-    const booksBtn = page.getByRole("tab", { name: /Books/i });
+    const booksBtn = page.getByRole("tab", { name: /Books & CPC/i });
     if (await booksBtn.isVisible()) {
       await booksBtn.click();
       await page.waitForTimeout(200);
@@ -236,9 +198,19 @@ test.describe("PHASE J — End-to-End Voucher Studio Verification", () => {
     // -------------------------------------------------------------
     // STEP 8: Post Voucher & Verify Post-Success Celebration Modal
     // -------------------------------------------------------------
-    const postBtn = page.getByRole("button", { name: /Post/i }).first();
+    const postBtn = page.getByRole("button", { name: "Post", exact: true });
     await expect(postBtn).toBeVisible();
     await postBtn.click();
+
+    const negStockCheckbox = page.getByRole("checkbox", {
+      name: /Confirm negative stock/i,
+    });
+    if (
+      await negStockCheckbox.isVisible({ timeout: 3000 }).catch(() => false)
+    ) {
+      await negStockCheckbox.check();
+      await postBtn.click();
+    }
 
     // Verify Celebration Modal
     await expect(page.getByText(/Voucher Posted Successfully!/i)).toBeVisible({

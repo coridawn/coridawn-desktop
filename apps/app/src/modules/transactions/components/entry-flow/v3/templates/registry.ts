@@ -351,3 +351,8 @@ export function getTemplateDefinition(templateId?: string): TemplateDefinition {
   const canonical = normalizeTemplateId(templateId);
   return BUILTIN_TEMPLATES[canonical];
 }
+
+export function isThermalTemplate(templateId?: string | null): boolean {
+  const canonical = normalizeTemplateId(templateId ?? undefined);
+  return canonical === "thermal-pos-80mm" || canonical === "thermal-pos-58mm";
+}

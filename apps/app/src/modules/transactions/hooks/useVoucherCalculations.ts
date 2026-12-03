@@ -7,7 +7,10 @@ import type {
   GstSupplyType,
 } from "@indisoftpro/contracts";
 import { computeChargeGst, computeTdsOrTcs } from "@indisoftpro/tax";
-import type { FlowLine } from "@indisoftpro/services/transactions/flows";
+import type {
+  FlowCostCentreAllocationInput,
+  FlowLine,
+} from "@indisoftpro/services/transactions/flows";
 import type { FlowAccount } from "@indisoftpro/services/transactions";
 import {
   computeDocument,
@@ -28,6 +31,9 @@ export interface ChargeItemInput {
   gstRate?: string;
   affectsLandedCost?: boolean;
   landedCostBasis?: "value" | "qty" | "weight";
+  costCentreId?: string | null;
+  profitCentreId?: string | null;
+  costCentreAllocations?: FlowCostCentreAllocationInput[];
 }
 
 export interface UseVoucherCalculationsInput {

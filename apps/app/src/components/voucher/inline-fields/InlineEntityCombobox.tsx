@@ -508,7 +508,10 @@ export function InlineEntityCombobox({
         </div>
       ) : (
         /* Empty FreshBooks Resting Invitation (No heavy bordered Select box!) */
-        <div className="flex flex-col items-start gap-1.5">
+        <div
+          data-print-empty="true"
+          className="flex flex-col items-start gap-1.5 voucher-no-print print:hidden"
+        >
           <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger
               render={

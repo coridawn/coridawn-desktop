@@ -62,6 +62,8 @@ export interface LineAllocationDraft {
   shareBasis?: "amount" | "percent" | "equal" | "derived";
 }
 
+export const EMPTY_COST_ALLOCATIONS: LineAllocationDraft[] = [];
+
 export interface CpcLineSuggestion {
   suggestedCostCentreId?: string | null;
   suggestedCostCentreName?: string | null;
@@ -373,8 +375,12 @@ export function AllocationEditorPopover({
     profitCentreId,
   ]);
 
+  const wasOpenRef = React.useRef(false);
+
   React.useEffect(() => {
-    if (open) {
+    const justOpened = open && !wasOpenRef.current;
+    wasOpenRef.current = open;
+    if (justOpened) {
       resetDraftFromProps();
       if (!templatesLoaded && allowMultiCentreSplits) {
         void listAllocationTemplatesAction().then((res) => {

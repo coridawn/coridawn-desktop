@@ -15,7 +15,10 @@ import {
   PolarisActionPill,
 } from "@/components/voucher/inline-fields";
 import { formatInr } from "../../indian-states";
-import { normalizeTemplateId } from "../templates/registry";
+import {
+  isThermalTemplate,
+  normalizeTemplateId,
+} from "../templates/registry";
 
 export interface DetailsGridProps {
   issueDate: string;
@@ -95,12 +98,12 @@ export function DetailsGrid({
   const issueDateLabel =
     canonicalTemplate === "classic-tally-gst" ? "Dated" : "Date of Issue";
 
-  // 1. 80mm Thermal POS Compact Details
-  if (canonicalTemplate === "thermal-pos-80mm") {
+  // 1. Thermal POS Compact Details
+  if (isThermalTemplate(canonicalTemplate)) {
     return (
       <section
         data-testid="paper-details-grid"
-        data-template-details="thermal-pos-80mm"
+        data-template-details={canonicalTemplate}
         className={cn(
           "flex flex-col gap-1 border-b border-solid border-paper-border pb-2.5 text-caption tabular-nums",
           className,
@@ -231,7 +234,7 @@ export function DetailsGrid({
             value={issueDate}
             onChange={onIssueDateChange}
             aiFilled={aiFilledDates}
-            className="-translate-x-2"
+            className="-translate-x-2 print:translate-x-0"
           />
         </div>
 
@@ -246,14 +249,17 @@ export function DetailsGrid({
             onChange={onDueDateChange}
             baseDateIso={issueDate}
             aiFilled={aiFilledDates}
-            className="-translate-x-2"
+            className="-translate-x-2 print:translate-x-0"
           />
         </div>
       </div>
 
       {/* Column B: Reference + Optional PO # / Transport Chips */}
       <div className="flex flex-col gap-3 min-w-0">
-        <div className="space-y-0.5">
+        <div
+          data-print-empty={!reference ? "true" : undefined}
+          className="space-y-0.5"
+        >
           <span className="block text-label text-paper-label">Reference</span>
           <InlineTextField
             id="voucher-reference-input"
@@ -261,7 +267,7 @@ export function DetailsGrid({
             value={reference}
             placeholder="Enter value (e.g. PO #)"
             onChange={onReferenceChange}
-            className="-translate-x-2"
+            className="-translate-x-2 print:translate-x-0"
           />
         </div>
 

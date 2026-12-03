@@ -22,7 +22,10 @@ import { formatInr } from "../../indian-states";
 import type { CompanyInvoiceProfile } from "../../types";
 import type { FlowPreview } from "@indisoftpro/services/transactions";
 import type { ComputedHsnSummary } from "@indisoftpro/services/transactions/document-engine";
-import { normalizeTemplateId } from "../templates/registry";
+import {
+  isThermalTemplate,
+  normalizeTemplateId,
+} from "../templates/registry";
 
 export interface FooterBlocksProps {
   notes: string;
@@ -69,7 +72,7 @@ export function FooterBlocks({
   className,
 }: FooterBlocksProps) {
   const canonicalTemplate = normalizeTemplateId(templateId);
-  const isThermal = canonicalTemplate === "thermal-pos-80mm";
+  const isThermal = isThermalTemplate(canonicalTemplate);
   const isClassic = canonicalTemplate === "classic-tally-gst";
   const isMinimal = canonicalTemplate === "minimal-service-proforma";
 
@@ -164,6 +167,7 @@ export function FooterBlocks({
       {hsnSummary.length > 0 && !isMinimal && (
         <div
           data-testid="hsn-tax-summary-table"
+          data-print-keep=""
           className={cn(
             "overflow-hidden",
             isClassic
@@ -181,7 +185,7 @@ export function FooterBlocks({
           >
             HSN / SAC Tax Summary
           </div>
-          <Table className="w-full border-collapse">
+          <Table data-print-table="hsn" className="w-full border-collapse">
             <TableHeader>
               <TableRow
                 className={cn(
@@ -246,10 +250,16 @@ export function FooterBlocks({
       )}
 
       {/* 2. Notes & Terms + Bank Details + Signatory */}
-      <div className="grid grid-cols-1 md:grid-cols-[1.25fr_1fr] gap-6 items-start">
+      <div
+        data-print-keep=""
+        className="grid grid-cols-1 md:grid-cols-[1.25fr_1fr] gap-6 items-start"
+      >
         {/* Left: FreshBooks stacked Notes & Terms with AI Suggest Terms */}
         <div className="space-y-4">
-          <div className="space-y-1">
+          <div
+            data-print-empty={!notes?.trim() ? "true" : undefined}
+            className="space-y-1"
+          >
             <span className="text-label text-paper-label">Notes</span>
             <InlineTextarea
               id="voucher-notes-input"
@@ -263,7 +273,10 @@ export function FooterBlocks({
             />
           </div>
 
-          <div className="space-y-1">
+          <div
+            data-print-empty={!terms?.trim() ? "true" : undefined}
+            className="space-y-1"
+          >
             <div className="flex items-center justify-between gap-1">
               <span className="text-label text-paper-label">
                 Terms & Conditions

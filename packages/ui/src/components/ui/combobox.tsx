@@ -229,7 +229,7 @@ export function ComboboxInput({
           className={cn(adornmentClassName, triggerClassName)}
           {...restTriggerProps}
         >
-          <ComboboxPrimitive.Icon data-slot="combobox-icon">
+          <ComboboxPrimitive.Icon data-slot="combobox-icon" className="print:hidden">
             <ChevronsUpDownIcon aria-hidden="true" />
           </ComboboxPrimitive.Icon>
         </ComboboxTrigger>
