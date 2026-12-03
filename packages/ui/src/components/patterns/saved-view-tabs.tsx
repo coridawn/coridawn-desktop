@@ -99,7 +99,7 @@ export function SavedViewTabs({
     if (onSaveView) {
       onSaveView(trimmed);
     } else {
-      const id = `custom-${Date.now()}`;
+      const id = `custom-${crypto.randomUUID()}`;
       const next = [...customViews, { id, label: trimmed, isCustom: true }];
       persistCustomViews(next);
       onValueChange(id);
@@ -187,12 +187,12 @@ export function SavedViewTabs({
                 aria-selected={isActive}
                 data-active={isActive ? "" : undefined}
                 size="sm"
-                variant={isActive ? "primary" : "tertiary"}
+                variant={isActive ? "secondary" : "tertiary"}
                 onClick={() => onValueChange(tab.id)}
                 className={cn(
-                  "px-3 font-medium shadow-none transition-colors",
+                  "font-medium transition-colors",
                   isActive
-                    ? "bg-primary text-primary-foreground font-semibold hover:bg-primary-hover"
+                    ? "font-semibold text-foreground"
                     : "text-muted-foreground hover:text-foreground hover:bg-fill-tertiary",
                 )}
               >
@@ -203,7 +203,7 @@ export function SavedViewTabs({
                     className={cn(
                       "ml-1 inline-flex items-center justify-center rounded-full px-1.5 text-badge font-semibold tabular-nums",
                       isActive
-                        ? "bg-primary-foreground/20 text-primary-foreground"
+                        ? "bg-surface text-foreground"
                         : "bg-fill-secondary text-fill-secondary-foreground",
                     )}
                   >

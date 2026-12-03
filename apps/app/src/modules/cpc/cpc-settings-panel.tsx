@@ -97,6 +97,11 @@ export function CpcSettingsPanel({
     ),
   );
   const [saving, setSaving] = React.useState(false);
+  const costTrackingActive =
+    settings.costProfitCentresEnabled && settings.trackCostCentres;
+  const profitTrackingActive =
+    settings.costProfitCentresEnabled && settings.trackProfitCentres;
+  const anyTrackingActive = costTrackingActive || profitTrackingActive;
 
   const handleSaveSettings = async (patch?: Partial<CpcSettings>) => {
     const next = { ...settings, ...(patch ?? {}) };
@@ -208,7 +213,9 @@ export function CpcSettingsPanel({
                 </Label>
                 <span className="text-xs text-muted-foreground">
                   When off, your sidebar, voucher screens, and reports stay
-                  unchanged.
+                  unchanged. Saved preferences are retained, and dependent
+                  options stay inactive until their required tracking is
+                  enabled.
                 </span>
               </div>
               <Switch
@@ -234,7 +241,9 @@ export function CpcSettingsPanel({
               <Switch
                 id="cpc-track-cc"
                 checked={settings.trackCostCentres}
-                disabled={!canManage || saving}
+                disabled={
+                  !canManage || saving || !settings.costProfitCentresEnabled
+                }
                 onCheckedChange={(checked) =>
                   setSettings((s) => ({ ...s, trackCostCentres: checked }))
                 }
@@ -254,7 +263,9 @@ export function CpcSettingsPanel({
               <Switch
                 id="cpc-track-pc"
                 checked={settings.trackProfitCentres}
-                disabled={!canManage || saving}
+                disabled={
+                  !canManage || saving || !settings.costProfitCentresEnabled
+                }
                 onCheckedChange={(checked) =>
                   setSettings((s) => ({ ...s, trackProfitCentres: checked }))
                 }
@@ -278,7 +289,7 @@ export function CpcSettingsPanel({
                 <Switch
                   id="cpc-track-cat"
                   checked={settings.trackCostCategories}
-                  disabled={!canManage || saving}
+                  disabled={!canManage || saving || !costTrackingActive}
                   onCheckedChange={(checked) =>
                     setSettings((s) => ({ ...s, trackCostCategories: checked }))
                   }
@@ -302,7 +313,7 @@ export function CpcSettingsPanel({
               <Switch
                 id="cpc-multi-split"
                 checked={settings.allowMultiCentreSplits}
-                disabled={!canManage || saving}
+                disabled={!canManage || saving || !costTrackingActive}
                 onCheckedChange={(checked) =>
                   setSettings((s) => ({
                     ...s,
@@ -318,7 +329,7 @@ export function CpcSettingsPanel({
                 <DateField
                   id="cpc-apply-from"
                   value={settings.cpcApplyFromDate ?? ""}
-                  disabled={!canManage}
+                  disabled={!canManage || !settings.costProfitCentresEnabled}
                   onChange={(val) =>
                     setSettings((s) => ({
                       ...s,
@@ -338,7 +349,7 @@ export function CpcSettingsPanel({
                   profitCentres={profitCentres}
                   value={settings.defaultProfitCentreId}
                   allowClear={false}
-                  disabled={!canManage}
+                  disabled={!canManage || !profitTrackingActive}
                   onChange={(id) =>
                     setSettings((s) => ({ ...s, defaultProfitCentreId: id }))
                   }
@@ -349,7 +360,7 @@ export function CpcSettingsPanel({
                 <Label>Budget control on posting</Label>
                 <Select
                   value={settings.budgetControlMode}
-                  disabled={!canManage}
+                  disabled={!canManage || !anyTrackingActive}
                   onValueChange={(v) =>
                     setSettings((s) => ({
                       ...s,
@@ -401,7 +412,7 @@ export function CpcSettingsPanel({
                 type="button"
                 variant="secondary"
                 size="sm"
-                disabled={!canManage || saving}
+                disabled={!canManage || saving || !anyTrackingActive}
                 onClick={handleSaveGroupModes}
               >
                 Save group rules
@@ -453,7 +464,7 @@ export function CpcSettingsPanel({
                     return (
                       <Select
                         value={state.cc}
-                        disabled={!canManage}
+                        disabled={!canManage || saving || !costTrackingActive}
                         onValueChange={(val) =>
                           setGroupModes((prev) => ({
                             ...prev,
@@ -489,7 +500,7 @@ export function CpcSettingsPanel({
                     return (
                       <Select
                         value={state.pc}
-                        disabled={!canManage}
+                        disabled={!canManage || saving || !profitTrackingActive}
                         onValueChange={(val) =>
                           setGroupModes((prev) => ({
                             ...prev,
@@ -549,7 +560,7 @@ export function CpcSettingsPanel({
                       type="button"
                       variant="tertiary"
                       size="sm"
-                      disabled={!canManage || index === 0}
+                      disabled={!canManage || !anyTrackingActive || index === 0}
                       onClick={() => moveOrder(index, -1)}
                     >
                       Up
@@ -560,6 +571,7 @@ export function CpcSettingsPanel({
                       size="sm"
                       disabled={
                         !canManage ||
+                        !anyTrackingActive ||
                         index === settings.cpcDerivationOrder.length - 1
                       }
                       onClick={() => moveOrder(index, 1)}

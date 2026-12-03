@@ -209,6 +209,7 @@ export function ComplianceScreen({
     columns: msmeColumns,
     getRowId: (r) => `${r.voucherId}:${r.supplierId}`,
     manualPagination: true,
+    rowCount: initialMsme.rows.length,
   });
 
   function switchMonth(nextYear: number, nextMonth: number) {

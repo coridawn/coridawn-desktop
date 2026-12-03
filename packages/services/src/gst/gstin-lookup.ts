@@ -402,8 +402,8 @@ export async function lookupPublicGstinForOnboarding(
   return coalesceInFlight(`gstin:public:${clean}:${hasCustomFetch}`, async () => {
     const hasLegacyGspCreds = Boolean(
       process.env.GSP_BASE_URL?.trim() &&
-        process.env.GSP_CLIENT_ID?.trim() &&
-        process.env.GSP_CLIENT_SECRET?.trim(),
+      process.env.GSP_CLIENT_ID?.trim() &&
+      process.env.GSP_CLIENT_SECRET?.trim(),
     );
 
     if (
@@ -688,6 +688,18 @@ export async function lookupGstin(
     `);
     const isDemoCompany = Boolean(companyRows[0]?.is_demo);
     const effectiveMode: GstinProviderMode = isDemoCompany ? "mock" : mode;
+    const hasLegacyGspCreds = Boolean(
+      process.env.GSP_BASE_URL?.trim() &&
+        process.env.GSP_CLIENT_ID?.trim() &&
+        process.env.GSP_CLIENT_SECRET?.trim(),
+    );
+    const useSandbox = shouldUseLiveSandbox({
+      hasCustomFetch: Boolean(options.fetchFn),
+    });
+    const bypassFallbackCache =
+      effectiveMode !== "mock" &&
+      effectiveMode !== "manual" &&
+      (useSandbox || hasLegacyGspCreds);
     const nowInstant = getActiveClockNow();
     const nowIso = nowInstant.toISOString();
 
@@ -708,7 +720,13 @@ export async function lookupGstin(
         LIMIT 1
       `);
       const sc = statutoryRows[0];
-      if (sc?.normalized_payload) {
+      if (
+        sc?.normalized_payload &&
+        !(
+          bypassFallbackCache &&
+          (sc.provider === "manual" || sc.provider === "mock")
+        )
+      ) {
         const p = sc.normalized_payload as Partial<GstinLookupResult>;
         const statusVal = p.status ?? "Active";
         const flags = deriveGstinFlags(statusVal, p.taxpayerType);
@@ -747,7 +765,9 @@ export async function lookupGstin(
                 ? "mock"
                 : "manual",
           source: "cache",
-          providerNotice: p.providerNotice ?? null,
+          providerNotice:
+            p.providerNotice ??
+            (sc.provider === "manual" ? DETERMINISTIC_FALLBACK_NOTICE : null),
           isMock: Boolean(sc.is_mock),
           cached: true,
           fetchedAt: sc.verified_at,
@@ -781,7 +801,13 @@ export async function lookupGstin(
         LIMIT 1
       `);
       const c = cachedRows[0];
-      if (c) {
+      if (
+        c &&
+        !(
+          bypassFallbackCache &&
+          (c.provider === "manual" || c.provider === "mock")
+        )
+      ) {
         const flags = deriveGstinFlags(c.status, c.taxpayer_type);
         const enriched = deriveEnrichedGstinFields({
           legalName: c.legal_name,
@@ -812,6 +838,8 @@ export async function lookupGstin(
           ...flags,
           provider: c.provider,
           source: "cache",
+          providerNotice:
+            c.provider === "manual" ? DETERMINISTIC_FALLBACK_NOTICE : null,
           isMock: Boolean(c.is_mock),
           cached: true,
           fetchedAt: c.fetched_at,
@@ -828,7 +856,11 @@ export async function lookupGstin(
           "gstin",
           clean,
         );
-        if (publicHit && !publicHit.isMock) {
+        if (
+          publicHit &&
+          !publicHit.isMock &&
+          !(bypassFallbackCache && publicHit.payload.provider === "manual")
+        ) {
           const p = publicHit.payload;
           const flags = deriveGstinFlags(p.status ?? "Active", p.taxpayerType);
           const enriched = deriveEnrichedGstinFields({
@@ -857,15 +889,6 @@ export async function lookupGstin(
         }
       }
     }
-
-    const hasLegacyGspCreds = Boolean(
-      process.env.GSP_BASE_URL?.trim() &&
-      process.env.GSP_CLIENT_ID?.trim() &&
-      process.env.GSP_CLIENT_SECRET?.trim(),
-    );
-    const useSandbox = shouldUseLiveSandbox({
-      hasCustomFetch: Boolean(options.fetchFn),
-    });
 
     let provider: "sandbox_gsp" | "mock" | "manual" = "manual";
     let source: "sandbox" | "gsp" | "mock" | "deterministic" = "deterministic";

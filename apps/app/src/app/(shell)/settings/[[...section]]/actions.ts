@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { resolveTxt } from "node:dns/promises";
 import { and, eq, gte, lte, sql } from "drizzle-orm";
 import { createSql, schema, withTenantTx } from "@indisoftpro/db";
+import { getClientAccountsUrl } from "@indisoftpro/config/urls";
 import { validateGstin } from "@indisoftpro/tax";
 import { lookupGstin, type GstinLookupResult } from "@indisoftpro/services/gst";
 import {
@@ -14,14 +15,7 @@ import {
   type BooksHealthReport,
 } from "@indisoftpro/kernel";
 import { getOpeningBalanceSummary } from "@indisoftpro/services/accounts";
-import {
-  authorize,
-  buildOtpAuthUri,
-  generateBackupCodes,
-  generateTotpSecret,
-  verifyTotpToken,
-} from "@indisoftpro/services/security";
-import QRCode from "qrcode";
+import { authorize } from "@indisoftpro/services/security";
 import {
   createAiConfigStore,
   indiaCalendarDate,
@@ -766,8 +760,11 @@ export async function closeAndRolloverFiscalYearAction(
 export type SecuritySettingsData = {
   makerCheckerEnabled: boolean;
   approvalThreshold: string;
-  totpEnabled: boolean;
-  totpVerifiedAt: string | null;
+  companyName: string;
+  recommendSecureAuthentication: boolean;
+  membersWithAuthenticatorVerification: number;
+  membersWithPasskey: number;
+  activeMembers: number;
   canManageTeam: boolean;
 };
 
@@ -778,31 +775,105 @@ export async function getSecuritySettingsAction(): Promise<
   return attempt(gate, "load security policy", async (scope, tenant) => {
     return withTenantTx(dbSql, scope.companyId, scope.userId, async (tx) => {
       const policyRows = (await tx.execute(sql`
-        SELECT maker_checker_enabled, approval_threshold::text AS approval_threshold
+        SELECT
+          maker_checker_enabled,
+          approval_threshold::text AS approval_threshold,
+          recommend_secure_authentication
         FROM company_security_policy
         WHERE company_id = ${scope.companyId}::uuid
         LIMIT 1
       `)) as Array<{
         maker_checker_enabled: boolean;
         approval_threshold: string;
+        recommend_secure_authentication: boolean;
       }>;
 
-      const totpRows = (await tx.execute(sql`
-        SELECT enabled, verified_at::text AS verified_at
-        FROM user_totp
-        WHERE user_id = ${tenant.userId}
-        LIMIT 1
-      `)) as Array<{ enabled: boolean; verified_at: string | null }>;
+      const [memberCounts] = await tx.execute<{
+        active_members: number;
+        members_with_authenticator: number;
+        members_with_passkey: number;
+      }>(sql`
+        SELECT
+          COUNT(*) FILTER (WHERE m.is_active)::int AS active_members,
+          COUNT(*) FILTER (
+            WHERE m.is_active AND u.totp_enabled
+          )::int AS members_with_authenticator,
+          COUNT(*) FILTER (
+            WHERE m.is_active AND EXISTS (
+              SELECT 1 FROM user_passkey p WHERE p.user_id = m.user_id
+            )
+          )::int AS members_with_passkey
+        FROM membership m
+        JOIN "user" u ON u.id = m.user_id
+        WHERE m.company_id = ${scope.companyId}::uuid
+      `);
 
       return {
         makerCheckerEnabled: policyRows[0]?.maker_checker_enabled ?? false,
         approvalThreshold: policyRows[0]?.approval_threshold ?? "100000.00",
-        totpEnabled: totpRows[0]?.enabled ?? false,
-        totpVerifiedAt: totpRows[0]?.verified_at ?? null,
+        companyName: tenant.companyName,
+        recommendSecureAuthentication:
+          policyRows[0]?.recommend_secure_authentication ?? true,
+        membersWithAuthenticatorVerification:
+          memberCounts?.members_with_authenticator ?? 0,
+        membersWithPasskey: memberCounts?.members_with_passkey ?? 0,
+        activeMembers: memberCounts?.active_members ?? 0,
         canManageTeam: tenant.role === "owner",
       };
     });
   });
+}
+
+export async function saveSecurityRecommendationAction(input: {
+  recommendSecureAuthentication: boolean;
+}): Promise<GateResult<{ recommendSecureAuthentication: boolean }>> {
+  const gate = await writeGate("team:manage");
+  return attempt(
+    gate,
+    "update company authentication recommendation",
+    async (scope, tenant) => {
+      if (typeof input?.recommendSecureAuthentication !== "boolean") {
+        throw new Error("Choose whether to recommend stronger authentication.");
+      }
+
+      await withTenantTx(dbSql, scope.companyId, scope.userId, async (tx) => {
+        await tx.execute(sql`
+          INSERT INTO company_security_policy (
+            company_id,
+            recommend_secure_authentication,
+            updated_by,
+            updated_at
+          )
+          VALUES (
+            ${scope.companyId}::uuid,
+            ${input.recommendSecureAuthentication},
+            ${tenant.userId},
+            NOW()
+          )
+          ON CONFLICT (company_id) DO UPDATE SET
+            recommend_secure_authentication = EXCLUDED.recommend_secure_authentication,
+            updated_by = EXCLUDED.updated_by,
+            updated_at = NOW()
+        `);
+        await tx.insert(schema.auditLog).values({
+          companyId: scope.companyId,
+          userId: tenant.userId,
+          action: "update",
+          entityType: "company_security_policy",
+          entityId: scope.companyId,
+          changes: {
+            recommendSecureAuthentication:
+              input.recommendSecureAuthentication,
+          },
+        });
+      });
+
+      revalidatePath("/settings/security");
+      return {
+        recommendSecureAuthentication: input.recommendSecureAuthentication,
+      };
+    },
+  );
 }
 
 export async function saveSecurityPolicyAction(input: {
@@ -894,97 +965,6 @@ export async function updateMemberRoleAction(input: {
     });
     revalidatePath("/settings/team");
     return { membershipId: input.membershipId, role: input.role };
-  });
-}
-
-export async function enrollTotpAction(): Promise<
-  GateResult<{ secret: string; otpAuthUri: string; qrDataUrl: string }>
-> {
-  const gate = await readGate();
-  return attempt(gate, "generate 2FA setup QR", async (scope, tenant) => {
-    const secret = generateTotpSecret();
-    const accountName = tenant.userId;
-    const otpAuthUri = buildOtpAuthUri({
-      secret,
-      accountName,
-      issuer: "Coridawn",
-    });
-    const qrDataUrl = await QRCode.toDataURL(otpAuthUri, {
-      margin: 1,
-      width: 160,
-    });
-
-    await withTenantTx(dbSql, scope.companyId, scope.userId, (tx) =>
-      tx.execute(sql`
-        INSERT INTO user_totp (user_id, secret_base32, enabled, updated_at)
-        VALUES (${tenant.userId}, ${secret}, false, NOW())
-        ON CONFLICT (user_id) DO UPDATE SET
-          secret_base32 = EXCLUDED.secret_base32,
-          enabled = false,
-          updated_at = NOW()
-      `),
-    );
-
-    return { secret, otpAuthUri, qrDataUrl };
-  });
-}
-
-export async function verifyAndEnableTotpAction(
-  code: string,
-): Promise<GateResult<{ enabled: true; backupCodes: string[] }>> {
-  const gate = await writeGate();
-  return attempt(gate, "enable 2FA", async (scope, tenant) => {
-    const rows = (await dbSql`
-      SELECT secret_base32 FROM user_totp WHERE user_id = ${tenant.userId} LIMIT 1
-    `) as Array<{ secret_base32: string }>;
-    const secret = rows[0]?.secret_base32;
-    if (!secret) throw new Error("Start 2FA setup before verifying a code.");
-    if (!verifyTotpToken(secret, code)) {
-      throw new Error(
-        "Invalid 6-digit authenticator code. Check your clock and try again.",
-      );
-    }
-    const { plainCodes, hashedCodes } = generateBackupCodes(8);
-    await dbSql`
-      UPDATE user_totp
-      SET enabled = true, backup_codes_hash = ${JSON.stringify(hashedCodes)}::jsonb, verified_at = NOW(), updated_at = NOW()
-      WHERE user_id = ${tenant.userId}
-    `;
-    await withTenantTx(dbSql, scope.companyId, scope.userId, (tx) =>
-      tx.insert(schema.auditLog).values({
-        companyId: scope.companyId,
-        userId: tenant.userId,
-        action: "ENABLE_TOTP_2FA",
-        entityType: "user_totp",
-        entityId: tenant.userId,
-        changes: { enabled: true },
-      }),
-    );
-    revalidatePath("/settings/team");
-    return { enabled: true, backupCodes: plainCodes };
-  });
-}
-
-export async function disableTotpAction(): Promise<
-  GateResult<{ enabled: false }>
-> {
-  const gate = await writeGate();
-  return attempt(gate, "disable 2FA", async (scope, tenant) => {
-    await dbSql`
-      UPDATE user_totp SET enabled = false, updated_at = NOW() WHERE user_id = ${tenant.userId}
-    `;
-    await withTenantTx(dbSql, scope.companyId, scope.userId, (tx) =>
-      tx.insert(schema.auditLog).values({
-        companyId: scope.companyId,
-        userId: tenant.userId,
-        action: "DISABLE_TOTP_2FA",
-        entityType: "user_totp",
-        entityId: tenant.userId,
-        changes: { enabled: false },
-      }),
-    );
-    revalidatePath("/settings/team");
-    return { enabled: false };
   });
 }
 
@@ -1106,74 +1086,6 @@ export async function requestAccountDeletionAction(
   });
 }
 
-export type ActiveSessionRow = {
-  id: string;
-  ipAddress: string | null;
-  userAgent: string | null;
-  createdAt: string;
-  expiresAt: string;
-};
-
-export async function listActiveSessionsAction(): Promise<
-  GateResult<ActiveSessionRow[]>
-> {
-  const gate = await readGate();
-  return attempt(gate, "list active sessions", async (_scope, tenant) => {
-    const rows = (await dbSql`
-      SELECT id, ip_address, user_agent, created_at, expires_at
-      FROM session
-      WHERE user_id = ${tenant.userId}
-      ORDER BY created_at DESC
-      LIMIT 20
-    `) as Array<{
-      id: string;
-      ip_address: string | null;
-      user_agent: string | null;
-      created_at: Date | string;
-      expires_at: Date | string;
-    }>;
-
-    return rows.map((r) => ({
-      id: r.id,
-      ipAddress: r.ip_address,
-      userAgent: r.user_agent,
-      createdAt:
-        r.created_at instanceof Date
-          ? r.created_at.toISOString()
-          : String(r.created_at),
-      expiresAt:
-        r.expires_at instanceof Date
-          ? r.expires_at.toISOString()
-          : String(r.expires_at),
-    }));
-  });
-}
-
-export async function revokeSessionAction(
-  sessionId: string,
-): Promise<GateResult<{ revoked: true }>> {
-  const gate = await readGate();
-  return attempt(gate, "revoke session", async (scope, tenant) => {
-    await dbSql`
-      DELETE FROM session
-      WHERE id = ${sessionId}
-        AND user_id = ${tenant.userId}
-    `;
-    await withTenantTx(dbSql, scope.companyId, scope.userId, (tx) =>
-      tx.insert(schema.auditLog).values({
-        companyId: scope.companyId,
-        userId: tenant.userId,
-        action: "REVOKE_SESSION",
-        entityType: "session",
-        entityId: sessionId,
-        changes: { sessionId },
-      }),
-    );
-    revalidatePath("/settings/team");
-    return { revoked: true };
-  });
-}
-
 export type SetupChecklistStep = {
   id: string;
   label: string;
@@ -1212,10 +1124,20 @@ export async function getSetupChecklistAction(): Promise<
           SELECT COUNT(*)::text AS cnt FROM voucher
           WHERE company_id = ${scope.companyId}::uuid AND status = 'posted'
         `);
-        const [totp] = await tx.execute<{ enabled: boolean }>(sql`
-          SELECT enabled FROM user_totp WHERE user_id = ${tenant.userId} LIMIT 1
+        const [securityMethods] = await tx.execute<{
+          has_passkey: boolean;
+          authenticator_enabled: boolean;
+        }>(sql`
+          SELECT
+            u.totp_enabled AS authenticator_enabled,
+            EXISTS (
+              SELECT 1 FROM user_passkey p WHERE p.user_id = u.id
+            ) AS has_passkey
+          FROM "user" u
+          WHERE u.id = ${tenant.userId}
+          LIMIT 1
         `);
-        return { comp, partyCount, voucherCount, totp };
+        return { comp, partyCount, voucherCount, securityMethods };
       }),
     ]);
 
@@ -1224,7 +1146,10 @@ export async function getSetupChecklistAction(): Promise<
     );
     const partyDone = Number(dbCounts.partyCount?.cnt ?? "0") > 0;
     const voucherDone = Number(dbCounts.voucherCount?.cnt ?? "0") > 0;
-    const twoFaDone = Boolean(dbCounts.totp?.enabled);
+    const securityDone = Boolean(
+      dbCounts.securityMethods?.has_passkey ||
+        dbCounts.securityMethods?.authenticator_enabled,
+    );
 
     const steps: SetupChecklistStep[] = [
       {
@@ -1267,12 +1192,12 @@ export async function getSetupChecklistAction(): Promise<
       },
       {
         id: "security",
-        label: "Enable Two-Factor Authentication (2FA)",
-        done: twoFaDone,
-        href: "/settings/team",
-        detail: twoFaDone
-          ? "TOTP 2FA active"
-          : "Protect owner actions with 2FA",
+        label: "Set up personal account security",
+        done: securityDone,
+        href: getClientAccountsUrl("/account"),
+        detail: securityDone
+          ? "A passkey or authenticator verification is active"
+          : "Add a passkey for sign-in or an authenticator for sensitive actions",
       },
     ];
 

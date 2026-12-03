@@ -113,137 +113,130 @@ export function RecommendedFieldsNudge({
   const visibleFindings: RecommendedFieldFinding[] = expanded
     ? evaluation.findings
     : evaluation.findings.slice(0, 2);
-  const hasAlertActions =
-    Boolean(lastUndoPatch) ||
-    Object.keys(evaluation.suggestedPatch).length > 0 ||
-    Boolean(
-      onRequestAiSuggestion &&
-        Object.keys(evaluation.suggestedPatch).length === 0,
-    ) ||
-    evaluation.findings.length > 2;
 
   return (
     <Alert
       variant="info"
       role="status"
-      dismissible
-      onDismiss={() => setDismissed(true)}
       className={className}
       data-recommended-nudge=""
     >
-      <div className="flex w-full flex-col gap-2">
-        <AlertTitle>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-medium text-foreground">
-              {evaluation.missingCount > 0
-                ? `${evaluation.missingCount} optional detail${evaluation.missingCount === 1 ? "" : "s"} recommended`
-                : "Recommended details updated"}
-            </span>
-            {actionableFindings.length > 0 && (
-              <Badge variant="info-light" size="xs">
-                {actionableFindings.length} 1-click ready
-              </Badge>
-            )}
-          </div>
-        </AlertTitle>
-
-        {visibleFindings.length > 0 && (
-          <AlertDescription>
-            <ul className="flex flex-col gap-1.5">
-              {visibleFindings.map((finding) => (
-                <li
-                  key={finding.id}
-                  className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"
-                >
-                  <span>
-                    <strong className="font-medium text-foreground">
-                      {finding.label}:
-                    </strong>{" "}
-                    {finding.hint}
-                  </span>
-                  {finding.suggestion && (
-                    <div className="flex items-center gap-1.5">
-                      <Badge variant="outline" size="xs">
-                        {SOURCE_BADGE_LABEL[finding.suggestion.source]} ·{" "}
-                        {Math.round(finding.suggestion.confidence * 100)}%
-                      </Badge>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="secondary"
-                        onClick={() =>
-                          applySafe(finding.suggestion!.patch, false)
-                        }
-                      >
-                        {finding.suggestion.label}
-                      </Button>
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </AlertDescription>
+      <AlertTitle className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-medium text-foreground">
+          {evaluation.missingCount > 0
+            ? `${evaluation.missingCount} optional detail${evaluation.missingCount === 1 ? "" : "s"} recommended`
+            : "Recommended details updated"}
+        </span>
+        {actionableFindings.length > 0 && (
+          <Badge variant="info-light" size="xs">
+            {actionableFindings.length} 1-click ready
+          </Badge>
         )}
-      </div>
-      {hasAlertActions && (
-        <AlertAction>
-          {lastUndoPatch && (
+      </AlertTitle>
+
+      {visibleFindings.length > 0 && (
+        <AlertDescription>
+          <ul className="flex flex-col gap-1.5">
+            {visibleFindings.map((finding) => (
+              <li
+                key={finding.id}
+                className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"
+              >
+                <span>
+                  <strong className="font-medium text-foreground">
+                    {finding.label}:
+                  </strong>{" "}
+                  {finding.hint}
+                </span>
+                {finding.suggestion && (
+                  <div className="flex items-center gap-1.5">
+                    <Badge variant="outline" size="xs">
+                      {SOURCE_BADGE_LABEL[finding.suggestion.source]} ·{" "}
+                      {Math.round(finding.suggestion.confidence * 100)}%
+                    </Badge>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() =>
+                        applySafe(finding.suggestion!.patch, false)
+                      }
+                    >
+                      {finding.suggestion.label}
+                    </Button>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </AlertDescription>
+      )}
+
+      <AlertAction>
+        {lastUndoPatch && (
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            onClick={() => applySafe(lastUndoPatch, true)}
+          >
+            <UndoIcon className="size-3.5" aria-hidden="true" />
+            Undo fill
+          </Button>
+        )}
+        {Object.keys(evaluation.suggestedPatch).length > 0 && (
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            onClick={handleApplyAllSuggestions}
+          >
+            <SparklesIcon className="size-3.5" aria-hidden="true" />
+            Auto-fill suggested
+          </Button>
+        )}
+        {onRequestAiSuggestion &&
+          Object.keys(evaluation.suggestedPatch).length === 0 && (
             <Button
               type="button"
               size="sm"
               variant="secondary"
-              onClick={() => applySafe(lastUndoPatch, true)}
-            >
-              <UndoIcon className="size-3.5" aria-hidden="true" />
-              Undo fill
-            </Button>
-          )}
-          {Object.keys(evaluation.suggestedPatch).length > 0 && (
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              onClick={handleApplyAllSuggestions}
+              disabled={aiLoading}
+              onClick={() => void handleRequestAi()}
             >
               <SparklesIcon className="size-3.5" aria-hidden="true" />
-              Auto-fill suggested
+              {aiLoading ? "Checking…" : "Suggest with AI"}
             </Button>
           )}
-          {onRequestAiSuggestion &&
-            Object.keys(evaluation.suggestedPatch).length === 0 && (
-              <Button
-                type="button"
-                size="sm"
-                variant="secondary"
-                disabled={aiLoading}
-                onClick={() => void handleRequestAi()}
-              >
-                <SparklesIcon className="size-3.5" aria-hidden="true" />
-                {aiLoading ? "Checking…" : "Suggest with AI"}
-              </Button>
+        {evaluation.findings.length > 2 && (
+          <Button
+            type="button"
+            size="sm"
+            variant="tertiary"
+            onClick={() => setExpanded((v) => !v)}
+          >
+            {expanded ? (
+              <>
+                <ChevronDownIcon className="size-3.5" aria-hidden="true" />
+                Less
+              </>
+            ) : (
+              <>
+                <ChevronRightIcon className="size-3.5" aria-hidden="true" />+
+                {evaluation.findings.length - 2} more
+              </>
             )}
-          {evaluation.findings.length > 2 && (
-            <Button
-              type="button"
-              size="sm"
-              variant="tertiary"
-              onClick={() => setExpanded((v) => !v)}
-            >
-              {expanded ? (
-                <>
-                  <ChevronDownIcon className="size-3.5" aria-hidden="true" />
-                  Less
-                </>
-              ) : (
-                <>
-                  <ChevronRightIcon className="size-3.5" aria-hidden="true" />
-                  +{evaluation.findings.length - 2} more
-                </>
-              )}
-            </Button>
-          )}
-        </AlertAction>
-      )}
+          </Button>
+        )}
+        <Button
+          type="button"
+          size="sm"
+          variant="tertiary"
+          onClick={() => setDismissed(true)}
+        >
+          Hide
+        </Button>
+      </AlertAction>
     </Alert>
   );
 }

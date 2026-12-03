@@ -55,10 +55,8 @@ import {
 } from "@indisoftpro/ui/components/patterns/saved-view-tabs";
 import { EmptyState } from "@indisoftpro/ui/components/patterns/states";
 import {
-  matchesFilterValue,
-  parseSearchQuery,
+  filterRowsByQuery,
   serializeFormulaSafeCsv,
-  tokenToActiveFilter,
   type ActiveFilter,
   type FilterFieldDef,
   type SortSpec,
@@ -427,36 +425,13 @@ export function EntriesGrid({
       }
     }
 
-    const parsed = parseSearchQuery(search);
-    const allFilters: ActiveFilter[] = [
-      ...activeFilters,
-      ...parsed.tokens.map(tokenToActiveFilter),
-    ];
-
-    if (allFilters.length > 0) {
-      result = result.filter((row) =>
-        allFilters.every((f) => {
-          const def = filterFields.find((d) => d.id === f.fieldId);
-          const val = getEntryFieldValue(row, f.fieldId);
-          return matchesFilterValue(val, f, def?.type ?? "text");
-        }),
-      );
-    }
-
-    if (parsed.freeText) {
-      const q = parsed.freeText.toLowerCase();
-      result = result.filter(
-        (r) =>
-          r.voucherNumber.toLowerCase().includes(q) ||
-          (r.partyName && r.partyName.toLowerCase().includes(q)) ||
-          (r.narration && r.narration.toLowerCase().includes(q)) ||
-          (r.referenceNo && r.referenceNo.toLowerCase().includes(q)) ||
-          (TYPE_LABELS[r.voucherType] ?? r.voucherType)
-            .toLowerCase()
-            .includes(q),
-      );
-    }
-    return result;
+    return filterRowsByQuery(
+      result,
+      search,
+      filterFields,
+      activeFilters,
+      getEntryFieldValue,
+    );
   }, [
     rows,
     lockedVoucherType,
@@ -853,6 +828,7 @@ export function EntriesGrid({
         <DataToolbar
           search={search}
           onSearchChange={setSearch}
+          recordCount={filteredRows.length}
           searchPlaceholder="Search by number, party, or note..."
           filterFields={filterFields}
           activeFilters={activeFilters}

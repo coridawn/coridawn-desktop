@@ -84,10 +84,8 @@ import {
 import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
 import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
 import {
-  matchesFilterValue,
-  parseSearchQuery,
+  filterRowsByQuery,
   serializeFormulaSafeCsv,
-  tokenToActiveFilter,
   type ActiveFilter,
   type FilterFieldDef,
   type SortSpec,
@@ -340,6 +338,10 @@ export function BankScreen({
         label: "Date",
         type: "date",
       },
+      { id: "description", label: "Description", type: "text" },
+      { id: "reference", label: "Reference", type: "text" },
+      { id: "credit", label: "Money in", type: "money" },
+      { id: "debit", label: "Money out", type: "money" },
     ],
     [],
   );
@@ -351,45 +353,41 @@ export function BankScreen({
   ];
 
   const filteredRows = useMemo(() => {
-    let result = overview.rows.filter((r) => {
+    const result = overview.rows.filter((r) => {
       if (activeTab === "unmatched") return r.status === "unmatched";
       if (activeTab === "matched") return r.status === "matched";
       return true;
     });
 
-    const parsed = parseSearchQuery(search);
-    const allFilters: ActiveFilter[] = [
-      ...activeFilters,
-      ...parsed.tokens.map(tokenToActiveFilter),
-    ];
-
-    if (allFilters.length > 0) {
-      result = result.filter((r) =>
-        allFilters.every((f) => {
-          const amt = Number(r.credit) > 0 ? r.credit : r.debit;
-          const val =
-            f.fieldId === "status"
-              ? r.status
-              : f.fieldId === "amount" || f.fieldId === "total"
-                ? amt
-                : f.fieldId === "date"
-                  ? r.txnDate
-                  : r.description;
-          const def = filterFields.find((d) => d.id === f.fieldId);
-          return matchesFilterValue(val, f, def?.type ?? "text");
-        }),
-      );
-    }
-
-    if (parsed.freeText) {
-      const q = parsed.freeText.toLowerCase();
-      result = result.filter(
-        (r) =>
-          r.description.toLowerCase().includes(q) ||
-          (r.reference ?? "").toLowerCase().includes(q),
-      );
-    }
-    return result;
+    return filterRowsByQuery(
+      result,
+      search,
+      filterFields,
+      activeFilters,
+      (row, fieldId) => {
+        switch (fieldId) {
+          case "status":
+            return row.status;
+          case "amount":
+          case "total":
+            return new Decimal(row.credit || "0").greaterThan(0)
+              ? row.credit
+              : row.debit;
+          case "date":
+            return row.txnDate;
+          case "description":
+            return row.description;
+          case "reference":
+            return row.reference ?? "";
+          case "credit":
+            return row.credit;
+          case "debit":
+            return row.debit;
+          default:
+            return "";
+        }
+      },
+    );
   }, [overview.rows, activeTab, search, activeFilters, filterFields]);
 
   const exportBankCsv = () => {
@@ -764,6 +762,7 @@ export function BankScreen({
       <DataToolbar
         search={search}
         onSearchChange={setSearch}
+        recordCount={filteredRows.length}
         searchPlaceholder="Search statement lines by description or reference, or type amount:>5000..."
         filterFields={filterFields}
         activeFilters={activeFilters}

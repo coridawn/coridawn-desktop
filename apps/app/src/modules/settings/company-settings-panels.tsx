@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useTransition } from "react";
@@ -50,7 +49,6 @@ import {
   getBooksHealthAction,
   lookupCompanyGstinAction,
   reconcileBooksAction,
-  revokeSessionAction,
   saveCustomDomainAction,
   saveSecurityPolicyAction,
   scheduleCompanyDeletionAction,
@@ -59,11 +57,7 @@ import {
   updateNumberingRulesAction,
   updateTemplateSettingsAction,
   verifyCustomDomainDnsAction,
-  enrollTotpAction,
   exportCompanyDataBundleAction,
-  verifyAndEnableTotpAction,
-  disableTotpAction,
-  type ActiveSessionRow,
   type SecuritySettingsData,
   type SettingsBundleData,
   type SetupChecklistData,
@@ -444,8 +438,20 @@ export function ProfileSettingsPanel({
               <Label htmlFor="company-gstin">GSTIN</Label>
               <div className="flex items-center gap-1.5">
                 {gstinAutofill.status === "verified" && (
-                  <Badge variant="success-light" size="xs">
-                    Verified{gstinAutofill.lookupResult?.stateName ? ` · ${gstinAutofill.lookupResult.stateName}` : ""}
+                  <Badge
+                    variant={
+                      gstinAutofill.lookupResult?.provider === "manual"
+                        ? "outline"
+                        : "success-light"
+                    }
+                    size="xs"
+                  >
+                    {gstinAutofill.lookupResult?.provider === "manual"
+                      ? "Format only"
+                      : "Verified"}
+                    {gstinAutofill.lookupResult?.stateName
+                      ? ` · ${gstinAutofill.lookupResult.stateName}`
+                      : ""}
                   </Badge>
                 )}
                 {gstinAutofill.status === "invalid" && (
@@ -479,6 +485,10 @@ export function ProfileSettingsPanel({
               placeholder="22AAAAA0000A1Z5"
               className="uppercase tabular-nums"
             />
+            <span className="text-xs text-muted-foreground">
+              GSTIN lookup fills registration details; enter business phone and
+              email manually.
+            </span>
             {gstinAutofill.error && (
               <p className="text-xs text-destructive">{gstinAutofill.error}</p>
             )}
@@ -1125,16 +1135,12 @@ export function TemplateSettingsPanel({
 export function TeamSettingsPanel({
   bundle,
   initialSecurity,
-  initialSessions = [],
 }: {
   bundle: SettingsBundleData;
   initialSecurity?: SecuritySettingsData | null;
-  initialSessions?: ActiveSessionRow[];
 }) {
   const [isPending, startTransition] = useTransition();
   const [members, setMembers] = React.useState(bundle.members);
-  const [sessions, setSessions] =
-    React.useState<ActiveSessionRow[]>(initialSessions);
   const [teamStatus, setTeamStatus] = React.useState<{
     type: "ok" | "err";
     text: string;
@@ -1232,11 +1238,6 @@ export function TeamSettingsPanel({
       setTeamStatus({ type: "ok", text: "Invitation revoked." });
     }
   };
-  const [sessionStatus, setSessionStatus] = React.useState<{
-    type: "ok" | "err";
-    text: string;
-  } | null>(null);
-
   const [makerCheckerEnabled, setMakerCheckerEnabled] = React.useState(
     initialSecurity?.makerCheckerEnabled ?? false,
   );
@@ -1244,20 +1245,6 @@ export function TeamSettingsPanel({
     initialSecurity?.approvalThreshold ?? "100000.00",
   );
   const [policyStatus, setPolicyStatus] = React.useState<{
-    type: "ok" | "err";
-    text: string;
-  } | null>(null);
-
-  const [totpEnabled, setTotpEnabled] = React.useState(
-    initialSecurity?.totpEnabled ?? false,
-  );
-  const [enrollData, setEnrollData] = React.useState<{
-    secret: string;
-    qrDataUrl: string;
-  } | null>(null);
-  const [totpCode, setTotpCode] = React.useState("");
-  const [backupCodes, setBackupCodes] = React.useState<string[] | null>(null);
-  const [totpStatus, setTotpStatus] = React.useState<{
     type: "ok" | "err";
     text: string;
   } | null>(null);
@@ -1287,22 +1274,6 @@ export function TeamSettingsPanel({
     });
   };
 
-  const handleRevokeSession = (sessionId: string) => {
-    setSessionStatus(null);
-    startTransition(async () => {
-      const res = await revokeSessionAction(sessionId);
-      if (!res.ok) {
-        setSessionStatus({ type: "err", text: res.error });
-        return;
-      }
-      setSessions((prev) => prev.filter((s) => s.id !== sessionId));
-      setSessionStatus({
-        type: "ok",
-        text: "Device session signed out and logged.",
-      });
-    });
-  };
-
   const handleSavePolicy = (e: React.FormEvent) => {
     e.preventDefault();
     setPolicyStatus(null);
@@ -1320,57 +1291,6 @@ export function TeamSettingsPanel({
       setPolicyStatus({
         type: "ok",
         text: "Maker-checker approval policy saved.",
-      });
-    });
-  };
-
-  const handleStartTotp = () => {
-    setTotpStatus(null);
-    setBackupCodes(null);
-    startTransition(async () => {
-      const res = await enrollTotpAction();
-      if (!res.ok) {
-        setTotpStatus({ type: "err", text: res.error });
-        return;
-      }
-      setEnrollData({ secret: res.data.secret, qrDataUrl: res.data.qrDataUrl });
-      setTotpCode("");
-    });
-  };
-
-  const handleVerifyTotp = (e: React.FormEvent) => {
-    e.preventDefault();
-    setTotpStatus(null);
-    startTransition(async () => {
-      const res = await verifyAndEnableTotpAction(totpCode);
-      if (!res.ok) {
-        setTotpStatus({ type: "err", text: res.error });
-        return;
-      }
-      setTotpEnabled(true);
-      setEnrollData(null);
-      setBackupCodes(res.data.backupCodes);
-      setTotpStatus({
-        type: "ok",
-        text: "Two-factor authentication is enabled. Store your one-time backup codes safely.",
-      });
-    });
-  };
-
-  const handleDisableTotp = () => {
-    setTotpStatus(null);
-    startTransition(async () => {
-      const res = await disableTotpAction();
-      if (!res.ok) {
-        setTotpStatus({ type: "err", text: res.error });
-        return;
-      }
-      setTotpEnabled(false);
-      setEnrollData(null);
-      setBackupCodes(null);
-      setTotpStatus({
-        type: "ok",
-        text: "Two-factor authentication turned off.",
       });
     });
   };
@@ -1727,171 +1647,6 @@ export function TeamSettingsPanel({
         )}
       </form>
 
-      <section className="flex flex-col gap-4 rounded-xl bg-card p-5 shadow-container">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-section text-foreground">
-              Two-factor authentication (TOTP)
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              Zero-cost RFC 6238 authenticator app protection (Google
-              Authenticator, 1Password, Authy).
-            </p>
-          </div>
-          <Badge variant={totpEnabled ? "success-light" : "outline"}>
-            {totpEnabled ? "Enabled" : "Not configured"}
-          </Badge>
-        </div>
-
-        {totpStatus && (
-          <Alert variant={totpStatus.type === "err" ? "error" : "default"}>
-            <AlertDescription>{totpStatus.text}</AlertDescription>
-          </Alert>
-        )}
-
-        {!totpEnabled && !enrollData && (
-          <div>
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              disabled={isPending}
-              onClick={handleStartTotp}
-            >
-              Set up authenticator app
-            </Button>
-          </div>
-        )}
-
-        {enrollData && (
-          <form
-            onSubmit={handleVerifyTotp}
-            className="flex flex-col gap-3 rounded-lg border border-border p-4"
-          >
-            <div className="flex flex-wrap items-center gap-4">
-              <Image
-                src={enrollData.qrDataUrl}
-                alt="Scan QR in authenticator app"
-                width={144}
-                height={144}
-                unoptimized
-                className="size-36 rounded-md border border-border bg-card p-1"
-              />
-              <div className="flex flex-col gap-2 text-xs">
-                <p className="font-medium text-foreground">
-                  Scan this QR code or enter manual key:
-                </p>
-                <p className="font-semibold tracking-wider text-foreground">
-                  {enrollData.secret}
-                </p>
-                <div className="flex items-center gap-2 pt-1">
-                  <Input
-                    aria-label="6-digit authenticator code"
-                    placeholder="123456"
-                    maxLength={6}
-                    inputMode="numeric"
-                    value={totpCode}
-                    onChange={(e) => setTotpCode(e.target.value)}
-                    className="w-32"
-                  />
-                  <Button
-                    type="submit"
-                    size="sm"
-                    disabled={isPending || totpCode.trim().length !== 6}
-                  >
-                    Verify &amp; enable
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </form>
-        )}
-
-        {backupCodes && backupCodes.length > 0 && (
-          <div className="flex flex-col gap-2 rounded-lg border border-border bg-muted/40 p-3 text-xs">
-            <span className="font-medium text-foreground">
-              Save these single-use backup codes:
-            </span>
-            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-              {backupCodes.map((code) => (
-                <span
-                  key={code}
-                  className="tabular-nums font-medium text-foreground"
-                >
-                  {code}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {totpEnabled && (
-          <div>
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              disabled={isPending}
-              onClick={handleDisableTotp}
-            >
-              Turn off 2FA
-            </Button>
-          </div>
-        )}
-      </section>
-
-      <section className="flex flex-col gap-4 rounded-xl bg-card p-5 shadow-container">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <h2 className="text-section text-foreground">
-              Active login sessions
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              Review signed-in devices for your account and revoke stale
-              sessions.
-            </p>
-          </div>
-          <Badge variant="outline">{sessions.length} active</Badge>
-        </div>
-        {sessionStatus && (
-          <Alert variant={sessionStatus.type === "err" ? "error" : "default"}>
-            <AlertDescription>{sessionStatus.text}</AlertDescription>
-          </Alert>
-        )}
-        {sessions.length === 0 ? (
-          <p className="text-xs text-muted-foreground">
-            No active database sessions recorded.
-          </p>
-        ) : (
-          <ul className="flex flex-col gap-2 text-xs">
-            {sessions.map((s) => (
-              <li
-                key={s.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2"
-              >
-                <div className="flex flex-col gap-0.5">
-                  <span className="font-medium text-foreground">
-                    {s.userAgent || "Browser session"}
-                  </span>
-                  <span className="text-muted-foreground tabular-nums">
-                    IP: {s.ipAddress || "local"} · Expires{" "}
-                    {s.expiresAt.slice(0, 10)}
-                  </span>
-                </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  disabled={isPending}
-                  onClick={() => handleRevokeSession(s.id)}
-                >
-                  Revoke session
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
     </div>
   );
 }

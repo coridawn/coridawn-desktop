@@ -1,6 +1,6 @@
 {
   "motionPreset": "slide",
-  "toastPosition": "bottom-right",
+  "toastPosition": "top-center",
   "toastDurationMs": 4500,
   "toastMaxStack": 3,
   "toastWidthPx": 360,

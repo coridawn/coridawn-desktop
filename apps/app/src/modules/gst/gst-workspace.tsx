@@ -295,6 +295,7 @@ function GstRateDataGrid({
     columns,
     getRowId: (r) => `${section}-${r.rate}`,
     manualPagination: true,
+    rowCount: rows.length,
   });
 
   const totals = useMemo(
@@ -507,6 +508,7 @@ function HsnSummaryDataGrid({
     columns,
     getRowId: (r) => `${r.hsnSac}-${r.rate}`,
     manualPagination: true,
+    rowCount: rows.length,
   });
 
   const totals = useMemo(() => {

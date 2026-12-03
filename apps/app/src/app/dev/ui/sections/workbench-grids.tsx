@@ -183,6 +183,7 @@ export function WorkbenchGridsSection() {
     columns,
     getRowId: (row) => row.id,
     manualPagination: true,
+    rowCount: filteredStock.length,
   });
 
   const unitColumns: InlineTableColumn<UnitConversionRow>[] = [
@@ -351,7 +352,7 @@ export function WorkbenchGridsSection() {
               setUnitRows((prev) => [
                 ...prev,
                 {
-                  id: `uc-${Date.now()}`,
+                  id: `uc-${crypto.randomUUID()}`,
                   altUnit: "CASE",
                   factor: "24",
                   baseUnit: "PCS",
