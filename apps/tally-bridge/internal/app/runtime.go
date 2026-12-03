@@ -1077,13 +1077,32 @@ func (r *Runtime) processOneSyncJob(
 	}
 	companyName := pickCompany(st.ExpectedCompany, companies)
 
-	fromDate := "2026-04-01"
-	toDate := r.now().Format("2006-01-02")
+	fromDate := ""
+	toDate := ""
 	if job.FromDate != nil && *job.FromDate != "" {
 		fromDate = *job.FromDate
 	}
 	if job.ToDate != nil && *job.ToDate != "" {
 		toDate = *job.ToDate
+	}
+	if fromDate == "" || toDate == "" {
+		if profile, profErr := tc.GetCompanyProfile(companyName); profErr == nil && profile != nil {
+			if fromDate == "" {
+				fromDate = earliestValidISODate(profile.BooksBegin, profile.FYStart)
+			}
+			if toDate == "" {
+				toDate = latestValidISODate(r.now().Format("2006-01-02"), profile.LastVoucherDate)
+			}
+		}
+	}
+	if fromDate == "" {
+		fromDate = "2020-04-01"
+	}
+	if toDate == "" {
+		toDate = r.now().Format("2006-01-02")
+	}
+	if toDate < fromDate {
+		toDate = fromDate
 	}
 	fromTally := strings.ReplaceAll(fromDate, "-", "")
 	toTally := strings.ReplaceAll(toDate, "-", "")
@@ -1498,4 +1517,43 @@ func pickCompany(expected string, companies []string) string {
 		return companies[0]
 	}
 	return ""
+}
+
+func validISODate(raw string) string {
+	s := strings.TrimSpace(raw)
+	if len(s) != 10 {
+		return ""
+	}
+	if _, err := time.Parse("2006-01-02", s); err != nil {
+		return ""
+	}
+	return s
+}
+
+func earliestValidISODate(candidates ...string) string {
+	best := ""
+	for _, c := range candidates {
+		iso := validISODate(c)
+		if iso == "" {
+			continue
+		}
+		if best == "" || iso < best {
+			best = iso
+		}
+	}
+	return best
+}
+
+func latestValidISODate(candidates ...string) string {
+	best := ""
+	for _, c := range candidates {
+		iso := validISODate(c)
+		if iso == "" {
+			continue
+		}
+		if best == "" || iso > best {
+			best = iso
+		}
+	}
+	return best
 }

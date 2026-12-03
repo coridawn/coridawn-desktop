@@ -1541,16 +1541,33 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
       "taxable") as "taxable" | "exempt" | "nil_rated" | "non_gst";
     const effectiveValuation =
       payload.valuationMethod ?? groupDefaults.valMethod ?? "weighted_average";
+    const qtyDec = new Decimal(payload.openingQuantity ?? "0");
+    const valDec = new Decimal(payload.openingValue ?? "0");
+    const closingQtyNonZero =
+      payload.closingQuantity !== undefined &&
+      !new Decimal(payload.closingQuantity).isZero();
+    const closingValNonZero =
+      payload.closingValue !== undefined &&
+      !new Decimal(payload.closingValue).isZero();
+    const hasStockFootprint =
+      Boolean(unitId || alternateUnitId) ||
+      Boolean(
+        payload.baseUnit &&
+        payload.baseUnit.trim().toLowerCase() !== "not applicable",
+      ) ||
+      !qtyDec.isZero() ||
+      !valDec.isZero() ||
+      closingQtyNonZero ||
+      closingValNonZero ||
+      Boolean(payload.openings && payload.openings.length > 0);
     const isService =
-      payload.itemType === "service" ||
-      payload.gstSupplyType === "services" ||
-      Boolean(effectiveHsnSac && /^99\d{2,6}$/.test(effectiveHsnSac));
+      !hasStockFootprint &&
+      (payload.itemType === "service" ||
+        payload.gstSupplyType === "services" ||
+        Boolean(effectiveHsnSac && /^99\d{2,6}$/.test(effectiveHsnSac)));
     const itemType = isService ? "service" : "stock";
     const gstSupplyType =
       payload.gstSupplyType ?? (isService ? "services" : "goods");
-
-    const qtyDec = new Decimal(payload.openingQuantity ?? "0");
-    const valDec = new Decimal(payload.openingValue ?? "0");
 
     // DATA-01 Accountant Review Rule:
     // a stock item's opening value is quantity x rate and is never negative.

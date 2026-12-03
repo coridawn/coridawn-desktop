@@ -227,6 +227,12 @@ export function BridgeSettingsClient({
   const [drawerFilter, setDrawerFilter] = React.useState<
     "invalid" | "valid" | "all"
   >("all");
+  const [pagedItems, setPagedItems] = React.useState<
+    BridgeBatchItemView[] | null
+  >(null);
+  const [pagedHasMore, setPagedHasMore] = React.useState(false);
+  const [pagedNextOffset, setPagedNextOffset] = React.useState(0);
+  const [loadingDrawerPage, setLoadingDrawerPage] = React.useState(false);
   const [fixDrafts, setFixDrafts] = React.useState<Record<string, string>>({});
   const [busyBatchAction, setBusyBatchAction] = React.useState<string | null>(
     null,
@@ -237,6 +243,56 @@ export function BridgeSettingsClient({
   const [rejectTargetBatchId, setRejectTargetBatchId] = React.useState<
     string | null
   >(null);
+
+  const loadDrawerPage = React.useCallback(
+    async (
+      batchId: string,
+      statusFilter: "invalid" | "valid" | "all",
+      offset = 0,
+      append = false,
+    ) => {
+      setLoadingDrawerPage(true);
+      try {
+        const res = await fetch(
+          `/api/bridge/v2/batches/${encodeURIComponent(batchId)}?status=${statusFilter}&limit=100&offset=${offset}`,
+          { cache: "no-store" },
+        );
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          items?: BridgeBatchItemView[];
+          hasMore?: boolean;
+          nextOffset?: number;
+        };
+        if (Array.isArray(data.items)) {
+          setPagedItems((prev) =>
+            append && prev ? [...prev, ...data.items!] : data.items!,
+          );
+          setPagedHasMore(Boolean(data.hasMore));
+          setPagedNextOffset(
+            typeof data.nextOffset === "number"
+              ? data.nextOffset
+              : offset + data.items.length,
+          );
+        }
+      } catch {
+        // Fallback smoothly to initial inspectedBatch.items slice
+      } finally {
+        setLoadingDrawerPage(false);
+      }
+    },
+    [],
+  );
+
+  React.useEffect(() => {
+    if (!inspectBatchId) {
+      setPagedItems(null);
+      setPagedHasMore(false);
+      setPagedNextOffset(0);
+      return;
+    }
+    setPagedItems(null);
+    void loadDrawerPage(inspectBatchId, drawerFilter, 0, false);
+  }, [inspectBatchId, drawerFilter, loadDrawerPage]);
 
   // Settings form state
   const [approvalMode, setApprovalMode] = React.useState<
@@ -467,6 +523,9 @@ export function BridgeSettingsClient({
       }
       setNoticeMsg("Item fix applied and re-validated.");
       await fetchSnapshot();
+      if (inspectBatchId) {
+        void loadDrawerPage(inspectBatchId, drawerFilter, 0, false);
+      }
     } finally {
       setBusyBatchAction(null);
     }
@@ -495,6 +554,9 @@ export function BridgeSettingsClient({
         `Zeroed opening stock on ${items.length} item(s) and re-validated batch.`,
       );
       await fetchSnapshot();
+      if (inspectBatchId) {
+        void loadDrawerPage(inspectBatchId, drawerFilter, 0, false);
+      }
     } finally {
       setBusyBatchAction(null);
     }
@@ -1688,15 +1750,21 @@ export function BridgeSettingsClient({
             const validItemsList = inspectedBatch.items.filter(
               (i) => i.validationStatus === "valid",
             );
-            const negStockItems = invalidItems.filter(
-              (i) => i.reasonCode === "NEGATIVE_OPENING_STOCK",
-            );
-            const visibleItems =
+            const fallbackVisibleItems =
               drawerFilter === "invalid"
                 ? invalidItems
                 : drawerFilter === "valid"
                   ? validItemsList
                   : inspectedBatch.items;
+            const visibleItems = pagedItems ?? fallbackVisibleItems;
+            const negStockItems = visibleItems.filter(
+              (i) =>
+                (i.validationStatus === "invalid" ||
+                  i.validationStatus === "conflict") &&
+                i.reasonCode === "NEGATIVE_OPENING_STOCK",
+            );
+            const needsFixTotal =
+              inspectedBatch.quarantinedItems + inspectedBatch.conflictItems;
             const report = inspectedBatch.integrityReport;
             const aiAudit = inspectedBatch.aiAudit;
             return (
@@ -1849,7 +1917,7 @@ export function BridgeSettingsClient({
                       }
                       onClick={() => setDrawerFilter("invalid")}
                     >
-                      Needs fix ({invalidItems.length})
+                      Needs fix ({needsFixTotal})
                     </Button>
                     <Button
                       size="sm"
@@ -1859,7 +1927,7 @@ export function BridgeSettingsClient({
                       }
                       onClick={() => setDrawerFilter("valid")}
                     >
-                      Valid ({validItemsList.length})
+                      Valid ({inspectedBatch.validItems})
                     </Button>
                     <Button
                       size="sm"
@@ -1867,7 +1935,7 @@ export function BridgeSettingsClient({
                       variant={drawerFilter === "all" ? "primary" : "secondary"}
                       onClick={() => setDrawerFilter("all")}
                     >
-                      All ({inspectedBatch.items.length})
+                      All ({inspectedBatch.totalItems})
                     </Button>
                   </div>
                   {canPost && negStockItems.length > 1 && (
@@ -1989,6 +2057,26 @@ export function BridgeSettingsClient({
                       </FramePanel>
                     </Frame>
                   ))
+                )}
+                {pagedHasMore && (
+                  <div className="flex justify-center pt-1">
+                    <Button
+                      size="sm"
+                      type="button"
+                      variant="secondary"
+                      loading={loadingDrawerPage}
+                      onClick={() =>
+                        void loadDrawerPage(
+                          inspectedBatch.id,
+                          drawerFilter,
+                          pagedNextOffset,
+                          true,
+                        )
+                      }
+                    >
+                      Load more items ({visibleItems.length} loaded)
+                    </Button>
+                  </div>
                 )}
               </div>
             );

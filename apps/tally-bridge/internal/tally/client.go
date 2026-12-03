@@ -121,15 +121,16 @@ func NewClient(baseURL string) *Client {
 
 // CompanyInfo contains the key fields from a Tally company object.
 type CompanyInfo struct {
-	Name       string // legal name
-	TradeName  string // mailing/trade name
-	Address    string // registered address (first line)
-	StateName  string // e.g. "Maharashtra"
-	GSTIN      string // GST registration number (may be blank)
-	PAN        string // income-tax number (may be blank)
-	BooksBegin string // ISO YYYY-MM-DD (converted from Tally "D-M-YYYY")
-	FYStart    string // ISO YYYY-MM-DD (same as BooksBegin in most setups)
-	Currency   string // e.g. "INR" / "Indian Rupees"
+	Name            string // legal name
+	TradeName       string // mailing/trade name
+	Address         string // registered address (first line)
+	StateName       string // e.g. "Maharashtra"
+	GSTIN           string // GST registration number (may be blank)
+	PAN             string // income-tax number (may be blank)
+	BooksBegin      string // ISO YYYY-MM-DD (converted from Tally "D-M-YYYY")
+	FYStart         string // ISO YYYY-MM-DD (same as BooksBegin in most setups)
+	LastVoucherDate string // ISO YYYY-MM-DD (latest voucher date recorded in Tally)
+	Currency        string // e.g. "INR" / "Indian Rupees"
 }
 
 // doRequest sends an XML request to TallyPrime and returns the raw response body.
@@ -311,7 +312,7 @@ func (c *Client) ListCompanies() ([]string, error) {
         <TDLMESSAGE>
           <COLLECTION NAME="ISP_Companies" ISMODIFY="No" ISFIXED="No" ISINITIALIZE="No" ISOPTION="No" ISINTERNAL="No">
             <TYPE>Company</TYPE>
-            <FETCH>NAME, GUID, STARTINGFROM, BOOKSFROM</FETCH>
+            <FETCH>NAME, GUID, STARTINGFROM, BOOKSFROM, LASTVOUCHERDATE</FETCH>
           </COLLECTION>
         </TDLMESSAGE>
       </TDL>
@@ -381,6 +382,7 @@ func (c *Client) GetCompanyProfile(companyName string) (*CompanyInfo, error) {
         <FETCH>StateName</FETCH>
         <FETCH>BooksFrom</FETCH>
         <FETCH>StartingFrom</FETCH>
+        <FETCH>LastVoucherDate</FETCH>
         <FETCH>GSTRegNumber</FETCH>
         <FETCH>IncomeTaxNumber</FETCH>
         <FETCH>BaseCurrencyName</FETCH>
@@ -421,6 +423,12 @@ func (c *Client) GetCompanyProfile(companyName string) (*CompanyInfo, error) {
 	startFrom := firstOf(extractTagValues(raw, "STARTINGFROM"), "")
 	if iso := tallyDateToISO(startFrom); iso != "" {
 		info.FYStart = iso
+	}
+
+	// LastVoucherDate captures the latest posted voucher in the company (supports future-dated entries too)
+	lastVchDate := firstOf(extractTagValues(raw, "LASTVOUCHERDATE"), "")
+	if iso := tallyDateToISO(lastVchDate); iso != "" {
+		info.LastVoucherDate = iso
 	}
 
 	// If GSTIN is not on the Company object, query the Tax Unit collection

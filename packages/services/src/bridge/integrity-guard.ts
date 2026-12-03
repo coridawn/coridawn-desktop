@@ -477,17 +477,32 @@ export function buildBatchReconciliationReport(
 
     if (item.entityType === "stock_item") {
       totalItems += 1;
+      const baseUnit = asStr(p.baseUnit);
+      const hsn = asStr(p.hsnSac ?? p.hsnCode);
+      const qtyCheck =
+        parseSafeDecimal(p.openingQuantity ?? p.openingQty, "0") ??
+        new Decimal(0);
+      const valCheck = (
+        parseSafeDecimal(p.openingValue, "0") ?? new Decimal(0)
+      ).abs();
+      const hasStockFootprint =
+        Boolean(
+          (baseUnit && baseUnit.toLowerCase() !== "not applicable") ||
+          asStr(p.altUnit),
+        ) ||
+        !qtyCheck.isZero() ||
+        !valCheck.isZero();
       const isService =
-        p.itemType === "service" ||
-        asStr(p.hsnSac ?? p.hsnCode).startsWith("99");
+        !hasStockFootprint &&
+        (p.itemType === "service" ||
+          asStr(p.gstSupplyType).toLowerCase().includes("serv") ||
+          /^99\d{2,6}$/.test(hsn));
       if (isService) serviceCount += 1;
       else goodsCount += 1;
 
-      const baseUnit = asStr(p.baseUnit);
       if (baseUnit) itemsWithValidUnits += 1;
       if (asStr(p.altUnit)) itemsWithAltUnits += 1;
 
-      const hsn = asStr(p.hsnSac ?? p.hsnCode);
       if (hsn) {
         itemsWithHsn += 1;
       } else if (!isService) {

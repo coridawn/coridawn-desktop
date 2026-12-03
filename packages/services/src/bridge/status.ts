@@ -1,4 +1,12 @@
-import { and, desc, eq, ne } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  inArray,
+  ne,
+  sql as drizzleSql,
+} from "drizzle-orm";
 import { createSql, schema, withTenantTx } from "@indisoftpro/db";
 import { isBridgeWritebackEnabled } from "../tally/xml-export";
 import type { AiBatchAuditResult } from "./ai-auditor";
@@ -94,12 +102,28 @@ export async function getBridgeStatusSnapshot(
       .limit(15);
 
     const out: BridgeBatchView[] = [];
+    const flaggedFirstOrder = drizzleSql`
+      CASE
+        WHEN ${schema.bridgeSyncItem.validationStatus} IN ('invalid', 'conflict') THEN 0
+        WHEN ${schema.bridgeSyncItem.validationStatus} = 'valid' THEN 1
+        ELSE 2
+      END ASC
+    `;
     for (const b of batchRows) {
+      const fetchLimit = Math.max(
+        200,
+        Math.min(1000, b.quarantinedItems + b.conflictItems + 200),
+      );
       const items = await tx
         .select()
         .from(schema.bridgeSyncItem)
         .where(eq(schema.bridgeSyncItem.batchId, b.id))
-        .limit(200);
+        .orderBy(
+          flaggedFirstOrder,
+          asc(schema.bridgeSyncItem.createdAt),
+          asc(schema.bridgeSyncItem.id),
+        )
+        .limit(fetchLimit);
 
       const sumObj = (b.summary as Record<string, unknown>) ?? {};
       out.push({
@@ -226,4 +250,138 @@ export async function getBridgeDiagnostics(
       createdAt: e.createdAt.toISOString(),
     })),
   };
+}
+
+export interface BridgeBatchItemsPage {
+  batchId: string;
+  status: "all" | "invalid" | "valid" | "noop";
+  totalInFilter: number;
+  hasMore: boolean;
+  nextOffset: number;
+  counts: {
+    valid: number;
+    invalid: number;
+    conflict: number;
+    noop: number;
+    total: number;
+  };
+  items: BridgeBatchItemView[];
+}
+
+/**
+ * Fetches a paginated, filter-aware slice of staged items for a `bridge_sync_batch`
+ * so large batches (>200 rows) can always inspect every `needs_fix`, `valid`, or `all` row.
+ */
+export async function listBridgeBatchItems(input: {
+  companyId: string;
+  userId: string;
+  batchId: string;
+  status?: "all" | "invalid" | "valid" | "noop";
+  limit?: number;
+  offset?: number;
+  sql?: DbSql;
+}): Promise<BridgeBatchItemsPage> {
+  const sql = input.sql ?? createSql();
+  const statusFilter = input.status ?? "all";
+  const limit = Math.max(1, Math.min(500, input.limit ?? 100));
+  const offset = Math.max(0, input.offset ?? 0);
+
+  return withTenantTx(sql, input.companyId, input.userId, async (tx) => {
+    const [batch] = await tx
+      .select()
+      .from(schema.bridgeSyncBatch)
+      .where(
+        and(
+          eq(schema.bridgeSyncBatch.id, input.batchId),
+          eq(schema.bridgeSyncBatch.companyId, input.companyId),
+        ),
+      )
+      .limit(1);
+    if (!batch) {
+      throw new Error("Bridge batch not found.");
+    }
+
+    const whereCond =
+      statusFilter === "invalid"
+        ? and(
+            eq(schema.bridgeSyncItem.batchId, batch.id),
+            inArray(schema.bridgeSyncItem.validationStatus, [
+              "invalid",
+              "conflict",
+            ]),
+          )
+        : statusFilter === "valid"
+          ? and(
+              eq(schema.bridgeSyncItem.batchId, batch.id),
+              eq(schema.bridgeSyncItem.validationStatus, "valid"),
+            )
+          : statusFilter === "noop"
+            ? and(
+                eq(schema.bridgeSyncItem.batchId, batch.id),
+                eq(schema.bridgeSyncItem.validationStatus, "noop"),
+              )
+            : eq(schema.bridgeSyncItem.batchId, batch.id);
+
+    const flaggedFirstOrder = drizzleSql`
+      CASE
+        WHEN ${schema.bridgeSyncItem.validationStatus} IN ('invalid', 'conflict') THEN 0
+        WHEN ${schema.bridgeSyncItem.validationStatus} = 'valid' THEN 1
+        ELSE 2
+      END ASC
+    `;
+
+    const rows = await tx
+      .select()
+      .from(schema.bridgeSyncItem)
+      .where(whereCond)
+      .orderBy(
+        flaggedFirstOrder,
+        asc(schema.bridgeSyncItem.createdAt),
+        asc(schema.bridgeSyncItem.id),
+      )
+      .limit(limit + 1)
+      .offset(offset);
+
+    const hasMore = rows.length > limit;
+    const sliced = hasMore ? rows.slice(0, limit) : rows;
+
+    const invalidAndConflict = batch.quarantinedItems + batch.conflictItems;
+    const totalInFilter =
+      statusFilter === "invalid"
+        ? invalidAndConflict
+        : statusFilter === "valid"
+          ? batch.validItems
+          : statusFilter === "noop"
+            ? batch.noopItems
+            : batch.totalItems;
+
+    return {
+      batchId: batch.id,
+      status: statusFilter,
+      totalInFilter,
+      hasMore,
+      nextOffset: offset + sliced.length,
+      counts: {
+        valid: batch.validItems,
+        invalid: batch.quarantinedItems,
+        conflict: batch.conflictItems,
+        noop: batch.noopItems,
+        total: batch.totalItems,
+      },
+      items: sliced.map((i) => ({
+        id: i.id,
+        entityType: i.entityType,
+        tallyGuid: i.tallyGuid,
+        tallyAlterId: i.tallyAlterId,
+        sourceName: i.sourceName,
+        operation: i.operation,
+        validationStatus: i.validationStatus,
+        reasonCode: i.reasonCode,
+        reasonDetail: i.reasonDetail,
+        resolution: i.resolution,
+        amount: i.amount,
+        stagedPayload: (i.stagedPayload as Record<string, unknown>) ?? {},
+      })),
+    };
+  });
 }

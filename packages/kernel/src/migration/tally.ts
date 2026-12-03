@@ -876,12 +876,27 @@ function mapStockItem(node: XmlNode, name: string): StockItemRecord {
     : undefined;
 
   const isServiceByHsn = Boolean(hsn.hsnSac && /^99\d{2,6}$/.test(hsn.hsnSac));
+  const closingQtyNonZero = Boolean(
+    closingParsed && !new Decimal(closingParsed.quantity).isZero(),
+  );
+  const openingValNonZero = !new Decimal(openingValue).isZero();
+  const closingValNonZero = Boolean(
+    closingValue && !new Decimal(closingValue).isZero(),
+  );
+  // Rule A: Any physical unit or stock balance/movement -> ALWAYS Goods ('stock').
   const hasStockFootprint =
     Boolean(baseUnit) ||
+    Boolean(altUnit) ||
     !qtyDec.isZero() ||
+    openingValNonZero ||
+    closingQtyNonZero ||
+    closingValNonZero ||
     Boolean(openings && openings.length > 0);
-  const itemType: "stock" | "service" =
-    normSupply === "services" || isServiceByHsn || !hasStockFootprint
+  // Rule B/C/D: Explicit 'Services' supply or SAC 99xxxx without physical inventory -> Service;
+  // otherwise Tally StockItems default to Goods ('stock'), even when GSTTYPEOFSUPPLY is omitted.
+  const itemType: "stock" | "service" = hasStockFootprint
+    ? "stock"
+    : normSupply === "services" || isServiceByHsn
       ? "service"
       : "stock";
 

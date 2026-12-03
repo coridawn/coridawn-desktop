@@ -169,6 +169,7 @@ func (s *Server) handleExport(req string, faults FaultConfig) string {
 			`<STATENAME TYPE="String">` + xmlEsc(co.StateName) + `</STATENAME>` +
 			`<BOOKSFROM TYPE="Date">` + xmlEsc(co.BooksFrom) + `</BOOKSFROM>` +
 			`<STARTINGFROM TYPE="Date">` + xmlEsc(co.StartFrom) + `</STARTINGFROM>` +
+			`<LASTVOUCHERDATE TYPE="Date">` + xmlEsc(co.LastVoucherDate) + `</LASTVOUCHERDATE>` +
 			gstTag +
 			`<INCOMETAXNUMBER TYPE="String">` + xmlEsc(co.PAN) + `</INCOMETAXNUMBER>` +
 			`<BASECURRENCYNAME TYPE="String">` + xmlEsc(co.Currency) + `</BASECURRENCYNAME>` +

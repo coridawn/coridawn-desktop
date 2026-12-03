@@ -17,6 +17,7 @@ import {
   enqueueBridgeSyncJob,
   enqueueBridgeWritebackItem,
   getBridgeStatusSnapshot,
+  listBridgeBatchItems,
   updateBridgeSettings,
 } from "../bridge/index";
 import {
@@ -541,5 +542,96 @@ describe("Bridge Integrity Guardrails, AI Auditor & Bidirectional Round-Trip Par
     });
     expect(goodFix.validationStatus).toBe("valid");
     expect(goodFix.batchStatus).toBe("ready_for_approval");
+  }, 60_000);
+
+  it("prioritizes all needs_fix rows past row 200 and paginates large batches accurately", async () => {
+    const ledgers: string[] = [];
+    for (let i = 1; i <= 240; i++) {
+      ledgers.push(
+        `<LEDGER NAME="Valid Ledger ${i}"><NAME>Valid Ledger ${i}</NAME><PARENT>Sundry Debtors</PARENT><GUID>pg-v-${i}</GUID></LEDGER>`,
+      );
+    }
+    for (let j = 1; j <= 5; j++) {
+      // Negative opening qty forces validationStatus="invalid" past row 200
+      ledgers.push(
+        `<LEDGER NAME="Bad GST Ledger ${j}"><NAME>Bad GST Ledger ${j}</NAME><PARENT>Sundry Debtors</PARENT><GUID>pg-b-${j}</GUID><PARTYGSTIN>INVALIDGSTIN123</PARTYGSTIN></LEDGER>`,
+      );
+    }
+    const largeXml = `<ENVELOPE><BODY><DATA><COLLECTION>${ledgers.join("")}</COLLECTION></DATA></BODY></ENVELOPE>`;
+
+    const job = await enqueueBridgeSyncJob({
+      companyId,
+      userId,
+      role: "owner",
+      kind: "initial",
+      sql: appSql,
+    });
+    const staged = await completeBridgeSyncJob({
+      companyId,
+      userId,
+      jobId: job.jobId,
+      xmlBlobs: [{ entity: "account", xml: largeXml }],
+      sql: appSql,
+    });
+
+    expect(staged.totalItems).toBe(245);
+    expect(staged.quarantinedItems).toBe(5);
+    expect(staged.validItems).toBe(240);
+
+    // Status snapshot surfaces ALL 5 invalid rows first even though totalItems = 245 > 200
+    const snap = await getBridgeStatusSnapshot(companyId, userId, appSql);
+    const batch = snap.batches.find((b) => b.id === staged.batchId)!;
+    const snapInvalid = batch.items.filter(
+      (i) => i.validationStatus === "invalid",
+    );
+    expect(snapInvalid).toHaveLength(5);
+
+    // Dedicated paginated endpoint returns filtered invalid, valid, and multi-page all slices
+    const invalidPage = await listBridgeBatchItems({
+      companyId,
+      userId,
+      batchId: staged.batchId,
+      status: "invalid",
+      limit: 50,
+      offset: 0,
+      sql: appSql,
+    });
+    expect(invalidPage.totalInFilter).toBe(5);
+    expect(invalidPage.items).toHaveLength(5);
+    expect(invalidPage.hasMore).toBe(false);
+
+    const page1 = await listBridgeBatchItems({
+      companyId,
+      userId,
+      batchId: staged.batchId,
+      status: "all",
+      limit: 100,
+      offset: 0,
+      sql: appSql,
+    });
+    const page2 = await listBridgeBatchItems({
+      companyId,
+      userId,
+      batchId: staged.batchId,
+      status: "all",
+      limit: 100,
+      offset: page1.nextOffset,
+      sql: appSql,
+    });
+    const page3 = await listBridgeBatchItems({
+      companyId,
+      userId,
+      batchId: staged.batchId,
+      status: "all",
+      limit: 100,
+      offset: page2.nextOffset,
+      sql: appSql,
+    });
+    expect(page1.hasMore).toBe(true);
+    expect(page2.hasMore).toBe(true);
+    expect(page3.hasMore).toBe(false);
+    expect(page1.items.length + page2.items.length + page3.items.length).toBe(
+      245,
+    );
   }, 60_000);
 });

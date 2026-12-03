@@ -578,8 +578,7 @@ const ITEM_SELECT = sql`
            CASE
              WHEN (
                COALESCE(i.item_type, 'stock') = 'service'
-               OR COALESCE(i.hsn_sac, '') LIKE '99%'
-               OR (i.unit_id IS NULL AND COALESCE(BTRIM(i.base_unit), '') = '' AND COALESCE(i.opening_quantity, 0) = 0)
+               OR (i.item_type IS NULL AND COALESCE(i.hsn_sac, '') LIKE '99%' AND i.unit_id IS NULL AND COALESCE(BTRIM(i.base_unit), '') = '' AND COALESCE(i.opening_quantity, 0) = 0)
              )
                THEN 0::numeric
              WHEN COALESCE(sm.opening_movements, 0) > 0
@@ -592,8 +591,7 @@ const ITEM_SELECT = sql`
            CASE
              WHEN (
                COALESCE(i.item_type, 'stock') = 'service'
-               OR COALESCE(i.hsn_sac, '') LIKE '99%'
-               OR (i.unit_id IS NULL AND COALESCE(BTRIM(i.base_unit), '') = '' AND COALESCE(i.opening_quantity, 0) = 0)
+               OR (i.item_type IS NULL AND COALESCE(i.hsn_sac, '') LIKE '99%' AND i.unit_id IS NULL AND COALESCE(BTRIM(i.base_unit), '') = '' AND COALESCE(i.opening_quantity, 0) = 0)
              )
                THEN 0::numeric
              WHEN COALESCE(sm.opening_movements, 0) > 0

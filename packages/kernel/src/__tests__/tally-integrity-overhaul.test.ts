@@ -412,4 +412,47 @@ describe("TallyPrime Integrity Overhaul: Alt Units, HSN/GST, Inherited Tax, Stoc
     const delhi = costCentres.find((c) => c.name === "Delhi Hub");
     expect(delhi?.parent_id).not.toBeNull();
   }, 60_000);
+
+  it("never misclassifies physical goods as Service when GSTTYPEOFSUPPLY or BASEUNITS is omitted", () => {
+    const itemsXml = `<ENVELOPE><BODY><DATA><COLLECTION>
+      <STOCKITEM NAME="Tile Grout 50kg">
+        <NAME>Tile Grout 50kg</NAME>
+        <GUID>cls-1</GUID>
+        <BASEUNITS>kg</BASEUNITS>
+        <HSNDETAILS.LIST><APPLICABLEFROM>20250401</APPLICABLEFROM><HSNCODE>32141000</HSNCODE></HSNDETAILS.LIST>
+      </STOCKITEM>
+      <STOCKITEM NAME="Adhesive Tape 24mmx10mtr">
+        <NAME>Adhesive Tape 24mmx10mtr</NAME>
+        <GUID>cls-2</GUID>
+        <BASEUNITS>mtr</BASEUNITS>
+        <HSNCODE>39199090</HSNCODE>
+      </STOCKITEM>
+      <STOCKITEM NAME="Glass Cleaner 500ml Omitted SupplyAndUnit">
+        <NAME>Glass Cleaner 500ml Omitted SupplyAndUnit</NAME>
+        <GUID>cls-3</GUID>
+        <HSNCODE>3402</HSNCODE>
+      </STOCKITEM>
+      <STOCKITEM NAME="AMC Annual Service">
+        <NAME>AMC Annual Service</NAME>
+        <GUID>cls-4</GUID>
+        <GSTTYPEOFSUPPLY>Services</GSTTYPEOFSUPPLY>
+        <HSNCODE>998719</HSNCODE>
+      </STOCKITEM>
+    </COLLECTION></DATA></BODY></ENVELOPE>`;
+
+    const parsed = extractEntity(parseXml(itemsXml), "stock_item").records;
+    expect(parsed).toHaveLength(4);
+    const byName = new Map(
+      parsed.map((r) => {
+        const p = r.payload as Record<string, unknown>;
+        return [String(p.name), p];
+      }),
+    );
+    expect(byName.get("Tile Grout 50kg")?.itemType).toBe("stock");
+    expect(byName.get("Adhesive Tape 24mmx10mtr")?.itemType).toBe("stock");
+    expect(
+      byName.get("Glass Cleaner 500ml Omitted SupplyAndUnit")?.itemType,
+    ).toBe("stock");
+    expect(byName.get("AMC Annual Service")?.itemType).toBe("service");
+  });
 });
