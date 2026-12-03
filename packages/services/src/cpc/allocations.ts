@@ -843,7 +843,9 @@ async function computeAllocationPreviewInTx(
           JOIN account_group ag ON ag.id = a.account_group_id
           WHERE cca.company_id = ${scope.companyId}::uuid
             AND cca.cost_category_id = ${primaryCatId}::uuid
+            AND cca.superseded_by IS NULL
             AND v.status = 'posted'
+            AND v.is_cancelled = false
             AND v.date >= ${startDate}::date
             AND v.date <= ${endDate}::date
             AND cca.cost_centre_id IN (${sql.join(

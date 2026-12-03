@@ -49,6 +49,7 @@ import {
   type BatchExpiryRow,
 } from "@indisoftpro/services/stock";
 import { readGate, writeGate } from "@/lib/tenant-gate";
+import { validateDraftCpcBeforePostInTx } from "@indisoftpro/services";
 import {
   createDraftVoucher,
   updateDraftVoucher,
@@ -1623,6 +1624,7 @@ export async function postVoucherAction(
 
   try {
     const posted = await withTenantTx(dbSql, companyId, userId, async (tx) => {
+      await validateDraftCpcBeforePostInTx(tx, { companyId, userId }, voucherId);
       return postVoucher(tx, companyId, userId, voucherId);
     });
 

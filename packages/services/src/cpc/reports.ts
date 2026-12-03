@@ -2,6 +2,12 @@ import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 import { createSql, withTenantTx } from "@indisoftpro/db";
 import type { IsoDate, Money, ReportScope } from "@indisoftpro/contracts";
+import {
+  resolveEffectiveAnalysisMode,
+  type AccountGroupAnalysisNode,
+  type LedgerAnalysisConfig,
+} from "./derivation";
+import type { AnalysisMode } from "./types";
 import { paiseToMoney } from "./split-rounding";
 import {
   ensurePrimaryCategoryInTx,
@@ -169,6 +175,7 @@ interface MasterCostCentre {
   code: string | null;
   name: string;
   type: string;
+  path: string;
   depth: number;
   defaultProfitCentreId: string | null;
 }
@@ -179,6 +186,7 @@ interface MasterProfitCentre {
   code: string;
   name: string;
   isSystem: boolean;
+  path: string;
   depth: number;
 }
 
@@ -222,9 +230,11 @@ async function loadCpcReportSnapshotInTx(
     ccMasterRows,
     pcMasterRows,
     categoryRows,
+    allGroupRows,
     pnlAccountRows,
     postingRows,
     allocRows,
+    ccBudgetRows,
   ] = await Promise.all([
     tx.execute<{
       id: string;
@@ -233,10 +243,11 @@ async function loadCpcReportSnapshotInTx(
       code: string | null;
       name: string;
       type: string;
+      path: string;
       depth: number;
       default_profit_centre_id: string | null;
     }>(sql`
-      SELECT id::text, category_id::text, parent_id::text, code, name, type, depth,
+      SELECT id::text, category_id::text, parent_id::text, code, name, type, path, depth,
         default_profit_centre_id::text
       FROM cost_centre
       WHERE company_id = ${scope.companyId}::uuid
@@ -248,9 +259,10 @@ async function loadCpcReportSnapshotInTx(
       code: string;
       name: string;
       is_system: boolean;
+      path: string;
       depth: number;
     }>(sql`
-      SELECT id::text, parent_id::text, code, name, is_system, depth
+      SELECT id::text, parent_id::text, code, name, is_system, path, depth
       FROM profit_centre
       WHERE company_id = ${scope.companyId}::uuid
       ORDER BY is_system ASC, depth ASC, sort_order ASC, name ASC
@@ -261,12 +273,35 @@ async function loadCpcReportSnapshotInTx(
       ORDER BY is_primary DESC, sort_order ASC, name ASC
     `),
     tx.execute<{
+      id: string;
+      name: string;
+      parent_id: string | null;
+      nature: string;
+      reserved_key: string | null;
+      cost_centre_mode: string;
+      profit_centre_mode: string;
+      default_cost_centre_id: string | null;
+      default_profit_centre_id: string | null;
+    }>(sql`
+      SELECT id::text, name, parent_id::text, nature, reserved_key,
+        cost_centre_mode, profit_centre_mode,
+        default_cost_centre_id::text, default_profit_centre_id::text
+      FROM account_group
+      WHERE company_id = ${scope.companyId}::uuid
+    `),
+    tx.execute<{
       account_id: string;
       account_name: string;
       account_group_id: string;
       account_group_name: string;
       reserved_key: string | null;
       nature: string;
+      is_party: boolean;
+      is_system: boolean;
+      cost_centre_mode_override: string | null;
+      profit_centre_mode_override: string | null;
+      default_cost_centre_id: string | null;
+      default_profit_centre_id: string | null;
     }>(sql`
       SELECT
         a.id::text AS account_id,
@@ -274,7 +309,13 @@ async function loadCpcReportSnapshotInTx(
         g.id::text AS account_group_id,
         g.name AS account_group_name,
         g.reserved_key,
-        g.nature
+        g.nature,
+        a.is_party,
+        a.is_system,
+        a.cost_centre_mode_override,
+        a.profit_centre_mode_override,
+        a.default_cost_centre_id::text,
+        a.default_profit_centre_id::text
       FROM account a
       JOIN account_group g ON g.id = a.account_group_id AND g.company_id = a.company_id
       WHERE a.company_id = ${scope.companyId}::uuid
@@ -338,6 +379,17 @@ async function loadCpcReportSnapshotInTx(
         AND v.date >= ${fromDate}::date
         AND v.date <= ${toDate}::date
     `),
+    tx.execute<{ dimension_id: string; total_paise: string }>(sql`
+      SELECT
+        bl.dimension_id::text,
+        COALESCE(SUM(bl.total_paise), 0)::text AS total_paise
+      FROM budget_line bl
+      JOIN budget b ON b.id = bl.budget_id AND b.company_id = bl.company_id
+      WHERE bl.company_id = ${scope.companyId}::uuid
+        AND b.dimension = 'cost_centre'
+        AND b.status IN ('approved', 'locked')
+      GROUP BY bl.dimension_id
+    `),
   ]);
 
   let reclassRows: RawReclass[] = [];
@@ -376,6 +428,7 @@ async function loadCpcReportSnapshotInTx(
     code: c.code,
     name: c.name,
     type: c.type,
+    path: c.path,
     depth: c.depth,
     defaultProfitCentreId: c.default_profit_centre_id,
   }));
@@ -385,8 +438,30 @@ async function loadCpcReportSnapshotInTx(
     code: p.code,
     name: p.name,
     isSystem: p.is_system,
+    path: p.path,
     depth: p.depth,
   }));
+  const groupMap = new Map<string, AccountGroupAnalysisNode>(
+    allGroupRows.map((g) => [
+      g.id,
+      {
+        id: g.id,
+        name: g.name,
+        parentId: g.parent_id,
+        nature: g.nature,
+        reservedKey: g.reserved_key,
+        costCentreMode:
+          g.cost_centre_mode as AccountGroupAnalysisNode["costCentreMode"],
+        profitCentreMode:
+          g.profit_centre_mode as AccountGroupAnalysisNode["profitCentreMode"],
+        defaultCostCentreId: g.default_cost_centre_id,
+        defaultProfitCentreId: g.default_profit_centre_id,
+      },
+    ]),
+  );
+  const ccBudgetMap = new Map(
+    ccBudgetRows.map((r) => [r.dimension_id, Number(r.total_paise || 0)]),
+  );
   const pcSystemMap = new Map(profitCentres.map((p) => [p.id, p.isSystem]));
   const pnlAccountMap = new Map(pnlAccountRows.map((a) => [a.account_id, a]));
 
@@ -445,6 +520,9 @@ async function loadCpcReportSnapshotInTx(
     pcScope,
     costCentres,
     profitCentres,
+    groupMap,
+    pnlAccountMap,
+    ccBudgetMap,
     postings,
     allocs,
     reclassRows,
@@ -480,6 +558,7 @@ export async function getCostCentreSummaryReport(
     // Direct accumulations per CC
     const directDr = new Map<string, number>();
     const directCr = new Map<string, number>();
+    const directTxns = new Map<string, Set<string>>();
     const allocOffsetExpense = new Map<string, number>(); // + = allocated in (expense increase), - = allocated out
     const allocatedLineIds = new Set<string>();
 
@@ -489,6 +568,9 @@ export async function getCostCentreSummaryReport(
       if (!ccIdsSet.has(a.costCentreId)) continue;
       const p = postingMap.get(a.voucherLineId);
       if (!p) continue;
+      const tset = directTxns.get(a.costCentreId) ?? new Set<string>();
+      tset.add(p.voucherId);
+      directTxns.set(a.costCentreId, tset);
       const isCredit = p.signedPaise >= 0;
       if (isCredit) {
         directCr.set(
@@ -531,30 +613,35 @@ export async function getCostCentreSummaryReport(
     const rolledDr = new Map<string, number>();
     const rolledCr = new Map<string, number>();
     const rolledAlloc = new Map<string, number>();
+    const rolledTxns = new Map<string, Set<string>>();
 
     const computeRollup = (
       id: string,
-    ): { dr: number; cr: number; alloc: number } => {
+    ): { dr: number; cr: number; alloc: number; txns: Set<string> } => {
       if (rolledDr.has(id)) {
         return {
           dr: rolledDr.get(id)!,
           cr: rolledCr.get(id)!,
           alloc: rolledAlloc.get(id)!,
+          txns: rolledTxns.get(id)!,
         };
       }
       let dr = directDr.get(id) ?? 0;
       let cr = directCr.get(id) ?? 0;
       let alloc = allocOffsetExpense.get(id) ?? 0;
+      const txns = new Set<string>(directTxns.get(id) ?? []);
       for (const ch of childrenByParent.get(id) ?? []) {
         const sub = computeRollup(ch.id);
         dr += sub.dr;
         cr += sub.cr;
         alloc += sub.alloc;
+        for (const vid of sub.txns) txns.add(vid);
       }
       rolledDr.set(id, dr);
       rolledCr.set(id, cr);
       rolledAlloc.set(id, alloc);
-      return { dr, cr, alloc };
+      rolledTxns.set(id, txns);
+      return { dr, cr, alloc, txns };
     };
     for (const cc of ccList) computeRollup(cc.id);
 
@@ -575,20 +662,24 @@ export async function getCostCentreSummaryReport(
     let totalRootDr = 0;
     let totalRootCr = 0;
     let totalRootAlloc = 0;
+    const totalAllTxns = new Set<string>();
     for (const cc of ccList) {
       const isRoot = !cc.parentId || !ccIdsSet.has(cc.parentId);
       if (isRoot) {
         totalRootDr += rolledDr.get(cc.id) ?? 0;
         totalRootCr += rolledCr.get(cc.id) ?? 0;
         totalRootAlloc += rolledAlloc.get(cc.id) ?? 0;
+        for (const vid of rolledTxns.get(cc.id) ?? []) totalAllTxns.add(vid);
       }
     }
 
     let unallocDr = 0;
     let unallocCr = 0;
+    const unallocTxns = new Set<string>();
     if (!snap.ccScope.restricted && opts.includeUnassigned !== false) {
       for (const p of snap.postings) {
         if (!allocatedLineIds.has(p.lineId)) {
+          unallocTxns.add(p.voucherId);
           if (p.signedPaise >= 0) unallocCr += p.signedPaise;
           else unallocDr += -p.signedPaise;
         }
@@ -597,6 +688,13 @@ export async function getCostCentreSummaryReport(
 
     const totalNetExpense =
       totalRootDr - totalRootCr + unallocDr - unallocCr + totalRootAlloc;
+    const spendDenominator = Math.max(0, totalRootDr + unallocDr + totalRootAlloc);
+    let totalBudgetPaise = 0;
+    for (const cc of ccList) {
+      if (!cc.parentId || !ccIdsSet.has(cc.parentId)) {
+        totalBudgetPaise += snap.ccBudgetMap.get(cc.id) ?? 0;
+      }
+    }
 
     const rows: CpcGridRow[] = ordered.map((cc) => {
       const dDr = directDr.get(cc.id) ?? 0;
@@ -606,6 +704,14 @@ export async function getCostCentreSummaryReport(
       const allocShift = rolledAlloc.get(cc.id) ?? 0;
       const netCostPaise = rDr - rCr + allocShift;
       const netPnlPaise = -netCostPaise;
+      const grossExp = Math.max(0, rDr + allocShift);
+      const sharePct =
+        spendDenominator > 0
+          ? `${new Decimal(grossExp).div(spendDenominator).times(100).toFixed(1)}%`
+          : "0.0%";
+      const budgetPaise = snap.ccBudgetMap.get(cc.id) ?? 0;
+      const variancePaise = budgetPaise > 0 ? budgetPaise - netCostPaise : 0;
+      const txnCount = rolledTxns.get(cc.id)?.size ?? 0;
       return {
         id: cc.id,
         depth: cc.depth,
@@ -613,9 +719,15 @@ export async function getCostCentreSummaryReport(
         href: `/reports/cc-voucher-register?costCentreId=${cc.id}`,
         cells: {
           name: { text: `${"  ".repeat(Math.max(0, cc.depth - 1))}${cc.name}` },
+          expense: formatMoneyCell(rDr),
+          revenue: formatMoneyCell(rCr),
           directExpense: formatMoneyCell(dDr - dCr),
           allocatedOffset: formatMoneyCell(allocShift),
           rolledNetCost: formatMoneyCell(netCostPaise),
+          sharePercent: { text: sharePct },
+          budget: formatMoneyCell(budgetPaise),
+          variance: formatMoneyCell(variancePaise),
+          txnCount: { text: String(txnCount), value: String(txnCount) },
           rolledNetPnl: formatMoneyCell(netPnlPaise, true),
         },
       };
@@ -623,13 +735,26 @@ export async function getCostCentreSummaryReport(
 
     if (!snap.ccScope.restricted && (unallocDr > 0 || unallocCr > 0)) {
       const uNetCost = unallocDr - unallocCr;
+      const uSharePct =
+        spendDenominator > 0
+          ? `${new Decimal(unallocDr).div(spendDenominator).times(100).toFixed(1)}%`
+          : "0.0%";
       rows.push({
         id: "unallocated",
         cells: {
           name: { text: "Unallocated (P&L lines without Cost Centre)" },
+          expense: formatMoneyCell(unallocDr),
+          revenue: formatMoneyCell(unallocCr),
           directExpense: formatMoneyCell(uNetCost),
           allocatedOffset: formatMoneyCell(0),
           rolledNetCost: formatMoneyCell(uNetCost),
+          sharePercent: { text: uSharePct },
+          budget: formatMoneyCell(0),
+          variance: formatMoneyCell(0),
+          txnCount: {
+            text: String(unallocTxns.size),
+            value: String(unallocTxns.size),
+          },
           rolledNetPnl: formatMoneyCell(-uNetCost, true),
         },
       });
@@ -644,19 +769,36 @@ export async function getCostCentreSummaryReport(
       restrictedScope: snap.ccScope.restricted,
       columns: [
         { key: "name", label: "Cost Centre" },
+        { key: "expense", label: "Expense", numeric: true },
+        { key: "revenue", label: "Revenue", numeric: true },
         { key: "directExpense", label: "Direct Net Cost", numeric: true },
         { key: "allocatedOffset", label: "Cycle Allocations", numeric: true },
         { key: "rolledNetCost", label: "Total Net Cost", numeric: true },
+        { key: "sharePercent", label: "% Spend", numeric: true },
+        { key: "budget", label: "Budget", numeric: true },
+        { key: "variance", label: "Variance", numeric: true },
+        { key: "txnCount", label: "Txns", numeric: true },
         { key: "rolledNetPnl", label: "Net P&L Effect", numeric: true },
       ],
       rows,
       footer: {
         name: { text: "Total (Roots + Unallocated)" },
+        expense: formatMoneyCell(totalRootDr + unallocDr),
+        revenue: formatMoneyCell(totalRootCr + unallocCr),
         directExpense: formatMoneyCell(
           totalRootDr - totalRootCr + unallocDr - unallocCr,
         ),
         allocatedOffset: formatMoneyCell(totalRootAlloc),
         rolledNetCost: formatMoneyCell(grandNetCost),
+        sharePercent: { text: spendDenominator > 0 ? "100.0%" : "0.0%" },
+        budget: formatMoneyCell(totalBudgetPaise),
+        variance: formatMoneyCell(
+          totalBudgetPaise > 0 ? totalBudgetPaise - grandNetCost : 0,
+        ),
+        txnCount: {
+          text: String(totalAllTxns.size + unallocTxns.size),
+          value: String(totalAllTxns.size + unallocTxns.size),
+        },
         rolledNetPnl: formatMoneyCell(-grandNetCost),
       },
       stats: [
@@ -708,6 +850,18 @@ export async function getCostCentrePnlReport(
       };
     }
 
+    const targetCcSubtreeIds = targetCcId
+      ? new Set(
+          snap.costCentres
+            .filter(
+              (c) =>
+                allowedCc.has(c.id) &&
+                (c.id === targetCcId || c.path.includes(`/${targetCcId}/`)),
+            )
+            .map((c) => c.id),
+        )
+      : null;
+
     const postingMap = new Map(snap.postings.map((p) => [p.lineId, p]));
     const byKey = new Map<
       string,
@@ -723,7 +877,7 @@ export async function getCostCentrePnlReport(
     for (const a of snap.allocs) {
       if (a.costCategoryId !== catId) continue;
       if (!allowedCc.has(a.costCentreId)) continue;
-      if (targetCcId && a.costCentreId !== targetCcId) continue;
+      if (targetCcSubtreeIds && !targetCcSubtreeIds.has(a.costCentreId)) continue;
       const p = postingMap.get(a.voucherLineId);
       if (!p) continue;
       const key = `${p.nature}|${p.accountGroupId}|${p.accountId}`;
@@ -742,10 +896,10 @@ export async function getCostCentrePnlReport(
     // Add allocation cycle shift row if filtered/present
     let cycleShiftExpPaise = 0;
     for (const rc of snap.reclassRows) {
-      if (targetCcId) {
-        if (rc.fromCostCentreId === targetCcId)
+      if (targetCcSubtreeIds) {
+        if (targetCcSubtreeIds.has(rc.fromCostCentreId))
           cycleShiftExpPaise -= rc.amountPaise;
-        if (rc.toCostCentreId === targetCcId)
+        if (targetCcSubtreeIds.has(rc.toCostCentreId))
           cycleShiftExpPaise += rc.amountPaise;
       } else {
         if (allowedCc.has(rc.fromCostCentreId))
@@ -866,10 +1020,47 @@ export async function getCostCentreBreakupReport(
       matrix.set(p.accountGroupId, entry);
     }
 
-    const activeCcs = ccList.slice(0, 8);
+    const groupNameMap = new Map<string, string>();
+    for (const g of snap.groupMap.values()) {
+      groupNameMap.set(g.id, g.name);
+    }
+    for (const rc of snap.reclassRows) {
+      const grpId = rc.sourceAccountGroupId ?? "__cycle_alloc__";
+      const grpName = rc.sourceAccountGroupId
+        ? (groupNameMap.get(rc.sourceAccountGroupId) ?? "Allocated Overheads")
+        : "Allocated Overheads";
+      const entry = matrix.get(grpId) ?? {
+        groupId: grpId,
+        groupName: grpName,
+        totalPaise: 0,
+        byCc: new Map<string, number>(),
+      };
+      if (ccSet.has(rc.fromCostCentreId)) {
+        entry.totalPaise -= rc.amountPaise;
+        entry.byCc.set(
+          rc.fromCostCentreId,
+          (entry.byCc.get(rc.fromCostCentreId) ?? 0) - rc.amountPaise,
+        );
+      }
+      if (ccSet.has(rc.toCostCentreId)) {
+        entry.totalPaise += rc.amountPaise;
+        entry.byCc.set(
+          rc.toCostCentreId,
+          (entry.byCc.get(rc.toCostCentreId) ?? 0) + rc.amountPaise,
+        );
+      }
+      matrix.set(grpId, entry);
+    }
+
+    const activeCcs = ccList.slice(0, 10);
+    const overflowCcIds = new Set(ccList.slice(10).map((c) => c.id));
+    const hasOverflowCcs = overflowCcIds.size > 0;
     const columns: CpcGridColumn[] = [
       { key: "accountGroup", label: "Account Group" },
       ...activeCcs.map((c) => ({ key: c.id, label: c.name, numeric: true })),
+      ...(hasOverflowCcs
+        ? [{ key: "__other__", label: "Other Centres", numeric: true }]
+        : []),
       { key: "total", label: "Total", numeric: true },
     ];
 
@@ -880,6 +1071,7 @@ export async function getCostCentreBreakupReport(
       accountGroup: { text: "Total" },
     };
     const ccTotals = new Map<string, number>();
+    let otherTotal = 0;
     let grandTotal = 0;
 
     const rows: CpcGridRow[] = Array.from(matrix.values()).map((row) => {
@@ -893,11 +1085,22 @@ export async function getCostCentreBreakupReport(
         cells[cc.id] = formatMoneyCell(val);
         ccTotals.set(cc.id, (ccTotals.get(cc.id) ?? 0) + val);
       }
+      if (hasOverflowCcs) {
+        let otherVal = 0;
+        for (const oid of overflowCcIds) {
+          otherVal += row.byCc.get(oid) ?? 0;
+        }
+        cells.__other__ = formatMoneyCell(otherVal);
+        otherTotal += otherVal;
+      }
       return { id: row.groupId, cells };
     });
 
     for (const cc of activeCcs) {
       footer[cc.id] = formatMoneyCell(ccTotals.get(cc.id) ?? 0);
+    }
+    if (hasOverflowCcs) {
+      footer.__other__ = formatMoneyCell(otherTotal);
     }
     footer.total = formatMoneyCell(grandTotal);
 
@@ -1104,16 +1307,122 @@ export async function getProfitCentrePnlReport(
   const client = customClient ?? pgClient;
   return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
     const snap = await loadCpcReportSnapshotInTx(tx, scope, opts);
-    let buckets = computeProfitCentreStats(snap);
+    const allBuckets = computeProfitCentreStats(snap);
+    const bucketById = new Map(allBuckets.map((b) => [b.id, b]));
+    const pcMasterById = new Map(snap.profitCentres.map((p) => [p.id, p]));
+
+    const userPcs = snap.profitCentres.filter(
+      (p) =>
+        !p.isSystem &&
+        (!snap.pcScope.restricted || snap.pcScope.allowedIds.has(p.id)),
+    );
+    const userPcIds = new Set(userPcs.map((p) => p.id));
+
+    const childrenByParent = new Map<string, MasterProfitCentre[]>();
+    for (const pc of userPcs) {
+      if (pc.parentId && userPcIds.has(pc.parentId)) {
+        const arr = childrenByParent.get(pc.parentId) ?? [];
+        arr.push(pc);
+        childrenByParent.set(pc.parentId, arr);
+      }
+    }
+
+    type RolledPc = {
+      rev: number;
+      direct: number;
+      indirect: number;
+      alloc: number;
+    };
+    const rolledById = new Map<string, RolledPc>();
+    const roll = (id: string): RolledPc => {
+      if (rolledById.has(id)) return rolledById.get(id)!;
+      const b = bucketById.get(id);
+      let rev = b?.revenuePaise ?? 0;
+      let direct = b?.directCostPaise ?? 0;
+      let indirect = b?.indirectExpensePaise ?? 0;
+      let alloc = b?.allocatedOverheadPaise ?? 0;
+      for (const ch of childrenByParent.get(id) ?? []) {
+        const sub = roll(ch.id);
+        rev += sub.rev;
+        direct += sub.direct;
+        indirect += sub.indirect;
+        alloc += sub.alloc;
+      }
+      const res = { rev, direct, indirect, alloc };
+      rolledById.set(id, res);
+      return res;
+    };
+    for (const pc of userPcs) roll(pc.id);
+
+    const orderedUserPcs: MasterProfitCentre[] = [];
+    const visitPc = (parentId: string | null) => {
+      for (const pc of userPcs) {
+        const effParent =
+          pc.parentId && userPcIds.has(pc.parentId) ? pc.parentId : null;
+        if (effParent === parentId) {
+          orderedUserPcs.push(pc);
+          visitPc(pc.id);
+        }
+      }
+    };
+    visitPc(null);
+
+    const unallocBuckets = allBuckets.filter((b) => b.isSystem);
+    let displayPcs = orderedUserPcs;
+    let displayUnalloc = unallocBuckets;
     if (opts.profitCentreId) {
-      buckets = buckets.filter((b) => b.id === opts.profitCentreId);
+      displayPcs = orderedUserPcs.filter(
+        (p) =>
+          p.id === opts.profitCentreId ||
+          p.path.includes(`/${opts.profitCentreId}/`),
+      );
+      displayUnalloc = unallocBuckets.filter((b) => b.id === opts.profitCentreId);
     }
 
     let totRev = 0;
     let totDirect = 0;
     let totIndirect = 0;
     let totAlloc = 0;
-    const rows: CpcGridRow[] = buckets.map((b) => {
+    const rows: CpcGridRow[] = [];
+
+    for (const pc of displayPcs) {
+      const r = rolledById.get(pc.id)!;
+      const grossProfit = r.rev - r.direct;
+      const netProfit = grossProfit - r.indirect - r.alloc;
+      const marginPct =
+        r.rev > 0
+          ? `${new Decimal(netProfit).div(r.rev).times(100).toFixed(1)}%`
+          : "0.0%";
+      const isRootInSelection = opts.profitCentreId
+        ? pc.id === opts.profitCentreId
+        : !pc.parentId || !userPcIds.has(pc.parentId);
+      if (isRootInSelection) {
+        totRev += r.rev;
+        totDirect += r.direct;
+        totIndirect += r.indirect;
+        totAlloc += r.alloc;
+      }
+      rows.push({
+        id: pc.id,
+        depth: pc.depth,
+        parentId: pc.parentId,
+        href: `/reports/pc-breakup?profitCentreId=${pc.id}`,
+        cells: {
+          profitCentre: {
+            text: `${"  ".repeat(Math.max(0, pc.depth - 1))}${pc.name}`,
+          },
+          revenue: formatMoneyCell(r.rev),
+          directCost: formatMoneyCell(r.direct),
+          grossProfit: formatMoneyCell(grossProfit),
+          indirectExpense: formatMoneyCell(r.indirect),
+          allocatedOverhead: formatMoneyCell(r.alloc),
+          netProfit: formatMoneyCell(netProfit, true),
+          margin: { text: marginPct },
+        },
+      });
+    }
+
+    for (const b of displayUnalloc) {
       const grossProfit = b.revenuePaise - b.directCostPaise;
       const netProfit =
         grossProfit - b.indirectExpensePaise - b.allocatedOverheadPaise;
@@ -1125,8 +1434,11 @@ export async function getProfitCentrePnlReport(
       totDirect += b.directCostPaise;
       totIndirect += b.indirectExpensePaise;
       totAlloc += b.allocatedOverheadPaise;
-      return {
+      const pcMaster = pcMasterById.get(b.id);
+      rows.push({
         id: b.id,
+        depth: pcMaster?.depth ?? 1,
+        parentId: null,
         href: `/reports/pc-breakup?profitCentreId=${b.id}`,
         cells: {
           profitCentre: { text: b.name },
@@ -1138,8 +1450,8 @@ export async function getProfitCentrePnlReport(
           netProfit: formatMoneyCell(netProfit, true),
           margin: { text: marginPct },
         },
-      };
-    });
+      });
+    }
 
     const grandGross = totRev - totDirect;
     const grandNet = grandGross - totIndirect - totAlloc;
@@ -1243,6 +1555,38 @@ export async function getProfitCentreBreakupReport(
       netTotal += p.signedPaise;
     }
 
+    const ccById = new Map(snap.costCentres.map((c) => [c.id, c]));
+    for (const rc of snap.reclassRows) {
+      const fromPcId =
+        ccById.get(rc.fromCostCentreId)?.defaultProfitCentreId ??
+        snap.unassignedPcId;
+      const toPcId =
+        ccById.get(rc.toCostCentreId)?.defaultProfitCentreId ??
+        snap.unassignedPcId;
+      const grpName = rc.sourceAccountGroupId
+        ? (snap.groupMap.get(rc.sourceAccountGroupId)?.name ??
+          "Allocated Overheads")
+        : "Allocated Overheads";
+      const grpId = rc.sourceAccountGroupId ?? "__cycle_alloc__";
+      const applyShift = (pcId: string, deltaSignedPaise: number) => {
+        if (!allowedPc.has(pcId)) return;
+        if (opts.profitCentreId && pcId !== opts.profitCentreId) return;
+        const pcName = pcMap.get(pcId)?.name ?? "Profit Centre";
+        const key = `${pcId}|${grpId}`;
+        const cur = byKey.get(key) ?? {
+          pcName,
+          nature: "expense",
+          groupName: grpName,
+          paise: 0,
+        };
+        cur.paise += deltaSignedPaise;
+        byKey.set(key, cur);
+        netTotal += deltaSignedPaise;
+      };
+      applyShift(fromPcId, rc.amountPaise); // expense removed => +P&L
+      applyShift(toPcId, -rc.amountPaise); // expense added => -P&L
+    }
+
     const rows: CpcGridRow[] = Array.from(byKey.entries()).map(([id, v]) => ({
       id,
       group: v.pcName,
@@ -1279,7 +1623,7 @@ export async function getProfitCentreBreakupReport(
   });
 }
 
-/** 8. Profit Centre x Cost Centre Matrix */
+/** 8. Profit Centre x Cost Centre Matrix (True Cross-Tab) */
 export async function getProfitCentreCostCentreMatrixReport(
   scope: ReportScope,
   opts: CpcReportOptions = {},
@@ -1290,22 +1634,34 @@ export async function getProfitCentreCostCentreMatrixReport(
     const snap = await loadCpcReportSnapshotInTx(tx, scope, opts);
     const catId = opts.costCategoryId ?? snap.primaryCatId;
     const postingMap = new Map(snap.postings.map((p) => [p.lineId, p]));
-    const ccMap = new Map(snap.costCentres.map((c) => [c.id, c]));
-    const pcMap = new Map(snap.profitCentres.map((p) => [p.id, p]));
+    const ccList = snap.costCentres.filter(
+      (c) =>
+        c.categoryId === catId &&
+        (!snap.ccScope.restricted || snap.ccScope.allowedIds.has(c.id)),
+    );
+    const ccMap = new Map(ccList.map((c) => [c.id, c]));
 
-    const cellMap = new Map<
-      string,
-      { ccName: string; pcName: string; paise: number }
-    >();
+    const userPcs = snap.profitCentres.filter(
+      (p) =>
+        !p.isSystem &&
+        (!snap.pcScope.restricted || snap.pcScope.allowedIds.has(p.id)),
+    );
+
+    const matrix = new Map<string, Map<string, number>>();
+    let hasUnallocatedPcCol = false;
     let totPaise = 0;
+
+    const addCell = (ccId: string, pcKey: string, signedPaise: number) => {
+      if (!ccMap.has(ccId)) return;
+      const row = matrix.get(ccId) ?? new Map<string, number>();
+      row.set(pcKey, (row.get(pcKey) ?? 0) + signedPaise);
+      matrix.set(ccId, row);
+      totPaise += signedPaise;
+    };
 
     for (const a of snap.allocs) {
       if (a.costCategoryId !== catId) continue;
-      if (
-        snap.ccScope.restricted &&
-        !snap.ccScope.allowedIds.has(a.costCentreId)
-      )
-        continue;
+      if (!ccMap.has(a.costCentreId)) continue;
       const p = postingMap.get(a.voucherLineId);
       if (!p) continue;
       if (
@@ -1315,48 +1671,90 @@ export async function getProfitCentreCostCentreMatrixReport(
       ) {
         continue;
       }
-      const pcId = p.profitCentreId ?? "__null__";
-      const key = `${a.costCentreId}|${pcId}`;
-      const cur = cellMap.get(key) ?? {
-        ccName: ccMap.get(a.costCentreId)?.name ?? "Cost Centre",
-        pcName: p.profitCentreId
-          ? (pcMap.get(p.profitCentreId)?.name ?? "Unassigned")
-          : "Unallocated",
-        paise: 0,
-      };
+      const isUserPc = Boolean(p.profitCentreId && !p.isSystemPc);
+      const pcKey = isUserPc ? p.profitCentreId! : "__unallocated__";
+      if (!isUserPc) hasUnallocatedPcCol = true;
       const signed = p.signedPaise >= 0 ? a.amountPaise : -a.amountPaise;
-      cur.paise += signed;
-      totPaise += signed;
-      cellMap.set(key, cur);
+      addCell(a.costCentreId, pcKey, signed);
     }
 
-    const rows: CpcGridRow[] = Array.from(cellMap.entries()).map(([id, v]) => ({
-      id,
-      cells: {
-        costCentre: { text: v.ccName },
-        profitCentre: { text: v.pcName },
-        netAmount: formatMoneyCell(v.paise, true),
-      },
-    }));
+    for (const rc of snap.reclassRows) {
+      const fromPc = ccMap.get(rc.fromCostCentreId)?.defaultProfitCentreId;
+      const toPc = ccMap.get(rc.toCostCentreId)?.defaultProfitCentreId;
+      const fromKey = fromPc && userPcs.some((p) => p.id === fromPc) ? fromPc : "__unallocated__";
+      const toKey = toPc && userPcs.some((p) => p.id === toPc) ? toPc : "__unallocated__";
+      if (fromKey === "__unallocated__" || toKey === "__unallocated__") {
+        hasUnallocatedPcCol = true;
+      }
+      if (ccMap.has(rc.fromCostCentreId)) {
+        addCell(rc.fromCostCentreId, fromKey, rc.amountPaise); // expense moved out
+      }
+      if (ccMap.has(rc.toCostCentreId)) {
+        addCell(rc.toCostCentreId, toKey, -rc.amountPaise); // expense moved in
+      }
+    }
+
+    const pcCols = [
+      ...userPcs.map((p) => ({ key: p.id, label: p.name })),
+      ...(hasUnallocatedPcCol
+        ? [{ key: "__unallocated__", label: "Unallocated" }]
+        : []),
+    ];
+
+    const colTotals = new Map<string, number>();
+    const rows: CpcGridRow[] = [];
+
+    for (const cc of ccList) {
+      const cellMap = matrix.get(cc.id);
+      if (!cellMap && ccList.length > 25) continue;
+      const cells: CpcGridRow["cells"] = {
+        costCentre: { text: `${"  ".repeat(Math.max(0, cc.depth - 1))}${cc.name}` },
+      };
+      let rowTotal = 0;
+      for (const col of pcCols) {
+        const val = cellMap?.get(col.key) ?? 0;
+        cells[col.key] = formatMoneyCell(val);
+        colTotals.set(col.key, (colTotals.get(col.key) ?? 0) + val);
+        rowTotal += val;
+      }
+      cells.rowTotal = formatMoneyCell(rowTotal, true);
+      rows.push({
+        id: cc.id,
+        depth: cc.depth,
+        parentId: cc.parentId,
+        cells,
+      });
+    }
+
+    const footer: Record<
+      string,
+      { text: string; value?: string; paise?: number }
+    > = {
+      costCentre: { text: "Column Total" },
+    };
+    for (const col of pcCols) {
+      footer[col.key] = formatMoneyCell(colTotals.get(col.key) ?? 0);
+    }
+    footer.rowTotal = formatMoneyCell(totPaise);
 
     return {
       reportId: "pc-cc-cross",
-      title: "Profit Centre x Cost Centre Matrix",
-      subtitle: `${snap.fromDate} to ${snap.toDate}`,
+      title: "Cost Centre x Profit Centre Allocation Matrix",
+      subtitle: `${snap.fromDate} to ${snap.toDate} (${snap.allocationMode === "post_allocation" ? "Post-allocation" : "Pre-allocation"})`,
       allocationMode: snap.allocationMode,
       restrictedScope: snap.ccScope.restricted || snap.pcScope.restricted,
       columns: [
         { key: "costCentre", label: "Cost Centre" },
-        { key: "profitCentre", label: "Profit Centre" },
-        { key: "netAmount", label: "Net P&L Effect", numeric: true },
+        ...pcCols.map((c) => ({ key: c.key, label: c.label, numeric: true })),
+        { key: "rowTotal", label: "Row Total", numeric: true },
       ],
       rows,
-      footer: {
-        costCentre: { text: "Total" },
-        profitCentre: { text: "" },
-        netAmount: formatMoneyCell(totPaise),
-      },
-      stats: [{ label: "Allocated Total", value: paiseToMoney(totPaise) }],
+      footer,
+      stats: [
+        { label: "Cost Centres", value: String(rows.length) },
+        { label: "Profit Centres", value: String(userPcs.length) },
+        { label: "Allocated Total", value: paiseToMoney(totPaise) },
+      ],
       notice: null,
     };
   });
@@ -1383,12 +1781,47 @@ export async function getUnallocatedExceptionsReport(
     let unallocPaise = 0;
 
     for (const p of snap.postings) {
-      const missingCc =
-        snap.settings.trackCostCentres && !allocatedLines.has(p.lineId);
-      const missingPc =
-        snap.settings.trackProfitCentres && (!p.profitCentreId || p.isSystemPc);
-      if (!missingCc && !missingPc) continue;
       if (applyFrom && p.date < applyFrom) continue;
+      if (
+        snap.pcScope.restricted &&
+        p.profitCentreId &&
+        !snap.pcScope.allowedIds.has(p.profitCentreId)
+      ) {
+        continue;
+      }
+      const acctMeta = snap.pnlAccountMap.get(p.accountId);
+      const eff = acctMeta
+        ? resolveEffectiveAnalysisMode(
+            {
+              accountId: acctMeta.account_id,
+              accountName: acctMeta.account_name,
+              accountGroupId: acctMeta.account_group_id,
+              nature: acctMeta.nature,
+              isParty: acctMeta.is_party,
+              isSystem: acctMeta.is_system,
+              costCentreModeOverride:
+                (acctMeta.cost_centre_mode_override as AnalysisMode | null) ??
+                null,
+              profitCentreModeOverride:
+                (acctMeta.profit_centre_mode_override as AnalysisMode | null) ??
+                null,
+              defaultCostCentreId: acctMeta.default_cost_centre_id,
+              defaultProfitCentreId: acctMeta.default_profit_centre_id,
+            },
+            snap.groupMap,
+          )
+        : null;
+      if (eff?.isControlLedger) continue;
+
+      const missingCc =
+        snap.settings.trackCostCentres &&
+        (eff ? eff.costCentreMode !== "none" : true) &&
+        !allocatedLines.has(p.lineId);
+      const missingPc =
+        snap.settings.trackProfitCentres &&
+        (eff ? eff.profitCentreMode !== "none" : true) &&
+        (!p.profitCentreId || p.isSystemPc);
+      if (!missingCc && !missingPc) continue;
       const absPaise = Math.abs(p.signedPaise);
       unallocPaise += absPaise;
       rows.push({
@@ -1416,7 +1849,7 @@ export async function getUnallocatedExceptionsReport(
       title: "Unallocated Entries & Exceptions",
       subtitle: `${snap.fromDate} to ${snap.toDate}`,
       allocationMode: snap.allocationMode,
-      restrictedScope: false,
+      restrictedScope: snap.ccScope.restricted || snap.pcScope.restricted,
       columns: [
         { key: "date", label: "Date" },
         { key: "voucherNumber", label: "Voucher #" },
@@ -1526,10 +1959,21 @@ export async function verifyCpcGlReconciliation(
       reconciled: pcDiffPaise === 0,
     });
 
-    // Allocation cycle zero-net check: +to -from === 0
-    let cycleNetPaise = 0;
+    // Allocation cycle zero-net check: SUM(+to -from across all centres) === 0
+    const deltaByCc = new Map<string, number>();
     for (const rc of snap.reclassRows) {
-      cycleNetPaise += rc.amountPaise - rc.amountPaise;
+      deltaByCc.set(
+        rc.fromCostCentreId,
+        (deltaByCc.get(rc.fromCostCentreId) ?? 0) - rc.amountPaise,
+      );
+      deltaByCc.set(
+        rc.toCostCentreId,
+        (deltaByCc.get(rc.toCostCentreId) ?? 0) + rc.amountPaise,
+      );
+    }
+    let cycleNetPaise = 0;
+    for (const d of deltaByCc.values()) {
+      cycleNetPaise += d;
     }
 
     const reconciled = checks.every((c) => c.reconciled) && cycleNetPaise === 0;
@@ -1764,5 +2208,125 @@ export async function getCpcDashboardWidgets(
           }
         : null,
     };
+  });
+}
+
+export interface CostCentreDrilldownRow {
+  voucherId: string;
+  voucherLineId: string;
+  voucherNumber: string;
+  voucherType: string;
+  date: IsoDate;
+  partyName: string | null;
+  ledgerName: string;
+  costCentreName: string;
+  profitCentreName: string | null;
+  sharePercent: string;
+  amount: Money;
+  amountPaise: number;
+  isCredit: boolean;
+}
+
+/**
+ * Returns underlying Vouchers & Purchase Bills for a Cost Centre (rolling up descendants),
+ * or unallocated lines when costCentreId === "unallocated".
+ */
+export async function getCostCentreDrilldownVouchers(
+  scope: ReportScope,
+  opts: {
+    costCentreId: string;
+    fromDate?: IsoDate;
+    toDate?: IsoDate;
+    costCategoryId?: string | null;
+    limit?: number;
+  },
+  customClient?: Sql,
+): Promise<CostCentreDrilldownRow[]> {
+  const client = customClient ?? pgClient;
+  const limit = Math.min(Math.max(opts.limit ?? 100, 1), 500);
+  return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
+    const snap = await loadCpcReportSnapshotInTx(tx, scope, {
+      fromDate: opts.fromDate,
+      toDate: opts.toDate,
+      costCategoryId: opts.costCategoryId,
+    });
+    const catId = opts.costCategoryId ?? snap.primaryCatId;
+    const postingMap = new Map(snap.postings.map((p) => [p.lineId, p]));
+    const ccMap = new Map(snap.costCentres.map((c) => [c.id, c]));
+    const pcMap = new Map(snap.profitCentres.map((p) => [p.id, p]));
+
+    if (opts.costCentreId === "unallocated") {
+      if (snap.ccScope.restricted) return [];
+      const allocatedLineIds = new Set(
+        snap.allocs
+          .filter((a) => a.costCategoryId === catId)
+          .map((a) => a.voucherLineId),
+      );
+      const out: CostCentreDrilldownRow[] = [];
+      for (const p of snap.postings) {
+        if (allocatedLineIds.has(p.lineId)) continue;
+        const absPaise = Math.abs(p.signedPaise);
+        out.push({
+          voucherId: p.voucherId,
+          voucherLineId: p.lineId,
+          voucherNumber: p.voucherNumber,
+          voucherType: p.voucherType,
+          date: p.date as IsoDate,
+          partyName: p.partyName,
+          ledgerName: p.ledgerName,
+          costCentreName: "Unallocated",
+          profitCentreName:
+            p.profitCentreId && !p.isSystemPc
+              ? (pcMap.get(p.profitCentreId)?.name ?? null)
+              : null,
+          sharePercent: "100.00",
+          amount: paiseToMoney(absPaise),
+          amountPaise: absPaise,
+          isCredit: p.signedPaise >= 0,
+        });
+        if (out.length >= limit) break;
+      }
+      return out;
+    }
+
+    const subtreeIds = new Set(
+      snap.costCentres
+        .filter(
+          (c) =>
+            (c.id === opts.costCentreId ||
+              c.path.includes(`/${opts.costCentreId}/`)) &&
+            (!snap.ccScope.restricted || snap.ccScope.allowedIds.has(c.id)),
+        )
+        .map((c) => c.id),
+    );
+    if (subtreeIds.size === 0) return [];
+
+    const out: CostCentreDrilldownRow[] = [];
+    for (const a of snap.allocs) {
+      if (a.costCategoryId !== catId) continue;
+      if (!subtreeIds.has(a.costCentreId)) continue;
+      const p = postingMap.get(a.voucherLineId);
+      if (!p) continue;
+      out.push({
+        voucherId: p.voucherId,
+        voucherLineId: p.lineId,
+        voucherNumber: p.voucherNumber,
+        voucherType: p.voucherType,
+        date: p.date as IsoDate,
+        partyName: p.partyName,
+        ledgerName: p.ledgerName,
+        costCentreName: ccMap.get(a.costCentreId)?.name ?? "Cost Centre",
+        profitCentreName:
+          p.profitCentreId && !p.isSystemPc
+            ? (pcMap.get(p.profitCentreId)?.name ?? null)
+            : null,
+        sharePercent: Number(a.sharePercent).toFixed(2),
+        amount: paiseToMoney(a.amountPaise),
+        amountPaise: a.amountPaise,
+        isCredit: p.signedPaise >= 0,
+      });
+      if (out.length >= limit) break;
+    }
+    return out;
   });
 }

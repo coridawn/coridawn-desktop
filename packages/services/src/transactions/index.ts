@@ -1099,12 +1099,13 @@ export function createTransactionService(deps?: {
           name: string;
           parent_id: string | null;
           nature: string;
+          reserved_key: string | null;
           cost_centre_mode: string;
           profit_centre_mode: string;
           default_cost_centre_id: string | null;
           default_profit_centre_id: string | null;
         }>(sql`
-          SELECT id::text, name, parent_id::text, nature,
+          SELECT id::text, name, parent_id::text, nature, reserved_key,
             cost_centre_mode, profit_centre_mode,
             default_cost_centre_id::text, default_profit_centre_id::text
           FROM account_group
@@ -1190,6 +1191,7 @@ export function createTransactionService(deps?: {
           name: g.name,
           parentId: g.parent_id,
           nature: g.nature,
+          reservedKey: g.reserved_key,
           costCentreMode:
             g.cost_centre_mode as AccountGroupAnalysisNode["costCentreMode"],
           profitCentreMode:
@@ -1746,8 +1748,10 @@ export function createTransactionService(deps?: {
           WHERE vl.company_id = ${scope.companyId}::uuid
             AND vl.voucher_id = ${origId}::uuid
             AND vl.is_party = false
-            AND a.is_system = false
+            AND a.is_party = false
             AND g.nature IN ('income', 'expense')
+            AND COALESCE(g.reserved_key, '') <> 'duties_taxes'
+            AND lower(a.name) NOT IN ('round off', 'opening balance difference', 'profit & loss a/c')
           ORDER BY vl.created_at ASC
         `);
 
@@ -3364,12 +3368,20 @@ export function createTransactionService(deps?: {
         scope.userId,
         (tx) => accounts(tx, scope.companyId),
       );
-      const submission = resolveDefaultParty(preparedSubmission, list);
+      const resolvedPartySubmission = resolveDefaultParty(
+        preparedSubmission,
+        list,
+      );
       return withTenantTx(
         pgClient,
         scope.companyId,
         scope.userId,
         async (tx) => {
+          const submission = await inheritLinkedDocumentAnalysisInTx(
+            tx,
+            scope,
+            resolvedPartySubmission,
+          );
           const tax = await computeTaxFor(tx, scope, submission, list);
           const posting = buildFlowLines(
             buildArgs(scope, submission, list, tax),

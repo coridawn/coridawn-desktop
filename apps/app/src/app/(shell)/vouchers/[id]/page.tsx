@@ -57,11 +57,19 @@ async function VoucherDetailContent({
     getTaxRatesAction(),
     getCompanyInvoiceProfileAction(),
   ]);
-  const { voucher, lines, stockLines, billAllocations } = data;
+  const {
+    voucher,
+    lines,
+    stockLines,
+    billAllocations,
+    costCentreAllocations,
+    profitCentreNamesById,
+  } = data;
   const accounts = accRes.ok ? accRes.data : [];
   const stockItems = invRes.ok ? invRes.data.stockItems : [];
   const godowns = invRes.ok ? invRes.data.godowns : [];
   const units = invRes.ok ? (invRes.data.units ?? []) : [];
+  const stockGroups = invRes.ok ? (invRes.data.stockGroups ?? []) : [];
   const multiGodownEnabled = invRes.ok
     ? invRes.data.multiGodownEnabled
     : undefined;
@@ -144,11 +152,14 @@ async function VoucherDetailContent({
       lines={lines}
       stockLines={stockLines}
       billAllocations={billAllocations}
+      costCentreAllocations={costCentreAllocations}
+      profitCentreNamesById={profitCentreNamesById}
       accounts={accounts}
       flowAccounts={flowAccounts}
       stockItems={stockItems}
       godowns={godowns}
       units={units}
+      stockGroups={stockGroups}
       multiGodownEnabled={multiGodownEnabled}
       taxRates={taxRates}
       companyProfile={companyProfile}

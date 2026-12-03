@@ -85,6 +85,7 @@ interface VoucherDetailClientProps extends VoucherDetail {
   stockItems: InventoryMasters["stockItems"];
   godowns: InventoryMasters["godowns"];
   units?: InventoryMasters["units"];
+  stockGroups?: InventoryMasters["stockGroups"];
   multiGodownEnabled?: boolean;
   taxRates?: TaxRateOption[];
   companyProfile?: CompanyInvoiceProfile;
@@ -134,6 +135,7 @@ export function VoucherDetailClient({
   stockItems,
   godowns,
   units = [],
+  stockGroups = [],
   multiGodownEnabled,
   taxRates = [],
   companyProfile,
@@ -273,6 +275,7 @@ export function VoucherDetailClient({
             stockItems={stockItems}
             godowns={godowns}
             units={units}
+            stockGroups={stockGroups}
             multiGodownEnabled={multiGodownEnabled}
             taxRates={taxRates}
             companyProfile={companyProfile}
@@ -326,6 +329,7 @@ export function VoucherDetailClient({
             stockItems={stockItems}
             godowns={godowns}
             units={units}
+            stockGroups={stockGroups}
             multiGodownEnabled={multiGodownEnabled}
             taxRates={taxRates}
             companyProfile={companyProfile}

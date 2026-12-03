@@ -44,11 +44,104 @@ import {
   evaluateBudgetControlInTx,
   type BudgetControlEntry,
 } from "../cpc/budgets";
+import { isCentreSelectableOnDate } from "../cpc/derivation";
 import {
   moneyToPaise,
   splitAmountPaise,
   splitByPercentPaise,
 } from "../cpc/split-rounding";
+
+async function validateProcurementCpcInTx(
+  tx: Tx,
+  companyId: string,
+  postingDate: string,
+  headerCcId: string | null | undefined,
+  headerPcId: string | null | undefined,
+  lines: Array<{
+    costCentreId?: string | null;
+    profitCentreId?: string | null;
+    allocationsJson?: unknown;
+  }>,
+): Promise<void> {
+  const ccIds = new Set<string>();
+  const pcIds = new Set<string>();
+  if (headerCcId) ccIds.add(headerCcId);
+  if (headerPcId) pcIds.add(headerPcId);
+  for (const l of lines) {
+    if (l.costCentreId) ccIds.add(l.costCentreId);
+    if (l.profitCentreId) pcIds.add(l.profitCentreId);
+    if (Array.isArray(l.allocationsJson)) {
+      for (const raw of l.allocationsJson) {
+        const obj = raw as { costCentreId?: string | null };
+        if (obj?.costCentreId) ccIds.add(obj.costCentreId);
+      }
+    }
+  }
+  if (ccIds.size > 0) {
+    const ccList = Array.from(ccIds);
+    const rows = await tx.execute<{
+      id: string;
+      name: string;
+      status: string;
+      valid_from: string | null;
+      valid_to: string | null;
+    }>(sql`
+      SELECT id::text, name, status, valid_from::text, valid_to::text
+      FROM cost_centre
+      WHERE company_id = ${companyId}::uuid
+        AND id IN (${sql.join(ccList.map((id) => sql`${id}::uuid`), sql`, `)})
+    `);
+    const map = new Map(rows.map((r) => [r.id, r]));
+    for (const id of ccList) {
+      const cc = map.get(id);
+      if (!cc) {
+        throw new Error("Selected cost centre does not belong to this company.");
+      }
+      const sel = isCentreSelectableOnDate(
+        { status: cc.status, validFrom: cc.valid_from, validTo: cc.valid_to },
+        postingDate,
+      );
+      if (!sel.selectable) {
+        throw new Error(`${cc.name}: ${sel.reason ?? "Cannot use cost centre on this date."}`);
+      }
+    }
+  }
+  if (pcIds.size > 0) {
+    const pcList = Array.from(pcIds);
+    const rows = await tx.execute<{
+      id: string;
+      name: string;
+      status: string;
+      valid_from: string | null;
+      valid_to: string | null;
+      is_system: boolean;
+    }>(sql`
+      SELECT id::text, name, status, valid_from::text, valid_to::text, is_system
+      FROM profit_centre
+      WHERE company_id = ${companyId}::uuid
+        AND id IN (${sql.join(pcList.map((id) => sql`${id}::uuid`), sql`, `)})
+    `);
+    const map = new Map(rows.map((r) => [r.id, r]));
+    for (const id of pcList) {
+      const pc = map.get(id);
+      if (!pc) {
+        throw new Error("Selected profit centre does not belong to this company.");
+      }
+      const sel = isCentreSelectableOnDate(
+        {
+          status: pc.status,
+          validFrom: pc.valid_from,
+          validTo: pc.valid_to,
+          isSystem: pc.is_system,
+        },
+        postingDate,
+      );
+      if (!sel.selectable) {
+        throw new Error(`${pc.name}: ${sel.reason ?? "Cannot use profit centre on this date."}`);
+      }
+    }
+  }
+}
 
 export * from "./types";
 export * from "./reports";
@@ -833,6 +926,18 @@ export async function createPurchaseOrder(
       }
 
       let warnings: string[] = [];
+      await validateProcurementCpcInTx(
+        tx,
+        scope.companyId,
+        poDate,
+        input.costCentreId ?? null,
+        input.profitCentreId ?? null,
+        computedLines.map((l) => ({
+          costCentreId: l.raw.costCentreId ?? null,
+          profitCentreId: l.raw.profitCentreId ?? null,
+          allocationsJson: l.raw.allocationsJson ?? null,
+        })),
+      );
       if (status !== "draft") {
         const budgetEval = await evaluateBudgetControlInTx(tx, scope, {
           postingDate: poDate,
@@ -1120,6 +1225,19 @@ export async function updatePurchaseOrder(
         );
       }
     }
+
+    await validateProcurementCpcInTx(
+      tx,
+      scope.companyId,
+      poDate,
+      input.costCentreId ?? existing.costCentreId ?? null,
+      input.profitCentreId ?? existing.profitCentreId ?? null,
+      computedLines.map((l) => ({
+        costCentreId: l.raw.costCentreId ?? null,
+        profitCentreId: l.raw.profitCentreId ?? null,
+        allocationsJson: l.raw.allocationsJson ?? null,
+      })),
+    );
 
     if (nextStatus !== "draft") {
       const budgetEval = await evaluateBudgetControlInTx(tx, scope, {
@@ -2086,6 +2204,18 @@ export async function createGrn(
         (primaryPoId
           ? (poAnalysisMap.get(primaryPoId)?.profitCentreId ?? null)
           : null);
+      await validateProcurementCpcInTx(
+        tx,
+        scope.companyId,
+        grnDate,
+        resolvedHeaderCostCentreId,
+        resolvedHeaderProfitCentreId,
+        validatedLines.map((l) => ({
+          costCentreId: l.targetCostCentreId,
+          profitCentreId: l.targetProfitCentreId,
+          allocationsJson: l.targetAllocationsJson,
+        })),
+      );
       const status: GrnStatus = input.saveAsDraft ? "draft" : "posted";
       const grnNumber =
         input.grnNumber?.trim() ||

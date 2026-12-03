@@ -26,6 +26,8 @@ import {
   type AnalysisMode,
   type ShareBasis,
 } from "./types";
+import { evaluateBudgetControlInTx } from "./budgets";
+import { moneyToPaise } from "./split-rounding";
 
 type Sql = ReturnType<typeof createSql>;
 const pgClient = createSql();
@@ -614,12 +616,13 @@ export async function getNeedsAllocationQueue(
       name: string;
       parent_id: string | null;
       nature: string;
+      reserved_key: string | null;
       cost_centre_mode: string;
       profit_centre_mode: string;
       default_cost_centre_id: string | null;
       default_profit_centre_id: string | null;
     }>(sql`
-      SELECT id::text, name, parent_id::text, nature,
+      SELECT id::text, name, parent_id::text, nature, reserved_key,
         cost_centre_mode, profit_centre_mode,
         default_cost_centre_id::text, default_profit_centre_id::text
       FROM account_group
@@ -633,6 +636,7 @@ export async function getNeedsAllocationQueue(
           name: g.name,
           parentId: g.parent_id,
           nature: g.nature,
+          reservedKey: g.reserved_key,
           costCentreMode:
             g.cost_centre_mode as AccountGroupAnalysisNode["costCentreMode"],
           profitCentreMode:
@@ -1398,4 +1402,333 @@ export async function applyDefaultBackfill(
       skippedLockedLines: res.skippedLockedLines,
     };
   });
+}
+
+/**
+ * Validates all CPC rules (mandatory mode, centre status/validity dates,
+ * user centre posting scope, and budget control) for an existing draft voucher
+ * before posting it via kernel.postVoucher.
+ */
+export async function validateDraftCpcBeforePostInTx(
+  tx: Tx,
+  scope: Pick<ReportScope, "companyId" | "userId">,
+  voucherId: string,
+  options?: { budgetOverrideReason?: string | null },
+): Promise<void> {
+  const settings = await getCpcSettingsInTx(tx, scope.companyId);
+  if (!settings.effectiveEnabled) return;
+
+  const vRows = await tx.execute<{
+    id: string;
+    date: string;
+    voucher_number: string;
+    reference_no: string | null;
+    purchase_order_id: string | null;
+    status: string;
+  }>(sql`
+    SELECT id::text, date::text, voucher_number, reference_no, purchase_order_id::text, status
+    FROM voucher
+    WHERE company_id = ${scope.companyId}::uuid AND id = ${voucherId}::uuid
+    LIMIT 1
+  `);
+  const v = vRows[0];
+  if (!v || v.status !== "draft") return;
+
+  const postingDate = v.date as IsoDate;
+  const isExemptByDate = Boolean(
+    settings.cpcApplyFromDate && postingDate < settings.cpcApplyFromDate,
+  );
+
+  const [
+    unassignedPcId,
+    groupRows,
+    lineRows,
+    allocRows,
+    ccRows,
+    pcRows,
+    ccAccess,
+    pcAccess,
+  ] = await Promise.all([
+    ensureUnassignedPcInTx(tx, scope.companyId),
+    tx.execute<{
+      id: string;
+      name: string;
+      parent_id: string | null;
+      nature: string;
+      reserved_key: string | null;
+      cost_centre_mode: string;
+      profit_centre_mode: string;
+      default_cost_centre_id: string | null;
+      default_profit_centre_id: string | null;
+    }>(sql`
+      SELECT id::text, name, parent_id::text, nature, reserved_key,
+        cost_centre_mode, profit_centre_mode,
+        default_cost_centre_id::text, default_profit_centre_id::text
+      FROM account_group
+      WHERE company_id = ${scope.companyId}::uuid
+    `),
+    tx.execute<{
+      id: string;
+      account_id: string;
+      ledger_name: string | null;
+      debit: string;
+      credit: string;
+      profit_centre_id: string | null;
+      account_name: string;
+      account_group_id: string;
+      nature: string;
+      is_party: boolean;
+      is_system: boolean;
+      cost_centre_mode_override: string | null;
+      profit_centre_mode_override: string | null;
+      default_cost_centre_id: string | null;
+      default_profit_centre_id: string | null;
+    }>(sql`
+      SELECT vl.id::text, vl.account_id::text, vl.ledger_name,
+        vl.debit::text, vl.credit::text, vl.profit_centre_id::text,
+        a.name AS account_name, a.account_group_id::text, g.nature,
+        a.is_party, a.is_system,
+        a.cost_centre_mode_override, a.profit_centre_mode_override,
+        a.default_cost_centre_id::text, a.default_profit_centre_id::text
+      FROM voucher_line vl
+      JOIN account a ON a.id = vl.account_id
+      JOIN account_group g ON g.id = a.account_group_id
+      WHERE vl.company_id = ${scope.companyId}::uuid
+        AND vl.voucher_id = ${voucherId}::uuid
+      ORDER BY vl.created_at ASC
+    `),
+    tx.execute<{
+      voucher_line_id: string;
+      cost_category_id: string | null;
+      cost_centre_id: string | null;
+      amount: string;
+      amount_paise: number;
+    }>(sql`
+      SELECT voucher_line_id::text, cost_category_id::text, cost_centre_id::text,
+        amount::text, COALESCE(amount_paise, 0)::int AS amount_paise
+      FROM cost_centre_allocation
+      WHERE company_id = ${scope.companyId}::uuid
+        AND voucher_id = ${voucherId}::uuid
+        AND superseded_by IS NULL
+        AND cost_centre_id IS NOT NULL
+    `),
+    tx.execute<{
+      id: string;
+      name: string;
+      status: string;
+      valid_from: string | null;
+      valid_to: string | null;
+    }>(sql`
+      SELECT id::text, name, status, valid_from::text, valid_to::text
+      FROM cost_centre
+      WHERE company_id = ${scope.companyId}::uuid
+    `),
+    tx.execute<{
+      id: string;
+      name: string;
+      status: string;
+      valid_from: string | null;
+      valid_to: string | null;
+      is_system: boolean;
+    }>(sql`
+      SELECT id::text, name, status, valid_from::text, valid_to::text, is_system
+      FROM profit_centre
+      WHERE company_id = ${scope.companyId}::uuid
+    `),
+    getUserAllowedCentreScope(
+      tx,
+      scope.companyId,
+      scope.userId,
+      "cost_centre",
+      "post",
+    ),
+    getUserAllowedCentreScope(
+      tx,
+      scope.companyId,
+      scope.userId,
+      "profit_centre",
+      "post",
+    ),
+  ]);
+
+  const groupMap = new Map<string, AccountGroupAnalysisNode>(
+    groupRows.map((g) => [
+      g.id,
+      {
+        id: g.id,
+        name: g.name,
+        parentId: g.parent_id,
+        nature: g.nature,
+        reservedKey: g.reserved_key,
+        costCentreMode:
+          g.cost_centre_mode as AccountGroupAnalysisNode["costCentreMode"],
+        profitCentreMode:
+          g.profit_centre_mode as AccountGroupAnalysisNode["profitCentreMode"],
+        defaultCostCentreId: g.default_cost_centre_id,
+        defaultProfitCentreId: g.default_profit_centre_id,
+      },
+    ]),
+  );
+  const ccById = new Map(ccRows.map((c) => [c.id, c]));
+  const pcById = new Map(pcRows.map((p) => [p.id, p]));
+  const allocsByLine = new Map<string, Array<(typeof allocRows)[number]>>();
+  for (const a of allocRows) {
+    const arr = allocsByLine.get(a.voucher_line_id) ?? [];
+    arr.push(a);
+    allocsByLine.set(a.voucher_line_id, arr);
+  }
+
+  const budgetEntries: Array<{
+    accountId: string;
+    amountPaise: number;
+    profitCentreId: string | null;
+    costCentreAllocations: Array<{
+      costCategoryId: string | null;
+      costCentreId: string;
+      amountPaise: number;
+    }>;
+  }> = [];
+
+  for (let idx = 0; idx < lineRows.length; idx++) {
+    const line = lineRows[idx]!;
+    const drPaise = moneyToPaise(line.debit || "0");
+    const crPaise = moneyToPaise(line.credit || "0");
+    const absPaise = Math.abs(drPaise - crPaise);
+    if (absPaise <= 0) continue;
+
+    const lineAllocs = allocsByLine.get(line.id) ?? [];
+    for (const a of lineAllocs) {
+      if (!a.cost_centre_id) continue;
+      if (ccAccess.restricted && !ccAccess.allowedIds.has(a.cost_centre_id)) {
+        throw new CpcValidationError(
+          `You do not have permission to post to the selected cost centre on line ${idx + 1}.`,
+        );
+      }
+      const cc = ccById.get(a.cost_centre_id);
+      if (!cc) {
+        throw new CpcValidationError(
+          `Cost centre on line ${idx + 1} does not exist in this company.`,
+        );
+      }
+      const sel = isCentreSelectableOnDate(
+        {
+          status: cc.status,
+          validFrom: cc.valid_from,
+          validTo: cc.valid_to,
+        },
+        postingDate,
+      );
+      if (!sel.selectable) {
+        throw new CpcValidationError(
+          `${cc.name}: ${sel.reason ?? "Cannot post on this date."}`,
+        );
+      }
+    }
+
+    if (line.profit_centre_id) {
+      if (
+        pcAccess.restricted &&
+        line.profit_centre_id !== unassignedPcId &&
+        !pcAccess.allowedIds.has(line.profit_centre_id)
+      ) {
+        throw new CpcValidationError(
+          `You do not have permission to post to the selected profit centre on line ${idx + 1}.`,
+        );
+      }
+      const pc = pcById.get(line.profit_centre_id);
+      if (!pc) {
+        throw new CpcValidationError(
+          `Profit centre on line ${idx + 1} does not exist in this company.`,
+        );
+      }
+      const sel = isCentreSelectableOnDate(
+        {
+          status: pc.status,
+          validFrom: pc.valid_from,
+          validTo: pc.valid_to,
+          isSystem: pc.is_system,
+        },
+        postingDate,
+      );
+      if (!sel.selectable) {
+        throw new CpcValidationError(
+          `${pc.name}: ${sel.reason ?? "Cannot post on this date."}`,
+        );
+      }
+    }
+
+    const eff = resolveEffectiveAnalysisMode(
+      {
+        accountId: line.account_id,
+        accountName: line.ledger_name || line.account_name,
+        accountGroupId: line.account_group_id,
+        nature: line.nature,
+        isParty: line.is_party,
+        isSystem: line.is_system,
+        costCentreModeOverride:
+          (line.cost_centre_mode_override as AnalysisMode | null) ?? null,
+        profitCentreModeOverride:
+          (line.profit_centre_mode_override as AnalysisMode | null) ?? null,
+        defaultCostCentreId: line.default_cost_centre_id,
+        defaultProfitCentreId: line.default_profit_centre_id,
+      },
+      groupMap,
+    );
+
+    if (!isExemptByDate) {
+      if (
+        settings.trackCostCentres &&
+        eff.costCentreMode === "mandatory" &&
+        lineAllocs.length === 0
+      ) {
+        throw new CpcValidationError(
+          `${line.ledger_name || line.account_name} needs a cost centre. Choose one for line ${idx + 1}.`,
+        );
+      }
+      if (
+        settings.trackProfitCentres &&
+        eff.profitCentreMode === "mandatory" &&
+        (!line.profit_centre_id || line.profit_centre_id === unassignedPcId)
+      ) {
+        throw new CpcValidationError(
+          `${line.ledger_name || line.account_name} needs a profit centre. Choose one for line ${idx + 1}.`,
+        );
+      }
+    }
+
+    if (drPaise > crPaise) {
+      budgetEntries.push({
+        accountId: line.account_id,
+        amountPaise: drPaise - crPaise,
+        profitCentreId: line.profit_centre_id,
+        costCentreAllocations: lineAllocs
+          .filter(
+            (
+              a,
+            ): a is (typeof allocRows)[number] & { cost_centre_id: string } =>
+              typeof a.cost_centre_id === "string" && a.cost_centre_id.length > 0,
+          )
+          .map((a) => ({
+            costCategoryId: a.cost_category_id,
+            costCentreId: a.cost_centre_id,
+            amountPaise: a.amount_paise || moneyToPaise(a.amount || "0"),
+          })),
+      });
+    }
+  }
+
+  if (budgetEntries.length > 0) {
+    await evaluateBudgetControlInTx(
+      tx,
+      { ...scope, period: { key: "custom", from: postingDate, to: postingDate } },
+      {
+        postingDate,
+        sourceType: "voucher",
+        sourceRef: v.reference_no || v.voucher_number,
+        budgetOverrideReason: options?.budgetOverrideReason ?? null,
+        excludePoId: v.purchase_order_id ?? null,
+        entries: budgetEntries,
+      },
+    );
+  }
 }

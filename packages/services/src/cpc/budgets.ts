@@ -1440,6 +1440,8 @@ export async function getBudgetVsActualReport(
             JOIN account_group ag ON ag.id = a.account_group_id
             WHERE v.company_id = ${scope.companyId}::uuid
               AND v.status = 'posted'
+              AND v.is_cancelled = false
+              AND cca.superseded_by IS NULL
               AND v.date >= ${win.startDate}::date
               AND v.date <= ${win.endDate}::date
               AND (ag.nature = 'expense' OR ag.reserved_key = 'purchase_accounts')
@@ -1464,6 +1466,7 @@ export async function getBudgetVsActualReport(
             JOIN account_group ag ON ag.id = a.account_group_id
             WHERE v.company_id = ${scope.companyId}::uuid
               AND v.status = 'posted'
+              AND v.is_cancelled = false
               AND v.date >= ${win.startDate}::date
               AND v.date <= ${win.endDate}::date
               AND vl.profit_centre_id IS NOT NULL
@@ -1872,6 +1875,8 @@ export async function evaluateBudgetControlInTx(
           JOIN account_group ag ON ag.id = a.account_group_id
           WHERE v.company_id = ${scope.companyId}::uuid
             AND v.status = 'posted'
+            AND v.is_cancelled = false
+            AND cca.superseded_by IS NULL
             AND v.date >= ${fyWin.startDate}::date
             AND v.date <= ${fyWin.endDate}::date
             AND (ag.nature = 'expense' OR ag.reserved_key = 'purchase_accounts')
@@ -1902,6 +1907,7 @@ export async function evaluateBudgetControlInTx(
           JOIN account_group ag ON ag.id = a.account_group_id
           WHERE v.company_id = ${scope.companyId}::uuid
             AND v.status = 'posted'
+            AND v.is_cancelled = false
             AND v.date >= ${fyWin.startDate}::date
             AND v.date <= ${fyWin.endDate}::date
             AND (ag.nature = 'expense' OR ag.reserved_key = 'purchase_accounts')
