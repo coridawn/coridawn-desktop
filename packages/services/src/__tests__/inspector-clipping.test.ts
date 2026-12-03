@@ -31,7 +31,8 @@ describe("Phase W4: Inspector Right-Edge Clipping & Responsive Layout (D8)", () 
 
     expect(content).toContain("overflow-x-hidden");
     expect(content).toContain("max-w-full");
-    expect(content).toContain("grid-cols-5");
+    expect(content).toContain("grid-cols-2");
+    expect(content).toContain("grid-cols-3");
   });
 
   it("all inspector tabs use min-w-0 to prevent text overflow clipping", () => {
@@ -77,15 +78,13 @@ describe("Phase W4: Inspector Right-Edge Clipping & Responsive Layout (D8)", () 
     expect(content).toContain("min-h-[56px]");
   });
 
-  it("Inspector supports Alt+1 through Alt+5 keyboard navigation and persists tab", () => {
+  it("Inspector supports Alt+1 through Alt+3 contextual keyboard navigation and persists tab", () => {
     const mainPath = path.join(INSPECTOR_DIR, "ShopifyInspector.tsx");
     const content = fs.readFileSync(mainPath, "utf-8");
 
     expect(content).toContain("Alt+1");
     expect(content).toContain("Alt+2");
     expect(content).toContain("Alt+3");
-    expect(content).toContain("Alt+4");
-    expect(content).toContain("Alt+5");
     expect(content).toContain("localStorage");
   });
 });
