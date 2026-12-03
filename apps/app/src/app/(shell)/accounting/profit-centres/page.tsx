@@ -24,6 +24,7 @@ export default async function ProfitCentresPage() {
       costCentres={boot.data.costCentres}
       profitCentres={boot.data.profitCentres}
       canManage={boot.data.canManageProfitCentres}
+      unallocatedCount={boot.data.unallocatedCount}
     />
   );
 }

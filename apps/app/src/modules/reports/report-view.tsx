@@ -664,6 +664,9 @@ export function ReportView({
         groupId: string | null;
         subgroups: boolean;
         alloc: "pre" | "post";
+        costCentreId: string | null;
+        profitCentreId: string | null;
+        costCategoryId: string | null;
         excluded: boolean;
       }
     >,
@@ -682,6 +685,9 @@ export function ReportView({
         model.allocationMode === "pre_allocation"
           ? ("pre" as const)
           : ("post" as const),
+      costCentreId: model.costCentreId ?? null,
+      profitCentreId: model.profitCentreId ?? null,
+      costCategoryId: page.selectedCostCategoryId ?? null,
       excluded: Boolean(model.includeExcludedGodowns),
       ...next,
     };
@@ -704,11 +710,14 @@ export function ReportView({
     if (model.hasAllocationToggle) {
       params.set("alloc", merged.alloc);
     }
-    if (model.costCentreId) {
-      params.set("costCentreId", model.costCentreId);
+    if (merged.costCentreId) {
+      params.set("costCentreId", merged.costCentreId);
     }
-    if (model.profitCentreId) {
-      params.set("profitCentreId", model.profitCentreId);
+    if (merged.profitCentreId) {
+      params.set("profitCentreId", merged.profitCentreId);
+    }
+    if (merged.costCategoryId) {
+      params.set("costCategoryId", merged.costCategoryId);
     }
     if (model.hasGodownExclusionToggle && merged.excluded) {
       params.set("excluded", "1");
@@ -891,6 +900,66 @@ export function ReportView({
                     </label>
                   )}
                 </div>
+              )}
+              {page.costCentres && page.costCentres.length > 0 && (
+                <Select
+                  onValueChange={(val) =>
+                    push({ costCentreId: val === "__all__" ? null : val })
+                  }
+                  value={model.costCentreId ?? "__all__"}
+                >
+                  <SelectTrigger
+                    aria-label="Filter by cost centre"
+                    className="w-48"
+                    size="sm"
+                  >
+                    <SelectValue>
+                      {model.costCentreId
+                        ? (page.costCentres.find(
+                            (c) => c.id === model.costCentreId,
+                          )?.name ?? "Cost centre")
+                        : "All cost centres"}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectPopup>
+                    <SelectItem value="__all__">All cost centres</SelectItem>
+                    {page.costCentres.map((cc) => (
+                      <SelectItem key={cc.id} value={cc.id}>
+                        {cc.name} ({cc.code})
+                      </SelectItem>
+                    ))}
+                  </SelectPopup>
+                </Select>
+              )}
+              {page.profitCentres && page.profitCentres.length > 0 && (
+                <Select
+                  onValueChange={(val) =>
+                    push({ profitCentreId: val === "__all__" ? null : val })
+                  }
+                  value={model.profitCentreId ?? "__all__"}
+                >
+                  <SelectTrigger
+                    aria-label="Filter by profit centre"
+                    className="w-48"
+                    size="sm"
+                  >
+                    <SelectValue>
+                      {model.profitCentreId
+                        ? (page.profitCentres.find(
+                            (p) => p.id === model.profitCentreId,
+                          )?.name ?? "Profit centre")
+                        : "All profit centres"}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectPopup>
+                    <SelectItem value="__all__">All profit centres</SelectItem>
+                    {page.profitCentres.map((pc) => (
+                      <SelectItem key={pc.id} value={pc.id}>
+                        {pc.name} ({pc.code})
+                      </SelectItem>
+                    ))}
+                  </SelectPopup>
+                </Select>
               )}
               {model.id === "ledger" && !page.ledgerReport && ledgers.length > 0 && (
                 <Select

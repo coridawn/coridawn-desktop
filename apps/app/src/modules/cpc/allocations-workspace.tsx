@@ -25,6 +25,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogPanel,
   DialogPopup,
   DialogTitle,
 } from "@indisoftpro/ui/components/ui/dialog";
@@ -989,34 +990,36 @@ export function AllocationsWorkspace({
               Ft), Headcount, or Machine Hours.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="skf-code">Code</Label>
-                <Input
-                  id="skf-code"
-                  value={skfCode}
-                  onChange={(e) => setSkfCode(e.target.value)}
-                />
+          <DialogPanel>
+            <div className="flex flex-col gap-3">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="skf-code">Code</Label>
+                  <Input
+                    id="skf-code"
+                    value={skfCode}
+                    onChange={(e) => setSkfCode(e.target.value)}
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="skf-unit">Unit</Label>
+                  <Input
+                    id="skf-unit"
+                    value={skfUnit}
+                    onChange={(e) => setSkfUnit(e.target.value)}
+                  />
+                </div>
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="skf-unit">Unit</Label>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="skf-name">Name</Label>
                 <Input
-                  id="skf-unit"
-                  value={skfUnit}
-                  onChange={(e) => setSkfUnit(e.target.value)}
+                  id="skf-name"
+                  value={skfName}
+                  onChange={(e) => setSkfName(e.target.value)}
                 />
               </div>
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="skf-name">Name</Label>
-              <Input
-                id="skf-name"
-                value={skfName}
-                onChange={(e) => setSkfName(e.target.value)}
-              />
-            </div>
-          </div>
+          </DialogPanel>
           <DialogFooter>
             <Button variant="secondary" onClick={() => setSkfOpen(false)}>
               Cancel
@@ -1041,54 +1044,56 @@ export function AllocationsWorkspace({
               {periodMonth}.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-3">
-            <div className="space-y-1.5">
-              <Label>Key Figure</Label>
-              <Select
-                value={valSkfId}
-                onValueChange={(v) => setValSkfId(v ?? "")}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {keyFigures.map((k) => (
-                    <SelectItem key={k.id} value={k.id}>
-                      {k.name} ({k.unit})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+          <DialogPanel>
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-1.5">
+                <Label>Key Figure</Label>
+                <Select
+                  value={valSkfId}
+                  onValueChange={(v) => setValSkfId(v ?? "")}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {keyFigures.map((k) => (
+                      <SelectItem key={k.id} value={k.id}>
+                        {k.name} ({k.unit})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label>Cost Centre</Label>
+                <Select
+                  value={valCcId}
+                  onValueChange={(v) => setValCcId(v ?? "")}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {costCentres.map((c) => (
+                      <SelectItem key={c.id} value={c.id}>
+                        {c.name} ({c.code})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="skf-val">Value</Label>
+                <Input
+                  id="skf-val"
+                  type="number"
+                  step="0.0001"
+                  value={valAmount}
+                  onChange={(e) => setValAmount(e.target.value)}
+                />
+              </div>
             </div>
-            <div className="space-y-1.5">
-              <Label>Cost Centre</Label>
-              <Select
-                value={valCcId}
-                onValueChange={(v) => setValCcId(v ?? "")}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {costCentres.map((c) => (
-                    <SelectItem key={c.id} value={c.id}>
-                      {c.name} ({c.code})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="skf-val">Value</Label>
-              <Input
-                id="skf-val"
-                type="number"
-                step="0.0001"
-                value={valAmount}
-                onChange={(e) => setValAmount(e.target.value)}
-              />
-            </div>
-          </div>
+          </DialogPanel>
           <DialogFooter>
             <Button variant="secondary" onClick={() => setValDialogOpen(false)}>
               Cancel
@@ -1113,211 +1118,214 @@ export function AllocationsWorkspace({
               cost centres.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="cyc-name">Cycle Name</Label>
-              <Input
-                id="cyc-name"
-                value={cycleName}
-                onChange={(e) => setCycleName(e.target.value)}
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label>Sender Cost Centre</Label>
-                <Select
-                  value={senderCcId}
-                  onValueChange={(v) => setSenderCcId(v ?? "")}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {costCentres.map((c) => (
-                      <SelectItem key={c.id} value={c.id}>
-                        {c.name} ({c.code})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+          <DialogPanel>
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="cyc-name">Cycle Name</Label>
+                <Input
+                  id="cyc-name"
+                  value={cycleName}
+                  onChange={(e) => setCycleName(e.target.value)}
+                />
               </div>
-              <div className="space-y-1.5">
-                <Label>Source Expense Group</Label>
-                <Select
-                  value={senderGroupId}
-                  onValueChange={(v) => setSenderGroupId(v ?? "all")}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Overhead Expenses</SelectItem>
-                    {expenseGroups.map((g) => (
-                      <SelectItem key={g.id} value={g.id}>
-                        {g.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label>Receivers</Label>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() =>
-                    setReceivers((prev) => [
-                      ...prev,
-                      {
-                        costCentreId: costCentres[0]?.id ?? "",
-                        driverType: "equal",
-                      },
-                    ])
-                  }
-                >
-                  <PlusIcon className="size-3" />
-                  Add Receiver
-                </Button>
-              </div>
-              <div className="space-y-2">
-                {receivers.map((r, idx) => (
-                  <div
-                    key={idx}
-                    className="grid grid-cols-12 items-center gap-2"
+              <div className="grid grid-cols-2 gap-3">
+                <div className="flex flex-col gap-1.5">
+                  <Label>Sender Cost Centre</Label>
+                  <Select
+                    value={senderCcId}
+                    onValueChange={(v) => setSenderCcId(v ?? "")}
                   >
-                    <div className="col-span-5">
-                      <Select
-                        value={r.costCentreId}
-                        onValueChange={(v) =>
-                          setReceivers((prev) =>
-                            prev.map((item, i) =>
-                              i === idx
-                                ? {
-                                    ...item,
-                                    costCentreId: v ?? item.costCentreId,
-                                  }
-                                : item,
-                            ),
-                          )
-                        }
-                      >
-                        <SelectTrigger className="h-8 text-xs">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {costCentres.map((c) => (
-                            <SelectItem key={c.id} value={c.id}>
-                              {c.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="col-span-4">
-                      <Select
-                        value={r.driverType}
-                        onValueChange={(v) =>
-                          setReceivers((prev) =>
-                            prev.map((item, i) =>
-                              i === idx
-                                ? {
-                                    ...item,
-                                    driverType:
-                                      (v as AllocationCycleReceiverConfig["driverType"]) ??
-                                      "equal",
-                                    keyFigureId:
-                                      v === "key_figure"
-                                        ? (item.keyFigureId ??
-                                          keyFigures[0]?.id ??
-                                          null)
-                                        : null,
-                                  }
-                                : item,
-                            ),
-                          )
-                        }
-                      >
-                        <SelectTrigger className="h-8 text-xs">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="equal">Equal</SelectItem>
-                          <SelectItem value="fixed_percent">
-                            Fixed % / Weight
-                          </SelectItem>
-                          <SelectItem value="key_figure">
-                            Key Figure (SKF)
-                          </SelectItem>
-                          <SelectItem value="direct_cost">
-                            Direct Cost
-                          </SelectItem>
-                          <SelectItem value="revenue">Revenue</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="col-span-2">
-                      {r.driverType === "fixed_percent" ? (
-                        <Input
-                          type="number"
-                          className="h-8 text-right text-xs tabular-nums"
-                          value={r.weight ?? "50"}
-                          onChange={(e) =>
-                            setReceivers((prev) =>
-                              prev.map((item, i) =>
-                                i === idx
-                                  ? { ...item, weight: e.target.value }
-                                  : item,
-                              ),
-                            )
-                          }
-                        />
-                      ) : r.driverType === "key_figure" ? (
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {costCentres.map((c) => (
+                        <SelectItem key={c.id} value={c.id}>
+                          {c.name} ({c.code})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label>Source Expense Group</Label>
+                  <Select
+                    value={senderGroupId}
+                    onValueChange={(v) => setSenderGroupId(v ?? "all")}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Overhead Expenses</SelectItem>
+                      {expenseGroups.map((g) => (
+                        <SelectItem key={g.id} value={g.id}>
+                          {g.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center justify-between">
+                  <Label>Receivers</Label>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() =>
+                      setReceivers((prev) => [
+                        ...prev,
+                        {
+                          costCentreId: costCentres[0]?.id ?? "",
+                          driverType: "equal",
+                        },
+                      ])
+                    }
+                  >
+                    <PlusIcon className="size-3" />
+                    Add Receiver
+                  </Button>
+                </div>
+                <div className="flex flex-col gap-2">
+                  {receivers.map((r, idx) => (
+                    <div
+                      key={idx}
+                      className="grid grid-cols-12 items-center gap-2"
+                    >
+                      <div className="col-span-5">
                         <Select
-                          value={r.keyFigureId ?? ""}
+                          value={r.costCentreId}
                           onValueChange={(v) =>
                             setReceivers((prev) =>
                               prev.map((item, i) =>
                                 i === idx
-                                  ? { ...item, keyFigureId: v ?? null }
+                                  ? {
+                                      ...item,
+                                      costCentreId: v ?? item.costCentreId,
+                                    }
                                   : item,
                               ),
                             )
                           }
                         >
-                          <SelectTrigger className="h-8 text-xs">
-                            <SelectValue placeholder="SKF" />
+                          <SelectTrigger size="sm" className="text-xs">
+                            <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            {keyFigures.map((k) => (
-                              <SelectItem key={k.id} value={k.id}>
-                                {k.code}
+                            {costCentres.map((c) => (
+                              <SelectItem key={c.id} value={c.id}>
+                                {c.name}
                               </SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
-                      ) : null}
+                      </div>
+                      <div className="col-span-4">
+                        <Select
+                          value={r.driverType}
+                          onValueChange={(v) =>
+                            setReceivers((prev) =>
+                              prev.map((item, i) =>
+                                i === idx
+                                  ? {
+                                      ...item,
+                                      driverType:
+                                        (v as AllocationCycleReceiverConfig["driverType"]) ??
+                                        "equal",
+                                      keyFigureId:
+                                        v === "key_figure"
+                                          ? (item.keyFigureId ??
+                                            keyFigures[0]?.id ??
+                                            null)
+                                          : null,
+                                    }
+                                  : item,
+                              ),
+                            )
+                          }
+                        >
+                          <SelectTrigger size="sm" className="text-xs">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="equal">Equal</SelectItem>
+                            <SelectItem value="fixed_percent">
+                              Fixed % / Weight
+                            </SelectItem>
+                            <SelectItem value="key_figure">
+                              Key Figure (SKF)
+                            </SelectItem>
+                            <SelectItem value="direct_cost">
+                              Direct Cost
+                            </SelectItem>
+                            <SelectItem value="revenue">Revenue</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="col-span-2">
+                        {r.driverType === "fixed_percent" ? (
+                          <Input
+                            type="number"
+                            size="sm"
+                            className="text-right text-xs tabular-nums"
+                            value={r.weight ?? "50"}
+                            onChange={(e) =>
+                              setReceivers((prev) =>
+                                prev.map((item, i) =>
+                                  i === idx
+                                    ? { ...item, weight: e.target.value }
+                                    : item,
+                                ),
+                              )
+                            }
+                          />
+                        ) : r.driverType === "key_figure" ? (
+                          <Select
+                            value={r.keyFigureId ?? ""}
+                            onValueChange={(v) =>
+                              setReceivers((prev) =>
+                                prev.map((item, i) =>
+                                  i === idx
+                                    ? { ...item, keyFigureId: v ?? null }
+                                    : item,
+                                ),
+                              )
+                            }
+                          >
+                            <SelectTrigger size="sm" className="text-xs">
+                              <SelectValue placeholder="SKF" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {keyFigures.map((k) => (
+                                <SelectItem key={k.id} value={k.id}>
+                                  {k.code}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        ) : null}
+                      </div>
+                      <div className="col-span-1 text-right">
+                        <Button
+                          size="icon"
+                          variant="tertiary"
+                          onClick={() =>
+                            setReceivers((prev) =>
+                              prev.filter((_, i) => i !== idx),
+                            )
+                          }
+                        >
+                          <TrashIcon className="size-3.5 text-destructive" />
+                        </Button>
+                      </div>
                     </div>
-                    <div className="col-span-1 text-right">
-                      <Button
-                        size="icon"
-                        variant="tertiary"
-                        onClick={() =>
-                          setReceivers((prev) =>
-                            prev.filter((_, i) => i !== idx),
-                          )
-                        }
-                      >
-                        <TrashIcon className="size-3.5 text-destructive" />
-                      </Button>
-                    </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
             </div>
-          </div>
+          </DialogPanel>
           <DialogFooter>
             <Button variant="secondary" onClick={() => setCycleOpen(false)}>
               Cancel
@@ -1350,15 +1358,17 @@ export function AllocationsWorkspace({
               touching GL vouchers. Provide an audit reason below.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-1.5">
-            <Label htmlFor="rev-reason">Reversal Reason</Label>
-            <Input
-              id="rev-reason"
-              value={reverseReason}
-              onChange={(e) => setReverseReason(e.target.value)}
-              placeholder="e.g. Updated April Sq Ft measurements"
-            />
-          </div>
+          <DialogPanel>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="rev-reason">Reversal Reason</Label>
+              <Input
+                id="rev-reason"
+                value={reverseReason}
+                onChange={(e) => setReverseReason(e.target.value)}
+                placeholder="e.g. Updated April Sq Ft measurements"
+              />
+            </div>
+          </DialogPanel>
           <DialogFooter>
             <Button variant="secondary" onClick={() => setReverseTarget(null)}>
               Cancel

@@ -8,6 +8,7 @@ import {
 import {
   approveBudget,
   applyDefaultBackfill,
+  auditCpcIntegrity,
   bulkAssignNeedsAllocation,
   bulkUpdateCostCentres,
   carryForwardSkfValues,
@@ -29,6 +30,7 @@ import {
   getBudget,
   getBudgetVsActualReport,
   getCentreImpactPreview,
+  getCostCentreDrilldownVouchers,
   getCpcDashboardWidgets,
   getCpcSettings,
   getCpcMastersCsvTemplate,
@@ -51,6 +53,7 @@ import {
   reclassifyVoucherLineAnalysis,
   reverseAllocationCycleRun,
   runAllocationCycle,
+  runCpcReport,
   runCpcSetupWizard,
   saveAllocationTemplate,
   saveBudgetLines,
@@ -65,6 +68,7 @@ import {
   type AllocationCyclePreview,
   type AllocationCycleReceiverConfig,
   type AllocationCycleRunDto,
+  type AllocationViewMode,
   type AnalysisMode,
   type AllocationTemplateDto,
   type BackfillApplyResult,
@@ -79,12 +83,16 @@ import {
   type ComputePhasingInput,
   type ComputePhasingResult,
   type CostCategoryRow,
+  type CostCentreDrilldownRow,
   type CostCentreRow,
   type CpcDashboardWidgets,
+  type CpcIntegrityAuditResult,
+  type CpcReportResult,
   type CpcSettings,
   type CreateBudgetInput,
   type CreateCostCentreInput,
   type CreateProfitCentreInput,
+  type GlReconciliationResult,
   type MastersDryRunResult,
   type NeedsAllocationQueueResult,
   type ProfitCentreRow,
@@ -97,7 +105,9 @@ import {
   type UpdateCpcSettingsInput,
   type UpdateProfitCentreInput,
   type UserAnalysisAccessRow,
+  verifyCpcGlReconciliation,
 } from "@indisoftpro/services/cpc";
+import type { IsoDate } from "@indisoftpro/contracts";
 import { authorize } from "@indisoftpro/services/security";
 import {
   attempt,
@@ -112,6 +122,7 @@ export interface CpcBootstrapData {
   costCentres: CostCentreRow[];
   profitCentres: ProfitCentreRow[];
   groups: AccountGroupRow[];
+  unallocatedCount: number;
   canManageCostCentres: boolean;
   canManageProfitCentres: boolean;
 }
@@ -124,13 +135,14 @@ export async function getCpcBootstrapAction(): Promise<
     gate,
     "load cost and profit centres setup",
     async (scope, tenant) => {
-      const [settings, categories, costCentres, profitCentres, groups] =
+      const [settings, categories, costCentres, profitCentres, groups, widgets] =
         await Promise.all([
           getCpcSettings(scope),
           listCostCategories(scope),
           listCostCentres(scope),
           listProfitCentres(scope),
           listAccountMasters(scope),
+          getCpcDashboardWidgets(scope),
         ]);
       return {
         settings,
@@ -138,6 +150,7 @@ export async function getCpcBootstrapAction(): Promise<
         costCentres,
         profitCentres,
         groups,
+        unallocatedCount: widgets.unallocatedCount,
         canManageCostCentres: authorize(tenant.role, "cc.manage").allowed,
         canManageProfitCentres: authorize(tenant.role, "pc.manage").allowed,
       };
@@ -902,7 +915,112 @@ export async function applyDefaultBackfillAction(input: {
     revalidatePath("/vouchers");
     revalidatePath("/reports");
     revalidatePath("/reports/needs-allocation");
+    revalidatePath("/reports/cost-profit-centres");
     revalidatePath("/settings/cost-profit-centres");
     return res;
+  });
+}
+
+export interface CpcReportsSuitePayload {
+  fromDate: IsoDate;
+  toDate: IsoDate;
+  allocationMode: AllocationViewMode;
+  profitCentrePnl: CpcReportResult;
+  costCentreSummary: CpcReportResult;
+  allocationMatrix: CpcReportResult;
+  reconciliation: GlReconciliationResult;
+  audit: CpcIntegrityAuditResult;
+}
+
+export async function getCpcReportsSuiteAction(opts?: {
+  fromDate?: IsoDate;
+  toDate?: IsoDate;
+  allocationMode?: AllocationViewMode;
+  costCategoryId?: string | null;
+}): Promise<GateResult<CpcReportsSuitePayload>> {
+  const gate = await readGate();
+  return attempt(
+    gate,
+    "load cost and profit centre financial reports",
+    async (scope) => {
+      const fromDate = opts?.fromDate ?? scope.period.from;
+      const toDate = opts?.toDate ?? scope.period.to;
+      const allocationMode: AllocationViewMode =
+        opts?.allocationMode ?? "post_allocation";
+      const reportOpts = {
+        fromDate,
+        toDate,
+        allocationMode,
+        costCategoryId: opts?.costCategoryId ?? null,
+      };
+      const [
+        profitCentrePnl,
+        costCentreSummary,
+        allocationMatrix,
+        reconciliation,
+        audit,
+      ] = await Promise.all([
+        runCpcReport(scope, "pc-pnl", reportOpts),
+        runCpcReport(scope, "cc-summary", reportOpts),
+        runCpcReport(scope, "pc-cc-cross", reportOpts),
+        verifyCpcGlReconciliation(scope, reportOpts),
+        auditCpcIntegrity(scope, { fromDate, toDate }),
+      ]);
+      return {
+        fromDate,
+        toDate,
+        allocationMode,
+        profitCentrePnl,
+        costCentreSummary,
+        allocationMatrix,
+        reconciliation,
+        audit,
+      };
+    },
+  );
+}
+
+export async function getCostCentreDrilldownAction(opts: {
+  costCentreId: string;
+  fromDate?: IsoDate;
+  toDate?: IsoDate;
+  costCategoryId?: string | null;
+}): Promise<GateResult<CostCentreDrilldownRow[]>> {
+  const gate = await readGate();
+  return attempt(
+    gate,
+    "load cost centre voucher drilldown",
+    (scope) => getCostCentreDrilldownVouchers(scope, opts),
+  );
+}
+
+export async function bulkReclassifyAuditItemsAction(input: {
+  items: Array<{
+    voucherLineId: string;
+    costCentreId?: string | null;
+    profitCentreId?: string | null;
+  }>;
+  reason?: string;
+}): Promise<GateResult<{ updated: number }>> {
+  const gate = await writeGate("analysis.reclassify");
+  return attempt(gate, "apply CPC audit corrections", async (scope) => {
+    let updated = 0;
+    const reason = input.reason?.trim() || "Applied from CPC Data Purity Audit";
+    for (const item of input.items) {
+      await reclassifyVoucherLineAnalysis(scope, {
+        voucherLineId: item.voucherLineId,
+        reason,
+        allocations: item.costCentreId
+          ? [{ costCentreId: item.costCentreId, percent: 100, shareBasis: "percent" }]
+          : undefined,
+        profitCentreId: item.profitCentreId,
+      });
+      updated++;
+    }
+    revalidatePath("/reports/cost-profit-centres");
+    revalidatePath("/reports/needs-allocation");
+    revalidatePath("/accounting/cost-centres");
+    revalidatePath("/accounting/profit-centres");
+    return { updated };
   });
 }

@@ -244,6 +244,16 @@ export const reportCatalogue: ReportDefinition[] = [
     href: "/portfolio",
   },
   {
+    id: "cost-profit-centres",
+    name: "Cost & profit suite",
+    description:
+      "Unified Profit Centre P&L, Cost Centre drilldown, Allocation Matrix & Audit.",
+    kind: "table",
+    group: "Cost & Profit Centres",
+    href: "/reports/cost-profit-centres",
+    cpcOnly: true,
+  },
+  {
     id: "cc-summary",
     name: "Cost centre summary",
     description:
