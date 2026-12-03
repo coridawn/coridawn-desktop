@@ -943,8 +943,7 @@ export function VoucherEntryForm({
           ? "Preview the amendment before replacing the posted voucher."
           : "Review ledger impact before posting."
       }
-      viewMode="form"
-      formViewContent={formViewContent}
+      customCanvas={formViewContent}
       railContent={
         <div className="flex flex-col gap-4 p-4">
           <div className="flex flex-col gap-1">

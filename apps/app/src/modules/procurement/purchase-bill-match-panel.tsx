@@ -3,6 +3,7 @@
 import React, {
   useCallback,
   useEffect,
+  useRef,
   useState,
   useTransition,
 } from "react";
@@ -98,7 +99,7 @@ export function PurchaseBillMatchPanel({
   const [isFetching, setIsFetching] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [isApplying, startApplyTransition] = useTransition();
-  const [, startMatchTransition] = useTransition();
+  const matchRequestIdRef = useRef(0);
   const [didAutoLoad, setDidAutoLoad] = useState(false);
 
   const loadSources = useCallback(async () => {
@@ -194,12 +195,13 @@ export function PurchaseBillMatchPanel({
   // Live 3-way match evaluation when procurement lines are linked
   useEffect(() => {
     if (!procurementLink || !procurementLink.lines.length) {
-      setEvaluation(null);
+      setEvaluation((prev) => (prev === null ? prev : null));
       onRequiresOverrideChange(false);
       return;
     }
+    const reqId = ++matchRequestIdRef.current;
     const timer = setTimeout(() => {
-      startMatchTransition(async () => {
+      void (async () => {
         const evalRes = await evaluateThreeWayMatchAction(
           procurementLink.lines.map((pl, idx) => {
             const uiLine = currentLines[idx];
@@ -213,11 +215,12 @@ export function PurchaseBillMatchPanel({
             };
           }),
         );
+        if (reqId !== matchRequestIdRef.current) return;
         if (evalRes.ok) {
           setEvaluation(evalRes.data);
           onRequiresOverrideChange(evalRes.data.requiresOverride);
         }
-      });
+      })();
     }, 220);
     return () => clearTimeout(timer);
   }, [currentLines, onRequiresOverrideChange, procurementLink]);

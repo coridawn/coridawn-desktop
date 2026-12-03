@@ -29,6 +29,7 @@ import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { AccentColorPicker } from "./accent-color-picker";
 import { ShopifyInspector } from "./v3/inspector/ShopifyInspector";
+import type { BooksCpcSummary } from "./v3/inspector/BooksTab";
 import { PaymentGatewayDialog } from "./v3/dialogs/PaymentGatewayDialog";
 import { RemindersSection } from "./sections/reminders-section";
 import type {
@@ -89,18 +90,14 @@ export interface SettingsRailProps {
   hasPartyOrNotRequired?: boolean;
   hasVoucherNumber?: boolean;
   hasValidLines?: boolean;
+  cpcSummary?: BooksCpcSummary | null;
+  customizePdfOpen?: boolean;
+  onCustomizePdfOpenChange?: (open: boolean) => void;
   mobileOpen: boolean;
   onMobileOpenChange: (open: boolean) => void;
 }
 
-type ActiveConfigSheet =
-  | null
-  | "payments"
-  | "style"
-  | "recurring"
-  | "late-fees"
-  | "currency"
-  | "reminders";
+type ActiveConfigSheet = null | "payments" | "style" | "reminders";
 
 const LAYOUT_TEMPLATES: readonly {
   id: LayoutTemplateId;
@@ -116,6 +113,11 @@ const LAYOUT_TEMPLATES: readonly {
     id: "thermal-pos-80mm",
     name: "80mm Thermal POS Receipt",
     desc: "Condensed 80mm receipt roll format with monospace figures and UPI QR.",
+  },
+  {
+    id: "thermal-pos-58mm",
+    name: "58mm Compact Thermal Roll",
+    desc: "Ultra-compact 58mm thermal retail bill for pocket/countertop printers.",
   },
   {
     id: "classic-tally-gst",
@@ -166,6 +168,9 @@ export function SettingsRail({
   selectedGodownId = "",
   onGodownChange,
   onOpenTemplatesGallery,
+  cpcSummary = null,
+  customizePdfOpen = false,
+  onCustomizePdfOpenChange,
   mobileOpen,
   onMobileOpenChange,
 }: SettingsRailProps) {
@@ -206,14 +211,6 @@ export function SettingsRail({
       collectProps={{
         onlinePayment,
         onOnlinePaymentChange,
-        showBankDetails: styleConfig.showBankDetails && hasBankConfigured,
-        onShowBankDetailsChange: (val) =>
-          onStyleConfigChange({ ...styleConfig, showBankDetails: val }),
-        showUpiQr: styleConfig.showUpiQr && hasUpiConfigured,
-        onShowUpiQrChange: (val) =>
-          onStyleConfigChange({ ...styleConfig, showUpiQr: val }),
-        hasBankConfigured,
-        hasUpiConfigured,
         lateFee,
         onLateFeeChange,
         onOpenPaymentsSheet: () => setActiveSheet("payments"),
@@ -234,6 +231,7 @@ export function SettingsRail({
         onExpandBooks: () => onJumpToSection?.("accounting"),
         selectedPartyName,
         totalAmount: preview?.total ?? "0.00",
+        cpcSummary,
       }}
       styleProps={{
         styleConfig: {
@@ -317,10 +315,15 @@ export function SettingsRail({
         </Sheet>
       )}
 
-      {/* 3. Customize Invoice Style Sheet */}
+      {/* 3. Customize PDF & Layout Style Sheet */}
       <Sheet
-        open={activeSheet === "style"}
-        onOpenChange={(o) => !o && setActiveSheet(null)}
+        open={activeSheet === "style" || Boolean(customizePdfOpen)}
+        onOpenChange={(o) => {
+          if (!o) {
+            setActiveSheet(null);
+            onCustomizePdfOpenChange?.(false);
+          }
+        }}
       >
         <SheetContent side="right">
           <SheetHeader>
@@ -488,283 +491,10 @@ export function SettingsRail({
             <Button
               type="button"
               variant="secondary"
-              onClick={() => setActiveSheet(null)}
-            >
-              Done
-            </Button>
-          </SheetFooter>
-        </SheetContent>
-      </Sheet>
-
-      {/* 4. Make Recurring Sheet */}
-      <Sheet
-        open={activeSheet === "recurring"}
-        onOpenChange={(o) => !o && setActiveSheet(null)}
-      >
-        <SheetContent side="right">
-          <SheetHeader>
-            <SheetTitle>Make Recurring</SheetTitle>
-            <SheetDescription>
-              Automatically generate this {flow.noun} on a schedule with QStash
-              background jobs.
-            </SheetDescription>
-          </SheetHeader>
-          <SheetPanel className="flex flex-col gap-4">
-            <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
-              <div className="flex flex-col gap-0.5">
-                <span className="text-sm font-medium">
-                  Enable recurring schedule
-                </span>
-                <span className="text-xs text-muted-foreground">
-                  Spawns drafts or auto-posts according to frequency.
-                </span>
-              </div>
-              <Switch
-                checked={recurring.enabled}
-                onCheckedChange={(checked) =>
-                  onRecurringChange({
-                    ...recurring,
-                    enabled: Boolean(checked),
-                  })
-                }
-              />
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <Label className="text-xs font-semibold text-muted-foreground">
-                Frequency
-              </Label>
-              <Select
-                items={[
-                  { value: "weekly", label: "Weekly" },
-                  { value: "monthly", label: "Monthly" },
-                  { value: "quarterly", label: "Quarterly" },
-                  { value: "yearly", label: "Yearly" },
-                ]}
-                value={recurring.frequency}
-                onValueChange={(val) => {
-                  if (val) {
-                    onRecurringChange({
-                      ...recurring,
-                      frequency: val as RecurringEntryConfig["frequency"],
-                    });
-                  }
-                }}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="weekly">Weekly</SelectItem>
-                  <SelectItem value="monthly">Monthly</SelectItem>
-                  <SelectItem value="quarterly">Quarterly</SelectItem>
-                  <SelectItem value="yearly">Yearly</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <Label className="text-xs font-semibold text-muted-foreground">
-                Generation mode
-              </Label>
-              <Select
-                items={[
-                  {
-                    value: "draft",
-                    label: "Create draft only (Requires manual review)",
-                  },
-                  { value: "post", label: "Auto-post immediately" },
-                ]}
-                value={recurring.mode}
-                onValueChange={(val) => {
-                  if (val) {
-                    onRecurringChange({
-                      ...recurring,
-                      mode: val as RecurringEntryConfig["mode"],
-                    });
-                  }
-                }}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="draft">
-                    Create draft only (Requires manual review)
-                  </SelectItem>
-                  <SelectItem value="post">Auto-post immediately</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </SheetPanel>
-          <SheetFooter>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => setActiveSheet(null)}
-            >
-              Done
-            </Button>
-          </SheetFooter>
-        </SheetContent>
-      </Sheet>
-
-      {/* 5. Charge Late Fees Sheet */}
-      <Sheet
-        open={activeSheet === "late-fees"}
-        onOpenChange={(o) => !o && setActiveSheet(null)}
-      >
-        <SheetContent side="right">
-          <SheetHeader>
-            <SheetTitle>Charge Late Fees</SheetTitle>
-            <SheetDescription>
-              Automatically apply a percentage or flat-fee penalty for overdue
-              invoices.
-            </SheetDescription>
-          </SheetHeader>
-          <SheetPanel className="flex flex-col gap-4">
-            <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
-              <div className="flex flex-col gap-0.5">
-                <span className="text-sm font-medium">
-                  Enable late payment fees
-                </span>
-                <span className="text-xs text-muted-foreground">
-                  Applied as a separate debit line after the grace period
-                  expires.
-                </span>
-              </div>
-              <Switch
-                checked={lateFee.enabled}
-                onCheckedChange={(checked) =>
-                  onLateFeeChange({
-                    ...lateFee,
-                    enabled: Boolean(checked),
-                  })
-                }
-              />
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <Label className="text-xs font-semibold text-muted-foreground">
-                Fee type
-              </Label>
-              <Select
-                items={[
-                  {
-                    value: "percentage",
-                    label: "Percentage of invoice total (%)",
-                  },
-                  { value: "flat", label: "Flat amount (INR ₹)" },
-                ]}
-                value={lateFee.feeType}
-                onValueChange={(val) => {
-                  if (val) {
-                    onLateFeeChange({
-                      ...lateFee,
-                      feeType: val as LateFeeConfig["feeType"],
-                    });
-                  }
-                }}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="percentage">
-                    Percentage of invoice total (%)
-                  </SelectItem>
-                  <SelectItem value="flat">Flat amount (INR ₹)</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div className="flex flex-col gap-1.5">
-                <Label
-                  htmlFor="late-fee-value-input"
-                  className="text-xs text-muted-foreground"
-                >
-                  {lateFee.feeType === "percentage" ? "Rate (%)" : "Amount (₹)"}
-                </Label>
-                <Input
-                  id="late-fee-value-input"
-                  value={lateFee.value}
-                  onChange={(e) =>
-                    onLateFeeChange({ ...lateFee, value: e.target.value })
-                  }
-                />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label
-                  htmlFor="late-fee-grace-input"
-                  className="text-xs text-muted-foreground"
-                >
-                  Grace days
-                </Label>
-                <Input
-                  id="late-fee-grace-input"
-                  type="number"
-                  value={lateFee.graceDays}
-                  onChange={(e) =>
-                    onLateFeeChange({
-                      ...lateFee,
-                      graceDays: Number(e.target.value) || 0,
-                    })
-                  }
-                />
-              </div>
-            </div>
-          </SheetPanel>
-          <SheetFooter>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => setActiveSheet(null)}
-            >
-              Done
-            </Button>
-          </SheetFooter>
-        </SheetContent>
-      </Sheet>
-
-      {/* 6. Currency & Language Sheet */}
-      <Sheet
-        open={activeSheet === "currency"}
-        onOpenChange={(o) => !o && setActiveSheet(null)}
-      >
-        <SheetContent side="right">
-          <SheetHeader>
-            <SheetTitle>Currency &amp; Language</SheetTitle>
-            <SheetDescription>
-              Statutory currency and locale settings for Coridawn books.
-            </SheetDescription>
-          </SheetHeader>
-          <SheetPanel className="flex flex-col gap-3 text-xs">
-            <div className="rounded-lg border border-border p-3 space-y-1.5">
-              <span className="font-semibold text-foreground">
-                Base Currency: Indian Rupee (INR · ₹)
-              </span>
-              <p className="text-muted-foreground">
-                All ledger postings, GST returns (GSTR-1 / 3B), and financial
-                statements are kept strictly in INR. Amounts use Indian
-                numbering (lakhs and crores).
-              </p>
-            </div>
-            <div className="rounded-lg border border-border p-3 space-y-1.5">
-              <span className="font-semibold text-foreground">
-                Document Locale: English (India)
-              </span>
-              <p className="text-muted-foreground">
-                Dates are formatted as DD/MM/YYYY. Statutory amounts in words
-                use Indian Lakhs and Crores naming.
-              </p>
-            </div>
-          </SheetPanel>
-          <SheetFooter>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => setActiveSheet(null)}
+              onClick={() => {
+                setActiveSheet(null);
+                onCustomizePdfOpenChange?.(false);
+              }}
             >
               Done
             </Button>

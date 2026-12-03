@@ -18,12 +18,12 @@ import {
   ChevronDownIcon,
   MoreHorizontalIcon,
   FileTextIcon,
+  PaletteIcon,
   PrinterIcon,
   KeyIcon,
   ViewIcon,
   HelpCircleIcon,
   TrashIcon,
-  SlidersIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { StatusPill } from "./StatusPill";
@@ -50,6 +50,7 @@ export interface ActionBarProps {
     andPrint?: boolean;
   }) => void;
   onOpenTemplates?: () => void;
+  onOpenCustomizePdf?: () => void;
   onToggleFocusMode?: () => void;
   isFocusMode?: boolean;
   onToggleRail?: () => void;
@@ -57,8 +58,6 @@ export interface ActionBarProps {
   onReplayTour?: () => void;
   onOpenShortcuts?: () => void;
   onPrintPreview?: () => void;
-  viewMode?: "paper" | "form";
-  onViewModeChange?: (mode: "paper" | "form") => void;
   onDeleteDraft?: () => void;
   onChangeVoucherType?: () => void;
   showSaveDraft?: boolean;
@@ -84,6 +83,7 @@ export function ActionBar({
   onSaveDraft,
   onPost,
   onOpenTemplates,
+  onOpenCustomizePdf,
   onToggleFocusMode,
   isFocusMode = false,
   onToggleRail,
@@ -99,8 +99,6 @@ export function ActionBar({
   primaryActionLabel = "Post",
   primaryPendingLabel: _primaryPendingLabel = "Posting...",
   postTooltip,
-  viewMode = "paper",
-  onViewModeChange,
   className,
 }: ActionBarProps) {
   const [reviewOpen, setReviewOpen] = React.useState(false);
@@ -148,51 +146,8 @@ export function ActionBar({
         </div>
       </div>
 
-      {/* Right: View Toggle + Review Popover + Templates + More menu + Save Draft + Primary Post */}
+      {/* Right: Customize PDF + Review Popover + Templates + More menu + Save Draft + Primary Post */}
       <div className="flex items-center gap-2">
-        {onViewModeChange && (
-          <div
-            role="radiogroup"
-            aria-label="Document view mode"
-            className="hidden sm:inline-flex h-control-compact items-center gap-0.5 rounded-full border-0 bg-secondary p-0.5"
-          >
-            <Button
-              type="button"
-              variant="tertiary"
-              size="sm"
-              onClick={() => onViewModeChange("paper")}
-              className={cn(
-                "h-6 gap-1 rounded-full px-3 text-label font-medium transition-colors",
-                viewMode === "paper"
-                  ? "bg-surface text-foreground shadow-100"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-              aria-checked={viewMode === "paper"}
-              role="radio"
-            >
-              <FileTextIcon className="size-3.5" />
-              <span>Paper</span>
-            </Button>
-            <Button
-              type="button"
-              variant="tertiary"
-              size="sm"
-              onClick={() => onViewModeChange("form")}
-              className={cn(
-                "h-6 gap-1 rounded-full px-3 text-label font-medium transition-colors",
-                viewMode === "form"
-                  ? "bg-surface text-foreground shadow-100"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-              aria-checked={viewMode === "form"}
-              role="radio"
-            >
-              <SlidersIcon className="size-3.5" />
-              <span>Form</span>
-            </Button>
-          </div>
-        )}
-
         <ReviewPopover
           issues={reviewIssues}
           open={reviewOpen}
@@ -201,14 +156,28 @@ export function ActionBar({
           fixableCount={fixableCount}
         />
 
+        {onOpenCustomizePdf && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={onOpenCustomizePdf}
+            className="whitespace-nowrap"
+          >
+            <PaletteIcon className="size-3.5" aria-hidden="true" />
+            <span>Customize PDF</span>
+          </Button>
+        )}
+
         {onOpenTemplates && (
           <Button
             type="button"
             variant="secondary"
             size="sm"
             onClick={onOpenTemplates}
+            className="whitespace-nowrap"
           >
-            <FileTextIcon className="size-3.5" />
+            <FileTextIcon className="size-3.5" aria-hidden="true" />
             <span>Templates</span>
           </Button>
         )}

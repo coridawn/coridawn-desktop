@@ -26,7 +26,7 @@ export interface EntryStudioProps extends Omit<ActionBarProps, "className"> {
   assistantTrigger?: React.ReactNode;
   isMobileStacked?: boolean;
   mobileFormContent?: React.ReactNode;
-  formViewContent?: React.ReactNode;
+  customCanvas?: React.ReactNode;
   className?: string;
 }
 
@@ -44,6 +44,7 @@ export function EntryStudio({
   onSaveDraft,
   onPost,
   onOpenTemplates,
+  onOpenCustomizePdf,
   onOpenShortcuts,
   onPrintPreview,
   onDeleteDraft,
@@ -55,8 +56,6 @@ export function EntryStudio({
   primaryPendingLabel,
   postTooltip,
   onReplayTour,
-  viewMode = "paper",
-  onViewModeChange,
   children,
   railContent,
   currentPage = 1,
@@ -66,7 +65,7 @@ export function EntryStudio({
   assistantTrigger,
   isMobileStacked: _isMobileStacked = false,
   mobileFormContent,
-  formViewContent,
+  customCanvas,
   className,
 }: EntryStudioProps) {
   const [isFocusMode, setIsFocusMode] = React.useState(false);
@@ -122,6 +121,7 @@ export function EntryStudio({
         onSaveDraft={onSaveDraft}
         onPost={onPost}
         onOpenTemplates={onOpenTemplates}
+        onOpenCustomizePdf={onOpenCustomizePdf}
         onToggleFocusMode={toggleFocusMode}
         isFocusMode={isFocusMode}
         onToggleRail={() => setRailCollapsed((prev) => !prev)}
@@ -137,8 +137,6 @@ export function EntryStudio({
         primaryActionLabel={primaryActionLabel}
         primaryPendingLabel={primaryPendingLabel}
         postTooltip={postTooltip}
-        viewMode={viewMode}
-        onViewModeChange={onViewModeChange}
       />
 
       {/* Main Studio Viewport (Remaining Height) */}
@@ -157,17 +155,17 @@ export function EntryStudio({
           </div>
         )}
 
-        {/* Desktop / Tablet Viewport: Paper Desk or Form View */}
+        {/* Desktop / Tablet Viewport: Paper Desk (or custom canvas for fallback entry form) */}
         <div
           className={cn(
             "flex-1 overflow-hidden relative print:overflow-visible",
             mobileFormContent ? "hidden md:flex" : "flex",
           )}
         >
-          {viewMode === "form" && formViewContent ? (
+          {customCanvas ? (
             <div className="flex h-full w-full flex-col overflow-hidden">
               <div className="min-h-0 flex-1 overflow-y-auto">
-                {formViewContent}
+                {customCanvas}
               </div>
               {assistantTrigger && (
                 <div className="relative z-20 flex shrink-0 justify-center border-t border-border/50 bg-card/90 px-4 py-2 voucher-no-print">

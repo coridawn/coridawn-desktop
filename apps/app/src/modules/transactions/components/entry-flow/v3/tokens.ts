@@ -20,6 +20,7 @@ export const V3_TOKENS = {
     a4WidthPx: 794,
     a4HeightPx: 1123,
     thermalWidthPx: 380,
+    thermal58WidthPx: 276,
     aspectRatio: "210 / 297",
     innerMarginMm: 12,
   },

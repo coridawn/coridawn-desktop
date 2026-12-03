@@ -28,6 +28,7 @@ import type { VoucherBlueprint, PrintCopyLabel } from "../../blueprints/types";
 import { PageHeader } from "../PageHeader";
 import {
   AllocationEditorPopover,
+  EMPTY_COST_ALLOCATIONS,
   type CpcEntryContext,
   type LineAllocationDraft,
 } from "@/components/patterns/allocation-editor-popover";
@@ -272,7 +273,9 @@ export function JournalPaper({
                           cpcContext.settings?.trackProfitCentres ?? true
                         }
                         profitCentreId={line.profitCentreId ?? null}
-                        allocations={line.costCentreAllocations ?? []}
+                        allocations={
+                          line.costCentreAllocations ?? EMPTY_COST_ALLOCATIONS
+                        }
                         suggestedCostCentreId={
                           cpcContext.lineSuggestions?.[`journal-${idx}`]
                             ?.suggestedCostCentreId

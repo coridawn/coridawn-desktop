@@ -12,7 +12,10 @@ import {
 } from "@indisoftpro/ui/components/ui/icons";
 import { useFitScale } from "./useFitScale";
 import { V3_TOKENS } from "../tokens";
-import { normalizeTemplateId } from "../templates/registry";
+import {
+  isThermalTemplate,
+  normalizeTemplateId,
+} from "../templates/registry";
 
 export interface DeskProps {
   children: React.ReactNode;
@@ -43,10 +46,15 @@ export function Desk({
 }: DeskProps) {
   const deskRef = React.useRef<HTMLDivElement | null>(null);
   const canonicalTemplate = normalizeTemplateId(templateId);
-  const isThermal = canonicalTemplate === "thermal-pos-80mm";
+  const isThermal = isThermalTemplate(canonicalTemplate);
+  const isThermal58 = canonicalTemplate === "thermal-pos-58mm";
   const targetWidthPx =
     paperWidthPx ??
-    (isThermal ? V3_TOKENS.paper.thermalWidthPx : V3_TOKENS.paper.a4WidthPx);
+    (isThermal58
+      ? V3_TOKENS.paper.thermal58WidthPx
+      : isThermal
+        ? V3_TOKENS.paper.thermalWidthPx
+        : V3_TOKENS.paper.a4WidthPx);
 
   const fitScale = useFitScale(deskRef, 32, targetWidthPx);
   const [manualScale, setManualScale] = React.useState<number | null>(null);
@@ -87,9 +95,11 @@ export function Desk({
     handleSetScale(fitScale, true);
   };
 
-  const paperLabel = isThermal
-    ? "80mm Thermal Roll · 380px"
-    : "A4 · 210 × 297 mm";
+  const paperLabel = isThermal58
+    ? "58mm Thermal Roll · 276px"
+    : isThermal
+      ? "80mm Thermal Roll · 380px"
+      : "A4 · 210 × 297 mm";
 
   return (
     <div
@@ -108,7 +118,7 @@ export function Desk({
         <div
           data-testid="voucher-desk-paper-stage"
           className="min-w-0 flex flex-col items-center pb-10 print:transform-none print:overflow-visible print:p-0 print:m-0"
-          style={{ zoom: scale }}
+          style={scale < 0.995 || !isFitMode ? { zoom: scale } : undefined}
         >
           {children}
         </div>

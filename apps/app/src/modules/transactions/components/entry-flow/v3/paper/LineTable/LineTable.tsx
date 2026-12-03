@@ -38,7 +38,10 @@ import {
 import { formatInr } from "../../../indian-states";
 import type { TaxRateOption } from "../../../types";
 import type { LineExtraMeta } from "../../../sections/items-section";
-import { normalizeTemplateId } from "../../templates/registry";
+import {
+  isThermalTemplate,
+  normalizeTemplateId,
+} from "../../templates/registry";
 import {
   suggestHsnMatches,
   type HsnDirectoryEntry,
@@ -46,6 +49,7 @@ import {
 import { HsnSacCombobox } from "@/components/patterns/hsn-sac-combobox";
 import {
   AllocationEditorPopover,
+  EMPTY_COST_ALLOCATIONS,
   type CpcEntryContext,
 } from "@/components/patterns/allocation-editor-popover";
 import {
@@ -82,6 +86,7 @@ export interface LineTableProps {
   templateId?: string;
   aiFilledLines?: boolean;
   cpcContext?: CpcEntryContext | null;
+  splitByLine?: boolean;
   godowns?: GodownOption[];
   selectedGodownId?: string | null;
   multiGodownEnabled?: boolean;
@@ -142,11 +147,13 @@ export function LineTable({
   templateId = "modern-gst-a4",
   aiFilledLines = false,
   cpcContext,
+  splitByLine = true,
   godowns = [],
   selectedGodownId = null,
   multiGodownEnabled = false,
   className,
 }: LineTableProps) {
+  const showCpcColumn = Boolean(cpcContext?.enabled && splitByLine);
   const locale =
     typeof document !== "undefined" && isLocale(document.documentElement.lang)
       ? document.documentElement.lang
@@ -159,7 +166,7 @@ export function LineTable({
   const showLineGodown =
     (multiGodownEnabled || godowns.length > 1) && godowns.length > 0;
   const canonicalTemplate = normalizeTemplateId(templateId);
-  const isThermal = canonicalTemplate === "thermal-pos-80mm";
+  const isThermal = isThermalTemplate(canonicalTemplate);
   const isClassic = canonicalTemplate === "classic-tally-gst";
   const isMinimal = canonicalTemplate === "minimal-service-proforma";
 
@@ -530,7 +537,7 @@ export function LineTable({
               <TableHead className="w-24 text-right text-th text-paper-label">
                 Amount
               </TableHead>
-              {cpcContext?.enabled && (
+              {showCpcColumn && (
                 <TableHead className="w-36 text-left text-th text-paper-label voucher-no-print">
                   Cost / Profit
                 </TableHead>
@@ -944,7 +951,7 @@ export function LineTable({
                     </span>
                   </TableCell>
 
-                  {cpcContext?.enabled && (
+                  {showCpcColumn && cpcContext && (
                     <TableCell className="align-top py-2.5 voucher-no-print">
                       <AllocationEditorPopover
                         lineAmountPaise={Math.max(
@@ -965,7 +972,9 @@ export function LineTable({
                           cpcContext.settings?.trackProfitCentres ?? true
                         }
                         profitCentreId={line.profitCentreId ?? null}
-                        allocations={line.costCentreAllocations ?? []}
+                        allocations={
+                          line.costCentreAllocations ?? EMPTY_COST_ALLOCATIONS
+                        }
                         suggestedCostCentreId={
                           cpcContext.lineSuggestions?.[line.key]
                             ?.suggestedCostCentreId
@@ -1040,7 +1049,7 @@ export function LineTable({
                 <TableCell />
                 <TableCell />
                 <TableCell />
-                {cpcContext?.enabled && (
+                {showCpcColumn && (
                   <TableCell className="voucher-no-print" />
                 )}
                 <TableCell className="voucher-no-print" />
