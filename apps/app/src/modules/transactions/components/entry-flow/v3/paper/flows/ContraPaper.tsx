@@ -120,8 +120,11 @@ export function ContraPaper({
               aria-label="Transfer from account"
               className="w-full border-paper-border"
             >
-              <div className="flex items-center gap-2 truncate">
-                <LandmarkIcon className="size-3.5 text-paper-muted" />
+              <div
+                data-print-empty={!fromAccount ? "true" : undefined}
+                className="flex items-center gap-2 truncate"
+              >
+                <LandmarkIcon className="size-3.5 text-paper-muted print:hidden" />
                 <span className="truncate font-medium text-paper-foreground">
                   {fromAccount ? fromAccount.name : "Select source account..."}
                 </span>
@@ -185,8 +188,11 @@ export function ContraPaper({
               aria-label="Transfer to account"
               className="w-full border-paper-border"
             >
-              <div className="flex items-center gap-2 truncate">
-                <LandmarkIcon className="size-3.5 text-paper-muted" />
+              <div
+                data-print-empty={!toAccount ? "true" : undefined}
+                className="flex items-center gap-2 truncate"
+              >
+                <LandmarkIcon className="size-3.5 text-paper-muted print:hidden" />
                 <span className="truncate font-medium text-paper-foreground">
                   {toAccount ? toAccount.name : "Select destination account..."}
                 </span>

@@ -175,6 +175,7 @@ export function LineTable({
       taxRates.map((tr) => ({
         value: tr.id,
         label: tr.label || `${tr.rate}%`,
+        displayLabel: `${tr.rate}%`,
         hint: Number(tr.rate) === 0 ? "Exempt / Nil" : `GST ${tr.rate}%`,
       })),
     [taxRates],
@@ -503,8 +504,20 @@ export function LineTable({
       >
         <Table
           data-testid="line-items-table-element"
+          data-print-table="lines"
           className="w-full border-collapse"
         >
+          <colgroup>
+            <col className="w-8" />
+            <col />
+            {!isMinimal && <col className="w-20" />}
+            <col className="w-16" />
+            <col className="w-24" />
+            <col className="w-16" />
+            <col className="w-24" />
+            {showCpcColumn && <col className="w-36 voucher-no-print" />}
+            <col className="w-12 voucher-no-print" />
+          </colgroup>
           <TableHeader>
             <TableRow
               className={cn(
@@ -900,7 +913,7 @@ export function LineTable({
                         }
                         align="right"
                         fullWidth
-                        valueClassName="text-table w-auto font-medium tabular-nums translate-x-2"
+                        valueClassName="text-table w-auto font-medium tabular-nums translate-x-2 print:translate-x-0"
                         aiFilled={aiFilledLines}
                       />
                       <span className="text-caption text-paper-muted">
@@ -918,7 +931,7 @@ export function LineTable({
                       onChange={(val) => handleUpdateLine(idx, { rate: val })}
                       align="right"
                       fullWidth
-                      valueClassName="text-table font-medium tabular-nums translate-x-2"
+                      valueClassName="text-table font-medium tabular-nums translate-x-2 print:translate-x-0"
                       aiFilled={aiFilledLines}
                     />
                   </TableCell>
@@ -936,7 +949,7 @@ export function LineTable({
                       onChange={(val: string) =>
                         handleUpdateLine(idx, { taxRateId: val || null })
                       }
-                      valueClassName="text-table font-medium tabular-nums justify-center translate-x-2"
+                      valueClassName="text-table font-medium tabular-nums justify-center translate-x-2 print:translate-x-0"
                       popoverWidthClass="w-64"
                     />
                   </TableCell>

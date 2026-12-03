@@ -18,7 +18,10 @@ import {
 import { INDIAN_STATES } from "../../indian-states";
 import type { CompanyInvoiceProfile } from "../../types";
 import type { VoucherBlueprint, PrintCopyLabel } from "../blueprints/types";
-import { normalizeTemplateId } from "../templates/registry";
+import {
+  isThermalTemplate,
+  normalizeTemplateId,
+} from "../templates/registry";
 import type { PaperAccentColor } from "./Paper";
 
 export interface PageHeaderProps {
@@ -104,12 +107,12 @@ export function PageHeader({
     [blueprint.copyLabels],
   );
 
-  // 1. 80mm Thermal POS Receipt Header (centered tabular)
-  if (canonicalTemplate === "thermal-pos-80mm") {
+  // 1. Thermal POS Receipt Header (centered tabular)
+  if (isThermalTemplate(canonicalTemplate)) {
     return (
       <header
         data-testid="paper-page-header"
-        data-template-header="thermal-pos-80mm"
+        data-template-header={canonicalTemplate}
         className={cn(
           "flex flex-col items-center gap-2 border-b border-solid border-paper-border pb-3 text-center tabular-nums",
           className,
@@ -384,7 +387,7 @@ export function PageHeader({
           align="end"
           popoverAlign="end"
           popoverWidthClass="w-60"
-          valueClassName="text-title translate-x-5 font-semibold tracking-tight text-paper-foreground whitespace-nowrap"
+          valueClassName="text-title translate-x-5 print:translate-x-0 font-semibold tracking-tight text-paper-foreground whitespace-nowrap"
           aiFilled={aiFilledTitle}
         />
 
@@ -397,7 +400,7 @@ export function PageHeader({
             align="end"
             popoverAlign="end"
             popoverWidthClass="w-64"
-            valueClassName="text-caption translate-x-5 font-medium text-paper-muted whitespace-nowrap"
+            valueClassName="text-caption translate-x-5 print:translate-x-0 font-medium text-paper-muted whitespace-nowrap"
           />
 
           {reverseCharge && (

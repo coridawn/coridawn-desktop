@@ -331,7 +331,7 @@ export function SelectTrigger({
         />
       ) : (
         iconMode !== "never" && (
-          <SelectPrimitive.Icon data-slot="select-icon">
+          <SelectPrimitive.Icon data-slot="select-icon" className="print:hidden">
             <ChevronsUpDownIcon
               className={cn(
                 selectTriggerIconClassName,

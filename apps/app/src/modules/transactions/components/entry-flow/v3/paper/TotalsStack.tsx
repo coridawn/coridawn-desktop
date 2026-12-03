@@ -38,7 +38,10 @@ import { formatInr } from "../../indian-states";
 import type { ChargeItemInput } from "../../../../hooks/useVoucherCalculations";
 import type { FlowPreview } from "@indisoftpro/services/transactions";
 import type { DocumentComputedOutput } from "@indisoftpro/services/transactions/document-engine";
-import { normalizeTemplateId } from "../templates/registry";
+import {
+  isThermalTemplate,
+  normalizeTemplateId,
+} from "../templates/registry";
 
 export interface TotalsStackProps {
   subtotal: string;
@@ -144,7 +147,7 @@ export function TotalsStack({
   className,
 }: TotalsStackProps) {
   const canonicalTemplate = normalizeTemplateId(templateId);
-  const isThermal = canonicalTemplate === "thermal-pos-80mm";
+  const isThermal = isThermalTemplate(canonicalTemplate);
   const isClassic = canonicalTemplate === "classic-tally-gst";
 
   const hasInitialDiscount = Number(discount || 0) > 0;
@@ -343,12 +346,13 @@ export function TotalsStack({
     onAmountPaidChange(deposit);
   };
 
-  // 1. 80mm Thermal POS Tabular Totals
+  // 1. Thermal POS Tabular Totals
   if (isThermal) {
     return (
       <section
         data-testid="paper-totals-stack"
-        data-template-totals="thermal-pos-80mm"
+        data-template-totals={canonicalTemplate}
+        data-print-keep=""
         className={cn(
           "w-full border-t border-solid border-paper-border pt-2.5 tabular-nums text-caption space-y-1.5",
           className,
@@ -406,6 +410,7 @@ export function TotalsStack({
     <section
       data-testid="paper-totals-stack"
       data-template-totals={canonicalTemplate}
+      data-print-keep=""
       className={cn(
         "flex flex-col gap-3",
         isClassic

@@ -163,8 +163,11 @@ export function ReceiptPaper({
                   : "border-info bg-info/10 text-info-foreground",
               )}
             >
-              <div className="flex items-center gap-2 truncate">
-                <BuildingIcon className="size-3.5 text-paper-muted" />
+              <div
+                data-print-empty={!selectedParty ? "true" : undefined}
+                className="flex items-center gap-2 truncate"
+              >
+                <BuildingIcon className="size-3.5 text-paper-muted print:hidden" />
                 <span className="truncate font-medium">
                   {selectedParty
                     ? selectedParty.name

@@ -118,6 +118,7 @@ export function InlineTextarea({
       >
         <span className="flex w-full items-start justify-between gap-2 text-left">
           <span
+            data-print-empty={!value ? "true" : undefined}
             className={cn(
               "min-w-0 flex-1 whitespace-pre-wrap wrap-break-word",
               value ? "text-paper-foreground" : "text-paper-muted",

@@ -10,17 +10,17 @@
 
 @page {
   size: A4 portrait;
-  margin: 10mm;
+  margin: 12mm;
 }
 
 @page a4-portrait {
   size: A4 portrait;
-  margin: 10mm;
+  margin: 12mm;
 }
 
 @page a4-landscape {
   size: A4 landscape;
-  margin: 10mm;
+  margin: 12mm;
 }
 
 @page thermal-80 {
@@ -67,6 +67,10 @@
 
   /* Explicit UI chrome removal — never hide [data-print-root] or its ancestors */
   [data-print-hide],
+  [data-recommended-nudge],
+  [data-print-empty="true"],
+  [data-slot="select-icon"],
+  [data-slot="combobox-icon"],
   .voucher-no-print,
   aside,
   nav[aria-label="Primary"],
@@ -79,6 +83,7 @@
   /* Expand shell & scroll containers so multi-page documents paginate cleanly */
   [data-slot="app-frame"],
   [data-slot="app-frame-main"],
+  [data-studio-frame="v3"],
   [data-slot="table-container"],
   [data-slot="data-grid"],
   [data-slot="data-grid-container"],
@@ -96,6 +101,26 @@
     transform: none !important;
   }
 
+  /* Base .voucher-a4-sheet print reset before paper-size overrides */
+  .voucher-a4-sheet {
+    position: static !important;
+    inset: auto !important;
+    width: 100% !important;
+    min-height: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    transform: none !important;
+    scale: 1 !important;
+    zoom: 1 !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    background: #ffffff !important;
+    overflow: visible !important;
+  }
+
   /* Paper size routing via named @page rules */
   [data-print-root] {
     display: block !important;
@@ -108,19 +133,20 @@
     background: #ffffff !important;
     color: #09090b !important;
     box-shadow: none !important;
+    box-sizing: border-box !important;
   }
 
   [data-print-paper="a4-portrait"] {
     page: a4-portrait;
     width: 100% !important;
-    max-width: 190mm !important;
+    max-width: 186mm !important;
     margin: 0 auto !important;
   }
 
   [data-print-paper="a4-landscape"] {
     page: a4-landscape;
     width: 100% !important;
-    max-width: 277mm !important;
+    max-width: 273mm !important;
     margin: 0 auto !important;
   }
 
@@ -138,28 +164,24 @@
     margin: 0 !important;
   }
 
-  /* Legacy .voucher-a4-sheet compatibility without fixed-position clipping */
-  .voucher-a4-sheet {
-    position: static !important;
-    inset: auto !important;
-    width: 100% !important;
-    min-height: 0 !important;
-    max-width: none !important;
-    margin: 0 auto !important;
-    transform: none !important;
-    scale: 1 !important;
-    zoom: 1 !important;
-    box-shadow: none !important;
-    border: none !important;
-    border-radius: 0 !important;
-    background: #ffffff !important;
-    overflow: visible !important;
-  }
-
   /* Table pagination & repeating headers */
   table {
     width: 100% !important;
     border-collapse: collapse !important;
+  }
+
+  table[data-print-table="lines"],
+  table[data-print-table="hsn"] {
+    table-layout: fixed !important;
+    width: 100% !important;
+  }
+
+  table[data-print-table="lines"] th,
+  table[data-print-table="lines"] td,
+  table[data-print-table="hsn"] th,
+  table[data-print-table="hsn"] td {
+    word-break: break-word !important;
+    overflow-wrap: anywhere !important;
   }
 
   thead {
