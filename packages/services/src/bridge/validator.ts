@@ -1,5 +1,9 @@
 import Decimal from "decimal.js";
 import { validateGstin, GST_POS_STATE_MAP } from "@indisoftpro/tax";
+import {
+  evaluateStockItemIntegrity,
+  evaluateVoucherIntegrity,
+} from "./integrity-guard";
 
 export const BRIDGE_VALIDATION_RULES = [
   "MISSING_NAME",
@@ -16,6 +20,13 @@ export const BRIDGE_VALIDATION_RULES = [
   "MISSING_VOUCHER_STOCK_ITEM",
   "MISSING_PLACE_OF_SUPPLY",
   "UNRESOLVED_CONFLICT",
+  "UNIT_CONCAT_SUSPECT",
+  "ALT_UNIT_RATIO_MISMATCH",
+  "VALUATION_MISMATCH",
+  "SIGN_CONVERSION_ANOMALY",
+  "ITEM_TYPE_CONFLICT",
+  "MISSING_REQUIRED_TAX_META",
+  "VOUCHER_INVENTORY_LEDGER_MISMATCH",
 ] as const;
 
 export type BridgeValidationRuleCode = (typeof BRIDGE_VALIDATION_RULES)[number];
@@ -177,9 +188,23 @@ export function validateBridgeStageItem(
       p.openingBalance !== ""
     ) {
       try {
-        openingAmt = new Decimal(String(p.openingBalance)).abs().toFixed(2);
+        const obDec = new Decimal(String(p.openingBalance).trim());
+        if (!obDec.isFinite()) {
+          return {
+            validationStatus: "invalid",
+            reasonCode: "SIGN_CONVERSION_ANOMALY",
+            reasonDetail: `Invalid opening balance value "${String(p.openingBalance)}" on "${trimmedName}".`,
+            amount: "0.00",
+          };
+        }
+        openingAmt = obDec.abs().toFixed(2);
       } catch {
-        openingAmt = "0.00";
+        return {
+          validationStatus: "invalid",
+          reasonCode: "SIGN_CONVERSION_ANOMALY",
+          reasonDetail: `Unparseable opening balance "${String(p.openingBalance)}" on "${trimmedName}".`,
+          amount: "0.00",
+        };
       }
     }
     return {
@@ -190,7 +215,7 @@ export function validateBridgeStageItem(
     };
   }
 
-  // Stock item rules (6, 7)
+  // Stock item rules (6, 7, plus Tier 1 unit/valuation/tax integrity checks)
   if (item.entityType === "stock_item") {
     const rawHsn = p.hsnSac ?? p.hsnCode;
     const hsn = typeof rawHsn === "string" ? rawHsn.trim() : "";
@@ -199,6 +224,15 @@ export function validateBridgeStageItem(
         validationStatus: "invalid",
         reasonCode: "INVALID_HSN_SAC",
         reasonDetail: `HSN/SAC "${hsn}" must be 4, 6, or 8 digits.`,
+        amount: "0.00",
+      };
+    }
+    const integrityVerdict = evaluateStockItemIntegrity(trimmedName, p);
+    if (integrityVerdict && integrityVerdict.severity === "critical") {
+      return {
+        validationStatus: "invalid",
+        reasonCode: integrityVerdict.code,
+        reasonDetail: integrityVerdict.detail,
         amount: "0.00",
       };
     }
@@ -352,6 +386,16 @@ export function validateBridgeStageItem(
           amount: Decimal.max(drSum, crSum).toFixed(2),
         };
       }
+    }
+
+    const vchIntegrity = evaluateVoucherIntegrity(trimmedName, p);
+    if (vchIntegrity && vchIntegrity.severity === "critical") {
+      return {
+        validationStatus: "invalid",
+        reasonCode: vchIntegrity.code,
+        reasonDetail: vchIntegrity.detail,
+        amount: Decimal.max(drSum, crSum).toFixed(2),
+      };
     }
 
     // Rule 13: MISSING_PLACE_OF_SUPPLY for GST-taxed sales/purchase vouchers

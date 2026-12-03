@@ -9,10 +9,11 @@ type CompanyRecord struct {
 	StateName  string
 	GSTIN      string
 	PAN        string
-	BooksFrom  string // Tally D-M-YYYY, e.g. "1-4-2026"
-	StartFrom  string // Tally D-M-YYYY
-	Currency   string
-	UseTaxUnit bool // When true, omits GSTREGNUMBER on Company and serves via TaxUnit
+	BooksFrom       string // Tally D-M-YYYY, e.g. "1-4-2026"
+	StartFrom       string // Tally D-M-YYYY
+	LastVoucherDate string // Tally D-M-YYYY or YYYYMMDD
+	Currency        string
+	UseTaxUnit      bool // When true, omits GSTREGNUMBER on Company and serves via TaxUnit
 }
 
 // MasterRecord represents a generic synthetic master in the simulator.
@@ -60,10 +61,11 @@ var SyntheticCompanyAlpha = CompanyRecord{
 	StateName:  "Maharashtra",
 	GSTIN:      "27SYNTH0000A1Z9",
 	PAN:        "SYNTH0000A",
-	BooksFrom:  "1-4-2026",
-	StartFrom:  "1-4-2026",
-	Currency:   "INR",
-	UseTaxUnit: true,
+	BooksFrom:       "1-4-2026",
+	StartFrom:       "1-4-2026",
+	LastVoucherDate: "31-3-2027",
+	Currency:        "INR",
+	UseTaxUnit:      true,
 }
 
 // SyntheticCompanyBeta is a second synthetic company for wrong-company & multi-company tests.

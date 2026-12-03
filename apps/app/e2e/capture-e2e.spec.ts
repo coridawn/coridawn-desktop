@@ -60,7 +60,9 @@ test.describe("Universal Capture E2E", () => {
       // Send a barcode from phone -> desktop API sees event
       await phonePage.locator("#manual-scan-input").fill("8901058000115");
       await phonePage.getByRole("button", { name: "Send" }).click();
-      await expect(phonePage.getByRole("status")).toBeVisible({ timeout: 10_000 });
+      await expect(
+        phonePage.getByRole("status").filter({ hasText: /\S+/ }).first(),
+      ).toBeVisible({ timeout: 10_000 });
 
       const eventsRes = await desktopCtx.request.get(
         `${app}/api/capture/sessions/${sess.sessionId}/events`,
@@ -77,7 +79,12 @@ test.describe("Universal Capture E2E", () => {
       await phoneCtx.setOffline(true);
       await phonePage.locator("#manual-scan-input").fill("8901491101837");
       await phonePage.getByRole("button", { name: "Send" }).click();
-      await expect(phonePage.getByRole("status")).toContainText(/queued offline/i);
+      await expect(
+        phonePage
+          .getByRole("status")
+          .filter({ hasText: /queued offline/i })
+          .first(),
+      ).toBeVisible({ timeout: 10_000 });
       await phoneCtx.setOffline(false);
 
       // Verify tablet responsive layout too (768x1024) has zero horizontal overflow

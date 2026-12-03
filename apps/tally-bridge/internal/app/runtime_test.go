@@ -664,3 +664,12 @@ func TestWorkspaceBridgePathPersistsOnPairHeartbeatAndClearsOnDisconnect(t *test
 	}
 }
 
+func TestDateWindowHelpersSpanBooksRange(t *testing.T) {
+	if got := earliestValidISODate("", "2024-04-01", "2026-04-01"); got != "2024-04-01" {
+		t.Fatalf("earliestValidISODate = %q, want 2024-04-01", got)
+	}
+	if got := latestValidISODate("2026-12-03", "2027-03-31", "not-a-date"); got != "2027-03-31" {
+		t.Fatalf("latestValidISODate = %q, want 2027-03-31", got)
+	}
+}
+

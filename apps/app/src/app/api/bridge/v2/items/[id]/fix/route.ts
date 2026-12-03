@@ -1,27 +1,20 @@
 import { NextResponse } from "next/server";
-import { z } from "zod";
 import { authorize } from "@indisoftpro/services/security";
 import { applyQuickFixToBatchItem } from "@indisoftpro/services/bridge";
 import { isTrustedAppOrigin } from "@/lib/request-security";
 import { resolveTenant } from "@/lib/tenant-context";
-import { bridgeDisabledResponse, isBridgeV2Enabled } from "../../../_shared";
+import {
+  bridgeDisabledResponse,
+  bridgeQuickFixPatchSchema,
+  isBridgeV2Enabled,
+} from "../../../_shared";
 
 export const dynamic = "force-dynamic";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const fixSchema = z.object({
-  groupId: z.string().uuid().optional(),
-  parent: z.string().trim().min(1).max(200).optional(),
-  gstin: z.string().trim().max(15).optional(),
-  stateCode: z.string().trim().max(4).optional(),
-  hsnCode: z.string().trim().max(16).optional(),
-  openingQty: z.string().trim().max(32).optional(),
-  openingRate: z.string().trim().max(32).optional(),
-  openingValue: z.string().trim().max(32).optional(),
-  placeOfSupplyCode: z.string().trim().max(4).optional(),
-});
+const fixSchema = bridgeQuickFixPatchSchema;
 
 export async function POST(
   req: Request,

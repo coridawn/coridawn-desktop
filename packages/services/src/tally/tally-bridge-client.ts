@@ -74,7 +74,19 @@ export const TALLY_EXPLICIT_FETCH_FIELDS: Record<
     "GUID",
   ],
   Currency: ["NAME", "SYMBOL", "FORMALNAME", "DECIMALPLACES", "GUID"],
-  StockGroup: ["NAME", "PARENT", "GUID", "ALIAS", "DESCRIPTION"],
+  StockGroup: [
+    "NAME",
+    "PARENT",
+    "GUID",
+    "ALIAS",
+    "DESCRIPTION",
+    "HSNDETAILS.LIST",
+    "GSTDETAILS.LIST",
+    "RATEDETAILS.LIST",
+    "COSTINGMETHOD",
+    "VALUATIONMETHOD",
+    "SHOULDQUANTITIESBEADDED",
+  ],
   StockCategory: ["NAME", "PARENT", "GUID", "ALIAS", "DESCRIPTION"],
   Godown: ["NAME", "PARENT", "GUID", "ALIAS", "DESCRIPTION", "ADDRESS.LIST"],
   CostCentre: ["NAME", "PARENT", "GUID", "ALIAS", "CATEGORY"],
@@ -99,12 +111,15 @@ export const TALLY_EXPLICIT_FETCH_FIELDS: Record<
     "ISBILLWISEON",
     "PARTYGSTIN",
     "GSTREGISTRATIONTYPE",
+    "GSTAPPLICABLE",
     "LEDSTATENAME",
     "INCOMETAXNUMBER",
     "EMAIL",
     "LEDGERPHONE",
     "CREDITLIMIT",
     "CREDITPERIOD",
+    "LEDGERGSTREGDETAILS.LIST",
+    "GSTDETAILS.LIST",
     "BILLALLOCATIONS.LIST",
     "ADDRESS.LIST",
     "BANKDETAILS.LIST",
@@ -127,18 +142,29 @@ export const TALLY_EXPLICIT_FETCH_FIELDS: Record<
     "ADDITIONALUNITS",
     "ALTCONVERSION",
     "CONVERSION",
+    "DENOMINATOR",
     "OPENINGBALANCE",
     "OPENINGRATE",
     "OPENINGVALUE",
+    "CLOSINGBALANCE",
+    "CLOSINGVALUE",
     "HSNCODE",
+    "HSNDESCRIPTION",
+    "GSTAPPLICABLE",
+    "GSTTYPEOFSUPPLY",
     "GSTSUPPLYTYPE",
+    "COSTINGMETHOD",
+    "VALUATIONMETHOD",
     "MRP",
     "REORDERLEVEL",
+    "REORDERBASE",
     "MINIMUMORDERQTY",
+    "MINIMUMORDERBASE",
     "ISBATCHWISEON",
     "ISSERIALNUMBERWISE",
     "STANDARDCOST",
     "STANDARDSELLINGPRICE",
+    "HSNDETAILS.LIST",
     "GSTDETAILS.LIST",
     "RATEDETAILS.LIST",
     "BATCHALLOCATIONS.LIST",
@@ -146,6 +172,7 @@ export const TALLY_EXPLICIT_FETCH_FIELDS: Record<
   Voucher: [
     "DATE",
     "GUID",
+    "REMOTEID",
     "VOUCHERTYPENAME",
     "VOUCHERNUMBER",
     "VOUCHERSUBTYPE",
@@ -163,10 +190,15 @@ export const TALLY_EXPLICIT_FETCH_FIELDS: Record<
     "ALLLEDGERENTRIES.LIST",
     "LEDGERENTRIES.LIST",
     "ALLINVENTORYENTRIES.LIST",
+    "INVENTORYENTRIESIN.LIST",
+    "INVENTORYENTRIESOUT.LIST",
     "BILLALLOCATIONS.LIST",
     "BATCHALLOCATIONS.LIST",
     "CATEGORYALLOCATIONS.LIST",
     "COSTCENTREALLOCATIONS.LIST",
+    "HSNDETAILS.LIST",
+    "STATEWISEDETAILS.LIST",
+    "RATEDETAILS.LIST",
     "GST.LIST",
     "GSTDETAILS.LIST",
   ],
@@ -315,7 +347,11 @@ export function chunkTallyDateWindows(
 
   const start = parseYmd(fromYmd);
   const end = parseYmd(toYmd);
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end < start) {
+  if (
+    Number.isNaN(start.getTime()) ||
+    Number.isNaN(end.getTime()) ||
+    end < start
+  ) {
     return [{ from: fromYmd, to: toYmd }];
   }
 

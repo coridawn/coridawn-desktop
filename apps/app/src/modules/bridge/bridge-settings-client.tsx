@@ -5,6 +5,7 @@ import type {
   BridgeStatusSnapshot,
   BridgeBatchView,
   BridgeBatchItemView,
+  QuickFixPatch,
 } from "@indisoftpro/services/bridge";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import {
@@ -63,6 +64,7 @@ import {
   HelpCircleIcon,
   LinkIcon,
   RefreshCwIcon,
+  SparklesIcon,
   UndoIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import {
@@ -99,6 +101,7 @@ import {
 import { DetailSheet } from "@indisoftpro/ui/components/patterns/detail-sheet";
 import { PageHeader } from "@indisoftpro/ui/components/patterns/page-header";
 import { StatStrip } from "@indisoftpro/ui/components/patterns/stat-strip";
+import { BridgeBatchItemCard } from "./bridge-batch-item-card";
 
 type BridgeClientSnapshot = BridgeStatusSnapshot & {
   downloadAvailable?: boolean;
@@ -118,31 +121,6 @@ const APPROVAL_MODE_LABELS: Record<string, string> = {
   auto_valid: "Auto-post valid batches up to limit",
   auto_per_entity: "Auto-post by record rule",
 };
-
-const INLINE_FIX_PROMPTS: Record<string, string> = {
-  MISSING_PARENT_GROUP: "Enter active account group (e.g. Sundry Debtors)",
-  PARTY_GROUP_MISMATCH: "Enter Sundry Debtors or Sundry Creditors",
-  INVALID_GSTIN: "Enter 15-character GSTIN",
-  GSTIN_STATE_MISMATCH: "Enter 15-character GSTIN",
-  INVALID_HSN_SAC: "Enter 4, 6, or 8-digit HSN/SAC",
-  NEGATIVE_OPENING_STOCK: "Enter non-negative opening quantity",
-  MISSING_PLACE_OF_SUPPLY: "Enter 2-digit state code or state name",
-};
-
-function inlineFixHint(reasonCode: string | null): string {
-  switch (reasonCode) {
-    case "UNBALANCED_VOUCHER":
-    case "EMPTY_VOUCHER_LINES":
-      return "Structural voucher issue — check debit and credit entries in TallyPrime, then discard this batch and re-sync.";
-    case "MISSING_VOUCHER_LEDGER":
-    case "MISSING_VOUCHER_STOCK_ITEM":
-      return "Referenced master is missing from this batch — discard this batch and run Sync now to pull all groups, ledgers, and stock items.";
-    case "DATE_OUTSIDE_BOOKS_OR_FY":
-      return "Voucher date falls outside Books Beginning or Fiscal Year dates — update books/FY dates in Settings, then discard and re-sync.";
-    default:
-      return "Fix this entry in TallyPrime, then discard this staged batch and re-sync.";
-  }
-}
 
 function deviceStatusBadge(status: string) {
   switch (status) {
@@ -212,8 +190,23 @@ export function BridgeSettingsClient({
     null,
   );
   const [drawerFilter, setDrawerFilter] = React.useState<
-    "invalid" | "valid" | "all"
+    "invalid" | "warnings" | "valid" | "skipped" | "all"
   >("all");
+  const [pagedItems, setPagedItems] = React.useState<
+    BridgeBatchItemView[] | null
+  >(null);
+  const [pagedCounts, setPagedCounts] = React.useState<{
+    valid: number;
+    invalid: number;
+    conflict: number;
+    noop: number;
+    skipped: number;
+    warnings: number;
+    total: number;
+  } | null>(null);
+  const [pagedHasMore, setPagedHasMore] = React.useState(false);
+  const [pagedNextOffset, setPagedNextOffset] = React.useState(0);
+  const [loadingDrawerPage, setLoadingDrawerPage] = React.useState(false);
   const [fixDrafts, setFixDrafts] = React.useState<Record<string, string>>({});
   const [busyBatchAction, setBusyBatchAction] = React.useState<string | null>(
     null,
@@ -224,6 +217,77 @@ export function BridgeSettingsClient({
   const [rejectTargetBatchId, setRejectTargetBatchId] = React.useState<
     string | null
   >(null);
+  const [skipDependencyConfirm, setSkipDependencyConfirm] = React.useState<{
+    url: string;
+    body: Record<string, unknown>;
+    dependentVoucherCount: number;
+    dependentVoucherNames: string[];
+  } | null>(null);
+  const [skipApproveConfirmOpen, setSkipApproveConfirmOpen] =
+    React.useState(false);
+
+  const loadDrawerPage = React.useCallback(
+    async (
+      batchId: string,
+      statusFilter: "invalid" | "warnings" | "valid" | "skipped" | "all",
+      offset = 0,
+      append = false,
+    ) => {
+      setLoadingDrawerPage(true);
+      try {
+        const res = await fetch(
+          `/api/bridge/v2/batches/${encodeURIComponent(batchId)}?status=${statusFilter}&limit=100&offset=${offset}`,
+          { cache: "no-store" },
+        );
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          items?: BridgeBatchItemView[];
+          counts?: {
+            valid: number;
+            invalid: number;
+            conflict: number;
+            noop: number;
+            skipped: number;
+            warnings: number;
+            total: number;
+          };
+          hasMore?: boolean;
+          nextOffset?: number;
+        };
+        if (data.counts) {
+          setPagedCounts(data.counts);
+        }
+        if (Array.isArray(data.items)) {
+          setPagedItems((prev) =>
+            append && prev ? [...prev, ...data.items!] : data.items!,
+          );
+          setPagedHasMore(Boolean(data.hasMore));
+          setPagedNextOffset(
+            typeof data.nextOffset === "number"
+              ? data.nextOffset
+              : offset + data.items.length,
+          );
+        }
+      } catch {
+        // Fallback smoothly to initial inspectedBatch.items slice
+      } finally {
+        setLoadingDrawerPage(false);
+      }
+    },
+    [],
+  );
+
+  React.useEffect(() => {
+    if (!inspectBatchId) {
+      setPagedItems(null);
+      setPagedCounts(null);
+      setPagedHasMore(false);
+      setPagedNextOffset(0);
+      return;
+    }
+    setPagedItems(null);
+    void loadDrawerPage(inspectBatchId, drawerFilter, 0, false);
+  }, [inspectBatchId, drawerFilter, loadDrawerPage]);
 
   // Settings form state
   const [approvalMode, setApprovalMode] = React.useState<
@@ -415,29 +479,20 @@ export function BridgeSettingsClient({
     }
   };
 
-  const handleFixItem = async (
+  const refreshDrawerAndSnapshot = async () => {
+    await fetchSnapshot();
+    if (inspectBatchId) {
+      await loadDrawerPage(inspectBatchId, drawerFilter, 0, false);
+    }
+  };
+
+  const handleApplyFixPatch = async (
     item: BridgeBatchItemView,
-    overrideVal?: string,
+    patch: QuickFixPatch,
   ) => {
-    const val = (overrideVal ?? fixDrafts[item.id] ?? "").trim();
-    if (!val) return;
     setBusyBatchAction(`fix:${item.id}`);
     setErrorMsg(null);
-
-    const patch: Record<string, string> = {};
-    if (item.reasonCode === "MISSING_PARENT_GROUP") patch.parent = val;
-    else if (
-      item.reasonCode === "INVALID_GSTIN" ||
-      item.reasonCode === "GSTIN_STATE_MISMATCH"
-    )
-      patch.gstin = val;
-    else if (item.reasonCode === "INVALID_HSN_SAC") patch.hsnCode = val;
-    else if (item.reasonCode === "NEGATIVE_OPENING_STOCK")
-      patch.openingQty = val;
-    else if (item.reasonCode === "MISSING_PLACE_OF_SUPPLY")
-      patch.placeOfSupplyCode = val;
-    else patch.parent = val;
-
+    setNoticeMsg(null);
     try {
       const res = await fetch(`/api/bridge/v2/items/${item.id}/fix`, {
         method: "POST",
@@ -450,7 +505,190 @@ export function BridgeSettingsClient({
         return;
       }
       setNoticeMsg("Item fix applied and re-validated.");
-      await fetchSnapshot();
+      await refreshDrawerAndSnapshot();
+    } finally {
+      setBusyBatchAction(null);
+    }
+  };
+
+  const handleResolveConflict = async (
+    itemId: string,
+    resolution: "use_tally" | "keep_coridawn",
+  ) => {
+    setBusyBatchAction(`conflict:${itemId}`);
+    setErrorMsg(null);
+    setNoticeMsg(null);
+    try {
+      const res = await fetch(
+        `/api/bridge/v2/items/${itemId}/resolve-conflict`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ resolution }),
+        },
+      );
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        setErrorMsg(err?.error ?? "Unable to resolve conflict.");
+        return;
+      }
+      setNoticeMsg("Conflict resolved and batch counters updated.");
+      await refreshDrawerAndSnapshot();
+    } finally {
+      setBusyBatchAction(null);
+    }
+  };
+
+  const executeSkipRequest = async (
+    url: string,
+    body: Record<string, unknown>,
+    busyKey: string,
+    successNotice: string,
+  ) => {
+    setBusyBatchAction(busyKey);
+    setErrorMsg(null);
+    setNoticeMsg(null);
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (res.status === 409) {
+        const data = (await res.json().catch(() => ({}))) as {
+          code?: string;
+          dependentVoucherCount?: number;
+          dependentVoucherNames?: string[];
+        };
+        if (data.code === "DEPENDENT_VOUCHERS_FOUND") {
+          setSkipDependencyConfirm({
+            url,
+            body,
+            dependentVoucherCount: data.dependentVoucherCount ?? 0,
+            dependentVoucherNames: data.dependentVoucherNames ?? [],
+          });
+          return false;
+        }
+      }
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        setErrorMsg(err?.error ?? "Skip request failed.");
+        return false;
+      }
+      setSkipDependencyConfirm(null);
+      setNoticeMsg(successNotice);
+      await refreshDrawerAndSnapshot();
+      return true;
+    } finally {
+      setBusyBatchAction(null);
+    }
+  };
+
+  const handleSkipItem = async (item: BridgeBatchItemView) => {
+    await executeSkipRequest(
+      `/api/bridge/v2/items/${item.id}/skip`,
+      { action: "skip" },
+      `skip:${item.id}`,
+      `Skipped "${item.sourceName}" from this batch.`,
+    );
+  };
+
+  const handleRestoreItem = async (item: BridgeBatchItemView) => {
+    await executeSkipRequest(
+      `/api/bridge/v2/items/${item.id}/skip`,
+      { action: "restore" },
+      `restore:${item.id}`,
+      `Restored "${item.sourceName}" into this batch.`,
+    );
+  };
+
+  const handleSuggestFixes = async (batchId: string) => {
+    setBusyBatchAction(`suggest:${batchId}`);
+    setErrorMsg(null);
+    setNoticeMsg(null);
+    try {
+      const res = await fetch(
+        `/api/bridge/v2/batches/${batchId}/suggest-fixes`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ includeWarnings: true, useAi: true }),
+        },
+      );
+      const data = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        evaluatedCount?: number;
+        autoFixableCount?: number;
+        aiUsed?: boolean;
+      };
+      if (!res.ok) {
+        setErrorMsg(data.error ?? "Unable to generate suggestions.");
+        return;
+      }
+      setNoticeMsg(
+        `Evaluated ${data.evaluatedCount ?? 0} item(s): ${data.autoFixableCount ?? 0} high-confidence fix(es) ready.`,
+      );
+      await refreshDrawerAndSnapshot();
+    } finally {
+      setBusyBatchAction(null);
+    }
+  };
+
+  const handleApplyAllAiFixes = async (batchId: string) => {
+    setBusyBatchAction(`apply-ai:${batchId}`);
+    setErrorMsg(null);
+    setNoticeMsg(null);
+    try {
+      const res = await fetch(
+        `/api/bridge/v2/batches/${batchId}/apply-ai-fixes`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ minConfidence: 0.85, includeWarnings: true }),
+        },
+      );
+      const data = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        appliedCount?: number;
+        remainingNeedsFix?: number;
+      };
+      if (!res.ok) {
+        setErrorMsg(data.error ?? "Unable to apply suggested fixes.");
+        return;
+      }
+      setNoticeMsg(
+        `Applied ${data.appliedCount ?? 0} verified fix(es); ${data.remainingNeedsFix ?? 0} flagged item(s) remaining.`,
+      );
+      await refreshDrawerAndSnapshot();
+    } finally {
+      setBusyBatchAction(null);
+    }
+  };
+
+  const handleSkipFlaggedAndApprove = async (batchId: string) => {
+    setBusyBatchAction(`skip-approve:${batchId}`);
+    setErrorMsg(null);
+    setNoticeMsg(null);
+    try {
+      const skipRes = await fetch(
+        `/api/bridge/v2/batches/${batchId}/skip-items`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mode: "needs_fix",
+            reason: "Skipped flagged items during partial batch approval",
+            skipDependentVouchers: true,
+          }),
+        },
+      );
+      if (!skipRes.ok) {
+        const err = await skipRes.json().catch(() => ({}));
+        setErrorMsg(err?.error ?? "Unable to skip flagged items.");
+        return;
+      }
+      setSkipApproveConfirmOpen(false);
+      await handleApproveBatch(batchId);
     } finally {
       setBusyBatchAction(null);
     }
@@ -479,6 +717,9 @@ export function BridgeSettingsClient({
         `Zeroed opening stock on ${items.length} item(s) and re-validated batch.`,
       );
       await fetchSnapshot();
+      if (inspectBatchId) {
+        void loadDrawerPage(inspectBatchId, drawerFilter, 0, false);
+      }
     } finally {
       setBusyBatchAction(null);
     }
@@ -1597,6 +1838,7 @@ export function BridgeSettingsClient({
 
       {/* Staged Diff & Quick-Fix DetailSheet */}
       <DetailSheet
+        className="sm:max-w-[740px]"
         open={inspectedBatch !== null}
         onOpenChange={(open) => {
           if (!open) setInspectBatchId(null);
@@ -1604,25 +1846,18 @@ export function BridgeSettingsClient({
         title="Inspect Staged Changes"
         description={
           inspectedBatch
-            ? `${inspectedBatch.validItems} valid · ${inspectedBatch.quarantinedItems} need fixes`
+            ? `${pagedCounts?.valid ?? inspectedBatch.validItems} valid · ${
+                pagedCounts
+                  ? pagedCounts.invalid + pagedCounts.conflict
+                  : inspectedBatch.quarantinedItems +
+                    inspectedBatch.conflictItems
+              } need fixes · ${pagedCounts?.warnings ?? inspectedBatch.warningItems} warnings · ${pagedCounts?.skipped ?? inspectedBatch.skippedItems} skipped`
             : undefined
         }
         footer={
           inspectedBatch && (
-            <div className="flex w-full items-center justify-between gap-2">
-              {canPost && inspectedBatch.openingDifference !== "0.00" ? (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => handleParkSuspense(inspectedBatch.id)}
-                  disabled={busyBatchAction === `suspense:${inspectedBatch.id}`}
-                >
-                  Park opening diff in Suspense
-                </Button>
-              ) : (
-                <span />
-              )}
-              <div className="flex items-center gap-2">
+            <div className="flex w-full flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {canPost &&
                   (inspectedBatch.status === "ready_for_approval" ||
                     inspectedBatch.status === "needs_fixes" ||
@@ -1638,18 +1873,98 @@ export function BridgeSettingsClient({
                       }
                       onClick={() => setRejectTargetBatchId(inspectedBatch.id)}
                     >
-                      Discard
+                      Discard Batch
                     </Button>
                   )}
+                {canPost && inspectedBatch.openingDifference !== "0.00" && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    type="button"
+                    onClick={() => handleParkSuspense(inspectedBatch.id)}
+                    disabled={
+                      busyBatchAction === `suspense:${inspectedBatch.id}`
+                    }
+                  >
+                    Park opening diff in Suspense
+                  </Button>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {canPost &&
+                  (inspectedBatch.status === "ready_for_approval" ||
+                    inspectedBatch.status === "needs_fixes") &&
+                  (() => {
+                    const autoFixCount = (
+                      pagedItems ?? inspectedBatch.items
+                    ).filter(
+                      (i) =>
+                        !i.isSkipped &&
+                        i.suggestedFixes.some(
+                          (s) => s.safeToAutoApply && s.confidence >= 0.85,
+                        ),
+                    ).length;
+                    const flaggedCount = pagedCounts
+                      ? pagedCounts.invalid + pagedCounts.conflict
+                      : inspectedBatch.quarantinedItems +
+                        inspectedBatch.conflictItems;
+                    const validCount =
+                      pagedCounts?.valid ?? inspectedBatch.validItems;
+
+                    return (
+                      <>
+                        {autoFixCount > 0 && (
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            type="button"
+                            loading={
+                              busyBatchAction ===
+                              `apply-ai:${inspectedBatch.id}`
+                            }
+                            onClick={() =>
+                              void handleApplyAllAiFixes(inspectedBatch.id)
+                            }
+                          >
+                            <SparklesIcon
+                              className="size-3.5"
+                              aria-hidden="true"
+                            />
+                            Apply all AI fixes ({autoFixCount})
+                          </Button>
+                        )}
+                        {flaggedCount > 0 && validCount > 0 && (
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            type="button"
+                            loading={
+                              busyBatchAction ===
+                              `skip-approve:${inspectedBatch.id}`
+                            }
+                            onClick={() => setSkipApproveConfirmOpen(true)}
+                          >
+                            Skip flagged ({flaggedCount}) &amp; Approve valid (
+                            {validCount})
+                          </Button>
+                        )}
+                      </>
+                    );
+                  })()}
                 {canPost && inspectedBatch.status === "ready_for_approval" && (
                   <Button
                     size="sm"
                     variant="primary"
                     type="button"
                     loading={busyBatchAction === `approve:${inspectedBatch.id}`}
+                    disabled={
+                      (inspectedBatch.integrityReport?.criticalFailures ?? 0) >
+                        0 ||
+                      inspectedBatch.aiAudit?.status === "critical_anomalies"
+                    }
                     onClick={() => handleApproveBatch(inspectedBatch.id)}
                   >
-                    Approve &amp; post
+                    Approve &amp; Post Batch
                   </Button>
                 )}
               </div>
@@ -1661,23 +1976,187 @@ export function BridgeSettingsClient({
           (() => {
             const invalidItems = inspectedBatch.items.filter(
               (i) =>
-                i.validationStatus === "invalid" ||
-                i.validationStatus === "conflict",
+                !i.isSkipped &&
+                (i.validationStatus === "invalid" ||
+                  i.validationStatus === "conflict"),
+            );
+            const warningItemsList = inspectedBatch.items.filter(
+              (i) => i.validationStatus === "valid" && i.warning !== null,
             );
             const validItemsList = inspectedBatch.items.filter(
               (i) => i.validationStatus === "valid",
             );
-            const negStockItems = invalidItems.filter(
-              (i) => i.reasonCode === "NEGATIVE_OPENING_STOCK",
+            const skippedItemsList = inspectedBatch.items.filter(
+              (i) => i.isSkipped,
             );
-            const visibleItems =
+            const fallbackVisibleItems =
               drawerFilter === "invalid"
                 ? invalidItems
-                : drawerFilter === "valid"
-                  ? validItemsList
-                  : inspectedBatch.items;
+                : drawerFilter === "warnings"
+                  ? warningItemsList
+                  : drawerFilter === "valid"
+                    ? validItemsList
+                    : drawerFilter === "skipped"
+                      ? skippedItemsList
+                      : inspectedBatch.items;
+            const visibleItems = pagedItems ?? fallbackVisibleItems;
+            const negStockItems = visibleItems.filter(
+              (i) =>
+                (i.validationStatus === "invalid" ||
+                  i.validationStatus === "conflict") &&
+                i.reasonCode === "NEGATIVE_OPENING_STOCK",
+            );
+            const needsFixTotal = pagedCounts
+              ? pagedCounts.invalid + pagedCounts.conflict
+              : inspectedBatch.quarantinedItems + inspectedBatch.conflictItems;
+            const warningTotal =
+              pagedCounts?.warnings ?? inspectedBatch.warningItems;
+            const validTotal = pagedCounts?.valid ?? inspectedBatch.validItems;
+            const skippedTotal =
+              pagedCounts?.skipped ?? inspectedBatch.skippedItems;
+            const grandTotal = pagedCounts?.total ?? inspectedBatch.totalItems;
+            const report = inspectedBatch.integrityReport;
+            const aiAudit = inspectedBatch.aiAudit;
             return (
-              <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-3 pt-1">
+                {report && (
+                  <Frame>
+                    <FrameHeader>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <FrameTitle>Sync Integrity Check</FrameTitle>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Badge
+                            variant={
+                              report.guardrailStatus === "blocked"
+                                ? "destructive-light"
+                                : report.guardrailStatus === "warnings_only"
+                                  ? "warning-light"
+                                  : "success-light"
+                            }
+                          >
+                            {report.guardrailStatus === "blocked"
+                              ? `Blocked (${report.criticalFailures} critical)`
+                              : report.guardrailStatus === "warnings_only"
+                                ? `${report.warningCount} warning(s)`
+                                : "Deterministic checks passed"}
+                          </Badge>
+                          {aiAudit && (
+                            <Badge
+                              variant={
+                                aiAudit.status === "solid"
+                                  ? "success-light"
+                                  : aiAudit.status === "warnings"
+                                    ? "warning-light"
+                                    : aiAudit.status === "critical_anomalies"
+                                      ? "destructive-light"
+                                      : "secondary"
+                              }
+                            >
+                              {aiAudit.status === "solid"
+                                ? "AI audit: Solid"
+                                : aiAudit.status === "warnings"
+                                  ? "AI audit: Warnings"
+                                  : aiAudit.status === "critical_anomalies"
+                                    ? "AI audit: Critical"
+                                    : "AI audit: Skipped"}
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+                      <FrameDescription>
+                        Pre-post reconciliation across stock units, HSN/GST
+                        coverage, and ledger parity.
+                      </FrameDescription>
+                    </FrameHeader>
+                    <FramePanel className="flex flex-col gap-3">
+                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                        <div className="flex flex-col gap-0.5">
+                          <span className="text-xs text-muted-foreground">
+                            Opening stock
+                          </span>
+                          <span className="text-sm font-medium tabular-nums text-foreground">
+                            <Money
+                              value={report.stockSummary.totalOpeningValue}
+                            />
+                          </span>
+                          <span className="text-xs tabular-nums text-muted-foreground">
+                            {report.stockSummary.goodsCount} goods ·{" "}
+                            {report.stockSummary.serviceCount} svc
+                          </span>
+                        </div>
+                        <div className="flex flex-col gap-0.5">
+                          <span className="text-xs text-muted-foreground">
+                            Units &amp; HSN
+                          </span>
+                          <span className="text-sm font-medium tabular-nums text-foreground">
+                            {report.stockSummary.unitCoveragePct}% ·{" "}
+                            {report.stockSummary.hsnCoveragePct}%
+                          </span>
+                          <span className="text-xs tabular-nums text-muted-foreground">
+                            {report.stockSummary.itemsWithAltUnits} dual-unit
+                            items
+                          </span>
+                        </div>
+                        <div className="flex flex-col gap-0.5">
+                          <span className="text-xs text-muted-foreground">
+                            Ledgers
+                          </span>
+                          <span className="text-sm font-medium tabular-nums text-foreground">
+                            {report.ledgerSummary.totalLedgers}
+                          </span>
+                          <span className="text-xs tabular-nums text-muted-foreground">
+                            Diff{" "}
+                            <Money
+                              value={report.ledgerSummary.openingDifference}
+                            />
+                          </span>
+                        </div>
+                        <div className="flex flex-col gap-0.5">
+                          <span className="text-xs text-muted-foreground">
+                            Vouchers
+                          </span>
+                          <span className="text-sm font-medium tabular-nums text-foreground">
+                            {report.voucherSummary.balancedVouchers}/
+                            {report.voucherSummary.totalVouchers}
+                          </span>
+                          <span className="text-xs tabular-nums text-muted-foreground">
+                            {report.voucherSummary.totalInventoryLines} stock
+                            lines
+                          </span>
+                        </div>
+                      </div>
+                      {aiAudit && (
+                        <div className="flex flex-col gap-1.5 border-t pt-2">
+                          <p className="text-xs text-muted-foreground">
+                            {aiAudit.summary}
+                            {aiAudit.status !== "skipped_unconfigured" && (
+                              <span className="tabular-nums">
+                                {" "}
+                                ({Math.round(aiAudit.confidence * 100)}%
+                                confidence)
+                              </span>
+                            )}
+                          </p>
+                          {aiAudit.findings.length > 0 && (
+                            <ul className="flex flex-col gap-1">
+                              {aiAudit.findings.slice(0, 5).map((f, idx) => (
+                                <li
+                                  key={`${f.code}-${idx}`}
+                                  className="text-xs text-foreground"
+                                >
+                                  <span className="font-medium">
+                                    [{f.severity}] {f.code}:
+                                  </span>{" "}
+                                  {f.message}
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      )}
+                    </FramePanel>
+                  </Frame>
+                )}
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <Button
@@ -1688,7 +2167,17 @@ export function BridgeSettingsClient({
                       }
                       onClick={() => setDrawerFilter("invalid")}
                     >
-                      Needs fix ({invalidItems.length})
+                      Needs fix ({needsFixTotal})
+                    </Button>
+                    <Button
+                      size="sm"
+                      type="button"
+                      variant={
+                        drawerFilter === "warnings" ? "primary" : "secondary"
+                      }
+                      onClick={() => setDrawerFilter("warnings")}
+                    >
+                      Warnings ({warningTotal})
                     </Button>
                     <Button
                       size="sm"
@@ -1698,7 +2187,17 @@ export function BridgeSettingsClient({
                       }
                       onClick={() => setDrawerFilter("valid")}
                     >
-                      Valid ({validItemsList.length})
+                      Valid ({validTotal})
+                    </Button>
+                    <Button
+                      size="sm"
+                      type="button"
+                      variant={
+                        drawerFilter === "skipped" ? "primary" : "secondary"
+                      }
+                      onClick={() => setDrawerFilter("skipped")}
+                    >
+                      Skipped ({skippedTotal})
                     </Button>
                     <Button
                       size="sm"
@@ -1706,23 +2205,66 @@ export function BridgeSettingsClient({
                       variant={drawerFilter === "all" ? "primary" : "secondary"}
                       onClick={() => setDrawerFilter("all")}
                     >
-                      All ({inspectedBatch.items.length})
+                      All ({grandTotal})
                     </Button>
                   </div>
-                  {canPost && negStockItems.length > 1 && (
-                    <Button
-                      size="sm"
-                      type="button"
-                      variant="secondary"
-                      loading={busyBatchAction === "fix:bulk-neg-stock"}
-                      onClick={() =>
-                        void handleBulkZeroNegativeStock(negStockItems)
-                      }
-                    >
-                      Zero out all negative opening stock (
-                      {negStockItems.length})
-                    </Button>
-                  )}
+                  <div className="flex flex-wrap items-center gap-2">
+                    {canPost && (needsFixTotal > 0 || warningTotal > 0) && (
+                      <Button
+                        size="sm"
+                        type="button"
+                        variant="secondary"
+                        loading={
+                          busyBatchAction === `suggest:${inspectedBatch.id}`
+                        }
+                        onClick={() =>
+                          void handleSuggestFixes(inspectedBatch.id)
+                        }
+                      >
+                        <SparklesIcon className="size-3.5" aria-hidden="true" />
+                        Suggest with AI
+                      </Button>
+                    )}
+                    {canPost && needsFixTotal > 0 && (
+                      <Button
+                        size="sm"
+                        type="button"
+                        variant="secondary"
+                        loading={
+                          busyBatchAction ===
+                          `skip-needs-fix:${inspectedBatch.id}`
+                        }
+                        onClick={() =>
+                          void executeSkipRequest(
+                            `/api/bridge/v2/batches/${inspectedBatch.id}/skip-items`,
+                            {
+                              mode: "needs_fix",
+                              reason:
+                                "Skipped flagged items from Approval Inbox",
+                            },
+                            `skip-needs-fix:${inspectedBatch.id}`,
+                            `Skipped all ${needsFixTotal} flagged item(s).`,
+                          )
+                        }
+                      >
+                        Skip all needs-fix ({needsFixTotal})
+                      </Button>
+                    )}
+                    {canPost && negStockItems.length > 1 && (
+                      <Button
+                        size="sm"
+                        type="button"
+                        variant="secondary"
+                        loading={busyBatchAction === "fix:bulk-neg-stock"}
+                        onClick={() =>
+                          void handleBulkZeroNegativeStock(negStockItems)
+                        }
+                      >
+                        Zero out all negative opening stock (
+                        {negStockItems.length})
+                      </Button>
+                    )}
+                  </div>
                 </div>
                 {inspectedBatch.openingDifference !== "0.00" && (
                   <Alert variant="warning">
@@ -1734,105 +2276,180 @@ export function BridgeSettingsClient({
                     </AlertDescription>
                   </Alert>
                 )}
-                {visibleItems.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">
-                    No items match the current filter.
-                  </p>
+                {loadingDrawerPage && visibleItems.length === 0 ? (
+                  <div className="flex flex-col gap-2" role="status">
+                    <Skeleton className="h-20 w-full" />
+                    <Skeleton className="h-20 w-full" />
+                    <Skeleton className="h-20 w-full" />
+                  </div>
+                ) : visibleItems.length === 0 ? (
+                  <div className="flex items-center justify-between gap-2 py-4">
+                    <p className="text-sm text-muted-foreground">
+                      No items match the current filter.
+                    </p>
+                    {drawerFilter !== "all" && (
+                      <Button
+                        size="sm"
+                        type="button"
+                        variant="secondary"
+                        onClick={() => setDrawerFilter("all")}
+                      >
+                        Show all items ({grandTotal})
+                      </Button>
+                    )}
+                  </div>
                 ) : (
                   visibleItems.map((item) => (
-                    <Frame key={item.id}>
-                      <FramePanel className="flex flex-col gap-2">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-sm font-medium text-foreground">
-                            {item.sourceName}
-                          </span>
-                          <div className="flex items-center gap-2">
-                            <Money value={item.amount} />
-                            <Badge
-                              variant={
-                                item.validationStatus === "valid"
-                                  ? "success-light"
-                                  : item.validationStatus === "noop"
-                                    ? "secondary"
-                                    : "warning-light"
-                              }
-                            >
-                              {item.validationStatus === "valid"
-                                ? "Valid"
-                                : item.validationStatus === "noop"
-                                  ? "Unchanged"
-                                  : "Needs fix"}
-                            </Badge>
-                          </div>
-                        </div>
-                        {item.reasonDetail && (
-                          <p className="text-xs text-muted-foreground">
-                            {item.reasonDetail}
-                          </p>
-                        )}
-                        {item.validationStatus === "invalid" &&
-                          canPost &&
-                          (() => {
-                            const prompt = item.reasonCode
-                              ? INLINE_FIX_PROMPTS[item.reasonCode]
-                              : undefined;
-                            if (!prompt) {
-                              return (
-                                <p className="text-xs text-muted-foreground">
-                                  {inlineFixHint(item.reasonCode)}
-                                </p>
-                              );
-                            }
-                            return (
-                              <div className="flex items-center gap-2">
-                                <Input
-                                  size="sm"
-                                  placeholder={prompt}
-                                  value={fixDrafts[item.id] ?? ""}
-                                  onChange={(e) =>
-                                    setFixDrafts((prev) => ({
-                                      ...prev,
-                                      [item.id]: e.target.value,
-                                    }))
-                                  }
-                                />
-                                {item.reasonCode ===
-                                  "NEGATIVE_OPENING_STOCK" && (
-                                  <Button
-                                    size="sm"
-                                    type="button"
-                                    variant="secondary"
-                                    onClick={() =>
-                                      void handleFixItem(item, "0")
-                                    }
-                                    disabled={
-                                      busyBatchAction === `fix:${item.id}`
-                                    }
-                                  >
-                                    Set to 0
-                                  </Button>
-                                )}
-                                <Button
-                                  size="sm"
-                                  variant="secondary"
-                                  onClick={() => void handleFixItem(item)}
-                                  disabled={
-                                    busyBatchAction === `fix:${item.id}`
-                                  }
-                                >
-                                  Apply fix
-                                </Button>
-                              </div>
-                            );
-                          })()}
-                      </FramePanel>
-                    </Frame>
+                    <BridgeBatchItemCard
+                      key={item.id}
+                      item={item}
+                      canPost={canPost}
+                      busyAction={busyBatchAction}
+                      draftValue={fixDrafts[item.id] ?? ""}
+                      onDraftChange={(val) =>
+                        setFixDrafts((prev) => ({
+                          ...prev,
+                          [item.id]: val,
+                        }))
+                      }
+                      onApplyPatch={handleApplyFixPatch}
+                      onSkipItem={handleSkipItem}
+                      onRestoreItem={handleRestoreItem}
+                      onResolveConflict={handleResolveConflict}
+                    />
                   ))
+                )}
+                {pagedHasMore && (
+                  <div className="flex justify-center pt-1">
+                    <Button
+                      size="sm"
+                      type="button"
+                      variant="secondary"
+                      loading={loadingDrawerPage}
+                      onClick={() =>
+                        void loadDrawerPage(
+                          inspectedBatch.id,
+                          drawerFilter,
+                          pagedNextOffset,
+                          true,
+                        )
+                      }
+                    >
+                      Load more items ({visibleItems.length} loaded)
+                    </Button>
+                  </div>
                 )}
               </div>
             );
           })()}
       </DetailSheet>
+
+      {/* Skip Dependent Vouchers Confirmation AlertDialog */}
+      <AlertDialog
+        open={skipDependencyConfirm !== null}
+        onOpenChange={(open) => {
+          if (!open && !busyBatchAction?.startsWith("skip")) {
+            setSkipDependencyConfirm(null);
+          }
+        }}
+      >
+        <AlertDialogPopup>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Exclude dependent vouchers as well?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {skipDependencyConfirm
+                ? `${skipDependencyConfirm.dependentVoucherCount} voucher(s) in this batch reference this item (${skipDependencyConfirm.dependentVoucherNames.slice(0, 4).join(", ")}${skipDependencyConfirm.dependentVoucherNames.length > 4 ? "..." : ""}). Skipping all keeps batch referential integrity intact.`
+                : ""}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogClose
+              render={
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={busyBatchAction?.startsWith("skip")}
+                >
+                  Cancel
+                </Button>
+              }
+            />
+            <Button
+              size="sm"
+              variant="primary"
+              tone="critical"
+              loading={busyBatchAction?.startsWith("skip")}
+              onClick={() => {
+                if (!skipDependencyConfirm) return;
+                void executeSkipRequest(
+                  skipDependencyConfirm.url,
+                  {
+                    ...skipDependencyConfirm.body,
+                    skipDependentVouchers: true,
+                  },
+                  "skip-cascade",
+                  `Excluded item and ${skipDependencyConfirm.dependentVoucherCount} dependent voucher(s).`,
+                );
+              }}
+            >
+              Skip item &amp; dependent vouchers
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogPopup>
+      </AlertDialog>
+
+      {/* Skip Flagged & Approve Valid Confirmation AlertDialog */}
+      <AlertDialog
+        open={skipApproveConfirmOpen}
+        onOpenChange={(open) => {
+          if (!open && !busyBatchAction?.startsWith("skip-approve:")) {
+            setSkipApproveConfirmOpen(false);
+          }
+        }}
+      >
+        <AlertDialogPopup>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Skip flagged items and post valid records?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {inspectedBatch
+                ? `${inspectedBatch.quarantinedItems + inspectedBatch.conflictItems} flagged item(s) (and any dependent vouchers) will be excluded from this batch while ${inspectedBatch.validItems} valid item(s) are posted to your books.`
+                : ""}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogClose
+              render={
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={busyBatchAction?.startsWith("skip-approve:")}
+                >
+                  Cancel
+                </Button>
+              }
+            />
+            <Button
+              size="sm"
+              variant="primary"
+              loading={
+                inspectedBatch
+                  ? busyBatchAction === `skip-approve:${inspectedBatch.id}`
+                  : false
+              }
+              onClick={() => {
+                if (!inspectedBatch) return;
+                void handleSkipFlaggedAndApprove(inspectedBatch.id);
+              }}
+            >
+              Skip flagged &amp; Post valid
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogPopup>
+      </AlertDialog>
 
       {/* Two-way write-back risk acknowledgment AlertDialog */}
       <AlertDialog

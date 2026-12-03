@@ -1,5 +1,4 @@
-import Decimal from "decimal.js";
-import { and, eq, sql as drizzleSql } from "drizzle-orm";
+import { and, eq, or, sql as drizzleSql } from "drizzle-orm";
 import {
   createSql,
   recordAuditLogInTx,
@@ -12,8 +11,20 @@ import {
   runImport,
 } from "@indisoftpro/kernel";
 import { assertAuthorized } from "../security/rbac";
+import type { AiBatchAuditResult } from "./ai-auditor";
+import {
+  buildBatchValidationContextInTx,
+  evaluateQuickFixPatchOnItem,
+  recomputeAndUpdateBatchInTx,
+  type QuickFixPatch,
+} from "./batch-validation-ctx";
+import {
+  BRIDGE_SKIPPED_REASON_CODE,
+  computeBatchReadinessFromRows,
+  isBridgeItemSkipped,
+} from "./integrity-guard";
 import { purgeBridgeRawArtifactsInTx } from "./jobs";
-import { validateBridgeStageItem, type ValidationContext } from "./validator";
+import type { ValidationContext } from "./validator";
 
 type DbSql = ReturnType<typeof createSql>;
 
@@ -77,14 +88,9 @@ export async function approveBridgeBatch(input: {
       throw new Error("Cannot approve a batch that has already been undone.");
     }
 
-    if (
-      (batch.quarantinedItems > 0 || batch.conflictItems > 0) &&
-      !input.skipInvalid
-    ) {
-      throw new Error(
-        `Batch has ${batch.quarantinedItems + batch.conflictItems} unresolved item(s). Fix them before approving or pass skipInvalid=true.`,
-      );
-    }
+    const summaryObj = (batch.summary ?? {}) as Record<string, unknown>;
+    const existingAiAudit = summaryObj.aiAudit as
+      AiBatchAuditResult | undefined;
 
     if (!batch.importJobId) {
       throw new Error("Batch is missing backing import_job_id.");
@@ -95,8 +101,84 @@ export async function approveBridgeBatch(input: {
       .from(schema.bridgeSyncItem)
       .where(eq(schema.bridgeSyncItem.batchId, batch.id));
 
+    const liveReadiness = computeBatchReadinessFromRows(
+      preBatchItems,
+      String(batch.openingDifference ?? "0.00"),
+      batch.summary,
+    );
+
+    if (!input.skipInvalid) {
+      if (
+        liveReadiness.quarantinedItems > 0 ||
+        liveReadiness.conflictItems > 0
+      ) {
+        throw new Error(
+          `Batch has ${liveReadiness.quarantinedItems + liveReadiness.conflictItems} unresolved item(s). Fix or skip them before approving.`,
+        );
+      }
+      if (liveReadiness.integrityReport.criticalFailures > 0) {
+        throw new Error(
+          `Batch has ${liveReadiness.integrityReport.criticalFailures} critical integrity failure(s). Resolve or skip them before approving.`,
+        );
+      }
+      if (existingAiAudit?.status === "critical_anomalies") {
+        throw new Error(
+          `AI sanity auditor flagged critical anomalies (${existingAiAudit.summary}). Review them before approving or pass skipInvalid=true.`,
+        );
+      }
+    }
+
     const preNow = new Date();
     for (const item of preBatchItems) {
+      if (isBridgeItemSkipped(item)) {
+        await tx
+          .update(schema.importStaging)
+          .set({
+            status: "quarantined",
+            reasonCode: BRIDGE_SKIPPED_REASON_CODE,
+            reasonDetail: item.reasonDetail ?? "Excluded from batch",
+            updatedAt: preNow,
+          })
+          .where(
+            and(
+              eq(schema.importStaging.jobId, batch.importJobId),
+              eq(schema.importStaging.entity, item.entityType),
+              or(
+                eq(schema.importStaging.sourceGuid, item.tallyGuid),
+                eq(schema.importStaging.sourceKey, item.tallyGuid),
+              ),
+            ),
+          );
+        continue;
+      }
+
+      if (
+        input.skipInvalid &&
+        (item.validationStatus === "invalid" ||
+          item.validationStatus === "conflict")
+      ) {
+        await tx
+          .update(schema.importStaging)
+          .set({
+            status: "quarantined",
+            reasonCode: item.reasonCode ?? "SKIPPED_INVALID",
+            reasonDetail:
+              item.reasonDetail ?? "Skipped during partial batch approve",
+            updatedAt: preNow,
+          })
+          .where(
+            and(
+              eq(schema.importStaging.jobId, batch.importJobId),
+              eq(schema.importStaging.entity, item.entityType),
+              or(
+                eq(schema.importStaging.sourceGuid, item.tallyGuid),
+                eq(schema.importStaging.sourceKey, item.tallyGuid),
+              ),
+            ),
+          );
+        continue;
+      }
+
       if (item.resolution === "keep_coridawn") {
         await tx
           .update(schema.importStaging)
@@ -222,6 +304,7 @@ export async function approveBridgeBatch(input: {
 
     for (const item of batchItems) {
       if (
+        isBridgeItemSkipped(item) ||
         item.validationStatus === "invalid" ||
         item.validationStatus === "conflict"
       ) {
@@ -368,6 +451,178 @@ export async function parkBatchOpeningDifferenceInSuspense(input: {
 }
 
 /**
+ * Core transactional quick-fix helper shared by single-item quick fix and bulk AI apply.
+ */
+export async function applyQuickFixPatchInTx(
+  tx: Parameters<Parameters<typeof withTenantTx>[3]>[0],
+  input: {
+    companyId: string;
+    userId: string;
+    item: typeof schema.bridgeSyncItem.$inferSelect;
+    batch: typeof schema.bridgeSyncBatch.$inferSelect;
+    patch: QuickFixPatch;
+    ctx?: ValidationContext;
+    allBatchItems?: Array<typeof schema.bridgeSyncItem.$inferSelect>;
+  },
+): Promise<{
+  itemId: string;
+  validationStatus: "valid" | "invalid" | "conflict" | "noop";
+  reasonCode: string | null;
+  reasonDetail: string | null;
+  mergedPayload: Record<string, unknown>;
+}> {
+  const { item, batch, patch } = input;
+  const allItems =
+    input.allBatchItems ??
+    (await tx
+      .select()
+      .from(schema.bridgeSyncItem)
+      .where(eq(schema.bridgeSyncItem.batchId, batch.id)));
+  const ctx =
+    input.ctx ??
+    (await buildBatchValidationContextInTx(tx, input.companyId, allItems));
+
+  const { mergedPayload, outcome, requiredRoundOffLedger } =
+    evaluateQuickFixPatchOnItem(item, patch, ctx);
+  const now = new Date();
+
+  const addedGroups = new Set<string>();
+  const addedLedgers = new Set<string>();
+
+  const ensureSyntheticMaster = async (
+    entityType: "account_group" | "account",
+    name: string,
+    parentName: string,
+  ) => {
+    const cleanKey = name.trim().toLowerCase();
+    if (
+      entityType === "account_group" &&
+      (ctx.knownGroupNames.has(cleanKey) || addedGroups.has(cleanKey))
+    ) {
+      return;
+    }
+    if (
+      entityType === "account" &&
+      (ctx.knownLedgerNames.has(cleanKey) || addedLedgers.has(cleanKey))
+    ) {
+      return;
+    }
+    const guid = `coridawn-autofix-${entityType}-${cleanKey.replace(/[^a-z0-9]+/g, "-")}`;
+    const payload =
+      entityType === "account_group"
+        ? { name, parent: parentName, isGroup: true }
+        : { name, parent: parentName, openingBalance: "0.00" };
+    await tx.insert(schema.bridgeSyncItem).values({
+      companyId: input.companyId,
+      batchId: batch.id,
+      entityType,
+      tallyGuid: guid,
+      tallyAlterId: 0,
+      sourceName: name,
+      operation: "create",
+      validationStatus: "valid",
+      resolution: "manual_override",
+      amount: "0.00",
+      payloadHash: `autofix:${guid}`,
+      stagedPayload: payload,
+      createdAt: now,
+      updatedAt: now,
+    });
+    if (batch.importJobId) {
+      await tx.insert(schema.importStaging).values({
+        jobId: batch.importJobId,
+        userId: input.userId,
+        companyId: input.companyId,
+        entity: entityType,
+        sourceKey: guid,
+        sourceGuid: guid,
+        sourceName: name,
+        payload,
+        payloadHash: `autofix:${guid}`,
+        status: "staged",
+      });
+    }
+    if (entityType === "account_group") addedGroups.add(cleanKey);
+    else addedLedgers.add(cleanKey);
+  };
+
+  if (
+    patch.autoCreateMaster &&
+    item.entityType === "account" &&
+    typeof mergedPayload.parent === "string" &&
+    mergedPayload.parent.trim()
+  ) {
+    const parentGroup = mergedPayload.parent.trim();
+    const partyParent =
+      String(mergedPayload.partyType ?? "").toLowerCase() === "debtor"
+        ? "Sundry Debtors"
+        : String(mergedPayload.partyType ?? "").toLowerCase() === "creditor"
+          ? "Sundry Creditors"
+          : "Primary";
+    await ensureSyntheticMaster("account_group", parentGroup, partyParent);
+  }
+
+  if (requiredRoundOffLedger) {
+    await ensureSyntheticMaster(
+      "account",
+      requiredRoundOffLedger,
+      "Indirect Expenses",
+    );
+  }
+
+  const prevDiff =
+    item.diffSummary && typeof item.diffSummary === "object"
+      ? { ...(item.diffSummary as Record<string, unknown>) }
+      : {};
+  delete prevDiff.skipped;
+  delete prevDiff.skipReason;
+
+  await tx
+    .update(schema.bridgeSyncItem)
+    .set({
+      stagedPayload: mergedPayload,
+      validationStatus: outcome.validationStatus,
+      reasonCode: outcome.reasonCode,
+      reasonDetail: outcome.reasonDetail,
+      resolution: "manual_override",
+      amount: outcome.amount,
+      diffSummary: prevDiff,
+      updatedAt: now,
+    })
+    .where(eq(schema.bridgeSyncItem.id, item.id));
+
+  if (batch.importJobId) {
+    await tx
+      .update(schema.importStaging)
+      .set({
+        payload: mergedPayload,
+        status: "staged",
+        reasonCode: null,
+        reasonDetail: null,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(schema.importStaging.jobId, batch.importJobId),
+          eq(schema.importStaging.entity, item.entityType),
+          or(
+            eq(schema.importStaging.sourceGuid, item.tallyGuid),
+            eq(schema.importStaging.sourceKey, item.tallyGuid),
+          ),
+        ),
+      );
+  }
+
+  return {
+    itemId: item.id,
+    validationStatus: outcome.validationStatus,
+    reasonCode: outcome.reasonCode,
+    reasonDetail: outcome.reasonDetail,
+    mergedPayload,
+  };
+}
+
+/**
  * Applies a 1-click inline fix to a staged `bridge_sync_item` (and backing `import_staging` row)
  * and re-evaluates batch readiness.
  */
@@ -376,17 +631,7 @@ export async function applyQuickFixToBatchItem(input: {
   userId: string;
   role: string;
   itemId: string;
-  patch: Partial<{
-    groupId: string;
-    parent: string;
-    gstin: string;
-    stateCode: string;
-    hsnCode: string;
-    openingQty: string;
-    openingRate: string;
-    openingValue: string;
-    placeOfSupplyCode: string;
-  }>;
+  patch: QuickFixPatch;
   sql?: DbSql;
 }): Promise<{ itemId: string; validationStatus: string; batchStatus: string }> {
   assertAuthorized(input.role, "voucher:post");
@@ -414,138 +659,20 @@ export async function applyQuickFixToBatchItem(input: {
       throw new Error("Batch is no longer editable.");
     }
 
-    const mergedPayload: Record<string, unknown> = {
-      ...((item.stagedPayload as Record<string, unknown>) ?? {}),
-      ...Object.fromEntries(
-        Object.entries(input.patch).filter(([, v]) => v !== undefined),
-      ),
-    };
-    if (input.patch.hsnCode !== undefined) {
-      mergedPayload.hsnSac = input.patch.hsnCode;
-    }
-    if (input.patch.openingQty !== undefined) {
-      mergedPayload.openingQuantity = input.patch.openingQty;
-    }
+    const res = await applyQuickFixPatchInTx(tx, {
+      companyId: input.companyId,
+      userId: input.userId,
+      item,
+      batch,
+      patch: input.patch,
+    });
 
-    // Recompute opening value cleanly if qty/rate patched; zero qty clears rate/value too
-    if (
-      input.patch.openingQty !== undefined ||
-      input.patch.openingRate !== undefined
-    ) {
-      const q = new Decimal(
-        String(
-          mergedPayload.openingQuantity ?? mergedPayload.openingQty ?? "0",
-        ),
-      );
-      if (q.isZero()) {
-        mergedPayload.openingQuantity = "0.0000";
-        mergedPayload.openingRate = "0.00";
-        if (input.patch.openingValue === undefined) {
-          mergedPayload.openingValue = "0.00";
-        }
-      } else {
-        const r = new Decimal(String(mergedPayload.openingRate ?? "0"));
-        if (input.patch.openingValue === undefined) {
-          mergedPayload.openingValue = q.times(r).toDecimalPlaces(2).toFixed(2);
-        }
-      }
-    }
-
-    const dbGroups = (await tx.execute(drizzleSql`
-      SELECT name FROM account_group WHERE company_id = ${input.companyId} AND archived_at IS NULL
-    `)) as Array<{ name: string }>;
-    const dbLedgers = (await tx.execute(drizzleSql`
-      SELECT name FROM account WHERE company_id = ${input.companyId} AND is_archived = false
-    `)) as Array<{ name: string }>;
-    const dbStock = (await tx.execute(drizzleSql`
-      SELECT name FROM stock_item WHERE company_id = ${input.companyId} AND is_active = true
-    `)) as Array<{ name: string }>;
-
-    const ctx: ValidationContext = {
-      knownGroupNames: new Set(
-        dbGroups.map((g) => g.name.trim().toLowerCase()),
-      ),
-      debtorGroupNames: new Set(["sundry debtors"]),
-      creditorGroupNames: new Set(["sundry creditors"]),
-      knownLedgerNames: new Set(
-        dbLedgers.map((l) => l.name.trim().toLowerCase()),
-      ),
-      knownStockItemNames: new Set(
-        dbStock.map((s) => s.name.trim().toLowerCase()),
-      ),
-    };
-
-    const outcome = validateBridgeStageItem(
-      {
-        entityType: item.entityType,
-        sourceName: item.sourceName,
-        operation: item.operation as
-          "create" | "update" | "cancel" | "delete" | "noop",
-        payload: mergedPayload,
-      },
-      ctx,
-    );
-
-    const now = new Date();
-    await tx
-      .update(schema.bridgeSyncItem)
-      .set({
-        stagedPayload: mergedPayload,
-        validationStatus: outcome.validationStatus,
-        reasonCode: outcome.reasonCode,
-        reasonDetail: outcome.reasonDetail,
-        amount: outcome.amount,
-        updatedAt: now,
-      })
-      .where(eq(schema.bridgeSyncItem.id, item.id));
-
-    if (batch.importJobId) {
-      await tx
-        .update(schema.importStaging)
-        .set({ payload: mergedPayload, updatedAt: now })
-        .where(
-          and(
-            eq(schema.importStaging.jobId, batch.importJobId),
-            eq(schema.importStaging.entity, item.entityType),
-            eq(schema.importStaging.sourceGuid, item.tallyGuid),
-          ),
-        );
-    }
-
-    const allItems = await tx
-      .select()
-      .from(schema.bridgeSyncItem)
-      .where(eq(schema.bridgeSyncItem.batchId, batch.id));
-
-    const validItems = allItems.filter(
-      (i) => i.validationStatus === "valid",
-    ).length;
-    const quarantinedItems = allItems.filter(
-      (i) => i.validationStatus === "invalid",
-    ).length;
-    const conflictItems = allItems.filter(
-      (i) => i.validationStatus === "conflict",
-    ).length;
-    const nextBatchStatus =
-      quarantinedItems > 0 || conflictItems > 0
-        ? "needs_fixes"
-        : "ready_for_approval";
-
-    await tx
-      .update(schema.bridgeSyncBatch)
-      .set({
-        validItems,
-        quarantinedItems,
-        conflictItems,
-        status: nextBatchStatus,
-        updatedAt: now,
-      })
-      .where(eq(schema.bridgeSyncBatch.id, batch.id));
+    const readiness = await recomputeAndUpdateBatchInTx(tx, batch, new Date());
 
     return {
-      itemId: item.id,
-      validationStatus: outcome.validationStatus,
-      batchStatus: nextBatchStatus,
+      itemId: res.itemId,
+      validationStatus: res.validationStatus,
+      batchStatus: readiness.nextBatchStatus,
     };
   });
 }

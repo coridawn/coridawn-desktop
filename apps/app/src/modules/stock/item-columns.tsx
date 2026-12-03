@@ -231,6 +231,11 @@ export function buildItemColumns({
         const isLow = isLowStock(item);
         const isOut = isOutOfStock(item);
         const displayQty = item.currentStock ?? item.openingQuantity ?? "0";
+        const factor = Number(item.altConversion ?? 0);
+        const altQtyStr =
+          item.altUnit && factor > 0
+            ? new Decimal(displayQty || "0").div(factor).toFixed(2)
+            : null;
 
         return (
           <div className="flex min-w-0 items-center gap-2 overflow-hidden">
@@ -238,10 +243,17 @@ export function buildItemColumns({
               className="min-w-0 truncate text-sm font-medium text-foreground tabular-nums"
               decimals={item.decimalPlaces}
               showUnit
-              unit={item.unitSymbol ?? item.unitName ?? undefined}
+              unit={
+                item.unitSymbol ?? item.unitName ?? item.baseUnit ?? undefined
+              }
               value={displayQty}
               alignRight={false}
             />
+            {altQtyStr && (
+              <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                ({altQtyStr} {item.altUnit})
+              </span>
+            )}
             {isOut ? (
               <Badge variant="destructive-light" className="shrink-0">
                 Out of stock

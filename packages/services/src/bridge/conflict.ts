@@ -6,6 +6,7 @@ import {
   withTenantTx,
 } from "@indisoftpro/db";
 import { assertAuthorized } from "../security/rbac";
+import { computeBatchReadinessFromRows } from "./integrity-guard";
 
 type DbSql = ReturnType<typeof createSql>;
 
@@ -62,22 +63,18 @@ export async function resolveBridgeConflict(input: {
       .from(schema.bridgeSyncItem)
       .where(eq(schema.bridgeSyncItem.batchId, batch.id));
 
-    const validItems = allItems.filter(
-      (i) => i.validationStatus === "valid",
-    ).length;
-    const quarantinedItems = allItems.filter(
-      (i) => i.validationStatus === "invalid",
-    ).length;
-    const conflictItems = allItems.filter(
-      (i) => i.validationStatus === "conflict",
-    ).length;
-    const noopItems = allItems.filter(
-      (i) => i.validationStatus === "noop",
-    ).length;
-    const nextBatchStatus =
-      quarantinedItems > 0 || conflictItems > 0
-        ? "needs_fixes"
-        : "ready_for_approval";
+    const {
+      validItems,
+      quarantinedItems,
+      conflictItems,
+      noopItems,
+      nextBatchStatus,
+      summary: nextSummary,
+    } = computeBatchReadinessFromRows(
+      allItems,
+      String(batch.openingDifference ?? "0.00"),
+      batch.summary,
+    );
 
     await tx
       .update(schema.bridgeSyncBatch)
@@ -87,6 +84,7 @@ export async function resolveBridgeConflict(input: {
         conflictItems,
         noopItems,
         status: nextBatchStatus,
+        summary: nextSummary,
         updatedAt: now,
       })
       .where(eq(schema.bridgeSyncBatch.id, batch.id));

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { and, desc, eq, ne } from "drizzle-orm";
+import { and, asc, desc, eq, ne, sql as drizzleSql } from "drizzle-orm";
 import { createSql, schema, withTenantTx } from "@indisoftpro/db";
 import { resolveTenant } from "@/lib/tenant-context";
 import { bridgeDisabledResponse, isBridgeV2Enabled } from "../_shared";
@@ -36,8 +36,19 @@ export async function GET() {
         .orderBy(desc(schema.bridgeSyncBatch.createdAt))
         .limit(25);
 
+      const flaggedFirstOrder = drizzleSql`
+        CASE
+          WHEN ${schema.bridgeSyncItem.validationStatus} IN ('invalid', 'conflict') THEN 0
+          WHEN ${schema.bridgeSyncItem.validationStatus} = 'valid' THEN 1
+          ELSE 2
+        END ASC
+      `;
       const results = [];
       for (const b of rows) {
+        const fetchLimit = Math.max(
+          200,
+          Math.min(1000, b.quarantinedItems + b.conflictItems + 200),
+        );
         const items = await tx
           .select({
             id: schema.bridgeSyncItem.id,
@@ -53,7 +64,12 @@ export async function GET() {
           })
           .from(schema.bridgeSyncItem)
           .where(eq(schema.bridgeSyncItem.batchId, b.id))
-          .limit(200);
+          .orderBy(
+            flaggedFirstOrder,
+            asc(schema.bridgeSyncItem.createdAt),
+            asc(schema.bridgeSyncItem.id),
+          )
+          .limit(fetchLimit);
         results.push({ ...b, items });
       }
       return results;

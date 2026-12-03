@@ -121,15 +121,16 @@ func NewClient(baseURL string) *Client {
 
 // CompanyInfo contains the key fields from a Tally company object.
 type CompanyInfo struct {
-	Name       string // legal name
-	TradeName  string // mailing/trade name
-	Address    string // registered address (first line)
-	StateName  string // e.g. "Maharashtra"
-	GSTIN      string // GST registration number (may be blank)
-	PAN        string // income-tax number (may be blank)
-	BooksBegin string // ISO YYYY-MM-DD (converted from Tally "D-M-YYYY")
-	FYStart    string // ISO YYYY-MM-DD (same as BooksBegin in most setups)
-	Currency   string // e.g. "INR" / "Indian Rupees"
+	Name            string // legal name
+	TradeName       string // mailing/trade name
+	Address         string // registered address (first line)
+	StateName       string // e.g. "Maharashtra"
+	GSTIN           string // GST registration number (may be blank)
+	PAN             string // income-tax number (may be blank)
+	BooksBegin      string // ISO YYYY-MM-DD (converted from Tally "D-M-YYYY")
+	FYStart         string // ISO YYYY-MM-DD (same as BooksBegin in most setups)
+	LastVoucherDate string // ISO YYYY-MM-DD (latest voucher date recorded in Tally)
+	Currency        string // e.g. "INR" / "Indian Rupees"
 }
 
 // doRequest sends an XML request to TallyPrime and returns the raw response body.
@@ -311,7 +312,7 @@ func (c *Client) ListCompanies() ([]string, error) {
         <TDLMESSAGE>
           <COLLECTION NAME="ISP_Companies" ISMODIFY="No" ISFIXED="No" ISINITIALIZE="No" ISOPTION="No" ISINTERNAL="No">
             <TYPE>Company</TYPE>
-            <FETCH>NAME, GUID, STARTINGFROM, BOOKSFROM</FETCH>
+            <FETCH>NAME, GUID, STARTINGFROM, BOOKSFROM, LASTVOUCHERDATE</FETCH>
           </COLLECTION>
         </TDLMESSAGE>
       </TDL>
@@ -381,6 +382,7 @@ func (c *Client) GetCompanyProfile(companyName string) (*CompanyInfo, error) {
         <FETCH>StateName</FETCH>
         <FETCH>BooksFrom</FETCH>
         <FETCH>StartingFrom</FETCH>
+        <FETCH>LastVoucherDate</FETCH>
         <FETCH>GSTRegNumber</FETCH>
         <FETCH>IncomeTaxNumber</FETCH>
         <FETCH>BaseCurrencyName</FETCH>
@@ -421,6 +423,12 @@ func (c *Client) GetCompanyProfile(companyName string) (*CompanyInfo, error) {
 	startFrom := firstOf(extractTagValues(raw, "STARTINGFROM"), "")
 	if iso := tallyDateToISO(startFrom); iso != "" {
 		info.FYStart = iso
+	}
+
+	// LastVoucherDate captures the latest posted voucher in the company (supports future-dated entries too)
+	lastVchDate := firstOf(extractTagValues(raw, "LASTVOUCHERDATE"), "")
+	if iso := tallyDateToISO(lastVchDate); iso != "" {
+		info.LastVoucherDate = iso
 	}
 
 	// If GSTIN is not on the Company object, query the Tax Unit collection
@@ -540,7 +548,7 @@ var MasterCollections = []CollectionExport{
 		TDLType: "Unit",
 		Fetch: []string{
 			"NAME", "ORIGINALNAME", "ISSIMPLEUNIT", "DECIMALPLACES",
-			"BASEUNITS", "ADDITIONALUNITS", "CONVERSION", "GUID",
+			"BASEUNITS", "ADDITIONALUNITS", "CONVERSION", "GUID", "ALTERID",
 		},
 	},
 	{
@@ -555,7 +563,11 @@ var MasterCollections = []CollectionExport{
 		Report:  "Indisoftpro Stock Groups",
 		Type:    "Collection",
 		TDLType: "StockGroup",
-		Fetch:   []string{"NAME", "PARENT", "GUID", "ALIAS", "DESCRIPTION"},
+		Fetch: []string{
+			"NAME", "PARENT", "GUID", "ALTERID", "ALIAS", "DESCRIPTION",
+			"SHOULDQUANTITIESBEADDED", "COSTINGMETHOD", "VALUATIONMETHOD",
+			"HSNDETAILS.LIST", "GSTDETAILS.LIST", "RATEDETAILS.LIST",
+		},
 	},
 	{
 		Entity:  "stock_category",
@@ -600,8 +612,9 @@ var MasterCollections = []CollectionExport{
 			"NAME", "PARENT", "GUID", "ALTERID", "ALIAS", "DESCRIPTION",
 			"OPENINGBALANCE", "CLOSINGBALANCE", "ISBILLWISEON",
 			"PARTYGSTIN", "GSTREGISTRATIONTYPE", "LEDSTATENAME", "INCOMETAXNUMBER",
-			"EMAIL", "LEDGERPHONE", "CREDITLIMIT", "CREDITPERIOD",
+			"EMAIL", "LEDGERPHONE", "CREDITLIMIT", "CREDITPERIOD", "GSTAPPLICABLE",
 			"BILLALLOCATIONS.LIST", "ADDRESS.LIST", "BANKDETAILS.LIST",
+			"LEDGERGSTREGDETAILS.LIST", "GSTDETAILS.LIST",
 		},
 	},
 	{
@@ -611,9 +624,13 @@ var MasterCollections = []CollectionExport{
 		TDLType: "StockItem",
 		Fetch: []string{
 			"NAME", "PARENT", "CATEGORY", "GUID", "ALTERID", "ALIAS", "DESCRIPTION",
-			"BASEUNITS", "ADDITIONALUNITS", "ALTCONVERSION", "CONVERSION",
+			"BASEUNITS", "ADDITIONALUNITS", "DENOMINATOR", "ALTCONVERSION", "CONVERSION",
 			"OPENINGBALANCE", "OPENINGRATE", "OPENINGVALUE",
-			"HSNCODE", "GSTSUPPLYTYPE", "MRP", "REORDERLEVEL", "MINIMUMORDERQTY",
+			"CLOSINGBALANCE", "CLOSINGVALUE",
+			"GSTAPPLICABLE", "GSTTYPEOFSUPPLY", "GSTSUPPLYTYPE",
+			"HSNCODE", "HSNDESCRIPTION", "HSNDETAILS.LIST",
+			"COSTINGMETHOD", "VALUATIONMETHOD",
+			"MRP", "REORDERBASE", "REORDERLEVEL", "MINIMUMORDERBASE", "MINIMUMORDERQTY",
 			"ISBATCHWISEON", "ISSERIALNUMBERWISE", "STANDARDCOST", "STANDARDSELLINGPRICE",
 			"GSTDETAILS.LIST", "RATEDETAILS.LIST", "BATCHALLOCATIONS.LIST",
 		},
@@ -723,13 +740,15 @@ const voucherCollectionName = "Indisoftpro Vouchers"
 // item-allocated Sales/Purchase lines); omit LEDGERENTRIES.LIST to avoid duplicate
 // party/tax payloads on Invoice-mode vouchers.
 var voucherFetch = []string{
-	"DATE", "GUID", "ALTERID", "VOUCHERTYPENAME", "VOUCHERNUMBER", "VOUCHERSUBTYPE",
+	"DATE", "GUID", "REMOTEID", "ALTERID", "VOUCHERTYPENAME", "VOUCHERNUMBER", "VOUCHERSUBTYPE",
 	"REFERENCE", "REFERENCEDATE", "NARRATION", "PARTYLEDGERNAME", "PARTYGSTIN",
 	"PLACEOFSUPPLY", "ISINVOICE", "ISCANCELLED", "ISOPTIONAL", "ISPOSTDATED",
 	"EFFECTIVEDATE",
 	"ALLLEDGERENTRIES.LIST", "ALLINVENTORYENTRIES.LIST",
+	"INVENTORYENTRIESIN.LIST", "INVENTORYENTRIESOUT.LIST",
 	"BILLALLOCATIONS.LIST", "BATCHALLOCATIONS.LIST", "CATEGORYALLOCATIONS.LIST",
-	"COSTCENTREALLOCATIONS.LIST", "GST.LIST", "GSTDETAILS.LIST",
+	"COSTCENTREALLOCATIONS.LIST", "HSNDETAILS.LIST", "GST.LIST", "GSTDETAILS.LIST",
+	"STATEWISEDETAILS.LIST", "RATEDETAILS.LIST",
 }
 
 // voucherTDL defines the voucher collection. It deliberately has no TDL filter:

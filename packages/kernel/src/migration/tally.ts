@@ -7,9 +7,9 @@ import {
   isTruthyTally,
   listNodes,
   parseNumber,
-  parseQuantity,
-  parseRate,
   parseTallyDate,
+  parseTallyQuantity,
+  parseTallyRate,
   type CostCentreAllocationRecord,
   type CostCentreRecord,
   type CurrencyRecord,
@@ -280,9 +280,227 @@ function mapGroup(node: XmlNode, name: string): GroupRecord {
   );
 }
 
+function normalizeTallyTaxability(
+  raw: string | undefined,
+): "taxable" | "exempt" | "nil_rated" | "non_gst" | undefined {
+  if (!raw) return undefined;
+  const s = raw
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_-]+/g, "");
+  if (s === "taxable") return "taxable";
+  if (s === "exempt" || s === "exempted") return "exempt";
+  if (s === "nilrated" || s === "nil") return "nil_rated";
+  if (s === "nongst") return "non_gst";
+  return undefined;
+}
+
+function normalizeTallyValuationMethod(
+  raw: string | undefined,
+): string | undefined {
+  if (!raw) return undefined;
+  const s = raw.trim().toLowerCase();
+  if (s.includes("fifo")) return "fifo";
+  if (s.includes("lifo")) return "lifo";
+  if (s.includes("std") || s.includes("standard")) return "std_cost";
+  if (s.includes("avg") || s.includes("average")) return "weighted_average";
+  return undefined;
+}
+
+function sortBlocksByApplicableFrom(blocks: XmlNode[]): XmlNode[] {
+  return [...blocks].sort((a, b) => {
+    const da = parseTallyDate(firstText(a, "APPLICABLEFROM")) ?? "";
+    const db = parseTallyDate(firstText(b, "APPLICABLEFROM")) ?? "";
+    return db.localeCompare(da);
+  });
+}
+
+function resolveTallyHsnDetails(node: XmlNode): {
+  hsnSac?: string;
+  hsnDescription?: string;
+  hsnSource?: string;
+} {
+  const hsnBlocks = sortBlocksByApplicableFrom(
+    findNodes(node, "HSNDETAILS.LIST"),
+  );
+  for (const block of hsnBlocks) {
+    const src = firstText(block, "SRCOFHSNDETAILS", "SRC");
+    const code = firstText(
+      block,
+      "HSNCODE",
+      "HSN",
+      "SAC",
+      "GSTHSNCODE",
+    )?.trim();
+    const desc = firstText(block, "HSNDESCRIPTION", "DESCRIPTION")?.trim();
+    if (code) {
+      return {
+        hsnSac: code,
+        hsnDescription: desc || undefined,
+        hsnSource:
+          src && /company|group/i.test(src) ? "group_or_company" : "item",
+      };
+    }
+    if (src && /company|group/i.test(src)) {
+      return {
+        hsnDescription: desc || undefined,
+        hsnSource: "group_or_company",
+      };
+    }
+  }
+  const directCode =
+    firstText(node, "HSNCODE", "HSN", "SAC", "GSTHSNCODE")?.trim() ??
+    findNodes(node, "HSNCODE", "HSN", "SAC")
+      .map((n) => n.text.trim())
+      .find(Boolean);
+  const directDesc = firstText(node, "HSNDESCRIPTION")?.trim();
+  return {
+    hsnSac: directCode || undefined,
+    hsnDescription: directDesc || undefined,
+    hsnSource: directCode ? "item" : undefined,
+  };
+}
+
+function extractRatesFromRateDetails(rateNodes: XmlNode[]): {
+  gstRate?: string;
+  cgstRate?: string;
+  sgstRate?: string;
+  igstRate?: string;
+  cessRate?: string;
+} {
+  let igst: Decimal | null = null;
+  let cgst: Decimal | null = null;
+  let sgst: Decimal | null = null;
+  let cess: Decimal | null = null;
+  let fallbackNonCess: Decimal | null = null;
+
+  for (const rd of rateNodes) {
+    const head = (firstText(rd, "GSTRATEDUTYHEAD", "DUTYHEAD") ?? "")
+      .trim()
+      .toLowerCase();
+    const rawRate = firstText(rd, "GSTRATE", "RATE");
+    const parsedStr = rawRate ? parseNumber(rawRate, 2) : null;
+    if (parsedStr === null) continue;
+    const val = new Decimal(parsedStr);
+
+    if (head.includes("cess")) {
+      cess = val;
+    } else if (head.includes("integrated") || head.includes("igst")) {
+      igst = val;
+    } else if (head.includes("central") || head.includes("cgst")) {
+      cgst = val;
+    } else if (
+      head.includes("state") ||
+      head.includes("ut") ||
+      head.includes("sgst")
+    ) {
+      sgst = val;
+    } else if (
+      fallbackNonCess === null ||
+      (fallbackNonCess.isZero() && val.gt(0))
+    ) {
+      fallbackNonCess = val;
+    }
+  }
+
+  let total: Decimal | null = null;
+  if (igst !== null && (igst.gt(0) || (cgst === null && sgst === null))) {
+    total = igst;
+  } else if (cgst !== null || sgst !== null) {
+    total = (cgst ?? new Decimal(0)).plus(sgst ?? new Decimal(0));
+  } else if (fallbackNonCess !== null) {
+    total = fallbackNonCess;
+  }
+
+  return {
+    gstRate: total !== null ? total.toFixed(2) : undefined,
+    cgstRate: cgst !== null ? cgst.toFixed(2) : undefined,
+    sgstRate: sgst !== null ? sgst.toFixed(2) : undefined,
+    igstRate: igst !== null ? igst.toFixed(2) : undefined,
+    cessRate: cess !== null ? cess.toFixed(2) : undefined,
+  };
+}
+
+function resolveTallyGstDetails(node: XmlNode): {
+  gstRate?: string;
+  cgstRate?: string;
+  sgstRate?: string;
+  igstRate?: string;
+  cessRate?: string;
+  taxability?: "taxable" | "exempt" | "nil_rated" | "non_gst";
+  reverseCharge?: boolean;
+  taxEffectiveFrom?: string;
+} {
+  const gstBlocks = sortBlocksByApplicableFrom(
+    findNodes(node, "GSTDETAILS.LIST"),
+  );
+  for (const block of gstBlocks) {
+    const taxability = normalizeTallyTaxability(firstText(block, "TAXABILITY"));
+    const reverseCharge = isTruthyTally(
+      firstText(block, "ISREVERSECHARGEAPPLICABLE", "REVERSECHARGE"),
+    );
+    const effectiveFrom =
+      parseTallyDate(firstText(block, "APPLICABLEFROM")) ?? undefined;
+
+    const stateBlocks = findNodes(block, "STATEWISEDETAILS.LIST");
+    const preferredState =
+      stateBlocks.find((sb) => {
+        const st = (firstText(sb, "STATENAME") ?? "").toLowerCase();
+        return st === "any" || st === "all" || st === "\u0004 any";
+      }) ?? stateBlocks[0];
+
+    const rateNodes = preferredState
+      ? findNodes(preferredState, "RATEDETAILS.LIST")
+      : findNodes(block, "RATEDETAILS.LIST");
+    const extracted = extractRatesFromRateDetails(rateNodes);
+
+    if (!extracted.gstRate) {
+      const directBlockRate = parseNumber(
+        firstText(block, "GSTRATE", "RATE"),
+        2,
+      );
+      if (directBlockRate !== null) {
+        extracted.gstRate = directBlockRate;
+      }
+    }
+
+    if (extracted.gstRate || taxability || reverseCharge) {
+      return {
+        ...extracted,
+        taxability,
+        reverseCharge: reverseCharge || undefined,
+        taxEffectiveFrom: effectiveFrom,
+      };
+    }
+  }
+
+  const standaloneRates = findNodes(node, "RATEDETAILS.LIST");
+  if (standaloneRates.length > 0) {
+    const extracted = extractRatesFromRateDetails(standaloneRates);
+    if (extracted.gstRate) {
+      return extracted;
+    }
+  }
+
+  return {};
+}
+
+function parseLedgerBalanceWithDrCr(raw: string | undefined): string | null {
+  if (!raw) return null;
+  const parsed = parseNumber(raw, 2);
+  if (parsed === null) return null;
+  const dec = new Decimal(parsed);
+  if (/\bdr\.?$/i.test(raw.trim()) && dec.gt(0)) {
+    return dec.negated().toFixed(2);
+  }
+  return parsed;
+}
+
 function mapLedger(node: XmlNode, name: string): LedgerRecord {
-  const opening = parseNumber(firstText(node, "OPENINGBALANCE"), 2) ?? "0.00";
-  const closing = parseNumber(firstText(node, "CLOSINGBALANCE"), 2);
+  const opening =
+    parseLedgerBalanceWithDrCr(firstText(node, "OPENINGBALANCE")) ?? "0.00";
+  const closing =
+    parseLedgerBalanceWithDrCr(firstText(node, "CLOSINGBALANCE")) ?? undefined;
   const parent = parentNameOf(node) ?? "";
   const partyTypeRaw = firstText(node, "PARTYTYPE")?.toLowerCase();
   const partyType =
@@ -293,6 +511,9 @@ function mapLedger(node: XmlNode, name: string): LedgerRecord {
   const bankNode =
     listNodes(node, "BANKDETAILS.LIST")[0] ??
     listNodes(node, "BANKALLOCATIONS.LIST")[0];
+  const latestGstReg = sortBlocksByApplicableFrom(
+    findNodes(node, "LEDGERGSTREGDETAILS.LIST"),
+  )[0];
 
   return withRaw(
     {
@@ -302,21 +523,33 @@ function mapLedger(node: XmlNode, name: string): LedgerRecord {
       alias: firstText(node, "ALIAS"),
       description: firstText(node, "DESCRIPTION", "NARRATION"),
       openingBalance: opening,
-      closingBalance: closing ?? undefined,
-      gstin: firstText(
-        node,
-        "PARTYGSTIN",
-        "GSTIN",
-        "GSTREGISTRATIONNUMBER",
-        "GSTREGNUMBER",
-      ),
+      closingBalance: closing,
+      gstin:
+        (latestGstReg
+          ? firstText(
+              latestGstReg,
+              "GSTIN",
+              "PARTYGSTIN",
+              "GSTREGISTRATIONNUMBER",
+            )
+          : undefined) ??
+        firstText(
+          node,
+          "PARTYGSTIN",
+          "GSTIN",
+          "GSTREGISTRATIONNUMBER",
+          "GSTREGNUMBER",
+        ),
       pan: firstText(node, "INCOMETAXNUMBER", "PAN"),
-      gstRegistrationType: firstText(
-        node,
-        "GSTREGISTRATIONTYPE",
-        "GSTREGISTRATIONSTATUS",
-      ),
-      stateName: firstText(node, "LEDSTATENAME", "STATENAME"),
+      gstRegistrationType:
+        (latestGstReg
+          ? firstText(latestGstReg, "GSTREGISTRATIONTYPE", "REGISTRATIONTYPE")
+          : undefined) ??
+        firstText(node, "GSTREGISTRATIONTYPE", "GSTREGISTRATIONSTATUS"),
+      stateName:
+        (latestGstReg
+          ? firstText(latestGstReg, "STATE", "STATENAME", "PLACEOFSUPPLY")
+          : undefined) ?? firstText(node, "LEDSTATENAME", "STATENAME"),
       partyType,
       billWiseEnabled: isTruthyTally(
         firstText(node, "ISBILLWISEON", "ISBILLWISEENABLED"),
@@ -399,12 +632,24 @@ function mapUnit(node: XmlNode, name: string): UnitRecord {
 }
 
 function mapStockGroup(node: XmlNode, name: string): StockGroupRecord {
+  const hsn = resolveTallyHsnDetails(node);
+  const gst = resolveTallyGstDetails(node);
+  const addQtyRaw = firstText(node, "SHOULDQUANTITIESBEADDED");
   return withRaw(
     {
       name,
       guid: guidOf(node),
       parent: parentNameOf(node),
       alias: firstText(node, "ALIAS"),
+      shouldQuantitiesBeAdded:
+        addQtyRaw !== undefined ? isTruthyTally(addQtyRaw) : undefined,
+      defaultHsnSac: hsn.hsnSac,
+      defaultHsnDescription: hsn.hsnDescription,
+      defaultGstTaxability: gst.taxability,
+      defaultGstRate: gst.gstRate,
+      defaultValuationMethod: normalizeTallyValuationMethod(
+        firstText(node, "COSTINGMETHOD", "VALUATIONMETHOD"),
+      ),
     },
     node,
   );
@@ -488,28 +733,183 @@ function mapVoucherType(node: XmlNode, name: string): VoucherTypeRecord {
   );
 }
 
-function firstNestedRate(details: XmlNode[]): string | undefined {
-  for (const detail of details) {
-    const rate = firstText(detail, "GSTRATE", "RATE");
-    if (rate) {
-      const parsed = parseNumber(rate, 2);
-      if (parsed !== null) return parsed;
-    }
+function cleanTallyUnitName(raw: string | undefined): string | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw
+    .replace(/^&#4;\s*/i, "")
+    .replace(String.fromCharCode(4), "")
+    .trim();
+  if (!trimmed || trimmed.toLowerCase() === "not applicable") return undefined;
+  return trimmed;
+}
+
+function checkAltUnitRatioMath(params: {
+  primaryQty: string;
+  altQty?: string;
+  numerator?: string;
+  denominator?: string;
+}): boolean | undefined {
+  const { primaryQty, altQty, numerator, denominator } = params;
+  if (!altQty || !numerator) return undefined;
+  try {
+    const p = new Decimal(primaryQty);
+    const a = new Decimal(altQty);
+    const num = new Decimal(numerator);
+    const den = new Decimal(denominator ?? "1");
+    if (p.isZero() && a.isZero()) return true;
+    if (den.lte(0) || num.lte(0)) return false;
+    const ratio = num.div(den);
+    const altTimesRatioDiff = a.times(ratio).minus(p).abs();
+    const primTimesRatioDiff = p.times(ratio).minus(a).abs();
+    const tol = Decimal.max(new Decimal("0.05"), p.abs().times("0.02"));
+    return altTimesRatioDiff.lte(tol) || primTimesRatioDiff.lte(tol);
+  } catch {
+    return false;
   }
-  return undefined;
 }
 
 function mapStockItem(node: XmlNode, name: string): StockItemRecord {
-  const gstDetails = listNodes(node, "GSTDETAILS.LIST");
-  const rateDetails = findNodes(node, "RATEDETAILS.LIST");
   const names = allText(node, "NAME");
   const alias = names.length > 1 ? names[1] : firstText(node, "ALIAS");
 
-  const openingQuantity =
-    parseNumber(firstText(node, "OPENINGBALANCE"), 4) ?? "0.0000";
-  const openingRate = parseNumber(firstText(node, "OPENINGRATE"), 2) ?? "0.00";
-  const openingValue =
-    parseNumber(firstText(node, "OPENINGVALUE"), 2) ?? "0.00";
+  const openingParsed = parseTallyQuantity(firstText(node, "OPENINGBALANCE"));
+  const openingQuantity = openingParsed?.quantity ?? "0.0000";
+  const closingParsed = parseTallyQuantity(firstText(node, "CLOSINGBALANCE"));
+  const closingValue =
+    parseNumber(firstText(node, "CLOSINGVALUE"), 2) ?? undefined;
+
+  const baseUnit =
+    cleanTallyUnitName(firstText(node, "BASEUNITS")) ??
+    cleanTallyUnitName(openingParsed?.unit);
+  const altUnit =
+    cleanTallyUnitName(firstText(node, "ADDITIONALUNITS")) ??
+    cleanTallyUnitName(openingParsed?.alternateUnit);
+
+  const rawConv = parseNumber(
+    firstText(node, "CONVERSION", "ALTCONVERSION"),
+    6,
+  );
+  const rawDenom = parseNumber(firstText(node, "DENOMINATOR"), 6);
+
+  let altUnitNumerator = rawConv ?? undefined;
+  let altUnitDenominator = rawDenom ?? (rawConv ? "1.000000" : undefined);
+  let altConversion: string | undefined;
+
+  if (rawConv) {
+    const convDec = new Decimal(rawConv);
+    const denDec = rawDenom ? new Decimal(rawDenom) : new Decimal(1);
+    altConversion = denDec.gt(0)
+      ? convDec.div(denDec).toFixed(6)
+      : convDec.toFixed(6);
+  } else if (
+    altUnit &&
+    openingParsed?.alternateQty &&
+    new Decimal(openingQuantity).gt(0) &&
+    new Decimal(openingParsed.alternateQty).gt(0)
+  ) {
+    const pDec = new Decimal(openingQuantity);
+    const aDec = new Decimal(openingParsed.alternateQty);
+    altUnitNumerator = pDec.toFixed(6);
+    altUnitDenominator = aDec.toFixed(6);
+    altConversion = pDec.div(aDec).toFixed(6);
+  }
+
+  const altUnitMathValid = checkAltUnitRatioMath({
+    primaryQty: openingQuantity,
+    altQty: openingParsed?.alternateQty,
+    numerator: altUnitNumerator,
+    denominator: altUnitDenominator,
+  });
+
+  const openings = mapStockOpenings(node);
+  const rawOpenRate = parseTallyRate(firstText(node, "OPENINGRATE"));
+  const openingRateUnit = rawOpenRate?.unit;
+  const openingValNum = parseNumber(firstText(node, "OPENINGVALUE"), 2);
+
+  let openingValue = openingValNum ?? "0.00";
+  let openingRate = rawOpenRate?.perBaseRate
+    ? new Decimal(rawOpenRate.perBaseRate).toFixed(2)
+    : "0.00";
+
+  // Align rate when Tally quoted OPENINGRATE in alternate units ("₹X/pcs" vs base "kg")
+  const qtyDec = new Decimal(openingQuantity);
+  const rateInAltUnit = Boolean(
+    rawOpenRate?.unit &&
+    altUnit &&
+    rawOpenRate.unit.trim().toLowerCase() === altUnit.trim().toLowerCase() &&
+    (!baseUnit ||
+      rawOpenRate.unit.trim().toLowerCase() !== baseUnit.trim().toLowerCase()),
+  );
+
+  if (
+    new Decimal(openingValue).isZero() &&
+    qtyDec.gt(0) &&
+    rawOpenRate &&
+    new Decimal(rawOpenRate.perBaseRate).gt(0)
+  ) {
+    const basisQty =
+      rateInAltUnit && openingParsed?.alternateQty
+        ? new Decimal(openingParsed.alternateQty)
+        : qtyDec;
+    openingValue = basisQty
+      .times(new Decimal(rawOpenRate.perBaseRate))
+      .toFixed(2);
+  }
+
+  if (qtyDec.gt(0) && new Decimal(openingValue).abs().gt(0) && rateInAltUnit) {
+    openingRate = new Decimal(openingValue).abs().div(qtyDec).toFixed(2);
+  } else if (
+    new Decimal(openingRate).isZero() &&
+    qtyDec.gt(0) &&
+    new Decimal(openingValue).abs().gt(0)
+  ) {
+    openingRate = new Decimal(openingValue).abs().div(qtyDec).toFixed(2);
+  }
+
+  const hsn = resolveTallyHsnDetails(node);
+  const gst = resolveTallyGstDetails(node);
+  const rawSupply = firstText(node, "GSTTYPEOFSUPPLY", "GSTSUPPLYTYPE")?.trim();
+  const normSupply = rawSupply
+    ? rawSupply.toLowerCase().includes("serv")
+      ? "services"
+      : "goods"
+    : undefined;
+
+  const isServiceByHsn = Boolean(hsn.hsnSac && /^99\d{2,6}$/.test(hsn.hsnSac));
+  const closingQtyNonZero = Boolean(
+    closingParsed && !new Decimal(closingParsed.quantity).isZero(),
+  );
+  const openingValNonZero = !new Decimal(openingValue).isZero();
+  const closingValNonZero = Boolean(
+    closingValue && !new Decimal(closingValue).isZero(),
+  );
+  // Rule A: Any physical unit or stock balance/movement -> ALWAYS Goods ('stock').
+  const hasStockFootprint =
+    Boolean(baseUnit) ||
+    Boolean(altUnit) ||
+    !qtyDec.isZero() ||
+    openingValNonZero ||
+    closingQtyNonZero ||
+    closingValNonZero ||
+    Boolean(openings && openings.length > 0);
+  // Rule B/C/D: Explicit 'Services' supply or SAC 99xxxx without physical inventory -> Service;
+  // otherwise Tally StockItems default to Goods ('stock'), even when GSTTYPEOFSUPPLY is omitted.
+  const itemType: "stock" | "service" = hasStockFootprint
+    ? "stock"
+    : normSupply === "services" || isServiceByHsn
+      ? "service"
+      : "stock";
+
+  const reorderParsed = parseTallyQuantity(
+    firstText(node, "REORDERBASE", "REORDERLEVEL"),
+  );
+  const minOrderParsed = parseTallyQuantity(
+    firstText(node, "MINIMUMORDERBASE", "MINIMUMORDERQTY", "MINORDERQTY"),
+  );
+  const stdCostParsed = parseTallyRate(firstText(node, "STANDARDCOST"));
+  const stdSellParsed = parseTallyRate(
+    firstText(node, "STANDARDSELLINGPRICE", "STANDARDPRICE"),
+  );
 
   return withRaw(
     {
@@ -519,40 +919,54 @@ function mapStockItem(node: XmlNode, name: string): StockItemRecord {
       category: firstText(node, "CATEGORY"),
       alias,
       description: firstText(node, "DESCRIPTION", "NARRATION"),
-      baseUnit: firstText(node, "BASEUNITS"),
-      altUnit: firstText(node, "ADDITIONALUNITS"),
-      altConversion:
-        parseNumber(firstText(node, "ALTCONVERSION", "CONVERSION"), 6) ??
-        undefined,
-      hsnSac:
-        findNodes(node, "HSNCODE")
-          .map((n) => n.text.trim())
-          .find(Boolean) ?? firstText(node, "HSN", "SAC"),
-      gstRate:
-        firstNestedRate(rateDetails) ??
-        firstNestedRate(gstDetails) ??
-        undefined,
-      gstSupplyType: firstText(node, "GSTSUPPLYTYPE", "TAXABILITY"),
+      itemType,
+      baseUnit,
+      altUnit,
+      altConversion,
+      altUnitNumerator,
+      altUnitDenominator,
+      altUnitMathValid,
+      hsnSac: hsn.hsnSac,
+      hsnDescription: hsn.hsnDescription,
+      hsnSource: hsn.hsnSource,
+      gstRate: gst.gstRate,
+      cgstRate: gst.cgstRate,
+      sgstRate: gst.sgstRate,
+      igstRate: gst.igstRate,
+      cessRate: gst.cessRate,
+      taxability: gst.taxability,
+      reverseCharge: gst.reverseCharge,
+      taxEffectiveFrom: gst.taxEffectiveFrom,
+      gstSupplyType:
+        normSupply ?? (itemType === "service" ? "services" : "goods"),
+      valuationMethod: normalizeTallyValuationMethod(
+        firstText(node, "COSTINGMETHOD", "VALUATIONMETHOD"),
+      ),
       mrp: parseNumber(firstText(node, "MRP"), 2) ?? undefined,
-      reorderLevel:
-        parseNumber(firstText(node, "REORDERLEVEL"), 4) ?? undefined,
-      minimumOrderQty:
-        parseNumber(firstText(node, "MINIMUMORDERQTY", "MINORDERQTY"), 4) ??
-        undefined,
+      reorderLevel: reorderParsed?.quantity ?? undefined,
+      minimumOrderQty: minOrderParsed?.quantity ?? undefined,
       openingQuantity,
+      openingAlternateQty: openingParsed?.alternateQty,
+      openingAlternateUnit: openingParsed?.alternateUnit,
       openingRate,
+      openingRateUnit,
       openingValue,
+      closingQuantity: closingParsed?.quantity,
+      closingAlternateQty: closingParsed?.alternateQty,
+      closingValue,
       isBatchWise: isTruthyTally(
         firstText(node, "ISBATCHWISEON", "ISBATCHWISE"),
       ),
       isSerialWise: isTruthyTally(
         firstText(node, "ISSERIALNUMBERWISE", "ISSERIALWISE"),
       ),
-      standardCost:
-        parseNumber(firstText(node, "STANDARDCOST"), 2) ?? undefined,
-      standardSellingPrice:
-        parseNumber(firstText(node, "STANDARDSELLINGPRICE"), 2) ?? undefined,
-      openings: mapStockOpenings(node),
+      standardCost: stdCostParsed
+        ? new Decimal(stdCostParsed.perBaseRate).toFixed(2)
+        : undefined,
+      standardSellingPrice: stdSellParsed
+        ? new Decimal(stdSellParsed.perBaseRate).toFixed(2)
+        : undefined,
+      openings,
     },
     node,
   );
@@ -566,26 +980,42 @@ function mapStockOpenings(node: XmlNode): StockItemRecord["openings"] {
   );
   const openings: NonNullable<StockItemRecord["openings"]> = [];
   for (const batch of batches) {
-    const quantity =
-      parseNumber(firstText(batch, "OPENINGBALANCE", "ACTUALQTY"), 4) ??
-      parseQuantity(firstText(batch, "ACTUALQTY"))?.quantity ??
-      "0.0000";
-    if (Number(quantity) === 0) continue;
-    const rate =
-      parseNumber(firstText(batch, "OPENINGRATE", "RATE"), 2) ?? "0.00";
+    const qtyParsed = parseTallyQuantity(
+      firstText(batch, "OPENINGBALANCE", "ACTUALQTY"),
+    );
+    const quantity = qtyParsed?.quantity ?? "0.0000";
+    if (new Decimal(quantity).isZero()) continue;
+
+    const rateParsed = parseTallyRate(firstText(batch, "OPENINGRATE", "RATE"));
+    const rate = rateParsed?.perBaseRate
+      ? new Decimal(rateParsed.perBaseRate).toFixed(2)
+      : "0.00";
+    const parsedVal = parseNumber(
+      firstText(batch, "OPENINGVALUE", "AMOUNT"),
+      2,
+    );
     const value =
-      parseNumber(firstText(batch, "OPENINGVALUE", "AMOUNT"), 2) ??
-      new Decimal(quantity).times(new Decimal(rate)).toFixed(2);
+      parsedVal ?? new Decimal(quantity).times(new Decimal(rate)).toFixed(2);
+    const resolvedRate =
+      new Decimal(rate).isZero() && !new Decimal(value).isZero()
+        ? new Decimal(value).abs().div(new Decimal(quantity).abs()).toFixed(2)
+        : rate;
     openings.push({
       godown: firstText(batch, "GODOWNNAME", "GODOWN"),
       batch: firstText(batch, "BATCHNAME", "BATCH"),
       serial: firstText(batch, "SERIALNUMBER", "SERIAL"),
       quantity,
-      rate,
+      alternateQty: qtyParsed?.alternateQty,
+      alternateUnit: qtyParsed?.alternateUnit,
+      rate: resolvedRate,
+      rateUnit: rateParsed?.unit,
       value,
       manufacturingDate:
-        parseTallyDate(firstText(batch, "MANUFACTURINGDATE")) ?? undefined,
-      expiryDate: parseTallyDate(firstText(batch, "EXPIRYDATE")) ?? undefined,
+        parseTallyDate(firstText(batch, "MANUFACTURINGDATE", "MFDON")) ??
+        undefined,
+      expiryDate:
+        parseTallyDate(firstText(batch, "EXPIRYDATE", "EXPIRYPERIOD")) ??
+        undefined,
     });
   }
   return openings.length > 0 ? openings : undefined;
@@ -639,18 +1069,21 @@ function mapBillAllocations(node: XmlNode): BillAllocationRecord[] | undefined {
 function mapCostCentres(
   node: XmlNode,
 ): CostCentreAllocationRecord[] | undefined {
-  const entries = listNodes(
-    node,
-    "COSTCENTREALLOCATIONS.LIST",
-    "CATEGORYALLOCATIONS.LIST",
+  const direct = listNodes(node, "COSTCENTREALLOCATIONS.LIST");
+  const catNested = listNodes(node, "CATEGORYALLOCATIONS.LIST").flatMap((cat) =>
+    findNodes(cat, "COSTCENTREALLOCATIONS.LIST"),
   );
+  const entries = direct.length > 0 ? direct : catNested;
   if (entries.length === 0) return undefined;
   const allocations: CostCentreAllocationRecord[] = [];
   for (const entry of entries) {
-    const name = firstText(entry, "NAME", "COSTCENTRENAME", "CATEGORY");
+    const name = firstText(entry, "NAME", "COSTCENTRENAME");
     const amount = parseNumber(firstText(entry, "AMOUNT"), 2);
     if (!name || amount === null) continue;
-    allocations.push({ name, amount });
+    allocations.push({
+      name,
+      amount: new Decimal(amount).abs().toFixed(2),
+    });
   }
   return allocations.length > 0 ? allocations : undefined;
 }
@@ -692,19 +1125,17 @@ function mapStockEntry(node: XmlNode): StockEntryRecord[] {
   if (!item) return [];
   const rawAmount = parseNumber(firstText(node, "AMOUNT"), 2) ?? "0.00";
   const amount = new Decimal(rawAmount).abs().toFixed(2);
-  const rate = parseRate(firstText(node, "RATE")) ?? "0.00";
-  const quantityRaw = parseQuantity(firstText(node, "ACTUALQTY"));
-  const billedRaw = parseQuantity(firstText(node, "BILLEDQTY"));
+  const rateParsed = parseTallyRate(firstText(node, "RATE"));
+  const rate = rateParsed?.perBaseRate
+    ? new Decimal(rateParsed.perBaseRate).toFixed(2)
+    : "0.00";
+  const quantityRaw = parseTallyQuantity(firstText(node, "ACTUALQTY"));
+  const billedRaw = parseTallyQuantity(firstText(node, "BILLEDQTY"));
   const discount = parseNumber(firstText(node, "DISCOUNT"), 2) ?? undefined;
-  const hsn =
-    firstText(node, "HSNCODE", "GSTHSNCODE") ??
-    findNodes(node, "HSNCODE")
-      .map((n) => n.text.trim())
-      .find(Boolean);
+  const hsn = resolveTallyHsnDetails(node);
+  const gst = resolveTallyGstDetails(node);
   const gstRate =
-    parseNumber(firstText(node, "GSTRATE"), 2) ??
-    firstNestedRate(listNodes(node, "RATEDETAILS.LIST", "GSTDETAILS.LIST")) ??
-    undefined;
+    parseNumber(firstText(node, "GSTRATE"), 2) ?? gst.gstRate ?? undefined;
   const allocations: InventoryAllocationRecord[] = [];
   for (const allocation of listNodes(node, "ACCOUNTINGALLOCATIONS.LIST")) {
     const ledger = firstText(allocation, "LEDGERNAME");
@@ -721,14 +1152,22 @@ function mapStockEntry(node: XmlNode): StockEntryRecord[] {
 
   const base: Omit<
     StockEntryRecord,
-    "godown" | "batch" | "serial" | "quantity" | "billedQuantity"
+    | "godown"
+    | "batch"
+    | "serial"
+    | "quantity"
+    | "alternateQty"
+    | "billedQuantity"
+    | "billedAlternateQty"
   > = {
     item,
     unit: quantityRaw?.unit ?? billedRaw?.unit,
+    alternateUnit: quantityRaw?.alternateUnit ?? billedRaw?.alternateUnit,
     rate,
+    rateUnit: rateParsed?.unit,
     amount,
     discount,
-    hsnSac: hsn,
+    hsnSac: hsn.hsnSac,
     gstRate,
     isDeemedPositive: isTruthyTally(firstText(node, "ISDEEMEDPOSITIVE")),
     narration: firstText(node, "NARRATION"),
@@ -741,33 +1180,48 @@ function mapStockEntry(node: XmlNode): StockEntryRecord[] {
       {
         ...base,
         quantity: quantityRaw?.quantity ?? "0.0000",
+        alternateQty: quantityRaw?.alternateQty,
         billedQuantity:
           billedRaw?.quantity ?? quantityRaw?.quantity ?? "0.0000",
+        billedAlternateQty:
+          billedRaw?.alternateQty ?? quantityRaw?.alternateQty,
       },
     ];
   }
 
-  return batches.map((batch) => ({
-    ...base,
-    quantity:
-      parseQuantity(firstText(batch, "ACTUALQTY"))?.quantity ??
-      quantityRaw?.quantity ??
-      "0.0000",
-    billedQuantity:
-      parseQuantity(firstText(batch, "BILLEDQTY"))?.quantity ??
-      billedRaw?.quantity ??
-      quantityRaw?.quantity ??
-      "0.0000",
-    godown: firstText(batch, "GODOWNNAME", "GODOWN"),
-    batch: firstText(batch, "BATCHNAME", "BATCH"),
-    serial: firstText(batch, "SERIALNUMBER", "SERIAL"),
-    rate: parseRate(firstText(batch, "RATE")) ?? base.rate,
-    amount: new Decimal(
-      parseNumber(firstText(batch, "AMOUNT"), 2) ?? base.amount,
-    )
-      .abs()
-      .toFixed(2),
-  }));
+  return batches.map((batch) => {
+    const batchActual = parseTallyQuantity(firstText(batch, "ACTUALQTY"));
+    const batchBilled = parseTallyQuantity(firstText(batch, "BILLEDQTY"));
+    const batchRate = parseTallyRate(firstText(batch, "RATE"));
+    return {
+      ...base,
+      quantity: batchActual?.quantity ?? quantityRaw?.quantity ?? "0.0000",
+      alternateQty: batchActual?.alternateQty ?? quantityRaw?.alternateQty,
+      billedQuantity:
+        batchBilled?.quantity ??
+        billedRaw?.quantity ??
+        batchActual?.quantity ??
+        quantityRaw?.quantity ??
+        "0.0000",
+      billedAlternateQty:
+        batchBilled?.alternateQty ??
+        billedRaw?.alternateQty ??
+        batchActual?.alternateQty ??
+        quantityRaw?.alternateQty,
+      godown: firstText(batch, "GODOWNNAME", "GODOWN"),
+      batch: firstText(batch, "BATCHNAME", "BATCH"),
+      serial: firstText(batch, "SERIALNUMBER", "SERIAL"),
+      rate: batchRate?.perBaseRate
+        ? new Decimal(batchRate.perBaseRate).toFixed(2)
+        : base.rate,
+      rateUnit: batchRate?.unit ?? base.rateUnit,
+      amount: new Decimal(
+        parseNumber(firstText(batch, "AMOUNT"), 2) ?? base.amount,
+      )
+        .abs()
+        .toFixed(2),
+    };
+  });
 }
 
 function mapVoucher(node: XmlNode, name: string): VoucherRecord {
@@ -801,11 +1255,27 @@ function mapVoucher(node: XmlNode, name: string): VoucherRecord {
   const ledgerEntries = chosenLedgerNodes
     .map((n) => mapLedgerEntry(n, hasSignedNegative))
     .filter((entry): entry is LedgerEntryRecord => entry !== null);
-  const stockEntries = (
+  const ledgerInvNodes = chosenLedgerNodes.flatMap((ln) =>
+    listNodes(ln, "INVENTORYALLOCATIONS.LIST"),
+  );
+  const directInvNodes = listNodes(node, "INVENTORYALLOCATIONS.LIST");
+  const invInEntries = listNodes(node, "INVENTORYENTRIESIN.LIST").flatMap((n) =>
+    mapStockEntry(n).map((e) => ({ ...e, isDeemedPositive: true })),
+  );
+  const invOutEntries = listNodes(node, "INVENTORYENTRIESOUT.LIST").flatMap(
+    (n) => mapStockEntry(n).map((e) => ({ ...e, isDeemedPositive: false })),
+  );
+  const stdStockEntries = (
     allInvNodes.length > 0
       ? allInvNodes
-      : listNodes(node, "INVENTORYALLOCATIONS.LIST")
+      : directInvNodes.length > 0
+        ? directInvNodes
+        : ledgerInvNodes
   ).flatMap(mapStockEntry);
+  const stockEntries =
+    invInEntries.length > 0 || invOutEntries.length > 0
+      ? [...stdStockEntries, ...invInEntries, ...invOutEntries]
+      : stdStockEntries;
   const taxDetails: TaxDetailRecord[] = [];
   for (const detail of listNodes(node, "GST.LIST", "TAXDETAILS.LIST")) {
     const rawAmount = parseNumber(firstText(detail, "AMOUNT"), 2);

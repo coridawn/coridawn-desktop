@@ -429,12 +429,11 @@ export function isPartnerGroup(
 // Numeric and date normalisation (all money stays a decimal string)
 // ---------------------------------------------------------------------------
 
-const NUMBER_CLEAN = /[^0-9+\-.,]/g;
-
 /**
  * Parses a Tally number into a decimal string with 2 places for money or the
  * requested scale for quantities/rates. Accepts thousands separators, currency
  * symbols, trailing Dr/Cr, parentheses for negatives and unicode minus.
+ * Never concatenates disconnected digit groups separated by units/symbols.
  */
 export function parseNumber(
   raw: string | undefined | null,
@@ -443,19 +442,23 @@ export function parseNumber(
   if (raw === undefined || raw === null) return null;
   let value = raw.replace(/\u2212/g, "-").trim();
   if (!value) return null;
-  value = value.replace(/\s*(dr|cr)\.?$/i, "");
+  value = value.replace(/\s*(dr|cr)\.?$/i, "").trim();
   let negative = false;
   if (/^\(.*\)$/.test(value)) {
     negative = true;
-    value = value.slice(1, -1);
+    value = value.slice(1, -1).trim();
   }
-  value = value.replace(/[₹$£€]/g, "").replace(NUMBER_CLEAN, "");
-  // Indian grouping: 1,23,456.78 — commas are always thousands separators here.
-  value = value.replace(/,/g, "");
-  if (value === "" || value === "-" || value === "+" || value === ".")
+  value = value
+    .replace(/^[₹$£€\s]+/, "")
+    .replace(/^([+-])\s+/, "$1")
+    .replace(/,/g, "");
+  const match = value.match(/^([+-]?(?:\d+(?:\.\d*)?|\.\d+))/);
+  if (!match) return null;
+  const token = match[1]!;
+  if (token === "" || token === "-" || token === "+" || token === ".")
     return null;
   try {
-    const decimal = new Decimal(value);
+    const decimal = new Decimal(token);
     if (!decimal.isFinite()) return null;
     return (negative ? decimal.negated() : decimal).toFixed(scale);
   } catch {
@@ -463,25 +466,203 @@ export function parseNumber(
   }
 }
 
-/** Splits "10 nos" / "1.50 Kg" into quantity and unit symbol. */
-export function parseQuantity(
-  raw: string | undefined | null,
-): { quantity: string; unit?: string } | null {
-  if (!raw) return null;
-  const trimmed = raw.trim();
-  const match = trimmed.match(/^(-?[\d.,]+)\s*(.*)$/);
-  if (!match) return null;
-  const quantity = parseNumber(match[1]!, 4);
-  if (quantity === null) return null;
-  const unit = match[2]?.trim() || undefined;
-  return { quantity, unit };
+export interface ParsedTallyQuantity {
+  quantity: string;
+  unit?: string;
+  alternateQty?: string;
+  alternateUnit?: string;
+  compoundSubQty?: string;
+  raw: string;
 }
 
-/** Parses "15000.00/nos" into a rate string. */
-export function parseRate(raw: string | undefined | null): string | null {
+function formatQtyToken(rawNum: string): string | null {
+  const clean = rawNum.replace(/,/g, "").trim();
+  if (!clean) return null;
+  try {
+    const d = new Decimal(clean);
+    return d.isFinite() ? d.toFixed(4) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Structured Tally quantity parser supporting dual/alternate units:
+ * - "36 kg = 9 pcs", "36 kg (9 pcs)", "36 kg / 9 pcs", "36 kg + 9 pcs", "36 kg 9 pcs"
+ * - compound "10-5 Box"
+ * - single "-5.00 Nos", "36.00 m2", "10"
+ * Never concatenates digits across unit boundaries.
+ */
+export function parseTallyQuantity(
+  raw: string | undefined | null,
+): ParsedTallyQuantity | null {
+  if (raw === undefined || raw === null) return null;
+  const trimmed = raw.replace(/\u2212/g, "-").trim();
+  if (!trimmed || trimmed.toLowerCase() === "not applicable") return null;
+
+  // 1. Parenthesized dual unit: "36 kg (9 pcs)" or "36.00 (9 pcs)"
+  const parenMatch = trimmed.match(
+    /^([+-]?(?:\d[\d,]*\.?\d*|\.\d+))\s*([A-Za-z][A-Za-z0-9%._/-]*(?:\s+[A-Za-z][A-Za-z0-9%._/-]*)*)?\s*\(\s*([+-]?(?:\d[\d,]*\.?\d*|\.\d+))\s*([^)]*)\)\s*$/,
+  );
+  if (parenMatch) {
+    const quantity = formatQtyToken(parenMatch[1]!);
+    const alternateQty = formatQtyToken(parenMatch[3]!);
+    if (quantity !== null) {
+      return {
+        quantity,
+        unit: parenMatch[2]?.trim() || undefined,
+        alternateQty: alternateQty ?? undefined,
+        alternateUnit: parenMatch[4]?.trim() || undefined,
+        raw: trimmed,
+      };
+    }
+  }
+
+  // 2. Explicit dual-unit delimiters (=, +, /): "36 kg = 9 pcs"
+  const delimMatch = trimmed.match(
+    /^([+-]?(?:\d[\d,]*\.?\d*|\.\d+))\s*([A-Za-z][A-Za-z0-9%._-]*)\s*(?:=|\+|\/)\s*([+-]?(?:\d[\d,]*\.?\d*|\.\d+))\s*([A-Za-z][A-Za-z0-9%._ -]*?)\s*$/,
+  );
+  if (delimMatch) {
+    const quantity = formatQtyToken(delimMatch[1]!);
+    const alternateQty = formatQtyToken(delimMatch[3]!);
+    if (quantity !== null) {
+      return {
+        quantity,
+        unit: delimMatch[2]?.trim() || undefined,
+        alternateQty: alternateQty ?? undefined,
+        alternateUnit: delimMatch[4]?.trim() || undefined,
+        raw: trimmed,
+      };
+    }
+  }
+
+  // 3. Space-separated dual unit: "36 kg 9 pcs"
+  const spaceDualMatch = trimmed.match(
+    /^([+-]?(?:\d[\d,]*\.?\d*|\.\d+))\s+([A-Za-z][A-Za-z0-9%._-]*)\s+([+-]?(?:\d[\d,]*\.?\d*|\.\d+))\s+([A-Za-z][A-Za-z0-9%._ -]*?)\s*$/,
+  );
+  if (spaceDualMatch) {
+    const quantity = formatQtyToken(spaceDualMatch[1]!);
+    const alternateQty = formatQtyToken(spaceDualMatch[3]!);
+    if (quantity !== null) {
+      return {
+        quantity,
+        unit: spaceDualMatch[2]?.trim() || undefined,
+        alternateQty: alternateQty ?? undefined,
+        alternateUnit: spaceDualMatch[4]?.trim() || undefined,
+        raw: trimmed,
+      };
+    }
+  }
+
+  // 4. Compound dash notation: "10-5 Box"
+  const compoundMatch = trimmed.match(
+    /^([+-]?\d[\d,]*)-(\d[\d,]*(?:\.\d+)?)\s+([A-Za-z].+)$/,
+  );
+  if (compoundMatch) {
+    const quantity = formatQtyToken(compoundMatch[1]!);
+    const compoundSubQty = formatQtyToken(compoundMatch[2]!);
+    if (quantity !== null) {
+      return {
+        quantity,
+        unit: compoundMatch[3]?.trim() || undefined,
+        compoundSubQty: compoundSubQty ?? undefined,
+        raw: trimmed,
+      };
+    }
+  }
+
+  // 5. Simple single-unit or unitless quantity: "10 nos", "36.00 m2", "-5 Kg"
+  const singleMatch = trimmed.match(/^([+-]?(?:\d[\d,]*\.?\d*|\.\d+))\s*(.*)$/);
+  if (!singleMatch) return null;
+  const quantity = formatQtyToken(singleMatch[1]!);
+  if (quantity === null) return null;
+  return {
+    quantity,
+    unit: singleMatch[2]?.trim() || undefined,
+    raw: trimmed,
+  };
+}
+
+/** Splits "10 nos" / "1.50 Kg" / "36 kg = 9 pcs" cleanly without concatenation. */
+export function parseQuantity(raw: string | undefined | null): {
+  quantity: string;
+  unit?: string;
+  alternateQty?: string;
+  alternateUnit?: string;
+} | null {
+  const parsed = parseTallyQuantity(raw);
+  if (!parsed) return null;
+  return {
+    quantity: parsed.quantity,
+    ...(parsed.unit ? { unit: parsed.unit } : {}),
+    ...(parsed.alternateQty ? { alternateQty: parsed.alternateQty } : {}),
+    ...(parsed.alternateUnit ? { alternateUnit: parsed.alternateUnit } : {}),
+  };
+}
+
+export interface ParsedTallyRate {
+  rate: string;
+  perQty: string;
+  perBaseRate: string;
+  unit?: string;
+  raw: string;
+}
+
+/** Parses "15000.00/nos", "100.00/10 nos", "250.00/m2", "12.345/kg". */
+export function parseTallyRate(
+  raw: string | undefined | null,
+): ParsedTallyRate | null {
   if (!raw) return null;
-  const beforeSlash = raw.split("/")[0] ?? raw;
-  return parseNumber(beforeSlash, 2);
+  const trimmed = raw
+    .replace(/\u2212/g, "-")
+    .replace(/^[₹$£€\s]+/, "")
+    .trim();
+  if (!trimmed) return null;
+  const slashIdx = trimmed.indexOf("/");
+  const lhs = (slashIdx >= 0 ? trimmed.slice(0, slashIdx) : trimmed)
+    .replace(/,/g, "")
+    .trim();
+  const rhs = slashIdx >= 0 ? trimmed.slice(slashIdx + 1).trim() : "";
+  const lhsMatch = lhs.match(/^([+-]?(?:\d+(?:\.\d*)?|\.\d+))/);
+  if (!lhsMatch) return null;
+  try {
+    const rateDec = new Decimal(lhsMatch[1]!);
+    if (!rateDec.isFinite()) return null;
+    let perQtyDec = new Decimal(1);
+    let unit: string | undefined;
+    if (rhs) {
+      const rhsMatch = rhs.match(/^(\d[\d,]*(?:\.\d+)?)\s*(.*)$/);
+      if (rhsMatch) {
+        const cand = new Decimal(rhsMatch[1]!.replace(/,/g, ""));
+        if (cand.isFinite() && cand.gt(0)) {
+          perQtyDec = cand;
+          unit = rhsMatch[2]?.trim() || undefined;
+        } else {
+          unit = rhs;
+        }
+      } else {
+        unit = rhs;
+      }
+    }
+    const perBaseDec = rateDec.div(perQtyDec);
+    const rateDp = Math.min(4, Math.max(2, rateDec.decimalPlaces()));
+    const baseDp = Math.min(4, Math.max(2, perBaseDec.decimalPlaces()));
+    return {
+      rate: rateDec.toFixed(rateDp),
+      perQty: perQtyDec.toString(),
+      perBaseRate: perBaseDec.toFixed(baseDp),
+      unit,
+      raw: trimmed,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Parses "15000.00/nos" or "100.00/10 nos" into a normalized rate string. */
+export function parseRate(raw: string | undefined | null): string | null {
+  const parsed = parseTallyRate(raw);
+  return parsed ? parsed.perBaseRate : null;
 }
 
 const MONTHS: Record<string, number> = {
@@ -622,6 +803,12 @@ export interface UnitRecord extends CanonicalBase {
 export interface StockGroupRecord extends CanonicalBase {
   parent?: string;
   alias?: string;
+  shouldQuantitiesBeAdded?: boolean;
+  defaultHsnSac?: string;
+  defaultHsnDescription?: string;
+  defaultGstTaxability?: "taxable" | "exempt" | "nil_rated" | "non_gst";
+  defaultGstRate?: string;
+  defaultValuationMethod?: string;
 }
 
 export interface StockCategoryRecord extends CanonicalBase {
@@ -661,7 +848,10 @@ export interface StockOpeningRecord {
   batch?: string;
   serial?: string;
   quantity: string;
+  alternateQty?: string;
+  alternateUnit?: string;
   rate: string;
+  rateUnit?: string;
   value: string;
   manufacturingDate?: string;
   expiryDate?: string;
@@ -672,18 +862,38 @@ export interface StockItemRecord extends CanonicalBase {
   category?: string;
   alias?: string;
   description?: string;
+  itemType?: "stock" | "service";
   baseUnit?: string;
   altUnit?: string;
   altConversion?: string;
+  altUnitNumerator?: string;
+  altUnitDenominator?: string;
+  altUnitMathValid?: boolean;
   hsnSac?: string;
+  hsnDescription?: string;
+  hsnSource?: string;
   gstRate?: string;
+  cgstRate?: string;
+  sgstRate?: string;
+  igstRate?: string;
+  cessRate?: string;
+  taxability?: "taxable" | "exempt" | "nil_rated" | "non_gst";
+  reverseCharge?: boolean;
+  taxEffectiveFrom?: string;
   gstSupplyType?: string;
+  valuationMethod?: string;
   mrp?: string;
   reorderLevel?: string;
   minimumOrderQty?: string;
   openingQuantity: string;
+  openingAlternateQty?: string;
+  openingAlternateUnit?: string;
   openingRate: string;
+  openingRateUnit?: string;
   openingValue: string;
+  closingQuantity?: string;
+  closingAlternateQty?: string;
+  closingValue?: string;
   isBatchWise?: boolean;
   isSerialWise?: boolean;
   standardCost?: string;
@@ -746,9 +956,13 @@ export interface InventoryAllocationRecord {
 export interface StockEntryRecord {
   item: string;
   quantity: string;
+  alternateQty?: string;
+  alternateUnit?: string;
   billedQuantity: string;
+  billedAlternateQty?: string;
   unit?: string;
   rate: string;
+  rateUnit?: string;
   amount: string;
   discount?: string;
   godown?: string;

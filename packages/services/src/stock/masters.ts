@@ -539,10 +539,13 @@ const ITEM_SELECT = sql`
     SELECT m.company_id,
            m.stock_item_id,
            COUNT(*)::int AS total_movements,
+           COUNT(*) FILTER (WHERE m.kind = 'opening')::int AS opening_movements,
            COUNT(*) FILTER (WHERE m.kind != 'opening')::int AS non_opening_movements,
            COALESCE(SUM(CASE WHEN m.direction = 'in' THEN m.quantity ELSE -m.quantity END), 0) AS net_qty,
            COALESCE(SUM(CASE WHEN m.direction = 'in' THEN COALESCE(m.value, 0) ELSE -COALESCE(m.value, 0) END), 0) AS net_val
     FROM stock_movement m
+    LEFT JOIN godown g ON g.id = m.godown_id
+    WHERE (m.godown_id IS NULL OR COALESCE(g.include_in_stock_reports, true))
     GROUP BY m.company_id, m.stock_item_id
   ),
   vsl_agg AS (
@@ -573,25 +576,31 @@ const ITEM_SELECT = sql`
          i.opening_date::text,
          ROUND(
            CASE
-             WHEN (COALESCE(i.item_type, 'stock') = 'service' OR i.unit_id IS NULL OR COALESCE(i.hsn_sac, '') LIKE '99%')
+             WHEN (
+               COALESCE(i.item_type, 'stock') = 'service'
+               OR (i.item_type IS NULL AND COALESCE(i.hsn_sac, '') LIKE '99%' AND i.unit_id IS NULL AND COALESCE(BTRIM(i.base_unit), '') = '' AND COALESCE(i.opening_quantity, 0) = 0)
+             )
                THEN 0::numeric
-             WHEN COALESCE(sm.total_movements, 0) > 0
+             WHEN COALESCE(sm.opening_movements, 0) > 0
                THEN COALESCE(sm.net_qty, 0)
-             ELSE COALESCE(i.opening_quantity, 0)
+             ELSE COALESCE(i.opening_quantity, 0) + COALESCE(sm.net_qty, 0)
            END,
            4
          )::text AS current_stock,
          ROUND(
            CASE
-             WHEN (COALESCE(i.item_type, 'stock') = 'service' OR i.unit_id IS NULL OR COALESCE(i.hsn_sac, '') LIKE '99%')
+             WHEN (
+               COALESCE(i.item_type, 'stock') = 'service'
+               OR (i.item_type IS NULL AND COALESCE(i.hsn_sac, '') LIKE '99%' AND i.unit_id IS NULL AND COALESCE(BTRIM(i.base_unit), '') = '' AND COALESCE(i.opening_quantity, 0) = 0)
+             )
                THEN 0::numeric
-             WHEN COALESCE(sm.total_movements, 0) > 0
+             WHEN COALESCE(sm.opening_movements, 0) > 0
                THEN COALESCE(sm.net_val, 0)
              ELSE COALESCE(
                i.opening_value,
                COALESCE(i.opening_quantity, 0) * COALESCE(NULLIF(i.opening_rate, 0), NULLIF(i.standard_cost, 0), 0),
                0
-             )
+             ) + COALESCE(sm.net_val, 0)
            END,
            2
          )::text AS stock_value,
@@ -670,8 +679,8 @@ function mapItem(row: ItemSqlRow): StockItemRow {
     maxStockLevel: (row.max_stock_level as Quantity | null) ?? null,
     minimumOrderQty: (row.minimum_order_qty as Quantity | null) ?? null,
     reorderMinOrderQty:
-      ((row.reorder_min_order_qty ?? row.minimum_order_qty) as Quantity | null) ??
-      null,
+      ((row.reorder_min_order_qty ??
+        row.minimum_order_qty) as Quantity | null) ?? null,
     reorderMaxOrderQty: (row.reorder_max_order_qty as Quantity | null) ?? null,
     openingQuantity: (row.opening_quantity ?? "0.0000") as Quantity,
     openingRate: (row.opening_rate ?? "0.00") as Money,
@@ -781,9 +790,7 @@ export interface StockMasters {
       reorderMaxOrderQty?: string | null;
     },
   ): Promise<StockItemRow>;
-  listBranches(
-    scope: ReportScope,
-  ): Promise<
+  listBranches(scope: ReportScope): Promise<
     Array<{
       id: string;
       name: string;
@@ -1169,7 +1176,9 @@ export function createStockMasters(): StockMasters {
     const validSet = new Set(validUnits.map((u) => u.id));
     for (const row of normalized) {
       if (!validSet.has(row.altUnitId) || !validSet.has(row.baseUnitId)) {
-        throw new Error("Referenced alternate or base unit does not exist in this company.");
+        throw new Error(
+          "Referenced alternate or base unit does not exist in this company.",
+        );
       }
     }
 
@@ -1318,33 +1327,34 @@ export function createStockMasters(): StockMasters {
     const base = mapItem(rows[0]);
 
     // Load child tables: variants, BOM lines, suppliers, tax slabs, unit conversions
-    const [variants, bomLines, suppliers, taxSlabs, unitConversions] = await Promise.all([
-      tx.execute<{
-        id: string;
-        title: string;
-        option_values: string | Record<string, string>;
-        sku: string | null;
-        barcode: string | null;
-        selling_price: string | null;
-        buying_price: string | null;
-        opening_quantity: string;
-        is_active: boolean;
-      }>(sql`
+    const [variants, bomLines, suppliers, taxSlabs, unitConversions] =
+      await Promise.all([
+        tx.execute<{
+          id: string;
+          title: string;
+          option_values: string | Record<string, string>;
+          sku: string | null;
+          barcode: string | null;
+          selling_price: string | null;
+          buying_price: string | null;
+          opening_quantity: string;
+          is_active: boolean;
+        }>(sql`
         SELECT id, title, option_values, sku, barcode,
                selling_price::text, buying_price::text, opening_quantity::text, is_active
         FROM item_variant
         WHERE company_id = ${companyId}::uuid AND stock_item_id = ${stockItemId}::uuid
         ORDER BY created_at ASC
       `),
-      tx.execute<{
-        id: string;
-        component_item_id: string;
-        component_item_name: string | null;
-        quantity: string;
-        scrap_percent: string;
-        unit_name: string | null;
-        notes: string | null;
-      }>(sql`
+        tx.execute<{
+          id: string;
+          component_item_id: string;
+          component_item_name: string | null;
+          quantity: string;
+          scrap_percent: string;
+          unit_name: string | null;
+          notes: string | null;
+        }>(sql`
         SELECT b.id, b.component_item_id, si.name AS component_item_name,
                b.quantity::text, b.scrap_percent::text, b.unit_name, b.notes
         FROM item_bom_line b
@@ -1352,15 +1362,15 @@ export function createStockMasters(): StockMasters {
         WHERE b.company_id = ${companyId}::uuid AND b.parent_item_id = ${stockItemId}::uuid
         ORDER BY b.created_at ASC
       `),
-      tx.execute<{
-        id: string;
-        supplier_party_id: string;
-        supplier_name: string | null;
-        supplier_part_number: string | null;
-        lead_time_days: number | null;
-        purchase_cost: string | null;
-        is_preferred: boolean;
-      }>(sql`
+        tx.execute<{
+          id: string;
+          supplier_party_id: string;
+          supplier_name: string | null;
+          supplier_part_number: string | null;
+          lead_time_days: number | null;
+          purchase_cost: string | null;
+          is_preferred: boolean;
+        }>(sql`
         SELECT s.id, s.supplier_party_id, a.name AS supplier_name,
                s.supplier_part_number, s.lead_time_days, s.purchase_cost::text, s.is_preferred
         FROM item_supplier s
@@ -1368,22 +1378,22 @@ export function createStockMasters(): StockMasters {
         WHERE s.company_id = ${companyId}::uuid AND s.stock_item_id = ${stockItemId}::uuid
         ORDER BY s.is_preferred DESC, s.created_at ASC
       `),
-      tx.execute<{
-        id: string;
-        min_rate_paise: number;
-        max_rate_paise: number | null;
-        gst_rate: string;
-        cess_rate: string;
-        effective_from: string | null;
-      }>(sql`
+        tx.execute<{
+          id: string;
+          min_rate_paise: number;
+          max_rate_paise: number | null;
+          gst_rate: string;
+          cess_rate: string;
+          effective_from: string | null;
+        }>(sql`
         SELECT id, min_rate_paise::int, max_rate_paise::int,
                gst_rate::text, cess_rate::text, effective_from::text
         FROM item_tax_slab
         WHERE company_id = ${companyId}::uuid AND stock_item_id = ${stockItemId}::uuid
         ORDER BY min_rate_paise ASC
       `),
-      readItemUnitConversionsInTx(tx, companyId, stockItemId),
-    ]);
+        readItemUnitConversionsInTx(tx, companyId, stockItemId),
+      ]);
 
     base.variants = variants.map((v) => ({
       id: v.id,
@@ -1505,7 +1515,8 @@ export function createStockMasters(): StockMasters {
     }
 
     const effectiveTrackExpiry = Boolean(input.trackExpiry);
-    const effectiveBatchWise = Boolean(input.isBatchWise) || effectiveTrackExpiry;
+    const effectiveBatchWise =
+      Boolean(input.isBatchWise) || effectiveTrackExpiry;
     const firstOpeningGodownId =
       input.openingBalances?.find((r) => Boolean(r.godownId))?.godownId ??
       input.godownId ??
@@ -1903,7 +1914,9 @@ export function createStockMasters(): StockMasters {
                   action: "create",
                   entityType: "unit",
                   entityId: unitRow.id,
-                  changes: { after: { name: uName, symbol: uSymbol, uqc: rawUqc } },
+                  changes: {
+                    after: { name: uName, symbol: uSymbol, uqc: rawUqc },
+                  },
                 });
                 createdUnits.push(unitRow);
                 resolvedItem = { ...resolvedItem, unitId: unitRow.id };
@@ -1957,7 +1970,9 @@ export function createStockMasters(): StockMasters {
                               0 AS "itemCount"
                   `);
                   const pRow = one(insertedParent, "Parent stock group");
-                  await tx.execute(sql`UPDATE stock_group SET hierarchy_path = ${pRow.id}, depth = 1 WHERE id = ${pRow.id}::uuid`);
+                  await tx.execute(
+                    sql`UPDATE stock_group SET hierarchy_path = ${pRow.id}, depth = 1 WHERE id = ${pRow.id}::uuid`,
+                  );
                   await writeAudit(tx, scope, {
                     action: "create",
                     entityType: "stock_group",
@@ -2017,7 +2032,9 @@ export function createStockMasters(): StockMasters {
                 const gRow = one(insertedGroup, "Stock group");
                 const gPath = parentId ? `${parentId}/${gRow.id}` : gRow.id;
                 const gDepth = parentId ? 2 : 1;
-                await tx.execute(sql`UPDATE stock_group SET hierarchy_path = ${gPath}, depth = ${gDepth} WHERE id = ${gRow.id}::uuid`);
+                await tx.execute(
+                  sql`UPDATE stock_group SET hierarchy_path = ${gPath}, depth = ${gDepth} WHERE id = ${gRow.id}::uuid`,
+                );
                 await writeAudit(tx, scope, {
                   action: "create",
                   entityType: "stock_group",
@@ -2068,7 +2085,9 @@ export function createStockMasters(): StockMasters {
                             is_active AS "isActive", 0 AS "usageCount"
                 `);
                 const gdRow = one(insertedGd, "Godown");
-                await tx.execute(sql`UPDATE godown SET hierarchy_path = ${gdRow.id}, depth = 1 WHERE id = ${gdRow.id}::uuid`);
+                await tx.execute(
+                  sql`UPDATE godown SET hierarchy_path = ${gdRow.id}, depth = 1 WHERE id = ${gdRow.id}::uuid`,
+                );
                 await writeAudit(tx, scope, {
                   action: "create",
                   entityType: "godown",
@@ -2528,7 +2547,8 @@ export function createStockMasters(): StockMasters {
                 : sql`shelf_life_days`
             },
             expiry_alert_days = ${
-              input.expiryAlertDays !== undefined && input.expiryAlertDays !== null
+              input.expiryAlertDays !== undefined &&
+              input.expiryAlertDays !== null
                 ? input.expiryAlertDays
                 : sql`expiry_alert_days`
             },
@@ -2776,8 +2796,7 @@ export function createStockMasters(): StockMasters {
               date:
                 input.openingDate ?? current.openingDate ?? scope.period.from,
               rows: input.openingBalances,
-              purchaseOrderId:
-                input.openingPoId ?? current.openingPoId ?? null,
+              purchaseOrderId: input.openingPoId ?? current.openingPoId ?? null,
               grnId: input.openingGrnId ?? current.openingGrnId ?? null,
             });
           } else if (input.openingQuantity !== undefined) {
@@ -2844,7 +2863,9 @@ export function createStockMasters(): StockMasters {
         scope.companyId,
         scope.userId,
         async (tx) => {
-          const itemDateRows = await tx.execute<{ opening_date: string | null }>(sql`
+          const itemDateRows = await tx.execute<{
+            opening_date: string | null;
+          }>(sql`
             SELECT opening_date::text FROM stock_item
             WHERE company_id = ${scope.companyId}::uuid AND id = ${stockItemId}::uuid
             LIMIT 1
@@ -2971,8 +2992,12 @@ export function createStockMasters(): StockMasters {
       const minOrd = norm(input.reorderMinOrderQty);
       const maxOrd = norm(input.reorderMaxOrderQty);
 
-      await withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
-        const res = await tx.execute<{ id: string }>(sql`
+      await withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        async (tx) => {
+          const res = await tx.execute<{ id: string }>(sql`
           UPDATE stock_item
           SET reorder_level = ${input.reorderLevel !== undefined ? (lvl ? sql`${lvl}::numeric` : sql`NULL`) : sql`reorder_level`},
               reorder_min_order_qty = ${input.reorderMinOrderQty !== undefined ? (minOrd ? sql`${minOrd}::numeric` : sql`NULL`) : sql`reorder_min_order_qty`},
@@ -2984,25 +3009,27 @@ export function createStockMasters(): StockMasters {
             AND id = ${stockItemId}::uuid
           RETURNING id::text AS id
         `);
-        if (res.length === 0) {
-          throw new Error("Item not found.");
-        }
-        await writeAudit(tx, scope, {
-          action: "update",
-          entityType: "stock_item",
-          entityId: stockItemId,
-          changes: {
-            reorderPolicy: {
-              reorderLevel: lvl,
-              reorderMinOrderQty: minOrd,
-              reorderMaxOrderQty: maxOrd,
+          if (res.length === 0) {
+            throw new Error("Item not found.");
+          }
+          await writeAudit(tx, scope, {
+            action: "update",
+            entityType: "stock_item",
+            entityId: stockItemId,
+            changes: {
+              reorderPolicy: {
+                reorderLevel: lvl,
+                reorderMinOrderQty: minOrd,
+                reorderMaxOrderQty: maxOrd,
+              },
             },
-          },
-        });
-      });
+          });
+        },
+      );
 
       const saved = await this.getItem(scope, stockItemId);
-      if (!saved) throw new Error("Item not found after reorder policy update.");
+      if (!saved)
+        throw new Error("Item not found after reorder policy update.");
       return saved;
     },
 
@@ -3223,13 +3250,21 @@ export function createStockMasters(): StockMasters {
       );
     },
 
-    async replaceItemUnitConversions(scope, stockItemId, baseUnitId, conversions) {
+    async replaceItemUnitConversions(
+      scope,
+      stockItemId,
+      baseUnitId,
+      conversions,
+    ) {
       return withTenantTx(
         pgClient,
         scope.companyId,
         scope.userId,
         async (tx) => {
-          const [locked] = await tx.execute<{ id: string; unit_id: string | null }>(sql`
+          const [locked] = await tx.execute<{
+            id: string;
+            unit_id: string | null;
+          }>(sql`
             SELECT id::text, unit_id::text
             FROM stock_item
             WHERE company_id = ${scope.companyId}::uuid
@@ -3341,7 +3376,8 @@ export function createStockMasters(): StockMasters {
               const found = existingUnits.find(
                 (u) =>
                   u.name.toLowerCase() === baseUnitLabel!.toLowerCase() ||
-                  (u.symbol ?? "").toLowerCase() === baseUnitLabel!.toLowerCase(),
+                  (u.symbol ?? "").toLowerCase() ===
+                    baseUnitLabel!.toLowerCase(),
               );
               baseUnitId = found?.id ?? null;
             }
@@ -3373,7 +3409,8 @@ export function createStockMasters(): StockMasters {
               );
               const bRow = existingUnits.find((u) => u.id === baseUnitId);
               const sRow = existingUnits.find((u) => u.id === secondaryUnitId);
-              baseUnitLabel = baseUnitLabel ?? (bRow?.symbol || bRow?.name || null);
+              baseUnitLabel =
+                baseUnitLabel ?? (bRow?.symbol || bRow?.name || null);
               additionalUnitLabel =
                 additionalUnitLabel ?? (sRow?.symbol || sRow?.name || null);
             } else if (!baseUnitLabel || !additionalUnitLabel) {
@@ -3383,7 +3420,9 @@ export function createStockMasters(): StockMasters {
             } else if (
               baseUnitLabel.toLowerCase() === additionalUnitLabel.toLowerCase()
             ) {
-              throw new Error("Primary and secondary units cannot be the same.");
+              throw new Error(
+                "Primary and secondary units cannot be the same.",
+              );
             }
           }
 
@@ -3839,7 +3878,9 @@ export function createStockMasters(): StockMasters {
             action: "create",
             entityType: "godown",
             entityId: createdRow.id,
-            changes: { after: { name, code, stateCode, godownType, allowDirectStock } },
+            changes: {
+              after: { name, code, stateCode, godownType, allowDirectStock },
+            },
           });
           return createdRow;
         },
@@ -4065,13 +4106,14 @@ export function createStockMasters(): StockMasters {
           // Recompute descendant hierarchy_path & depth if parent changed
           const updatedTree = buildHierarchyTree(
             allGodowns.map((g) =>
-              g.id === godownId
-                ? { ...g, parentId: nextParentId ?? null }
-                : g,
+              g.id === godownId ? { ...g, parentId: nextParentId ?? null } : g,
             ),
           );
           for (const node of updatedTree) {
-            if (node.node.id !== godownId && node.hierarchyPath.includes(godownId)) {
+            if (
+              node.node.id !== godownId &&
+              node.hierarchyPath.includes(godownId)
+            ) {
               await tx.execute(sql`
                 UPDATE godown
                 SET hierarchy_path = ${node.hierarchyPath}, depth = ${node.depth}
@@ -4309,7 +4351,9 @@ export function createStockMasters(): StockMasters {
             action: "create",
             entityType: "stock_group",
             entityId: createdRow.id,
-            changes: { after: { name, alias, parentId: input.parentId ?? null } },
+            changes: {
+              after: { name, alias, parentId: input.parentId ?? null },
+            },
           });
           return createdRow;
         },
@@ -4339,7 +4383,11 @@ export function createStockMasters(): StockMasters {
           `);
           const locked = allGroups.find((g) => g.id === groupId);
           if (!locked) throw new Error("Stock group not found.");
-          if (locked.isPrimary && input.name && input.name.trim() !== locked.name) {
+          if (
+            locked.isPrimary &&
+            input.name &&
+            input.name.trim() !== locked.name
+          ) {
             throw new Error("Primary stock group cannot be renamed.");
           }
 
@@ -4360,7 +4408,10 @@ export function createStockMasters(): StockMasters {
             "stock_group",
             {
               name: input.name !== undefined ? input.name.trim() : locked.name,
-              alias: input.alias !== undefined ? input.alias?.trim() || null : undefined,
+              alias:
+                input.alias !== undefined
+                  ? input.alias?.trim() || null
+                  : undefined,
               parentId: nextParentId ?? null,
             },
             {
@@ -4384,7 +4435,9 @@ export function createStockMasters(): StockMasters {
                   : sql`parent_id`
               },
               parent_name = ${
-                input.parentId !== undefined ? sql`${nextParentName}` : sql`parent_name`
+                input.parentId !== undefined
+                  ? sql`${nextParentName}`
+                  : sql`parent_name`
               },
               hierarchy_path = ${hierarchyCheck.hierarchyPath},
               depth = ${hierarchyCheck.depth},
@@ -4459,13 +4512,14 @@ export function createStockMasters(): StockMasters {
 
           const updatedTree = buildHierarchyTree(
             allGroups.map((g) =>
-              g.id === groupId
-                ? { ...g, parentId: nextParentId ?? null }
-                : g,
+              g.id === groupId ? { ...g, parentId: nextParentId ?? null } : g,
             ),
           );
           for (const node of updatedTree) {
-            if (node.node.id !== groupId && node.hierarchyPath.includes(groupId)) {
+            if (
+              node.node.id !== groupId &&
+              node.hierarchyPath.includes(groupId)
+            ) {
               await tx.execute(sql`
                 UPDATE stock_group
                 SET hierarchy_path = ${node.hierarchyPath}, depth = ${node.depth}
@@ -4658,7 +4712,10 @@ export function createStockMasters(): StockMasters {
                       is_active AS "isActive", 0 AS "itemCount"
           `);
           const item = one(created, "The category");
-          const realPath = hierarchyCheck.hierarchyPath.replace(tempId, item.id);
+          const realPath = hierarchyCheck.hierarchyPath.replace(
+            tempId,
+            item.id,
+          );
           await tx.execute(sql`
             UPDATE stock_category SET hierarchy_path = ${realPath} WHERE id = ${item.id}::uuid
           `);
@@ -4668,7 +4725,14 @@ export function createStockMasters(): StockMasters {
             action: "create",
             entityType: "stock_category",
             entityId: item.id,
-            changes: { after: { name, parentId: resolvedParentId, parentName: resolvedParentName, alias } },
+            changes: {
+              after: {
+                name,
+                parentId: resolvedParentId,
+                parentName: resolvedParentName,
+                alias,
+              },
+            },
           });
           return item;
         },
@@ -4726,7 +4790,10 @@ export function createStockMasters(): StockMasters {
             "stock_category",
             {
               name: input.name !== undefined ? input.name.trim() : locked.name,
-              alias: input.alias !== undefined ? input.alias?.trim() || null : undefined,
+              alias:
+                input.alias !== undefined
+                  ? input.alias?.trim() || null
+                  : undefined,
               parentId: nextParentId ?? null,
             },
             {
@@ -4778,7 +4845,10 @@ export function createStockMasters(): StockMasters {
             ),
           );
           for (const node of updatedTree) {
-            if (node.node.id !== categoryId && node.hierarchyPath.includes(categoryId)) {
+            if (
+              node.node.id !== categoryId &&
+              node.hierarchyPath.includes(categoryId)
+            ) {
               await tx.execute(sql`
                 UPDATE stock_category
                 SET hierarchy_path = ${node.hierarchyPath}, depth = ${node.depth}

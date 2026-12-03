@@ -17,7 +17,7 @@ type EntityIndexEntry struct {
 // Per B0_RESULTS.md ASM-01: TallyPrime silently ignores `<![CDATA[$ALTERID > N]]>`
 // and requires XML-entity-escaped `&gt;`.
 func BuildIncrementalMasterTDL(collectionName, tdlType string, sinceAlterID int64) string {
-	return BuildIncrementalCollectionTDL(collectionName, tdlType, []string{"NAME", "GUID", "ALTERID", "PARENT"}, sinceAlterID)
+	return BuildIncrementalCollectionTDL(collectionName, tdlType, []string{"NAME", "GUID", "ALTERID", "PARENT", "REMOTEID"}, sinceAlterID)
 }
 
 // BuildIncrementalCollectionTDL builds a full-field TDL collection with optional `$ALTERID &gt; N` filtering.
