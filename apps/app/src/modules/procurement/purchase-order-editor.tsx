@@ -48,6 +48,14 @@ import {
 } from "@/lib/ai/smart-autofill";
 import { toIsoDateLocal } from "@indisoftpro/ui/components/patterns/date-field";
 import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@indisoftpro/ui/components/ui/alert-dialog";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
@@ -223,6 +231,7 @@ export function PurchaseOrderEditor({
   const [isDirty, setIsDirty] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
+  const [zeroRateDialogOpen, setZeroRateDialogOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
   const [cancelMode, setCancelMode] = useState<"cancel" | "close">("cancel");
 
@@ -520,11 +529,27 @@ export function PurchaseOrderEditor({
     deliveryGodownId,
   ]);
 
-  const submitPo = (submitForApproval: boolean) => {
+  const zeroRateLines = useMemo(
+    () =>
+      validLines.filter((l) => {
+        try {
+          return new Decimal(l.rate || "0").lte(0);
+        } catch {
+          return true;
+        }
+      }),
+    [validLines],
+  );
+
+  const submitPo = (submitForApproval: boolean, allowZeroRate = false) => {
     if (submittingRef.current || isPending) return;
     setError(null);
     if (disabledSubmitReason) {
       setError(disabledSubmitReason);
+      return;
+    }
+    if (submitForApproval && !allowZeroRate && zeroRateLines.length > 0) {
+      setZeroRateDialogOpen(true);
       return;
     }
     submittingRef.current = true;
@@ -544,6 +569,7 @@ export function PurchaseOrderEditor({
             costCentreId: costCentreId || null,
             profitCentreId: profitCentreId || null,
             submitForApproval,
+            allowZeroRate,
             lines: validLines.map((l) => ({
               stockItemId: l.stockItemId || null,
               itemName: l.itemName,
@@ -643,7 +669,11 @@ export function PurchaseOrderEditor({
 
         <div className="flex flex-wrap items-center gap-2 print:hidden">
           {initialPo && (
-            <Button size="sm" variant="secondary" onClick={() => window.print()}>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => window.print()}
+            >
               <PrinterIcon className="size-4" aria-hidden="true" />
               Print
             </Button>
@@ -706,7 +736,8 @@ export function PurchaseOrderEditor({
                   initialPo.status === "approved") && (
                   <Button
                     size="sm"
-                    variant="primary" tone="critical"
+                    variant="primary"
+                    tone="critical"
                     onClick={() => {
                       setCancelMode("cancel");
                       setCancelDialogOpen(true);
@@ -964,7 +995,12 @@ export function PurchaseOrderEditor({
             </span>
           </div>
           {!isLockedForEdit && (
-            <Button type="button" size="sm" variant="secondary" onClick={addLine}>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={addLine}
+            >
               <PlusIcon className="size-3.5" aria-hidden="true" />
               Add line
             </Button>
@@ -1162,6 +1198,14 @@ export function PurchaseOrderEditor({
                           }}
                           disabled={isLockedForEdit}
                         />
+                        {line.itemName.trim().length > 0 &&
+                          Number(line.rate || 0) <= 0 && (
+                            <div className="mt-1 flex justify-end">
+                              <Badge variant="warning-light" size="sm">
+                                ₹0.00 rate
+                              </Badge>
+                            </div>
+                          )}
                       </td>
                       <td className="px-2 py-2 w-28">
                         <Input
@@ -1477,7 +1521,9 @@ export function PurchaseOrderEditor({
         poNumber={initialPo?.poNumber ?? "DRAFT"}
         poDate={poDate}
         expectedDeliveryDate={expectedDeliveryDate || null}
-        supplierName={selectedSupplier?.name ?? initialPo?.supplierName ?? "Vendor"}
+        supplierName={
+          selectedSupplier?.name ?? initialPo?.supplierName ?? "Vendor"
+        }
         supplierGstin={selectedSupplier?.gstin ?? null}
         deliveryGodownName={
           masters.godowns.find((g) => g.id === deliveryGodownId)?.name ?? null
@@ -1503,6 +1549,59 @@ export function PurchaseOrderEditor({
         taxTotal={totals.taxTotal}
         grandTotal={totals.grandTotal}
       />
+
+      <AlertDialog
+        open={zeroRateDialogOpen}
+        onOpenChange={setZeroRateDialogOpen}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Zero-rate Purchase Order</AlertDialogTitle>
+            <AlertDialogDescription>
+              One or more items have a nil (₹0.00) unit rate. Posting a
+              zero-rate Purchase Order can cause valuation and GRN matching
+              errors.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="max-h-40 overflow-y-auto rounded-md border border-border bg-muted/40 p-3">
+            <ul className="space-y-1 text-sm text-foreground">
+              {zeroRateLines.map((l) => (
+                <li
+                  key={l.key}
+                  className="flex items-center justify-between gap-2"
+                >
+                  <span className="truncate font-medium">
+                    {l.itemName.trim() || "Unnamed item"}
+                  </span>
+                  <span className="shrink-0 tabular-nums text-muted-foreground">
+                    ₹0.00
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <AlertDialogFooter>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setZeroRateDialogOpen(false);
+                submitPo(true, true);
+              }}
+            >
+              Post with ₹0.00 rate anyway
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => setZeroRateDialogOpen(false)}
+            >
+              Go back &amp; enter rates
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

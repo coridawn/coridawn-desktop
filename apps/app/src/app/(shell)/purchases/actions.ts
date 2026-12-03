@@ -181,7 +181,29 @@ export async function getPurchaseOrderAction(
 export async function savePurchaseOrderAction(
   input: CreatePurchaseOrderInput,
   poId?: string,
-): Promise<GateResult<PurchaseOrderDetail>> {
+): Promise<
+  | GateResult<PurchaseOrderDetail>
+  | {
+      ok: false;
+      error: string;
+      code: "ZERO_RATE_PO_CONFIRM_REQUIRED";
+      items: string[];
+    }
+> {
+  if (input.submitForApproval && input.allowZeroRate !== true) {
+    const zeroItems = input.lines
+      .filter((l) => Number(l.rate ?? 0) <= 0)
+      .map((l) => l.itemName?.trim() || "Unnamed item");
+    if (zeroItems.length > 0) {
+      return {
+        ok: false,
+        error:
+          "One or more items have a nil (₹0.00) unit rate. Confirm to post with ₹0.00 rate.",
+        code: "ZERO_RATE_PO_CONFIRM_REQUIRED",
+        items: zeroItems,
+      };
+    }
+  }
   const gate = await writeGate();
   return attempt(gate, "save purchase order", (scope) =>
     poId

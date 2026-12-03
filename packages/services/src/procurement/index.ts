@@ -772,6 +772,32 @@ export async function getPurchaseOrder(
   });
 }
 
+export class ZeroRatePoError extends Error {
+  readonly code = "ZERO_RATE_PO_CONFIRM_REQUIRED" as const;
+  readonly items: string[];
+  constructor(items: string[]) {
+    super(`Zero-rate confirmation required for: ${items.join(", ")}.`);
+    this.name = "ZeroRatePoError";
+    this.items = items;
+  }
+}
+
+function assertNoZeroRatePoLines(input: CreatePurchaseOrderInput): void {
+  if (!input.submitForApproval || input.allowZeroRate === true) return;
+  const zeroItems = input.lines
+    .filter((l) => {
+      try {
+        return new Decimal(l.rate || "0").lte(0);
+      } catch {
+        return true;
+      }
+    })
+    .map((l) => l.itemName?.trim() || "Unnamed item");
+  if (zeroItems.length > 0) {
+    throw new ZeroRatePoError(zeroItems);
+  }
+}
+
 export async function createPurchaseOrder(
   scope: ReportScope,
   input: CreatePurchaseOrderInput,
@@ -780,6 +806,7 @@ export async function createPurchaseOrder(
   if (!input.lines.length) {
     throw new Error("Add at least one line item to the purchase order.");
   }
+  assertNoZeroRatePoLines(input);
 
   const { poId, budgetWarnings } = await withTenantTx(
     pgClient,
@@ -1005,6 +1032,7 @@ export async function updatePurchaseOrder(
   if (!input.lines.length) {
     throw new Error("Add at least one line item to the purchase order.");
   }
+  assertNoZeroRatePoLines(input);
 
   let budgetWarnings: string[] = [];
   await withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
@@ -3061,7 +3089,7 @@ export async function finalizePurchaseBillProcurementInTx(
                   ${moneyStr(rateDiff.abs())}::numeric,
                   ${voucherDate}::date,
                   ${voucherId}::uuid,
-                  ${(linePoId || procurement.purchaseOrderId) ? sql`${linePoId || procurement.purchaseOrderId}::uuid` : sql`NULL`},
+                  ${linePoId || procurement.purchaseOrderId ? sql`${linePoId || procurement.purchaseOrderId}::uuid` : sql`NULL`},
                   ${gl.grnId}::uuid,
                   ${`Bill ${voucherNumber} rate variance vs GRN`},
                   ${`bill-rate-adj:${voucherId}:${gl.id}`}

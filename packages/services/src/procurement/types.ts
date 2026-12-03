@@ -80,6 +80,7 @@ export interface CreatePurchaseOrderInput {
   paymentTerms?: string | null;
   notes?: string | null;
   submitForApproval?: boolean;
+  allowZeroRate?: boolean;
   budgetOverrideReason?: string | null;
   lines: PurchaseOrderLineInput[];
 }

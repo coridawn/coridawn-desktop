@@ -29,6 +29,7 @@
     "./work-hub": "./src/work-hub/index.ts",
     "./work-score": "./src/work-score/index.ts",
     "./procurement": "./src/procurement/index.ts",
+    "./demo/seed-demo-company": "./src/demo/seed-demo-company.ts",
     "./charges": "./src/charges/index.ts",
     "./parties": "./src/parties/index.ts",
     "./quick-fix": "./src/quick-fix/index.ts",

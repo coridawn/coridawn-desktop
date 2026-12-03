@@ -988,6 +988,31 @@ export function OverviewTab() {
             </div>
           </div>
 
+          {(() => {
+            const sale = Number(data.sellingPrice || 0);
+            const cost = Number(data.buyingPrice || 0);
+            if (sale > 0) {
+              const marginPct = ((sale - cost) / sale) * 100;
+              return (
+                <div className="mt-3 flex items-center justify-between rounded-md border border-border bg-muted/30 px-3 py-2 text-xs">
+                  <span className="text-muted-foreground">
+                    Gross Margin % (computed from Sale Price &amp; Purchase
+                    Cost)
+                  </span>
+                  <Badge
+                    variant={
+                      marginPct >= 0 ? "success-light" : "destructive-light"
+                    }
+                    size="sm"
+                  >
+                    {marginPct.toFixed(2)}%
+                  </Badge>
+                </div>
+              );
+            }
+            return null;
+          })()}
+
           {!isService && (
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="item-default-godown" className="text-foreground">
@@ -1012,6 +1037,153 @@ export function OverviewTab() {
           )}
         </FormCardBody>
       </FormCard>
+
+      {!isService && (
+        <FormCard id="card-stock-valuation">
+          <FormCardHeader
+            title="Stock valuation"
+            description="AS 2 / Ind AS 2 / ICDS II costing method and opening stock valuation. Recoverable GST ITC is excluded from stock cost."
+          />
+          <FormCardBody className="@container/card space-y-4">
+            <div className="flex flex-col gap-1.5">
+              <Label
+                htmlFor="item-valuation-method"
+                className="text-foreground"
+              >
+                Valuation Method
+              </Label>
+              <Select
+                value={data.valuationMethod || "weighted_average"}
+                onValueChange={(val) =>
+                  dispatch({
+                    type: "SET_FIELD",
+                    field: "valuationMethod",
+                    value: val ?? "weighted_average",
+                  })
+                }
+              >
+                <SelectTrigger id="item-valuation-method">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectPopup>
+                  <SelectItem value="weighted_average">
+                    Weighted Average (Moving)
+                  </SelectItem>
+                  <SelectItem value="fifo">
+                    FIFO (First In, First Out)
+                  </SelectItem>
+                  <SelectItem value="specific_identification">
+                    Specific Identification (Batch / Serial)
+                  </SelectItem>
+                </SelectPopup>
+              </Select>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 @[21rem]/card:grid-cols-3">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="item-opening-qty" className="text-foreground">
+                  Opening Quantity
+                </Label>
+                <Input
+                  id="item-opening-qty"
+                  name="openingQuantity"
+                  inputMode="decimal"
+                  placeholder="0"
+                  value={data.openingQuantity || ""}
+                  onChange={(e) => {
+                    const qtyStr = e.target.value;
+                    dispatch({
+                      type: "SET_FIELD",
+                      field: "openingQuantity",
+                      value: qtyStr,
+                    });
+                    const q = Number(qtyStr || 0);
+                    const r = Number(data.openingRate || 0);
+                    if (
+                      Number.isFinite(q) &&
+                      Number.isFinite(r) &&
+                      q >= 0 &&
+                      r >= 0
+                    ) {
+                      dispatch({
+                        type: "SET_FIELD",
+                        field: "openingValue",
+                        value: (q * r).toFixed(2),
+                      });
+                    }
+                  }}
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="item-opening-rate" className="text-foreground">
+                  Opening Rate (₹ / unit)
+                </Label>
+                <CurrencyInput
+                  id="item-opening-rate"
+                  name="openingRate"
+                  placeholder="0.00"
+                  value={data.openingRate || ""}
+                  onChange={(rateStr) => {
+                    dispatch({
+                      type: "SET_FIELD",
+                      field: "openingRate",
+                      value: rateStr,
+                    });
+                    const q = Number(data.openingQuantity || 0);
+                    const r = Number(rateStr || 0);
+                    if (
+                      Number.isFinite(q) &&
+                      Number.isFinite(r) &&
+                      q >= 0 &&
+                      r >= 0
+                    ) {
+                      dispatch({
+                        type: "SET_FIELD",
+                        field: "openingValue",
+                        value: (q * r).toFixed(2),
+                      });
+                    }
+                  }}
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="item-opening-value" className="text-foreground">
+                  Opening Stock Value (₹)
+                </Label>
+                <CurrencyInput
+                  id="item-opening-value"
+                  name="openingValue"
+                  placeholder="0.00"
+                  value={data.openingValue || ""}
+                  onChange={(valStr) => {
+                    dispatch({
+                      type: "SET_FIELD",
+                      field: "openingValue",
+                      value: valStr,
+                    });
+                    const q = Number(data.openingQuantity || 0);
+                    const v = Number(valStr || 0);
+                    if (
+                      Number.isFinite(q) &&
+                      q > 0 &&
+                      Number.isFinite(v) &&
+                      v >= 0
+                    ) {
+                      dispatch({
+                        type: "SET_FIELD",
+                        field: "openingRate",
+                        value: (v / q).toFixed(2),
+                      });
+                    }
+                  }}
+                />
+              </div>
+            </div>
+          </FormCardBody>
+        </FormCard>
+      )}
 
       <OpeningStockDistributionCard />
 
