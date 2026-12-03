@@ -345,7 +345,10 @@ export function BridgeSettingsClient({
     };
   }, [fetchSnapshot]);
 
-  const handleGeneratePairCode = async () => {
+  const handleGeneratePairCode = async (
+    event: React.MouseEvent<HTMLButtonElement>,
+  ) => {
+    event.preventDefault();
     setPairingBusy(true);
     setErrorMsg(null);
     try {
@@ -370,7 +373,10 @@ export function BridgeSettingsClient({
     }
   };
 
-  const handleSyncNow = async () => {
+  const handleSyncNow = async (
+    event: React.MouseEvent<HTMLButtonElement>,
+  ) => {
+    event.preventDefault();
     setBusyBatchAction("sync-now");
     setErrorMsg(null);
     setNoticeMsg(null);
@@ -729,6 +735,7 @@ export function BridgeSettingsClient({
         primaryAction={
           canManage ? (
             <Button
+              type="button"
               size="sm"
               onClick={handleGeneratePairCode}
               disabled={pairingBusy}
@@ -741,6 +748,7 @@ export function BridgeSettingsClient({
         secondaryActions={
           <div className="flex items-center gap-2">
             <Button
+              type="button"
               size="sm"
               variant="secondary"
               onClick={handleSyncNow}
@@ -902,7 +910,11 @@ export function BridgeSettingsClient({
                   </EmptyHeader>
                   <EmptyContent>
                     {canManage && (
-                      <Button size="sm" onClick={handleGeneratePairCode}>
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={handleGeneratePairCode}
+                      >
                         Pair desktop device
                       </Button>
                     )}
@@ -1011,7 +1023,11 @@ export function BridgeSettingsClient({
                 </FrameDescription>
               </div>
               {canManage && (
-                <Button size="sm" onClick={handleGeneratePairCode}>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={handleGeneratePairCode}
+                >
                   <LinkIcon aria-hidden="true" />
                   New pairing code
                 </Button>
@@ -1032,7 +1048,11 @@ export function BridgeSettingsClient({
                   </EmptyHeader>
                   <EmptyContent>
                     {canManage && (
-                      <Button size="sm" onClick={handleGeneratePairCode}>
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={handleGeneratePairCode}
+                      >
                         Generate pairing code
                       </Button>
                     )}
