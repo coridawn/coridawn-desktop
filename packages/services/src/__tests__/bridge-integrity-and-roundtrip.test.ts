@@ -11,13 +11,17 @@ import {
 } from "@indisoftpro/db";
 import { extractEntity, parseXml } from "@indisoftpro/kernel";
 import {
+  applyAiFixesToBatch,
   applyQuickFixToBatchItem,
   approveBridgeBatch,
+  BridgeSkipDependencyError,
   completeBridgeSyncJob,
   enqueueBridgeSyncJob,
   enqueueBridgeWritebackItem,
   getBridgeStatusSnapshot,
   listBridgeBatchItems,
+  skipBridgeSyncItems,
+  suggestBatchFixes,
   updateBridgeSettings,
 } from "../bridge/index";
 import {
@@ -633,5 +637,300 @@ describe("Bridge Integrity Guardrails, AI Auditor & Bidirectional Round-Trip Par
     expect(page1.items.length + page2.items.length + page3.items.length).toBe(
       245,
     );
+  }, 60_000);
+
+  it("diagnoses ALT_UNIT_RATIO_MISMATCH & INVALID_HSN_SAC, suggests fixes, and enforces invariants on bulk AI apply", async () => {
+    const itemsXml = `<ENVELOPE><BODY><DATA><COLLECTION>
+      <STOCKITEM NAME="Adhesive Pack (1.35kg)">
+        <NAME>Adhesive Pack (1.35kg)</NAME>
+        <GUID>fix-alt-1</GUID>
+        <BASEUNITS>kg</BASEUNITS>
+        <ADDITIONALUNITS>pcs</ADDITIONALUNITS>
+        <CONVERSION>2</CONVERSION>
+        <DENOMINATOR>1</DENOMINATOR>
+        <OPENINGBALANCE>13.50 kg = 10 pcs</OPENINGBALANCE>
+        <OPENINGRATE>100.00/kg</OPENINGRATE>
+        <OPENINGVALUE>-1350.00</OPENINGVALUE>
+      </STOCKITEM>
+      <STOCKITEM NAME="Adhesive Tape Roll">
+        <NAME>Adhesive Tape Roll</NAME>
+        <GUID>fix-hsn-1</GUID>
+        <BASEUNITS>pcs</BASEUNITS>
+        <HSNDETAILS.LIST>
+          <HSNCODE>3919909</HSNCODE>
+        </HSNDETAILS.LIST>
+      </STOCKITEM>
+      <STOCKITEM NAME="Plain Brass Nipple">
+        <NAME>Plain Brass Nipple</NAME>
+        <GUID>warn-hsn-1</GUID>
+        <BASEUNITS>pcs</BASEUNITS>
+      </STOCKITEM>
+    </COLLECTION></DATA></BODY></ENVELOPE>`;
+
+    const job = await enqueueBridgeSyncJob({
+      companyId,
+      userId,
+      role: "owner",
+      kind: "incremental",
+      sql: appSql,
+    });
+    const staged = await completeBridgeSyncJob({
+      companyId,
+      userId,
+      jobId: job.jobId,
+      xmlBlobs: [
+        { entity: "unit", xml: UNITS_XML },
+        { entity: "stock_item", xml: itemsXml },
+      ],
+      sql: appSql,
+    });
+
+    expect(staged.quarantinedItems).toBe(2);
+
+    const flaggedPage = await listBridgeBatchItems({
+      companyId,
+      userId,
+      batchId: staged.batchId,
+      status: "invalid",
+      sql: appSql,
+    });
+    expect(flaggedPage.counts.warnings).toBeGreaterThanOrEqual(1);
+    const altItem = flaggedPage.items.find((i) => i.tallyGuid === "fix-alt-1")!;
+    const hsnItem = flaggedPage.items.find((i) => i.tallyGuid === "fix-hsn-1")!;
+    expect(altItem.reasonCode).toBe("ALT_UNIT_RATIO_MISMATCH");
+    expect(altItem.rawDiagnostic.fields.length).toBeGreaterThan(0);
+    expect(altItem.suggestedFixes[0]?.patch.altUnitNumerator).toBe("1.350000");
+
+    // Invariant check: applying a broken ratio explicitly via AI bulk endpoint is rejected
+    const badAttempt = await applyAiFixesToBatch({
+      companyId,
+      userId,
+      role: "owner",
+      batchId: staged.batchId,
+      explicitSelections: [
+        {
+          itemId: altItem.id,
+          patch: { altUnitNumerator: "99", altUnitDenominator: "1" },
+        },
+      ],
+      sql: appSql,
+    });
+    expect(badAttempt.rejectedByValidatorCount).toBe(1);
+    expect(badAttempt.appliedCount).toBe(0);
+
+    // Suggest fixes & apply high-confidence deterministic suggestions
+    const suggested = await suggestBatchFixes({
+      companyId,
+      userId,
+      role: "owner",
+      batchId: staged.batchId,
+      useAi: false,
+      sql: appSql,
+    });
+    expect(suggested.autoFixableCount).toBeGreaterThanOrEqual(1);
+
+    const bulkRes = await applyAiFixesToBatch({
+      companyId,
+      userId,
+      role: "owner",
+      batchId: staged.batchId,
+      itemIds: [altItem.id],
+      minConfidence: 0.85,
+      sql: appSql,
+    });
+    expect(bulkRes.appliedCount).toBe(1);
+
+    // Clearing invalid HSN moves the item into non-blocking Warnings tab and unlocks batch readiness
+    const clearRes = await applyQuickFixToBatchItem({
+      companyId,
+      userId,
+      role: "owner",
+      itemId: hsnItem.id,
+      patch: { clearHsn: true },
+      sql: appSql,
+    });
+    expect(clearRes.validationStatus).toBe("valid");
+    expect(clearRes.batchStatus).toBe("ready_for_approval");
+
+    const warnPage = await listBridgeBatchItems({
+      companyId,
+      userId,
+      batchId: staged.batchId,
+      status: "warnings",
+      sql: appSql,
+    });
+    expect(warnPage.items.some((i) => i.tallyGuid === "fix-hsn-1")).toBe(true);
+    expect(warnPage.items.some((i) => i.tallyGuid === "warn-hsn-1")).toBe(true);
+  }, 60_000);
+
+  it("supports selective skip, restore, dependent-voucher protection, and partial batch approval", async () => {
+    const ledgersXml = `<ENVELOPE><BODY><DATA><COLLECTION>
+      <LEDGER NAME="Safe Ledger Co">
+        <NAME>Safe Ledger Co</NAME>
+        <PARENT>Sundry Debtors</PARENT>
+        <GUID>skip-led-safe</GUID>
+      </LEDGER>
+      <LEDGER NAME="Dep Ledger Co">
+        <NAME>Dep Ledger Co</NAME>
+        <PARENT>Sundry Debtors</PARENT>
+        <GUID>skip-led-dep</GUID>
+      </LEDGER>
+    </COLLECTION></DATA></BODY></ENVELOPE>`;
+
+    const badItemsXml = `<ENVELOPE><BODY><DATA><COLLECTION>
+      <STOCKITEM NAME="Good Staged Item">
+        <NAME>Good Staged Item</NAME>
+        <GUID>skip-item-good</GUID>
+        <BASEUNITS>pcs</BASEUNITS>
+      </STOCKITEM>
+      <STOCKITEM NAME="Broken Alt Only Item">
+        <NAME>Broken Alt Only Item</NAME>
+        <GUID>skip-item-bad</GUID>
+        <BASEUNITS>kg</BASEUNITS>
+        <ADDITIONALUNITS>pcs</ADDITIONALUNITS>
+        <CONVERSION>5</CONVERSION>
+        <DENOMINATOR>1</DENOMINATOR>
+        <OPENINGBALANCE>12 kg = 4 pcs</OPENINGBALANCE>
+      </STOCKITEM>
+    </COLLECTION></DATA></BODY></ENVELOPE>`;
+
+    const depVoucherXml = `<ENVELOPE><BODY><DATA><COLLECTION>
+      <VOUCHER VCHTYPE="Sales" ACTION="Create">
+        <GUID>skip-vch-dep</GUID>
+        <VOUCHERNUMBER>SKIP-SAL-1</VOUCHERNUMBER>
+        <VOUCHERTYPENAME>Sales</VOUCHERTYPENAME>
+        <DATE>20260405</DATE>
+        <PARTYLEDGERNAME>Dep Ledger Co</PARTYLEDGERNAME>
+        <ALLLEDGERENTRIES.LIST>
+          <LEDGERNAME>Dep Ledger Co</LEDGERNAME>
+          <ISDEEMEDPOSITIVE>Yes</ISDEEMEDPOSITIVE>
+          <AMOUNT>-500.00</AMOUNT>
+        </ALLLEDGERENTRIES.LIST>
+        <ALLLEDGERENTRIES.LIST>
+          <LEDGERNAME>Sales A/c</LEDGERNAME>
+          <ISDEEMEDPOSITIVE>No</ISDEEMEDPOSITIVE>
+          <AMOUNT>500.00</AMOUNT>
+        </ALLLEDGERENTRIES.LIST>
+      </VOUCHER>
+    </COLLECTION></DATA></BODY></ENVELOPE>`;
+
+    const job = await enqueueBridgeSyncJob({
+      companyId,
+      userId,
+      role: "owner",
+      kind: "incremental",
+      sql: appSql,
+    });
+    const staged = await completeBridgeSyncJob({
+      companyId,
+      userId,
+      jobId: job.jobId,
+      xmlBlobs: [
+        { entity: "unit", xml: UNITS_XML },
+        { entity: "account", xml: ledgersXml },
+        { entity: "stock_item", xml: badItemsXml },
+        { entity: "voucher", xml: depVoucherXml },
+      ],
+      sql: appSql,
+    });
+
+    expect(staged.quarantinedItems).toBe(1);
+
+    const allPage = await listBridgeBatchItems({
+      companyId,
+      userId,
+      batchId: staged.batchId,
+      status: "all",
+      sql: appSql,
+    });
+    const depLedger = allPage.items.find(
+      (i) => i.tallyGuid === "skip-led-dep",
+    )!;
+    const badItem = allPage.items.find((i) => i.tallyGuid === "skip-item-bad")!;
+
+    // Skipping a ledger referenced by a valid voucher throws BridgeSkipDependencyError without explicit cascade
+    await expect(
+      skipBridgeSyncItems({
+        companyId,
+        userId,
+        role: "owner",
+        batchId: staged.batchId,
+        itemIds: [depLedger.id],
+        mode: "selected",
+        sql: appSql,
+      }),
+    ).rejects.toThrow(BridgeSkipDependencyError);
+
+    // Skip flagged item -> batch flips to ready_for_approval
+    const skippedRes = await skipBridgeSyncItems({
+      companyId,
+      userId,
+      role: "owner",
+      batchId: staged.batchId,
+      itemIds: [badItem.id],
+      mode: "selected",
+      reason: "Test exclusion",
+      sql: appSql,
+    });
+    expect(skippedRes.skippedCount).toBe(1);
+    expect(skippedRes.batchStatus).toBe("ready_for_approval");
+
+    const skippedPage = await listBridgeBatchItems({
+      companyId,
+      userId,
+      batchId: staged.batchId,
+      status: "skipped",
+      sql: appSql,
+    });
+    expect(skippedPage.items).toHaveLength(1);
+    expect(skippedPage.items[0]?.id).toBe(badItem.id);
+
+    // Restore brings it back as invalid, then bulk needs_fix skip unlocks partial approval
+    const restored = await skipBridgeSyncItems({
+      companyId,
+      userId,
+      role: "owner",
+      batchId: staged.batchId,
+      itemIds: [badItem.id],
+      mode: "restore",
+      sql: appSql,
+    });
+    expect(restored.restoredCount).toBe(1);
+    expect(restored.batchStatus).toBe("needs_fixes");
+
+    const bulkSkipped = await skipBridgeSyncItems({
+      companyId,
+      userId,
+      role: "owner",
+      batchId: staged.batchId,
+      mode: "needs_fix",
+      reason: "Skip broken items for partial approve",
+      sql: appSql,
+    });
+    expect(bulkSkipped.batchStatus).toBe("ready_for_approval");
+
+    const approved = await approveBridgeBatch({
+      companyId,
+      userId,
+      role: "owner",
+      batchId: staged.batchId,
+      sql: appSql,
+    });
+    expect(approved.ok).toBe(true);
+
+    // Valid item posted, skipped item NOT committed into canonical stock_item table
+    const canonicalNames = await withTenantTx(
+      appSql,
+      companyId,
+      userId,
+      async (tx) => {
+        const rows = await tx
+          .select({ name: schema.stockItem.name })
+          .from(schema.stockItem);
+        return rows.map((r) => r.name);
+      },
+    );
+    expect(canonicalNames).toContain("Good Staged Item");
+    expect(canonicalNames).not.toContain("Broken Alt Only Item");
   }, 60_000);
 });
