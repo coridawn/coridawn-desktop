@@ -1,12 +1,14 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import {
   broadcastLogout,
   createWebAuthnPasskeyCredential,
 } from "@indisoftpro/auth/client";
 import {
   Alert,
+  AlertAction,
   AlertDescription,
   AlertTitle,
 } from "@indisoftpro/ui/components/ui/alert";
@@ -48,6 +50,7 @@ import {
 } from "@indisoftpro/ui/components/ui/select";
 import { Separator } from "@indisoftpro/ui/components/ui/separator";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
+import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
 import {
   ArrowLeftIcon,
   CheckCircleIcon,
@@ -183,7 +186,11 @@ export function AccountSecurityClient({
     initialData.user.recoveryEmail ?? "",
   );
   const [totpOpen, setTotpOpen] = React.useState(false);
-  const [totpSecret, setTotpSecret] = React.useState<string | null>(null);
+  const [totpEnrollment, setTotpEnrollment] = React.useState<{
+    secret: string;
+    qrDataUrl: string;
+  } | null>(null);
+  const [showTotpSecret, setShowTotpSecret] = React.useState(false);
   const [totpCode, setTotpCode] = React.useState("");
   const [deleteOpen, setDeleteOpen] = React.useState(false);
 
@@ -320,6 +327,32 @@ export function AccountSecurityClient({
     } finally {
       setPending(false);
     }
+  };
+
+  const handleBeginTotpSetup = () => {
+    setTotpEnrollment(null);
+    setShowTotpSecret(false);
+    setTotpCode("");
+    setTotpOpen(true);
+    void callAccountAction({ action: "begin_totp" }, (json) => {
+      const totp = json.totp;
+      if (!totp || typeof totp !== "object") {
+        setErrorMessage("Could not prepare authenticator setup.");
+        return;
+      }
+      const setup = totp as { secret?: unknown; qrDataUrl?: unknown };
+      if (
+        typeof setup.secret !== "string" ||
+        typeof setup.qrDataUrl !== "string"
+      ) {
+        setErrorMessage("Could not prepare authenticator setup.");
+        return;
+      }
+      setTotpEnrollment({
+        secret: setup.secret,
+        qrDataUrl: setup.qrDataUrl,
+      });
+    });
   };
 
   const handleSendStepUpOtp = async () => {
@@ -477,6 +510,11 @@ export function AccountSecurityClient({
         <h1 className="text-2xl font-semibold tracking-tight text-foreground">
           Account and security
         </h1>
+        <p className="text-sm text-muted-foreground">
+          Passkeys protect sign-in, while authenticator codes can confirm
+          sensitive account actions. These settings are personal; each company
+          can set its own security recommendation.
+        </p>
 
         {statusMessage && (
           <Alert variant="success">
@@ -550,7 +588,7 @@ export function AccountSecurityClient({
                   type="button"
                   variant="tertiary"
                   size="sm"
-                  onClick={() => setTotpOpen(true)}
+                  onClick={handleBeginTotpSetup}
                   className="justify-start gap-2.5 px-1 font-normal"
                 >
                   {hasTotp ? (
@@ -558,7 +596,7 @@ export function AccountSecurityClient({
                   ) : (
                     <CircleDashedIcon className="size-4 shrink-0 text-muted-foreground" />
                   )}
-                  <span>Enable 2-step authenticator verification</span>
+                  <span>Set up authenticator verification for sensitive actions</span>
                 </Button>
               </div>
 
@@ -566,7 +604,7 @@ export function AccountSecurityClient({
                 <AlertDescription>
                   {lowSecurity
                     ? "Your account has a basic security level. Add a passkey and recovery email to protect your companies."
-                    : "Your account is protected with multi-factor security methods."}
+                    : "Your account has multiple security methods enabled."}
                 </AlertDescription>
               </Alert>
             </CardContent>
@@ -713,9 +751,14 @@ export function AccountSecurityClient({
 
         {/* Sign-in methods */}
         <section className="flex flex-col gap-2">
-          <h2 className="text-sm font-semibold text-foreground">
-            Sign-in methods
-          </h2>
+          <div className="flex flex-col gap-0.5">
+            <h2 className="text-sm font-semibold text-foreground">
+              Sign-in and verification methods
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Add a passkey or authenticator app for stronger account security.
+            </p>
+          </div>
           <Card className="bg-card">
             <CardContent className="flex flex-col divide-y divide-border pt-2">
               <div className="flex flex-col gap-2 py-3">
@@ -794,10 +837,16 @@ export function AccountSecurityClient({
               </div>
 
               <div className="flex items-center justify-between gap-2 py-3">
-                <div className="flex items-center gap-2.5">
-                  <QrCodeIcon className="size-4 text-muted-foreground" />
-                  <span className="text-sm font-medium">
-                    2-step verification (TOTP)
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <div className="flex items-center gap-2.5">
+                    <QrCodeIcon className="size-4 text-muted-foreground" />
+                    <span className="text-sm font-medium">
+                      Authenticator verification
+                    </span>
+                    <Badge variant="info-light">Recommended</Badge>
+                  </div>
+                  <span className="text-xs text-muted-foreground">
+                    Confirms sensitive actions; it does not change sign-in.
                   </span>
                 </div>
                 {data.user.totpEnabled ? (
@@ -821,16 +870,10 @@ export function AccountSecurityClient({
                     type="button"
                     variant="tertiary"
                     size="sm"
-                    onClick={() => {
-                      setTotpOpen(true);
-                      void callAccountAction({ action: "begin_totp" }, (j) => {
-                        const t = j.totp as { secret?: string } | undefined;
-                        if (t?.secret) setTotpSecret(t.secret);
-                      });
-                    }}
+                    onClick={handleBeginTotpSetup}
                     className="gap-1.5 text-muted-foreground"
                   >
-                    <span>Set up</span>
+                    <span>Set up authenticator</span>
                     <ChevronRightIcon className="size-4" />
                   </Button>
                 )}
@@ -1181,12 +1224,30 @@ export function AccountSecurityClient({
       <Dialog open={totpOpen} onOpenChange={setTotpOpen}>
         <DialogPopup className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Set up 2-step verification (TOTP)</DialogTitle>
+            <DialogTitle>Set up authenticator verification</DialogTitle>
             <DialogDescription>
-              Add the secret key to Google Authenticator, Authy, or 1Password,
-              then enter the 6-digit code.
+              Use authenticator codes to confirm sensitive account actions.
+              This does not add a code challenge when you sign in.
             </DialogDescription>
           </DialogHeader>
+          {errorMessage && (
+            <Alert variant="error" role="alert">
+              <AlertDescription>{errorMessage}</AlertDescription>
+              {!totpEnrollment && (
+                <AlertAction>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    disabled={pending}
+                    onClick={handleBeginTotpSetup}
+                  >
+                    Retry setup
+                  </Button>
+                </AlertAction>
+              )}
+            </Alert>
+          )}
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -1195,34 +1256,89 @@ export function AccountSecurityClient({
                 () => {
                   setTotpOpen(false);
                   setTotpCode("");
-                  setStatusMessage("2-step verification enabled.");
+                  setStatusMessage("Authenticator verification enabled.");
                 },
               );
             }}
             className="flex flex-col gap-4"
           >
-            {totpSecret && (
-              <div className="rounded-md bg-muted px-3 py-2 text-xs">
-                <div className="font-medium text-muted-foreground">
-                  Authenticator secret key
-                </div>
-                <div className="mt-1 select-all font-semibold tracking-wider text-foreground tabular-nums">
-                  {totpSecret}
+            {totpEnrollment ? (
+              <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-start">
+                <Image
+                  src={totpEnrollment.qrDataUrl}
+                  alt="Authenticator setup QR code"
+                  width={192}
+                  height={192}
+                  unoptimized
+                  className="size-48 bg-card p-1"
+                />
+                <div className="flex min-w-0 flex-col gap-2">
+                  <p className="text-sm text-muted-foreground">
+                    Scan with Google Authenticator, 1Password, Authy, or
+                    another TOTP app.
+                  </p>
+                  <Button
+                    type="button"
+                    variant="tertiary"
+                    size="sm"
+                    aria-expanded={showTotpSecret}
+                    aria-controls="totp-manual-key"
+                    onClick={() => setShowTotpSecret((visible) => !visible)}
+                    className="w-fit"
+                  >
+                    {showTotpSecret
+                      ? "Hide manual setup key"
+                      : "Can't scan? Use a setup key"}
+                  </Button>
+                  {showTotpSecret && (
+                    <div
+                      id="totp-manual-key"
+                      className="flex flex-col gap-1 bg-muted p-3"
+                    >
+                      <span className="text-xs font-medium text-muted-foreground">
+                        Enter this key in your authenticator app
+                      </span>
+                      <code className="break-all font-medium text-foreground">
+                        {totpEnrollment.secret}
+                      </code>
+                    </div>
+                  )}
                 </div>
               </div>
+            ) : (
+              !errorMessage && (
+                <div
+                  aria-label="Preparing authenticator setup"
+                  aria-live="polite"
+                  className="flex flex-col items-center gap-3 sm:flex-row sm:items-start"
+                  role="status"
+                >
+                  <Skeleton className="size-48" />
+                  <p className="text-sm text-muted-foreground">
+                    Preparing your secure QR code...
+                  </p>
+                </div>
+              )
             )}
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="totp-code-input">
-                6-digit authenticator code
+                Six-digit code
               </Label>
               <Input
                 id="totp-code-input"
                 inputMode="numeric"
                 maxLength={6}
+                autoComplete="one-time-code"
+                aria-describedby="totp-code-help"
                 value={totpCode}
-                onChange={(e) => setTotpCode(e.target.value)}
+                onChange={(e) =>
+                  setTotpCode(e.target.value.replace(/\D/g, "").slice(0, 6))
+                }
                 required
               />
+              <p id="totp-code-help" className="text-xs text-muted-foreground">
+                Enter the current code shown in your authenticator app.
+              </p>
             </div>
             <DialogFooter>
               <Button
@@ -1232,8 +1348,13 @@ export function AccountSecurityClient({
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={pending || totpCode.length < 6}>
-                Enable 2-step verification
+              <Button
+                type="submit"
+                disabled={
+                  pending || !totpEnrollment || totpCode.length !== 6
+                }
+              >
+                Confirm and enable
               </Button>
             </DialogFooter>
           </form>

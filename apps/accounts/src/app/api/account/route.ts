@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import QRCode from "qrcode";
 import {
   assertSameOriginRequest,
   beginUserTotpSetup,
@@ -181,7 +182,16 @@ export async function POST(request: Request) {
           email: session.email,
         });
         return NextResponse.json(
-          { ok: true, totp },
+          {
+            ok: true,
+            totp: {
+              secret: totp.secret,
+              qrDataUrl: await QRCode.toDataURL(totp.otpauthUrl, {
+                margin: 1,
+                width: 192,
+              }),
+            },
+          },
           { headers: NO_STORE_HEADERS },
         );
       }

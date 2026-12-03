@@ -28,7 +28,6 @@ import {
   getSecuritySettingsAction,
   getSettingsBundleAction,
   getSetupChecklistAction,
-  listActiveSessionsAction,
 } from "./actions";
 import { authorize } from "@indisoftpro/services/security";
 import { getCpcBootstrapAction } from "@/app/(shell)/accounting/cpc-actions";
@@ -43,6 +42,7 @@ import {
   TeamSettingsPanel,
   TemplateSettingsPanel,
 } from "@/modules/settings/company-settings-panels";
+import { CompanySecuritySettingsPanel } from "@/modules/settings/company-security-settings";
 import { resolveSettingsEntry } from "@/config/nav-manifest";
 import { companyHref } from "@indisoftpro/config/handles";
 import { ImportHubScreen } from "@/modules/import/import-hub-screen";
@@ -101,7 +101,6 @@ export default async function SettingsPage({
     securityRes,
     procSettings,
     checklistRes,
-    sessionsRes,
     cpcRes,
     billWiseSettings,
   ] = await Promise.all([
@@ -112,12 +111,13 @@ export default async function SettingsPage({
       ? createStockValuation().getConfig(scopeFor(tenant))
       : Promise.resolve(null),
     item.id === "books" ? getBooksHealthAction() : Promise.resolve(null),
-    item.id === "team" ? getSecuritySettingsAction() : Promise.resolve(null),
+    item.id === "team" || item.id === "security"
+      ? getSecuritySettingsAction()
+      : Promise.resolve(null),
     item.id === "books"
       ? getProcurementSettings(scopeFor(tenant))
       : Promise.resolve(null),
     item.id === "profile" ? getSetupChecklistAction() : Promise.resolve(null),
-    item.id === "team" ? listActiveSessionsAction() : Promise.resolve(null),
     item.id === "cpc" ? getCpcBootstrapAction() : Promise.resolve(null),
     item.id === "books"
       ? getBillWiseSettings(scopeFor(tenant))
@@ -127,7 +127,6 @@ export default async function SettingsPage({
   const booksHealth = booksHealthRes?.ok ? booksHealthRes.data : null;
   const securitySettings = securityRes?.ok ? securityRes.data : null;
   const setupChecklist = checklistRes?.ok ? checklistRes.data : null;
-  const activeSessions = sessionsRes?.ok ? sessionsRes.data : [];
 
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-6">
@@ -185,7 +184,15 @@ export default async function SettingsPage({
           <TeamSettingsPanel
             bundle={bundle}
             initialSecurity={securitySettings}
-            initialSessions={activeSessions}
+          />
+        )}
+
+        {item.id === "security" && (
+          <CompanySecuritySettingsPanel
+            initial={securitySettings}
+            initialError={
+              securityRes && !securityRes.ok ? securityRes.error : undefined
+            }
           />
         )}
 
