@@ -453,6 +453,10 @@ export function buildBatchReconciliationReport(
     else if (item.validationStatus === "noop") bucket.noop += 1;
     else if (item.validationStatus === "conflict") bucket.conflict += 1;
 
+    if (isBridgeItemSkipped(item)) {
+      continue;
+    }
+
     if (
       item.validationStatus === "invalid" ||
       item.validationStatus === "conflict"
@@ -644,6 +648,65 @@ export function buildBatchReconciliationReport(
   };
 }
 
+/** Reason code marking a staged item explicitly skipped/excluded by an operator. */
+export const BRIDGE_SKIPPED_REASON_CODE = "SKIPPED_BY_USER";
+
+/** True when a staged item has been skipped/excluded from batch commit. */
+export function isBridgeItemSkipped(item: {
+  validationStatus?: string | null;
+  reasonCode?: string | null;
+  diffSummary?: unknown;
+}): boolean {
+  if (item.validationStatus !== "noop") return false;
+  if (item.reasonCode === BRIDGE_SKIPPED_REASON_CODE) return true;
+  if (item.diffSummary && typeof item.diffSummary === "object") {
+    return (item.diffSummary as Record<string, unknown>).skipped === true;
+  }
+  return false;
+}
+
+/** Returns any Tier-1 non-blocking warning attached to an otherwise `valid` staged item. */
+export function getBridgeItemWarning(item: {
+  entityType: string;
+  validationStatus: string;
+  sourceName: string;
+  stagedPayload: unknown;
+}): { code: "MISSING_HSN_SAC"; message: string } | null {
+  if (item.validationStatus !== "valid" || item.entityType !== "stock_item") {
+    return null;
+  }
+  const p =
+    item.stagedPayload && typeof item.stagedPayload === "object"
+      ? (item.stagedPayload as Record<string, unknown>)
+      : {};
+  const hsn = asStr(p.hsnSac ?? p.hsnCode);
+  if (hsn) return null;
+
+  const baseUnit = asStr(p.baseUnit);
+  const qtyCheck =
+    parseSafeDecimal(p.openingQuantity ?? p.openingQty, "0") ?? new Decimal(0);
+  const valCheck = (
+    parseSafeDecimal(p.openingValue, "0") ?? new Decimal(0)
+  ).abs();
+  const hasStockFootprint =
+    Boolean(
+      (baseUnit && baseUnit.toLowerCase() !== "not applicable") ||
+      asStr(p.altUnit),
+    ) ||
+    !qtyCheck.isZero() ||
+    !valCheck.isZero();
+  const isService =
+    !hasStockFootprint &&
+    (p.itemType === "service" ||
+      asStr(p.gstSupplyType).toLowerCase().includes("serv"));
+  if (isService) return null;
+
+  return {
+    code: "MISSING_HSN_SAC",
+    message: `Stock item "${item.sourceName}" has no HSN/SAC code.`,
+  };
+}
+
 /** Recomputes item counts, batch readiness status, and Tier 1 report after inline fixes or conflict resolutions. */
 export function computeBatchReadinessFromRows(
   allItems: ReadonlyArray<{
@@ -654,6 +717,7 @@ export function computeBatchReadinessFromRows(
     validationStatus: string;
     reasonCode: string | null;
     reasonDetail: string | null;
+    diffSummary?: unknown;
     stagedPayload: unknown;
   }>,
   openingDifference: string,
@@ -663,6 +727,8 @@ export function computeBatchReadinessFromRows(
   quarantinedItems: number;
   conflictItems: number;
   noopItems: number;
+  skippedItems: number;
+  warningItems: number;
   nextBatchStatus: "needs_fixes" | "ready_for_approval";
   integrityReport: BatchReconciliationReport;
   summary: Record<string, unknown>;
@@ -678,6 +744,10 @@ export function computeBatchReadinessFromRows(
   ).length;
   const noopItems = allItems.filter(
     (i) => i.validationStatus === "noop",
+  ).length;
+  const skippedItems = allItems.filter((i) => isBridgeItemSkipped(i)).length;
+  const warningItems = allItems.filter(
+    (i) => getBridgeItemWarning(i) !== null,
   ).length;
   const integrityReport = buildBatchReconciliationReport(
     allItems,
@@ -698,10 +768,14 @@ export function computeBatchReadinessFromRows(
     quarantinedItems,
     conflictItems,
     noopItems,
+    skippedItems,
+    warningItems,
     nextBatchStatus,
     integrityReport,
     summary: {
       ...prev,
+      skippedItems,
+      warningItems,
       integrityReport,
     },
   };

@@ -20,6 +20,17 @@ import {
   listBridgeWritebackItems,
   type BridgeWritebackItemView,
 } from "./writeback";
+import {
+  BRIDGE_SKIPPED_REASON_CODE,
+  getBridgeItemWarning,
+  isBridgeItemSkipped,
+} from "./integrity-guard";
+import {
+  buildRawDiagnostic,
+  getMergedItemFixSuggestions,
+  type RawDiagnostic,
+  type SuggestedFixOption,
+} from "./fix-suggester";
 
 type DbSql = ReturnType<typeof createSql>;
 
@@ -36,6 +47,10 @@ export interface BridgeBatchItemView {
   resolution: string;
   amount: string;
   stagedPayload: Record<string, unknown>;
+  isSkipped: boolean;
+  warning: { code: string; message: string } | null;
+  rawDiagnostic: RawDiagnostic;
+  suggestedFixes: SuggestedFixOption[];
 }
 
 export interface BridgeBatchView {
@@ -48,6 +63,8 @@ export interface BridgeBatchView {
   quarantinedItems: number;
   noopItems: number;
   conflictItems: number;
+  skippedItems: number;
+  warningItems: number;
   totalVoucherValue: string;
   openingDifference: string;
   rawPurgedAt: string | null;
@@ -57,6 +74,30 @@ export interface BridgeBatchView {
   integrityReport: BatchReconciliationReport | null;
   aiAudit: AiBatchAuditResult | null;
   items: BridgeBatchItemView[];
+}
+
+function toBatchItemView(
+  i: typeof schema.bridgeSyncItem.$inferSelect,
+): BridgeBatchItemView {
+  const stagedPayload = (i.stagedPayload as Record<string, unknown>) ?? {};
+  return {
+    id: i.id,
+    entityType: i.entityType,
+    tallyGuid: i.tallyGuid,
+    tallyAlterId: i.tallyAlterId,
+    sourceName: i.sourceName,
+    operation: i.operation,
+    validationStatus: i.validationStatus,
+    reasonCode: i.reasonCode,
+    reasonDetail: i.reasonDetail,
+    resolution: i.resolution,
+    amount: i.amount,
+    stagedPayload,
+    isSkipped: isBridgeItemSkipped(i),
+    warning: getBridgeItemWarning(i),
+    rawDiagnostic: buildRawDiagnostic(i),
+    suggestedFixes: getMergedItemFixSuggestions(i),
+  };
 }
 
 export interface BridgeStatusSnapshot {
@@ -126,6 +167,31 @@ export async function getBridgeStatusSnapshot(
         .limit(fetchLimit);
 
       const sumObj = (b.summary as Record<string, unknown>) ?? {};
+      const [skipCountRow, warnCountRow] = await Promise.all([
+        tx
+          .select({ count: drizzleSql<number>`count(*)::int` })
+          .from(schema.bridgeSyncItem)
+          .where(
+            and(
+              eq(schema.bridgeSyncItem.batchId, b.id),
+              eq(schema.bridgeSyncItem.validationStatus, "noop"),
+              eq(schema.bridgeSyncItem.reasonCode, BRIDGE_SKIPPED_REASON_CODE),
+            ),
+          ),
+        tx
+          .select({ count: drizzleSql<number>`count(*)::int` })
+          .from(schema.bridgeSyncItem)
+          .where(
+            and(
+              eq(schema.bridgeSyncItem.batchId, b.id),
+              eq(schema.bridgeSyncItem.validationStatus, "valid"),
+              eq(schema.bridgeSyncItem.entityType, "stock_item"),
+              drizzleSql`COALESCE(${schema.bridgeSyncItem.stagedPayload}->>'itemType', 'stock') <> 'service'`,
+              drizzleSql`COALESCE(NULLIF(TRIM(${schema.bridgeSyncItem.stagedPayload}->>'hsnSac'), ''), NULLIF(TRIM(${schema.bridgeSyncItem.stagedPayload}->>'hsnCode'), '')) IS NULL`,
+            ),
+          ),
+      ]);
+
       out.push({
         id: b.id,
         jobId: b.jobId,
@@ -136,6 +202,8 @@ export async function getBridgeStatusSnapshot(
         quarantinedItems: b.quarantinedItems,
         noopItems: b.noopItems,
         conflictItems: b.conflictItems,
+        skippedItems: skipCountRow[0]?.count ?? 0,
+        warningItems: warnCountRow[0]?.count ?? 0,
         totalVoucherValue: b.totalVoucherValue,
         openingDifference: b.openingDifference,
         rawPurgedAt: b.rawPurgedAt ? b.rawPurgedAt.toISOString() : null,
@@ -146,20 +214,7 @@ export async function getBridgeStatusSnapshot(
           (sumObj.integrityReport as BatchReconciliationReport | undefined) ??
           null,
         aiAudit: (sumObj.aiAudit as AiBatchAuditResult | undefined) ?? null,
-        items: items.map((i) => ({
-          id: i.id,
-          entityType: i.entityType,
-          tallyGuid: i.tallyGuid,
-          tallyAlterId: i.tallyAlterId,
-          sourceName: i.sourceName,
-          operation: i.operation,
-          validationStatus: i.validationStatus,
-          reasonCode: i.reasonCode,
-          reasonDetail: i.reasonDetail,
-          resolution: i.resolution,
-          amount: i.amount,
-          stagedPayload: (i.stagedPayload as Record<string, unknown>) ?? {},
-        })),
+        items: items.map(toBatchItemView),
       });
     }
     return out;
@@ -254,7 +309,7 @@ export async function getBridgeDiagnostics(
 
 export interface BridgeBatchItemsPage {
   batchId: string;
-  status: "all" | "invalid" | "valid" | "noop";
+  status: "all" | "invalid" | "valid" | "noop" | "skipped" | "warnings";
   totalInFilter: number;
   hasMore: boolean;
   nextOffset: number;
@@ -263,6 +318,8 @@ export interface BridgeBatchItemsPage {
     invalid: number;
     conflict: number;
     noop: number;
+    skipped: number;
+    warnings: number;
     total: number;
   };
   items: BridgeBatchItemView[];
@@ -270,13 +327,13 @@ export interface BridgeBatchItemsPage {
 
 /**
  * Fetches a paginated, filter-aware slice of staged items for a `bridge_sync_batch`
- * so large batches (>200 rows) can always inspect every `needs_fix`, `valid`, or `all` row.
+ * so large batches (>200 rows) can always inspect every `needs_fix`, `warnings`, `skipped`, `valid`, or `all` row.
  */
 export async function listBridgeBatchItems(input: {
   companyId: string;
   userId: string;
   batchId: string;
-  status?: "all" | "invalid" | "valid" | "noop";
+  status?: "all" | "invalid" | "valid" | "noop" | "skipped" | "warnings";
   limit?: number;
   offset?: number;
   sql?: DbSql;
@@ -301,6 +358,19 @@ export async function listBridgeBatchItems(input: {
       throw new Error("Bridge batch not found.");
     }
 
+    const skippedCond = and(
+      eq(schema.bridgeSyncItem.batchId, batch.id),
+      eq(schema.bridgeSyncItem.validationStatus, "noop"),
+      eq(schema.bridgeSyncItem.reasonCode, BRIDGE_SKIPPED_REASON_CODE),
+    );
+    const warningsCond = and(
+      eq(schema.bridgeSyncItem.batchId, batch.id),
+      eq(schema.bridgeSyncItem.validationStatus, "valid"),
+      eq(schema.bridgeSyncItem.entityType, "stock_item"),
+      drizzleSql`COALESCE(${schema.bridgeSyncItem.stagedPayload}->>'itemType', 'stock') <> 'service'`,
+      drizzleSql`COALESCE(NULLIF(TRIM(${schema.bridgeSyncItem.stagedPayload}->>'hsnSac'), ''), NULLIF(TRIM(${schema.bridgeSyncItem.stagedPayload}->>'hsnCode'), '')) IS NULL`,
+    );
+
     const whereCond =
       statusFilter === "invalid"
         ? and(
@@ -320,7 +390,11 @@ export async function listBridgeBatchItems(input: {
                 eq(schema.bridgeSyncItem.batchId, batch.id),
                 eq(schema.bridgeSyncItem.validationStatus, "noop"),
               )
-            : eq(schema.bridgeSyncItem.batchId, batch.id);
+            : statusFilter === "skipped"
+              ? skippedCond
+              : statusFilter === "warnings"
+                ? warningsCond
+                : eq(schema.bridgeSyncItem.batchId, batch.id);
 
     const flaggedFirstOrder = drizzleSql`
       CASE
@@ -330,18 +404,30 @@ export async function listBridgeBatchItems(input: {
       END ASC
     `;
 
-    const rows = await tx
-      .select()
-      .from(schema.bridgeSyncItem)
-      .where(whereCond)
-      .orderBy(
-        flaggedFirstOrder,
-        asc(schema.bridgeSyncItem.createdAt),
-        asc(schema.bridgeSyncItem.id),
-      )
-      .limit(limit + 1)
-      .offset(offset);
+    const [rows, skipCountRows, warnCountRows] = await Promise.all([
+      tx
+        .select()
+        .from(schema.bridgeSyncItem)
+        .where(whereCond)
+        .orderBy(
+          flaggedFirstOrder,
+          asc(schema.bridgeSyncItem.createdAt),
+          asc(schema.bridgeSyncItem.id),
+        )
+        .limit(limit + 1)
+        .offset(offset),
+      tx
+        .select({ count: drizzleSql<number>`count(*)::int` })
+        .from(schema.bridgeSyncItem)
+        .where(skippedCond),
+      tx
+        .select({ count: drizzleSql<number>`count(*)::int` })
+        .from(schema.bridgeSyncItem)
+        .where(warningsCond),
+    ]);
 
+    const skippedCount = skipCountRows[0]?.count ?? 0;
+    const warningCount = warnCountRows[0]?.count ?? 0;
     const hasMore = rows.length > limit;
     const sliced = hasMore ? rows.slice(0, limit) : rows;
 
@@ -353,7 +439,11 @@ export async function listBridgeBatchItems(input: {
           ? batch.validItems
           : statusFilter === "noop"
             ? batch.noopItems
-            : batch.totalItems;
+            : statusFilter === "skipped"
+              ? skippedCount
+              : statusFilter === "warnings"
+                ? warningCount
+                : batch.totalItems;
 
     return {
       batchId: batch.id,
@@ -366,22 +456,11 @@ export async function listBridgeBatchItems(input: {
         invalid: batch.quarantinedItems,
         conflict: batch.conflictItems,
         noop: batch.noopItems,
+        skipped: skippedCount,
+        warnings: warningCount,
         total: batch.totalItems,
       },
-      items: sliced.map((i) => ({
-        id: i.id,
-        entityType: i.entityType,
-        tallyGuid: i.tallyGuid,
-        tallyAlterId: i.tallyAlterId,
-        sourceName: i.sourceName,
-        operation: i.operation,
-        validationStatus: i.validationStatus,
-        reasonCode: i.reasonCode,
-        reasonDetail: i.reasonDetail,
-        resolution: i.resolution,
-        amount: i.amount,
-        stagedPayload: (i.stagedPayload as Record<string, unknown>) ?? {},
-      })),
+      items: sliced.map(toBatchItemView),
     };
   });
 }

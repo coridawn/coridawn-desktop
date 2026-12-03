@@ -41,7 +41,11 @@ export async function GET(
         ? "valid"
         : rawStatus === "noop"
           ? "noop"
-          : "all";
+          : rawStatus === "skipped"
+            ? "skipped"
+            : rawStatus === "warnings" || rawStatus === "warning"
+              ? "warnings"
+              : "all";
   const limitParam = Number(url.searchParams.get("limit") ?? "100");
   const offsetParam = Number(url.searchParams.get("offset") ?? "0");
   const limit = Number.isFinite(limitParam) ? limitParam : 100;
