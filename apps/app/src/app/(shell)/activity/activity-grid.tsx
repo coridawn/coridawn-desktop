@@ -19,6 +19,7 @@ import type {
   ActiveFilter,
   FilterFieldDef,
 } from "@indisoftpro/ui/components/ui/filters";
+import { filterRowsByQuery } from "@indisoftpro/ui/lib/table-query";
 import {
   DataGrid,
   DataGridContainer,
@@ -155,36 +156,43 @@ export function ActivityGrid({ rows }: { rows: ActivityRow[] }) {
           label: humanizeField(et),
         })),
       },
+      { id: "userName", label: "Person", type: "text" },
+      { id: "userEmail", label: "Email", type: "text" },
+      { id: "action", label: "Action", type: "text" },
+      { id: "reference", label: "Reference", type: "text" },
+      { id: "summary", label: "Change summary", type: "text" },
+      { id: "createdAt", label: "Date", type: "date" },
     ];
   }, [rows]);
 
   const filteredRows = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    const typeFilter = activeFilters.find((f) => f.fieldId === "entityType");
-    return rows.filter((r) => {
-      if (typeFilter) {
-        let matches = true;
-        if (typeFilter.operator === "any_of" && typeFilter.values?.length) {
-          matches = typeFilter.values.includes(r.entityType);
-        } else if (typeFilter.operator === "is_not") {
-          matches = r.entityType !== typeFilter.value;
-        } else if (typeFilter.value) {
-          matches = r.entityType === typeFilter.value;
+    return filterRowsByQuery(
+      rows,
+      search,
+      filterFields,
+      activeFilters,
+      (row, fieldId) => {
+        switch (fieldId) {
+          case "entityType":
+            return row.entityType;
+          case "userName":
+            return row.userName ?? "";
+          case "userEmail":
+            return row.userEmail ?? "";
+          case "action":
+            return row.action;
+          case "reference":
+            return extractReadableReference(row);
+          case "summary":
+            return summarizeChanges(row);
+          case "createdAt":
+            return row.createdAt;
+          default:
+            return "";
         }
-        if (typeFilter.negated) matches = !matches;
-        if (!matches) return false;
-      }
-      if (!q) return true;
-      return (
-        (r.userName && r.userName.toLowerCase().includes(q)) ||
-        (r.userEmail && r.userEmail.toLowerCase().includes(q)) ||
-        r.action.toLowerCase().includes(q) ||
-        r.entityType.toLowerCase().includes(q) ||
-        extractReadableReference(r).toLowerCase().includes(q) ||
-        summarizeChanges(r).toLowerCase().includes(q)
-      );
-    });
-  }, [rows, search, activeFilters]);
+      },
+    );
+  }, [rows, search, activeFilters, filterFields]);
 
   const columns = useMemo<ColumnDef<DataGridFeatures, ActivityRow, unknown>[]>(
     () => [

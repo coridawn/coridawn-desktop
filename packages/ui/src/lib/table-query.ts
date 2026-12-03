@@ -136,7 +136,10 @@ const MAX_QUERY_LENGTH = 2000;
  * - -status:posted (negation prefix)
  * - Free text words and quoted phrases
  */
-export function parseSearchQuery(input: string): ParsedSearchQuery {
+export function parseSearchQuery(
+  input: string,
+  fields: readonly FilterFieldDef[] = [],
+): ParsedSearchQuery {
   if (!input || typeof input !== "string") {
     return { tokens: [], freeText: "" };
   }
@@ -177,6 +180,9 @@ export function parseSearchQuery(input: string): ParsedSearchQuery {
 
   const tokens: SearchToken[] = [];
   const freeWords: string[] = [];
+  const fieldsByKey = new Map(
+    fields.map((field) => [field.id.toLowerCase(), field]),
+  );
 
   for (const seg of segments) {
     let working = seg;
@@ -193,7 +199,11 @@ export function parseSearchQuery(input: string): ParsedSearchQuery {
     }
 
     const rawKey = working.slice(0, colonIdx).toLowerCase();
-    if (!KNOWN_MODIFIER_KEYS.has(rawKey)) {
+    const field = fieldsByKey.get(rawKey);
+    if (
+      !field &&
+      (fields.length > 0 || !KNOWN_MODIFIER_KEYS.has(rawKey))
+    ) {
       freeWords.push(unquoteSegment(seg));
       continue;
     }
@@ -205,7 +215,9 @@ export function parseSearchQuery(input: string): ParsedSearchQuery {
       continue;
     }
 
-    const parsed = parseModifierValue(rawKey, rawVal, negated);
+    const parsed = field
+      ? parseFieldModifierValue(field, rawVal, negated)
+      : parseModifierValue(rawKey, rawVal, negated);
     tokens.push({
       raw: seg,
       key: parsed.key,
@@ -219,6 +231,69 @@ export function parseSearchQuery(input: string): ParsedSearchQuery {
   return {
     tokens,
     freeText: freeWords.filter(Boolean).join(" ").trim(),
+  };
+}
+
+function parseFieldModifierValue(
+  field: FilterFieldDef,
+  value: string,
+  negated: boolean,
+): Omit<SearchToken, "raw"> {
+  const type = field.type ?? "text";
+
+  if (type === "number" || type === "money") {
+    return parseNumericModifier(field.id, value, negated);
+  }
+
+  if (type === "date") {
+    return { ...parseModifierValue("date", value, negated), key: field.id };
+  }
+
+  if (
+    type === "enum" ||
+    type === "status" ||
+    type === "party" ||
+    type === "item" ||
+    type === "account" ||
+    type === "boolean"
+  ) {
+    const explicitNot = value.startsWith("!=");
+    const explicitEquals = value.startsWith("=");
+    const isNot = negated !== explicitNot;
+    const normalizedValue =
+      explicitNot || explicitEquals ? value.slice(explicitNot ? 2 : 1) : value;
+    return {
+      key: field.id,
+      operator: isNot ? "is_not" : "is",
+      value: normalizedValue.toLowerCase(),
+      negated: isNot,
+    };
+  }
+
+  if (value.toLowerCase() === "empty" || value.toLowerCase() === "is_empty") {
+    return {
+      key: field.id,
+      operator: negated ? "is_not" : "is_empty",
+      value: "",
+      negated,
+    };
+  }
+
+  if (value.startsWith("!=")) {
+    return {
+      key: field.id,
+      operator: "is_not",
+      value: value.slice(2),
+      negated,
+    };
+  }
+
+  const explicitEquals = value.startsWith("=");
+  return {
+    key: field.id,
+    operator: explicitEquals ? "equals" : negated ? "is_not" : "contains",
+    value: explicitEquals ? value.slice(1) : value,
+    negated,
   };
 }
 
@@ -278,74 +353,7 @@ function parseModifierValue(
     normalizedKey === "rate" ||
     normalizedKey === "qty"
   ) {
-    if (val.includes("..")) {
-      const [fromRaw, toRaw] = val.split("..");
-      const fromClean = cleanNumericString(fromRaw ?? "");
-      const toClean = cleanNumericString(toRaw ?? "");
-      if (fromClean !== "" && toClean !== "") {
-        return {
-          key: normalizedKey,
-          operator: "between",
-          value: fromClean,
-          valueTo: toClean,
-          negated,
-        };
-      }
-    }
-    if (val.startsWith(">=")) {
-      return {
-        key: normalizedKey,
-        operator: negated ? "lt" : "gte",
-        value: cleanNumericString(val.slice(2)),
-        negated,
-      };
-    }
-    if (val.startsWith("<=")) {
-      return {
-        key: normalizedKey,
-        operator: negated ? "gt" : "lte",
-        value: cleanNumericString(val.slice(2)),
-        negated,
-      };
-    }
-    if (val.startsWith("!=")) {
-      return {
-        key: normalizedKey,
-        operator: negated ? "eq" : "neq",
-        value: cleanNumericString(val.slice(2)),
-        negated,
-      };
-    }
-    if (val.startsWith(">")) {
-      return {
-        key: normalizedKey,
-        operator: negated ? "lte" : "gt",
-        value: cleanNumericString(val.slice(1)),
-        negated,
-      };
-    }
-    if (val.startsWith("<")) {
-      return {
-        key: normalizedKey,
-        operator: negated ? "gte" : "lt",
-        value: cleanNumericString(val.slice(1)),
-        negated,
-      };
-    }
-    if (val.startsWith("=")) {
-      return {
-        key: normalizedKey,
-        operator: negated ? "neq" : "eq",
-        value: cleanNumericString(val.slice(1)),
-        negated,
-      };
-    }
-    return {
-      key: normalizedKey,
-      operator: negated ? "neq" : "eq",
-      value: cleanNumericString(val),
-      negated,
-    };
+    return parseNumericModifier(normalizedKey, val, negated);
   }
 
   // Handle date modifiers
@@ -421,6 +429,81 @@ function parseModifierValue(
     key: normalizedKey,
     operator: negated ? "is_not" : "contains",
     value: val,
+    negated,
+  };
+}
+
+function parseNumericModifier(
+  key: string,
+  value: string,
+  negated: boolean,
+): Omit<SearchToken, "raw"> {
+  if (value.includes("..")) {
+    const [fromRaw, toRaw] = value.split("..");
+    const fromClean = cleanNumericString(fromRaw ?? "");
+    const toClean = cleanNumericString(toRaw ?? "");
+    if (fromClean !== "" && toClean !== "") {
+      return {
+        key,
+        operator: "between",
+        value: fromClean,
+        valueTo: toClean,
+        negated,
+      };
+    }
+  }
+  if (value.startsWith(">=")) {
+    return {
+      key,
+      operator: negated ? "lt" : "gte",
+      value: cleanNumericString(value.slice(2)),
+      negated,
+    };
+  }
+  if (value.startsWith("<=")) {
+    return {
+      key,
+      operator: negated ? "gt" : "lte",
+      value: cleanNumericString(value.slice(2)),
+      negated,
+    };
+  }
+  if (value.startsWith("!=")) {
+    return {
+      key,
+      operator: negated ? "eq" : "neq",
+      value: cleanNumericString(value.slice(2)),
+      negated,
+    };
+  }
+  if (value.startsWith(">")) {
+    return {
+      key,
+      operator: negated ? "lte" : "gt",
+      value: cleanNumericString(value.slice(1)),
+      negated,
+    };
+  }
+  if (value.startsWith("<")) {
+    return {
+      key,
+      operator: negated ? "gte" : "lt",
+      value: cleanNumericString(value.slice(1)),
+      negated,
+    };
+  }
+  if (value.startsWith("=")) {
+    return {
+      key,
+      operator: negated ? "neq" : "eq",
+      value: cleanNumericString(value.slice(1)),
+      negated,
+    };
+  }
+  return {
+    key,
+    operator: negated ? "neq" : "eq",
+    value: cleanNumericString(value),
     negated,
   };
 }
@@ -669,6 +752,60 @@ export function matchesFilterValue(
       return filter.negated ? !has : has;
     }
   }
+}
+
+export function filterRowsByQuery<TRow>(
+  rows: readonly TRow[],
+  query: string,
+  fields: readonly FilterFieldDef[],
+  activeFilters: readonly ActiveFilter[] = [],
+  getFieldValue: (row: TRow, fieldId: string) => unknown = getDefaultFieldValue,
+): TRow[] {
+  const parsed = parseSearchQuery(query, fields);
+  const fieldById = new Map(
+    fields.map((field) => [field.id.toLowerCase(), field]),
+  );
+  const filters = [
+    ...activeFilters,
+    ...parsed.tokens.map(tokenToActiveFilter),
+  ];
+  const searchTerms = parsed.freeText.toLowerCase().split(/\s+/).filter(Boolean);
+
+  return rows.filter((row) => {
+    for (const filter of filters) {
+      const field = fieldById.get(filter.fieldId.toLowerCase());
+      if (
+        field &&
+        !matchesFilterValue(
+          getFieldValue(row, field.id),
+          filter,
+          field.type ?? "text",
+        )
+      ) {
+        return false;
+      }
+    }
+
+    return searchTerms.every((term) =>
+      fields.some((field) =>
+        toSearchText(getFieldValue(row, field.id)).includes(term),
+      ),
+    );
+  });
+}
+
+function getDefaultFieldValue(row: unknown, fieldId: string): unknown {
+  if (typeof row !== "object" || row === null) return undefined;
+  return Reflect.get(row, fieldId);
+}
+
+function toSearchText(value: unknown): string {
+  if (value === null || value === undefined) return "";
+  if (Array.isArray(value)) {
+    return value.map(toSearchText).filter(Boolean).join(" ").toLowerCase();
+  }
+  if (typeof value === "object") return "";
+  return String(value).toLowerCase();
 }
 
 /**

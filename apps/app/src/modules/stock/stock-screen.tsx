@@ -57,10 +57,8 @@ import {
 import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
 import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
 import {
-  matchesFilterValue,
-  parseSearchQuery,
+  filterRowsByQuery,
   serializeFormulaSafeCsv,
-  tokenToActiveFilter,
   type ActiveFilter,
   type FilterFieldDef,
   type SortSpec,
@@ -139,41 +137,38 @@ export function StockScreen({
         label: "Stock value",
         type: "money",
       },
+      { id: "item", label: "Item", type: "text" },
+      { id: "unit", label: "Unit", type: "text" },
+      { id: "valuationRate", label: "Average rate", type: "money" },
     ];
   }, [view.levels]);
 
   const filteredLevels = useMemo(() => {
-    let result = view.levels;
-    const parsed = parseSearchQuery(search);
-    const allFilters: ActiveFilter[] = [
-      ...activeFilters,
-      ...parsed.tokens.map(tokenToActiveFilter),
-    ];
-    if (allFilters.length > 0) {
-      result = result.filter((l) =>
-        allFilters.every((f) => {
-          const val =
-            f.fieldId === "godown"
-              ? (l.godownName ?? "Primary")
-              : f.fieldId === "qty"
-                ? l.quantity
-                : f.fieldId === "amount" || f.fieldId === "total"
-                  ? l.value
-                  : l.stockItemName;
-          const def = filterFields.find((d) => d.id === f.fieldId);
-          return matchesFilterValue(val, f, def?.type ?? "text");
-        }),
-      );
-    }
-    if (parsed.freeText) {
-      const q = parsed.freeText.toLowerCase();
-      result = result.filter(
-        (l) =>
-          l.stockItemName.toLowerCase().includes(q) ||
-          (l.godownName ?? "Primary").toLowerCase().includes(q),
-      );
-    }
-    return result;
+    return filterRowsByQuery(
+      view.levels,
+      search,
+      filterFields,
+      activeFilters,
+      (row, fieldId) => {
+        switch (fieldId) {
+          case "godown":
+            return row.godownName ?? "Primary";
+          case "qty":
+            return row.quantity;
+          case "amount":
+          case "total":
+            return row.value;
+          case "item":
+            return row.stockItemName;
+          case "unit":
+            return row.unitSymbol ?? "";
+          case "valuationRate":
+            return row.valuationRate;
+          default:
+            return "";
+        }
+      },
+    );
   }, [view.levels, search, activeFilters, filterFields]);
 
   const exportStockCsv = () => {
@@ -767,6 +762,9 @@ export function StockScreen({
       <DataToolbar
         search={search}
         onSearchChange={setSearch}
+        recordCount={
+          activeTab === "low_stock" ? view.lowStock.length : filteredLevels.length
+        }
         searchPlaceholder="Search items or godowns, or type qty:<5, amount:>10000..."
         filterFields={filterFields}
         activeFilters={activeFilters}

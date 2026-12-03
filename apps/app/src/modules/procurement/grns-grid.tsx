@@ -28,7 +28,7 @@ import { EmptyState } from "@indisoftpro/ui/components/patterns/states";
 import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
 import { PackageIcon, PlusIcon } from "@indisoftpro/ui/components/ui/icons";
 import {
-  matchesFilterValue,
+  filterRowsByQuery,
   serializeFormulaSafeCsv,
   type ActiveFilter,
   type FilterFieldDef,
@@ -89,6 +89,10 @@ export function GrnsGrid({
       },
       { id: "grnDate", label: "GRN Date", type: "date" },
       { id: "subtotal", label: "Value", type: "money" },
+      { id: "grnNumber", label: "GRN number", type: "text" },
+      { id: "poNumber", label: "PO number", type: "text" },
+      { id: "supplierName", label: "Supplier", type: "text" },
+      { id: "supplierChallanNo", label: "Supplier challan", type: "text" },
     ],
     [],
   );
@@ -118,8 +122,7 @@ export function GrnsGrid({
   );
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return rows.filter((r) => {
+    const tabRows = rows.filter((r) => {
       if (
         tab === "unbilled" &&
         r.status !== "posted" &&
@@ -127,37 +130,35 @@ export function GrnsGrid({
       )
         return false;
       if (tab !== "all" && tab !== "unbilled" && r.status !== tab) return false;
-      if (
-        activeFilters.length > 0 &&
-        !activeFilters.every((f) =>
-          matchesFilterValue(
-            f.fieldId === "status"
-              ? r.status
-              : f.fieldId === "grnDate"
-                ? r.grnDate
-                : f.fieldId === "subtotal"
-                  ? r.subtotal
-                  : r.grnNumber,
-            f,
-            f.fieldId === "subtotal"
-              ? "money"
-              : f.fieldId === "grnDate"
-                ? "date"
-                : "status",
-          ),
-        )
-      ) {
-        return false;
-      }
-      if (!q) return true;
-      return (
-        r.grnNumber.toLowerCase().includes(q) ||
-        r.supplierName.toLowerCase().includes(q) ||
-        (r.poNumber?.toLowerCase().includes(q) ?? false) ||
-        (r.supplierChallanNo?.toLowerCase().includes(q) ?? false)
-      );
+      return true;
     });
-  }, [activeFilters, rows, tab, search]);
+    return filterRowsByQuery(
+      tabRows,
+      search,
+      filterFields,
+      activeFilters,
+      (row, fieldId) => {
+        switch (fieldId) {
+          case "status":
+            return row.status;
+          case "grnDate":
+            return row.grnDate;
+          case "subtotal":
+            return row.subtotal;
+          case "grnNumber":
+            return row.grnNumber;
+          case "poNumber":
+            return row.poNumber;
+          case "supplierName":
+            return row.supplierName;
+          case "supplierChallanNo":
+            return row.supplierChallanNo;
+          default:
+            return "";
+        }
+      },
+    );
+  }, [activeFilters, filterFields, rows, tab, search]);
 
   const columns = useMemo<ColumnDef<DataGridFeatures, GrnSummary, unknown>[]>(
     () => [
@@ -394,6 +395,7 @@ export function GrnsGrid({
       <DataToolbar
         search={search}
         onSearchChange={setSearch}
+        recordCount={filtered.length}
         searchPlaceholder="Search GRN #, PO #, supplier, challan #..."
         filterFields={filterFields}
         activeFilters={activeFilters}

@@ -3,7 +3,12 @@
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useTable, type ColumnDef } from "@tanstack/react-table";
+import {
+  useTable,
+  type ColumnDef,
+  type SortingState,
+  type Updater,
+} from "@tanstack/react-table";
 import { formatDate } from "@indisoftpro/i18n";
 import { resolveInheritedGroupDefaults } from "@indisoftpro/contracts";
 import type {
@@ -40,7 +45,10 @@ import {
 } from "@indisoftpro/ui/components/ui/icons";
 import { Money } from "@indisoftpro/ui/components/ui/money";
 import { Quantity } from "@indisoftpro/ui/components/ui/quantity";
-import { DataToolbar } from "@indisoftpro/ui/components/patterns/data-toolbar";
+import {
+  DataToolbar,
+  type ToolbarSortableColumn,
+} from "@indisoftpro/ui/components/patterns/data-toolbar";
 import { SavedViewTabs } from "@indisoftpro/ui/components/patterns/saved-view-tabs";
 import { EmptyState } from "@indisoftpro/ui/components/patterns/states";
 import {
@@ -77,6 +85,16 @@ import { StockUnitForm } from "@/components/masters/stock-unit-form";
 import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
 import { useCompanyHref } from "@/lib/company-urls";
 import { type InventoryMasterTab } from "./inventory-nav-tabs";
+import {
+  filterRowsByQuery,
+  type FilterFieldDef,
+  type SortSpec,
+} from "@indisoftpro/ui/lib/table-query";
+import {
+  fromSortingState,
+  resolveTableUpdater,
+  toSortingState,
+} from "@/lib/data-grid-state";
 
 export type { InventoryMasterTab };
 
@@ -91,6 +109,222 @@ export interface MastersWorkspaceProps {
   directStockByGodown?: GodownDirectStockMap;
   batches?: BatchExpiryRow[];
   asOf?: string;
+}
+
+const MASTER_FILTER_FIELDS: Record<
+  Exclude<InventoryMasterTab, "items">,
+  FilterFieldDef[]
+> = {
+  units: [
+    { id: "name", label: "Unit name", type: "text" },
+    { id: "symbol", label: "Symbol", type: "text" },
+    { id: "uqc", label: "GST UQC", type: "text" },
+    {
+      id: "type",
+      label: "Type",
+      type: "enum",
+      options: [
+        { value: "simple", label: "Simple" },
+        { value: "compound", label: "Compound" },
+      ],
+    },
+    { id: "dp", label: "Decimals", type: "number" },
+    { id: "usage", label: "Used by", type: "number" },
+  ],
+  groups: [
+    { id: "name", label: "Stock group", type: "text" },
+    { id: "parent", label: "Hierarchy path", type: "text" },
+    { id: "alias", label: "Alias", type: "text" },
+    {
+      id: "qtyRule",
+      label: "Quantity rule",
+      type: "enum",
+      options: [
+        { value: "yes", label: "Added" },
+        { value: "no", label: "Separate" },
+      ],
+    },
+    { id: "gstDefault", label: "Default GST / HSN", type: "text" },
+    { id: "items", label: "Items", type: "number" },
+  ],
+  categories: [
+    { id: "name", label: "Category", type: "text" },
+    { id: "parentName", label: "Hierarchy path", type: "text" },
+    { id: "alias", label: "Alias", type: "text" },
+    { id: "items", label: "Items", type: "number" },
+  ],
+  godowns: [
+    { id: "name", label: "Godown", type: "text" },
+    { id: "parent", label: "Location path", type: "text" },
+    { id: "type", label: "Classification", type: "text" },
+    { id: "stateCode", label: "State / City", type: "text" },
+    { id: "usage", label: "Movements", type: "number" },
+  ],
+  batches: [
+    { id: "item", label: "Item", type: "text" },
+    { id: "batch", label: "Batch / Lot", type: "text" },
+    { id: "branch", label: "Branch", type: "text" },
+    { id: "godown", label: "Godown", type: "text" },
+    { id: "mfg", label: "Manufacturing date", type: "date" },
+    { id: "expiry", label: "Expiry date", type: "date" },
+    {
+      id: "status",
+      label: "Status",
+      type: "status",
+      options: [
+        { value: "expired", label: "Expired" },
+        { value: "expiring_soon", label: "Expiring soon" },
+        { value: "active", label: "Active" },
+        { value: "no_expiry", label: "No expiry" },
+      ],
+    },
+    { id: "quantity", label: "Quantity", type: "number" },
+    { id: "value", label: "Value", type: "money" },
+  ],
+};
+
+const MASTER_SORTABLE_COLUMNS: Record<
+  Exclude<InventoryMasterTab, "items">,
+  ToolbarSortableColumn[]
+> = {
+  units: [
+    { id: "name", label: "Unit name" },
+    { id: "symbol", label: "Symbol" },
+    { id: "uqc", label: "GST UQC" },
+    { id: "type", label: "Type" },
+    { id: "dp", label: "Decimals" },
+    { id: "usage", label: "Used by" },
+  ],
+  groups: [
+    { id: "name", label: "Stock group" },
+    { id: "parent", label: "Hierarchy path" },
+    { id: "alias", label: "Alias" },
+    { id: "qtyRule", label: "Quantity rule" },
+    { id: "gstDefault", label: "Default GST / HSN" },
+    { id: "items", label: "Items" },
+  ],
+  categories: [
+    { id: "name", label: "Category" },
+    { id: "parentName", label: "Hierarchy path" },
+    { id: "alias", label: "Alias" },
+    { id: "items", label: "Items" },
+  ],
+  godowns: [
+    { id: "name", label: "Godown" },
+    { id: "parent", label: "Location path" },
+    { id: "type", label: "Classification" },
+    { id: "stateCode", label: "State / City" },
+    { id: "usage", label: "Movements" },
+  ],
+  batches: [
+    { id: "item", label: "Item" },
+    { id: "batch", label: "Batch / Lot" },
+    { id: "branch", label: "Branch" },
+    { id: "godown", label: "Godown" },
+    { id: "mfg", label: "Manufacturing date" },
+    { id: "expiry", label: "Expiry date" },
+    { id: "status", label: "Status" },
+    { id: "quantity", label: "Quantity" },
+    { id: "value", label: "Value" },
+  ],
+};
+
+function getUnitFieldValue(row: UnitRow, fieldId: string): unknown {
+  switch (fieldId) {
+    case "name":
+      return row.name;
+    case "symbol":
+      return row.symbol ?? "";
+    case "uqc":
+      return row.uqc ?? "";
+    case "type":
+      return row.isSimple ? "simple" : "compound";
+    case "dp":
+      return row.decimalPlaces;
+    case "usage":
+      return row.usageCount;
+    default:
+      return "";
+  }
+}
+
+function getGroupFieldValue(row: StockGroupRow, fieldId: string): unknown {
+  switch (fieldId) {
+    case "name":
+      return row.name;
+    case "parent":
+      return row.fullPath ?? row.parentName ?? "Primary";
+    case "alias":
+      return row.alias ?? "";
+    case "qtyRule":
+      return row.shouldQuantitiesBeAdded ? "yes" : "no";
+    case "gstDefault":
+      return `${row.defaultGstRate ?? ""} ${row.defaultHsnSac ?? ""}`.trim();
+    case "items":
+      return row.itemCount;
+    default:
+      return "";
+  }
+}
+
+function getCategoryFieldValue(
+  row: StockCategoryRow,
+  fieldId: string,
+): unknown {
+  switch (fieldId) {
+    case "name":
+      return row.name;
+    case "parentName":
+      return row.fullPath ?? row.parentName ?? "Primary";
+    case "alias":
+      return row.alias ?? "";
+    case "items":
+      return row.itemCount;
+    default:
+      return "";
+  }
+}
+
+function getGodownFieldValue(row: GodownRow, fieldId: string): unknown {
+  switch (fieldId) {
+    case "name":
+      return row.name;
+    case "parent":
+      return row.fullPath ?? row.parentName ?? "Primary";
+    case "type":
+      return row.godownType;
+    case "stateCode":
+      return `${row.stateCode ?? ""} ${row.city ?? ""}`.trim();
+    case "usage":
+      return row.usageCount;
+    default:
+      return "";
+  }
+}
+
+function getBatchFieldValue(row: BatchExpiryRow, fieldId: string): unknown {
+  switch (fieldId) {
+    case "item":
+      return row.stockItemName;
+    case "batch":
+      return row.batchName ?? "";
+    case "branch":
+      return row.branchLabel ?? "";
+    case "godown":
+      return row.godownName ?? "";
+    case "mfg":
+      return row.manufacturingDate ?? "";
+    case "expiry":
+      return row.expiryDate ?? "";
+    case "status":
+      return row.status;
+    case "quantity":
+      return row.quantity;
+    case "value":
+      return row.value;
+    default:
+      return "";
+  }
 }
 
 export function MastersWorkspace({
@@ -110,6 +344,7 @@ export function MastersWorkspace({
   const [pending, startTransition] = useTransition();
   const [search, setSearch] = useState("");
   const [viewMode, setViewMode] = useState<"tree" | "table">("tree");
+  const [sorts, setSorts] = useState<SortSpec[]>([]);
   const [unitFilter, setUnitFilter] = useState<string>("all");
   const [batchFilter, setBatchFilter] = useState<string>("all");
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 50 });
@@ -168,70 +403,76 @@ export function MastersWorkspace({
   const query = search.trim().toLowerCase();
 
   const filteredUnits = useMemo(
-    () =>
-      units.filter((u) => {
+    () => {
+      const tabRows = units.filter((u) => {
         if (unitFilter === "simple" && !u.isSimple) return false;
         if (unitFilter === "compound" && u.isSimple) return false;
-        return (
-          !query ||
-          u.name.toLowerCase().includes(query) ||
-          (u.symbol ?? "").toLowerCase().includes(query) ||
-          (u.uqc ?? "").toLowerCase().includes(query)
-        );
-      }),
-    [units, query, unitFilter],
+        return true;
+      });
+      return filterRowsByQuery(
+        tabRows,
+        search,
+        MASTER_FILTER_FIELDS.units,
+        [],
+        getUnitFieldValue,
+      );
+    },
+    [units, search, unitFilter],
   );
 
   const filteredGroups = useMemo(
     () =>
-      groups.filter(
-        (g) =>
-          !query ||
-          g.name.toLowerCase().includes(query) ||
-          (g.parentName ?? "").toLowerCase().includes(query) ||
-          (g.alias ?? "").toLowerCase().includes(query),
+      filterRowsByQuery(
+        groups,
+        search,
+        MASTER_FILTER_FIELDS.groups,
+        [],
+        getGroupFieldValue,
       ),
-    [groups, query],
+    [groups, search],
   );
 
   const filteredCategories = useMemo(
     () =>
-      categories.filter(
-        (c) =>
-          !query ||
-          c.name.toLowerCase().includes(query) ||
-          (c.parentName ?? "").toLowerCase().includes(query) ||
-          (c.alias ?? "").toLowerCase().includes(query),
+      filterRowsByQuery(
+        categories,
+        search,
+        MASTER_FILTER_FIELDS.categories,
+        [],
+        getCategoryFieldValue,
       ),
-    [categories, query],
+    [categories, search],
   );
 
   const filteredGodowns = useMemo(
     () =>
-      godowns.filter(
-        (g) =>
-          !query ||
-          g.name.toLowerCase().includes(query) ||
-          (g.code ?? "").toLowerCase().includes(query) ||
-          (g.address ?? "").toLowerCase().includes(query),
+      filterRowsByQuery(
+        godowns,
+        search,
+        MASTER_FILTER_FIELDS.godowns,
+        [],
+        getGodownFieldValue,
       ),
-    [godowns, query],
+    [godowns, search],
   );
 
   const filteredBatches = useMemo(
-    () =>
-      batches.filter((b) => {
+    () => {
+      const tabRows = batches.filter((b) => {
         if (batchFilter === "expired" && b.status !== "expired") return false;
         if (batchFilter === "expiring" && b.status !== "expiring_soon")
           return false;
-        if (!query) return true;
-        return (
-          b.stockItemName.toLowerCase().includes(query) ||
-          (b.batchName ?? "").toLowerCase().includes(query) ||
-          (b.godownName ?? "").toLowerCase().includes(query)
-        );
-      }),
-    [batches, batchFilter, query],
+        return true;
+      });
+      return filterRowsByQuery(
+        tabRows,
+        search,
+        MASTER_FILTER_FIELDS.batches,
+        [],
+        getBatchFieldValue,
+      );
+    },
+    [batches, batchFilter, search],
   );
 
   const unitColumns = useMemo<ColumnDef<DataGridFeatures, UnitRow, unknown>[]>(
@@ -901,14 +1142,22 @@ export function MastersWorkspace({
     );
   };
 
+  const sorting = toSortingState(sorts);
+  const handleSortingChange = (updater: Updater<SortingState>) => {
+    setSorts(fromSortingState(resolveTableUpdater(updater, sorting)));
+  };
+
   const unitTable = useTable({
     features: dataGridFeatures,
     data: filteredUnits,
     columns: unitColumns,
     getRowId: (r) => r.id,
     autoResetPageIndex: false,
-    state: { pagination: effectivePagination },
+    enableMultiSort: true,
+    maxMultiSortColCount: 3,
+    state: { pagination: effectivePagination, sorting },
     onPaginationChange: handlePaginationChange,
+    onSortingChange: handleSortingChange,
   });
   const groupTable = useTable({
     features: dataGridFeatures,
@@ -916,8 +1165,11 @@ export function MastersWorkspace({
     columns: groupColumns,
     getRowId: (r) => r.id,
     autoResetPageIndex: false,
-    state: { pagination: effectivePagination },
+    enableMultiSort: true,
+    maxMultiSortColCount: 3,
+    state: { pagination: effectivePagination, sorting },
     onPaginationChange: handlePaginationChange,
+    onSortingChange: handleSortingChange,
   });
   const categoryTable = useTable({
     features: dataGridFeatures,
@@ -925,8 +1177,11 @@ export function MastersWorkspace({
     columns: categoryColumns,
     getRowId: (r) => r.id,
     autoResetPageIndex: false,
-    state: { pagination: effectivePagination },
+    enableMultiSort: true,
+    maxMultiSortColCount: 3,
+    state: { pagination: effectivePagination, sorting },
     onPaginationChange: handlePaginationChange,
+    onSortingChange: handleSortingChange,
   });
   const godownTable = useTable({
     features: dataGridFeatures,
@@ -934,8 +1189,11 @@ export function MastersWorkspace({
     columns: godownColumns,
     getRowId: (r) => r.id,
     autoResetPageIndex: false,
-    state: { pagination: effectivePagination },
+    enableMultiSort: true,
+    maxMultiSortColCount: 3,
+    state: { pagination: effectivePagination, sorting },
     onPaginationChange: handlePaginationChange,
+    onSortingChange: handleSortingChange,
   });
   const batchTable = useTable({
     features: dataGridFeatures,
@@ -944,8 +1202,11 @@ export function MastersWorkspace({
     getRowId: (b, idx) =>
       `${b.stockItemId}-${b.batchName ?? "none"}-${b.godownId ?? "none"}-${idx}`,
     autoResetPageIndex: false,
-    state: { pagination: effectivePagination },
+    enableMultiSort: true,
+    maxMultiSortColCount: 3,
+    state: { pagination: effectivePagination, sorting },
     onPaginationChange: handlePaginationChange,
+    onSortingChange: handleSortingChange,
   });
 
   const metaByTab = {
@@ -1086,7 +1347,36 @@ export function MastersWorkspace({
               setSearch(next);
               setPagination((p) => ({ ...p, pageIndex: 0 }));
             }}
+            recordCount={
+              activeTab === "units"
+                ? filteredUnits.length
+                : activeTab === "groups"
+                  ? filteredGroups.length
+                  : activeTab === "categories"
+                    ? filteredCategories.length
+                    : activeTab === "godowns"
+                      ? filteredGodowns.length
+                      : filteredBatches.length
+            }
             searchPlaceholder={`Search ${metaByTab.title.toLowerCase()}...`}
+            filterFields={
+              viewMode === "tree" &&
+              (activeTab === "groups" ||
+                activeTab === "categories" ||
+                activeTab === "godowns")
+                ? undefined
+                : MASTER_FILTER_FIELDS[activeTab]
+            }
+            sortableColumns={
+              viewMode === "tree" &&
+              (activeTab === "groups" ||
+                activeTab === "categories" ||
+                activeTab === "godowns")
+                ? undefined
+                : MASTER_SORTABLE_COLUMNS[activeTab]
+            }
+            sorts={sorts}
+            onSortsChange={setSorts}
           />
         </div>
         {(activeTab === "godowns" ||

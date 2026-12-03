@@ -55,6 +55,7 @@ export interface DataToolbarProps {
   /** Search text */
   search?: string;
   onSearchChange?: (val: string) => void;
+  recordCount?: number;
   searchPlaceholder?: string;
   searchAriaLabel?: string;
   /** Filter definitions & state */
@@ -81,16 +82,6 @@ export interface DataToolbarProps {
   className?: string;
 }
 
-const MODIFIER_SUGGESTIONS = [
-  { token: "party:", hint: "Filter by party name" },
-  { token: "status:draft", hint: "Draft records only" },
-  { token: "-status:posted", hint: "Exclude posted records" },
-  { token: "amount:>10000", hint: "Amount greater than ₹10,000" },
-  { token: "date:this-month", hint: "Entries in current month" },
-  { token: "date:this-fy", hint: "Entries in current financial year" },
-  { token: "due:overdue", hint: "Overdue items only" },
-];
-
 /**
  * DataToolbar per B1–B5:
  * Search with live modifier tokenizing & `/` shortcut, reference "Add filter +" popover (`f` shortcut),
@@ -99,7 +90,8 @@ const MODIFIER_SUGGESTIONS = [
 export function DataToolbar({
   search,
   onSearchChange,
-  searchPlaceholder = "Search or type party:, amount:>10000, date:this-month...",
+  recordCount,
+  searchPlaceholder = "Search across fields or type field:value...",
   searchAriaLabel,
   filterFields,
   activeFilters = [],
@@ -121,10 +113,34 @@ export function DataToolbar({
   const searchInputRef = React.useRef<HTMLInputElement | null>(null);
   const filterTriggerRef = React.useRef<HTMLButtonElement | null>(null);
   const [searchFocused, setSearchFocused] = React.useState(false);
+  const searchSegment = (search ?? "").split(/\s+/).at(-1) ?? "";
+  const searchColonIndex = searchSegment.indexOf(":");
+  const searchFieldId =
+    searchColonIndex > 0
+      ? searchSegment.slice(0, searchColonIndex).replace(/^-/, "").toLowerCase()
+      : "";
+  const searchField = filterFields?.find(
+    (field) => field.id.toLowerCase() === searchFieldId,
+  );
+  const valueQuery =
+    searchColonIndex > 0
+      ? searchSegment.slice(searchColonIndex + 1).replace(/^"|"$/g, "")
+      : "";
+  const searchFieldOptions = (searchField?.options ?? []).filter((option) =>
+    option.label.toLowerCase().includes(valueQuery.toLowerCase()),
+  );
+  const searchFieldSuggestions = (filterFields ?? []).filter((field) => {
+    const query = searchSegment.replace(/^-/, "").toLowerCase();
+    return (
+      !query ||
+      field.id.toLowerCase().includes(query) ||
+      field.label.toLowerCase().includes(query)
+    );
+  });
 
   const parsedSearch = React.useMemo(
-    () => parseSearchQuery(search ?? ""),
-    [search],
+    () => parseSearchQuery(search ?? "", filterFields),
+    [search, filterFields],
   );
 
   // Keyboard shortcuts: `/` focuses search, `f` opens filter popover
@@ -166,6 +182,47 @@ export function DataToolbar({
     onSearchChange(next);
   };
 
+  const applySearchSuggestion = (token: string) => {
+    if (!onSearchChange) return;
+    const currentSearch = search ?? "";
+    const lastSpace = currentSearch.lastIndexOf(" ");
+    const prefix = lastSpace === -1 ? "" : currentSearch.slice(0, lastSpace + 1);
+    onSearchChange(`${prefix}${token}`);
+    searchInputRef.current?.focus();
+  };
+
+  const applySort = (
+    columnId: string,
+    direction: SortSpec["direction"],
+  ) => {
+    const activeIndex = sorts.findIndex((sort) => sort.columnId === columnId);
+    if (activeIndex === -1) {
+      if (sorts.length < 3) {
+        onSortsChange?.([...sorts, { columnId, direction }]);
+      }
+      return;
+    }
+
+    if (sorts[activeIndex]?.direction === direction) {
+      onSortsChange?.(sorts.filter((sort) => sort.columnId !== columnId));
+      return;
+    }
+
+    onSortsChange?.(
+      sorts.map((sort) =>
+        sort.columnId === columnId ? { ...sort, direction } : sort,
+      ),
+    );
+  };
+
+  const moveSort = (index: number, offset: -1 | 1) => {
+    const targetIndex = index + offset;
+    if (targetIndex < 0 || targetIndex >= sorts.length) return;
+    const next = [...sorts];
+    [next[index], next[targetIndex]] = [next[targetIndex]!, next[index]!];
+    onSortsChange?.(next);
+  };
+
   const handleConvertTokensToFilters = () => {
     if (!onFiltersChange || !onSearchChange || parsedSearch.tokens.length === 0)
       return;
@@ -190,9 +247,22 @@ export function DataToolbar({
     >
       {/* 2-Row Shopify Polaris Header: Row 1 Search + Sort/View Controls; Row 2 Filter Pills + Clear all */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex flex-1 flex-wrap items-center gap-2 min-w-[240px]">
+        <div className="flex min-w-60 flex-1 flex-wrap items-center gap-2">
+          {typeof recordCount === "number" && (
+            <span
+              data-slot="data-toolbar-record-count"
+              aria-live="polite"
+              aria-atomic="true"
+              className="shrink-0 text-xs text-muted-foreground"
+            >
+              <span className="font-medium tabular-nums text-foreground">
+                {recordCount.toLocaleString()}
+              </span>{" "}
+              {recordCount === 1 ? "record" : "records"}
+            </span>
+          )}
           {onSearchChange && (
-            <div className="relative flex-1 min-w-[220px] max-w-md">
+            <div className="relative min-w-56 max-w-md flex-1">
               <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground z-10" />
               <Input
                 ref={searchInputRef}
@@ -219,40 +289,72 @@ export function DataToolbar({
                 </Button>
               )}
 
-              {/* Search modifier autocomplete dropdown when focused and empty or ending in ':' */}
+              {/* Field suggestions support quick filters; unqualified input remains global search. */}
               {searchFocused &&
-                (!search ||
-                  search.endsWith(":") ||
-                  search.trim().length < 12) && (
+                (search?.trim().length ?? 0) < 80 && (
                   <div
-                    role="listbox"
-                    aria-label="Search modifier suggestions"
                     className="absolute left-0 top-full z-30 mt-1 w-full rounded-popover border-0 bg-popover p-2 shadow-popover"
                   >
-                    <div className="px-2 pb-1 text-caption font-medium">
-                      Search modifiers (press / to focus)
+                    <div className="px-2 pb-1 text-xs font-medium text-muted-foreground">
+                      {searchField
+                        ? `Filter ${searchField.label} by value`
+                        : filterFields?.length
+                          ? "Search all fields or filter by field"
+                          : "Search all records"}
                     </div>
                     <div className="flex flex-wrap gap-1">
-                      {MODIFIER_SUGGESTIONS.map((s) => (
+                      {searchField
+                        ? searchFieldOptions.map((option) => {
+                            const value = /\s/.test(option.value)
+                              ? `"${option.value.replaceAll('"', '\\"')}"`
+                              : option.value;
+                            const token = `${searchField.id}:${value}`;
+                            return (
+                              <Button
+                                key={option.value}
+                                type="button"
+                                size="sm"
+                                variant="secondary"
+                                onMouseDown={(e) => {
+                                  e.preventDefault();
+                                  applySearchSuggestion(token);
+                                }}
+                                className="font-normal"
+                              >
+                                {option.label}
+                              </Button>
+                            );
+                          })
+                        : searchFieldSuggestions.map((field) => (
                         <Button
-                          key={s.token}
+                          key={field.id}
                           type="button"
                           size="sm"
                           variant="secondary"
                           onMouseDown={(e) => {
                             e.preventDefault();
-                            const prefix = search?.trim()
-                              ? `${search.trim()} `
-                              : "";
-                            onSearchChange(`${prefix}${s.token}`);
+                            applySearchSuggestion(`${field.id}:`);
                           }}
                           className="font-normal"
-                          title={s.hint}
+                          title={`Filter by ${field.label}`}
                         >
-                          {s.token}
+                          <span>{field.label}</span>
+                          <span className="text-muted-foreground">
+                            {field.id}:
+                          </span>
                         </Button>
                       ))}
                     </div>
+                    {searchField && searchFieldOptions.length === 0 && (
+                      <p className="px-2 pt-1 text-xs text-muted-foreground">
+                        {searchField.type === "number" ||
+                        searchField.type === "money"
+                          ? "Use >, >=, <, <=, or min..max for numeric filters."
+                          : searchField.type === "date"
+                            ? "Try today, this-month, or a date range."
+                            : "Keep typing a value to filter this field."}
+                      </p>
+                    )}
                   </div>
                 )}
             </div>
@@ -260,7 +362,7 @@ export function DataToolbar({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          {/* Sort control menu (B4 — Polaris radio popover) */}
+          {/* Multi-column sort controls with explicit priority */}
           {sortableColumns && sortableColumns.length > 0 && onSortsChange && (
             <Popover>
               <PopoverTrigger
@@ -284,11 +386,16 @@ export function DataToolbar({
                   </Button>
                 }
               />
-              <PopoverPopup align="end" className="w-60 p-2">
+              <PopoverPopup align="end" className="w-80 p-2">
                 <div className="flex items-center justify-between border-b border-border-subdued px-1 pb-1.5">
-                  <span className="text-xs font-semibold text-foreground">
-                    Sort by
-                  </span>
+                  <div className="flex flex-col gap-0.5">
+                    <span className="text-xs font-semibold text-foreground">
+                      Sort by
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      Up to 3 columns; order sets priority
+                    </span>
+                  </div>
                   {sorts.length > 0 && (
                     <Button
                       type="button"
@@ -302,50 +409,87 @@ export function DataToolbar({
                   )}
                 </div>
                 <div className="mt-1.5 flex max-h-64 flex-col gap-0.5 overflow-y-auto">
-                  {sortableColumns.flatMap((col) => {
-                    const activeSort = sorts.find((s) => s.columnId === col.id);
-                    return (["desc", "asc"] as const).map((dir) => {
-                      const isSelected = activeSort?.direction === dir;
-                      const label =
-                        dir === "asc"
-                          ? `${col.label} (A–Z / oldest / lowest)`
-                          : `${col.label} (Z–A / newest / highest)`;
-                      return (
+                  {sortableColumns.map((column) => {
+                    const activeIndex = sorts.findIndex(
+                      (sort) => sort.columnId === column.id,
+                    );
+                    const activeSort = sorts[activeIndex];
+                    return (
+                      <div
+                        key={column.id}
+                        className="flex items-center gap-1.5 py-0.5"
+                      >
+                        <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                          {activeSort && (
+                            <span
+                              className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-surface-selected text-xs font-semibold tabular-nums text-foreground"
+                              aria-label={`Sort priority ${activeIndex + 1}`}
+                            >
+                              {activeIndex + 1}
+                            </span>
+                          )}
+                          <span className="truncate text-sm text-foreground">
+                            {column.label}
+                          </span>
+                        </div>
                         <Button
-                          key={`${col.id}-${dir}`}
                           type="button"
                           size="sm"
-                          variant="tertiary"
-                          aria-label={`Sort ${col.label} ${dir === "asc" ? "ascending" : "descending"}`}
-                          onClick={() =>
-                            onSortsChange(
-                              isSelected
-                                ? []
-                                : [{ columnId: col.id, direction: dir }],
-                            )
+                          variant={
+                            activeSort?.direction === "asc"
+                              ? "secondary"
+                              : "tertiary"
                           }
-                          className={cn(
-                            "justify-start gap-2.5 px-2 font-normal",
-                            isSelected && "font-medium text-foreground",
-                          )}
+                          aria-label={`Sort ${column.label} ascending`}
+                          aria-pressed={activeSort?.direction === "asc"}
+                          disabled={!activeSort && sorts.length >= 3}
+                          onClick={() => applySort(column.id, "asc")}
                         >
-                          <span
-                            aria-hidden="true"
-                            className={cn(
-                              "flex size-4 shrink-0 items-center justify-center rounded-full border",
-                              isSelected
-                                ? "border-invert bg-invert"
-                                : "border-border bg-surface",
-                            )}
-                          >
-                            {isSelected && (
-                              <span className="size-1.5 rounded-full bg-surface" />
-                            )}
-                          </span>
-                          <span className="truncate">{label}</span>
+                          <ArrowUpIcon className="size-3.5" />
+                          <span>Asc</span>
                         </Button>
-                      );
-                    });
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant={
+                            activeSort?.direction === "desc"
+                              ? "secondary"
+                              : "tertiary"
+                          }
+                          aria-label={`Sort ${column.label} descending`}
+                          aria-pressed={activeSort?.direction === "desc"}
+                          disabled={!activeSort && sorts.length >= 3}
+                          onClick={() => applySort(column.id, "desc")}
+                        >
+                          <ArrowDownIcon className="size-3.5" />
+                          <span>Desc</span>
+                        </Button>
+                        {activeSort && (
+                          <div className="flex items-center gap-0.5">
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="tertiary"
+                              aria-label={`Move ${column.label} sort priority up`}
+                              disabled={activeIndex === 0}
+                              onClick={() => moveSort(activeIndex, -1)}
+                            >
+                              <ArrowUpIcon className="size-3" />
+                            </Button>
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="tertiary"
+                              aria-label={`Move ${column.label} sort priority down`}
+                              disabled={activeIndex === sorts.length - 1}
+                              onClick={() => moveSort(activeIndex, 1)}
+                            >
+                              <ArrowDownIcon className="size-3" />
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    );
                   })}
                 </div>
               </PopoverPopup>

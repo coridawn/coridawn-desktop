@@ -83,10 +83,8 @@ import {
   type StatItem,
 } from "@indisoftpro/ui/components/patterns/stat-strip";
 import {
-  matchesFilterValue,
-  parseSearchQuery,
+  filterRowsByQuery,
   serializeFormulaSafeCsv,
-  tokenToActiveFilter,
   type ActiveFilter,
   type FilterFieldDef,
   type SortSpec,
@@ -337,6 +335,11 @@ export function PartiesScreen({
         label: "GSTIN",
         type: "text",
       },
+      { id: "name", label: "Party name", type: "text" },
+      { id: "phone", label: "Phone", type: "text" },
+      { id: "group", label: "Account group", type: "text" },
+      { id: "overdue", label: "Overdue balance", type: "money" },
+      { id: "lastEntryDate", label: "Last entry date", type: "date" },
     ],
     [],
   );
@@ -380,7 +383,7 @@ export function PartiesScreen({
   }, [accountGroups, groupFilterId, includeSubgroups]);
 
   const filteredRows = useMemo(() => {
-    let result = rows.filter((r) => {
+    const result = rows.filter((r) => {
       if (activeTab === "customers" && r.side !== "debtor") return false;
       if (activeTab === "suppliers" && r.side !== "creditor") return false;
       if (activeTab === "overdue" && !new Decimal(r.overdue).greaterThan(0))
@@ -388,45 +391,40 @@ export function PartiesScreen({
       if (groupFilterIds && !groupFilterIds.has(r.groupId)) return false;
       return true;
     });
-    const parsed = parseSearchQuery(search);
-    const allFilters: ActiveFilter[] = [
-      ...activeFilters,
-      ...parsed.tokens.map(tokenToActiveFilter),
-    ];
-
-    if (allFilters.length > 0) {
-      result = result.filter((r) =>
-        allFilters.every((f) => {
-          const isOverdue = new Decimal(r.overdue).greaterThan(0);
-          const val =
-            f.fieldId === "side" || f.fieldId === "type"
-              ? r.side
-              : f.fieldId === "amount" || f.fieldId === "total"
-                ? r.outstanding
-                : f.fieldId === "due"
-                  ? isOverdue
-                    ? "overdue"
-                    : "current"
-                  : f.fieldId === "gstin"
-                    ? (r.gstin ?? "")
-                    : r.name;
-          const def = filterFields.find((d) => d.id === f.fieldId);
-          return matchesFilterValue(val, f, def?.type ?? "text");
-        }),
-      );
-    }
-
-    if (parsed.freeText) {
-      const q = parsed.freeText.toLowerCase();
-      result = result.filter((r) => {
-        const matchName = r.name.toLowerCase().includes(q);
-        const matchPhone = r.phone?.toLowerCase().includes(q);
-        const matchGstin = r.gstin?.toLowerCase().includes(q);
-        const matchGroup = r.groupPath.toLowerCase().includes(q);
-        return Boolean(matchName || matchPhone || matchGstin || matchGroup);
-      });
-    }
-    return result;
+    return filterRowsByQuery(
+      result,
+      search,
+      filterFields,
+      activeFilters,
+      (row, fieldId) => {
+        switch (fieldId) {
+          case "side":
+          case "type":
+            return row.side;
+          case "amount":
+          case "total":
+            return row.outstanding;
+          case "due":
+            return new Decimal(row.overdue).greaterThan(0)
+              ? "overdue"
+              : "current";
+          case "gstin":
+            return row.gstin ?? "";
+          case "name":
+            return row.name;
+          case "phone":
+            return row.phone ?? "";
+          case "group":
+            return row.groupPath;
+          case "overdue":
+            return row.overdue;
+          case "lastEntryDate":
+            return row.lastEntryDate ?? "";
+          default:
+            return "";
+        }
+      },
+    );
   }, [rows, activeTab, search, activeFilters, filterFields, groupFilterIds]);
 
   function exportCsv(targetRows = filteredRows) {
@@ -1026,6 +1024,7 @@ export function PartiesScreen({
       <DataToolbar
         search={search}
         onSearchChange={setSearch}
+        recordCount={filteredRows.length}
         searchPlaceholder="Search by name, phone, or GSTIN..."
         searchAriaLabel="Search parties"
         filterFields={filterFields}

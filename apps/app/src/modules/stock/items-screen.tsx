@@ -66,10 +66,8 @@ import {
   type SavedViewTabItem,
 } from "@indisoftpro/ui/components/patterns/saved-view-tabs";
 import {
-  matchesFilterValue,
-  parseSearchQuery,
+  filterRowsByQuery,
   serializeFormulaSafeCsv,
-  tokenToActiveFilter,
   type ActiveFilter,
   type FilterFieldDef,
   type SortSpec,
@@ -343,6 +341,13 @@ export function ItemsScreen({
         label: "HSN / SAC",
         type: "text",
       },
+      { id: "name", label: "Item name", type: "text" },
+      { id: "alias", label: "Alias", type: "text" },
+      { id: "sku", label: "SKU", type: "text" },
+      { id: "category", label: "Category", type: "text" },
+      { id: "unit", label: "Unit", type: "text" },
+      { id: "buyingPrice", label: "Buying price", type: "money" },
+      { id: "stockValue", label: "Stock value", type: "money" },
     ];
   }, [bundle.items]);
 
@@ -406,51 +411,51 @@ export function ItemsScreen({
       result = result.filter((i) => !i.isActive);
     }
 
-    const parsed = parseSearchQuery(search);
-    const allFilters: ActiveFilter[] = [
-      ...activeFilters,
-      ...parsed.tokens.map(tokenToActiveFilter),
-    ];
-
-    if (allFilters.length > 0) {
-      result = result.filter((item) =>
-        allFilters.every((f) => {
-          const isService = isServiceItem(item);
-          const val =
-            f.fieldId === "type"
-              ? isService
-                ? "service"
-                : "goods"
-              : f.fieldId === "status"
-                ? item.isActive
-                  ? "active"
-                  : "inactive"
-                : f.fieldId === "group"
-                  ? (item.stockGroupName ?? "")
-                  : f.fieldId === "price" || f.fieldId === "amount"
-                    ? (item.sellingPrice ?? "0")
-                    : f.fieldId === "qty"
-                      ? (item.currentStock ?? item.openingQuantity ?? "0")
-                      : f.fieldId === "hsn"
-                        ? (item.hsnSac ?? "")
-                        : item.name;
-          const def = filterFields.find((d) => d.id === f.fieldId);
-          return matchesFilterValue(val, f, def?.type ?? "text");
-        }),
-      );
-    }
-
-    if (parsed.freeText) {
-      const q = parsed.freeText.toLowerCase();
-      result = result.filter(
-        (item) =>
-          item.name.toLowerCase().includes(q) ||
-          (item.alias ?? "").toLowerCase().includes(q) ||
-          (item.stockGroupName ?? "").toLowerCase().includes(q) ||
-          (item.hsnSac ?? "").toLowerCase().includes(q),
-      );
-    }
-    return result;
+    return filterRowsByQuery(
+      result,
+      search,
+      filterFields,
+      activeFilters,
+      (item, fieldId) => {
+        switch (fieldId) {
+          case "type":
+            return isServiceItem(item) ? "service" : "goods";
+          case "status":
+            return item.isActive ? "active" : "inactive";
+          case "group":
+            return item.stockGroupName ?? "";
+          case "price":
+            return item.sellingPrice ?? "0";
+          case "qty":
+            return item.currentStock ?? item.openingQuantity ?? "0";
+          case "hsn":
+            return item.hsnSac ?? "";
+          case "name":
+            return item.name;
+          case "alias":
+            return item.alias ?? "";
+          case "sku":
+            return item.sku ?? "";
+          case "category":
+            return item.stockCategoryName ?? "";
+          case "unit":
+            return item.unitName ?? item.unitSymbol ?? "";
+          case "buyingPrice":
+            return item.buyingPrice ?? "0";
+          case "stockValue": {
+            if (item.stockValue !== undefined) return item.stockValue;
+            const quantity = new Decimal(
+              item.currentStock ?? item.openingQuantity ?? "0",
+            );
+            return quantity
+              .times(new Decimal(item.buyingPrice ?? item.openingRate ?? "0"))
+              .toFixed(2);
+          }
+          default:
+            return "";
+        }
+      },
+    );
   }, [bundle.items, activeTab, search, activeFilters, filterFields]);
 
   const exportCsv = (targetItems = filteredItems) => {
@@ -827,6 +832,7 @@ export function ItemsScreen({
         <DataToolbar
           search={search}
           onSearchChange={setSearch}
+          recordCount={filteredItems.length}
           searchPlaceholder="Search by name, group, HSN, or type price:>1000, qty:<5..."
           searchAriaLabel="Search items"
           filterFields={filterFields}

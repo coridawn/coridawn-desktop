@@ -242,9 +242,11 @@ export function FrameHeader({
         <div
           role="progressbar"
           aria-label="Loading page"
+          aria-valuetext="Loading requested page"
+          aria-busy="true"
           className="pointer-events-none absolute top-0 right-0 left-0 h-0.5 overflow-hidden bg-primary/20"
         >
-          <div className="h-full w-1/2 animate-pulse bg-primary" />
+          <div aria-hidden="true" className="navigation-progress-segment" />
         </div>
       )}
 

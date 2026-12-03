@@ -601,6 +601,7 @@ export function FlatLedgerGrid({
       colMgr.setState({ ...colMgr.state, columnWidths: next });
     },
     manualPagination: true,
+    rowCount: rows.length,
   });
 
   if (rows.length === 0) {
@@ -979,6 +980,7 @@ function GroupSubTable({
       columnPinning: colMgr.columnPinning,
     },
     manualPagination: true,
+    rowCount: rows.length,
   });
 
   return (

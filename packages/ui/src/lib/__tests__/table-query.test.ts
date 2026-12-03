@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
+  filterRowsByQuery,
   matchesFilterValue,
   parseSearchQuery,
   resolveDatePresetRange,
@@ -514,6 +515,122 @@ describe("parseSearchQuery — 65 table-driven cases (B3)", () => {
 });
 
 describe("matchesFilterValue & resolveDatePresetRange (B2)", () => {
+  it("parses schema-backed enum, numeric, and free-text field modifiers", () => {
+    const parsed = parseSearchQuery(
+      'group:"Sundry Debtors" price:>₹1,250 qty:1..8 name:=Bearing urgent',
+      [
+        { id: "group", label: "Group", type: "enum" },
+        { id: "price", label: "Price", type: "money" },
+        { id: "qty", label: "Quantity", type: "number" },
+        { id: "name", label: "Name", type: "text" },
+      ],
+    );
+
+    assert.equal(parsed.freeText, "urgent");
+    assert.deepEqual(
+      parsed.tokens.map(
+        ({ raw, key, operator, value, valueTo, negated }) => ({
+          raw,
+          key,
+          operator,
+          value,
+          ...(valueTo === undefined ? {} : { valueTo }),
+          negated,
+        }),
+      ),
+      [
+        {
+          raw: 'group:"Sundry Debtors"',
+          key: "group",
+          operator: "is",
+          value: "sundry debtors",
+          negated: false,
+        },
+        {
+          raw: "price:>₹1,250",
+          key: "price",
+          operator: "gt",
+          value: "1250",
+          negated: false,
+        },
+        {
+          raw: "qty:1..8",
+          key: "qty",
+          operator: "between",
+          value: "1",
+          valueTo: "8",
+          negated: false,
+        },
+        {
+          raw: "name:=Bearing",
+          key: "name",
+          operator: "equals",
+          value: "Bearing",
+          negated: false,
+        },
+      ],
+    );
+  });
+
+  it("keeps unknown field modifiers as global search text", () => {
+    assert.deepEqual(
+      parseSearchQuery("missing:value", [
+        { id: "name", label: "Name", type: "text" },
+      ]),
+      { tokens: [], freeText: "missing:value" },
+    );
+  });
+
+  it("searches all declared fields and applies query tokens as filters", () => {
+    const rows = [
+      {
+        id: "bearing",
+        name: "Brass bearing",
+        notes: "In stock",
+        group: "Sundry Debtors",
+        price: "1500.00",
+      },
+      {
+        id: "washer",
+        name: "Brass washer",
+        notes: "Out of stock",
+        group: "Hardware",
+        price: "100.00",
+      },
+    ];
+    const fields = [
+      { id: "name", label: "Name", type: "text" as const },
+      { id: "notes", label: "Notes", type: "text" as const },
+      { id: "group", label: "Group", type: "enum" as const },
+      { id: "price", label: "Price", type: "money" as const },
+    ];
+    const getFieldValue = (row: (typeof rows)[number], fieldId: string) => {
+      switch (fieldId) {
+        case "name":
+          return row.name;
+        case "notes":
+          return row.notes;
+        case "group":
+          return row.group;
+        case "price":
+          return row.price;
+        default:
+          return "";
+      }
+    };
+
+    assert.deepEqual(
+      filterRowsByQuery(
+        rows,
+        'bearing stock group:"Sundry Debtors" price:>1000',
+        fields,
+        [],
+        getFieldValue,
+      ).map((row) => row.id),
+      ["bearing"],
+    );
+  });
+
   it("evaluates money comparisons via Decimal.js accurately", () => {
     const fGt: ActiveFilter = {
       fieldId: "amount",

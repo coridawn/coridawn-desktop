@@ -44,28 +44,44 @@ export function RecordDataGrid<TData extends object>({
     columns,
     getRowId: (row, index) => getRowId(row, index),
     manualPagination: !paginate,
+    rowCount: paginate ? undefined : data.length,
   });
 
   return (
-    <DataGrid
-      table={table}
-      recordCount={data.length}
-      isLoading={isLoading}
-      emptyMessage={emptyMessage}
-      onRowClick={onRowClick}
-      className={className}
-      tableLayout={{
-        ...RECORD_TABLE_LAYOUT,
-        columnsResizable: false,
-        columnsVisibility: false,
-      }}
-    >
-      <DataGridContainer>
-        <DataGridScrollArea>
-          <DataGridTable />
-        </DataGridScrollArea>
-        {paginate && data.length > 0 && <DataGridPagination />}
-      </DataGridContainer>
-    </DataGrid>
+    <div className="flex flex-col gap-2">
+      {!isLoading && (
+        <p
+          data-slot="record-data-grid-count"
+          aria-live="polite"
+          aria-atomic="true"
+          className="text-xs text-muted-foreground"
+        >
+          <span className="font-medium tabular-nums text-foreground">
+            {data.length.toLocaleString()}
+          </span>{" "}
+          {data.length === 1 ? "record" : "records"}
+        </p>
+      )}
+      <DataGrid
+        table={table}
+        recordCount={data.length}
+        isLoading={isLoading}
+        emptyMessage={emptyMessage}
+        onRowClick={onRowClick}
+        className={className}
+        tableLayout={{
+          ...RECORD_TABLE_LAYOUT,
+          columnsResizable: false,
+          columnsVisibility: false,
+        }}
+      >
+        <DataGridContainer>
+          <DataGridScrollArea>
+            <DataGridTable />
+          </DataGridScrollArea>
+          {paginate && data.length > 0 && <DataGridPagination />}
+        </DataGridContainer>
+      </DataGrid>
+    </div>
   );
 }
