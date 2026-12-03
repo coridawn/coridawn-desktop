@@ -68,6 +68,7 @@ export function CpcAnalysisDefaultsSection({
   const shell = useOptionalShell();
   const cpcEnabled = forceEnabled ?? shell?.cpcEnabled ?? false;
   const [lists, setLists] = React.useState<CpcMasterLists | null>(null);
+  const [aiPcFilled, setAiPcFilled] = React.useState(false);
 
   React.useEffect(() => {
     if (!cpcEnabled) return;
@@ -91,6 +92,18 @@ export function CpcAnalysisDefaultsSection({
 
   const ccItems = lists?.costCentres ?? [];
   const pcItems = lists?.profitCentres.filter((p) => !p.isSystem) ?? [];
+  const selectedCc = defaultCostCentreId
+    ? ccItems.find((c) => c.id === defaultCostCentreId)
+    : undefined;
+  const cascadedPcSuggestion =
+    selectedCc?.defaultProfitCentreId &&
+    pcItems.some((p) => p.id === selectedCc.defaultProfitCentreId)
+      ? {
+          id: selectedCc.defaultProfitCentreId,
+          confidenceLabel: "Linked",
+          reason: `Default profit centre for "${selectedCc.name}"`,
+        }
+      : null;
 
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/30 p-3">
@@ -195,7 +208,17 @@ export function CpcAnalysisDefaultsSection({
           <CostCentrePicker
             costCentres={ccItems}
             value={defaultCostCentreId}
-            onChange={(id) => onDefaultCostCentreChange(id)}
+            onChange={(id, item) => {
+              onDefaultCostCentreChange(id);
+              if (
+                item?.defaultProfitCentreId &&
+                (!defaultProfitCentreId || aiPcFilled) &&
+                pcItems.some((p) => p.id === item.defaultProfitCentreId)
+              ) {
+                onDefaultProfitCentreChange(item.defaultProfitCentreId);
+                setAiPcFilled(true);
+              }
+            }}
             placeholder="None (derive on entry)"
             allowClear
             ariaLabel="Default cost centre"
@@ -206,7 +229,12 @@ export function CpcAnalysisDefaultsSection({
           <ProfitCentrePicker
             profitCentres={pcItems}
             value={defaultProfitCentreId}
-            onChange={(id) => onDefaultProfitCentreChange(id)}
+            aiSuggested={aiPcFilled}
+            suggested={cascadedPcSuggestion}
+            onChange={(id) => {
+              setAiPcFilled(false);
+              onDefaultProfitCentreChange(id);
+            }}
             placeholder="None (derive on entry)"
             allowClear
             ariaLabel="Default profit centre"

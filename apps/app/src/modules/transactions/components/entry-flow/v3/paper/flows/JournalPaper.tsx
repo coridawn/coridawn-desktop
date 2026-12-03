@@ -273,6 +273,26 @@ export function JournalPaper({
                         }
                         profitCentreId={line.profitCentreId ?? null}
                         allocations={line.costCentreAllocations ?? []}
+                        suggestedCostCentreId={
+                          cpcContext.lineSuggestions?.[`journal-${idx}`]
+                            ?.suggestedCostCentreId
+                        }
+                        suggestedCostCentreName={
+                          cpcContext.lineSuggestions?.[`journal-${idx}`]
+                            ?.suggestedCostCentreName
+                        }
+                        suggestedProfitCentreId={
+                          cpcContext.lineSuggestions?.[`journal-${idx}`]
+                            ?.suggestedProfitCentreId
+                        }
+                        suggestedProfitCentreName={
+                          cpcContext.lineSuggestions?.[`journal-${idx}`]
+                            ?.suggestedProfitCentreName
+                        }
+                        suggestionLabel={
+                          cpcContext.lineSuggestions?.[`journal-${idx}`]
+                            ?.suggestionLabel
+                        }
                         onApply={({ profitCentreId, allocations }) =>
                           handleUpdateLine(idx, {
                             profitCentreId,

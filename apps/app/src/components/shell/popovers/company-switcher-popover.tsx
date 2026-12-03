@@ -339,7 +339,7 @@ export function CompanySwitcherPopover({
         align="start"
         side={mode === "rail" ? "right" : "bottom"}
         sideOffset={8}
-        className="w-72 max-w-popover-mobile rounded-2xl border border-border bg-surface p-1 gap-y-0 text-foreground shadow-dialog"
+        className="w-72 max-w-popover-mobile rounded-2xl bg-surface p-1 gap-y-0 text-foreground shadow-dialog"
       >
         {/* Company rows */}
         <div className="overflow-y-auto space-y-0.5">

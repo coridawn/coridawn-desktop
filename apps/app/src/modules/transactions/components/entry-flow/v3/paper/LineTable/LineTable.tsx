@@ -434,6 +434,26 @@ export function LineTable({
                         }
                         profitCentreId={line.profitCentreId ?? null}
                         allocations={line.costCentreAllocations ?? []}
+                        suggestedCostCentreId={
+                          cpcContext.lineSuggestions?.[line.key]
+                            ?.suggestedCostCentreId
+                        }
+                        suggestedCostCentreName={
+                          cpcContext.lineSuggestions?.[line.key]
+                            ?.suggestedCostCentreName
+                        }
+                        suggestedProfitCentreId={
+                          cpcContext.lineSuggestions?.[line.key]
+                            ?.suggestedProfitCentreId
+                        }
+                        suggestedProfitCentreName={
+                          cpcContext.lineSuggestions?.[line.key]
+                            ?.suggestedProfitCentreName
+                        }
+                        suggestionLabel={
+                          cpcContext.lineSuggestions?.[line.key]
+                            ?.suggestionLabel
+                        }
                         onApply={({ profitCentreId, allocations }) =>
                           handleUpdateLine(idx, {
                             profitCentreId,
@@ -946,6 +966,26 @@ export function LineTable({
                         }
                         profitCentreId={line.profitCentreId ?? null}
                         allocations={line.costCentreAllocations ?? []}
+                        suggestedCostCentreId={
+                          cpcContext.lineSuggestions?.[line.key]
+                            ?.suggestedCostCentreId
+                        }
+                        suggestedCostCentreName={
+                          cpcContext.lineSuggestions?.[line.key]
+                            ?.suggestedCostCentreName
+                        }
+                        suggestedProfitCentreId={
+                          cpcContext.lineSuggestions?.[line.key]
+                            ?.suggestedProfitCentreId
+                        }
+                        suggestedProfitCentreName={
+                          cpcContext.lineSuggestions?.[line.key]
+                            ?.suggestedProfitCentreName
+                        }
+                        suggestionLabel={
+                          cpcContext.lineSuggestions?.[line.key]
+                            ?.suggestionLabel
+                        }
                         onApply={({ profitCentreId, allocations }) =>
                           handleUpdateLine(idx, {
                             profitCentreId,

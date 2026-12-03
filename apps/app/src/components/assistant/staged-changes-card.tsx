@@ -62,7 +62,7 @@ export function StagedChangesCard({
   return (
     <Card
       data-testid="copilot-staged-changes-card"
-      className="gap-2.5 border-ai/30 bg-card p-3"
+      className="gap-2.5 bg-card p-3"
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">

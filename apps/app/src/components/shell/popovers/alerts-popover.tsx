@@ -268,7 +268,7 @@ export function AlertsPopover({
         align="end"
         side={side}
         sideOffset={8}
-        className="w-95 max-w-popover-mobile rounded-2xl border border-border bg-surface p-0 text-foreground shadow-dialog"
+        className="w-95 max-w-popover-mobile rounded-2xl bg-surface p-0 text-foreground shadow-dialog"
       >
         {/* Header */}
         <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">

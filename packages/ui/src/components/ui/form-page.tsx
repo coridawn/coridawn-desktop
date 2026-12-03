@@ -138,7 +138,7 @@ export function FormPageHeader({
 
   const rightCluster =
     actions || (showPrimaryAction && primaryAction) || prevNext ? (
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5 md:flex-nowrap md:shrink-0 md:whitespace-nowrap">
         {actions}
         {showPrimaryAction ? primaryAction : null}
         {prevNext ? <TopBarPrevNextStepper {...prevNext} /> : null}

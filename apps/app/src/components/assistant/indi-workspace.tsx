@@ -828,7 +828,7 @@ export function IndiWorkspace({
       />
 
       {isDragging && (
-        <div className="absolute inset-3 z-40 flex flex-col items-center justify-center rounded-frame border border-primary/40 bg-card/95 p-6 text-center shadow-popover">
+        <div className="absolute inset-3 z-40 flex flex-col items-center justify-center rounded-frame bg-card/95 p-6 text-center shadow-popover">
           <UploadIcon className="mb-2 size-7 text-primary" aria-hidden="true" />
           <p className="text-sm font-semibold text-foreground">
             Drop file to attach

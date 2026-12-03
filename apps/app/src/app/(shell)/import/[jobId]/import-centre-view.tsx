@@ -30,7 +30,7 @@ import {
   rollbackImportJobAction,
 } from "../actions";
 import type { AccountGroupRow } from "@indisoftpro/services/accounts";
-import { AccountGroupPicker } from "@/components/patterns/account-group-picker";
+import { AccountGroupCombobox } from "@/components/patterns/account-group-combobox";
 import {
   Progress,
   ProgressIndicator,
@@ -540,7 +540,7 @@ export function ImportCentreView({
             <div className="flex flex-wrap items-center gap-2">
               {needsGroupPicker && canRun && (
                 <div className="w-64">
-                  <AccountGroupPicker
+                  <AccountGroupCombobox
                     groups={accountGroups}
                     value=""
                     placeholder="Assign group & stage…"

@@ -3,6 +3,7 @@
 import * as React from "react";
 import {
   HierarchicalCombobox,
+  type HierarchicalLeafContext,
   type HierarchicalOption,
 } from "@indisoftpro/ui/components/ui/hierarchical-combobox";
 import { EntityCombobox, type ComboboxOption } from "./entity-combobox";
@@ -13,8 +14,13 @@ export interface GodownOption {
   location?: string | null;
   allowDirectStock?: boolean;
   isActive?: boolean;
+  isDefault?: boolean;
   parentId?: string | null;
   hierarchyPath?: string | null;
+  stateCode?: string | null;
+  city?: string | null;
+  defaultCostCentreId?: string | null;
+  defaultProfitCentreId?: string | null;
 }
 
 export interface GodownPickerProps {
@@ -28,6 +34,13 @@ export interface GodownPickerProps {
   disabled?: boolean;
   invalid?: boolean;
   aiSuggested?: boolean;
+  suggested?: {
+    id: string;
+    confidenceLabel?: string;
+    reason?: string;
+  } | null;
+  leavesOnly?: boolean;
+  leafContext?: HierarchicalLeafContext;
   onCreateNew?: (initialText: string) => void;
   size?: "xs" | "sm" | "md" | "lg";
   className?: string;
@@ -35,7 +48,10 @@ export interface GodownPickerProps {
 
 function buildGodownTree(
   godowns: readonly GodownOption[],
-): HierarchicalOption<GodownOption>[] {
+): {
+  options: HierarchicalOption<GodownOption>[];
+  hasContainerOnlyBranches: boolean;
+} {
   const byParent = new Map<string, GodownOption[]>();
   const idSet = new Set(godowns.map((g) => g.id));
   const roots: GodownOption[] = [];
@@ -51,6 +67,8 @@ function buildGodownTree(
     }
   }
 
+  let allParentsContainerOnly = true;
+  let sawParent = false;
   const visited = new Set<string>();
   const toNode = (g: GodownOption): HierarchicalOption<GodownOption> => {
     visited.add(g.id);
@@ -59,21 +77,32 @@ function buildGodownTree(
     );
     const children = childRows.map(toNode);
     const isContainer = g.allowDirectStock === false;
+    if (children.length > 0) {
+      sawParent = true;
+      if (!isContainer) allParentsContainerOnly = false;
+    }
     return {
       id: g.id,
       label: g.name,
       description:
         isContainer && children.length > 0
           ? "Group / Container"
-          : (g.location ?? g.hierarchyPath ?? undefined),
-      // Keep branches expandable when they have children; selectableBranches={false} blocks picking branches.
+          : (g.location ?? g.city ?? g.hierarchyPath ?? undefined),
+      keywords: [g.city, g.location, g.stateCode].filter((v): v is string =>
+        Boolean(v && v.trim()),
+      ),
       disabled: children.length === 0 && isContainer,
+      disabledReason:
+        children.length === 0 && isContainer ? "Container only" : undefined,
       data: g,
       children: children.length > 0 ? children : undefined,
     };
   };
 
-  return roots.map(toNode);
+  return {
+    options: roots.map(toNode),
+    hasContainerOnlyBranches: sawParent && allParentsContainerOnly,
+  };
 }
 
 export function GodownPicker({
@@ -87,6 +116,9 @@ export function GodownPicker({
   disabled = false,
   invalid = false,
   aiSuggested = false,
+  suggested = null,
+  leavesOnly,
+  leafContext = "path",
   onCreateNew,
   size,
   className,
@@ -104,8 +136,11 @@ export function GodownPicker({
     [activeGodowns],
   );
 
-  const treeOptions = React.useMemo(
-    () => (hasHierarchy ? buildGodownTree(activeGodowns) : []),
+  const { options: treeOptions, hasContainerOnlyBranches } = React.useMemo(
+    () =>
+      hasHierarchy
+        ? buildGodownTree(activeGodowns)
+        : { options: [], hasContainerOnlyBranches: false },
     [hasHierarchy, activeGodowns],
   );
 
@@ -116,24 +151,38 @@ export function GodownPicker({
         .map((g) => ({
           id: g.id,
           label: g.name,
-          subtitle: g.location ?? null,
+          subtitle: g.location ?? g.city ?? null,
           meta: g,
         })),
     [activeGodowns, value],
   );
 
   if (hasHierarchy) {
+    const useLeavesOnly = leavesOnly ?? hasContainerOnlyBranches;
     return (
       <HierarchicalCombobox<GodownOption>
         id={id}
         aria-label="Select godown"
         options={treeOptions}
         value={value ?? null}
+        leavesOnly={useLeavesOnly}
+        leafContext={leafContext}
+        leafLayout="inline"
         selectableBranches={false}
         clearable={allowClear}
         placeholder={placeholder}
         searchPlaceholder="Search godowns…"
         emptyText="No direct-stock godowns found"
+        rootLabel="godowns"
+        suggestion={
+          suggested
+            ? {
+                id: suggested.id,
+                badgeLabel: suggested.confidenceLabel ?? "AI",
+                reason: suggested.reason,
+              }
+            : null
+        }
         onValueChange={(nextId, opt) =>
           onValueChange(nextId ?? "", opt?.data ?? null)
         }

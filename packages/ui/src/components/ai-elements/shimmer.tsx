@@ -45,7 +45,7 @@ export function WorkingGradientCard({
       role="status"
       aria-live="polite"
       className={cn(
-        "relative overflow-hidden border border-border/60 p-0",
+        "relative overflow-hidden p-0",
         className,
       )}
     >

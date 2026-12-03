@@ -75,10 +75,10 @@ import { useDuplicateCheck } from "@/components/duplicates/use-duplicate-check";
 import { useAiFormAutofill } from "@/hooks/use-ai-form-autofill";
 import { CpcAnalysisDefaultsSection } from "@/components/patterns/cpc-defaults-fields";
 import {
-  AccountGroupPicker,
+  AccountGroupCombobox,
   natureBadgeVariant,
   natureLabel,
-} from "@/components/patterns/account-group-picker";
+} from "@/components/patterns/account-group-combobox";
 import { describeLedgerPickerAvailability } from "@/lib/accounting/ledger-eligibility";
 import {
   archiveAccountGroupAction,
@@ -1553,7 +1553,7 @@ export function AccountsScreen({
           <div className="flex flex-col gap-4 p-6 pt-2">
             <div className="flex flex-col gap-1.5">
               <Label>Target parent group</Label>
-              <AccountGroupPicker
+              <AccountGroupCombobox
                 groups={activeGroups}
                 value={moveTargetParentId}
                 excludedGroupIds={
@@ -1867,7 +1867,7 @@ function GroupDialog({
           {!group && (
             <div className="flex flex-col gap-1.5">
               <Label>Parent group</Label>
-              <AccountGroupPicker
+              <AccountGroupCombobox
                 groups={groups}
                 value={parentId}
                 allowCreateGroup={false}
@@ -2225,7 +2225,7 @@ function LedgerDialog({
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="ledger-group-picker">Account group *</Label>
-            <AccountGroupPicker
+            <AccountGroupCombobox
               id="ledger-group-picker"
               groups={groups}
               value={groupId}

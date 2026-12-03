@@ -38,7 +38,7 @@ import {
 import {
   natureBadgeVariant,
   natureLabel,
-} from "@/components/patterns/account-group-picker";
+} from "@/components/patterns/account-group-combobox";
 import { cn } from "@indisoftpro/ui/lib/utils";
 
 type FlatTreeRow =

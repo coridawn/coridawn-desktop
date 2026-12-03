@@ -92,6 +92,9 @@ export type StockItemOption = {
   trackExpiry?: boolean;
   shelfLifeDays?: number | null;
   defaultGodownId?: string | null;
+  stockGroupId?: string | null;
+  defaultCostCentreId?: string | null;
+  defaultProfitCentreId?: string | null;
   isSerialWise?: boolean;
   currentStock: string;
   isActive: boolean;
@@ -102,8 +105,13 @@ type GodownOption = {
   name: string;
   allowDirectStock?: boolean;
   isActive?: boolean;
+  isDefault?: boolean;
   parentId?: string | null;
   hierarchyPath?: string | null;
+  stateCode?: string | null;
+  city?: string | null;
+  defaultCostCentreId?: string | null;
+  defaultProfitCentreId?: string | null;
 };
 export type UnitOption = {
   id: string;
@@ -119,6 +127,8 @@ export type QuickStockGroupOption = {
   defaultGstTaxability: string | null;
   defaultGstRate: string | null;
   defaultValuationMethod: string | null;
+  defaultCostCentreId?: string | null;
+  defaultProfitCentreId?: string | null;
 };
 export type QuickStockCategoryOption = {
   id: string;
@@ -651,6 +661,9 @@ export async function getInventoryMastersAction(
         trackExpiry: boolean;
         shelfLifeDays: number | null;
         defaultGodownId: string | null;
+        stockGroupId: string | null;
+        defaultCostCentreId: string | null;
+        defaultProfitCentreId: string | null;
         isSerialWise: boolean;
         currentStock: string;
         isActive: boolean;
@@ -677,6 +690,9 @@ export async function getInventoryMastersAction(
           COALESCE(i.track_expiry, false) AS "trackExpiry",
           i.shelf_life_days AS "shelfLifeDays",
           i.default_godown_id::text AS "defaultGodownId",
+          i.stock_group_id::text AS "stockGroupId",
+          i.default_cost_centre_id::text AS "defaultCostCentreId",
+          i.default_profit_centre_id::text AS "defaultProfitCentreId",
           COALESCE(i.is_serial_wise, false) AS "isSerialWise",
           i.is_active AS "isActive",
           i.reorder_level::text AS "reorderLevel",
@@ -720,6 +736,9 @@ export async function getInventoryMastersAction(
         trackExpiry: r.trackExpiry,
         shelfLifeDays: r.shelfLifeDays ?? null,
         defaultGodownId: r.defaultGodownId ?? null,
+        stockGroupId: r.stockGroupId ?? null,
+        defaultCostCentreId: r.defaultCostCentreId ?? null,
+        defaultProfitCentreId: r.defaultProfitCentreId ?? null,
         isSerialWise: r.isSerialWise,
         currentStock:
           r.itemType === "service" ? "0.0000" : r.currentStock || "0.0000",
@@ -742,8 +761,13 @@ export async function getInventoryMastersAction(
             name: schema.godown.name,
             allowDirectStock: schema.godown.allowDirectStock,
             isActive: schema.godown.isActive,
+            isDefault: schema.godown.isDefault,
             parentId: schema.godown.parentId,
             hierarchyPath: schema.godown.hierarchyPath,
+            stateCode: schema.godown.stateCode,
+            city: schema.godown.city,
+            defaultCostCentreId: schema.godown.defaultCostCentreId,
+            defaultProfitCentreId: schema.godown.defaultProfitCentreId,
           })
           .from(schema.godown)
           .where(eq(schema.godown.companyId, companyId)),
@@ -765,6 +789,8 @@ export async function getInventoryMastersAction(
             defaultGstTaxability: schema.stockGroup.defaultGstTaxability,
             defaultGstRate: schema.stockGroup.defaultGstRate,
             defaultValuationMethod: schema.stockGroup.defaultValuationMethod,
+            defaultCostCentreId: schema.stockGroup.defaultCostCentreId,
+            defaultProfitCentreId: schema.stockGroup.defaultProfitCentreId,
           })
           .from(schema.stockGroup)
           .where(eq(schema.stockGroup.companyId, companyId)),

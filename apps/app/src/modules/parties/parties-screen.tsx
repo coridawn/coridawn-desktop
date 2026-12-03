@@ -23,7 +23,7 @@ import type {
   PartyRow,
   PartySide,
 } from "@indisoftpro/services/parties";
-import { AccountGroupPicker } from "@/components/patterns/account-group-picker";
+import { AccountGroupCombobox } from "@/components/patterns/account-group-combobox";
 import { EntityCombobox } from "@/components/patterns/entity-combobox";
 import { IndianStateCombobox } from "@/components/patterns/indian-state-combobox";
 import { UniversalImportDialog } from "@/components/import/universal-import-dialog";
@@ -1050,7 +1050,7 @@ export function PartiesScreen({
           {accountGroups.length > 0 && (
             <div className="flex flex-wrap items-center gap-2">
               <div className="w-44">
-                <AccountGroupPicker
+                <AccountGroupCombobox
                   groups={accountGroups}
                   value={groupFilterId}
                   allowAllOption
@@ -1808,7 +1808,7 @@ export function EditPartyDialog({
 
               {accountGroups.length > 0 && (
                 <Row label="Account classification" id="party-classification">
-                  <AccountGroupPicker
+                  <AccountGroupCombobox
                     id="party-classification"
                     groups={accountGroups}
                     value={form.groupId ?? defaultGroupForSide(formSide)}
@@ -1830,7 +1830,7 @@ export function EditPartyDialog({
 
           {party && accountGroups.length > 0 && (
             <Row label="Account classification" id="party-classification-edit">
-              <AccountGroupPicker
+              <AccountGroupCombobox
                 id="party-classification-edit"
                 groups={accountGroups}
                 value={form.groupId ?? defaultGroupForSide(formSide)}

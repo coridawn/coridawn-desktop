@@ -60,6 +60,10 @@ export type ProcurementMastersBundle = {
     gstin: string | null;
     stateCode: string | null;
     creditPeriodDays: number | null;
+    defaultCostCentreId?: string | null;
+    defaultProfitCentreId?: string | null;
+    groupDefaultCostCentreId?: string | null;
+    groupDefaultProfitCentreId?: string | null;
   }>;
   stockItems: Array<{
     id: string;
@@ -74,14 +78,21 @@ export type ProcurementMastersBundle = {
     trackExpiry: boolean;
     shelfLifeDays: number | null;
     defaultGodownId: string | null;
+    defaultCostCentreId?: string | null;
+    defaultProfitCentreId?: string | null;
   }>;
   godowns: Array<{
     id: string;
     name: string;
     allowDirectStock: boolean;
     isActive: boolean;
+    isDefault?: boolean;
     parentId: string | null;
     hierarchyPath: string | null;
+    stateCode?: string | null;
+    city?: string | null;
+    defaultCostCentreId?: string | null;
+    defaultProfitCentreId?: string | null;
   }>;
   settings: ProcurementSettings;
 };
@@ -105,6 +116,10 @@ export async function getProcurementMastersAction(): Promise<
         gstin: a.gstin,
         stateCode: a.stateCode,
         creditPeriodDays: a.creditPeriodDays,
+        defaultCostCentreId: a.defaultCostCentreId ?? null,
+        defaultProfitCentreId: a.defaultProfitCentreId ?? null,
+        groupDefaultCostCentreId: a.groupDefaultCostCentreId ?? null,
+        groupDefaultProfitCentreId: a.groupDefaultProfitCentreId ?? null,
       }));
     return {
       companyStateCode: tenant.stateCode ?? null,
@@ -123,14 +138,21 @@ export async function getProcurementMastersAction(): Promise<
         trackExpiry: Boolean(i.trackExpiry),
         shelfLifeDays: i.shelfLifeDays ?? null,
         defaultGodownId: i.defaultGodownId ?? null,
+        defaultCostCentreId: i.defaultCostCentreId ?? null,
+        defaultProfitCentreId: i.defaultProfitCentreId ?? null,
       })),
       godowns: godowns.map((g) => ({
         id: g.id,
         name: g.name,
         allowDirectStock: g.allowDirectStock !== false,
         isActive: g.isActive !== false,
+        isDefault: Boolean(g.isDefault),
         parentId: g.parentId ?? null,
         hierarchyPath: g.hierarchyPath ?? g.fullPath ?? null,
+        stateCode: g.stateCode ?? null,
+        city: g.city ?? null,
+        defaultCostCentreId: g.defaultCostCentreId ?? null,
+        defaultProfitCentreId: g.defaultProfitCentreId ?? null,
       })),
       settings,
     };

@@ -450,7 +450,7 @@ export function SidekickPal() {
       {expanded && (
         <div
           data-testid="sidekick-pal-card"
-          className="w-80 max-w-full rounded-xl border border-border bg-card p-3 shadow-lg transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+          className="w-80 max-w-full rounded-xl bg-card p-3 shadow-lg transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
         >
           <div className="flex items-center justify-between gap-2 pb-2">
             <div className="flex items-center gap-1.5">

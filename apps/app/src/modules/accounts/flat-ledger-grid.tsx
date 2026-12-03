@@ -54,7 +54,7 @@ import {
 import {
   natureBadgeVariant,
   natureLabel,
-} from "@/components/patterns/account-group-picker";
+} from "@/components/patterns/account-group-combobox";
 
 export type FlatLedgerEntry = {
   ledger: LedgerRow;

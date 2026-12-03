@@ -27,7 +27,7 @@ export function TodoPlanCard({ plan, className }: TodoPlanCardProps) {
     <div
       data-testid="copilot-todo-plan-card"
       className={cn(
-        "shrink-0 overflow-hidden rounded-card border border-ai/25 bg-card shadow-sm transition-colors",
+        "shrink-0 overflow-hidden rounded-card bg-card shadow-sm transition-colors",
         className,
       )}
     >

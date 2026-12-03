@@ -144,7 +144,7 @@ function RailFlyoutItem({
         sideOffset={16}
         onMouseEnter={handleEnter}
         onMouseLeave={handleLeave}
-        className="w-56 rounded-xl border border-shell-border bg-shell-bg p-1.5 text-shell-text shadow-dialog"
+        className="w-56 rounded-xl bg-shell-bg p-1.5 text-shell-text shadow-dialog"
       >
         <div className="flex items-center justify-between px-2.5 py-1.5">
           <span className="text-xs font-semibold text-chrome-fg">
@@ -303,7 +303,7 @@ function RailStarredFlyout({
         sideOffset={16}
         onMouseEnter={handleEnter}
         onMouseLeave={handleLeave}
-        className="w-60 rounded-xl border border-shell-border bg-shell-bg p-1.5 text-shell-text shadow-dialog"
+        className="w-60 rounded-xl bg-shell-bg p-1.5 text-shell-text shadow-dialog"
       >
         <div className="flex items-center justify-between px-2.5 py-1.5">
           <span className="text-xs font-semibold text-chrome-fg">Starred</span>

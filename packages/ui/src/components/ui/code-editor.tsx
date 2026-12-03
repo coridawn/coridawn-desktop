@@ -143,7 +143,7 @@ export function CodeEditor({
     <div
       data-slot="code-editor"
       className={cn(
-        "relative flex w-full min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card text-foreground shadow-sm",
+        "relative flex w-full min-w-0 flex-col overflow-hidden rounded-xl bg-card text-foreground shadow-sm",
         className,
       )}
       {...props}

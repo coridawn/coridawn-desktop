@@ -124,7 +124,7 @@ export function ActionBar({
       role="banner"
       aria-label="Studio action bar"
       className={cn(
-        "sticky top-0 z-40 flex h-14 w-full items-center justify-between bg-surface px-4 sm:px-6 shadow-section voucher-no-print",
+        "sticky top-0 z-40 flex h-12 w-full items-center justify-between bg-surface px-4 sm:px-6 shadow-section voucher-no-print",
         className,
       )}
     >
@@ -314,6 +314,7 @@ export function ActionBar({
                   loading={isPosting}
                   disabled={isPosting || !canPost}
                   className={cn(
+                    "-mr-0.5",
                     showPostOptions && "rounded-s-full rounded-e-none",
                   )}
                   aria-label={primaryActionLabel}
@@ -324,7 +325,7 @@ export function ActionBar({
             />
             <TooltipPopup>
               {canPost
-                ? (postTooltip ?? "Post entry to books (Ctrl Enter)")
+                ? (postTooltip ?? "Post entry to books (Ctrl + Enter)")
                 : "Fix review issues to post"}
             </TooltipPopup>
           </Tooltip>
@@ -339,7 +340,7 @@ export function ActionBar({
                     size="sm"
                     disabled={isPosting}
                     aria-label="More posting options"
-                    className="rounded-e-full rounded-s-none border-s border-primary-foreground/20 px-2"
+                    className="rounded-e-full rounded-s-none px-2"
                   >
                     <ChevronDownIcon className="size-4" />
                   </Button>

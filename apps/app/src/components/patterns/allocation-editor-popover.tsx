@@ -62,6 +62,14 @@ export interface LineAllocationDraft {
   shareBasis?: "amount" | "percent" | "equal" | "derived";
 }
 
+export interface CpcLineSuggestion {
+  suggestedCostCentreId?: string | null;
+  suggestedCostCentreName?: string | null;
+  suggestedProfitCentreId?: string | null;
+  suggestedProfitCentreName?: string | null;
+  suggestionLabel?: string | null;
+}
+
 export interface CpcEntryContext {
   enabled: boolean;
   postingDate?: string;
@@ -69,6 +77,7 @@ export interface CpcEntryContext {
   costCentres: CostCentreRow[];
   profitCentres: ProfitCentreRow[];
   settings: CpcSettings | null;
+  lineSuggestions?: Record<string, CpcLineSuggestion>;
   onCreateCostCentre?: React.ComponentProps<
     typeof CostCentrePicker
   >["onCreated"];
@@ -801,6 +810,15 @@ export function AllocationEditorPopover({
               <ProfitCentrePicker
                 profitCentres={profitCentres}
                 value={draftPcId}
+                suggested={
+                  suggestedProfitCentreId
+                    ? {
+                        id: suggestedProfitCentreId,
+                        confidenceLabel: "Suggested",
+                        reason: suggestionLabel ?? undefined,
+                      }
+                    : null
+                }
                 onChange={(id) => setDraftPcId(id)}
                 postingDate={postingDate}
                 allowClear
@@ -877,7 +895,16 @@ export function AllocationEditorPopover({
                         <CostCentrePicker
                           costCentres={costCentres}
                           value={row.costCentreId || null}
-                          onChange={(id) =>
+                          suggested={
+                            suggestedCostCentreId
+                              ? {
+                                  id: suggestedCostCentreId,
+                                  confidenceLabel: "Suggested",
+                                  reason: suggestionLabel ?? undefined,
+                                }
+                              : null
+                          }
+                          onChange={(id, pickedItem) => {
                             setCatState((prev) => ({
                               ...prev,
                               rows: prev.rows.map((r, i) =>
@@ -885,8 +912,14 @@ export function AllocationEditorPopover({
                                   ? { ...r, costCentreId: id ?? "" }
                                   : r,
                               ),
-                            }))
-                          }
+                            }));
+                            if (
+                              !draftPcId &&
+                              pickedItem?.defaultProfitCentreId
+                            ) {
+                              setDraftPcId(pickedItem.defaultProfitCentreId);
+                            }
+                          }}
                           postingDate={postingDate}
                           categoryId={
                             selectedCategoryId !== "primary"

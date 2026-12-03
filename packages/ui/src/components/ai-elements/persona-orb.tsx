@@ -18,9 +18,9 @@ export function PersonaOrb({
       data-slot="ai-persona-orb"
       data-state={state}
       className={cn(
-        "relative flex size-16 items-center justify-center rounded-full border border-border bg-card shadow-card transition-colors",
-        state === "listening" && "border-primary bg-primary/10",
-        state === "speaking" && "border-ai bg-ai/10",
+        "relative flex size-16 items-center justify-center rounded-full bg-card shadow-card transition-colors",
+        state === "listening" && "bg-primary/10",
+        state === "speaking" && "bg-ai/10",
         className,
       )}
     >

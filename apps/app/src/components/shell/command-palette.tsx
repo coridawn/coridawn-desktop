@@ -1040,7 +1040,7 @@ export function CommandPalette({
       <DialogPopup
         showCloseButton={false}
         bottomStickOnMobile={false}
-        className="fixed top-[12vh] left-1/2 flex max-h-palette w-palette-mobile max-w-160 -translate-x-1/2 translate-y-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface p-0 text-foreground shadow-dialog"
+        className="fixed top-[12vh] left-1/2 flex max-h-palette w-palette-mobile max-w-160 -translate-x-1/2 translate-y-0 flex-col overflow-hidden rounded-2xl bg-surface p-0 text-foreground shadow-dialog"
       >
         {/* Header search input */}
         <div className="flex min-h-11 shrink-0 items-center gap-2.5 border-b border-border px-3.5 py-2">
@@ -1119,7 +1119,7 @@ export function CommandPalette({
             <PopoverContent
               align="end"
               sideOffset={6}
-              className="w-52 rounded-xl border border-border bg-surface p-2 text-foreground shadow-dialog"
+              className="w-52 rounded-xl bg-surface p-2 text-foreground shadow-dialog"
             >
               <div className="px-2 py-1 text-xs font-medium text-muted-foreground">
                 Include result types

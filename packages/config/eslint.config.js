@@ -5,6 +5,9 @@ export default [
   // Rule fixtures intentionally contain the banned patterns.
   {
     files: ["eslint/__tests__/**"],
-    rules: { "indisoftpro/no-raw-design-tokens": "off" },
+    rules: {
+      "indisoftpro/no-raw-design-tokens": "off",
+      "indisoftpro/no-border-with-shadow": "off",
+    },
   },
 ];

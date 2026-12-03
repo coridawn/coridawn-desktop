@@ -200,7 +200,7 @@ export function QuietAchievementToast({
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-16 right-5 z-30 rounded-lg border border-border bg-card px-3 py-2 text-xs font-medium text-foreground shadow-sm transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+      className="fixed bottom-16 right-5 z-30 rounded-lg bg-card px-3 py-2 text-xs font-medium text-foreground shadow-sm transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
     >
       {label}
     </div>

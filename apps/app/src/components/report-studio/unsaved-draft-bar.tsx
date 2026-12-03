@@ -85,7 +85,7 @@ export function UnsavedDraftBar({
       {isDirty && (
         <div
           data-testid="sql-unsaved-bar"
-          className="fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-xl border border-border bg-card px-4 py-2.5 text-sm shadow-lg"
+          className="fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-xl bg-card px-4 py-2.5 text-sm shadow-lg"
         >
           <span className="font-medium">Unsaved changes</span>
           <div className="flex items-center gap-1.5">
