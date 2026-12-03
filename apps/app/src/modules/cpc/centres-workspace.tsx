@@ -57,6 +57,10 @@ import {
   UploadIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { Input } from "@indisoftpro/ui/components/ui/input";
+import {
+  HierarchicalCombobox,
+  buildHierarchicalOptions,
+} from "@indisoftpro/ui/components/ui/hierarchical-combobox";
 import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import {
@@ -1355,28 +1359,28 @@ export function CentresWorkspace({
 
             <div className="flex flex-col gap-1.5">
               <Label>Parent</Label>
-              <Select
-                value={formParentId || "__none__"}
-                onValueChange={(v) =>
-                  setFormParentId(v === "__none__" ? "" : (v ?? ""))
-                }
-              >
-                <SelectTrigger size="sm">
-                  <SelectValue placeholder="Top level" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__none__">Top level</SelectItem>
-                  {rows
+              <HierarchicalCombobox
+                clearable
+                options={buildHierarchicalOptions(
+                  rows
                     .filter(
                       (r) => !r.isSystem && r.id !== editingId && r.depth < 6,
                     )
-                    .map((r) => (
-                      <SelectItem key={r.id} value={r.id}>
-                        {r.fullPathLabel}
-                      </SelectItem>
-                    ))}
-                </SelectContent>
-              </Select>
+                    .map((r) => ({
+                      id: r.id,
+                      name: r.name,
+                      parentId: r.parentId,
+                      code: r.code,
+                      fullPath: r.fullPathLabel,
+                    })),
+                )}
+                placeholder="Top level"
+                searchPlaceholder="Search parent centre…"
+                showPathInTrigger
+                size="sm"
+                value={formParentId || null}
+                onValueChange={(nextId) => setFormParentId(nextId ?? "")}
+              />
             </div>
 
             {dimension === "cost_centre" && (

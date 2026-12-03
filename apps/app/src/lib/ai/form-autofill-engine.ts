@@ -55,6 +55,25 @@ export const formAutofillRequestSchema = z.object({
           }),
         )
         .optional(),
+      availableStockCategories: z
+        .array(
+          z.object({
+            id: z.string(),
+            name: z.string(),
+            parentId: z.string().nullable().optional(),
+          }),
+        )
+        .optional(),
+      availableGodowns: z
+        .array(
+          z.object({
+            id: z.string(),
+            name: z.string(),
+            allowDirectStock: z.boolean().optional(),
+            isDefault: z.boolean().optional(),
+          }),
+        )
+        .optional(),
       availableAccountGroups: z
         .array(
           z.object({
@@ -272,6 +291,55 @@ export function autofillFormDeterministic(
                 (UQC_DISPLAY_MAP[inferredUqc]?.symbol ?? "").toLowerCase(),
           );
           if (hit) proposed.unitId = hit.id;
+        }
+      }
+
+      // Match stockCategoryId against available categories using item name & CBIC category
+      const categories = req.context?.availableStockCategories ?? [];
+      if (categories.length > 0 && !proposed.stockCategoryId) {
+        const nameTokens = name
+          .toLowerCase()
+          .split(/[^a-z0-9]+/)
+          .filter((w) => w.length >= 4);
+        const catWords = (top?.category ?? "")
+          .toLowerCase()
+          .split(/[&,/\s]+/)
+          .filter((w) => w.length >= 4);
+        const matchedCat = categories.find((c) => {
+          const cLower = c.name.toLowerCase();
+          return (
+            nameTokens.some((w) => cLower.includes(w)) ||
+            catWords.some((w) => cLower.includes(w))
+          );
+        });
+        if (matchedCat) {
+          proposed.stockCategoryId = matchedCat.id;
+          reasons.push(`Category matched "${matchedCat.name}"`);
+        }
+      }
+
+      // Suggest defaultGodownId for physical stock items when unambiguous
+      const godowns = (req.context?.availableGodowns ?? []).filter(
+        (g) => g.allowDirectStock !== false,
+      );
+      if (
+        godowns.length > 0 &&
+        proposed.itemType !== "service" &&
+        !proposed.defaultGodownId
+      ) {
+        const nameLower = name.toLowerCase();
+        const namedHit = godowns.find((g) =>
+          g.name
+            .toLowerCase()
+            .split(/\s+/)
+            .some((tok) => tok.length >= 4 && nameLower.includes(tok)),
+        );
+        const defaultHit =
+          namedHit ??
+          godowns.find((g) => g.isDefault) ??
+          (godowns.length === 1 ? godowns[0] : undefined);
+        if (defaultHit) {
+          proposed.defaultGodownId = defaultHit.id;
         }
       }
     }

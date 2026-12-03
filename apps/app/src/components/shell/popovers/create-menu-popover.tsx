@@ -108,7 +108,7 @@ export function CreateMenuPopover({
         align="start"
         sideOffset={16}
         collisionPadding={12}
-        className="w-60 max-h-96 overflow-y-auto rounded-xl border border-shell-border bg-shell-bg p-1.5 text-shell-text shadow-dialog"
+        className="w-60 max-h-96 overflow-y-auto rounded-xl bg-shell-bg p-1.5 text-shell-text shadow-dialog"
       >
         <div className="flex flex-col gap-2">
           {grouped.map(([groupName, items]) => (

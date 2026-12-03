@@ -64,7 +64,7 @@ import {
   type SortSpec,
 } from "@indisoftpro/ui/lib/table-query";
 import type { AccountGroupRow } from "@indisoftpro/services/accounts";
-import { AccountGroupPicker } from "@/components/patterns/account-group-picker";
+import { AccountGroupCombobox } from "@/components/patterns/account-group-combobox";
 import {
   ColumnManager,
   usePersistedTableColumns,
@@ -869,12 +869,13 @@ export function EntriesGrid({
             {accountGroups.length > 0 && (
               <div className="flex flex-wrap items-center gap-2">
                 <div className="w-44">
-                  <AccountGroupPicker
+                  <AccountGroupCombobox
                     groups={accountGroups}
                     value={groupFilterId}
                     allowAllOption
                     allOptionLabel="All account groups"
                     allowCreateGroup={false}
+                    variant="pill"
                     ariaLabel="Filter transactions by account group"
                     onValueChange={(id) => setGroupFilterId(id)}
                   />

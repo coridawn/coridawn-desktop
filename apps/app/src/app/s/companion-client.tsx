@@ -898,7 +898,7 @@ export function CompanionClient({ initialToken }: { initialToken?: string }) {
       ) : null}
 
       {/* Edge-to-edge Viewfinder */}
-      <Card className="overflow-hidden border-border bg-foreground/95 p-0 text-background">
+      <Card className="overflow-hidden bg-foreground/95 p-0 text-background">
         <div
           className={
             fullscreenCamera

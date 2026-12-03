@@ -3,7 +3,10 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { ChevronDownIcon, ChevronUpIcon } from "@indisoftpro/ui/components/ui/icons";
+import {
+  ChevronDownIcon,
+  ChevronUpIcon,
+} from "@indisoftpro/ui/components/ui/icons";
 import {
   Tooltip,
   TooltipPopup,

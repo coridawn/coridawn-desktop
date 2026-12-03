@@ -34,12 +34,19 @@ import {
 } from "@/modules/procurement/purchase-bill-match-panel";
 import {
   useCpcEntryContext,
+  type CpcEntryContext,
+  type CpcLineSuggestion,
   type LineAllocationDraft,
 } from "@/components/patterns/allocation-editor-popover";
 import {
   CostCentrePicker,
   ProfitCentrePicker,
 } from "@/components/patterns/centre-picker";
+import {
+  suggestCpcForContext,
+  suggestGodownForContext,
+  suggestLedgerForLineContext,
+} from "@/lib/ai/smart-autofill";
 import type { ChargeMasterRow } from "@indisoftpro/services/charges";
 import { TDS_TCS_RULES } from "@indisoftpro/tax";
 import {
@@ -364,6 +371,12 @@ export function EntryFlowForm({
   const [defaultProfitCentreId, setDefaultProfitCentreId] = useState<
     string | null
   >(hydrated?.defaultProfitCentreId ?? null);
+  const userTouchedHeaderCcRef = useRef(Boolean(hydrated?.defaultCostCentreId));
+  const userTouchedHeaderPcRef = useRef(
+    Boolean(hydrated?.defaultProfitCentreId),
+  );
+  const [aiHeaderCc, setAiHeaderCc] = useState(false);
+  const [aiHeaderPc, setAiHeaderPc] = useState(false);
   const [businessProfileOpen, setBusinessProfileOpen] = useState(false);
   const [signatureModalOpen, setSignatureModalOpen] = useState(false);
   const [reference, setReference] = useState(
@@ -527,7 +540,10 @@ export function EntryFlowForm({
         const nextLine: FlowLine = {
           ...(firstBlankIdx >= 0
             ? prev[firstBlankIdx]!
-            : emptyLine(defaultLedger, `scan-${Date.now()}-${prev.length + 1}`)),
+            : emptyLine(
+                defaultLedger,
+                `scan-${Date.now()}-${prev.length + 1}`,
+              )),
           stockItemId: match.stockItemId,
           description: match.name,
           quantity: inc.toString(),
@@ -1079,6 +1095,380 @@ export function EntryFlowForm({
     [createdStockItems, stockItems],
   );
   const party = allParties.find((a) => a.id === partyAccountId) ?? null;
+
+  const activeHeaderGodown = useMemo(
+    () => godowns.find((g) => g.id === selectedGodownId) ?? defaultGodown,
+    [godowns, selectedGodownId, defaultGodown],
+  );
+
+  const primaryLineItemContext = useMemo(() => {
+    const firstWithItem = items.find((l) => Boolean(l.stockItemId));
+    if (!firstWithItem?.stockItemId) return { item: null, group: null };
+    const item =
+      allStockItems.find((s) => s.id === firstWithItem.stockItemId) ?? null;
+    const group =
+      item?.stockGroupId && stockGroups
+        ? (stockGroups.find((g) => g.id === item.stockGroupId) ?? null)
+        : null;
+    return { item, group };
+  }, [items, allStockItems, stockGroups]);
+
+  const headerCpcSuggestion = useMemo(() => {
+    if (!cpcContext?.enabled) {
+      return { costCentre: null, profitCentre: null };
+    }
+    return suggestCpcForContext({
+      flowType: flow.id,
+      postingDate: date,
+      costCentres: cpcContext.costCentres,
+      profitCentres: cpcContext.profitCentres,
+      selectedCostCentreId: defaultCostCentreId,
+      party,
+      godown: activeHeaderGodown,
+      stockItem: primaryLineItemContext.item,
+      stockGroup: primaryLineItemContext.group,
+      companyDefaultProfitCentreId:
+        cpcContext.settings?.defaultProfitCentreId ?? null,
+    });
+  }, [
+    cpcContext,
+    flow.id,
+    date,
+    defaultCostCentreId,
+    party,
+    activeHeaderGodown,
+    primaryLineItemContext,
+  ]);
+
+  useEffect(() => {
+    if (mode !== "create" || !cpcContext?.enabled) return;
+    if (
+      !userTouchedHeaderCcRef.current &&
+      headerCpcSuggestion.costCentre &&
+      headerCpcSuggestion.costCentre.id !== defaultCostCentreId &&
+      (!defaultCostCentreId || aiHeaderCc)
+    ) {
+      setDefaultCostCentreId(headerCpcSuggestion.costCentre.id);
+      setAiHeaderCc(true);
+    }
+    if (
+      !userTouchedHeaderPcRef.current &&
+      headerCpcSuggestion.profitCentre &&
+      headerCpcSuggestion.profitCentre.id !== defaultProfitCentreId &&
+      (!defaultProfitCentreId || aiHeaderPc)
+    ) {
+      setDefaultProfitCentreId(headerCpcSuggestion.profitCentre.id);
+      setAiHeaderPc(true);
+    }
+  }, [
+    mode,
+    cpcContext?.enabled,
+    headerCpcSuggestion,
+    defaultCostCentreId,
+    defaultProfitCentreId,
+    aiHeaderCc,
+    aiHeaderPc,
+  ]);
+
+  const cpcContextWithSuggestions = useMemo<CpcEntryContext | null>(() => {
+    if (!cpcContext) return null;
+    const lineSuggestions: Record<string, CpcLineSuggestion> = {};
+
+    for (const line of items) {
+      const item = line.stockItemId
+        ? (allStockItems.find((s) => s.id === line.stockItemId) ?? null)
+        : null;
+      const group =
+        item?.stockGroupId && stockGroups
+          ? (stockGroups.find((g) => g.id === item.stockGroupId) ?? null)
+          : null;
+      const lineGodown =
+        (line.godownId ? godowns.find((g) => g.id === line.godownId) : null) ??
+        activeHeaderGodown;
+      const lineLedger = line.accountId
+        ? (accounts.find((a) => a.id === line.accountId) ?? null)
+        : null;
+      const sug = suggestCpcForContext({
+        flowType: flow.id,
+        postingDate: date,
+        costCentres: cpcContext.costCentres,
+        profitCentres: cpcContext.profitCentres,
+        selectedCostCentreId:
+          line.costCentreAllocations?.[0]?.costCentreId ?? defaultCostCentreId,
+        party,
+        godown: lineGodown,
+        stockItem: item,
+        stockGroup: group,
+        ledger: lineLedger,
+        lineDescription: line.description,
+        documentDefaultCostCentreId: defaultCostCentreId,
+        documentDefaultProfitCentreId: defaultProfitCentreId,
+        companyDefaultProfitCentreId:
+          cpcContext.settings?.defaultProfitCentreId ?? null,
+      });
+      if (sug.costCentre || sug.profitCentre) {
+        lineSuggestions[line.key] = {
+          suggestedCostCentreId: sug.costCentre?.id ?? null,
+          suggestedCostCentreName: sug.costCentre?.name ?? null,
+          suggestedProfitCentreId: sug.profitCentre?.id ?? null,
+          suggestedProfitCentreName: sug.profitCentre?.name ?? null,
+          suggestionLabel:
+            sug.costCentre?.reason ?? sug.profitCentre?.reason ?? null,
+        };
+      }
+    }
+
+    journal.forEach((jLine, idx) => {
+      const ledger = jLine.accountId
+        ? (accounts.find((a) => a.id === jLine.accountId) ?? null)
+        : null;
+      const sug = suggestCpcForContext({
+        flowType: flow.id,
+        postingDate: date,
+        costCentres: cpcContext.costCentres,
+        profitCentres: cpcContext.profitCentres,
+        selectedCostCentreId:
+          jLine.costCentreAllocations?.[0]?.costCentreId ?? defaultCostCentreId,
+        party,
+        godown: activeHeaderGodown,
+        ledger,
+        documentDefaultCostCentreId: defaultCostCentreId,
+        documentDefaultProfitCentreId: defaultProfitCentreId,
+        companyDefaultProfitCentreId:
+          cpcContext.settings?.defaultProfitCentreId ?? null,
+      });
+      if (sug.costCentre || sug.profitCentre) {
+        lineSuggestions[`journal-${idx}`] = {
+          suggestedCostCentreId: sug.costCentre?.id ?? null,
+          suggestedCostCentreName: sug.costCentre?.name ?? null,
+          suggestedProfitCentreId: sug.profitCentre?.id ?? null,
+          suggestedProfitCentreName: sug.profitCentre?.name ?? null,
+          suggestionLabel:
+            sug.costCentre?.reason ?? sug.profitCentre?.reason ?? null,
+        };
+      }
+    });
+
+    return {
+      ...cpcContext,
+      lineSuggestions,
+    };
+  }, [
+    cpcContext,
+    items,
+    journal,
+    allStockItems,
+    stockGroups,
+    godowns,
+    activeHeaderGodown,
+    accounts,
+    flow.id,
+    date,
+    defaultCostCentreId,
+    defaultProfitCentreId,
+    party,
+  ]);
+
+  const handleSmartItemsChange = useCallback(
+    (nextLines: FlowLine[]) => {
+      const enriched = nextLines.map((line, idx) => {
+        const prevLine = items[idx];
+        const itemChanged =
+          line.stockItemId && line.stockItemId !== prevLine?.stockItemId;
+        const descChanged =
+          !line.stockItemId &&
+          line.description !== prevLine?.description &&
+          line.description.trim().length >= 3;
+        const godownChanged =
+          line.godownId && line.godownId !== prevLine?.godownId;
+
+        if (!itemChanged && !descChanged && !godownChanged) {
+          return line;
+        }
+
+        const item = line.stockItemId
+          ? (allStockItems.find((s) => s.id === line.stockItemId) ?? null)
+          : null;
+        const group =
+          item?.stockGroupId && stockGroups
+            ? (stockGroups.find((g) => g.id === item.stockGroupId) ?? null)
+            : null;
+
+        let nextGodownId = line.godownId;
+        if (itemChanged && !line.godownOverridden && !nextGodownId) {
+          const gSug = suggestGodownForContext({
+            godowns,
+            stockItem: item,
+            party,
+            headerGodownId: selectedGodownId,
+          });
+          if (gSug && gSug.confidence >= 0.84) {
+            nextGodownId = gSug.id;
+          }
+        }
+
+        let nextAccountId = line.accountId;
+        if (
+          (itemChanged || descChanged) &&
+          (!nextAccountId || nextAccountId === defaultLedger)
+        ) {
+          const lSug = suggestLedgerForLineContext({
+            flowType: flow.id,
+            stockItem: item,
+            description: line.description,
+            accounts,
+          });
+          if (lSug && lSug.confidence >= 0.85) {
+            nextAccountId = lSug.id;
+          }
+        }
+
+        let nextPcId = line.profitCentreId;
+        let nextAllocs = line.costCentreAllocations;
+        if (cpcContext?.enabled && (itemChanged || godownChanged)) {
+          const lineGodown =
+            (nextGodownId
+              ? godowns.find((g) => g.id === nextGodownId)
+              : null) ?? activeHeaderGodown;
+          const lineLedger = nextAccountId
+            ? (accounts.find((a) => a.id === nextAccountId) ?? null)
+            : null;
+          const cpcSug = suggestCpcForContext({
+            flowType: flow.id,
+            postingDate: date,
+            costCentres: cpcContext.costCentres,
+            profitCentres: cpcContext.profitCentres,
+            party,
+            godown: lineGodown,
+            stockItem: item,
+            stockGroup: group,
+            ledger: lineLedger,
+            lineDescription: line.description,
+            documentDefaultCostCentreId: defaultCostCentreId,
+            documentDefaultProfitCentreId: defaultProfitCentreId,
+          });
+          if (
+            (!nextAllocs || nextAllocs.length === 0) &&
+            cpcSug.costCentre &&
+            cpcSug.costCentre.confidence >= 0.88
+          ) {
+            nextAllocs = [
+              {
+                costCentreId: cpcSug.costCentre.id,
+                shareBasis: "derived",
+              },
+            ];
+          }
+          if (
+            !nextPcId &&
+            cpcSug.profitCentre &&
+            cpcSug.profitCentre.confidence >= 0.88
+          ) {
+            nextPcId = cpcSug.profitCentre.id;
+          }
+        }
+
+        return {
+          ...line,
+          ...(nextGodownId !== undefined ? { godownId: nextGodownId } : {}),
+          accountId: nextAccountId,
+          ...(nextPcId !== undefined ? { profitCentreId: nextPcId } : {}),
+          ...(nextAllocs !== undefined
+            ? { costCentreAllocations: nextAllocs }
+            : {}),
+        };
+      });
+      setItems(enriched);
+      setSaveStatus("dirty");
+    },
+    [
+      items,
+      allStockItems,
+      stockGroups,
+      godowns,
+      party,
+      selectedGodownId,
+      defaultLedger,
+      flow.id,
+      accounts,
+      cpcContext,
+      activeHeaderGodown,
+      date,
+      defaultCostCentreId,
+      defaultProfitCentreId,
+    ],
+  );
+
+  const handleSmartJournalChange = useCallback(
+    (
+      nextJournal: Array<{
+        accountId: string;
+        debit: string;
+        credit: string;
+        profitCentreId?: string | null;
+        costCentreAllocations?: LineAllocationDraft[];
+      }>,
+    ) => {
+      const enriched = nextJournal.map((row, idx) => {
+        const prevRow = journal[idx];
+        const accChanged =
+          row.accountId && row.accountId !== prevRow?.accountId;
+        if (!accChanged || !cpcContext?.enabled) return row;
+
+        const ledger = accounts.find((a) => a.id === row.accountId) ?? null;
+        const sug = suggestCpcForContext({
+          flowType: flow.id,
+          postingDate: date,
+          costCentres: cpcContext.costCentres,
+          profitCentres: cpcContext.profitCentres,
+          party,
+          godown: activeHeaderGodown,
+          ledger,
+          documentDefaultCostCentreId: defaultCostCentreId,
+          documentDefaultProfitCentreId: defaultProfitCentreId,
+        });
+
+        let nextAllocs = row.costCentreAllocations;
+        let nextPcId = row.profitCentreId;
+        if (
+          (!nextAllocs || nextAllocs.length === 0) &&
+          sug.costCentre &&
+          sug.costCentre.confidence >= 0.88
+        ) {
+          nextAllocs = [
+            { costCentreId: sug.costCentre.id, shareBasis: "derived" },
+          ];
+        }
+        if (
+          !nextPcId &&
+          sug.profitCentre &&
+          sug.profitCentre.confidence >= 0.88
+        ) {
+          nextPcId = sug.profitCentre.id;
+        }
+        return {
+          ...row,
+          ...(nextPcId !== undefined ? { profitCentreId: nextPcId } : {}),
+          ...(nextAllocs !== undefined
+            ? { costCentreAllocations: nextAllocs }
+            : {}),
+        };
+      });
+      setJournal(enriched);
+      setSaveStatus("dirty");
+    },
+    [
+      journal,
+      cpcContext,
+      accounts,
+      flow.id,
+      date,
+      party,
+      activeHeaderGodown,
+      defaultCostCentreId,
+      defaultProfitCentreId,
+    ],
+  );
   const computedDueDate =
     dueDateOverride ?? dueDateFrom(date, paymentTermsDays) ?? date;
   const supportsImmediateSettlement =
@@ -1558,9 +1948,7 @@ export function EntryFlowForm({
     setSelectedGodownId(nextId);
     setItems((prev) =>
       prev.map((line) =>
-        line.godownOverridden
-          ? line
-          : { ...line, godownId: nextId || null },
+        line.godownOverridden ? line : { ...line, godownId: nextId || null },
       ),
     );
     try {
@@ -2593,20 +2981,21 @@ export function EntryFlowForm({
         />
       )}
       {(flow.id === "sale" || flow.id === "purchase") && !isVoucherPosted && (
-        <RecommendedFieldsNudge
-          entityType="voucher"
-          values={{
-            reference,
-            placeOfSupplyStateCode,
-          }}
-          context={{
-            companyStateCode: companyProfile.stateCode ?? null,
-            partyStateCode: party?.stateCode ?? null,
-            partyGstin: party?.gstin ?? null,
-          }}
-          onApplyPatch={(patch) => applyValidationPatch(patch)}
-          className="mb-3"
-        />
+        <div className="flex items-center justify-center px-4 py-2">
+          <RecommendedFieldsNudge
+            entityType="voucher"
+            values={{
+              reference,
+              placeOfSupplyStateCode,
+            }}
+            context={{
+              companyStateCode: companyProfile.stateCode ?? null,
+              partyStateCode: party?.stateCode ?? null,
+              partyGstin: party?.gstin ?? null,
+            }}
+            onApplyPatch={(patch) => applyValidationPatch(patch)}
+          />
+        </div>
       )}
       <EntryStudio
         title={studioTitle}
@@ -2659,10 +3048,7 @@ export function EntryFlowForm({
             }}
             companyStateCode={companyProfile.stateCode ?? ""}
             lines={items}
-            onLinesChange={(newLines) => {
-              setItems(newLines);
-              setSaveStatus("dirty");
-            }}
+            onLinesChange={handleSmartItemsChange}
             flowId={flow.id}
             defaultLedgerId={defaultLedger}
             stockItems={allStockItems}
@@ -2705,7 +3091,7 @@ export function EntryFlowForm({
                 : undefined
             }
             settlementLabel={settlementLabel}
-            cpcContext={cpcContext}
+            cpcContext={cpcContextWithSuggestions}
             isAiSuggested={isAiSuggested}
             onAiUndo={handleUndoAiSuggestion}
             onAiAccept={() => {
@@ -2944,10 +3330,7 @@ export function EntryFlowForm({
                   />
                   <LineTable
                     lines={items}
-                    onLinesChange={(newLines) => {
-                      setItems(newLines);
-                      setSaveStatus("dirty");
-                    }}
+                    onLinesChange={handleSmartItemsChange}
                     lineMeta={lineMeta}
                     onLineMetaChange={setLineMeta}
                     stockItems={allStockItems}
@@ -2960,7 +3343,7 @@ export function EntryFlowForm({
                     stockItemsError={stockItemsError}
                     onRetryStockItems={() => router.refresh()}
                     templateId={styleConfig.templateId}
-                    cpcContext={cpcContext}
+                    cpcContext={cpcContextWithSuggestions}
                     godowns={godowns}
                     selectedGodownId={selectedGodownId}
                     multiGodownEnabled={isMultiGodown}
@@ -3491,7 +3874,20 @@ export function EntryFlowForm({
                   <CostCentrePicker
                     costCentres={cpcContext.costCentres}
                     value={defaultCostCentreId}
+                    aiSuggested={aiHeaderCc}
+                    suggested={
+                      headerCpcSuggestion.costCentre
+                        ? {
+                            id: headerCpcSuggestion.costCentre.id,
+                            confidenceLabel:
+                              headerCpcSuggestion.costCentre.confidenceLabel,
+                            reason: headerCpcSuggestion.costCentre.reason,
+                          }
+                        : null
+                    }
                     onChange={(id) => {
+                      userTouchedHeaderCcRef.current = true;
+                      setAiHeaderCc(false);
                       setDefaultCostCentreId(id);
                       setSaveStatus("dirty");
                     }}
@@ -3507,7 +3903,20 @@ export function EntryFlowForm({
                   <ProfitCentrePicker
                     profitCentres={cpcContext.profitCentres}
                     value={defaultProfitCentreId}
+                    aiSuggested={aiHeaderPc}
+                    suggested={
+                      headerCpcSuggestion.profitCentre
+                        ? {
+                            id: headerCpcSuggestion.profitCentre.id,
+                            confidenceLabel:
+                              headerCpcSuggestion.profitCentre.confidenceLabel,
+                            reason: headerCpcSuggestion.profitCentre.reason,
+                          }
+                        : null
+                    }
                     onChange={(id) => {
+                      userTouchedHeaderPcRef.current = true;
+                      setAiHeaderPc(false);
                       setDefaultProfitCentreId(id);
                       setSaveStatus("dirty");
                     }}
@@ -3874,7 +4283,7 @@ export function EntryFlowForm({
                         lines={pg.items}
                         onLinesChange={(newLines) => {
                           if (pg.totalPages === 1) {
-                            setItems(newLines);
+                            handleSmartItemsChange(newLines);
                           } else {
                             const next = [...items];
                             next.splice(
@@ -3882,9 +4291,8 @@ export function EntryFlowForm({
                               pg.items.length,
                               ...newLines,
                             );
-                            setItems(next);
+                            handleSmartItemsChange(next);
                           }
-                          setSaveStatus("dirty");
                         }}
                         lineMeta={lineMeta}
                         onLineMetaChange={setLineMeta}
@@ -3898,7 +4306,7 @@ export function EntryFlowForm({
                         stockItemsError={stockItemsError}
                         onRetryStockItems={() => router.refresh()}
                         templateId={styleConfig.templateId}
-                        cpcContext={cpcContext}
+                        cpcContext={cpcContextWithSuggestions}
                         godowns={godowns}
                         selectedGodownId={selectedGodownId}
                         multiGodownEnabled={isMultiGodown}
@@ -4038,10 +4446,7 @@ export function EntryFlowForm({
               }}
               accounts={accounts}
               journal={journal}
-              onJournalChange={(j) => {
-                setJournal(j);
-                setSaveStatus("dirty");
-              }}
+              onJournalChange={handleSmartJournalChange}
               narration={narration}
               onNarrationChange={(n) => {
                 setNarration(n);
@@ -4049,7 +4454,7 @@ export function EntryFlowForm({
               }}
               selectedCopyLabel={copyLabel}
               onCopyLabelChange={setCopyLabel}
-              cpcContext={cpcContext}
+              cpcContext={cpcContextWithSuggestions}
             />
           </Paper>
         )}
@@ -4177,7 +4582,8 @@ export function EntryFlowForm({
           <DialogHeader>
             <DialogTitle>Choose matching item</DialogTitle>
             <DialogDescription>
-              Multiple catalog items share this scanned code. Select the exact pack to add.
+              Multiple catalog items share this scanned code. Select the exact
+              pack to add.
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-2 p-4">

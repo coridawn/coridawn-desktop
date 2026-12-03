@@ -691,7 +691,7 @@ export function SqlEditorCard({
                   top: `${caretRect.top + caretRect.lineHeight + 6}px`,
                   left: `${Math.min(caretRect.left, 360)}px`,
                 }}
-                className="absolute z-40 flex w-80 max-w-full flex-col gap-0.5 rounded-lg border border-border bg-popover p-1.5 text-popover-foreground shadow-md"
+                className="absolute z-40 flex w-80 max-w-full flex-col gap-0.5 rounded-lg bg-popover p-1.5 text-popover-foreground shadow-md"
               >
                 {visibleCompletions.map((item, idx) => {
                   const selected = idx === activeCompletionIdx;

@@ -15,7 +15,7 @@ export function StatusPill({ status, className }: StatusPillProps) {
   return (
     <span
       className={cn(
-        "inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-badge tabular-nums font-semibold uppercase tracking-wider select-none",
+        "inline-flex items-center justify-center rounded-full px-2 py-0.5 text-badge tabular-nums font-medium select-none",
         config.bg,
         config.text,
         className,

@@ -570,6 +570,17 @@ export function ItemContextProvider({
         name: g.name,
         parentId: g.parentId,
       })),
+      availableStockCategories: bundle.categories.map((c) => ({
+        id: c.id,
+        name: c.name,
+        parentId: c.parentId,
+      })),
+      availableGodowns: bundle.godowns.map((g) => ({
+        id: g.id,
+        name: g.name,
+        allowDirectStock: g.allowDirectStock,
+        isDefault: g.isDefault,
+      })),
     },
     enabled: isNew && state.data.name.trim().length >= 3,
     onApplyFields: (fields, res) => {
@@ -579,6 +590,18 @@ export function ItemContextProvider({
       }
       if (typeof fields.stockGroupId === "string" && fields.stockGroupId) {
         patch.stockGroupId = fields.stockGroupId;
+      }
+      if (
+        typeof fields.stockCategoryId === "string" &&
+        fields.stockCategoryId
+      ) {
+        patch.stockCategoryId = fields.stockCategoryId;
+      }
+      if (
+        typeof fields.defaultGodownId === "string" &&
+        fields.defaultGodownId
+      ) {
+        patch.defaultGodownId = fields.defaultGodownId;
       }
       if (typeof fields.hsnSac === "string" && fields.hsnSac) {
         patch.hsnSac = fields.hsnSac;

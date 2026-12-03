@@ -129,6 +129,10 @@ export interface FlowAccount {
   defaultTdsSection?: string | null;
   defaultTcsSection?: string | null;
   entityStatus?: string | null;
+  defaultCostCentreId?: string | null;
+  defaultProfitCentreId?: string | null;
+  groupDefaultCostCentreId?: string | null;
+  groupDefaultProfitCentreId?: string | null;
 }
 
 export interface OpenBill {
@@ -420,6 +424,10 @@ export function createTransactionService(deps?: {
       default_tds_section: string | null;
       default_tcs_section: string | null;
       entity_status: string | null;
+      default_cost_centre_id: string | null;
+      default_profit_centre_id: string | null;
+      group_default_cost_centre_id: string | null;
+      group_default_profit_centre_id: string | null;
     }>(sql`
       SELECT a.id,
              a.name,
@@ -444,7 +452,11 @@ export function createTransactionService(deps?: {
              a.pan,
              a.default_tds_section,
              a.default_tcs_section,
-             a.entity_status
+             a.entity_status,
+             a.default_cost_centre_id::text,
+             a.default_profit_centre_id::text,
+             g.default_cost_centre_id::text AS group_default_cost_centre_id,
+             g.default_profit_centre_id::text AS group_default_profit_centre_id
       FROM account a
       LEFT JOIN account_group g ON g.id = a.account_group_id
       LEFT JOIN account_balance b ON b.account_id = a.id AND b.company_id = a.company_id
@@ -483,6 +495,10 @@ export function createTransactionService(deps?: {
       defaultTdsSection: r.default_tds_section,
       defaultTcsSection: r.default_tcs_section,
       entityStatus: r.entity_status,
+      defaultCostCentreId: r.default_cost_centre_id,
+      defaultProfitCentreId: r.default_profit_centre_id,
+      groupDefaultCostCentreId: r.group_default_cost_centre_id,
+      groupDefaultProfitCentreId: r.group_default_profit_centre_id,
     }));
   }
 

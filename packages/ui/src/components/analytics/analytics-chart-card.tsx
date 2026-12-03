@@ -87,7 +87,7 @@ export function AnalyticsChartCard({
     <>
       <div
         className={cn(
-          "rounded-card border border-border bg-card p-5 shadow-container flex flex-col justify-between gap-4",
+          "rounded-card bg-card p-5 shadow-container flex flex-col justify-between gap-4",
           className,
         )}
       >

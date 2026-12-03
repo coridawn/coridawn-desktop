@@ -149,7 +149,7 @@ export function UserMenuPopover() {
           align="start"
           side="top"
           sideOffset={8}
-          className="w-64 rounded-2xl border border-border bg-surface p-2 text-foreground shadow-dialog"
+          className="w-64 rounded-2xl bg-surface p-2 text-foreground shadow-dialog"
         >
           <div className="flex items-center gap-2.5 px-2.5 py-2">
             <Avatar className="size-8 shrink-0 rounded-full">

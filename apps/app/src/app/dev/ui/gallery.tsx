@@ -5,6 +5,7 @@ import { SceneHeader } from "@/components/shell/scene-header";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { PackageIcon } from "@indisoftpro/ui/components/ui/icons";
+import { HierarchicalComboboxStudio } from "./hierarchical-combobox-studio";
 import { WorkbenchFeedbackSection } from "./sections/workbench-feedback";
 import { WorkbenchFormsSection } from "./sections/workbench-forms";
 import { WorkbenchGridsSection } from "./sections/workbench-grids";
@@ -22,6 +23,7 @@ type WorkbenchSectionId =
   | "data-grids"
   | "modals-sheets"
   | "forms-controls"
+  | "hierarchical-combobox"
   | "alerts-feedback"
   | "badges-status"
   | "buttons-actions"
@@ -33,6 +35,7 @@ const SECTION_NAV: Array<{ id: WorkbenchSectionId; label: string }> = [
   { id: "data-grids", label: "Data Grids" },
   { id: "modals-sheets", label: "Modals & Sheets" },
   { id: "forms-controls", label: "Forms & Controls" },
+  { id: "hierarchical-combobox", label: "Tree / Hierarchical Selector" },
   { id: "alerts-feedback", label: "Alerts & Feedback" },
   { id: "badges-status", label: "Badges & Status" },
   { id: "buttons-actions", label: "Buttons & Actions" },
@@ -94,6 +97,12 @@ export function Gallery() {
       {show("forms-controls") ? (
         <section id="forms-controls" className="scroll-mt-16">
           <WorkbenchFormsSection />
+        </section>
+      ) : null}
+
+      {show("hierarchical-combobox") ? (
+        <section id="hierarchical-combobox" className="scroll-mt-16">
+          <HierarchicalComboboxStudio />
         </section>
       ) : null}
 

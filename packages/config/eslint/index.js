@@ -9,6 +9,7 @@ import noMockImports from "./no-mock-imports.js";
 import noNativeDialogs from "./no-native-dialogs.js";
 import noConsoleInProduct from "./no-console-in-product.js";
 import noArbitraryUiStyles from "./no-arbitrary-ui-styles.js";
+import noBorderWithShadow from "./no-border-with-shadow.js";
 
 export const indisoftproPlugin = {
   meta: { name: "indisoftpro" },
@@ -19,6 +20,7 @@ export const indisoftproPlugin = {
     "no-native-dialogs": noNativeDialogs,
     "no-console-in-product": noConsoleInProduct,
     "no-arbitrary-ui-styles": noArbitraryUiStyles,
+    "no-border-with-shadow": noBorderWithShadow,
   },
 };
 
@@ -53,6 +55,7 @@ export const base = tseslint.config(
       "indisoftpro/no-native-dialogs": "error",
       "indisoftpro/no-console-in-product": "error",
       "indisoftpro/no-arbitrary-ui-styles": "warn",
+      "indisoftpro/no-border-with-shadow": "error",
       "no-restricted-imports": [
         "error",
         {

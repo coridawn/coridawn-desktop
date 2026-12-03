@@ -1295,10 +1295,10 @@ export function GuidedImportWizard({
                       setSelectedEntityType(opt.id);
                     }
                   }}
-                  className={`rounded-card p-3.5 text-left transition-colors cursor-pointer flex flex-col gap-1.5 border ${
+                  className={`rounded-card p-3.5 text-left transition-colors cursor-pointer flex flex-col gap-1.5 ${
                     selected
-                      ? "bg-surface border-primary shadow-container"
-                      : "bg-surface-subdued border-border/60 hover:bg-surface"
+                      ? "bg-surface shadow-container"
+                      : "border border-border/60 bg-surface-subdued hover:bg-surface"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">

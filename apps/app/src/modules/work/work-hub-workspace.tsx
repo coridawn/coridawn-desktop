@@ -161,7 +161,7 @@ function KanbanTaskCard({
       style={style}
       data-testid={`work-card-${task.id}`}
       className={cn(
-        "flex flex-col gap-2 rounded-lg border border-border bg-card p-3 shadow-xs transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+        "flex flex-col gap-2 rounded-lg bg-card p-3 shadow-xs transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
         isDragging && "opacity-45",
       )}
     >
@@ -936,7 +936,7 @@ export function WorkHubWorkspace({
           </div>
           <DragOverlay>
             {draggingTask ? (
-              <div className="w-64 rounded-lg border border-primary bg-card p-3 shadow-md text-sm font-medium text-foreground">
+              <div className="w-64 rounded-lg bg-card p-3 shadow-md text-sm font-medium text-foreground">
                 {draggingTask.title}
               </div>
             ) : null}

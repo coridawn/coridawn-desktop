@@ -450,6 +450,10 @@ export function OverviewTab() {
               </div>
               <HierarchicalCombobox
                 id="item-category"
+                ai={
+                  provenance.stockCategoryId?.source === "ai_suggested" ||
+                  provenance.stockCategoryId?.source === "verified_reference"
+                }
                 onCreate={(name) => {
                   setCategoryCreateError(null);
                   void handleCreateCategory(name).catch((error: unknown) => {

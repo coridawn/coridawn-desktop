@@ -46,6 +46,10 @@ import {
   buildGrnLinesFromSources,
 } from "@/lib/procurement/autofill";
 import {
+  suggestCpcForContext,
+  suggestGodownForContext,
+} from "@/lib/ai/smart-autofill";
+import {
   isExpiryBeforeMfg,
   suggestExpiryFromMfg,
 } from "@indisoftpro/services/stock/batch-utils";
@@ -245,6 +249,18 @@ export function GrnEditor({
   const [profitCentreId, setProfitCentreId] = useState<string | null>(
     initialGrn?.profitCentreId ?? initialPo?.profitCentreId ?? null,
   );
+  const userTouchedCcRef = useRef(
+    Boolean(initialGrn?.costCentreId ?? initialPo?.costCentreId),
+  );
+  const userTouchedPcRef = useRef(
+    Boolean(initialGrn?.profitCentreId ?? initialPo?.profitCentreId),
+  );
+  const userTouchedGodownRef = useRef(
+    Boolean(initialGrn?.godownId ?? initialPo?.deliveryGodownId),
+  );
+  const [aiCcFilled, setAiCcFilled] = useState(false);
+  const [aiPcFilled, setAiPcFilled] = useState(false);
+  const [aiGodownFilled, setAiGodownFilled] = useState(false);
   const [transportOpen, setTransportOpen] = useState(() =>
     Boolean(
       initialGrn?.supplierChallanNo ||
@@ -333,6 +349,103 @@ export function GrnEditor({
   });
 
   const isReadOnly = initialGrn !== null;
+
+  const selectedSupplier = useMemo(
+    () =>
+      masters.suppliers.find((s) => s.id === supplierAccountId) ?? null,
+    [masters.suppliers, supplierAccountId],
+  );
+
+  const selectedGodownObj = useMemo(
+    () => masters.godowns.find((g) => g.id === godownId) ?? null,
+    [masters.godowns, godownId],
+  );
+
+  const primaryGrnStockItem = useMemo(() => {
+    const firstWithItem = lines.find((l) => Boolean(l.stockItemId));
+    return firstWithItem?.stockItemId
+      ? (masters.stockItems.find((i) => i.id === firstWithItem.stockItemId) ??
+          null)
+      : null;
+  }, [lines, masters.stockItems]);
+
+  const grnGodownSuggestion = useMemo(
+    () =>
+      suggestGodownForContext({
+        godowns: masters.godowns,
+        stockItem: primaryGrnStockItem,
+        party: selectedSupplier,
+      }),
+    [masters.godowns, primaryGrnStockItem, selectedSupplier],
+  );
+
+  const grnCpcSuggestion = useMemo(() => {
+    if (!cpcContext?.enabled) {
+      return { costCentre: null, profitCentre: null };
+    }
+    return suggestCpcForContext({
+      flowType: "grn",
+      postingDate: grnDate,
+      costCentres: cpcContext.costCentres,
+      profitCentres: cpcContext.profitCentres,
+      selectedCostCentreId: costCentreId,
+      party: selectedSupplier,
+      godown: selectedGodownObj,
+      stockItem: primaryGrnStockItem,
+      companyDefaultProfitCentreId:
+        cpcContext.settings?.defaultProfitCentreId ?? null,
+    });
+  }, [
+    cpcContext,
+    grnDate,
+    costCentreId,
+    selectedSupplier,
+    selectedGodownObj,
+    primaryGrnStockItem,
+  ]);
+
+  useEffect(() => {
+    if (isReadOnly) return;
+    if (
+      !userTouchedGodownRef.current &&
+      grnGodownSuggestion &&
+      grnGodownSuggestion.id !== godownId &&
+      (!godownId || aiGodownFilled)
+    ) {
+      setGodownId(grnGodownSuggestion.id);
+      setAiGodownFilled(true);
+    }
+  }, [isReadOnly, grnGodownSuggestion, godownId, aiGodownFilled]);
+
+  useEffect(() => {
+    if (isReadOnly || !cpcContext?.enabled) return;
+    if (
+      !userTouchedCcRef.current &&
+      grnCpcSuggestion.costCentre &&
+      grnCpcSuggestion.costCentre.id !== costCentreId &&
+      (!costCentreId || aiCcFilled)
+    ) {
+      setCostCentreId(grnCpcSuggestion.costCentre.id);
+      setAiCcFilled(true);
+    }
+    if (
+      !userTouchedPcRef.current &&
+      grnCpcSuggestion.profitCentre &&
+      grnCpcSuggestion.profitCentre.id !== profitCentreId &&
+      (!profitCentreId || aiPcFilled)
+    ) {
+      setProfitCentreId(grnCpcSuggestion.profitCentre.id);
+      setAiPcFilled(true);
+    }
+  }, [
+    isReadOnly,
+    cpcContext?.enabled,
+    grnCpcSuggestion,
+    costCentreId,
+    profitCentreId,
+    aiCcFilled,
+    aiPcFilled,
+  ]);
 
   // Restore draft for new standalone GRN
   useEffect(() => {
@@ -1091,7 +1204,19 @@ export function GrnEditor({
                 id="grn-godown"
                 godowns={masters.godowns}
                 value={godownId}
+                aiSuggested={aiGodownFilled}
+                suggested={
+                  grnGodownSuggestion
+                    ? {
+                        id: grnGodownSuggestion.id,
+                        confidenceLabel: grnGodownSuggestion.confidenceLabel,
+                        reason: grnGodownSuggestion.reason,
+                      }
+                    : null
+                }
                 onValueChange={(id) => {
+                  userTouchedGodownRef.current = true;
+                  setAiGodownFilled(false);
                   setIsDirty(true);
                   setGodownId(id);
                 }}
@@ -1117,7 +1242,20 @@ export function GrnEditor({
                   <CostCentrePicker
                     costCentres={cpcContext.costCentres}
                     value={costCentreId}
+                    aiSuggested={aiCcFilled}
+                    suggested={
+                      grnCpcSuggestion.costCentre
+                        ? {
+                            id: grnCpcSuggestion.costCentre.id,
+                            confidenceLabel:
+                              grnCpcSuggestion.costCentre.confidenceLabel,
+                            reason: grnCpcSuggestion.costCentre.reason,
+                          }
+                        : null
+                    }
                     onChange={(id) => {
+                      userTouchedCcRef.current = true;
+                      setAiCcFilled(false);
                       setIsDirty(true);
                       setCostCentreId(id);
                     }}
@@ -1132,7 +1270,20 @@ export function GrnEditor({
                   <ProfitCentrePicker
                     profitCentres={cpcContext.profitCentres}
                     value={profitCentreId}
+                    aiSuggested={aiPcFilled}
+                    suggested={
+                      grnCpcSuggestion.profitCentre
+                        ? {
+                            id: grnCpcSuggestion.profitCentre.id,
+                            confidenceLabel:
+                              grnCpcSuggestion.profitCentre.confidenceLabel,
+                            reason: grnCpcSuggestion.profitCentre.reason,
+                          }
+                        : null
+                    }
                     onChange={(id) => {
+                      userTouchedPcRef.current = true;
+                      setAiPcFilled(false);
                       setIsDirty(true);
                       setProfitCentreId(id);
                     }}
@@ -1735,7 +1886,7 @@ export function GrnEditor({
 
       {/* Sticky totals & action bar */}
       {!isReadOnly && (
-        <div className="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-surface/95 px-4 py-3 shadow-sm backdrop-blur print:hidden">
+        <div className="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-md bg-surface/95 px-4 py-3 shadow-sm backdrop-blur print:hidden">
           <div className="flex flex-col gap-0.5">
             <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
               <span>Accepted valuation:</span>

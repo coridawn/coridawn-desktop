@@ -83,6 +83,9 @@ export function getStockItemSelection(
       rate: itemRate || line.rate || "0.00",
       accountId: itemAccountId || defaultLedgerId,
       taxRateId: matchedTaxRate?.id ?? line.taxRateId,
+      ...(!line.godownOverridden && item.defaultGodownId
+        ? { godownId: item.defaultGodownId }
+        : {}),
     },
     meta: {
       hsnSac: item.hsnSac ?? "",

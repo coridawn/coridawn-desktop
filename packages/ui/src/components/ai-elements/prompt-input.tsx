@@ -328,7 +328,7 @@ export function PromptInput({
       {mentionQuery !== null && (
         <div
           data-testid="indi-mention-menu"
-          className="absolute bottom-full left-0 z-30 mb-1.5 max-h-52 w-full overflow-y-auto rounded-card border border-border bg-card p-1 shadow-popover"
+          className="absolute bottom-full left-0 z-30 mb-1.5 max-h-52 w-full overflow-y-auto rounded-card bg-card p-1 shadow-popover"
         >
           <div className="px-2 py-1 text-xs font-medium text-muted-foreground">
             {loadingMentions
@@ -362,7 +362,7 @@ export function PromptInput({
       {isSlashOpen && filteredCommands.length > 0 && mentionQuery === null && (
         <div
           data-testid="indi-slash-menu"
-          className="absolute bottom-full left-0 z-30 mb-1.5 w-full rounded-card border border-border bg-card p-1 shadow-popover"
+          className="absolute bottom-full left-0 z-30 mb-1.5 w-full rounded-card bg-card p-1 shadow-popover"
         >
           {filteredCommands.map((cmd) => (
             <Button

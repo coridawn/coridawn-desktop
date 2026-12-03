@@ -90,7 +90,7 @@ export function BusinessScoreCard({ compact = false }: { compact?: boolean }) {
     return (
       <section
         data-testid="business-score-card"
-        className="rounded-xl border border-border bg-card p-4 shadow-container"
+        className="rounded-xl bg-card p-4 shadow-container"
       >
         <div className="flex items-center justify-between gap-2">
           <span className="text-sm font-semibold text-foreground">

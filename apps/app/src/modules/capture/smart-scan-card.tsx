@@ -235,7 +235,7 @@ export function SmartScanActionCard({
       className="pointer-events-none fixed right-4 bottom-4 z-50 w-full max-w-md px-4 sm:px-0"
       data-testid="smart-scan-action-card"
     >
-      <Card className="pointer-events-auto border-border/80 bg-card shadow-popover transition-opacity duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none">
+      <Card className="pointer-events-auto bg-card shadow-popover transition-opacity duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none">
         <CardHeader className="gap-1.5 pb-2">
           <div className="flex items-start justify-between gap-2">
             <div className="flex min-w-0 flex-wrap items-center gap-1.5">

@@ -102,7 +102,7 @@ export function WorkspaceReviewFrame() {
     >
       <DialogPopup
         data-testid="workspace-review-frame"
-        className="max-w-xl border-2 border-ai/40 bg-card shadow-popover"
+        className="max-w-xl bg-card shadow-popover"
       >
         <div className="flex items-center justify-between gap-2 border-b border-ai/25 bg-ai/10 px-5 py-3">
           <div className="flex min-w-0 items-center gap-2">

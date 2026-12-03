@@ -42,6 +42,10 @@ import {
   autofillSupplierTerms,
   computePurchaseOrderTotals,
 } from "@/lib/procurement/autofill";
+import {
+  suggestCpcForContext,
+  suggestGodownForContext,
+} from "@/lib/ai/smart-autofill";
 import { toIsoDateLocal } from "@indisoftpro/ui/components/patterns/date-field";
 import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
@@ -189,6 +193,12 @@ export function PurchaseOrderEditor({
   const [profitCentreId, setProfitCentreId] = useState<string | null>(
     initialPo?.profitCentreId ?? null,
   );
+  const userTouchedCcRef = useRef(Boolean(initialPo?.costCentreId));
+  const userTouchedPcRef = useRef(Boolean(initialPo?.profitCentreId));
+  const userTouchedGodownRef = useRef(Boolean(initialPo?.deliveryGodownId));
+  const [aiCcFilled, setAiCcFilled] = useState(false);
+  const [aiPcFilled, setAiPcFilled] = useState(false);
+  const [aiGodownFilled, setAiGodownFilled] = useState(false);
   const [lines, setLines] = useState<LineState[]>(
     initialPo?.lines.length
       ? initialPo.lines.map((l) => ({
@@ -306,6 +316,97 @@ export function PurchaseOrderEditor({
     () => suppliersList.find((s) => s.id === supplierAccountId) ?? null,
     [suppliersList, supplierAccountId],
   );
+
+  const selectedDeliveryGodown = useMemo(
+    () => masters.godowns.find((g) => g.id === deliveryGodownId) ?? null,
+    [masters.godowns, deliveryGodownId],
+  );
+
+  const primaryPoStockItem = useMemo(() => {
+    const firstWithItem = lines.find((l) => Boolean(l.stockItemId));
+    return firstWithItem?.stockItemId
+      ? (masters.stockItems.find((i) => i.id === firstWithItem.stockItemId) ??
+          null)
+      : null;
+  }, [lines, masters.stockItems]);
+
+  const poGodownSuggestion = useMemo(
+    () =>
+      suggestGodownForContext({
+        godowns: masters.godowns,
+        stockItem: primaryPoStockItem,
+        party: selectedSupplier,
+      }),
+    [masters.godowns, primaryPoStockItem, selectedSupplier],
+  );
+
+  const poCpcSuggestion = useMemo(() => {
+    if (!cpcContext?.enabled) {
+      return { costCentre: null, profitCentre: null };
+    }
+    return suggestCpcForContext({
+      flowType: "po",
+      postingDate: poDate,
+      costCentres: cpcContext.costCentres,
+      profitCentres: cpcContext.profitCentres,
+      selectedCostCentreId: costCentreId,
+      party: selectedSupplier,
+      godown: selectedDeliveryGodown,
+      stockItem: primaryPoStockItem,
+      companyDefaultProfitCentreId:
+        cpcContext.settings?.defaultProfitCentreId ?? null,
+    });
+  }, [
+    cpcContext,
+    poDate,
+    costCentreId,
+    selectedSupplier,
+    selectedDeliveryGodown,
+    primaryPoStockItem,
+  ]);
+
+  useEffect(() => {
+    if (isLockedForEdit) return;
+    if (
+      !userTouchedGodownRef.current &&
+      poGodownSuggestion &&
+      poGodownSuggestion.id !== deliveryGodownId &&
+      (!deliveryGodownId || aiGodownFilled)
+    ) {
+      setDeliveryGodownId(poGodownSuggestion.id);
+      setAiGodownFilled(true);
+    }
+  }, [isLockedForEdit, poGodownSuggestion, deliveryGodownId, aiGodownFilled]);
+
+  useEffect(() => {
+    if (isLockedForEdit || !cpcContext?.enabled) return;
+    if (
+      !userTouchedCcRef.current &&
+      poCpcSuggestion.costCentre &&
+      poCpcSuggestion.costCentre.id !== costCentreId &&
+      (!costCentreId || aiCcFilled)
+    ) {
+      setCostCentreId(poCpcSuggestion.costCentre.id);
+      setAiCcFilled(true);
+    }
+    if (
+      !userTouchedPcRef.current &&
+      poCpcSuggestion.profitCentre &&
+      poCpcSuggestion.profitCentre.id !== profitCentreId &&
+      (!profitCentreId || aiPcFilled)
+    ) {
+      setProfitCentreId(poCpcSuggestion.profitCentre.id);
+      setAiPcFilled(true);
+    }
+  }, [
+    isLockedForEdit,
+    cpcContext?.enabled,
+    poCpcSuggestion,
+    costCentreId,
+    profitCentreId,
+    aiCcFilled,
+    aiPcFilled,
+  ]);
 
   const supplierTaxInfo = useMemo(
     () =>
@@ -726,7 +827,19 @@ export function PurchaseOrderEditor({
               id="po-godown"
               godowns={masters.godowns}
               value={deliveryGodownId}
+              aiSuggested={aiGodownFilled}
+              suggested={
+                poGodownSuggestion
+                  ? {
+                      id: poGodownSuggestion.id,
+                      confidenceLabel: poGodownSuggestion.confidenceLabel,
+                      reason: poGodownSuggestion.reason,
+                    }
+                  : null
+              }
               onValueChange={(id) => {
+                userTouchedGodownRef.current = true;
+                setAiGodownFilled(false);
                 setIsDirty(true);
                 const prev = deliveryGodownId;
                 setDeliveryGodownId(id);
@@ -768,7 +881,20 @@ export function PurchaseOrderEditor({
                 <CostCentrePicker
                   costCentres={cpcContext.costCentres}
                   value={costCentreId}
+                  aiSuggested={aiCcFilled}
+                  suggested={
+                    poCpcSuggestion.costCentre
+                      ? {
+                          id: poCpcSuggestion.costCentre.id,
+                          confidenceLabel:
+                            poCpcSuggestion.costCentre.confidenceLabel,
+                          reason: poCpcSuggestion.costCentre.reason,
+                        }
+                      : null
+                  }
                   onChange={(id) => {
+                    userTouchedCcRef.current = true;
+                    setAiCcFilled(false);
                     setIsDirty(true);
                     setCostCentreId(id);
                   }}
@@ -783,7 +909,20 @@ export function PurchaseOrderEditor({
                 <ProfitCentrePicker
                   profitCentres={cpcContext.profitCentres}
                   value={profitCentreId}
+                  aiSuggested={aiPcFilled}
+                  suggested={
+                    poCpcSuggestion.profitCentre
+                      ? {
+                          id: poCpcSuggestion.profitCentre.id,
+                          confidenceLabel:
+                            poCpcSuggestion.profitCentre.confidenceLabel,
+                          reason: poCpcSuggestion.profitCentre.reason,
+                        }
+                      : null
+                  }
                   onChange={(id) => {
+                    userTouchedPcRef.current = true;
+                    setAiPcFilled(false);
                     setIsDirty(true);
                     setProfitCentreId(id);
                   }}
@@ -1242,7 +1381,7 @@ export function PurchaseOrderEditor({
 
       {/* Sticky totals & action bar */}
       {!isLockedForEdit && (
-        <div className="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-surface/95 px-4 py-3 shadow-sm backdrop-blur print:hidden">
+        <div className="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-md bg-surface/95 px-4 py-3 shadow-sm backdrop-blur print:hidden">
           <div className="flex flex-col gap-0.5">
             <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
               <span>Total:</span>

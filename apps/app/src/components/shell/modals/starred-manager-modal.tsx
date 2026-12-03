@@ -106,8 +106,8 @@ function SortableStarredRow({
         }
       }}
       className={cn(
-        "flex items-center gap-2 rounded-lg border border-border bg-card px-2.5 py-2 text-sm",
-        isDragging && "z-20 opacity-85 shadow-md",
+        "flex items-center gap-2 rounded-lg bg-card px-2.5 py-2 text-sm",
+        isDragging ? "z-20 opacity-85 shadow-md" : "border border-border",
       )}
     >
       <Button

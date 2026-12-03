@@ -2,13 +2,16 @@
 
 import type { VariantProps } from "class-variance-authority";
 import * as React from "react";
+import { Badge, type BadgeProps } from "@indisoftpro/ui/components/reui/badge";
 import {
+  ArrowLeftIcon,
   CheckIcon,
-  ChevronsUpDownIcon,
-  XIcon,
-  ChevronLeftIcon,
   ChevronRightIcon,
+  ChevronsUpDownIcon,
+  PlusIcon,
   SearchIcon,
+  SparklesIcon,
+  XIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import {
   Popover,
@@ -37,11 +40,41 @@ export interface HierarchicalOption<T = unknown> {
   description?: string;
   /** Extra search terms (aliases, codes, …). */
   keywords?: string[];
+  /** Right-aligned secondary text (e.g. code or balance). */
+  rightText?: string;
+  /** Optional pill badge shown on the right of the option row. */
+  badge?: {
+    label: string;
+    variant?: BadgeProps["variant"];
+  };
   disabled?: boolean;
+  /** Explanation shown when `disabled` is true. */
+  disabledReason?: string;
   icon?: React.ReactNode;
   /** Anything you want back in `onValueChange` (e.g. the DB row). */
   data?: T;
   children?: HierarchicalOption<T>[];
+}
+
+export type HierarchicalLeafContext = "parent" | "root" | "path" | "none";
+export type HierarchicalLeafLayout = "inline" | "stacked";
+
+export interface HierarchicalSuggestion {
+  id: string;
+  badgeLabel?: string;
+  reason?: string;
+}
+
+export interface HierarchicalFooterAction {
+  label: string;
+  onClick: () => void;
+  icon?: React.ReactNode;
+}
+
+export interface HierarchicalAllOption {
+  label: string;
+  selected?: boolean;
+  onSelect: () => void;
 }
 
 export interface HierarchicalComboboxProps<T = unknown> extends VariantProps<
@@ -64,20 +97,65 @@ export interface HierarchicalComboboxProps<T = unknown> extends VariantProps<
   emptyText?: string;
 
   /**
-   * Can a parent (an option that has children) itself be chosen?
-   * true  → browsing shows a "Select <parent>" row at the top of each drilled level.
+   * Show only the lowest child (leaf) nodes as direct flat options instead of
+   * drilling through ancestor → parent → child levels.
+   * Ideal when only leaf nodes are valid selections (e.g. "Chair in Furniture").
+   * @default false
+   */
+  leavesOnly?: boolean;
+  /**
+   * Which ancestor context to show beside each leaf when `leavesOnly` is true:
+   * - `"path"`   → all ancestors joined by `pathSeparator` (e.g. "in Furniture › Benches")
+   * - `"parent"` → immediate parent only (e.g. "in Benches")
+   * - `"root"`   → top-level ancestor only (e.g. "in Furniture")
+   * - `"none"`   → no ancestor suffix
+   * @default "path"
+   */
+  leafContext?: HierarchicalLeafContext;
+  /**
+   * How ancestor context is rendered in `leavesOnly` mode:
+   * - `"inline"`  → "Chair in Furniture" on a single line
+   * - `"stacked"` → "Chair" with "in Furniture" as a secondary line underneath
+   * @default "inline"
+   */
+  leafLayout?: HierarchicalLeafLayout;
+  /** Prefix placed before the ancestor label in `leavesOnly` mode. @default "in " */
+  leafContextPrefix?: string;
+
+  /**
+   * Can a parent (an option that has children) itself be chosen in tree mode?
+   * true  → drilled levels show a selectable parent header band at the top.
    * false → only leaves are selectable and appear in search results.
+   * Ignored when `leavesOnly` is true (parents are omitted completely).
    * @default true
    */
   selectableBranches?: boolean;
-  /** Label for the "choose this parent" row. */
+  /** Label for the drilled-in selectable parent header row. Defaults to the parent's label. */
   selectParentLabel?: (option: HierarchicalOption<T>) => React.ReactNode;
+  /** Label used for the "Back to …" row when at the top-level branch. @default "all" */
+  rootLabel?: string;
+  /** Custom formatter for the "Back to …" row (`parent` is `null` at top-level branches). */
+  backLabel?: (parent: HierarchicalOption<T> | null) => React.ReactNode;
+
+  /** Optional AI / smart recommendation pinned at the top of the list. */
+  suggestion?: HierarchicalSuggestion | null;
+  /** Recently used option ids pinned below suggestions in browse mode. */
+  recentIds?: readonly string[];
+  /** Optional "All …" option at the top (useful for filters). */
+  allOption?: HierarchicalAllOption | null;
+  /** Optional sticky footer button (e.g. "New cost centre"). */
+  footerAction?: HierarchicalFooterAction | null;
+  /** Optional leading icon on the trigger (when `dot` is not set). */
+  leadingIcon?: React.ReactNode;
+
   clearable?: boolean;
-  /** Separator used in the trigger tooltip and search-result paths. @default " › " */
+  /** Separator used in the trigger tooltip and ancestor paths. @default " › " */
   pathSeparator?: string;
-  /** Show the full path ("Hardware › Fasteners › Bolts") in the trigger instead of just the leaf. */
+  /** Show the full path ("Furniture › Benches › Vanity Benches") in the trigger instead of just the leaf. */
   showPathInTrigger?: boolean;
-  /** Cap on search results rendered. @default 100 */
+  /** Where the selected check sits. `"end"` matches SelectItem/ComboboxItem. @default "end" */
+  indicatorPosition?: "start" | "end";
+  /** Cap on search/leaf results rendered. @default 100 */
   maxResults?: number;
 
   /** Adds a "+ Create '<query>'" row when nothing matches the typed text exactly. */
@@ -138,8 +216,9 @@ export function buildHierarchicalOptions<T extends FlatHierarchyNode>(
       .filter((child) => !nextAncestors.has(child.id))
       .sort((a, b) => a.name.localeCompare(b.name))
       .map((child) => buildNode(child, nextAncestors));
-    const keywords = [row.alias, row.code, row.fullPath]
-      .filter((v): v is string => Boolean(v && v.trim()));
+    const keywords = [row.alias, row.code, row.fullPath].filter(
+      (v): v is string => Boolean(v && v.trim()),
+    );
     return {
       id: row.id,
       label: row.name,
@@ -227,18 +306,51 @@ export function findHierarchicalPath<T>(
 const hasChildren = <T,>(option: HierarchicalOption<T>) =>
   Boolean(option.children && option.children.length > 0);
 
+function formatLeafContext<T>(
+  ancestors: HierarchicalOption<T>[],
+  mode: HierarchicalLeafContext,
+  pathSeparator: string,
+  prefix: string,
+): string | undefined {
+  if (mode === "none" || ancestors.length === 0) return undefined;
+  let text: string | undefined;
+  if (mode === "parent") {
+    text = ancestors[ancestors.length - 1]?.label;
+  } else if (mode === "root") {
+    text = ancestors[0]?.label;
+  } else {
+    text = ancestors.map((a) => a.label).join(pathSeparator);
+  }
+  if (!text) return undefined;
+  return prefix ? `${prefix}${text}` : text;
+}
+
 type Row<T> =
+  | { kind: "all"; label: string; selected: boolean; onSelect: () => void }
+  | {
+      kind: "suggested";
+      option: HierarchicalOption<T>;
+      pathLabel?: string;
+      badgeLabel?: string;
+      reason?: string;
+    }
+  | {
+      kind: "recent";
+      option: HierarchicalOption<T>;
+      pathLabel?: string;
+    }
   | { kind: "self"; option: HierarchicalOption<T> }
   | {
       kind: "option";
       option: HierarchicalOption<T>;
+      inlineContext?: string;
       description?: string;
       drill: boolean;
     }
   | { kind: "create"; query: string };
 
 const isDisabledRow = <T,>(row: Row<T>) =>
-  row.kind !== "create" && Boolean(row.option.disabled);
+  row.kind !== "create" && row.kind !== "all" && Boolean(row.option.disabled);
 
 /* -------------------------------------------------------------------------- */
 /*  Component                                                                  */
@@ -252,11 +364,23 @@ export function HierarchicalCombobox<T = unknown>({
   placeholder = "Select",
   searchPlaceholder = "Search",
   emptyText = "No results",
+  leavesOnly = false,
+  leafContext = "path",
+  leafLayout = "inline",
+  leafContextPrefix = "in ",
   selectableBranches = true,
   selectParentLabel,
+  rootLabel = "all",
+  backLabel,
+  suggestion,
+  recentIds,
+  allOption,
+  footerAction,
+  leadingIcon,
   clearable = false,
   pathSeparator = " › ",
   showPathInTrigger = false,
+  indicatorPosition = "end",
   maxResults = 100,
   onCreate,
   createLabel,
@@ -287,6 +411,10 @@ export function HierarchicalCombobox<T = unknown>({
   );
   const value = valueProp !== undefined ? valueProp : innerValue;
   const selected = value ? index.get(value) : undefined;
+  const selectedAncestorIds = React.useMemo(() => {
+    if (!selected || selected.path.length <= 1) return new Set<string>();
+    return new Set(selected.path.slice(0, -1).map((o) => o.id));
+  }, [selected]);
 
   // open (controlled or not)
   const [innerOpen, setInnerOpen] = React.useState(false);
@@ -297,9 +425,15 @@ export function HierarchicalCombobox<T = unknown>({
   const [stack, setStack] = React.useState<string[]>([]);
   const [highlight, setHighlight] = React.useState(0);
 
-  const currentNode = stack.length
-    ? index.get(stack[stack.length - 1]!)?.option
-    : undefined;
+  const currentNode =
+    !leavesOnly && stack.length
+      ? index.get(stack[stack.length - 1]!)?.option
+      : undefined;
+  const parentNode =
+    !leavesOnly && stack.length > 1
+      ? index.get(stack[stack.length - 2]!)?.option
+      : undefined;
+
   const trimmedQuery = query.trim();
   const searching = trimmedQuery.length > 0;
 
@@ -310,8 +444,133 @@ export function HierarchicalCombobox<T = unknown>({
     let count = 0;
     let wasTruncated = false;
 
-    if (!searching) {
-      if (currentNode && selectableBranches) {
+    const pushTopPinned = () => {
+      if (allOption) {
+        out.push({
+          kind: "all",
+          label: allOption.label,
+          selected: Boolean(allOption.selected),
+          onSelect: allOption.onSelect,
+        });
+      }
+
+      if (suggestion?.id) {
+        const sugEntry = index.get(suggestion.id);
+        if (
+          sugEntry &&
+          !sugEntry.option.disabled &&
+          (!leavesOnly && !selectableBranches
+            ? !hasChildren(sugEntry.option)
+            : true) &&
+          (!leavesOnly ? true : !hasChildren(sugEntry.option))
+        ) {
+          const ancestors = sugEntry.path.slice(0, -1).map((o) => o.label);
+          out.push({
+            kind: "suggested",
+            option: sugEntry.option,
+            pathLabel: ancestors.length
+              ? ancestors.join(pathSeparator)
+              : undefined,
+            badgeLabel: suggestion.badgeLabel,
+            reason: suggestion.reason,
+          });
+        }
+      }
+
+      if (recentIds && recentIds.length > 0) {
+        const seen = new Set<string>();
+        let added = 0;
+        for (const rid of recentIds) {
+          if (added >= 4 || seen.has(rid)) continue;
+          if (suggestion?.id === rid) continue;
+          const rEntry = index.get(rid);
+          if (!rEntry || rEntry.option.disabled) continue;
+          if (
+            (leavesOnly || !selectableBranches) &&
+            hasChildren(rEntry.option)
+          ) {
+            continue;
+          }
+          seen.add(rid);
+          const ancestors = rEntry.path.slice(0, -1).map((o) => o.label);
+          out.push({
+            kind: "recent",
+            option: rEntry.option,
+            pathLabel: ancestors.length
+              ? ancestors.join(pathSeparator)
+              : undefined,
+          });
+          added++;
+        }
+      }
+    };
+
+    if (leavesOnly) {
+      if (!searching) pushTopPinned();
+
+      const tokens = searching
+        ? normalize(trimmedQuery).split(/\s+/).filter(Boolean)
+        : [];
+      const matched: { entry: IndexEntry<T>; score: number }[] = [];
+
+      for (const entry of index.values()) {
+        if (hasChildren(entry.option)) continue;
+        if (tokens.length > 0) {
+          const haystack = `${entry.label} ${entry.context}`;
+          if (!tokens.every((t) => haystack.includes(t))) continue;
+          const score = entry.label.startsWith(tokens[0]!)
+            ? 0
+            : entry.label.includes(tokens[0]!)
+              ? 1
+              : 2;
+          matched.push({ entry, score });
+        } else {
+          matched.push({ entry, score: 0 });
+        }
+      }
+
+      if (searching) {
+        matched.sort(
+          (a, b) =>
+            a.score - b.score ||
+            a.entry.path.length - b.entry.path.length ||
+            a.entry.order - b.entry.order,
+        );
+      }
+
+      count = matched.length;
+      wasTruncated = matched.length > maxResults;
+
+      for (const { entry } of matched.slice(0, maxResults)) {
+        const ancestors = entry.path.slice(0, -1);
+        const contextStr = formatLeafContext(
+          ancestors,
+          leafContext,
+          pathSeparator,
+          leafContextPrefix,
+        );
+        out.push({
+          kind: "option",
+          option: entry.option,
+          inlineContext: leafLayout === "inline" ? contextStr : undefined,
+          description:
+            leafLayout === "stacked"
+              ? (contextStr ?? entry.option.description)
+              : undefined,
+          drill: false,
+        });
+      }
+
+      if (searching && onCreate) {
+        const exact = matched.some(
+          ({ entry }) => entry.label === normalize(trimmedQuery),
+        );
+        if (!exact) out.push({ kind: "create", query: trimmedQuery });
+      }
+    } else if (!searching) {
+      if (!currentNode) {
+        pushTopPinned();
+      } else if (selectableBranches) {
         out.push({ kind: "self", option: currentNode });
       }
       const level = currentNode ? (currentNode.children ?? []) : options;
@@ -369,6 +628,10 @@ export function HierarchicalCombobox<T = unknown>({
 
     return { rows: out, resultCount: count, truncated: wasTruncated };
   }, [
+    leavesOnly,
+    leafContext,
+    leafLayout,
+    leafContextPrefix,
     searching,
     trimmedQuery,
     currentNode,
@@ -378,6 +641,9 @@ export function HierarchicalCombobox<T = unknown>({
     maxResults,
     pathSeparator,
     onCreate,
+    allOption,
+    suggestion,
+    recentIds,
   ]);
 
   // Keep the highlight valid whenever the rows change.
@@ -388,7 +654,8 @@ export function HierarchicalCombobox<T = unknown>({
     let next = -1;
     if (pending) {
       next = rows.findIndex(
-        (r) => r.kind !== "create" && r.option.id === pending,
+        (r) =>
+          (r.kind === "option" || r.kind === "self") && r.option.id === pending,
       );
     }
     if (next < 0) next = rows.findIndex((r) => !isDisabledRow(r));
@@ -413,8 +680,12 @@ export function HierarchicalCombobox<T = unknown>({
   const handleOpenChange = (next: boolean) => {
     if (next) {
       setQuery("");
-      // Open on the level that contains the current selection so it is visible.
-      setStack(selected ? selected.path.slice(0, -1).map((o) => o.id) : []);
+      // Open on the level that contains the current selection so it is visible (tree mode).
+      setStack(
+        !leavesOnly && selected
+          ? selected.path.slice(0, -1).map((o) => o.id)
+          : [],
+      );
       pendingHighlightRef.current = selected?.option.id ?? null;
     }
     setOpen(next);
@@ -428,6 +699,7 @@ export function HierarchicalCombobox<T = unknown>({
   };
 
   const drillInto = (option: HierarchicalOption<T>) => {
+    if (leavesOnly) return;
     const entry = index.get(option.id);
     if (!entry || !hasChildren(option)) return;
     setQuery("");
@@ -444,12 +716,23 @@ export function HierarchicalCombobox<T = unknown>({
 
   const activate = (row: Row<T> | undefined) => {
     if (!row || isDisabledRow(row)) return;
+    if (row.kind === "all") {
+      row.onSelect();
+      setOpen(false);
+      return;
+    }
     if (row.kind === "create") {
       onCreate?.(row.query);
       setOpen(false);
       return;
     }
-    if (row.kind === "self") return commit(row.option);
+    if (
+      row.kind === "suggested" ||
+      row.kind === "recent" ||
+      row.kind === "self"
+    ) {
+      return commit(row.option);
+    }
     if (row.drill) return drillInto(row.option);
     commit(row.option);
   };
@@ -469,7 +752,7 @@ export function HierarchicalCombobox<T = unknown>({
     const input = event.currentTarget;
     const row = rows[highlight];
     const branchOption =
-      row && row.kind !== "create" && hasChildren(row.option)
+      !leavesOnly && row && row.kind === "option" && hasChildren(row.option)
         ? row.option
         : undefined;
 
@@ -491,13 +774,13 @@ export function HierarchicalCombobox<T = unknown>({
         break;
       }
       case "ArrowLeft":
-        if (!searching && stack.length) {
+        if (!leavesOnly && !searching && stack.length) {
           event.preventDefault();
           goBack();
         }
         break;
       case "Backspace":
-        if (!searching && stack.length) {
+        if (!leavesOnly && !searching && stack.length) {
           event.preventDefault();
           goBack();
         }
@@ -517,20 +800,31 @@ export function HierarchicalCombobox<T = unknown>({
     ? showPathInTrigger
       ? selected.path.map((o) => o.label).join(pathSeparator)
       : selected.option.label
-    : null;
+    : allOption?.selected
+      ? allOption.label
+      : null;
   const fullPathText = selected?.path.map((o) => o.label).join(pathSeparator);
   const iconMode: SelectIconMode =
-    icon ?? (variant === "ghost" ? "hover" : "always");
+    icon ?? (variant === "ghost" || variant === "inline" ? "hover" : "always");
   const showClearButton = clearable && Boolean(selected) && !disabled;
   const activeDescendant = rows.length
     ? `${listId}-opt-${highlight}`
     : undefined;
 
+  const backText = backLabel
+    ? backLabel(parentNode ?? null)
+    : `Back to ${parentNode ? parentNode.label : rootLabel}`;
+
+  const leadingTriggerAddon = renderSelectDot(dot) ?? leadingIcon;
+
   return (
     <span
       className={cn(
         "relative inline-flex min-w-0",
-        (variant ?? "outline") === "outline" && "w-full",
+        (variant === undefined ||
+          variant === "default" ||
+          variant === "outline") &&
+          "w-full",
       )}
       data-slot="hierarchical-combobox"
     >
@@ -541,11 +835,7 @@ export function HierarchicalCombobox<T = unknown>({
           aria-invalid={invalid || undefined}
           aria-label={aria["aria-label"]}
           aria-labelledby={aria["aria-labelledby"]}
-          className={cn(
-            selectTriggerVariants({ size, variant }),
-            showClearButton && "pe-14",
-            className,
-          )}
+          className={cn(selectTriggerVariants({ size, variant }), className)}
           data-ai={ai ? "true" : undefined}
           data-disabled={disabled ? "" : undefined}
           data-slot="hierarchical-combobox-trigger"
@@ -553,7 +843,14 @@ export function HierarchicalCombobox<T = unknown>({
           id={id}
           title={fullPathText}
         >
-          {renderSelectDot(dot)}
+          {leadingTriggerAddon && (
+            <span
+              aria-hidden="true"
+              className="inline-flex shrink-0 items-center [&_svg:not([class*='size-'])]:size-4"
+            >
+              {leadingTriggerAddon}
+            </span>
+          )}
           <span
             className={cn(
               "flex-1 truncate text-left",
@@ -562,8 +859,27 @@ export function HierarchicalCombobox<T = unknown>({
           >
             {triggerText ?? placeholder}
           </span>
+          {showClearButton && (
+            <span
+              aria-label="Clear selection"
+              className="inline-flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-option text-muted-foreground opacity-80 transition-opacity hover:opacity-100"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                commit(null);
+              }}
+              onPointerDown={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+              }}
+              role="button"
+            >
+              <XIcon aria-hidden="true" className="size-3.5" />
+            </span>
+          )}
           {iconMode !== "never" && (
             <ChevronsUpDownIcon
+              aria-hidden="true"
               className={cn(
                 selectTriggerIconClassName,
                 selectIconVisibilityClassName(iconMode),
@@ -572,29 +888,21 @@ export function HierarchicalCombobox<T = unknown>({
           )}
         </PopoverTrigger>
 
-        {showClearButton && (
-          <button
-            aria-label="Clear selection"
-            className="absolute end-7 top-1/2 inline-flex size-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-option text-muted-foreground opacity-80 outline-none hover:opacity-100 focus-visible:ring-2 focus-visible:ring-interactive/40"
-            onClick={() => commit(null)}
-            type="button"
-          >
-            <XIcon className="size-4" />
-          </button>
-        )}
-
         <PopoverContent
           align="start"
           className={cn(
-            "max-w-(--available-width) min-w-[max(var(--anchor-width),18rem)] gap-0 overflow-hidden rounded-popover border-0 p-1 shadow-popover",
+            "max-w-(--available-width) min-w-[max(var(--anchor-width),18rem)] gap-0 overflow-hidden rounded-popover border-0 bg-popover p-0 text-popover-foreground shadow-popover",
             popupClassName,
           )}
           initialFocus={inputRef}
           sideOffset={4}
         >
           {/* Search row — first in DOM so it receives initial focus */}
-          <div className="relative -mx-1 -mt-1 mb-1 flex shrink-0 items-center border-b border-border">
-            <SearchIcon className="pointer-events-none absolute start-3 size-4 text-muted-foreground" />
+          <div className="relative flex shrink-0 items-center border-b border-border">
+            <SearchIcon
+              aria-hidden="true"
+              className="pointer-events-none absolute start-3 size-4 text-muted-foreground"
+            />
             <input
               aria-activedescendant={activeDescendant}
               aria-autocomplete="list"
@@ -615,7 +923,7 @@ export function HierarchicalCombobox<T = unknown>({
             {query && (
               <button
                 aria-label="Clear search"
-                className="absolute end-2 inline-flex size-6 cursor-pointer items-center justify-center rounded-option text-muted-foreground opacity-80 outline-none hover:opacity-100"
+                className="absolute end-2 inline-flex size-6 cursor-pointer items-center justify-center rounded-option text-muted-foreground opacity-80 outline-none transition-opacity hover:opacity-100"
                 onClick={() => {
                   setQuery("");
                   inputRef.current?.focus();
@@ -624,30 +932,30 @@ export function HierarchicalCombobox<T = unknown>({
                 tabIndex={-1}
                 type="button"
               >
-                <XIcon className="size-4" />
+                <XIcon aria-hidden="true" className="size-4" />
               </button>
             )}
           </div>
 
-          {/* Breadcrumb header while drilled in */}
-          {!searching && currentNode && (
-            <div className="flex shrink-0 items-center gap-1 border-b border-border px-1.5 py-1">
-              <button
-                aria-label={`Back to ${
-                  stack.length > 1
-                    ? (index.get(stack[stack.length - 2]!)?.option.label ??
-                      "previous level")
-                    : "all"
-                }`}
-                className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-option text-muted-foreground outline-none hover:bg-surface-secondary hover:text-foreground"
-                onClick={goBack}
-                onMouseDown={(e) => e.preventDefault()}
-                tabIndex={-1}
-                type="button"
-              >
-                <ChevronLeftIcon className="size-4" />
-              </button>
-              <span className="min-w-0 truncate text-label font-medium text-foreground">
+          {/* Full-width Shopify-style Back bar while drilled into a branch */}
+          {!leavesOnly && !searching && currentNode && (
+            <button
+              className="flex w-full shrink-0 cursor-pointer items-center gap-2 border-b border-border px-3 py-2 text-left text-label text-muted-foreground outline-none transition-colors hover:bg-surface-hover hover:text-foreground"
+              onClick={goBack}
+              onMouseDown={(e) => e.preventDefault()}
+              tabIndex={-1}
+              type="button"
+            >
+              <ArrowLeftIcon aria-hidden="true" className="size-4 shrink-0" />
+              <span className="min-w-0 flex-1 truncate">{backText}</span>
+            </button>
+          )}
+
+          {/* Non-selectable branch context band when selectableBranches is false */}
+          {!leavesOnly && !searching && currentNode && !selectableBranches && (
+            <div className="flex w-full shrink-0 items-center gap-2 border-b border-border bg-surface-secondary px-3 py-2 text-label font-medium text-muted-foreground">
+              {currentNode.icon}
+              <span className="min-w-0 flex-1 truncate">
                 {currentNode.label}
               </span>
             </div>
@@ -655,7 +963,7 @@ export function HierarchicalCombobox<T = unknown>({
 
           <div
             aria-label={searchPlaceholder}
-            className="max-h-[min(var(--available-height,20rem),20rem)] scroll-py-1 overflow-y-auto overscroll-contain p-1"
+            className="max-h-[min(var(--available-height,20rem),20rem)] scroll-py-1 space-y-0.5 overflow-y-auto overscroll-contain p-1"
             id={listId}
             role="listbox"
           >
@@ -679,17 +987,139 @@ export function HierarchicalCombobox<T = unknown>({
                 onClick: () => activate(row),
               };
 
+              if (row.kind === "all") {
+                return (
+                  <div
+                    key="all-option"
+                    {...rowProps}
+                    aria-selected={row.selected}
+                    className="flex min-h-8 w-full cursor-pointer select-none items-center justify-between gap-2 rounded-option px-2.5 py-1.5 text-label text-foreground transition-colors hover:bg-surface-hover data-highlighted:bg-surface-hover data-selected:bg-surface-selected"
+                    data-selected={row.selected ? "" : undefined}
+                  >
+                    <span className="min-w-0 flex-1 truncate">{row.label}</span>
+                    {row.selected && (
+                      <CheckIcon
+                        aria-hidden="true"
+                        className="size-4 shrink-0 text-foreground"
+                      />
+                    )}
+                  </div>
+                );
+              }
+
+              if (row.kind === "suggested") {
+                const isSelected = row.option.id === value;
+                return (
+                  <div
+                    key={`suggested-${row.option.id}`}
+                    className="mb-1 border-b border-border pb-1"
+                  >
+                    <div className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-muted-foreground">
+                      <SparklesIcon
+                        aria-hidden="true"
+                        className="size-3 text-ai"
+                      />
+                      <span>AI Recommended</span>
+                    </div>
+                    <div
+                      {...rowProps}
+                      aria-selected={isSelected}
+                      className="flex min-h-8 w-full cursor-pointer select-none items-center justify-between gap-2 rounded-option px-2.5 py-1.5 text-label text-foreground transition-colors hover:bg-surface-hover data-highlighted:bg-surface-hover data-selected:bg-surface-selected"
+                      data-selected={isSelected ? "" : undefined}
+                    >
+                      <span className="flex min-w-0 flex-1 flex-col text-left">
+                        <span className="truncate font-medium">
+                          {row.option.label}
+                          {row.pathLabel && (
+                            <span className="font-normal text-muted-foreground">
+                              {" "}
+                              in {row.pathLabel}
+                            </span>
+                          )}
+                        </span>
+                        {row.reason && (
+                          <span className="truncate text-xs font-normal text-muted-foreground">
+                            {row.reason}
+                          </span>
+                        )}
+                      </span>
+                      <span className="inline-flex shrink-0 items-center gap-1.5">
+                        {row.badgeLabel && (
+                          <Badge variant="ai-light">{row.badgeLabel}</Badge>
+                        )}
+                        {isSelected && (
+                          <CheckIcon
+                            aria-hidden="true"
+                            className="size-4 text-foreground"
+                          />
+                        )}
+                      </span>
+                    </div>
+                  </div>
+                );
+              }
+
+              if (row.kind === "recent") {
+                const isSelected = row.option.id === value;
+                const prevRow = rows[i - 1];
+                const isFirstRecent = prevRow?.kind !== "recent";
+                const nextRow = rows[i + 1];
+                const isLastRecent = nextRow?.kind !== "recent";
+                return (
+                  <React.Fragment key={`recent-${row.option.id}`}>
+                    {isFirstRecent && (
+                      <div className="px-2.5 py-1 text-xs font-medium text-muted-foreground">
+                        Recently used
+                      </div>
+                    )}
+                    <div
+                      {...rowProps}
+                      aria-selected={isSelected}
+                      className="flex min-h-8 w-full cursor-pointer select-none items-center justify-between gap-2 rounded-option px-2.5 py-1.5 text-label text-foreground transition-colors hover:bg-surface-hover data-highlighted:bg-surface-hover data-selected:bg-surface-selected"
+                      data-selected={isSelected ? "" : undefined}
+                    >
+                      <span className="min-w-0 flex-1 truncate">
+                        {row.option.label}
+                        {row.pathLabel && (
+                          <span className="text-muted-foreground">
+                            {" "}
+                            in {row.pathLabel}
+                          </span>
+                        )}
+                      </span>
+                      <span className="inline-flex shrink-0 items-center gap-1.5">
+                        {row.option.rightText && (
+                          <span className="text-xs tabular-nums text-muted-foreground">
+                            {row.option.rightText}
+                          </span>
+                        )}
+                        {isSelected && (
+                          <CheckIcon
+                            aria-hidden="true"
+                            className="size-4 text-foreground"
+                          />
+                        )}
+                      </span>
+                    </div>
+                    {isLastRecent && (
+                      <div className="my-1 border-b border-border" />
+                    )}
+                  </React.Fragment>
+                );
+              }
+
               if (row.kind === "create") {
                 return (
                   <div
                     key={`create-${row.query}`}
                     {...rowProps}
                     aria-selected={false}
-                    className="flex min-h-7 w-full cursor-pointer select-none items-center gap-2 rounded-option px-2.5 py-1.5 text-label font-medium text-foreground hover:bg-surface-hover data-highlighted:bg-surface-hover"
+                    className="flex min-h-8 w-full cursor-pointer select-none items-center gap-2 rounded-option px-2.5 py-1.5 text-label font-medium text-foreground transition-colors hover:bg-surface-hover data-highlighted:bg-surface-hover"
                   >
-                    <span className="inline-flex size-4 shrink-0 items-center justify-center text-muted-foreground">
-                      +
-                    </span>
+                    <PlusIcon
+                      aria-hidden="true"
+                      className="size-4 shrink-0 text-muted-foreground"
+                    />
                     <span className="min-w-0 flex-1 truncate">
                       {createLabel
                         ? createLabel(row.query)
@@ -701,12 +1131,47 @@ export function HierarchicalCombobox<T = unknown>({
 
               const option = row.option;
               const isSelected = option.id === value;
-              const label =
-                row.kind === "self"
-                  ? (selectParentLabel?.(option) ?? `Select “${option.label}”`)
+              const isSelfRow = row.kind === "self";
+              const isAncestorOfSelected =
+                !isSelfRow && !isSelected && selectedAncestorIds.has(option.id);
+
+              if (isSelfRow) {
+                const selfLabel = selectParentLabel
+                  ? selectParentLabel(option)
                   : option.label;
-              const description =
-                row.kind === "option" ? row.description : undefined;
+                return (
+                  <div
+                    key={`self-${option.id}`}
+                    {...rowProps}
+                    aria-disabled={option.disabled || undefined}
+                    aria-selected={isSelected}
+                    className={cn(
+                      "-mx-1 -mt-1 mb-1 flex min-h-9 cursor-pointer select-none items-center justify-between gap-2 border-b border-border bg-surface-secondary px-3 py-2 text-label font-medium text-foreground transition-colors hover:bg-surface-hover data-highlighted:bg-surface-hover data-selected:bg-surface-selected",
+                      option.disabled && "pointer-events-none opacity-40",
+                    )}
+                    data-selected={isSelected ? "" : undefined}
+                  >
+                    {indicatorPosition === "start" && (
+                      <span className="inline-flex size-4 shrink-0 items-center justify-center">
+                        {isSelected && (
+                          <CheckIcon aria-hidden="true" className="size-4" />
+                        )}
+                      </span>
+                    )}
+                    {option.icon}
+                    <span className="min-w-0 flex-1 truncate">{selfLabel}</span>
+                    {indicatorPosition === "end" && isSelected && (
+                      <CheckIcon
+                        aria-hidden="true"
+                        className="size-4 shrink-0 text-foreground"
+                      />
+                    )}
+                  </div>
+                );
+              }
+
+              const description = row.description;
+              const inlineContext = row.inlineContext;
 
               return (
                 <div
@@ -714,43 +1179,123 @@ export function HierarchicalCombobox<T = unknown>({
                   {...rowProps}
                   aria-disabled={option.disabled || undefined}
                   aria-selected={isSelected}
+                  title={option.disabledReason ?? undefined}
                   className={cn(
-                    "flex w-full cursor-pointer select-none items-center gap-2 rounded-option px-2.5 py-1.5 text-label text-foreground transition-colors hover:bg-surface-hover data-highlighted:bg-surface-hover data-selected:bg-surface-selected",
-                    description ? "min-h-10 items-start py-2" : "min-h-7",
+                    "flex w-full cursor-pointer select-none items-center justify-between gap-2 rounded-option px-2.5 py-1.5 text-label text-foreground transition-colors hover:bg-surface-hover data-highlighted:bg-surface-hover data-selected:bg-surface-selected",
+                    description ? "min-h-10 items-start py-2" : "min-h-8",
                     option.disabled && "pointer-events-none opacity-40",
-                    row.kind === "self" && "font-medium",
                   )}
                   data-selected={isSelected ? "" : undefined}
                 >
-                  <span className="inline-flex size-4 shrink-0 items-center justify-center">
-                    {isSelected && <CheckIcon className="size-4" />}
-                  </span>
+                  {indicatorPosition === "start" && (
+                    <span
+                      className={cn(
+                        "inline-flex size-4 shrink-0 items-center justify-center",
+                        description && "mt-0.5",
+                      )}
+                    >
+                      {isSelected && (
+                        <CheckIcon aria-hidden="true" className="size-4" />
+                      )}
+                    </span>
+                  )}
                   {option.icon}
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate">{label}</span>
+                  <span className="flex min-w-0 flex-1 flex-col text-left">
+                    <span className="truncate font-normal">
+                      {option.label}
+                      {inlineContext && (
+                        <span className="text-muted-foreground">
+                          {" "}
+                          {inlineContext}
+                        </span>
+                      )}
+                    </span>
                     {description && (
-                      <span className="truncate text-xs text-muted-foreground">
+                      <span className="truncate text-xs font-normal text-muted-foreground">
                         {description}
                       </span>
                     )}
                   </span>
-                  {row.kind === "option" && row.drill && (
-                    <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />
-                  )}
+                  {(indicatorPosition === "end" && isSelected) ||
+                  isAncestorOfSelected ||
+                  row.drill ||
+                  option.rightText ||
+                  option.badge ||
+                  (option.disabled && option.disabledReason) ? (
+                    <span
+                      className={cn(
+                        "inline-flex shrink-0 items-center gap-1.5",
+                        description && "mt-0.5",
+                      )}
+                    >
+                      {option.disabled && option.disabledReason && (
+                        <span className="text-xs text-muted-foreground">
+                          {option.disabledReason}
+                        </span>
+                      )}
+                      {!option.disabled && option.rightText && (
+                        <span className="text-xs tabular-nums text-muted-foreground">
+                          {option.rightText}
+                        </span>
+                      )}
+                      {option.badge && (
+                        <Badge variant={option.badge.variant ?? "neutral"}>
+                          {option.badge.label}
+                        </Badge>
+                      )}
+                      {indicatorPosition === "end" && isSelected && (
+                        <CheckIcon
+                          aria-hidden="true"
+                          className="size-4 text-foreground"
+                        />
+                      )}
+                      {isAncestorOfSelected && (
+                        <span
+                          aria-hidden="true"
+                          className="size-1.5 rounded-full bg-foreground/60"
+                        />
+                      )}
+                      {row.drill && (
+                        <ChevronRightIcon
+                          aria-hidden="true"
+                          className="size-4 text-muted-foreground"
+                        />
+                      )}
+                    </span>
+                  ) : null}
                 </div>
               );
             })}
 
             {truncated && (
-              <div className="px-3 py-2 text-xs text-muted-foreground">
+              <div className="px-2.5 py-2 text-xs text-muted-foreground">
                 Showing the first {maxResults} of {resultCount}. Keep typing to
                 narrow it down.
               </div>
             )}
           </div>
 
+          {footerAction && (
+            <div className="border-t border-border p-1">
+              <button
+                className="flex min-h-8 w-full cursor-pointer select-none items-center gap-2 rounded-option px-2.5 py-1.5 text-left text-label font-medium text-primary outline-none transition-colors hover:bg-surface-hover"
+                onClick={() => {
+                  setOpen(false);
+                  footerAction.onClick();
+                }}
+                onMouseDown={(e) => e.preventDefault()}
+                type="button"
+              >
+                {footerAction.icon ?? (
+                  <PlusIcon aria-hidden="true" className="size-4 shrink-0" />
+                )}
+                <span className="truncate">{footerAction.label}</span>
+              </button>
+            </div>
+          )}
+
           <div aria-live="polite" className="sr-only" role="status">
-            {searching
+            {searching || leavesOnly
               ? `${resultCount} ${resultCount === 1 ? "result" : "results"}`
               : ""}
           </div>

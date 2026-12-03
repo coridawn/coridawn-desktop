@@ -244,7 +244,7 @@ export function AlertsToastsStudio() {
                       }}
                       className={
                         selected
-                          ? "flex cursor-pointer flex-col items-start justify-start gap-1 rounded-xl border border-primary bg-primary p-3 text-left text-primary-foreground shadow-button-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                          ? "flex cursor-pointer flex-col items-start justify-start gap-1 rounded-xl bg-primary p-3 text-left text-primary-foreground shadow-button-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                           : "flex cursor-pointer flex-col items-start justify-start gap-1 rounded-xl border border-border bg-card p-3 text-left text-foreground transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                       }
                     >

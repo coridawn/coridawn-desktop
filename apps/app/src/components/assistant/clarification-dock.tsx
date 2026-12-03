@@ -84,7 +84,7 @@ export function ClarificationDock({
     <Card
       data-testid="copilot-clarification-dock"
       className={cn(
-        "gap-2.5 border-ai/30 bg-card p-3 shadow-popover transition-colors",
+        "gap-2.5 bg-card p-3 shadow-popover transition-colors",
         className,
       )}
     >

@@ -64,7 +64,7 @@ export function WorkbenchHeadersSection() {
         </FrameHeader>
         <FramePanel className="flex flex-col gap-5 bg-surface-secondary/50 p-4">
           {/* Archetype 3: Create / Edit Form + Floating SaveBar Pill */}
-          <div className="overflow-hidden rounded-card border border-border bg-page-bg shadow-container">
+          <div className="overflow-hidden rounded-card bg-page-bg shadow-container">
             <div className="flex h-top-bar items-center justify-between gap-3 border-b border-border/60 px-4">
               <div className="flex min-w-0 flex-1 items-center gap-1.5">
                 <Button
@@ -134,7 +134,7 @@ export function WorkbenchHeadersSection() {
           </div>
 
           {/* Archetype 2: Analytics / Reports Dashboard */}
-          <div className="overflow-hidden rounded-card border border-border bg-page-bg shadow-container">
+          <div className="overflow-hidden rounded-card bg-page-bg shadow-container">
             <div className="flex h-top-bar items-center justify-between gap-3 px-4">
               <div className="flex min-w-0 items-center gap-2">
                 <BarChart3Icon
@@ -195,7 +195,7 @@ export function WorkbenchHeadersSection() {
 
           {/* Archetype 1 & 4 side by side */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <div className="rounded-card border border-border bg-page-bg p-4 shadow-container">
+            <div className="rounded-card bg-page-bg p-4 shadow-container">
               <PageHeader
                 variant="index"
                 icon={PackageIcon}
@@ -217,7 +217,7 @@ export function WorkbenchHeadersSection() {
               />
             </div>
 
-            <div className="overflow-hidden rounded-card border border-border bg-page-bg shadow-container">
+            <div className="overflow-hidden rounded-card bg-page-bg shadow-container">
               <div className="flex h-top-bar items-center justify-between gap-2 border-b border-border/60 px-4">
                 <div className="flex items-center gap-1.5">
                   <Button

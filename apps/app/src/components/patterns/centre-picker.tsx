@@ -3,16 +3,8 @@
 import * as React from "react";
 import {
   BuildingIcon,
-  CheckIcon,
-  ChevronRightIcon,
-  ChevronsUpDownIcon,
-  InfoIcon,
-  PlusIcon,
-  SearchIcon,
   StoreIcon,
-  XIcon,
 } from "@indisoftpro/ui/components/ui/icons";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
   Dialog,
@@ -22,22 +14,21 @@ import {
   DialogPopup,
   DialogTitle,
 } from "@indisoftpro/ui/components/ui/dialog";
+import {
+  HierarchicalCombobox,
+  buildHierarchicalOptions,
+  type HierarchicalLeafContext,
+  type HierarchicalOption,
+} from "@indisoftpro/ui/components/ui/hierarchical-combobox";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@indisoftpro/ui/components/ui/popover";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-  selectTriggerVariants,
 } from "@indisoftpro/ui/components/ui/select";
-import { cn } from "@indisoftpro/ui/lib/utils";
 import type {
   CostCentreRow,
   CostCentreType,
@@ -59,16 +50,8 @@ export interface SelectableCentreItem {
   validFrom: string | null;
   validTo: string | null;
   isSystem?: boolean;
+  defaultProfitCentreId?: string | null;
 }
-
-const DEPTH_PAD_CLASS: Record<number, string> = {
-  1: "pl-2",
-  2: "pl-5",
-  3: "pl-8",
-  4: "pl-11",
-  5: "pl-14",
-  6: "pl-16",
-};
 
 function availabilityForDate(
   item: SelectableCentreItem,
@@ -76,14 +59,14 @@ function availabilityForDate(
 ): { selectable: boolean; reason?: string } {
   if (item.isSystem) return { selectable: true };
   if (item.status === "blocked") {
-    return { selectable: false, reason: "Blocked for new postings" };
+    return { selectable: false, reason: "Blocked" };
   }
   if (item.status === "closed") {
     return { selectable: false, reason: "Closed" };
   }
   if (postingDate) {
     if (item.validFrom && postingDate < item.validFrom) {
-      return { selectable: false, reason: `Valid from ${item.validFrom}` };
+      return { selectable: false, reason: `From ${item.validFrom}` };
     }
     if (item.validTo && postingDate > item.validTo) {
       return { selectable: false, reason: `Expired ${item.validTo}` };
@@ -122,6 +105,58 @@ function recordRecentId(
   }
 }
 
+function buildCentreTree(
+  items: readonly SelectableCentreItem[],
+  postingDate?: string,
+): HierarchicalOption<SelectableCentreItem>[] {
+  const byId = new Map(items.map((item) => [item.id, item]));
+  const childrenByParentId = new Map<string, SelectableCentreItem[]>();
+
+  for (const item of items) {
+    if (!item.parentId || item.parentId === item.id || !byId.has(item.parentId)) {
+      continue;
+    }
+    const list = childrenByParentId.get(item.parentId) ?? [];
+    list.push(item);
+    childrenByParentId.set(item.parentId, list);
+  }
+
+  const visited = new Set<string>();
+  const toNode = (
+    item: SelectableCentreItem,
+    ancestors: Set<string>,
+  ): HierarchicalOption<SelectableCentreItem> => {
+    visited.add(item.id);
+    const nextAncestors = new Set(ancestors).add(item.id);
+    const childRows = (childrenByParentId.get(item.id) ?? [])
+      .filter((child) => !nextAncestors.has(child.id))
+      .map((child) => toNode(child, nextAncestors));
+    const avail = availabilityForDate(item, postingDate);
+    const keywords = [item.code, item.fullPathLabel].filter((v): v is string =>
+      Boolean(v && v.trim()),
+    );
+    return {
+      id: item.id,
+      label: item.name,
+      ...(keywords.length ? { keywords } : {}),
+      ...(item.code ? { rightText: item.code } : {}),
+      disabled: !avail.selectable,
+      disabledReason: avail.reason,
+      data: item,
+      ...(childRows.length ? { children: childRows } : {}),
+    };
+  };
+
+  const roots = items.filter(
+    (item) => !item.parentId || item.parentId === item.id || !byId.has(item.parentId),
+  );
+  const tree = roots.map((r) => toNode(r, new Set()));
+  for (const item of items) {
+    if (!visited.has(item.id)) tree.push(toNode(item, new Set()));
+  }
+  return tree;
+}
+
 interface SharedCentrePickerProps {
   dimension: "cost_centre" | "profit_centre";
   items: SelectableCentreItem[];
@@ -129,7 +164,7 @@ interface SharedCentrePickerProps {
   onChange: (id: string | null, item: SelectableCentreItem | null) => void;
   postingDate?: string;
   placeholder?: string;
-  suggested?: { id: string; confidenceLabel: string } | null;
+  suggested?: { id: string; confidenceLabel: string; reason?: string } | null;
   canCreate?: boolean;
   onCreated?: (item: SelectableCentreItem) => void;
   allowClear?: boolean;
@@ -139,6 +174,10 @@ interface SharedCentrePickerProps {
   ariaLabel?: string;
   excludeIds?: Set<string>;
   aiSuggested?: boolean;
+  leavesOnly?: boolean;
+  leafContext?: HierarchicalLeafContext;
+  showPathInTrigger?: boolean;
+  className?: string;
 }
 
 function SharedCentrePicker({
@@ -158,9 +197,11 @@ function SharedCentrePicker({
   ariaLabel,
   excludeIds,
   aiSuggested = false,
+  leavesOnly = false,
+  leafContext = "path",
+  showPathInTrigger = true,
+  className,
 }: SharedCentrePickerProps) {
-  const [open, setOpen] = React.useState(false);
-  const [query, setQuery] = React.useState("");
   const [recentIds, setRecentIds] = React.useState<string[]>([]);
   const [createOpen, setCreateOpen] = React.useState(false);
   const [newName, setNewName] = React.useState("");
@@ -171,58 +212,52 @@ function SharedCentrePicker({
   const [saving, setSaving] = React.useState(false);
 
   React.useEffect(() => {
-    if (open) {
-      setRecentIds(readRecentIds(dimension));
-      setQuery("");
-    }
-  }, [open, dimension]);
+    setRecentIds(readRecentIds(dimension));
+  }, [dimension]);
 
   const visibleItems = React.useMemo(
     () => (excludeIds ? items.filter((i) => !excludeIds.has(i.id)) : items),
     [items, excludeIds],
   );
 
-  const selected = React.useMemo(
-    () => items.find((i) => i.id === value) ?? null,
-    [items, value],
+  const treeOptions = React.useMemo(
+    () => buildCentreTree(visibleItems, postingDate),
+    [visibleItems, postingDate],
   );
 
-  const suggestedItem = React.useMemo(
+  const parentTreeOptions = React.useMemo(
     () =>
-      suggested
-        ? (visibleItems.find((i) => i.id === suggested.id) ?? null)
-        : null,
-    [visibleItems, suggested],
+      buildHierarchicalOptions(
+        items
+          .filter((i) => !i.isSystem && i.depth < 6)
+          .map((i) => ({
+            id: i.id,
+            name: i.name,
+            parentId: i.parentId,
+            code: i.code,
+            fullPath: i.fullPathLabel,
+          })),
+      ),
+    [items],
   );
 
-  const recentItems = React.useMemo(
-    () =>
-      recentIds
-        .map((id) => visibleItems.find((i) => i.id === id))
-        .filter((x): x is SelectableCentreItem => Boolean(x))
-        .filter((x) => availabilityForDate(x, postingDate).selectable),
-    [recentIds, visibleItems, postingDate],
-  );
+  const handleOpenChange = (open: boolean) => {
+    if (open) {
+      setRecentIds(readRecentIds(dimension));
+    }
+  };
 
-  const filteredItems = React.useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return visibleItems;
-    return visibleItems.filter(
-      (i) =>
-        i.name.toLowerCase().includes(q) ||
-        i.code.toLowerCase().includes(q) ||
-        i.fullPathLabel.toLowerCase().includes(q),
-    );
-  }, [visibleItems, query]);
-
-  const handleSelect = (item: SelectableCentreItem | null) => {
+  const handleSelect = (
+    nextId: string | null,
+    option: HierarchicalOption<SelectableCentreItem> | null,
+  ) => {
+    const item = option?.data ?? null;
     if (item) {
       const check = availabilityForDate(item, postingDate);
       if (!check.selectable) return;
       recordRecentId(dimension, item.id);
     }
-    onChange(item ? item.id : null, item);
-    setOpen(false);
+    onChange(nextId, item);
   };
 
   const handleQuickCreate = async (e: React.FormEvent) => {
@@ -256,9 +291,11 @@ function SharedCentrePicker({
           status: res.data.status,
           validFrom: res.data.validFrom,
           validTo: res.data.validTo,
+          defaultProfitCentreId: res.data.defaultProfitCentreId,
         };
         onCreated?.(created);
-        handleSelect(created);
+        recordRecentId(dimension, created.id);
+        onChange(created.id, created);
         setCreateOpen(false);
         setNewName("");
         setNewCode("");
@@ -285,7 +322,8 @@ function SharedCentrePicker({
           isSystem: res.data.isSystem,
         };
         onCreated?.(created);
-        handleSelect(created);
+        recordRecentId(dimension, created.id);
+        onChange(created.id, created);
         setCreateOpen(false);
         setNewName("");
         setNewCode("");
@@ -299,206 +337,65 @@ function SharedCentrePicker({
 
   return (
     <>
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger
-          disabled={disabled}
-          data-ai={aiSuggested ? "true" : undefined}
-          aria-label={
-            ariaLabel ??
-            (dimension === "cost_centre"
-              ? "Select cost centre"
-              : "Select profit centre")
-          }
-          className={cn(
-            selectTriggerVariants({ size }),
-            aiSuggested && "bg-ai-field-bg shadow-input-ai",
-          )}
-        >
-          <span className="flex min-w-0 flex-1 items-center gap-1.5">
-            <Icon
-              className="size-3.5 shrink-0 text-muted-foreground"
-              aria-hidden="true"
-            />
-            {selected ? (
-              <span className="truncate font-medium text-foreground">
-                {selected.fullPathLabel}
-              </span>
-            ) : (
-              <span className="truncate text-muted-foreground">
-                {placeholder ??
-                  (dimension === "cost_centre"
-                    ? "Choose cost centre…"
-                    : "Choose profit centre…")}
-              </span>
-            )}
-          </span>
-          <ChevronsUpDownIcon
-            className="size-3.5 shrink-0 text-muted-foreground"
-            aria-hidden="true"
-          />
-        </PopoverTrigger>
-
-        <PopoverContent align="start" className="w-80 max-w-(--available-width) p-0">
-          <div className="flex items-center gap-1.5 border-b border-border px-2.5 py-2">
-            <SearchIcon
-              className="size-3.5 shrink-0 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <Input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={
-                dimension === "cost_centre"
-                  ? "Search cost centres by name or code…"
-                  : "Search profit centres by name or code…"
+      <HierarchicalCombobox<SelectableCentreItem>
+        ai={aiSuggested}
+        aria-label={
+          ariaLabel ??
+          (dimension === "cost_centre"
+            ? "Select cost centre"
+            : "Select profit centre")
+        }
+        className={className}
+        clearable={allowClear}
+        disabled={disabled}
+        emptyText="No matching centres found."
+        footerAction={
+          canCreate
+            ? {
+                label:
+                  dimension === "cost_centre"
+                    ? "New cost centre"
+                    : "New profit centre",
+                onClick: () => setCreateOpen(true),
               }
-              className="h-7 border-0 bg-transparent px-1 text-sm shadow-none focus-visible:ring-0"
-              autoFocus
-            />
-            {allowClear && value && (
-              <Button
-                type="button"
-                variant="tertiary"
-                size="icon"
-                aria-label="Clear selection"
-                onClick={() => handleSelect(null)}
-              >
-                <XIcon className="size-3.5" aria-hidden="true" />
-              </Button>
-            )}
-          </div>
-
-          <div className="max-h-72 overflow-y-auto p-1.5 flex flex-col gap-1">
-            {!query.trim() && suggestedItem && (
-              <div className="flex flex-col gap-0.5 pb-1 border-b border-border/60">
-                <div className="px-2 py-1 text-xs font-medium text-muted-foreground">
-                  Suggested
-                </div>
-                <Button
-                  type="button"
-                  variant="tertiary"
-                  size="sm"
-                  onClick={() => handleSelect(suggestedItem)}
-                  className="w-full justify-between gap-2 px-2 text-left font-normal"
-                >
-                  <span className="truncate font-medium text-foreground">
-                    {suggestedItem.fullPathLabel}
-                  </span>
-                  <Badge variant="info-light">
-                    {suggested?.confidenceLabel}
-                  </Badge>
-                </Button>
-              </div>
-            )}
-
-            {!query.trim() && recentItems.length > 0 && (
-              <div className="flex flex-col gap-0.5 pb-1 border-b border-border/60">
-                <div className="px-2 py-1 text-xs font-medium text-muted-foreground">
-                  Recently used
-                </div>
-                {recentItems.map((item) => (
-                  <Button
-                    key={`recent-${item.id}`}
-                    type="button"
-                    variant="tertiary"
-                    size="sm"
-                    onClick={() => handleSelect(item)}
-                    className="w-full justify-between gap-2 px-2 text-left font-normal"
-                  >
-                    <span className="truncate text-foreground">
-                      {item.fullPathLabel}
-                    </span>
-                    <span className="text-xs text-muted-foreground tabular-nums">
-                      {item.code}
-                    </span>
-                  </Button>
-                ))}
-              </div>
-            )}
-
-            {filteredItems.length === 0 ? (
-              <div className="px-3 py-4 text-center text-xs text-muted-foreground">
-                No matching centres found.
-              </div>
-            ) : (
-              filteredItems.map((item) => {
-                const avail = availabilityForDate(item, postingDate);
-                const isSelected = item.id === value;
-                const depthPad = query.trim()
-                  ? "pl-2"
-                  : (DEPTH_PAD_CLASS[item.depth] ?? "pl-2");
-                return (
-                  <Button
-                    key={item.id}
-                    type="button"
-                    variant="tertiary"
-                    size="sm"
-                    disabled={!avail.selectable}
-                    title={avail.reason ?? item.fullPathLabel}
-                    onClick={() => handleSelect(item)}
-                    className={cn(
-                      "w-full justify-between gap-2 pr-2 text-left font-normal",
-                      depthPad,
-                      isSelected && "bg-muted font-medium",
-                    )}
-                  >
-                    <span className="flex min-w-0 flex-1 items-center gap-1.5">
-                      {!query.trim() && item.depth > 1 && (
-                        <ChevronRightIcon
-                          className="size-3 shrink-0 text-muted-foreground"
-                          aria-hidden="true"
-                        />
-                      )}
-                      <span className="truncate">
-                        {query.trim() ? item.fullPathLabel : item.name}
-                      </span>
-                    </span>
-                    <span className="flex shrink-0 items-center gap-1.5">
-                      {!avail.selectable && avail.reason && (
-                        <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                          <InfoIcon className="size-3" aria-hidden="true" />
-                          {avail.reason}
-                        </span>
-                      )}
-                      {item.code && avail.selectable && (
-                        <span className="text-xs text-muted-foreground tabular-nums">
-                          {item.code}
-                        </span>
-                      )}
-                      {isSelected && (
-                        <CheckIcon
-                          className="size-3.5 text-primary"
-                          aria-hidden="true"
-                        />
-                      )}
-                    </span>
-                  </Button>
-                );
-              })
-            )}
-          </div>
-
-          {canCreate && (
-            <div className="border-t border-border p-1.5">
-              <Button
-                type="button"
-                variant="tertiary"
-                size="sm"
-                className="w-full justify-start gap-1.5 text-primary"
-                onClick={() => {
-                  setOpen(false);
-                  setCreateOpen(true);
-                }}
-              >
-                <PlusIcon className="size-3.5" aria-hidden="true" />
-                {dimension === "cost_centre"
-                  ? "New cost centre"
-                  : "New profit centre"}
-              </Button>
-            </div>
-          )}
-        </PopoverContent>
-      </Popover>
+            : null
+        }
+        leafContext={leafContext}
+        leavesOnly={leavesOnly}
+        leadingIcon={
+          <Icon aria-hidden="true" className="size-3.5 text-muted-foreground" />
+        }
+        onOpenChange={handleOpenChange}
+        onValueChange={handleSelect}
+        options={treeOptions}
+        placeholder={
+          placeholder ??
+          (dimension === "cost_centre"
+            ? "Choose cost centre…"
+            : "Choose profit centre…")
+        }
+        recentIds={recentIds}
+        rootLabel={
+          dimension === "cost_centre" ? "cost centres" : "profit centres"
+        }
+        searchPlaceholder={
+          dimension === "cost_centre"
+            ? "Search cost centres by name or code…"
+            : "Search profit centres by name or code…"
+        }
+        showPathInTrigger={showPathInTrigger}
+        size={size === "sm" ? "sm" : "md"}
+        suggestion={
+          suggested
+            ? {
+                id: suggested.id,
+                badgeLabel: suggested.confidenceLabel,
+                reason: suggested.reason,
+              }
+            : null
+        }
+        value={value}
+      />
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogPopup className="sm:max-w-md">
@@ -567,26 +464,16 @@ function SharedCentrePicker({
             </div>
             <div className="flex flex-col gap-1.5">
               <Label>Parent (optional)</Label>
-              <Select
-                value={newParentId || "__none__"}
-                onValueChange={(v) =>
-                  setNewParentId(v === "__none__" ? "" : (v ?? ""))
-                }
-              >
-                <SelectTrigger size="sm">
-                  <SelectValue placeholder="Top level" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__none__">Top level</SelectItem>
-                  {items
-                    .filter((i) => !i.isSystem && i.depth < 6)
-                    .map((i) => (
-                      <SelectItem key={i.id} value={i.id}>
-                        {i.fullPathLabel}
-                      </SelectItem>
-                    ))}
-                </SelectContent>
-              </Select>
+              <HierarchicalCombobox
+                clearable
+                options={parentTreeOptions}
+                placeholder="Top level"
+                searchPlaceholder="Search parent centre…"
+                showPathInTrigger
+                size="sm"
+                value={newParentId || null}
+                onValueChange={(nextId) => setNewParentId(nextId ?? "")}
+              />
             </div>
             {createError && (
               <p role="alert" className="text-xs text-destructive">

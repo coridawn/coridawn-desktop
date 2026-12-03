@@ -772,7 +772,7 @@ export function HomeCanvasWorkspace({
 
       {/* Edit Mode Toolbar */}
       {editMode && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface px-4 py-2.5 shadow-100">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface px-4 py-2.5 shadow-100">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="info-light">Edit mode</Badge>
             <span className="text-xs text-muted-foreground">

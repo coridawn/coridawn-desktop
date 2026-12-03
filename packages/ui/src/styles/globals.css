@@ -1134,6 +1134,10 @@
   /* Interactive fill & control state colors (`bg-fill-*`, `text-fill-*`, `hover:bg-primary-hover`) */
   --color-primary-hover: var(--primary-hover);
   --color-primary-active: var(--primary-active);
+  --color-btn-primary-emphasis-ring: var(--btn-primary-emphasis-ring);
+  --color-btn-primary-emphasis-bg: var(--btn-primary-emphasis-bg);
+  --color-btn-primary-emphasis-start: var(--btn-primary-emphasis-start);
+  --color-btn-primary-emphasis-end: var(--btn-primary-emphasis-end);
   --color-fill-disabled: var(--fill-disabled);
   --color-fill-secondary: var(--fill-secondary);
   --color-fill-secondary-hover: var(--fill-secondary-hover);
@@ -1390,6 +1394,7 @@
   --shadow-button-primary: var(--p-shadow-button-primary);
   --shadow-button-primary-hover: var(--p-shadow-button-primary-hover);
   --shadow-button-primary-inset: var(--p-shadow-button-primary-inset);
+  --shadow-btn-primary-emphasis-inset: var(--btn-primary-emphasis-inset);
   --shadow-button-critical: var(--p-shadow-button-primary-critical);
   --shadow-button-critical-hover: var(--p-shadow-button-primary-critical-hover);
   --shadow-button-critical-inset: var(--p-shadow-button-primary-critical-inset);
@@ -1632,13 +1637,13 @@
   --chrome-brand-fg: var(--color-sky-950);
   --btn-primary-gradient: linear-gradient(
     180deg,
-    var(--color-sky-800) 0%,
-    var(--color-sky-900) 100%
+    var(--color-azure-400) 0%,
+    var(--color-azure-500) 100%
   );
   --btn-primary-gradient-hover: linear-gradient(
     180deg,
-    var(--color-sky-900) 0%,
-    var(--color-sky-950) 100%
+    var(--color-azure-500) 0%,
+    var(--color-azure-600) 100%
   );
   --btn-critical-gradient: linear-gradient(
     180deg,
@@ -1677,7 +1682,7 @@
   --paper-label: var(--paper-foreground);
   --paper-border: var(--color-stone-200);
   --paper-accent: var(--color-stone-100);
-  --desk: var(--color-white);
+  --desk: var(--color-stone-200);
   --desk-foreground: var(--color-stone-900);
 
   /* Layer 2 (Cards, Tables, Surfaces) */
@@ -1893,10 +1898,22 @@
 
   /* Interactive Elements */
   --interactive: var(--color-azure-600);
-  --interactive-primary: var(--color-sky-900);
-  --primary: var(--color-sky-900);
-  --primary-hover: var(--color-sky-800);
-  --primary-active: var(--color-sky-950);
+  --interactive-primary: var(--color-azure-500);
+  --primary: var(--color-azure-500);
+  --primary-hover: var(--color-azure-600);
+  --primary-active: var(--color-azure-700);
+  --btn-primary-emphasis-ring: color-mix(in oklch, var(--primary), black 10%);
+  --btn-primary-emphasis-bg: color-mix(in oklch, var(--primary), white 30%);
+  --btn-primary-emphasis: color-mix(in oklch, var(--primary), white 36%);
+  --btn-primary-emphasis-start: color-mix(
+    in oklch,
+    var(--primary),
+    white 20%
+  );
+  --btn-primary-emphasis-end: var(--primary);
+  --btn-primary-emphasis-inset: inset 0rem 0rem 0rem 0.0625rem
+      var(--btn-primary-emphasis-ring),
+    inset 0rem 0.15rem 0rem 0rem var(--btn-primary-emphasis);
   --fill-secondary: var(--color-stone-100);
   --fill-secondary-hover: var(--color-stone-200);
   --fill-secondary-active: var(--color-stone-300);
@@ -1962,7 +1979,7 @@
   );
   --p-color-text-ai: var(--color-iris-800);
   --p-color-text-info-on-accent: var(--color-azure-950);
-  --p-color-text-success-on-accent: var(--color-jade-950);
+  --p-color-text-success-on-accent: var(--color-lime-950);
   --p-color-text-warning-on-accent: var(--color-orange-950);
   --p-color-text-caution-on-accent: var(--color-gold-950);
   --p-color-text-critical-on-accent: var(--color-white);
@@ -1974,7 +1991,7 @@
   --p-color-text-inverse: var(--color-white);
 
   --p-color-bg-fill-info-secondary: var(--color-azure-200);
-  --p-color-bg-fill-success-secondary: var(--color-jade-200);
+  --p-color-bg-fill-success-secondary: var(--color-lime-200);
   --p-color-bg-fill-warning-secondary: var(--color-orange-200);
   --p-color-bg-fill-caution-secondary: var(--color-gold-200);
   --p-color-bg-fill-critical-secondary: var(--color-red-200);
@@ -1993,7 +2010,7 @@
   --p-color-badge-text-critical-on-bg-fill: var(--p-color-text-critical);
   --p-color-badge-text-ai: var(--p-color-text-ai);
   --p-color-border-info: var(--color-azure-300);
-  --p-color-border-success: var(--color-jade-300);
+  --p-color-border-success: var(--color-lime-300);
   --p-color-border-warning: var(--color-orange-300);
   --p-color-border-caution: var(--color-gold-300);
   --p-color-border-critical: var(--color-red-600);
@@ -2752,7 +2769,6 @@
 
   .cn-code-block {
     border-radius: var(--radius-lg);
-    border: 1px solid var(--border);
     background-color: var(--card);
     box-shadow: var(--p-shadow-container);
   }

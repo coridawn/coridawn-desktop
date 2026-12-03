@@ -87,7 +87,7 @@ export default async function VoucherPrintPage({
       {/* Print Controls Bar - Hidden on print */}
       <div
         data-print-hide
-        className="mx-auto mb-6 flex max-w-4xl items-center justify-between rounded-lg bg-card p-3 shadow-xs border border-border print:hidden"
+        className="mx-auto mb-6 flex max-w-4xl items-center justify-between rounded-lg bg-card p-3 shadow-xs print:hidden"
       >
         <div className="flex items-center gap-2">
           <Button

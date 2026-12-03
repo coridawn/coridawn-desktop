@@ -52,7 +52,7 @@ import {
 import { EmptyScene } from "@/components/patterns/empty-scene";
 import { InfoBanner } from "@/components/patterns/info-banner";
 import { FilterBar } from "@/components/patterns/filter-bar";
-import { AccountGroupPicker } from "@/components/patterns/account-group-picker";
+import { AccountGroupCombobox } from "@/components/patterns/account-group-combobox";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { CoaSummaryStrip } from "@/modules/accounts/coa-summary-strip";
 import { CoaTreeTable } from "@/modules/accounts/coa-tree-table";
@@ -868,7 +868,7 @@ export function ReportView({
               {canFilterByGroup && (
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="w-56">
-                    <AccountGroupPicker
+                    <AccountGroupCombobox
                       groups={accountGroups}
                       value={selectedGroupId ?? ""}
                       allowAllOption
