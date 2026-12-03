@@ -1,0 +1,54 @@
+import { resolve } from "node:path";
+import { defineConfig } from "vitest/config";
+
+if (!process.env.DATABASE_URL) {
+  process.env.DATABASE_URL =
+    "postgresql://indisoftpro:indisoftpro@localhost:54330/indisoftpro_test";
+}
+
+export default defineConfig({
+  resolve: {
+    alias: [
+      {
+        find: "@indisoftpro/db",
+        replacement: resolve(import.meta.dirname, "../../../db/src/index.ts"),
+      },
+      {
+        find: "@indisoftpro/tax",
+        replacement: resolve(import.meta.dirname, "../../../tax/src/index.ts"),
+      },
+      {
+        find: "@indisoftpro/kernel",
+        replacement: resolve(import.meta.dirname, "../../../kernel/src/index.ts"),
+      },
+      {
+        find: "@indisoftpro/contracts",
+        replacement: resolve(import.meta.dirname, "../../../contracts/src/index.ts"),
+      },
+      {
+        find: "@indisoftpro/i18n",
+        replacement: resolve(import.meta.dirname, "../../../i18n/src/index.ts"),
+      },
+      {
+        find: "@indisoftpro/importers",
+        replacement: resolve(import.meta.dirname, "../../../importers/src/index.ts"),
+      },
+      {
+        find: "@indisoftpro/validation",
+        replacement: resolve(import.meta.dirname, "../../../validation/src/index.ts"),
+      },
+      {
+        find: "decimal.js",
+        replacement: resolve(
+          import.meta.dirname,
+          "../../../../node_modules/.pnpm/decimal.js@10.6.0/node_modules/decimal.js",
+        ),
+      },
+    ],
+  },
+  test: {
+    include: ["test/audit/**/*.test.ts"],
+    environment: "node",
+    testTimeout: 30_000,
+  },
+});

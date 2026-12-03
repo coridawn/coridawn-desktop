@@ -15,6 +15,7 @@
     "check:colors": "node scripts/check-colors.mjs",
     "check:privacy": "node scripts/check-privacy.mjs",
     "test": "turbo run test",
+    "test:audit": "node -e \"const {spawnSync}=require('node:child_process');const pkgs=['packages/kernel','packages/tax','packages/services'];let fail=0;for(const p of pkgs){const r=spawnSync('pnpm',['--dir',p,'exec','vitest','run','--config','test/audit/vitest.config.ts'],{stdio:'inherit',shell:process.platform==='win32'});if(r.status!==0)fail++;}process.exit(fail?1:0);\"",
     "test:e2e": "pnpm --filter @indisoftpro/app test:e2e",
     "db:up": "docker compose up -d --wait postgres",
     "db:down": "docker compose down",
