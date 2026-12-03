@@ -613,7 +613,7 @@ export function HierarchicalComboboxStudio() {
                     <span className="text-xs text-muted-foreground">
                       Active Props Summary
                     </span>
-                    <span className="truncate text-xs font-mono text-foreground">
+                    <span className="truncate text-xs tabular-nums text-foreground">
                       {leavesOnly
                         ? `leavesOnly leafContext="${leafContext}" leafLayout="${leafLayout}"`
                         : `tree selectableBranches=${String(selectableBranches)}`}

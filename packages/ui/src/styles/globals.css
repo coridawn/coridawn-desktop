@@ -1898,10 +1898,10 @@
 
   /* Interactive Elements */
   --interactive: var(--color-azure-600);
-  --interactive-primary: var(--color-azure-500);
-  --primary: var(--color-azure-500);
-  --primary-hover: var(--color-azure-600);
-  --primary-active: var(--color-azure-700);
+  --interactive-primary: var(--color-azure-600);
+  --primary: var(--color-azure-600);
+  --primary-hover: var(--color-azure-700);
+  --primary-active: var(--color-azure-800);
   --btn-primary-emphasis-ring: color-mix(in oklch, var(--primary), black 10%);
   --btn-primary-emphasis-bg: color-mix(in oklch, var(--primary), white 30%);
   --btn-primary-emphasis: color-mix(in oklch, var(--primary), white 36%);
