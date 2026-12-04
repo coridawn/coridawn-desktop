@@ -263,7 +263,7 @@ describe("Phase 1.1 — Golden Vectors & Precision Policy", () => {
         pincode: "400001",
       },
       buyer: {
-        gstin: "29BBBBB1111B1Z6",
+        gstin: "29SYNTH0000A1Z5",
         name: "Buyer",
         pincode: "560001",
       },
