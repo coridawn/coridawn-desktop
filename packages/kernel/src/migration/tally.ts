@@ -1,9 +1,18 @@
 import Decimal from "decimal.js";
+import {
+  D,
+  ensureMoneyDecimalConfig,
+  formatFixed,
+  formatMoney,
+  formatQty,
+  reduceUnitRatio,
+} from "@coridawn/contracts/money";
 import { findNodes, nodeToJson, type XmlNode } from "./xml";
 import {
   ENTITY_ALIASES,
   allText,
   firstText,
+  formatCompactRate,
   isTruthyTally,
   listNodes,
   parseNumber,
@@ -138,10 +147,10 @@ export function extractEntity(
     records,
     totals: {
       records: records.length,
-      debit: debit.toFixed(2),
-      credit: credit.toFixed(2),
+      debit: formatMoney(debit),
+      credit: formatMoney(credit),
       stockLines,
-      stockValue: stockValue.toFixed(2),
+      stockValue: formatMoney(stockValue),
     },
   };
 }
@@ -413,11 +422,11 @@ function extractRatesFromRateDetails(rateNodes: XmlNode[]): {
   }
 
   return {
-    gstRate: total !== null ? total.toFixed(2) : undefined,
-    cgstRate: cgst !== null ? cgst.toFixed(2) : undefined,
-    sgstRate: sgst !== null ? sgst.toFixed(2) : undefined,
-    igstRate: igst !== null ? igst.toFixed(2) : undefined,
-    cessRate: cess !== null ? cess.toFixed(2) : undefined,
+    gstRate: total !== null ? formatMoney(total) : undefined,
+    cgstRate: cgst !== null ? formatMoney(cgst) : undefined,
+    sgstRate: sgst !== null ? formatMoney(sgst) : undefined,
+    igstRate: igst !== null ? formatMoney(igst) : undefined,
+    cessRate: cess !== null ? formatMoney(cess) : undefined,
   };
 }
 
@@ -491,7 +500,7 @@ function parseLedgerBalanceWithDrCr(raw: string | undefined): string | null {
   if (parsed === null) return null;
   const dec = new Decimal(parsed);
   if (/\bdr\.?$/i.test(raw.trim()) && dec.gt(0)) {
-    return dec.negated().toFixed(2);
+    return formatMoney(dec.negated());
   }
   return parsed;
 }
@@ -793,32 +802,42 @@ function mapStockItem(node: XmlNode, name: string): StockItemRecord {
 
   let altUnitNumerator = rawConv ?? undefined;
   let altUnitDenominator = rawDenom ?? (rawConv ? "1.000000" : undefined);
+  let altRatioNumerator: string | undefined;
+  let altRatioDenominator: string | undefined;
   let altConversion: string | undefined;
 
   if (rawConv) {
-    const convDec = new Decimal(rawConv);
-    const denDec = rawDenom ? new Decimal(rawDenom) : new Decimal(1);
+    const convDec = D(rawConv);
+    const denDec = rawDenom ? D(rawDenom) : D(1);
     altConversion = denDec.gt(0)
-      ? convDec.div(denDec).toFixed(6)
-      : convDec.toFixed(6);
+      ? formatFixed(convDec.div(denDec), 6)
+      : formatFixed(convDec, 6);
+    if (convDec.gt(0) && denDec.gt(0)) {
+      const reduced = reduceUnitRatio(convDec, denDec);
+      altRatioNumerator = reduced.numerator.toString();
+      altRatioDenominator = reduced.denominator.toString();
+    }
   } else if (
     altUnit &&
     openingParsed?.alternateQty &&
-    new Decimal(openingQuantity).gt(0) &&
-    new Decimal(openingParsed.alternateQty).gt(0)
+    D(openingQuantity).gt(0) &&
+    D(openingParsed.alternateQty).gt(0)
   ) {
-    const pDec = new Decimal(openingQuantity);
-    const aDec = new Decimal(openingParsed.alternateQty);
-    altUnitNumerator = pDec.toFixed(6);
-    altUnitDenominator = aDec.toFixed(6);
-    altConversion = pDec.div(aDec).toFixed(6);
+    const pDec = D(openingQuantity);
+    const aDec = D(openingParsed.alternateQty);
+    altUnitNumerator = formatFixed(pDec, 6);
+    altUnitDenominator = formatFixed(aDec, 6);
+    altConversion = formatFixed(pDec.div(aDec), 6);
+    const reduced = reduceUnitRatio(pDec, aDec);
+    altRatioNumerator = reduced.numerator.toString();
+    altRatioDenominator = reduced.denominator.toString();
   }
 
   const altUnitMathValid = checkAltUnitRatioMath({
     primaryQty: openingQuantity,
     altQty: openingParsed?.alternateQty,
-    numerator: altUnitNumerator,
-    denominator: altUnitDenominator,
+    numerator: altRatioNumerator ?? altUnitNumerator,
+    denominator: altRatioDenominator ?? altUnitDenominator,
   });
 
   const openings = mapStockOpenings(node);
@@ -828,11 +847,11 @@ function mapStockItem(node: XmlNode, name: string): StockItemRecord {
 
   let openingValue = openingValNum ?? "0.00";
   let openingRate = rawOpenRate?.perBaseRate
-    ? new Decimal(rawOpenRate.perBaseRate).toFixed(2)
+    ? formatCompactRate(rawOpenRate.perBaseRate)
     : "0.00";
 
   // Align rate when Tally quoted OPENINGRATE in alternate units ("₹X/pcs" vs base "kg")
-  const qtyDec = new Decimal(openingQuantity);
+  const qtyDec = D(openingQuantity);
   const rateInAltUnit = Boolean(
     rawOpenRate?.unit &&
     altUnit &&
@@ -842,29 +861,33 @@ function mapStockItem(node: XmlNode, name: string): StockItemRecord {
   );
 
   if (
-    new Decimal(openingValue).isZero() &&
+    D(openingValue).isZero() &&
     qtyDec.gt(0) &&
     rawOpenRate &&
-    new Decimal(rawOpenRate.perBaseRate).gt(0)
+    D(rawOpenRate.perBaseRate).gt(0)
   ) {
     const basisQty =
       rateInAltUnit && openingParsed?.alternateQty
-        ? new Decimal(openingParsed.alternateQty)
+        ? D(openingParsed.alternateQty)
         : qtyDec;
-    openingValue = basisQty
-      .times(new Decimal(rawOpenRate.perBaseRate))
-      .toFixed(2);
+    openingValue = formatMoney(basisQty.times(D(rawOpenRate.perBaseRate)));
   }
 
-  if (qtyDec.gt(0) && new Decimal(openingValue).abs().gt(0) && rateInAltUnit) {
-    openingRate = new Decimal(openingValue).abs().div(qtyDec).toFixed(2);
+  if (qtyDec.gt(0) && D(openingValue).abs().gt(0) && rateInAltUnit) {
+    openingRate = formatCompactRate(D(openingValue).abs().div(qtyDec));
   } else if (
-    new Decimal(openingRate).isZero() &&
+    D(openingRate).isZero() &&
     qtyDec.gt(0) &&
-    new Decimal(openingValue).abs().gt(0)
+    D(openingValue).abs().gt(0)
   ) {
-    openingRate = new Decimal(openingValue).abs().div(qtyDec).toFixed(2);
+    openingRate = formatCompactRate(D(openingValue).abs().div(qtyDec));
   }
+
+  const openingCostMissing =
+    qtyDec.gt(0) &&
+    D(openingRate).isZero() &&
+    D(openingValue).isZero() &&
+    !(openings ?? []).some((op) => D(op.rate).gt(0) || D(op.value).abs().gt(0));
 
   const hsn = resolveTallyHsnDetails(node);
   const gst = resolveTallyGstDetails(node);
@@ -925,7 +948,10 @@ function mapStockItem(node: XmlNode, name: string): StockItemRecord {
       altConversion,
       altUnitNumerator,
       altUnitDenominator,
+      altRatioNumerator,
+      altRatioDenominator,
       altUnitMathValid,
+      openingCostMissing,
       hsnSac: hsn.hsnSac,
       hsnDescription: hsn.hsnDescription,
       hsnSource: hsn.hsnSource,
@@ -961,10 +987,10 @@ function mapStockItem(node: XmlNode, name: string): StockItemRecord {
         firstText(node, "ISSERIALNUMBERWISE", "ISSERIALWISE"),
       ),
       standardCost: stdCostParsed
-        ? new Decimal(stdCostParsed.perBaseRate).toFixed(2)
+        ? formatCompactRate(stdCostParsed.perBaseRate)
         : undefined,
       standardSellingPrice: stdSellParsed
-        ? new Decimal(stdSellParsed.perBaseRate).toFixed(2)
+        ? formatCompactRate(stdSellParsed.perBaseRate)
         : undefined,
       openings,
     },
@@ -984,21 +1010,21 @@ function mapStockOpenings(node: XmlNode): StockItemRecord["openings"] {
       firstText(batch, "OPENINGBALANCE", "ACTUALQTY"),
     );
     const quantity = qtyParsed?.quantity ?? "0.0000";
-    if (new Decimal(quantity).isZero()) continue;
+    if (D(quantity).isZero()) continue;
 
     const rateParsed = parseTallyRate(firstText(batch, "OPENINGRATE", "RATE"));
     const rate = rateParsed?.perBaseRate
-      ? new Decimal(rateParsed.perBaseRate).toFixed(2)
+      ? formatCompactRate(rateParsed.perBaseRate)
       : "0.00";
     const parsedVal = parseNumber(
       firstText(batch, "OPENINGVALUE", "AMOUNT"),
       2,
     );
     const value =
-      parsedVal ?? new Decimal(quantity).times(new Decimal(rate)).toFixed(2);
+      parsedVal ?? formatMoney(D(quantity).times(D(rate)));
     const resolvedRate =
-      new Decimal(rate).isZero() && !new Decimal(value).isZero()
-        ? new Decimal(value).abs().div(new Decimal(quantity).abs()).toFixed(2)
+      D(rate).isZero() && !D(value).isZero()
+        ? formatCompactRate(D(value).abs().div(D(quantity).abs()))
         : rate;
     openings.push({
       godown: firstText(batch, "GODOWNNAME", "GODOWN"),
@@ -1082,7 +1108,7 @@ function mapCostCentres(
     if (!name || amount === null) continue;
     allocations.push({
       name,
-      amount: new Decimal(amount).abs().toFixed(2),
+      amount: formatMoney(D(amount).abs()),
     });
   }
   return allocations.length > 0 ? allocations : undefined;
@@ -1106,7 +1132,7 @@ function mapLedgerEntry(
     : hasSignedNegative
       ? rawDec.isNegative()
       : idpFlag;
-  const amount = rawDec.abs().toFixed(2);
+  const amount = formatMoney(rawDec.abs());
   return {
     ledger,
     amount,
@@ -1124,10 +1150,10 @@ function mapStockEntry(node: XmlNode): StockEntryRecord[] {
   const item = firstText(node, "STOCKITEMNAME", "ITEMNAME", "STOCKITEM");
   if (!item) return [];
   const rawAmount = parseNumber(firstText(node, "AMOUNT"), 2) ?? "0.00";
-  const amount = new Decimal(rawAmount).abs().toFixed(2);
+  const amount = formatMoney(D(rawAmount).abs());
   const rateParsed = parseTallyRate(firstText(node, "RATE"));
   const rate = rateParsed?.perBaseRate
-    ? new Decimal(rateParsed.perBaseRate).toFixed(2)
+    ? formatCompactRate(rateParsed.perBaseRate)
     : "0.00";
   const quantityRaw = parseTallyQuantity(firstText(node, "ACTUALQTY"));
   const billedRaw = parseTallyQuantity(firstText(node, "BILLEDQTY"));
@@ -1143,7 +1169,7 @@ function mapStockEntry(node: XmlNode): StockEntryRecord[] {
     if (!ledger || lineAmount === null) continue;
     allocations.push({
       ledger,
-      amount: new Decimal(lineAmount).abs().toFixed(2),
+      amount: formatMoney(D(lineAmount).abs()),
       isDeemedPositive: isTruthyTally(
         firstText(allocation, "ISDEEMEDPOSITIVE"),
       ),
@@ -1212,14 +1238,12 @@ function mapStockEntry(node: XmlNode): StockEntryRecord[] {
       batch: firstText(batch, "BATCHNAME", "BATCH"),
       serial: firstText(batch, "SERIALNUMBER", "SERIAL"),
       rate: batchRate?.perBaseRate
-        ? new Decimal(batchRate.perBaseRate).toFixed(2)
+        ? formatCompactRate(batchRate.perBaseRate)
         : base.rate,
       rateUnit: batchRate?.unit ?? base.rateUnit,
-      amount: new Decimal(
-        parseNumber(firstText(batch, "AMOUNT"), 2) ?? base.amount,
-      )
-        .abs()
-        .toFixed(2),
+      amount: formatMoney(
+        D(parseNumber(firstText(batch, "AMOUNT"), 2) ?? base.amount).abs(),
+      ),
     };
   });
 }
@@ -1284,20 +1308,19 @@ function mapVoucher(node: XmlNode, name: string): VoucherRecord {
       ledgerName: firstText(detail, "LEDGERNAME", "NAME") ?? "",
       taxType: firstText(detail, "TAXTYPE"),
       rate: parseNumber(firstText(detail, "RATE", "GSTRATE"), 2) ?? undefined,
-      taxableValue: new Decimal(
-        parseNumber(firstText(detail, "TAXABLEVALUE"), 2) ?? "0.00",
-      )
-        .abs()
-        .toFixed(2),
-      amount: new Decimal(rawAmount).abs().toFixed(2),
+      taxableValue: formatMoney(
+        D(parseNumber(firstText(detail, "TAXABLEVALUE"), 2) ?? "0.00").abs(),
+      ),
+      amount: formatMoney(D(rawAmount).abs()),
       isDeemedPositive: isTruthyTally(firstText(detail, "ISDEEMEDPOSITIVE")),
     });
   }
 
-  const totalDebit = ledgerEntries
-    .filter((l) => l.isDeemedPositive)
-    .reduce((sum, l) => sum.plus(new Decimal(l.amount)), new Decimal(0))
-    .toFixed(2);
+  const totalDebit = formatMoney(
+    ledgerEntries
+      .filter((l) => l.isDeemedPositive)
+      .reduce((sum, l) => sum.plus(D(l.amount)), D(0)),
+  );
 
   return withRaw(
     {
@@ -1338,6 +1361,8 @@ function mapVoucher(node: XmlNode, name: string): VoucherRecord {
 
 function toInt(raw: string | undefined): number | undefined {
   if (!raw) return undefined;
-  const value = Number(raw.replace(/[^0-9-]/g, ""));
+  const cleaned = raw.replace(/[^0-9-]/g, "");
+  if (!cleaned || cleaned === "-") return undefined;
+  const value = parseInt(cleaned, 10);
   return Number.isFinite(value) ? value : undefined;
 }

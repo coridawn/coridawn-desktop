@@ -1,7 +1,14 @@
 import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
+import {
+  D,
+  ensureMoneyDecimalConfig,
+  formatMoney,
+} from "@coridawn/contracts/money";
 import { createHash } from "node:crypto";
 import { z } from "zod";
+
+ensureMoneyDecimalConfig();
 import {
   decodeErpBuffer,
   parseXml,
@@ -195,7 +202,7 @@ function toSignedTallyBalance(
     (!sideLower && /\bdr\.?$/i.test(rawLower)) ||
     (!sideLower && new Decimal(num).isNegative());
   // commitLedgers flips negative -> Dr and positive -> Cr
-  return (isDebit ? dec.negated() : dec).toFixed(2);
+  return formatMoney(isDebit ? dec.negated() : dec);
 }
 
 function hashPayload(value: unknown): string {
@@ -486,10 +493,10 @@ function parseBusyXml(source: string): ParsedBusyBundle {
       2,
     );
     let openingBalance: string;
-    if (opDr && !new Decimal(opDr).isZero()) {
-      openingBalance = new Decimal(opDr).abs().negated().toFixed(2);
-    } else if (opCr && !new Decimal(opCr).isZero()) {
-      openingBalance = new Decimal(opCr).abs().toFixed(2);
+    if (opDr && !D(opDr).isZero()) {
+      openingBalance = formatMoney(D(opDr).abs().negated());
+    } else if (opCr && !D(opCr).isZero()) {
+      openingBalance = formatMoney(D(opCr).abs());
     } else {
       openingBalance = toSignedTallyBalance(
         firstTagAcross(node, "OpBal", "OpeningBalance"),
@@ -542,7 +549,7 @@ function parseBusyXml(source: string): ParsedBusyBundle {
       symbol,
       originalName: firstTagAcross(node, "FormalName", "Name") ?? symbol,
       isSimple: true,
-      decimalPlaces: Number(firstTagAcross(node, "DecimalPlaces") ?? "2") || 2,
+      decimalPlaces: parseInt(firstTagAcross(node, "DecimalPlaces") ?? "2", 10) || 2,
     };
     pushRecord(
       records,
@@ -584,8 +591,8 @@ function parseBusyXml(source: string): ParsedBusyBundle {
     const rate =
       parseNumber(
         firstTagAcross(node, "OpRate", "OpeningRate", "CostPrice"),
-        2,
-      ) ?? (qtyDec.gt(0) ? valDec.div(qtyDec).toFixed(2) : "0.00");
+        6,
+      ) ?? (qtyDec.gt(0) ? formatMoney(valDec.div(qtyDec)) : "0.00");
 
     const gstRateRaw = firstTagAcross(
       node,
@@ -679,7 +686,7 @@ function parseBusyXml(source: string): ParsedBusyBundle {
       if (dr && !new Decimal(dr).isZero()) {
         ledgerEntries.push({
           ledger,
-          amount: new Decimal(dr).abs().toFixed(2),
+          amount: formatMoney(D(dr).abs()),
           isDeemedPositive: true,
           isParty: Boolean(
             partyName && ledger.toLowerCase() === partyName.toLowerCase(),
@@ -688,7 +695,7 @@ function parseBusyXml(source: string): ParsedBusyBundle {
       } else if (cr && !new Decimal(cr).isZero()) {
         ledgerEntries.push({
           ledger,
-          amount: new Decimal(cr).abs().toFixed(2),
+          amount: formatMoney(D(cr).abs()),
           isDeemedPositive: false,
           isParty: Boolean(
             partyName && ledger.toLowerCase() === partyName.toLowerCase(),
@@ -704,7 +711,7 @@ function parseBusyXml(source: string): ParsedBusyBundle {
           const isDebit = typeStr === "dr" || (!typeStr && dec.isNegative());
           ledgerEntries.push({
             ledger,
-            amount: dec.abs().toFixed(2),
+            amount: formatMoney(dec.abs()),
             isDeemedPositive: isDebit,
             isParty: Boolean(
               partyName && ledger.toLowerCase() === partyName.toLowerCase(),
@@ -769,8 +776,8 @@ function parseBusyXml(source: string): ParsedBusyBundle {
           : typeName === "Purchase"
             ? "Purchase A/c"
             : undefined);
-      if (total && !new Decimal(total).isZero() && acct1 && acct2) {
-        const dec = new Decimal(total).abs().toFixed(2);
+      if (total && !D(total).isZero() && acct1 && acct2) {
+        const dec = formatMoney(D(total).abs());
         const salesLike = typeName === "Sales" || typeName === "Debit Note";
         ledgerEntries.push({
           ledger: acct1,
@@ -1109,10 +1116,10 @@ function parseBusyCsv(source: string): ParsedBusyBundle {
       const dr = drCol >= 0 ? parseNumber(row[drCol], 2) : null;
       const cr = crCol >= 0 ? parseNumber(row[crCol], 2) : null;
       let opening =
-        dr && !new Decimal(dr).isZero()
-          ? new Decimal(dr).abs().negated().toFixed(2)
-          : cr && !new Decimal(cr).isZero()
-            ? new Decimal(cr).abs().toFixed(2)
+        dr && !D(dr).isZero()
+          ? formatMoney(D(dr).abs().negated())
+          : cr && !D(cr).isZero()
+            ? formatMoney(D(cr).abs())
             : "0.00";
       if (opening === "0.00" && balCol >= 0 && row[balCol]) {
         opening = toSignedTallyBalance(

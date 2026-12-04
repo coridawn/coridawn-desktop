@@ -1,5 +1,12 @@
 import Decimal from "decimal.js";
+import {
+  D,
+  ensureMoneyDecimalConfig,
+  formatMoney,
+} from "@coridawn/contracts/money";
 import { z } from "zod";
+
+ensureMoneyDecimalConfig();
 
 // Re-export migration types for client components
 export const ENTITY_ORDER = [
@@ -332,9 +339,9 @@ export function previewVoucher(
 
   return {
     isBalanced,
-    totalDebit: totalDebit.toFixed(2),
-    totalCredit: totalCredit.toFixed(2),
-    difference: difference.toFixed(2),
+    totalDebit: formatMoney(totalDebit),
+    totalCredit: formatMoney(totalCredit),
+    difference: formatMoney(difference),
     linesCount: parsed.lines.length,
   };
 }
@@ -378,7 +385,7 @@ export function fromSingleEntry(
     if (voucherType === "payment") {
       lines.push({
         accountId: p.accountId,
-        debit: amt.toFixed(2),
+        debit: formatMoney(amt),
         credit: "0.00",
         narration: p.narration,
         billAllocations: p.billAllocations ?? [],
@@ -388,7 +395,7 @@ export function fromSingleEntry(
       lines.push({
         accountId: p.accountId,
         debit: "0.00",
-        credit: amt.toFixed(2),
+        credit: formatMoney(amt),
         narration: p.narration,
         billAllocations: p.billAllocations ?? [],
         costCentreAllocations: p.costCentreAllocations ?? [],
@@ -397,7 +404,7 @@ export function fromSingleEntry(
       lines.push({
         accountId: p.accountId,
         debit: "0.00",
-        credit: amt.toFixed(2),
+        credit: formatMoney(amt),
         narration: p.narration,
         billAllocations: p.billAllocations ?? [],
         costCentreAllocations: p.costCentreAllocations ?? [],
@@ -405,7 +412,7 @@ export function fromSingleEntry(
     } else {
       lines.push({
         accountId: p.accountId,
-        debit: amt.toFixed(2),
+        debit: formatMoney(amt),
         credit: "0.00",
         narration: p.narration,
         billAllocations: p.billAllocations ?? [],
@@ -419,7 +426,7 @@ export function fromSingleEntry(
     lines.unshift({
       accountId: headerAccountId,
       debit: "0.00",
-      credit: totalAmount.toFixed(2),
+      credit: formatMoney(totalAmount),
       narration: "Header payment account",
       billAllocations: [],
       costCentreAllocations: [],
@@ -427,7 +434,7 @@ export function fromSingleEntry(
   } else if (voucherType === "receipt") {
     lines.unshift({
       accountId: headerAccountId,
-      debit: totalAmount.toFixed(2),
+      debit: formatMoney(totalAmount),
       credit: "0.00",
       narration: "Header receipt account",
       billAllocations: [],
@@ -436,7 +443,7 @@ export function fromSingleEntry(
   } else if (voucherType === "contra") {
     lines.unshift({
       accountId: headerAccountId,
-      debit: totalAmount.toFixed(2),
+      debit: formatMoney(totalAmount),
       credit: "0.00",
       narration: "Header contra account",
       billAllocations: [],

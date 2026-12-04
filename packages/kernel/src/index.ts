@@ -1,7 +1,15 @@
 import { and, desc, eq, gte, isNull, lte, ne, sql } from "drizzle-orm";
 import Decimal from "decimal.js";
+import {
+  D,
+  ensureMoneyDecimalConfig,
+  formatMoney,
+  roundTo,
+} from "@coridawn/contracts/money";
 import { z } from "zod";
 import { getActiveClockNow, recordAuditLogInTx, schema } from "@coridawn/db";
+
+ensureMoneyDecimalConfig();
 
 export const VOUCHER_TYPES = [
   "sales",
@@ -236,7 +244,7 @@ function voucherDocumentTotal(
     cr = cr.plus(new Decimal(l.credit || "0"));
   }
   const partyAmt = Decimal.max(dr, cr);
-  return partyAmt.gt(0) ? partyAmt.toFixed(2) : fallbackTotal;
+  return partyAmt.gt(0) ? formatMoney(partyAmt) : fallbackTotal;
 }
 
 /**
@@ -264,9 +272,9 @@ export function previewVoucher(
 
   return {
     isBalanced,
-    totalDebit: totalDebit.toFixed(2),
-    totalCredit: totalCredit.toFixed(2),
-    difference: difference.toFixed(2),
+    totalDebit: formatMoney(totalDebit),
+    totalCredit: formatMoney(totalCredit),
+    difference: formatMoney(difference),
     linesCount: parsed.lines.length,
   };
 }
@@ -350,7 +358,7 @@ export async function previewVoucherLedgerEffects(
     const netDelta = debitDelta.minus(creditDelta);
     const projectedSigned = signedCurrent.plus(netDelta);
 
-    const projectedBalance = projectedSigned.abs().toFixed(2);
+    const projectedBalance = formatMoney(projectedSigned.abs());
     let projectedBalanceType: "Dr" | "Cr" = "Dr";
     if (projectedSigned.isNegative()) {
       projectedBalanceType = "Cr";
@@ -359,10 +367,10 @@ export async function previewVoucherLedgerEffects(
     ledgerEffects.push({
       accountId: line.accountId,
       ledgerName: acc ? acc.name : line.ledgerName || line.accountId,
-      currentBalance: currentBal.toFixed(2),
+      currentBalance: formatMoney(currentBal),
       currentBalanceType: currentBalType,
-      debitDelta: debitDelta.toFixed(2),
-      creditDelta: creditDelta.toFixed(2),
+      debitDelta: formatMoney(debitDelta),
+      creditDelta: formatMoney(creditDelta),
       projectedBalance,
       projectedBalanceType,
       billAllocationsCount: line.billAllocations?.length ?? 0,
@@ -748,12 +756,12 @@ function maxNumberInSeries(
       : voucherNumber.length;
     const digits = voucherNumber.slice(prefix.length, end);
     if (!/^\d+$/.test(digits)) continue;
-    const value = Number(digits);
-    if (!Number.isSafeInteger(value)) {
+    if (digits.length > 15) {
       throw new Error(
         `Voucher number ${voucherNumber} exceeds the supported sequence range`,
       );
     }
+    const value = parseInt(digits, 10);
     max = Math.max(max, value);
   }
   return max;
@@ -942,10 +950,7 @@ export async function createDraftVoucher(tx: any, input: CreateVoucherInput) {
       for (const cc of line.costCentreAllocations) {
         const computedPaise =
           cc.amountPaise ??
-          new Decimal(cc.amount || "0")
-            .times(100)
-            .toDecimalPlaces(0, Decimal.ROUND_HALF_UP)
-            .toNumber();
+          parseInt(roundTo(D(cc.amount || "0").times(100), 0).toString(), 10);
         await tx.insert(schema.costCentreAllocation).values({
           companyId: parsed.companyId,
           voucherId: newVoucher.id,
@@ -1139,10 +1144,7 @@ export async function updateDraftVoucher(
       for (const cc of line.costCentreAllocations) {
         const computedPaise =
           cc.amountPaise ??
-          new Decimal(cc.amount || "0")
-            .times(100)
-            .toDecimalPlaces(0, Decimal.ROUND_HALF_UP)
-            .toNumber();
+          parseInt(roundTo(D(cc.amount || "0").times(100), 0).toString(), 10);
         await tx.insert(schema.costCentreAllocation).values({
           companyId: parsed.companyId,
           voucherId: voucherId,
@@ -1274,7 +1276,7 @@ export async function postVoucher(
     !totalDebit.equals(totalCredit)
   ) {
     throw new Error(
-      `Voucher lines are unbalanced at post time: Dr ${totalDebit.toFixed(2)} != Cr ${totalCredit.toFixed(2)}`,
+      `Voucher lines are unbalanced at post time: Dr ${formatMoney(totalDebit)} != Cr ${formatMoney(totalCredit)}`,
     );
   }
 
@@ -1314,7 +1316,7 @@ export async function postVoucher(
   }
 
   // Update voucher status to posted
-  const postedTotal = voucherDocumentTotal(lines, totalDebit.toFixed(2));
+  const postedTotal = voucherDocumentTotal(lines, formatMoney(totalDebit));
   const [updatedVoucher] = await tx
     .update(schema.voucher)
     .set({
@@ -1348,8 +1350,8 @@ export async function postVoucher(
 
     for (const accId of sortedAccountIds) {
       const deltas = accountDeltas.get(accId)!;
-      const dStr = deltas.debit.toFixed(2);
-      const cStr = deltas.credit.toFixed(2);
+      const dStr = formatMoney(deltas.debit);
+      const cStr = formatMoney(deltas.credit);
 
       await tx.execute(sql`
         INSERT INTO account_balance (
@@ -1385,7 +1387,7 @@ export async function postVoucher(
     changes: {
       status: "posted",
       voucherNumber,
-      totalAmount: totalDebit.toFixed(2),
+      totalAmount: formatMoney(totalDebit),
     },
   });
 
@@ -1560,8 +1562,8 @@ export async function reverseVoucher(
 
     for (const accId of sortedAccountIds) {
       const deltas = accountDeltas.get(accId)!;
-      const dStr = deltas.debit.toFixed(2);
-      const cStr = deltas.credit.toFixed(2);
+      const dStr = formatMoney(deltas.debit);
+      const cStr = formatMoney(deltas.credit);
 
       await tx.execute(sql`
         INSERT INTO account_balance (
@@ -1723,7 +1725,7 @@ export function fromSingleEntry(
     if (voucherType === "payment") {
       lines.push({
         accountId: p.accountId,
-        debit: amt.toFixed(2),
+        debit: formatMoney(amt),
         credit: "0.00",
         narration: p.narration,
         billAllocations: p.billAllocations ?? [],
@@ -1733,7 +1735,7 @@ export function fromSingleEntry(
       lines.push({
         accountId: p.accountId,
         debit: "0.00",
-        credit: amt.toFixed(2),
+        credit: formatMoney(amt),
         narration: p.narration,
         billAllocations: p.billAllocations ?? [],
         costCentreAllocations: p.costCentreAllocations ?? [],
@@ -1742,7 +1744,7 @@ export function fromSingleEntry(
       lines.push({
         accountId: p.accountId,
         debit: "0.00",
-        credit: amt.toFixed(2),
+        credit: formatMoney(amt),
         narration: p.narration,
         billAllocations: [],
         costCentreAllocations: [],
@@ -1750,7 +1752,7 @@ export function fromSingleEntry(
     } else {
       lines.push({
         accountId: p.accountId,
-        debit: amt.toFixed(2),
+        debit: formatMoney(amt),
         credit: "0.00",
         narration: p.narration,
         billAllocations: [],
@@ -1764,7 +1766,7 @@ export function fromSingleEntry(
     lines.unshift({
       accountId: headerAccountId,
       debit: "0.00",
-      credit: totalAmount.toFixed(2),
+      credit: formatMoney(totalAmount),
       narration: "Header payment account",
       billAllocations: [],
       costCentreAllocations: [],
@@ -1772,7 +1774,7 @@ export function fromSingleEntry(
   } else if (voucherType === "receipt") {
     lines.unshift({
       accountId: headerAccountId,
-      debit: totalAmount.toFixed(2),
+      debit: formatMoney(totalAmount),
       credit: "0.00",
       narration: "Header receipt account",
       billAllocations: [],
@@ -1781,7 +1783,7 @@ export function fromSingleEntry(
   } else if (voucherType === "contra") {
     lines.unshift({
       accountId: headerAccountId,
-      debit: totalAmount.toFixed(2),
+      debit: formatMoney(totalAmount),
       credit: "0.00",
       narration: "Header contra account",
       billAllocations: [],
@@ -1913,38 +1915,36 @@ export async function verifyBooksHealth(
     HAVING COUNT(*) > 1
   `)) as Array<{ voucher_type: string; voucher_number: string; cnt: number }>;
 
-  const totalDebit = new Decimal(summaryRow?.total_debit ?? "0").toFixed(2);
-  const totalCredit = new Decimal(summaryRow?.total_credit ?? "0").toFixed(2);
-  const openingImbalance = new Decimal(openingRow?.net_opening ?? "0").toFixed(
-    2,
-  );
+  const totalDebit = formatMoney(D(summaryRow?.total_debit ?? "0"));
+  const totalCredit = formatMoney(D(summaryRow?.total_credit ?? "0"));
+  const openingImbalance = formatMoney(D(openingRow?.net_opening ?? "0"));
   const unbalancedVoucherIds = unbalancedRows.map((r) => r.id);
   const projectionDrifts: BooksProjectionDrift[] = driftRows.map((r) => ({
     accountId: r.account_id,
     accountName: r.account_name,
-    projectedDebit: new Decimal(r.projected_debit).toFixed(2),
-    actualDebit: new Decimal(r.actual_debit).toFixed(2),
-    projectedCredit: new Decimal(r.projected_credit).toFixed(2),
-    actualCredit: new Decimal(r.actual_credit).toFixed(2),
+    projectedDebit: formatMoney(D(r.projected_debit)),
+    actualDebit: formatMoney(D(r.actual_debit)),
+    projectedCredit: formatMoney(D(r.projected_credit)),
+    actualCredit: formatMoney(D(r.actual_credit)),
   }));
   const duplicateNumbers = dupRows.map((r) => ({
     voucherType: r.voucher_type,
     voucherNumber: r.voucher_number,
-    count: Number(r.cnt),
+    count: parseInt(String(r.cnt), 10) || 0,
   }));
 
   const healthy =
     unbalancedVoucherIds.length === 0 &&
     projectionDrifts.length === 0 &&
-    new Decimal(totalDebit).equals(totalCredit) &&
-    new Decimal(openingImbalance).isZero() &&
+    D(totalDebit).equals(totalCredit) &&
+    D(openingImbalance).isZero() &&
     duplicateNumbers.length === 0;
 
   return {
     companyId,
     healthy,
     checkedAt: new Date().toISOString(),
-    postedVoucherCount: Number(summaryRow?.posted_count ?? 0),
+    postedVoucherCount: parseInt(String(summaryRow?.posted_count ?? 0), 10) || 0,
     totalDebit,
     totalCredit,
     openingImbalance,
@@ -2134,7 +2134,7 @@ export async function closeFiscalYearWithClosingEntry(
         // Account has net Cr (Income) -> Debit to close it
         closingLines.push({
           accountId: row.account_id,
-          debit: creditNet.toFixed(2),
+          debit: formatMoney(creditNet),
           credit: "0.00",
           narration: `Year-end closing transfer (${fy.name})`,
           ledgerName: row.account_name,
@@ -2144,7 +2144,7 @@ export async function closeFiscalYearWithClosingEntry(
         closingLines.push({
           accountId: row.account_id,
           debit: "0.00",
-          credit: creditNet.abs().toFixed(2),
+          credit: formatMoney(creditNet.abs()),
           narration: `Year-end closing transfer (${fy.name})`,
           ledgerName: row.account_name,
         });
@@ -2154,8 +2154,8 @@ export async function closeFiscalYearWithClosingEntry(
     if (!netProfit.isZero()) {
       closingLines.push({
         accountId: equityAccountId,
-        debit: netProfit.lt(0) ? netProfit.abs().toFixed(2) : "0.00",
-        credit: netProfit.gt(0) ? netProfit.toFixed(2) : "0.00",
+        debit: netProfit.lt(0) ? formatMoney(netProfit.abs()) : "0.00",
+        credit: netProfit.gt(0) ? formatMoney(netProfit) : "0.00",
         narration: `Net ${netProfit.gt(0) ? "Profit" : "Loss"} transferred for ${fy.name}`,
       });
     }
@@ -2240,7 +2240,7 @@ export async function closeFiscalYearWithClosingEntry(
       fiscalYear: fy.name,
       closingVoucherId,
       closingVoucherNumber,
-      netProfitOrLoss: netProfit.toFixed(2),
+      netProfitOrLoss: formatMoney(netProfit),
       nextYearId,
     },
   });
@@ -2249,7 +2249,7 @@ export async function closeFiscalYearWithClosingEntry(
     closedYear: closedYear!,
     closingVoucherId,
     closingVoucherNumber,
-    netProfitOrLoss: netProfit.toFixed(2),
+    netProfitOrLoss: formatMoney(netProfit),
     nextYearId,
   };
 }
