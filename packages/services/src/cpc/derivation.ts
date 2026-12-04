@@ -1,6 +1,14 @@
-import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
+import {
+  D,
+  ensureMoneyDecimalConfig,
+  formatFixed,
+  formatMoney,
+  parseSafeDecimal,
+} from "@coridawn/contracts/money";
 import { createSql, withTenantTx } from "@coridawn/db";
+
+ensureMoneyDecimalConfig();
 import type { IsoDate, ReportScope } from "@coridawn/contracts";
 
 type Sql = ReturnType<typeof createSql>;
@@ -309,7 +317,7 @@ export function deriveAnalysis(
   const isExemptByDate = Boolean(
     ctx.applyFromDate && ctx.postingDate < ctx.applyFromDate,
   );
-  const absPaise = Math.abs(Math.round(line.amountPaise));
+  const absPaise = Math.abs(parseInt(formatFixed(line.amountPaise, 0), 10));
   const ccEligible =
     ctx.trackCostCentres &&
     (ctx.effectiveMode.costCentreMode !== "none" ||
@@ -348,12 +356,12 @@ export function deriveAnalysis(
             ...i,
             resolvedPaise:
               typeof i.amountPaise === "number" && i.amountPaise > 0
-                ? Math.round(i.amountPaise)
-                : i.amount && !isNaN(Number(i.amount)) && Number(i.amount) > 0
-                  ? new Decimal(i.amount)
-                      .times(100)
-                      .toDecimalPlaces(0, Decimal.ROUND_HALF_UP)
-                      .toNumber()
+                ? parseInt(formatFixed(i.amountPaise, 0), 10)
+                : i.amount && parseSafeDecimal(i.amount).gt(0)
+                  ? parseInt(
+                      formatFixed(parseSafeDecimal(i.amount).times(100), 0),
+                      10,
+                    )
                   : null,
           }));
           const hasExplicitPaise = itemsWithPaise.every(
@@ -383,7 +391,7 @@ export function deriveAnalysis(
                 amountPaise: paise,
                 sharePercent:
                   absPaise > 0
-                    ? ((paise / absPaise) * 100).toFixed(4)
+                    ? formatFixed(D(paise).div(absPaise).times(100), 4)
                     : "100.0000",
                 shareBasis: i.shareBasis ?? "amount",
                 source: i.source ?? "user",
@@ -395,7 +403,7 @@ export function deriveAnalysis(
               catSum !== absPaise
             ) {
               errors.push(
-                `Cost centre allocation on line ${line.lineNo} sums to ₹${(catSum / 100).toFixed(2)}, expected ₹${(absPaise / 100).toFixed(2)}.`,
+                `Cost centre allocation on line ${line.lineNo} sums to ₹${formatMoney(D(catSum).div(100))}, expected ₹${formatMoney(D(absPaise).div(100))}.`,
               );
             }
             built.push(...catBuilt);

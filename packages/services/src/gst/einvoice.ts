@@ -1,7 +1,16 @@
 import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
+import {
+  D,
+  ensureMoneyDecimalConfig,
+  parseSafeDecimal,
+  round2,
+  roundTo,
+} from "@coridawn/contracts/money";
 import { createSql, withTenantTx } from "@coridawn/db";
+
+ensureMoneyDecimalConfig();
 import type { ReportScope } from "@coridawn/contracts";
 import { validateGstin } from "@coridawn/tax";
 import {
@@ -137,9 +146,9 @@ function parsePinCode(
   address?: string | null,
 ): number {
   const direct = (pin ?? "").replace(/\D/g, "");
-  if (/^\d{6}$/.test(direct)) return Number(direct);
+  if (/^\d{6}$/.test(direct)) return parseInt(direct, 10);
   const fromAddr = (address ?? "").match(/\b(\d{6})\b/);
-  if (fromAddr?.[1]) return Number(fromAddr[1]);
+  if (fromAddr?.[1]) return parseInt(fromAddr[1], 10);
   return 400001;
 }
 
@@ -171,30 +180,33 @@ export function buildNicEInvoicePayload(
   }
 
   const itemList = request.lines.map((line, idx) => {
-    const qty = Math.max(Number(line.quantity ?? "1") || 1, 0.001);
-    const taxable = new Decimal(line.taxable || 0);
-    const rate = new Decimal(line.rate || 0);
+    const parsedQty = parseSafeDecimal(line.quantity, "1");
+    const qty = parsedQty.gt(0)
+      ? Decimal.max(parsedQty, D("0.001"))
+      : D("1");
+    const taxable = parseSafeDecimal(line.taxable, "0");
+    const rate = parseSafeDecimal(line.rate, "0");
     const taxTotal = taxable.times(rate).dividedBy(100);
     const igstAmt =
       line.igst !== undefined
-        ? new Decimal(line.igst)
+        ? parseSafeDecimal(line.igst, "0")
         : isInterState
           ? taxTotal
-          : new Decimal(0);
+          : D(0);
     const halfIntraTax = taxable.times(rate.dividedBy(2)).dividedBy(100);
     const cgstAmt =
       line.cgst !== undefined
-        ? new Decimal(line.cgst)
+        ? parseSafeDecimal(line.cgst, "0")
         : isInterState
-          ? new Decimal(0)
+          ? D(0)
           : halfIntraTax;
     const sgstAmt =
       line.sgst !== undefined
-        ? new Decimal(line.sgst)
+        ? parseSafeDecimal(line.sgst, "0")
         : isInterState
-          ? new Decimal(0)
+          ? D(0)
           : halfIntraTax;
-    const cesAmt = new Decimal(line.cess ?? 0);
+    const cesAmt = parseSafeDecimal(line.cess ?? 0, "0");
     const totItemVal = taxable
       .plus(igstAmt)
       .plus(cgstAmt)
@@ -213,27 +225,27 @@ export function buildNicEInvoicePayload(
       PrdDesc: (line.description ?? "Taxable Supply").slice(0, 300),
       IsServc: hsn.startsWith("99") ? ("Y" as const) : ("N" as const),
       HsnCd: hsn,
-      Qty: Number(qty.toFixed(3)),
+      Qty: roundTo(qty, 3).toNumber(),
       Unit: "NOS",
-      UnitPrice: Number(unitPrice.toFixed(2)),
-      TotAmt: Number(taxable.toFixed(2)),
+      UnitPrice: round2(unitPrice).toNumber(),
+      TotAmt: round2(taxable).toNumber(),
       Discount: 0,
-      AssAmt: Number(taxable.toFixed(2)),
-      GstRt: Number(rate.toFixed(2)),
-      IgstAmt: Number(igstAmt.toFixed(2)),
-      CgstAmt: Number(cgstAmt.toFixed(2)),
-      SgstAmt: Number(sgstAmt.toFixed(2)),
-      CesAmt: Number(cesAmt.toFixed(2)),
-      TotItemVal: Number(totItemVal.toFixed(2)),
+      AssAmt: round2(taxable).toNumber(),
+      GstRt: round2(rate).toNumber(),
+      IgstAmt: round2(igstAmt).toNumber(),
+      CgstAmt: round2(cgstAmt).toNumber(),
+      SgstAmt: round2(sgstAmt).toNumber(),
+      CesAmt: round2(cesAmt).toNumber(),
+      TotItemVal: round2(totItemVal).toNumber(),
     };
   });
 
-  const assVal = new Decimal(request.totals.taxable || 0);
-  const cgstVal = new Decimal(request.totals.cgst || 0);
-  const sgstVal = new Decimal(request.totals.sgst || 0);
-  const igstVal = new Decimal(request.totals.igst || 0);
-  const cesVal = new Decimal(request.totals.cess || 0);
-  const totInvVal = new Decimal(request.totals.total || 0);
+  const assVal = parseSafeDecimal(request.totals.taxable, "0");
+  const cgstVal = parseSafeDecimal(request.totals.cgst, "0");
+  const sgstVal = parseSafeDecimal(request.totals.sgst, "0");
+  const igstVal = parseSafeDecimal(request.totals.igst, "0");
+  const cesVal = parseSafeDecimal(request.totals.cess, "0");
+  const totInvVal = parseSafeDecimal(request.totals.total, "0");
   const rndOff = totInvVal.minus(
     assVal.plus(cgstVal).plus(sgstVal).plus(igstVal).plus(cesVal),
   );
@@ -279,16 +291,16 @@ export function buildNicEInvoicePayload(
     },
     ItemList: itemList,
     ValDtls: {
-      AssVal: Number(assVal.toFixed(2)),
-      CgstVal: Number(cgstVal.toFixed(2)),
-      SgstVal: Number(sgstVal.toFixed(2)),
-      IgstVal: Number(igstVal.toFixed(2)),
-      CesVal: Number(cesVal.toFixed(2)),
+      AssVal: round2(assVal).toNumber(),
+      CgstVal: round2(cgstVal).toNumber(),
+      SgstVal: round2(sgstVal).toNumber(),
+      IgstVal: round2(igstVal).toNumber(),
+      CesVal: round2(cesVal).toNumber(),
       StCesVal: 0,
       Discount: 0,
       OthChrg: 0,
-      RndOffAmt: Number(rndOff.toFixed(2)),
-      TotInvVal: Number(totInvVal.toFixed(2)),
+      RndOffAmt: round2(rndOff).toNumber(),
+      TotInvVal: round2(totInvVal).toNumber(),
     },
   };
 }

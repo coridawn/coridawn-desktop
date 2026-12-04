@@ -70,7 +70,7 @@ export class SandboxGspAdapter implements GspProvider {
     const signedQrCode = JSON.stringify({
       data: {
         Irn: irn,
-        AckNo: Number(ackNo),
+        AckNo: parseInt(ackNo, 10),
         AckDt: ackDate,
         SellerGstin: payload.SellerDtls.Gstin,
         BuyerGstin: payload.BuyerDtls.Gstin,

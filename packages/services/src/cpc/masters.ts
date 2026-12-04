@@ -1,11 +1,24 @@
 import { sql } from "drizzle-orm";
-import Decimal from "decimal.js";
+import {
+  D,
+  ensureMoneyDecimalConfig,
+  formatFixed,
+  formatMoney,
+} from "@coridawn/contracts/money";
 import {
   createDb,
   createSql,
   recordAuditLogInTx,
   withTenantTx,
 } from "@coridawn/db";
+
+ensureMoneyDecimalConfig();
+
+function toInt(val: string | number | null | undefined): number {
+  if (typeof val === "number") return Number.isFinite(val) ? val : 0;
+  if (val === null || val === undefined || val === "") return 0;
+  return parseInt(String(val), 10) || 0;
+}
 
 type Sql = ReturnType<typeof createSql>;
 import type { IsoDate, ReportScope } from "@coridawn/contracts";
@@ -1293,15 +1306,15 @@ export async function listCostCentresInTx(
     GROUP BY cca.cost_centre_id
   `);
   const mtdMap = new Map(
-    mtdRows.map((r) => [r.cost_centre_id, Number(r.mtd_paise || 0)]),
+    mtdRows.map((r) => [r.cost_centre_id, toInt(r.mtd_paise)]),
   );
   const ccStatsMap = new Map(
     mtdRows.map((r) => [
       r.cost_centre_id,
       {
         txnCount: r.txn_count,
-        revPaise: Number(r.rev_paise || 0),
-        expPaise: Number(r.exp_paise || 0),
+        revPaise: toInt(r.rev_paise),
+        expPaise: toInt(r.exp_paise),
       },
     ]),
   );
@@ -1329,7 +1342,7 @@ export async function listCostCentresInTx(
     GROUP BY bl.dimension_id
   `);
   const budgetMap = new Map(
-    budgetRows.map((r) => [r.dimension_id, Number(r.total_paise || 0)]),
+    budgetRows.map((r) => [r.dimension_id, toInt(r.total_paise)]),
   );
 
   const pathLabels = buildFullPathLabels(
@@ -1348,7 +1361,7 @@ export async function listCostCentresInTx(
     const budgetPaise = budgetMap.get(r.id) ?? 0;
     const usedPct =
       budgetPaise > 0
-        ? Number(new Decimal(mtdPaise).div(budgetPaise).times(100).toFixed(1))
+        ? parseInt(formatFixed(D(mtdPaise).div(budgetPaise).times(1000), 0), 10) / 10
         : null;
     return {
       id: r.id,
@@ -2226,15 +2239,15 @@ export async function listProfitCentresInTx(
     GROUP BY vl.profit_centre_id
   `);
   const mtdMap = new Map(
-    mtdRows.map((r) => [r.profit_centre_id, Number(r.net_paise || 0)]),
+    mtdRows.map((r) => [r.profit_centre_id, toInt(r.net_paise)]),
   );
   const pcStatsMap = new Map(
     mtdRows.map((r) => [
       r.profit_centre_id,
       {
         txnCount: r.txn_count,
-        revPaise: Number(r.rev_paise || 0),
-        expPaise: Number(r.exp_paise || 0),
+        revPaise: toInt(r.rev_paise),
+        expPaise: toInt(r.exp_paise),
       },
     ]),
   );
@@ -2266,7 +2279,7 @@ export async function listProfitCentresInTx(
   ]);
   const usedSet = new Set(usedRows.map((r) => r.id));
   const budgetMap = new Map(
-    budgetRows.map((r) => [r.dimension_id, Number(r.total_paise || 0)]),
+    budgetRows.map((r) => [r.dimension_id, toInt(r.total_paise)]),
   );
   const linkedCcMap = new Map(linkedCcRows.map((r) => [r.pc_id, r.cnt]));
 
@@ -2281,7 +2294,7 @@ export async function listProfitCentresInTx(
     const budgetPaise = budgetMap.get(r.id) ?? 0;
     const usedPct =
       budgetPaise > 0
-        ? Number(new Decimal(expPaise).div(budgetPaise).times(100).toFixed(1))
+        ? parseInt(formatFixed(D(expPaise).div(budgetPaise).times(1000), 0), 10) / 10
         : null;
     return {
       id: r.id,
@@ -2785,12 +2798,12 @@ export async function saveAllocationTemplate(
   const name = input.name.trim();
   if (!name) throw new CpcValidationError("Enter a template name.");
   const pctTotal = input.rows.reduce(
-    (acc, r) => acc.plus(new Decimal(r.percent || 0)),
-    new Decimal(0),
+    (acc, r) => acc.plus(D(r.percent || 0)),
+    D(0),
   );
   if (pctTotal.minus(100).abs().gt(0.05)) {
     throw new CpcValidationError(
-      `Template percentages must sum to 100% (got ${pctTotal.toFixed(2)}%).`,
+      `Template percentages must sum to 100% (got ${formatMoney(pctTotal)}%).`,
     );
   }
   const client = customClient ?? pgClient;

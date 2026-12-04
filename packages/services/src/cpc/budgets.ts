@@ -1,7 +1,21 @@
 import { sql } from "drizzle-orm";
-import Decimal from "decimal.js";
+import {
+  D,
+  ensureMoneyDecimalConfig,
+  formatFixed,
+  formatMoney,
+  parseSafeDecimal,
+} from "@coridawn/contracts/money";
 import { createSql, withTenantTx } from "@coridawn/db";
 import type { IsoDate, Money, ReportScope } from "@coridawn/contracts";
+
+ensureMoneyDecimalConfig();
+
+function toInt(val: string | number | null | undefined): number {
+  if (typeof val === "number") return Number.isFinite(val) ? val : 0;
+  if (val === null || val === undefined || val === "") return 0;
+  return parseInt(String(val), 10) || 0;
+}
 import {
   moneyToPaise,
   paiseToMoney,
@@ -56,8 +70,8 @@ export function fiscalYearInfoForDate(isoDate: IsoDate): FiscalYearWindow {
   if (!m) {
     throw new CpcValidationError(`Invalid date "${isoDate}".`, "INVALID_DATE");
   }
-  const year = Number(m[1]);
-  const month = Number(m[2]);
+  const year = parseInt(m[1]!, 10);
+  const month = parseInt(m[2]!, 10);
   const startYear = month >= 4 ? year : year - 1;
   const endShort = String((startYear + 1) % 100).padStart(2, "0");
   const priorEndShort = String(startYear % 100).padStart(2, "0");
@@ -97,8 +111,8 @@ async function resolveFiscalYearWindowInTx(
 
   const startDate = fy.start_date as IsoDate;
   const endDate = fy.end_date as IsoDate;
-  const startMonth = Number(startDate.slice(5, 7));
-  const curMonth = Number(isoDate.slice(5, 7));
+  const startMonth = parseInt(startDate.slice(5, 7), 10);
+  const curMonth = parseInt(isoDate.slice(5, 7), 10);
   const monthIndex = (curMonth - startMonth + 12) % 12;
 
   return {
@@ -131,7 +145,7 @@ async function resolveWindowForFyNameInTx(
     LIMIT 1
   `);
   if (rows[0]) {
-    const startYear = Number(rows[0].start_date.slice(0, 4));
+    const startYear = parseInt(rows[0].start_date.slice(0, 4), 10);
     return {
       startDate: rows[0].start_date as IsoDate,
       endDate: rows[0].end_date as IsoDate,
@@ -141,7 +155,7 @@ async function resolveWindowForFyNameInTx(
   }
   const m = /^FY\s+(\d{4})-(\d{2})$/i.exec(fiscalYearName.trim());
   if (m) {
-    const startYear = Number(m[1]);
+    const startYear = parseInt(m[1]!, 10);
     return {
       startDate: `${startYear}-04-01` as IsoDate,
       endDate: `${startYear + 1}-03-31` as IsoDate,
@@ -333,7 +347,7 @@ function normalizeMonthsPaise(input: BudgetLineInput): number[] {
         "INVALID_BUDGET_MONTHS",
       );
     }
-    arr = input.monthsPaise.map((v) => Math.max(0, Math.round(v)));
+    arr = input.monthsPaise.map((v) => Math.max(0, toInt(v)));
   } else if (Array.isArray(input.months)) {
     if (input.months.length !== 12) {
       throw new CpcValidationError(
@@ -450,18 +464,18 @@ async function getBudgetInTx(
   let grandTotalPaise = 0;
   const lines: BudgetLineDto[] = lineRows.map((r) => {
     const monthsPaise = [
-      Number(r.m01_paise),
-      Number(r.m02_paise),
-      Number(r.m03_paise),
-      Number(r.m04_paise),
-      Number(r.m05_paise),
-      Number(r.m06_paise),
-      Number(r.m07_paise),
-      Number(r.m08_paise),
-      Number(r.m09_paise),
-      Number(r.m10_paise),
-      Number(r.m11_paise),
-      Number(r.m12_paise),
+      toInt(r.m01_paise),
+      toInt(r.m02_paise),
+      toInt(r.m03_paise),
+      toInt(r.m04_paise),
+      toInt(r.m05_paise),
+      toInt(r.m06_paise),
+      toInt(r.m07_paise),
+      toInt(r.m08_paise),
+      toInt(r.m09_paise),
+      toInt(r.m10_paise),
+      toInt(r.m11_paise),
+      toInt(r.m12_paise),
     ];
     const totalPaise = monthsPaise.reduce((a, b) => a + b, 0);
     grandTotalPaise += totalPaise;
@@ -487,7 +501,7 @@ async function getBudgetInTx(
     fiscalYearName: h.fiscal_year_name,
     name: h.name,
     dimension: dim,
-    version: Number(h.version),
+    version: toInt(h.version),
     versionLabel: h.version_label,
     status: h.status as BudgetStatus,
     approvedBy: h.approved_by,
@@ -548,16 +562,16 @@ export async function listBudgets(
     `);
 
     return rows.map((r) => {
-      const totalPaise = Number(r.total_paise);
+      const totalPaise = toInt(r.total_paise);
       return {
         id: r.id,
         fiscalYearName: r.fiscal_year_name,
         name: r.name,
         dimension: r.dimension as BudgetDimension,
-        version: Number(r.version),
+        version: toInt(r.version),
         versionLabel: r.version_label,
         status: r.status as BudgetStatus,
-        lineCount: Number(r.line_count),
+        lineCount: toInt(r.line_count),
         totalPaise,
         total: paiseToMoney(totalPaise),
         updatedAt: r.updated_at,
@@ -674,7 +688,7 @@ export async function createBudget(
         AND dimension = ${input.dimension}
         AND name = ${name}
     `);
-    const nextVersion = Number(verRows[0]?.max_ver ?? 0) + 1;
+    const nextVersion = toInt(verRows[0]?.max_ver) + 1;
     const versionLabel =
       input.versionLabel?.trim() ||
       (nextVersion === 1 ? "Original" : `Rev ${nextVersion - 1}`);
@@ -792,7 +806,7 @@ export async function computeBudgetPhasing(
 ): Promise<ComputePhasingResult> {
   const annualTotalPaise =
     typeof input.annualTotalPaise === "number"
-      ? Math.max(0, Math.round(input.annualTotalPaise))
+      ? Math.max(0, toInt(input.annualTotalPaise))
       : input.annualTotal
         ? Math.max(0, moneyToPaise(input.annualTotal))
         : 0;
@@ -865,7 +879,7 @@ export async function computeBudgetPhasing(
       scope.companyId,
       input.fiscalYearName!,
     );
-    const priorStartMonth = Number(win.priorStartDate.slice(5, 7));
+    const priorStartMonth = parseInt(win.priorStartDate.slice(5, 7), 10);
 
     const agRows = await tx.execute<{
       id: string;
@@ -942,15 +956,14 @@ export async function computeBudgetPhasing(
             GROUP BY 1
           `);
 
-    const growthFactor = new Decimal(1).plus(
-      new Decimal(input.growthPercent ?? 0).div(100),
-    );
+    const growthFactor = D(1).plus(D(input.growthPercent ?? 0).div(100));
     const monthsPaise = Array<number>(12).fill(0);
     for (const r of rows) {
-      const idx = (Number(r.month_num) - priorStartMonth + 12) % 12;
-      const raw = Math.max(0, Number(r.net_paise));
-      monthsPaise[idx] = Math.round(
-        new Decimal(raw).times(growthFactor).toNumber(),
+      const idx = (toInt(r.month_num) - priorStartMonth + 12) % 12;
+      const raw = Math.max(0, toInt(r.net_paise));
+      monthsPaise[idx] = parseInt(
+        formatFixed(D(raw).times(growthFactor), 0),
+        10,
       );
     }
 
@@ -1129,7 +1142,7 @@ export async function createRevisedBudgetVersion(
         AND dimension = ${source.dimension}
         AND name = ${source.name}
     `);
-    const nextVersion = Number(verRows[0]?.max_ver ?? source.version) + 1;
+    const nextVersion = toInt(verRows[0]?.max_ver ?? source.version) + 1;
     const label = versionLabel?.trim() || `Rev ${nextVersion - 1}`;
 
     const [created] = await tx.execute<{ id: string }>(sql`
@@ -1234,20 +1247,15 @@ async function computeOpenPoCommitmentsInTx(
   }> = [];
 
   for (const r of poRows) {
-    const ordered = new Decimal(r.ordered_qty || "0");
+    const ordered = D(r.ordered_qty || "0");
     if (ordered.lte(0)) continue;
-    const billed = new Decimal(r.billed_qty || "0");
+    const billed = D(r.billed_qty || "0");
     const remaining = ordered.minus(billed);
     if (remaining.lte(0)) continue;
 
-    const taxableTotal = new Decimal(r.line_total || "0").minus(
-      new Decimal(r.tax_amount || "0"),
-    );
-    const remainingTaxable = taxableTotal
-      .times(remaining)
-      .div(ordered)
-      .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
-    const paise = moneyToPaise(remainingTaxable.toFixed(2));
+    const taxableTotal = D(r.line_total || "0").minus(D(r.tax_amount || "0"));
+    const remainingTaxable = taxableTotal.times(remaining).div(ordered);
+    const paise = moneyToPaise(formatMoney(remainingTaxable));
     if (paise <= 0) continue;
 
     const ccId = r.line_cc_id ?? r.header_cc_id;
@@ -1258,7 +1266,7 @@ async function computeOpenPoCommitmentsInTx(
       const pctItems: Array<{
         costCentreId: string;
         costCentreName: string;
-        percent: number;
+        percent: string | number;
       }> = [];
       for (const raw of r.allocations_json) {
         const obj = raw as {
@@ -1268,11 +1276,11 @@ async function computeOpenPoCommitmentsInTx(
           amount?: string | number;
         };
         if (!obj.costCentreId) continue;
-        if (obj.percent !== undefined && Number(obj.percent) > 0) {
+        if (obj.percent !== undefined && parseSafeDecimal(obj.percent).gt(0)) {
           pctItems.push({
             costCentreId: obj.costCentreId,
             costCentreName: obj.costCentreName ?? "",
-            percent: Number(obj.percent),
+            percent: obj.percent,
           });
         }
       }
@@ -1406,7 +1414,7 @@ export async function getBudgetVsActualReport(
       actualDim,
       "view",
     );
-    const fyStartMonth = Number(win.startDate.slice(5, 7));
+    const fyStartMonth = parseInt(win.startDate.slice(5, 7), 10);
 
     const agRows = await tx.execute<{
       id: string;
@@ -1502,9 +1510,8 @@ export async function getBudgetVsActualReport(
         if (pr.centre_id !== line.dimensionId) continue;
         if (line.accountId && pr.account_id !== line.accountId) continue;
         if (allowedGroupSet && !allowedGroupSet.has(pr.group_id)) continue;
-        const mIdx = (Number(pr.month_num) - fyStartMonth + 12) % 12;
-        monthlyActuals[mIdx] =
-          (monthlyActuals[mIdx] ?? 0) + Number(pr.net_paise);
+        const mIdx = (toInt(pr.month_num) - fyStartMonth + 12) % 12;
+        monthlyActuals[mIdx] = (monthlyActuals[mIdx] ?? 0) + toInt(pr.net_paise);
       }
 
       let committedPaise = 0;
@@ -1531,16 +1538,12 @@ export async function getBudgetVsActualReport(
       const variancePaise = annualBudgetPaise - totalUtilizedPaise;
       const utilPct =
         annualBudgetPaise > 0
-          ? new Decimal(totalUtilizedPaise)
-              .div(annualBudgetPaise)
-              .times(100)
-              .toFixed(1)
+          ? formatFixed(D(totalUtilizedPaise).div(annualBudgetPaise).times(100), 1)
           : "0.0";
-      const pctNum = Number(utilPct);
       const status: "within" | "warning" | "breached" =
         totalUtilizedPaise > annualBudgetPaise
           ? "breached"
-          : pctNum >= 85
+          : D(utilPct).gte(85)
             ? "warning"
             : "within";
 
@@ -1587,10 +1590,7 @@ export async function getBudgetVsActualReport(
     const totalVariancePaise = totalAnnualBudgetPaise - totalUtil;
     const overallPct =
       totalAnnualBudgetPaise > 0
-        ? new Decimal(totalUtil)
-            .div(totalAnnualBudgetPaise)
-            .times(100)
-            .toFixed(1)
+        ? formatFixed(D(totalUtil).div(totalAnnualBudgetPaise).times(100), 1)
         : "0.0";
 
     return {
@@ -1942,7 +1942,7 @@ export async function evaluateBudgetControlInTx(
   for (const b of budgetRows) {
     const scopeKey = `${b.dimension}:${b.dimension_id}:${b.account_id ?? "*"}:${b.account_group_id ?? "*"}`;
     const cur = aggregatedChecks.get(scopeKey);
-    const addPaise = Number(b.total_paise);
+    const addPaise = toInt(b.total_paise);
     if (cur) {
       cur.budgetPaise += addPaise;
     } else {
@@ -1994,7 +1994,7 @@ export async function evaluateBudgetControlInTx(
       if (ar.centre_id !== chk.centreId) continue;
       if (chk.accountId && ar.account_id !== chk.accountId) continue;
       if (groupScope && !groupScope.has(ar.group_id)) continue;
-      actualBeforePaise += Number(ar.net_paise);
+      actualBeforePaise += toInt(ar.net_paise);
     }
 
     if (!chk.accountId && !chk.accountGroupId) {

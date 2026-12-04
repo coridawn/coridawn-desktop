@@ -1,6 +1,11 @@
 import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 import {
+  D,
+  ensureMoneyDecimalConfig,
+  formatMoney,
+} from "@coridawn/contracts/money";
+import {
   createSql,
   recordAuditLogInTx,
   withTenantTx,
@@ -15,6 +20,8 @@ import {
 } from "./portal-json";
 import { isSandboxConfigured } from "./sandbox-client";
 import { encryptTenantSecret } from "./statutory-verification";
+
+ensureMoneyDecimalConfig();
 
 export * from "./einvoice";
 export * from "./eway";
@@ -225,7 +232,7 @@ export function createGstService() {
           INSERT INTO tax_rate (company_id, label, hsn_sac, rate, cess, effective_from,
                                 source_url, verified, dev_placeholder)
           VALUES (${scope.companyId}::uuid, ${input.label.slice(0, 80)}, ${input.hsnSac},
-                  ${rate.toFixed(2)}, ${cess.toFixed(2)}, ${input.effectiveFrom}::date,
+                  ${formatMoney(rate)}, ${formatMoney(cess)}, ${input.effectiveFrom}::date,
                   ${input.sourceUrl}, false, false)
           RETURNING id`)) as { id: string }[];
         return { id: rows[0]!.id };
@@ -269,8 +276,8 @@ export function createGstService() {
           SET
             label = ${input.label !== undefined ? input.label.trim().slice(0, 80) : sql`label`},
             hsn_sac = ${input.hsnSac !== undefined ? input.hsnSac?.trim() || null : sql`hsn_sac`},
-            rate = ${nextRate ? sql`${nextRate.toFixed(2)}::numeric` : sql`rate`},
-            cess = ${nextCess ? sql`${nextCess.toFixed(2)}::numeric` : sql`cess`},
+            rate = ${nextRate ? sql`${formatMoney(nextRate)}::numeric` : sql`rate`},
+            cess = ${nextCess ? sql`${formatMoney(nextCess)}::numeric` : sql`cess`},
             effective_from = ${input.effectiveFrom ? sql`${input.effectiveFrom}::date` : sql`effective_from`},
             source_url = ${input.sourceUrl !== undefined ? input.sourceUrl?.trim() || null : sql`source_url`},
             is_reverse_charge = ${input.isReverseCharge !== undefined ? input.isReverseCharge : sql`is_reverse_charge`},
@@ -775,21 +782,21 @@ export function createGstService() {
           debitNotes,
           hsn: hsnRows,
           b2b: {
-            count: Number(b2b?.count ?? "0"),
-            taxable: new Decimal(b2b?.taxable ?? 0).toFixed(2),
-            tax: new Decimal(b2b?.tax ?? 0).toFixed(2),
+            count: parseInt(b2b?.count ?? "0", 10) || 0,
+            taxable: formatMoney(D(b2b?.taxable ?? 0)),
+            tax: formatMoney(D(b2b?.tax ?? 0)),
           },
           b2c: {
-            count: Number(b2c?.count ?? "0"),
-            taxable: new Decimal(b2c?.taxable ?? 0).toFixed(2),
-            tax: new Decimal(b2c?.tax ?? 0).toFixed(2),
+            count: parseInt(b2c?.count ?? "0", 10) || 0,
+            taxable: formatMoney(D(b2c?.taxable ?? 0)),
+            tax: formatMoney(D(b2c?.tax ?? 0)),
           },
           net: {
-            cgst: netCgst.toFixed(2),
-            sgst: netSgst.toFixed(2),
-            igst: netIgst.toFixed(2),
-            cess: netCess.toFixed(2),
-            payable: payable.toFixed(2),
+            cgst: formatMoney(netCgst),
+            sgst: formatMoney(netSgst),
+            igst: formatMoney(netIgst),
+            cess: formatMoney(netCess),
+            payable: formatMoney(payable),
           },
           hasUnverifiedRates: sections.some((row) => row.unverified),
           unresolved: sections.some((row) => row.unverified)

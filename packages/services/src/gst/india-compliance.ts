@@ -1,7 +1,19 @@
 import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
+import {
+  ensureMoneyDecimalConfig,
+  formatMoney,
+} from "@coridawn/contracts/money";
 import { createSql, recordAuditLogInTx, withTenantTx } from "@coridawn/db";
 import type { IsoDate, ReportScope } from "@coridawn/contracts";
+
+ensureMoneyDecimalConfig();
+
+function toInt(val: string | number | null | undefined): number {
+  if (typeof val === "number") return Number.isFinite(val) ? val : 0;
+  if (val === null || val === undefined || val === "") return 0;
+  return parseInt(String(val), 10) || 0;
+}
 
 const pgClient = createSql();
 
@@ -148,9 +160,9 @@ export async function getMsme43BhTracker(
         supplierName: b.supplier_name,
         msmeNumber: b.msme_number,
         msmeCategory: b.msme_category ?? "micro/small",
-        billAmount: billAmt.toFixed(2),
-        settledAmount: settled.toFixed(2),
-        outstandingAmount: outstanding.toFixed(2),
+        billAmount: formatMoney(billAmt),
+        settledAmount: formatMoney(settled),
+        outstandingAmount: formatMoney(outstanding),
         statutoryLimitDays: limitDays,
         dueDate,
         ageDays,
@@ -161,10 +173,10 @@ export async function getMsme43BhTracker(
 
     return {
       asOfDate: refDate,
-      totalTrackedPayables: totalTracked.toFixed(2),
-      overdueDisallowedAmount: overdueAmt.toFixed(2),
-      dueSoonAmount: dueSoonAmt.toFixed(2),
-      withinLimitAmount: withinAmt.toFixed(2),
+      totalTrackedPayables: formatMoney(totalTracked),
+      overdueDisallowedAmount: formatMoney(overdueAmt),
+      dueSoonAmount: formatMoney(dueSoonAmt),
+      withinLimitAmount: formatMoney(withinAmt),
       overdueCount,
       dueSoonCount,
       rows,
@@ -212,9 +224,9 @@ export async function getComplianceCalendar(
         AND msme_number IS NOT NULL AND TRIM(msme_number) <> ''
     `);
 
-    const hasSales = Number(salesActivity?.cnt ?? "0") > 0;
-    const hasTds = Number(tdsActivity?.cnt ?? "0") > 0;
-    const hasMsme = Number(msmeVendorCount?.cnt ?? "0") > 0;
+    const hasSales = toInt(salesActivity?.cnt) > 0;
+    const hasTds = toInt(tdsActivity?.cnt) > 0;
+    const hasMsme = toInt(msmeVendorCount?.cnt) > 0;
 
     const statusFor = (
       dueIso: string,
@@ -394,13 +406,11 @@ export function extractGstr2bInvoices(raw: unknown): ParsedGstr2bDoc[] {
           : r.invoiceDate
             ? String(r.invoiceDate)
             : null,
-        taxableValue: new Decimal(
-          String(r.txval ?? r.taxableValue ?? 0),
-        ).toFixed(2),
-        igst: new Decimal(String(r.igst ?? 0)).toFixed(2),
-        cgst: new Decimal(String(r.cgst ?? 0)).toFixed(2),
-        sgst: new Decimal(String(r.sgst ?? 0)).toFixed(2),
-        cess: new Decimal(String(r.cess ?? 0)).toFixed(2),
+        taxableValue: formatMoney(String(r.txval ?? r.taxableValue ?? 0)),
+        igst: formatMoney(String(r.igst ?? 0)),
+        cgst: formatMoney(String(r.cgst ?? 0)),
+        sgst: formatMoney(String(r.sgst ?? 0)),
+        cess: formatMoney(String(r.cess ?? 0)),
         docType: "B2B",
       });
     }
@@ -438,11 +448,11 @@ export function extractGstr2bInvoices(raw: unknown): ParsedGstr2bDoc[] {
           supplierName: trdnm,
           invoiceNo: inum,
           invoiceDate: typeof v.dt === "string" ? v.dt : null,
-          taxableValue: sums.txval.toFixed(2),
-          igst: sums.igst.toFixed(2),
-          cgst: sums.cgst.toFixed(2),
-          sgst: sums.sgst.toFixed(2),
-          cess: sums.cess.toFixed(2),
+          taxableValue: formatMoney(sums.txval),
+          igst: formatMoney(sums.igst),
+          cgst: formatMoney(sums.cgst),
+          sgst: formatMoney(sums.sgst),
+          cess: formatMoney(sums.cess),
           docType,
         });
       }
@@ -474,11 +484,11 @@ export function extractGstr2bInvoices(raw: unknown): ParsedGstr2bDoc[] {
           supplierName: trdnm,
           invoiceNo: ntnum,
           invoiceDate: typeof n.dt === "string" ? n.dt : null,
-          taxableValue: sums.txval.toFixed(2),
-          igst: sums.igst.toFixed(2),
-          cgst: sums.cgst.toFixed(2),
-          sgst: sums.sgst.toFixed(2),
-          cess: sums.cess.toFixed(2),
+          taxableValue: formatMoney(sums.txval),
+          igst: formatMoney(sums.igst),
+          cgst: formatMoney(sums.cgst),
+          sgst: formatMoney(sums.sgst),
+          cess: formatMoney(sums.cess),
           docType: "CDNR",
           noteType,
         });
@@ -504,11 +514,11 @@ export function extractGstr2bInvoices(raw: unknown): ParsedGstr2bDoc[] {
             : typeof r.dt === "string"
               ? r.dt
               : null,
-        taxableValue: sums.txval.toFixed(2),
-        igst: sums.igst.toFixed(2),
-        cgst: sums.cgst.toFixed(2),
-        sgst: sums.sgst.toFixed(2),
-        cess: sums.cess.toFixed(2),
+        taxableValue: formatMoney(sums.txval),
+        igst: formatMoney(sums.igst),
+        cgst: formatMoney(sums.cgst),
+        sgst: formatMoney(sums.sgst),
+        cess: formatMoney(sums.cess),
         docType: "IMPG",
       });
     }
@@ -526,11 +536,11 @@ function parseReturnPeriodBounds(
   const isoMatch = /^(\d{4})-(\d{2})$/.exec(clean);
   const mmYyyyMatch = /^(\d{2})(\d{4})$/.exec(clean);
   if (isoMatch) {
-    year = Number(isoMatch[1]);
-    month = Number(isoMatch[2]);
+    year = parseInt(isoMatch[1]!, 10);
+    month = parseInt(isoMatch[2]!, 10);
   } else if (mmYyyyMatch) {
-    month = Number(mmYyyyMatch[1]);
-    year = Number(mmYyyyMatch[2]);
+    month = parseInt(mmYyyyMatch[1]!, 10);
+    year = parseInt(mmYyyyMatch[2]!, 10);
   }
   if (!year || !month || month < 1 || month > 12) return null;
   const mm = String(month).padStart(2, "0");
@@ -776,10 +786,10 @@ export async function reconcileGstr2bJson(
           sgst: d.sgst,
           cess: d.cess,
           docType,
-          taxTotal2b: tax2b.toFixed(2),
+          taxTotal2b: formatMoney(tax2b),
           booksTaxableValue: null,
           booksTaxTotal: null,
-          differenceAmount: total2b.toFixed(2),
+          differenceAmount: formatMoney(total2b),
           matchStatus: "missing_in_books",
           matchedVoucherId: null,
         });
@@ -809,10 +819,10 @@ export async function reconcileGstr2bJson(
           sgst: d.sgst,
           cess: d.cess,
           docType,
-          taxTotal2b: tax2b.toFixed(2),
-          booksTaxableValue: bTaxable.abs().toFixed(2),
-          booksTaxTotal: bTax.abs().toFixed(2),
-          differenceAmount: diff.toFixed(2),
+          taxTotal2b: formatMoney(tax2b),
+          booksTaxableValue: formatMoney(bTaxable.abs()),
+          booksTaxTotal: formatMoney(bTax.abs()),
+          differenceAmount: formatMoney(diff),
           matchStatus: "matched",
           matchedVoucherId: book.voucher_id,
         });
@@ -831,10 +841,10 @@ export async function reconcileGstr2bJson(
           sgst: d.sgst,
           cess: d.cess,
           docType,
-          taxTotal2b: tax2b.toFixed(2),
-          booksTaxableValue: bTaxable.abs().toFixed(2),
-          booksTaxTotal: bTax.abs().toFixed(2),
-          differenceAmount: diff.toFixed(2),
+          taxTotal2b: formatMoney(tax2b),
+          booksTaxableValue: formatMoney(bTaxable.abs()),
+          booksTaxTotal: formatMoney(bTax.abs()),
+          differenceAmount: formatMoney(diff),
           matchStatus: "value_mismatch",
           matchedVoucherId: book.voucher_id,
         });
@@ -858,9 +868,9 @@ export async function reconcileGstr2bJson(
         cess: "0.00",
         docType: "B2B",
         taxTotal2b: "0.00",
-        booksTaxableValue: new Decimal(b.taxable_value || "0").toFixed(2),
-        booksTaxTotal: bTax.toFixed(2),
-        differenceAmount: bTax.toFixed(2),
+        booksTaxableValue: formatMoney(b.taxable_value || "0"),
+        booksTaxTotal: formatMoney(bTax),
+        differenceAmount: formatMoney(bTax),
         matchStatus: "missing_in_2b",
         matchedVoucherId: b.voucher_id,
       });
@@ -876,7 +886,7 @@ export async function reconcileGstr2bJson(
         ${scope.companyId}::uuid, ${input.returnPeriod}, ${input.fileName ?? "gstr2b.json"},
         ${lines.length}, ${matchedCount}, ${mismatchCount},
         ${missingInBooksCount}, ${missingIn2bCount},
-        ${eligibleItc.toFixed(2)}, ${atRiskItc.toFixed(2)}, ${scope.userId}
+        ${formatMoney(eligibleItc)}, ${formatMoney(atRiskItc)}, ${scope.userId}
       )
       RETURNING id
     `);
@@ -928,8 +938,8 @@ export async function reconcileGstr2bJson(
       mismatchCount,
       missingInBooksCount,
       missingIn2bCount,
-      eligibleItc: eligibleItc.toFixed(2),
-      atRiskItc: atRiskItc.toFixed(2),
+      eligibleItc: formatMoney(eligibleItc),
+      atRiskItc: formatMoney(atRiskItc),
       lines,
     };
   });

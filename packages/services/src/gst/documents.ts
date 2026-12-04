@@ -1,5 +1,9 @@
-import Decimal from "decimal.js";
 import { sql, type SQL } from "drizzle-orm";
+import {
+  D,
+  ensureMoneyDecimalConfig,
+  formatMoney,
+} from "@coridawn/contracts/money";
 import type {
   GstSupplyType,
   ReportScope,
@@ -7,6 +11,8 @@ import type {
 } from "@coridawn/contracts";
 
 export type Queryable = { execute: (query: SQL) => Promise<unknown> };
+
+ensureMoneyDecimalConfig();
 
 export type GstDocumentInput = {
   voucherId: string;
@@ -90,7 +96,7 @@ export async function recordGstDocument(
       supplyType === "export_wop" ||
       supplyType === "sez_wp" ||
       supplyType === "sez_wop" ||
-      !new Decimal(input.tax.igst || "0").isZero());
+      !D(input.tax.igst || "0").isZero());
   const posStateCode =
     input.placeOfSupplyStateCode ??
     party?.state_code ??
@@ -101,10 +107,10 @@ export async function recordGstDocument(
   const isInward =
     input.documentType === "purchase" || input.documentType === "debit_note";
 
-  let blockedCgst = new Decimal(0);
-  let blockedSgst = new Decimal(0);
-  let blockedIgst = new Decimal(0);
-  let blockedCess = new Decimal(0);
+  let blockedCgst = D(0);
+  let blockedSgst = D(0);
+  let blockedIgst = D(0);
+  let blockedCess = D(0);
 
   const lineRows = input.tax.lines.map((line, position) => {
     const item = input.items.find((entry) => entry.key === line.lineId);
@@ -153,8 +159,8 @@ export async function recordGstDocument(
       ${supplyType}, ${posStateCode},
       ${input.tax.taxableValue}, ${input.tax.cgst},
       ${input.tax.sgst}, ${input.tax.igst}, ${input.tax.cess},
-      ${blockedCgst.toFixed(2)}, ${blockedSgst.toFixed(2)},
-      ${blockedIgst.toFixed(2)}, ${blockedCess.toFixed(2)},
+      ${formatMoney(blockedCgst)}, ${formatMoney(blockedSgst)},
+      ${formatMoney(blockedIgst)}, ${formatMoney(blockedCess)},
       ${input.tax.grandTotal}, ${input.tax.hasUnverifiedRates}
     )
     ON CONFLICT ("company_id", "voucher_id") DO UPDATE SET

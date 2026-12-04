@@ -6,6 +6,11 @@ import {
 } from "node:crypto";
 import { sql } from "drizzle-orm";
 import {
+  D,
+  ensureMoneyDecimalConfig,
+  formatFixed,
+} from "@coridawn/contracts/money";
+import {
   createSql,
   getActiveClockNow,
   recordAuditLogInTx,
@@ -26,6 +31,7 @@ import {
 } from "./sandbox-client";
 
 const client = createSql();
+ensureMoneyDecimalConfig();
 
 export type StatutoryEntityType =
   "gstin" | "gstr_track" | "pan" | "udyam" | "ifsc" | "bank_account";
@@ -275,7 +281,7 @@ export function scoreBeneficiaryNameMatch(
     if (tokensB.has(t)) overlap += 1;
   }
   const denom = Math.max(tokensA.size, tokensB.size);
-  const score = Math.round((overlap / denom) * 100);
+  const score = parseInt(formatFixed(D(overlap).div(denom).times(100), 0), 10);
   if (score >= 60) {
     return { matched: true, score, verdict: "close" };
   }

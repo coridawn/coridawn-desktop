@@ -1,7 +1,20 @@
-import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
+import {
+  D,
+  ensureMoneyDecimalConfig,
+  formatFixed,
+  formatMoney,
+} from "@coridawn/contracts/money";
 import { createSql, withTenantTx } from "@coridawn/db";
 import type { IsoDate, Money, ReportScope } from "@coridawn/contracts";
+
+ensureMoneyDecimalConfig();
+
+function toInt(val: string | number | null | undefined): number {
+  if (typeof val === "number") return Number.isFinite(val) ? val : 0;
+  if (val === null || val === undefined || val === "") return 0;
+  return parseInt(String(val), 10) || 0;
+}
 import {
   resolveEffectiveAnalysisMode,
   type AccountGroupAnalysisNode,
@@ -416,7 +429,7 @@ async function loadCpcReportSnapshotInTx(
       fromCostCentreId: r.from_cost_centre_id,
       toCostCentreId: r.to_cost_centre_id,
       sourceAccountGroupId: r.source_account_group_id,
-      amountPaise: Number(r.amount_paise),
+      amountPaise: toInt(r.amount_paise),
     }));
   }
 
@@ -459,7 +472,7 @@ async function loadCpcReportSnapshotInTx(
     ]),
   );
   const ccBudgetMap = new Map(
-    ccBudgetRows.map((r) => [r.dimension_id, Number(r.total_paise || 0)]),
+    ccBudgetRows.map((r) => [r.dimension_id, toInt(r.total_paise)]),
   );
   const pcSystemMap = new Map(profitCentres.map((p) => [p.id, p.isSystem]));
   const pnlAccountMap = new Map(pnlAccountRows.map((a) => [a.account_id, a]));
@@ -468,8 +481,8 @@ async function loadCpcReportSnapshotInTx(
   for (const r of postingRows) {
     const acct = pnlAccountMap.get(r.account_id);
     if (!acct) continue;
-    const debitPaise = Number(r.debit_paise);
-    const creditPaise = Number(r.credit_paise);
+    const debitPaise = toInt(r.debit_paise);
+    const creditPaise = toInt(r.credit_paise);
     postings.push({
       voucherId: r.voucher_id,
       voucherNumber: r.voucher_number,
@@ -499,7 +512,7 @@ async function loadCpcReportSnapshotInTx(
       voucherLineId: a.voucher_line_id,
       costCategoryId: a.cost_category_id ?? primaryCat.id,
       costCentreId: a.cost_centre_id!,
-      amountPaise: Number(a.amount_paise),
+      amountPaise: toInt(a.amount_paise),
       sharePercent: a.share_percent ?? "100.00",
     }));
 
@@ -709,7 +722,7 @@ export async function getCostCentreSummaryReport(
       const grossExp = Math.max(0, rDr + allocShift);
       const sharePct =
         spendDenominator > 0
-          ? `${new Decimal(grossExp).div(spendDenominator).times(100).toFixed(1)}%`
+          ? `${formatFixed(D(grossExp).div(spendDenominator).times(100), 1)}%`
           : "0.0%";
       const budgetPaise = snap.ccBudgetMap.get(cc.id) ?? 0;
       const variancePaise = budgetPaise > 0 ? budgetPaise - netCostPaise : 0;
@@ -739,7 +752,7 @@ export async function getCostCentreSummaryReport(
       const uNetCost = unallocDr - unallocCr;
       const uSharePct =
         spendDenominator > 0
-          ? `${new Decimal(unallocDr).div(spendDenominator).times(100).toFixed(1)}%`
+          ? `${formatFixed(D(unallocDr).div(spendDenominator).times(100), 1)}%`
           : "0.0%";
       rows.push({
         id: "unallocated",
@@ -1180,7 +1193,7 @@ export async function getCostCentreVoucherRegisterReport(
           costCentre: { text: ccName },
           ledger: { text: p.ledgerName },
           profitCentre: { text: pcName },
-          share: { text: `${Number(a.sharePercent).toFixed(2)}%` },
+          share: { text: `${formatMoney(a.sharePercent || "0")}%` },
           debit: formatMoneyCell(isCr ? 0 : a.amountPaise),
           credit: formatMoneyCell(isCr ? a.amountPaise : 0),
         },
@@ -1396,7 +1409,7 @@ export async function getProfitCentrePnlReport(
       const netProfit = grossProfit - r.indirect - r.alloc;
       const marginPct =
         r.rev > 0
-          ? `${new Decimal(netProfit).div(r.rev).times(100).toFixed(1)}%`
+          ? `${formatFixed(D(netProfit).div(r.rev).times(100), 1)}%`
           : "0.0%";
       const isRootInSelection = opts.profitCentreId
         ? pc.id === opts.profitCentreId
@@ -1433,7 +1446,7 @@ export async function getProfitCentrePnlReport(
         grossProfit - b.indirectExpensePaise - b.allocatedOverheadPaise;
       const marginPct =
         b.revenuePaise > 0
-          ? `${new Decimal(netProfit).div(b.revenuePaise).times(100).toFixed(1)}%`
+          ? `${formatFixed(D(netProfit).div(b.revenuePaise).times(100), 1)}%`
           : "0.0%";
       totRev += b.revenuePaise;
       totDirect += b.directCostPaise;
@@ -1489,7 +1502,7 @@ export async function getProfitCentrePnlReport(
         margin: {
           text:
             totRev > 0
-              ? `${new Decimal(grandNet).div(totRev).times(100).toFixed(1)}%`
+              ? `${formatFixed(D(grandNet).div(totRev).times(100), 1)}%`
               : "0.0%",
         },
       },
@@ -2123,7 +2136,7 @@ export async function getCpcDashboardWidgets(
           netProfit: paiseToMoney(netPaise),
           marginPercent:
             b.revenuePaise > 0
-              ? new Decimal(netPaise).div(b.revenuePaise).times(100).toFixed(1)
+              ? formatFixed(D(netPaise).div(b.revenuePaise).times(100), 1)
               : "0.0",
         };
       })
@@ -2165,7 +2178,7 @@ export async function getCpcDashboardWidgets(
         expense: paiseToMoney(expPaise),
         sharePercent:
           totalCcSpend > 0
-            ? new Decimal(expPaise).div(totalCcSpend).times(100).toFixed(1)
+            ? formatFixed(D(expPaise).div(totalCcSpend).times(100), 1)
             : "0.0",
       }));
 
@@ -2214,7 +2227,7 @@ export async function getCpcDashboardWidgets(
         ? {
             cycleName: lr.name,
             periodMonth: lr.period_month,
-            totalAllocated: paiseToMoney(Number(lr.total_allocated_paise)),
+            totalAllocated: paiseToMoney(toInt(lr.total_allocated_paise)),
             status: lr.status,
           }
         : null,
@@ -2331,7 +2344,7 @@ export async function getCostCentreDrilldownVouchers(
           p.profitCentreId && !p.isSystemPc
             ? (pcMap.get(p.profitCentreId)?.name ?? null)
             : null,
-        sharePercent: Number(a.sharePercent).toFixed(2),
+        sharePercent: formatMoney(a.sharePercent || "0"),
         amount: paiseToMoney(a.amountPaise),
         amountPaise: a.amountPaise,
         isCredit: p.signedPaise >= 0,

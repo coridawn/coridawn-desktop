@@ -1,7 +1,15 @@
 import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
+import {
+  D,
+  ensureMoneyDecimalConfig,
+  formatFixed,
+  formatMoney,
+} from "@coridawn/contracts/money";
 import type { ReportScope } from "@coridawn/contracts";
 import type { GstSummary } from "./index";
+
+ensureMoneyDecimalConfig();
 
 type DbExecutor = {
   execute: <T extends Record<string, unknown> = Record<string, unknown>>(
@@ -280,14 +288,14 @@ function mergeRateBucket(
     cess: string;
   },
 ) {
-  const rt = dec(row.rate).toFixed(2);
+  const rt = formatMoney(dec(row.rate));
   const b = map.get(rt) ?? {
     rt,
-    txval: new Decimal(0),
-    camt: new Decimal(0),
-    samt: new Decimal(0),
-    iamt: new Decimal(0),
-    csamt: new Decimal(0),
+    txval: D(0),
+    camt: D(0),
+    samt: D(0),
+    iamt: D(0),
+    csamt: D(0),
   };
   b.txval = b.txval.plus(dec(row.taxable_value));
   b.camt = b.camt.plus(dec(row.cgst));
@@ -299,14 +307,14 @@ function mergeRateBucket(
 
 function serializeRateItems(map: Map<string, RateBucket>): Gstr1PortalItem[] {
   return Array.from(map.values()).map((b, idx) => ({
-    num: (idx + 1) * 100 + Math.round(Number(b.rt)),
+    num: (idx + 1) * 100 + parseInt(formatFixed(D(b.rt), 0), 10),
     itm_det: {
       rt: b.rt,
-      txval: b.txval.toFixed(2),
-      camt: b.camt.toFixed(2),
-      samt: b.samt.toFixed(2),
-      iamt: b.iamt.toFixed(2),
-      csamt: b.csamt.toFixed(2),
+      txval: formatMoney(b.txval),
+      camt: formatMoney(b.camt),
+      samt: formatMoney(b.samt),
+      iamt: formatMoney(b.iamt),
+      csamt: formatMoney(b.csamt),
     },
   }));
 }
@@ -488,10 +496,10 @@ export async function generateGstr1PortalJson(
         mergeRateBucket(note.byRate, r);
       } else {
         const sply_ty: "INTRA" | "INTER" = isInter ? "INTER" : "INTRA";
-        const key = `${sply_ty}|${pos}|${dec(r.rate).toFixed(2)}`;
+        const key = `${sply_ty}|${pos}|${formatMoney(dec(r.rate))}`;
         const bucket = b2csAgg.get(key) ?? {
           sply_ty,
-          rt: dec(r.rate).toFixed(2),
+          rt: formatMoney(dec(r.rate)),
           pos,
           txval: new Decimal(0),
           camt: new Decimal(0),
@@ -573,10 +581,10 @@ export async function generateGstr1PortalJson(
       mergeRateBucket(inv.byRate, r);
     } else {
       const sply_ty: "INTRA" | "INTER" = isInter ? "INTER" : "INTRA";
-      const key = `${sply_ty}|${pos}|${dec(r.rate).toFixed(2)}`;
+      const key = `${sply_ty}|${pos}|${formatMoney(dec(r.rate))}`;
       const bucket = b2csAgg.get(key) ?? {
         sply_ty,
-        rt: dec(r.rate).toFixed(2),
+        rt: formatMoney(dec(r.rate)),
         pos,
         txval: new Decimal(0),
         camt: new Decimal(0),
@@ -628,14 +636,14 @@ export async function generateGstr1PortalJson(
   return {
     gstin: companyGstin,
     fp: filingPeriodOf(from),
-    gt: totalTaxable.toFixed(2),
-    cur_gt: totalTaxable.toFixed(2),
+    gt: formatMoney(totalTaxable),
+    cur_gt: formatMoney(totalTaxable),
     b2b: Array.from(b2bByGstin.entries()).map(([ctin, invMap]) => ({
       ctin,
       inv: Array.from(invMap.values()).map((inv) => ({
         inum: inv.inum,
         idt: inv.idt,
-        val: inv.val.toFixed(2),
+        val: formatMoney(inv.val),
         pos: inv.pos,
         rchrg: inv.rchrg,
         inv_typ: inv.inv_typ,
@@ -647,7 +655,7 @@ export async function generateGstr1PortalJson(
       inv: Array.from(invMap.values()).map((inv) => ({
         inum: inv.inum,
         idt: inv.idt,
-        val: inv.val.toFixed(2),
+        val: formatMoney(inv.val),
         itms: serializeRateItems(inv.byRate),
       })),
     })),
@@ -656,23 +664,23 @@ export async function generateGstr1PortalJson(
       rt: b.rt,
       typ: "OE",
       pos: b.pos,
-      txval: b.txval.toFixed(2),
-      camt: b.camt.toFixed(2),
-      samt: b.samt.toFixed(2),
-      iamt: b.iamt.toFixed(2),
-      csamt: b.csamt.toFixed(2),
+      txval: formatMoney(b.txval),
+      camt: formatMoney(b.camt),
+      samt: formatMoney(b.samt),
+      iamt: formatMoney(b.iamt),
+      csamt: formatMoney(b.csamt),
     })),
     exp: Array.from(expByType.entries()).map(([exp_typ, invMap]) => ({
       exp_typ,
       inv: Array.from(invMap.values()).map((inv) => ({
         inum: inv.inum,
         idt: inv.idt,
-        val: inv.val.toFixed(2),
+        val: formatMoney(inv.val),
         itms: Array.from(inv.byRate.values()).map((b) => ({
-          txval: b.txval.toFixed(2),
+          txval: formatMoney(b.txval),
           rt: b.rt,
-          iamt: b.iamt.toFixed(2),
-          csamt: b.csamt.toFixed(2),
+          iamt: formatMoney(b.iamt),
+          csamt: formatMoney(b.csamt),
         })),
       })),
     })),
@@ -682,7 +690,7 @@ export async function generateGstr1PortalJson(
         ntty: "C" as const,
         nt_num: n.inum,
         nt_dt: n.idt,
-        val: n.val.toFixed(2),
+        val: formatMoney(n.val),
         pos: n.pos,
         rchrg: n.rchrg,
         inv_typ: n.inv_typ,
@@ -693,7 +701,7 @@ export async function generateGstr1PortalJson(
       ntty: "C" as const,
       nt_num: n.inum,
       nt_dt: n.idt,
-      val: n.val.toFixed(2),
+      val: formatMoney(n.val),
       pos: n.pos,
       typ: n.typ,
       itms: serializeRateItems(n.byRate),
@@ -709,13 +717,13 @@ export async function generateGstr1PortalJson(
           num: i + 1,
           hsn_sc: !h.hsn_sac || h.hsn_sac === "—" ? "NA" : h.hsn_sac,
           uqc: toGstnUqc(h.unit_symbol),
-          qty: dec(h.qty).toFixed(2),
-          val: val.toFixed(2),
-          txval: dec(h.taxable).toFixed(2),
-          camt: dec(h.cgst).toFixed(2),
-          samt: dec(h.sgst).toFixed(2),
-          iamt: dec(h.igst).toFixed(2),
-          csamt: dec(h.cess).toFixed(2),
+          qty: formatMoney(dec(h.qty)),
+          val: formatMoney(val),
+          txval: formatMoney(dec(h.taxable)),
+          camt: formatMoney(dec(h.cgst)),
+          samt: formatMoney(dec(h.sgst)),
+          iamt: formatMoney(dec(h.igst)),
+          csamt: formatMoney(dec(h.cess)),
         };
       }),
     },
@@ -868,29 +876,29 @@ export async function generateGstr3bPortalJson(
       AND v.is_reverse_charge = true
   `);
   const rcm = rcmRows[0];
-  const rcmTx = dec(rcm?.txval).toFixed(2);
-  const rcmIgst = dec(rcm?.iamt).toFixed(2);
-  const rcmCgst = dec(rcm?.camt).toFixed(2);
-  const rcmSgst = dec(rcm?.samt).toFixed(2);
-  const rcmCess = dec(rcm?.csamt).toFixed(2);
+  const rcmTx = formatMoney(dec(rcm?.txval));
+  const rcmIgst = formatMoney(dec(rcm?.iamt));
+  const rcmCgst = formatMoney(dec(rcm?.camt));
+  const rcmSgst = formatMoney(dec(rcm?.samt));
+  const rcmCess = formatMoney(dec(rcm?.csamt));
 
   return {
     gstin: co?.gstin ?? "UNREGISTERED",
     ret_period: filingPeriodOf(from),
     sup_details: {
       osup_det: {
-        txval: netOutTx.toFixed(2),
-        iamt: netOutIgst.toFixed(2),
-        camt: netOutCgst.toFixed(2),
-        samt: netOutSgst.toFixed(2),
-        csamt: netOutCess.toFixed(2),
+        txval: formatMoney(netOutTx),
+        iamt: formatMoney(netOutIgst),
+        camt: formatMoney(netOutCgst),
+        samt: formatMoney(netOutSgst),
+        csamt: formatMoney(netOutCess),
       },
       osup_zero: {
-        txval: Decimal.max(new Decimal(0), zeroRatedTx).toFixed(2),
-        iamt: Decimal.max(new Decimal(0), zeroRatedIgst).toFixed(2),
-        csamt: Decimal.max(new Decimal(0), zeroRatedCess).toFixed(2),
+        txval: formatMoney(Decimal.max(D(0), zeroRatedTx)),
+        iamt: formatMoney(Decimal.max(D(0), zeroRatedIgst)),
+        csamt: formatMoney(Decimal.max(D(0), zeroRatedCess)),
       },
-      osup_nil_exmp: { txval: netNilExmp.toFixed(2) },
+      osup_nil_exmp: { txval: formatMoney(netNilExmp) },
       osup_rev: {
         txval: rcmTx,
         iamt: rcmIgst,
@@ -910,31 +918,27 @@ export async function generateGstr3bPortalJson(
         },
         {
           ty: "OTH",
-          iamt: Decimal.max(
-            new Decimal(0),
-            itcIgst.minus(rcmIgst).minus(blkIgst),
-          ).toFixed(2),
-          camt: Decimal.max(
-            new Decimal(0),
-            itcCgst.minus(rcmCgst).minus(blkCgst),
-          ).toFixed(2),
-          samt: Decimal.max(
-            new Decimal(0),
-            itcSgst.minus(rcmSgst).minus(blkSgst),
-          ).toFixed(2),
-          csamt: Decimal.max(
-            new Decimal(0),
-            itcCess.minus(rcmCess).minus(blkCess),
-          ).toFixed(2),
+          iamt: formatMoney(
+            Decimal.max(D(0), itcIgst.minus(rcmIgst).minus(blkIgst)),
+          ),
+          camt: formatMoney(
+            Decimal.max(D(0), itcCgst.minus(rcmCgst).minus(blkCgst)),
+          ),
+          samt: formatMoney(
+            Decimal.max(D(0), itcSgst.minus(rcmSgst).minus(blkSgst)),
+          ),
+          csamt: formatMoney(
+            Decimal.max(D(0), itcCess.minus(rcmCess).minus(blkCess)),
+          ),
         },
       ],
       itc_inelg: [
         {
           ty: "RUL",
-          iamt: blkIgst.toFixed(2),
-          camt: blkCgst.toFixed(2),
-          samt: blkSgst.toFixed(2),
-          csamt: blkCess.toFixed(2),
+          iamt: formatMoney(blkIgst),
+          camt: formatMoney(blkCgst),
+          samt: formatMoney(blkSgst),
+          csamt: formatMoney(blkCess),
         },
       ],
     },

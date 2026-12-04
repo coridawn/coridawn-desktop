@@ -1,7 +1,15 @@
-import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
+import {
+  D,
+  ensureMoneyDecimalConfig,
+  formatFixed,
+  formatMoney,
+  parseSafeDecimal,
+} from "@coridawn/contracts/money";
 import { createSql, withTenantTx } from "@coridawn/db";
+
+ensureMoneyDecimalConfig();
 import type { IsoDate, Money, ReportScope } from "@coridawn/contracts";
 import { splitAmountPaise, splitByPercentPaise } from "./split-rounding";
 import {
@@ -137,15 +145,9 @@ export async function reclassifyVoucherLineAnalysisInTx(
     );
   }
 
-  const lineAmountPaise = new Decimal(line.debit || "0").gt(0)
-    ? new Decimal(line.debit)
-        .times(100)
-        .toDecimalPlaces(0, Decimal.ROUND_HALF_UP)
-        .toNumber()
-    : new Decimal(line.credit || "0")
-        .times(100)
-        .toDecimalPlaces(0, Decimal.ROUND_HALF_UP)
-        .toNumber();
+  const lineAmountPaise = D(line.debit || "0").gt(0)
+    ? parseInt(formatFixed(D(line.debit).times(100), 0), 10)
+    : parseInt(formatFixed(D(line.credit || "0").times(100), 0), 10);
 
   if (lineAmountPaise <= 0) {
     throw new CpcValidationError(
@@ -301,12 +303,12 @@ export async function reclassifyVoucherLineAnalysisInTx(
         ...r,
         resolvedPaise:
           typeof r.amountPaise === "number" && r.amountPaise > 0
-            ? Math.round(r.amountPaise)
-            : r.amount && !isNaN(Number(r.amount)) && Number(r.amount) > 0
-              ? new Decimal(r.amount)
-                  .times(100)
-                  .toDecimalPlaces(0, Decimal.ROUND_HALF_UP)
-                  .toNumber()
+            ? parseInt(formatFixed(r.amountPaise, 0), 10)
+            : r.amount && parseSafeDecimal(r.amount).gt(0)
+              ? parseInt(
+                  formatFixed(parseSafeDecimal(r.amount).times(100), 0),
+                  10,
+                )
               : null,
       }));
       const explicitAmounts = withPaise.every((r) => r.resolvedPaise !== null);
@@ -314,7 +316,7 @@ export async function reclassifyVoucherLineAnalysisInTx(
         const sum = withPaise.reduce((s, r) => s + r.resolvedPaise!, 0);
         if (sum !== lineAmountPaise) {
           throw new CpcValidationError(
-            `Reclassification amounts sum to ₹${(sum / 100).toFixed(2)}, expected ₹${(lineAmountPaise / 100).toFixed(2)}.`,
+            `Reclassification amounts sum to ₹${formatMoney(D(sum).div(100))}, expected ₹${formatMoney(D(lineAmountPaise).div(100))}.`,
           );
         }
         for (const r of withPaise) {
@@ -324,7 +326,8 @@ export async function reclassifyVoucherLineAnalysisInTx(
             costCentreId: cc.id,
             costCentreName: cc.name,
             amountPaise: r.resolvedPaise!,
-            sharePercent: ((r.resolvedPaise! / lineAmountPaise) * 100).toFixed(
+            sharePercent: formatFixed(
+              D(r.resolvedPaise!).div(lineAmountPaise).times(100),
               4,
             ),
             shareBasis: r.shareBasis ?? "amount",
@@ -391,7 +394,7 @@ export async function reclassifyVoucherLineAnalysisInTx(
           ${row.costCategoryId}::uuid,
           ${row.costCentreId}::uuid,
           ${row.costCentreName},
-          ${new Decimal(row.amountPaise).div(100).toFixed(2)}::numeric,
+          ${formatMoney(D(row.amountPaise).div(100))}::numeric,
           ${row.amountPaise},
           ${row.sharePercent}::numeric,
           ${row.shareBasis},
@@ -804,14 +807,11 @@ export async function getNeedsAllocationQueue(
 
       if (!missingCc && !missingPc) continue;
 
-      const debitDec = new Decimal(r.debit || "0");
-      const creditDec = new Decimal(r.credit || "0");
+      const debitDec = D(r.debit || "0");
+      const creditDec = D(r.credit || "0");
       const isDebit = debitDec.gt(0);
       const amountDec = isDebit ? debitDec : creditDec;
-      const amountPaise = amountDec
-        .times(100)
-        .toDecimalPlaces(0, Decimal.ROUND_HALF_UP)
-        .toNumber();
+      const amountPaise = parseInt(formatFixed(amountDec.times(100), 0), 10);
       if (amountPaise <= 0) continue;
 
       if (missingCc) missingCcCount++;
@@ -832,7 +832,7 @@ export async function getNeedsAllocationQueue(
         accountGroupId: r.account_group_id,
         accountGroupName: r.account_group_name,
         nature: r.nature,
-        amount: amountDec.toFixed(2) as Money,
+        amount: formatMoney(amountDec) as Money,
         amountPaise,
         side: isDebit ? "Dr" : "Cr",
         missingCostCentre: missingCc,
@@ -857,7 +857,7 @@ export async function getNeedsAllocationQueue(
         totalCount: items.length,
         missingCostCentreCount: missingCcCount,
         missingProfitCentreCount: missingPcCount,
-        totalAmount: new Decimal(totalAmountPaise).div(100).toFixed(2) as Money,
+        totalAmount: formatMoney(D(totalAmountPaise).div(100)) as Money,
         totalAmountPaise,
       },
     };
@@ -1201,12 +1201,9 @@ async function computeBackfillPlanInTx(
       : undefined;
     const effectiveMode = resolveEffectiveAnalysisMode(ledgerCfg, groupMap);
 
-    const drDec = new Decimal(r.debit || "0");
-    const absDec = drDec.gt(0) ? drDec : new Decimal(r.credit || "0");
-    const absPaise = absDec
-      .times(100)
-      .toDecimalPlaces(0, Decimal.ROUND_HALF_UP)
-      .toNumber();
+    const drDec = D(r.debit || "0");
+    const absDec = drDec.gt(0) ? drDec : D(r.credit || "0");
+    const absPaise = parseInt(formatFixed(absDec.times(100), 0), 10);
 
     const derived = deriveAnalysis(
       {
@@ -1254,7 +1251,7 @@ async function computeBackfillPlanInTx(
       voucherNumber: r.voucher_number,
       date: vDate,
       ledgerName: r.ledger_name,
-      amount: absDec.toFixed(2) as Money,
+      amount: formatMoney(absDec) as Money,
       amountPaise: absPaise,
       fillCc: candidateCc
         ? {
@@ -1342,7 +1339,7 @@ export async function applyDefaultBackfill(
 
     for (const item of res.plan) {
       if (item.fillCc) {
-        const amtStr = new Decimal(item.amountPaise).div(100).toFixed(2);
+        const amtStr = formatMoney(D(item.amountPaise).div(100));
         await tx.execute(sql`
           INSERT INTO cost_centre_allocation (
             company_id, voucher_id, voucher_line_id, cost_category_id, cost_centre_id,
