@@ -1,5 +1,15 @@
 import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
+import {
+  convertUnitRatio,
+  D,
+  ensureMoneyDecimalConfig,
+  formatFixed,
+  formatMoney,
+  formatQty,
+  round2,
+  round4,
+} from "@coridawn/contracts/money";
 import { createDb, createSql, withTenantTx } from "@coridawn/db";
 import {
   computeReorderSuggestion,
@@ -10,17 +20,19 @@ import {
   type StockLevel,
 } from "@coridawn/contracts";
 
+ensureMoneyDecimalConfig();
+
 const pgClient = createSql();
 
 type Tx = ReturnType<typeof createDb>;
 
-/** Quantities are numeric(18,4) and values numeric(18,2); both stay strings. */
+/** Quantities are numeric(18,4/6) and values numeric(18,2); both stay strings. */
 function asMoney(value: Decimal): Money {
-  return value.toFixed(2) as Money;
+  return formatMoney(value) as Money;
 }
 
 function asQuantity(value: Decimal): Quantity {
-  return value.toFixed(4) as Quantity;
+  return formatQty(value) as Quantity;
 }
 
 export type NegativeStockPolicy = "block" | "warn" | "allow";
@@ -316,15 +328,17 @@ function foldByItem(rows: RawLevel[]): RawLevel[] {
       });
       continue;
     }
-    seen.qty = new Decimal(seen.qty).plus(row.qty).toFixed(4);
-    seen.val = new Decimal(seen.val).plus(row.val).toFixed(2);
+    seen.qty = asQuantity(D(seen.qty).plus(row.qty));
+    seen.val = asMoney(D(seen.val).plus(row.val));
   }
   return [...byItem.values()];
 }
 
 function rateOf(value: Decimal, qty: Decimal): Money {
   if (qty.lte(0)) return "0.00" as Money;
-  return asMoney(value.div(qty));
+  const raw = round4(value.div(qty));
+  const dp = Math.min(4, Math.max(2, raw.decimalPlaces()));
+  return formatFixed(raw, dp) as Money;
 }
 
 function toValueRow(row: RawLevel): StockValueRow {
@@ -341,7 +355,7 @@ function toValueRow(row: RawLevel): StockValueRow {
     ? asQuantity(new Decimal(row.reorder_max_order_qty))
     : null;
   const suggestion = computeReorderSuggestion({
-    currentAvailableStock: qty.toFixed(4),
+    currentAvailableStock: asQuantity(qty),
     reorderLevel: row.reorder_level,
     minOrderQty: effectiveMinRaw,
     maxOrderQty: row.reorder_max_order_qty,
@@ -765,7 +779,8 @@ export function createStockValuation(): StockValuation {
       return rows.map((row) => {
         const dte = row.days_to_expiry;
         const alertWindow =
-          options?.expiringWithinDays ?? Number(row.expiry_alert_days ?? 30);
+          options?.expiringWithinDays ??
+          (parseInt(String(row.expiry_alert_days ?? 30), 10) || 30);
         const status: BatchExpiryRow["status"] =
           dte === null
             ? "no_expiry"
@@ -784,7 +799,8 @@ export function createStockValuation(): StockValuation {
           batchName: row.batch_name,
           manufacturingDate: row.manufacturing_date,
           expiryDate: row.expiry_date,
-          expiryAlertDays: Number(row.expiry_alert_days ?? 30),
+          expiryAlertDays:
+            parseInt(String(row.expiry_alert_days ?? 30), 10) || 30,
           quantity: asQuantity(new Decimal(row.qty)),
           value: asMoney(new Decimal(row.val)),
           daysToExpiry: dte,
@@ -1040,7 +1056,189 @@ export async function levelAtInTx(
       ${godownClause}
   `);
   return {
-    quantity: new Decimal(rows[0]?.qty ?? "0"),
-    value: new Decimal(rows[0]?.val ?? "0"),
+    quantity: D(rows[0]?.qty ?? "0"),
+    value: D(rows[0]?.val ?? "0"),
   };
+}
+
+export interface ValuationMovementInput {
+  direction: "in" | "out";
+  quantity: Decimal.Value;
+  /** Required for inbound movements (unless zero-value landed cost); optional for outbound. */
+  value?: Decimal.Value;
+  rate?: Decimal.Value;
+  occurredOn?: string;
+  expiryDate?: string | null;
+}
+
+export interface WeightedAverageStepResult {
+  movementQty: string;
+  movementRate: string;
+  movementValue: string;
+  onHandQty: string;
+  onHandValue: string;
+  derivedRate: string;
+}
+
+/**
+ * Pure value-authoritative moving weighted average folder:
+ * - On receipt: `on_hand_value += value`, `on_hand_qty += qty`
+ * - On issue:
+ *   - Full exhaustion (`issue_qty == on_hand_qty`): `issue_value = on_hand_value` -> `on_hand_value === 0.00`
+ *   - Partial issue: `issue_value = round2(issue_qty * on_hand_value / on_hand_qty)`
+ *   - Derived average rate is computed on demand from `on_hand_value / on_hand_qty` (up to 4 dp).
+ */
+export function computeMovingWeightedAverageState(
+  movements: readonly ValuationMovementInput[],
+  fallbackRate: Decimal.Value = "0",
+): {
+  steps: WeightedAverageStepResult[];
+  finalQty: string;
+  finalValue: string;
+  derivedRate: string;
+} {
+  ensureMoneyDecimalConfig();
+  let onHandQty = D(0);
+  let onHandValue = D(0);
+  const steps: WeightedAverageStepResult[] = [];
+  const fbRate = D(fallbackRate);
+
+  for (const m of movements) {
+    const qty = D(m.quantity);
+    if (m.direction === "in") {
+      const val =
+        m.value !== undefined
+          ? round2(m.value)
+          : round2(qty.times(D(m.rate ?? fallbackRate)));
+      onHandQty = onHandQty.plus(qty);
+      onHandValue = round2(onHandValue.plus(val));
+      const stepRate = qty.gt(0) ? rateOf(val, qty) : "0.00";
+      steps.push({
+        movementQty: formatQty(qty),
+        movementRate: stepRate,
+        movementValue: formatMoney(val),
+        onHandQty: formatQty(onHandQty),
+        onHandValue: formatMoney(onHandValue),
+        derivedRate: rateOf(onHandValue, onHandQty),
+      });
+    } else {
+      let issueVal: Decimal;
+      if (qty.lte(0)) {
+        issueVal = D(0);
+      } else if (onHandQty.gt(0) && qty.equals(onHandQty)) {
+        issueVal = round2(onHandValue);
+      } else if (onHandQty.gt(0) && onHandValue.gte(0)) {
+        issueVal = round2(onHandValue.times(qty).dividedBy(onHandQty));
+      } else {
+        issueVal = round2(qty.times(fbRate));
+      }
+      onHandQty = onHandQty.minus(qty);
+      onHandValue = round2(onHandValue.minus(issueVal));
+      if (onHandQty.isZero()) {
+        onHandValue = D(0);
+      }
+      const stepRate = qty.gt(0) ? rateOf(issueVal, qty) : "0.00";
+      steps.push({
+        movementQty: formatQty(qty),
+        movementRate: stepRate,
+        movementValue: formatMoney(issueVal),
+        onHandQty: formatQty(onHandQty),
+        onHandValue: formatMoney(onHandValue),
+        derivedRate: rateOf(onHandValue, onHandQty),
+      });
+    }
+  }
+
+  return {
+    steps,
+    finalQty: formatQty(onHandQty),
+    finalValue: formatMoney(onHandValue),
+    derivedRate: rateOf(onHandValue, onHandQty),
+  };
+}
+
+/**
+ * Pure per-item layer consumption for `fifo`, `fefo`, or `weighted_average`.
+ */
+export function computeLayerIssueCost(
+  priorReceipts: ReadonlyArray<{
+    quantity: Decimal.Value;
+    value: Decimal.Value;
+    occurredOn: string;
+    expiryDate?: string | null;
+  }>,
+  issueQty: Decimal.Value,
+  method: "weighted_average" | "fifo" | "fefo",
+  fallbackRate: Decimal.Value = "0",
+): { issueValue: Money; effectiveRate: string } {
+  ensureMoneyDecimalConfig();
+  const reqQty = D(issueQty);
+  if (reqQty.lte(0)) {
+    return { issueValue: "0.00" as Money, effectiveRate: "0.00" };
+  }
+  if (method === "weighted_average") {
+    const res = computeMovingWeightedAverageState(
+      [
+        ...priorReceipts.map((r) => ({
+          direction: "in" as const,
+          quantity: r.quantity,
+          value: r.value,
+        })),
+        { direction: "out" as const, quantity: reqQty },
+      ],
+      fallbackRate,
+    );
+    const lastStep = res.steps[res.steps.length - 1]!;
+    return {
+      issueValue: lastStep.movementValue as Money,
+      effectiveRate: lastStep.movementRate,
+    };
+  }
+
+  const indexed = priorReceipts.map((r, seq) => ({
+    qty: D(r.quantity),
+    val: round2(r.value),
+    occurredOn: r.occurredOn,
+    expiryDate: r.expiryDate ?? null,
+    seq,
+  }));
+  indexed.sort((a, b) => {
+    if (method === "fefo") {
+      const ea = a.expiryDate ?? "\uffff";
+      const eb = b.expiryDate ?? "\uffff";
+      if (ea !== eb) return ea.localeCompare(eb);
+    }
+    const dc = a.occurredOn.localeCompare(b.occurredOn);
+    return dc !== 0 ? dc : a.seq - b.seq;
+  });
+
+  let rem = reqQty;
+  let totalVal = D(0);
+  for (const layer of indexed) {
+    if (rem.lte(0)) break;
+    if (layer.qty.lte(0)) continue;
+    const take = Decimal.min(rem, layer.qty);
+    const takeVal = take.equals(layer.qty)
+      ? layer.val
+      : round2(layer.val.times(take).dividedBy(layer.qty));
+    totalVal = totalVal.plus(takeVal);
+    rem = rem.minus(take);
+  }
+  if (rem.gt(0)) {
+    totalVal = totalVal.plus(round2(rem.times(D(fallbackRate))));
+  }
+  const roundedVal = round2(totalVal);
+  return {
+    issueValue: formatMoney(roundedVal) as Money,
+    effectiveRate: rateOf(roundedVal, reqQty),
+  };
+}
+
+/** Exact rational unit conversion helper (I13 / D5). */
+export function convertStockQty(
+  qty: Decimal.Value,
+  numerator: Decimal.Value | bigint,
+  denominator: Decimal.Value | bigint,
+) {
+  return convertUnitRatio(qty, numerator, denominator);
 }

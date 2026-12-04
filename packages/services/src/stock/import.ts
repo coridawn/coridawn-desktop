@@ -1,8 +1,17 @@
-import Decimal from "decimal.js";
+import {
+  D,
+  ensureMoneyDecimalConfig,
+  formatMoney,
+  formatQty,
+  round6,
+  formatFixed,
+} from "@coridawn/contracts/money";
 import { sql } from "drizzle-orm";
 import { createSql, recordAuditLogInTx, withTenantTx } from "@coridawn/db";
 import type { ReportScope } from "@coridawn/contracts";
 import { normaliseHeader, parseDelimitedText, type ParsedTable } from "../csv";
+
+ensureMoneyDecimalConfig();
 
 const pgClient = createSql();
 
@@ -179,7 +188,7 @@ export async function parseItemImport(
           "Selling price must be non-negative with up to 2 decimal places.",
         );
       } else {
-        sellingPrice = new Decimal(sellingPriceRaw).toFixed(2);
+        sellingPrice = formatMoney(D(sellingPriceRaw));
       }
     }
 
@@ -190,35 +199,37 @@ export async function parseItemImport(
           "Buying price must be non-negative with up to 2 decimal places.",
         );
       } else {
-        buyingPrice = new Decimal(buyingPriceRaw).toFixed(2);
+        buyingPrice = formatMoney(D(buyingPriceRaw));
       }
     }
 
     let openingQuantity = "0.0000";
     if (openingStockRaw) {
-      if (!/^\d{1,14}(?:\.\d{1,4})?$/.test(openingStockRaw)) {
+      if (!/^\d{1,14}(?:\.\d{1,6})?$/.test(openingStockRaw)) {
         messages.push(
-          "Opening stock must be non-negative with up to 4 decimal places.",
+          "Opening stock must be non-negative with up to 6 decimal places.",
         );
       } else {
-        openingQuantity = new Decimal(openingStockRaw).toFixed(4);
+        openingQuantity = formatQty(D(openingStockRaw));
       }
     }
 
     let openingRate = "0.00";
     if (openingRateRaw) {
-      if (!/^\d{1,16}(?:\.\d{1,2})?$/.test(openingRateRaw)) {
+      if (!/^\d{1,16}(?:\.\d{1,6})?$/.test(openingRateRaw)) {
         messages.push(
-          "Opening rate must be non-negative with up to 2 decimal places.",
+          "Opening rate must be non-negative with up to 6 decimal places.",
         );
       } else {
-        openingRate = new Decimal(openingRateRaw).toFixed(2);
+        const rDec = round6(openingRateRaw);
+        openingRate = formatFixed(
+          rDec,
+          Math.min(6, Math.max(2, rDec.decimalPlaces())),
+        );
       }
     }
 
-    const openingValue = new Decimal(openingQuantity)
-      .times(new Decimal(openingRate))
-      .toFixed(2);
+    const openingValue = formatMoney(D(openingQuantity).times(D(openingRate)));
 
     const normalizedName = name.toLowerCase();
     if (name && seenNames.has(normalizedName)) {

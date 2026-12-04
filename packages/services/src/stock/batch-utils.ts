@@ -21,9 +21,9 @@ export function suggestExpiryFromMfg(
     return null;
   }
   const [yStr, mStr, dStr] = trimmed.split("-");
-  const y = Number(yStr);
-  const m = Number(mStr);
-  const d = Number(dStr);
+  const y = parseInt(yStr ?? "", 10);
+  const m = parseInt(mStr ?? "", 10);
+  const d = parseInt(dStr ?? "", 10);
   const dt = new Date(Date.UTC(y, m - 1, d + Math.trunc(shelfLifeDays)));
   if (Number.isNaN(dt.getTime())) return null;
   return dt.toISOString().slice(0, 10);

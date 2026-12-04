@@ -1,5 +1,8 @@
 import crypto from "node:crypto";
+import { D, ensureMoneyDecimalConfig, formatMoney } from "@coridawn/contracts/money";
 import { createSql } from "@coridawn/db";
+
+ensureMoneyDecimalConfig();
 import {
   HSN_DIRECTORY,
   findHsnEntry,
@@ -143,7 +146,7 @@ export async function getHsnCandidates(
     HsnCandidate & { historyMatch?: boolean; reasonHint?: string }
   >();
   for (const m of localMatches) {
-    const halfRate = (Number(m.gstRate) / 2).toFixed(2);
+    const halfRate = formatMoney(D(m.gstRate).dividedBy(2));
     candidateByCode.set(m.code, {
       code: m.code,
       description: m.description,
@@ -151,7 +154,7 @@ export async function getHsnCandidates(
       isService: m.isService,
       cgstRate: halfRate,
       sgstRate: halfRate,
-      igstRate: Number(m.gstRate).toFixed(2),
+      igstRate: formatMoney(D(m.gstRate)),
       cessRate: "0.00",
       effectiveFrom: "2017-07-01",
       notificationRef: m.notificationRef,
@@ -306,9 +309,11 @@ export async function reRankCandidates(
       matched?.confidence ?? 0,
       Math.min(0.9, 0.35 + wordHits * 0.18),
     );
-    const confidence = Number(
-      Math.min(0.98, Math.max(0.15, rawScore)).toFixed(2),
-    );
+    const confidence =
+      parseInt(
+        String(Math.min(98, Math.max(15, Math.trunc(rawScore * 100)))),
+        10,
+      ) / 100;
     const source: HsnSuggestion["source"] = ext.historyMatch
       ? "history"
       : "retrieval";
@@ -407,7 +412,7 @@ Return a valid JSON array of objects with fields:
                 `Matches '${title}' under Chapter ${match.code.slice(0, 2)}`,
               confidence: Math.max(
                 0.1,
-                Math.min(1.0, Number(p.confidence) || 0.85),
+                Math.min(1.0, typeof p.confidence === "number" ? p.confidence : 0.85),
               ),
               source: "ai",
             });

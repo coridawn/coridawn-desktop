@@ -2,6 +2,16 @@ import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
 import {
+  D,
+  ensureMoneyDecimalConfig,
+  formatMoney,
+  formatQty,
+  formatRate,
+  formatRate6,
+  round2,
+  convertUnitRatio,
+} from "@coridawn/contracts/money";
+import {
   ACCOUNT_GROUPS_SEED,
   createDb,
   createSql,
@@ -19,6 +29,8 @@ import type {
 } from "@coridawn/contracts";
 import { levelAtInTx } from "./valuation";
 import { createStockValuation } from "./valuation";
+
+ensureMoneyDecimalConfig();
 
 const pgClient = createSql();
 
@@ -49,8 +61,10 @@ const STOCK_LEDGERS = [
 ] as const;
 
 function money(value: Decimal): Money {
-  return value.toFixed(2) as Money;
+  return formatMoney(value) as Money;
 }
+
+export type UnknownCostPolicy = "block" | "last_purchase_cost" | "standard_cost";
 
 interface Provisioned {
   stockAccountId: string;
@@ -58,6 +72,7 @@ interface Provisioned {
   openingAccountId: string;
   differenceAccountId: string;
   negativeStock: "block" | "warn" | "allow";
+  unknownCostPolicy: UnknownCostPolicy;
 }
 
 type Row = {
@@ -239,12 +254,27 @@ async function provision(tx: Tx, scope: ReportScope): Promise<Provisioned> {
           updated_at = NOW()
   `);
 
+  const rawPolicyRow = await tx.execute<{
+    unknown_cost_policy?: string | null;
+  }>(sql`
+    SELECT unknown_cost_policy FROM stock_config
+    WHERE company_id = ${scope.companyId}::uuid
+    LIMIT 1
+  `);
+  const rawUnknownPolicy = rawPolicyRow[0]?.unknown_cost_policy;
+  const unknownCostPolicy: UnknownCostPolicy =
+    rawUnknownPolicy === "last_purchase_cost" ||
+    rawUnknownPolicy === "standard_cost"
+      ? rawUnknownPolicy
+      : "block";
+
   return {
     stockAccountId,
     cogsAccountId,
     openingAccountId,
     differenceAccountId,
     negativeStock: found?.negative_stock ?? "warn",
+    unknownCostPolicy,
   };
 }
 
@@ -316,6 +346,8 @@ interface MovementSeed {
   purchaseOrderId?: string | null;
   grnId?: string | null;
   referenceNote?: string | null;
+  isProvisionalCost?: boolean;
+  provisionalCostSource?: string | null;
 }
 
 async function insertMovement(
@@ -329,7 +361,8 @@ async function insertMovement(
                                 voucher_id, purchase_order_id, grn_id,
                                 delivery_note_id, batch_name, serial_number,
                                 manufacturing_date, expiry_date,
-                                reference_note, idempotency_key)
+                                reference_note, is_provisional_cost,
+                                provisional_cost_source, idempotency_key)
     VALUES (${companyId}::uuid, ${seed.stockItemId}::uuid,
             ${seed.godownId ? sql`${seed.godownId}::uuid` : sql`NULL`},
             ${seed.direction}, ${seed.kind}, ${seed.quantity}::numeric,
@@ -343,6 +376,8 @@ async function insertMovement(
             ${seed.manufacturingDate ? sql`${seed.manufacturingDate}::date` : sql`NULL`},
             ${seed.expiryDate ? sql`${seed.expiryDate}::date` : sql`NULL`},
             ${seed.referenceNote ?? null},
+            ${Boolean(seed.isProvisionalCost)},
+            ${seed.provisionalCostSource ?? null},
             ${seed.idempotencyKey})
     ON CONFLICT (company_id, idempotency_key) DO NOTHING
     RETURNING id
@@ -429,7 +464,7 @@ async function resolveBestOutboundGodownId(
   return mainGodowns[0]?.id ?? null;
 }
 
-async function computeFifoCostInTx(
+async function computeLayerCostInTx(
   tx: Tx,
   companyId: string,
   stockItemId: string,
@@ -437,46 +472,51 @@ async function computeFifoCostInTx(
   occurredOn: IsoDate,
   issueQty: Decimal,
   fallbackRate: Decimal,
+  mode: "fifo" | "fefo",
 ): Promise<{ rate: Decimal; totalValue: Decimal }> {
   const godownClause =
     godownId === null
       ? sql`AND godown_id IS NULL`
       : sql`AND godown_id = ${godownId}::uuid`;
+  const orderClause =
+    mode === "fefo"
+      ? sql`ORDER BY expiry_date ASC NULLS LAST, occurred_on ASC, created_at ASC, id ASC`
+      : sql`ORDER BY occurred_on ASC, created_at ASC, id ASC`;
   const rows = await tx.execute<{
     direction: "in" | "out";
     quantity: string;
     value: string;
+    expiry_date: string | null;
   }>(sql`
-    SELECT direction, quantity::text, value::text
+    SELECT direction, quantity::text, value::text, expiry_date::text
     FROM stock_movement
     WHERE company_id = ${companyId}::uuid
       AND stock_item_id = ${stockItemId}::uuid
       AND occurred_on <= ${occurredOn}
       ${godownClause}
-    ORDER BY occurred_on ASC, created_at ASC, id ASC
+    ${orderClause}
   `);
 
   const layers: Array<{
     remainingQty: Decimal;
     unitRate: Decimal;
     remainingVal: Decimal;
+    expiryDate: string | null;
   }> = [];
 
   for (const r of rows) {
-    const q = new Decimal(r.quantity || "0");
-    const v = new Decimal(r.value || "0");
+    const q = D(r.quantity || "0");
+    const v = D(r.value || "0");
     if (r.direction === "in") {
       if (q.gt(0)) {
         layers.push({
           remainingQty: q,
           unitRate: v.div(q),
           remainingVal: v,
+          expiryDate: r.expiry_date,
         });
       } else if (!v.isZero() && layers.length > 0) {
-        const openQty = layers.reduce(
-          (s, l) => s.plus(l.remainingQty),
-          new Decimal(0),
-        );
+        const openQty = layers.reduce((s, l) => s.plus(l.remainingQty), D(0));
         if (openQty.gt(0)) {
           for (const layer of layers) {
             if (layer.remainingQty.lte(0)) continue;
@@ -493,10 +533,10 @@ async function computeFifoCostInTx(
         if (layer.remainingQty.lte(0)) continue;
         const take = Decimal.min(rem, layer.remainingQty);
         if (take.equals(layer.remainingQty)) {
-          layer.remainingQty = new Decimal(0);
-          layer.remainingVal = new Decimal(0);
+          layer.remainingQty = D(0);
+          layer.remainingVal = D(0);
         } else {
-          const takenVal = layer.remainingVal.times(take).div(layer.remainingQty);
+          const takenVal = round2(layer.remainingVal.times(take).div(layer.remainingQty));
           layer.remainingQty = layer.remainingQty.minus(take);
           layer.remainingVal = layer.remainingVal.minus(takenVal);
         }
@@ -506,14 +546,14 @@ async function computeFifoCostInTx(
   }
 
   let remToIssue = issueQty;
-  let totalVal = new Decimal(0);
+  let totalVal = D(0);
   for (const layer of layers) {
     if (remToIssue.lte(0)) break;
     if (layer.remainingQty.lte(0)) continue;
     const take = Decimal.min(remToIssue, layer.remainingQty);
     const takeVal = take.equals(layer.remainingQty)
       ? layer.remainingVal
-      : layer.remainingVal.times(take).div(layer.remainingQty);
+      : round2(layer.remainingVal.times(take).div(layer.remainingQty));
     totalVal = totalVal.plus(takeVal);
     remToIssue = remToIssue.minus(take);
   }
@@ -523,15 +563,15 @@ async function computeFifoCostInTx(
       fallbackRate;
     totalVal = totalVal.plus(remToIssue.times(lastRate));
   }
-  const roundedTotal = new Decimal(money(totalVal));
+  const roundedTotal = round2(totalVal);
   const avgRate = issueQty.gt(0) ? roundedTotal.div(issueQty) : fallbackRate;
   return { rate: avgRate, totalValue: roundedTotal };
 }
 
 /**
- * Cost of an issue: respects opt-in FIFO (`valuation_method === 'fifo'`) or defaults to
- * moving weighted-average rate of the godown being drawn from, falling back to company-wide
- * average then opening/standard cost.
+ * Cost of an issue: respects `weighted_average`, `fifo`, and `fefo`, enforces
+ * exact exhaustion on WAvg full issue (ending value = 0.00), and honors
+ * tenant `unknown_cost_policy` when cost is missing.
  */
 export async function issueRate(
   tx: Tx,
@@ -540,11 +580,14 @@ export async function issueRate(
   godownId: string | null,
   occurredOn: IsoDate,
   requestedQty?: Decimal,
+  unknownCostPolicy: UnknownCostPolicy = "block",
 ): Promise<{
   rate: Decimal;
   quantity: Decimal;
   totalValue?: Decimal;
   allowNegativeStock: boolean;
+  isProvisionalCost?: boolean;
+  provisionalCostSource?: string | null;
 }> {
   const itemMeta = await tx.execute<{
     valuation_method: string | null;
@@ -560,8 +603,8 @@ export async function issueRate(
   `);
   const valuationMethod = itemMeta[0]?.valuation_method ?? "weighted_average";
   const allowNegativeStock = Boolean(itemMeta[0]?.allow_negative_stock);
-  const openingRateDec = new Decimal(itemMeta[0]?.opening_rate ?? "0");
-  const standardCostDec = new Decimal(itemMeta[0]?.standard_cost ?? "0");
+  const openingRateDec = D(itemMeta[0]?.opening_rate ?? "0");
+  const standardCostDec = D(itemMeta[0]?.standard_cost ?? "0");
   const itemFallbackRate = openingRateDec.gt(0)
     ? openingRateDec
     : standardCostDec;
@@ -574,11 +617,11 @@ export async function issueRate(
     occurredOn,
   );
 
-  if (valuationMethod === "fifo") {
+  if (valuationMethod === "fifo" || valuationMethod === "fefo") {
     const qtyForCost =
-      requestedQty && requestedQty.gt(0) ? requestedQty : new Decimal(1);
+      requestedQty && requestedQty.gt(0) ? requestedQty : D(1);
     if (level.quantity.gt(0)) {
-      const fifo = await computeFifoCostInTx(
+      const layered = await computeLayerCostInTx(
         tx,
         companyId,
         stockItemId,
@@ -586,10 +629,11 @@ export async function issueRate(
         occurredOn,
         qtyForCost,
         itemFallbackRate,
+        valuationMethod,
       );
       return {
-        rate: fifo.rate,
-        totalValue: requestedQty ? fifo.totalValue : undefined,
+        rate: layered.rate,
+        totalValue: requestedQty ? layered.totalValue : undefined,
         quantity: level.quantity,
         allowNegativeStock,
       };
@@ -604,8 +648,8 @@ export async function issueRate(
         AND stock_item_id = ${stockItemId}::uuid
         AND occurred_on <= ${occurredOn}
     `);
-    const companyQty = new Decimal(companyRows[0]?.qty ?? "0");
-    const companyVal = new Decimal(companyRows[0]?.val ?? "0");
+    const companyQty = D(companyRows[0]?.qty ?? "0");
+    const companyVal = D(companyRows[0]?.val ?? "0");
     const fallback =
       companyQty.gt(0) && companyVal.gt(0)
         ? companyVal.div(companyQty)
@@ -613,16 +657,27 @@ export async function issueRate(
     return {
       rate: fallback,
       totalValue: requestedQty
-        ? new Decimal(money(fallback.times(requestedQty)))
+        ? round2(fallback.times(requestedQty))
         : undefined,
       quantity: level.quantity,
       allowNegativeStock,
+      isProvisionalCost: fallback.gt(0) && companyQty.lte(0),
+      provisionalCostSource:
+        fallback.gt(0) && companyQty.lte(0) ? unknownCostPolicy : null,
     };
   }
 
-  if (level.quantity.gt(0) && new Decimal(level.value).gte(0)) {
+  if (level.quantity.gt(0) && D(level.value).gte(0)) {
+    const derivedRate = level.value.div(level.quantity);
+    let exactTotal: Decimal | undefined;
+    if (requestedQty) {
+      exactTotal = requestedQty.equals(level.quantity)
+        ? round2(level.value)
+        : round2(level.value.times(requestedQty).div(level.quantity));
+    }
     return {
-      rate: level.value.div(level.quantity),
+      rate: derivedRate,
+      totalValue: exactTotal,
       quantity: level.quantity,
       allowNegativeStock,
     };
@@ -637,8 +692,8 @@ export async function issueRate(
       AND stock_item_id = ${stockItemId}::uuid
       AND occurred_on <= ${occurredOn}
   `);
-  const companyQty = new Decimal(companyRows[0]?.qty ?? "0");
-  const companyVal = new Decimal(companyRows[0]?.val ?? "0");
+  const companyQty = D(companyRows[0]?.qty ?? "0");
+  const companyVal = D(companyRows[0]?.val ?? "0");
   if (companyQty.gt(0) && companyVal.gt(0)) {
     return {
       rate: companyVal.div(companyQty),
@@ -646,10 +701,33 @@ export async function issueRate(
       allowNegativeStock,
     };
   }
+  let fallback = itemFallbackRate;
+  let provisionalSource: string | null = null;
+  if (unknownCostPolicy === "last_purchase_cost") {
+    const lastPur = await tx.execute<{ rate: string }>(sql`
+      SELECT rate::text FROM stock_movement
+      WHERE company_id = ${companyId}::uuid
+        AND stock_item_id = ${stockItemId}::uuid
+        AND direction = 'in'
+        AND rate > 0
+      ORDER BY occurred_on DESC, created_at DESC
+      LIMIT 1
+    `);
+    const lastRate = D(lastPur[0]?.rate ?? "0");
+    if (lastRate.gt(0)) {
+      fallback = lastRate;
+      provisionalSource = "last_purchase_cost";
+    }
+  } else if (unknownCostPolicy === "standard_cost" && standardCostDec.gt(0)) {
+    fallback = standardCostDec;
+    provisionalSource = "standard_cost";
+  }
   return {
-    rate: itemFallbackRate,
+    rate: fallback,
     quantity: level.quantity,
     allowNegativeStock,
+    isProvisionalCost: provisionalSource !== null,
+    provisionalCostSource: provisionalSource,
   };
 }
 
@@ -911,15 +989,22 @@ export async function recordStockMovementInTx(
       scope.companyId,
       effectiveGodownId,
     );
-    const { rate, quantity: available, totalValue, allowNegativeStock } =
-      await issueRate(
-        tx,
-        scope.companyId,
-        movement.stockItemId,
-        effectiveGodownId,
-        movement.date,
-        quantity,
-      );
+    const {
+      rate,
+      quantity: available,
+      totalValue,
+      allowNegativeStock,
+      isProvisionalCost,
+      provisionalCostSource,
+    } = await issueRate(
+      tx,
+      scope.companyId,
+      movement.stockItemId,
+      effectiveGodownId,
+      movement.date,
+      quantity,
+      config.unknownCostPolicy,
+    );
     if (
       config.negativeStock === "block" &&
       available.lt(quantity) &&
@@ -927,7 +1012,12 @@ export async function recordStockMovementInTx(
       !allowNegativeStock
     ) {
       throw new Error(
-        `Only ${available.toFixed(4)} in stock and negative stock is blocked for this company.`,
+        `Only ${formatQty(available)} in stock and negative stock is blocked for this company.`,
+      );
+    }
+    if (rate.lte(0) && !totalValue && config.unknownCostPolicy === "block") {
+      throw new Error(
+        `Stock issue cost for "${label}" cannot be determined (unknown_cost_policy = 'block'). Record an opening balance, purchase, or standard cost first.`,
       );
     }
     const value = totalValue ? money(totalValue) : money(rate.times(quantity));
@@ -937,7 +1027,7 @@ export async function recordStockMovementInTx(
       direction: "out",
       kind: "document",
       quantity: movement.quantity,
-      rate: rate.toFixed(4),
+      rate: formatRate6(rate),
       value,
       occurredOn: movement.date,
       voucherId: movement.voucherId,
@@ -946,6 +1036,8 @@ export async function recordStockMovementInTx(
       serialNumber: movement.serialNumber ?? null,
       manufacturingDate: movement.manufacturingDate ?? null,
       expiryDate: movement.expiryDate ?? null,
+      isProvisionalCost: Boolean(isProvisionalCost),
+      provisionalCostSource: provisionalCostSource ?? null,
       idempotencyKey: movement.idempotencyKey,
     });
     if (!inserted) return;
@@ -972,17 +1064,17 @@ export async function recordStockMovementInTx(
     scope.companyId,
     movement.godownId,
   );
-  const value = money(new Decimal(movement.amount));
+  const value = money(D(movement.amount));
   const rate = quantity.isZero()
-    ? new Decimal(0)
-    : new Decimal(value).div(quantity);
+    ? D(0)
+    : D(value).div(quantity);
   const inserted = await insertMovement(tx, scope.companyId, {
     stockItemId: movement.stockItemId,
     godownId: movement.godownId,
     direction: "in",
     kind: "document",
     quantity: movement.quantity,
-    rate: rate.toFixed(4),
+    rate: formatRate6(rate),
     value,
     occurredOn: movement.date,
     voucherId: movement.voucherId,
@@ -1321,8 +1413,13 @@ export async function syncOpeningStockByGodownInTx(
           AND id = ${input.stockItemId}::uuid
         LIMIT 1
       `),
-      tx.execute<{ alt_unit_id: string; factor: string }>(sql`
-        SELECT alt_unit_id::text, factor::text
+      tx.execute<{
+        alt_unit_id: string;
+        factor: string;
+        numerator: number | null;
+        denominator: number | null;
+      }>(sql`
+        SELECT alt_unit_id::text, factor::text, numerator, denominator
         FROM item_unit_conversion
         WHERE company_id = ${scope.companyId}::uuid
           AND item_id = ${input.stockItemId}::uuid
@@ -1336,8 +1433,13 @@ export async function syncOpeningStockByGodownInTx(
       default_godown_id: null,
     };
     const isServiceItem = itemFlags.item_type === "service";
-    const factorByUnitId = new Map(
-      itemConvRows.map((c) => [c.alt_unit_id, new Decimal(c.factor)]),
+    const ratioByUnitId = new Map(
+      itemConvRows.map((c) => [
+        c.alt_unit_id,
+        c.numerator && c.denominator && c.numerator > 0 && c.denominator > 0
+          ? { num: D(c.numerator), den: D(c.denominator), factor: D(c.factor) }
+          : { num: D(c.factor), den: D(1), factor: D(c.factor) },
+      ]),
     );
     const requireBatch = itemFlags.is_batch_wise || itemFlags.track_expiry;
     const requireExpiry = itemFlags.track_expiry;
@@ -1383,18 +1485,19 @@ export async function syncOpeningStockByGodownInTx(
         throw new Error("Service items cannot hold opening stock allocations.");
       }
 
-      let unitFactor = new Decimal(1);
+      let convRatio = { num: D(1), den: D(1), factor: D(1) };
       const rawUnitId = raw.unitId?.trim() || null;
       if (rawUnitId && itemFlags.unit_id && rawUnitId !== itemFlags.unit_id) {
-        const matchedFactor = factorByUnitId.get(rawUnitId);
-        if (!matchedFactor || !matchedFactor.isFinite() || matchedFactor.lte(0)) {
+        const matched = ratioByUnitId.get(rawUnitId);
+        if (!matched || !matched.factor.isFinite() || matched.factor.lte(0)) {
           throw new Error(
             "Opening stock allocation unit is not configured as the item's Base Unit or Alternate Unit.",
           );
         }
-        unitFactor = matchedFactor;
+        convRatio = matched;
       }
-      const qty = new Decimal(enteredQty.times(unitFactor).toFixed(4));
+      const converted = convertUnitRatio(enteredQty, convRatio.num, convRatio.den);
+      const qty = D(formatQty(converted.converted));
 
       let resolvedGodownId = raw.godownId?.trim() || null;
       if (policy.isMultiGodown) {
@@ -1463,16 +1566,16 @@ export async function syncOpeningStockByGodownInTx(
       }
       seenGodownBatches.add(batchKey);
 
-      const enteredRate = new Decimal(
+      const enteredRate = D(
         (raw.rate ?? "").trim() || input.defaultRate || "0",
       );
       if (enteredRate.isNegative()) {
         throw new Error("Opening stock rate cannot be negative.");
       }
-      const value = new Decimal(enteredQty.times(enteredRate).toFixed(2));
-      const baseRate = unitFactor.eq(1)
+      const value = round2(enteredQty.times(enteredRate));
+      const baseRate = convRatio.num.equals(convRatio.den)
         ? enteredRate
-        : new Decimal(value.div(qty).toFixed(2));
+        : value.div(qty);
       const branchGstinId =
         raw.branchGstinId?.trim() || godownMeta?.branchGstinId || null;
       const branchLabel =
@@ -1524,8 +1627,8 @@ export async function syncOpeningStockByGodownInTx(
           r.manufacturing_date ?? "",
           r.expiry_date ?? "",
           r.occurred_on ?? "",
-          new Decimal(r.quantity || "0").toFixed(4),
-          new Decimal(r.value || "0").toFixed(2),
+          formatQty(D(r.quantity || "0")),
+          formatMoney(D(r.value || "0")),
         ].join("|"),
       )
       .sort()
@@ -1538,8 +1641,8 @@ export async function syncOpeningStockByGodownInTx(
           r.manufacturingDate ?? "",
           r.expiryDate ?? "",
           input.date,
-          r.quantity.toFixed(4),
-          r.value.toFixed(2),
+          formatQty(r.quantity),
+          formatMoney(r.value),
         ].join("|"),
       )
       .sort()
@@ -1547,18 +1650,18 @@ export async function syncOpeningStockByGodownInTx(
 
     const nextTotalQtyPre = normalized.reduce(
       (s, r) => s.plus(r.quantity),
-      new Decimal(0),
+      D(0),
     );
     const nextTotalValPre = normalized.reduce(
       (s, r) => s.plus(r.value),
-      new Decimal(0),
+      D(0),
     );
     if (
       existingRows.length === normalized.length &&
       fingerprintExisting === fingerprintNext
     ) {
       return {
-        totalQuantity: nextTotalQtyPre.toFixed(4) as Quantity,
+        totalQuantity: formatQty(nextTotalQtyPre) as Quantity,
         totalValue: money(nextTotalValPre),
       };
     }
@@ -1671,9 +1774,9 @@ export async function syncOpeningStockByGodownInTx(
           ${row.godownId ? sql`${row.godownId}::uuid` : sql`NULL`},
           ${gName},
           ${row.batchName},
-          ${row.quantity.toFixed(4)}::numeric,
-          ${row.rate.toFixed(2)}::numeric,
-          ${row.value.toFixed(2)}::numeric,
+          ${formatQty(row.quantity)}::numeric,
+          ${formatRate6(row.rate)}::numeric,
+          ${formatMoney(row.value)}::numeric,
           ${row.manufacturingDate ? sql`${row.manufacturingDate}::date` : sql`NULL`},
           ${row.expiryDate ? sql`${row.expiryDate}::date` : sql`NULL`}
         )
@@ -1686,8 +1789,8 @@ export async function syncOpeningStockByGodownInTx(
         godownId: row.godownId,
         direction: "in",
         kind: "opening",
-        quantity: row.quantity.toFixed(4) as Quantity,
-        rate: row.rate.toFixed(4),
+        quantity: formatQty(row.quantity) as Quantity,
+        rate: formatRate6(row.rate),
         value: money(row.value),
         occurredOn: input.date,
         voucherId: null,
@@ -1704,15 +1807,15 @@ export async function syncOpeningStockByGodownInTx(
     }
 
     const weightedRate = totalQty.gt(0)
-      ? totalValue.div(totalQty).toFixed(2)
-      : "0.00";
+      ? formatRate6(totalValue.div(totalQty))
+      : "0.000000";
     const firstGodownId =
       normalized.find((r) => Boolean(r.godownId))?.godownId ?? null;
 
     // Sync stock_item.opening_quantity, opening_rate, opening_value, opening_date & bump version
     await tx.execute(sql`
       UPDATE stock_item
-      SET opening_quantity = ${totalQty.toFixed(4)}::numeric,
+      SET opening_quantity = ${formatQty(totalQty)}::numeric,
           opening_rate = ${weightedRate}::numeric,
           opening_value = ${money(totalValue)}::numeric,
           opening_date = ${normalized.length > 0 ? sql`${input.date}::date` : sql`opening_date`},
@@ -1764,14 +1867,14 @@ export async function syncOpeningStockByGodownInTx(
         after: normalized.map((r) => ({
           godownId: r.godownId,
           batchName: r.batchName,
-          quantity: r.quantity.toFixed(4),
-          value: r.value.toFixed(2),
+          quantity: formatQty(r.quantity),
+          value: formatMoney(r.value),
         })),
       },
     });
 
     return {
-      totalQuantity: totalQty.toFixed(4) as Quantity,
+      totalQuantity: formatQty(totalQty) as Quantity,
       totalValue: money(totalValue),
     };
 }
@@ -1838,7 +1941,7 @@ export async function transferStock(
     const config = await provision(tx, scope);
     if (config.negativeStock === "block" && available.lt(quantity)) {
       throw new Error(
-        `Only ${available.toFixed(4)} in that godown and negative stock is blocked.`,
+        `Only ${formatQty(available)} in that godown and negative stock is blocked.`,
       );
     }
     const value = money(rate.times(quantity));
@@ -1849,7 +1952,7 @@ export async function transferStock(
       direction: "out",
       kind: "transfer",
       quantity: input.quantity,
-      rate: rate.toFixed(4),
+      rate: formatRate6(rate),
       value,
       occurredOn: input.date,
       voucherId: null,
@@ -1864,7 +1967,7 @@ export async function transferStock(
       direction: "in",
       kind: "transfer",
       quantity: input.quantity,
-      rate: rate.toFixed(4),
+      rate: formatRate6(rate),
       value,
       occurredOn: input.date,
       voucherId: null,
@@ -1912,7 +2015,7 @@ export async function postStockCount(
     const difference = counted.minus(level.quantity);
     if (difference.isZero()) {
       return {
-        booked: level.quantity.toFixed(4) as Quantity,
+        booked: formatQty(level.quantity) as Quantity,
         difference: "0.0000" as Quantity,
         postedValue: "0.00" as Money,
       };
@@ -1920,7 +2023,7 @@ export async function postStockCount(
     const config = await provision(tx, scope);
     const rate = level.quantity.gt(0)
       ? level.value.div(level.quantity)
-      : new Decimal(0);
+      : D(0);
     const value = money(rate.times(difference.abs()));
     const key = `count:${input.stockItemId}:${input.godownId ?? "primary"}:${input.date}:${randomUUID().slice(0, 8)}`;
     await insertMovement(tx, scope.companyId, {
@@ -1928,8 +2031,8 @@ export async function postStockCount(
       godownId: input.godownId,
       direction: difference.gt(0) ? "in" : "out",
       kind: "count",
-      quantity: difference.abs().toFixed(4) as Quantity,
-      rate: rate.toFixed(4),
+      quantity: formatQty(difference.abs()) as Quantity,
+      rate: formatRate6(rate),
       value,
       occurredOn: input.date,
       voucherId: null,
@@ -1960,8 +2063,8 @@ export async function postStockCount(
       );
     }
     return {
-      booked: level.quantity.toFixed(4) as Quantity,
-      difference: difference.toFixed(4) as Quantity,
+      booked: formatQty(level.quantity) as Quantity,
+      difference: formatQty(difference) as Quantity,
       postedValue: value,
     };
   });
