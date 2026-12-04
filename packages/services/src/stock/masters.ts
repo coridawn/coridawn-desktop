@@ -1194,8 +1194,8 @@ export function createStockMasters(): StockMasters {
     }
 
     for (const row of normalized) {
-      let ratioNum: string | null = null;
-      let ratioDen: string | null = null;
+      let ratioNum: string | null;
+      let ratioDen: string | null;
       try {
         const reduced = reduceUnitRatio(row.factor, 1);
         ratioNum = reduced.numerator.toString();

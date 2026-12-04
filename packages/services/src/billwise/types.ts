@@ -1,4 +1,7 @@
 import Decimal from "decimal.js";
+import { D, ensureMoneyDecimalConfig, formatFixed, formatMoney } from "@coridawn/contracts/money";
+
+ensureMoneyDecimalConfig();
 
 export type BillRefKind = "new" | "opening" | "advance";
 export type BillRefStatus = "open" | "closed" | "cancelled";
@@ -97,12 +100,12 @@ export function resolveRuleSide(
 }
 
 export function decimalToPaise(raw: string | number | Decimal): number {
-  const dec = raw instanceof Decimal ? raw : new Decimal(String(raw || "0"));
-  return Math.round(dec.times(100).toNumber());
+  const dec = raw instanceof Decimal ? raw : D(String(raw || "0"));
+  return parseInt(formatFixed(dec.times(100), 0), 10);
 }
 
 export function paiseToDecimalString(paise: number): string {
-  return new Decimal(paise).div(100).toFixed(2);
+  return formatMoney(D(paise).div(100));
 }
 
 export function signedPaise(side: BalanceSide, paise: number): number {
@@ -126,7 +129,14 @@ export function parseIndianAmountToPaise(input: string): number | null {
   else if (unit === "l" || unit === "lac" || unit === "lakh")
     dec = dec.times(100_000);
   else if (unit === "cr" || unit === "crore") dec = dec.times(10_000_000);
-  return Math.round(dec.times(100).toNumber());
+  return parseInt(formatFixed(dec.times(100), 0), 10);
+}
+
+function diffDaysUtcExact(laterIso: string, earlierIso: string): number {
+  const t1 = Date.parse(`${laterIso}T00:00:00Z`);
+  const t2 = Date.parse(`${earlierIso}T00:00:00Z`);
+  if (!Number.isFinite(t1) || !Number.isFinite(t2)) return 0;
+  return parseInt(formatFixed(D(t1 - t2).div(86_400_000), 0), 10);
 }
 
 const MONTHS: Record<string, number> = {
@@ -165,34 +175,26 @@ export function parseDueDateOrCreditDays(
   // Credit days: "30" or "30d"
   const daysMatch = /^(\d{1,4})(?:\s*d(?:ays?)?)?$/i.exec(raw);
   if (daysMatch) {
-    const days = Number(daysMatch[1]);
+    const days = parseInt(daysMatch[1]!, 10);
     return { dueDate: addDaysToIso(billDateIso, days), creditDays: days };
   }
 
   // ISO: YYYY-MM-DD
   if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
-    const diff = Math.round(
-      (Date.parse(`${raw}T00:00:00Z`) -
-        Date.parse(`${billDateIso}T00:00:00Z`)) /
-        86_400_000,
-    );
+    const diff = diffDaysUtcExact(raw, billDateIso);
     return { dueDate: raw, creditDays: diff };
   }
 
   // DD/MM/YYYY or DD-MM-YYYY
   const dmy = /^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})$/.exec(raw);
   if (dmy) {
-    const day = Number(dmy[1]);
-    const month = Number(dmy[2]);
-    let year = Number(dmy[3]);
+    const day = parseInt(dmy[1]!, 10);
+    const month = parseInt(dmy[2]!, 10);
+    let year = parseInt(dmy[3]!, 10);
     if (year < 100) year += 2000;
     if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
       const iso = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-      const diff = Math.round(
-        (Date.parse(`${iso}T00:00:00Z`) -
-          Date.parse(`${billDateIso}T00:00:00Z`)) /
-          86_400_000,
-      );
+      const diff = diffDaysUtcExact(iso, billDateIso);
       return { dueDate: iso, creditDays: diff };
     }
   }
@@ -200,17 +202,13 @@ export function parseDueDateOrCreditDays(
   // DD-MMM-YY or DD-MMM-YYYY (e.g. 31-Mar-25)
   const dmmmy = /^(\d{1,2})[-\s]([A-Za-z]{3})[-\s](\d{2,4})$/.exec(raw);
   if (dmmmy) {
-    const day = Number(dmmmy[1]);
+    const day = parseInt(dmmmy[1]!, 10);
     const month = MONTHS[dmmmy[2]!.toLowerCase()];
-    let year = Number(dmmmy[3]);
+    let year = parseInt(dmmmy[3]!, 10);
     if (year < 100) year += 2000;
     if (month && day >= 1 && day <= 31) {
       const iso = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-      const diff = Math.round(
-        (Date.parse(`${iso}T00:00:00Z`) -
-          Date.parse(`${billDateIso}T00:00:00Z`)) /
-          86_400_000,
-      );
+      const diff = diffDaysUtcExact(iso, billDateIso);
       return { dueDate: iso, creditDays: diff };
     }
   }

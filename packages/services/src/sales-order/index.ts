@@ -1,4 +1,12 @@
 import Decimal from "decimal.js";
+import {
+  D,
+  ensureMoneyDecimalConfig,
+  formatMoney,
+  formatQty,
+  formatRate6,
+  round2,
+} from "@coridawn/contracts/money";
 import type {
   IsoDate,
   Money,
@@ -19,6 +27,8 @@ import { decimalToPaise, paiseToDecimalString } from "../billwise/types";
 import { requireFeature } from "../billing/entitlements";
 import { recordGstDocument } from "../gst/documents";
 import { recordStockMovementInTx } from "../stock/postings";
+
+ensureMoneyDecimalConfig();
 
 type Sql = ReturnType<typeof createSql>;
 type DbTx = Parameters<Parameters<typeof withTenantTx>[3]>[0];
@@ -44,12 +54,12 @@ function computeLineTotal(
   discountPct = "0",
   gstRate = "0",
 ): string {
-  const q = new Decimal(String(qty || 0));
-  const r = new Decimal(String(rate || 0));
-  const disc = new Decimal(String(discountPct || 0)).div(100);
-  const tax = new Decimal(String(gstRate || 0)).div(100);
-  const base = q.times(r).times(new Decimal(1).minus(disc));
-  return base.times(new Decimal(1).plus(tax)).toFixed(2);
+  const q = D(qty || 0);
+  const r = D(rate || 0);
+  const disc = D(discountPct || 0).div(100);
+  const tax = D(gstRate || 0).div(100);
+  const taxable = round2(q.times(r).times(D(1).minus(disc)));
+  return formatMoney(taxable.plus(round2(taxable.times(tax))));
 }
 
 async function nextSequenceNoInTx(
@@ -122,7 +132,10 @@ async function nextSequenceNoInTx(
           : await tx.execute<{ cnt: number }>(
               sql`SELECT COUNT(*)::int AS cnt FROM delivery_note WHERE company_id = ${companyId}::uuid`,
             );
-    nextVal = Math.max(nextVal, Number(existingMaxRow?.cnt ?? 0) + 1);
+    nextVal = Math.max(
+      nextVal,
+      parseInt(String(existingMaxRow?.cnt ?? 0), 10) + 1,
+    );
     const inserted = await tx.execute<{ id: string }>(sql`
       INSERT INTO numbering_sequence (company_id, fiscal_year_id, voucher_type, prefix, current_value, padding)
       VALUES (${companyId}::uuid, ${fyId ? sql`${fyId}::uuid` : sql`NULL`}, ${table}, ${seqPrefix}, ${nextVal}, ${seqPadding})
@@ -220,7 +233,7 @@ export async function createSalesQuotation(
         status: "draft",
         placeOfSupply: input.placeOfSupply ?? null,
         notes: input.notes ?? null,
-        totalAmount: total.toFixed(2),
+        totalAmount: formatMoney(total),
         createdBy: scope.userId,
       })
       .returning();
@@ -443,7 +456,7 @@ export async function createSalesOrder(
         profitCentreId: input.profitCentreId ?? null,
         costCentreId: input.costCentreId ?? null,
         status: "draft",
-        totalAmount: total.toFixed(2),
+        totalAmount: formatMoney(total),
         notes: input.notes ?? null,
         createdBy: scope.userId,
       })
@@ -496,14 +509,14 @@ async function reserveStockForOrderInTx(
       salesOrderLineId: l.id,
       stockItemId: l.stockItemId,
       godownId: l.godownId ?? null,
-      reservedQty: qtyNum.toFixed(4),
+      reservedQty: formatQty(qtyNum),
       releasedQty: "0.0000",
       status: "active",
     });
 
     await tx
       .update(salesOrderLine)
-      .set({ reservedQty: qtyNum.toFixed(4) })
+      .set({ reservedQty: formatQty(qtyNum) })
       .where(eq(salesOrderLine.id, l.id));
   }
 }
@@ -906,31 +919,31 @@ export async function createDeliveryNote(
           salesOrderLineId: reqLine.salesOrderLineId,
           stockItemId: sol.stockItemId,
           godownId: reqLine.godownId ?? sol.godownId ?? input.godownId ?? null,
-          quantity: qtyDec.toFixed(4),
+          quantity: formatQty(qtyDec),
           rate: sol.rate,
           batchName: reqLine.batchName ?? null,
           serialNumber: reqLine.serialNumber ?? null,
         })
         .returning({ id: deliveryNoteLine.id });
 
-      const nextDelivered = new Decimal(sol.deliveredQty).plus(qtyDec);
+      const nextDelivered = D(sol.deliveredQty).plus(qtyDec);
       const nextReserved = Decimal.max(
         0,
-        new Decimal(sol.reservedQty).minus(qtyDec),
+        D(sol.reservedQty).minus(qtyDec),
       );
       await tx
         .update(salesOrderLine)
         .set({
-          deliveredQty: nextDelivered.toFixed(4),
-          reservedQty: nextReserved.toFixed(4),
+          deliveredQty: formatQty(nextDelivered),
+          reservedQty: formatQty(nextReserved),
         })
         .where(eq(salesOrderLine.id, sol.id));
 
       await tx
         .update(stockReservation)
         .set({
-          reservedQty: nextReserved.toFixed(4),
-          releasedQty: sql`${stockReservation.releasedQty} + ${qtyDec.toFixed(4)}::numeric`,
+          reservedQty: formatQty(nextReserved),
+          releasedQty: sql`${stockReservation.releasedQty} + ${formatQty(qtyDec)}::numeric`,
           status: nextReserved.lte(0) ? "fulfilled" : "active",
           updatedAt: new Date(),
         })
@@ -964,9 +977,9 @@ export async function createDeliveryNote(
             batchName: reqLine.batchName ?? null,
             serialNumber: reqLine.serialNumber ?? null,
             direction: "out",
-            quantity: qtyDec.toFixed(4),
+            quantity: formatQty(qtyDec),
             rate: sol.rate,
-            amount: qtyDec.times(sol.rate).toFixed(2) as Money,
+            amount: formatMoney(qtyDec.times(sol.rate)) as Money,
             date: input.deliveryDate as IsoDate,
             idempotencyKey: `dn:${dn!.id}:${sol.id}`,
           },
@@ -982,7 +995,7 @@ export async function createDeliveryNote(
         targetType: "delivery_note",
         targetId: dn!.id,
         targetLineId: dnl!.id,
-        quantity: qtyDec.toFixed(4),
+        quantity: formatQty(qtyDec),
       });
 
       touchedOrders.add(reqLine.salesOrderId);
@@ -1185,29 +1198,23 @@ export async function createInvoiceFromSalesOrders(
       const rateDec = new Decimal(sol.rate || "0");
       const gross = qtyDec.times(rateDec);
       const discPct = new Decimal(sol.discountPct || "0").div(100);
-      const discAmt = gross.times(discPct).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
-      const taxable = gross
-        .times(new Decimal(1).minus(discPct))
-        .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+      const discAmt = round2(gross.times(discPct));
+      const taxable = round2(gross.times(D(1).minus(discPct)));
 
       const isTaxFree =
         itemMeta?.isNonGst || itemMeta?.isNilRated || itemMeta?.isExempt;
       const effGstRate = isTaxFree
-        ? new Decimal(0)
-        : new Decimal(sol.gstRate || itemMeta?.gstRate || "0");
+        ? D(0)
+        : D(sol.gstRate || itemMeta?.gstRate || "0");
 
-      let cgst = new Decimal(0);
-      let sgst = new Decimal(0);
-      let igst = new Decimal(0);
+      let cgst = D(0);
+      let sgst = D(0);
+      let igst = D(0);
       if (effGstRate.gt(0) && taxable.gt(0)) {
         if (isInterState) {
-          igst = taxable
-            .times(effGstRate.div(100))
-            .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+          igst = round2(taxable.times(effGstRate.div(100)));
         } else {
-          const halfTax = taxable
-            .times(effGstRate.div(200))
-            .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+          const halfTax = round2(taxable.times(effGstRate.div(200)));
           cgst = halfTax;
           sgst = halfTax;
         }
@@ -1223,19 +1230,19 @@ export async function createInvoiceFromSalesOrders(
       taxResultLines.push({
         lineId: lineKey,
         taxRateId: null,
-        ratePercent: effGstRate.toFixed(2),
+        ratePercent: formatMoney(effGstRate),
         rateVerified: true,
-        taxableValue: taxable.toFixed(2) as Money,
-        cgst: cgst.toFixed(2) as Money,
-        sgst: sgst.toFixed(2) as Money,
-        igst: igst.toFixed(2) as Money,
+        taxableValue: formatMoney(taxable) as Money,
+        cgst: formatMoney(cgst) as Money,
+        sgst: formatMoney(sgst) as Money,
+        igst: formatMoney(igst) as Money,
         cess: "0.00" as Money,
-        total: lineTotal.toFixed(2) as Money,
+        total: formatMoney(lineTotal) as Money,
       });
       gstItems.push({
         key: lineKey,
         stockItemId: sol.stockItemId,
-        quantity: qtyDec.toFixed(4),
+        quantity: formatQty(qtyDec),
         hsnSac: sol.hsnCode ?? itemMeta?.hsnSac ?? null,
       });
 
@@ -1245,14 +1252,14 @@ export async function createInvoiceFromSalesOrders(
         stockItemId: sol.stockItemId,
         stockItemName: sol.description?.trim() || itemMeta?.name || "Item",
         godownId: resolvedGodownId,
-        quantity: qtyDec.toFixed(4),
-        billedQuantity: qtyDec.toFixed(4),
+        quantity: formatQty(qtyDec),
+        billedQuantity: formatQty(qtyDec),
         unitSymbol: sol.unitName ?? itemMeta?.baseUnit ?? null,
-        rate: rateDec.toFixed(2),
-        amount: taxable.toFixed(2),
-        discount: discAmt.toFixed(2),
+        rate: formatRate6(rateDec),
+        amount: formatMoney(taxable),
+        discount: formatMoney(discAmt),
         hsnSac: sol.hsnCode ?? itemMeta?.hsnSac ?? null,
-        gstRate: effGstRate.toFixed(2),
+        gstRate: formatMoney(effGstRate),
         isDeemedPositive: false,
       });
 
@@ -1282,7 +1289,7 @@ export async function createInvoiceFromSalesOrders(
           await tx
             .update(deliveryNoteLine)
             .set({
-              invoicedQty: sql`${deliveryNoteLine.invoicedQty} + ${absorb.toFixed(4)}::numeric`,
+              invoicedQty: sql`${deliveryNoteLine.invoicedQty} + ${formatQty(absorb)}::numeric`,
             })
             .where(eq(deliveryNoteLine.id, dnl.id));
           remainingUndelivered = remainingUndelivered.minus(absorb);
@@ -1296,16 +1303,16 @@ export async function createInvoiceFromSalesOrders(
         itemName: itemMeta?.name ?? sol.description ?? "Item",
         itemType: itemMeta?.itemType ?? "stock",
         godownId: resolvedGodownId,
-        rate: rateDec.toFixed(2),
+        rate: formatRate6(rateDec),
         qty: qtyDec,
         stockOutQty: remainingUndelivered,
-        curReserved: new Decimal(sol.reservedQty || "0"),
+        curReserved: D(sol.reservedQty || "0"),
       });
       touchedOrders.add(l.salesOrderId);
     }
 
     const grandTotal = totalTaxable.plus(totalCgst).plus(totalSgst).plus(totalIgst);
-    const amtStr = grandTotal.toFixed(2);
+    const amtStr = formatMoney(grandTotal);
     const voucherLines: VoucherLineInput[] = [
       {
         accountId: input.customerAccountId,
@@ -1316,7 +1323,7 @@ export async function createInvoiceFromSalesOrders(
       {
         accountId: input.salesAccountId,
         debit: "0.00",
-        credit: totalTaxable.toFixed(2),
+        credit: formatMoney(totalTaxable),
       },
     ];
 
@@ -1355,7 +1362,7 @@ export async function createInvoiceFromSalesOrders(
         voucherLines.push({
           accountId: cgstAccId,
           debit: "0.00",
-          credit: totalCgst.toFixed(2),
+          credit: formatMoney(totalCgst),
           ledgerName: "Output CGST",
         });
       }
@@ -1365,7 +1372,7 @@ export async function createInvoiceFromSalesOrders(
         voucherLines.push({
           accountId: sgstAccId,
           debit: "0.00",
-          credit: totalSgst.toFixed(2),
+          credit: formatMoney(totalSgst),
           ledgerName: "Output SGST",
         });
       }
@@ -1375,7 +1382,7 @@ export async function createInvoiceFromSalesOrders(
         voucherLines.push({
           accountId: igstAccId,
           debit: "0.00",
-          credit: totalIgst.toFixed(2),
+          credit: formatMoney(totalIgst),
           ledgerName: "Output IGST",
         });
       }
@@ -1421,10 +1428,10 @@ export async function createInvoiceFromSalesOrders(
           items: gstItems,
           tax: {
             lines: taxResultLines,
-            taxableValue: totalTaxable.toFixed(2) as Money,
-            cgst: totalCgst.toFixed(2) as Money,
-            sgst: totalSgst.toFixed(2) as Money,
-            igst: totalIgst.toFixed(2) as Money,
+            taxableValue: formatMoney(totalTaxable) as Money,
+            cgst: formatMoney(totalCgst) as Money,
+            sgst: formatMoney(totalSgst) as Money,
+            igst: formatMoney(totalIgst) as Money,
             cess: "0.00" as Money,
             roundOff: "0.00" as Money,
             grandTotal: amtStr as Money,
@@ -1477,9 +1484,9 @@ export async function createInvoiceFromSalesOrders(
       await tx
         .update(salesOrderLine)
         .set({
-          invoicedQty: sql`${salesOrderLine.invoicedQty} + ${m.qty.toFixed(4)}::numeric`,
+          invoicedQty: sql`${salesOrderLine.invoicedQty} + ${formatQty(m.qty)}::numeric`,
           ...(releasedRes.gt(0)
-            ? { reservedQty: nextReserved.toFixed(4) }
+            ? { reservedQty: formatQty(nextReserved) }
             : {}),
         })
         .where(eq(salesOrderLine.id, m.solId));
@@ -1488,8 +1495,8 @@ export async function createInvoiceFromSalesOrders(
         await tx
           .update(stockReservation)
           .set({
-            reservedQty: nextReserved.toFixed(4),
-            releasedQty: sql`${stockReservation.releasedQty} + ${releasedRes.toFixed(4)}::numeric`,
+            reservedQty: formatQty(nextReserved),
+            releasedQty: sql`${stockReservation.releasedQty} + ${formatQty(releasedRes)}::numeric`,
             status: nextReserved.lte(0) ? "fulfilled" : "active",
             updatedAt: new Date(),
           })
@@ -1520,9 +1527,9 @@ export async function createInvoiceFromSalesOrders(
             voucherId: v.id,
             voucherLineId: custLine?.id ?? null,
             direction: "out",
-            quantity: m.stockOutQty.toFixed(4),
+            quantity: formatQty(m.stockOutQty),
             rate: m.rate,
-            amount: m.stockOutQty.times(m.rate).toFixed(2) as Money,
+            amount: formatMoney(m.stockOutQty.times(m.rate)) as Money,
             date: input.invoiceDate as IsoDate,
             idempotencyKey: `so-inv:${v.id}:${m.solId}`,
           },
@@ -1537,7 +1544,7 @@ export async function createInvoiceFromSalesOrders(
         sourceLineId: m.solId,
         targetType: "sales_invoice",
         targetId: v.id,
-        quantity: m.qty.toFixed(4),
+        quantity: formatQty(m.qty),
       });
     }
 

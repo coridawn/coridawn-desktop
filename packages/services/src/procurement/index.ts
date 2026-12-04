@@ -1,6 +1,17 @@
 import { and, eq, sql } from "drizzle-orm";
 import Decimal from "decimal.js";
 import {
+  D,
+  ensureMoneyDecimalConfig,
+  formatFixed,
+  formatMoney,
+  formatQty,
+  formatRate6,
+  round2,
+} from "@coridawn/contracts/money";
+
+ensureMoneyDecimalConfig();
+import {
   createDb,
   createSql,
   getActiveClockNow,
@@ -195,7 +206,7 @@ function buildPoBudgetEntries(
           pctItems.push({
             costCentreId: obj.costCentreId,
             costCentreName: obj.costCentreName ?? "",
-            percent: dec(obj.percent).toFixed(4),
+            percent: formatFixed(dec(obj.percent), 4),
           });
         } else if (obj.amount !== undefined && moneyToPaise(obj.amount) > 0) {
           amtItems.push({
@@ -239,9 +250,14 @@ function buildPoBudgetEntries(
 }
 
 const ZERO = new Decimal(0);
-const dec = (v: string | number | null | undefined) => new Decimal(v ?? 0);
-const moneyStr = (d: Decimal): Money => d.toFixed(2) as Money;
-const qtyStr = (d: Decimal): Quantity => d.toFixed(4) as Quantity;
+const dec = (v: string | number | null | undefined) => D(v ?? 0);
+const moneyStr = (d: Decimal): Money => formatMoney(d) as Money;
+const qtyStr = (d: Decimal): Quantity => formatQty(d) as Quantity;
+const rateStr = (d: Decimal): string => {
+  const r = d.toDecimalPlaces(6, Decimal.ROUND_HALF_UP);
+  const dp = Math.min(6, Math.max(2, r.decimalPlaces()));
+  return formatFixed(r, dp);
+};
 
 function assertIsoDate(value: string, label: string): IsoDate {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
@@ -252,8 +268,8 @@ function assertIsoDate(value: string, label: string): IsoDate {
 
 function fyShortForDate(date: string): string {
   const [yStr, mStr] = date.split("-");
-  const y = Number(yStr);
-  const m = Number(mStr);
+  const y = parseInt(yStr ?? "", 10);
+  const m = parseInt(mStr ?? "", 10);
   const startYear = m >= 4 ? y : y - 1;
   const endShort = String(startYear + 1).slice(-2);
   return `${String(startYear).slice(-2)}-${endShort}`;
@@ -402,12 +418,12 @@ export async function getProcurementSettingsInTx(
     poApprovalEnabled: row?.po_approval_enabled ?? false,
     poApprovalThreshold: moneyStr(dec(row?.po_approval_threshold ?? "50000")),
     grnAccrualEnabled: row?.grn_accrual_enabled ?? false,
-    threeWayMatchQtyTolerancePct: dec(
-      row?.three_way_match_qty_tolerance_pct ?? "0",
-    ).toFixed(2),
-    threeWayMatchRateTolerancePct: dec(
-      row?.three_way_match_rate_tolerance_pct ?? "0",
-    ).toFixed(2),
+    threeWayMatchQtyTolerancePct: formatMoney(
+      dec(row?.three_way_match_qty_tolerance_pct ?? "0"),
+    ),
+    threeWayMatchRateTolerancePct: formatMoney(
+      dec(row?.three_way_match_rate_tolerance_pct ?? "0"),
+    ),
   };
 }
 
@@ -434,11 +450,11 @@ export async function updateProcurementSettings(
       grnAccrualEnabled: input.grnAccrualEnabled ?? before.grnAccrualEnabled,
       threeWayMatchQtyTolerancePct:
         input.threeWayMatchQtyTolerancePct !== undefined
-          ? dec(input.threeWayMatchQtyTolerancePct).toFixed(2)
+          ? formatMoney(dec(input.threeWayMatchQtyTolerancePct))
           : before.threeWayMatchQtyTolerancePct,
       threeWayMatchRateTolerancePct:
         input.threeWayMatchRateTolerancePct !== undefined
-          ? dec(input.threeWayMatchRateTolerancePct).toFixed(2)
+          ? formatMoney(dec(input.threeWayMatchRateTolerancePct))
           : before.threeWayMatchRateTolerancePct,
     };
 
@@ -550,16 +566,16 @@ function computePoLineAmounts(line: CreatePurchaseOrderInput["lines"][number]) {
   if (rate.lt(0)) {
     throw new Error(`Rate for "${line.itemName}" cannot be negative.`);
   }
-  const discount = dec(line.discount ?? "0");
-  const taxable = Decimal.max(ZERO, qty.times(rate).minus(discount));
+  const discount = round2(dec(line.discount ?? "0"));
+  const taxable = round2(Decimal.max(ZERO, qty.times(rate).minus(discount)));
   const gstRate = dec(line.gstRate ?? "0");
-  const taxAmount = taxable.times(gstRate).div(100);
-  const lineTotal = taxable.plus(taxAmount);
+  const taxAmount = round2(taxable.times(gstRate).div(100));
+  const lineTotal = round2(taxable.plus(taxAmount));
   return {
     orderedQty: qtyStr(qty),
-    rate: moneyStr(rate),
+    rate: rateStr(rate),
     discount: moneyStr(discount),
-    gstRate: gstRate.toFixed(2),
+    gstRate: formatMoney(gstRate),
     taxAmount: moneyStr(taxAmount),
     lineTotal: moneyStr(lineTotal),
     taxable,
@@ -835,9 +851,9 @@ export async function getPurchaseOrder(
         pendingBillQty: qtyStr(
           Decimal.max(ZERO, dec(l.ordered_qty).minus(l.billed_qty)),
         ),
-        rate: moneyStr(dec(l.rate)),
+        rate: rateStr(dec(l.rate)),
         discount: moneyStr(dec(l.discount)),
-        gstRate: dec(l.gst_rate).toFixed(2),
+        gstRate: formatMoney(dec(l.gst_rate)),
         taxAmount: moneyStr(dec(l.tax_amount)),
         lineTotal: moneyStr(dec(l.line_total)),
         godownId: l.godown_id,
@@ -948,7 +964,7 @@ export async function createPurchaseOrder(
             input.costCentreId ?? null,
             input.profitCentreId ?? null,
             computedLines.map((l) => ({
-              taxablePaise: moneyToPaise(l.calc.taxable.toFixed(2)),
+              taxablePaise: moneyToPaise(formatMoney(l.calc.taxable)),
               costCentreId: l.raw.costCentreId ?? null,
               profitCentreId: l.raw.profitCentreId ?? null,
               allocationsJson: l.raw.allocationsJson ?? null,
@@ -1250,7 +1266,7 @@ export async function updatePurchaseOrder(
           input.costCentreId ?? existing.costCentreId ?? null,
           input.profitCentreId ?? existing.profitCentreId ?? null,
           computedLines.map((l) => ({
-            taxablePaise: moneyToPaise(l.calc.taxable.toFixed(2)),
+            taxablePaise: moneyToPaise(formatMoney(l.calc.taxable)),
             costCentreId: l.raw.costCentreId ?? null,
             profitCentreId: l.raw.profitCentreId ?? null,
             allocationsJson: l.raw.allocationsJson ?? null,
@@ -2029,7 +2045,7 @@ export async function createGrn(
         }
         if (!accepted.plus(rejected).equals(received)) {
           throw new Error(
-            `Accepted (${accepted.toFixed(4)}) + Rejected (${rejected.toFixed(4)}) must equal Received (${received.toFixed(4)}) for "${line.itemName}".`,
+            `Accepted (${formatQty(accepted)}) + Rejected (${formatQty(rejected)}) must equal Received (${formatQty(received)}) for "${line.itemName}".`,
           );
         }
         if (rejected.gt(0) && !line.rejectionReason?.trim()) {
@@ -2101,7 +2117,7 @@ export async function createGrn(
           );
           if (accepted.gt(remainingReceivable)) {
             throw new Error(
-              `Accepted quantity (${accepted.toFixed(4)}) for "${line.itemName}" exceeds remaining unreceived PO quantity (${remainingReceivable.toFixed(4)}).`,
+              `Accepted quantity (${formatQty(accepted)}) for "${line.itemName}" exceeds remaining unreceived PO quantity (${formatQty(remainingReceivable)}).`,
             );
           }
           grnAcceptedByPoLineId.set(poLine.id, priorAccepted.plus(accepted));
@@ -2368,7 +2384,7 @@ export async function createGrn(
             'in',
             'document',
             ${qtyStr(gl.accepted)}::numeric,
-            ${gl.rate.toFixed(4)}::numeric,
+            ${formatRate6(gl.rate)}::numeric,
             ${lineValue}::numeric,
             ${grnDate}::date,
             NULL,
@@ -2504,7 +2520,7 @@ export async function cancelGrn(
               'out',
               'count',
               ${qtyStr(accepted)}::numeric,
-              ${rate.toFixed(4)}::numeric,
+              ${formatRate6(rate)}::numeric,
               ${value}::numeric,
               ${grn.grnDate}::date,
               NULL,
@@ -2691,8 +2707,8 @@ export async function listBillableProcurementSources(
         receivedQty: qtyStr(received),
         previouslyBilledQty: qtyStr(billed),
         remainingBillableQty: qtyStr(remaining),
-        rate: moneyStr(dec(r.rate)),
-        gstRate: dec(r.gst_rate).toFixed(2),
+        rate: rateStr(dec(r.rate)),
+        gstRate: formatMoney(dec(r.gst_rate)),
         discount: moneyStr(dec(r.discount)),
       };
       src.lines.push(line);
@@ -2831,8 +2847,8 @@ async function appendPurchaseOrderSourcesInTx(
       receivedQty: qtyStr(received),
       previouslyBilledQty: qtyStr(billed),
       remainingBillableQty: qtyStr(remaining),
-      rate: moneyStr(dec(r.rate)),
-      gstRate: dec(r.gst_rate).toFixed(2),
+      rate: rateStr(dec(r.rate)),
+      gstRate: formatMoney(dec(r.gst_rate)),
       discount: moneyStr(dec(r.discount)),
     };
     src.lines.push(line);
@@ -2971,7 +2987,7 @@ export async function evaluateThreeWayMatchInTx(
     // Check unreceived direct PO billing
     if (hasPoLine && !hasGrnLine && receivedQty.lt(totalBilledAfter)) {
       reasons.push(
-        `PO line has only ${receivedQty.toFixed(4)} received via GRN vs ${totalBilledAfter.toFixed(4)} billed.`,
+        `PO line has only ${formatQty(receivedQty)} received via GRN vs ${formatQty(totalBilledAfter)} billed.`,
       );
       status = "variance_exceeds_tolerance";
     }
@@ -2979,16 +2995,16 @@ export async function evaluateThreeWayMatchInTx(
     // Check qty excess over GRN / PO
     if (qtyVariance.gt(0)) {
       const allowedQty = compareBaseQty.times(
-        new Decimal(1).plus(qtyTolPct.div(100)),
+        D(1).plus(qtyTolPct.div(100)),
       );
       if (totalBilledAfter.gt(allowedQty)) {
         reasons.push(
-          `Billed qty (${totalBilledAfter.toFixed(4)}) exceeds ${hasGrnLine ? "received GRN qty" : "ordered PO qty"} (${compareBaseQty.toFixed(4)}) beyond ${qtyTolPct.toFixed(2)}% tolerance.`,
+          `Billed qty (${formatQty(totalBilledAfter)}) exceeds ${hasGrnLine ? "received GRN qty" : "ordered PO qty"} (${formatQty(compareBaseQty)}) beyond ${formatMoney(qtyTolPct)}% tolerance.`,
         );
         status = "variance_exceeds_tolerance";
       } else if (status === "matched") {
         reasons.push(
-          `Qty variance (+${qtyVariance.toFixed(4)}) within ${qtyTolPct.toFixed(2)}% tolerance.`,
+          `Qty variance (+${formatQty(qtyVariance)}) within ${formatMoney(qtyTolPct)}% tolerance.`,
         );
         status = "variance_within_tolerance";
       }
@@ -2997,16 +3013,16 @@ export async function evaluateThreeWayMatchInTx(
     // Check rate increase above PO/GRN rate
     if (poRate.gt(0) && rateVariance.gt(0)) {
       const allowedRate = poRate.times(
-        new Decimal(1).plus(rateTolPct.div(100)),
+        D(1).plus(rateTolPct.div(100)),
       );
       if (billedRate.gt(allowedRate)) {
         reasons.push(
-          `Billed rate (₹${billedRate.toFixed(2)}) exceeds PO/GRN rate (₹${poRate.toFixed(2)}) beyond ${rateTolPct.toFixed(2)}% tolerance.`,
+          `Billed rate (₹${rateStr(billedRate)}) exceeds PO/GRN rate (₹${rateStr(poRate)}) beyond ${formatMoney(rateTolPct)}% tolerance.`,
         );
         status = "variance_exceeds_tolerance";
       } else if (status === "matched") {
         reasons.push(
-          `Rate variance (+₹${rateVariance.toFixed(2)}) within ${rateTolPct.toFixed(2)}% tolerance.`,
+          `Rate variance (+₹${rateStr(rateVariance)}) within ${formatMoney(rateTolPct)}% tolerance.`,
         );
         status = "variance_within_tolerance";
       }
@@ -3045,8 +3061,8 @@ export async function evaluateThreeWayMatchInTx(
   return {
     overallStatus,
     requiresOverride,
-    qtyTolerancePct: qtyTolPct.toFixed(2),
-    rateTolerancePct: rateTolPct.toFixed(2),
+    qtyTolerancePct: formatMoney(qtyTolPct),
+    rateTolerancePct: formatMoney(rateTolPct),
     lines: evaluations,
   };
 }

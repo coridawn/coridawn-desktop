@@ -6,7 +6,6 @@ import {
   ensureMoneyDecimalConfig,
   formatMoney,
   formatQty,
-  formatRate,
   formatRate6,
   round2,
   convertUnitRatio,
@@ -82,6 +81,7 @@ type Row = {
   opening_account_id: string | null;
   difference_account_id: string | null;
   negative_stock: "block" | "warn" | "allow";
+  unknown_cost_policy?: string | null;
 };
 
 async function ensureAccountGroup(
@@ -182,7 +182,7 @@ async function ensureAccountGroup(
 async function provision(tx: Tx, scope: ReportScope): Promise<Provisioned> {
   const existing = await tx.execute<Row>(sql`
     SELECT company_id, stock_account_id, cogs_account_id, opening_account_id,
-           difference_account_id, negative_stock
+           difference_account_id, negative_stock, unknown_cost_policy
     FROM stock_config
     WHERE company_id = ${scope.companyId}::uuid
     LIMIT 1
@@ -194,12 +194,18 @@ async function provision(tx: Tx, scope: ReportScope): Promise<Provisioned> {
     found.opening_account_id &&
     found.difference_account_id
   ) {
+    const unknownCostPolicy: UnknownCostPolicy =
+      found.unknown_cost_policy === "last_purchase_cost" ||
+      found.unknown_cost_policy === "standard_cost"
+        ? found.unknown_cost_policy
+        : "block";
     return {
       stockAccountId: found.stock_account_id,
       cogsAccountId: found.cogs_account_id,
       openingAccountId: found.opening_account_id,
       differenceAccountId: found.difference_account_id,
       negativeStock: found.negative_stock,
+      unknownCostPolicy,
     };
   }
 

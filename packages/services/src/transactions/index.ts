@@ -877,7 +877,7 @@ export function createTransactionService(deps?: {
       const baseAmount =
         cfg.baseAmount && D(cfg.baseAmount).gt(0)
           ? cfg.baseAmount
-          : formatMoney(defaultBase);
+          : formatMoney(netItemsTaxable);
       const computed = computeTdsOrTcs({
         kind,
         sectionCode: cfg.sectionCode,

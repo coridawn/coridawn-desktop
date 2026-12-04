@@ -1,4 +1,5 @@
 import type { ReportScope } from "@coridawn/contracts";
+import { D, ensureMoneyDecimalConfig, formatFixed } from "@coridawn/contracts/money";
 import { createSql, schema, withTenantTx } from "@coridawn/db";
 import { createAndPostVoucher, reverseVoucher } from "@coridawn/kernel";
 import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
@@ -27,15 +28,23 @@ const {
   voucherLine,
 } = schema;
 
+ensureMoneyDecimalConfig();
+
 function defaultSqlClient(): Sql {
   return createSql();
+}
+
+function toInt(val: string | number | null | undefined): number {
+  if (typeof val === "number") return Number.isFinite(val) ? val : 0;
+  if (val === null || val === undefined || val === "") return 0;
+  return parseInt(String(val), 10) || 0;
 }
 
 function diffDaysUtc(laterIso: string, earlierIso: string): number {
   const t1 = Date.parse(`${laterIso}T00:00:00Z`);
   const t2 = Date.parse(`${earlierIso}T00:00:00Z`);
   if (!Number.isFinite(t1) || !Number.isFinite(t2)) return 0;
-  return Math.round((t1 - t2) / 86_400_000);
+  return parseInt(formatFixed(D(t1 - t2).div(86_400_000), 0), 10);
 }
 
 export async function getBillWiseSettingsInTx(
@@ -71,7 +80,7 @@ export async function getBillWiseSettingsInTx(
     overpaymentRouting:
       row.overpaymentRouting === "on_account" ? "on_account" : "advance",
     autoAllocateOldestFirst: row.autoAllocateOldestFirst,
-    writeOffTolerancePaise: Number(row.writeOffTolerancePaise),
+    writeOffTolerancePaise: toInt(row.writeOffTolerancePaise),
     writeOffAccountId: row.writeOffAccountId,
     creditControlMode:
       row.creditControlMode === "off" || row.creditControlMode === "block"
@@ -206,8 +215,8 @@ export async function listOpenBillsInTx(
 
   const result: OpenBillSummary[] = [];
   for (const r of rows) {
-    const orig = Number(r.original_amount_paise);
-    const settled = Number(r.settled_paise);
+    const orig = toInt(r.original_amount_paise);
+    const settled = toInt(r.settled_paise);
     const outstanding = Math.max(0, orig - settled);
     if (!includeClosed && outstanding <= 0) continue;
     const due = r.due_date ?? r.ref_date;
@@ -296,7 +305,7 @@ export async function listOpenCredits(
     `);
 
     for (const r of onAccRows) {
-      const amt = Number(r.amount_paise);
+      const amt = toInt(r.amount_paise);
       if (amt <= 0) continue;
       items.push({
         id: r.id,
@@ -552,7 +561,7 @@ export async function allocateOnPostInTx(
         ledgerId: r.ledger_id,
         refNo: r.ref_no,
         naturalSide: r.natural_side === "Cr" ? "Cr" : "Dr",
-        originalAmountPaise: Number(r.original_amount_paise),
+        originalAmountPaise: toInt(r.original_amount_paise),
         status: r.status,
       });
     }
@@ -695,7 +704,7 @@ export async function allocateOnPostInTx(
           ledgerId: byName.ledgerId,
           refNo: byName.refNo,
           naturalSide: byName.naturalSide === "Cr" ? "Cr" : "Dr",
-          originalAmountPaise: Number(byName.originalAmountPaise),
+          originalAmountPaise: toInt(byName.originalAmountPaise),
           status: byName.status,
         };
       }
@@ -729,7 +738,7 @@ export async function allocateOnPostInTx(
 
     const currentOutstanding = Math.max(
       0,
-      ref.originalAmountPaise - Number(settledRow?.settled ?? 0),
+      ref.originalAmountPaise - toInt(settledRow?.settled),
     );
     const isSameSideAdjustment = input.lineSide === ref.naturalSide;
 
@@ -1102,7 +1111,7 @@ export async function reverseBillAllocationsInTx(
     `);
 
     const remaining =
-      Number(ref.originalAmountPaise) - Number(settledRow?.settled ?? 0);
+      toInt(ref.originalAmountPaise) - toInt(settledRow?.settled);
     await tx
       .update(billReference)
       .set({
@@ -1181,7 +1190,7 @@ export async function verifyBillWiseReconciliation(
           AND v.status = 'posted'
           AND NOT v.is_cancelled
       `);
-      const ledgerBalancePaise = openingSigned + Number(txRow?.net_paise ?? 0);
+      const ledgerBalancePaise = openingSigned + toInt(txRow?.net_paise);
 
       const openRefs = await listOpenBillsInTx(
         tx,
@@ -1215,7 +1224,7 @@ export async function verifyBillWiseReconciliation(
       `);
 
       const subledgerTotalPaise =
-        refsSigned + Number(onAccRow?.on_acc_paise ?? 0);
+        refsSigned + toInt(onAccRow?.on_acc_paise);
       const diffPaise = ledgerBalancePaise - subledgerTotalPaise;
       if (diffPaise !== 0) {
         mismatches.push({
@@ -1274,10 +1283,10 @@ export async function setBillTerms(
       const total = input.instalments.reduce((s, i) => s + i.amountPaise, 0);
       if (
         input.instalments.length > 0 &&
-        total !== Number(ref.originalAmountPaise)
+        total !== toInt(ref.originalAmountPaise)
       ) {
         throw new Error(
-          `Instalment total (₹${paiseToDecimalString(total)}) must equal original bill amount (₹${paiseToDecimalString(Number(ref.originalAmountPaise))}).`,
+          `Instalment total (₹${paiseToDecimalString(total)}) must equal original bill amount (₹${paiseToDecimalString(toInt(ref.originalAmountPaise))}).`,
         );
       }
       await tx
@@ -1400,9 +1409,9 @@ export async function getBillDrawerDetails(
         creditDays: ref.creditDays,
         naturalSide: ref.naturalSide === "Cr" ? "Cr" : ("Dr" as BalanceSide),
         kind: ref.kind as "new" | "opening" | "advance",
-        originalAmountPaise: Number(ref.originalAmountPaise),
+        originalAmountPaise: toInt(ref.originalAmountPaise),
         settledAmountPaise: 0,
-        outstandingPaise: Number(ref.originalAmountPaise),
+        outstandingPaise: toInt(ref.originalAmountPaise),
         daysOverdue: 0,
         status: ref.status as "open" | "closed" | "cancelled",
         sourceVoucherId: ref.sourceVoucherId,
@@ -1410,7 +1419,7 @@ export async function getBillDrawerDetails(
       party: party ?? { id: ref.ledgerId, name: "Party", partyType: null },
       timeline: timeline.map((t) => ({
         ...t,
-        amountPaise: Number(t.amount_paise),
+        amountPaise: toInt(t.amount_paise),
       })),
       instalments,
       audit,
@@ -1487,8 +1496,8 @@ export async function applyAdvance(
       .from(voucherLine)
       .where(eq(voucherLine.voucherId, v.id));
 
-    const drLine = lines.find((l) => Number(l.debit) > 0)!;
-    const crLine = lines.find((l) => Number(l.credit) > 0)!;
+    const drLine = lines.find((l) => D(l.debit || "0").gt(0))!;
+    const crLine = lines.find((l) => D(l.credit || "0").gt(0))!;
 
     const advTargetLine = adv.naturalSide === "Cr" ? drLine : crLine;
     const billTargetLine = bill.naturalSide === "Dr" ? crLine : drLine;
@@ -1700,7 +1709,7 @@ export async function allocateHistoricalOnAccountOldestFirst(
         );
       }
       const bills = openByLedger.get(row.account_id)!;
-      let rem = Number(row.amount_paise);
+      let rem = toInt(row.amount_paise);
       for (const b of bills) {
         if (rem <= 0) break;
         if (b.outstandingPaise <= 0) continue;
@@ -1733,7 +1742,10 @@ export async function allocateHistoricalOnAccountOldestFirst(
         .limit(1);
       if (!orig) continue;
 
-      const origPaise = Number(orig.amountPaise ?? decimalToPaise(orig.amount));
+      const origPaise =
+        orig.amountPaise !== null && orig.amountPaise !== undefined
+          ? toInt(orig.amountPaise)
+          : decimalToPaise(orig.amount);
       const leftover = origPaise - item.amountPaise;
 
       await tx.insert(billAllocation).values({
@@ -1852,9 +1864,9 @@ export async function syncBillWiseForPostedVoucherInTx(
     if (!r.account_id) continue;
     const amtPaise = decimalToPaise(r.amount);
     const side: BalanceSide =
-      Number(r.debit) > 0
+      D(r.debit || "0").gt(0)
         ? "Dr"
-        : Number(r.credit) > 0
+        : D(r.credit || "0").gt(0)
           ? "Cr"
           : r.v_type === "sales" ||
               r.v_type === "debit_note" ||
@@ -2024,8 +2036,8 @@ export async function settleBills(
       .select()
       .from(voucherLine)
       .where(eq(voucherLine.voucherId, v.id));
-    const drLine = lines.find((l) => Number(l.debit) > 0)!;
-    const crLine = lines.find((l) => Number(l.credit) > 0)!;
+    const drLine = lines.find((l) => D(l.debit || "0").gt(0))!;
+    const crLine = lines.find((l) => D(l.credit || "0").gt(0))!;
 
     const firstBillId = input.billAllocations[0]?.billRefId;
     const [firstBill] = firstBillId
@@ -2076,7 +2088,10 @@ export async function settleBills(
           .where(eq(billAllocation.id, cr.id))
           .limit(1);
         if (!oa) throw new Error("On-account item not found.");
-        const oaPaise = Number(oa.amountPaise ?? decimalToPaise(oa.amount));
+        const oaPaise =
+          oa.amountPaise !== null && oa.amountPaise !== undefined
+            ? toInt(oa.amountPaise)
+            : decimalToPaise(oa.amount);
         if (cr.amountPaise > oaPaise) {
           throw new Error(
             "Applied amount exceeds available On Account balance.",

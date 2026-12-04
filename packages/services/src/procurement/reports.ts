@@ -1,5 +1,12 @@
 import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
+import {
+  D,
+  ensureMoneyDecimalConfig,
+  formatFixed,
+  formatMoney,
+  formatQty,
+} from "@coridawn/contracts/money";
 import { createSql, withTenantTx } from "@coridawn/db";
 import type {
   IsoDate,
@@ -8,10 +15,12 @@ import type {
   ReportScope,
 } from "@coridawn/contracts";
 
+ensureMoneyDecimalConfig();
+
 const pgClient = createSql();
-const dec = (v: string | number | null | undefined) => new Decimal(v ?? 0);
-const moneyStr = (d: Decimal): Money => d.toFixed(2) as Money;
-const qtyStr = (d: Decimal): Quantity => d.toFixed(4) as Quantity;
+const dec = (v: string | number | null | undefined) => D(v ?? 0);
+const moneyStr = (d: Decimal): Money => formatMoney(d) as Money;
+const qtyStr = (d: Decimal): Quantity => formatQty(d) as Quantity;
 
 export interface PendingPoReportRow {
   poId: string;
@@ -328,7 +337,7 @@ export async function getSupplierDeliveryPerformanceReport(
     return rows.map((r) => {
       const rec = dec(r.received_qty);
       const rej = dec(r.rejected_qty);
-      const rejPct = rec.gt(0) ? rej.div(rec).times(100).toFixed(2) : "0.00";
+      const rejPct = rec.gt(0) ? formatMoney(rej.div(rec).times(100)) : "0.00";
       return {
         supplierAccountId: r.supplier_account_id,
         supplierName: r.supplier_name,
@@ -336,7 +345,7 @@ export async function getSupplierDeliveryPerformanceReport(
         grnCount: r.grn_count,
         onTimeCount: r.on_time_count,
         lateCount: r.late_count,
-        avgDelayDays: dec(r.avg_delay_days ?? "0").toFixed(1),
+        avgDelayDays: formatFixed(dec(r.avg_delay_days ?? "0"), 1),
         receivedQty: qtyStr(rec),
         acceptedQty: qtyStr(dec(r.accepted_qty)),
         rejectedQty: qtyStr(rej),
