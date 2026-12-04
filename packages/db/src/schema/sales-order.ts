@@ -64,9 +64,9 @@ export const salesQuotationLine = pgTable(
       .references(() => stockItem.id),
     description: text("description"),
     hsnCode: text("hsn_code"),
-    quantity: numeric("quantity", { precision: 18, scale: 4 }).notNull(),
+    quantity: numeric("quantity", { precision: 18, scale: 6 }).notNull(),
     unitName: text("unit_name"),
-    rate: numeric("rate", { precision: 18, scale: 2 }).notNull(),
+    rate: numeric("rate", { precision: 18, scale: 6 }).notNull(),
     discountPct: numeric("discount_pct", { precision: 5, scale: 2 })
       .notNull()
       .default("0.00"),
@@ -142,21 +142,21 @@ export const salesOrderLine = pgTable(
       .references(() => stockItem.id),
     description: text("description"),
     hsnCode: text("hsn_code"),
-    orderedQty: numeric("ordered_qty", { precision: 18, scale: 4 }).notNull(),
-    deliveredQty: numeric("delivered_qty", { precision: 18, scale: 4 })
+    orderedQty: numeric("ordered_qty", { precision: 18, scale: 6 }).notNull(),
+    deliveredQty: numeric("delivered_qty", { precision: 18, scale: 6 })
       .notNull()
-      .default("0.0000"),
-    invoicedQty: numeric("invoiced_qty", { precision: 18, scale: 4 })
+      .default("0.000000"),
+    invoicedQty: numeric("invoiced_qty", { precision: 18, scale: 6 })
       .notNull()
-      .default("0.0000"),
-    returnedQty: numeric("returned_qty", { precision: 18, scale: 4 })
+      .default("0.000000"),
+    returnedQty: numeric("returned_qty", { precision: 18, scale: 6 })
       .notNull()
-      .default("0.0000"),
-    reservedQty: numeric("reserved_qty", { precision: 18, scale: 4 })
+      .default("0.000000"),
+    reservedQty: numeric("reserved_qty", { precision: 18, scale: 6 })
       .notNull()
-      .default("0.0000"),
+      .default("0.000000"),
     unitName: text("unit_name"),
-    rate: numeric("rate", { precision: 18, scale: 2 }).notNull(),
+    rate: numeric("rate", { precision: 18, scale: 6 }).notNull(),
     discountPct: numeric("discount_pct", { precision: 5, scale: 2 })
       .notNull()
       .default("0.00"),
@@ -277,11 +277,11 @@ export const deliveryNoteLine = pgTable(
       .notNull()
       .references(() => stockItem.id),
     godownId: uuid("godown_id").references(() => godown.id),
-    quantity: numeric("quantity", { precision: 18, scale: 4 }).notNull(),
-    invoicedQty: numeric("invoiced_qty", { precision: 18, scale: 4 })
+    quantity: numeric("quantity", { precision: 18, scale: 6 }).notNull(),
+    invoicedQty: numeric("invoiced_qty", { precision: 18, scale: 6 })
       .notNull()
-      .default("0.0000"),
-    rate: numeric("rate", { precision: 18, scale: 2 }).notNull(),
+      .default("0.000000"),
+    rate: numeric("rate", { precision: 18, scale: 6 }).notNull(),
     batchName: text("batch_name"),
     serialNumber: text("serial_number"),
   },

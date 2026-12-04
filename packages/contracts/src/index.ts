@@ -1,4 +1,5 @@
 export * from "./common";
+export * from "./money";
 export * from "./duplicate-name";
 export * from "./engines";
 export * from "./providers";

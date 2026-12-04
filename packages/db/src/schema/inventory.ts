@@ -154,6 +154,8 @@ export const stockItem = pgTable("stock_item", {
     precision: 18,
     scale: 6,
   }),
+  altRatioNumerator: bigint("alt_ratio_numerator", { mode: "number" }),
+  altRatioDenominator: bigint("alt_ratio_denominator", { mode: "number" }),
   hsnSac: text("hsn_sac"),
   hsnDescription: text("hsn_description"),
   taxCalculationType: text("tax_calculation_type")
@@ -162,19 +164,19 @@ export const stockItem = pgTable("stock_item", {
   gstRate: numeric("gst_rate", { precision: 5, scale: 2 }),
   gstSupplyType: text("gst_supply_type"),
   mrp: numeric("mrp", { precision: 18, scale: 2 }),
-  reorderLevel: numeric("reorder_level", { precision: 18, scale: 4 }),
-  reorderQty: numeric("reorder_qty", { precision: 18, scale: 4 }),
-  minStockLevel: numeric("min_stock_level", { precision: 18, scale: 4 }),
-  maxStockLevel: numeric("max_stock_level", { precision: 18, scale: 4 }),
-  minimumOrderQty: numeric("minimum_order_qty", { precision: 18, scale: 4 }),
-  reorderMinOrderQty: numeric("reorder_min_order_qty", { precision: 18, scale: 4 }),
-  reorderMaxOrderQty: numeric("reorder_max_order_qty", { precision: 18, scale: 4 }),
-  openingQuantity: numeric("opening_quantity", { precision: 18, scale: 4 })
+  reorderLevel: numeric("reorder_level", { precision: 18, scale: 6 }),
+  reorderQty: numeric("reorder_qty", { precision: 18, scale: 6 }),
+  minStockLevel: numeric("min_stock_level", { precision: 18, scale: 6 }),
+  maxStockLevel: numeric("max_stock_level", { precision: 18, scale: 6 }),
+  minimumOrderQty: numeric("minimum_order_qty", { precision: 18, scale: 6 }),
+  reorderMinOrderQty: numeric("reorder_min_order_qty", { precision: 18, scale: 6 }),
+  reorderMaxOrderQty: numeric("reorder_max_order_qty", { precision: 18, scale: 6 }),
+  openingQuantity: numeric("opening_quantity", { precision: 18, scale: 6 })
     .notNull()
-    .default("0.0000"),
-  openingRate: numeric("opening_rate", { precision: 18, scale: 2 })
+    .default("0.000000"),
+  openingRate: numeric("opening_rate", { precision: 18, scale: 6 })
     .notNull()
-    .default("0.00"),
+    .default("0.000000"),
   openingValue: numeric("opening_value", { precision: 18, scale: 2 })
     .notNull()
     .default("0.00"),
@@ -185,10 +187,10 @@ export const stockItem = pgTable("stock_item", {
   expiryAlertDays: integer("expiry_alert_days").notNull().default(30),
   isSerialWise: boolean("is_serial_wise").notNull().default(false),
   isActive: boolean("is_active").notNull().default(true),
-  standardCost: numeric("standard_cost", { precision: 18, scale: 2 }),
+  standardCost: numeric("standard_cost", { precision: 18, scale: 6 }),
   standardSellingPrice: numeric("standard_selling_price", {
     precision: 18,
-    scale: 2,
+    scale: 6,
   }),
   taxInclusive: boolean("tax_inclusive").notNull().default(false),
   isTaxInclusivePurchase: boolean("is_tax_inclusive_purchase")
@@ -222,8 +224,8 @@ export const stockItem = pgTable("stock_item", {
   assetAccountId: uuid("asset_account_id").references(() => account.id),
   allowNegativeStock: boolean("allow_negative_stock").notNull().default(false),
   sellOutOfStock: boolean("sell_out_of_stock").notNull().default(false),
-  minSalesQty: numeric("min_sales_qty", { precision: 18, scale: 4 }),
-  maxSalesQty: numeric("max_sales_qty", { precision: 18, scale: 4 }),
+  minSalesQty: numeric("min_sales_qty", { precision: 18, scale: 6 }),
+  maxSalesQty: numeric("max_sales_qty", { precision: 18, scale: 6 }),
   salesDescription: text("sales_description"),
   purchaseDescription: text("purchase_description"),
   leadTimeDays: integer("lead_time_days"),
@@ -280,10 +282,10 @@ export const stockOpening = pgTable("stock_opening", {
   godownName: text("godown_name"),
   batchName: text("batch_name"),
   serialNumber: text("serial_number"),
-  quantity: numeric("quantity", { precision: 18, scale: 4 })
+  quantity: numeric("quantity", { precision: 18, scale: 6 })
     .notNull()
-    .default("0.0000"),
-  rate: numeric("rate", { precision: 18, scale: 2 }).notNull().default("0.00"),
+    .default("0.000000"),
+  rate: numeric("rate", { precision: 18, scale: 6 }).notNull().default("0.000000"),
   value: numeric("value", { precision: 18, scale: 2 })
     .notNull()
     .default("0.00"),
@@ -319,7 +321,7 @@ export const priceListLine = pgTable("price_list_line", {
     onDelete: "cascade",
   }),
   stockItemName: text("stock_item_name"),
-  rate: numeric("rate", { precision: 18, scale: 2 }).notNull().default("0.00"),
+  rate: numeric("rate", { precision: 18, scale: 6 }).notNull().default("0.000000"),
   discountPercent: numeric("discount_percent", { precision: 9, scale: 2 }),
   applicableFrom: date("applicable_from"),
   importJobId: uuid("import_job_id"),
@@ -490,14 +492,14 @@ export const voucherStockLine = pgTable("voucher_stock_line", {
   serialNumber: text("serial_number"),
   manufacturingDate: date("manufacturing_date"),
   expiryDate: date("expiry_date"),
-  quantity: numeric("quantity", { precision: 18, scale: 4 })
+  quantity: numeric("quantity", { precision: 18, scale: 6 })
     .notNull()
-    .default("0.0000"),
-  billedQuantity: numeric("billed_quantity", { precision: 18, scale: 4 })
+    .default("0.000000"),
+  billedQuantity: numeric("billed_quantity", { precision: 18, scale: 6 })
     .notNull()
-    .default("0.0000"),
+    .default("0.000000"),
   unitSymbol: text("unit_symbol"),
-  rate: numeric("rate", { precision: 18, scale: 2 }).notNull().default("0.00"),
+  rate: numeric("rate", { precision: 18, scale: 6 }).notNull().default("0.000000"),
   amount: numeric("amount", { precision: 18, scale: 2 })
     .notNull()
     .default("0.00"),
@@ -686,6 +688,8 @@ export const itemUnitConversion = pgTable(
       .notNull()
       .references(() => unit.id, { onDelete: "restrict" }),
     factor: numeric("factor", { precision: 18, scale: 6 }).notNull(),
+    numerator: bigint("numerator", { mode: "number" }),
+    denominator: bigint("denominator", { mode: "number" }),
     role: text("role", {
       enum: ["both", "purchase", "sales", "packaging"],
     })

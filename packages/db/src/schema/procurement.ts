@@ -92,14 +92,14 @@ export const purchaseOrderLine = pgTable(
     itemName: text("item_name").notNull(),
     hsnSac: text("hsn_sac"),
     unitSymbol: text("unit_symbol"),
-    orderedQty: numeric("ordered_qty", { precision: 18, scale: 4 }).notNull(),
-    receivedQty: numeric("received_qty", { precision: 18, scale: 4 })
+    orderedQty: numeric("ordered_qty", { precision: 18, scale: 6 }).notNull(),
+    receivedQty: numeric("received_qty", { precision: 18, scale: 6 })
       .notNull()
-      .default("0.0000"),
-    billedQty: numeric("billed_qty", { precision: 18, scale: 4 })
+      .default("0.000000"),
+    billedQty: numeric("billed_qty", { precision: 18, scale: 6 })
       .notNull()
-      .default("0.0000"),
-    rate: numeric("rate", { precision: 18, scale: 2 }).notNull(),
+      .default("0.000000"),
+    rate: numeric("rate", { precision: 18, scale: 6 }).notNull(),
     discount: numeric("discount", { precision: 18, scale: 2 })
       .notNull()
       .default("0.00"),
@@ -205,18 +205,18 @@ export const grnLine = pgTable(
     costCentreId: uuid("cost_centre_id"),
     profitCentreId: uuid("profit_centre_id"),
     allocationsJson: jsonb("allocations_json"),
-    receivedQty: numeric("received_qty", { precision: 18, scale: 4 }).notNull(),
-    acceptedQty: numeric("accepted_qty", { precision: 18, scale: 4 }).notNull(),
-    rejectedQty: numeric("rejected_qty", { precision: 18, scale: 4 })
+    receivedQty: numeric("received_qty", { precision: 18, scale: 6 }).notNull(),
+    acceptedQty: numeric("accepted_qty", { precision: 18, scale: 6 }).notNull(),
+    rejectedQty: numeric("rejected_qty", { precision: 18, scale: 6 })
       .notNull()
-      .default("0.0000"),
+      .default("0.000000"),
     rejectionReason: text("rejection_reason"),
-    billedQty: numeric("billed_qty", { precision: 18, scale: 4 })
+    billedQty: numeric("billed_qty", { precision: 18, scale: 6 })
       .notNull()
-      .default("0.0000"),
-    rate: numeric("rate", { precision: 18, scale: 2 })
+      .default("0.000000"),
+    rate: numeric("rate", { precision: 18, scale: 6 })
       .notNull()
-      .default("0.00"),
+      .default("0.000000"),
     batchName: text("batch_name"),
     serialNumber: text("serial_number"),
     manufacturingDate: date("manufacturing_date"),
@@ -271,27 +271,27 @@ export const purchaseBillMatch = pgTable(
     grnId: uuid("grn_id").references(() => goodsReceiptNote.id),
     grnLineId: uuid("grn_line_id").references(() => grnLine.id),
     stockItemId: uuid("stock_item_id").references(() => stockItem.id),
-    orderedQty: numeric("ordered_qty", { precision: 18, scale: 4 })
+    orderedQty: numeric("ordered_qty", { precision: 18, scale: 6 })
       .notNull()
-      .default("0.0000"),
-    receivedQty: numeric("received_qty", { precision: 18, scale: 4 })
+      .default("0.000000"),
+    receivedQty: numeric("received_qty", { precision: 18, scale: 6 })
       .notNull()
-      .default("0.0000"),
-    billedQty: numeric("billed_qty", { precision: 18, scale: 4 })
+      .default("0.000000"),
+    billedQty: numeric("billed_qty", { precision: 18, scale: 6 })
       .notNull()
-      .default("0.0000"),
-    poRate: numeric("po_rate", { precision: 18, scale: 2 })
+      .default("0.000000"),
+    poRate: numeric("po_rate", { precision: 18, scale: 6 })
       .notNull()
-      .default("0.00"),
-    billedRate: numeric("billed_rate", { precision: 18, scale: 2 })
+      .default("0.000000"),
+    billedRate: numeric("billed_rate", { precision: 18, scale: 6 })
       .notNull()
-      .default("0.00"),
-    qtyVariance: numeric("qty_variance", { precision: 18, scale: 4 })
+      .default("0.000000"),
+    qtyVariance: numeric("qty_variance", { precision: 18, scale: 6 })
       .notNull()
-      .default("0.0000"),
-    rateVariance: numeric("rate_variance", { precision: 18, scale: 2 })
+      .default("0.000000"),
+    rateVariance: numeric("rate_variance", { precision: 18, scale: 6 })
       .notNull()
-      .default("0.00"),
+      .default("0.000000"),
     matchStatus: text("match_status").notNull().default("matched"),
     overrideReason: text("override_reason"),
     createdBy: text("created_by").notNull(),
