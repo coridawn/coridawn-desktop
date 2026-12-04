@@ -700,6 +700,9 @@ importers:
 
   packages/kernel:
     dependencies:
+      '@coridawn/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       '@coridawn/db':
         specifier: workspace:*
         version: link:../db

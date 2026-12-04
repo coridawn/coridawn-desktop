@@ -5,8 +5,12 @@ export default defineConfig({
   resolve: {
     alias: [
       {
-        find: "@coridawn/contracts",
+        find: /^@coridawn\/contracts$/,
         replacement: resolve(import.meta.dirname, "../contracts/src/index.ts"),
+      },
+      {
+        find: /^@coridawn\/contracts\/money$/,
+        replacement: resolve(import.meta.dirname, "../contracts/src/money.ts"),
       },
     ],
   },

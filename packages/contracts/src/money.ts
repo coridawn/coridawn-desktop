@@ -319,8 +319,16 @@ export function convertUnitRatio(
   if (n.lte(0) || d.lte(0)) {
     throw new Error("Unit conversion ratio numerator and denominator must be > 0");
   }
-  const converted = q.times(n).dividedBy(d);
-  const roundTrip = converted.times(d).dividedBy(n);
+  const snapNearExact = (val: Decimal): Decimal => {
+    const rounded12 = val.toDecimalPlaces(12, Decimal.ROUND_HALF_UP);
+    return val.minus(rounded12).abs().lte(new Decimal("1e-30"))
+      ? rounded12.isZero()
+        ? new Decimal(0)
+        : rounded12
+      : val;
+  };
+  const converted = snapNearExact(q.times(n).dividedBy(d));
+  const roundTrip = snapNearExact(converted.times(d).dividedBy(n));
   const remainderFromInput = roundTrip.minus(q).abs();
   return {
     converted,
