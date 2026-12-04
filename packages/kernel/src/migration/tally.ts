@@ -828,8 +828,10 @@ function mapStockItem(node: XmlNode, name: string): StockItemRecord {
 
   let openingValue = openingValNum ?? "0.00";
   let openingRate = rawOpenRate?.perBaseRate
-    ? new Decimal(rawOpenRate.perBaseRate).toFixed(2)
-    : "0.00";
+    ? new Decimal(rawOpenRate.perBaseRate)
+        .toDecimalPlaces(6, Decimal.ROUND_HALF_UP)
+        .toFixed(6)
+    : "0.000000";
 
   // Align rate when Tally quoted OPENINGRATE in alternate units ("₹X/pcs" vs base "kg")
   const qtyDec = new Decimal(openingQuantity);
@@ -856,14 +858,12 @@ function mapStockItem(node: XmlNode, name: string): StockItemRecord {
       .toFixed(2);
   }
 
-  if (qtyDec.gt(0) && new Decimal(openingValue).abs().gt(0) && rateInAltUnit) {
-    openingRate = new Decimal(openingValue).abs().div(qtyDec).toFixed(2);
-  } else if (
-    new Decimal(openingRate).isZero() &&
-    qtyDec.gt(0) &&
-    new Decimal(openingValue).abs().gt(0)
-  ) {
-    openingRate = new Decimal(openingValue).abs().div(qtyDec).toFixed(2);
+  if (qtyDec.gt(0) && new Decimal(openingValue).abs().gt(0)) {
+    openingRate = new Decimal(openingValue)
+      .abs()
+      .div(qtyDec)
+      .toDecimalPlaces(6, Decimal.ROUND_HALF_UP)
+      .toFixed(6);
   }
 
   const hsn = resolveTallyHsnDetails(node);

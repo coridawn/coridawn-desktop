@@ -663,6 +663,9 @@ importers:
 
   packages/importers:
     dependencies:
+      '@coridawn/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       '@coridawn/kernel':
         specifier: workspace:*
         version: link:../kernel
