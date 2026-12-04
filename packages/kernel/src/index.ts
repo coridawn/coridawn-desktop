@@ -1447,11 +1447,103 @@ export async function postVoucher(
 }
 
 /**
+ * Table-backed atomic idempotency inside an existing tenant transaction.
+ * Executes INSERT ... ON CONFLICT (company_id, operation, idempotency_key) DO NOTHING
+ * FIRST inside the posting tx so concurrent callers serialize cleanly:
+ * returns stored response if already completed and unexpired; otherwise executes `fn()`
+ * and records the serialized result before commit.
+ */
+export async function withAtomicIdempotencyInTx<T>(
+  tx: any,
+  params: {
+    companyId: string;
+    operation: string;
+    idempotencyKey?: string | null;
+    ttlHours?: number;
+  },
+  fn: () => Promise<T>,
+): Promise<T> {
+  const rawKey = params.idempotencyKey?.trim();
+  if (!rawKey) return fn();
+
+  const ttlHours = params.ttlHours ?? 24;
+  const legacyKey = `${params.companyId}:${params.operation}:${rawKey}`;
+
+  const claimed = (await tx.execute(sql`
+    INSERT INTO idempotency_key (
+      company_id, operation, idempotency_key, key, status, response, expires_at
+    )
+    VALUES (
+      ${params.companyId}::uuid,
+      ${params.operation},
+      ${rawKey},
+      ${legacyKey},
+      'pending',
+      '{}',
+      NOW() + (${String(ttlHours)} || ' hours')::interval
+    )
+    ON CONFLICT (company_id, operation, idempotency_key) DO NOTHING
+    RETURNING id::text AS id
+  `)) as Array<{ id: string }>;
+
+  if (claimed.length === 0) {
+    const existing = (await tx.execute(sql`
+      SELECT
+        id::text AS id,
+        status,
+        response,
+        (expires_at <= NOW()) AS expired
+      FROM idempotency_key
+      WHERE company_id = ${params.companyId}::uuid
+        AND operation = ${params.operation}
+        AND idempotency_key = ${rawKey}
+      FOR UPDATE
+      LIMIT 1
+    `)) as Array<{
+      id: string;
+      status: string;
+      response: string;
+      expired: boolean;
+    }>;
+    const row = existing[0];
+    if (row && row.status === "completed" && !row.expired && row.response) {
+      return JSON.parse(row.response) as T;
+    }
+  }
+
+  const result = await fn();
+  await tx.execute(sql`
+    UPDATE idempotency_key
+    SET status = 'completed',
+        response = ${JSON.stringify(result)},
+        expires_at = NOW() + (${String(ttlHours)} || ' hours')::interval
+    WHERE company_id = ${params.companyId}::uuid
+      AND operation = ${params.operation}
+      AND idempotency_key = ${rawKey}
+  `);
+  return result;
+}
+
+/**
  * Direct post helper: creates and posts a voucher atomically in one call.
  */
-export async function createAndPostVoucher(tx: any, input: CreateVoucherInput) {
-  const { voucher } = await createDraftVoucher(tx, input);
-  return postVoucher(tx, input.companyId, input.userId, voucher.id);
+export async function createAndPostVoucher(
+  tx: any,
+  input: CreateVoucherInput,
+  options?: { idempotencyKey?: string | null; operation?: string },
+) {
+  return withAtomicIdempotencyInTx(
+    tx,
+    {
+      companyId: input.companyId,
+      operation: options?.operation ?? `kernel:createAndPost:${input.voucherType}`,
+      idempotencyKey: options?.idempotencyKey,
+    },
+    async () => {
+      const { voucher } = await createDraftVoucher(tx, input);
+      return postVoucher(tx, input.companyId, input.userId, voucher.id);
+    },
+  );
 }
 
 /**

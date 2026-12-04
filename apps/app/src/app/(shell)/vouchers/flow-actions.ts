@@ -137,7 +137,8 @@ export async function previewFlowAction(
   }
 }
 
-async function scheduleRemindersForPostedFlow(
+async function scheduleRemindersForPostedFlowInTx(
+  tx: Parameters<Parameters<typeof withTenantTx>[3]>[0],
   scope: ReportScope,
   flow: EntryFlow,
   submission: FlowSubmission & { reminders?: ReminderScheduleState },
@@ -146,38 +147,36 @@ async function scheduleRemindersForPostedFlow(
   if (!submission.reminders || (flow.id !== "sale" && flow.id !== "purchase")) {
     return;
   }
-  await withTenantTx(pgSql, scope.companyId, scope.userId, async (tx) => {
-    let recipientEmail: string | null = null;
-    let recipientPhone: string | null = null;
-    if (
-      submission.partyAccountId &&
-      submission.partyAccountId !== "walk-in" &&
-      submission.partyAccountId !== "owner"
-    ) {
-      const partyRows = await tx.execute<{
-        email: string | null;
-        phone: string | null;
-      }>(sql`
-          SELECT email, phone FROM account
-          WHERE id = ${submission.partyAccountId}::uuid
-            AND company_id = ${scope.companyId}::uuid
-          LIMIT 1
-        `);
-      recipientEmail = partyRows[0]?.email ?? null;
-      recipientPhone = partyRows[0]?.phone ?? null;
-    }
+  let recipientEmail: string | null = null;
+  let recipientPhone: string | null = null;
+  if (
+    submission.partyAccountId &&
+    submission.partyAccountId !== "walk-in" &&
+    submission.partyAccountId !== "owner"
+  ) {
+    const partyRows = await tx.execute<{
+      email: string | null;
+      phone: string | null;
+    }>(sql`
+        SELECT email, phone FROM account
+        WHERE id = ${submission.partyAccountId}::uuid
+          AND company_id = ${scope.companyId}::uuid
+        LIMIT 1
+      `);
+    recipientEmail = partyRows[0]?.email ?? null;
+    recipientPhone = partyRows[0]?.phone ?? null;
+  }
 
-    await scheduleVoucherRemindersInTx(tx, scope, {
-      voucherId: posted.voucherId,
-      voucherNumber: posted.voucherNumber,
-      dueDate: submission.dueDate ?? null,
-      enabled: submission.reminders!.enabled,
-      rules: submission.reminders!.rules,
-      recipientEmail,
-      recipientPhone,
-      repeatEveryDays: submission.reminders!.repeatEveryDays ?? null,
-      autoEmailPdfOnPost: submission.reminders!.autoEmailPdfOnPost,
-    });
+  await scheduleVoucherRemindersInTx(tx, scope, {
+    voucherId: posted.voucherId,
+    voucherNumber: posted.voucherNumber,
+    dueDate: submission.dueDate ?? null,
+    enabled: submission.reminders!.enabled,
+    rules: submission.reminders!.rules,
+    recipientEmail,
+    recipientPhone,
+    repeatEveryDays: submission.reminders!.repeatEveryDays ?? null,
+    autoEmailPdfOnPost: submission.reminders!.autoEmailPdfOnPost,
   });
 }
 
@@ -194,56 +193,24 @@ export async function postFlowAction(
   if (!flow) {
     return { ok: false, error: "Unknown entry type.", code: "BAD_FLOW" };
   }
-  const scopedKey = options?.idempotencyKey?.trim()
-    ? `${gate.scope.companyId}:postFlow:${options.idempotencyKey.trim()}`
-    : null;
   try {
-    if (scopedKey) {
-      const cached = await withTenantTx(
-        pgSql,
-        gate.scope.companyId,
-        gate.scope.userId,
-        async (tx) => {
-          const rows = await tx.execute<{ response: string }>(sql`
-            SELECT response
-            FROM idempotency_key
-            WHERE key = ${scopedKey}
-              AND expires_at > NOW()
-            LIMIT 1
-          `);
-          return rows[0]?.response ?? null;
-        },
-      );
-      if (cached) {
-        return { ok: true, data: JSON.parse(cached) as PostedFlow };
-      }
-    }
-
     const posted = await service.postFlow(
       gate.scope,
       { ...submission, flow },
-      options,
-    );
-    await scheduleRemindersForPostedFlow(gate.scope, flow, submission, posted);
-
-    if (scopedKey) {
-      await withTenantTx(
-        pgSql,
-        gate.scope.companyId,
-        gate.scope.userId,
-        async (tx) => {
-          await tx.execute(sql`
-            INSERT INTO idempotency_key (key, response, expires_at)
-            VALUES (
-              ${scopedKey},
-              ${JSON.stringify(posted)},
-              NOW() + INTERVAL '24 hours'
-            )
-            ON CONFLICT (key) DO NOTHING
-          `);
+      {
+        draftVoucherId: options?.draftVoucherId,
+        idempotencyKey: options?.idempotencyKey,
+        afterPostInTx: async (tx, result) => {
+          await scheduleRemindersForPostedFlowInTx(
+            tx,
+            gate.scope,
+            flow,
+            submission,
+            result,
+          );
         },
-      ).catch(() => undefined);
-    }
+      },
+    );
 
     // Non-blocking background workflow & party habit learning (zero added latency)
     if (submission.partyAccountId) {
@@ -307,55 +274,27 @@ export async function amendFlowAction(
   if (!flow) {
     return { ok: false, error: "Unknown entry type.", code: "BAD_FLOW" };
   }
-  const scopedKey = options?.idempotencyKey?.trim()
-    ? `${gate.scope.companyId}:amendFlow:${options.idempotencyKey.trim()}`
-    : null;
   try {
-    if (scopedKey) {
-      const cached = await withTenantTx(
-        pgSql,
-        gate.scope.companyId,
-        gate.scope.userId,
-        async (tx) => {
-          const rows = await tx.execute<{ response: string }>(sql`
-            SELECT response
-            FROM idempotency_key
-            WHERE key = ${scopedKey}
-              AND expires_at > NOW()
-            LIMIT 1
-          `);
-          return rows[0]?.response ?? null;
+    const amended = await service.amendFlow(
+      gate.scope,
+      originalVoucherId,
+      {
+        ...submission,
+        flow,
+      },
+      {
+        idempotencyKey: options?.idempotencyKey,
+        afterPostInTx: async (tx, result) => {
+          await scheduleRemindersForPostedFlowInTx(
+            tx,
+            gate.scope,
+            flow,
+            submission,
+            result,
+          );
         },
-      );
-      if (cached) {
-        return { ok: true, data: JSON.parse(cached) as PostedFlow };
-      }
-    }
-
-    const amended = await service.amendFlow(gate.scope, originalVoucherId, {
-      ...submission,
-      flow,
-    });
-    await scheduleRemindersForPostedFlow(gate.scope, flow, submission, amended);
-
-    if (scopedKey) {
-      await withTenantTx(
-        pgSql,
-        gate.scope.companyId,
-        gate.scope.userId,
-        async (tx) => {
-          await tx.execute(sql`
-            INSERT INTO idempotency_key (key, response, expires_at)
-            VALUES (
-              ${scopedKey},
-              ${JSON.stringify(amended)},
-              NOW() + INTERVAL '24 hours'
-            )
-            ON CONFLICT (key) DO NOTHING
-          `);
-        },
-      ).catch(() => undefined);
-    }
+      },
+    );
 
     return {
       ok: true,
