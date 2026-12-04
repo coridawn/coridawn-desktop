@@ -1,0 +1,35 @@
+{
+  "name": "@indisoftpro/testing",
+  "version": "0.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "description": "Verification harness, fast-check arbitraries, deterministic fixtures, and accounting/parity assertions.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./fixtures": "./src/fixtures.ts",
+    "./assertions": "./src/assertions.ts",
+    "./fast-check": "./src/fast-check.ts",
+    "./parity": "./src/parity.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "verify:invariants": "tsx scripts/verify-invariants.ts",
+    "verify:parity": "tsx scripts/verify-parity.ts"
+  },
+  "dependencies": {
+    "@indisoftpro/contracts": "workspace:*",
+    "decimal.js": "10.6.0",
+    "fast-check": "^4.10.2"
+  },
+  "devDependencies": {
+    "@indisoftpro/config": "workspace:*",
+    "@types/node": "^24.0.0",
+    "eslint": "10.13.0",
+    "tsx": "^4.23.15",
+    "typescript": "6.0.3",
+    "vitest": "5.0.5"
+  }
+}

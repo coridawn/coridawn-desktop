@@ -824,6 +824,37 @@ importers:
         specifier: 5.0.5
         version: 5.0.5(@types/node@24.19.2)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
 
+  packages/testing:
+    dependencies:
+      '@indisoftpro/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      decimal.js:
+        specifier: 10.6.0
+        version: 10.6.0
+      fast-check:
+        specifier: ^4.10.2
+        version: 4.10.2
+    devDependencies:
+      '@indisoftpro/config':
+        specifier: workspace:*
+        version: link:../config
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.19.2
+      eslint:
+        specifier: 10.13.0
+        version: 10.13.0(jiti@2.7.0)
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: 5.0.5
+        version: 5.0.5(@types/node@24.19.2)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
   packages/ui:
     dependencies:
       '@ark-ui/react':
