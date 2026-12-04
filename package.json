@@ -19,6 +19,7 @@
     "verify:invariants": "pnpm --filter @indisoftpro/testing verify:invariants",
     "verify:parity": "pnpm --filter @indisoftpro/testing verify:parity",
     "audit:fields": "tsx scripts/audit/field-inventory.ts",
+    "audit:ui": "tsx scripts/audit/ui-debt.ts",
     "test:e2e": "pnpm --filter @indisoftpro/app test:e2e",
     "db:up": "docker compose up -d --wait postgres",
     "db:down": "docker compose down",
