@@ -109,7 +109,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     .digest("hex")
     .slice(0, 24);
   const webhookEventId =
-    request.headers.get("x-webhook-id")?.trim() ||
+    req.headers.get("x-webhook-id")?.trim() ||
     `cf:${externalLinkId}:${linkStatus || "UNKNOWN"}:${payloadHash}`;
 
   try {

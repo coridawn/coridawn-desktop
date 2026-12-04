@@ -1915,7 +1915,7 @@ export async function transferStock(
         stockLines: [
           {
             stockItemId: input.stockItemId,
-            itemName: input.itemLabel,
+            stockItemName: input.itemLabel,
             quantity: input.quantity,
             rate: rate.toFixed(4),
             amount: value,
