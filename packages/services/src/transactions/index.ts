@@ -3295,18 +3295,13 @@ export function createTransactionService(deps?: {
           );
 
           await tx.execute(sql`
-            DELETE FROM gst_document_line
-            WHERE company_id = ${scope.companyId}::uuid
-              AND document_id IN (
-                SELECT id FROM gst_document
-                WHERE company_id = ${scope.companyId}::uuid
-                  AND voucher_id = ${originalVoucherId}::uuid
-              )
-          `);
-          await tx.execute(sql`
-            DELETE FROM gst_document
+            UPDATE gst_document
+            SET status = 'cancelled',
+                cancelled_at = COALESCE(cancelled_at, NOW()),
+                cancelled_by = COALESCE(cancelled_by, ${scope.userId})
             WHERE company_id = ${scope.companyId}::uuid
               AND voucher_id = ${originalVoucherId}::uuid
+              AND status <> 'cancelled'
           `);
 
           const amended = await executePostInTx(

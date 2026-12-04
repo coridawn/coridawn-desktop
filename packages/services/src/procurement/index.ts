@@ -767,7 +767,9 @@ export async function getPurchaseOrder(
     }>(sql`
       SELECT v.id::text AS voucher_id, v.voucher_number, v.date::text, v.total_amount::text
       FROM voucher v
-      LEFT JOIN purchase_bill_match m ON m.purchase_voucher_id = v.id
+      LEFT JOIN purchase_bill_match m
+        ON m.purchase_voucher_id = v.id
+        AND COALESCE(m.is_reversed, false) = false
       WHERE v.company_id = ${scope.companyId}::uuid
         AND v.is_cancelled = false
         AND (v.purchase_order_id = ${poId}::uuid OR m.purchase_order_id = ${poId}::uuid)
@@ -1487,7 +1489,9 @@ export async function closeOrCancelPurchaseOrder(
       }
       const activeBills = await tx.execute<{ id: string }>(sql`
         SELECT v.id::text FROM voucher v
-        LEFT JOIN purchase_bill_match m ON m.purchase_voucher_id = v.id
+        LEFT JOIN purchase_bill_match m
+          ON m.purchase_voucher_id = v.id
+          AND COALESCE(m.is_reversed, false) = false
         WHERE v.company_id = ${scope.companyId}::uuid
           AND v.is_cancelled = false
           AND (v.purchase_order_id = ${poId}::uuid OR m.purchase_order_id = ${poId}::uuid)
@@ -1826,7 +1830,9 @@ export async function getGrn(
     }>(sql`
       SELECT v.id::text AS voucher_id, v.voucher_number, v.date::text, v.total_amount::text
       FROM voucher v
-      LEFT JOIN purchase_bill_match m ON m.purchase_voucher_id = v.id
+      LEFT JOIN purchase_bill_match m
+        ON m.purchase_voucher_id = v.id
+        AND COALESCE(m.is_reversed, false) = false
       WHERE v.company_id = ${scope.companyId}::uuid
         AND v.is_cancelled = false
         AND (v.grn_id = ${grnId}::uuid OR m.grn_id = ${grnId}::uuid)
@@ -3471,6 +3477,7 @@ export async function reversePurchaseBillProcurementInTx(
       and(
         eq(schema.purchaseBillMatch.companyId, companyId),
         eq(schema.purchaseBillMatch.purchaseVoucherId, voucherId),
+        eq(schema.purchaseBillMatch.isReversed, false),
       ),
     )
     .for("update");
@@ -3534,11 +3541,17 @@ export async function reversePurchaseBillProcurementInTx(
   }
 
   await tx
-    .delete(schema.purchaseBillMatch)
+    .update(schema.purchaseBillMatch)
+    .set({
+      isReversed: true,
+      reversedAt: getActiveClockNow(),
+      reversedBy: options?.userId ?? billVoucher?.createdBy ?? "system",
+    })
     .where(
       and(
         eq(schema.purchaseBillMatch.companyId, companyId),
         eq(schema.purchaseBillMatch.purchaseVoucherId, voucherId),
+        eq(schema.purchaseBillMatch.isReversed, false),
       ),
     );
 

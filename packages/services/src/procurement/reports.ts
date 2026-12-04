@@ -244,6 +244,7 @@ export async function getThreeWayMatchVarianceReport(
       LEFT JOIN goods_receipt_note g ON g.id = m.grn_id
       LEFT JOIN stock_item si ON si.id = m.stock_item_id
       WHERE m.company_id = ${scope.companyId}::uuid
+        AND COALESCE(m.is_reversed, false) = false
         AND v.is_cancelled = false
         AND v.date >= ${from}::date
         AND v.date <= ${to}::date

@@ -583,6 +583,7 @@ export function createGstService() {
           LEFT JOIN e_invoice e
             ON e.company_id = d.company_id AND e.voucher_id = d.voucher_id
           WHERE d.company_id = ${scope.companyId}::uuid
+            AND d.status = 'active'
             AND d.document_type = 'sales'
             AND d.document_date BETWEEN ${from}::date AND ${to}::date
             AND v.status = 'posted'
@@ -636,6 +637,7 @@ export function createGstService() {
             JOIN gst_document d ON d.id = l.document_id AND d.company_id = l.company_id
             JOIN voucher v ON v.id = d.voucher_id AND v.company_id = d.company_id
             WHERE d.company_id = ${scope.companyId}::uuid
+              AND d.status = 'active'
               AND d.document_date BETWEEN ${from}::date AND ${to}::date
               AND v.status = 'posted'
               AND v.is_cancelled = false
@@ -670,6 +672,7 @@ export function createGstService() {
           JOIN gst_document d ON d.id = l.document_id AND d.company_id = l.company_id
           JOIN voucher v ON v.id = d.voucher_id AND v.company_id = d.company_id
           WHERE d.company_id = ${scope.companyId}::uuid
+            AND d.status = 'active'
             AND d.document_date BETWEEN ${from}::date AND ${to}::date
             AND v.status = 'posted'
             AND v.is_cancelled = false
@@ -708,6 +711,7 @@ export function createGstService() {
           FROM gst_document d
           JOIN voucher v ON v.id = d.voucher_id AND v.company_id = d.company_id
           WHERE d.company_id = ${scope.companyId}::uuid
+            AND d.status = 'active'
             AND d.document_date BETWEEN ${from}::date AND ${to}::date
             AND d.document_type = 'sales'
             AND v.status = 'posted'
