@@ -4,10 +4,11 @@ import {
   ensureMoneyDecimalConfig,
   formatFixed,
   formatMoney,
-  formatQty,
   reduceUnitRatio,
 } from "@coridawn/contracts/money";
 import { findNodes, nodeToJson, type XmlNode } from "./xml";
+
+ensureMoneyDecimalConfig();
 import {
   ENTITY_ALIASES,
   allText,
