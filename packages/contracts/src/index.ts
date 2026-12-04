@@ -17,3 +17,5 @@ export * from "./sidekick-pal";
 export * from "./work-score";
 export * from "./opening-reconciliation";
 export * from "./capture";
+export * from "./field-registry";
+export * from "./doc-type-capabilities";

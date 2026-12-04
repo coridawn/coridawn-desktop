@@ -9,7 +9,9 @@
     ".": "./src/index.ts",
     "./common": "./src/common.ts",
     "./engines": "./src/engines.ts",
-    "./providers": "./src/providers.ts"
+    "./providers": "./src/providers.ts",
+    "./field-registry": "./src/field-registry/index.ts",
+    "./doc-type-capabilities": "./src/doc-type-capabilities/index.ts"
   },
   "scripts": {
     "lint": "eslint .",
