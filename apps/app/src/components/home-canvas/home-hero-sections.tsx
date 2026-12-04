@@ -8,20 +8,20 @@ import {
   formatIndianMetric,
   KpiSparklineCard,
   type SparklinePoint,
-} from "@indisoftpro/ui/components/analytics";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/analytics";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Dialog,
   DialogPopup,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
+} from "@coridawn/ui/components/ui/dialog";
 import {
   Frame,
   FrameDescription,
   FrameHeader,
   FramePanel,
   FrameTitle,
-} from "@indisoftpro/ui/components/ui/frame";
+} from "@coridawn/ui/components/ui/frame";
 import {
   ArrowRightIcon,
   CheckCircle2Icon,
@@ -32,15 +32,15 @@ import {
   TaxesIcon,
   UploadIcon,
   UsersIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
-import { Tabs, TabsList, TabsTab } from "@indisoftpro/ui/components/ui/tabs";
-import { toastManager } from "@indisoftpro/ui/components/ui/toast";
+} from "@coridawn/ui/components/ui/icons";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
+import { Tabs, TabsList, TabsTab } from "@coridawn/ui/components/ui/tabs";
+import { toastManager } from "@coridawn/ui/components/ui/toast";
 import { useCompanyHref } from "@/lib/company-urls";
 import { updateBusinessProfileAction } from "@/app/(shell)/settings/[[...section]]/actions";
 import type { DashboardData } from "@/lib/dashboard-data";
-import type { CpcDashboardWidgets } from "@indisoftpro/services/cpc";
+import type { CpcDashboardWidgets } from "@coridawn/services/cpc";
 
 export function RenameCompanyTitle({
   companyName,

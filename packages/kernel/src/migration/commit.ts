@@ -20,7 +20,7 @@ import {
   type VoucherRecord,
   type VoucherTypeRecord,
 } from "./types";
-import { GST_STATES } from "@indisoftpro/tax";
+import { GST_STATES } from "@coridawn/tax";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Tx = any;

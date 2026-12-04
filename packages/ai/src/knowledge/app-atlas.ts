@@ -1,7 +1,7 @@
 /**
  * Typed Software Atlas & Route Context Registry (`packages/ai/src/knowledge/app-atlas.ts`)
  *
- * Maps every Indisoftpro workspace route, navigation group, keyboard shortcut,
+ * Maps every Coridawn workspace route, navigation group, keyboard shortcut,
  * and accounting workflow so Indi stays strictly grounded in real software pages.
  */
 
@@ -827,7 +827,7 @@ export function buildAtlasSystemSummary(): string {
   const shortcutsText = KEYBOARD_SHORTCUTS.map(
     (s) => `- ${s.keys}: ${s.action}`,
   ).join("\n");
-  return `INDISOFTPRO NAVIGATION ATLAS (verified routes only — use navigate_to_page when helpful):\n${routesText}\n\nKEYBOARD SHORTCUTS:\n${shortcutsText}`;
+  return `CORIDAWN NAVIGATION ATLAS (verified routes only — use navigate_to_page when helpful):\n${routesText}\n\nKEYBOARD SHORTCUTS:\n${shortcutsText}`;
 }
 
 /**

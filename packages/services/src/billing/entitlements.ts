@@ -1,10 +1,10 @@
-import { createSql } from "@indisoftpro/db";
+import { createSql } from "@coridawn/db";
 import {
   PLAN_BY_ID,
   isBillingFlagEnabled,
   normalizePlanId,
   type PlanFeatureKey,
-} from "@indisoftpro/config/plans";
+} from "@coridawn/config/plans";
 import type { CompanyEntitlements } from "./types";
 import { createBillingService } from "./service";
 import { evaluateDunningState } from "./dunning";

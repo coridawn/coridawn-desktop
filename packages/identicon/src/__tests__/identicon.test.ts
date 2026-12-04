@@ -9,7 +9,7 @@ import {
 const row = (pattern: string): boolean[] =>
   [...pattern].map((pixel) => pixel === "#");
 
-describe("@indisoftpro/identicon: MD5", () => {
+describe("@coridawn/identicon: MD5", () => {
   it("matches RFC 1321 test vectors", () => {
     expect(md5Hex("")).toBe("d41d8cd98f00b204e9800998ecf8427e");
     expect(md5Hex("abc")).toBe("900150983cd24fb0d6963f7d28e17f72");
@@ -24,7 +24,7 @@ describe("@indisoftpro/identicon: MD5", () => {
   });
 });
 
-describe("@indisoftpro/identicon: GitHub-compatible sprite", () => {
+describe("@coridawn/identicon: GitHub-compatible sprite", () => {
   it("reproduces GitHub's identicon for user 6104 exactly", () => {
     const sprite = identiconSprite("6104");
 
@@ -65,7 +65,7 @@ describe("@indisoftpro/identicon: GitHub-compatible sprite", () => {
   });
 });
 
-describe("@indisoftpro/identicon: SVG output", () => {
+describe("@coridawn/identicon: SVG output", () => {
   it("renders a 6x6 viewBox on GitHub's grey background", () => {
     const svg = identiconSvg("6104");
 

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { checkTenantQuota, transcribeAudioWithIndi } from "@indisoftpro/ai/server";
-import { createPartyService } from "@indisoftpro/services/parties";
-import { createStockMasters } from "@indisoftpro/services/stock";
+import { checkTenantQuota, transcribeAudioWithIndi } from "@coridawn/ai/server";
+import { createPartyService } from "@coridawn/services/parties";
+import { createStockMasters } from "@coridawn/services/stock";
 import { scopeFor } from "@/lib/ai-context";
 import { resolveTenant } from "@/lib/tenant-context";
 

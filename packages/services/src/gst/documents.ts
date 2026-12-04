@@ -4,7 +4,7 @@ import type {
   GstSupplyType,
   ReportScope,
   TaxResult,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 
 export type Queryable = { execute: (query: SQL) => Promise<unknown> };
 

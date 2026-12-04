@@ -15,7 +15,7 @@ import {
   validateVoucherCandidate,
 } from "../index";
 
-describe("@indisoftpro/validation shared rules", () => {
+describe("@coridawn/validation shared rules", () => {
   it("validates Indian statutory identifiers and cross-field state/PAN consistency", () => {
     expect(checkPanFormat("AAPFU0939F")).toEqual({
       valid: true,

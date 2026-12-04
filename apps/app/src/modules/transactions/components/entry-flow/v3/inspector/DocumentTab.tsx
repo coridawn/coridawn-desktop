@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Input } from "@indisoftpro/ui/components/ui/input";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Input } from "@coridawn/ui/components/ui/input";
 import {
   FileTextIcon,
   PaperclipIcon,
@@ -10,17 +10,17 @@ import {
   UploadIcon,
   CopyIcon,
   CheckIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
+} from "@coridawn/ui/components/ui/icons";
+import { Switch } from "@coridawn/ui/components/ui/switch";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { getVoucherSectionVisibility } from "@indisoftpro/contracts";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/select";
+import { getVoucherSectionVisibility } from "@coridawn/contracts";
+import { cn } from "@coridawn/ui/lib/utils";
 import { SettingRow } from "../rail/RailCard";
 import { verifyFileMagicBytes } from "../../sections/notes-attachments-section";
 import type { VoucherAttachmentItem } from "../../types";

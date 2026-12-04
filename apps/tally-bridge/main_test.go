@@ -11,8 +11,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/indisoftpro/tally-bridge/internal/app"
-	"github.com/indisoftpro/tally-bridge/internal/simulator"
+	"github.com/coridawn/tally-bridge/internal/app"
+	"github.com/coridawn/tally-bridge/internal/simulator"
 )
 
 func TestNormalizedPairCode(t *testing.T) {

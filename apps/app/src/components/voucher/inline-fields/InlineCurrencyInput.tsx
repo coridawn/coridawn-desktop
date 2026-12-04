@@ -2,10 +2,10 @@
 
 import * as React from "react";
 import Decimal from "decimal.js";
-import { formatNumber, normalizeNumberInput } from "@indisoftpro/i18n";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { cn } from "@indisoftpro/ui/lib/utils";
+import { formatNumber, normalizeNumberInput } from "@coridawn/i18n";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { cn } from "@coridawn/ui/lib/utils";
 import { formatInr } from "@/modules/transactions/components/entry-flow/indian-states";
 
 /**

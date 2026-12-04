@@ -531,7 +531,7 @@ function generateIndexHtml(shots: FinalShotSpec[]) {
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<title>Final Overhaul Evidence Index — Indisoftpro</title>
+<title>Final Overhaul Evidence Index — Coridawn</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -616,7 +616,7 @@ function generateIndexHtml(shots: FinalShotSpec[]) {
 </head>
 <body>
   <header>
-    <h1>Indisoftpro Final Overhaul Evidence Index</h1>
+    <h1>Coridawn Final Overhaul Evidence Index</h1>
     <p class="meta">Truth Rule T1 & Method M2: Exact 1920×1080 desktop + 390×844 mobile unscaled production screenshots with 50% blend overlays.</p>
   </header>
   <main class="grid">

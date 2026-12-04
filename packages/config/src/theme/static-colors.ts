@@ -1,4 +1,4 @@
-/* eslint-disable indisoftpro/no-raw-design-tokens -- Single-source static hex fallbacks derived from globals.css */
+/* eslint-disable coridawn/no-raw-design-tokens -- Single-source static hex fallbacks derived from globals.css */
 /**
  * Static hex colour fallbacks for contexts that cannot resolve CSS custom properties
  * (HTML emails, standalone SVG favicons, third-party brand marks).

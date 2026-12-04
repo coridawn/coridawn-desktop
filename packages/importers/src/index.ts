@@ -13,8 +13,8 @@ import {
   type ExtractedEntity,
   type ParsedBusyBundle,
   type VoucherRecord,
-} from "@indisoftpro/kernel";
-import { normaliseHeader, parseDelimitedText } from "@indisoftpro/services";
+} from "@coridawn/kernel";
+import { normaliseHeader, parseDelimitedText } from "@coridawn/services";
 import { MASTER_IMPORT_CATALOG } from "./master-catalog";
 
 export type ImporterKind = "tally_xml" | "busy_backup" | "excel_csv";
@@ -502,7 +502,7 @@ export function getImportTemplateCsv(
     );
     const lines = [headers, ...spec.advancedSamples];
     return {
-      filename: "indisoftpro-cost-centres-template.csv",
+      filename: "coridawn-cost-centres-template.csv",
       csv:
         lines.map((r) => r.map(formatSafeCsvCell).join(",")).join("\n") + "\n",
     };
@@ -544,7 +544,7 @@ export function getImportTemplateCsv(
       ],
     ];
     return {
-      filename: "indisoftpro-parties-template.csv",
+      filename: "coridawn-parties-template.csv",
       csv:
         lines.map((r) => r.map(formatSafeCsvCell).join(",")).join("\n") + "\n",
     };
@@ -583,7 +583,7 @@ export function getImportTemplateCsv(
       ],
     ];
     return {
-      filename: "indisoftpro-items-template.csv",
+      filename: "coridawn-items-template.csv",
       csv:
         lines.map((r) => r.map(formatSafeCsvCell).join(",")).join("\n") + "\n",
     };
@@ -595,7 +595,7 @@ export function getImportTemplateCsv(
     ["Proprietor Capital", "Capital Account", "265000.00", "Cr"],
   ];
   return {
-    filename: "indisoftpro-opening-balances-template.csv",
+    filename: "coridawn-opening-balances-template.csv",
     csv: lines.map((r) => r.map(formatSafeCsvCell).join(",")).join("\n") + "\n",
   };
 }
@@ -645,7 +645,7 @@ function toTallyDate(iso: string): string {
 
 /**
  * Serializes posted vouchers to Tally Prime DayBook XML (`<ENVELOPE>`).
- * Output is round-trip compatible with `TallyXmlImporter` and `@indisoftpro/kernel`.
+ * Output is round-trip compatible with `TallyXmlImporter` and `@coridawn/kernel`.
  */
 export function exportVouchersToTallyXml(params: {
   companyName: string;

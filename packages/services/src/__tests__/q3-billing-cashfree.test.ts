@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { randomUUID } from "node:crypto";
 import Decimal from "decimal.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createSql } from "@indisoftpro/db";
+import { createSql } from "@coridawn/db";
 import {
   CashfreeBillingProvider,
   createBillingService,

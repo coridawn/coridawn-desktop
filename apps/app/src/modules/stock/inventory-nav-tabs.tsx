@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Button } from "@coridawn/ui/components/ui/button";
 import { useCompanyHref } from "@/lib/company-urls";
 
 export type InventoryMasterTab =

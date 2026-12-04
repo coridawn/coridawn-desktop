@@ -2,9 +2,9 @@ import { NextResponse } from "next/server";
 import {
   enterDemoCompanySession,
   isDemoPersonaSwitcherEnabled,
-} from "@indisoftpro/auth";
-import { isDemoCompanyEnabled } from "@indisoftpro/config/env";
-import { APP_URL } from "@indisoftpro/config/urls";
+} from "@coridawn/auth";
+import { isDemoCompanyEnabled } from "@coridawn/config/env";
+import { APP_URL } from "@coridawn/config/urls";
 
 export const dynamic = "force-dynamic";
 

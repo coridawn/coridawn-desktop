@@ -7,15 +7,15 @@ import {
   reconcileItemOpeningStock,
   type OpeningReconciliationResult,
   type WorkbookOpeningAllocationRow,
-} from "@indisoftpro/contracts";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+} from "@coridawn/contracts";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   Alert,
   AlertAction,
   AlertDescription,
   AlertTitle,
-} from "@indisoftpro/ui/components/ui/alert";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/ui/alert";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Dialog,
   DialogFooter,
@@ -23,16 +23,16 @@ import {
   DialogPanel,
   DialogPopup,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/ui/components/ui/dialog";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Select,
   SelectItem,
   SelectPopup,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
+} from "@coridawn/ui/components/ui/select";
 import {
   Table,
   TableBody,
@@ -40,8 +40,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@indisoftpro/ui/components/ui/table";
-import { PlusIcon, TrashIcon } from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/table";
+import { PlusIcon, TrashIcon } from "@coridawn/ui/components/ui/icons";
 
 export interface OpeningAllocationDialogProps {
   open: boolean;

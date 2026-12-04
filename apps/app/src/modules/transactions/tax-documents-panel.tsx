@@ -4,10 +4,10 @@ import { useEffect, useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import QRCode from "qrcode";
-import { formatDate } from "@indisoftpro/i18n";
-import type { EInvoiceRecord, EwayRecord } from "@indisoftpro/services/gst";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { formatDate } from "@coridawn/i18n";
+import type { EInvoiceRecord, EwayRecord } from "@coridawn/services/gst";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Dialog,
   DialogDescription,
@@ -15,15 +15,15 @@ import {
   DialogHeader,
   DialogPopup,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
-import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
+} from "@coridawn/ui/components/ui/dialog";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
+import { Textarea } from "@coridawn/ui/components/ui/textarea";
 import {
   AlertTriangleIcon,
   CheckCircle2Icon,
   RefreshCwIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import {
   cancelEInvoiceAction,
   cancelEwayAction,

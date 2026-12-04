@@ -1,5 +1,5 @@
 import Decimal from "decimal.js";
-import { findTdsTcsRule, resolvePartyPan } from "@indisoftpro/tax";
+import { findTdsTcsRule, resolvePartyPan } from "@coridawn/tax";
 import {
   checkGstinExtended,
   checkHsnSacFormat,

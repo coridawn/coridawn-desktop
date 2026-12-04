@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { GstinLookupResult } from "@indisoftpro/services/gst";
-import { validateGstin, type GstinValidationResult } from "@indisoftpro/tax";
+import type { GstinLookupResult } from "@coridawn/services/gst";
+import { validateGstin, type GstinValidationResult } from "@coridawn/tax";
 
 export type GstinAutofillStatus =
   | "idle"

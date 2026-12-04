@@ -1,4 +1,4 @@
-import type { Period, ReportScope } from "@indisoftpro/contracts";
+import type { Period, ReportScope } from "@coridawn/contracts";
 import {
   hostedProvider,
   ruleProvider,
@@ -7,7 +7,7 @@ import {
   type AiProvider,
   type InsightBlock,
   type PageContextSnapshot,
-} from "@indisoftpro/ai";
+} from "@coridawn/ai";
 import {
   ask,
   createAiConfigStore,
@@ -15,7 +15,7 @@ import {
   type AiStreamStepEvent,
   type AiUserRole,
   type AskResult,
-} from "@indisoftpro/services/ai";
+} from "@coridawn/services/ai";
 import type { Tenant } from "./tenant-context";
 
 let bootModelsVerified = false;

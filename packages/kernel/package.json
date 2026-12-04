@@ -1,5 +1,5 @@
 {
-  "name": "@indisoftpro/kernel",
+  "name": "@coridawn/kernel",
   "version": "0.0.0",
   "private": true,
   "license": "UNLICENSED",
@@ -16,14 +16,14 @@
     "test:tally-dump": "vitest run src/__tests__/migration-dump-replay.test.ts"
   },
   "dependencies": {
-    "@indisoftpro/db": "workspace:*",
-    "@indisoftpro/tax": "workspace:*",
+    "@coridawn/db": "workspace:*",
+    "@coridawn/tax": "workspace:*",
     "decimal.js": "10.6.0",
     "drizzle-orm": "^0.45.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@indisoftpro/config": "workspace:*",
+    "@coridawn/config": "workspace:*",
     "@types/node": "^24.0.0",
     "eslint": "10.13.0",
     "typescript": "6.0.3",

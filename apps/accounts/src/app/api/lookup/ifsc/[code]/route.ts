@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
-import { auth } from "@indisoftpro/auth";
-import { lookupPublicIfsc } from "@indisoftpro/services/gst";
+import { auth } from "@coridawn/auth";
+import { lookupPublicIfsc } from "@coridawn/services/gst";
 
 export const dynamic = "force-dynamic";
 

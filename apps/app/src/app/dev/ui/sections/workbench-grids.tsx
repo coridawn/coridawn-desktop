@@ -1,37 +1,37 @@
 "use client";
 
 import * as React from "react";
-import { formatINR } from "@indisoftpro/i18n";
+import { formatINR } from "@coridawn/i18n";
 import { useTable, type ColumnDef } from "@tanstack/react-table";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   DataGrid,
   DataGridContainer,
   dataGridFeatures,
   type DataGridFeatures,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
-import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
-import { DataGridPagination } from "@indisoftpro/ui/components/reui/data-grid/data-grid-pagination";
-import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
-import { DataGridTable } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
+} from "@coridawn/ui/components/reui/data-grid/data-grid";
+import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
+import { DataGridPagination } from "@coridawn/ui/components/reui/data-grid/data-grid-pagination";
+import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
+import { DataGridTable } from "@coridawn/ui/components/reui/data-grid/data-grid-table";
 import {
   DataToolbar,
   SavedViewTabs,
   StatStrip,
-} from "@indisoftpro/ui/components/patterns";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/patterns";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Frame,
   FrameDescription,
   FrameHeader,
   FramePanel,
   FrameTitle,
-} from "@indisoftpro/ui/components/ui/frame";
+} from "@coridawn/ui/components/ui/frame";
 import {
   InlineTable,
   type InlineTableColumn,
-} from "@indisoftpro/ui/components/ui/inline-table";
-import { Input } from "@indisoftpro/ui/components/ui/input";
+} from "@coridawn/ui/components/ui/inline-table";
+import { Input } from "@coridawn/ui/components/ui/input";
 import {
   Table,
   TableBody,
@@ -39,12 +39,12 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@indisoftpro/ui/components/ui/table";
+} from "@coridawn/ui/components/ui/table";
 import {
   CheckCircle2Icon,
   EditIcon,
   PlusIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import {
   INITIAL_IMPORT_REVIEW_ROWS,
   INITIAL_UNIT_CONVERSIONS,

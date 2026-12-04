@@ -1,7 +1,7 @@
 /*
- * Indisoftpro UI design system — Tailwind CSS v4.
- * Palette: the Indisoftpro colour system (39 ramps x 12 steps, 50-1000, OKLCH) + alpha ladders.
- * Semantic tokens adhere to the Indisoftpro Admin Design System (Shopify Polaris v2 structure, light-first).
+ * Coridawn UI design system — Tailwind CSS v4.
+ * Palette: the Coridawn colour system (39 ramps x 12 steps, 50-1000, OKLCH) + alpha ladders.
+ * Semantic tokens adhere to the Coridawn Admin Design System (Shopify Polaris v2 structure, light-first).
  * Theme namespaces intentionally override Tailwind's stock tokens so existing
  * utilities (bg-red-500, text-slate-600, rounded-lg, text-sm, etc.)
  * resolve to this design system without a separate tailwind.config file.
@@ -36,7 +36,7 @@
 /* 1. Static Design System Scales (Tree-shaken on demand by Tailwind v4)      */
 /* -------------------------------------------------------------------------- */
 @theme static {
-  /* Wipe Tailwind's stock palette: only the Indisoftpro palette below exists. */
+  /* Wipe Tailwind's stock palette: only the Coridawn palette below exists. */
   --color-*: initial;
 
   /* Base colors */
@@ -778,7 +778,7 @@
   --color-orchid-alpha-950: oklch(72.48% 0.153 324.58 / 88%);
   --color-orchid-alpha-1000: oklch(72.48% 0.153 324.58 / 96%);
 
-  /* Indisoftpro Admin static palette (light shell) */
+  /* Coridawn Admin static palette (light shell) */
   --color-polaris-nav-bg: var(--color-stone-200);
   --color-polaris-nav-fg: var(--color-stone-800);
   --color-polaris-surface: var(--color-white);
@@ -2036,7 +2036,7 @@
   --color-secondary: var(--color-stone-600);
   --color-disabled: var(--color-stone-500);
 
-  /* Charts — 12 categorical series drawn from the Indisoftpro palette (consume via var(--chart-N)) */
+  /* Charts — 12 categorical series drawn from the Coridawn palette (consume via var(--chart-N)) */
   --chart-neutral: var(--color-stone-600);
   --chart-neutral-strong: var(--color-stone-700);
   --chart-empty: var(--color-stone-100);
@@ -2588,7 +2588,7 @@
     0rem 0rem 0rem 0.0625rem oklch(0% 0 0 / 75%),
     inset 0rem 0.0625rem 0rem 0rem oklch(100% 0 0 / 12%);
 
-  /* Indisoftpro semantic aliases (--isp-*) */
+  /* Coridawn semantic aliases (--isp-*) */
   --isp-bg: var(--background);
   --isp-surface: var(--surface);
   --isp-surface-subdued: var(--surface-subdued);

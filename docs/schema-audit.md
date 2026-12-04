@@ -1,4 +1,4 @@
-# Indisoftpro Database Schema & Security Audit (`docs/schema-audit.md`)
+# Coridawn Database Schema & Security Audit (`docs/schema-audit.md`)
 
 Date: 2026-11-18  
 Branch: `v9-launch`  

@@ -1,19 +1,19 @@
 "use client";
 
 import * as React from "react";
-import { cn } from "@indisoftpro/ui/lib/utils";
+import { cn } from "@coridawn/ui/lib/utils";
 import {
   ChevronsUpDownIcon,
   CheckIcon,
   SearchAIIcon,
   PlusCircleIcon,
   CancelCircleIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@indisoftpro/ui/components/ui/popover";
+} from "@coridawn/ui/components/ui/popover";
 import {
   Dialog,
   DialogPopup,
@@ -21,15 +21,15 @@ import {
   DialogTitle,
   DialogFooter,
   DialogClose,
-} from "@indisoftpro/ui/components/ui/dialog";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Input } from "@indisoftpro/ui/components/ui/input";
+} from "@coridawn/ui/components/ui/dialog";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Input } from "@coridawn/ui/components/ui/input";
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
-} from "@indisoftpro/ui/components/ui/input-group";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/ui/components/ui/input-group";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Select,
   SelectItem,
@@ -38,7 +38,7 @@ import {
   SelectValue,
   selectTriggerIconClassName,
   selectTriggerVariants,
-} from "@indisoftpro/ui/components/ui/select";
+} from "@coridawn/ui/components/ui/select";
 
 export interface MasterOption {
   id: string;

@@ -11,31 +11,31 @@ import {
 import type {
   AccountGroupRow,
   LedgerRow,
-} from "@indisoftpro/services/accounts";
-import { formatDate } from "@indisoftpro/i18n";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+} from "@coridawn/services/accounts";
+import { formatDate } from "@coridawn/i18n";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   DataGrid,
   DataGridContainer,
   dataGridFeatures,
   type DataGridFeatures,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+} from "@coridawn/ui/components/reui/data-grid/data-grid";
 import {
   DataGridTable,
   DataGridTableFootRow,
   DataGridTableFootRowCell,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
-import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
-import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { FramePanel } from "@indisoftpro/ui/components/ui/frame";
+} from "@coridawn/ui/components/reui/data-grid/data-grid-table";
+import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
+import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { FramePanel } from "@coridawn/ui/components/ui/frame";
 import {
   Menu,
   MenuItem,
   MenuPopup,
   MenuSeparator,
   MenuTrigger,
-} from "@indisoftpro/ui/components/ui/menu";
+} from "@coridawn/ui/components/ui/menu";
 import {
   BookOpenIcon,
   EditIcon,
@@ -43,9 +43,9 @@ import {
   LockIcon,
   MoreHorizontalIcon,
   TrashIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Money } from "@indisoftpro/ui/components/ui/money";
-import { EmptyState } from "@indisoftpro/ui/components/patterns/states";
+} from "@coridawn/ui/components/ui/icons";
+import { Money } from "@coridawn/ui/components/ui/money";
+import { EmptyState } from "@coridawn/ui/components/patterns/states";
 import {
   ColumnManager,
   usePersistedTableColumns,

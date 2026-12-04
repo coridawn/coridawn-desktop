@@ -1,17 +1,17 @@
 "use client";
 
 import * as React from "react";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   ArrowUpIcon,
   CheckIcon,
   LoaderIcon,
   RefreshCwIcon,
   XIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/icons";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { cn } from "@coridawn/ui/lib/utils";
 import { IndiInlineSparkle, IndiSparkleBadge } from "./indi-sparkle-badge";
 
 const SUGGESTION_CHIPS = [

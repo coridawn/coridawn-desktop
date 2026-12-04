@@ -1,12 +1,12 @@
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { auth } from "@indisoftpro/auth";
-import { slugifyCompanyHandle } from "@indisoftpro/config/handles";
+import { auth } from "@coridawn/auth";
+import { slugifyCompanyHandle } from "@coridawn/config/handles";
 import {
   deriveInvoicePrefixFromName,
   inferSupplyTypeFromNba,
-} from "@indisoftpro/services/gst";
+} from "@coridawn/services/gst";
 
 export const dynamic = "force-dynamic";
 

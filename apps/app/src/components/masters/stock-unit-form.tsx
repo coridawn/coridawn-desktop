@@ -1,32 +1,32 @@
 "use client";
 
 import * as React from "react";
-import type { UnitRow } from "@indisoftpro/services/stock";
+import type { UnitRow } from "@coridawn/services/stock";
 import {
   GST_UQC_CODES,
   defaultStockUnitValues,
   stockUnitFormSchema,
   type StockUnitFormValues,
   type StockUnitParsed,
-} from "@indisoftpro/validation/masters";
-import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/validation/masters";
+import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   FormCard,
   FormCardBody,
   FormCardHeader,
-} from "@indisoftpro/ui/components/ui/form-card";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/ui/components/ui/form-card";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Select,
   SelectItem,
   SelectPopup,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
+} from "@coridawn/ui/components/ui/select";
+import { Switch } from "@coridawn/ui/components/ui/switch";
 import { DuplicateHint } from "@/components/duplicates/duplicate-hint";
 import { useDuplicateCheck } from "@/components/duplicates/use-duplicate-check";
 

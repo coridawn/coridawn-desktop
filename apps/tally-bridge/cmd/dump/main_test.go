@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/indisoftpro/tally-bridge/internal/tally"
+	"github.com/coridawn/tally-bridge/internal/tally"
 )
 
 func TestDumpVouchersUsesAdaptiveSplitting(t *testing.T) {

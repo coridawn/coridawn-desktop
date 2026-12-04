@@ -2,7 +2,7 @@ import { createHmac } from "node:crypto";
 import { isIP } from "node:net";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { createSql, type ClaimBridgePairCodeResult } from "@indisoftpro/db";
+import { createSql, type ClaimBridgePairCodeResult } from "@coridawn/db";
 
 const claimSchema = z.object({
   code: z.string().length(6),

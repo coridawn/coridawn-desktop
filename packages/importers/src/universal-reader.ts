@@ -5,8 +5,8 @@ import {
   findNodes,
   tagText,
   type XmlNode,
-} from "@indisoftpro/kernel";
-import { parseDelimitedText } from "@indisoftpro/services";
+} from "@coridawn/kernel";
+import { parseDelimitedText } from "@coridawn/services";
 
 export type UniversalFileFormat =
   | "xlsx"
@@ -70,7 +70,7 @@ function stripTemplateBannerAndHintRows(matrix: string[][]): {
     matrix.length >= 2 &&
     firstNonEmptyCount === 1 &&
     secondNonEmptyCount >= 2 &&
-    /indisoftpro|import/i.test(matrix[0]![0] ?? "")
+    /coridawn|import/i.test(matrix[0]![0] ?? "")
   ) {
     headerIdx = 1;
   }

@@ -3,9 +3,9 @@
 import type { ComponentProps, ReactNode } from "react";
 import { createContext, useContext, useMemo } from "react";
 import type { ToolUIPart } from "ai";
-import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { cn } from "@indisoftpro/ui/lib/utils";
+import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { cn } from "@coridawn/ui/lib/utils";
 
 export type ToolUIPartApproval =
   | { id: string; approved?: never; reason?: never }

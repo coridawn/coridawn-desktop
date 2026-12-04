@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { toastManager } from "@indisoftpro/ui/components/ui/toast";
+import { toastManager } from "@coridawn/ui/components/ui/toast";
 import { useCompanyPathname } from "@/lib/company-urls";
 import {
   NAV_BY_ID,

@@ -7,14 +7,14 @@ import type {
   Period,
   ProfitAndLoss,
   ReportScope,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 import type {
   Fact,
   InsightBlock,
   Source,
   ToolName,
   ToolPlan,
-} from "@indisoftpro/ai";
+} from "@coridawn/ai";
 import {
   actionCardBlock,
   chartBlock,
@@ -29,7 +29,7 @@ import {
   sourceFor,
   tableBlock,
   TOOL_TEMPLATES,
-} from "@indisoftpro/ai";
+} from "@coridawn/ai";
 import { ENTRY_FLOWS, type EntryFlow } from "../transactions/flows";
 import {
   createTransactionService,

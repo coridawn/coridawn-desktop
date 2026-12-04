@@ -1,4 +1,4 @@
-import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
+import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
 import { getCompanyDuplicatesAction } from "./actions";
 import { ResolveDuplicatesClient } from "./resolve-duplicates-client";
 

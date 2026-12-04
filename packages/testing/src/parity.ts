@@ -2,7 +2,7 @@ import {
   FIELD_REGISTRY,
   type FieldEntity,
   type FieldSpec,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 
 export const REQUIRED_PARITY_ENTITIES: readonly FieldEntity[] = [
   "company",

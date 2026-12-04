@@ -7,8 +7,8 @@ const mockState = {
   executeImpl: async (_q: unknown): Promise<unknown[]> => [],
 };
 
-vi.mock("@indisoftpro/db", async (importOriginal) => {
-  const orig = await importOriginal<typeof import("@indisoftpro/db")>();
+vi.mock("@coridawn/db", async (importOriginal) => {
+  const orig = await importOriginal<typeof import("@coridawn/db")>();
   return {
     ...orig,
     withTenantTx: async (

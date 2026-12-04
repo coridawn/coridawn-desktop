@@ -1,4 +1,4 @@
-import type { DocVoucherType, IsoDate, Money, Quantity } from "@indisoftpro/contracts";
+import type { DocVoucherType, IsoDate, Money, Quantity } from "@coridawn/contracts";
 import { D, formatMoney, formatQty } from "./decimal-config";
 
 export interface FixtureTenant {

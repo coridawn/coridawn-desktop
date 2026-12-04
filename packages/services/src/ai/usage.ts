@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
-import { createSql, withTenantTx } from "@indisoftpro/db";
-import type { ReportScope } from "@indisoftpro/contracts";
-import { redactSensitiveForLogs } from "@indisoftpro/ai";
+import { createSql, withTenantTx } from "@coridawn/db";
+import type { ReportScope } from "@coridawn/contracts";
+import { redactSensitiveForLogs } from "@coridawn/ai";
 
 const client = createSql();
 

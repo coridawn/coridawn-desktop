@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { createAiReportStore } from "@indisoftpro/services/ai";
+import { createAiReportStore } from "@coridawn/services/ai";
 import { ReportDocument } from "@/modules/ai/report-document";
 
 export const metadata: Metadata = {

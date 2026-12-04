@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
-import { getBridgeStatusSnapshot } from "@indisoftpro/services/bridge";
-import { authorize } from "@indisoftpro/services/security";
+import { getBridgeStatusSnapshot } from "@coridawn/services/bridge";
+import { authorize } from "@coridawn/services/security";
 import { TenantBlocked } from "@/components/patterns/tenant-blocked";
 import { resolveTenant } from "@/lib/tenant-context";
 import { isBridgeDownloadAvailable } from "@/app/api/bridge/v2/_shared";

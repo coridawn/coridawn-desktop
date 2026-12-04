@@ -3,20 +3,20 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { formatDate, formatINR } from "@indisoftpro/i18n";
-import { TDS_TCS_RULES } from "@indisoftpro/tax";
+import { formatDate, formatINR } from "@coridawn/i18n";
+import { TDS_TCS_RULES } from "@coridawn/tax";
 import type {
   ChargeMasterRow,
   TdsTcsRegisterSummary,
-} from "@indisoftpro/services/charges";
+} from "@coridawn/services/charges";
 import {
   Alert,
   AlertDescription,
   AlertTitle,
-} from "@indisoftpro/ui/components/ui/alert";
+} from "@coridawn/ui/components/ui/alert";
 import { EmptyScene } from "@/components/patterns/empty-scene";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   Dialog,
   DialogDescription,
@@ -24,28 +24,28 @@ import {
   DialogHeader,
   DialogPopup,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/ui/components/ui/dialog";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
+} from "@coridawn/ui/components/ui/select";
+import { Switch } from "@coridawn/ui/components/ui/switch";
 import type { ColumnDef } from "@tanstack/react-table";
-import type { DataGridFeatures } from "@indisoftpro/ui/components/reui/data-grid/data-grid";
-import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
+import type { DataGridFeatures } from "@coridawn/ui/components/reui/data-grid/data-grid";
+import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
 import { RecordDataGrid } from "@/components/patterns/record-data-grid";
-import { FileTextIcon, PlusIcon } from "@indisoftpro/ui/components/ui/icons";
+import { FileTextIcon, PlusIcon } from "@coridawn/ui/components/ui/icons";
 import {
   createChargeMasterAction,
   updateChargeMasterAction,
 } from "@/app/(shell)/charges/actions";
 import { verifyPanAction } from "@/app/(shell)/gst/actions";
-import type { PanVerificationResult } from "@indisoftpro/services/gst";
+import type { PanVerificationResult } from "@coridawn/services/gst";
 import { DuplicateNameWarning } from "@/components/patterns/duplicate-name-warning";
 
 export interface TdsTcsScreenProps {

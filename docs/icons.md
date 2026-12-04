@@ -1,4 +1,4 @@
-# Indisoftpro Icon Mapping
+# Coridawn Icon Mapping
 
 This document maps accounting concepts to specific icons to ensure consistency across the application. All icons must use the same icon for the same concept.
 
@@ -60,7 +60,7 @@ Used sparingly for specific UI states where a filled or duotone style provides b
 
 1. **Consistency**: Always use the mapped icon for a given concept. Do not substitute with similar icons.
 2. **Stroke vs Filled**: Default to stroke icons (Hugeicons). Use filled/duotone (Phosphor) only for specific states (loading, success, warning).
-3. **Import**: All icons must be imported from `@indisoftpro/ui/components/ui/icons`. Direct imports from `@hugeicons/*` or `@phosphor-icons/*` are prohibited.
+3. **Import**: All icons must be imported from `@coridawn/ui/components/ui/icons`. Direct imports from `@hugeicons/*` or `@phosphor-icons/*` are prohibited.
 4. **Size**: Default icon size is 20px for most UI elements. Use 16px for small badges, 24px for larger headers.
 5. **Stroke Width**: Hugeicons use default stroke width (matches 14px text density). Phosphor icons use `weight="regular"` by default, `weight="fill"` for filled states.
 6. **Color**: Icons inherit text color. Use `text-primary` for active states, `text-muted-foreground` for inactive.

@@ -4,12 +4,12 @@ import {
   recordAuditLogInTx,
   schema,
   withTenantTx,
-} from "@indisoftpro/db";
+} from "@coridawn/db";
 import {
   parkOpeningDifferenceInSuspense,
   reverseVoucher,
   runImport,
-} from "@indisoftpro/kernel";
+} from "@coridawn/kernel";
 import { assertAuthorized } from "../security/rbac";
 import type { AiBatchAuditResult } from "./ai-auditor";
 import {
@@ -38,7 +38,7 @@ export interface ApproveBridgeBatchResult {
 }
 
 /**
- * Atomically approves and commits a staged `bridge_sync_batch` through `@indisoftpro/kernel`,
+ * Atomically approves and commits a staged `bridge_sync_batch` through `@coridawn/kernel`,
  * updates `bridge_entity_map` with GUID/AlterID mappings, and IMMEDIATELY purges raw XML artifacts.
  * Idempotent on double-approve. NEVER silently plugs opening balance differences (`OQ-06`).
  */

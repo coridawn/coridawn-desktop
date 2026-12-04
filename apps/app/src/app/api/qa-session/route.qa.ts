@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { createQaSession } from "@indisoftpro/auth/testing/session";
+import { createQaSession } from "@coridawn/auth/testing/session";
 
 const requestSchema = z.object({
   email: z.string().email().optional(),

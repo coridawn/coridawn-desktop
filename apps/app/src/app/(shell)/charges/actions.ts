@@ -1,13 +1,13 @@
 "use server";
 
-import type { DuplicateMatchResult } from "@indisoftpro/contracts";
+import type { DuplicateMatchResult } from "@coridawn/contracts";
 import {
   createChargeService,
   type ChargeMasterRow,
   type CreateChargeInput,
   type TdsTcsRegisterSummary,
   type UpdateChargeInput,
-} from "@indisoftpro/services/charges";
+} from "@coridawn/services/charges";
 import {
   attempt,
   readGate,

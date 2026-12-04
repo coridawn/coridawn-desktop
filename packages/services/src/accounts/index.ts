@@ -6,13 +6,13 @@ import {
   getActiveClockNow,
   recordAuditLogInTx,
   withTenantTx,
-} from "@indisoftpro/db";
+} from "@coridawn/db";
 import {
   checkDuplicateName,
   type IsoDate,
   type ReportScope,
-} from "@indisoftpro/contracts";
-import { createAndPostVoucher } from "@indisoftpro/kernel";
+} from "@coridawn/contracts";
+import { createAndPostVoucher } from "@coridawn/kernel";
 import { enforceDuplicatesInTx } from "../duplicates/guard";
 
 const pgClient = createSql();

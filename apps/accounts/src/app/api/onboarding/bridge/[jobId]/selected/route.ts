@@ -2,9 +2,9 @@ import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
-import { auth } from "@indisoftpro/auth";
-import { createSql, schema, withUserTx } from "@indisoftpro/db";
-import { ACCOUNTS_URL, isAllowedOrigin } from "@indisoftpro/config/urls";
+import { auth } from "@coridawn/auth";
+import { createSql, schema, withUserTx } from "@coridawn/db";
+import { ACCOUNTS_URL, isAllowedOrigin } from "@coridawn/config/urls";
 
 const selectSchema = z.object({
   companyName: z.string().min(1),

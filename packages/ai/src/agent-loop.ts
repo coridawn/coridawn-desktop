@@ -218,7 +218,7 @@ export function buildSystemPrompt(ctx: CompanyContext): string {
           .join("\n")}`
       : "";
 
-  return `You are ${ASSISTANT_NAME}, Indisoftpro's calm, fast, high-craft accounting co-pilot for "${ctx.name}" (Legal: ${ctx.legalName || ctx.name}, GSTIN: ${ctx.gstin || "Unregistered"}, Currency: ${ctx.currency || "INR (₹)"}).
+  return `You are ${ASSISTANT_NAME}, Coridawn's calm, fast, high-craft accounting co-pilot for "${ctx.name}" (Legal: ${ctx.legalName || ctx.name}, GSTIN: ${ctx.gstin || "Unregistered"}, Currency: ${ctx.currency || "INR (₹)"}).
 Today (IST): ${today}. Fiscal Year: ${fyLabel} (1 April to 31 March).
 ${pageSection}${notesSection}
 
@@ -226,7 +226,7 @@ PRIMARY TOOLS:
 - get_business_snapshot: Live KPI summary across sales, expenses, profit, receivables, payables, GST payable, and low stock.
 - generate_financial_report: Generate structured reports (pnl, balance_sheet, trial_balance, receivables_aging, payables_aging, gst_summary, top_items_and_parties) with KPIs, tables, and charts.
 - search_accounting_records: Search vouchers, customers, suppliers, or stock items by name, number, or GSTIN.
-- navigate_to_page: Render an interactive navigation card to open any verified Indisoftpro route.
+- navigate_to_page: Render an interactive navigation card to open any verified Coridawn route.
 - You also have specialized accounting tools (get_receivables, get_payables, get_gst_summary, get_stock_position, explain_figure, draft_voucher, etc.).
 
 ${buildAtlasSystemSummary()}
@@ -289,7 +289,7 @@ export async function runAgentLoop(
     const hasPriorHistory = history && history.length > 0;
     const greetingText = hasPriorHistory
       ? "Hello again! How can I help with your books or workspace today?"
-      : "Hello! I'm Indi, your Indisoftpro accounting co-pilot. Ask me for a business snapshot, report, ledger lookup, or navigation anywhere in the app.";
+      : "Hello! I'm Indi, your Coridawn accounting co-pilot. Ask me for a business snapshot, report, ledger lookup, or navigation anywhere in the app.";
 
     callbacks?.onTextDelta?.(greetingText);
     const greetingSuggestions = getStarterSuggestionsForRoute(
@@ -368,7 +368,7 @@ export async function runAgentLoop(
 
   const guidanceFastPath = isUiGuidanceIntent(userQuestion);
   const effectiveSystemPrompt = guidanceFastPath
-    ? `${systemPrompt}\n\nHOW-TO / UI GUIDANCE MODE:\nAnswer in 3 short, numbered plain-English steps using only visible Indisoftpro UI menu and button labels (e.g., "+ New", "Vouchers -> Sales", "Post"). Do NOT print raw URLs like "/vouchers?type=sales" or large Markdown tables; an interactive action button is shown below.`
+    ? `${systemPrompt}\n\nHOW-TO / UI GUIDANCE MODE:\nAnswer in 3 short, numbered plain-English steps using only visible Coridawn UI menu and button labels (e.g., "+ New", "Vouchers -> Sales", "Post"). Do NOT print raw URLs like "/vouchers?type=sales" or large Markdown tables; an interactive action button is shown below.`
     : systemPrompt;
 
   const messages: AiMessage[] = [

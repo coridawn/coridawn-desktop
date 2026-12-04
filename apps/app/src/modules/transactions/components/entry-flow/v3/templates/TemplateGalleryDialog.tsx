@@ -6,12 +6,12 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { SearchIcon, CheckIcon } from "@indisoftpro/ui/components/ui/icons";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/dialog";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { SearchIcon, CheckIcon } from "@coridawn/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
 import { BUILTIN_TEMPLATES, normalizeTemplateId } from "./registry";
 
 export interface TemplateGalleryDialogProps {

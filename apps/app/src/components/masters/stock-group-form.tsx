@@ -4,36 +4,36 @@ import * as React from "react";
 import {
   resolveInheritedGroupDefaults,
   VALUATION_METHODS,
-} from "@indisoftpro/contracts";
-import type { StockGroupRow } from "@indisoftpro/services/stock";
+} from "@coridawn/contracts";
+import type { StockGroupRow } from "@coridawn/services/stock";
 import {
   defaultStockGroupValues,
   stockGroupFormSchema,
   type StockGroupFormParsed,
   type StockGroupFormValues,
-} from "@indisoftpro/validation/masters";
-import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/validation/masters";
+import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   FormCard,
   FormCardBody,
   FormCardHeader,
-} from "@indisoftpro/ui/components/ui/form-card";
+} from "@coridawn/ui/components/ui/form-card";
 import {
   HierarchicalCombobox,
   buildHierarchicalOptions,
-} from "@indisoftpro/ui/components/ui/hierarchical-combobox";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/ui/components/ui/hierarchical-combobox";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Select,
   SelectItem,
   SelectPopup,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
+} from "@coridawn/ui/components/ui/select";
+import { Switch } from "@coridawn/ui/components/ui/switch";
 import { DuplicateHint } from "@/components/duplicates/duplicate-hint";
 import { useDuplicateCheck } from "@/components/duplicates/use-duplicate-check";
 

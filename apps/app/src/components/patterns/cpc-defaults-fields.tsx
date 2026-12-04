@@ -1,19 +1,19 @@
 "use client";
 
 import * as React from "react";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
+} from "@coridawn/ui/components/ui/select";
 import type {
   AnalysisMode,
   CostCentreRow,
   ProfitCentreRow,
-} from "@indisoftpro/services/cpc";
+} from "@coridawn/services/cpc";
 import { getCpcBootstrapAction } from "@/app/(shell)/accounting/cpc-actions";
 import {
   CostCentrePicker,

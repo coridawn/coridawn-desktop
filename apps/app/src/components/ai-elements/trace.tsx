@@ -8,4 +8,4 @@ export {
   TraceIcon,
   TraceLine,
   TraceTitle,
-} from "@indisoftpro/ui/components/ai";
+} from "@coridawn/ui/components/ai";

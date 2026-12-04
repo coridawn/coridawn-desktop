@@ -6,7 +6,7 @@ import {
   schema,
   seedCompanyMasters,
   withTenantTx,
-} from "@indisoftpro/db";
+} from "@coridawn/db";
 import {
   billAllocationSchema,
   createAndPostVoucher,

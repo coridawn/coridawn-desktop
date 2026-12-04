@@ -1,11 +1,11 @@
 import { headers } from "next/headers";
-import type { Period, ReportScope } from "@indisoftpro/contracts";
-import { extractCompanyHandleFromUrlOrReferer } from "@indisoftpro/config/handles";
+import type { Period, ReportScope } from "@coridawn/contracts";
+import { extractCompanyHandleFromUrlOrReferer } from "@coridawn/config/handles";
 import {
   getActiveSessionFromHeaders,
   setActiveCompany,
-} from "@indisoftpro/auth";
-import { createSql } from "@indisoftpro/db";
+} from "@coridawn/auth";
+import { createSql } from "@coridawn/db";
 
 const sql = createSql();
 

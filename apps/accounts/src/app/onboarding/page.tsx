@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { ACCOUNTS_URL } from "@indisoftpro/config/urls";
+import { ACCOUNTS_URL } from "@coridawn/config/urls";
 import { SignInForm } from "../sign-in-form";
-import { auth } from "@indisoftpro/auth";
-import { WalletIcon } from "@indisoftpro/ui/components/ui/icons";
+import { auth } from "@coridawn/auth";
+import { WalletIcon } from "@coridawn/ui/components/ui/icons";
 import { OnboardingWizard } from "./onboarding-wizard";
 
 export const dynamic = "force-dynamic";

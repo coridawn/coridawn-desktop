@@ -3,7 +3,7 @@ import { z } from "zod";
 import {
   enqueueBridgeWritebackItem,
   listBridgeWritebackItems,
-} from "@indisoftpro/services/bridge";
+} from "@coridawn/services/bridge";
 import { isTrustedAppOrigin } from "@/lib/request-security";
 import { resolveTenant } from "@/lib/tenant-context";
 import { bridgeDisabledResponse, isBridgeV2Enabled } from "../_shared";

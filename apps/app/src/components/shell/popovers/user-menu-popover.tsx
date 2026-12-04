@@ -7,21 +7,21 @@ import {
   Avatar,
   AvatarFallback,
   AvatarImage,
-} from "@indisoftpro/ui/components/ui/avatar";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/ui/avatar";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
-import { Kbd } from "@indisoftpro/ui/components/ui/kbd";
+} from "@coridawn/ui/components/ui/dialog";
+import { Kbd } from "@coridawn/ui/components/ui/kbd";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@indisoftpro/ui/components/ui/popover";
+} from "@coridawn/ui/components/ui/popover";
 import {
   HelpCircleIcon,
   LockIcon,
@@ -29,10 +29,10 @@ import {
   SlidersIcon,
   UserIcon,
   UsersIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { broadcastLogout } from "@indisoftpro/auth/client";
+} from "@coridawn/ui/components/ui/icons";
+import { broadcastLogout } from "@coridawn/auth/client";
 import { unregisterCaptureServiceWorkersAndCaches } from "@/components/pwa-register";
-import { getClientAccountsUrl } from "@indisoftpro/config/urls";
+import { getClientAccountsUrl } from "@coridawn/config/urls";
 import { useAiPanel } from "../ai-panel-context";
 
 const DEFAULT_ACCOUNTS_URL = getClientAccountsUrl();

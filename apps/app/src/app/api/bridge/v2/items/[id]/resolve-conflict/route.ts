@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { authorize } from "@indisoftpro/services/security";
-import { resolveBridgeConflict } from "@indisoftpro/services/bridge";
+import { authorize } from "@coridawn/services/security";
+import { resolveBridgeConflict } from "@coridawn/services/bridge";
 import { isTrustedAppOrigin } from "@/lib/request-security";
 import { resolveTenant } from "@/lib/tenant-context";
 import { bridgeDisabledResponse, isBridgeV2Enabled } from "../../../_shared";

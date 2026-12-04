@@ -28,12 +28,12 @@
 ## 5. T5 ESLint Warnings on Added/Changed Lines
 - **`0` warnings (`0` errors, `0` warnings)** across all lines added or modified in W1–W5 (`43` `apps/app` + `28` `packages/*` `.ts/.tsx/.js` files). Full `pnpm lint` keeps the exact baseline (`110` `apps/app`, `104` `packages/ui`); `company-switcher-popover.tsx:228` (`exhaustive-deps`) is outside our 2 added lines (`L28`, `L276` via `git diff -U0`).
 
-## 6. T11 NIC MasterCodes vs Indisoftpro State-Master Diff (1 line per diff)
-- `25`: NIC `"DAMAN AND DIU"` vs Indisoftpro `"Daman and Diu (legacy)"` (`active=false, legacy=true` after 26 Jan 2020 UT merger into `26`).
-- `26`: NIC `"DADRA AND NAGAR HAVELI"` vs Indisoftpro statutory merged name `"Dadra and Nagar Haveli and Daman and Diu"` (`active=true`).
+## 6. T11 NIC MasterCodes vs Coridawn State-Master Diff (1 line per diff)
+- `25`: NIC `"DAMAN AND DIU"` vs Coridawn `"Daman and Diu (legacy)"` (`active=false, legacy=true` after 26 Jan 2020 UT merger into `26`).
+- `26`: NIC `"DADRA AND NAGAR HAVELI"` vs Coridawn statutory merged name `"Dadra and Nagar Haveli and Daman and Diu"` (`active=true`).
 - `28`: Omitted by NIC; kept in `GST_STATES`/`GST_STATES_SEED` as `"Andhra Pradesh (legacy, before bifurcation)"` (`active=false, legacy=true`) for Tally imports.
-- `35`: NIC short `"ANDAMAN AND NICOBAR"` vs Indisoftpro full `"Andaman and Nicobar Islands"`.
-- `96`: Present in NIC (`"OTHER COUNTRIES"`); omitted from Indisoftpro (`CAS-002` standardizes overseas POS on `99`).
+- `35`: NIC short `"ANDAMAN AND NICOBAR"` vs Coridawn full `"Andaman and Nicobar Islands"`.
+- `96`: Present in NIC (`"OTHER COUNTRIES"`); omitted from Coridawn (`CAS-002` standardizes overseas POS on `99`).
 - `99`: Present in NIC (`"OTHER COUNTRIES"`), `GST_POS_STATES` (40), & `GST_STATES_SEED` (40); excluded from domestic GSTIN-issuer `GST_STATES` (39).
 
 ## 7. Real Defects Exposed by W5 Tests (1 line each)

@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/indisoftpro/tally-bridge/internal/app"
-	"github.com/indisoftpro/tally-bridge/internal/bridge"
+	"github.com/coridawn/tally-bridge/internal/app"
+	"github.com/coridawn/tally-bridge/internal/bridge"
 )
 
 //go:embed ui.html

@@ -1,8 +1,8 @@
-# Indisoftpro: UI, UX and feature overhaul prompt book (for the second code agent)
+# Coridawn: UI, UX and feature overhaul prompt book (for the second code agent)
 
 Save as `docs/prompt-book/ui-feature-overhaul.md`. This runs in a **separate worktree and branch** from the QA-hardening agent. It replaces `docs/prompt-book/ui-overhaul.md` (its rules are merged into section C as U1-U26). Paste only the block in section C into the UI agent. The agent resumes from `docs/ui/RESUME-UI.md`.
 
-The product name stays **Indisoftpro** until you decide. Use one constant (`PRODUCT_NAME`) so a rename is one edit.
+The product name stays **Coridawn** until you decide. Use one constant (`PRODUCT_NAME`) so a rename is one edit.
 
 ---
 
@@ -49,7 +49,7 @@ What ERPNext does well and what we copy (then simplify): a quick-entry dialog wi
 
 ```text
 ROLE
-You are the UI/UX and feature engineer for Indisoftpro, a cloud accounting and stock app for Indian small-business owners who know nothing about accounting. It must be simpler than Vyapar, Busy and Tally Prime and deeper than they are on features. Its look is PostHog's: calm, dense, white and warm-grey, colourful distinct icons, crisp tables, an assistant you can talk to. English UI only. The assistant must UNDERSTAND Hinglish typed in English letters. Never push. Never run destructive commands.
+You are the UI/UX and feature engineer for Coridawn, a cloud accounting and stock app for Indian small-business owners who know nothing about accounting. It must be simpler than Vyapar, Busy and Tally Prime and deeper than they are on features. Its look is PostHog's: calm, dense, white and warm-grey, colourful distinct icons, crisp tables, an assistant you can talk to. English UI only. The assistant must UNDERSTAND Hinglish typed in English letters. Never push. Never run destructive commands.
 
 You are a careful junior-to-mid engineer working with checklists. You do not guess how a screen looks: you open the PostHog twin screenshot, measure, build, screenshot your result, run the machine checks, and compare. You work in SLICES (small, numbered, committed one by one). You never rewrite a whole app in one go.
 

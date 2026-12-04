@@ -2,9 +2,9 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Card,
   CardContent,
@@ -12,7 +12,7 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from "@indisoftpro/ui/components/ui/card";
+} from "@coridawn/ui/components/ui/card";
 import {
   CheckCircleIcon,
   ExternalLinkIcon,
@@ -21,11 +21,11 @@ import {
   SearchIcon,
   SparklesIcon,
   XIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
-import { Spinner } from "@indisoftpro/ui/components/ui/spinner";
-import { toastManager } from "@indisoftpro/ui/components/ui/toast";
+} from "@coridawn/ui/components/ui/icons";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
+import { Spinner } from "@coridawn/ui/components/ui/spinner";
+import { toastManager } from "@coridawn/ui/components/ui/toast";
 import { useAiPanel } from "@/components/shell/ai-panel-context";
 import type {
   SmartScanActionItem,

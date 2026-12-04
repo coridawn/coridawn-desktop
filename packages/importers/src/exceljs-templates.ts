@@ -1,5 +1,5 @@
 import ExcelJS from "exceljs";
-import { OFFICIAL_GST_UQC_LIST } from "@indisoftpro/services/stock";
+import { OFFICIAL_GST_UQC_LIST } from "@coridawn/services/stock";
 import type { MappableEntityType } from "./field-mapper";
 import { sanitizeImportedCell } from "./index";
 import {
@@ -114,7 +114,7 @@ export async function generateRichExcelTemplateXlsx(
 
   const spec = buildSmartTemplateSpec(entityType, ctx);
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "Indisoftpro";
+  workbook.creator = "Coridawn";
   workbook.created = new Date();
 
   const headers = [...spec.headers, "Status"];
@@ -260,7 +260,7 @@ export async function generateRichExcelTemplateXlsx(
   guideSheet.getColumn(3).width = 58;
 
   const titleRow = guideSheet.addRow([
-    `Indisoftpro Smart Import Workbook — ${spec.sheetName}`,
+    `Coridawn Smart Import Workbook — ${spec.sheetName}`,
   ]);
   titleRow.font = { bold: true, size: 14 };
   guideSheet.addRow([
@@ -297,7 +297,7 @@ export async function generateRichExcelTemplateXlsx(
     ],
     [
       "4. Upload in Import Wizard",
-      "Indisoftpro",
+      "Coridawn",
       "Save this .xlsx file and drop it into Settings / Data -> Import data. Review, fix any highlighted rows inline, and commit.",
     ],
   ];
@@ -341,7 +341,7 @@ export async function generateImportErrorReportXlsx(params: {
   invalidRows: ErrorReportRowInput[];
 }): Promise<{ filename: string; buffer: Buffer }> {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "Indisoftpro";
+  workbook.creator = "Coridawn";
   workbook.created = new Date();
 
   const sheet = workbook.addWorksheet("Error Rows", {
@@ -407,8 +407,8 @@ export async function generateImportErrorReportXlsx(params: {
   const raw = await workbook.xlsx.writeBuffer();
   return {
     filename: hasStatus
-      ? `indisoftpro-${params.entityType}-issues-report.xlsx`
-      : `indisoftpro-${params.entityType}-error-report.xlsx`,
+      ? `coridawn-${params.entityType}-issues-report.xlsx`
+      : `coridawn-${params.entityType}-error-report.xlsx`,
     buffer: Buffer.from(raw),
   };
 }
@@ -539,11 +539,11 @@ export async function generateMasterTemplateXlsx(
   const slug = entityType.replaceAll("_", "-");
   const filename =
     mode === "prefilled"
-      ? `indisoftpro-${slug}-${depth}-company-data.xlsx`
-      : `indisoftpro-${slug}-${depth}-template.xlsx`;
+      ? `coridawn-${slug}-${depth}-company-data.xlsx`
+      : `coridawn-${slug}-${depth}-template.xlsx`;
 
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "Indisoftpro";
+  workbook.creator = "Coridawn";
   workbook.created = new Date();
 
   // 1. Data Entry worksheet
@@ -554,7 +554,7 @@ export async function generateMasterTemplateXlsx(
   // Row 1: Title Banner
   const totalCols = allHeaders.length;
   const bannerRow = dataSheet.addRow([
-    `Indisoftpro — ${catalog.titleEn} Import (${depth === "advanced" ? "Advanced Mode" : "Basic Mode"}) · Workspace: ${ctx.companyName || "Your Company"}`,
+    `Coridawn — ${catalog.titleEn} Import (${depth === "advanced" ? "Advanced Mode" : "Basic Mode"}) · Workspace: ${ctx.companyName || "Your Company"}`,
   ]);
   bannerRow.height = 28;
   dataSheet.mergeCells(1, 1, 1, totalCols);

@@ -1,4 +1,4 @@
-# Indisoftpro Production Security Architecture & Audit (`Phase 9`)
+# Coridawn Production Security Architecture & Audit (`Phase 9`)
 
 ## 1. Authentication & Cross-App Session Boundary
 
@@ -49,5 +49,5 @@
 - **Money Precision**: Monetary arithmetic uses PostgreSQL `numeric(18,2)` and `decimal.js` (no floating-point math for financial totals or voucher postings).
 - **Double-Entry Kernel**: All accounting postings run strictly through `packages/kernel` inside atomic transactions (`createAndPostVoucher`, `postVoucher`); AI tools remain draft/suggestion-only.
 - **Cashfree Webhook Hardening (`packages/services/src/billing/provider.ts`, `webhook.ts`)**: Verifies HMAC SHA-256 webhook signature (`timestamp + rawBody`) with constant-time `crypto.timingSafeEqual` and rejects stale timestamps outside a 5-minute (`300s`) replay window.
-- **CSV Formula Injection Prevention**: Exported reports and Report Studio CSV downloads sanitize every cell via `sanitizeCsvCell` (`@indisoftpro/ui/components/data-grid`).
+- **CSV Formula Injection Prevention**: Exported reports and Report Studio CSV downloads sanitize every cell via `sanitizeCsvCell` (`@coridawn/ui/components/data-grid`).
 - **Removed Developer API Settings**: Legacy `/settings/developer` routes and sidebar items remain removed (`404`).

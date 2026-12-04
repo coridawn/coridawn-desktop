@@ -6,14 +6,14 @@ import {
   type DuplicateMatchResult,
   type Money,
   type ReportScope,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 import {
   createSql,
   getActiveClockNow,
   recordAuditLogInTx,
   withTenantTx,
   ensureCompanyMasters,
-} from "@indisoftpro/db";
+} from "@coridawn/db";
 
 const pgClient = createSql();
 

@@ -4,17 +4,17 @@ import * as React from "react";
 import type {
   FlowAccount,
   FlowPreview,
-} from "@indisoftpro/services/transactions";
-import type { EntryFlow } from "@indisoftpro/services/transactions/flows";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/services/transactions";
+import type { EntryFlow } from "@coridawn/services/transactions/flows";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
+} from "@coridawn/ui/components/ui/select";
 import {
   Sheet,
   SheetContent,
@@ -23,9 +23,9 @@ import {
   SheetHeader,
   SheetPanel,
   SheetTitle,
-} from "@indisoftpro/ui/components/ui/sheet";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/sheet";
+import { Switch } from "@coridawn/ui/components/ui/switch";
+import { cn } from "@coridawn/ui/lib/utils";
 import { AccentColorPicker } from "./accent-color-picker";
 import { ShopifyInspector } from "./v3/inspector/ShopifyInspector";
 import type { BooksCpcSummary } from "./v3/inspector/BooksTab";

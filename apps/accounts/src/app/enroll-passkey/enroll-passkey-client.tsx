@@ -1,17 +1,17 @@
 "use client";
 
 import * as React from "react";
-import { createWebAuthnPasskeyCredential } from "@indisoftpro/auth/client";
-import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { createWebAuthnPasskeyCredential } from "@coridawn/auth/client";
+import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@indisoftpro/ui/components/ui/card";
-import { KeyIcon } from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/card";
+import { KeyIcon } from "@coridawn/ui/components/ui/icons";
 
 export function EnrollPasskeyClient({ returnTo }: { returnTo: string }) {
   const [pendingAction, setPendingAction] = React.useState<

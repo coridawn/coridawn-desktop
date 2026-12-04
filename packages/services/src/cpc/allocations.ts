@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
-import { createSql, withTenantTx } from "@indisoftpro/db";
-import type { IsoDate, Money, ReportScope } from "@indisoftpro/contracts";
+import { createSql, withTenantTx } from "@coridawn/db";
+import type { IsoDate, Money, ReportScope } from "@coridawn/contracts";
 import { paiseToMoney, splitAmountPaise } from "./split-rounding";
 import {
   assertCpcPermission,

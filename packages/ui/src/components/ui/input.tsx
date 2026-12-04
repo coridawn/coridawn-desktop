@@ -1,7 +1,7 @@
 "use client";
 
 import { Input as InputPrimitive } from "@base-ui/react/input";
-import { Loader2Icon, XIcon } from "@indisoftpro/ui/components/ui/icons";
+import { Loader2Icon, XIcon } from "@coridawn/ui/components/ui/icons";
 import type * as React from "react";
 import {
   controlAriaDataProps,
@@ -12,8 +12,8 @@ import {
   normalizeControlVariant,
   type ControlSize,
   type ControlVariant,
-} from "@indisoftpro/ui/lib/control-styles";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/lib/control-styles";
+import { cn } from "@coridawn/ui/lib/utils";
 
 /**
  * Surface + size for anything that should look like a text field.

@@ -32,7 +32,7 @@ We will reuse and build upon the existing design system components in `packages/
 - **Finance & Inventory Inputs**: `MoneyInput`, `Money`, `QuantityInput`, `Quantity`, `DateField`.
 - **Feedback & Overlays**: `AlertDialog`, `Dialog`, `Sheet`, `Toast`, `Tooltip`.
 - **Navigation & Layout**: `SegmentedControl`, `Tabs` (`TabsList`, `TabsTrigger`, `TabsContent`), `Breadcrumb`.
-- **Icons**: HugeIcons via `@indisoftpro/ui/components/ui/icons` (`Stroke.*` and `Fill.*`).
+- **Icons**: HugeIcons via `@coridawn/ui/components/ui/icons` (`Stroke.*` and `Fill.*`).
 
 _Rule check: No parallel component duplicates will be created. Necessary improvements are made directly in existing components._
 

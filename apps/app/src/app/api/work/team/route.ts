@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getOwnerTeamSummary } from "@indisoftpro/services/work-hub";
+import { getOwnerTeamSummary } from "@coridawn/services/work-hub";
 import { mapWorkHubError, requireWorkTenant, workHubDb } from "../_helpers";
 
 export const dynamic = "force-dynamic";

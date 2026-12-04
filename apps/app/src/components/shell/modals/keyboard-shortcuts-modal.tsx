@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Dialog,
   DialogDescription,
@@ -9,10 +9,10 @@ import {
   DialogHeader,
   DialogPopup,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
-import { Kbd } from "@indisoftpro/ui/components/ui/kbd";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
-import { KeyboardIcon } from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/dialog";
+import { Kbd } from "@coridawn/ui/components/ui/kbd";
+import { Switch } from "@coridawn/ui/components/ui/switch";
+import { KeyboardIcon } from "@coridawn/ui/components/ui/icons";
 import { GO_TO_SHORTCUTS } from "@/config/nav-manifest";
 import { useFavorites } from "../favorites-context";
 

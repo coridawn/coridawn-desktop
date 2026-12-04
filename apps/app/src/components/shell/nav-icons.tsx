@@ -2,7 +2,7 @@ import type * as React from "react";
 import {
   FileTextIcon,
   NAV_ICONS,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import type { NavIconName } from "@/config/nav-manifest";
 
 export type NavIconComponent = React.ComponentType<{

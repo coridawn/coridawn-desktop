@@ -1,7 +1,7 @@
 import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
-import { createSql, recordAuditLogInTx, withTenantTx } from "@indisoftpro/db";
-import type { ReportScope } from "@indisoftpro/contracts";
+import { createSql, recordAuditLogInTx, withTenantTx } from "@coridawn/db";
+import type { ReportScope } from "@coridawn/contracts";
 import { normaliseHeader, parseDelimitedText, type ParsedTable } from "../csv";
 
 const pgClient = createSql();

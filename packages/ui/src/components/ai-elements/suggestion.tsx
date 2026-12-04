@@ -2,12 +2,12 @@
 
 import type { ComponentProps } from "react";
 import { useCallback } from "react";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   ScrollArea,
   ScrollBar,
-} from "@indisoftpro/ui/components/ui/scroll-area";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/scroll-area";
+import { cn } from "@coridawn/ui/lib/utils";
 
 export type SuggestionsProps = ComponentProps<typeof ScrollArea>;
 

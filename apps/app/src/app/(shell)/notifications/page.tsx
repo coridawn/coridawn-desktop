@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { BellIcon, ClockIcon } from "@indisoftpro/ui/components/ui/icons";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { BellIcon, ClockIcon } from "@coridawn/ui/components/ui/icons";
 import { EmptyScene } from "@/components/patterns/empty-scene";
 import { TenantBlocked } from "@/components/patterns/tenant-blocked";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { NotificationsScreen } from "@/modules/automation/notifications-screen";
-import { companyHref } from "@indisoftpro/config/handles";
+import { companyHref } from "@coridawn/config/handles";
 import { resolveTenant } from "@/lib/tenant-context";
 import {
   getNotificationPreferencesAction,

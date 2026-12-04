@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { SceneHeader } from "@/components/shell/scene-header";
-import { FileTextIcon } from "@indisoftpro/ui/components/ui/icons";
-import { EmptyState } from "@indisoftpro/ui/components/patterns/states";
+import { FileTextIcon } from "@coridawn/ui/components/ui/icons";
+import { EmptyState } from "@coridawn/ui/components/patterns/states";
 import { getProcurementMastersAction } from "../../actions";
 import { PurchaseOrderEditor } from "@/modules/procurement/purchase-order-editor";
 

@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { PlusIcon, TrashIcon } from "@indisoftpro/ui/components/ui/icons";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { PlusIcon, TrashIcon } from "@coridawn/ui/components/ui/icons";
 import {
   Table,
   TableBody,
@@ -10,8 +10,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@indisoftpro/ui/components/ui/table";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/table";
+import { cn } from "@coridawn/ui/lib/utils";
 
 export interface InlineTableColumn<T> {
   key: string;
@@ -38,7 +38,7 @@ export interface InlineTableProps<T> {
 
 /**
  * Editable inline line-items / alternate-unit-conversion table built on top of
- * installed @indisoftpro/ui Table primitives. Scrolls safely within its container
+ * installed @coridawn/ui Table primitives. Scrolls safely within its container
  * at mobile widths (390px) and shows an actionable empty state when zero rows exist.
  */
 export function InlineTable<T>({

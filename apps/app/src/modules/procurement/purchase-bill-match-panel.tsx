@@ -12,18 +12,18 @@ import type {
   BillableProcurementSource,
   PurchaseBillProcurementLink,
   ThreeWayMatchEvaluation,
-} from "@indisoftpro/services/procurement";
+} from "@coridawn/services/procurement";
 import {
   evaluateThreeWayMatchAction,
   listBillableProcurementSourcesAction,
 } from "@/app/(shell)/purchases/actions";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Card, CardContent } from "@indisoftpro/ui/components/patterns";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
-import { Money } from "@indisoftpro/ui/components/ui/money";
-import { Quantity } from "@indisoftpro/ui/components/ui/quantity";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Card, CardContent } from "@coridawn/ui/components/patterns";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
+import { Money } from "@coridawn/ui/components/ui/money";
+import { Quantity } from "@coridawn/ui/components/ui/quantity";
 import {
   Table,
   TableBody,
@@ -31,9 +31,9 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@indisoftpro/ui/components/ui/table";
-import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
-import { FileTextIcon } from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/table";
+import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
+import { FileTextIcon } from "@coridawn/ui/components/ui/icons";
 import { ProcurementSourcePickerDialog } from "./procurement-source-picker-dialog";
 
 export interface ImportedProcurementPayload {

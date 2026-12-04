@@ -33,8 +33,8 @@ Manage outward customer tax invoices and sales returns from **Sales** (`/voucher
 
 ## Intra-State vs Inter-State GST Split
 
-- When the customer's state matches your company's registered state, Indisoftpro splits GST into equal **CGST** and **SGST**.
-- When the Place of Supply is a different state or Union Territory, Indisoftpro applies **IGST** at the combined slab rate.
+- When the customer's state matches your company's registered state, Coridawn splits GST into equal **CGST** and **SGST**.
+- When the Place of Supply is a different state or Union Territory, Coridawn applies **IGST** at the combined slab rate.
 
 ## Creating a Credit Note (Sales Return)
 

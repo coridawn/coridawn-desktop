@@ -8,41 +8,41 @@ import { useTable, type ColumnDef } from "@tanstack/react-table";
 import type {
   LedgerRow,
   LedgerVoucherEntryRow,
-} from "@indisoftpro/services/accounts";
+} from "@coridawn/services/accounts";
 import {
   Alert,
   AlertAction,
   AlertDescription,
   AlertTitle,
-} from "@indisoftpro/ui/components/ui/alert";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/ui/alert";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   DataGrid,
   DataGridContainer,
   dataGridFeatures,
   type DataGridFeatures,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+} from "@coridawn/ui/components/reui/data-grid/data-grid";
 import {
   DataGridTable,
   DataGridTableFootRow,
   DataGridTableFootRowCell,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
-import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
+} from "@coridawn/ui/components/reui/data-grid/data-grid-table";
+import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
 import {
   Empty,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "@indisoftpro/ui/components/ui/empty";
-import { FramePanel } from "@indisoftpro/ui/components/ui/frame";
+} from "@coridawn/ui/components/ui/empty";
+import { FramePanel } from "@coridawn/ui/components/ui/frame";
 import {
   ArrowRightIcon,
   BookOpenIcon,
   RefreshCwIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Money } from "@indisoftpro/ui/components/ui/money";
+} from "@coridawn/ui/components/ui/icons";
+import { Money } from "@coridawn/ui/components/ui/money";
 import {
   Sheet,
   SheetDescription,
@@ -50,8 +50,8 @@ import {
   SheetPanel,
   SheetPopup,
   SheetTitle,
-} from "@indisoftpro/ui/components/ui/sheet";
-import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
+} from "@coridawn/ui/components/ui/sheet";
+import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
 import { getLedgerVouchersAction } from "@/app/(shell)/accounts/actions";
 
 export type LedgerDrillTarget = {

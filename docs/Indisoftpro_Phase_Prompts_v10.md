@@ -1,6 +1,6 @@
-# Indisoftpro V10 - Five-Phase Continuation Book
+# Coridawn V10 - Five-Phase Continuation Book
 
-Save as `docs/Indisoftpro_Phase_Prompts_v10.md` beside the v9 book. V10 replaces v9's run order and scope. The v9 phase blocks stay as the detailed spec, looked up by ID (for example V9-4C).
+Save as `docs/Coridawn_Phase_Prompts_v10.md` beside the v9 book. V10 replaces v9's run order and scope. The v9 phase blocks stay as the detailed spec, looked up by ID (for example V9-4C).
 
 ## 0. How to use
 
@@ -49,9 +49,9 @@ Phase handoff file template: what was built (routes, tables, packages), how to r
 ## 3. V10 COMMON HEADER (paste first in every session)
 
 ```text
-INDISOFTPRO V10 COMMON HEADER
-Repo: D:\\indisoftpro-accounting (Windows PowerShell, Docker Desktop).
-Read in this order: AGENTS.md; docs/v10/STATE.md if it exists; docs/Indisoftpro_Phase_Prompts_v10.md (this book); then ONLY the v9 phase blocks named by the sub-step you are on (docs/Indisoftpro_Phase_Prompts_v9_Autonomous_Master_Agent.md).
+CORIDAWN V10 COMMON HEADER
+Repo: D:\\coridawn-accounting (Windows PowerShell, Docker Desktop).
+Read in this order: AGENTS.md; docs/v10/STATE.md if it exists; docs/Coridawn_Phase_Prompts_v10.md (this book); then ONLY the v9 phase blocks named by the sub-step you are on (docs/Coridawn_Phase_Prompts_v9_Autonomous_Master_Agent.md).
 From v9 still binding: the Master-Agent Delivery Contract, Section C constitution E1-E14, data tiers (LOCAL_DOCKER for all tests and destructive work; SUPABASE_DEV only via the guarded runner and namespaced tests; PRODUCTION forbidden), status vocabulary, evidence rules, git safety rules (never reset/clean/force-push, never touch owner files, never push, never deploy, never run production migrations).
 V10 overrides v9 on: phase order, scope, design direction (D3), table engine (D4), deferred list (D5), stop rules.
 RULES
@@ -160,7 +160,7 @@ OWNER INPUTS: Cashfree sandbox keys, plan prices, Vercel and domain setup, a CA/
 
 ```text
 <paste the V10 COMMON HEADER>
-You are resuming Indisoftpro mid-programme. Do not redo finished work and do not ask me to reconstruct state.
+You are resuming Coridawn mid-programme. Do not redo finished work and do not ask me to reconstruct state.
 1. Read docs/v10/STATE.md and docs/v10/handoff/*.md.
 2. Verify it against reality: git status, git branch --show-current, git log -10 --oneline, git worktree list, then the HOW TO VERIFY STATE commands. If STATE.md and the repo disagree, trust the repo, fix STATE.md, and note the difference in docs/v10/agent-run-log.md.
 3. Preserve uncommitted work: inspect it, and if it belongs to the in-progress sub-step, finish or commit it as wip:. Never discard it.

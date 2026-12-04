@@ -1,13 +1,13 @@
 import Decimal from "decimal.js";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
-import type { ReportScope } from "@indisoftpro/contracts";
+import type { ReportScope } from "@coridawn/contracts";
 import {
   createSql,
   recordAuditLogInTx,
   schema,
   withTenantTx,
-} from "@indisoftpro/db";
-import { createAndPostVoucher, type VoucherType } from "@indisoftpro/kernel";
+} from "@coridawn/db";
+import { createAndPostVoucher, type VoucherType } from "@coridawn/kernel";
 import {
   assertCompanyWriteAllowed,
   assertCustomDocumentTypesEntitled,

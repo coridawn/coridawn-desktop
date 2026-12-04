@@ -2,7 +2,7 @@
 
 import type { VariantProps } from "class-variance-authority";
 import * as React from "react";
-import { Badge, type BadgeProps } from "@indisoftpro/ui/components/reui/badge";
+import { Badge, type BadgeProps } from "@coridawn/ui/components/reui/badge";
 import {
   ArrowLeftIcon,
   CheckIcon,
@@ -12,12 +12,12 @@ import {
   SearchIcon,
   SparklesIcon,
   XIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@indisoftpro/ui/components/ui/popover";
+} from "@coridawn/ui/components/ui/popover";
 import {
   renderSelectDot,
   selectIconVisibilityClassName,
@@ -25,8 +25,8 @@ import {
   selectTriggerVariants,
   type SelectDotProp,
   type SelectIconMode,
-} from "@indisoftpro/ui/components/ui/select";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/select";
+import { cn } from "@coridawn/ui/lib/utils";
 
 /* -------------------------------------------------------------------------- */
 /*  Public types                                                               */

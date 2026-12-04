@@ -1,9 +1,9 @@
 "use client";
 
 import { ContextMenu as ContextMenuPrimitive } from "@base-ui/react/context-menu";
-import { ChevronRightIcon } from "@indisoftpro/ui/components/ui/icons";
+import { ChevronRightIcon } from "@coridawn/ui/components/ui/icons";
 import type * as React from "react";
-import { cn } from "@indisoftpro/ui/lib/utils";
+import { cn } from "@coridawn/ui/lib/utils";
 
 export const ContextMenu: typeof ContextMenuPrimitive.Root =
   ContextMenuPrimitive.Root;

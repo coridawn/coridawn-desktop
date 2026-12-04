@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import type {
   RawNavFavoriteRow,
   ResolvedRecordMeta,
-} from "@indisoftpro/services/nav-favorites";
+} from "@coridawn/services/nav-favorites";
 import {
   isEntryStarrable,
   NAV_BY_ID,

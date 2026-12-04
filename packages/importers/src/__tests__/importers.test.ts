@@ -125,7 +125,7 @@ describe("packages/importers", () => {
     expect(res.warnings[0]).toContain("INVALIDGST");
 
     const tpl = getImportTemplateCsv("items");
-    expect(tpl.filename).toBe("indisoftpro-items-template.csv");
+    expect(tpl.filename).toBe("coridawn-items-template.csv");
     const tplParsed = csvImporter.parse({
       content: tpl.csv,
       filename: tpl.filename,

@@ -1,11 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import type { ReportScope } from "@indisoftpro/contracts";
+import type { ReportScope } from "@coridawn/contracts";
 import {
   createSql,
   seedCompanyMasters,
   validateDbTarget,
   withTenantTx,
-} from "@indisoftpro/db";
+} from "@coridawn/db";
 import {
   getPalSuggestion,
   getUserAssistPref,

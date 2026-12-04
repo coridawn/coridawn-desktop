@@ -101,7 +101,7 @@ const STAGES = [
       "turbo",
       "run",
       "test",
-      "--filter=!@indisoftpro/db",
+      "--filter=!@coridawn/db",
       "--concurrency=1",
       ...(noCache ? ["--force"] : []),
     ],
@@ -113,7 +113,7 @@ const STAGES = [
     cmd: "pnpm",
     args: [
       "--filter",
-      "@indisoftpro/db",
+      "@coridawn/db",
       "exec",
       "vitest",
       "run",
@@ -128,7 +128,7 @@ const STAGES = [
     cmd: "pnpm",
     args: [
       "--filter",
-      "@indisoftpro/db",
+      "@coridawn/db",
       "exec",
       "vitest",
       "run",
@@ -157,7 +157,7 @@ const STAGES = [
     cmd: "pnpm",
     args: [
       "--filter",
-      "@indisoftpro/app",
+      "@coridawn/app",
       "exec",
       "playwright",
       "test",
@@ -173,7 +173,7 @@ const STAGES = [
     cmd: "pnpm",
     args: [
       "--filter",
-      "@indisoftpro/app",
+      "@coridawn/app",
       "exec",
       "playwright",
       "test",

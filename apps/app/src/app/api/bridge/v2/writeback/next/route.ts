@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import {
   authenticateBridgeRequest,
   claimNextBridgeWritebackItems,
-} from "@indisoftpro/services/bridge";
+} from "@coridawn/services/bridge";
 import { bridgeDisabledResponse, isBridgeV2Enabled } from "../../_shared";
 
 export const dynamic = "force-dynamic";

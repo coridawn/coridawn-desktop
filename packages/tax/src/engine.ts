@@ -6,7 +6,7 @@ import {
   type TaxEngine,
   type TaxResult,
   type TaxResultLine,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 
 /**
  * A rate is a row the owner picked. The engine never supplies one: it asks for

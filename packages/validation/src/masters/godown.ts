@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { GODOWN_TYPES, GODOWN_TYPE_PRESETS } from "@indisoftpro/contracts";
+import { GODOWN_TYPES, GODOWN_TYPE_PRESETS } from "@coridawn/contracts";
 
 export const godownFormSchema = z.object({
   name: z.string().trim().min(1, "Godown name is required").max(120),

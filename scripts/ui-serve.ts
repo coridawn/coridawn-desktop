@@ -39,8 +39,8 @@ function startApp(filter: string, port: string) {
   children.push(child);
 }
 
-startApp("@indisoftpro/app", APP_PORT);
-startApp("@indisoftpro/accounts", ACCOUNTS_PORT);
+startApp("@coridawn/app", APP_PORT);
+startApp("@coridawn/accounts", ACCOUNTS_PORT);
 
 const server = createServer(async (req, res) => {
   try {
@@ -71,9 +71,9 @@ const server = createServer(async (req, res) => {
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
     res.end(`<!doctype html>
 <html>
-<head><meta charset="utf-8"><title>Indisoftpro QA Sign-In Helper</title></head>
+<head><meta charset="utf-8"><title>Coridawn QA Sign-In Helper</title></head>
 <body style="background:#0a0a0a;color:#f2f2f2;font-family:sans-serif;padding:32px;">
-  <h2>Indisoftpro Fidelity Review — Live QA Server</h2>
+  <h2>Coridawn Fidelity Review — Live QA Server</h2>
   <ul style="line-height:2;margin-top:16px;">
     <li><a style="color:#4cc38a" href="/qa-login?next=${encodeURIComponent(`${APP_URL}/dashboard`)}">One-Click QA Sign-In → Dashboard (${APP_URL}/dashboard)</a></li>
     <li><a style="color:#4cc38a" href="/qa-login?next=${encodeURIComponent(`${APP_URL}/dev/ui`)}">One-Click QA Sign-In → UI Gallery (${APP_URL}/dev/ui)</a></li>

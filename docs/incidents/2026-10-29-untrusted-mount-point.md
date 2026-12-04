@@ -26,6 +26,6 @@ Inherited `PROCESS_MITIGATION_REDIRECTION_TRUST_POLICY` on `powershell.exe` from
 1. Avoid junction points in workspace dependency resolution:
    - Created `scripts/pnpm-preload.cjs` (CommonJS `Module._resolveFilename` interceptor) and `scripts/pnpm-resolver.mjs` (ESM module resolve hook) that redirect all module imports directly to canonical package directories under `node_modules/.pnpm/<name>@<version>/node_modules/<name>`.
    - Updated package `vitest.config.ts` aliases to point to canonical paths.
-   - Replaced junction `node_modules/@indisoftpro/config` with real files so TSConfig resolution by Vite's oxc parser does not traverse junctions.
+   - Replaced junction `node_modules/@coridawn/config` with real files so TSConfig resolution by Vite's oxc parser does not traverse junctions.
 2. Verified: Vitest runs end-to-end; `kernel.test.ts` (3 tests), `migration-parse.test.ts` (26 tests), and `migration-import.test.ts` (9 DB-backed tests) all pass.
 3. Status: RESOLVED.

@@ -14,35 +14,35 @@ import {
   sweepRemindersAction,
 } from "@/app/(shell)/automation/actions";
 import type { VoucherAccountOption } from "@/app/(shell)/vouchers/actions";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   DataGrid,
   DataGridContainer,
   dataGridFeatures,
   type DataGridFeatures,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
-import { DataGridTable } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
-import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
-import { Money } from "@indisoftpro/ui/components/ui/money";
-import { DateText } from "@indisoftpro/ui/components/ui/date-text";
+} from "@coridawn/ui/components/reui/data-grid/data-grid";
+import { DataGridTable } from "@coridawn/ui/components/reui/data-grid/data-grid-table";
+import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Switch } from "@coridawn/ui/components/ui/switch";
+import { Money } from "@coridawn/ui/components/ui/money";
+import { DateText } from "@coridawn/ui/components/ui/date-text";
 import {
   Dialog,
   DialogFooter,
   DialogHeader,
   DialogPopup,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/ui/components/ui/dialog";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Select,
   SelectItem,
   SelectPopup,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
+} from "@coridawn/ui/components/ui/select";
 import {
   CheckCircle2Icon,
   ClockIcon,
@@ -52,10 +52,10 @@ import {
   WarehouseIcon,
   BarChart3Icon,
   ZapIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { SavedViewTabs } from "@indisoftpro/ui/components/patterns/saved-view-tabs";
+} from "@coridawn/ui/components/ui/icons";
+import { SavedViewTabs } from "@coridawn/ui/components/patterns/saved-view-tabs";
 import { EmptyScene } from "@/components/patterns/empty-scene";
-import { DetailSheet } from "@indisoftpro/ui/components/patterns/detail-sheet";
+import { DetailSheet } from "@coridawn/ui/components/patterns/detail-sheet";
 
 type Feedback = { kind: "ok" | "error"; text: string; link?: string };
 

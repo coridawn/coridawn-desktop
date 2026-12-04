@@ -1,9 +1,9 @@
 "use client";
 
 import { Accordion as AccordionPrimitive } from "@base-ui/react/accordion";
-import { ChevronDownIcon } from "@indisoftpro/ui/components/ui/icons";
+import { ChevronDownIcon } from "@coridawn/ui/components/ui/icons";
 import type React from "react";
-import { cn } from "@indisoftpro/ui/lib/utils";
+import { cn } from "@coridawn/ui/lib/utils";
 
 export function Accordion(
   props: AccordionPrimitive.Root.Props,

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { systemClock } from "@indisoftpro/contracts";
-import { computeLivePulse, resolvePeriod } from "@indisoftpro/services";
-import { EyeIcon } from "@indisoftpro/ui/components/ui/icons";
+import { systemClock } from "@coridawn/contracts";
+import { computeLivePulse, resolvePeriod } from "@coridawn/services";
+import { EyeIcon } from "@coridawn/ui/components/ui/icons";
 import { TenantBlocked } from "@/components/patterns/tenant-blocked";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { reportScope, resolveTenant } from "@/lib/tenant-context";

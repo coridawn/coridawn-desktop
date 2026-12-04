@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { validateGstin } from "@indisoftpro/tax";
+import { validateGstin } from "@coridawn/tax";
 import {
   autofillFormDeterministic,
   filterEmptyAndUnlockedFields,

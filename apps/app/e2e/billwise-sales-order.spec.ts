@@ -3,9 +3,9 @@ import { resolve } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { sql } from "drizzle-orm";
-import { createSql, schema, withTenantTx } from "@indisoftpro/db";
-import { createAndPostVoucher } from "@indisoftpro/kernel";
-import { allocateOnPostInTx } from "@indisoftpro/services/billwise";
+import { createSql, schema, withTenantTx } from "@coridawn/db";
+import { createAndPostVoucher } from "@coridawn/kernel";
+import { allocateOnPostInTx } from "@coridawn/services/billwise";
 import {
   assertQaDatabase,
   createCompany,

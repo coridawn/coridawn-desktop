@@ -1,6 +1,6 @@
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import { serializeSignedCookie } from "better-call";
-import { createDb, schema } from "@indisoftpro/db";
+import { createDb, schema } from "@coridawn/db";
 import { auth } from "../auth";
 
 export type QaMembershipRole = "owner" | "accountant" | "staff" | "viewer";

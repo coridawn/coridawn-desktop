@@ -5,15 +5,15 @@ import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from "@indisoftpro/ui/components/ui/collapsible";
+} from "@coridawn/ui/components/ui/collapsible";
 import {
   CheckCircleIcon,
   ChevronRightIcon,
   CircleIcon,
   ListTreeIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Spinner } from "@indisoftpro/ui/components/ui/spinner";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/icons";
+import { Spinner } from "@coridawn/ui/components/ui/spinner";
+import { cn } from "@coridawn/ui/lib/utils";
 
 export function ChainOfThought({
   defaultOpen = true,

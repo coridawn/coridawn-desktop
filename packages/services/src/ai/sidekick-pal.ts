@@ -5,7 +5,7 @@ import {
   getLocalAssistHint,
   isFieldDenylisted,
   redactPiiForAssist,
-} from "@indisoftpro/ai";
+} from "@coridawn/ai";
 import {
   HSN_DIRECTORY,
   type AssistLevel,
@@ -17,8 +17,8 @@ import {
   type ReportScope,
   type UpdateUserAssistPrefInput,
   type UserAssistPrefDto,
-} from "@indisoftpro/contracts";
-import { createSql, schema, withTenantTx } from "@indisoftpro/db";
+} from "@coridawn/contracts";
+import { createSql, schema, withTenantTx } from "@coridawn/db";
 import { checkDuplicatesInTx } from "../duplicates/guard";
 import { createAiConfigStore, indiaCalendarDate } from "./config";
 import { recordMonthlyAiUsage } from "./usage";

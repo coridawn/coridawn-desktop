@@ -1589,7 +1589,7 @@
       "fieldName": "r.batchName",
       "inputComponent": "Input",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/ui/components/ui/alert#AlertAction",
+      "apiRouteOrAction": "@coridawn/ui/components/ui/alert#AlertAction",
       "entityGuess": "bridge"
     },
     {
@@ -1598,7 +1598,7 @@
       "fieldName": "r.expiryDate",
       "inputComponent": "Input",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/ui/components/ui/alert#AlertAction",
+      "apiRouteOrAction": "@coridawn/ui/components/ui/alert#AlertAction",
       "entityGuess": "bridge"
     },
     {
@@ -1607,7 +1607,7 @@
       "fieldName": "r.godownName",
       "inputComponent": "Select",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/ui/components/ui/alert#AlertAction",
+      "apiRouteOrAction": "@coridawn/ui/components/ui/alert#AlertAction",
       "entityGuess": "bridge"
     },
     {
@@ -1616,7 +1616,7 @@
       "fieldName": "r.manufacturingDate",
       "inputComponent": "Input",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/ui/components/ui/alert#AlertAction",
+      "apiRouteOrAction": "@coridawn/ui/components/ui/alert#AlertAction",
       "entityGuess": "bridge"
     },
     {
@@ -1625,7 +1625,7 @@
       "fieldName": "r.quantity",
       "inputComponent": "Input",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/ui/components/ui/alert#AlertAction",
+      "apiRouteOrAction": "@coridawn/ui/components/ui/alert#AlertAction",
       "entityGuess": "bridge"
     },
     {
@@ -1634,7 +1634,7 @@
       "fieldName": "r.rate",
       "inputComponent": "Input",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/ui/components/ui/alert#AlertAction",
+      "apiRouteOrAction": "@coridawn/ui/components/ui/alert#AlertAction",
       "entityGuess": "bridge"
     },
     {
@@ -1643,7 +1643,7 @@
       "fieldName": "sym",
       "inputComponent": "Select",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/ui/components/ui/alert#AlertAction",
+      "apiRouteOrAction": "@coridawn/ui/components/ui/alert#AlertAction",
       "entityGuess": "bridge"
     },
     {
@@ -2560,7 +2560,7 @@
       "formComponent": "OnboardingWizard",
       "fieldName": "address",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/draft | /api/onboarding/import/file | /api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -2569,7 +2569,7 @@
       "formComponent": "OnboardingWizard",
       "fieldName": "bankAccountNumber",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/draft | /api/onboarding/import/file | /api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -2578,7 +2578,7 @@
       "formComponent": "OnboardingWizard",
       "fieldName": "bankIfsc",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/draft | /api/onboarding/import/file | /api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -2587,7 +2587,7 @@
       "formComponent": "OnboardingWizard",
       "fieldName": "bankName",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/draft | /api/onboarding/import/file | /api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -2596,7 +2596,7 @@
       "formComponent": "OnboardingWizard",
       "fieldName": "businessConstitution",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/draft | /api/onboarding/import/file | /api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -2605,7 +2605,7 @@
       "formComponent": "OnboardingWizard",
       "fieldName": "city",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/draft | /api/onboarding/import/file | /api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -2614,7 +2614,7 @@
       "formComponent": "OnboardingWizard",
       "fieldName": "constitutionOther",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/draft | /api/onboarding/import/file | /api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -2623,7 +2623,7 @@
       "formComponent": "OnboardingWizard",
       "fieldName": "defaultInvoicePrefix",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/draft | /api/onboarding/import/file | /api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -2632,7 +2632,7 @@
       "formComponent": "OnboardingWizard",
       "fieldName": "email",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/draft | /api/onboarding/import/file | /api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -2641,7 +2641,7 @@
       "formComponent": "OnboardingWizard",
       "fieldName": "enableGodowns",
       "inputComponent": "Switch",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/draft | /api/onboarding/import/file | /api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -2650,7 +2650,7 @@
       "formComponent": "OnboardingWizard",
       "fieldName": "fyStart",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/draft | /api/onboarding/import/file | /api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -2659,7 +2659,7 @@
       "formComponent": "OnboardingWizard",
       "fieldName": "gstin",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/draft | /api/onboarding/import/file | /api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -2668,7 +2668,7 @@
       "formComponent": "OnboardingWizard",
       "fieldName": "gstRegistrationType",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/draft | /api/onboarding/import/file | /api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -2677,7 +2677,7 @@
       "formComponent": "OnboardingWizard",
       "fieldName": "gstType",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/draft | /api/onboarding/import/file | /api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -2686,7 +2686,7 @@
       "formComponent": "OnboardingWizard",
       "fieldName": "handle",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/draft | /api/onboarding/import/file | /api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -2695,7 +2695,7 @@
       "formComponent": "OnboardingWizard",
       "fieldName": "legalName",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/draft | /api/onboarding/import/file | /api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -2704,7 +2704,7 @@
       "formComponent": "OnboardingWizard",
       "fieldName": "openingBankBalance",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/draft | /api/onboarding/import/file | /api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -2713,7 +2713,7 @@
       "formComponent": "OnboardingWizard",
       "fieldName": "openingCashBalance",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/draft | /api/onboarding/import/file | /api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -2722,7 +2722,7 @@
       "formComponent": "OnboardingWizard",
       "fieldName": "phone",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/draft | /api/onboarding/import/file | /api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -2731,7 +2731,7 @@
       "formComponent": "OnboardingWizard",
       "fieldName": "pincode",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/draft | /api/onboarding/import/file | /api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -2740,7 +2740,7 @@
       "formComponent": "OnboardingWizard",
       "fieldName": "stateCode",
       "inputComponent": "OnboardingStateCombobox",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/draft | /api/onboarding/import/file | /api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -2749,7 +2749,7 @@
       "formComponent": "OnboardingWizard",
       "fieldName": "tradeName",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/draft | /api/onboarding/import/file | /api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -2758,7 +2758,7 @@
       "formComponent": "OnboardingWizard",
       "fieldName": "UNRESOLVED",
       "inputComponent": "Switch",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/draft | /api/onboarding/import/file | /api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -2767,7 +2767,7 @@
       "formComponent": "OnboardingWizard",
       "fieldName": "UNRESOLVED",
       "inputComponent": "FileUpload",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/draft | /api/onboarding/import/file | /api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -2776,7 +2776,7 @@
       "formComponent": "OnboardingWizard",
       "fieldName": "upiId",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/draft | /api/onboarding/import/file | /api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -2812,7 +2812,7 @@
       "formComponent": "StepReview",
       "fieldName": "address",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "company_profile"
     },
@@ -2821,7 +2821,7 @@
       "formComponent": "StepReview",
       "fieldName": "booksBeginDate",
       "inputComponent": "DateField",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "company_profile"
     },
@@ -2830,7 +2830,7 @@
       "formComponent": "StepReview",
       "fieldName": "businessType",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "company_profile"
     },
@@ -2839,7 +2839,7 @@
       "formComponent": "StepReview",
       "fieldName": "email",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "company_profile"
     },
@@ -2848,7 +2848,7 @@
       "formComponent": "StepReview",
       "fieldName": "fyStart",
       "inputComponent": "DateField",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "company_profile"
     },
@@ -2857,7 +2857,7 @@
       "formComponent": "StepReview",
       "fieldName": "gstin",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "company_profile"
     },
@@ -2866,7 +2866,7 @@
       "formComponent": "StepReview",
       "fieldName": "legalName",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "company_profile"
     },
@@ -2875,7 +2875,7 @@
       "formComponent": "StepReview",
       "fieldName": "pan",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "company_profile"
     },
@@ -2884,7 +2884,7 @@
       "formComponent": "StepReview",
       "fieldName": "phone",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "company_profile"
     },
@@ -2893,7 +2893,7 @@
       "formComponent": "StepReview",
       "fieldName": "tradeName",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "company_profile"
     },
@@ -2956,7 +2956,7 @@
       "formComponent": "DualPathOnboardingWizard",
       "fieldName": "address",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -2965,7 +2965,7 @@
       "formComponent": "DualPathOnboardingWizard",
       "fieldName": "bankAccountNumber",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -2974,7 +2974,7 @@
       "formComponent": "DualPathOnboardingWizard",
       "fieldName": "bankIfsc",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -2992,7 +2992,7 @@
       "formComponent": "DualPathOnboardingWizard",
       "fieldName": "bankName",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -3001,7 +3001,7 @@
       "formComponent": "DualPathOnboardingWizard",
       "fieldName": "booksBeginDate",
       "inputComponent": "DateField",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -3019,7 +3019,7 @@
       "formComponent": "DualPathOnboardingWizard",
       "fieldName": "bridgeHost",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -3028,7 +3028,7 @@
       "formComponent": "DualPathOnboardingWizard",
       "fieldName": "bridgePort",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -3037,7 +3037,7 @@
       "formComponent": "DualPathOnboardingWizard",
       "fieldName": "bridgeSystem",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -3046,7 +3046,7 @@
       "formComponent": "DualPathOnboardingWizard",
       "fieldName": "businessType",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -3055,7 +3055,7 @@
       "formComponent": "DualPathOnboardingWizard",
       "fieldName": "constitution",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -3064,7 +3064,7 @@
       "formComponent": "DualPathOnboardingWizard",
       "fieldName": "constitutionOther",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -3073,7 +3073,7 @@
       "formComponent": "DualPathOnboardingWizard",
       "fieldName": "defaultInvoicePrefix",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -3091,7 +3091,7 @@
       "formComponent": "DualPathOnboardingWizard",
       "fieldName": "email",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -3109,7 +3109,7 @@
       "formComponent": "DualPathOnboardingWizard",
       "fieldName": "enableGodowns",
       "inputComponent": "Switch",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -3118,7 +3118,7 @@
       "formComponent": "DualPathOnboardingWizard",
       "fieldName": "fromDate",
       "inputComponent": "DateField",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -3127,7 +3127,7 @@
       "formComponent": "DualPathOnboardingWizard",
       "fieldName": "fyStart",
       "inputComponent": "DateField",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -3145,7 +3145,7 @@
       "formComponent": "DualPathOnboardingWizard",
       "fieldName": "gstin",
       "inputComponent": "GstinField",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -3154,7 +3154,7 @@
       "formComponent": "DualPathOnboardingWizard",
       "fieldName": "gstin",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -3181,7 +3181,7 @@
       "formComponent": "DualPathOnboardingWizard",
       "fieldName": "gstStatus",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -3190,7 +3190,7 @@
       "formComponent": "DualPathOnboardingWizard",
       "fieldName": "legalName",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -3208,7 +3208,7 @@
       "formComponent": "DualPathOnboardingWizard",
       "fieldName": "openingBankBalance",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -3226,7 +3226,7 @@
       "formComponent": "DualPathOnboardingWizard",
       "fieldName": "openingCashBalance",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -3244,7 +3244,7 @@
       "formComponent": "DualPathOnboardingWizard",
       "fieldName": "pan",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -3262,7 +3262,7 @@
       "formComponent": "DualPathOnboardingWizard",
       "fieldName": "phone",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -3271,7 +3271,7 @@
       "formComponent": "DualPathOnboardingWizard",
       "fieldName": "pincode",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -3289,7 +3289,7 @@
       "formComponent": "DualPathOnboardingWizard",
       "fieldName": "selectedBridgeCompany",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -3298,7 +3298,7 @@
       "formComponent": "DualPathOnboardingWizard",
       "fieldName": "stateCode",
       "inputComponent": "IndianStateCombobox",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -3316,7 +3316,7 @@
       "formComponent": "DualPathOnboardingWizard",
       "fieldName": "toDate",
       "inputComponent": "DateField",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -3325,7 +3325,7 @@
       "formComponent": "DualPathOnboardingWizard",
       "fieldName": "tradeName",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -3343,7 +3343,7 @@
       "formComponent": "DualPathOnboardingWizard",
       "fieldName": "UNRESOLVED",
       "inputComponent": "FileUpload",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -3352,7 +3352,7 @@
       "formComponent": "DualPathOnboardingWizard",
       "fieldName": "UNRESOLVED",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -3361,7 +3361,7 @@
       "formComponent": "DualPathOnboardingWizard",
       "fieldName": "UNRESOLVED",
       "inputComponent": "IndianStateCombobox",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -3370,7 +3370,7 @@
       "formComponent": "DualPathOnboardingWizard",
       "fieldName": "upiId",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/onboarding/finish",
       "entityGuess": "company_profile"
     },
@@ -3379,7 +3379,7 @@
       "formComponent": "ProfileSettingsPanel",
       "fieldName": "address",
       "inputComponent": "Textarea",
-      "zodSchemaRef": "@indisoftpro/validation#validateSettingsCandidate",
+      "zodSchemaRef": "@coridawn/validation#validateSettingsCandidate",
       "apiRouteOrAction": "@/app/(shell)/settings/[[...section]]/actions#lookupCompanyGstinAction | @/app/(shell)/settings/[[...section]]/actions#updateBusinessProfileAction",
       "entityGuess": "company_profile"
     },
@@ -3388,7 +3388,7 @@
       "formComponent": "TeamSettingsPanel",
       "fieldName": "approvalThreshold",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation#validateSettingsCandidate",
+      "zodSchemaRef": "@coridawn/validation#validateSettingsCandidate",
       "apiRouteOrAction": "/api/invitations | @/app/(shell)/settings/[[...section]]/actions#updateMemberRoleAction | @/app/(shell)/settings/[[...section]]/actions#saveSecurityPolicyAction",
       "entityGuess": "company_profile"
     },
@@ -3397,7 +3397,7 @@
       "formComponent": "ProfileSettingsPanel",
       "fieldName": "businessType",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/validation#validateSettingsCandidate",
+      "zodSchemaRef": "@coridawn/validation#validateSettingsCandidate",
       "apiRouteOrAction": "@/app/(shell)/settings/[[...section]]/actions#lookupCompanyGstinAction | @/app/(shell)/settings/[[...section]]/actions#updateBusinessProfileAction",
       "entityGuess": "company_profile"
     },
@@ -3406,7 +3406,7 @@
       "formComponent": "ProfileSettingsPanel",
       "fieldName": "city",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation#validateSettingsCandidate",
+      "zodSchemaRef": "@coridawn/validation#validateSettingsCandidate",
       "apiRouteOrAction": "@/app/(shell)/settings/[[...section]]/actions#lookupCompanyGstinAction | @/app/(shell)/settings/[[...section]]/actions#updateBusinessProfileAction",
       "entityGuess": "company_profile"
     },
@@ -3415,7 +3415,7 @@
       "formComponent": "BackupSettingsPanel",
       "fieldName": "confirmName",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation#validateSettingsCandidate",
+      "zodSchemaRef": "@coridawn/validation#validateSettingsCandidate",
       "apiRouteOrAction": "@/app/(shell)/settings/[[...section]]/actions#exportCompanyDataBundleAction | @/app/(shell)/settings/[[...section]]/actions#saveCustomDomainAction | @/app/(shell)/settings/[[...section]]/actions#verifyCustomDomainDnsAction",
       "entityGuess": "company_profile"
     },
@@ -3424,7 +3424,7 @@
       "formComponent": "ProfileSettingsPanel",
       "fieldName": "constitutionOther",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation#validateSettingsCandidate",
+      "zodSchemaRef": "@coridawn/validation#validateSettingsCandidate",
       "apiRouteOrAction": "@/app/(shell)/settings/[[...section]]/actions#lookupCompanyGstinAction | @/app/(shell)/settings/[[...section]]/actions#updateBusinessProfileAction",
       "entityGuess": "company_profile"
     },
@@ -3433,7 +3433,7 @@
       "formComponent": "BackupSettingsPanel",
       "fieldName": "customDomain",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation#validateSettingsCandidate",
+      "zodSchemaRef": "@coridawn/validation#validateSettingsCandidate",
       "apiRouteOrAction": "@/app/(shell)/settings/[[...section]]/actions#exportCompanyDataBundleAction | @/app/(shell)/settings/[[...section]]/actions#saveCustomDomainAction | @/app/(shell)/settings/[[...section]]/actions#verifyCustomDomainDnsAction",
       "entityGuess": "company_profile"
     },
@@ -3442,7 +3442,7 @@
       "formComponent": "TemplateSettingsPanel",
       "fieldName": "defaultTerms",
       "inputComponent": "Textarea",
-      "zodSchemaRef": "@indisoftpro/validation#validateSettingsCandidate",
+      "zodSchemaRef": "@coridawn/validation#validateSettingsCandidate",
       "apiRouteOrAction": "@/app/(shell)/settings/[[...section]]/actions#updateTemplateSettingsAction",
       "entityGuess": "company_profile"
     },
@@ -3451,7 +3451,7 @@
       "formComponent": "BackupSettingsPanel",
       "fieldName": "deleteReason",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation#validateSettingsCandidate",
+      "zodSchemaRef": "@coridawn/validation#validateSettingsCandidate",
       "apiRouteOrAction": "@/app/(shell)/settings/[[...section]]/actions#exportCompanyDataBundleAction | @/app/(shell)/settings/[[...section]]/actions#saveCustomDomainAction | @/app/(shell)/settings/[[...section]]/actions#verifyCustomDomainDnsAction",
       "entityGuess": "company_profile"
     },
@@ -3460,7 +3460,7 @@
       "formComponent": "TemplateSettingsPanel",
       "fieldName": "documentTitle",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation#validateSettingsCandidate",
+      "zodSchemaRef": "@coridawn/validation#validateSettingsCandidate",
       "apiRouteOrAction": "@/app/(shell)/settings/[[...section]]/actions#updateTemplateSettingsAction",
       "entityGuess": "company_profile"
     },
@@ -3469,7 +3469,7 @@
       "formComponent": "ProfileSettingsPanel",
       "fieldName": "email",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation#validateSettingsCandidate",
+      "zodSchemaRef": "@coridawn/validation#validateSettingsCandidate",
       "apiRouteOrAction": "@/app/(shell)/settings/[[...section]]/actions#lookupCompanyGstinAction | @/app/(shell)/settings/[[...section]]/actions#updateBusinessProfileAction",
       "entityGuess": "company_profile"
     },
@@ -3478,7 +3478,7 @@
       "formComponent": "ProcurementSettingsPanel",
       "fieldName": "grnAccrualEnabled",
       "inputComponent": "Switch",
-      "zodSchemaRef": "@indisoftpro/validation#validateSettingsCandidate",
+      "zodSchemaRef": "@coridawn/validation#validateSettingsCandidate",
       "apiRouteOrAction": "@/app/(shell)/purchases/actions#updateProcurementSettingsAction",
       "entityGuess": "company_profile"
     },
@@ -3487,7 +3487,7 @@
       "formComponent": "ProfileSettingsPanel",
       "fieldName": "gstin",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation#validateSettingsCandidate",
+      "zodSchemaRef": "@coridawn/validation#validateSettingsCandidate",
       "apiRouteOrAction": "@/app/(shell)/settings/[[...section]]/actions#lookupCompanyGstinAction | @/app/(shell)/settings/[[...section]]/actions#updateBusinessProfileAction",
       "entityGuess": "company_profile"
     },
@@ -3496,7 +3496,7 @@
       "formComponent": "ProfileSettingsPanel",
       "fieldName": "gstRegistrationType",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/validation#validateSettingsCandidate",
+      "zodSchemaRef": "@coridawn/validation#validateSettingsCandidate",
       "apiRouteOrAction": "@/app/(shell)/settings/[[...section]]/actions#lookupCompanyGstinAction | @/app/(shell)/settings/[[...section]]/actions#updateBusinessProfileAction",
       "entityGuess": "company_profile"
     },
@@ -3505,7 +3505,7 @@
       "formComponent": "TeamSettingsPanel",
       "fieldName": "inviteEmail",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation#validateSettingsCandidate",
+      "zodSchemaRef": "@coridawn/validation#validateSettingsCandidate",
       "apiRouteOrAction": "/api/invitations | @/app/(shell)/settings/[[...section]]/actions#updateMemberRoleAction | @/app/(shell)/settings/[[...section]]/actions#saveSecurityPolicyAction",
       "entityGuess": "company_profile"
     },
@@ -3514,7 +3514,7 @@
       "formComponent": "TeamSettingsPanel",
       "fieldName": "inviteRole",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/validation#validateSettingsCandidate",
+      "zodSchemaRef": "@coridawn/validation#validateSettingsCandidate",
       "apiRouteOrAction": "/api/invitations | @/app/(shell)/settings/[[...section]]/actions#updateMemberRoleAction | @/app/(shell)/settings/[[...section]]/actions#saveSecurityPolicyAction",
       "entityGuess": "company_profile"
     },
@@ -3523,7 +3523,7 @@
       "formComponent": "ProfileSettingsPanel",
       "fieldName": "legalName",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation#validateSettingsCandidate",
+      "zodSchemaRef": "@coridawn/validation#validateSettingsCandidate",
       "apiRouteOrAction": "@/app/(shell)/settings/[[...section]]/actions#lookupCompanyGstinAction | @/app/(shell)/settings/[[...section]]/actions#updateBusinessProfileAction",
       "entityGuess": "company_profile"
     },
@@ -3532,7 +3532,7 @@
       "formComponent": "TeamSettingsPanel",
       "fieldName": "makerCheckerEnabled",
       "inputComponent": "Switch",
-      "zodSchemaRef": "@indisoftpro/validation#validateSettingsCandidate",
+      "zodSchemaRef": "@coridawn/validation#validateSettingsCandidate",
       "apiRouteOrAction": "/api/invitations | @/app/(shell)/settings/[[...section]]/actions#updateMemberRoleAction | @/app/(shell)/settings/[[...section]]/actions#saveSecurityPolicyAction",
       "entityGuess": "company_profile"
     },
@@ -3541,7 +3541,7 @@
       "formComponent": "ProfileSettingsPanel",
       "fieldName": "multiGodownEnabled",
       "inputComponent": "Switch",
-      "zodSchemaRef": "@indisoftpro/validation#validateSettingsCandidate",
+      "zodSchemaRef": "@coridawn/validation#validateSettingsCandidate",
       "apiRouteOrAction": "@/app/(shell)/settings/[[...section]]/actions#lookupCompanyGstinAction | @/app/(shell)/settings/[[...section]]/actions#updateBusinessProfileAction",
       "entityGuess": "company_profile"
     },
@@ -3550,7 +3550,7 @@
       "formComponent": "ProfileSettingsPanel",
       "fieldName": "numberFormat",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/validation#validateSettingsCandidate",
+      "zodSchemaRef": "@coridawn/validation#validateSettingsCandidate",
       "apiRouteOrAction": "@/app/(shell)/settings/[[...section]]/actions#lookupCompanyGstinAction | @/app/(shell)/settings/[[...section]]/actions#updateBusinessProfileAction",
       "entityGuess": "company_profile"
     },
@@ -3559,7 +3559,7 @@
       "formComponent": "NumberingSettingsPanel",
       "fieldName": "paymentPrefix",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation#validateSettingsCandidate",
+      "zodSchemaRef": "@coridawn/validation#validateSettingsCandidate",
       "apiRouteOrAction": "@/app/(shell)/settings/[[...section]]/actions#updateNumberingRulesAction",
       "entityGuess": "company_profile"
     },
@@ -3568,7 +3568,7 @@
       "formComponent": "ProfileSettingsPanel",
       "fieldName": "phone",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation#validateSettingsCandidate",
+      "zodSchemaRef": "@coridawn/validation#validateSettingsCandidate",
       "apiRouteOrAction": "@/app/(shell)/settings/[[...section]]/actions#lookupCompanyGstinAction | @/app/(shell)/settings/[[...section]]/actions#updateBusinessProfileAction",
       "entityGuess": "company_profile"
     },
@@ -3577,7 +3577,7 @@
       "formComponent": "ProfileSettingsPanel",
       "fieldName": "pincode",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation#validateSettingsCandidate",
+      "zodSchemaRef": "@coridawn/validation#validateSettingsCandidate",
       "apiRouteOrAction": "@/app/(shell)/settings/[[...section]]/actions#lookupCompanyGstinAction | @/app/(shell)/settings/[[...section]]/actions#updateBusinessProfileAction",
       "entityGuess": "company_profile"
     },
@@ -3586,7 +3586,7 @@
       "formComponent": "ProcurementSettingsPanel",
       "fieldName": "poApprovalEnabled",
       "inputComponent": "Switch",
-      "zodSchemaRef": "@indisoftpro/validation#validateSettingsCandidate",
+      "zodSchemaRef": "@coridawn/validation#validateSettingsCandidate",
       "apiRouteOrAction": "@/app/(shell)/purchases/actions#updateProcurementSettingsAction",
       "entityGuess": "company_profile"
     },
@@ -3595,7 +3595,7 @@
       "formComponent": "ProcurementSettingsPanel",
       "fieldName": "poApprovalThreshold",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation#validateSettingsCandidate",
+      "zodSchemaRef": "@coridawn/validation#validateSettingsCandidate",
       "apiRouteOrAction": "@/app/(shell)/purchases/actions#updateProcurementSettingsAction",
       "entityGuess": "company_profile"
     },
@@ -3604,7 +3604,7 @@
       "formComponent": "NumberingSettingsPanel",
       "fieldName": "purchasePrefix",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation#validateSettingsCandidate",
+      "zodSchemaRef": "@coridawn/validation#validateSettingsCandidate",
       "apiRouteOrAction": "@/app/(shell)/settings/[[...section]]/actions#updateNumberingRulesAction",
       "entityGuess": "company_profile"
     },
@@ -3613,7 +3613,7 @@
       "formComponent": "ProcurementSettingsPanel",
       "fieldName": "qtyTol",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation#validateSettingsCandidate",
+      "zodSchemaRef": "@coridawn/validation#validateSettingsCandidate",
       "apiRouteOrAction": "@/app/(shell)/purchases/actions#updateProcurementSettingsAction",
       "entityGuess": "company_profile"
     },
@@ -3622,7 +3622,7 @@
       "formComponent": "ProcurementSettingsPanel",
       "fieldName": "rateTol",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation#validateSettingsCandidate",
+      "zodSchemaRef": "@coridawn/validation#validateSettingsCandidate",
       "apiRouteOrAction": "@/app/(shell)/purchases/actions#updateProcurementSettingsAction",
       "entityGuess": "company_profile"
     },
@@ -3631,7 +3631,7 @@
       "formComponent": "NumberingSettingsPanel",
       "fieldName": "receiptPrefix",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation#validateSettingsCandidate",
+      "zodSchemaRef": "@coridawn/validation#validateSettingsCandidate",
       "apiRouteOrAction": "@/app/(shell)/settings/[[...section]]/actions#updateNumberingRulesAction",
       "entityGuess": "company_profile"
     },
@@ -3640,7 +3640,7 @@
       "formComponent": "ProfileSettingsPanel",
       "fieldName": "role",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation#validateSettingsCandidate",
+      "zodSchemaRef": "@coridawn/validation#validateSettingsCandidate",
       "apiRouteOrAction": "@/app/(shell)/settings/[[...section]]/actions#lookupCompanyGstinAction | @/app/(shell)/settings/[[...section]]/actions#updateBusinessProfileAction",
       "entityGuess": "company_profile"
     },
@@ -3649,7 +3649,7 @@
       "formComponent": "NumberingSettingsPanel",
       "fieldName": "salesPrefix",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation#validateSettingsCandidate",
+      "zodSchemaRef": "@coridawn/validation#validateSettingsCandidate",
       "apiRouteOrAction": "@/app/(shell)/settings/[[...section]]/actions#updateNumberingRulesAction",
       "entityGuess": "company_profile"
     },
@@ -3658,7 +3658,7 @@
       "formComponent": "TemplateSettingsPanel",
       "fieldName": "showBankDetails",
       "inputComponent": "Switch",
-      "zodSchemaRef": "@indisoftpro/validation#validateSettingsCandidate",
+      "zodSchemaRef": "@coridawn/validation#validateSettingsCandidate",
       "apiRouteOrAction": "@/app/(shell)/settings/[[...section]]/actions#updateTemplateSettingsAction",
       "entityGuess": "company_profile"
     },
@@ -3667,7 +3667,7 @@
       "formComponent": "TemplateSettingsPanel",
       "fieldName": "showPaymentQr",
       "inputComponent": "Switch",
-      "zodSchemaRef": "@indisoftpro/validation#validateSettingsCandidate",
+      "zodSchemaRef": "@coridawn/validation#validateSettingsCandidate",
       "apiRouteOrAction": "@/app/(shell)/settings/[[...section]]/actions#updateTemplateSettingsAction",
       "entityGuess": "company_profile"
     },
@@ -3676,7 +3676,7 @@
       "formComponent": "ProfileSettingsPanel",
       "fieldName": "tradeName",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation#validateSettingsCandidate",
+      "zodSchemaRef": "@coridawn/validation#validateSettingsCandidate",
       "apiRouteOrAction": "@/app/(shell)/settings/[[...section]]/actions#lookupCompanyGstinAction | @/app/(shell)/settings/[[...section]]/actions#updateBusinessProfileAction",
       "entityGuess": "company_profile"
     },
@@ -3685,7 +3685,7 @@
       "formComponent": "TeamSettingsPanel",
       "fieldName": "UNRESOLVED",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/validation#validateSettingsCandidate",
+      "zodSchemaRef": "@coridawn/validation#validateSettingsCandidate",
       "apiRouteOrAction": "/api/invitations | @/app/(shell)/settings/[[...section]]/actions#updateMemberRoleAction | @/app/(shell)/settings/[[...section]]/actions#saveSecurityPolicyAction",
       "entityGuess": "company_profile"
     },
@@ -3694,7 +3694,7 @@
       "formComponent": "CopyReadonlyField",
       "fieldName": "value",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation#validateSettingsCandidate",
+      "zodSchemaRef": "@coridawn/validation#validateSettingsCandidate",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "company_profile"
     },
@@ -4127,7 +4127,7 @@
       "fieldName": "lineAllocs\n                                    .filter((a) => a.costCentreId)\n                                    .map",
       "inputComponent": "AllocationEditorPopover",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions/flows#resolveEntryFlow | @indisoftpro/services/transactions/document-viewmodel#buildVoucherDocumentViewModel | ../actions#reverseVoucherAction",
+      "apiRouteOrAction": "@coridawn/services/transactions/flows#resolveEntryFlow | @coridawn/services/transactions/document-viewmodel#buildVoucherDocumentViewModel | ../actions#reverseVoucherAction",
       "entityGuess": "cpc_split"
     },
     {
@@ -4397,7 +4397,7 @@
       "fieldName": "costCentreAllocations",
       "inputComponent": "AllocationEditorPopover",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#FlowAccount",
+      "apiRouteOrAction": "@coridawn/services/transactions#FlowAccount",
       "entityGuess": "cpc_split"
     },
     {
@@ -4414,8 +4414,8 @@
       "formComponent": "EntryFlowForm",
       "fieldName": "defaultCostCentreId",
       "inputComponent": "CostCentrePicker",
-      "zodSchemaRef": "@indisoftpro/kernel/client#validateGstVoucherNumber",
-      "apiRouteOrAction": "@indisoftpro/services/transactions/flows#resolveDefaultFlowLedger | @indisoftpro/services/transactions/flows#emptyLine | @indisoftpro/services/transactions/flows#isBlankFlowLine",
+      "zodSchemaRef": "@coridawn/kernel/client#validateGstVoucherNumber",
+      "apiRouteOrAction": "@coridawn/services/transactions/flows#resolveDefaultFlowLedger | @coridawn/services/transactions/flows#emptyLine | @coridawn/services/transactions/flows#isBlankFlowLine",
       "entityGuess": "cpc_split"
     },
     {
@@ -4423,7 +4423,7 @@
       "formComponent": "GodownForm",
       "fieldName": "address",
       "inputComponent": "Textarea",
-      "zodSchemaRef": "@indisoftpro/validation/masters#defaultGodownValues",
+      "zodSchemaRef": "@coridawn/validation/masters#defaultGodownValues",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "godown"
     },
@@ -4432,7 +4432,7 @@
       "formComponent": "GodownForm",
       "fieldName": "allowDirectStock",
       "inputComponent": "Switch",
-      "zodSchemaRef": "@indisoftpro/validation/masters#defaultGodownValues",
+      "zodSchemaRef": "@coridawn/validation/masters#defaultGodownValues",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "godown"
     },
@@ -4441,7 +4441,7 @@
       "formComponent": "GodownForm",
       "fieldName": "branchGstin",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation/masters#defaultGodownValues",
+      "zodSchemaRef": "@coridawn/validation/masters#defaultGodownValues",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "godown"
     },
@@ -4450,7 +4450,7 @@
       "formComponent": "GodownForm",
       "fieldName": "city",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation/masters#defaultGodownValues",
+      "zodSchemaRef": "@coridawn/validation/masters#defaultGodownValues",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "godown"
     },
@@ -4459,7 +4459,7 @@
       "formComponent": "GodownForm",
       "fieldName": "code",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation/masters#defaultGodownValues",
+      "zodSchemaRef": "@coridawn/validation/masters#defaultGodownValues",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "godown"
     },
@@ -4468,7 +4468,7 @@
       "formComponent": "GodownForm",
       "fieldName": "contactPhone",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation/masters#defaultGodownValues",
+      "zodSchemaRef": "@coridawn/validation/masters#defaultGodownValues",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "godown"
     },
@@ -4477,7 +4477,7 @@
       "formComponent": "GodownForm",
       "fieldName": "includeInAvailableStock",
       "inputComponent": "Switch",
-      "zodSchemaRef": "@indisoftpro/validation/masters#defaultGodownValues",
+      "zodSchemaRef": "@coridawn/validation/masters#defaultGodownValues",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "godown"
     },
@@ -4486,7 +4486,7 @@
       "formComponent": "GodownForm",
       "fieldName": "includeInStockReports",
       "inputComponent": "Switch",
-      "zodSchemaRef": "@indisoftpro/validation/masters#defaultGodownValues",
+      "zodSchemaRef": "@coridawn/validation/masters#defaultGodownValues",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "godown"
     },
@@ -4495,7 +4495,7 @@
       "formComponent": "GodownForm",
       "fieldName": "isActive",
       "inputComponent": "Switch",
-      "zodSchemaRef": "@indisoftpro/validation/masters#defaultGodownValues",
+      "zodSchemaRef": "@coridawn/validation/masters#defaultGodownValues",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "godown"
     },
@@ -4504,7 +4504,7 @@
       "formComponent": "GodownForm",
       "fieldName": "isDefault",
       "inputComponent": "Switch",
-      "zodSchemaRef": "@indisoftpro/validation/masters#defaultGodownValues",
+      "zodSchemaRef": "@coridawn/validation/masters#defaultGodownValues",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "godown"
     },
@@ -4513,7 +4513,7 @@
       "formComponent": "GodownForm",
       "fieldName": "managerName",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation/masters#defaultGodownValues",
+      "zodSchemaRef": "@coridawn/validation/masters#defaultGodownValues",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "godown"
     },
@@ -4522,7 +4522,7 @@
       "formComponent": "GodownForm",
       "fieldName": "name",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation/masters#defaultGodownValues",
+      "zodSchemaRef": "@coridawn/validation/masters#defaultGodownValues",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "godown"
     },
@@ -4531,7 +4531,7 @@
       "formComponent": "GodownForm",
       "fieldName": "parentId",
       "inputComponent": "HierarchicalCombobox",
-      "zodSchemaRef": "@indisoftpro/validation/masters#defaultGodownValues",
+      "zodSchemaRef": "@coridawn/validation/masters#defaultGodownValues",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "godown"
     },
@@ -4540,7 +4540,7 @@
       "formComponent": "GodownForm",
       "fieldName": "pincode",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation/masters#defaultGodownValues",
+      "zodSchemaRef": "@coridawn/validation/masters#defaultGodownValues",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "godown"
     },
@@ -4549,7 +4549,7 @@
       "formComponent": "GodownForm",
       "fieldName": "rollupToParentReports",
       "inputComponent": "Switch",
-      "zodSchemaRef": "@indisoftpro/validation/masters#defaultGodownValues",
+      "zodSchemaRef": "@coridawn/validation/masters#defaultGodownValues",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "godown"
     },
@@ -4558,7 +4558,7 @@
       "formComponent": "GodownForm",
       "fieldName": "selectedType",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/validation/masters#defaultGodownValues",
+      "zodSchemaRef": "@coridawn/validation/masters#defaultGodownValues",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "godown"
     },
@@ -4567,7 +4567,7 @@
       "formComponent": "GodownForm",
       "fieldName": "stateCode",
       "inputComponent": "IndianStateCombobox",
-      "zodSchemaRef": "@indisoftpro/validation/masters#defaultGodownValues",
+      "zodSchemaRef": "@coridawn/validation/masters#defaultGodownValues",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "godown"
     },
@@ -4658,7 +4658,7 @@
       "fieldName": "batchName",
       "inputComponent": "Input",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/ui/components/ui/alert#AlertAction",
+      "apiRouteOrAction": "@coridawn/ui/components/ui/alert#AlertAction",
       "entityGuess": "item"
     },
     {
@@ -4667,7 +4667,7 @@
       "fieldName": "expiryDate",
       "inputComponent": "DateField",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/ui/components/ui/alert#AlertAction",
+      "apiRouteOrAction": "@coridawn/ui/components/ui/alert#AlertAction",
       "entityGuess": "item"
     },
     {
@@ -4676,7 +4676,7 @@
       "fieldName": "godownId",
       "inputComponent": "Select",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/ui/components/ui/alert#AlertAction",
+      "apiRouteOrAction": "@coridawn/ui/components/ui/alert#AlertAction",
       "entityGuess": "item"
     },
     {
@@ -4685,7 +4685,7 @@
       "fieldName": "manufacturingDate",
       "inputComponent": "DateField",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/ui/components/ui/alert#AlertAction",
+      "apiRouteOrAction": "@coridawn/ui/components/ui/alert#AlertAction",
       "entityGuess": "item"
     },
     {
@@ -4694,7 +4694,7 @@
       "fieldName": "openingDate",
       "inputComponent": "DateField",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/ui/components/ui/alert#AlertAction",
+      "apiRouteOrAction": "@coridawn/ui/components/ui/alert#AlertAction",
       "entityGuess": "item"
     },
     {
@@ -4703,7 +4703,7 @@
       "fieldName": "openingGrnId",
       "inputComponent": "MasterPickerCombobox",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/ui/components/ui/alert#AlertAction",
+      "apiRouteOrAction": "@coridawn/ui/components/ui/alert#AlertAction",
       "entityGuess": "item"
     },
     {
@@ -4712,7 +4712,7 @@
       "fieldName": "openingPoId",
       "inputComponent": "MasterPickerCombobox",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/ui/components/ui/alert#AlertAction",
+      "apiRouteOrAction": "@coridawn/ui/components/ui/alert#AlertAction",
       "entityGuess": "item"
     },
     {
@@ -4721,7 +4721,7 @@
       "fieldName": "quantity",
       "inputComponent": "NumericInput",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/ui/components/ui/alert#AlertAction",
+      "apiRouteOrAction": "@coridawn/ui/components/ui/alert#AlertAction",
       "entityGuess": "item"
     },
     {
@@ -4730,7 +4730,7 @@
       "fieldName": "rate",
       "inputComponent": "CurrencyInput",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/ui/components/ui/alert#AlertAction",
+      "apiRouteOrAction": "@coridawn/ui/components/ui/alert#AlertAction",
       "entityGuess": "item"
     },
     {
@@ -4739,7 +4739,7 @@
       "fieldName": "unitId",
       "inputComponent": "Select",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/ui/components/ui/alert#AlertAction",
+      "apiRouteOrAction": "@coridawn/ui/components/ui/alert#AlertAction",
       "entityGuess": "item"
     },
     {
@@ -4747,7 +4747,7 @@
       "formComponent": "OverviewTab",
       "fieldName": "alias",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "../../actions#saveStockGroupAction | ../../actions#saveStockCategoryAction | ../../actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -4756,7 +4756,7 @@
       "formComponent": "OverviewTab",
       "fieldName": "altUnitId",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "../../actions#saveStockGroupAction | ../../actions#saveStockCategoryAction | ../../actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -4765,7 +4765,7 @@
       "formComponent": "OverviewTab",
       "fieldName": "buyingPrice",
       "inputComponent": "CurrencyInput",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "../../actions#saveStockGroupAction | ../../actions#saveStockCategoryAction | ../../actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -4774,7 +4774,7 @@
       "formComponent": "OverviewTab",
       "fieldName": "cessRate",
       "inputComponent": "NumericInput",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "../../actions#saveStockGroupAction | ../../actions#saveStockCategoryAction | ../../actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -4783,7 +4783,7 @@
       "formComponent": "OverviewTab",
       "fieldName": "checked",
       "inputComponent": "Checkbox",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "../../actions#saveStockGroupAction | ../../actions#saveStockCategoryAction | ../../actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -4792,7 +4792,7 @@
       "formComponent": "OverviewTab",
       "fieldName": "defaultGodownId",
       "inputComponent": "MasterPickerCombobox",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "../../actions#saveStockGroupAction | ../../actions#saveStockCategoryAction | ../../actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -4801,7 +4801,7 @@
       "formComponent": "OverviewTab",
       "fieldName": "defaultPurchaseUnitId",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "../../actions#saveStockGroupAction | ../../actions#saveStockCategoryAction | ../../actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -4810,7 +4810,7 @@
       "formComponent": "OverviewTab",
       "fieldName": "defaultSalesUnitId",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "../../actions#saveStockGroupAction | ../../actions#saveStockCategoryAction | ../../actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -4819,7 +4819,7 @@
       "formComponent": "OverviewTab",
       "fieldName": "description",
       "inputComponent": "Textarea",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "../../actions#saveStockGroupAction | ../../actions#saveStockCategoryAction | ../../actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -4828,7 +4828,7 @@
       "formComponent": "OverviewTab",
       "fieldName": "factor",
       "inputComponent": "NumericInput",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "../../actions#saveStockGroupAction | ../../actions#saveStockCategoryAction | ../../actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -4837,7 +4837,7 @@
       "formComponent": "OverviewTab",
       "fieldName": "gstRate",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "../../actions#saveStockGroupAction | ../../actions#saveStockCategoryAction | ../../actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -4846,7 +4846,7 @@
       "formComponent": "OverviewTab",
       "fieldName": "hsnSac",
       "inputComponent": "HsnSacCombobox",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "../../actions#saveStockGroupAction | ../../actions#saveStockCategoryAction | ../../actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -4855,7 +4855,7 @@
       "formComponent": "OverviewTab",
       "fieldName": "itcEligibility",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "../../actions#saveStockGroupAction | ../../actions#saveStockCategoryAction | ../../actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -4864,7 +4864,7 @@
       "formComponent": "OverviewTab",
       "fieldName": "mrp",
       "inputComponent": "CurrencyInput",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "../../actions#saveStockGroupAction | ../../actions#saveStockCategoryAction | ../../actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -4873,7 +4873,7 @@
       "formComponent": "OverviewTab",
       "fieldName": "name",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "../../actions#saveStockGroupAction | ../../actions#saveStockCategoryAction | ../../actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -4882,7 +4882,7 @@
       "formComponent": "OverviewTab",
       "fieldName": "reverseCharge",
       "inputComponent": "Switch",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "../../actions#saveStockGroupAction | ../../actions#saveStockCategoryAction | ../../actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -4891,7 +4891,7 @@
       "formComponent": "OverviewTab",
       "fieldName": "roleVal",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "../../actions#saveStockGroupAction | ../../actions#saveStockCategoryAction | ../../actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -4900,7 +4900,7 @@
       "formComponent": "OverviewTab",
       "fieldName": "sellingPrice",
       "inputComponent": "CurrencyInput",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "../../actions#saveStockGroupAction | ../../actions#saveStockCategoryAction | ../../actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -4909,7 +4909,7 @@
       "formComponent": "OverviewTab",
       "fieldName": "sku",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "../../actions#saveStockGroupAction | ../../actions#saveStockCategoryAction | ../../actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -4918,7 +4918,7 @@
       "formComponent": "OverviewTab",
       "fieldName": "stockCategoryId",
       "inputComponent": "HierarchicalCombobox",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "../../actions#saveStockGroupAction | ../../actions#saveStockCategoryAction | ../../actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -4927,7 +4927,7 @@
       "formComponent": "OverviewTab",
       "fieldName": "stockGroupId",
       "inputComponent": "HierarchicalCombobox",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "../../actions#saveStockGroupAction | ../../actions#saveStockCategoryAction | ../../actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -4936,7 +4936,7 @@
       "formComponent": "OverviewTab",
       "fieldName": "taxability",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "../../actions#saveStockGroupAction | ../../actions#saveStockCategoryAction | ../../actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -4945,7 +4945,7 @@
       "formComponent": "OverviewTab",
       "fieldName": "taxInclusive",
       "inputComponent": "Switch",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "../../actions#saveStockGroupAction | ../../actions#saveStockCategoryAction | ../../actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -4954,7 +4954,7 @@
       "formComponent": "OverviewTab",
       "fieldName": "unitId",
       "inputComponent": "MasterPickerCombobox",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "../../actions#saveStockGroupAction | ../../actions#saveStockCategoryAction | ../../actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5089,7 +5089,7 @@
       "formComponent": "InventoryTab",
       "fieldName": "allowNegativeStock",
       "inputComponent": "Switch",
-      "zodSchemaRef": "@indisoftpro/contracts#validateReorderPolicy",
+      "zodSchemaRef": "@coridawn/contracts#validateReorderPolicy",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "item"
     },
@@ -5098,7 +5098,7 @@
       "formComponent": "InventoryTab",
       "fieldName": "expiryAlertDays",
       "inputComponent": "NumericInput",
-      "zodSchemaRef": "@indisoftpro/contracts#validateReorderPolicy",
+      "zodSchemaRef": "@coridawn/contracts#validateReorderPolicy",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "item"
     },
@@ -5107,7 +5107,7 @@
       "formComponent": "InventoryTab",
       "fieldName": "isBatchWise",
       "inputComponent": "Switch",
-      "zodSchemaRef": "@indisoftpro/contracts#validateReorderPolicy",
+      "zodSchemaRef": "@coridawn/contracts#validateReorderPolicy",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "item"
     },
@@ -5116,7 +5116,7 @@
       "formComponent": "InventoryTab",
       "fieldName": "isSerialWise",
       "inputComponent": "Switch",
-      "zodSchemaRef": "@indisoftpro/contracts#validateReorderPolicy",
+      "zodSchemaRef": "@coridawn/contracts#validateReorderPolicy",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "item"
     },
@@ -5125,7 +5125,7 @@
       "formComponent": "InventoryTab",
       "fieldName": "maxStockLevel",
       "inputComponent": "NumericInput",
-      "zodSchemaRef": "@indisoftpro/contracts#validateReorderPolicy",
+      "zodSchemaRef": "@coridawn/contracts#validateReorderPolicy",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "item"
     },
@@ -5134,7 +5134,7 @@
       "formComponent": "InventoryTab",
       "fieldName": "reorderLevel",
       "inputComponent": "NumericInput",
-      "zodSchemaRef": "@indisoftpro/contracts#validateReorderPolicy",
+      "zodSchemaRef": "@coridawn/contracts#validateReorderPolicy",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "item"
     },
@@ -5143,7 +5143,7 @@
       "formComponent": "InventoryTab",
       "fieldName": "reorderMaxOrderQty",
       "inputComponent": "NumericInput",
-      "zodSchemaRef": "@indisoftpro/contracts#validateReorderPolicy",
+      "zodSchemaRef": "@coridawn/contracts#validateReorderPolicy",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "item"
     },
@@ -5152,7 +5152,7 @@
       "formComponent": "InventoryTab",
       "fieldName": "reorderMinOrderQty",
       "inputComponent": "NumericInput",
-      "zodSchemaRef": "@indisoftpro/contracts#validateReorderPolicy",
+      "zodSchemaRef": "@coridawn/contracts#validateReorderPolicy",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "item"
     },
@@ -5161,7 +5161,7 @@
       "formComponent": "InventoryTab",
       "fieldName": "safetyStock",
       "inputComponent": "NumericInput",
-      "zodSchemaRef": "@indisoftpro/contracts#validateReorderPolicy",
+      "zodSchemaRef": "@coridawn/contracts#validateReorderPolicy",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "item"
     },
@@ -5170,7 +5170,7 @@
       "formComponent": "InventoryTab",
       "fieldName": "sellOutOfStock",
       "inputComponent": "Switch",
-      "zodSchemaRef": "@indisoftpro/contracts#validateReorderPolicy",
+      "zodSchemaRef": "@coridawn/contracts#validateReorderPolicy",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "item"
     },
@@ -5179,7 +5179,7 @@
       "formComponent": "InventoryTab",
       "fieldName": "shelfLifeDays",
       "inputComponent": "NumericInput",
-      "zodSchemaRef": "@indisoftpro/contracts#validateReorderPolicy",
+      "zodSchemaRef": "@coridawn/contracts#validateReorderPolicy",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "item"
     },
@@ -5188,7 +5188,7 @@
       "formComponent": "InventoryTab",
       "fieldName": "trackExpiry",
       "inputComponent": "Switch",
-      "zodSchemaRef": "@indisoftpro/contracts#validateReorderPolicy",
+      "zodSchemaRef": "@coridawn/contracts#validateReorderPolicy",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "item"
     },
@@ -5197,7 +5197,7 @@
       "formComponent": "InventoryTab",
       "fieldName": "valuationMethod",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/contracts#validateReorderPolicy",
+      "zodSchemaRef": "@coridawn/contracts#validateReorderPolicy",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "item"
     },
@@ -5206,7 +5206,7 @@
       "formComponent": "PurchasingTab",
       "fieldName": "defaultPurchaseUnitId",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "item"
     },
@@ -5215,7 +5215,7 @@
       "formComponent": "PurchasingTab",
       "fieldName": "leadTimeDays",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "item"
     },
@@ -5224,7 +5224,7 @@
       "formComponent": "PurchasingTab",
       "fieldName": "newCost",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "item"
     },
@@ -5233,7 +5233,7 @@
       "formComponent": "PurchasingTab",
       "fieldName": "newLeadTime",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "item"
     },
@@ -5242,7 +5242,7 @@
       "formComponent": "PurchasingTab",
       "fieldName": "newPartNumber",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "item"
     },
@@ -5251,7 +5251,7 @@
       "formComponent": "PurchasingTab",
       "fieldName": "preferredSupplierId",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "item"
     },
@@ -5260,7 +5260,7 @@
       "formComponent": "PurchasingTab",
       "fieldName": "purchaseDescription",
       "inputComponent": "Textarea",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "item"
     },
@@ -5269,7 +5269,7 @@
       "formComponent": "PurchasingTab",
       "fieldName": "s.isPreferred",
       "inputComponent": "Checkbox",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "item"
     },
@@ -5278,7 +5278,7 @@
       "formComponent": "PurchasingTab",
       "fieldName": "supplierPartNumber",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "item"
     },
@@ -5287,7 +5287,7 @@
       "formComponent": "PurchasingTab",
       "fieldName": "UNRESOLVED",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "item"
     },
@@ -5296,7 +5296,7 @@
       "formComponent": "SalesTab",
       "fieldName": "alias",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "item"
     },
@@ -5305,7 +5305,7 @@
       "formComponent": "SalesTab",
       "fieldName": "barcode",
       "inputComponent": "Switch",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "item"
     },
@@ -5314,7 +5314,7 @@
       "formComponent": "SalesTab",
       "fieldName": "countryOfOrigin",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "item"
     },
@@ -5323,7 +5323,7 @@
       "formComponent": "SalesTab",
       "fieldName": "customsTariffDuty",
       "inputComponent": "NumericInput",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "item"
     },
@@ -5332,7 +5332,7 @@
       "formComponent": "SalesTab",
       "fieldName": "defaultSalesUnitId",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "item"
     },
@@ -5341,7 +5341,7 @@
       "formComponent": "SalesTab",
       "fieldName": "maxSalesQty",
       "inputComponent": "NumericInput",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "item"
     },
@@ -5350,7 +5350,7 @@
       "formComponent": "SalesTab",
       "fieldName": "minSalesQty",
       "inputComponent": "NumericInput",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "item"
     },
@@ -5359,7 +5359,7 @@
       "formComponent": "SalesTab",
       "fieldName": "salesDescription",
       "inputComponent": "Textarea",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "item"
     },
@@ -5368,7 +5368,7 @@
       "formComponent": "SalesTab",
       "fieldName": "salespersonId",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/contracts#validateDefaultTransactionUnits",
+      "zodSchemaRef": "@coridawn/contracts#validateDefaultTransactionUnits",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "item"
     },
@@ -5549,7 +5549,7 @@
       "fieldName": "status",
       "inputComponent": "Select",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/ui/components/ui/alert#AlertAction",
+      "apiRouteOrAction": "@coridawn/ui/components/ui/alert#AlertAction",
       "entityGuess": "item"
     },
     {
@@ -5566,7 +5566,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "alias",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5575,7 +5575,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "allowNegativeStock",
       "inputComponent": "Switch",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5584,7 +5584,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "alternateUnitId",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5593,7 +5593,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "alternateUnitRole",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5602,7 +5602,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "altUnitDenominator",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5611,7 +5611,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "altUnitNumerator",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5620,7 +5620,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "barcode",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5629,7 +5629,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "cessPerUnitRupees",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5638,7 +5638,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "cessRate",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5647,7 +5647,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "defaultGodownId",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5656,7 +5656,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "description",
       "inputComponent": "Textarea",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5665,7 +5665,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "expenseAccountId",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5674,7 +5674,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "expiryAlertDays",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5683,7 +5683,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "gstRate",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5692,7 +5692,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "hsnSac",
       "inputComponent": "HsnSacCombobox",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5701,7 +5701,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "incomeAccountId",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5710,7 +5710,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "isBatchWise",
       "inputComponent": "Switch",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5719,7 +5719,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "isSerialWise",
       "inputComponent": "Switch",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5728,7 +5728,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "isTaxInclusivePurchase",
       "inputComponent": "Switch",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5737,7 +5737,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "itcEligibility",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5746,7 +5746,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "minStockLevel",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5755,7 +5755,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "mrp",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5764,7 +5764,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "name",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5773,7 +5773,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "quickGroupName",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5782,7 +5782,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "quickUnitName",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5791,7 +5791,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "quickUnitSymbol",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5800,7 +5800,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "reorderLevel",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5809,7 +5809,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "reorderMaxOrderQty",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5818,7 +5818,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "reorderMinOrderQty",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5827,7 +5827,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "reverseCharge",
       "inputComponent": "Switch",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5836,7 +5836,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "sellingPrice",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5845,7 +5845,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "shelfLifeDays",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5854,7 +5854,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "sku",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5863,7 +5863,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "slab.cessRate",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5872,7 +5872,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "slab.gstRate",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5881,7 +5881,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "slab.maxRupees",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5890,7 +5890,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "slab.minRupees",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5899,7 +5899,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "standardCost",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5908,7 +5908,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "stockCategoryId",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5917,7 +5917,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "stockGroupId",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5926,7 +5926,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "taxability",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5935,7 +5935,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "taxCalculationType",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5944,7 +5944,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "taxEffectiveFrom",
       "inputComponent": "DateField",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5953,7 +5953,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "taxInclusive",
       "inputComponent": "Switch",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5962,7 +5962,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "trackExpiry",
       "inputComponent": "Switch",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5971,7 +5971,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "unit",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5980,7 +5980,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "UNRESOLVED",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -5989,7 +5989,7 @@
       "formComponent": "QuickItemServiceDialog",
       "fieldName": "valuationMethod",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/contracts#validateItemUnitConversions",
+      "zodSchemaRef": "@coridawn/contracts#validateItemUnitConversions",
       "apiRouteOrAction": "@/app/(shell)/vouchers/actions#getInventoryMastersAction | @/app/(shell)/items/actions#saveStockGroupAction | @/app/(shell)/items/actions#saveUnitAction",
       "entityGuess": "item"
     },
@@ -6277,7 +6277,7 @@
       "formComponent": "EditPartyDialog",
       "fieldName": "address",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation#validatePartyCandidate",
+      "zodSchemaRef": "@coridawn/validation#validatePartyCandidate",
       "apiRouteOrAction": "@/app/(shell)/parties/actions#verifyPartyPanLiveAction | @/app/(shell)/parties/actions#verifyPartyUdyamLiveAction | @/app/(shell)/parties/actions#verifyPartyBankAccountAction",
       "entityGuess": "party"
     },
@@ -6286,7 +6286,7 @@
       "formComponent": "EditPartyDialog",
       "fieldName": "bankAccountNumber",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation#validatePartyCandidate",
+      "zodSchemaRef": "@coridawn/validation#validatePartyCandidate",
       "apiRouteOrAction": "@/app/(shell)/parties/actions#verifyPartyPanLiveAction | @/app/(shell)/parties/actions#verifyPartyUdyamLiveAction | @/app/(shell)/parties/actions#verifyPartyBankAccountAction",
       "entityGuess": "party"
     },
@@ -6295,7 +6295,7 @@
       "formComponent": "EditPartyDialog",
       "fieldName": "bankIfsc",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation#validatePartyCandidate",
+      "zodSchemaRef": "@coridawn/validation#validatePartyCandidate",
       "apiRouteOrAction": "@/app/(shell)/parties/actions#verifyPartyPanLiveAction | @/app/(shell)/parties/actions#verifyPartyUdyamLiveAction | @/app/(shell)/parties/actions#verifyPartyBankAccountAction",
       "entityGuess": "party"
     },
@@ -6304,7 +6304,7 @@
       "formComponent": "EditPartyDialog",
       "fieldName": "bankName",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation#validatePartyCandidate",
+      "zodSchemaRef": "@coridawn/validation#validatePartyCandidate",
       "apiRouteOrAction": "@/app/(shell)/parties/actions#verifyPartyPanLiveAction | @/app/(shell)/parties/actions#verifyPartyUdyamLiveAction | @/app/(shell)/parties/actions#verifyPartyBankAccountAction",
       "entityGuess": "party"
     },
@@ -6313,7 +6313,7 @@
       "formComponent": "EditPartyDialog",
       "fieldName": "billWiseEnabled",
       "inputComponent": "Switch",
-      "zodSchemaRef": "@indisoftpro/validation#validatePartyCandidate",
+      "zodSchemaRef": "@coridawn/validation#validatePartyCandidate",
       "apiRouteOrAction": "@/app/(shell)/parties/actions#verifyPartyPanLiveAction | @/app/(shell)/parties/actions#verifyPartyUdyamLiveAction | @/app/(shell)/parties/actions#verifyPartyBankAccountAction",
       "entityGuess": "party"
     },
@@ -6322,7 +6322,7 @@
       "formComponent": "EditPartyDialog",
       "fieldName": "contactPerson",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation#validatePartyCandidate",
+      "zodSchemaRef": "@coridawn/validation#validatePartyCandidate",
       "apiRouteOrAction": "@/app/(shell)/parties/actions#verifyPartyPanLiveAction | @/app/(shell)/parties/actions#verifyPartyUdyamLiveAction | @/app/(shell)/parties/actions#verifyPartyBankAccountAction",
       "entityGuess": "party"
     },
@@ -6331,7 +6331,7 @@
       "formComponent": "EditPartyDialog",
       "fieldName": "creditLimit",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation#validatePartyCandidate",
+      "zodSchemaRef": "@coridawn/validation#validatePartyCandidate",
       "apiRouteOrAction": "@/app/(shell)/parties/actions#verifyPartyPanLiveAction | @/app/(shell)/parties/actions#verifyPartyUdyamLiveAction | @/app/(shell)/parties/actions#verifyPartyBankAccountAction",
       "entityGuess": "party"
     },
@@ -6340,7 +6340,7 @@
       "formComponent": "EditPartyDialog",
       "fieldName": "defaultTcsSection",
       "inputComponent": "EntityCombobox",
-      "zodSchemaRef": "@indisoftpro/validation#validatePartyCandidate",
+      "zodSchemaRef": "@coridawn/validation#validatePartyCandidate",
       "apiRouteOrAction": "@/app/(shell)/parties/actions#verifyPartyPanLiveAction | @/app/(shell)/parties/actions#verifyPartyUdyamLiveAction | @/app/(shell)/parties/actions#verifyPartyBankAccountAction",
       "entityGuess": "party"
     },
@@ -6349,7 +6349,7 @@
       "formComponent": "EditPartyDialog",
       "fieldName": "defaultTdsSection",
       "inputComponent": "EntityCombobox",
-      "zodSchemaRef": "@indisoftpro/validation#validatePartyCandidate",
+      "zodSchemaRef": "@coridawn/validation#validatePartyCandidate",
       "apiRouteOrAction": "@/app/(shell)/parties/actions#verifyPartyPanLiveAction | @/app/(shell)/parties/actions#verifyPartyUdyamLiveAction | @/app/(shell)/parties/actions#verifyPartyBankAccountAction",
       "entityGuess": "party"
     },
@@ -6358,7 +6358,7 @@
       "formComponent": "EditPartyDialog",
       "fieldName": "email",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation#validatePartyCandidate",
+      "zodSchemaRef": "@coridawn/validation#validatePartyCandidate",
       "apiRouteOrAction": "@/app/(shell)/parties/actions#verifyPartyPanLiveAction | @/app/(shell)/parties/actions#verifyPartyUdyamLiveAction | @/app/(shell)/parties/actions#verifyPartyBankAccountAction",
       "entityGuess": "party"
     },
@@ -6367,7 +6367,7 @@
       "formComponent": "EditPartyDialog",
       "fieldName": "entityStatus",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/validation#validatePartyCandidate",
+      "zodSchemaRef": "@coridawn/validation#validatePartyCandidate",
       "apiRouteOrAction": "@/app/(shell)/parties/actions#verifyPartyPanLiveAction | @/app/(shell)/parties/actions#verifyPartyUdyamLiveAction | @/app/(shell)/parties/actions#verifyPartyBankAccountAction",
       "entityGuess": "party"
     },
@@ -6376,7 +6376,7 @@
       "formComponent": "EditPartyDialog",
       "fieldName": "formSide",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/validation#validatePartyCandidate",
+      "zodSchemaRef": "@coridawn/validation#validatePartyCandidate",
       "apiRouteOrAction": "@/app/(shell)/parties/actions#verifyPartyPanLiveAction | @/app/(shell)/parties/actions#verifyPartyUdyamLiveAction | @/app/(shell)/parties/actions#verifyPartyBankAccountAction",
       "entityGuess": "party"
     },
@@ -6385,7 +6385,7 @@
       "formComponent": "PartiesScreen",
       "fieldName": "groupFilterId",
       "inputComponent": "AccountGroupCombobox",
-      "zodSchemaRef": "@indisoftpro/validation#validatePartyCandidate",
+      "zodSchemaRef": "@coridawn/validation#validatePartyCandidate",
       "apiRouteOrAction": "@/app/(shell)/parties/actions#mergePartiesAction | @/app/(shell)/gst/actions#bulkVerifyPartyGstinsAction",
       "entityGuess": "party"
     },
@@ -6394,7 +6394,7 @@
       "formComponent": "EditPartyDialog",
       "fieldName": "groupId",
       "inputComponent": "AccountGroupCombobox",
-      "zodSchemaRef": "@indisoftpro/validation#validatePartyCandidate",
+      "zodSchemaRef": "@coridawn/validation#validatePartyCandidate",
       "apiRouteOrAction": "@/app/(shell)/parties/actions#verifyPartyPanLiveAction | @/app/(shell)/parties/actions#verifyPartyUdyamLiveAction | @/app/(shell)/parties/actions#verifyPartyBankAccountAction",
       "entityGuess": "party"
     },
@@ -6403,7 +6403,7 @@
       "formComponent": "EditPartyDialog",
       "fieldName": "gstin",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation#validatePartyCandidate",
+      "zodSchemaRef": "@coridawn/validation#validatePartyCandidate",
       "apiRouteOrAction": "@/app/(shell)/parties/actions#verifyPartyPanLiveAction | @/app/(shell)/parties/actions#verifyPartyUdyamLiveAction | @/app/(shell)/parties/actions#verifyPartyBankAccountAction",
       "entityGuess": "party"
     },
@@ -6412,7 +6412,7 @@
       "formComponent": "PartiesScreen",
       "fieldName": "includeSubgroups",
       "inputComponent": "Switch",
-      "zodSchemaRef": "@indisoftpro/validation#validatePartyCandidate",
+      "zodSchemaRef": "@coridawn/validation#validatePartyCandidate",
       "apiRouteOrAction": "@/app/(shell)/parties/actions#mergePartiesAction | @/app/(shell)/gst/actions#bulkVerifyPartyGstinsAction",
       "entityGuess": "party"
     },
@@ -6421,7 +6421,7 @@
       "formComponent": "EditPartyDialog",
       "fieldName": "msmeCategory",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/validation#validatePartyCandidate",
+      "zodSchemaRef": "@coridawn/validation#validatePartyCandidate",
       "apiRouteOrAction": "@/app/(shell)/parties/actions#verifyPartyPanLiveAction | @/app/(shell)/parties/actions#verifyPartyUdyamLiveAction | @/app/(shell)/parties/actions#verifyPartyBankAccountAction",
       "entityGuess": "party"
     },
@@ -6430,7 +6430,7 @@
       "formComponent": "EditPartyDialog",
       "fieldName": "msmeNumber",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation#validatePartyCandidate",
+      "zodSchemaRef": "@coridawn/validation#validatePartyCandidate",
       "apiRouteOrAction": "@/app/(shell)/parties/actions#verifyPartyPanLiveAction | @/app/(shell)/parties/actions#verifyPartyUdyamLiveAction | @/app/(shell)/parties/actions#verifyPartyBankAccountAction",
       "entityGuess": "party"
     },
@@ -6439,7 +6439,7 @@
       "formComponent": "EditPartyDialog",
       "fieldName": "name",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation#validatePartyCandidate",
+      "zodSchemaRef": "@coridawn/validation#validatePartyCandidate",
       "apiRouteOrAction": "@/app/(shell)/parties/actions#verifyPartyPanLiveAction | @/app/(shell)/parties/actions#verifyPartyUdyamLiveAction | @/app/(shell)/parties/actions#verifyPartyBankAccountAction",
       "entityGuess": "party"
     },
@@ -6448,7 +6448,7 @@
       "formComponent": "EditPartyDialog",
       "fieldName": "openingBalance",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation#validatePartyCandidate",
+      "zodSchemaRef": "@coridawn/validation#validatePartyCandidate",
       "apiRouteOrAction": "@/app/(shell)/parties/actions#verifyPartyPanLiveAction | @/app/(shell)/parties/actions#verifyPartyUdyamLiveAction | @/app/(shell)/parties/actions#verifyPartyBankAccountAction",
       "entityGuess": "party"
     },
@@ -6457,7 +6457,7 @@
       "formComponent": "EditPartyDialog",
       "fieldName": "openingBalanceType",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/validation#validatePartyCandidate",
+      "zodSchemaRef": "@coridawn/validation#validatePartyCandidate",
       "apiRouteOrAction": "@/app/(shell)/parties/actions#verifyPartyPanLiveAction | @/app/(shell)/parties/actions#verifyPartyUdyamLiveAction | @/app/(shell)/parties/actions#verifyPartyBankAccountAction",
       "entityGuess": "party"
     },
@@ -6466,7 +6466,7 @@
       "formComponent": "EditPartyDialog",
       "fieldName": "pan",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation#validatePartyCandidate",
+      "zodSchemaRef": "@coridawn/validation#validatePartyCandidate",
       "apiRouteOrAction": "@/app/(shell)/parties/actions#verifyPartyPanLiveAction | @/app/(shell)/parties/actions#verifyPartyUdyamLiveAction | @/app/(shell)/parties/actions#verifyPartyBankAccountAction",
       "entityGuess": "party"
     },
@@ -6475,7 +6475,7 @@
       "formComponent": "EditPartyDialog",
       "fieldName": "phone",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation#validatePartyCandidate",
+      "zodSchemaRef": "@coridawn/validation#validatePartyCandidate",
       "apiRouteOrAction": "@/app/(shell)/parties/actions#verifyPartyPanLiveAction | @/app/(shell)/parties/actions#verifyPartyUdyamLiveAction | @/app/(shell)/parties/actions#verifyPartyBankAccountAction",
       "entityGuess": "party"
     },
@@ -6484,7 +6484,7 @@
       "formComponent": "EditPartyDialog",
       "fieldName": "stateCode",
       "inputComponent": "IndianStateCombobox",
-      "zodSchemaRef": "@indisoftpro/validation#validatePartyCandidate",
+      "zodSchemaRef": "@coridawn/validation#validatePartyCandidate",
       "apiRouteOrAction": "@/app/(shell)/parties/actions#verifyPartyPanLiveAction | @/app/(shell)/parties/actions#verifyPartyUdyamLiveAction | @/app/(shell)/parties/actions#verifyPartyBankAccountAction",
       "entityGuess": "party"
     },
@@ -6493,7 +6493,7 @@
       "formComponent": "EditPartyDialog",
       "fieldName": "UNRESOLVED",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation#validatePartyCandidate",
+      "zodSchemaRef": "@coridawn/validation#validatePartyCandidate",
       "apiRouteOrAction": "@/app/(shell)/parties/actions#verifyPartyPanLiveAction | @/app/(shell)/parties/actions#verifyPartyUdyamLiveAction | @/app/(shell)/parties/actions#verifyPartyBankAccountAction",
       "entityGuess": "party"
     },
@@ -6502,7 +6502,7 @@
       "formComponent": "ImportDialog",
       "fieldName": "UNRESOLVED",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation#validatePartyCandidate",
+      "zodSchemaRef": "@coridawn/validation#validatePartyCandidate",
       "apiRouteOrAction": "@/app/(shell)/parties/actions#previewPartiesAction | @/app/(shell)/parties/actions#importPartiesAction",
       "entityGuess": "party"
     },
@@ -6664,8 +6664,8 @@
       "formComponent": "EntryFlowForm",
       "fieldName": "defaultProfitCentreId",
       "inputComponent": "ProfitCentrePicker",
-      "zodSchemaRef": "@indisoftpro/kernel/client#validateGstVoucherNumber",
-      "apiRouteOrAction": "@indisoftpro/services/transactions/flows#resolveDefaultFlowLedger | @indisoftpro/services/transactions/flows#emptyLine | @indisoftpro/services/transactions/flows#isBlankFlowLine",
+      "zodSchemaRef": "@coridawn/kernel/client#validateGstVoucherNumber",
+      "apiRouteOrAction": "@coridawn/services/transactions/flows#resolveDefaultFlowLedger | @coridawn/services/transactions/flows#emptyLine | @coridawn/services/transactions/flows#isBlankFlowLine",
       "entityGuess": "profit_centre"
     },
     {
@@ -7060,7 +7060,7 @@
       "formComponent": "NegativeStockSettingsPanel",
       "fieldName": "policy",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/validation#validateSettingsCandidate",
+      "zodSchemaRef": "@coridawn/validation#validateSettingsCandidate",
       "apiRouteOrAction": "@/app/(shell)/stock/actions#setNegativeStockAction",
       "entityGuess": "settings"
     },
@@ -7105,7 +7105,7 @@
       "formComponent": "StockCategoryForm",
       "fieldName": "alias",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation/masters#defaultStockCategoryValues",
+      "zodSchemaRef": "@coridawn/validation/masters#defaultStockCategoryValues",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "stock_category"
     },
@@ -7114,7 +7114,7 @@
       "formComponent": "StockCategoryForm",
       "fieldName": "description",
       "inputComponent": "Textarea",
-      "zodSchemaRef": "@indisoftpro/validation/masters#defaultStockCategoryValues",
+      "zodSchemaRef": "@coridawn/validation/masters#defaultStockCategoryValues",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "stock_category"
     },
@@ -7123,7 +7123,7 @@
       "formComponent": "StockCategoryForm",
       "fieldName": "isActive",
       "inputComponent": "Switch",
-      "zodSchemaRef": "@indisoftpro/validation/masters#defaultStockCategoryValues",
+      "zodSchemaRef": "@coridawn/validation/masters#defaultStockCategoryValues",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "stock_category"
     },
@@ -7132,7 +7132,7 @@
       "formComponent": "StockCategoryForm",
       "fieldName": "name",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation/masters#defaultStockCategoryValues",
+      "zodSchemaRef": "@coridawn/validation/masters#defaultStockCategoryValues",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "stock_category"
     },
@@ -7141,7 +7141,7 @@
       "formComponent": "StockCategoryForm",
       "fieldName": "parentId",
       "inputComponent": "HierarchicalCombobox",
-      "zodSchemaRef": "@indisoftpro/validation/masters#defaultStockCategoryValues",
+      "zodSchemaRef": "@coridawn/validation/masters#defaultStockCategoryValues",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "stock_category"
     },
@@ -7159,7 +7159,7 @@
       "formComponent": "StockGroupForm",
       "fieldName": "alias",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation/masters#defaultStockGroupValues",
+      "zodSchemaRef": "@coridawn/validation/masters#defaultStockGroupValues",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "stock_group"
     },
@@ -7168,7 +7168,7 @@
       "formComponent": "StockGroupForm",
       "fieldName": "defaultGstRate",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/validation/masters#defaultStockGroupValues",
+      "zodSchemaRef": "@coridawn/validation/masters#defaultStockGroupValues",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "stock_group"
     },
@@ -7177,7 +7177,7 @@
       "formComponent": "StockGroupForm",
       "fieldName": "defaultGstTaxability",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/validation/masters#defaultStockGroupValues",
+      "zodSchemaRef": "@coridawn/validation/masters#defaultStockGroupValues",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "stock_group"
     },
@@ -7186,7 +7186,7 @@
       "formComponent": "StockGroupForm",
       "fieldName": "defaultHsnSac",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation/masters#defaultStockGroupValues",
+      "zodSchemaRef": "@coridawn/validation/masters#defaultStockGroupValues",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "stock_group"
     },
@@ -7195,7 +7195,7 @@
       "formComponent": "StockGroupForm",
       "fieldName": "defaultValuationMethod",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/validation/masters#defaultStockGroupValues",
+      "zodSchemaRef": "@coridawn/validation/masters#defaultStockGroupValues",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "stock_group"
     },
@@ -7204,7 +7204,7 @@
       "formComponent": "StockGroupForm",
       "fieldName": "name",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation/masters#defaultStockGroupValues",
+      "zodSchemaRef": "@coridawn/validation/masters#defaultStockGroupValues",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "stock_group"
     },
@@ -7213,7 +7213,7 @@
       "formComponent": "StockGroupForm",
       "fieldName": "parentId",
       "inputComponent": "HierarchicalCombobox",
-      "zodSchemaRef": "@indisoftpro/validation/masters#defaultStockGroupValues",
+      "zodSchemaRef": "@coridawn/validation/masters#defaultStockGroupValues",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "stock_group"
     },
@@ -7222,7 +7222,7 @@
       "formComponent": "StockGroupForm",
       "fieldName": "shouldQuantitiesBeAdded",
       "inputComponent": "Switch",
-      "zodSchemaRef": "@indisoftpro/validation/masters#defaultStockGroupValues",
+      "zodSchemaRef": "@coridawn/validation/masters#defaultStockGroupValues",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "stock_group"
     },
@@ -7258,7 +7258,7 @@
       "formComponent": "StockUnitForm",
       "fieldName": "additionalUnit",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation/masters#defaultStockUnitValues",
+      "zodSchemaRef": "@coridawn/validation/masters#defaultStockUnitValues",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "unit"
     },
@@ -7267,7 +7267,7 @@
       "formComponent": "StockUnitForm",
       "fieldName": "baseUnit",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation/masters#defaultStockUnitValues",
+      "zodSchemaRef": "@coridawn/validation/masters#defaultStockUnitValues",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "unit"
     },
@@ -7276,7 +7276,7 @@
       "formComponent": "StockUnitForm",
       "fieldName": "baseUnitId",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/validation/masters#defaultStockUnitValues",
+      "zodSchemaRef": "@coridawn/validation/masters#defaultStockUnitValues",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "unit"
     },
@@ -7285,7 +7285,7 @@
       "formComponent": "StockUnitForm",
       "fieldName": "conversion",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation/masters#defaultStockUnitValues",
+      "zodSchemaRef": "@coridawn/validation/masters#defaultStockUnitValues",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "unit"
     },
@@ -7294,7 +7294,7 @@
       "formComponent": "StockUnitForm",
       "fieldName": "decimalPlaces",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/validation/masters#defaultStockUnitValues",
+      "zodSchemaRef": "@coridawn/validation/masters#defaultStockUnitValues",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "unit"
     },
@@ -7303,7 +7303,7 @@
       "formComponent": "StockUnitForm",
       "fieldName": "isActive",
       "inputComponent": "Switch",
-      "zodSchemaRef": "@indisoftpro/validation/masters#defaultStockUnitValues",
+      "zodSchemaRef": "@coridawn/validation/masters#defaultStockUnitValues",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "unit"
     },
@@ -7312,7 +7312,7 @@
       "formComponent": "StockUnitForm",
       "fieldName": "name",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation/masters#defaultStockUnitValues",
+      "zodSchemaRef": "@coridawn/validation/masters#defaultStockUnitValues",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "unit"
     },
@@ -7321,7 +7321,7 @@
       "formComponent": "StockUnitForm",
       "fieldName": "secondaryUnitId",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/validation/masters#defaultStockUnitValues",
+      "zodSchemaRef": "@coridawn/validation/masters#defaultStockUnitValues",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "unit"
     },
@@ -7330,7 +7330,7 @@
       "formComponent": "StockUnitForm",
       "fieldName": "symbol",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/validation/masters#defaultStockUnitValues",
+      "zodSchemaRef": "@coridawn/validation/masters#defaultStockUnitValues",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "unit"
     },
@@ -7339,7 +7339,7 @@
       "formComponent": "StockUnitForm",
       "fieldName": "UNRESOLVED",
       "inputComponent": "Switch",
-      "zodSchemaRef": "@indisoftpro/validation/masters#defaultStockUnitValues",
+      "zodSchemaRef": "@coridawn/validation/masters#defaultStockUnitValues",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "unit"
     },
@@ -7348,7 +7348,7 @@
       "formComponent": "StockUnitForm",
       "fieldName": "uqc",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/validation/masters#defaultStockUnitValues",
+      "zodSchemaRef": "@coridawn/validation/masters#defaultStockUnitValues",
       "apiRouteOrAction": "UNRESOLVED",
       "entityGuess": "unit"
     },
@@ -8294,7 +8294,7 @@
       "fieldName": "value",
       "inputComponent": "Input",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/ui/components/ui/alert#AlertAction",
+      "apiRouteOrAction": "@coridawn/ui/components/ui/alert#AlertAction",
       "entityGuess": "UNRESOLVED"
     },
     {
@@ -8330,7 +8330,7 @@
       "fieldName": "activeViz",
       "inputComponent": "Select",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/ui/components/ui/alert#AlertAction",
+      "apiRouteOrAction": "@coridawn/ui/components/ui/alert#AlertAction",
       "entityGuess": "UNRESOLVED"
     },
     {
@@ -8339,7 +8339,7 @@
       "fieldName": "autoPreview",
       "inputComponent": "Switch",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/ui/components/ui/alert#AlertAction",
+      "apiRouteOrAction": "@coridawn/ui/components/ui/alert#AlertAction",
       "entityGuess": "UNRESOLVED"
     },
     {
@@ -8348,7 +8348,7 @@
       "fieldName": "addToHome",
       "inputComponent": "Switch",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/ui/components/ui/alert#AlertAction",
+      "apiRouteOrAction": "@coridawn/ui/components/ui/alert#AlertAction",
       "entityGuess": "UNRESOLVED"
     },
     {
@@ -8357,7 +8357,7 @@
       "fieldName": "description",
       "inputComponent": "Textarea",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/ui/components/ui/alert#AlertAction",
+      "apiRouteOrAction": "@coridawn/ui/components/ui/alert#AlertAction",
       "entityGuess": "UNRESOLVED"
     },
     {
@@ -8366,7 +8366,7 @@
       "fieldName": "isShared",
       "inputComponent": "Switch",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/ui/components/ui/alert#AlertAction",
+      "apiRouteOrAction": "@coridawn/ui/components/ui/alert#AlertAction",
       "entityGuess": "UNRESOLVED"
     },
     {
@@ -8375,7 +8375,7 @@
       "fieldName": "name",
       "inputComponent": "Input",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/ui/components/ui/alert#AlertAction",
+      "apiRouteOrAction": "@coridawn/ui/components/ui/alert#AlertAction",
       "entityGuess": "UNRESOLVED"
     },
     {
@@ -8383,7 +8383,7 @@
       "formComponent": "CommandPalette",
       "fieldName": "enabled",
       "inputComponent": "Checkbox",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "/api/search/ai",
       "entityGuess": "UNRESOLVED"
     },
@@ -9437,7 +9437,7 @@
       "fieldName": "customFrom",
       "inputComponent": "DateField",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/ui/components/ui/alert#AlertAction",
+      "apiRouteOrAction": "@coridawn/ui/components/ui/alert#AlertAction",
       "entityGuess": "UNRESOLVED"
     },
     {
@@ -9446,7 +9446,7 @@
       "fieldName": "customTo",
       "inputComponent": "DateField",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/ui/components/ui/alert#AlertAction",
+      "apiRouteOrAction": "@coridawn/ui/components/ui/alert#AlertAction",
       "entityGuess": "UNRESOLVED"
     },
     {
@@ -9455,7 +9455,7 @@
       "fieldName": "preset",
       "inputComponent": "Select",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/ui/components/ui/alert#AlertAction",
+      "apiRouteOrAction": "@coridawn/ui/components/ui/alert#AlertAction",
       "entityGuess": "UNRESOLVED"
     },
     {
@@ -10139,7 +10139,7 @@
       "fieldName": "commentBody",
       "inputComponent": "Input",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/ui/components/ui/alert#AlertAction",
+      "apiRouteOrAction": "@coridawn/ui/components/ui/alert#AlertAction",
       "entityGuess": "UNRESOLVED"
     },
     {
@@ -10148,7 +10148,7 @@
       "fieldName": "draftDescription",
       "inputComponent": "Textarea",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/ui/components/ui/alert#AlertAction",
+      "apiRouteOrAction": "@coridawn/ui/components/ui/alert#AlertAction",
       "entityGuess": "UNRESOLVED"
     },
     {
@@ -10157,7 +10157,7 @@
       "fieldName": "draftTitle",
       "inputComponent": "Input",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/ui/components/ui/alert#AlertAction",
+      "apiRouteOrAction": "@coridawn/ui/components/ui/alert#AlertAction",
       "entityGuess": "UNRESOLVED"
     },
     {
@@ -10166,7 +10166,7 @@
       "fieldName": "task.assigneeId",
       "inputComponent": "Select",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/ui/components/ui/alert#AlertAction",
+      "apiRouteOrAction": "@coridawn/ui/components/ui/alert#AlertAction",
       "entityGuess": "UNRESOLVED"
     },
     {
@@ -10175,7 +10175,7 @@
       "fieldName": "task.dueDate",
       "inputComponent": "DateField",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/ui/components/ui/alert#AlertAction",
+      "apiRouteOrAction": "@coridawn/ui/components/ui/alert#AlertAction",
       "entityGuess": "UNRESOLVED"
     },
     {
@@ -10184,7 +10184,7 @@
       "fieldName": "task.priority",
       "inputComponent": "Select",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/ui/components/ui/alert#AlertAction",
+      "apiRouteOrAction": "@coridawn/ui/components/ui/alert#AlertAction",
       "entityGuess": "UNRESOLVED"
     },
     {
@@ -10193,7 +10193,7 @@
       "fieldName": "task.status",
       "inputComponent": "Select",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/ui/components/ui/alert#AlertAction",
+      "apiRouteOrAction": "@coridawn/ui/components/ui/alert#AlertAction",
       "entityGuess": "UNRESOLVED"
     },
     {
@@ -10202,7 +10202,7 @@
       "fieldName": "commentText",
       "inputComponent": "Input",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions/flows#resolveEntryFlow | @indisoftpro/services/transactions/document-viewmodel#buildVoucherDocumentViewModel | ../actions#reverseVoucherAction",
+      "apiRouteOrAction": "@coridawn/services/transactions/flows#resolveEntryFlow | @coridawn/services/transactions/document-viewmodel#buildVoucherDocumentViewModel | ../actions#reverseVoucherAction",
       "entityGuess": "voucher_header"
     },
     {
@@ -10211,7 +10211,7 @@
       "fieldName": "reversalNarration",
       "inputComponent": "Input",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions/flows#resolveEntryFlow | @indisoftpro/services/transactions/document-viewmodel#buildVoucherDocumentViewModel | ../actions#reverseVoucherAction",
+      "apiRouteOrAction": "@coridawn/services/transactions/flows#resolveEntryFlow | @coridawn/services/transactions/document-viewmodel#buildVoucherDocumentViewModel | ../actions#reverseVoucherAction",
       "entityGuess": "voucher_header"
     },
     {
@@ -10382,7 +10382,7 @@
       "fieldName": "address",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#companyProfileInputSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10391,7 +10391,7 @@
       "fieldName": "allowCards",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#createPaymentLinkSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10400,7 +10400,7 @@
       "fieldName": "allowNetbanking",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#createPaymentLinkSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10409,7 +10409,7 @@
       "fieldName": "allowUpi",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#createPaymentLinkSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10418,7 +10418,7 @@
       "fieldName": "amount",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#recordManualPaymentSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10427,7 +10427,7 @@
       "fieldName": "appId",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#testCashfreeConnectionSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10436,7 +10436,7 @@
       "fieldName": "bankAccountNumber",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#companyProfileInputSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10445,7 +10445,7 @@
       "fieldName": "bankBranch",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#companyProfileInputSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10454,7 +10454,7 @@
       "fieldName": "bankIfsc",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#companyProfileInputSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10463,7 +10463,7 @@
       "fieldName": "bankName",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#companyProfileInputSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10472,7 +10472,7 @@
       "fieldName": "date",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#recordManualPaymentSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10481,7 +10481,7 @@
       "fieldName": "defaultNotes",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#companyProfileInputSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10490,7 +10490,7 @@
       "fieldName": "defaultTerms",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#companyProfileInputSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10499,7 +10499,7 @@
       "fieldName": "description",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#saveEntryPresetInputSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10508,7 +10508,7 @@
       "fieldName": "discount",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#saveEntryPresetInputSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10517,7 +10517,7 @@
       "fieldName": "email",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#companyProfileInputSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10526,7 +10526,7 @@
       "fieldName": "environment",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#testCashfreeConnectionSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10535,7 +10535,7 @@
       "fieldName": "flowId",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#saveEntryPresetInputSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10544,7 +10544,7 @@
       "fieldName": "gstin",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#companyProfileInputSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10553,7 +10553,7 @@
       "fieldName": "hsnSac",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#saveEntryPresetInputSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10562,7 +10562,7 @@
       "fieldName": "isPinned",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#saveEntryPresetInputSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10571,7 +10571,7 @@
       "fieldName": "legalName",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#companyProfileInputSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10580,7 +10580,7 @@
       "fieldName": "lines",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#saveEntryPresetInputSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10589,7 +10589,7 @@
       "fieldName": "logoUrl",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#companyProfileInputSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10598,7 +10598,7 @@
       "fieldName": "mode",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#recordManualPaymentSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10607,7 +10607,7 @@
       "fieldName": "name",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#saveEntryPresetInputSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10616,7 +10616,7 @@
       "fieldName": "narration",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#saveEntryPresetInputSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10625,7 +10625,7 @@
       "fieldName": "notes",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#recordManualPaymentSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10634,7 +10634,7 @@
       "fieldName": "pan",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#companyProfileInputSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10643,7 +10643,7 @@
       "fieldName": "partyAccountId",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#saveEntryPresetInputSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10652,7 +10652,7 @@
       "fieldName": "payload",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#saveEntryPresetInputSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10661,7 +10661,7 @@
       "fieldName": "phone",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#companyProfileInputSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10670,7 +10670,7 @@
       "fieldName": "quantity",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#saveEntryPresetInputSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10679,7 +10679,7 @@
       "fieldName": "rate",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#saveEntryPresetInputSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10688,7 +10688,7 @@
       "fieldName": "reference",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#recordManualPaymentSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10697,7 +10697,7 @@
       "fieldName": "secretKey",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#testCashfreeConnectionSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10706,7 +10706,7 @@
       "fieldName": "signatoryImageUrl",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#companyProfileInputSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10715,7 +10715,7 @@
       "fieldName": "signatoryName",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#companyProfileInputSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10724,7 +10724,7 @@
       "fieldName": "stateCode",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#companyProfileInputSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10733,7 +10733,7 @@
       "fieldName": "stockItemId",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#saveEntryPresetInputSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10742,7 +10742,7 @@
       "fieldName": "supplyCategory",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#saveEntryPresetInputSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10751,7 +10751,7 @@
       "fieldName": "taxInclusive",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#saveEntryPresetInputSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10760,7 +10760,7 @@
       "fieldName": "taxRateId",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#saveEntryPresetInputSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10769,7 +10769,7 @@
       "fieldName": "tdsDeducted",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#recordManualPaymentSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10778,7 +10778,7 @@
       "fieldName": "tdsSection",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#recordManualPaymentSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10787,7 +10787,7 @@
       "fieldName": "templateId",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#saveEntryPresetInputSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10796,7 +10796,7 @@
       "fieldName": "terms",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#saveEntryPresetInputSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10805,7 +10805,7 @@
       "fieldName": "tradeName",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#companyProfileInputSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10814,7 +10814,7 @@
       "fieldName": "unit",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#saveEntryPresetInputSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10823,7 +10823,7 @@
       "fieldName": "upiId",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#companyProfileInputSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10832,7 +10832,7 @@
       "fieldName": "voucherId",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#recordManualPaymentSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -10841,7 +10841,7 @@
       "fieldName": "voucherNumber",
       "inputComponent": "zod:z.object",
       "zodSchemaRef": "apps/app/src/app/(shell)/vouchers/flow-actions.ts#recordManualPaymentSchema",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @indisoftpro/services/transactions#recordVoucherPaymentInTx",
+      "apiRouteOrAction": "@coridawn/services/transactions#createTransactionService | @/modules/transactions/components/entry-flow/indian-states#validateGstinChecksum | @coridawn/services/transactions#recordVoucherPaymentInTx",
       "entityGuess": "voucher_header"
     },
     {
@@ -11065,7 +11065,7 @@
       "formComponent": "PartyPopoverPopup",
       "fieldName": "gstinValue",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "@/modules/transactions/components/entry-flow/indian-states#formatStateLabel",
       "entityGuess": "voucher_header"
     },
@@ -11074,7 +11074,7 @@
       "formComponent": "PartyPopoverPopup",
       "fieldName": "searchQuery",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/tax#validateGstin",
+      "zodSchemaRef": "@coridawn/tax#validateGstin",
       "apiRouteOrAction": "@/modules/transactions/components/entry-flow/indian-states#formatStateLabel",
       "entityGuess": "voucher_header"
     },
@@ -11390,7 +11390,7 @@
       "fieldName": "(selectedField.options ?? []).join",
       "inputComponent": "Textarea",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#FlowAccount",
+      "apiRouteOrAction": "@coridawn/services/transactions#FlowAccount",
       "entityGuess": "voucher_header"
     },
     {
@@ -11399,7 +11399,7 @@
       "fieldName": "baseVoucherType",
       "inputComponent": "Select",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#FlowAccount",
+      "apiRouteOrAction": "@coridawn/services/transactions#FlowAccount",
       "entityGuess": "voucher_header"
     },
     {
@@ -11408,7 +11408,7 @@
       "fieldName": "category",
       "inputComponent": "Select",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#FlowAccount",
+      "apiRouteOrAction": "@coridawn/services/transactions#FlowAccount",
       "entityGuess": "voucher_header"
     },
     {
@@ -11417,7 +11417,7 @@
       "fieldName": "code",
       "inputComponent": "Input",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#FlowAccount",
+      "apiRouteOrAction": "@coridawn/services/transactions#FlowAccount",
       "entityGuess": "voucher_header"
     },
     {
@@ -11426,7 +11426,7 @@
       "fieldName": "description",
       "inputComponent": "Textarea",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#FlowAccount",
+      "apiRouteOrAction": "@coridawn/services/transactions#FlowAccount",
       "entityGuess": "voucher_header"
     },
     {
@@ -11435,7 +11435,7 @@
       "fieldName": "name",
       "inputComponent": "Input",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#FlowAccount",
+      "apiRouteOrAction": "@coridawn/services/transactions#FlowAccount",
       "entityGuess": "voucher_header"
     },
     {
@@ -11444,7 +11444,7 @@
       "fieldName": "postingRules.allowAccountOverride",
       "inputComponent": "Switch",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#FlowAccount",
+      "apiRouteOrAction": "@coridawn/services/transactions#FlowAccount",
       "entityGuess": "voucher_header"
     },
     {
@@ -11453,7 +11453,7 @@
       "fieldName": "postingRules.defaultCreditAccountId",
       "inputComponent": "EntityCombobox",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#FlowAccount",
+      "apiRouteOrAction": "@coridawn/services/transactions#FlowAccount",
       "entityGuess": "voucher_header"
     },
     {
@@ -11462,7 +11462,7 @@
       "fieldName": "postingRules.defaultDebitAccountId",
       "inputComponent": "EntityCombobox",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#FlowAccount",
+      "apiRouteOrAction": "@coridawn/services/transactions#FlowAccount",
       "entityGuess": "voucher_header"
     },
     {
@@ -11471,7 +11471,7 @@
       "fieldName": "prefix",
       "inputComponent": "Input",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#FlowAccount",
+      "apiRouteOrAction": "@coridawn/services/transactions#FlowAccount",
       "entityGuess": "voucher_header"
     },
     {
@@ -11480,7 +11480,7 @@
       "fieldName": "selectedField.key",
       "inputComponent": "Input",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#FlowAccount",
+      "apiRouteOrAction": "@coridawn/services/transactions#FlowAccount",
       "entityGuess": "voucher_header"
     },
     {
@@ -11489,7 +11489,7 @@
       "fieldName": "selectedField.label",
       "inputComponent": "Input",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#FlowAccount",
+      "apiRouteOrAction": "@coridawn/services/transactions#FlowAccount",
       "entityGuess": "voucher_header"
     },
     {
@@ -11498,7 +11498,7 @@
       "fieldName": "selectedField.placeholder",
       "inputComponent": "Input",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#FlowAccount",
+      "apiRouteOrAction": "@coridawn/services/transactions#FlowAccount",
       "entityGuess": "voucher_header"
     },
     {
@@ -11507,7 +11507,7 @@
       "fieldName": "selectedField.required",
       "inputComponent": "Switch",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#FlowAccount",
+      "apiRouteOrAction": "@coridawn/services/transactions#FlowAccount",
       "entityGuess": "voucher_header"
     },
     {
@@ -11516,7 +11516,7 @@
       "fieldName": "UNRESOLVED",
       "inputComponent": "Checkbox",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#FlowAccount",
+      "apiRouteOrAction": "@coridawn/services/transactions#FlowAccount",
       "entityGuess": "voucher_header"
     },
     {
@@ -12209,7 +12209,7 @@
       "fieldName": "amountPaidNow",
       "inputComponent": "Input",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions/flows#lineAmount",
+      "apiRouteOrAction": "@coridawn/services/transactions/flows#lineAmount",
       "entityGuess": "voucher_header"
     },
     {
@@ -12218,7 +12218,7 @@
       "fieldName": "cashAccounts.find",
       "inputComponent": "Combobox",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions/flows#lineAmount",
+      "apiRouteOrAction": "@coridawn/services/transactions/flows#lineAmount",
       "entityGuess": "voucher_header"
     },
     {
@@ -12227,7 +12227,7 @@
       "fieldName": "discountValue",
       "inputComponent": "Input",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions/flows#lineAmount",
+      "apiRouteOrAction": "@coridawn/services/transactions/flows#lineAmount",
       "entityGuess": "voucher_header"
     },
     {
@@ -12236,7 +12236,7 @@
       "fieldName": "notes",
       "inputComponent": "Textarea",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions/flows#lineAmount",
+      "apiRouteOrAction": "@coridawn/services/transactions/flows#lineAmount",
       "entityGuess": "voucher_header"
     },
     {
@@ -12245,7 +12245,7 @@
       "fieldName": "terms",
       "inputComponent": "Textarea",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions/flows#lineAmount",
+      "apiRouteOrAction": "@coridawn/services/transactions/flows#lineAmount",
       "entityGuess": "voucher_header"
     },
     {
@@ -12254,7 +12254,7 @@
       "fieldName": "UNRESOLVED",
       "inputComponent": "Select",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions/flows#lineAmount",
+      "apiRouteOrAction": "@coridawn/services/transactions/flows#lineAmount",
       "entityGuess": "voucher_header"
     },
     {
@@ -12668,7 +12668,7 @@
       "fieldName": "amount",
       "inputComponent": "Input",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#FlowAccount",
+      "apiRouteOrAction": "@coridawn/services/transactions#FlowAccount",
       "entityGuess": "voucher_header"
     },
     {
@@ -12677,7 +12677,7 @@
       "fieldName": "narration",
       "inputComponent": "Textarea",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#FlowAccount",
+      "apiRouteOrAction": "@coridawn/services/transactions#FlowAccount",
       "entityGuess": "voucher_header"
     },
     {
@@ -12686,7 +12686,7 @@
       "fieldName": "reference",
       "inputComponent": "Input",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#FlowAccount",
+      "apiRouteOrAction": "@coridawn/services/transactions#FlowAccount",
       "entityGuess": "voucher_header"
     },
     {
@@ -12695,7 +12695,7 @@
       "fieldName": "UNRESOLVED",
       "inputComponent": "Input",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#FlowAccount",
+      "apiRouteOrAction": "@coridawn/services/transactions#FlowAccount",
       "entityGuess": "voucher_header"
     },
     {
@@ -12704,7 +12704,7 @@
       "fieldName": "UNRESOLVED",
       "inputComponent": "Combobox",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#FlowAccount",
+      "apiRouteOrAction": "@coridawn/services/transactions#FlowAccount",
       "entityGuess": "voucher_header"
     },
     {
@@ -12713,7 +12713,7 @@
       "fieldName": "credit",
       "inputComponent": "Input",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#FlowAccount",
+      "apiRouteOrAction": "@coridawn/services/transactions#FlowAccount",
       "entityGuess": "voucher_header"
     },
     {
@@ -12722,7 +12722,7 @@
       "fieldName": "debit",
       "inputComponent": "Input",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#FlowAccount",
+      "apiRouteOrAction": "@coridawn/services/transactions#FlowAccount",
       "entityGuess": "voucher_header"
     },
     {
@@ -12731,7 +12731,7 @@
       "fieldName": "narration",
       "inputComponent": "Textarea",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#FlowAccount",
+      "apiRouteOrAction": "@coridawn/services/transactions#FlowAccount",
       "entityGuess": "voucher_header"
     },
     {
@@ -12740,7 +12740,7 @@
       "fieldName": "UNRESOLVED",
       "inputComponent": "Combobox",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#FlowAccount",
+      "apiRouteOrAction": "@coridawn/services/transactions#FlowAccount",
       "entityGuess": "voucher_header"
     },
     {
@@ -12830,7 +12830,7 @@
       "fieldName": "effectivePoS",
       "inputComponent": "InlineCombobox",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions#FlowAccount",
+      "apiRouteOrAction": "@coridawn/services/transactions#FlowAccount",
       "entityGuess": "voucher_header"
     },
     {
@@ -13316,7 +13316,7 @@
       "fieldName": "discount",
       "inputComponent": "Input",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions/flows#emptyLine | @indisoftpro/services/transactions/flows#lineAmount",
+      "apiRouteOrAction": "@coridawn/services/transactions/flows#emptyLine | @coridawn/services/transactions/flows#lineAmount",
       "entityGuess": "voucher_line"
     },
     {
@@ -13325,7 +13325,7 @@
       "fieldName": "meta.hsnSac",
       "inputComponent": "Input",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions/flows#emptyLine | @indisoftpro/services/transactions/flows#lineAmount",
+      "apiRouteOrAction": "@coridawn/services/transactions/flows#emptyLine | @coridawn/services/transactions/flows#lineAmount",
       "entityGuess": "voucher_line"
     },
     {
@@ -13334,7 +13334,7 @@
       "fieldName": "meta.unit",
       "inputComponent": "Input",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions/flows#emptyLine | @indisoftpro/services/transactions/flows#lineAmount",
+      "apiRouteOrAction": "@coridawn/services/transactions/flows#emptyLine | @coridawn/services/transactions/flows#lineAmount",
       "entityGuess": "voucher_line"
     },
     {
@@ -13343,7 +13343,7 @@
       "fieldName": "newItemHsn",
       "inputComponent": "Input",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions/flows#emptyLine | @indisoftpro/services/transactions/flows#lineAmount",
+      "apiRouteOrAction": "@coridawn/services/transactions/flows#emptyLine | @coridawn/services/transactions/flows#lineAmount",
       "entityGuess": "voucher_line"
     },
     {
@@ -13352,7 +13352,7 @@
       "fieldName": "newItemName",
       "inputComponent": "Input",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions/flows#emptyLine | @indisoftpro/services/transactions/flows#lineAmount",
+      "apiRouteOrAction": "@coridawn/services/transactions/flows#emptyLine | @coridawn/services/transactions/flows#lineAmount",
       "entityGuess": "voucher_line"
     },
     {
@@ -13361,7 +13361,7 @@
       "fieldName": "newItemRate",
       "inputComponent": "Input",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions/flows#emptyLine | @indisoftpro/services/transactions/flows#lineAmount",
+      "apiRouteOrAction": "@coridawn/services/transactions/flows#emptyLine | @coridawn/services/transactions/flows#lineAmount",
       "entityGuess": "voucher_line"
     },
     {
@@ -13370,7 +13370,7 @@
       "fieldName": "newItemTaxRateId",
       "inputComponent": "Select",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions/flows#emptyLine | @indisoftpro/services/transactions/flows#lineAmount",
+      "apiRouteOrAction": "@coridawn/services/transactions/flows#emptyLine | @coridawn/services/transactions/flows#lineAmount",
       "entityGuess": "voucher_line"
     },
     {
@@ -13379,7 +13379,7 @@
       "fieldName": "pasteText",
       "inputComponent": "Textarea",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions/flows#emptyLine | @indisoftpro/services/transactions/flows#lineAmount",
+      "apiRouteOrAction": "@coridawn/services/transactions/flows#emptyLine | @coridawn/services/transactions/flows#lineAmount",
       "entityGuess": "voucher_line"
     },
     {
@@ -13388,7 +13388,7 @@
       "fieldName": "quantity",
       "inputComponent": "Input",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions/flows#emptyLine | @indisoftpro/services/transactions/flows#lineAmount",
+      "apiRouteOrAction": "@coridawn/services/transactions/flows#emptyLine | @coridawn/services/transactions/flows#lineAmount",
       "entityGuess": "voucher_line"
     },
     {
@@ -13397,7 +13397,7 @@
       "fieldName": "rate",
       "inputComponent": "Input",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions/flows#emptyLine | @indisoftpro/services/transactions/flows#lineAmount",
+      "apiRouteOrAction": "@coridawn/services/transactions/flows#emptyLine | @coridawn/services/transactions/flows#lineAmount",
       "entityGuess": "voucher_line"
     },
     {
@@ -13406,7 +13406,7 @@
       "fieldName": "stockItemOptions.find",
       "inputComponent": "Combobox",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions/flows#emptyLine | @indisoftpro/services/transactions/flows#lineAmount",
+      "apiRouteOrAction": "@coridawn/services/transactions/flows#emptyLine | @coridawn/services/transactions/flows#lineAmount",
       "entityGuess": "voucher_line"
     },
     {
@@ -13415,7 +13415,7 @@
       "fieldName": "taxRateId",
       "inputComponent": "Select",
       "zodSchemaRef": "UNRESOLVED",
-      "apiRouteOrAction": "@indisoftpro/services/transactions/flows#emptyLine | @indisoftpro/services/transactions/flows#lineAmount",
+      "apiRouteOrAction": "@coridawn/services/transactions/flows#emptyLine | @coridawn/services/transactions/flows#lineAmount",
       "entityGuess": "voucher_line"
     },
     {
@@ -13522,8 +13522,8 @@
       "formComponent": "EntryFlowForm",
       "fieldName": "confirmNegativeStock",
       "inputComponent": "Checkbox",
-      "zodSchemaRef": "@indisoftpro/kernel/client#validateGstVoucherNumber",
-      "apiRouteOrAction": "@indisoftpro/services/transactions/flows#resolveDefaultFlowLedger | @indisoftpro/services/transactions/flows#emptyLine | @indisoftpro/services/transactions/flows#isBlankFlowLine",
+      "zodSchemaRef": "@coridawn/kernel/client#validateGstVoucherNumber",
+      "apiRouteOrAction": "@coridawn/services/transactions/flows#resolveDefaultFlowLedger | @coridawn/services/transactions/flows#emptyLine | @coridawn/services/transactions/flows#isBlankFlowLine",
       "entityGuess": "voucher_line"
     },
     {
@@ -13531,8 +13531,8 @@
       "formComponent": "EntryFlowForm",
       "fieldName": "isServiceVoucher",
       "inputComponent": "Switch",
-      "zodSchemaRef": "@indisoftpro/kernel/client#validateGstVoucherNumber",
-      "apiRouteOrAction": "@indisoftpro/services/transactions/flows#resolveDefaultFlowLedger | @indisoftpro/services/transactions/flows#emptyLine | @indisoftpro/services/transactions/flows#isBlankFlowLine",
+      "zodSchemaRef": "@coridawn/kernel/client#validateGstVoucherNumber",
+      "apiRouteOrAction": "@coridawn/services/transactions/flows#resolveDefaultFlowLedger | @coridawn/services/transactions/flows#emptyLine | @coridawn/services/transactions/flows#isBlankFlowLine",
       "entityGuess": "voucher_line"
     },
     {
@@ -13540,8 +13540,8 @@
       "formComponent": "EntryFlowForm",
       "fieldName": "serviceBillingMode",
       "inputComponent": "Select",
-      "zodSchemaRef": "@indisoftpro/kernel/client#validateGstVoucherNumber",
-      "apiRouteOrAction": "@indisoftpro/services/transactions/flows#resolveDefaultFlowLedger | @indisoftpro/services/transactions/flows#emptyLine | @indisoftpro/services/transactions/flows#isBlankFlowLine",
+      "zodSchemaRef": "@coridawn/kernel/client#validateGstVoucherNumber",
+      "apiRouteOrAction": "@coridawn/services/transactions/flows#resolveDefaultFlowLedger | @coridawn/services/transactions/flows#emptyLine | @coridawn/services/transactions/flows#isBlankFlowLine",
       "entityGuess": "voucher_line"
     },
     {
@@ -13549,8 +13549,8 @@
       "formComponent": "EntryFlowForm",
       "fieldName": "serviceMilestoneLabel",
       "inputComponent": "Input",
-      "zodSchemaRef": "@indisoftpro/kernel/client#validateGstVoucherNumber",
-      "apiRouteOrAction": "@indisoftpro/services/transactions/flows#resolveDefaultFlowLedger | @indisoftpro/services/transactions/flows#emptyLine | @indisoftpro/services/transactions/flows#isBlankFlowLine",
+      "zodSchemaRef": "@coridawn/kernel/client#validateGstVoucherNumber",
+      "apiRouteOrAction": "@coridawn/services/transactions/flows#resolveDefaultFlowLedger | @coridawn/services/transactions/flows#emptyLine | @coridawn/services/transactions/flows#isBlankFlowLine",
       "entityGuess": "voucher_line"
     },
     {
@@ -13558,8 +13558,8 @@
       "formComponent": "EntryFlowForm",
       "fieldName": "splitByLine",
       "inputComponent": "Switch",
-      "zodSchemaRef": "@indisoftpro/kernel/client#validateGstVoucherNumber",
-      "apiRouteOrAction": "@indisoftpro/services/transactions/flows#resolveDefaultFlowLedger | @indisoftpro/services/transactions/flows#emptyLine | @indisoftpro/services/transactions/flows#isBlankFlowLine",
+      "zodSchemaRef": "@coridawn/kernel/client#validateGstVoucherNumber",
+      "apiRouteOrAction": "@coridawn/services/transactions/flows#resolveDefaultFlowLedger | @coridawn/services/transactions/flows#emptyLine | @coridawn/services/transactions/flows#isBlankFlowLine",
       "entityGuess": "voucher_line"
     }
   ]

@@ -1,13 +1,13 @@
 "use server";
 
-import { systemClock } from "@indisoftpro/contracts";
-import { EntitlementError, resolvePeriod } from "@indisoftpro/services";
+import { systemClock } from "@coridawn/contracts";
+import { EntitlementError, resolvePeriod } from "@coridawn/services";
 import {
   CustomDocumentTypeNotFoundError,
   CustomDocumentTypeValidationError,
   postCustomDocumentVoucher,
   type PostCustomDocumentVoucherInput,
-} from "@indisoftpro/services/custom-document-types";
+} from "@coridawn/services/custom-document-types";
 import { writeGate } from "@/lib/tenant-gate";
 
 export async function postCustomDocumentVoucherAction(

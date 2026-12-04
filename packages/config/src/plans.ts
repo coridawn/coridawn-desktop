@@ -60,7 +60,7 @@ export interface PlanCatalogEntry {
     maxCompanies: number;
     maxUsers: number;
     freeCaSeats: number;
-    /** Null on all tiers — Indisoftpro never imposes artificial voucher caps. */
+    /** Null on all tiers — Coridawn never imposes artificial voucher caps. */
     maxVouchersPerMonth: null;
   };
   limitsSummary: string;

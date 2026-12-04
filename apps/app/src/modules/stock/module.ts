@@ -1,4 +1,4 @@
-import { BoxesIcon } from "@indisoftpro/ui/components/ui/icons";
+import { BoxesIcon } from "@coridawn/ui/components/ui/icons";
 import type { AppModule } from "../types";
 
 /** `/items` is already in the sidebar, so this lane adds the stock screen and the palette. */

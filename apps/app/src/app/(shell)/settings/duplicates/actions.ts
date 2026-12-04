@@ -6,7 +6,7 @@ import {
   resolveCompanyDuplicate,
   type DuplicateGroupEntry,
   type ResolveDuplicateInput,
-} from "@indisoftpro/services/duplicates";
+} from "@coridawn/services/duplicates";
 import { attempt, writeGate, type GateResult } from "@/lib/tenant-gate";
 
 export type CompanyDuplicatesSummary = {

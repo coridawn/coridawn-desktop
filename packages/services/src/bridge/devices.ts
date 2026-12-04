@@ -4,7 +4,7 @@ import {
   recordAuditLogInTx,
   schema,
   withTenantTx,
-} from "@indisoftpro/db";
+} from "@coridawn/db";
 import { emitNotificationEventInTx } from "../notifications/events";
 import { assertAuthorized } from "../security/rbac";
 import { isBridgeWritebackEnabled } from "../tally/xml-export";

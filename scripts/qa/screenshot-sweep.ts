@@ -219,7 +219,7 @@ async function withSweepServer<T>(fn: () => Promise<T>): Promise<T> {
           pnpmCmd,
           [
             "--filter",
-            "@indisoftpro/app",
+            "@coridawn/app",
             "exec",
             "next",
             "start",

@@ -21,25 +21,25 @@ import type {
   StudioQueryResult,
   VisualMeasureFn,
   VisualReportSpec,
-} from "@indisoftpro/services/reports/studio-types";
-import type { ReportingSchemaPayload } from "@indisoftpro/services/reports/sql-engine";
-import { sanitizeCsvCell } from "@indisoftpro/ui/components/data-grid";
-import type { DataGridFeatures } from "@indisoftpro/ui/components/reui/data-grid/data-grid";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { DateField } from "@indisoftpro/ui/components/ui/date-field";
+} from "@coridawn/services/reports/studio-types";
+import type { ReportingSchemaPayload } from "@coridawn/services/reports/sql-engine";
+import { sanitizeCsvCell } from "@coridawn/ui/components/data-grid";
+import type { DataGridFeatures } from "@coridawn/ui/components/reui/data-grid/data-grid";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { DateField } from "@coridawn/ui/components/ui/date-field";
 import {
   Alert,
   AlertAction,
   AlertDescription,
   AlertTitle,
-} from "@indisoftpro/ui/components/ui/alert";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/ui/alert";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   type ChartConfig,
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
-} from "@indisoftpro/ui/components/ui/chart";
+} from "@coridawn/ui/components/ui/chart";
 import {
   Dialog,
   DialogContent,
@@ -47,7 +47,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
+} from "@coridawn/ui/components/ui/dialog";
 import {
   Empty,
   EmptyContent,
@@ -55,14 +55,14 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "@indisoftpro/ui/components/ui/empty";
+} from "@coridawn/ui/components/ui/empty";
 import {
   Frame,
   FrameDescription,
   FrameHeader,
   FramePanel,
   FrameTitle,
-} from "@indisoftpro/ui/components/ui/frame";
+} from "@coridawn/ui/components/ui/frame";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -76,25 +76,25 @@ import {
   TableIcon,
   TerminalIcon,
   TrashIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
-import { Money } from "@indisoftpro/ui/components/ui/money";
+} from "@coridawn/ui/components/ui/icons";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
+import { Money } from "@coridawn/ui/components/ui/money";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
+} from "@coridawn/ui/components/ui/select";
+import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
+import { Switch } from "@coridawn/ui/components/ui/switch";
 import {
   Tabs,
   TabsList,
   TabsTrigger,
-} from "@indisoftpro/ui/components/ui/tabs";
-import { toastManager } from "@indisoftpro/ui/components/ui/toast";
+} from "@coridawn/ui/components/ui/tabs";
+import { toastManager } from "@coridawn/ui/components/ui/toast";
 import { SqlStudioWorkbench } from "@/components/report-studio/sql-studio-workbench";
 import { RecordDataGrid } from "@/components/patterns/record-data-grid";
 import { SceneHeader } from "@/components/shell/scene-header";

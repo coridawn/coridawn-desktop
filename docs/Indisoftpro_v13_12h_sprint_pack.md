@@ -1,4 +1,4 @@
-# Indisoftpro v13: 12-hour unattended sprint pack (vertical slices, 3 lanes, free-model friendly)
+# Coridawn v13: 12-hour unattended sprint pack (vertical slices, 3 lanes, free-model friendly)
 
 Written 31 Oct 2026. This pack replaces the run order of v12.1 for the next sprint. v12.1 (docs/prompt-book/v12_1.md) stays as the detailed **reference spec**; lane prompts below tell agents exactly which v12.1 section to read, and nothing else from it.
 
@@ -164,7 +164,7 @@ Every number on a dashboard or report has a small "Explain" action that opens th
 ## 4. Master header v13 (paste at the top of EVERY session, then paste one lane prompt)
 
 ```text
-You are one engineer in a team building Indisoftpro, a cloud accounting app for Indian small businesses. UI is English only. You work ONLY in your own git worktree and branch. Never push. Never touch other lanes' folders.
+You are one engineer in a team building Coridawn, a cloud accounting app for Indian small businesses. UI is English only. You work ONLY in your own git worktree and branch. Never push. Never touch other lanes' folders.
 
 START OF SESSION (every time, also after a restart):
 1. date. Read docs/RESUME.md, docs/STATE.md, docs/REALITY.md, AGENTS.md, and your lane prompt. Note the deadline in env LANE_DEADLINE; run date before each major step and stop adding scope when 20 minutes remain.
@@ -486,10 +486,10 @@ Source: ten owner screenshots of the PostHog AI home, chat, insight cards, repor
 
 **AI home**
 
-- Centred column on the canvas colour. Brand mark above (ours: the Indisoftpro wallet mark, never the reference logo). Large bold heading (about 40 to 44 px, Inter, weight 700): "What do you want to know today?" for ours, with greeting variants by context. Italic muted tagline below ("Ask about your money, in plain words.").
+- Centred column on the canvas colour. Brand mark above (ours: the Coridawn wallet mark, never the reference logo). Large bold heading (about 40 to 44 px, Inter, weight 700): "What do you want to know today?" for ours, with greeting variants by context. Italic muted tagline below ("Ask about your money, in plain words.").
 - Composer: white card, 1 px border, radius about 16 px, height about 140 px, textarea with generous padding. Focus ring: 2 px purple (the `--chart-2` purple family). Bottom-left inside the card: two small chunky pills, a mode select ("Auto" with a shuffle icon, and chevron) and "Add context" ("@" icon, chevron). Bottom-right: square chunky icon button with an arrow, amber bottom edge (the existing default button style).
-- Under the card: centred muted disclaimer, one line: "Indisoft AI can make mistakes. Please double-check responses."
-- Below: a small label ("Try Indisoft AI for...") then a wrapping row of chunky pill chips with an icon and label each (ours: Sales, Purchases, Cash and bank, GST, Stock, Reports, and a settings gear icon-only chip). Chips use the secondary chunky style with a grey 3 px bottom edge.
+- Under the card: centred muted disclaimer, one line: "Coridawn AI can make mistakes. Please double-check responses."
+- Below: a small label ("Try Coridawn AI for...") then a wrapping row of chunky pill chips with an icon and label each (ours: Sales, Purchases, Cash and bank, GST, Stock, Reports, and a settings gear icon-only chip). Chips use the secondary chunky style with a grey 3 px bottom edge.
 - Two layout variants appear: heading only with chips (home), and a compact variant with three category chips (Learn, Build, Signals in the reference; ours: Learn, Do, Review). Use the first on the AI home and the compact one inside the right-hand panel.
 
 **Chat page**

@@ -6,8 +6,8 @@ import {
   checkPromoEligibility,
   createBillingService,
   getEntitlements,
-} from "@indisoftpro/services";
-import { normalizePlanId } from "@indisoftpro/config/plans";
+} from "@coridawn/services";
+import { normalizePlanId } from "@coridawn/config/plans";
 import { PlansClient } from "./plans-client";
 
 export const metadata: Metadata = {

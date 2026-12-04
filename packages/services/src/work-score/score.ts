@@ -4,7 +4,7 @@ import type {
   HealthScorePillarKey,
   HealthScorePillarResult,
   HealthScoreSnapshotDto,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 import {
   HEALTH_SCORE_CONFIG_V1,
   HEALTH_SCORE_EXPLAINER,

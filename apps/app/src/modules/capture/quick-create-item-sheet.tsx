@@ -1,11 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { AlertTriangleIcon, QrCodeIcon } from "@indisoftpro/ui/components/ui/icons";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { AlertTriangleIcon, QrCodeIcon } from "@coridawn/ui/components/ui/icons";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Sheet,
   SheetDescription,
@@ -14,7 +14,7 @@ import {
   SheetPanel,
   SheetPopup,
   SheetTitle,
-} from "@indisoftpro/ui/components/ui/sheet";
+} from "@coridawn/ui/components/ui/sheet";
 import {
   quickCreateItemAction,
   type StockItemOption,

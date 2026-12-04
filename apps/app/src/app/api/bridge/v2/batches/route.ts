@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { and, asc, desc, eq, ne, sql as drizzleSql } from "drizzle-orm";
-import { createSql, schema, withTenantTx } from "@indisoftpro/db";
+import { createSql, schema, withTenantTx } from "@coridawn/db";
 import { resolveTenant } from "@/lib/tenant-context";
 import { bridgeDisabledResponse, isBridgeV2Enabled } from "../_shared";
 

@@ -3,13 +3,13 @@
 import crypto from "node:crypto";
 import Decimal from "decimal.js";
 import { and, desc, eq, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
-import { createSql, schema, withTenantTx, withUserTx } from "@indisoftpro/db";
+import { createSql, schema, withTenantTx, withUserTx } from "@coridawn/db";
 import {
   assignQuarantinedRowGroup,
   createDraftVoucher,
   postVoucher,
   reverseVoucher,
-} from "@indisoftpro/kernel";
+} from "@coridawn/kernel";
 import {
   ExcelCsvImporter,
   FieldMappingEngine,
@@ -30,12 +30,12 @@ import {
   type TemplateDepth,
   type TemplatePopulationMode,
   type TransformRowsResult,
-} from "@indisoftpro/importers";
+} from "@coridawn/importers";
 import type {
   OpeningReconciliationResult,
   WorkbookOpeningAllocationRow,
   WorkbookUnitConversionRow,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 import {
   buildCatalogWorkbookContextForCompany,
   buildPrefilledRowsForMaster,
@@ -45,7 +45,7 @@ import {
   resolveImportRowPolicy,
   validateItemsForImport,
 } from "./universal-master-commits";
-import { normaliseHeader } from "@indisoftpro/services";
+import { normaliseHeader } from "@coridawn/services";
 import {
   DuplicateGuardError,
   reviewImportDataset,
@@ -54,13 +54,13 @@ import {
   type ImportReviewResult,
   type ImportReviewRowItem,
   type ImportRowResolutionChoice,
-} from "@indisoftpro/services/duplicates";
+} from "@coridawn/services/duplicates";
 import {
   createLedger,
   listAccountMasters,
   setLedgerOpeningBalance,
-} from "@indisoftpro/services/accounts";
-import { createPartyService } from "@indisoftpro/services/parties";
+} from "@coridawn/services/accounts";
+import { createPartyService } from "@coridawn/services/parties";
 import { readGate, writeGate } from "@/lib/tenant-gate";
 
 const dbSql = createSql();

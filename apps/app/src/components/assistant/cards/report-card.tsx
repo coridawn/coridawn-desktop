@@ -2,13 +2,13 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Money } from "@indisoftpro/ui/components/ui/money";
-import type { Fact } from "@indisoftpro/ai";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Money } from "@coridawn/ui/components/ui/money";
+import type { Fact } from "@coridawn/ai";
 import {
   ExternalLinkIcon,
   FileTextIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 
 export interface ReportCardProps {
   title: string;

@@ -1,12 +1,12 @@
 import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
-import { createSql, withTenantTx } from "@indisoftpro/db";
+import { createSql, withTenantTx } from "@coridawn/db";
 import type {
   IsoDate,
   Money,
   Quantity,
   ReportScope,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 
 const pgClient = createSql();
 const dec = (v: string | number | null | undefined) => new Decimal(v ?? 0);

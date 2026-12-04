@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
-import { readDevAuthEmails } from "@indisoftpro/auth";
+import { readDevAuthEmails } from "@coridawn/auth";
 import { expect, test, type Page } from "@playwright/test";
 
 const appUrl = process.env.E2E_APP_URL ?? "http://localhost:3300";

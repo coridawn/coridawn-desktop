@@ -2,15 +2,15 @@ import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
-import { auth, setActiveCompany } from "@indisoftpro/auth";
-import { slugifyCompanyHandle } from "@indisoftpro/config/handles";
-import { createDb, schema, ensureCompanyMasters } from "@indisoftpro/db";
-import { clearUserOnboardingState } from "@indisoftpro/services";
+import { auth, setActiveCompany } from "@coridawn/auth";
+import { slugifyCompanyHandle } from "@coridawn/config/handles";
+import { createDb, schema, ensureCompanyMasters } from "@coridawn/db";
+import { clearUserOnboardingState } from "@coridawn/services";
 import {
   ACCOUNTS_URL,
   appUrl,
   isAllowedOrigin,
-} from "@indisoftpro/config/urls";
+} from "@coridawn/config/urls";
 
 export async function POST(req: Request) {
   const requestId = randomUUID();

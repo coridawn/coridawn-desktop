@@ -4,18 +4,18 @@ import {
   type IsoDate,
   type Period,
   type ReportScope,
-} from "@indisoftpro/contracts";
-import type { PlanFeatureKey } from "@indisoftpro/config/plans";
+} from "@coridawn/contracts";
+import type { PlanFeatureKey } from "@coridawn/config/plans";
 import { reportScope, resolveTenant, type Tenant } from "./tenant-context";
-import { authorize, type Permission } from "@indisoftpro/services/security";
+import { authorize, type Permission } from "@coridawn/services/security";
 import {
   assertCompanyWriteAllowed,
   assertPlanFeature,
-} from "@indisoftpro/services";
+} from "@coridawn/services";
 import {
   DuplicateGuardError,
   type DuplicateMatch,
-} from "@indisoftpro/services/duplicates";
+} from "@coridawn/services/duplicates";
 
 /** This financial year up to today — the window masters and stock are read on. */
 export function thisFy(): Period {

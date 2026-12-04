@@ -3,7 +3,7 @@ import { z } from "zod";
 import {
   BridgeSkipDependencyError,
   skipBridgeSyncItems,
-} from "@indisoftpro/services/bridge";
+} from "@coridawn/services/bridge";
 import { requireBridgeMutationTenant } from "../../../_shared";
 
 export const dynamic = "force-dynamic";

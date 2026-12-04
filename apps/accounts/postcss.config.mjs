@@ -1,1 +1,1 @@
-export { default } from "@indisoftpro/ui/postcss.config";
+export { default } from "@coridawn/ui/postcss.config";

@@ -1,6 +1,6 @@
 # Aranya Crafts — Demo Import Pack
 
-Synthetic sample files for demonstrating Indisoftpro's bulk import & validation/quarantine workflows on **Aranya Crafts & Gifting Private Limited** (`aranya-crafts`).
+Synthetic sample files for demonstrating Coridawn's bulk import & validation/quarantine workflows on **Aranya Crafts & Gifting Private Limited** (`aranya-crafts`).
 
 Each file contains valid records **plus exactly 1 intentional error row** (documented below) so you can demonstrate row-level quarantine without corrupting the books.
 

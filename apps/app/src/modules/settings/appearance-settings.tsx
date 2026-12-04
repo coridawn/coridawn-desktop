@@ -1,12 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Label } from "@indisoftpro/ui/components/ui/label";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
-import { SlidersIcon } from "@indisoftpro/ui/components/ui/icons";
-import { useIspContext } from "@indisoftpro/ui/components/patterns";
+import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Label } from "@coridawn/ui/components/ui/label";
+import { Switch } from "@coridawn/ui/components/ui/switch";
+import { SlidersIcon } from "@coridawn/ui/components/ui/icons";
+import { useIspContext } from "@coridawn/ui/components/patterns";
 
 const STORAGE_CONTRAST = "indisoftpro_contrast";
 const STORAGE_MOTION = "indisoftpro_reduced_motion";

@@ -2,14 +2,14 @@
 
 import * as React from "react";
 import { Decimal } from "decimal.js";
-import { cn } from "@indisoftpro/ui/lib/utils";
+import { cn } from "@coridawn/ui/lib/utils";
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
   InputGroupText,
-} from "@indisoftpro/ui/components/ui/input-group";
-import type { ControlSize, ControlVariant } from "@indisoftpro/ui/lib/control-styles";
+} from "@coridawn/ui/components/ui/input-group";
+import type { ControlSize, ControlVariant } from "@coridawn/ui/lib/control-styles";
 
 export interface PercentTextProps {
   /** Percentage as decimal string (e.g., "18" or "18.5" for 18.5%) */

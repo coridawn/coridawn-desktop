@@ -5,15 +5,15 @@ import Link from "next/link";
 import type {
   StagedWorkspaceChange,
   StagedWorkspaceEntityType,
-} from "@indisoftpro/ai";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Card } from "@indisoftpro/ui/components/ui/card";
+} from "@coridawn/ai";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Card } from "@coridawn/ui/components/ui/card";
 import {
   CheckCircle2Icon,
   ExternalLinkIcon,
   SparklesIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 
 const ENTITY_PLURAL: Record<StagedWorkspaceEntityType, string> = {
   stock_item: "Stock Items",

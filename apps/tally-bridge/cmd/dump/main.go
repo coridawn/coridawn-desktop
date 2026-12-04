@@ -19,7 +19,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/indisoftpro/tally-bridge/internal/tally"
+	"github.com/coridawn/tally-bridge/internal/tally"
 )
 
 func main() {

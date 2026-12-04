@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import { createSql } from "@indisoftpro/db";
+import { createSql } from "@coridawn/db";
 
 const CRON_ADVISORY_LOCK_KEY = 84291041;
 

@@ -1,19 +1,19 @@
 "use client";
 
 import * as React from "react";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from "@indisoftpro/ui/components/ui/collapsible";
+} from "@coridawn/ui/components/ui/collapsible";
 import {
   CheckIcon,
   ChevronRightIcon,
   SparklesIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Spinner } from "@indisoftpro/ui/components/ui/spinner";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/icons";
+import { Spinner } from "@coridawn/ui/components/ui/spinner";
+import { cn } from "@coridawn/ui/lib/utils";
 
 export function SubAgent({
   agentName,

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import type { HomeQuickFixSummaryDto } from "@indisoftpro/services/quick-fix";
-import { applyRecommendedPatchSafe } from "@indisoftpro/validation";
+import type { HomeQuickFixSummaryDto } from "@coridawn/services/quick-fix";
+import { applyRecommendedPatchSafe } from "@coridawn/validation";
 import {
   resolveQuickFixItemInSummary,
   restoreQuickFixItemInSummary,

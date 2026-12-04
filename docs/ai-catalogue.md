@@ -1,4 +1,4 @@
-# Indisoftpro AI Catalogue
+# Coridawn AI Catalogue
 
 This document catalogs all AI-powered features, their prompts, models, and evaluation criteria.
 
@@ -224,13 +224,13 @@ export type VoucherDraft = z.infer<typeof VoucherDraftSchema>;
 
 ```bash
 # Run all evaluations
-pnpm --filter @indisoftpro/ai eval:all
+pnpm --filter @coridawn/ai eval:all
 
 # Run single feature
-pnpm --filter @indisoftpro/ai eval:voucher-draft
+pnpm --filter @coridawn/ai eval:voucher-draft
 
 # Update golden datasets (after CA review)
-pnpm --filter @indisoftpro/ai eval:update-golden
+pnpm --filter @coridawn/ai eval:update-golden
 ```
 
 ### 4.3 CI Integration

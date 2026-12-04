@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { WarehouseIcon } from "@indisoftpro/ui/components/ui/icons";
-import { EmptyState } from "@indisoftpro/ui/components/patterns/states";
+import { WarehouseIcon } from "@coridawn/ui/components/ui/icons";
+import { EmptyState } from "@coridawn/ui/components/patterns/states";
 import { TenantBlocked } from "@/components/patterns/tenant-blocked";
 import { SceneHeader } from "@/components/shell/scene-header";
 import {

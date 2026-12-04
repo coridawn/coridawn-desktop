@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import {
   listAccountMasters,
   type AccountGroupRow,
-} from "@indisoftpro/services/accounts";
+} from "@coridawn/services/accounts";
 import {
   approveBudget,
   applyDefaultBackfill,
@@ -106,9 +106,9 @@ import {
   type UpdateProfitCentreInput,
   type UserAnalysisAccessRow,
   verifyCpcGlReconciliation,
-} from "@indisoftpro/services/cpc";
-import type { IsoDate } from "@indisoftpro/contracts";
-import { authorize } from "@indisoftpro/services/security";
+} from "@coridawn/services/cpc";
+import type { IsoDate } from "@coridawn/contracts";
+import { authorize } from "@coridawn/services/security";
 import {
   attempt,
   readGate,

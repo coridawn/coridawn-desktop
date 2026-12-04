@@ -3,9 +3,9 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { sql } from "drizzle-orm";
 import { expect, test } from "@playwright/test";
-import { createSql, withTenantTx } from "@indisoftpro/db";
-import { createAndPostVoucher } from "@indisoftpro/kernel";
-import { createTransactionService } from "@indisoftpro/services/transactions";
+import { createSql, withTenantTx } from "@coridawn/db";
+import { createAndPostVoucher } from "@coridawn/kernel";
+import { createTransactionService } from "@coridawn/services/transactions";
 import {
   appBaseUrl,
   assertQaDatabase,

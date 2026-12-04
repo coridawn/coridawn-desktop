@@ -1,14 +1,14 @@
 import Decimal from "decimal.js";
-import type { IsoDate } from "@indisoftpro/contracts";
+import type { IsoDate } from "@coridawn/contracts";
 import type {
   BillableProcurementSource,
   ProcurementAllocationEntry,
   PurchaseOrderDetail,
-} from "@indisoftpro/services/procurement";
+} from "@coridawn/services/procurement";
 import {
   parseCalendarDate,
   toIsoDateLocal,
-} from "@indisoftpro/ui/components/patterns/date-field";
+} from "@coridawn/ui/components/patterns/date-field";
 
 export interface SupplierAutofillCandidate {
   id: string;

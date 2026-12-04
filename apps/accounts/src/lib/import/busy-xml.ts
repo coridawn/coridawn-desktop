@@ -2,8 +2,8 @@ import {
   isBusyDocument,
   parseBusyCompanyProfile,
   stageBusyPayload,
-} from "@indisoftpro/kernel";
-import { createSql } from "@indisoftpro/db";
+} from "@coridawn/kernel";
+import { createSql } from "@coridawn/db";
 import type { CompanyImportAdapter, ImportCompanyProfile } from "./adapter";
 
 export class BusyXmlAdapter implements CompanyImportAdapter {

@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import type { StagedWorkspaceChange } from "@indisoftpro/ai";
+import type { StagedWorkspaceChange } from "@coridawn/ai";
 
 export interface WorkspaceReviewContextValue {
   stagedChanges: StagedWorkspaceChange[];

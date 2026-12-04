@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	bridgecrypto "github.com/indisoftpro/tally-bridge/internal/crypto"
+	bridgecrypto "github.com/coridawn/tally-bridge/internal/crypto"
 )
 
 func TestClientV2ClaimHeartbeatAndRevoked(t *testing.T) {

@@ -3,7 +3,7 @@ import {
   deleteUserPreferenceMemory,
   listUserPreferenceMemories,
   upsertUserPreferenceMemory,
-} from "@indisoftpro/services/ai";
+} from "@coridawn/services/ai";
 import { scopeFor } from "@/lib/ai-context";
 import { resolveTenant } from "@/lib/tenant-context";
 

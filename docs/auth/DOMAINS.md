@@ -2,7 +2,7 @@
 
 ## 1. Two-Origin Split (`accounts` + `app`)
 
-Indisoftpro runs authentication and identity management (`apps/accounts`) on a dedicated origin separate from the main accounting workspace (`apps/app`):
+Coridawn runs authentication and identity management (`apps/accounts`) on a dedicated origin separate from the main accounting workspace (`apps/app`):
 
 | Environment                     | `ACCOUNTS_ORIGIN` / `ACCOUNTS_URL` | `APP_ORIGIN` / `APP_URL` | `COOKIE_DOMAIN`                        | `useSecureCookies`                           |
 | :------------------------------ | :--------------------------------- | :----------------------- | :------------------------------------- | :------------------------------------------- |

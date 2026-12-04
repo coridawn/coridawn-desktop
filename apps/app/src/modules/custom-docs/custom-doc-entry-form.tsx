@@ -3,33 +3,33 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
-import { getMessages, isLocale } from "@indisoftpro/i18n";
-import type { FlowAccount } from "@indisoftpro/services/transactions";
+import { getMessages, isLocale } from "@coridawn/i18n";
+import type { FlowAccount } from "@coridawn/services/transactions";
 import {
   buildCustomFieldValuesValidator,
   type CustomColSpan,
   type CustomDocumentTypeRecord,
   type CustomFieldDef,
-} from "@indisoftpro/services/custom-document-types/schema";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
-import { FramePanel } from "@indisoftpro/ui/components/ui/frame";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/services/custom-document-types/schema";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { DateField } from "@coridawn/ui/components/patterns/date-field";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
+import { FramePanel } from "@coridawn/ui/components/ui/frame";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Select,
   SelectItem,
   SelectPopup,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
-import { toastManager } from "@indisoftpro/ui/components/ui/toast";
+} from "@coridawn/ui/components/ui/select";
+import { Textarea } from "@coridawn/ui/components/ui/textarea";
+import { toastManager } from "@coridawn/ui/components/ui/toast";
 import { EntityCombobox } from "@/components/patterns/entity-combobox";
 import { SceneHeader } from "@/components/shell/scene-header";
-import { CheckIcon } from "@indisoftpro/ui/components/ui/icons";
+import { CheckIcon } from "@coridawn/ui/components/ui/icons";
 import { postCustomDocumentVoucherAction } from "@/app/(shell)/vouchers/custom/[code]/new/actions";
 
 const COL_SPAN_CLASS: Record<CustomColSpan, string> = {

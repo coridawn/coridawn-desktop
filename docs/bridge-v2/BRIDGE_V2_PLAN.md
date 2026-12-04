@@ -507,9 +507,9 @@ stateDiagram-v2
 ## 8. (f) UX Spec (Polaris v2 + ReUI Design System)
 
 ### Strict Design System Constraints (Verified `RECON §7`)
-- **Containers:** Use `Frame`, `FrameHeader`, `FrameTitle`, `FrameDescription`, `FramePanel`, `FrameFooter` (`@indisoftpro/ui/components/ui/frame`). **NEVER import `Card` outside `packages/ui`** (`scripts/ui-lint.ts` `no-card-import`).
-- **Components:** `DataGrid` (`@indisoftpro/ui/components/data-grid`), `Badge` (`@indisoftpro/ui/components/reui/badge`, `success-light`/`warning-light`/`destructive-light`/`info-light`), `Dialog`/`AlertDialog`, `Accordion`, `Button` (`variant="primary"|"secondary"|"tertiary"`, max 1 `primaryCta` per screen), `Money` (`tabular-nums`), `DateText` (`dd/MM/yyyy`).
-- **Styling & Icons:** 100% Hugeicons via `@indisoftpro/ui/components/ui/icons`; zero `font-mono` in `<main>` (only inside `Code` / `[data-code]` inside Technical Details accordion); zero raw hex / Tailwind stock greys (`scripts/check-colors.mjs`); zero `border-dashed`; every region has Empty (1 CTA), `Skeleton` loading, and inline Error with Retry.
+- **Containers:** Use `Frame`, `FrameHeader`, `FrameTitle`, `FrameDescription`, `FramePanel`, `FrameFooter` (`@coridawn/ui/components/ui/frame`). **NEVER import `Card` outside `packages/ui`** (`scripts/ui-lint.ts` `no-card-import`).
+- **Components:** `DataGrid` (`@coridawn/ui/components/data-grid`), `Badge` (`@coridawn/ui/components/reui/badge`, `success-light`/`warning-light`/`destructive-light`/`info-light`), `Dialog`/`AlertDialog`, `Accordion`, `Button` (`variant="primary"|"secondary"|"tertiary"`, max 1 `primaryCta` per screen), `Money` (`tabular-nums`), `DateText` (`dd/MM/yyyy`).
+- **Styling & Icons:** 100% Hugeicons via `@coridawn/ui/components/ui/icons`; zero `font-mono` in `<main>` (only inside `Code` / `[data-code]` inside Technical Details accordion); zero raw hex / Tailwind stock greys (`scripts/check-colors.mjs`); zero `border-dashed`; every region has Empty (1 CTA), `Skeleton` loading, and inline Error with Retry.
 
 ### Screens, Wireframes, States & Copy
 

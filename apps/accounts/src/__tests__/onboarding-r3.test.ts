@@ -8,7 +8,7 @@ import {
   processLogoUpload,
   generateIdenticonSvg,
 } from "../lib/logo";
-import { validateGstin, derivePanFromGstin } from "@indisoftpro/tax";
+import { validateGstin, derivePanFromGstin } from "@coridawn/tax";
 
 describe("R3 Onboarding: Import Adapters", () => {
   const syntheticTallyXml = `

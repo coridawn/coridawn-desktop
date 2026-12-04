@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { OFFICIAL_GST_UQC_LIST } from "@indisoftpro/contracts";
+import { OFFICIAL_GST_UQC_LIST } from "@coridawn/contracts";
 
 export const GST_UQC_CODES = OFFICIAL_GST_UQC_LIST.map((u) => ({
   code: u.code,

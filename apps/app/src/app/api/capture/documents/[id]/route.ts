@@ -5,7 +5,7 @@ import { readGate, writeGate } from "@/lib/tenant-gate";
 import {
   getCaptureDocument,
   updateCaptureDocumentDraft,
-} from "@indisoftpro/services/capture";
+} from "@coridawn/services/capture";
 
 export const dynamic = "force-dynamic";
 

@@ -3,16 +3,16 @@
 import type { VariantProps } from "class-variance-authority";
 import * as React from "react";
 import { Decimal } from "decimal.js";
-import { inputControlVariants } from "@indisoftpro/ui/components/ui/input";
-import { Popover, PopoverContent } from "@indisoftpro/ui/components/ui/popover";
+import { inputControlVariants } from "@coridawn/ui/components/ui/input";
+import { Popover, PopoverContent } from "@coridawn/ui/components/ui/popover";
 import {
   Select,
   SelectItem,
   SelectPopup,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/select";
+import { cn } from "@coridawn/ui/lib/utils";
 
 /* -------------------------------------------------------------------------- */
 /*  Types                                                                      */

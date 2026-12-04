@@ -10,9 +10,9 @@ import {
   getActiveClockNow,
   recordAuditLogInTx,
   withTenantTx,
-} from "@indisoftpro/db";
-import type { ReportScope } from "@indisoftpro/contracts";
-import { GST_STATE_MAP, validateGstin } from "@indisoftpro/tax";
+} from "@coridawn/db";
+import type { ReportScope } from "@coridawn/contracts";
+import { GST_STATE_MAP, validateGstin } from "@coridawn/tax";
 import { lookupPublicIfsc } from "./public-lookups";
 import {
   SandboxApiError,

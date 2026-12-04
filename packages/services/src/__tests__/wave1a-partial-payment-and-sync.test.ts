@@ -2,8 +2,8 @@ import { randomUUID } from "node:crypto";
 import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { Period, ReportScope } from "@indisoftpro/contracts";
-import { createSql, seedCompanyMasters, withTenantTx } from "@indisoftpro/db";
+import type { Period, ReportScope } from "@coridawn/contracts";
+import { createSql, seedCompanyMasters, withTenantTx } from "@coridawn/db";
 import { listOpenBills } from "../billwise/engine";
 import { ENTRY_FLOWS, type EntryFlow } from "../transactions/flows";
 import {

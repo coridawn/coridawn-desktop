@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
-import { createSql, withTenantTx } from "@indisoftpro/db";
-import type { IsoDate, ReportScope } from "@indisoftpro/contracts";
+import { createSql, withTenantTx } from "@coridawn/db";
+import type { IsoDate, ReportScope } from "@coridawn/contracts";
 import { getCpcSettingsInTx } from "../cpc/masters";
 
 type Sql = ReturnType<typeof createSql>;
@@ -33,7 +33,7 @@ const TALLY_VOUCHER_TYPE_LABEL: Record<string, string> = {
 
 /**
  * Generates a full TallyPrime XML ENVELOPE containing Groups, Ledgers, and Posted Vouchers
- * verifiable by Indisoftpro's own Tally XML parser in @indisoftpro/kernel.
+ * verifiable by Coridawn's own Tally XML parser in @coridawn/kernel.
  */
 export async function exportFullTallyXml(
   scope: ReportScope,
@@ -50,7 +50,7 @@ export async function exportFullTallyXml(
     const [co] = await tx.execute<{ legal_name: string }>(sql`
       SELECT legal_name FROM company WHERE id = ${scope.companyId}::uuid LIMIT 1
     `);
-    const companyName = escapeXml(co?.legal_name ?? "Indisoftpro Company");
+    const companyName = escapeXml(co?.legal_name ?? "Coridawn Company");
 
     const groups = await tx.execute<{
       id: string;

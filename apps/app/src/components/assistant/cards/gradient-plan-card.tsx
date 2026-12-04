@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
-import type { PlanStep } from "@indisoftpro/ai";
-import { CheckCircle2Icon } from "@indisoftpro/ui/components/ui/icons";
+import type { PlanStep } from "@coridawn/ai";
+import { CheckCircle2Icon } from "@coridawn/ui/components/ui/icons";
 
 export interface GradientPlanCardProps {
   title?: string;

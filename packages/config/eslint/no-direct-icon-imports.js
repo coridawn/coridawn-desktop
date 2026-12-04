@@ -2,7 +2,7 @@
  * Lint rule: no-direct-icon-imports
  *
  * Prohibits direct imports from icon libraries outside of packages/ui.
- * All icons must be imported from @indisoftpro/ui/components/ui/icons.
+ * All icons must be imported from @coridawn/ui/components/ui/icons.
  *
  * Prohibited:
  * - import ... from "lucide-react"
@@ -11,7 +11,7 @@
  *
  * Allowed:
  * - Direct imports inside packages/ui/src/components/ui/icons.tsx
- * - Imports from @indisoftpro/ui/components/ui/icons
+ * - Imports from @coridawn/ui/components/ui/icons
  */
 
 /** @type {import("eslint").Rule.RuleModule} */
@@ -48,7 +48,7 @@ const rule = {
         if (source === "lucide-react" || source === "hugeicons-react") {
           context.report({
             node,
-            message: `Direct import from "${source}" is prohibited. Import icons from "@indisoftpro/ui/components/ui/icons" instead.`,
+            message: `Direct import from "${source}" is prohibited. Import icons from "@coridawn/ui/components/ui/icons" instead.`,
           });
         }
         if (
@@ -57,13 +57,13 @@ const rule = {
         ) {
           context.report({
             node,
-            message: `Direct import from "${source}" is prohibited. Import icons from "@indisoftpro/ui/components/ui/icons" instead.`,
+            message: `Direct import from "${source}" is prohibited. Import icons from "@coridawn/ui/components/ui/icons" instead.`,
           });
         }
         if (source.startsWith("@phosphor-icons/")) {
           context.report({
             node,
-            message: `Direct import from "${source}" is prohibited. Import icons from "@indisoftpro/ui/components/ui/icons" instead.`,
+            message: `Direct import from "${source}" is prohibited. Import icons from "@coridawn/ui/components/ui/icons" instead.`,
           });
         }
       },

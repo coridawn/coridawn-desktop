@@ -1,4 +1,4 @@
-import { WWW_URL } from "@indisoftpro/config/urls";
+import { WWW_URL } from "@coridawn/config/urls";
 import type { AiProviderId } from "../models-config";
 import type {
   AiChatOptions,
@@ -98,7 +98,7 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
     };
     if (this.id === "openrouter") {
       headers["HTTP-Referer"] = WWW_URL;
-      headers["X-Title"] = "Indisoftpro";
+      headers["X-Title"] = "Coridawn";
     }
     return headers;
   }

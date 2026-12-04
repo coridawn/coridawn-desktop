@@ -5,7 +5,7 @@ Written 31 Oct 2026 (QA hardening, START step 3). Every one of the 31 files in
 line-by-line against these notes. Nothing here is written from memory of the reference
 product, and nothing here is a brand asset: we re-implement **layout, density, tone and
 state design only**. The reference product's name, logo, mascot, illustrations and copy
-text must never appear in Indisoftpro (RULE: no PostHog name, logo or art in product code).
+text must never appear in Coridawn (RULE: no PostHog name, logo or art in product code).
 
 All frames are 1920x1080 desktop captures.
 

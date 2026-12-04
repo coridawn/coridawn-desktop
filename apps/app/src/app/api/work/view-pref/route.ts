@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { workViewPrefUpdateSchema } from "@indisoftpro/contracts";
-import { saveTaskViewPref } from "@indisoftpro/services/work-hub";
+import { workViewPrefUpdateSchema } from "@coridawn/contracts";
+import { saveTaskViewPref } from "@coridawn/services/work-hub";
 import { mapWorkHubError, requireWorkTenant, workHubDb } from "../_helpers";
 
 export const dynamic = "force-dynamic";

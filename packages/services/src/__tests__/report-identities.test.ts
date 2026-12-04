@@ -1,9 +1,9 @@
 import Decimal from "decimal.js";
 import { beforeAll, describe, expect, it } from "vitest";
 import { sql } from "drizzle-orm";
-import { calculateGstinChecksum } from "@indisoftpro/tax";
-import type { Period, ReportScope } from "@indisoftpro/contracts";
-import { createSql, seedCompanyMasters, withTenantTx } from "@indisoftpro/db";
+import { calculateGstinChecksum } from "@coridawn/tax";
+import type { Period, ReportScope } from "@coridawn/contracts";
+import { createSql, seedCompanyMasters, withTenantTx } from "@coridawn/db";
 import { createGstService } from "../gst/index";
 import { createRegisterQueries } from "../reports/registers";
 import { createReportQueries } from "../report-queries";

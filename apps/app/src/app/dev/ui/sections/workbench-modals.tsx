@@ -1,18 +1,18 @@
 "use client";
 
 import * as React from "react";
-import { formatINR } from "@indisoftpro/i18n";
+import { formatINR } from "@coridawn/i18n";
 import { useTable, type ColumnDef } from "@tanstack/react-table";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   DataGrid,
   DataGridContainer,
   dataGridFeatures,
   type DataGridFeatures,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
-import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
-import { DataGridTable } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
-import { NumericInput } from "@indisoftpro/ui/components/patterns";
+} from "@coridawn/ui/components/reui/data-grid/data-grid";
+import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
+import { DataGridTable } from "@coridawn/ui/components/reui/data-grid/data-grid-table";
+import { NumericInput } from "@coridawn/ui/components/patterns";
 import {
   AlertDialog,
   AlertDialogClose,
@@ -22,8 +22,8 @@ import {
   AlertDialogPopup,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "@indisoftpro/ui/components/ui/alert-dialog";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/ui/alert-dialog";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Dialog,
   DialogClose,
@@ -34,15 +34,15 @@ import {
   DialogPopup,
   DialogTitle,
   DialogTrigger,
-} from "@indisoftpro/ui/components/ui/dialog";
-import { Field, FieldDescription, FieldLabel } from "@indisoftpro/ui/components/ui/field";
+} from "@coridawn/ui/components/ui/dialog";
+import { Field, FieldDescription, FieldLabel } from "@coridawn/ui/components/ui/field";
 import {
   Frame,
   FrameDescription,
   FrameHeader,
   FramePanel,
   FrameTitle,
-} from "@indisoftpro/ui/components/ui/frame";
+} from "@coridawn/ui/components/ui/frame";
 import {
   Sheet,
   SheetClose,
@@ -53,20 +53,20 @@ import {
   SheetPopup,
   SheetTitle,
   SheetTrigger,
-} from "@indisoftpro/ui/components/ui/sheet";
+} from "@coridawn/ui/components/ui/sheet";
 import {
   Select,
   SelectItem,
   SelectPopup,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
+} from "@coridawn/ui/components/ui/select";
 import {
   CheckCircle2Icon,
   EyeIcon,
   PackageIcon,
   TrashIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import { STOCK_WORKBENCH_ROWS, type StockWorkbenchRow } from "./workbench-data";
 
 export function WorkbenchModalsSection() {

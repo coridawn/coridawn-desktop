@@ -3,14 +3,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTable, type ColumnDef } from "@tanstack/react-table";
-import { formatINR } from "@indisoftpro/i18n";
+import { formatINR } from "@coridawn/i18n";
 import {
   Alert,
   AlertDescription,
   AlertTitle,
-} from "@indisoftpro/ui/components/ui/alert";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/ui/alert";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   BoxesIcon,
   CheckIcon,
@@ -22,31 +22,31 @@ import {
   TableIcon,
   Tick02Icon,
   TriangleAlertIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import { useAiPanel } from "@/components/shell/ai-panel-context";
 import {
   assignQuarantinedRowGroupAction,
   exportImportQuarantineCsvAction,
   rollbackImportJobAction,
 } from "../actions";
-import type { AccountGroupRow } from "@indisoftpro/services/accounts";
+import type { AccountGroupRow } from "@coridawn/services/accounts";
 import { AccountGroupCombobox } from "@/components/patterns/account-group-combobox";
 import {
   Progress,
   ProgressIndicator,
   ProgressTrack,
-} from "@indisoftpro/ui/components/ui/progress";
+} from "@coridawn/ui/components/ui/progress";
 import {
   DataGrid,
   DataGridContainer,
   dataGridFeatures,
   type DataGridFeatures,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
-import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
-import { DataGridPagination } from "@indisoftpro/ui/components/reui/data-grid/data-grid-pagination";
-import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
-import { DataGridTable } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
-import type { EntityKind, ImportSummary } from "@indisoftpro/kernel";
+} from "@coridawn/ui/components/reui/data-grid/data-grid";
+import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
+import { DataGridPagination } from "@coridawn/ui/components/reui/data-grid/data-grid-pagination";
+import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
+import { DataGridTable } from "@coridawn/ui/components/reui/data-grid/data-grid-table";
+import type { EntityKind, ImportSummary } from "@coridawn/kernel";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { compareDecimalValues } from "@/lib/data-grid-state";
 import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";

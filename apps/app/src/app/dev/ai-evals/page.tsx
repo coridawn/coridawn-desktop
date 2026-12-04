@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { listAiEvalCandidates } from "@indisoftpro/services/ai";
+import { listAiEvalCandidates } from "@coridawn/services/ai";
 import { resolveTenant } from "@/lib/tenant-context";
 import { scopeFor } from "@/lib/ai-context";
 import { AppFrame } from "@/components/shell/app-frame";
-import { Card } from "@indisoftpro/ui/components/ui/card";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { Card } from "@coridawn/ui/components/ui/card";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 
 export const metadata: Metadata = {
   title: "AI Eval Candidates (dev)",

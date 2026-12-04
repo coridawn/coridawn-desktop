@@ -4,8 +4,8 @@ import { z } from "zod";
 import {
   getActiveSessionFromHeaders,
   setActiveCompany,
-} from "@indisoftpro/auth";
-import { acceptCompanyInvitation } from "@indisoftpro/services";
+} from "@coridawn/auth";
+import { acceptCompanyInvitation } from "@coridawn/services";
 import { isTrustedAppOrigin } from "@/lib/request-security";
 
 export const dynamic = "force-dynamic";

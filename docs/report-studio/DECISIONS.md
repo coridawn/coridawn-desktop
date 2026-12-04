@@ -1,7 +1,7 @@
 # Report Studio SQL Editor — Architectural Decisions
 
 1. shadcn.io Code Editor is not present in `packages/ui` and requires maintainer registry credentials; implemented a first-party `CodeEditor` component (`packages/ui/src/components/ui/code-editor.tsx`) with identical anatomy (`CodeEditor`, `CodeEditorHeader`, `CodeEditorContent`, `CodeEditorCopyButton`) + aligned highlight layer over a transparent textarea using `--th-*` CSS variables.
-2. Added `sql-formatter` (MIT license) in `@indisoftpro/services` for deterministic PostgreSQL formatting (`keywordCase: "upper"`, `tabWidth: 2`) reused cleanly across editor format shortcuts and tests.
+2. Added `sql-formatter` (MIT license) in `@coridawn/services` for deterministic PostgreSQL formatting (`keywordCase: "upper"`, `tabWidth: 2`) reused cleanly across editor format shortcuts and tests.
 3. Focused AI Refiner chord inside the editor card uses `Ctrl+I` / `Cmd+I` (instead of `Ctrl+K`) when the editor card has focus, avoiding any collision with the global Command Palette `Ctrl+K` shortcut.
 4. Editor typography uses the product UI font (`var(--font-sans)`) at `14px` (`text-sm`) with `font-variant-ligatures: none`, tabular numerals, and `wrap=false` (horizontal scroll on long lines) so textarea and mirrored highlight layer match character geometry across 90%–150% browser zoom on Windows.
 5. Tier-2 authoritative server validation (`validateReportSql`) reuses `analyzeReportSql()` + PostgreSQL `EXPLAIN (FORMAT JSON)` under the non-superuser `app` role (`SET TRANSACTION READ ONLY`), translating UTF-8 byte offsets to UTF-16 indices and never executing queries or exposing internal schemas.

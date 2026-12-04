@@ -35,7 +35,7 @@ describe("Phase 4 & 5 — Universal Master Templates (Basic/Advanced) & Topologi
     for (const entityType of entityTypes) {
       for (const templateDepth of ["basic", "advanced"] as const) {
         const generated = await generateMasterTemplateXlsx(entityType, {
-          companyName: "Indisoftpro QA Trading",
+          companyName: "Coridawn QA Trading",
           templateDepth,
           includeSampleRows: true,
           accountGroups: ["Sundry Debtors", "Sundry Creditors", "Bank Accounts"],
@@ -47,7 +47,7 @@ describe("Phase 4 & 5 — Universal Master Templates (Basic/Advanced) & Topologi
         });
 
         expect(generated.filename).toBe(
-          `indisoftpro-${entityType.replaceAll("_", "-")}-${templateDepth}-template.xlsx`,
+          `coridawn-${entityType.replaceAll("_", "-")}-${templateDepth}-template.xlsx`,
         );
         expect(generated.buffer.subarray(0, 4).toString("binary")).toBe(
           "PK\x03\x04",

@@ -5,9 +5,9 @@ import {
   ensureCompanyMasters,
   schema,
   withTenantTx,
-} from "@indisoftpro/db";
-import { runImport, stageTallyBundle } from "@indisoftpro/kernel";
-import type { ReportScope } from "@indisoftpro/contracts";
+} from "@coridawn/db";
+import { runImport, stageTallyBundle } from "@coridawn/kernel";
+import type { ReportScope } from "@coridawn/contracts";
 import {
   archiveAccountGroup,
   createAccountGroup,

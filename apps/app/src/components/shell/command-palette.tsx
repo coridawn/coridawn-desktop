@@ -2,8 +2,8 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { suggestHsnMatches } from "@indisoftpro/contracts";
-import { validateGstin } from "@indisoftpro/tax";
+import { suggestHsnMatches } from "@coridawn/contracts";
+import { validateGstin } from "@coridawn/tax";
 import { useCompanyHref, useCompanyPathname } from "@/lib/company-urls";
 import {
   NAV_BY_ID,
@@ -16,19 +16,19 @@ import { searchLocalManifest } from "@/lib/search/local-search";
 import {
   splitHighlightSegments,
   stripCommandPrefix,
-} from "@indisoftpro/ui/lib/highlight-match";
+} from "@coridawn/ui/lib/highlight-match";
 import type { Tenant } from "@/lib/tenant-context";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
-import { Dialog, DialogPopup } from "@indisoftpro/ui/components/ui/dialog";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Kbd } from "@indisoftpro/ui/components/ui/kbd";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
+import { Dialog, DialogPopup } from "@coridawn/ui/components/ui/dialog";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Kbd } from "@coridawn/ui/components/ui/kbd";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@indisoftpro/ui/components/ui/popover";
+} from "@coridawn/ui/components/ui/popover";
 import {
   BookOpenIcon,
   BuildingIcon,
@@ -43,8 +43,8 @@ import {
   TagIcon,
   UsersIcon,
   XIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
 import { useAiPanel } from "./ai-panel-context";
 import { useOptionalFavorites } from "./favorites-context";
 import { getNavIcon } from "./nav-icons";

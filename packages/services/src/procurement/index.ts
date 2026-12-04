@@ -7,15 +7,15 @@ import {
   recordAuditLogInTx,
   schema,
   withTenantTx,
-} from "@indisoftpro/db";
-import { createAndPostVoucher, reverseVoucher } from "@indisoftpro/kernel";
+} from "@coridawn/db";
+import { createAndPostVoucher, reverseVoucher } from "@coridawn/kernel";
 import {
   parsePaymentTermsToDays,
   type IsoDate,
   type Money,
   type Quantity,
   type ReportScope,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 import {
   assertGodownAllowsDirectPostingInTx,
   postStockJournal,

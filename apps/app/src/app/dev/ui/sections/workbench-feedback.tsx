@@ -2,22 +2,22 @@
 
 import * as React from "react";
 import { DuplicateHint } from "@/components/duplicates/duplicate-hint";
-import { EmptyState, ErrorState } from "@indisoftpro/ui/components/patterns";
+import { EmptyState, ErrorState } from "@coridawn/ui/components/patterns";
 import {
   Alert,
   AlertAction,
   AlertDescription,
   AlertTitle,
-} from "@indisoftpro/ui/components/ui/alert";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/ui/alert";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Frame,
   FrameDescription,
   FrameHeader,
   FramePanel,
   FrameTitle,
-} from "@indisoftpro/ui/components/ui/frame";
-import { PackageIcon } from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/frame";
+import { PackageIcon } from "@coridawn/ui/components/ui/icons";
 import { AlertsToastsStudio } from "../alerts-toasts-studio";
 
 export function WorkbenchFeedbackSection() {

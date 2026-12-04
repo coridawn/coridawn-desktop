@@ -3,9 +3,9 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { DateText } from "@indisoftpro/ui/components/ui/date-text";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { DateText } from "@coridawn/ui/components/ui/date-text";
 import {
   Dialog,
   DialogContent,
@@ -13,7 +13,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
+} from "@coridawn/ui/components/ui/dialog";
 import {
   Empty,
   EmptyContent,
@@ -21,27 +21,27 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "@indisoftpro/ui/components/ui/empty";
+} from "@coridawn/ui/components/ui/empty";
 import {
   Frame,
   FrameHeader,
   FramePanel,
   FrameTitle,
-} from "@indisoftpro/ui/components/ui/frame";
+} from "@coridawn/ui/components/ui/frame";
 import {
   PlusIcon,
   ShoppingCartIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
-import { Money } from "@indisoftpro/ui/components/ui/money";
+} from "@coridawn/ui/components/ui/icons";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
+import { Money } from "@coridawn/ui/components/ui/money";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
+} from "@coridawn/ui/components/ui/select";
 import {
   Table,
   TableBody,
@@ -49,13 +49,13 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@indisoftpro/ui/components/ui/table";
+} from "@coridawn/ui/components/ui/table";
 import {
   Tabs,
   TabsList,
   TabsTrigger,
-} from "@indisoftpro/ui/components/ui/tabs";
-import { toastManager } from "@indisoftpro/ui/components/ui/toast";
+} from "@coridawn/ui/components/ui/tabs";
+import { toastManager } from "@coridawn/ui/components/ui/toast";
 import {
   convertQuotationToOrderAction,
   createSalesOrderAction,

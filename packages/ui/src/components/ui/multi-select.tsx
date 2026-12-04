@@ -11,8 +11,8 @@ import {
   ComboboxPopup,
   ComboboxSearch,
   ComboboxTrigger,
-} from "@indisoftpro/ui/components/ui/combobox";
-import { ChevronsUpDownIcon, XIcon } from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/combobox";
+import { ChevronsUpDownIcon, XIcon } from "@coridawn/ui/components/ui/icons";
 import {
   controlAriaDataProps,
   controlSizeVariants,
@@ -21,8 +21,8 @@ import {
   normalizeControlVariant,
   type ControlSize,
   type ControlVariant,
-} from "@indisoftpro/ui/lib/control-styles";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/lib/control-styles";
+import { cn } from "@coridawn/ui/lib/utils";
 
 export interface MultiSelectOption {
   value: string;

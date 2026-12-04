@@ -68,7 +68,7 @@ export default defineConfig({
       timeout: 120_000,
     },
     {
-      command: `pnpm --filter @indisoftpro/accounts exec next start --port ${accountsPort}`,
+      command: `pnpm --filter @coridawn/accounts exec next start --port ${accountsPort}`,
       url: `http://127.0.0.1:${accountsPort}/api/health`,
       env: {
         ROOT_DOMAIN: "localtest.me",

@@ -1,5 +1,5 @@
 import { and, eq, lte, sql as drizzleSql } from "drizzle-orm";
-import { createSql, schema, withTenantTx } from "@indisoftpro/db";
+import { createSql, schema, withTenantTx } from "@coridawn/db";
 import { buildCanonicalBridgePayload, verifyEd25519Payload } from "./crypto";
 
 type DbSql = ReturnType<typeof createSql>;

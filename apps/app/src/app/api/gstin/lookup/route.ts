@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import { and, eq, ne, sql } from "drizzle-orm";
 import { z } from "zod";
-import { APP_URL, isAllowedOrigin } from "@indisoftpro/config/urls";
-import { createSql, schema, withTenantTx } from "@indisoftpro/db";
+import { APP_URL, isAllowedOrigin } from "@coridawn/config/urls";
+import { createSql, schema, withTenantTx } from "@coridawn/db";
 import {
   lookupGstin,
   lookupPublicGstinForOnboarding,
   trackVendorGstrCompliance,
-} from "@indisoftpro/services/gst";
+} from "@coridawn/services/gst";
 import { reportScope, resolveTenant } from "@/lib/tenant-context";
 
 const dbSql = createSql();

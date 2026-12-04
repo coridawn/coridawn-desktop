@@ -3,20 +3,20 @@
 import * as React from "react";
 import Link from "next/link";
 import Decimal from "decimal.js";
-import type { TrialBalanceRow } from "@indisoftpro/contracts";
-import type { AccountGroupRow } from "@indisoftpro/services/accounts";
+import type { TrialBalanceRow } from "@coridawn/contracts";
+import type { AccountGroupRow } from "@coridawn/services/accounts";
 import {
   buildCoaTreeWithRollups,
   type CoaGroupNode,
   type CoaLedgerNode,
   type CoaRootBucket,
-} from "@indisoftpro/services/reports/coa-tree";
-import { getMessages, isLocale } from "@indisoftpro/i18n";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { FramePanel } from "@indisoftpro/ui/components/ui/frame";
-import { Money } from "@indisoftpro/ui/components/ui/money";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
+} from "@coridawn/services/reports/coa-tree";
+import { getMessages, isLocale } from "@coridawn/i18n";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { FramePanel } from "@coridawn/ui/components/ui/frame";
+import { Money } from "@coridawn/ui/components/ui/money";
+import { Switch } from "@coridawn/ui/components/ui/switch";
 import {
   Table,
   TableBody,
@@ -24,22 +24,22 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@indisoftpro/ui/components/ui/table";
+} from "@coridawn/ui/components/ui/table";
 import {
   FilterPill,
   TableFilterBar,
-} from "@indisoftpro/ui/components/patterns/table-filter-bar";
+} from "@coridawn/ui/components/patterns/table-filter-bar";
 import {
   ChevronDownIcon,
   ChevronRightIcon,
   ExternalLinkIcon,
   ListTreeIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import {
   natureBadgeVariant,
   natureLabel,
 } from "@/components/patterns/account-group-combobox";
-import { cn } from "@indisoftpro/ui/lib/utils";
+import { cn } from "@coridawn/ui/lib/utils";
 
 type FlatTreeRow =
   | {

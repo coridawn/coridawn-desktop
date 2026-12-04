@@ -6,7 +6,7 @@ Browsers require a secure origin (`https://`) for `navigator.mediaDevices.getUse
 
 ```bash
 # Start apps/app locally on :3000
-pnpm --filter @indisoftpro/app dev
+pnpm --filter @coridawn/app dev
 
 # In a second terminal, expose :3000 over ephemeral HTTPS
 cloudflared tunnel --url http://localhost:3000

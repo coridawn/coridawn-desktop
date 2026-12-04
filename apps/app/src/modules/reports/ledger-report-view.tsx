@@ -5,21 +5,21 @@ import * as React from "react";
 import Link from "next/link";
 import Decimal from "decimal.js";
 import { useTable, type ColumnDef } from "@tanstack/react-table";
-import type { LedgerRow } from "@indisoftpro/contracts";
-import { formatDate, getMessages, isLocale } from "@indisoftpro/i18n";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import type { LedgerRow } from "@coridawn/contracts";
+import { formatDate, getMessages, isLocale } from "@coridawn/i18n";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   DataGrid,
   DataGridContainer,
   dataGridFeatures,
   type DataGridFeatures,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+} from "@coridawn/ui/components/reui/data-grid/data-grid";
 import {
   DataGridTable,
   DataGridTableFootRow,
   DataGridTableFootRowCell,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/reui/data-grid/data-grid-table";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Empty,
   EmptyContent,
@@ -27,20 +27,20 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "@indisoftpro/ui/components/ui/empty";
-import { FramePanel } from "@indisoftpro/ui/components/ui/frame";
-import { Money } from "@indisoftpro/ui/components/ui/money";
+} from "@coridawn/ui/components/ui/empty";
+import { FramePanel } from "@coridawn/ui/components/ui/frame";
+import { Money } from "@coridawn/ui/components/ui/money";
 import {
   FilterPill,
   TableFilterBar,
-} from "@indisoftpro/ui/components/patterns/table-filter-bar";
+} from "@coridawn/ui/components/patterns/table-filter-bar";
 import { EntityCombobox } from "@/components/patterns/entity-combobox";
 import { EmptyScene } from "@/components/patterns/empty-scene";
 import {
   BookOpenIcon,
   ExternalLinkIcon,
   PrinterIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import type { PeriodSelection } from "@/lib/dashboard-data";
 import type { ReportPage } from "@/lib/report-data";
 

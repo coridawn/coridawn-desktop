@@ -6,19 +6,19 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-} from "@indisoftpro/ui/components/patterns";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/ui/components/patterns";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Select,
   SelectItem,
   SelectPopup,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
+} from "@coridawn/ui/components/ui/select";
+import { Switch } from "@coridawn/ui/components/ui/switch";
 import { HsnSacCombobox } from "@/components/patterns/hsn-sac-combobox";
-import { NumericInput } from "@indisoftpro/ui/components/patterns/numeric-input";
+import { NumericInput } from "@coridawn/ui/components/patterns/numeric-input";
 import { useItemEditor } from "../../context/item-context";
 
 const TAXABILITY_OPTIONS = [

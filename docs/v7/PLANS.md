@@ -1,4 +1,4 @@
-# IndiSoftPro — Plan Matrix, ₹20 Mandate Trial & Cashfree Webhook Architecture
+# Coridawn — Plan Matrix, ₹20 Mandate Trial & Cashfree Webhook Architecture
 
 ## 1. Plan Matrix & Entitlements (INR, ex-GST 18% SAC 998313)
 

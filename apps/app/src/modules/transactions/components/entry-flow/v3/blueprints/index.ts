@@ -1,4 +1,4 @@
-import type { FlowId } from "@indisoftpro/services/transactions/flows";
+import type { FlowId } from "@coridawn/services/transactions/flows";
 import type { VoucherBlueprint } from "./types";
 import { saleBlueprint } from "./sale";
 import { purchaseBlueprint } from "./purchase";

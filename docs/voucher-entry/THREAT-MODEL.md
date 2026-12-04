@@ -126,5 +126,5 @@ This document formalizes the threat model for Voucher Entry Studio v4 across 10 
 - **Mitigation:**
   1. **Suggest-Only:** AI creates drafts and suggestions only; AI never writes directly to posted vouchers or commits double-entry rows.
   2. **Strict Zod Output Validation:** All LLM responses must conform to rigid Zod schemas before being presented as a diff preview.
-  3. **Server-Side API Keys:** AI provider keys remain strictly server-side behind `@indisoftpro/ai`.
+  3. **Server-Side API Keys:** AI provider keys remain strictly server-side behind `@coridawn/ai`.
 - **Verification Test:** `packages/services/src/__tests__/ai-security.test.ts`.

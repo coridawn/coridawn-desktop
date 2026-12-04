@@ -5,34 +5,34 @@ import {
   type OpenBillSummary,
   paiseToDecimalString,
   parseIndianAmountToPaise,
-} from "@indisoftpro/services/billwise/types";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
-import { DateText } from "@indisoftpro/ui/components/ui/date-text";
+} from "@coridawn/services/billwise/types";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
+import { DateText } from "@coridawn/ui/components/ui/date-text";
 import {
   Empty,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "@indisoftpro/ui/components/ui/empty";
+} from "@coridawn/ui/components/ui/empty";
 import {
   Frame,
   FrameFooter,
   FrameHeader,
   FramePanel,
   FrameTitle,
-} from "@indisoftpro/ui/components/ui/frame";
+} from "@coridawn/ui/components/ui/frame";
 import {
   CheckIcon,
   FileTextIcon,
   SearchIcon,
   ZapIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Money } from "@indisoftpro/ui/components/ui/money";
-import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
+} from "@coridawn/ui/components/ui/icons";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Money } from "@coridawn/ui/components/ui/money";
+import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -40,7 +40,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@indisoftpro/ui/components/ui/table";
+} from "@coridawn/ui/components/ui/table";
 
 export interface BillBreakupSelection {
   billRefId: string;

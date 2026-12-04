@@ -5,15 +5,15 @@ import { useState } from "react";
 import type {
   CompanyAiNote,
   DerivedBusinessFact,
-} from "@indisoftpro/services/ai";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Input } from "@indisoftpro/ui/components/ui/input";
+} from "@coridawn/services/ai";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Input } from "@coridawn/ui/components/ui/input";
 import {
   EditIcon,
   PlusIcon,
   TrashIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import {
   confirmAiNoteAction,
   deleteAiNoteAction,

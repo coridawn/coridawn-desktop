@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { handleCashfreeWebhookEvent } from "@indisoftpro/services";
+import { handleCashfreeWebhookEvent } from "@coridawn/services";
 
 export async function POST(req: Request) {
   try {

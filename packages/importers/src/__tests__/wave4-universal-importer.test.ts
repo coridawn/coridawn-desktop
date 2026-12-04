@@ -15,7 +15,7 @@ describe("Wave 4 — Universal File Reader, 4-Signal Field Mapper, Google Sheets
       states: ["Maharashtra", "Karnataka"],
     });
 
-    expect(generated.filename).toBe("indisoftpro-parties-smart-template.xlsx");
+    expect(generated.filename).toBe("coridawn-parties-smart-template.xlsx");
     expect(generated.buffer.subarray(0, 4).toString("binary")).toBe("PK\x03\x04");
 
     const parsed = UniversalFileReader.read(generated.buffer, {

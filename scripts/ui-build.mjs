@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * `pnpm ui:build` — builds both Next.js apps (`@indisoftpro/app` and `@indisoftpro/accounts`)
+ * `pnpm ui:build` — builds both Next.js apps (`@coridawn/app` and `@coridawn/accounts`)
  * for production using this worktree's isolated QA database and UI ports (3400/3401).
  * Never uses `next dev`.
  */
@@ -57,8 +57,8 @@ const result = spawnSync(
     "build",
     "--env-mode=loose",
     "--concurrency=1",
-    "--filter=@indisoftpro/app",
-    "--filter=@indisoftpro/accounts",
+    "--filter=@coridawn/app",
+    "--filter=@coridawn/accounts",
   ],
   {
     cwd: ROOT,

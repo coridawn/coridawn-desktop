@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import {
   isDemoPersonaSwitcherEnabled,
   listDemoCompanyPersonas,
-} from "@indisoftpro/auth";
+} from "@coridawn/auth";
 import { resolveTenant } from "@/lib/tenant-context";
 
 export const dynamic = "force-dynamic";

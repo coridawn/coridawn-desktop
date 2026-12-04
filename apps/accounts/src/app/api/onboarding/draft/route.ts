@@ -2,14 +2,14 @@ import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
-import { auth } from "@indisoftpro/auth";
-import { createSql, schema, withUserTx } from "@indisoftpro/db";
-import { ACCOUNTS_URL, isAllowedOrigin } from "@indisoftpro/config/urls";
+import { auth } from "@coridawn/auth";
+import { createSql, schema, withUserTx } from "@coridawn/db";
+import { ACCOUNTS_URL, isAllowedOrigin } from "@coridawn/config/urls";
 import {
   clearUserOnboardingState,
   getUserOnboardingState,
   saveUserOnboardingState,
-} from "@indisoftpro/services";
+} from "@coridawn/services";
 
 const draftSchema = z.object({
   currentStep: z.union([z.string(), z.number()]).default("how_to_start"),

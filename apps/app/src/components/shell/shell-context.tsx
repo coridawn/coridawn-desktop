@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { companyHref, stripCompanyPrefix } from "@indisoftpro/config/handles";
+import { companyHref, stripCompanyPrefix } from "@coridawn/config/handles";
 import {
   DEFAULT_SHELL_PREFS,
   SHELL_LAST_ROUTE_KEY,

@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
 /**
- * `pnpm help:verify` — Verifies every /content/help/*.md article references real Indisoftpro
+ * `pnpm help:verify` — Verifies every /content/help/*.md article references real Coridawn
  * Next.js routes, valid frontmatter, and optionally refreshes `.help-embeddings.json`.
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";

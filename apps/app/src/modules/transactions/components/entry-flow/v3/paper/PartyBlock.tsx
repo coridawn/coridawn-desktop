@@ -1,15 +1,15 @@
 "use client";
 
 import * as React from "react";
-import type { FlowAccount } from "@indisoftpro/services/transactions";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import type { FlowAccount } from "@coridawn/services/transactions";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   RefreshCwIcon,
   TruckIcon,
   XIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
 import {
   InlineCombobox,
   InlineEntityCombobox,

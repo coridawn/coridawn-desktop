@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createSql } from "@indisoftpro/db";
+import { createSql } from "@coridawn/db";
 
 const appUrl =
   process.env.E2E_CROSS_APP_URL ?? "http://app.localtest.me:3302";

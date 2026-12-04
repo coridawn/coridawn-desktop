@@ -32,5 +32,5 @@ Migrate from Tally Prime or Busy or onboard opening masters quickly in **Imports
 - Download ready-made templates directly on **Imports** (`/import`) for **Parties**, **Items**, and **Opening Balances**.
 - Preview normalized rows in the table before committing changes to your books.
 - If any rows quarantine with validation errors, click **Export errors CSV** to download them or **Fix with Indi** to repair records interactively.
-- Need to undo a batch? Open the completed job in **Imports** (`/import/[jobId]`) and click **Rollback batch** — Indisoftpro cleanly reverses posted imported vouchers via the accounting kernel (preserving double-entry integrity), deletes draft vouchers, and removes unused imported masters.
-- You can also export your full Indisoftpro **Tally Day Book XML** from the same hub or from **Exports & Reports** when sharing data with an external auditor's Tally installation.
+- Need to undo a batch? Open the completed job in **Imports** (`/import/[jobId]`) and click **Rollback batch** — Coridawn cleanly reverses posted imported vouchers via the accounting kernel (preserving double-entry integrity), deletes draft vouchers, and removes unused imported masters.
+- You can also export your full Coridawn **Tally Day Book XML** from the same hub or from **Exports & Reports** when sharing data with an external auditor's Tally installation.

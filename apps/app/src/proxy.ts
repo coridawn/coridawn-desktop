@@ -1,10 +1,10 @@
-import { getActiveSessionFromHeaders } from "@indisoftpro/auth";
+import { getActiveSessionFromHeaders } from "@coridawn/auth";
 import {
   extractCompanyHandleFromUrlOrReferer,
   stripCompanyPrefix,
-} from "@indisoftpro/config/handles";
-import { accountsUrl as resolveAccountsUrl, isAllowedHost } from "@indisoftpro/config/urls";
-import { createSql } from "@indisoftpro/db";
+} from "@coridawn/config/handles";
+import { accountsUrl as resolveAccountsUrl, isAllowedHost } from "@coridawn/config/urls";
+import { createSql } from "@coridawn/db";
 import { NextRequest, NextResponse } from "next/server";
 import { isBillingEnabled } from "@/lib/billing-flag";
 

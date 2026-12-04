@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
-import { auth } from "@indisoftpro/auth";
-import { createSql, schema, withUserTx } from "@indisoftpro/db";
+import { auth } from "@coridawn/auth";
+import { createSql, schema, withUserTx } from "@coridawn/db";
 
 const companiesPayloadSchema = z.object({
   companies: z.array(z.string()),

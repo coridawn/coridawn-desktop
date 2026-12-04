@@ -16,14 +16,14 @@ const tester = new RuleTester({
 
 tester.run("no-direct-icon-imports", rule, {
   valid: [
-    // Allowed: import from @indisoftpro/ui/components/ui/icons
+    // Allowed: import from @coridawn/ui/components/ui/icons
     {
-      code: 'import { SearchIcon } from "@indisoftpro/ui/components/ui/icons";',
+      code: 'import { SearchIcon } from "@coridawn/ui/components/ui/icons";',
       filename: "apps/app/src/components/test.tsx",
     },
     // Allowed: other non-icon imports
     {
-      code: 'import { Button } from "@indisoftpro/ui/components/ui/button";',
+      code: 'import { Button } from "@coridawn/ui/components/ui/button";',
       filename: "apps/app/src/components/test.tsx",
     },
     {
@@ -57,7 +57,7 @@ tester.run("no-direct-icon-imports", rule, {
       errors: [
         {
           message:
-            'Direct import from "lucide-react" is prohibited. Import icons from "@indisoftpro/ui/components/ui/icons" instead.',
+            'Direct import from "lucide-react" is prohibited. Import icons from "@coridawn/ui/components/ui/icons" instead.',
         },
       ],
     },
@@ -68,7 +68,7 @@ tester.run("no-direct-icon-imports", rule, {
       errors: [
         {
           message:
-            'Direct import from "@hugeicons/core-free-icons" is prohibited. Import icons from "@indisoftpro/ui/components/ui/icons" instead.',
+            'Direct import from "@hugeicons/core-free-icons" is prohibited. Import icons from "@coridawn/ui/components/ui/icons" instead.',
         },
       ],
     },
@@ -79,7 +79,7 @@ tester.run("no-direct-icon-imports", rule, {
       errors: [
         {
           message:
-            'Direct import from "@phosphor-icons/react" is prohibited. Import icons from "@indisoftpro/ui/components/ui/icons" instead.',
+            'Direct import from "@phosphor-icons/react" is prohibited. Import icons from "@coridawn/ui/components/ui/icons" instead.',
         },
       ],
     },
@@ -89,7 +89,7 @@ tester.run("no-direct-icon-imports", rule, {
       errors: [
         {
           message:
-            'Direct import from "@phosphor-icons/react" is prohibited. Import icons from "@indisoftpro/ui/components/ui/icons" instead.',
+            'Direct import from "@phosphor-icons/react" is prohibited. Import icons from "@coridawn/ui/components/ui/icons" instead.',
         },
       ],
     },
@@ -100,7 +100,7 @@ tester.run("no-direct-icon-imports", rule, {
       errors: [
         {
           message:
-            'Direct import from "@hugeicons-pro/core-stroke-rounded" is prohibited. Import icons from "@indisoftpro/ui/components/ui/icons" instead.',
+            'Direct import from "@hugeicons-pro/core-stroke-rounded" is prohibited. Import icons from "@coridawn/ui/components/ui/icons" instead.',
         },
       ],
     },

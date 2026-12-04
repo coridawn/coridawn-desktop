@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { getCompanyWorkEventsSince } from "@indisoftpro/services/work-hub";
+import { getCompanyWorkEventsSince } from "@coridawn/services/work-hub";
 import { getWorkRealtimeHub } from "@/lib/work-realtime-hub";
 import { requireWorkTenant, workHubDb } from "../_helpers";
 

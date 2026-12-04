@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { sql, type SQL } from "drizzle-orm";
-import { GST_STATES } from "@indisoftpro/tax";
+import { GST_STATES } from "@coridawn/tax";
 import { extractEntity } from "./tally";
 import { ENTITY_ORDER, parseTallyDate } from "./types";
 import { findNodes, parseXml, tagList, tagText, type XmlNode } from "./xml";
@@ -497,7 +497,7 @@ function inferEntityTagFromItem(
 
 /**
  * Converts any parsed TallyPrime JSON payload into a canonical `<ENVELOPE><BODY><DATA>...</DATA></BODY></ENVELOPE>`
- * `XmlNode` tree so `@indisoftpro/kernel`'s Tally extractor processes XML and JSON identically.
+ * `XmlNode` tree so `@coridawn/kernel`'s Tally extractor processes XML and JSON identically.
  */
 export function parseTallyJsonToXmlNode(
   text: string,
@@ -924,7 +924,7 @@ export function extractTallyCompanyProfile(
 /**
  * Parses and stages a TallyPrime JSON export (`Master.json`, `Transactions.json`,
  * `DayBook.json`, `ENVELOPE` JSON) into `import_artifact`, `import_staging`, and
- * `import_stage_progress` using the canonical `@indisoftpro/kernel` Tally mapper.
+ * `import_stage_progress` using the canonical `@coridawn/kernel` Tally mapper.
  */
 export async function stageTallyJson(
   tx: SqlExecutor,

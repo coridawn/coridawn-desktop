@@ -8,9 +8,9 @@
  * wrongly-used godown to the intended PO godown (never mutates posted history).
  */
 import { sql } from "drizzle-orm";
-import { createSql, withTenantTx } from "@indisoftpro/db";
-import type { IsoDate, Quantity } from "@indisoftpro/contracts";
-import { transferStock } from "@indisoftpro/services/stock";
+import { createSql, withTenantTx } from "@coridawn/db";
+import type { IsoDate, Quantity } from "@coridawn/contracts";
+import { transferStock } from "@coridawn/services/stock";
 
 const apply = process.argv.includes("--apply");
 

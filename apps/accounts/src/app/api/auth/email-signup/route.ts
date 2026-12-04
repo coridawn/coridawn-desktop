@@ -4,7 +4,7 @@ import {
   assertSameOriginRequest,
   completeEmailSignup,
   extractClientMeta,
-} from "@indisoftpro/auth";
+} from "@coridawn/auth";
 
 export const dynamic = "force-dynamic";
 

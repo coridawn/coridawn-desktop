@@ -1,5 +1,5 @@
 import Decimal from "decimal.js";
-import { GST_STATE_MAP } from "@indisoftpro/tax";
+import { GST_STATE_MAP } from "@coridawn/tax";
 import { computeDocument, type DocumentComputeInput } from "./document-engine";
 
 type DocumentType = NonNullable<DocumentComputeInput["documentType"]>;

@@ -4,24 +4,24 @@ import React from "react";
 import {
   computeReorderSuggestion,
   validateReorderPolicy,
-} from "@indisoftpro/contracts";
-import { getMessages, isLocale } from "@indisoftpro/i18n";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+} from "@coridawn/contracts";
+import { getMessages, isLocale } from "@coridawn/i18n";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   FormCard,
   FormCardBody,
   FormCardHeader,
-} from "@indisoftpro/ui/components/ui/form-card";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/ui/components/ui/form-card";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Select,
   SelectItem,
   SelectPopup,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
-import { NumericInput } from "@indisoftpro/ui/components/patterns/numeric-input";
+} from "@coridawn/ui/components/ui/select";
+import { Switch } from "@coridawn/ui/components/ui/switch";
+import { NumericInput } from "@coridawn/ui/components/patterns/numeric-input";
 import { useItemEditor } from "../../context/item-context";
 
 const VALUATION_METHODS = [

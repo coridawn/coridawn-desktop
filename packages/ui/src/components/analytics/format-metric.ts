@@ -1,5 +1,5 @@
 import Decimal from "decimal.js";
-import { formatINR } from "@indisoftpro/i18n";
+import { formatINR } from "@coridawn/i18n";
 
 export type MetricFormatKind = "money" | "percent" | "count";
 

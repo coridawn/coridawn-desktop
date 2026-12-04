@@ -1,1 +1,1 @@
-export { isBillingFlagEnabled as isBillingEnabled } from "@indisoftpro/config/plans";
+export { isBillingFlagEnabled as isBillingEnabled } from "@coridawn/config/plans";

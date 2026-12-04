@@ -5,10 +5,10 @@ import {
   createSql,
   recordAuditLogInTx,
   withTenantTx,
-} from "@indisoftpro/db";
+} from "@coridawn/db";
 
 type Sql = ReturnType<typeof createSql>;
-import type { IsoDate, ReportScope } from "@indisoftpro/contracts";
+import type { IsoDate, ReportScope } from "@coridawn/contracts";
 import { authorize, type Permission } from "../security/rbac";
 import { paiseToMoney } from "./split-rounding";
 import {

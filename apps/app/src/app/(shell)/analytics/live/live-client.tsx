@@ -3,16 +3,16 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { LiveAnalyticsPulse } from "@indisoftpro/services";
+import type { LiveAnalyticsPulse } from "@coridawn/services";
 import {
   HorizontalRankList,
   KpiSparklineCard,
   AnalyticsChartCard,
   formatIndianMetric,
-} from "@indisoftpro/ui/components/analytics";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
+} from "@coridawn/ui/components/analytics";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Switch } from "@coridawn/ui/components/ui/switch";
 import {
   Table,
   TableBody,
@@ -20,12 +20,12 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@indisoftpro/ui/components/ui/table";
+} from "@coridawn/ui/components/ui/table";
 import {
   ArrowLeftIcon,
   EyeIcon,
   RefreshCwIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { useCompanyHref } from "@/lib/company-urls";
 

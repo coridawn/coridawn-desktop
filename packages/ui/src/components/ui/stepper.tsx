@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { cn } from "@indisoftpro/ui/lib/utils";
-import { CheckIcon } from "@indisoftpro/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
+import { CheckIcon } from "@coridawn/ui/components/ui/icons";
 
 export interface StepItem {
   id: string;

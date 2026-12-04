@@ -2,13 +2,13 @@
 
 import * as React from "react";
 import { Line, LineChart, ResponsiveContainer, Tooltip } from "recharts";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   ArrowRightIcon,
   TrendingDownIcon,
   TrendingUpIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
 import { formatIndianMetric, type MetricFormatKind } from "./format-metric";
 
 export interface SparklinePoint {

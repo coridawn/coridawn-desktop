@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { suggestBatchFixes } from "@indisoftpro/services/bridge";
+import { suggestBatchFixes } from "@coridawn/services/bridge";
 import { requireBridgeMutationTenant } from "../../../_shared";
 
 export const dynamic = "force-dynamic";

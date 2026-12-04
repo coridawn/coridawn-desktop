@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { z } from "zod";
-import { createSql, withTenantTx } from "@indisoftpro/db";
-import type { ReportScope } from "@indisoftpro/contracts";
+import { createSql, withTenantTx } from "@coridawn/db";
+import type { ReportScope } from "@coridawn/contracts";
 
 const pgClient = createSql();
 

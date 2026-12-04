@@ -1,8 +1,8 @@
 import { eq, sql } from "drizzle-orm";
-import { isSignupEmailAllowed } from "@indisoftpro/config/env";
-import { schema, ensureCompanyMasters } from "@indisoftpro/db";
+import { isSignupEmailAllowed } from "@coridawn/config/env";
+import { schema, ensureCompanyMasters } from "@coridawn/db";
 import type { BetterAuthOptions } from "better-auth/types";
-import { createDb } from "@indisoftpro/db";
+import { createDb } from "@coridawn/db";
 
 const db = createDb();
 

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
-import { createSql } from "@indisoftpro/db";
+import { createSql } from "@coridawn/db";
 import {
   SandboxClient,
   clearPublicLookupMemoryCache,

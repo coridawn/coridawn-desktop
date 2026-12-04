@@ -11,7 +11,7 @@ import {
   updateUserNavPreferences,
   type NavBadgeCounts,
   type UserNavPreferencesData,
-} from "@indisoftpro/services/nav-favorites";
+} from "@coridawn/services/nav-favorites";
 import { NAV_BY_ID, isEntryStarrable } from "@/config/nav-manifest";
 import {
   resolveFavoritesFromRaw,

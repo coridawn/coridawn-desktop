@@ -2,31 +2,31 @@
 
 import React from "react";
 import Decimal from "decimal.js";
-import { getMessages, isLocale } from "@indisoftpro/i18n";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { getMessages, isLocale } from "@coridawn/i18n";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   Alert,
   AlertAction,
   AlertDescription,
-} from "@indisoftpro/ui/components/ui/alert";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { ContextualSaveBar } from "@indisoftpro/ui/components/ui/contextual-save-bar";
+} from "@coridawn/ui/components/ui/alert";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { ContextualSaveBar } from "@coridawn/ui/components/ui/contextual-save-bar";
 import {
   FormCard,
   FormCardBody,
-} from "@indisoftpro/ui/components/ui/form-card";
+} from "@coridawn/ui/components/ui/form-card";
 import {
   FormPage,
   FormPageAside,
   FormPageGrid,
   FormPageHeader,
   FormPageMain,
-} from "@indisoftpro/ui/components/ui/form-page";
-import { PackageIcon } from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/form-page";
+import { PackageIcon } from "@coridawn/ui/components/ui/icons";
 import {
   SegmentedControl,
   SegmentedControlItem,
-} from "@indisoftpro/ui/components/ui/segmented-control";
+} from "@coridawn/ui/components/ui/segmented-control";
 import { OverviewTab } from "./components/overview-tab";
 import { AccountingTab } from "./components/tabs/accounting-tab";
 import { AdditionalTab } from "./components/tabs/additional-tab";
@@ -44,7 +44,7 @@ import {
   SelectPopup,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
+} from "@coridawn/ui/components/ui/select";
 
 const ITEM_STATUSES = [
   { value: "active", label: "Active", tone: "success" as const },

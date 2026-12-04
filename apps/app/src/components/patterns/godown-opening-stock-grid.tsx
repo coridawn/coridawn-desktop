@@ -2,12 +2,12 @@
 
 import React, { useMemo } from "react";
 import Decimal from "decimal.js";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
-import { Money } from "@indisoftpro/ui/components/ui/money";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
+import { Money } from "@coridawn/ui/components/ui/money";
 import { GodownPicker } from "@/components/patterns/godown-picker";
-import { PlusIcon, TrashIcon } from "@indisoftpro/ui/components/ui/icons";
+import { PlusIcon, TrashIcon } from "@coridawn/ui/components/ui/icons";
 
 export interface GodownOpeningRow {
   key: string;

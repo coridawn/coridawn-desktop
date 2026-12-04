@@ -16,15 +16,15 @@ import {
   type SqlHistoryState,
   sqlStatusReducer,
   undoSqlHistory,
-} from "@indisoftpro/services/reports/sql-engine";
+} from "@coridawn/services/reports/sql-engine";
 import type {
   SavedReportRow,
   StudioQueryResult,
-} from "@indisoftpro/services/reports/studio-types";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import type { CodeEditorHandle } from "@indisoftpro/ui/components/ui/code-editor";
-import { ColumnsIcon } from "@indisoftpro/ui/components/ui/icons";
-import { toastManager } from "@indisoftpro/ui/components/ui/toast";
+} from "@coridawn/services/reports/studio-types";
+import { Button } from "@coridawn/ui/components/ui/button";
+import type { CodeEditorHandle } from "@coridawn/ui/components/ui/code-editor";
+import { ColumnsIcon } from "@coridawn/ui/components/ui/icons";
+import { toastManager } from "@coridawn/ui/components/ui/toast";
 import {
   refineReportSqlAction,
   saveStudioReportAction,

@@ -1,10 +1,10 @@
 import Link from "next/link";
-import type { ChecklistItem } from "@indisoftpro/services/automation";
+import type { ChecklistItem } from "@coridawn/services/automation";
 import {
   CheckCircle2Icon,
   CircleIcon,
   RocketIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 
 /** Shows real setup progress and disappears once every step is done. */
 export function SetupChecklistCard({ items }: { items: ChecklistItem[] }) {

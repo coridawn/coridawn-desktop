@@ -1,13 +1,13 @@
 "use client";
 
 import * as React from "react";
-import type { CopilotClarificationPayload } from "@indisoftpro/ai";
-import { sanitizeToolSlugLeakage } from "@indisoftpro/ai";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Card } from "@indisoftpro/ui/components/ui/card";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { HelpCircleIcon, XIcon } from "@indisoftpro/ui/components/ui/icons";
-import { cn } from "@indisoftpro/ui/lib/utils";
+import type { CopilotClarificationPayload } from "@coridawn/ai";
+import { sanitizeToolSlugLeakage } from "@coridawn/ai";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Card } from "@coridawn/ui/components/ui/card";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { HelpCircleIcon, XIcon } from "@coridawn/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
 
 export interface ClarificationDockProps {
   clarification: CopilotClarificationPayload;

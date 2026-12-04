@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { reportScope, resolveTenant } from "@/lib/tenant-context";
 import { isTrustedAppOrigin } from "@/lib/request-security";
-import { createCaptureSession } from "@indisoftpro/services/capture";
+import { createCaptureSession } from "@coridawn/services/capture";
 
 export const dynamic = "force-dynamic";
 

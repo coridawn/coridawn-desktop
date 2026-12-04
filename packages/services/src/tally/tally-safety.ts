@@ -9,7 +9,7 @@
  * 4. TallyPrime vs Tally.ERP 9 version detection from XML envelope / HTTP headers.
  */
 
-import { cleanTallyXml } from "@indisoftpro/kernel";
+import { cleanTallyXml } from "@coridawn/kernel";
 
 const OUTBOUND_WRITE_TAG_RE =
   /<TALLYREQUEST>\s*(Import|Create|Alter|Delete)\s*<\/TALLYREQUEST>/i;

@@ -5,27 +5,27 @@ import {
   type BillWiseSettingsDto,
   paiseToDecimalString,
   parseIndianAmountToPaise,
-} from "@indisoftpro/services/billwise/types";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/services/billwise/types";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Frame,
   FrameDescription,
   FrameHeader,
   FramePanel,
   FrameTitle,
-} from "@indisoftpro/ui/components/ui/frame";
-import { CheckIcon } from "@indisoftpro/ui/components/ui/icons";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/ui/components/ui/frame";
+import { CheckIcon } from "@coridawn/ui/components/ui/icons";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
-import { toastManager } from "@indisoftpro/ui/components/ui/toast";
+} from "@coridawn/ui/components/ui/select";
+import { Switch } from "@coridawn/ui/components/ui/switch";
+import { toastManager } from "@coridawn/ui/components/ui/toast";
 import { updateBillWiseSettingsAction } from "@/app/(shell)/billwise/actions";
 
 export interface BillWiseSettingsCardProps {

@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   companyHref as buildCompanyHref,
   stripCompanyPrefix,
-} from "@indisoftpro/config/handles";
+} from "@coridawn/config/handles";
 
 export {
   companyHref,
@@ -13,7 +13,7 @@ export {
   isValidCompanyHandle,
   slugifyCompanyHandle,
   stripCompanyPrefix,
-} from "@indisoftpro/config/handles";
+} from "@coridawn/config/handles";
 
 export function useCompanyHandle(
   fallbackHandle?: string | null,

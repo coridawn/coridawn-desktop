@@ -1,4 +1,4 @@
-# INDISOFTPRO — PHASE PROMPT PACK (v7.2)
+# CORIDAWN — PHASE PROMPT PACK (v7.2)
 
 ## How to use
 

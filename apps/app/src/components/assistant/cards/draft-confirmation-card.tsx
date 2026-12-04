@@ -4,10 +4,10 @@ import * as React from "react";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { sanitizeEntityDisplayLabel } from "@indisoftpro/ui/components/patterns/entity-cell";
-import { Money } from "@indisoftpro/ui/components/ui/money";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { sanitizeEntityDisplayLabel } from "@coridawn/ui/components/patterns/entity-cell";
+import { Money } from "@coridawn/ui/components/ui/money";
 import {
   Table,
   TableBody,
@@ -15,12 +15,12 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@indisoftpro/ui/components/ui/table";
+} from "@coridawn/ui/components/ui/table";
 import {
   CheckIcon,
   XIcon,
   ExternalLinkIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 
 export interface DraftConfirmationLineItem {
   description?: string;

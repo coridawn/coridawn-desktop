@@ -11,22 +11,22 @@ import {
 import type {
   SavedViewColumnState,
   TablePreferenceConfig,
-} from "@indisoftpro/services";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
+} from "@coridawn/services";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
 import {
   Popover,
   PopoverPopup,
   PopoverTrigger,
-} from "@indisoftpro/ui/components/ui/popover";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
+} from "@coridawn/ui/components/ui/popover";
+import { Switch } from "@coridawn/ui/components/ui/switch";
 import {
   ChevronDownIcon,
   ChevronUpIcon,
   ColumnsIcon,
   PinIcon,
   RefreshCwIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import {
   getTablePreferenceAction,
   resetTablePreferenceAction,

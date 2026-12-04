@@ -1,22 +1,22 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
-} from "@indisoftpro/ui/components/patterns";
+} from "@coridawn/ui/components/patterns";
 import {
   CheckIcon,
   HistoryIcon,
   PackageIcon,
   SparklesIcon,
   XIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import type { ItemTabId } from "@indisoftpro/contracts";
+} from "@coridawn/ui/components/ui/icons";
+import type { ItemTabId } from "@coridawn/contracts";
 import { useItemEditor } from "../context/item-context";
 
 export function AssistantPanel() {

@@ -1,4 +1,4 @@
-# Indisoftpro v9 100k-Voucher Performance & `EXPLAIN ANALYZE` Report (`docs/v9-perf-report.md`)
+# Coridawn v9 100k-Voucher Performance & `EXPLAIN ANALYZE` Report (`docs/v9-perf-report.md`)
 
 Date: 2026-11-18  
 Branch: `v9-launch`  

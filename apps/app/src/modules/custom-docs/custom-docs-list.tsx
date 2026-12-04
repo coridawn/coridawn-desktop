@@ -3,12 +3,12 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { getMessages, isLocale } from "@indisoftpro/i18n";
-import type { CustomDocumentTypeRecord } from "@indisoftpro/services/custom-document-types";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { FramePanel } from "@indisoftpro/ui/components/ui/frame";
-import { toastManager } from "@indisoftpro/ui/components/ui/toast";
+import { getMessages, isLocale } from "@coridawn/i18n";
+import type { CustomDocumentTypeRecord } from "@coridawn/services/custom-document-types";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { FramePanel } from "@coridawn/ui/components/ui/frame";
+import { toastManager } from "@coridawn/ui/components/ui/toast";
 import { EmptyScene } from "@/components/patterns/empty-scene";
 import { SceneHeader } from "@/components/shell/scene-header";
 import {
@@ -16,7 +16,7 @@ import {
   PlusIcon,
   SlidersIcon,
   TrashIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 
 export function CustomDocsList({
   items,

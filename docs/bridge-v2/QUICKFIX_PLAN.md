@@ -143,7 +143,7 @@ CREATE TABLE quickfix_apply_item (
 
 ## 4. Home Page "Quick fixes" Card & Bulk Preview UX
 
-- **Placement:** `apps/app/src/app/(shell)/home-view.tsx` directly beneath `CatchUpRecommendedActions` (`home-view.tsx:2117-2123`), rendered using `Frame`, `FrameHeader`, `FrameTitle`, `FramePanel` (`@indisoftpro/ui/components/ui/frame`), `Badge` (`@indisoftpro/ui/components/reui/badge`), `DataGrid`, `Dialog`, `Button`, Hugeicons only (zero `Card` import, zero `font-mono`, zero `border-dashed`).
+- **Placement:** `apps/app/src/app/(shell)/home-view.tsx` directly beneath `CatchUpRecommendedActions` (`home-view.tsx:2117-2123`), rendered using `Frame`, `FrameHeader`, `FrameTitle`, `FramePanel` (`@coridawn/ui/components/ui/frame`), `Badge` (`@coridawn/ui/components/reui/badge`), `DataGrid`, `Dialog`, `Button`, Hugeicons only (zero `Card` import, zero `font-mono`, zero `border-dashed`).
 - **Ranking Formula:** `rank = impact_score * log2(1 + recent_voucher_refs_30d)`. Top 5 items appear on Home with a `"View all (N)"` drawer/page (`/quick-fixes`).
 - **Filter Chips:** `All` | `From Tally import` | `Parties` | `Items` | `High confidence`.
 - **Actions per Row:**

@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { z } from "zod";
-import { auth } from "@indisoftpro/auth";
-import { ACCOUNTS_URL, isAllowedOrigin } from "@indisoftpro/config/urls";
+import { auth } from "@coridawn/auth";
+import { ACCOUNTS_URL, isAllowedOrigin } from "@coridawn/config/urls";
 import { processLogoUpload, generateIdenticonDataUri } from "@/lib/logo";
 
 const seedSchema = z.object({

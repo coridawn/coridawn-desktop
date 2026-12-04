@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { Linter } from "eslint";
 import { describe, expect, it } from "vitest";
-import noJsNumberMoney from "@indisoftpro/config/eslint/money-rule";
+import noJsNumberMoney from "@coridawn/config/eslint/money-rule";
 
 const REPO_ROOT = resolve(import.meta.dirname, "../../../..");
 
@@ -18,14 +18,14 @@ function lintWithMoneyRule(code: string, relativePath: string) {
           sourceType: "module",
         },
         plugins: {
-          indisoftpro: {
+          coridawn: {
             rules: {
               "no-js-number-money": noJsNumberMoney,
             },
           },
         },
         rules: {
-          "indisoftpro/no-js-number-money": "error",
+          "coridawn/no-js-number-money": "error",
         },
       },
     ],
@@ -76,7 +76,7 @@ describe("ESLint Money Law fixture enforcement (I19)", () => {
     for (const sample of violations) {
       const messages = lintWithMoneyRule(sample.code, sample.relativePath);
       expect(messages).toHaveLength(1);
-      expect(messages[0]?.ruleId).toBe("indisoftpro/no-js-number-money");
+      expect(messages[0]?.ruleId).toBe("coridawn/no-js-number-money");
       expect(messages[0]?.severity).toBe(2);
       expect(messages[0]?.messageId).toBe(sample.expectedId);
     }

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { ReportScope } from "@indisoftpro/contracts";
+import type { ReportScope } from "@coridawn/contracts";
 import { getMonthlyAiUsage, recordMonthlyAiUsage } from "../ai/usage";
 import { requireFeature } from "../billing/entitlements";
 import type { ReportingSchemaPayload } from "./sql-schema";
@@ -47,7 +47,7 @@ const MONTHLY_STUDIO_AI_TOKEN_CAP = 500_000;
 const refineRateWindow = new Map<string, number[]>();
 
 const STATIC_SYSTEM_PROMPT = [
-  "You are Indi, the SQL query assistant for Indisoftpro Report Studio.",
+  "You are Indi, the SQL query assistant for Coridawn Report Studio.",
   "STRICT RULES:",
   "1. Output ONLY a single PostgreSQL read-only SELECT (or WITH ... SELECT) statement inside ```sql``` fences, or a plain 2-4 sentence explanation when mode=explain.",
   "2. Query ONLY the allowlisted reporting.rpt_* views provided in the schema context.",

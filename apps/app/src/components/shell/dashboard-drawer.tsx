@@ -17,9 +17,9 @@ import {
   DrawerPanel,
   DrawerPopup,
   DrawerTitle,
-} from "@indisoftpro/ui/components/ui/drawer";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { useSidebar } from "@indisoftpro/ui/components/ui/sidebar";
+} from "@coridawn/ui/components/ui/drawer";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { useSidebar } from "@coridawn/ui/components/ui/sidebar";
 
 type DashboardDrawerContextValue = {
   open: boolean;

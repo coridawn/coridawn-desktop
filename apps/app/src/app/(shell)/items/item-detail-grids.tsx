@@ -2,26 +2,26 @@
 
 import { useMemo } from "react";
 import { useTable, type ColumnDef } from "@tanstack/react-table";
-import type { StockLevel } from "@indisoftpro/contracts";
+import type { StockLevel } from "@coridawn/contracts";
 import type {
   BatchExpiryRow,
   ItemMovementRow,
-} from "@indisoftpro/services/stock";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { DateText } from "@indisoftpro/ui/components/ui/date-text";
-import { Money } from "@indisoftpro/ui/components/ui/money";
-import { Quantity } from "@indisoftpro/ui/components/ui/quantity";
+} from "@coridawn/services/stock";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { DateText } from "@coridawn/ui/components/ui/date-text";
+import { Money } from "@coridawn/ui/components/ui/money";
+import { Quantity } from "@coridawn/ui/components/ui/quantity";
 import {
   DataGrid,
   DataGridContainer,
   dataGridFeatures,
   type DataGridFeatures,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
-import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
-import { DataGridPagination } from "@indisoftpro/ui/components/reui/data-grid/data-grid-pagination";
-import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
-import { DataGridTable } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
-import { ArrowRightIcon } from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/reui/data-grid/data-grid";
+import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
+import { DataGridPagination } from "@coridawn/ui/components/reui/data-grid/data-grid-pagination";
+import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
+import { DataGridTable } from "@coridawn/ui/components/reui/data-grid/data-grid-table";
+import { ArrowRightIcon } from "@coridawn/ui/components/ui/icons";
 import Link from "next/link";
 import { compareDecimalValues } from "@/lib/data-grid-state";
 import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";

@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Dialog,
   DialogDescription,
@@ -10,8 +10,8 @@ import {
   DialogHeader,
   DialogPopup,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
-import { Kbd } from "@indisoftpro/ui/components/ui/kbd";
+} from "@coridawn/ui/components/ui/dialog";
+import { Kbd } from "@coridawn/ui/components/ui/kbd";
 
 export interface ShortcutsDialogProps {
   open: boolean;

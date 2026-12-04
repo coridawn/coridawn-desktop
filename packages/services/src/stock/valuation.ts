@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
-import { createDb, createSql, withTenantTx } from "@indisoftpro/db";
+import { createDb, createSql, withTenantTx } from "@coridawn/db";
 import {
   computeReorderSuggestion,
   type IsoDate,
@@ -8,7 +8,7 @@ import {
   type Quantity,
   type ReportScope,
   type StockLevel,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 
 const pgClient = createSql();
 

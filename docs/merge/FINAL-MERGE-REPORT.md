@@ -6,7 +6,7 @@
 **Integration Ref**: `main` (fast-forward merged from `release/merge-qa-ui`)  
 **Merge Tag**: `merge/qa-ui-20261103`  
 **Rollback Tag**: `backup/main-pre-merge-20261102`  
-**Safety Bundle**: `../indisoftpro-pre-merge-20261102.bundle`
+**Safety Bundle**: `../coridawn-pre-merge-20261102.bundle`
 
 ---
 
@@ -89,7 +89,7 @@ git reset --hard backup/main-pre-merge-20261102
 To restore from the bundle:
 
 ```bash
-git clone ../indisoftpro-pre-merge-20261102.bundle indisoftpro-restored
+git clone ../coridawn-pre-merge-20261102.bundle coridawn-restored
 ```
 
 ---

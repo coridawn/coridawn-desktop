@@ -17,4 +17,4 @@ export {
   type ResolvedWorkbookOpeningAllocation,
   type WorkbookOpeningAllocationRow,
   type WorkbookUnitConversionRow,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";

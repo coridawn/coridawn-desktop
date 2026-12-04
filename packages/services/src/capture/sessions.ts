@@ -1,7 +1,7 @@
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { sql } from "drizzle-orm";
-import type { ReportScope } from "@indisoftpro/contracts";
-import { createSql, recordAuditLogInTx, withTenantTx } from "@indisoftpro/db";
+import type { ReportScope } from "@coridawn/contracts";
+import { createSql, recordAuditLogInTx, withTenantTx } from "@coridawn/db";
 import { sanitizeCaptureBlob } from "./blobs";
 
 export type CaptureSessionContext = "inbox" | "voucher" | "item" | "stock_count";

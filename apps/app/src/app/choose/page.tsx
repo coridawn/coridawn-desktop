@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { asc, desc, eq, inArray } from "drizzle-orm";
-import { getActiveSessionFromHeaders } from "@indisoftpro/auth";
-import { ACCOUNTS_URL } from "@indisoftpro/config/urls";
-import { createSql, schema, withUserTx } from "@indisoftpro/db";
+import { getActiveSessionFromHeaders } from "@coridawn/auth";
+import { ACCOUNTS_URL } from "@coridawn/config/urls";
+import { createSql, schema, withUserTx } from "@coridawn/db";
 import { ChooseCompanyClient, type ChooserCompanyRow } from "./choose-client";
 
 export const dynamic = "force-dynamic";

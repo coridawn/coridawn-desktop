@@ -3,8 +3,8 @@ import { reportScope, resolveTenant } from "@/lib/tenant-context";
 import {
   getNotificationCounts,
   listNotifications,
-} from "@indisoftpro/services/notifications";
-import type { Period } from "@indisoftpro/contracts";
+} from "@coridawn/services/notifications";
+import type { Period } from "@coridawn/contracts";
 
 export const dynamic = "force-dynamic";
 

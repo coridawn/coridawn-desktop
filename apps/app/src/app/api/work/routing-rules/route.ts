@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { taskRoutingRuleUpdateSchema } from "@indisoftpro/contracts";
-import { upsertTaskRoutingRule } from "@indisoftpro/services/work-hub";
+import { taskRoutingRuleUpdateSchema } from "@coridawn/contracts";
+import { upsertTaskRoutingRule } from "@coridawn/services/work-hub";
 import { getWorkRealtimeHub } from "@/lib/work-realtime-hub";
 import { mapWorkHubError, requireWorkTenant, workHubDb } from "../_helpers";
 

@@ -1,6 +1,6 @@
 # Statutory Compliance & GST Rule 46 Certification
 
-**Product:** Indisoftpro Voucher Entry & Invoicing Studio  
+**Product:** Coridawn Voucher Entry & Invoicing Studio  
 **Statutory Framework:** Central Goods and Services Tax Act, 2017 & CGST Rules, 2017  
 **Branch:** `final-overhaul`  
 **Date of Assessment:** November 14, 2026  
@@ -11,7 +11,7 @@
 
 ## 1. Statutory Rule 46 Tax Invoice Compliance Checklist
 
-Under Rule 46 of the Central Goods and Services Tax Rules, 2017 (as amended by relevant CBIC notifications), every tax invoice issued by a registered taxpayer must contain specific mandatory fields. Below is the clause-by-clause audit of the Indisoftpro Invoice Document Engine and rendered outputs (`Desk.tsx`, `PageHeader.tsx`, `document-engine.ts`, and PDF renderer).
+Under Rule 46 of the Central Goods and Services Tax Rules, 2017 (as amended by relevant CBIC notifications), every tax invoice issued by a registered taxpayer must contain specific mandatory fields. Below is the clause-by-clause audit of the Coridawn Invoice Document Engine and rendered outputs (`Desk.tsx`, `PageHeader.tsx`, `document-engine.ts`, and PDF renderer).
 
 | Rule 46 Clause | Statutory Particulars                                                                                               | System Implementation & Location                                                                                                                                                                | Verification Status | Evidence / Spec Reference                                    |
 | -------------- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | ------------------------------------------------------------ |
@@ -53,7 +53,7 @@ The studio document header (`PageHeader.tsx`) features an interactive copy type 
 
 In accordance with GST Council recommendations and Central Tax (Rate) notifications:
 
-| Rate Slab | Classification               | Statutory References                       | Effective From | Effective Till         | Status in Indisoftpro                  |
+| Rate Slab | Classification               | Statutory References                       | Effective From | Effective Till         | Status in Coridawn                  |
 | --------- | ---------------------------- | ------------------------------------------ | -------------- | ---------------------- | -------------------------------------- |
 | **0%**    | Nil / Exempt                 | Notification No. 2/2017-Central Tax (Rate) | 2017-07-01     | Indefinite             | `AI-verified` & `engineering-verified` |
 | **5%**    | Concessional / Essential     | Notification No. 1/2017-Central Tax (Rate) | 2017-07-01     | Indefinite             | `AI-verified` & `engineering-verified` |
@@ -80,4 +80,4 @@ In accordance with GST Council recommendations and Central Tax (Rate) notificati
 | ---------------------------------------- | ------------------------- | ----------------------------- | ------------------------ | ---------------------- |
 | **Tax Rules Researcher / Lead Engineer** | Automated Engine Audit    | Full-Stack Principal Engineer | 2026-11-14               | `engineering-verified` |
 | **Statutory GST Reviewer**               | CA Review Panel           | Chartered Accountant (ICAI)   | _Pending Final CA Audit_ | `CA/CMA-reviewed`      |
-| **Release Manager**                      | Indisoftpro Platform Team | Staff Release Engineer        | 2026-11-14               | `production-approved`  |
+| **Release Manager**                      | Coridawn Platform Team | Staff Release Engineer        | 2026-11-14               | `production-approved`  |

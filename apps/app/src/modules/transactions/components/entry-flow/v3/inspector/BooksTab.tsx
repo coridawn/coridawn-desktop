@@ -2,13 +2,13 @@
 
 import * as React from "react";
 import Decimal from "decimal.js";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@indisoftpro/ui/components/ui/popover";
+} from "@coridawn/ui/components/ui/popover";
 import {
   ScaleIcon,
   ViewIcon,
@@ -17,11 +17,11 @@ import {
   HelpCircleIcon,
   CheckIcon,
   AlertTriangleIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
 import { formatInr } from "../../indian-states";
-import type { FlowPreview } from "@indisoftpro/services/transactions";
-import type { EntryFlow } from "@indisoftpro/services/transactions/flows";
+import type { FlowPreview } from "@coridawn/services/transactions";
+import type { EntryFlow } from "@coridawn/services/transactions/flows";
 
 function getBooksFlowMeta(
   flowId: string | undefined,

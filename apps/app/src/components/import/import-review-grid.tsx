@@ -7,45 +7,45 @@ import { flexRender, useTable, type ColumnDef } from "@tanstack/react-table";
 import {
   dataGridFeatures,
   type DataGridFeatures,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+} from "@coridawn/ui/components/reui/data-grid/data-grid";
 import type {
   ImportReviewBucket,
   ImportReviewRowItem,
   ImportReviewSummaryCounts,
   ImportRowResolutionAction,
   ImportRowResolutionChoice,
-} from "@indisoftpro/services/duplicates";
-import type { TargetFieldDefinition } from "@indisoftpro/importers";
+} from "@coridawn/services/duplicates";
+import type { TargetFieldDefinition } from "@coridawn/importers";
 import type {
   OpeningReconciliationResult,
   WorkbookOpeningAllocationRow,
-} from "@indisoftpro/contracts";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+} from "@coridawn/contracts";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   Alert,
   AlertAction,
   AlertDescription,
   AlertTitle,
-} from "@indisoftpro/ui/components/ui/alert";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Input } from "@indisoftpro/ui/components/ui/input";
+} from "@coridawn/ui/components/ui/alert";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Input } from "@coridawn/ui/components/ui/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
+} from "@coridawn/ui/components/ui/select";
+import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
+import { Switch } from "@coridawn/ui/components/ui/switch";
 import {
   DownloadIcon,
   ExternalLinkIcon,
   RefreshCwIcon,
   SearchIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { useVirtualizer } from "@indisoftpro/ui/hooks/use-virtualizer";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/icons";
+import { useVirtualizer } from "@coridawn/ui/hooks/use-virtualizer";
+import { cn } from "@coridawn/ui/lib/utils";
 
 export type ReviewBucketFilter = "all" | ImportReviewBucket;
 

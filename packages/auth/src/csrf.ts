@@ -1,5 +1,5 @@
-import { getTrustedClientIp } from "@indisoftpro/config/http";
-import { getAllowedOrigins } from "@indisoftpro/config/urls";
+import { getTrustedClientIp } from "@coridawn/config/http";
+import { getAllowedOrigins } from "@coridawn/config/urls";
 
 export function assertSameOriginRequest(request: Request): void {
   const allowed = getAllowedOrigins();

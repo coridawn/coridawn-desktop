@@ -1,4 +1,4 @@
-# Indisoftpro v13: UI/UX overhaul prompt for a parallel side agent
+# Coridawn v13: UI/UX overhaul prompt for a parallel side agent
 
 Run this in a **separate agent session** while the main agent works through the v13 master prompt. Put this file at `docs/prompt-book/ui-overhaul.md`. It owns presentation only: design tokens, shared components, app shell, page layouts, copy. It never changes business logic, data fetching, services, the kernel, the database or other agents' tests.
 
@@ -24,7 +24,7 @@ Hierarchy and interaction 9. Six identical sparkle icons on the dashboard tiles 
 ```text
 UI COORDINATION (important, read before writing any screen)
 A separate UI agent is rebuilding the design system and page layouts in parallel. From now on:
-1. Do not hand-style screens. Build screens only from components exported by `@indisoftpro/ui/patterns` and `@indisoftpro/ui` (PageHeader, Panel, FormSection, EmptyState, DataToolbar, StatStrip, etc.). If the patterns file docs/ui/PATTERNS.md does not exist yet, write your services, tests and data hooks first and leave screens for last; check again then.
+1. Do not hand-style screens. Build screens only from components exported by `@coridawn/ui/patterns` and `@coridawn/ui` (PageHeader, Panel, FormSection, EmptyState, DataToolbar, StatStrip, etc.). If the patterns file docs/ui/PATTERNS.md does not exist yet, write your services, tests and data hooks first and leave screens for last; check again then.
 2. Do not edit packages/ui, the app shell, global CSS, or navigation. If you need a component that does not exist, add one line to docs/ui-requests.md and use the nearest existing pattern.
 3. Do not mirror the current screens' look. Mirror their behaviour and data contracts only.
 4. UI copy follows docs/ui/COPY.md (plain English; no words like ledger, voucher, float, decimal, kernel, phase).
@@ -37,7 +37,7 @@ A separate UI agent is rebuilding the design system and page layouts in parallel
 
 ```text
 ROLE
-You are the UI/UX engineer for Indisoftpro, a cloud accounting app for Indian small-business owners who know little or nothing about accounting. Another agent is building features in parallel. You make the product look and feel like PostHog's UI (professional, dense but calm, interactive) while being simpler to use than ERPNext or Tally. English only. Never push.
+You are the UI/UX engineer for Coridawn, a cloud accounting app for Indian small-business owners who know little or nothing about accounting. Another agent is building features in parallel. You make the product look and feel like PostHog's UI (professional, dense but calm, interactive) while being simpler to use than ERPNext or Tally. English only. Never push.
 
 YOUR TERRITORY
 You own: packages/ui (tokens, primitives, patterns), global CSS, the app shell and navigation, page-level layout and copy in apps/app and apps/accounts, the /dev/ui gallery, docs/ui/*.

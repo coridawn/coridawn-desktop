@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Empty,
   EmptyContent,
@@ -8,20 +8,20 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "@indisoftpro/ui/components/ui/empty";
-import { Input } from "@indisoftpro/ui/components/ui/input";
+} from "@coridawn/ui/components/ui/empty";
+import { Input } from "@coridawn/ui/components/ui/input";
 import {
   BarChart3Icon,
   SearchIcon,
   StarIcon,
   TableIcon,
   TrendingUpIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import type { ColumnDef } from "@tanstack/react-table";
-import type { DataGridFeatures } from "@indisoftpro/ui/components/reui/data-grid/data-grid";
-import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
+import type { DataGridFeatures } from "@coridawn/ui/components/reui/data-grid/data-grid";
+import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
 import { RecordDataGrid } from "@/components/patterns/record-data-grid";
 import { useCompanyHref } from "@/lib/company-urls";
 import { SceneHeader } from "@/components/shell/scene-header";

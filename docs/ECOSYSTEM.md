@@ -1,4 +1,4 @@
-# Coridawn / Indisoftpro Ecosystem Architecture (`LAYOUT = B`)
+# Coridawn / Coridawn Ecosystem Architecture (`LAYOUT = B`)
 
 ## 1. Repository Map
 
@@ -17,14 +17,14 @@ Archive reference repo (unmodified base history): `tanishq-xin/isp`.
 1. **Auth Session Cookie (`coridawn-auth` <-> `coridawn-desktop`):**
    - `BETTER_AUTH_SECRET`: `>= 32` characters, **identical** on `coridawn-auth` and `coridawn-desktop`.
    - `COOKIE_DOMAIN`: `.coridawn.com` in production (`HttpOnly; Secure; SameSite=Lax`); host-only on `localhost`.
-   - `cookiePrefix`: `"indisoftpro"` (`packages/auth/src/auth.ts`) -> `indisoftpro.session_token`.
+   - `cookiePrefix`: `"coridawn"` (`packages/auth/src/auth.ts`) -> `indisoftpro.session_token`.
    - `cookieCache.enabled = false`; session includes `activeCompanyId`; DB-backed rate limiting (`schema.rateLimit`).
 2. **Database Schema & Tenancy:**
    - Single PostgreSQL database (Supabase) with Drizzle migrations (`packages/db/drizzle` + `packages/db/migrations`, 73 lane migrations).
    - Migrations live **only** in `coridawn-desktop`. Runtime uses `DATABASE_URL` (transaction pooler `:6543`, no `?pgbouncer=true`, least-privilege `NOBYPASSRLS` role). Migrations use `DATABASE_URL_DIRECT` (`:5432` direct IPv6 or session-mode pooler).
 3. **Origin & URL Resolution:**
    - `ROOT_DOMAIN=coridawn.com`, `URL_SCHEME=https` -> canonical `WWW_URL`, `ACCOUNTS_URL`, `APP_URL`.
-   - Open-redirect validation via `@indisoftpro/config/urls` `validateReturnTo()` + Better Auth `getTrustedAuthOrigins()`.
+   - Open-redirect validation via `@coridawn/config/urls` `validateReturnTo()` + Better Auth `getTrustedAuthOrigins()`.
 4. **Statutory Safety Switches:**
    - `PROD_ENABLED=false`, `EINVOICE_LIVE=OFF`, `EWAYBILL_LIVE=OFF`, `GST_FILING_LIVE=OFF` remain disabled across all services until human CA/CMA sign-off.
 

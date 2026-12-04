@@ -10,7 +10,7 @@
 
 ### 1.1 Goal
 
-Build and connect a production-grade, multi-tenant AI Assistant Engine in `packages/ai` that wires the already-shipped Sidekick UI (Docked panel and full-page `/assistant`) to 24 typed read-only tools over `@indisoftpro/services`. The engine must:
+Build and connect a production-grade, multi-tenant AI Assistant Engine in `packages/ai` that wires the already-shipped Sidekick UI (Docked panel and full-page `/assistant`) to 24 typed read-only tools over `@coridawn/services`. The engine must:
 
 1. Parse user queries using the deterministic Hinglish normaliser (`packages/ai/src/hinglish.ts`) and route to typed tools.
 2. Provide a multi-provider fallback chain (Google Gemini API -> NVIDIA NIM -> Local Mock) via `AiProvider`.
@@ -21,7 +21,7 @@ Build and connect a production-grade, multi-tenant AI Assistant Engine in `packa
 ### 1.2 Files to Create / Modify
 
 - `packages/ai/src/engine.ts`: Core tool orchestrator, intent classifier, and function-call loop.
-- `packages/ai/src/tools/*.ts`: 24 typed read-only tool implementations wrapping `@indisoftpro/services`:
+- `packages/ai/src/tools/*.ts`: 24 typed read-only tool implementations wrapping `@coridawn/services`:
   - `get_receivables` (top debtors, ageing breakdown)
   - `get_payables` (top creditors, due dates)
   - `get_sales` (period sales totals, day-by-day comparison)
@@ -42,7 +42,7 @@ Build and connect a production-grade, multi-tenant AI Assistant Engine in `packa
 
 ### 1.3 Acceptance Criteria
 
-1. **Zero Math by Model**: The model generates zero calculated numbers. All arithmetic is performed in `@indisoftpro/services` using `decimal.js`.
+1. **Zero Math by Model**: The model generates zero calculated numbers. All arithmetic is performed in `@coridawn/services` using `decimal.js`.
 2. **Deterministic Verification**: Every digit appearing in an assistant response must exist in the underlying tool payload. Any ungrounded number triggers replacement with a fallback citation.
 3. **Draft Only Guarantee**: Any intent to create a transaction yields a draft review card (`Twin C1`) with explicit user confirmation; no write to `voucher` or `journal_entry` tables occurs from AI execution.
 4. **Hinglish Understanding**: Roman Hinglish queries (e.g. `"Sharma ka kitna baaki hai"`, `"pichle mahine ka naafa batao"`) correctly resolve to respective tools with 100% pass rate on the 15 golden cases.
@@ -51,11 +51,11 @@ Build and connect a production-grade, multi-tenant AI Assistant Engine in `packa
 
 ### 1.4 Dependencies on QA-Owned Code
 
-- `@indisoftpro/services/reports`: `createReportQueries`, `getDashboardSummary`, `getProfitAndLoss`, `getBalanceSheet`.
-- `@indisoftpro/services/transactions`: `createTransactionService`, `previewFlow`, `getTimeline`.
-- `@indisoftpro/services/stock`: `createStockService`, `getStockSummary`, `getValuation`.
-- `@indisoftpro/services/parties`: `getPartyAging`, `getPartyStatement`.
-- `@indisoftpro/db`: `withTenantTx`, tenant session context.
+- `@coridawn/services/reports`: `createReportQueries`, `getDashboardSummary`, `getProfitAndLoss`, `getBalanceSheet`.
+- `@coridawn/services/transactions`: `createTransactionService`, `previewFlow`, `getTimeline`.
+- `@coridawn/services/stock`: `createStockService`, `getStockSummary`, `getValuation`.
+- `@coridawn/services/parties`: `getPartyAging`, `getPartyStatement`.
+- `@coridawn/db`: `withTenantTx`, tenant session context.
 
 ### 1.5 What to Build First
 

@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import Decimal from "decimal.js";
-import { createSql, ensureCompanyMasters, withTenantTx } from "@indisoftpro/db";
-import type { IsoDate, ReportScope } from "@indisoftpro/contracts";
-import { checkDuplicateName } from "@indisoftpro/contracts";
-import { computeChargeGst, computeTdsOrTcs } from "@indisoftpro/tax";
+import { createSql, ensureCompanyMasters, withTenantTx } from "@coridawn/db";
+import type { IsoDate, ReportScope } from "@coridawn/contracts";
+import { checkDuplicateName } from "@coridawn/contracts";
+import { computeChargeGst, computeTdsOrTcs } from "@coridawn/tax";
 import {
   createChargeService,
   createGstService,

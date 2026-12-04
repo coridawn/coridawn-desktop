@@ -2,12 +2,12 @@
 
 import * as React from "react";
 import Image from "next/image";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   BuildingIcon,
   CheckCircle2Icon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { GST_STATE_MAP, validateGstin } from "@indisoftpro/tax";
+} from "@coridawn/ui/components/ui/icons";
+import { GST_STATE_MAP, validateGstin } from "@coridawn/tax";
 
 export interface CompanyCardPreviewProps {
   legalName?: string;

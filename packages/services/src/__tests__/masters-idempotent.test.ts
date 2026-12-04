@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { createSql, ensureCompanyMasters, withTenantTx } from "@indisoftpro/db";
+import { createSql, ensureCompanyMasters, withTenantTx } from "@coridawn/db";
 import { createTransactionService } from "../transactions";
 import { ENTRY_FLOWS } from "../transactions/flows";
-import type { ReportScope } from "@indisoftpro/contracts";
+import type { ReportScope } from "@coridawn/contracts";
 import { sql } from "drizzle-orm";
 
 const client = createSql();

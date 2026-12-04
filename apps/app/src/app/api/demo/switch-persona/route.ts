@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import {
   isDemoPersonaSwitcherEnabled,
   switchDemoPersonaSession,
-} from "@indisoftpro/auth";
+} from "@coridawn/auth";
 import { isTrustedAppOrigin } from "@/lib/request-security";
 import { resolveTenant } from "@/lib/tenant-context";
 

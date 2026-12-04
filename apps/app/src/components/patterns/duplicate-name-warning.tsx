@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { DuplicateMatchResult } from "@indisoftpro/contracts";
+import type { DuplicateMatchResult } from "@coridawn/contracts";
 import {
   Alert,
   AlertDescription,
   AlertTitle,
-} from "@indisoftpro/ui/components/ui/alert";
+} from "@coridawn/ui/components/ui/alert";
 import { checkDuplicateNameAction } from "@/app/(shell)/charges/actions";
 
 export interface DuplicateNameWarningProps {

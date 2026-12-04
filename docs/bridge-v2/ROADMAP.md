@@ -47,7 +47,7 @@ flowchart LR
 - **Files / Packages:** `apps/tally-bridge/internal/simulator/*`, `apps/tally-bridge/internal/{tally,bridge}/*`, `packages/kernel/src/migration/{types,commit}.ts`, `packages/kernel/src/__tests__/*`.
 - **DB Migrations:** None (`0`).
 - **Feature Flags:** None.
-- **Acceptance Tests:** `go test ./...` (including simulator suite), `pnpm --filter @indisoftpro/kernel test`, `pnpm typecheck`, `pnpm lint`.
+- **Acceptance Tests:** `go test ./...` (including simulator suite), `pnpm --filter @coridawn/kernel test`, `pnpm typecheck`, `pnpm lint`.
 - **Exit Criteria:** Simulator tests 100% green; `ASM-01` & `ASM-02` validated live or fallback flag confirmed; all 8 known v1 bugs fixed and regression-tested.
 - **Demo Script:** Run `go run ./cmd/dump` against simulator + verify golden XML replay through `stageTallyXml` & `runImport`.
 - **Risks:** `$ALTERID > N` filter fails on TallyPrime 5.x -> fallback index-diff protocol selected immediately.
@@ -64,7 +64,7 @@ flowchart LR
 - **Files / Packages:** `packages/db/migrations/<ts>_bridge_devices.sql`, `packages/db/src/schema/bridge.ts`, `packages/services/src/bridge/{auth,pairing,devices}.ts`, `apps/app/src/app/api/bridge/v2/{pair,heartbeat,devices}/*`, `apps/tally-bridge/internal/{crypto,tray,daemon}/*`.
 - **DB Migrations:** `<yyyymmddhhmm>_bridge_devices-and-pairing.sql` (Rollback: drop new `bridge_*` tables in reverse FK order; zero existing table edits).
 - **Feature Flags:** `BRIDGE_V2_ENABLED=false` (default off until `B3`).
-- **Acceptance Tests:** `pnpm db:check` (`FORCE RLS` verified), `pnpm --filter @indisoftpro/services test` (replay/nonce/revocation/2-tenant RLS), `go test ./...` (DPAPI/Ed25519 signing).
+- **Acceptance Tests:** `pnpm db:check` (`FORCE RLS` verified), `pnpm --filter @coridawn/services test` (replay/nonce/revocation/2-tenant RLS), `go test ./...` (DPAPI/Ed25519 signing).
 - **Exit Criteria:** Agent pairs in `< 5s`, signs heartbeats, rejects replayed/skewed/revoked requests with `401`, and reports `offline`/`wrong_company`/`ready` accurately.
 - **Demo Script:** Generate code in test API -> run `tally-bridge` -> see `bridge_device` online -> click revoke -> next heartbeat fails `401` and agent wipes key.
 - **Risks:** DPAPI requires Windows build tag (`//go:build windows`); mock keystore interface cleanly for Linux CI tests.
@@ -218,7 +218,7 @@ flowchart LR
 - **Feature Flags:** `COPILOT_PROMPT_PRIORS_ENABLED=true`.
 - **Acceptance Tests:** Offline eval suite passes Top-3 Recall & `< 2%` Undo Rate targets, prompt-injection fuzz tests (`IGNORE PREVIOUS INSTRUCTIONS` neutralized), Tier 0 p95 `< 15 ms` benchmark.
 - **Exit Criteria:** Autocomplete ranks frequent ledgers first at `$0` LLM cost; malicious Tally names cannot hijack Indi prompts; offline eval green in CI.
-- **Demo Script:** Open new Purchase voucher for `2K Design` -> ledger dropdown ranks `Indirect Expenses` #1 with `"Used in 12 past vouchers"` chip -> run `pnpm --filter @indisoftpro/ai test learning-eval`.
+- **Demo Script:** Open new Purchase voucher for `2K Design` -> ledger dropdown ranks `Indirect Expenses` #1 with `"Used in 12 past vouchers"` chip -> run `pnpm --filter @coridawn/ai test learning-eval`.
 - **Risks:** Stale habits dominating after vendor switches business -> 45-day decay + `-1.5` reject weight adapts within 2–3 entries.
 - **Context Pack:** `docs/bridge-v2/COPILOT_LEARNING_PLAN.md` (§5–§7), `packages/ai/src/sdk/prompt.ts`, `packages/ai/src/sdk/redaction.ts`.
 

@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
-import type { Fact } from "@indisoftpro/ai";
-import { MessageResponse } from "@indisoftpro/ui/components/ai";
+import type { Fact } from "@coridawn/ai";
+import { MessageResponse } from "@coridawn/ui/components/ai";
 
 export interface StreamingTextProps {
   text: string;

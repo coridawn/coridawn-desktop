@@ -23,16 +23,16 @@ import type {
   CashFlowPoint,
   OverdueInvoiceRow,
   RecentEntryRow,
-} from "@indisoftpro/contracts";
-import type { ChecklistItem } from "@indisoftpro/services/automation";
+} from "@coridawn/contracts";
+import type { ChecklistItem } from "@coridawn/services/automation";
 import {
   Alert,
   AlertAction,
   AlertDescription,
   AlertTitle,
-} from "@indisoftpro/ui/components/ui/alert";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/ui/alert";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   type ChartConfig,
   ChartContainer,
@@ -40,15 +40,15 @@ import {
   ChartLegendContent,
   ChartTooltip,
   ChartTooltipContent,
-} from "@indisoftpro/ui/components/ui/chart";
+} from "@coridawn/ui/components/ui/chart";
 import {
   DataGrid,
   DataGridContainer,
   dataGridFeatures,
   type DataGridFeatures,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
-import { DataGridTable } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
-import { DateText } from "@indisoftpro/ui/components/ui/date-text";
+} from "@coridawn/ui/components/reui/data-grid/data-grid";
+import { DataGridTable } from "@coridawn/ui/components/reui/data-grid/data-grid-table";
+import { DateText } from "@coridawn/ui/components/ui/date-text";
 import {
   Empty,
   EmptyContent,
@@ -56,14 +56,14 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "@indisoftpro/ui/components/ui/empty";
+} from "@coridawn/ui/components/ui/empty";
 import {
   Frame,
   FrameDescription,
   FrameHeader,
   FramePanel,
   FrameTitle,
-} from "@indisoftpro/ui/components/ui/frame";
+} from "@coridawn/ui/components/ui/frame";
 import {
   ArrowRightIcon,
   BarChart3Icon,
@@ -81,22 +81,22 @@ import {
   TaxesIcon,
   UploadIcon,
   UsersIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Input } from "@indisoftpro/ui/components/ui/input";
+} from "@coridawn/ui/components/ui/icons";
+import { Input } from "@coridawn/ui/components/ui/input";
 import {
   Meter,
   MeterIndicator,
   MeterLabel,
   MeterTrack,
   MeterValue,
-} from "@indisoftpro/ui/components/ui/meter";
-import { Money } from "@indisoftpro/ui/components/ui/money";
-import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
+} from "@coridawn/ui/components/ui/meter";
+import { Money } from "@coridawn/ui/components/ui/money";
+import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
 import {
   Tabs,
   TabsList,
   TabsTrigger,
-} from "@indisoftpro/ui/components/ui/tabs";
+} from "@coridawn/ui/components/ui/tabs";
 import {
   SetupGuide,
   type SetupTask,
@@ -121,13 +121,13 @@ import {
   buildPresetLayout,
   type BuiltinCardKey,
   type HomeCanvasState,
-} from "@indisoftpro/services/dashboard/types";
-import type { CpcDashboardWidgets } from "@indisoftpro/services/cpc";
-import type { WorkTaskDto } from "@indisoftpro/contracts";
+} from "@coridawn/services/dashboard/types";
+import type { CpcDashboardWidgets } from "@coridawn/services/cpc";
+import type { WorkTaskDto } from "@coridawn/contracts";
 import type { DashboardData, GstLiabilityPoint } from "@/lib/dashboard-data";
 import { HomeMyDayCard } from "@/modules/work/home-my-day-card";
 import { HomeQuickFixCard } from "@/modules/work/home-quick-fix-card";
-import type { HomeQuickFixSummaryDto } from "@indisoftpro/services/quick-fix";
+import type { HomeQuickFixSummaryDto } from "@coridawn/services/quick-fix";
 import { BusinessScoreCard } from "@/modules/work/business-score-card";
 
 interface HomeViewProps {

@@ -1,22 +1,22 @@
 "use client";
 
 import * as React from "react";
-import { cn } from "@indisoftpro/ui/lib/utils";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
-import { Input } from "@indisoftpro/ui/components/ui/input";
+import { cn } from "@coridawn/ui/lib/utils";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
+import { Input } from "@coridawn/ui/components/ui/input";
 import {
   Popover,
   PopoverPopup,
   PopoverTrigger,
-} from "@indisoftpro/ui/components/ui/popover";
-import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
+} from "@coridawn/ui/components/ui/popover";
+import { DateField } from "@coridawn/ui/components/patterns/date-field";
 import {
   ArrowUpDownIcon,
   ChevronDownIcon,
   SearchIcon,
   XIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 
 export interface FilterPillOption {
   value: string;

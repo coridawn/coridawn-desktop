@@ -5,4 +5,4 @@ export {
   Suggestions,
   type SuggestionProps,
   type SuggestionsProps,
-} from "@indisoftpro/ui/components/ai";
+} from "@coridawn/ui/components/ai";

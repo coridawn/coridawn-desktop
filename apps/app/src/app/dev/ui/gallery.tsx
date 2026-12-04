@@ -2,9 +2,9 @@
 
 import * as React from "react";
 import { SceneHeader } from "@/components/shell/scene-header";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { PackageIcon } from "@indisoftpro/ui/components/ui/icons";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { PackageIcon } from "@coridawn/ui/components/ui/icons";
 import { HierarchicalComboboxStudio } from "./hierarchical-combobox-studio";
 import { WorkbenchFeedbackSection } from "./sections/workbench-feedback";
 import { WorkbenchFormsSection } from "./sections/workbench-forms";
@@ -54,7 +54,7 @@ export function Gallery() {
       <SceneHeader
         icon={<PackageIcon className="size-5 text-primary" />}
         title="Coridawn UI Polish Workbench"
-        description="Live Polaris v2 & ReUI primitives imported directly from @indisoftpro/ui and app patterns with Indian ERP sample data."
+        description="Live Polaris v2 & ReUI primitives imported directly from @coridawn/ui and app patterns with Indian ERP sample data."
         actions={<Badge variant="info-light">Light-mode · Dev/QA only</Badge>}
       />
 

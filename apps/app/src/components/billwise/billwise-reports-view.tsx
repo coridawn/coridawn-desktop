@@ -4,31 +4,31 @@ import * as React from "react";
 import type {
   MsmePaymentDueRow,
   PartyBillWiseAgeingRow,
-} from "@indisoftpro/services/billwise";
-import { paiseToDecimalString } from "@indisoftpro/services/billwise/types";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/services/billwise";
+import { paiseToDecimalString } from "@coridawn/services/billwise/types";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
-} from "@indisoftpro/ui/components/ui/card";
-import { DateText } from "@indisoftpro/ui/components/ui/date-text";
+} from "@coridawn/ui/components/ui/card";
+import { DateText } from "@coridawn/ui/components/ui/date-text";
 import {
   Frame,
   FrameDescription,
   FrameHeader,
   FramePanel,
   FrameTitle,
-} from "@indisoftpro/ui/components/ui/frame";
+} from "@coridawn/ui/components/ui/frame";
 import {
   BellIcon,
   ChevronDownIcon,
   ChevronRightIcon,
   ZapIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Money } from "@indisoftpro/ui/components/ui/money";
+} from "@coridawn/ui/components/ui/icons";
+import { Money } from "@coridawn/ui/components/ui/money";
 import {
   Table,
   TableBody,
@@ -36,13 +36,13 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@indisoftpro/ui/components/ui/table";
+} from "@coridawn/ui/components/ui/table";
 import {
   Tabs,
   TabsList,
   TabsTrigger,
-} from "@indisoftpro/ui/components/ui/tabs";
-import { toastManager } from "@indisoftpro/ui/components/ui/toast";
+} from "@coridawn/ui/components/ui/tabs";
+import { toastManager } from "@coridawn/ui/components/ui/toast";
 import {
   allocateHistoricalOnAccountAction,
   sendBillReminderAction,

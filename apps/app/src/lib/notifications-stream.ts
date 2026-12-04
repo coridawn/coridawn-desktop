@@ -3,7 +3,7 @@
 import type {
   NotificationCounts,
   NotificationFeedItem,
-} from "@indisoftpro/services/notifications/types";
+} from "@coridawn/services/notifications/types";
 
 export interface NotificationStreamPayload {
   counts: NotificationCounts;

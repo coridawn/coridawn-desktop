@@ -1,16 +1,16 @@
 # PostHog-style AI UI spec
 
-Source: Appendix A of docs/Indisoftpro_v13_12h_sprint_pack.md, saved verbatim in Wave 0.
+Source: Appendix A of docs/Coridawn_v13_12h_sprint_pack.md, saved verbatim in Wave 0.
 Status: engineering-verified (layout and tokens only; no reference branding reproduced).
 
 Source: ten owner screenshots of the PostHog AI home, chat, insight cards, report and notebook screens. We reproduce **layout, spacing, states and tokens** (the existing tokens in docs/posthog-ui-spec.md: canvas, card, border, text, orange, amber button edge, blue chart, purple). We do **not** reproduce the product name, logos, mascot, illustrations or video overlays (the zoom badges, highlight marks, the "x8" speed chip, the pointer hand).
 
 **AI home**
 
-- Centred column on the canvas colour. Brand mark above (ours: the Indisoftpro wallet mark, never the reference logo). Large bold heading (about 40 to 44 px, Inter, weight 700): "What do you want to know today?" for ours, with greeting variants by context. Italic muted tagline below ("Ask about your money, in plain words.").
+- Centred column on the canvas colour. Brand mark above (ours: the Coridawn wallet mark, never the reference logo). Large bold heading (about 40 to 44 px, Inter, weight 700): "What do you want to know today?" for ours, with greeting variants by context. Italic muted tagline below ("Ask about your money, in plain words.").
 - Composer: white card, 1 px border, radius about 16 px, height about 140 px, textarea with generous padding. Focus ring: 2 px purple (the `--chart-2` purple family). Bottom-left inside the card: two small chunky pills, a mode select ("Auto" with a shuffle icon, and chevron) and "Add context" ("@" icon, chevron). Bottom-right: square chunky icon button with an arrow, amber bottom edge (the existing default button style).
-- Under the card: centred muted disclaimer, one line: "Indisoft AI can make mistakes. Please double-check responses."
-- Below: a small label ("Try Indisoft AI for...") then a wrapping row of chunky pill chips with an icon and label each (ours: Sales, Purchases, Cash and bank, GST, Stock, Reports, and a settings gear icon-only chip). Chips use the secondary chunky style with a grey 3 px bottom edge.
+- Under the card: centred muted disclaimer, one line: "Coridawn AI can make mistakes. Please double-check responses."
+- Below: a small label ("Try Coridawn AI for...") then a wrapping row of chunky pill chips with an icon and label each (ours: Sales, Purchases, Cash and bank, GST, Stock, Reports, and a settings gear icon-only chip). Chips use the secondary chunky style with a grey 3 px bottom edge.
 - Two layout variants appear: heading only with chips (home), and a compact variant with three category chips (Learn, Build, Signals in the reference; ours: Learn, Do, Review). Use the first on the AI home and the compact one inside the right-hand panel.
 
 **Chat page**

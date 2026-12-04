@@ -3,7 +3,7 @@ import {
   type BillAllocationInput,
   type VoucherLineInput,
   type VoucherType,
-} from "@indisoftpro/kernel/client";
+} from "@coridawn/kernel/client";
 
 /**
  * The eight money events a small business records, in the owner's words. Each

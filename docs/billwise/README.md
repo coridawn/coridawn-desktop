@@ -1,6 +1,6 @@
 # Bill-Wise Engine & Sales Order Cycle
 
-Production-grade **Bill-by-Bill ("Against which bill?")** accounting and **Sales Order Cycle** for Indisoftpro.
+Production-grade **Bill-by-Bill ("Against which bill?")** accounting and **Sales Order Cycle** for Coridawn.
 
 ## Architecture & Guarantees
 
@@ -21,4 +21,4 @@ Production-grade **Bill-by-Bill ("Against which bill?")** accounting and **Sales
 - **Sales Order Cycle**:
   - `Quotation` → `Convert to Sales Order` → `Submit` (auto-confirm or multi-step Approval) → `Stock Reservation` → `Partial/Full Delivery Note` (`recordStockMovementInTx`) → `Partial/Full Sales Invoice` → `Advance Receipt` → `Cancellation` (releases active reservations).
 - **Tally & Excel Integration**:
-  - `packages/services/src/tally/xml-export.ts` emits `<BILLALLOCATIONS.LIST>` (`New Ref`, `Agst Ref`, `Advance`, `On Account`) verifiable by `@indisoftpro/kernel`'s `parseXml` / `extractEntity`.
+  - `packages/services/src/tally/xml-export.ts` emits `<BILLALLOCATIONS.LIST>` (`New Ref`, `Agst Ref`, `Advance`, `On Account`) verifiable by `@coridawn/kernel`'s `parseXml` / `extractEntity`.

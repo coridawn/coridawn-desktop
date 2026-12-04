@@ -6,7 +6,7 @@ import type {
   DuplicateCheckResult,
   DuplicateEntityType,
   DuplicateMatch,
-} from "@indisoftpro/services/duplicates";
+} from "@coridawn/services/duplicates";
 
 export interface UseDuplicateCheckOptions {
   entity: DuplicateEntityType;

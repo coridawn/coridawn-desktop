@@ -11,14 +11,14 @@ import {
   useState,
 } from "react";
 import type { PointerEvent, ReactNode } from "react";
-import { useDataGrid } from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+import { useDataGrid } from "@coridawn/ui/components/reui/data-grid/data-grid";
 import {
   DirectionProvider,
   useDirection,
 } from "@base-ui/react/direction-provider";
 import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area";
 
-import { cn } from "@indisoftpro/ui/lib/utils";
+import { cn } from "@coridawn/ui/lib/utils";
 
 const MIN_THUMB_SIZE = 24;
 const FALLBACK_SCROLLBAR_SIZE = 12;

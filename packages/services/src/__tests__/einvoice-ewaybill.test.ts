@@ -36,8 +36,8 @@ describe("Phase W10: E-Invoice (IRN/QR) & E-Way Bill Pipeline Suite", () => {
     },
     SellerDtls: {
       Gstin: validSellerGstin,
-      LglNm: "Indisoftpro Technologies Pvt Ltd",
-      TrdNm: "Indisoftpro",
+      LglNm: "Coridawn Technologies Pvt Ltd",
+      TrdNm: "Coridawn",
       Addr1: "123 Technology Park",
       Loc: "Pune",
       Pin: 411014,

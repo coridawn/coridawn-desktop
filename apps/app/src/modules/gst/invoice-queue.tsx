@@ -4,28 +4,28 @@ import { useCallback, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTable, type ColumnDef } from "@tanstack/react-table";
-import { formatDate, formatINR } from "@indisoftpro/i18n";
-import type { InvoiceRow } from "@indisoftpro/services/gst";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { formatDate, formatINR } from "@coridawn/i18n";
+import type { InvoiceRow } from "@coridawn/services/gst";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   DataGrid,
   DataGridContainer,
   dataGridFeatures,
   type DataGridFeatures,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
-import { DataGridTable } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
-import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
+} from "@coridawn/ui/components/reui/data-grid/data-grid";
+import { DataGridTable } from "@coridawn/ui/components/reui/data-grid/data-grid-table";
+import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
 import {
   Alert,
   AlertDescription,
   AlertTitle,
-} from "@indisoftpro/ui/components/ui/alert";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/ui/alert";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   AlertTriangleIcon,
   CheckCircle2Icon,
   RefreshCwIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import {
   bulkGenerateEInvoicesAction,
   generateEInvoiceAction,

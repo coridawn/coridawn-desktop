@@ -2,12 +2,12 @@ import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
-import { auth } from "@indisoftpro/auth";
-import { createSql, withUserTx, schema } from "@indisoftpro/db";
+import { auth } from "@coridawn/auth";
+import { createSql, withUserTx, schema } from "@coridawn/db";
 import {
   computePreCommitReconciliation,
   stageBusyPayload,
-} from "@indisoftpro/kernel";
+} from "@coridawn/kernel";
 import { isTrustedAppOrigin } from "@/lib/request-security";
 
 const bodySchema = z.discriminatedUnion("action", [

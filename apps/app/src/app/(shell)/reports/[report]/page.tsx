@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { BarChart3Icon } from "@indisoftpro/ui/components/ui/icons";
+import { BarChart3Icon } from "@coridawn/ui/components/ui/icons";
 import { EmptyScene } from "@/components/patterns/empty-scene";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { TenantBlocked } from "@/components/patterns/tenant-blocked";

@@ -1,5 +1,5 @@
 import Decimal from "decimal.js";
-import type { Money } from "@indisoftpro/contracts";
+import type { Money } from "@coridawn/contracts";
 import { createReportQueries } from "../report-queries";
 import { listUserCompanies, type AiCompany } from "./companies";
 import { findOverlaps, type OverlapReport } from "./overlap";

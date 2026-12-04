@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { Money, Period, Quantity, ReportScope } from "@indisoftpro/contracts";
-import { createSql, schema, seedCompanyMasters, withTenantTx } from "@indisoftpro/db";
-import { createAndPostVoucher } from "@indisoftpro/kernel";
+import type { Money, Period, Quantity, ReportScope } from "@coridawn/contracts";
+import { createSql, schema, seedCompanyMasters, withTenantTx } from "@coridawn/db";
+import { createAndPostVoucher } from "@coridawn/kernel";
 import { createStockMasters } from "../stock/masters";
 import {
   recordStockMovementInTx,

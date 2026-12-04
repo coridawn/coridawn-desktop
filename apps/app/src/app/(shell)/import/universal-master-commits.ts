@@ -6,8 +6,8 @@ import type {
   MappableEntityType,
   TemplateDepth,
   TransformRowsResult,
-} from "@indisoftpro/importers";
-import { sortHierarchicalImportRows } from "@indisoftpro/importers";
+} from "@coridawn/importers";
+import { sortHierarchicalImportRows } from "@coridawn/importers";
 import {
   GODOWN_TYPES,
   findOrphanOpeningAllocations,
@@ -20,14 +20,14 @@ import {
   type ReportScope,
   type WorkbookOpeningAllocationRow,
   type WorkbookUnitConversionRow,
-} from "@indisoftpro/contracts";
-import { createSql, schema, withTenantTx } from "@indisoftpro/db";
+} from "@coridawn/contracts";
+import { createSql, schema, withTenantTx } from "@coridawn/db";
 import {
   createAccountGroup,
   createLedger,
   listAccountMasters,
   setLedgerOpeningBalance,
-} from "@indisoftpro/services/accounts";
+} from "@coridawn/services/accounts";
 import {
   commitUniversalCostCentreRows,
   createProfitCentre,
@@ -35,12 +35,12 @@ import {
   listCostCentres,
   listProfitCentres,
   validateUniversalCostCentreRows,
-} from "@indisoftpro/services/cpc";
+} from "@coridawn/services/cpc";
 import {
   DuplicateGuardError,
   type ImportRowResolutionChoice,
-} from "@indisoftpro/services/duplicates";
-import { createPartyService } from "@indisoftpro/services/parties";
+} from "@coridawn/services/duplicates";
+import { createPartyService } from "@coridawn/services/parties";
 import {
   createStockMasters,
   parseHierarchyPathSegments,
@@ -48,7 +48,7 @@ import {
   type StockCategoryRow,
   type StockGroupRow,
   type UnitRow,
-} from "@indisoftpro/services/stock";
+} from "@coridawn/services/stock";
 
 const dbSql = createSql();
 

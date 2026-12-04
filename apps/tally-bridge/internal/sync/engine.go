@@ -6,7 +6,7 @@ import (
 	"encoding/hex"
 	"fmt"
 
-	"github.com/indisoftpro/tally-bridge/internal/tally"
+	"github.com/coridawn/tally-bridge/internal/tally"
 )
 
 // ChunkUploader abstracts cloud /chunks + /complete calls for unit & chaos testing.

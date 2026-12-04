@@ -2,9 +2,9 @@
 
 import * as React from "react";
 import { commitStagedWorkspaceChangeAction } from "@/app/(shell)/assistant/staged-actions";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Dialog,
   DialogFooter,
@@ -12,18 +12,18 @@ import {
   DialogPanel,
   DialogPopup,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
-import { SparklesIcon } from "@indisoftpro/ui/components/ui/icons";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/ui/components/ui/dialog";
+import { SparklesIcon } from "@coridawn/ui/components/ui/icons";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Select,
   SelectItem,
   SelectPopup,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
+} from "@coridawn/ui/components/ui/select";
+import { Switch } from "@coridawn/ui/components/ui/switch";
 import { useWorkspaceReview } from "./workspace-review-context";
 
 export function WorkspaceReviewFrame() {

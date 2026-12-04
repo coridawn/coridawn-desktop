@@ -2,8 +2,8 @@
 
 import * as React from "react";
 import Image from "next/image";
-import type { EntryFlow } from "@indisoftpro/services/transactions/flows";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import type { EntryFlow } from "@coridawn/services/transactions/flows";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -11,17 +11,17 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
+} from "@coridawn/ui/components/ui/dialog";
 import {
   CheckCircle2Icon,
   EditIcon,
   ImageAdd02Icon,
   LoaderIcon,
   TriangleAlertIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
-import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
+} from "@coridawn/ui/components/ui/icons";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
+import { Textarea } from "@coridawn/ui/components/ui/textarea";
 import {
   checkVoucherNumberAction,
   saveCompanyInvoiceProfileAction,

@@ -1,4 +1,4 @@
-import { STATIC_COLORS } from "@indisoftpro/config/theme/static-colors";
+import { STATIC_COLORS } from "@coridawn/config/theme/static-colors";
 
 export const dynamic = "force-static";
 

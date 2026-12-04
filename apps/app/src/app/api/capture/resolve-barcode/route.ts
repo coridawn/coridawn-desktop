@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isTrustedAppOrigin } from "@/lib/request-security";
 import { readGate } from "@/lib/tenant-gate";
-import { resolveBarcode } from "@indisoftpro/services/capture";
+import { resolveBarcode } from "@coridawn/services/capture";
 
 export const dynamic = "force-dynamic";
 

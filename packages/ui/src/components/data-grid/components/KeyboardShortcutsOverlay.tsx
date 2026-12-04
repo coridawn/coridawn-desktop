@@ -12,10 +12,10 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-} from "@indisoftpro/ui/components/ui/dialog";
-import { Kbd, KbdGroup } from "@indisoftpro/ui/components/ui/kbd";
-import { SectionLabel } from "@indisoftpro/ui/components/ui/section-label";
-import { SearchIcon, XIcon } from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/dialog";
+import { Kbd, KbdGroup } from "@coridawn/ui/components/ui/kbd";
+import { SectionLabel } from "@coridawn/ui/components/ui/section-label";
+import { SearchIcon, XIcon } from "@coridawn/ui/components/ui/icons";
 import type { KeyboardShortcut } from "../types";
 
 interface KeyboardShortcutsOverlayProps {

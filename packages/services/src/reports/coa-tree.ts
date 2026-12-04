@@ -1,5 +1,5 @@
 import Decimal from "decimal.js";
-import type { TrialBalanceRow } from "@indisoftpro/contracts";
+import type { TrialBalanceRow } from "@coridawn/contracts";
 import type { AccountGroupRow, LedgerRow } from "../accounts";
 
 export type CoaRootBucket =

@@ -136,7 +136,7 @@ const QUESTIONS: Array<{
     category: "GST Concept",
   },
   {
-    q: "How does negative stock policy work in Indisoftpro?",
+    q: "How does negative stock policy work in Coridawn?",
     category: "Help Doc",
     expectDoc: "settings-and-troubleshooting",
   },

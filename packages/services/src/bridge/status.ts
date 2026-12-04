@@ -7,7 +7,7 @@ import {
   ne,
   sql as drizzleSql,
 } from "drizzle-orm";
-import { createSql, schema, withTenantTx } from "@indisoftpro/db";
+import { createSql, schema, withTenantTx } from "@coridawn/db";
 import { isBridgeWritebackEnabled } from "../tally/xml-export";
 import type { AiBatchAuditResult } from "./ai-auditor";
 import { listBridgeDevices, type BridgeDeviceSummary } from "./devices";

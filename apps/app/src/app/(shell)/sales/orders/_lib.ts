@@ -1,7 +1,7 @@
 import { asc, eq } from "drizzle-orm";
-import { createSql, schema, withTenantTx } from "@indisoftpro/db";
-import type { ReportScope } from "@indisoftpro/contracts";
-import { createPartyService } from "@indisoftpro/services/parties";
+import { createSql, schema, withTenantTx } from "@coridawn/db";
+import type { ReportScope } from "@coridawn/contracts";
+import { createPartyService } from "@coridawn/services/parties";
 
 const { godown, stockItem } = schema;
 

@@ -1,8 +1,8 @@
-import type { FlowAccount } from "@indisoftpro/services/transactions";
+import type { FlowAccount } from "@coridawn/services/transactions";
 import type {
   EntryFlow,
   FlowLine,
-} from "@indisoftpro/services/transactions/flows";
+} from "@coridawn/services/transactions/flows";
 import type { InventoryMasters } from "@/app/(shell)/vouchers/actions";
 import type { InvoiceAccentColor } from "./accent-color";
 

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { syncAutoTasksForCompany } from "@indisoftpro/services/work-hub";
+import { syncAutoTasksForCompany } from "@coridawn/services/work-hub";
 import { getWorkRealtimeHub } from "@/lib/work-realtime-hub";
 import { mapWorkHubError, requireWorkTenant, workHubDb } from "../_helpers";
 

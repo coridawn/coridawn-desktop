@@ -1,4 +1,4 @@
-# Indisoftpro — Final UI/UX & Feature Overhaul Report (`docs/ui/REPORT.md`)
+# Coridawn — Final UI/UX & Feature Overhaul Report (`docs/ui/REPORT.md`)
 
 Comprehensive hand-off report detailing all completed slices, visual before/after evidence, resolved defects (`UX-01`–`UX-15`), machine check gates, and test results.
 
@@ -66,8 +66,8 @@ All screenshots captured from the real production build (`pnpm turbo run build`)
 
 - **`pnpm ui:lint`**: **0 findings** (Passes all 8 machine rules: `M1.no-card-import`, `M1.no-border-dashed`, `M1.no-font-mono`, `M1.no-native-date-input`, `M1.no-raw-elements`, `M2.copy-banned-words`, `M2.touch-targets-390`, `M2.no-mono-in-main`).
 - **`pnpm turbo run typecheck`**: **13 of 13 packages passed** with 0 TypeScript errors.
-- **`pnpm --filter @indisoftpro/ai test`**: **17 of 17 tests passed** (including all 15 Hinglish Golden Cases and Devanagari detection).
-- **`pnpm turbo run build`**: **Successful production build** for both `@indisoftpro/app` and `@indisoftpro/accounts`.
+- **`pnpm --filter @coridawn/ai test`**: **17 of 17 tests passed** (including all 15 Hinglish Golden Cases and Devanagari detection).
+- **`pnpm turbo run build`**: **Successful production build** for both `@coridawn/app` and `@coridawn/accounts`.
 
 ---
 

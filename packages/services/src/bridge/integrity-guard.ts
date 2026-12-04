@@ -1,5 +1,5 @@
 import Decimal from "decimal.js";
-import { parseTallyQuantity } from "@indisoftpro/kernel";
+import { parseTallyQuantity } from "@coridawn/kernel";
 
 export type IntegritySeverity = "critical" | "warning";
 

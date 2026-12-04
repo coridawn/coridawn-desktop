@@ -3,8 +3,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
-import { createSql, withTenantTx } from "@indisoftpro/db";
-import { recordVoucherPaymentInTx } from "@indisoftpro/services/transactions";
+import { createSql, withTenantTx } from "@coridawn/db";
+import { recordVoucherPaymentInTx } from "@coridawn/services/transactions";
 
 const pgSql = createSql();
 

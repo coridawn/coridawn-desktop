@@ -1,22 +1,22 @@
 "use client";
 
 import React, { useState } from "react";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
-} from "@indisoftpro/ui/components/patterns";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
-import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
+} from "@coridawn/ui/components/patterns";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
+import { Textarea } from "@coridawn/ui/components/ui/textarea";
 import {
   FileTextIcon,
   TrashIcon,
   ImageAdd02Icon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { FileDrop } from "@indisoftpro/ui/components/patterns/file-drop";
+} from "@coridawn/ui/components/ui/icons";
+import { FileDrop } from "@coridawn/ui/components/patterns/file-drop";
 import { useItemEditor } from "../../context/item-context";
 
 const ACCEPTED_IMAGE_TYPES =

@@ -1,17 +1,17 @@
 import { randomUUID } from "node:crypto";
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
-import { auth, assertEntitlement, setActiveCompany } from "@indisoftpro/auth";
+import { auth, assertEntitlement, setActiveCompany } from "@coridawn/auth";
 import {
   ACCOUNTS_URL,
   appUrl,
   isAllowedOrigin,
-} from "@indisoftpro/config/urls";
+} from "@coridawn/config/urls";
 import {
   clearUserOnboardingState,
   onboardCompanySchema,
   provisionOnboardedCompany,
-} from "@indisoftpro/services";
+} from "@coridawn/services";
 
 export async function POST(req: Request) {
   const requestId = randomUUID();

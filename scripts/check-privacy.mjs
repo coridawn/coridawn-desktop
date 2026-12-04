@@ -214,7 +214,7 @@ const PHONE_RE =
   /(?:\+91[\s-]?|<PHONE>|<LEDGERMOBILE>|<MOBILE>)([6-9]\d{9})\b/gi;
 
 const SAFE_EMAIL_DOMAIN_RE =
-  /(?:^|\.)(?:example\.com|example\.in|example\.org|example\.net|example\.test|example|test\.local|localhost|coridawn\.com|indisoftpro\.in|indisoftpro\.com|users\.noreply\.github\.com)$/i;
+  /(?:^|\.)(?:example\.com|example\.in|example\.org|example\.net|example\.test|example|test\.local|localhost|coridawn\.com|coridawn\.in|coridawn\.com|users\.noreply\.github\.com)$/i;
 const SAFE_PHONE_NUMBERS = new Set([
   "9000000000",
   "9999900000",

@@ -1,12 +1,12 @@
 import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
-import { createSql, withTenantTx } from "@indisoftpro/db";
+import { createSql, withTenantTx } from "@coridawn/db";
 import type {
   AgeingBucket,
   IsoDate,
   Money,
   ReportScope,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 import { bucketFor, daysLate, loadOpenBills } from "../report-queries";
 
 const pgClient = createSql();

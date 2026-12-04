@@ -1,10 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Card } from "@indisoftpro/ui/components/ui/card";
-import { HelpCircleIcon } from "@indisoftpro/ui/components/ui/icons";
-import { cn } from "@indisoftpro/ui/lib/utils";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Card } from "@coridawn/ui/components/ui/card";
+import { HelpCircleIcon } from "@coridawn/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
 
 export interface ClarifyingQuestionOption {
   label: string;

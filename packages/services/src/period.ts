@@ -1,5 +1,5 @@
-import type { Clock, IsoDate, Period, PeriodKey } from "@indisoftpro/contracts";
-import { financialYearOf } from "@indisoftpro/contracts";
+import type { Clock, IsoDate, Period, PeriodKey } from "@coridawn/contracts";
+import { financialYearOf } from "@coridawn/contracts";
 
 function shiftDays(date: IsoDate, days: number): IsoDate {
   const d = new Date(`${date}T00:00:00Z`);

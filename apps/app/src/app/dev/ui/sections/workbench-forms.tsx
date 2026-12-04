@@ -1,55 +1,55 @@
 "use client";
 
 import * as React from "react";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   CurrencyInput,
   DateField,
   NumericInput,
-} from "@indisoftpro/ui/components/patterns";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
-import { ContextualSaveBar } from "@indisoftpro/ui/components/ui/contextual-save-bar";
+} from "@coridawn/ui/components/patterns";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
+import { ContextualSaveBar } from "@coridawn/ui/components/ui/contextual-save-bar";
 import {
   Field,
   FieldDescription,
   FieldError,
   FieldLabel,
-} from "@indisoftpro/ui/components/ui/field";
+} from "@coridawn/ui/components/ui/field";
 import {
   FormCard,
   FormCardBody,
   FormCardCollapsible,
   FormCardHeader,
-} from "@indisoftpro/ui/components/ui/form-card";
+} from "@coridawn/ui/components/ui/form-card";
 import {
   FormPage,
   FormPageAside,
   FormPageGrid,
   FormPageHeader,
   FormPageMain,
-} from "@indisoftpro/ui/components/ui/form-page";
+} from "@coridawn/ui/components/ui/form-page";
 import {
   Frame,
   FrameDescription,
   FrameHeader,
   FramePanel,
   FrameTitle,
-} from "@indisoftpro/ui/components/ui/frame";
-import { HierarchicalCombobox } from "@indisoftpro/ui/components/ui/hierarchical-combobox";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { MultiSelect } from "@indisoftpro/ui/components/ui/multi-select";
+} from "@coridawn/ui/components/ui/frame";
+import { HierarchicalCombobox } from "@coridawn/ui/components/ui/hierarchical-combobox";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { MultiSelect } from "@coridawn/ui/components/ui/multi-select";
 import {
   Select,
   SelectItem,
   SelectPopup,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
-import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
-import { Toggle } from "@indisoftpro/ui/components/ui/toggle";
-import { ToggleGroup } from "@indisoftpro/ui/components/ui/toggle-group";
+} from "@coridawn/ui/components/ui/select";
+import { Switch } from "@coridawn/ui/components/ui/switch";
+import { Textarea } from "@coridawn/ui/components/ui/textarea";
+import { Toggle } from "@coridawn/ui/components/ui/toggle";
+import { ToggleGroup } from "@coridawn/ui/components/ui/toggle-group";
 import { HSN_CHOICES, STOCK_GROUP_TREE } from "./workbench-data";
 
 type SaveBarMode = "clean" | "dirty" | "saving" | "saved" | "error";

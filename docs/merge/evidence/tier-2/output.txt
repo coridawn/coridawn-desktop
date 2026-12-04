@@ -25,7 +25,7 @@ lane migrations up to date (12 known)
 
 --- 3. DB Smoke Suite ---
 
-[1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90mD:/indisoftpro/packages/db[39m
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90mD:/coridawn/packages/db[39m
 
  [32m✓[39m src/__tests__/smoke.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 64[2mms[22m[39m
 
@@ -37,7 +37,7 @@ lane migrations up to date (12 known)
 
 --- 4. RLS Meta-Test Suite ---
 
-[1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90mD:/indisoftpro/packages/db[39m
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90mD:/coridawn/packages/db[39m
 
  [32m✓[39m src/__tests__/rls-meta.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 207[2mms[22m[39m
 

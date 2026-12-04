@@ -1,13 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { matchQuestion, type ToolPlan } from "@indisoftpro/ai";
+import { matchQuestion, type ToolPlan } from "@coridawn/ai";
 import {
   REPORT_TEMPLATES,
   createAiReportStore,
   type ReportBlockInput,
   type ReportTemplate,
-} from "@indisoftpro/services/ai";
+} from "@coridawn/services/ai";
 import { writeGate } from "@/lib/tenant-gate";
 
 export type ReportActionOutcome =

@@ -3,15 +3,15 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { and, eq } from "drizzle-orm";
-import { auth } from "@indisoftpro/auth";
-import { createSql, schema, withTenantTx, withUserTx } from "@indisoftpro/db";
-import { listAccountMasters } from "@indisoftpro/services/accounts";
+import { auth } from "@coridawn/auth";
+import { createSql, schema, withTenantTx, withUserTx } from "@coridawn/db";
+import { listAccountMasters } from "@coridawn/services/accounts";
 import {
   ENTITY_LABELS,
   REASON_MESSAGES,
   getImportSummary,
-} from "@indisoftpro/kernel";
-import { BoxesIcon } from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/kernel";
+import { BoxesIcon } from "@coridawn/ui/components/ui/icons";
 import { EmptyScene } from "@/components/patterns/empty-scene";
 import ImportCentreLoading from "./import-centre-loading";
 import { ImportCentreView } from "./import-centre-view";

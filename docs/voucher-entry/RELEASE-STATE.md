@@ -20,7 +20,7 @@
   - Authored 17 defect test specifications in `apps/app/e2e/defects/` (`C-01.spec.ts` through `L-06.spec.ts`).
   - Authored pure synchronous calculation engine `computeDocument` with half-up rounding to the paisa (`Decimal.ROUND_HALF_UP`) and Indian words conversion in `packages/services/src/transactions/document-engine.ts`.
   - Authored 10 golden test cases G1–G10 in `packages/services/src/__tests__/document-engine-golden.test.ts` — **10/10 passed**.
-  - Exported `./transactions/document-engine` from `@indisoftpro/services` for client-safe bundle purity without database driver dependencies.
+  - Exported `./transactions/document-engine` from `@coridawn/services` for client-safe bundle purity without database driver dependencies.
   - Wired `computeDocument` synchronously across `entry-flow-form.tsx`, `<FormView />`, `<TotalsStack />`, `<FooterBlocks />`, and `<LineTable />`.
   - Fixed Base UI `<SelectValue>` to render human-readable `${matched.rate}% GST` instead of raw UUIDs.
   - Upgraded `LineTable` to semantic HTML `table` with `tr` and `td`, preventing line table drop at 105% zoom.

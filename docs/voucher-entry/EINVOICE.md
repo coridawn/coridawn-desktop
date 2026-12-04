@@ -45,7 +45,7 @@
 
 ### 2.2 Pre-Flight Validation Rules
 
-Before any API call is made to the IRP, Indisoftpro validates:
+Before any API call is made to the IRP, Coridawn validates:
 
 1. **GSTIN Checksum & State Consistency:** Validates 15-character GSTIN checksum and ensures the first 2 digits match the declared State Code.
 2. **PIN Code Verification:** 6-digit valid numeric PIN.
@@ -73,7 +73,7 @@ Before any API call is made to the IRP, Indisoftpro validates:
 
 ## 4. Plain-Language NIC Error Mappings
 
-| NIC Code | IRP Error Message            | Indisoftpro In-App Explanation                                                                              |
+| NIC Code | IRP Error Message            | Coridawn In-App Explanation                                                                              |
 | :------- | :--------------------------- | :---------------------------------------------------------------------------------------------------------- |
 | **2150** | Duplicate IRN                | An invoice with this document number has already been registered on the GST portal for this financial year. |
 | **2180** | Invalid HSN Code             | HSN code must be at least 6 digits for businesses with turnover > ₹5 Crore.                                 |

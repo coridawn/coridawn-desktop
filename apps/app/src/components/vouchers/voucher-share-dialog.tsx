@@ -1,18 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { formatINR } from "@indisoftpro/i18n";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
-import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
+import { formatINR } from "@coridawn/i18n";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
+import { Textarea } from "@coridawn/ui/components/ui/textarea";
 import {
   Dialog,
   DialogDescription,
   DialogHeader,
   DialogPopup,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
+} from "@coridawn/ui/components/ui/dialog";
 import {
   CopyIcon,
   DownloadIcon,
@@ -20,7 +20,7 @@ import {
   PrinterIcon,
   ShareIcon,
   Tick02Icon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 
 interface VoucherShareDialogProps {
   open: boolean;

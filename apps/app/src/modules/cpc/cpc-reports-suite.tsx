@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import type { IsoDate } from "@indisoftpro/contracts";
+import type { IsoDate } from "@coridawn/contracts";
 import type {
   AllocationViewMode,
   CostCategoryRow,
@@ -12,37 +12,37 @@ import type {
   CpcReportResult,
   CpcSettings,
   ProfitCentreRow,
-} from "@indisoftpro/services/cpc";
-import { sanitizeCsvCell } from "@indisoftpro/ui/components/data-grid";
+} from "@coridawn/services/cpc";
+import { sanitizeCsvCell } from "@coridawn/ui/components/data-grid";
 import {
   Alert,
   AlertAction,
   AlertDescription,
   AlertTitle,
-} from "@indisoftpro/ui/components/ui/alert";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/ui/alert";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
-} from "@indisoftpro/ui/components/ui/card";
-import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
-import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
+} from "@coridawn/ui/components/ui/card";
+import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
+import { DateField } from "@coridawn/ui/components/patterns/date-field";
 import {
   Empty,
   EmptyDescription,
   EmptyHeader,
   EmptyTitle,
-} from "@indisoftpro/ui/components/ui/empty";
+} from "@coridawn/ui/components/ui/empty";
 import {
   Frame,
   FrameDescription,
   FrameHeader,
   FramePanel,
   FrameTitle,
-} from "@indisoftpro/ui/components/ui/frame";
+} from "@coridawn/ui/components/ui/frame";
 import {
   BarChart3Icon,
   ChevronDownIcon,
@@ -53,23 +53,23 @@ import {
   PrinterIcon,
   RefreshCwIcon,
   SparklesIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/ui/components/ui/icons";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Menu,
   MenuItem,
   MenuPopup,
   MenuTrigger,
-} from "@indisoftpro/ui/components/ui/menu";
+} from "@coridawn/ui/components/ui/menu";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
+} from "@coridawn/ui/components/ui/select";
+import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
+import { Switch } from "@coridawn/ui/components/ui/switch";
 import {
   Table,
   TableBody,
@@ -78,15 +78,15 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@indisoftpro/ui/components/ui/table";
+} from "@coridawn/ui/components/ui/table";
 import {
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
-} from "@indisoftpro/ui/components/ui/tabs";
-import { toastManager } from "@indisoftpro/ui/components/ui/toast";
-import { formatDate, formatINR } from "@indisoftpro/i18n";
+} from "@coridawn/ui/components/ui/tabs";
+import { toastManager } from "@coridawn/ui/components/ui/toast";
+import { formatDate, formatINR } from "@coridawn/i18n";
 import {
   CostCentrePicker,
   ProfitCentrePicker,

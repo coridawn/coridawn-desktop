@@ -1,12 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { Period, ReportScope } from "@indisoftpro/contracts";
+import type { Period, ReportScope } from "@coridawn/contracts";
 import {
   createSql,
   schema,
   seedCompanyMasters,
   withTenantTx,
-} from "@indisoftpro/db";
-import { createAndPostVoucher } from "@indisoftpro/kernel";
+} from "@coridawn/db";
+import { createAndPostVoucher } from "@coridawn/kernel";
 import { and, eq } from "drizzle-orm";
 import {
   allocateOnPostInTx,

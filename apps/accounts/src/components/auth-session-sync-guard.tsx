@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { subscribeLogoutEvents } from "@indisoftpro/auth/client";
+import { subscribeLogoutEvents } from "@coridawn/auth/client";
 
 export function AuthSessionSyncGuard({ signInUrl }: { signInUrl: string }) {
   React.useEffect(() => {

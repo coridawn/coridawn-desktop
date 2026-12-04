@@ -1,4 +1,4 @@
-import { getBridgeStatusSnapshot } from "@indisoftpro/services/bridge";
+import { getBridgeStatusSnapshot } from "@coridawn/services/bridge";
 import { resolveTenant } from "@/lib/tenant-context";
 import { bridgeDisabledResponse, isBridgeV2Enabled } from "../_shared";
 

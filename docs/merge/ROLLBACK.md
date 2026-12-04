@@ -13,7 +13,7 @@
    - Target Commit: `7c93aeb8e0c8c123a2acfd99e0baec6e22f10c04` (tip of `main`)
 
 2. **Complete Git Bundle**:
-   - Location: `../indisoftpro-pre-merge-20261102.bundle` (created via `git bundle create ../indisoftpro-pre-merge-20261102.bundle --all`)
+   - Location: `../coridawn-pre-merge-20261102.bundle` (created via `git bundle create ../coridawn-pre-merge-20261102.bundle --all`)
    - Contains all refs, branches, and tags prior to merge operations.
 
 ---

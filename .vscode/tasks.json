@@ -20,7 +20,7 @@
       "label": "Build app workspace",
       "type": "shell",
       "command": "pnpm",
-      "args": ["--filter", "@indisoftpro/app", "build"],
+      "args": ["--filter", "@coridawn/app", "build"],
       "isBackground": false,
       "problemMatcher": ["$tsc"]
     },
@@ -28,14 +28,14 @@
       "label": "Build accounts workspace",
       "type": "shell",
       "command": "pnpm",
-      "args": ["--filter", "@indisoftpro/accounts", "build"],
+      "args": ["--filter", "@coridawn/accounts", "build"],
       "isBackground": false,
       "problemMatcher": ["$tsc"]
     },
     {
       "label": "Final editor validation",
       "type": "shell",
-      "command": "pnpm --dir apps/app exec eslint 'src/app/(shell)/items/components/rich-description-editor.tsx' && pnpm --filter @indisoftpro/app typecheck",
+      "command": "pnpm --dir apps/app exec eslint 'src/app/(shell)/items/components/rich-description-editor.tsx' && pnpm --filter @coridawn/app typecheck",
       "isBackground": false,
       "problemMatcher": ["$eslint - stylish", "$tsc"]
     },
@@ -129,21 +129,21 @@
       "label": "Services typecheck verification",
       "type": "shell",
       "command": "pnpm",
-      "args": ["--filter", "@indisoftpro/services", "typecheck"],
+      "args": ["--filter", "@coridawn/services", "typecheck"],
       "isBackground": false
     },
     {
       "label": "Services lint verification",
       "type": "shell",
       "command": "pnpm",
-      "args": ["--filter", "@indisoftpro/services", "lint"],
+      "args": ["--filter", "@coridawn/services", "lint"],
       "isBackground": false
     },
     {
       "label": "App typecheck verification",
       "type": "shell",
       "command": "pnpm",
-      "args": ["--filter", "@indisoftpro/app", "typecheck"],
+      "args": ["--filter", "@coridawn/app", "typecheck"],
       "isBackground": false
     },
     {
@@ -152,7 +152,7 @@
       "command": "pnpm",
       "args": [
         "--filter",
-        "@indisoftpro/app",
+        "@coridawn/app",
         "exec",
         "eslint",
         "src/app/\\(shell\\)/items/\\[itemId\\]/page.tsx",
@@ -222,7 +222,7 @@
       "command": "bash",
       "args": [
         "-lc",
-        "pnpm --filter @indisoftpro/auth exec vitest run src/__tests__/config.test.ts && pnpm --filter @indisoftpro/auth typecheck && pnpm --filter @indisoftpro/app exec eslint src/proxy.ts src/lib/tenant-context.ts && pnpm --filter @indisoftpro/accounts exec eslint src/app/page.tsx src/app/onboarding/page.tsx src/__tests__/e2e/redirect-matrix.spec.ts && pnpm --filter @indisoftpro/app typecheck && pnpm --filter @indisoftpro/accounts typecheck"
+        "pnpm --filter @coridawn/auth exec vitest run src/__tests__/config.test.ts && pnpm --filter @coridawn/auth typecheck && pnpm --filter @coridawn/app exec eslint src/proxy.ts src/lib/tenant-context.ts && pnpm --filter @coridawn/accounts exec eslint src/app/page.tsx src/app/onboarding/page.tsx src/__tests__/e2e/redirect-matrix.spec.ts && pnpm --filter @coridawn/app typecheck && pnpm --filter @coridawn/accounts typecheck"
       ],
       "isBackground": false,
       "problemMatcher": []

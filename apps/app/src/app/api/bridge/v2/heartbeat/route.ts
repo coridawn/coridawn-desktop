@@ -3,7 +3,7 @@ import { z } from "zod";
 import {
   authenticateBridgeRequest,
   recordBridgeHeartbeat,
-} from "@indisoftpro/services/bridge";
+} from "@coridawn/services/bridge";
 import { bridgeDisabledResponse, isBridgeV2Enabled } from "../_shared";
 
 export const dynamic = "force-dynamic";

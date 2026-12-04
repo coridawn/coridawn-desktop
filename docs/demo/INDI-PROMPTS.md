@@ -3,7 +3,7 @@
 Company: **Aranya Crafts & Gifting Private Limited** (`aranya-crafts`)
 Anchor Date: `--as-of=2026-11-21` (FY 2026-27)
 
-Every prompt below maps to live `@indisoftpro/ai` tools and real seeded showcase records. Remember: Indi creates **drafts and suggestions only** — never auto-posts vouchers or POs.
+Every prompt below maps to live `@coridawn/ai` tools and real seeded showcase records. Remember: Indi creates **drafts and suggestions only** — never auto-posts vouchers or POs.
 
 ---
 

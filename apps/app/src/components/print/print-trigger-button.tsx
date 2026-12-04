@@ -1,7 +1,7 @@
 "use client";
 
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { PrinterIcon } from "@indisoftpro/ui/components/ui/icons";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { PrinterIcon } from "@coridawn/ui/components/ui/icons";
 
 export interface PrintTriggerButtonProps {
   label?: string;

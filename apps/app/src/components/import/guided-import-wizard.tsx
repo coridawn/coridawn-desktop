@@ -7,34 +7,34 @@ import {
   listOrderedMasterCatalog,
   MASTER_IMPORT_CATALOG,
   type TemplateDepth,
-} from "@indisoftpro/importers/catalog";
+} from "@coridawn/importers/catalog";
 import type {
   MappableEntityType,
   MappingConfidenceTier,
   TransformRowsResult,
-} from "@indisoftpro/importers";
+} from "@coridawn/importers";
 import {
   Alert,
   AlertDescription,
   AlertTitle,
-} from "@indisoftpro/ui/components/ui/alert";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { FileUpload } from "@indisoftpro/ui/components/ui/file-upload";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/ui/components/ui/alert";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { FileUpload } from "@coridawn/ui/components/ui/file-upload";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Progress,
   ProgressIndicator,
   ProgressTrack,
-} from "@indisoftpro/ui/components/ui/progress";
+} from "@coridawn/ui/components/ui/progress";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
+} from "@coridawn/ui/components/ui/select";
 import {
   Table,
   TableBody,
@@ -42,14 +42,14 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@indisoftpro/ui/components/ui/table";
+} from "@coridawn/ui/components/ui/table";
 import {
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
-} from "@indisoftpro/ui/components/ui/tabs";
-import { toastManager } from "@indisoftpro/ui/components/ui/toast";
+} from "@coridawn/ui/components/ui/tabs";
+import { toastManager } from "@coridawn/ui/components/ui/toast";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -59,7 +59,7 @@ import {
   SpreadsheetIcon,
   UndoIcon,
   UploadIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import {
   commitUniversalImportAction,
   downloadCatalogWorkbookAction,
@@ -80,13 +80,13 @@ import type {
   OpeningReconciliationResult,
   WorkbookOpeningAllocationRow,
   WorkbookUnitConversionRow,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 import type {
   ImportReviewResult,
   ImportReviewRowItem,
   ImportReviewSummaryCounts,
   ImportRowResolutionChoice,
-} from "@indisoftpro/services/duplicates";
+} from "@coridawn/services/duplicates";
 import { useCompanyHref } from "@/lib/company-urls";
 
 type WizardStep = 1 | 2 | 3 | 4 | 5 | 6;

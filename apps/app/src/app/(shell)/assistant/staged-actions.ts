@@ -2,9 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import Decimal from "decimal.js";
-import type { StagedWorkspaceEntityType } from "@indisoftpro/ai";
-import { createAiExecutor } from "@indisoftpro/services/ai";
-import { createStockMasters } from "@indisoftpro/services/stock";
+import type { StagedWorkspaceEntityType } from "@coridawn/ai";
+import { createAiExecutor } from "@coridawn/services/ai";
+import { createStockMasters } from "@coridawn/services/stock";
 import { saveStockGroupAction } from "@/app/(shell)/items/actions";
 import { createPartyAction } from "@/app/(shell)/parties/actions";
 import { quickCreateItemAction } from "@/app/(shell)/vouchers/actions";

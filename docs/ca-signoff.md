@@ -1,9 +1,9 @@
 # CA/CMA Sign-off Log (`docs/ca-signoff.md`)
 
-This document tracks accounting rules, tax rates, statutory formats, vendor-behaviour claims, and dates required for Indisoftpro's accounting kernel, GST engine, and compliance workflows.
+This document tracks accounting rules, tax rates, statutory formats, vendor-behaviour claims, and dates required for Coridawn's accounting kernel, GST engine, and compliance workflows.
 
 - **Last updated**: 2026-11-29 (Universal Capture Interim Review & Official Source Fetch Pass)
-- **Owner**: Indisoftpro Product Owner
+- **Owner**: Coridawn Product Owner
 - **Reviewing Authority**: Delegated Pre-Launch CA/CMA Authority (Indian Accounting, GST & Corporate Law Review — Owner-Authorized for Pre-Production Engineering Unblocking)
 - **Current Gate Status**: **`AI-CA-INTERIM-APPROVED`** — Design and control items (`CAS-001` through `CAS-015`, `CAS-021` through `CAS-030`, and `UR-001` through `UR-006`) are formally reviewed and approved under `docs/ca-interim-review.md` to unblock engineering, UI presets, schema validations, and automated tests. Final human CA/CMA wet-ink sign-off (`PRODUCTION-APPROVED` / `prod_enabled = true`) remains scheduled immediately prior to public customer launch (P16).
 
@@ -31,7 +31,7 @@ The following status lifecycle governs all items in this register:
 > 1. **Why this is safe and authorized**: This software is currently in pre-launch engineering completion and staging verification. A final human CA/CMA audit will verify the live production toggle (`prod_enabled = true`) right before public launch to end users.
 > 2. **What you MUST do now**:
 >    - Treat `UR-001` through `UR-006` as **RESOLVED (`AI-CA-INTERIM-APPROVED`)** under the specifications below.
->    - Seed the GST rate presets (`0%`, `0.25%`, `3%`, `5%`, `12%`, `18%`, `28%`) and HSN/SAC digit validation rules into `@indisoftpro/tax` and `packages/db`, displaying the non-blocking UI subtitle `"Check with your accountant"` on tax selection controls while keeping `prod_enabled = false` for live government portal transmission.
+>    - Seed the GST rate presets (`0%`, `0.25%`, `3%`, `5%`, `12%`, `18%`, `28%`) and HSN/SAC digit validation rules into `@coridawn/tax` and `packages/db`, displaying the non-blocking UI subtitle `"Check with your accountant"` on tax selection controls while keeping `prod_enabled = false` for live government portal transmission.
 >    - Seed all 24 predefined TallyPrime voucher types (`CAS-013`) and all confirmed GST registration types (`CAS-006` / `UR-003`).
 >    - Remove statutory sign-off blockers from `docs/QA/BLOCKED.md` once the corresponding code and tests are wired.
 
@@ -118,8 +118,8 @@ The following status lifecycle governs all items in this register:
     - Domestic active Indian states/UTs `01`–`24`, `27`, `29`–`34`, `36`–`38`, and `97` (`Other Territory`) match 1-to-1.
     - Deliberate differences documented:
       1. `25`: NIC `"DAMAN AND DIU"` vs `GST_STATES` / `GST_STATES_SEED` `"Daman and Diu (legacy)"` (`active: false, legacy: true` post-26 Jan 2020 UT merger into `26`).
-      2. `26`: NIC `"DADRA AND NAGAR HAVELI"` vs Indisoftpro post-merger official name `"Dadra and Nagar Haveli and Daman and Diu"` (`active: true`).
-      3. `28`: Omitted by NIC; kept by Indisoftpro as `"Andhra Pradesh (legacy, before bifurcation)"` (`active: false, legacy: true`) for pre-bifurcation Tally imports.
+      2. `26`: NIC `"DADRA AND NAGAR HAVELI"` vs Coridawn post-merger official name `"Dadra and Nagar Haveli and Daman and Diu"` (`active: true`).
+      3. `28`: Omitted by NIC; kept by Coridawn as `"Andhra Pradesh (legacy, before bifurcation)"` (`active: false, legacy: true`) for pre-bifurcation Tally imports.
       4. `35`: NIC `"ANDAMAN AND NICOBAR"` vs full `"Andaman and Nicobar Islands"`.
       5. `96` (`"OTHER COUNTRIES"` in NIC POS): deliberately omitted — `CAS-002` standardizes overseas Place of Supply on `99` (`Other Country`). If live IRP export filing requires POS `96` mapping (`prod_enabled = false`, `BLK-015`), translate `99 -> 96` at IRP gateway boundary only after CA review.
       6. `99`: Present in NIC MasterCodes, `GST_STATES_SEED` (40 rows), and `GST_POS_STATES` (40 rows), while excluded from `GST_STATES` (39 rows) so domestic Mod-36 GSTIN prefix validation rejects `99`.
@@ -297,7 +297,7 @@ The following status lifecycle governs all items in this register:
 
 - **Status**: `AI-VERIFIED` (Pending final human CA sign-off at P16; last_verified: `2026-11-18`)
 - **Source Grade**: **P** ([incometaxindia.gov.in](https://www.incometaxindia.gov.in/), [msme.gov.in](https://msme.gov.in/))
-- **Rule**: Sums payable to registered Micro & Small enterprises (not medium) beyond the time limit specified in Section 15 of the MSMED Act, 2006 (**45 days** with a written agreement, **15 days** where there is no written agreement) are disallowed in the year of accrual under Section 43B(h) and allowed in the year of actual payment. Indisoftpro uses supplier `msme_number` + `credit_period_days` (capped at 45 days when present, defaulting to 15 days) against unpaid supplier bills/purchase vouchers.
+- **Rule**: Sums payable to registered Micro & Small enterprises (not medium) beyond the time limit specified in Section 15 of the MSMED Act, 2006 (**45 days** with a written agreement, **15 days** where there is no written agreement) are disallowed in the year of accrual under Section 43B(h) and allowed in the year of actual payment. Coridawn uses supplier `msme_number` + `credit_period_days` (capped at 45 days when present, defaulting to 15 days) against unpaid supplier bills/purchase vouchers.
 
 ### CAS-020 Statutory GST & Income-Tax Compliance Calendar
 

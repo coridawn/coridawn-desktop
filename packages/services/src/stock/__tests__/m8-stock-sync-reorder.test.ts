@@ -5,8 +5,8 @@ import {
   createSql,
   ensureCompanyMasters,
   withTenantTx,
-} from "@indisoftpro/db";
-import type { IsoDate, ReportScope } from "@indisoftpro/contracts";
+} from "@coridawn/db";
+import type { IsoDate, ReportScope } from "@coridawn/contracts";
 import { createStockMasters } from "../masters";
 import { createStockValuation } from "../valuation";
 import { syncAutoTasksForCompany } from "../../work-hub/auto-tasks";

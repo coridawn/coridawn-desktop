@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	bridgecrypto "github.com/indisoftpro/tally-bridge/internal/crypto"
-	"github.com/indisoftpro/tally-bridge/internal/simulator"
-	"github.com/indisoftpro/tally-bridge/internal/tray"
+	bridgecrypto "github.com/coridawn/tally-bridge/internal/crypto"
+	"github.com/coridawn/tally-bridge/internal/simulator"
+	"github.com/coridawn/tally-bridge/internal/tray"
 )
 
 func TestServerURLAllowlist(t *testing.T) {

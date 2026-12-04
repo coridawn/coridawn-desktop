@@ -6,7 +6,7 @@ import type {
   HomeQuickFixSummaryDto,
   QuickFixItemDto,
   QuickFixRecordGroup,
-} from "@indisoftpro/services/quick-fix";
+} from "@coridawn/services/quick-fix";
 import { useCompanyHref } from "@/lib/company-urls";
 import {
   applyQuickFixAction,
@@ -18,18 +18,18 @@ import {
   restoreQuickFixItemInSummary,
   type UndoQuickFixEntry,
 } from "./home-quick-fix-state";
-import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Select,
   SelectItem,
   SelectPopup,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
+} from "@coridawn/ui/components/ui/select";
 import {
   ArrowRightIcon,
   CheckCircle2Icon,
@@ -40,7 +40,7 @@ import {
   SparklesIcon,
   UndoIcon,
   XIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 
 const DISMISS_STORAGE_KEY = "coridawn:home-quick-fix-dismissed";
 const COLLAPSE_STORAGE_KEY = "coridawn:home-quick-fix-collapsed";

@@ -7,7 +7,7 @@ import {
   recordAuditLogInTx,
   schema,
   withTenantTx,
-} from "@indisoftpro/db";
+} from "@coridawn/db";
 import { assertSeatAvailable } from "../billing/entitlements";
 import { emitNotificationEventInTx } from "../notifications/events";
 

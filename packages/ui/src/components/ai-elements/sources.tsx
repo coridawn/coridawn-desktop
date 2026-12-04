@@ -5,12 +5,12 @@ import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from "@indisoftpro/ui/components/ui/collapsible";
+} from "@coridawn/ui/components/ui/collapsible";
 import {
   BookOpenIcon,
   ChevronDownIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
 
 export type SourcesProps = ComponentProps<typeof Collapsible>;
 

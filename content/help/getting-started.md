@@ -20,7 +20,7 @@ keywords:
 
 # Getting Started & Navigation
 
-Indisoftpro organizes your daily Indian accounting workflow around nine primary sidebar sections (**Home**, **Sales**, **Purchases**, **Money**, **Customers & Suppliers**, **Items**, **Stock**, **Reports**, and **Automations**) plus the collapsible **Books** group (**All entries**, **Chart of accounts**, **GST**, **Imports**, and **Activity**).
+Coridawn organizes your daily Indian accounting workflow around nine primary sidebar sections (**Home**, **Sales**, **Purchases**, **Money**, **Customers & Suppliers**, **Items**, **Stock**, **Reports**, and **Automations**) plus the collapsible **Books** group (**All entries**, **Chart of accounts**, **GST**, **Imports**, and **Activity**).
 
 ## Fast Navigation & Shortcuts
 

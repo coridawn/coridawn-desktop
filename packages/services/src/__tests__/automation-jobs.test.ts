@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { sql } from "drizzle-orm";
-import type { Period, ReportScope } from "@indisoftpro/contracts";
-import { createSql, seedCompanyMasters, withTenantTx } from "@indisoftpro/db";
-import { createDraftVoucher, postVoucher } from "@indisoftpro/kernel";
+import type { Period, ReportScope } from "@coridawn/contracts";
+import { createSql, seedCompanyMasters, withTenantTx } from "@coridawn/db";
+import { createDraftVoucher, postVoucher } from "@coridawn/kernel";
 import {
   createAutomationService,
   nextRunAfter,

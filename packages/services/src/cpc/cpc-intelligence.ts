@@ -1,9 +1,9 @@
 import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
-import { createSql, withTenantTx } from "@indisoftpro/db";
-import { getAiProviderRouter } from "@indisoftpro/ai";
-import type { IsoDate, Money, ReportScope } from "@indisoftpro/contracts";
+import { createSql, withTenantTx } from "@coridawn/db";
+import { getAiProviderRouter } from "@coridawn/ai";
+import type { IsoDate, Money, ReportScope } from "@coridawn/contracts";
 import {
   isCentreSelectableOnDate,
   resolveEffectiveAnalysisMode,
@@ -149,7 +149,7 @@ function formatConfidenceLabel(
 
 /**
  * Deterministic master-default + historical consensus + mistake/anomaly detector,
- * with optional zero-PII AI fallback via @indisoftpro/ai when configured.
+ * with optional zero-PII AI fallback via @coridawn/ai when configured.
  */
 export async function inferLineCpcIntelligence(
   scope: ReportScope,

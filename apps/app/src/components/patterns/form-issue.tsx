@@ -1,12 +1,12 @@
 "use client";
 
-import type { ValidationIssue } from "@indisoftpro/validation";
+import type { ValidationIssue } from "@coridawn/validation";
 import {
   Alert,
   AlertDescription,
   AlertTitle,
-} from "@indisoftpro/ui/components/ui/alert";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/ui/alert";
+import { Button } from "@coridawn/ui/components/ui/button";
 
 export interface FormIssueProps {
   issues: ValidationIssue[];

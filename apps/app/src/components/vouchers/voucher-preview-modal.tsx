@@ -1,16 +1,16 @@
 "use client";
 
 import React from "react";
-import { type VoucherPreviewResult } from "@indisoftpro/kernel";
+import { type VoucherPreviewResult } from "@coridawn/kernel";
 import {
   Dialog,
   DialogPopup,
   DialogHeader,
   DialogTitle,
   DialogFooter,
-} from "@indisoftpro/ui/components/ui/dialog";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+} from "@coridawn/ui/components/ui/dialog";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   Table,
   TableBody,
@@ -19,11 +19,11 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@indisoftpro/ui/components/ui/table";
+} from "@coridawn/ui/components/ui/table";
 import {
   AlertTriangleIcon,
   CheckIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 
 interface VoucherPreviewModalProps {
   open: boolean;

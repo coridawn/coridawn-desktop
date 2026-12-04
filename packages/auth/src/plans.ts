@@ -1,1 +1,1 @@
-export * from "@indisoftpro/config/plans";
+export * from "@coridawn/config/plans";

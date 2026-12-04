@@ -1,15 +1,15 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import Decimal from "decimal.js";
-import type { ReportScope } from "@indisoftpro/contracts";
+import type { ReportScope } from "@coridawn/contracts";
 import {
   createSql,
   schema,
   seedCompanyMasters,
   validateDbTarget,
   withTenantTx,
-} from "@indisoftpro/db";
-import { extractEntity, parseXml } from "@indisoftpro/kernel";
+} from "@coridawn/db";
+import { extractEntity, parseXml } from "@coridawn/kernel";
 import {
   applyAiFixesToBatch,
   applyQuickFixToBatchItem,

@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import type { Period, ReportScope } from "@indisoftpro/contracts";
-import { calculateGstinChecksum } from "@indisoftpro/tax";
-import { createSql, seedCompanyMasters, withTenantTx } from "@indisoftpro/db";
+import type { Period, ReportScope } from "@coridawn/contracts";
+import { calculateGstinChecksum } from "@coridawn/tax";
+import { createSql, seedCompanyMasters, withTenantTx } from "@coridawn/db";
 import { ENTRY_FLOWS } from "../transactions/flows";
 import { createTransactionService } from "../transactions/index";
 import { createGstService } from "../gst/index";

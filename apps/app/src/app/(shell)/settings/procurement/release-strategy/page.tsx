@@ -1,6 +1,6 @@
 import { getPoReleaseStrategyAction } from "@/app/(shell)/purchases/actions";
 import { PoReleaseStrategyBuilder } from "@/modules/procurement/po-release-strategy-builder";
-import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
+import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
 
 export const dynamic = "force-dynamic";
 

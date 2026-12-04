@@ -1,10 +1,10 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import type { IsoDate, Money, Quantity } from "@indisoftpro/contracts";
+import type { IsoDate, Money, Quantity } from "@coridawn/contracts";
 import type {
   BillableProcurementSource,
   PurchaseOrderDetail,
-} from "@indisoftpro/services/procurement";
+} from "@coridawn/services/procurement";
 import {
   buildGrnLinesFromPo,
   buildGrnLinesFromSources,

@@ -1,4 +1,4 @@
-# Indisoftpro (`coridawn-desktop`)
+# Coridawn (`coridawn-desktop`)
 
 **Private Beta (`0.1.0`) — AI-first accounting workspace for Indian small businesses.**
 
@@ -33,7 +33,7 @@ pnpm lint                        # ESLint across all packages and apps
 pnpm test                        # Run Vitest unit/integration suites
 pnpm build                       # Production build via Turborepo
 pnpm test:e2e                    # Chromium Playwright smoke + route crawl
-pnpm --filter @indisoftpro/app test:e2e:cross-subdomain
+pnpm --filter @coridawn/app test:e2e:cross-subdomain
 ```
 
 ## Production & Environment Variables

@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Code } from "@indisoftpro/ui/components/ui/code";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Code } from "@coridawn/ui/components/ui/code";
 import {
   CheckIcon,
   CopyIcon,
   TriangleAlertIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 
 export default function AppRootError({
   error,

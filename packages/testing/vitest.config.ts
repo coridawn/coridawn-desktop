@@ -5,7 +5,7 @@ export default defineConfig({
   resolve: {
     alias: [
       {
-        find: "@indisoftpro/contracts",
+        find: "@coridawn/contracts",
         replacement: resolve(import.meta.dirname, "../contracts/src/index.ts"),
       },
     ],

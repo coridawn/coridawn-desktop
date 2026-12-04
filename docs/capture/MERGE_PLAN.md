@@ -2,25 +2,25 @@
 
 **Created:** 2026-11-30 IST  
 **Worktree:** `D:\wt-capture` (clean stacked branches off `4697ceea`)  
-**Primary checkout:** `d:\indisoftpro` (uncommitted WIP untouched)
+**Primary checkout:** `d:\coridawn` (uncommitted WIP untouched)
 
 ---
 
-## 1. Overlap Check vs `d:\indisoftpro` Uncommitted WIP
+## 1. Overlap Check vs `d:\coridawn` Uncommitted WIP
 
-Compared `git diff --name-only 4697ceea..HEAD` in `D:\wt-capture` against `git -C d:\indisoftpro status --short`:
+Compared `git diff --name-only 4697ceea..HEAD` in `D:\wt-capture` against `git -C d:\coridawn status --short`:
 
-| Overlap Item | Status in `d:\indisoftpro` | Change in `feat/capture-w5-hardening` | Resolution Action During Merge |
+| Overlap Item | Status in `d:\coridawn` | Change in `feat/capture-w5-hardening` | Resolution Action During Merge |
 |---|---|---|---|
 | `apps/app/src/app/choose/choose-client.tsx` | Modified (`M`) | Added `await unregisterCaptureServiceWorkersAndCaches()` inside `handleLogout` (`T3`) | **Resolve 3-way conflict manually:** keep both primary checkout's UI edits AND the 2-line `unregisterCaptureServiceWorkersAndCaches()` call in `handleLogout`. |
-| `docs/capture/` | Untracked (`??`) in `d:\indisoftpro` | Full capture docs (`AGENT_STATE.md`, `VERIFY_REPORT.md`, `TEST_MATRIX.md`, `MORNING_REPORT.md`, `MERGE_PLAN.md`, `sources/`) | Move/remove stale pre-worktree `docs/capture/` in `d:\indisoftpro` before merging `feat/capture-w5-hardening`. |
-| Zero other tracked/untracked overlaps | `M`/`D` across UI/accounts/print/theme in `d:\indisoftpro` | All other capture files touch non-overlapping paths | Safe clean merge once WIP is committed or stashed. |
+| `docs/capture/` | Untracked (`??`) in `d:\coridawn` | Full capture docs (`AGENT_STATE.md`, `VERIFY_REPORT.md`, `TEST_MATRIX.md`, `MORNING_REPORT.md`, `MERGE_PLAN.md`, `sources/`) | Move/remove stale pre-worktree `docs/capture/` in `d:\coridawn` before merging `feat/capture-w5-hardening`. |
+| Zero other tracked/untracked overlaps | `M`/`D` across UI/accounts/print/theme in `d:\coridawn` | All other capture files touch non-overlapping paths | Safe clean merge once WIP is committed or stashed. |
 
 ---
 
 ## 2. Recommended Merge Order
 
-1. **First:** Commit or stash your existing WIP in `d:\indisoftpro` (do NOT mix WIP directly into a capture branch).
+1. **First:** Commit or stash your existing WIP in `d:\coridawn` (do NOT mix WIP directly into a capture branch).
 2. **Ensure `feat/workhub` is clean/merged as intended (`CI #37`).**
 3. **Merge sequentially (fast-forward or squash/ff-preserve):**
    - `feat/capture-w1` (contracts, tax QR, statutory rulings, hardware burst detector)
@@ -50,6 +50,6 @@ All four migrations are purely additive / trigger-level — zero existing rows a
 
 ## 4. Pre-Production Checklist Before `prod_enabled = true`
 
-1. Run `pnpm --filter @indisoftpro/services exec tsx` / `findLegacyDuplicatePurchaseVouchers` diagnostics against staging/production data before onboarding heavy purchase volumes.
+1. Run `pnpm --filter @coridawn/services exec tsx` / `findLegacyDuplicatePurchaseVouchers` diagnostics against staging/production data before onboarding heavy purchase volumes.
 2. Supply `BLK-042` rotating NIC `.pem` public keys and `BLK-001` credentials (`prod_enabled` stays `false` until CA/CMA wet-ink sign-off `BLK-011`).
 3. Verify `.env` secrets (`QSTASH_*`, `GEMINI_API_KEY`, `BETTER_AUTH_SECRET` >= 32 chars) in Vercel/hosting environment variables (never printed or committed).

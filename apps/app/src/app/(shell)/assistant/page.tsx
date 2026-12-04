@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { SparklesIcon } from "@indisoftpro/ui/components/ui/icons";
+import { SparklesIcon } from "@coridawn/ui/components/ui/icons";
 import { TenantBlocked } from "@/components/patterns/tenant-blocked";
 import { SceneHeader } from "@/components/shell/scene-header";
-import { createAiChatStore } from "@indisoftpro/services/ai";
+import { createAiChatStore } from "@coridawn/services/ai";
 import { reportScope, resolveTenant } from "@/lib/tenant-context";
 import { thisFy } from "@/lib/tenant-gate";
 import { AssistantScreen } from "@/modules/ai/assistant-screen";

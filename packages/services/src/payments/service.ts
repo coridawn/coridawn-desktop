@@ -1,6 +1,6 @@
 import Decimal from "decimal.js";
-import { appUrl } from "@indisoftpro/config/urls";
-import { TDS_TCS_RULES } from "@indisoftpro/tax";
+import { appUrl } from "@coridawn/config/urls";
+import { TDS_TCS_RULES } from "@coridawn/tax";
 import {
   generateSecurePaymentToken,
   maskSecret,

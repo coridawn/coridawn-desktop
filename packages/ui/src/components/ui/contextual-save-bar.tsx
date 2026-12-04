@@ -2,16 +2,16 @@
 
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { cn } from "@indisoftpro/ui/lib/utils";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { cn } from "@coridawn/ui/lib/utils";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   useOptionalPageTopBar,
   useSyncTopBarSaveBar,
-} from "@indisoftpro/ui/components/ui/page-top-bar";
+} from "@coridawn/ui/components/ui/page-top-bar";
 import {
   AlertTriangleIcon,
   CheckCircle2Icon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 
 export interface ContextualSaveBarProps {
   /** Whether the form has unsaved edits */

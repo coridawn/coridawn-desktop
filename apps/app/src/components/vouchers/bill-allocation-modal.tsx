@@ -2,25 +2,25 @@
 
 import { useState } from "react";
 import Decimal from "decimal.js";
-import { type BillAllocationInput } from "@indisoftpro/kernel";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { type BillAllocationInput } from "@coridawn/kernel";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Dialog,
   DialogFooter,
   DialogHeader,
   DialogPopup,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
-import { PlusIcon, XIcon } from "@indisoftpro/ui/components/ui/icons";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Money } from "@indisoftpro/ui/components/ui/money";
+} from "@coridawn/ui/components/ui/dialog";
+import { PlusIcon, XIcon } from "@coridawn/ui/components/ui/icons";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Money } from "@coridawn/ui/components/ui/money";
 import {
   Select,
   SelectItem,
   SelectPopup,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
+} from "@coridawn/ui/components/ui/select";
 import {
   Table,
   TableBody,
@@ -28,7 +28,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@indisoftpro/ui/components/ui/table";
+} from "@coridawn/ui/components/ui/table";
 
 export interface BillAllocationModalProps {
   open: boolean;

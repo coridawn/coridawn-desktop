@@ -1,5 +1,5 @@
 import sharp from "sharp";
-import { identiconDataUri, identiconSvg } from "@indisoftpro/identicon";
+import { identiconDataUri, identiconSvg } from "@coridawn/identicon";
 
 export type AllowedImageFormat = "png" | "jpeg" | "webp" | "svg";
 
@@ -144,7 +144,7 @@ export async function processLogoUpload(
 
 /**
  * Generates a GitHub-style identicon SVG from a stable seed (company name or id)
- * using our zero-dependency @indisoftpro/identicon package.
+ * using our zero-dependency @coridawn/identicon package.
  */
 export function generateIdenticonSvg(seed: string, size = 512): string {
   return identiconSvg(seed, { size });

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
-import { createDb, createSql, withTenantTx } from "@indisoftpro/db";
-import type { ReportScope } from "@indisoftpro/contracts";
+import { createDb, createSql, withTenantTx } from "@coridawn/db";
+import type { ReportScope } from "@coridawn/contracts";
 import type { EmailDeliveryMode, EmitNotificationEventInput } from "./types";
 
 type Tx = ReturnType<typeof createDb>;

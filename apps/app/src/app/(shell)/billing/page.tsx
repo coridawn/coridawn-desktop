@@ -4,12 +4,12 @@ import { SceneHeader } from "@/components/shell/scene-header";
 import {
   WalletIcon,
   ArrowRightIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/ui/icons";
+import { Button } from "@coridawn/ui/components/ui/button";
 import { isBillingEnabled } from "@/lib/billing-flag";
 import { TenantBlocked } from "@/components/patterns/tenant-blocked";
 import { resolveTenant } from "@/lib/tenant-context";
-import { companyHref } from "@indisoftpro/config/handles";
+import { companyHref } from "@coridawn/config/handles";
 import { getSubscriptionStatusAction } from "./actions";
 import { BillingClient } from "./billing-client";
 

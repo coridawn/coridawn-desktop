@@ -1,9 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { updateWorkScorePrefSchema } from "@indisoftpro/contracts";
+import { updateWorkScorePrefSchema } from "@coridawn/contracts";
 import {
   getWorkScorePayload,
   updateWorkScorePref,
-} from "@indisoftpro/services/work-score";
+} from "@coridawn/services/work-score";
 import { requireWorkTenant, workHubDb } from "../_helpers";
 
 export const dynamic = "force-dynamic";

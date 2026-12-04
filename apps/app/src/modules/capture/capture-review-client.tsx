@@ -4,17 +4,17 @@ import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { DateField } from "@indisoftpro/ui/components/ui/date-field";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { DateField } from "@coridawn/ui/components/ui/date-field";
 import {
   AlertTriangleIcon,
   CheckIcon,
   FileTextIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
+} from "@coridawn/ui/components/ui/icons";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
+import { Switch } from "@coridawn/ui/components/ui/switch";
 import { SceneHeader } from "@/components/shell/scene-header";
 
 export interface CaptureReviewDocument {

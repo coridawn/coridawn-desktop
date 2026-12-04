@@ -6,15 +6,15 @@ import {
   recordAuditLogInTx,
   withTenantTx,
   ensureCompanyMasters,
-} from "@indisoftpro/db";
-import { validateGstin, isValidPan, resolvePartyPan } from "@indisoftpro/tax";
+} from "@coridawn/db";
+import { validateGstin, isValidPan, resolvePartyPan } from "@coridawn/tax";
 import {
   type AgeingBucket,
   type IsoDate,
   type Money,
   type OutstandingRow,
   type ReportScope,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 import { rebuildLedgerBalance } from "../accounts";
 import { enforceDuplicatesInTx } from "../duplicates/guard";
 import { createReportQueries } from "../report-queries";
@@ -1259,4 +1259,4 @@ export { BUCKETS as PARTY_BUCKETS };
  * The one GSTIN module (CAS-001), re-exported so a screen validates through the
  * same code the save uses instead of depending on the tax package directly.
  */
-export { validateGstin } from "@indisoftpro/tax";
+export { validateGstin } from "@coridawn/tax";

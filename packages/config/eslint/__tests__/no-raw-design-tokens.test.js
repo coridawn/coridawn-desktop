@@ -17,9 +17,9 @@ const tester = new RuleTester({
 const app = "/repo/apps/app/src/page.tsx";
 const entryFlow =
   "/repo/apps/app/src/modules/transactions/components/entry-flow/v3/paper/PartyBlock.tsx";
-const winApp = "D:\\indisoftpro\\apps\\app\\src\\page.tsx";
+const winApp = "D:\\coridawn\\apps\\app\\src\\page.tsx";
 const ui = "/repo/packages/ui/src/components/ui/button.tsx";
-const winUi = "D:\\indisoftpro\\packages\\ui\\src\\components\\ui\\button.tsx";
+const winUi = "D:\\coridawn\\packages\\ui\\src\\components\\ui\\button.tsx";
 
 describe("isInUiPackage", () => {
   it("handles posix and windows paths", () => {

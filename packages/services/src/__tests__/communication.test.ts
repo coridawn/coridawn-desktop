@@ -218,7 +218,7 @@ describe("Communication & Follow-up Suite (W7)", () => {
       const html = generateInvoiceEmailHtml({
         toEmail: "rohan@apexlogistics.in",
         customerName: "Rohan Sharma",
-        companyName: "Indisoft Pro Accounting",
+        companyName: "Coridawn Pro Accounting",
         companyGstin: "27AABCA1234A1Z5",
         voucherNumber: "INV/26-27/0088",
         date: "13 Nov 2026",
@@ -228,7 +228,7 @@ describe("Communication & Follow-up Suite (W7)", () => {
       });
 
       expect(html).toContain("<!DOCTYPE html>");
-      expect(html).toContain("Indisoft Pro Accounting");
+      expect(html).toContain("Coridawn Pro Accounting");
       expect(html).toContain("27AABCA1234A1Z5");
       expect(html).toContain("INV/26-27/0088");
       expect(html).toContain("₹53,100.00");

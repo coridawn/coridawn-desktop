@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { claimBridgePairSession } from "@indisoftpro/services/bridge";
+import { claimBridgePairSession } from "@coridawn/services/bridge";
 import {
   bridgeDisabledResponse,
   extractBridgeClientIp,

@@ -18,7 +18,7 @@ Per the owner's accountant review:
 ### 3. Stock Report vs. Trial Balance Stock Ledger Parity
 
 - **Stock Summary Report:** Calculates total inventory valuation as the sum of weighted-average or opening valuation amounts across non-quarantined stock items. With opening values normalized to positive absolute values, the Stock Summary reports positive opening valuation (e.g. `₹879.09` and `₹37,883.93`).
-- **Trial Balance Stock-in-Hand Ledger:** The debit balance on the `Stock-in-hand` account represents asset value (debit positive in Indisoftpro).
+- **Trial Balance Stock-in-Hand Ledger:** The debit balance on the `Stock-in-hand` account represents asset value (debit positive in Coridawn).
 - **Tie-out Parity:** Because both the stock item master/opening stock and the perpetual inventory ledger `Stock-in-hand` use positive debit balances, `Stock value` on the Stock report equals the `Stock-in-hand` balance in the Trial Balance with **`difference = 0.00`** (`reconcile()` returns `isBalanced: true`).
 
 ### 4. Verification & Regression Tests

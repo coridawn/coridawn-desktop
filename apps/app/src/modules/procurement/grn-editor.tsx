@@ -11,14 +11,14 @@ import React, {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
-import type { IsoDate } from "@indisoftpro/contracts";
+import type { IsoDate } from "@coridawn/contracts";
 import type {
   BillableProcurementSource,
   GrnDetail,
   ProcurementAllocationEntry,
   PurchaseOrderDetail,
   PurchaseOrderSummary,
-} from "@indisoftpro/services/procurement";
+} from "@coridawn/services/procurement";
 import {
   cancelGrnAction,
   createGrnAction,
@@ -52,17 +52,17 @@ import {
 import {
   isExpiryBeforeMfg,
   suggestExpiryFromMfg,
-} from "@indisoftpro/services/stock/batch-utils";
-import { toIsoDateLocal } from "@indisoftpro/ui/components/patterns/date-field";
-import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/services/stock/batch-utils";
+import { toIsoDateLocal } from "@coridawn/ui/components/patterns/date-field";
+import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
-} from "@indisoftpro/ui/components/patterns";
+} from "@coridawn/ui/components/patterns";
 import {
   Dialog,
   DialogContent,
@@ -70,14 +70,14 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
-import { Money } from "@indisoftpro/ui/components/ui/money";
-import { DateField } from "@indisoftpro/ui/components/ui/date-field";
-import { DateText } from "@indisoftpro/ui/components/ui/date-text";
-import { Table } from "@indisoftpro/ui/components/ui/table";
-import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
+} from "@coridawn/ui/components/ui/dialog";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
+import { Money } from "@coridawn/ui/components/ui/money";
+import { DateField } from "@coridawn/ui/components/ui/date-field";
+import { DateText } from "@coridawn/ui/components/ui/date-text";
+import { Table } from "@coridawn/ui/components/ui/table";
+import { Textarea } from "@coridawn/ui/components/ui/textarea";
 import {
   ArrowLeftIcon,
   ChevronDownIcon,
@@ -87,7 +87,7 @@ import {
   PrinterIcon,
   TrashIcon,
   XIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import { GrnPrint } from "@/components/print/grn-print";
 import { ProcurementSourcePickerDialog } from "./procurement-source-picker-dialog";
 

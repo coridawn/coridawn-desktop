@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "@indisoftpro/ui/lib/utils";
+import { cn } from "@coridawn/ui/lib/utils";
 import { Decimal } from "decimal.js";
 
 /**

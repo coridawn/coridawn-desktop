@@ -11,7 +11,7 @@
 ## Pre-requisites & Test Setup
 
 1. **Browser:** Google Chrome or Microsoft Edge (Chromium >= 120), viewport maximized on a standard 1080p display (1920×1080) and a laptop display (1366×768). Mobile testing on Chrome DevTools iPhone 12/13/14 (390×844).
-2. **User Account:** Authenticated company owner / accountant on test company `Indisoftpro Traders Pvt Ltd` (GSTIN: `27AAPFU0939F1ZV`, State: `27 — Maharashtra`).
+2. **User Account:** Authenticated company owner / accountant on test company `Coridawn Traders Pvt Ltd` (GSTIN: `27AAPFU0939F1ZV`, State: `27 — Maharashtra`).
 3. **Master Data Seeded:** Ensure company masters (debtors, creditors, GST output/input ledgers, default items) are initialized.
 
 ---
@@ -28,7 +28,7 @@ Verify that line item entries, HSN codes, and intra-state GST (CGST + SGST) comp
 2. Inspect the document header:
    - Verify the document title is prominently displayed as **"TAX INVOICE"**.
    - Verify the copy badge displays **"Original for Recipient"**.
-   - Verify supplier block shows `Indisoftpro Traders Pvt Ltd`, `GSTIN: 27AAPFU0939F1ZV`, `State: 27 — Maharashtra`.
+   - Verify supplier block shows `Coridawn Traders Pvt Ltd`, `GSTIN: 27AAPFU0939F1ZV`, `State: 27 — Maharashtra`.
 3. Select Customer:
    - Click customer combobox in **Billed To** / Party block.
    - Select or type `Apex Logistics`.
@@ -168,7 +168,7 @@ Verify that the public-facing customer payment page shows the exact verified inv
 
 1. Paste the copied `/pay/[token]` URL into an incognito/private browser tab.
 2. Inspect the customer pay screen:
-   - Verify Seller legal name displays: `Indisoftpro Traders Pvt Ltd`.
+   - Verify Seller legal name displays: `Coridawn Traders Pvt Ltd`.
    - Verify Seller GSTIN displays: `27AAPFU0939F1ZV`.
    - Verify Invoice Number matches the posted invoice.
    - Verify Grand Total matches the posted amount exactly: `₹59,000.00`.

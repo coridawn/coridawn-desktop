@@ -1,8 +1,8 @@
 import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
-import type { IsoDate, Money, Quantity, ReportScope } from "@indisoftpro/contracts";
-import { createSql, recordAuditLogInTx, withTenantTx } from "@indisoftpro/db";
-import { currentIstIsoDate } from "@indisoftpro/kernel";
+import type { IsoDate, Money, Quantity, ReportScope } from "@coridawn/contracts";
+import { createSql, recordAuditLogInTx, withTenantTx } from "@coridawn/db";
+import { currentIstIsoDate } from "@coridawn/kernel";
 import { postStockCount } from "../stock/postings";
 import { levelAtInTx } from "../stock/valuation";
 

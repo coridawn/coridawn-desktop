@@ -18,12 +18,12 @@ import {
   type ItemTaxSlabInput,
   type ItemUnitRole,
   type TaxCalculationType,
-} from "@indisoftpro/contracts";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { FormCard, FormCardBody } from "@indisoftpro/ui/components/ui/form-card";
-import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
+} from "@coridawn/contracts";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { FormCard, FormCardBody } from "@coridawn/ui/components/ui/form-card";
+import { DateField } from "@coridawn/ui/components/patterns/date-field";
 import {
   Dialog,
   DialogFooter,
@@ -31,7 +31,7 @@ import {
   DialogPanel,
   DialogPopup,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
+} from "@coridawn/ui/components/ui/dialog";
 import {
   ChevronDownIcon,
   ChevronRightIcon,
@@ -40,19 +40,19 @@ import {
   PlusIcon,
   SparklesIcon,
   TrashIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/ui/components/ui/icons";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Select,
   SelectItem,
   SelectPopup,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
-import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/select";
+import { Switch } from "@coridawn/ui/components/ui/switch";
+import { Textarea } from "@coridawn/ui/components/ui/textarea";
+import { cn } from "@coridawn/ui/lib/utils";
 import { DuplicateHint } from "@/components/duplicates/duplicate-hint";
 import { useDuplicateCheck } from "@/components/duplicates/use-duplicate-check";
 import {

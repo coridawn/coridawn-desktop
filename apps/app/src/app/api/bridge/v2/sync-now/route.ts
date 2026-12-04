@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { authorize } from "@indisoftpro/services/security";
+import { authorize } from "@coridawn/services/security";
 import {
   authenticateBridgeRequest,
   enqueueBridgeSyncJob,
-} from "@indisoftpro/services/bridge";
+} from "@coridawn/services/bridge";
 import { isTrustedAppOrigin } from "@/lib/request-security";
 import { resolveTenant } from "@/lib/tenant-context";
 import { bridgeDisabledResponse, isBridgeV2Enabled } from "../_shared";

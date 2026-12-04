@@ -1,6 +1,6 @@
 # Product Navigation Map
 
-> UX0 — P5.5 UI/UX Foundation. Maps every visible feature from ERPNext reference screenshots to simpler Indisoftpro labels, with user intent, phase, permissions, and discovery location.
+> UX0 — P5.5 UI/UX Foundation. Maps every visible feature from ERPNext reference screenshots to simpler Coridawn labels, with user intent, phase, permissions, and discovery location.
 
 ## Design Principles
 
@@ -16,7 +16,7 @@
 
 ### Home
 
-| ERPNext   | Indisoftpro Label | User Intent                | Phase | Permission | Discovery   |
+| ERPNext   | Coridawn Label | User Intent                | Phase | Permission | Discovery   |
 | --------- | ----------------- | -------------------------- | ----- | ---------- | ----------- |
 | Home      | Home              | See business overview      | P6    | All roles  | Primary nav |
 | Dashboard | Dashboard         | See KPIs and trends        | P6    | All roles  | Primary nav |
@@ -25,7 +25,7 @@
 
 ### Sales (ERPNext "Selling")
 
-| ERPNext                 | Indisoftpro Label    | User Intent                  | Phase | Permission       | Discovery       |
+| ERPNext                 | Coridawn Label    | User Intent                  | Phase | Permission       | Discovery       |
 | ----------------------- | -------------------- | ---------------------------- | ----- | ---------------- | --------------- |
 | Customer                | Customers            | Manage buyer records         | P6    | Sales, Admin     | Accounting nav  |
 | Quotation               | Quotes               | Send price proposals         | P6    | Sales, Admin     | Accounting nav  |
@@ -43,7 +43,7 @@
 
 ### Purchases (ERPNext "Buying")
 
-| ERPNext                 | Indisoftpro Label       | User Intent                | Phase | Permission          | Discovery       |
+| ERPNext                 | Coridawn Label       | User Intent                | Phase | Permission          | Discovery       |
 | ----------------------- | ----------------------- | -------------------------- | ----- | ------------------- | --------------- |
 | Supplier                | Suppliers               | Manage vendor records      | P6    | Purchases, Admin    | Accounting nav  |
 | Purchase Order          | Purchase orders         | Order from vendors         | P6    | Purchases, Admin    | Accounting nav  |
@@ -57,7 +57,7 @@
 
 ### Accounting (ERPNext "Accounts")
 
-| ERPNext             | Indisoftpro Label   | User Intent                      | Phase | Permission      | Discovery                 |
+| ERPNext             | Coridawn Label   | User Intent                      | Phase | Permission      | Discovery                 |
 | ------------------- | ------------------- | -------------------------------- | ----- | --------------- | ------------------------- |
 | Voucher Entry       | Vouchers            | Record journal entries           | P6    | Accounts, Admin | Accounting nav            |
 | Ledger              | Ledgers             | View account balances            | P6    | Accounts, Admin | Accounting nav            |
@@ -78,7 +78,7 @@
 
 ### Inventory (ERPNext "Stock")
 
-| ERPNext              | Indisoftpro Label    | User Intent                 | Phase | Permission       | Discovery       |
+| ERPNext              | Coridawn Label    | User Intent                 | Phase | Permission       | Discovery       |
 | -------------------- | -------------------- | --------------------------- | ----- | ---------------- | --------------- |
 | Item                 | Items                | Manage goods and services   | P6    | Warehouse, Admin | Accounting nav  |
 | Stock Entry          | Stock adjustments    | Adjust inventory quantities | P6    | Warehouse, Admin | Defer           |
@@ -94,7 +94,7 @@
 
 ### Production (ERPNext "Manufacturing")
 
-| ERPNext         | Indisoftpro Label | User Intent                | Phase | Permission        | Discovery |
+| ERPNext         | Coridawn Label | User Intent                | Phase | Permission        | Discovery |
 | --------------- | ----------------- | -------------------------- | ----- | ----------------- | --------- |
 | BOM             | Bill of materials | Define product recipes     | P8    | Production, Admin | Defer     |
 | Work Order      | Production orders | Plan manufacturing runs    | P8    | Production, Admin | Defer     |
@@ -103,7 +103,7 @@
 
 ### Parties
 
-| ERPNext    | Indisoftpro Label | User Intent                     | Phase | Permission | Discovery       |
+| ERPNext    | Coridawn Label | User Intent                     | Phase | Permission | Discovery       |
 | ---------- | ----------------- | ------------------------------- | ----- | ---------- | --------------- |
 | Address    | Addresses         | Manage party addresses          | P6    | All roles  | Inline on party |
 | Contact    | Contacts          | Manage party contacts           | P6    | All roles  | Inline on party |
@@ -111,7 +111,7 @@
 
 ### Banking
 
-| ERPNext        | Indisoftpro Label | User Intent              | Phase | Permission      | Discovery      |
+| ERPNext        | Coridawn Label | User Intent              | Phase | Permission      | Discovery      |
 | -------------- | ----------------- | ------------------------ | ----- | --------------- | -------------- |
 | Bank Account   | Bank accounts     | Manage bank accounts     | P6    | Accounts, Admin | Accounting nav |
 | Bank Statement | Bank statements   | Import bank feeds        | P6    | Accounts, Admin | Accounting nav |
@@ -119,7 +119,7 @@
 
 ### GST (ERPNext "GST")
 
-| ERPNext     | Indisoftpro Label  | User Intent                | Phase | Permission       | Discovery       |
+| ERPNext     | Coridawn Label  | User Intent                | Phase | Permission       | Discovery       |
 | ----------- | ------------------ | -------------------------- | ----- | ---------------- | --------------- |
 | GSTR-1      | GSTR-1 (sales)     | File sales GST return      | P7    | Accounts, Admin  | Reports tab     |
 | GSTR-2      | GSTR-2B (purchase) | Reconcile purchase GST     | P7    | Accounts, Admin  | Reports tab     |
@@ -129,7 +129,7 @@
 
 ### Compliance
 
-| ERPNext     | Indisoftpro Label | User Intent           | Phase | Permission      | Discovery       |
+| ERPNext     | Coridawn Label | User Intent           | Phase | Permission      | Discovery       |
 | ----------- | ----------------- | --------------------- | ----- | --------------- | --------------- |
 | TDS         | TDS               | Deduct tax at source  | P7    | Accounts, Admin | Settings search |
 | TCS         | TCS               | Collect tax at source | P7    | Accounts, Admin | Settings search |
@@ -138,7 +138,7 @@
 
 ### Reports
 
-| ERPNext             | Indisoftpro Label   | User Intent                   | Phase | Permission      | Discovery   |
+| ERPNext             | Coridawn Label   | User Intent                   | Phase | Permission      | Discovery   |
 | ------------------- | ------------------- | ----------------------------- | ----- | --------------- | ----------- |
 | Day Book            | Day book            | See all vouchers in order     | P6    | All roles       | Reports tab |
 | Trial Balance       | Trial balance       | Verify debits = credits       | P6    | All roles       | Reports tab |
@@ -158,7 +158,7 @@
 
 ### Settings
 
-| ERPNext        | Indisoftpro Label | User Intent              | Phase | Permission | Discovery |
+| ERPNext        | Coridawn Label | User Intent              | Phase | Permission | Discovery |
 | -------------- | ----------------- | ------------------------ | ----- | ---------- | --------- |
 | Company        | Company           | Manage company details   | P6    | Admin      | Settings  |
 | Financial Year | Financial year    | Set accounting period    | P6    | Admin      | Settings  |

@@ -54,7 +54,7 @@ Pinned versions and sources (accessed 27 Oct 2026):
 - GitHub identicons (accessed 28 Oct 2026):
   - Blog: https://github.blog/news-insights/company-news/identicons/ - 5x5 mirrored "pixel" sprites; hash-determined pattern and colour.
   - Algorithm reference: https://github.com/dgraham/identicon - MD5 of the seed; 15 nibbles (even = painted) fill the centre column then the two left columns; the last 28 bits are HHHSSLL (hue 0-4095 -> 0-360, saturation 65-s*20/255, lightness 75-l*20/255); background #f0f0f0; half-cell margin.
-  - Reimplemented from scratch in `packages/identicon` (`@indisoftpro/identicon`): no third-party code, no runtime dependencies.
+  - Reimplemented from scratch in `packages/identicon` (`@coridawn/identicon`): no third-party code, no runtime dependencies.
   - Verified against GitHub's production output: `identicons.github.com/jasonlong.png` corresponds to user id 6104; our sprite grid and colour (#83d6a7) match exactly.
   - Status: AI-verified (engineering check against the live reference PNG).
 - Sharp 0.35.5 (accessed 27 Oct 2026):
@@ -103,12 +103,12 @@ Every `pnpm ...` in this repo (including the nested call inside `pnpm db:migrate
 
 Three workspace links were added, no new package from npm:
 
-- `apps/app` → `@indisoftpro/contracts` — the dashboard imports the `Period`, `Kpi`, `Observation`
+- `apps/app` → `@coridawn/contracts` — the dashboard imports the `Period`, `Kpi`, `Observation`
   and `ReportScope` types instead of redeclaring them. Type-only, so it never reaches the client
   bundle.
-- `apps/app` → `@indisoftpro/services` — `(shell)/dashboard/page.tsx` calls
+- `apps/app` → `@coridawn/services` — `(shell)/dashboard/page.tsx` calls
   `createReportQueries()` through `src/lib/dashboard-data.ts`.
-- `packages/services` → `@indisoftpro/kernel` (devDependency) — `dashboard-summary.test.ts` seeds
+- `packages/services` → `@coridawn/kernel` (devDependency) — `dashboard-summary.test.ts` seeds
   its own company by posting vouchers, and posting is kernel-only. The kernel does not depend on
   services, so there is no cycle; it is a devDependency because no shipped code imports it.
 
@@ -117,7 +117,7 @@ Three workspace links were added, no new package from npm:
 - `packages/ai` → `zod@^4.6.7` — validates the plan JSON a model returns (`parsePlan`), so a
   hosted provider cannot smuggle an unknown tool or argument shape into the executor. Same
   major already resolved elsewhere in the workspace.
-- `packages/services` → `@indisoftpro/ai` — the executor, answer pipeline, chat, report, overlap
+- `packages/services` → `@coridawn/ai` — the executor, answer pipeline, chat, report, overlap
   and portfolio services import the shared `ToolName`, `Fact`, `Source` and template types. No
   cycle: `packages/ai` depends on nothing in `packages/services`.
 

@@ -4,7 +4,7 @@ import { NumberField as NumberFieldPrimitive } from "@base-ui/react/number-field
 import {
   MinusIcon,
   PlusIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import * as React from "react";
 import {
   controlAriaDataProps,
@@ -15,9 +15,9 @@ import {
   type CanonicalControlSize,
   type ControlSize,
   type ControlVariant,
-} from "@indisoftpro/ui/lib/control-styles";
-import { cn } from "@indisoftpro/ui/lib/utils";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/ui/lib/control-styles";
+import { cn } from "@coridawn/ui/lib/utils";
+import { Label } from "@coridawn/ui/components/ui/label";
 
 export const NumberFieldContext: React.Context<{
   fieldId: string;

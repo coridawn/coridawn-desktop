@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isTrustedAppOrigin } from "@/lib/request-security";
-import { ingestFromCompanion } from "@indisoftpro/services/capture";
+import { ingestFromCompanion } from "@coridawn/services/capture";
 
 export const dynamic = "force-dynamic";
 

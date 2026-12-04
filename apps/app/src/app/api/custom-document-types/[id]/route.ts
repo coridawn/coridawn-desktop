@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { systemClock } from "@indisoftpro/contracts";
+import { systemClock } from "@coridawn/contracts";
 import {
   assertCustomDocumentTypesEntitled,
   EntitlementError,
   resolvePeriod,
-} from "@indisoftpro/services";
+} from "@coridawn/services";
 import {
   CustomDocumentTypeConflictError,
   CustomDocumentTypeNotFoundError,
@@ -12,7 +12,7 @@ import {
   deleteCustomDocumentType,
   getCustomDocumentTypeById,
   updateCustomDocumentType,
-} from "@indisoftpro/services/custom-document-types";
+} from "@coridawn/services/custom-document-types";
 import { reportScope, resolveTenant } from "@/lib/tenant-context";
 
 function mapError(err: unknown): NextResponse {

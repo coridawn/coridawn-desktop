@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createSql } from "@indisoftpro/db";
+import { createSql } from "@coridawn/db";
 
 const pgSql = createSql();
 

@@ -1,13 +1,13 @@
-import { accountsUrl } from "@indisoftpro/config/urls";
+import { accountsUrl } from "@coridawn/config/urls";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { systemClock } from "@indisoftpro/contracts";
-import { resolvePeriod } from "@indisoftpro/services";
+import { systemClock } from "@coridawn/contracts";
+import { resolvePeriod } from "@coridawn/services";
 import {
   getBillWiseOutstandingReport,
   getMsmePaymentsDueReport,
-} from "@indisoftpro/services/billwise";
-import { ClockIcon } from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/services/billwise";
+import { ClockIcon } from "@coridawn/ui/components/ui/icons";
 import { BillWiseReportsView } from "@/components/billwise/billwise-reports-view";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { reportScope, resolveTenant } from "@/lib/tenant-context";

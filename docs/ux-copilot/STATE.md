@@ -63,8 +63,8 @@
 
 ### Gate Results (Track 2)
 
-- `pnpm --filter @indisoftpro/validation test`: **10/10 passed** (3 files, incl. `recommended-fields.test.ts`)
-- `pnpm --filter @indisoftpro/services exec vitest run src/__tests__/quick-fix.test.ts`: **1/1 passed** on isolated QA DB (`127.0.0.1:54490/hisab_qa`)
+- `pnpm --filter @coridawn/validation test`: **10/10 passed** (3 files, incl. `recommended-fields.test.ts`)
+- `pnpm --filter @coridawn/services exec vitest run src/__tests__/quick-fix.test.ts`: **1/1 passed** on isolated QA DB (`127.0.0.1:54490/hisab_qa`)
 - `pnpm exec tsx --test "apps/app/src/modules/work/__tests__/quick-fix-card.test.ts"`: **2/2 passed**
 - `pnpm typecheck`: **15/15 packages passed**
 - `pnpm lint` + `check-colors`: **14/14 packages passed (0 errors)**, `check-colors: OK (1231 files, 0 violations)`
@@ -95,9 +95,9 @@
 ### Gate Results (Track 3)
 
 - `node packages/db/scripts/migrate-lanes.mjs`: applied `202612011400_ux_copilot-adaptation-profile.sql` on isolated QA DB (`127.0.0.1:54490/hisab_qa`)
-- `pnpm --filter @indisoftpro/db exec vitest run src/__tests__/rls-meta.test.ts`: **4/4 passed**
-- `pnpm --filter @indisoftpro/services exec vitest run src/ai/__tests__/adaptation-learning.test.ts src/__tests__/quick-fix.test.ts`: **3/3 passed** (incl. `SET LOCAL ROLE app` RLS verification)
-- `pnpm --filter @indisoftpro/ai test`: **106/106 passed** (7 files)
+- `pnpm --filter @coridawn/db exec vitest run src/__tests__/rls-meta.test.ts`: **4/4 passed**
+- `pnpm --filter @coridawn/services exec vitest run src/ai/__tests__/adaptation-learning.test.ts src/__tests__/quick-fix.test.ts`: **3/3 passed** (incl. `SET LOCAL ROLE app` RLS verification)
+- `pnpm --filter @coridawn/ai test`: **106/106 passed** (7 files)
 - `pnpm typecheck`: **15/15 packages passed**
 - `pnpm lint` + `check-colors`: **14/14 packages passed (0 errors)**, `check-colors: OK (1234 files, 0 violations)`
 - ReUI static anti-pattern check on Track 3 UI files: **0 hits**
@@ -115,9 +115,9 @@
 - **Final Workspace Verification:**
   - `pnpm typecheck`: **15/15 passed**
   - `pnpm lint` + `check-colors`: **14/14 passed (0 errors)**
-  - `pnpm build`: **2/2 apps passed (`@indisoftpro/accounts`, `@indisoftpro/app`)**
-  - `pnpm --filter @indisoftpro/validation test`: **10/10 passed** (3 files)
-  - `pnpm --filter @indisoftpro/ai test`: **106/106 passed** (7 files)
-  - `pnpm --filter @indisoftpro/db exec vitest run src/__tests__/rls-meta.test.ts`: **4/4 passed**
+  - `pnpm build`: **2/2 apps passed (`@coridawn/accounts`, `@coridawn/app`)**
+  - `pnpm --filter @coridawn/validation test`: **10/10 passed** (3 files)
+  - `pnpm --filter @coridawn/ai test`: **106/106 passed** (7 files)
+  - `pnpm --filter @coridawn/db exec vitest run src/__tests__/rls-meta.test.ts`: **4/4 passed**
   - `apps/app` unit tests (`grn-po-autofill.test.ts`, `quick-fix-card.test.ts`, `form-autofill.test.ts`): **10/10 passed**
-  - `@indisoftpro/services` isolated QA DB (`127.0.0.1:54490/hisab_qa`) tests (`grn-po-regression.test.ts`, `procurement-po-grn.test.ts`, `quick-fix.test.ts`, `adaptation-learning.test.ts`): **7/7 passed**
+  - `@coridawn/services` isolated QA DB (`127.0.0.1:54490/hisab_qa`) tests (`grn-po-regression.test.ts`, `procurement-po-grn.test.ts`, `quick-fix.test.ts`, `adaptation-learning.test.ts`): **7/7 passed**

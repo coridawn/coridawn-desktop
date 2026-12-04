@@ -2,15 +2,15 @@
 
 import * as React from "react";
 import Link from "next/link";
-import type { WorkTaskDto } from "@indisoftpro/contracts";
+import type { WorkTaskDto } from "@coridawn/contracts";
 import { useCompanyHref } from "@/lib/company-urls";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   ArrowRightIcon,
   CheckCircle2Icon,
   ClipboardIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 
 export function HomeMyDayCard({
   initialTasks = [],

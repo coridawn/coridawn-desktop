@@ -1,4 +1,4 @@
-import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
+import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
 import { getNavEntryMeta } from "@/config/nav-manifest";
 
 function resolveLoadingTitle(navId: string): string {

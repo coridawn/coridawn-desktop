@@ -9,13 +9,13 @@ import {
   getColumnHeaderLabel,
   getDataGridHeaderSpans,
   useDataGrid,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
-import type { DataGridFeatures } from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+} from "@coridawn/ui/components/reui/data-grid/data-grid";
+import type { DataGridFeatures } from "@coridawn/ui/components/reui/data-grid/data-grid";
 import { Subscribe } from "@tanstack/react-table";
 import type { Column } from "@tanstack/react-table";
 
-import { cn } from "@indisoftpro/ui/lib/utils";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { cn } from "@coridawn/ui/lib/utils";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -28,7 +28,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
-} from "@indisoftpro/ui/components/ui/menu";
+} from "@coridawn/ui/components/ui/menu";
 import {
   ArrowDownIcon,
   ArrowLeftIcon,
@@ -38,7 +38,7 @@ import {
   PinOffIcon,
   SlidersIcon,
   Tick02Icon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 
 interface DataGridColumnHeaderProps<
   TData extends object,

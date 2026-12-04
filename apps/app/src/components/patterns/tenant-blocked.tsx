@@ -1,4 +1,4 @@
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Empty,
   EmptyContent,
@@ -6,13 +6,13 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "@indisoftpro/ui/components/ui/empty";
+} from "@coridawn/ui/components/ui/empty";
 import {
   BuildingIcon,
   LockIcon,
   UserIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { getClientAccountsUrl } from "@indisoftpro/config/urls";
+} from "@coridawn/ui/components/ui/icons";
+import { getClientAccountsUrl } from "@coridawn/config/urls";
 import type { TenantBlock } from "@/lib/tenant-context";
 
 const accountsUrl = getClientAccountsUrl();

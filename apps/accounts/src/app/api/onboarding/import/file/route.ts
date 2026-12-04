@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { eq } from "drizzle-orm";
-import { auth } from "@indisoftpro/auth";
-import { createSql, withUserTx, schema } from "@indisoftpro/db";
-import { ACCOUNTS_URL, isAllowedOrigin } from "@indisoftpro/config/urls";
+import { auth } from "@coridawn/auth";
+import { createSql, withUserTx, schema } from "@coridawn/db";
+import { ACCOUNTS_URL, isAllowedOrigin } from "@coridawn/config/urls";
 import {
   cleanTallyXml,
   computePreCommitReconciliation,
@@ -13,7 +13,7 @@ import {
   stageTallyBundle,
   stageTallyJson,
   stageTallyXml,
-} from "@indisoftpro/kernel";
+} from "@coridawn/kernel";
 import {
   findMatchingAdapter,
   isTallyDataFolder,

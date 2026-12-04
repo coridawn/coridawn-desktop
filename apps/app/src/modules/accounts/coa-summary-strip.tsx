@@ -3,15 +3,15 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import Decimal from "decimal.js";
-import type { TrialBalanceRow } from "@indisoftpro/contracts";
-import type { AccountGroupRow } from "@indisoftpro/services/accounts";
+import type { TrialBalanceRow } from "@coridawn/contracts";
+import type { AccountGroupRow } from "@coridawn/services/accounts";
 import {
   buildCoaTreeWithRollups,
   type CoaRootBucket,
   type CoaRootSummary,
-} from "@indisoftpro/services/reports/coa-tree";
-import { FramePanel } from "@indisoftpro/ui/components/ui/frame";
-import { Money } from "@indisoftpro/ui/components/ui/money";
+} from "@coridawn/services/reports/coa-tree";
+import { FramePanel } from "@coridawn/ui/components/ui/frame";
+import { Money } from "@coridawn/ui/components/ui/money";
 import {
   BookOpenIcon,
   ExternalLinkIcon,
@@ -19,7 +19,7 @@ import {
   ScaleIcon,
   TrendingUpIcon,
   WalletIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 
 const BUCKETS: readonly {
   key: CoaRootBucket;

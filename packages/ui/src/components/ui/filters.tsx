@@ -1,28 +1,28 @@
 "use client";
 
 import * as React from "react";
-import { cn } from "@indisoftpro/ui/lib/utils";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
+import { cn } from "@coridawn/ui/lib/utils";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
 import {
   Popover,
   PopoverTrigger,
   PopoverPopup,
-} from "@indisoftpro/ui/components/ui/popover";
+} from "@coridawn/ui/components/ui/popover";
 import {
   FilterIcon,
   XIcon,
   CheckIcon,
   ChevronDownIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import type {
   ActiveFilter,
   FilterFieldDef,
   FilterFieldType,
   FilterOperator,
   FilterOption,
-} from "@indisoftpro/ui/lib/table-query";
+} from "@coridawn/ui/lib/table-query";
 
 export type {
   ActiveFilter,

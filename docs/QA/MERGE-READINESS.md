@@ -69,8 +69,8 @@ The parallel UI/UX agent may touch these shared locations; review for merge conf
 ### Ports Used
 
 - `54340` — PostgreSQL 17 listener for dedicated `hisab_qa` container.
-- `3300` — Production build of `@indisoftpro/app` (`next start --port 3300`).
-- `3301` — Production build of `@indisoftpro/accounts` (`next start --port 3301`).
+- `3300` — Production build of `@coridawn/app` (`next start --port 3300`).
+- `3301` — Production build of `@coridawn/accounts` (`next start --port 3301`).
 
 ### Environment Variable NAMES
 
@@ -122,7 +122,7 @@ Verifies Node, pnpm, Docker, ports 3000/3001/3200/3231/3300/3301/54340, DB conne
 ## 6. Playwright E2E Suite & UI Roles Asserted
 
 1. `apps/app/e2e/smoke.spec.ts`
-   - Heading: "Sign in", "Sign in to Indisoftpro"
+   - Heading: "Sign in", "Sign in to Coridawn"
    - Button: "Continue with Google"
 2. `apps/app/e2e/route-crawl.spec.ts`
    - Unauthenticated redirect assertion to accounts domain sign-in.

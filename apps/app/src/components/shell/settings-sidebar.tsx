@@ -10,14 +10,14 @@ import {
 import { useCompanyHref, useCompanyPathname } from "@/lib/company-urls";
 import { isBillingEnabled } from "@/lib/billing-flag";
 import type { Tenant } from "@/lib/tenant-context";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Input } from "@indisoftpro/ui/components/ui/input";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Input } from "@coridawn/ui/components/ui/input";
 import {
   ChevronLeftIcon,
   SearchIcon,
   XIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
 import { getNavIcon } from "./nav-icons";
 import { useShell } from "./shell-context";
 import { CompanySwitcherPopover } from "./popovers/company-switcher-popover";

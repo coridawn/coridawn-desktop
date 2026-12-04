@@ -23,7 +23,7 @@ import {
   mergeDataGridI18n,
   type DataGridI18nConfig,
   type DataGridI18nOverrides,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid-i18n";
+} from "@coridawn/ui/components/reui/data-grid/data-grid-i18n";
 import {
   cellSelectionFeature,
   columnFacetingFeature,
@@ -65,7 +65,7 @@ import type {
   TableFeatures,
 } from "@tanstack/react-table";
 
-import { cn } from "@indisoftpro/ui/lib/utils";
+import { cn } from "@coridawn/ui/lib/utils";
 
 /**
  * Per-column extras the grid reads off `columnDef.meta`.

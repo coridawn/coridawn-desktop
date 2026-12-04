@@ -1,16 +1,16 @@
 import { and, eq, ilike } from "drizzle-orm";
-import { createSql, schema, withTenantTx } from "@indisoftpro/db";
+import { createSql, schema, withTenantTx } from "@coridawn/db";
 import {
   ASSISTANT_MODELS_CONFIG,
   createMaskingVault,
   maskText,
-} from "@indisoftpro/ai";
-import { createAiConfigStore } from "@indisoftpro/services/ai";
-import { resolveBarcode } from "@indisoftpro/services/capture";
+} from "@coridawn/ai";
+import { createAiConfigStore } from "@coridawn/services/ai";
+import { resolveBarcode } from "@coridawn/services/capture";
 import {
   validateGstin,
   verifyGstEinvoiceQrWithNodeCrypto,
-} from "@indisoftpro/tax";
+} from "@coridawn/tax";
 import {
   classifyScanPayload,
   type BarcodeFormatLabel,

@@ -1,4 +1,4 @@
-# Indisoftpro session state
+# Coridawn session state
 
 ## Current phase
 
@@ -15,7 +15,7 @@ Release Merge Complete — **`qa-hardening` & `final-overhaul` MERGED INTO `main
 
 - **Integration Ref**: `main` fast-forward merged from `release/merge-qa-ui`.
 - **Release Tag**: `merge/qa-ui-20261103`.
-- **Rollback Safety**: Tagged `backup/main-pre-merge-20261102` with safety bundle at `../indisoftpro-pre-merge-20261102.bundle`.
+- **Rollback Safety**: Tagged `backup/main-pre-merge-20261102` with safety bundle at `../coridawn-pre-merge-20261102.bundle`.
 - **Universal Test Run**: All 10 tiers (0 through 9) passed 100% green. Evidence in `docs/merge/evidence/tier-0/` through `tier-9/`.
 - **Full Gate**: `node scripts/gate.mjs --no-cache` passed **11/11 stages GREEN** in **545.2s** (0 skipped, 0 todo, 0 placeholders, 0 known-red).
 - **QA Doctor**: `pnpm qa:doctor` passed (20/20 Drizzle migrations, 12/12 lane migrations, 55 company tables with ENABLE + FORCE RLS).
@@ -43,10 +43,10 @@ QA Hardening Program (branch `qa-hardening`) — **ALL QA PHASES COMPLETE** (202
   - Path B (File Drop): Drag & drop file zone with 50 MB cap. Magic bytes and content inspection. Rejection with clear guidance for proprietary Tally backup folders (*.900, *.tsf, *.sav). TallyXmlAdapter and CsvTemplateAdapter extract company profile.
   - Step 2 (Review): Prefilled fields with "From Tally" chip and per-field edit. Legal name, trade name, business type (Base UI Select), registered address, state (searchable state select with official GST state codes 01–38, 97), GSTIN (real-time Luhn Mod-36 checksum calculation, state code match, PAN auto-derivation), email, phone, FY start & books begin dates (custom DatePicker with dd/mm/yyyy display, NO native date input), currency INR, number format.
   - Step 3 (Branding): Logo upload (PNG/JPG/WebP/SVG <= 1 MB, magic bytes verification, Sharp 512px WebP re-encoding, EXIF/metadata stripping, SVG sanitisation) or our zero-dependency GitHub-style identicon generator (stable logo_seed from company name/id, one-click regeneration).
-  - Identicon library: replaced Jdenticon with `@indisoftpro/identicon` (no dependencies; compact MD5 + SVG renderer). Reproduces GitHub's algorithm exactly: MD5 of the seed -> 15 nibbles mirrored into a 5x5 sprite, last 28 bits as HHHSSLL for the HSL colour, `#f0f0f0` canvas with a half-cell margin. Verified against GitHub's own output: `identicons.github.com/jasonlong.png` is user id 6104 and our sprite + colour (`#83d6a7`) match exactly.
+  - Identicon library: replaced Jdenticon with `@coridawn/identicon` (no dependencies; compact MD5 + SVG renderer). Reproduces GitHub's algorithm exactly: MD5 of the seed -> 15 nibbles mirrored into a 5x5 sprite, last 28 bits as HHHSSLL for the HSL colour, `#f0f0f0` canvas with a half-cell margin. Verified against GitHub's own output: `identicons.github.com/jasonlong.png` is user id 6104 and our sprite + colour (`#83d6a7`) match exactly.
   - Step 4 (Finish): Single idempotent transaction — entitlement check (assertEntitlement), company insert, owner membership, fiscal year, default Chart of Accounts seeding (seedDefaultChartOfAccounts with 17 groups & 10 essential ledgers) or import job handoff, audit log, active company session update. Redirect via urls.ts (appUrl). Typed error reporting with request ID and duplicate-safe retry.
   - Draft persistence: Auto-saved to onboarding_draft table with user-scoped RLS and 7-day TTL; page reload seamlessly resumes where user left off.
-  - Import Centre page: apps/app/src/app/(shell)/import/[jobId]/page.tsx with live progress, per-entity counts table (Table from @indisoftpro/ui), tie-out report (control totals), unmapped queue.
+  - Import Centre page: apps/app/src/app/(shell)/import/[jobId]/page.tsx with live progress, per-entity counts table (Table from @coridawn/ui), tie-out report (control totals), unmapped queue.
   - Test suite: 16 unit/integration tests in apps/accounts/src/**tests**/onboarding-r3.test.ts covering synthetic Tally XML parsing, CSV template parsing, Tally data folder rejection, magic bytes & logo sanitisation/resizing, identicon generation, and GSTIN Luhn Mod-36 validation.
   - Tally Bridge localhost auto-detection: Updated apps/tally-bridge/main.go to auto-detect localhost:3001 in development mode via fast TCP probe; respects ACCOUNTS_URL and INDISOFTPRO_CLOUD_URL env vars. Web UI dynamically formats command as 'tally-bridge --cloud <origin> --code <code>' when running locally with a 1-click Copy Command button. Added GET /api/onboarding/pair endpoint for instant pair code status polling, and cached postgres.js/Drizzle client singleton in packages/db to prevent connection pool exhaustion.
   - **Bridge RLS fix (commit 53b4555)**: Root cause was FORCE RLS on bridge_pair_code and import_job blocking all queries from the unauthenticated Go bridge. Fix:
@@ -194,7 +194,7 @@ Owner asked for the reference shell: âŒ˜K search, Quick start, a horizontally
   - Add COMPANIES list with:
     - Logo/identicon, name, checkmark on active company
     - Role badge (owner/admin/member) capitalized
-    - Search input when >5 companies (using @indisoftpro/ui Input)
+    - Search input when >5 companies (using @coridawn/ui Input)
     - "New company" option (links to /onboarding)
   - Add separate menu items:
     - Company settings (/settings)
@@ -230,7 +230,7 @@ Owner asked for the reference shell: âŒ˜K search, Quick start, a horizontally
   - Tampered next=https://evil.example ignored (unskip: safeRedirect validates)
 - Fixed lint errors:
   - Removed unused showSearch/setShowSearch variables from app-sidebar
-  - Replaced raw input with @indisoftpro/ui Input component
+  - Replaced raw input with @coridawn/ui Input component
   - Added eslint-disable @typescript-eslint/no-explicit-any for postgres.js types (required for postgres.js API)
   - Fixed preserve-caught-error in onboarding-actions by re-throwing error directly
 - Gates: typecheck âœ…, lint âœ… (with allowed eslint-disable), auth tests âœ….
@@ -273,7 +273,7 @@ Owner asked for the reference shell: âŒ˜K search, Quick start, a horizontally
 - Rebuilt P0: the previous session left no git repo, empty apps and hand-generated Radix-style components. Fresh pnpm 12 + Turborepo 2.11 monorepo with git history on `p0-design-system`.
 - `docs/posthog-ui-spec.md` rewritten from exact (non-quantised) sampling (`pnpm sample:colours`, `scripts/sample-exact.mjs`). Canvas #f3f4f0, card #fff, border #dbded4, text #131526, muted #666666, orange #f54e00, button edge #eb9d2a, blue #1d4aff, purple #a135fc/#8a57bd, success #228500, warning #f7a501, danger #f54e4b; Inter; 6px radius; 32/28px controls.
 - `packages/ui`: shadcn CLI with the @coss registry (`@coss/style` + 30 requested components and their deps; Base UI, `render` not `asChild`, no Radix). Restyled via tokens in `src/styles/globals.css` plus small class edits: chunky / filled-primary bottom-edge buttons, `pill` filter variant, orange underline tabs, amber segmented control, uppercase section labels / table headers, `SectionLabel`. Unused coss composer removed; sidebar skeleton made render-pure.
-- `packages/config`: shared tsconfig + ESLint 10 flat config; custom `indisoftpro/no-raw-design-tokens` rule (raw hex, raw button/input/table outside packages/ui; Windows paths handled) with 19 RuleTester tests.
+- `packages/config`: shared tsconfig + ESLint 10 flat config; custom `coridawn/no-raw-design-tokens` rule (raw hex, raw button/input/table outside packages/ui; Windows paths handled) with 19 RuleTester tests.
 - `packages/i18n`: typed en/hi dictionaries, `createTranslator`, decimal.js `formatINR` / `formatINRCompact` (lakh/crore, localised labels, rejects JS numbers) â€” 33 tests.
 - `apps/app` (Next 16, :3000): home (INR + `?lang=hi`), dev-only `/dev/ui` gallery (404 in production unless `ENABLE_DEV_UI=1`). `apps/accounts` (:3001): presentational sign-in.
 - `packages/db` (postgres.js client + numeric(18,2) smoke test), stubs for kernel/tax/ai; `docker-compose.yml` Postgres 17 on :54329 (tmpfs).
@@ -304,7 +304,7 @@ Owner asked for the reference shell: âŒ˜K search, Quick start, a horizontally
 - Import Centre UI replaced fake data with real summary, per-entity progress, tie-out and quarantine retry.
 - Tests: kernel suite 30 passing (parser/mapping + DB-backed import). The DB test runs as the `app` role so FORCE RLS applies: staging idempotency, master/voucher counts, quarantine reason codes, per-ledger tie-out, account_balance, re-run idempotency, masters-then-vouchers resume, and cross-tenant isolation. Bugs found and fixed: primary account groups were never marked committed (so a re-run re-processed them and the Import Centre under-reported groups); jsonb parameters were passed as objects (postgres.js reject); `control:vouchers` counted only committed staging rows so quarantined vouchers never showed as a difference.
 - Verification: company list/profile/GSTIN were verified live against TallyPrime (commit 99c4735). A full-company export -> import against a live Tally company is NOT RUN (see docs/import-tally.md "Verification status").
-- Gate results (this session): `pnpm typecheck` 11/11; `pnpm test` 8/8 (kernel 30 tests incl. 9 DB import tests, db tenancy); `pnpm build` 2/2; go test ok. `pnpm lint` 9/10 - `@indisoftpro/ui` fails on 3 errors in the uncommitted icon WIP (`icons/duotone.tsx`, `icons/fill.tsx` import `@phosphor-icons/react` directly, and an unused `Sparkles` in `icons.tsx`); those files are not part of the import commits. `pnpm test:e2e` 3 passed, 2 failed on the shell route crawl (stuck at "Loading company...") and the accounts onboarding step order - both target uncommitted shell/onboarding WIP, not the import routes.
+- Gate results (this session): `pnpm typecheck` 11/11; `pnpm test` 8/8 (kernel 30 tests incl. 9 DB import tests, db tenancy); `pnpm build` 2/2; go test ok. `pnpm lint` 9/10 - `@coridawn/ui` fails on 3 errors in the uncommitted icon WIP (`icons/duotone.tsx`, `icons/fill.tsx` import `@phosphor-icons/react` directly, and an unused `Sparkles` in `icons.tsx`); those files are not part of the import commits. `pnpm test:e2e` 3 passed, 2 failed on the shell route crawl (stuck at "Loading company...") and the accounts onboarding step order - both target uncommitted shell/onboarding WIP, not the import routes.
 - Commits on r3-onboarding: 0dfba18 (db 0012), b853f1f (kernel engine + tests), bd16213 (app import centre), 02802a5 (accounts bridge ingestion), c7c6090 (bridge export), docs.
 - Live-Tally work this session: `go run ./cmd/dump -list` returned the open company "Nav Bharat Trading Corporation (Demo)", but the master export failed with `<RESPONSE>Unknown Request</RESPONSE>`. Root cause: the bridge still used the Tally.ERP 9 `EXPORTDATA`/`REQUESTDESC`/`REPORTNAME` envelope. Replaced with the documented TallyPrime form (`TALLYREQUEST=Export`, `TYPE=Collection|Data`, `ID=<definition>`; TallyHelp "Sample XML", accessed 2026-10-28) and removed the non-existent "List of Price Levels" collection. Go build/vet/test pass. TallyPrime then stopped answering HTTP (it needs its window restarted), so the live full-company dump -> import is still NOT RUN.
 - Next: fix the ui icon lint errors and the two e2e failures in the shell/onboarding WIP; restart TallyPrime, run `go run ./cmd/dump ...` and replay the dump through the importer, then record the live result before calling Tally parity complete. P5 masters stays blocked until then.
@@ -320,7 +320,7 @@ Owner asked for the reference shell: âŒ˜K search, Quick start, a horizontally
 - Defect 5 (silent emptiness): a closed company answers `STATUS=0` + `LINEERROR`; the dump tool wrote 278-byte files that looked like a successful export. `doRequest` names the cause ("no company is open in TallyPrime"), `cmd/dump` refuses to run unless the company is open, prints object/GUID counts per file and warns when a voucher export is empty. Date variables are now sent `TYPE="Date"`.
 - Import Centre: shows "No vouchers in this Tally company" instead of a green 0/0 tie-out when masters arrived without vouchers.
 - Verification: new `packages/kernel/src/__tests__/migration-dump-replay.test.ts` replays a real dump (`TALLY_DUMP_DIR`) through staging + runImport as the `app` role. Live result: 94/94 groups, 17/17 units, 1/1 currency, 40/40 stock groups, 26/26 stock categories, 2/2 godowns, 24/24 voucher types, 710/711 ledgers (the one quarantine is Tally's root-level `Profit & Loss A/c`), 517/517 stock items, 0 vouchers, all four controls matched.
-- Gate results (this session): go build/vet/test PASS (tally package incl. 9 new tests); `pnpm typecheck` 11/11; `pnpm --filter @indisoftpro/kernel test` 38 passed / 1 skipped (the dump replay skips without `TALLY_DUMP_DIR`) and the live replay PASS; `pnpm build` 2/2; lint 9/10 - only `@indisoftpro/ui` fails, on the pre-existing uncommitted icon WIP (`@phosphor-icons/react` imports and an unused `Sparkles`), not on this change.
+- Gate results (this session): go build/vet/test PASS (tally package incl. 9 new tests); `pnpm typecheck` 11/11; `pnpm --filter @coridawn/kernel test` 38 passed / 1 skipped (the dump replay skips without `TALLY_DUMP_DIR`) and the live replay PASS; `pnpm build` 2/2; lint 9/10 - only `@coridawn/ui` fails, on the pre-existing uncommitted icon WIP (`@phosphor-icons/react` imports and an unused `Sparkles`), not on this change.
 - Open: a live voucher export still cannot be proven against this company (it has no transactions). The synthetic fixture covers vouchers end to end; a live run against a company with vouchers is required before P5.
 
 ## Session 2026-10-29 - Live voucher imported end to end; Tally debit-negative balances (branch r3-onboarding)
@@ -329,7 +329,7 @@ Owner asked for the reference shell: âŒ˜K search, Quick start, a horizontally
 - Second defect the live voucher exposed: Tally exports balances debit-negative. `2K Design` closing `-1000.00` for a 1,000 Dr posting; `Cash` `+1000.00` for the matching credit. The kernel stores debit-positive, so `commitLedgers` now maps a negative opening to Dr, and `reconcile` negates Tally's raw closing before comparing (raw value kept in `detail.tallyRaw`). Synthetic fixture flipped to the real convention and its voucher helper now writes debit amounts negative, matching Tally.
 - Live replay of `D:\tally-dump\v3` (dump of 2026-04-01..2026-10-28): 94 groups, 17 units, 1 currency, 40 stock groups, 26 stock categories, 2 godowns, 24 voucher types, 710/711 ledgers (1 quarantine: Tally's root-level `Profit & Loss A/c`), 517 stock items, **1/1 voucher**. Controls matched: vouchers 1=1, debit 1,000.00=1,000.00, credit 1,000.00=1,000.00, stock lines 0=0. Ledger tie-out 2/2 matched.
 - Bridge: `voucherTDL` lost its filter argument, `tallyFormulaDate` deleted, tests updated (`TestVoucherCollectionFetchesEntries` now asserts no `<FILTER>`/`$$Date`, `TestVoucherRequestSendsTypedPeriod` unchanged in intent).
-- Gate results (this session): `go build ./...`, `go vet ./...`, `go test ./...` PASS (tally package; the `unlinkat ... tally.test.exe` line is a Windows temp-file race after a passing run); `pnpm --filter @indisoftpro/kernel test` 38 passed / 1 skipped; live dump replay PASS; `pnpm typecheck` 11/11; `pnpm build` 2/2 with `NODE_OPTIONS=--max-old-space-size=4096`; `pnpm lint` 9/10 - only `@indisoftpro/ui`, on the pre-existing uncommitted icon WIP.
+- Gate results (this session): `go build ./...`, `go vet ./...`, `go test ./...` PASS (tally package; the `unlinkat ... tally.test.exe` line is a Windows temp-file race after a passing run); `pnpm --filter @coridawn/kernel test` 38 passed / 1 skipped; live dump replay PASS; `pnpm typecheck` 11/11; `pnpm build` 2/2 with `NODE_OPTIONS=--max-old-space-size=4096`; `pnpm lint` 9/10 - only `@coridawn/ui`, on the pre-existing uncommitted icon WIP.
 - Open: a live company with non-zero opening balances is still unproven (this company has none); the fixture covers that path and the sign convention is now evidenced by live closing balances. Inventory valuation (qty x rate) is imported as lines but not yet valued.
 - App-side staging re-verified through the real HTTP path on the dev stack (accounts :3001, dev DB `indisoftpro_test`, job `bdf39d09…` for company `Nav Bharat Trading Corporation (Demo)`): the same 16 files the bridge would send were POSTed to `/api/onboarding/bridge/<job>/data` with the job's bearer token and `/complete`. Staged: 94 groups, 17 units, 1 currency, 40 stock groups, 26 categories, 2 godowns, 24 voucher types, 711 accounts, 517 stock items, 1 voucher; job is `ready_to_import` with no collection failures. The commit stays a user action (Run in the Import Centre) by design.
 - Note on empty collections: an upload with zero objects is only accepted when the bridge passes `?entity=` (it does). Without the hint, detection cannot tell an empty voucher month from an unknown collection and answers `UNSUPPORTED_ENTITY` (422). That is the intended guard for unrecognised XML; no code change.
@@ -342,13 +342,13 @@ Owner asked for the reference shell: âŒ˜K search, Quick start, a horizontally
   `pnpm-lock.yaml` updated).
 - Landed R3 on r3-onboarding in two commits, tree clean:
   - 520b690 style: prettier format codebase — 115 files, no semantic changes.
-  - 06d6201 feat(onboarding): complete R3 onboarding v2 wizard and Tally import path — 58 files (onboarding wizard, Tally bridge + file import, GSTIN Luhn Mod-36 validation, @indisoftpro/identicon, draft persistence, Import Centre, 16 tests, icons barrel, code-block/highlighter primitives; fixes account-menu unused `setQuery`).
+  - 06d6201 feat(onboarding): complete R3 onboarding v2 wizard and Tally import path — 58 files (onboarding wizard, Tally bridge + file import, GSTIN Luhn Mod-36 validation, @coridawn/identicon, draft persistence, Import Centre, 16 tests, icons barrel, code-block/highlighter primitives; fixes account-menu unused `setQuery`).
 - Gate results (this session): `pnpm exec prettier --check .` all files pass;
   `pnpm typecheck` 11/11 (kernel, ui, app, accounts); `pnpm lint` all packages
   pass with `NODE_OPTIONS=--max-old-space-size=4096`;
-  `pnpm --filter @indisoftpro/kernel test` 38 passed / 1 skipped (dump replay
+  `pnpm --filter @coridawn/kernel test` 38 passed / 1 skipped (dump replay
   skips without TALLY_DUMP_DIR — pre-existing, documented);
-  `pnpm --filter @indisoftpro/accounts run test` 16 passed.
+  `pnpm --filter @coridawn/accounts run test` 16 passed.
 - Branch `p5-masters` created from `r3-onboarding` for the P5 masters phase; no
   P5 code written yet.
 - Read: AGENTS.md, docs/STATE.md. docs/AUDIT.md and docs/PARITY.md do not exist

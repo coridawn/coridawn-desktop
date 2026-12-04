@@ -94,7 +94,7 @@ test.describe("Sidebar Fix Pass — B1–B8 Resolution & State Parity Matrix", (
       name: "Fix Proof Owner",
     });
     await createCompany(page.context().request, {
-      legalName: "Indisoft Proof Co",
+      legalName: "Coridawn Proof Co",
       state: "06",
     });
     await addCookiesForBothOrigins(page);

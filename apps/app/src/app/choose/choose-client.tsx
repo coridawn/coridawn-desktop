@@ -2,23 +2,23 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { identiconDataUri } from "@indisoftpro/identicon";
-import { broadcastLogout } from "@indisoftpro/auth/client";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { identiconDataUri } from "@coridawn/identicon";
+import { broadcastLogout } from "@coridawn/auth/client";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   Avatar,
   AvatarFallback,
   AvatarImage,
-} from "@indisoftpro/ui/components/ui/avatar";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/ui/avatar";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@indisoftpro/ui/components/ui/card";
-import { Input } from "@indisoftpro/ui/components/ui/input";
+} from "@coridawn/ui/components/ui/card";
+import { Input } from "@coridawn/ui/components/ui/input";
 import {
   ArrowRightIcon,
   LockIcon,
@@ -26,8 +26,8 @@ import {
   PlusCircleIcon,
   SearchIcon,
   WalletIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
 import { formatCompanySubtitle } from "@/components/shell/popovers/company-switcher-popover";
 import { unregisterCaptureServiceWorkersAndCaches } from "@/components/pwa-register";
 

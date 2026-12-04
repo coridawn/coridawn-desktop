@@ -1,4 +1,4 @@
-import type { StockItemRow } from "@indisoftpro/services/stock";
+import type { StockItemRow } from "@coridawn/services/stock";
 
 export type StockItemLike = Pick<
   StockItemRow,

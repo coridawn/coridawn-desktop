@@ -1,14 +1,14 @@
 "use client";
 
 import * as React from "react";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Tooltip,
   TooltipTrigger,
   TooltipPopup,
-} from "@indisoftpro/ui/components/ui/tooltip";
-import { MinusIcon, PlusIcon } from "@indisoftpro/ui/components/ui/icons";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/tooltip";
+import { MinusIcon, PlusIcon } from "@coridawn/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
 
 interface ZoomPillProps {
   scale: number;

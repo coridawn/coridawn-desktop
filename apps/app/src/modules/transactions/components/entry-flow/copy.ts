@@ -1,9 +1,9 @@
 /**
- * Plain-language microcopy dictionary for Indisoftpro Invoice & Voucher Studio.
+ * Plain-language microcopy dictionary for Coridawn Invoice & Voucher Studio.
  * Enforces Indian business terminology (INR, Lakhs/Crores, GST, MSME)
  * and accessible accounting translations.
  */
-import type { EntryFlow } from "@indisoftpro/services/transactions/flows";
+import type { EntryFlow } from "@coridawn/services/transactions/flows";
 
 export interface FlowCopyConfig {
   defaultTitle: string;

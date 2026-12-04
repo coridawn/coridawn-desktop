@@ -1,21 +1,21 @@
 "use client";
 
 import * as React from "react";
-import { cn } from "@indisoftpro/ui/lib/utils";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
+import { cn } from "@coridawn/ui/lib/utils";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
 import {
   Popover,
   PopoverPopup,
   PopoverTrigger,
-} from "@indisoftpro/ui/components/ui/popover";
+} from "@coridawn/ui/components/ui/popover";
 import {
   Menu,
   MenuItem,
   MenuPopup,
   MenuTrigger,
-} from "@indisoftpro/ui/components/ui/menu";
+} from "@coridawn/ui/components/ui/menu";
 import {
   SearchIcon,
   DownloadIcon,
@@ -27,17 +27,17 @@ import {
   XIcon,
   ArrowUpIcon,
   ArrowDownIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import {
   Filters,
   type FilterFieldDef,
   type ActiveFilter,
-} from "@indisoftpro/ui/components/ui/filters";
+} from "@coridawn/ui/components/ui/filters";
 import {
   parseSearchQuery,
   tokenToActiveFilter,
   type SortSpec,
-} from "@indisoftpro/ui/lib/table-query";
+} from "@coridawn/ui/lib/table-query";
 
 export interface ToolbarColumnOption {
   id: string;

@@ -1,7 +1,7 @@
 import Decimal from "decimal.js";
 import { z } from "zod";
-import { findHsnEntry, type ReportScope } from "@indisoftpro/contracts";
-import { createMaskingVault, maskText } from "@indisoftpro/ai";
+import { findHsnEntry, type ReportScope } from "@coridawn/contracts";
+import { createMaskingVault, maskText } from "@coridawn/ai";
 import { createAiConfigStore, indiaCalendarDate } from "../ai/config";
 
 export const extractedProductLabelSchema = z.object({

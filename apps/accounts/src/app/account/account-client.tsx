@@ -5,27 +5,27 @@ import Image from "next/image";
 import {
   broadcastLogout,
   createWebAuthnPasskeyCredential,
-} from "@indisoftpro/auth/client";
+} from "@coridawn/auth/client";
 import {
   Alert,
   AlertAction,
   AlertDescription,
   AlertTitle,
-} from "@indisoftpro/ui/components/ui/alert";
+} from "@coridawn/ui/components/ui/alert";
 import {
   Avatar,
   AvatarFallback,
   AvatarImage,
-} from "@indisoftpro/ui/components/ui/avatar";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/ui/avatar";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Card,
   CardAction,
   CardContent,
   CardHeader,
   CardTitle,
-} from "@indisoftpro/ui/components/ui/card";
+} from "@coridawn/ui/components/ui/card";
 import {
   Dialog,
   DialogDescription,
@@ -33,24 +33,24 @@ import {
   DialogHeader,
   DialogPopup,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/ui/components/ui/dialog";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@indisoftpro/ui/components/ui/popover";
+} from "@coridawn/ui/components/ui/popover";
 import {
   Select,
   SelectItem,
   SelectPopup,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { Separator } from "@indisoftpro/ui/components/ui/separator";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
-import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
+} from "@coridawn/ui/components/ui/select";
+import { Separator } from "@coridawn/ui/components/ui/separator";
+import { Switch } from "@coridawn/ui/components/ui/switch";
+import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
 import {
   ArrowLeftIcon,
   CheckCircleIcon,
@@ -68,7 +68,7 @@ import {
   TrashIcon,
   UsersIcon,
   WalletIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import { AuthSessionSyncGuard } from "@/components/auth-session-sync-guard";
 
 export interface AccountSecuritySnapshot {
@@ -399,7 +399,7 @@ export function AccountSecurityClient({
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "indisoftpro-account-export.json";
+      a.download = "coridawn-account-export.json";
       a.click();
       URL.revokeObjectURL(url);
       setStatusMessage("Account personal data exported.");

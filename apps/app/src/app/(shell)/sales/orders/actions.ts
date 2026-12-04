@@ -1,8 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { systemClock } from "@indisoftpro/contracts";
-import { resolvePeriod } from "@indisoftpro/services";
+import { systemClock } from "@coridawn/contracts";
+import { resolvePeriod } from "@coridawn/services";
 import {
   actOnSalesOrderApproval,
   cancelSalesOrder,
@@ -14,8 +14,8 @@ import {
   receiveAdvanceForSalesOrder,
   submitSalesOrder,
   type SalesLineInput,
-} from "@indisoftpro/services/sales-order";
-import { type Permission } from "@indisoftpro/services/security";
+} from "@coridawn/services/sales-order";
+import { type Permission } from "@coridawn/services/security";
 import { reportScope } from "@/lib/tenant-context";
 import { writeGate } from "@/lib/tenant-gate";
 

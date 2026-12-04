@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { getActiveSessionFromHeaders } from "@indisoftpro/auth";
-import { ACCOUNTS_URL } from "@indisoftpro/config/urls";
-import { getInvitationByToken } from "@indisoftpro/services";
+import { getActiveSessionFromHeaders } from "@coridawn/auth";
+import { ACCOUNTS_URL } from "@coridawn/config/urls";
+import { getInvitationByToken } from "@coridawn/services";
 import { InviteAcceptClient } from "./invite-client";
 
 export const dynamic = "force-dynamic";

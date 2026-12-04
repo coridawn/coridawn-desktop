@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { cn } from "@indisoftpro/ui/lib/utils";
+import { cn } from "@coridawn/ui/lib/utils";
 import { V3_TOKENS, type VoucherStatus } from "../tokens";
 
 interface StatusPillProps {

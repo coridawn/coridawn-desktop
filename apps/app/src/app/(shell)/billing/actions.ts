@@ -17,8 +17,8 @@ import {
   type PaymentMethodType,
   type PlatformGstInvoice,
   type SubscriptionRecord,
-} from "@indisoftpro/services";
-import type { PlanId } from "@indisoftpro/config/plans";
+} from "@coridawn/services";
+import type { PlanId } from "@coridawn/config/plans";
 
 const billingService = createBillingService();
 

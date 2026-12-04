@@ -1,5 +1,5 @@
 {
-  "name": "@indisoftpro/identicon",
+  "name": "@coridawn/identicon",
   "version": "0.0.0",
   "private": true,
   "license": "UNLICENSED",
@@ -14,7 +14,7 @@
     "test": "vitest run"
   },
   "devDependencies": {
-    "@indisoftpro/config": "workspace:*",
+    "@coridawn/config": "workspace:*",
     "@types/node": "^24.0.0",
     "eslint": "10.13.0",
     "typescript": "6.0.3",

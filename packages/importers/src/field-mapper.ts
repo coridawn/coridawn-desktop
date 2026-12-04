@@ -1,6 +1,6 @@
 import Decimal from "decimal.js";
-import { normaliseHeader } from "@indisoftpro/services";
-import { normalizeImportUnitRoleLabel } from "@indisoftpro/services/stock";
+import { normaliseHeader } from "@coridawn/services";
+import { normalizeImportUnitRoleLabel } from "@coridawn/services/stock";
 import { sanitizeImportedCell } from "./index";
 
 export type MappableEntityType =

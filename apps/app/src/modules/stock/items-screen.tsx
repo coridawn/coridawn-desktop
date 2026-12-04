@@ -17,9 +17,9 @@ import {
   type RowSelectionState,
   type SortingState,
 } from "@tanstack/react-table";
-import type { IsoDate } from "@indisoftpro/contracts";
-import type { ItemInput, StockItemRow } from "@indisoftpro/services/stock";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import type { IsoDate } from "@coridawn/contracts";
+import type { ItemInput, StockItemRow } from "@coridawn/services/stock";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Dialog,
   DialogDescription,
@@ -27,52 +27,52 @@ import {
   DialogHeader,
   DialogPopup,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
+} from "@coridawn/ui/components/ui/dialog";
 import {
   DownloadIcon,
   PlusIcon,
   PackageIcon,
   TrashIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
-import { Money } from "@indisoftpro/ui/components/ui/money";
+} from "@coridawn/ui/components/ui/icons";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
+import { Money } from "@coridawn/ui/components/ui/money";
 import {
   Select,
   SelectItem,
   SelectPopup,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
+} from "@coridawn/ui/components/ui/select";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { DashboardDrawer } from "@/components/shell/dashboard-drawer";
-import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
+import { DateField } from "@coridawn/ui/components/patterns/date-field";
 import {
   DataGrid,
   DataGridContainer,
   dataGridFeatures,
   type DataGridFeatures,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+} from "@coridawn/ui/components/reui/data-grid/data-grid";
 import {
   DataGridTable,
   DataGridTableFootRow,
   DataGridTableFootRowCell,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
-import { DataGridPagination } from "@indisoftpro/ui/components/reui/data-grid/data-grid-pagination";
-import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
-import { DataToolbar } from "@indisoftpro/ui/components/patterns/data-toolbar";
+} from "@coridawn/ui/components/reui/data-grid/data-grid-table";
+import { DataGridPagination } from "@coridawn/ui/components/reui/data-grid/data-grid-pagination";
+import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
+import { DataToolbar } from "@coridawn/ui/components/patterns/data-toolbar";
 import {
   SavedViewTabs,
   type SavedViewTabItem,
-} from "@indisoftpro/ui/components/patterns/saved-view-tabs";
+} from "@coridawn/ui/components/patterns/saved-view-tabs";
 import {
   filterRowsByQuery,
   serializeFormulaSafeCsv,
   type ActiveFilter,
   type FilterFieldDef,
   type SortSpec,
-} from "@indisoftpro/ui/lib/table-query";
-import { EmptyState } from "@indisoftpro/ui/components/patterns/states";
+} from "@coridawn/ui/lib/table-query";
+import { EmptyState } from "@coridawn/ui/components/patterns/states";
 import { HsnSacCombobox } from "@/components/patterns/hsn-sac-combobox";
 import { CpcAnalysisDefaultsSection } from "@/components/patterns/cpc-defaults-fields";
 import { UniversalImportDialog } from "@/components/import/universal-import-dialog";
@@ -95,7 +95,7 @@ import {
   type MastersBundle,
 } from "@/app/(shell)/items/actions";
 import { downloadCatalogWorkbookAction } from "@/app/(shell)/import/actions";
-import { toastManager } from "@indisoftpro/ui/components/ui/toast";
+import { toastManager } from "@coridawn/ui/components/ui/toast";
 import { isServiceItem, isLowStock, isOutOfStock } from "./item-predicates";
 import {
   ColumnManager,

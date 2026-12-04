@@ -1,5 +1,5 @@
 {
-  "extends": "@indisoftpro/config/tsconfig/nextjs.json",
+  "extends": "@coridawn/config/tsconfig/nextjs.json",
   "compilerOptions": {
     "paths": {
       "@/*": ["./src/*"]

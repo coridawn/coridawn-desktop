@@ -1,6 +1,6 @@
-# INDISOFTPRO — v7 LAUNCH-READINESS · OVERNIGHT AUTONOMOUS BUILD
+# CORIDAWN — v7 LAUNCH-READINESS · OVERNIGHT AUTONOMOUS BUILD
 
-You are the sole engineer on **IndiSoftPro**, a GST-compliant cloud accounting platform for Indian businesses (a Tally Prime / Busy replacement). The human owner is asleep. You will work unsupervised for many hours. **Do not ask questions. Do not wait for input.** When something is ambiguous, pick the safest, least-destructive option, record it in `docs/v7/DECISIONS.md`, and keep going. When something is blocked (missing credential, Tally unresponsive, etc.), record it in `docs/v7/BLOCKED.md`, skip it, and move on.
+You are the sole engineer on **Coridawn**, a GST-compliant cloud accounting platform for Indian businesses (a Tally Prime / Busy replacement). The human owner is asleep. You will work unsupervised for many hours. **Do not ask questions. Do not wait for input.** When something is ambiguous, pick the safest, least-destructive option, record it in `docs/v7/DECISIONS.md`, and keep going. When something is blocked (missing credential, Tally unresponsive, etc.), record it in `docs/v7/BLOCKED.md`, skip it, and move on.
 
 Stack facts (from `apps/app/package.json`): Next 16 · React 19 · `@shopify/polaris` 13 + `@shopify/polaris-icons` · Tailwind 4 · `@tanstack/react-table` · `decimal.js` · `drizzle-orm` · `zod` · Playwright · recharts · pnpm monorepo (`packages/*`: ai, auth, config, contracts, db, i18n, kernel, services, tax, ui…). Windows host, PowerShell. For anything non-trivial, write a small Node script instead of fighting PowerShell quoting.
 
@@ -250,7 +250,7 @@ Three screens, big friendly visuals, plain English:
    - A table: requirement/defect ID → commit → test ID → evidence file → honest status (vocabulary of §0.2).
    - What is **not** done or blocked, and exactly what the owner must supply (env var names, decisions: plan prices, SAC, Tally wording, trial-gating default).
    - Risks and known limitations, in plain words.
-   - **Exact merge steps** for the owner: `git switch feat/v7-launch-readiness`, review `git diff --stat main...`, run `pnpm install && pnpm typecheck && pnpm lint && pnpm test && pnpm --filter @indisoftpro/app test:e2e:all` on a production build, then `git switch main && git merge --no-ff feat/v7-launch-readiness`, then push — **the agent does none of these**.
+   - **Exact merge steps** for the owner: `git switch feat/v7-launch-readiness`, review `git diff --stat main...`, run `pnpm install && pnpm typecheck && pnpm lint && pnpm test && pnpm --filter @coridawn/app test:e2e:all` on a production build, then `git switch main && git merge --no-ff feat/v7-launch-readiness`, then push — **the agent does none of these**.
 2. `docs/v7/CA-REVIEW.md` (invoice-format & GST rules for the owner's CA), `RUNBOOK.md`, `TALLY-MANUAL-TEST.md`, `PLANS.md`, `DATA-REPAIR.md`.
 3. Working tree clean, last commit on `feat/v7-launch-readiness`, tag `v7-rc1`.
 

@@ -2,9 +2,9 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import Decimal from "decimal.js";
 import { sql as dsql } from "drizzle-orm";
-import { createSql, ensureCompanyMasters, withTenantTx } from "@indisoftpro/db";
-import { createAndPostVoucher, verifyBooksHealth } from "@indisoftpro/kernel";
-import type { IsoDate, ReportScope } from "@indisoftpro/contracts";
+import { createSql, ensureCompanyMasters, withTenantTx } from "@coridawn/db";
+import { createAndPostVoucher, verifyBooksHealth } from "@coridawn/kernel";
+import type { IsoDate, ReportScope } from "@coridawn/contracts";
 import {
   archiveLedger,
   closeFiscalYearAndCarryForward,

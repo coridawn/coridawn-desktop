@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Empty,
   EmptyContent,
@@ -7,8 +7,8 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "@indisoftpro/ui/components/ui/empty";
-import { PlusIcon } from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/empty";
+import { PlusIcon } from "@coridawn/ui/components/ui/icons";
 
 export function EmptyScene({
   icon: Icon,

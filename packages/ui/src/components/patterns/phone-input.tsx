@@ -6,9 +6,9 @@ import {
   InputGroupAddon,
   InputGroupInput,
   InputGroupText,
-} from "@indisoftpro/ui/components/ui/input-group";
-import type { ControlSize, ControlVariant } from "@indisoftpro/ui/lib/control-styles";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/input-group";
+import type { ControlSize, ControlVariant } from "@coridawn/ui/lib/control-styles";
+import { cn } from "@coridawn/ui/lib/utils";
 
 export interface PhoneInputProps {
   id?: string;

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
-import { createSql, schema, withTenantTx } from "@indisoftpro/db";
+import { createSql, schema, withTenantTx } from "@coridawn/db";
 import { readGate } from "@/lib/tenant-gate";
 
 export const dynamic = "force-dynamic";

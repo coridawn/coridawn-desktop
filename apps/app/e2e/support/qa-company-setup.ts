@@ -1,4 +1,4 @@
-import { createDb, ensureCompanyMasters, schema } from "@indisoftpro/db";
+import { createDb, ensureCompanyMasters, schema } from "@coridawn/db";
 import { eq } from "drizzle-orm";
 import type { BrowserContext } from "@playwright/test";
 import { createCompany, signInAs } from "./qa-session";

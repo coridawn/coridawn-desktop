@@ -1,5 +1,5 @@
 {
-  "name": "@indisoftpro/validation",
+  "name": "@coridawn/validation",
   "version": "0.0.0",
   "private": true,
   "license": "UNLICENSED",
@@ -15,13 +15,13 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@indisoftpro/contracts": "workspace:*",
-    "@indisoftpro/tax": "workspace:*",
+    "@coridawn/contracts": "workspace:*",
+    "@coridawn/tax": "workspace:*",
     "decimal.js": "10.6.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@indisoftpro/config": "workspace:*",
+    "@coridawn/config": "workspace:*",
     "@types/node": "^24.0.0",
     "eslint": "10.13.0",
     "typescript": "6.0.3",

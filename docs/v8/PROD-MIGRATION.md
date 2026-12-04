@@ -1,4 +1,4 @@
-# Indisoftpro v8 — Production Migration & Rollout Guide
+# Coridawn v8 — Production Migration & Rollout Guide
 
 - **Branch**: `feat/v8-final-completion`
 - **Target Baseline**: `pre-v8-checkpoint` (`0fad4501`)

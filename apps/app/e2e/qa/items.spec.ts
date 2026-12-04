@@ -3,14 +3,14 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { sql } from "drizzle-orm";
 import { expect, test } from "@playwright/test";
-import { createSql, withTenantTx, withUserTx } from "@indisoftpro/db";
-import { runImport, stageTallyXml } from "@indisoftpro/kernel";
-import { createTransactionService } from "@indisoftpro/services/transactions";
+import { createSql, withTenantTx, withUserTx } from "@coridawn/db";
+import { runImport, stageTallyXml } from "@coridawn/kernel";
+import { createTransactionService } from "@coridawn/services/transactions";
 import {
   createStockMasters,
   createStockValuation,
   transferStock,
-} from "@indisoftpro/services/stock";
+} from "@coridawn/services/stock";
 import {
   appBaseUrl,
   assertQaDatabase,

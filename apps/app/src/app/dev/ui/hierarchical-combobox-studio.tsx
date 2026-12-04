@@ -1,27 +1,27 @@
 "use client";
 
 import * as React from "react";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Field,
   FieldDescription,
   FieldError,
   FieldLabel,
-} from "@indisoftpro/ui/components/ui/field";
+} from "@coridawn/ui/components/ui/field";
 import {
   Frame,
   FrameDescription,
   FrameHeader,
   FramePanel,
   FrameTitle,
-} from "@indisoftpro/ui/components/ui/frame";
+} from "@coridawn/ui/components/ui/frame";
 import {
   HierarchicalCombobox,
   type HierarchicalLeafContext,
   type HierarchicalLeafLayout,
   type HierarchicalOption,
-} from "@indisoftpro/ui/components/ui/hierarchical-combobox";
+} from "@coridawn/ui/components/ui/hierarchical-combobox";
 import {
   BuildingIcon,
   FileTextIcon,
@@ -29,8 +29,8 @@ import {
   RefreshCwIcon,
   SlidersIcon,
   TagIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Input } from "@indisoftpro/ui/components/ui/input";
+} from "@coridawn/ui/components/ui/icons";
+import { Input } from "@coridawn/ui/components/ui/input";
 import {
   Select,
   SelectItem,
@@ -39,10 +39,10 @@ import {
   SelectValue,
   type SelectDotTone,
   type SelectIconMode,
-} from "@indisoftpro/ui/components/ui/select";
-import { Separator } from "@indisoftpro/ui/components/ui/separator";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
-import type { ControlSize, ControlVariant } from "@indisoftpro/ui/lib/control-styles";
+} from "@coridawn/ui/components/ui/select";
+import { Separator } from "@coridawn/ui/components/ui/separator";
+import { Switch } from "@coridawn/ui/components/ui/switch";
+import type { ControlSize, ControlVariant } from "@coridawn/ui/lib/control-styles";
 import { STOCK_GROUP_TREE } from "./sections/workbench-data";
 
 type DatasetKey = "categories" | "coa" | "stock" | "empty";
@@ -404,7 +404,7 @@ export function HierarchicalComboboxStudio() {
               </div>
               <FrameDescription>
                 Live testbed for{" "}
-                <code className="text-xs">@indisoftpro/ui/components/ui/hierarchical-combobox</code>{" "}
+                <code className="text-xs">@coridawn/ui/components/ui/hierarchical-combobox</code>{" "}
                 — Shopify-style drill-down navigation, flat leaf-only mode (&ldquo;Chair in Furniture&rdquo;), search, and trigger variants.
               </FrameDescription>
             </div>

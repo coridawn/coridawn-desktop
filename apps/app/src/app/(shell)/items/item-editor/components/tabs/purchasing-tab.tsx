@@ -1,23 +1,23 @@
 "use client";
 
 import React, { useState } from "react";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
-} from "@indisoftpro/ui/components/patterns";
-import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/ui/components/patterns";
+import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Select,
   SelectItem,
   SelectPopup,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
+} from "@coridawn/ui/components/ui/select";
 import {
   Table,
   TableBody,
@@ -25,10 +25,10 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@indisoftpro/ui/components/ui/table";
-import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
-import { PlusIcon, TrashIcon } from "@indisoftpro/ui/components/ui/icons";
-import { validateDefaultTransactionUnits } from "@indisoftpro/contracts";
+} from "@coridawn/ui/components/ui/table";
+import { Textarea } from "@coridawn/ui/components/ui/textarea";
+import { PlusIcon, TrashIcon } from "@coridawn/ui/components/ui/icons";
+import { validateDefaultTransactionUnits } from "@coridawn/contracts";
 import { useItemEditor } from "../../context/item-context";
 
 export function PurchasingTab() {

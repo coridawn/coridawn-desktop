@@ -4,7 +4,7 @@ import {
   recordAuditLogInTx,
   schema,
   withTenantTx,
-} from "@indisoftpro/db";
+} from "@coridawn/db";
 import { assertAuthorized } from "../security/rbac";
 import {
   buildBatchValidationContextInTx,

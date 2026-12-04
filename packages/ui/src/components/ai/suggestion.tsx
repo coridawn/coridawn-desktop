@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { cn } from "@indisoftpro/ui/lib/utils";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { cn } from "@coridawn/ui/lib/utils";
+import { Button } from "@coridawn/ui/components/ui/button";
 
 export interface SuggestionsProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;

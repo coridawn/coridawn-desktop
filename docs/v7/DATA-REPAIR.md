@@ -1,4 +1,4 @@
-# IndiSoftPro v7 Data Repair Log
+# Coridawn v7 Data Repair Log
 
 Additive, idempotent repairs run against local DEV (`indisoftpro_test`) and QA (`hisab_qa`) databases via `scripts/repair-v7-data.ts`.
 

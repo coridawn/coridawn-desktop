@@ -3,8 +3,8 @@
 import { useCallback, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTable, type ColumnDef } from "@tanstack/react-table";
-import { formatDate } from "@indisoftpro/i18n";
-import type { TaxRateRecord } from "@indisoftpro/services/gst";
+import { formatDate } from "@coridawn/i18n";
+import type { TaxRateRecord } from "@coridawn/services/gst";
 import {
   AlertDialog,
   AlertDialogDescription,
@@ -12,18 +12,18 @@ import {
   AlertDialogHeader,
   AlertDialogPopup,
   AlertDialogTitle,
-} from "@indisoftpro/ui/components/ui/alert-dialog";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+} from "@coridawn/ui/components/ui/alert-dialog";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   DataGrid,
   DataGridContainer,
   dataGridFeatures,
   type DataGridFeatures,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
-import { DataGridTable } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
-import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { DateField } from "@indisoftpro/ui/components/ui/date-field";
+} from "@coridawn/ui/components/reui/data-grid/data-grid";
+import { DataGridTable } from "@coridawn/ui/components/reui/data-grid/data-grid-table";
+import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { DateField } from "@coridawn/ui/components/ui/date-field";
 import {
   Dialog,
   DialogDescription,
@@ -31,17 +31,17 @@ import {
   DialogHeader,
   DialogPopup,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
+} from "@coridawn/ui/components/ui/dialog";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
+import { Switch } from "@coridawn/ui/components/ui/switch";
 import {
   AlertTriangleIcon,
   CheckCircle2Icon,
   EditIcon,
   PlusIcon,
   TrashIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import {
   addTaxRateAction,
   deleteTaxRateAction,

@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { BuildingIcon } from "@indisoftpro/ui/components/ui/icons";
-import { Money } from "@indisoftpro/ui/components/ui/money";
+import { BuildingIcon } from "@coridawn/ui/components/ui/icons";
+import { Money } from "@coridawn/ui/components/ui/money";
 import { EmptyScene } from "@/components/patterns/empty-scene";
 import { InfoBanner } from "@/components/patterns/info-banner";
 import { TenantBlocked } from "@/components/patterns/tenant-blocked";
 import { SceneHeader } from "@/components/shell/scene-header";
-import { portfolioOverview } from "@indisoftpro/services/ai";
+import { portfolioOverview } from "@coridawn/services/ai";
 import { resolveUser } from "@/lib/tenant-context";
 import { thisFy } from "@/lib/tenant-gate";
 import { CompanyCard } from "@/modules/ai/company-card";

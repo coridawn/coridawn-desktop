@@ -9,16 +9,16 @@ import {
   type SortingState,
   type Updater,
 } from "@tanstack/react-table";
-import { formatDate } from "@indisoftpro/i18n";
-import { resolveInheritedGroupDefaults } from "@indisoftpro/contracts";
+import { formatDate } from "@coridawn/i18n";
+import { resolveInheritedGroupDefaults } from "@coridawn/contracts";
 import type {
   BatchExpiryRow,
   GodownRow,
   StockCategoryRow,
   StockGroupRow,
   UnitRow,
-} from "@indisoftpro/services/stock";
-import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
+} from "@coridawn/services/stock";
+import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
 import {
   AlertDialog,
   AlertDialogDescription,
@@ -26,15 +26,15 @@ import {
   AlertDialogHeader,
   AlertDialogPopup,
   AlertDialogTitle,
-} from "@indisoftpro/ui/components/ui/alert-dialog";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/ui/alert-dialog";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Dialog,
   DialogHeader,
   DialogPopup,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
+} from "@coridawn/ui/components/ui/dialog";
 import {
   EditIcon,
   ListTreeIcon,
@@ -42,24 +42,24 @@ import {
   TableIcon,
   TrashIcon,
   WarehouseIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Money } from "@indisoftpro/ui/components/ui/money";
-import { Quantity } from "@indisoftpro/ui/components/ui/quantity";
+} from "@coridawn/ui/components/ui/icons";
+import { Money } from "@coridawn/ui/components/ui/money";
+import { Quantity } from "@coridawn/ui/components/ui/quantity";
 import {
   DataToolbar,
   type ToolbarSortableColumn,
-} from "@indisoftpro/ui/components/patterns/data-toolbar";
-import { SavedViewTabs } from "@indisoftpro/ui/components/patterns/saved-view-tabs";
-import { EmptyState } from "@indisoftpro/ui/components/patterns/states";
+} from "@coridawn/ui/components/patterns/data-toolbar";
+import { SavedViewTabs } from "@coridawn/ui/components/patterns/saved-view-tabs";
+import { EmptyState } from "@coridawn/ui/components/patterns/states";
 import {
   DataGrid,
   DataGridContainer,
   dataGridFeatures,
   type DataGridFeatures,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
-import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
-import { DataGridPagination } from "@indisoftpro/ui/components/reui/data-grid/data-grid-pagination";
-import { DataGridTable } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
+} from "@coridawn/ui/components/reui/data-grid/data-grid";
+import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
+import { DataGridPagination } from "@coridawn/ui/components/reui/data-grid/data-grid-pagination";
+import { DataGridTable } from "@coridawn/ui/components/reui/data-grid/data-grid-table";
 import { SceneHeader } from "@/components/shell/scene-header";
 import {
   deleteGodownAction,
@@ -89,7 +89,7 @@ import {
   filterRowsByQuery,
   type FilterFieldDef,
   type SortSpec,
-} from "@indisoftpro/ui/lib/table-query";
+} from "@coridawn/ui/lib/table-query";
 import {
   fromSortingState,
   resolveTableUpdater,

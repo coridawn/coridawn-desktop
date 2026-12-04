@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { createSql, schema, withTenantTx } from "@indisoftpro/db";
+import { createSql, schema, withTenantTx } from "@coridawn/db";
 import { assertAuthorized } from "../security/rbac";
 import {
   formatCrockfordPairCode,

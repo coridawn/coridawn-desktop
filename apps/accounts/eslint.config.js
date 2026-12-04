@@ -1,2 +1,2 @@
-import { next } from "@indisoftpro/config/eslint";
+import { next } from "@coridawn/config/eslint";
 export default next;

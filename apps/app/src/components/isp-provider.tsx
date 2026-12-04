@@ -5,7 +5,7 @@ import {
   IspProvider as BaseIspProvider,
   type IspDensity,
   type IspProviderProps,
-} from "@indisoftpro/ui/components/patterns";
+} from "@coridawn/ui/components/patterns";
 
 export function IspProvider({ children, ...props }: IspProviderProps) {
   const [hydratedDensity, setHydratedDensity] = React.useState<

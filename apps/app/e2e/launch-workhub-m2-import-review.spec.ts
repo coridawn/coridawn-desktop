@@ -3,8 +3,8 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { expect, test } from "@playwright/test";
-import { createSql, schema, withTenantTx } from "@indisoftpro/db";
-import { createStockMasters } from "@indisoftpro/services/stock";
+import { createSql, schema, withTenantTx } from "@coridawn/db";
+import { createStockMasters } from "@coridawn/services/stock";
 import {
   appBaseUrl,
   assertQaDatabase,

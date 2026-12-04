@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isBillingFlagEnabled } from "@indisoftpro/config/plans";
+import { isBillingFlagEnabled } from "@coridawn/config/plans";
 import { reportCatalogue } from "../lib/report-catalogue";
 
 export const NAV_ICON_NAMES = [

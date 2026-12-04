@@ -1,14 +1,14 @@
 "use client";
 
 import * as React from "react";
-import { Card } from "@indisoftpro/ui/components/ui/card";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Card } from "@coridawn/ui/components/ui/card";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   ArrowRightIcon,
   ExternalLinkIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
 
 export interface NavigationActionCardProps {
   title: string;

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { reportScope, resolveTenant } from "@/lib/tenant-context";
 import { isTrustedAppOrigin } from "@/lib/request-security";
-import { revokeCaptureSession } from "@indisoftpro/services/capture";
+import { revokeCaptureSession } from "@coridawn/services/capture";
 
 export const dynamic = "force-dynamic";
 

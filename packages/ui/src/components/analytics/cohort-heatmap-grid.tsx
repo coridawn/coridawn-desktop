@@ -8,8 +8,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@indisoftpro/ui/components/ui/table";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/table";
+import { cn } from "@coridawn/ui/lib/utils";
 
 export interface CohortRow {
   cohortLabel: string;

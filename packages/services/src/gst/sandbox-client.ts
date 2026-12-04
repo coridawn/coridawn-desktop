@@ -46,7 +46,7 @@ async function readPersistentSandboxToken(
   cacheKey: string,
 ): Promise<{ token: string; expiresAt: number } | null> {
   try {
-    const { createSql } = await import("@indisoftpro/db");
+    const { createSql } = await import("@coridawn/db");
     const pg = createSql();
     const rows = await pg<
       Array<{ access_token: string; expires_at: string }>
@@ -73,7 +73,7 @@ async function writePersistentSandboxToken(
   expiresAtMs: number,
 ): Promise<void> {
   try {
-    const { createSql } = await import("@indisoftpro/db");
+    const { createSql } = await import("@coridawn/db");
     const pg = createSql();
     const expiresIso = new Date(expiresAtMs).toISOString();
     await pg`

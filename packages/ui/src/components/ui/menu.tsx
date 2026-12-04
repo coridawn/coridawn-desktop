@@ -4,10 +4,10 @@ import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import {
   buttonVariants,
   type ButtonProps,
-} from "@indisoftpro/ui/components/ui/button";
-import { ChevronRightIcon } from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/button";
+import { ChevronRightIcon } from "@coridawn/ui/components/ui/icons";
 import type * as React from "react";
-import { cn } from "@indisoftpro/ui/lib/utils";
+import { cn } from "@coridawn/ui/lib/utils";
 
 export const MenuCreateHandle: typeof MenuPrimitive.createHandle =
   MenuPrimitive.createHandle;

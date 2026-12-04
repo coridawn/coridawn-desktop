@@ -2,13 +2,13 @@ import { randomUUID } from "node:crypto";
 import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { Period, ReportScope } from "@indisoftpro/contracts";
+import type { Period, ReportScope } from "@coridawn/contracts";
 import {
   ACCOUNT_GROUPS_SEED,
   createSql,
   seedCompanyMasters,
   withTenantTx,
-} from "@indisoftpro/db";
+} from "@coridawn/db";
 import { createReportQueries } from "../report-queries";
 import { ENTRY_FLOWS, type EntryFlow } from "../transactions/flows";
 import {

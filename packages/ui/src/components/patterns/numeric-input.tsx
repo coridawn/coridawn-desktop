@@ -2,15 +2,15 @@
 
 import * as React from "react";
 import { Decimal } from "decimal.js";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
   InputGroupText,
-} from "@indisoftpro/ui/components/ui/input-group";
-import type { ControlSize, ControlVariant } from "@indisoftpro/ui/lib/control-styles";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/input-group";
+import type { ControlSize, ControlVariant } from "@coridawn/ui/lib/control-styles";
+import { cn } from "@coridawn/ui/lib/utils";
 
 export interface NumericInputProps {
   id?: string;

@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
-import type { ReportScope } from "@indisoftpro/contracts";
-import { createDb, createSql, withTenantTx } from "@indisoftpro/db";
+import type { ReportScope } from "@coridawn/contracts";
+import { createDb, createSql, withTenantTx } from "@coridawn/db";
 import { getDuplicatePolicy, normalizeByMode } from "./duplicate-policy";
 import {
   normalizeCompactKey,

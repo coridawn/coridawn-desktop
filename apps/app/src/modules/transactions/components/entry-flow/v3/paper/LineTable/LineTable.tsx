@@ -2,13 +2,13 @@
 
 import * as React from "react";
 import Decimal from "decimal.js";
-import { formatNumber } from "@indisoftpro/i18n";
+import { formatNumber } from "@coridawn/i18n";
 import type {
   FlowId,
   FlowLine,
-} from "@indisoftpro/services/transactions/flows";
+} from "@coridawn/services/transactions/flows";
 import type { StockItemOption } from "@/app/(shell)/vouchers/actions";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Table,
   TableBody,
@@ -16,7 +16,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@indisoftpro/ui/components/ui/table";
+} from "@coridawn/ui/components/ui/table";
 import {
   CopyIcon,
   FileTextIcon,
@@ -24,8 +24,8 @@ import {
   SparklesIcon,
   TrashIcon,
   XIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
 import {
   DocumentDashedAddButton,
   InlineCombobox,
@@ -45,7 +45,7 @@ import {
 import {
   suggestHsnMatches,
   type HsnDirectoryEntry,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 import { HsnSacCombobox } from "@/components/patterns/hsn-sac-combobox";
 import {
   AllocationEditorPopover,
@@ -56,13 +56,13 @@ import {
   getStockItemOptionState,
   getStockItemSelection,
 } from "./stock-item-options";
-import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { getMessages, isLocale } from "@indisoftpro/i18n";
+import { DateField } from "@coridawn/ui/components/patterns/date-field";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { getMessages, isLocale } from "@coridawn/i18n";
 import {
   isExpiryBeforeMfg,
   suggestExpiryFromMfg,
-} from "@indisoftpro/services/stock/batch-utils";
+} from "@coridawn/services/stock/batch-utils";
 import {
   GodownPicker,
   type GodownOption,

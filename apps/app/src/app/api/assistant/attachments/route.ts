@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { neutralizeUntrustedText } from "@indisoftpro/ai";
+import { neutralizeUntrustedText } from "@coridawn/ai";
 import {
   extractSpreadsheetRows,
   saveAiAttachment,
-} from "@indisoftpro/services/ai";
+} from "@coridawn/services/ai";
 import { scopeFor } from "@/lib/ai-context";
 import { resolveTenant } from "@/lib/tenant-context";
 

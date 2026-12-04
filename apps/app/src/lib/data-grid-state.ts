@@ -5,8 +5,8 @@ import type {
   SortingState,
   Updater,
 } from "@tanstack/react-table";
-import type { SortSpec } from "@indisoftpro/ui/lib/table-query";
-import type { DataGridFeatures } from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+import type { SortSpec } from "@coridawn/ui/lib/table-query";
+import type { DataGridFeatures } from "@coridawn/ui/components/reui/data-grid/data-grid";
 
 export function resolveTableUpdater<T>(updater: Updater<T>, previous: T): T {
   return typeof updater === "function"

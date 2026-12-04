@@ -8,24 +8,24 @@ import type {
   Gstr2bReconciliationResult,
   Msme43BhSummary,
   MsmePayableRow,
-} from "@indisoftpro/services/gst";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+} from "@coridawn/services/gst";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   DataGrid,
   DataGridContainer,
   dataGridFeatures,
   type DataGridFeatures,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
-import { DataGridTable } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
-import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
-import { EmptyState } from "@indisoftpro/ui/components/patterns/states";
+} from "@coridawn/ui/components/reui/data-grid/data-grid";
+import { DataGridTable } from "@coridawn/ui/components/reui/data-grid/data-grid-table";
+import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
+import { EmptyState } from "@coridawn/ui/components/patterns/states";
 import {
   Alert,
   AlertDescription,
   AlertTitle,
-} from "@indisoftpro/ui/components/ui/alert";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { FramePanel } from "@indisoftpro/ui/components/ui/frame";
+} from "@coridawn/ui/components/ui/alert";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { FramePanel } from "@coridawn/ui/components/ui/frame";
 import {
   CalendarIcon,
   CheckCircle2Icon,
@@ -34,13 +34,13 @@ import {
   RefreshCwIcon,
   TriangleAlertIcon,
   UploadIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
-import { Money } from "@indisoftpro/ui/components/ui/money";
-import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
+} from "@coridawn/ui/components/ui/icons";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
+import { Money } from "@coridawn/ui/components/ui/money";
+import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
 import { RecordDataGrid } from "@/components/patterns/record-data-grid";
-import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
+import { Textarea } from "@coridawn/ui/components/ui/textarea";
 import {
   getComplianceCalendarAction,
   reconcileGstr2bAction,
@@ -50,7 +50,7 @@ import {
 import type {
   GstrComplianceVerification,
   VendorComplianceBatchResult,
-} from "@indisoftpro/services/gst";
+} from "@coridawn/services/gst";
 
 interface PreviousRun {
   id: string;

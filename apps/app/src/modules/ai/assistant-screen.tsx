@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import type { UIMessage } from "ai";
-import type { AnswerEnvelope } from "@indisoftpro/ai";
+import type { AnswerEnvelope } from "@coridawn/ai";
 import { IndiWorkspace } from "@/components/assistant/indi-workspace";
 import type { IndiMessageMetadata } from "@/components/assistant/indi-message-parts";
 import type { ToolTrace } from "./answer-card";

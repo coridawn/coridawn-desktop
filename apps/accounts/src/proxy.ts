@@ -1,4 +1,4 @@
-import { isAllowedHost } from "@indisoftpro/config/urls";
+import { isAllowedHost } from "@coridawn/config/urls";
 import { NextRequest, NextResponse } from "next/server";
 
 function withAccountsSecurityHeaders(response: NextResponse): NextResponse {

@@ -6,37 +6,37 @@ import { useTable, type ColumnDef } from "@tanstack/react-table";
 import type {
   PurchaseOrderSummary,
   PoStatus,
-} from "@indisoftpro/services/procurement";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { DateText } from "@indisoftpro/ui/components/ui/date-text";
-import { Money } from "@indisoftpro/ui/components/ui/money";
-import { Quantity } from "@indisoftpro/ui/components/ui/quantity";
+} from "@coridawn/services/procurement";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { DateText } from "@coridawn/ui/components/ui/date-text";
+import { Money } from "@coridawn/ui/components/ui/money";
+import { Quantity } from "@coridawn/ui/components/ui/quantity";
 import {
   DataGrid,
   DataGridContainer,
   dataGridFeatures,
   type DataGridFeatures,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
-import { DataGridTable } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
-import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
-import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
-import { DataGridPagination } from "@indisoftpro/ui/components/reui/data-grid/data-grid-pagination";
-import { DataToolbar } from "@indisoftpro/ui/components/patterns/data-toolbar";
+} from "@coridawn/ui/components/reui/data-grid/data-grid";
+import { DataGridTable } from "@coridawn/ui/components/reui/data-grid/data-grid-table";
+import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
+import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
+import { DataGridPagination } from "@coridawn/ui/components/reui/data-grid/data-grid-pagination";
+import { DataToolbar } from "@coridawn/ui/components/patterns/data-toolbar";
 import {
   SavedViewTabs,
   type SavedViewTabItem,
-} from "@indisoftpro/ui/components/patterns/saved-view-tabs";
-import { EmptyState } from "@indisoftpro/ui/components/patterns/states";
-import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
-import { FileTextIcon, PlusIcon } from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/patterns/saved-view-tabs";
+import { EmptyState } from "@coridawn/ui/components/patterns/states";
+import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
+import { FileTextIcon, PlusIcon } from "@coridawn/ui/components/ui/icons";
 import {
   filterRowsByQuery,
   serializeFormulaSafeCsv,
   type ActiveFilter,
   type FilterFieldDef,
   type SortSpec,
-} from "@indisoftpro/ui/lib/table-query";
+} from "@coridawn/ui/lib/table-query";
 import {
   compareDecimalValues,
   fromSortingState,

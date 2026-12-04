@@ -1,5 +1,5 @@
 // Bans raw hex colours and raw <button>/<input>/<table> outside packages/ui.
-// Product code must use Tailwind tokens and @indisoftpro/ui components.
+// Product code must use Tailwind tokens and @coridawn/ui components.
 const HEX =
   /(^|[^&\w])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![0-9a-zA-Z_-])/;
 const RAW_TAGS = new Set(["button", "input", "table"]);
@@ -35,9 +35,9 @@ const rule = {
     schema: [],
     messages: {
       noHex:
-        "Raw hex colour '{{color}}'. Use a design token from @indisoftpro/ui instead.",
+        "Raw hex colour '{{color}}'. Use a design token from @coridawn/ui instead.",
       noRawElement:
-        "Raw <{{tag}}> outside packages/ui. Use the @indisoftpro/ui component instead.",
+        "Raw <{{tag}}> outside packages/ui. Use the @coridawn/ui component instead.",
       noRawPalette:
         "Raw palette utility '{{utility}}' in the voucher-entry flow. Use a semantic token from globals.css.",
     },

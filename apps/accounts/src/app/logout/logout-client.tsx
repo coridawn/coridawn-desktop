@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { broadcastLogout } from "@indisoftpro/auth/client";
+import { broadcastLogout } from "@coridawn/auth/client";
 
 export function LogoutClient() {
   useEffect(() => {

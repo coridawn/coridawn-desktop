@@ -5,7 +5,7 @@ import Decimal from "decimal.js";
 import {
   extractPrimaryItemToken,
   recordAdaptationSignalBackground,
-} from "@indisoftpro/services/ai";
+} from "@coridawn/services/ai";
 import {
   createStockMasters,
   createStockValuation,
@@ -22,14 +22,14 @@ import {
   type UnitRow,
   type HsnContextHints,
   type HsnSuggestion,
-} from "@indisoftpro/services/stock";
-import type { GodownType } from "@indisoftpro/contracts";
+} from "@coridawn/services/stock";
+import type { GodownType } from "@coridawn/contracts";
 import {
   listGrns,
   listPurchaseOrders,
-} from "@indisoftpro/services/procurement";
-import type { StockLevel } from "@indisoftpro/contracts";
-import type { BatchExpiryRow, GodownOpeningBalanceRow, ItemMovementRow } from "@indisoftpro/services/stock";
+} from "@coridawn/services/procurement";
+import type { StockLevel } from "@coridawn/contracts";
+import type { BatchExpiryRow, GodownOpeningBalanceRow, ItemMovementRow } from "@coridawn/services/stock";
 import {
   attempt,
   readGate,

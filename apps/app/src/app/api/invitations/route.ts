@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
-import { emitAuthEmail, renderInvitationEmail } from "@indisoftpro/auth";
-import { APP_URL } from "@indisoftpro/config/urls";
+import { emitAuthEmail, renderInvitationEmail } from "@coridawn/auth";
+import { APP_URL } from "@coridawn/config/urls";
 import {
   createCompanyInvitation,
   createInvitationSchema,
   listCompanyInvitations,
   revokeCompanyInvitation,
-} from "@indisoftpro/services";
-import { authorize } from "@indisoftpro/services/security";
+} from "@coridawn/services";
+import { authorize } from "@coridawn/services/security";
 import { isTrustedAppOrigin } from "@/lib/request-security";
 import { resolveTenant } from "@/lib/tenant-context";
 

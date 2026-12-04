@@ -2,8 +2,8 @@ import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import { sql } from "drizzle-orm";
 import { expect, test } from "@playwright/test";
-import { createSql, withTenantTx, withUserTx } from "@indisoftpro/db";
-import { stageTallyXml } from "@indisoftpro/kernel";
+import { createSql, withTenantTx, withUserTx } from "@coridawn/db";
+import { stageTallyXml } from "@coridawn/kernel";
 import {
   EXPECTED,
   SAMPLE_COLLECTIONS,

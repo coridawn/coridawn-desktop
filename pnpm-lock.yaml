@@ -208,7 +208,7 @@ importers:
 
   .:
     devDependencies:
-      '@indisoftpro/config':
+      '@coridawn/config':
         specifier: workspace:*
         version: link:packages/config
       decimal.js:
@@ -241,31 +241,31 @@ importers:
 
   apps/accounts:
     dependencies:
-      '@indisoftpro/auth':
+      '@coridawn/auth':
         specifier: workspace:*
         version: link:../../packages/auth
-      '@indisoftpro/config':
+      '@coridawn/config':
         specifier: workspace:*
         version: link:../../packages/config
-      '@indisoftpro/db':
+      '@coridawn/db':
         specifier: workspace:*
         version: link:../../packages/db
-      '@indisoftpro/i18n':
+      '@coridawn/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
-      '@indisoftpro/identicon':
+      '@coridawn/identicon':
         specifier: workspace:*
         version: link:../../packages/identicon
-      '@indisoftpro/kernel':
+      '@coridawn/kernel':
         specifier: workspace:*
         version: link:../../packages/kernel
-      '@indisoftpro/services':
+      '@coridawn/services':
         specifier: workspace:*
         version: link:../../packages/services
-      '@indisoftpro/tax':
+      '@coridawn/tax':
         specifier: workspace:*
         version: link:../../packages/tax
-      '@indisoftpro/ui':
+      '@coridawn/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       drizzle-orm:
@@ -329,6 +329,45 @@ importers:
       '@cashfreepayments/cashfree-js':
         specifier: ^1.0.7
         version: 1.0.7
+      '@coridawn/ai':
+        specifier: workspace:*
+        version: link:../../packages/ai
+      '@coridawn/auth':
+        specifier: workspace:*
+        version: link:../../packages/auth
+      '@coridawn/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      '@coridawn/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@coridawn/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@coridawn/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@coridawn/identicon':
+        specifier: workspace:*
+        version: link:../../packages/identicon
+      '@coridawn/importers':
+        specifier: workspace:*
+        version: link:../../packages/importers
+      '@coridawn/kernel':
+        specifier: workspace:*
+        version: link:../../packages/kernel
+      '@coridawn/services':
+        specifier: workspace:*
+        version: link:../../packages/services
+      '@coridawn/tax':
+        specifier: workspace:*
+        version: link:../../packages/tax
+      '@coridawn/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      '@coridawn/validation':
+        specifier: workspace:*
+        version: link:../../packages/validation
       '@dnd-kit/core':
         specifier: ^6.3.1
         version: 6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -338,45 +377,6 @@ importers:
       '@dnd-kit/utilities':
         specifier: ^3.2.2
         version: 3.2.2(react@19.3.1)
-      '@indisoftpro/ai':
-        specifier: workspace:*
-        version: link:../../packages/ai
-      '@indisoftpro/auth':
-        specifier: workspace:*
-        version: link:../../packages/auth
-      '@indisoftpro/config':
-        specifier: workspace:*
-        version: link:../../packages/config
-      '@indisoftpro/contracts':
-        specifier: workspace:*
-        version: link:../../packages/contracts
-      '@indisoftpro/db':
-        specifier: workspace:*
-        version: link:../../packages/db
-      '@indisoftpro/i18n':
-        specifier: workspace:*
-        version: link:../../packages/i18n
-      '@indisoftpro/identicon':
-        specifier: workspace:*
-        version: link:../../packages/identicon
-      '@indisoftpro/importers':
-        specifier: workspace:*
-        version: link:../../packages/importers
-      '@indisoftpro/kernel':
-        specifier: workspace:*
-        version: link:../../packages/kernel
-      '@indisoftpro/services':
-        specifier: workspace:*
-        version: link:../../packages/services
-      '@indisoftpro/tax':
-        specifier: workspace:*
-        version: link:../../packages/tax
-      '@indisoftpro/ui':
-        specifier: workspace:*
-        version: link:../../packages/ui
-      '@indisoftpro/validation':
-        specifier: workspace:*
-        version: link:../../packages/validation
       '@tanstack/react-table':
         specifier: ^9.3.1
         version: 9.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -474,7 +474,7 @@ importers:
       '@ai-sdk/openai-compatible':
         specifier: ^3.0.92
         version: 3.0.92(zod@4.6.7)
-      '@indisoftpro/config':
+      '@coridawn/config':
         specifier: workspace:*
         version: link:../config
       ai:
@@ -502,10 +502,10 @@ importers:
       '@better-auth/drizzle-adapter':
         specifier: ^1.7.12
         version: 1.7.12(@better-auth/core@1.7.12(@better-auth/utils@0.5.0)(@better-fetch/fetch@1.3.2)(better-call@1.4.4(zod@4.6.7))(jose@6.2.13)(kysely@0.29.7)(nanostores@1.5.5))(@better-auth/utils@0.5.0)(drizzle-orm@0.45.4(gel@2.2.1)(kysely@0.29.7)(postgres@3.4.9))
-      '@indisoftpro/config':
+      '@coridawn/config':
         specifier: workspace:*
         version: link:../config
-      '@indisoftpro/db':
+      '@coridawn/db':
         specifier: workspace:*
         version: link:../db
       better-auth:
@@ -577,7 +577,7 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
-      '@indisoftpro/config':
+      '@coridawn/config':
         specifier: workspace:*
         version: link:../config
       '@types/node':
@@ -602,7 +602,7 @@ importers:
         specifier: 3.4.9
         version: 3.4.9
     devDependencies:
-      '@indisoftpro/config':
+      '@coridawn/config':
         specifier: workspace:*
         version: link:../config
       '@types/node':
@@ -627,7 +627,7 @@ importers:
         specifier: 10.6.0
         version: 10.6.0
     devDependencies:
-      '@indisoftpro/config':
+      '@coridawn/config':
         specifier: workspace:*
         version: link:../config
       '@types/node':
@@ -645,7 +645,7 @@ importers:
 
   packages/identicon:
     devDependencies:
-      '@indisoftpro/config':
+      '@coridawn/config':
         specifier: workspace:*
         version: link:../config
       '@types/node':
@@ -663,13 +663,13 @@ importers:
 
   packages/importers:
     dependencies:
-      '@indisoftpro/kernel':
+      '@coridawn/kernel':
         specifier: workspace:*
         version: link:../kernel
-      '@indisoftpro/services':
+      '@coridawn/services':
         specifier: workspace:*
         version: link:../services
-      '@indisoftpro/tax':
+      '@coridawn/tax':
         specifier: workspace:*
         version: link:../tax
       decimal.js:
@@ -682,7 +682,7 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
-      '@indisoftpro/config':
+      '@coridawn/config':
         specifier: workspace:*
         version: link:../config
       '@types/node':
@@ -700,10 +700,10 @@ importers:
 
   packages/kernel:
     dependencies:
-      '@indisoftpro/db':
+      '@coridawn/db':
         specifier: workspace:*
         version: link:../db
-      '@indisoftpro/tax':
+      '@coridawn/tax':
         specifier: workspace:*
         version: link:../tax
       decimal.js:
@@ -716,7 +716,7 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
-      '@indisoftpro/config':
+      '@coridawn/config':
         specifier: workspace:*
         version: link:../config
       '@types/node':
@@ -734,25 +734,25 @@ importers:
 
   packages/services:
     dependencies:
-      '@indisoftpro/ai':
+      '@coridawn/ai':
         specifier: workspace:*
         version: link:../ai
-      '@indisoftpro/config':
+      '@coridawn/config':
         specifier: workspace:*
         version: link:../config
-      '@indisoftpro/contracts':
+      '@coridawn/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@indisoftpro/db':
+      '@coridawn/db':
         specifier: workspace:*
         version: link:../db
-      '@indisoftpro/kernel':
+      '@coridawn/kernel':
         specifier: workspace:*
         version: link:../kernel
-      '@indisoftpro/tax':
+      '@coridawn/tax':
         specifier: workspace:*
         version: link:../tax
-      '@indisoftpro/validation':
+      '@coridawn/validation':
         specifier: workspace:*
         version: link:../validation
       ai:
@@ -804,14 +804,14 @@ importers:
 
   packages/tax:
     dependencies:
-      '@indisoftpro/contracts':
+      '@coridawn/contracts':
         specifier: workspace:*
         version: link:../contracts
       decimal.js:
         specifier: 10.6.0
         version: 10.6.0
     devDependencies:
-      '@indisoftpro/config':
+      '@coridawn/config':
         specifier: workspace:*
         version: link:../config
       '@types/node':
@@ -829,7 +829,7 @@ importers:
 
   packages/testing:
     dependencies:
-      '@indisoftpro/contracts':
+      '@coridawn/contracts':
         specifier: workspace:*
         version: link:../contracts
       decimal.js:
@@ -839,7 +839,7 @@ importers:
         specifier: ^4.10.2
         version: 4.10.2
     devDependencies:
-      '@indisoftpro/config':
+      '@coridawn/config':
         specifier: workspace:*
         version: link:../config
       '@types/node':
@@ -866,6 +866,9 @@ importers:
       '@base-ui/react':
         specifier: 1.9.0
         version: 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.0)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@coridawn/i18n':
+        specifier: workspace:*
+        version: link:../i18n
       '@daypicker/react':
         specifier: ^10.0.2
         version: 10.0.2(@types/react@19.3.0)(react@19.3.1)
@@ -887,9 +890,6 @@ importers:
       '@hugeicons/react':
         specifier: 1.1.10
         version: 1.1.10(react@19.3.1)
-      '@indisoftpro/i18n':
-        specifier: workspace:*
-        version: link:../i18n
       '@phosphor-icons/react':
         specifier: ^2.1.10
         version: 2.1.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -954,7 +954,7 @@ importers:
         specifier: ^1.1.6
         version: 1.1.6(react@19.3.1)
     devDependencies:
-      '@indisoftpro/config':
+      '@coridawn/config':
         specifier: workspace:*
         version: link:../config
       '@tailwindcss/postcss':
@@ -987,10 +987,10 @@ importers:
 
   packages/validation:
     dependencies:
-      '@indisoftpro/contracts':
+      '@coridawn/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@indisoftpro/tax':
+      '@coridawn/tax':
         specifier: workspace:*
         version: link:../tax
       decimal.js:
@@ -1000,7 +1000,7 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
-      '@indisoftpro/config':
+      '@coridawn/config':
         specifier: workspace:*
         version: link:../config
       '@types/node':

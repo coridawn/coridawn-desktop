@@ -4,24 +4,24 @@ import * as React from "react";
 import {
   authClient,
   getWebAuthnPasskeyAssertion,
-} from "@indisoftpro/auth/client";
-import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/auth/client";
+import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@indisoftpro/ui/components/ui/card";
-import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/ui/components/ui/card";
+import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   OTPField,
   OTPFieldInput,
-} from "@indisoftpro/ui/components/ui/otp-field";
-import { Separator } from "@indisoftpro/ui/components/ui/separator";
+} from "@coridawn/ui/components/ui/otp-field";
+import { Separator } from "@coridawn/ui/components/ui/separator";
 import {
   ArrowRightIcon,
   UserRoundKeyIcon,
@@ -29,7 +29,7 @@ import {
   MailIcon,
   PhoneIcon,
   GoogleIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 
 type Step = "email" | "code" | "password" | "signup";
 type PendingAction =

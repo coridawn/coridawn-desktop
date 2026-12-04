@@ -7,9 +7,9 @@ import {
   Alert,
   AlertDescription,
   AlertTitle,
-} from "@indisoftpro/ui/components/ui/alert";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/ui/alert";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Card,
   CardDescription,
@@ -17,33 +17,33 @@ import {
   CardHeader,
   CardPanel,
   CardTitle,
-} from "@indisoftpro/ui/components/patterns";
-import { FileUpload } from "@indisoftpro/ui/components/ui/file-upload";
-import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
+} from "@coridawn/ui/components/patterns";
+import { FileUpload } from "@coridawn/ui/components/ui/file-upload";
+import { DateField } from "@coridawn/ui/components/patterns/date-field";
 import { useIfscAutofill } from "@/hooks/use-ifsc-autofill";
 import { usePincodeAutofill } from "@/hooks/use-pincode-autofill";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { Separator } from "@indisoftpro/ui/components/ui/separator";
-import { Stepper } from "@indisoftpro/ui/components/ui/stepper";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
+} from "@coridawn/ui/components/ui/select";
+import { Separator } from "@coridawn/ui/components/ui/separator";
+import { Stepper } from "@coridawn/ui/components/ui/stepper";
+import { Switch } from "@coridawn/ui/components/ui/switch";
 import {
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
-} from "@indisoftpro/ui/components/ui/tabs";
+} from "@coridawn/ui/components/ui/tabs";
 import {
   Timeline,
   type TimelineEntry,
-} from "@indisoftpro/ui/components/ui/timeline";
+} from "@coridawn/ui/components/ui/timeline";
 import {
   AlertTriangleIcon,
   ArrowLeftIcon,
@@ -55,18 +55,18 @@ import {
   UploadIcon,
   WarehouseIcon,
   ZapIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import { IndianStateCombobox } from "@/components/patterns/indian-state-combobox";
 import {
   derivePanFromGstin,
   GST_STATE_MAP,
   validateGstin,
-} from "@indisoftpro/tax";
+} from "@coridawn/tax";
 import {
   BUSINESS_CONSTITUTIONS,
   checkPanConstitutionWarning,
   type BusinessConstitution,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 import { GstinField } from "@/components/patterns/gstin-field";
 
 type OnboardingMode = "choose" | "fresh" | "erp";
@@ -782,7 +782,7 @@ export function DualPathOnboardingWizard({
                   <Badge variant="info-light">Recommended · 60 sec</Badge>
                 </div>
                 <CardTitle className="mt-2">
-                  Start Fresh with IndisoftPro
+                  Start Fresh with Coridawn
                 </CardTitle>
                 <CardDescription>
                   Guided setup for Indian businesses with GSTIN validation,

@@ -1,4 +1,4 @@
-# Indisoftpro v12 Extended: production-grade prompt pack (R0–P19 + mandatory UX foundation)
+# Coridawn v12 Extended: production-grade prompt pack (R0–P19 + mandatory UX foundation)
 
 Updated 29 Oct 2026. This is an expanded v12 revision of the existing pack. P0 to P4 stay as previously defined; R0 re-verifies them before anything new is built. The existing R0–R3 and P5 prompts are preserved below; the former P6–P16 section is replaced by a mandatory pre-P6 UI/UX foundation and expanded P6–P19 product phases.
 
@@ -15,10 +15,10 @@ Evidence from the repo files and screenshots, not opinion:
 3. **No secret-free way to test sign-in**, so e2e was skipped. Fix: email OTP into a local Mailpit inbox, no Google or Resend keys needed in tests.
 4. **The app is static because the data is mock.** P1 deliberately used `src/lib/mock.ts`; nothing after it removed that. "Hello Asha" and the "Business overview" dashboard are hard-coded.
 5. **Onboarding is a form, not a flow.** Native `alert()` for errors ("Onboarding failed. Please try again."), free-text State field, browser-native mm/dd/yyyy date input, native `<select>`, no import path, no logo, and the Next dev overlay shows "2 Issues".
-6. **User and company are not separated.** The switcher shows only a company ("indisoftpro"); there is no account section, no company list, no role, no plan limit. Redirects were hand-built strings, so creating a second company lands in the wrong place.
+6. **User and company are not separated.** The switcher shows only a company ("coridawn"); there is no account section, no company list, no role, no plan limit. Redirects were hand-built strings, so creating a second company lands in the wrong place.
 7. **STATE.md is unreliable**: duplicated sections, says P4 is "Next" while you report P4 finished.
 
-This extended v12 preserves the remediation, identity, icon, onboarding, and master-data foundations, then adds a mandatory pre-P6 UI/UX platform programme and expands the product phases across accounting, selling, buying, stock, manufacturing, reports, Indian compliance, banking, parties/documents, AI, automation, plans, migration, and production readiness. It maps every item from the supplied ERPNext sidebar screenshots into a simpler Indisoftpro navigation plan without cloning ERPNext’s dense menu.
+This extended v12 preserves the remediation, identity, icon, onboarding, and master-data foundations, then adds a mandatory pre-P6 UI/UX platform programme and expands the product phases across accounting, selling, buying, stock, manufacturing, reports, Indian compliance, banking, parties/documents, AI, automation, plans, migration, and production readiness. It maps every item from the supplied ERPNext sidebar screenshots into a simpler Coridawn navigation plan without cloning ERPNext’s dense menu.
 
 ---
 
@@ -44,7 +44,7 @@ Therefore: stroke icons = HugeIcons free. Filled/duotone icons = **Phosphor** (`
 ## 2. Master header v12 (paste at the top of every session; replaces v11 section 5)
 
 ```text
-You are the sole engineer and accounting-rules researcher for Indisoftpro, an AI-first accounting app for Indian small businesses (a Tally Prime / Busy / Vyapar alternative with better UX). Work autonomously: plan, build, test, fix, commit. Ask me only when blocked by a missing secret or an ambiguous statutory rule.
+You are the sole engineer and accounting-rules researcher for Coridawn, an AI-first accounting app for Indian small businesses (a Tally Prime / Busy / Vyapar alternative with better UX). Work autonomously: plan, build, test, fix, commit. Ask me only when blocked by a missing secret or an ambiguous statutory rule.
 First read AGENTS.md, docs/STATE.md, docs/AUDIT.md and docs/PARITY.md. At the end of every session update docs/STATE.md.
 
 STACK: pnpm Turborepo; apps/accounts and apps/app (separate hosts); Next.js App Router, TypeScript strict, Tailwind v4; Base UI via the coss registry restyled with our tokens (docs/posthog-ui-spec.md); Drizzle + postgres.js; Postgres with RLS (app role without BYPASSRLS, FORCE RLS); Better Auth; QStash; Resend; Vercel AI SDK behind AiProvider; Cashfree Subscriptions; Go Tally bridge. Icons: HugeIcons only through packages/ui/icons.
@@ -175,9 +175,9 @@ Run this pack in the following order. Do not skip ahead just because a later scr
 
 ### Product-navigation intent from the supplied sidebar references
 
-Use the screenshots as a **feature inventory, not a mandate to copy ERPNext's crowded navigation**. Preserve the important capabilities but expose them through plain-language, task-oriented workspaces and progressive disclosure. Maintain `docs/product-navigation-map.md` with columns: reference area/item; Indisoftpro label; user problem solved; route; phase; permission; visibility rule; parity status; verification evidence.
+Use the screenshots as a **feature inventory, not a mandate to copy ERPNext's crowded navigation**. Preserve the important capabilities but expose them through plain-language, task-oriented workspaces and progressive disclosure. Maintain `docs/product-navigation-map.md` with columns: reference area/item; Coridawn label; user problem solved; route; phase; permission; visibility rule; parity status; verification evidence.
 
-| ERPNext reference category           | Indisoftpro workspace / user-facing naming direction            | Required coverage                                                                                                                                                                                             |
+| ERPNext reference category           | Coridawn workspace / user-facing naming direction            | Required coverage                                                                                                                                                                                             |
 | ------------------------------------ | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Selling                              | **Sales**                                                       | Customers, quotations, sales orders, delivery notes, sales invoices, returns/credit notes, pricing, POS, sales reports and sales setup.                                                                       |
 | Buying                               | **Purchases**                                                   | Suppliers, material requests, requests for quotation, supplier quotations and comparison, purchase orders, receipts, purchase invoices, returns/debit notes, purchase analytics and buying setup.             |
@@ -186,7 +186,7 @@ Use the screenshots as a **feature inventory, not a mandate to copy ERPNext's cr
 | Manufacturing                        | **Production**                                                  | BOMs, routing/operations, production plan, material requirements planning, work orders, job cards, subcontracting, WIP/finished goods and production reports.                                                 |
 | Accounts → Reports                   | **Reports**                                                     | Searchable report catalogue; saved reports; drill-down from KPI to source record; export and scheduled delivery.                                                                                              |
 | Setup / Settings                     | **Settings**                                                    | Company and accounting policies, defaults, numbering, permissions, integrations and module-specific configuration, grouped by user task instead of one giant settings list.                                   |
-| Supplied Indisoftpro home screenshot | **Home / Activity / Starred / Notifications / Search / Ask AI** | Real activity feed, contextual next steps, pinned reports, quick-create actions, universal search, notifications, command palette and assistive AI.                                                           |
+| Supplied Coridawn home screenshot | **Home / Activity / Starred / Notifications / Search / Ask AI** | Real activity feed, contextual next steps, pinned reports, quick-create actions, universal search, notifications, command palette and assistive AI.                                                           |
 
 Navigation rules:
 
@@ -207,9 +207,9 @@ Navigation rules:
 ### Prompt UX0 — UI inventory, experience architecture and usability contract
 
 ```text
-Act as principal product designer, frontend architect and accessibility engineer for Indisoftpro. Before coding, inspect AGENTS.md, docs/posthog-ui-spec.md, the existing token files, packages/ui, the installed shadcn/Base UI/coss setup, actual routes, existing screenshots/stories and repo test conventions. Read current official docs for the installed versions of Tailwind CSS, the table/form primitives and accessibility libraries; record URLs and pinned versions in docs/NOTES.md. Do not blindly replace the current component stack or install a competing framework.
+Act as principal product designer, frontend architect and accessibility engineer for Coridawn. Before coding, inspect AGENTS.md, docs/posthog-ui-spec.md, the existing token files, packages/ui, the installed shadcn/Base UI/coss setup, actual routes, existing screenshots/stories and repo test conventions. Read current official docs for the installed versions of Tailwind CSS, the table/form primitives and accessibility libraries; record URLs and pinned versions in docs/NOTES.md. Do not blindly replace the current component stack or install a competing framework.
 1. Audit the existing UI. Produce docs/ui/component-inventory.md and docs/ui/ux-gaps.md with each component/route, current implementation, reusable candidate, accessibility issue, state coverage, duplication, and action: reuse/refactor/replace/defer. Separate verified findings from assumptions.
-2. Review the supplied reference screenshots: ERPNext Selling, Accounts, Buying, Stock and Manufacturing menus plus the current Indisoftpro Home. Extract all visible feature names into docs/product-navigation-map.md. Map each to a simpler Indisoftpro label, user intent, phase, permissions, and planned discovery location. Preserve capability coverage without cloning ERPNext's long menus.
+2. Review the supplied reference screenshots: ERPNext Selling, Accounts, Buying, Stock and Manufacturing menus plus the current Coridawn Home. Extract all visible feature names into docs/product-navigation-map.md. Map each to a simpler Coridawn label, user intent, phase, permissions, and planned discovery location. Preserve capability coverage without cloning ERPNext's long menus.
 3. Define the main product shell: compact app rail; workspace switcher; collapsible secondary navigation; global search/command palette; breadcrumbs; page title and contextual action region; recent/starred destinations; notification centre; company context; account/company switcher; responsive collapse. Ensure the selected company and financial year are persistently visible where they matter, and cannot be changed through untrusted client state alone.
 4. Define interaction contracts for page headers, dense tables, filters, view switcher, create/edit forms, dialogs/drawers, destructive confirmation, toast/inline feedback, empty/loading/error/forbidden/offline states, pagination/virtualization, bulk action bars, audit history, attachments, and help text.
 5. Establish product rules: fast paths for common tasks; progressive disclosure for advanced accounting fields; no hiding of important controls just to look minimal; no dead controls; defaults must be visible and editable; no modal for every navigation; no success state before the server confirms; no native alert/confirm/prompt; no unexplained technical jargon in end-user copy.
@@ -671,7 +671,7 @@ Harden the importer started in R3 into a supportable migration system. Real Tall
 
 2. STAGING, MAPPING AND REVIEW
 - Import centre with a durable job state machine, row/entity counts, throughput, pause/resume/cancel where safe, retryable chunks, heartbeat, last processed cursor, validation errors and warnings. Persist stable source hashes and external IDs. Imports are company-scoped and never use a global unscoped matching key.
-- Map source companies/masters/ledger groups/ledgers/stock items/units/warehouses/tax codes/voucher types/numbers/accounts/bill references into Indisoftpro. Show unresolved mappings, duplicate candidates and opening balances. Keep source values for audit; do not guess mappings or silently discard fields.
+- Map source companies/masters/ledger groups/ledgers/stock items/units/warehouses/tax codes/voucher types/numbers/accounts/bill references into Coridawn. Show unresolved mappings, duplicate candidates and opening balances. Keep source values for audit; do not guess mappings or silently discard fields.
 - User can review/approve mapping batch, download errors, correct CSV and retry without resetting successful chunks. Data stays in staging until validated. Idempotent commit; replaying the same file must not create duplicate company, master, voucher, attachment or stock movement.
 
 3. ACCOUNTING-SAFE COMMIT
@@ -727,7 +727,7 @@ Gate: no critical/high unmitigated security or data-integrity defect; all requir
 
 ## 7. `docs/PARITY.md` and navigation coverage
 
-Create and maintain `docs/PARITY.md` with columns: `Capability | ERPNext reference | Tally Prime | Busy | Vyapar | Indisoftpro status | Evidence | Known difference | Next phase`. Do not mark a feature Done based on the presence of a route or button. Status must be `not started`, `in progress`, `implemented`, or `verified`; only `verified` means the workflow and its control totals passed.
+Create and maintain `docs/PARITY.md` with columns: `Capability | ERPNext reference | Tally Prime | Busy | Vyapar | Coridawn status | Evidence | Known difference | Next phase`. Do not mark a feature Done based on the presence of a route or button. Status must be `not started`, `in progress`, `implemented`, or `verified`; only `verified` means the workflow and its control totals passed.
 
 Seed capability groups from the supplied screenshots and product scope:
 

@@ -3,9 +3,9 @@
 import { sql } from "drizzle-orm";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { auth } from "@indisoftpro/auth";
-import { setActiveCompany } from "@indisoftpro/auth/session";
-import { createSql, withTenantTx } from "@indisoftpro/db";
+import { auth } from "@coridawn/auth";
+import { setActiveCompany } from "@coridawn/auth/session";
+import { createSql, withTenantTx } from "@coridawn/db";
 
 const dbSql = createSql();
 

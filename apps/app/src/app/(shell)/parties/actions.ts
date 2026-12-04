@@ -1,7 +1,7 @@
 "use server";
 
-import type { IsoDate } from "@indisoftpro/contracts";
-import { recordAdaptationSignalBackground } from "@indisoftpro/services/ai";
+import type { IsoDate } from "@coridawn/contracts";
+import { recordAdaptationSignalBackground } from "@coridawn/services/ai";
 import {
   createPartyService,
   validateGstin,
@@ -12,7 +12,7 @@ import {
   type PartyRow,
   type PartySide,
   type ReminderDraft,
-} from "@indisoftpro/services/parties";
+} from "@coridawn/services/parties";
 import {
   lookupBankIfsc,
   lookupGstin,
@@ -26,7 +26,7 @@ import {
   type IfscLookupResult,
   type PanVerificationResult,
   type UdyamVerificationResult,
-} from "@indisoftpro/services/gst";
+} from "@coridawn/services/gst";
 import {
   attempt,
   readGate,

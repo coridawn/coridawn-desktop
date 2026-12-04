@@ -1,5 +1,5 @@
 {
-  "name": "@indisoftpro/i18n",
+  "name": "@coridawn/i18n",
   "version": "0.0.0",
   "private": true,
   "license": "UNLICENSED",
@@ -17,7 +17,7 @@
     "decimal.js": "10.6.0"
   },
   "devDependencies": {
-    "@indisoftpro/config": "workspace:*",
+    "@coridawn/config": "workspace:*",
     "@types/node": "^24.0.0",
     "eslint": "10.13.0",
     "typescript": "6.0.3",

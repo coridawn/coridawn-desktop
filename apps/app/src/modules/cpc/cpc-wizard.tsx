@@ -6,23 +6,23 @@ import { useRouter } from "next/navigation";
 import type {
   SetupTemplateId,
   SetupTemplateNode,
-} from "@indisoftpro/services/cpc";
-import type { AccountGroupRow } from "@indisoftpro/services/accounts";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Card } from "@indisoftpro/ui/components/ui/card";
-import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
-import { Stepper, type StepItem } from "@indisoftpro/ui/components/ui/stepper";
+} from "@coridawn/services/cpc";
+import type { AccountGroupRow } from "@coridawn/services/accounts";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Card } from "@coridawn/ui/components/ui/card";
+import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
+import { Stepper, type StepItem } from "@coridawn/ui/components/ui/stepper";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { toastManager } from "@indisoftpro/ui/components/ui/toast";
-import { PlusIcon, TrashIcon } from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/select";
+import { toastManager } from "@coridawn/ui/components/ui/toast";
+import { PlusIcon, TrashIcon } from "@coridawn/ui/components/ui/icons";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { runCpcSetupWizardAction } from "@/app/(shell)/accounting/cpc-actions";
 

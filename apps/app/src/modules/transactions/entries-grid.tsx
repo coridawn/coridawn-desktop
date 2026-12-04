@@ -9,9 +9,9 @@ import {
   type ColumnDef,
   type RowSelectionState,
 } from "@tanstack/react-table";
-import { Money } from "@indisoftpro/ui/components/ui/money";
-import { DateText } from "@indisoftpro/ui/components/ui/date-text";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Money } from "@coridawn/ui/components/ui/money";
+import { DateText } from "@coridawn/ui/components/ui/date-text";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Menu,
   MenuGroup,
@@ -20,55 +20,55 @@ import {
   MenuPopup,
   MenuItem,
   MenuSeparator,
-} from "@indisoftpro/ui/components/ui/menu";
+} from "@coridawn/ui/components/ui/menu";
 import {
   PlusIcon,
   FileTextIcon,
   ReceiptIcon,
   EyeIcon,
   DownloadIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import { getAddEntryMenuItems, type RouteContext } from "@/config/navigation";
 import { getNavEntryMeta, getPageCreateAction } from "@/config/nav-manifest";
 import { SceneHeader } from "@/components/shell/scene-header";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   DataGrid,
   DataGridContainer,
   dataGridFeatures,
   type DataGridFeatures,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+} from "@coridawn/ui/components/reui/data-grid/data-grid";
 import {
   DataGridTable,
   DataGridTableFootRow,
   DataGridTableFootRowCell,
   DataGridTableRowSelect,
   DataGridTableRowSelectAll,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
-import { DataGridPagination } from "@indisoftpro/ui/components/reui/data-grid/data-grid-pagination";
-import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
-import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
-import { DataToolbar } from "@indisoftpro/ui/components/patterns/data-toolbar";
+} from "@coridawn/ui/components/reui/data-grid/data-grid-table";
+import { DataGridPagination } from "@coridawn/ui/components/reui/data-grid/data-grid-pagination";
+import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
+import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
+import { DataToolbar } from "@coridawn/ui/components/patterns/data-toolbar";
 import {
   SavedViewTabs,
   type SavedViewTabItem,
-} from "@indisoftpro/ui/components/patterns/saved-view-tabs";
-import { EmptyState } from "@indisoftpro/ui/components/patterns/states";
+} from "@coridawn/ui/components/patterns/saved-view-tabs";
+import { EmptyState } from "@coridawn/ui/components/patterns/states";
 import {
   filterRowsByQuery,
   serializeFormulaSafeCsv,
   type ActiveFilter,
   type FilterFieldDef,
   type SortSpec,
-} from "@indisoftpro/ui/lib/table-query";
-import type { AccountGroupRow } from "@indisoftpro/services/accounts";
+} from "@coridawn/ui/lib/table-query";
+import type { AccountGroupRow } from "@coridawn/services/accounts";
 import { AccountGroupCombobox } from "@/components/patterns/account-group-combobox";
 import {
   ColumnManager,
   usePersistedTableColumns,
   type ManagedColumnMeta,
 } from "@/components/patterns/column-manager";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
+import { Switch } from "@coridawn/ui/components/ui/switch";
 import {
   areSelectedIdsEqual,
   compareDecimalValues,

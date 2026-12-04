@@ -2,9 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { sql } from "drizzle-orm";
-import { createSql, withTenantTx } from "@indisoftpro/db";
-import { authorize, type Permission } from "@indisoftpro/services/security";
-import type { IsoDate, Period, ReportScope } from "@indisoftpro/contracts";
+import { createSql, withTenantTx } from "@coridawn/db";
+import { authorize, type Permission } from "@coridawn/services/security";
+import type { IsoDate, Period, ReportScope } from "@coridawn/contracts";
 import {
   bulkVerifyPartyGstins,
   createEInvoiceService,
@@ -35,8 +35,8 @@ import {
   type SaveGstSettingsInput,
   type TaxRateRecord,
   type VendorComplianceBatchResult,
-} from "@indisoftpro/services/gst";
-import { exportFullTallyXml } from "@indisoftpro/services";
+} from "@coridawn/services/gst";
+import { exportFullTallyXml } from "@coridawn/services";
 import type { Tenant } from "@/lib/tenant-context";
 import { reportScope, resolveTenant } from "@/lib/tenant-context";
 import type { ServerActionResult } from "../vouchers/actions";

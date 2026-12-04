@@ -8,9 +8,9 @@ import {
   processDueVoucherReminders,
   cancelVoucherRemindersInTx,
 } from "../reminders";
-import { createSql, withTenantTx } from "@indisoftpro/db";
+import { createSql, withTenantTx } from "@coridawn/db";
 import { sql } from "drizzle-orm";
-import type { ReportScope } from "@indisoftpro/contracts";
+import type { ReportScope } from "@coridawn/contracts";
 import type { NotificationSink, Clock } from "../automation/contracts";
 
 const pgSql = createSql();
@@ -49,7 +49,7 @@ describe("Voucher Reminders Engine (Phase V6)", () => {
     it("formats WhatsApp reminder and deep link correctly", () => {
       const text = formatWhatsAppReminderText({
         customerName: "Acme Enterprises",
-        companyName: "Indisoft Technologies",
+        companyName: "Coridawn Technologies",
         voucherNumber: "INV/26-27/0042",
         amountDue: "14,500.00",
         dueDate: "2026-11-20",

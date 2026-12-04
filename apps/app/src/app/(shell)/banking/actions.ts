@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type { Period, ReportScope } from "@indisoftpro/contracts";
+import type { Period, ReportScope } from "@coridawn/contracts";
 import {
   createBankService,
   type BankAccountInput,
@@ -11,14 +11,14 @@ import {
   type BankRow,
   type MatchSuggestion,
   type PreviewResult,
-} from "@indisoftpro/services/bank";
+} from "@coridawn/services/bank";
 import {
   lookupBankIfsc,
   verifyBeneficiaryBankAccount,
   type BankAccountVerificationResult,
   type IfscLookupResult,
-} from "@indisoftpro/services/gst";
-import { authorize, type Permission } from "@indisoftpro/services/security";
+} from "@coridawn/services/gst";
+import { authorize, type Permission } from "@coridawn/services/security";
 import type { Tenant } from "@/lib/tenant-context";
 import { reportScope } from "@/lib/tenant-context";
 import { readGate, writeGate as sharedWriteGate } from "@/lib/tenant-gate";

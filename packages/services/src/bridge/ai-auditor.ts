@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AiProviderRouter } from "@indisoftpro/ai";
+import { AiProviderRouter } from "@coridawn/ai";
 import type { BatchReconciliationReport } from "./integrity-guard";
 
 export const aiAuditFindingSchema = z.object({

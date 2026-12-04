@@ -7,7 +7,7 @@ The current assistant was built as an intent-routed, rule-driven wrapper that by
 1. It is passed into regex/keyword matchers in `packages/ai/src/intent.ts` (`matchQuestion`).
 2. If matched, it returns static `ToolPlan[]` + hardcoded debug chips (`kind: "intent"`: `"I understood this as [Items to reorder]"`).
 3. If not matched or if it encounters conversational nuances (follow-ups like "and last month?", typos, Hinglish, compound queries), it falls back to `handleGeneralOrGreeting` in `packages/services/src/ai/answer.ts`, returning canned strings:
-   - _"Hello! I am your Indisoftpro accounting assistant..."_
+   - _"Hello! I am your Coridawn accounting assistant..."_
    - _"I specialize in your business's accounting, GST, stock, and ledger records. While I cannot answer general trivia..."_
    - _"I can only answer from your books."_
 4. In `apps/app/src/app/api/assistant/stream/route.ts`, responses were not streamed natively from the LLM; instead, the canned response text was split by spaces and delayed via `sleep(tokenDelayMs)` (simulated typing).

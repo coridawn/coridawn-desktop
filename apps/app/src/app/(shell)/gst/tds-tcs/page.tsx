@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalculatorIcon } from "@indisoftpro/ui/components/ui/icons";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { CalculatorIcon } from "@coridawn/ui/components/ui/icons";
+import { Button } from "@coridawn/ui/components/ui/button";
 import { EmptyScene } from "@/components/patterns/empty-scene";
 import { TenantBlocked } from "@/components/patterns/tenant-blocked";
 import { SceneHeader } from "@/components/shell/scene-header";
@@ -10,13 +10,13 @@ import {
   listChargesAction,
   listTdsTcsRegisterAction,
 } from "@/app/(shell)/charges/actions";
-import { createTransactionService } from "@indisoftpro/services/transactions";
+import { createTransactionService } from "@coridawn/services/transactions";
 import {
   financialYearOf,
   systemClock,
   type IsoDate,
   type Period,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 import { TdsTcsScreen } from "@/modules/gst/tds-tcs-screen";
 
 export const metadata: Metadata = {

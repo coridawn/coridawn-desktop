@@ -1,6 +1,6 @@
-# Indisoftpro UI fidelity spec
+# Coridawn UI fidelity spec
 
-Target: the observed UI in `docs/reference/posthog/` (21 owner-supplied screenshots, `Screenshot (121).png` … `Screenshot (141).png`, 1920x1080; 136–141 are video stills with a grey letterbox). The reference product's name, logo, mascot and illustrations are **not** used anywhere in Indisoftpro; only layout patterns and measured tokens are re-implemented.
+Target: the observed UI in `docs/reference/posthog/` (21 owner-supplied screenshots, `Screenshot (121).png` … `Screenshot (141).png`, 1920x1080; 136–141 are video stills with a grey letterbox). The reference product's name, logo, mascot and illustrations are **not** used anywhere in Coridawn; only layout patterns and measured tokens are re-implemented.
 
 Status: **AI-verified** (programmatic sampling + visual review by the engineering agent). Owner confirmation pending for font and accent shade (see "Open").
 

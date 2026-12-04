@@ -7,8 +7,8 @@ import {
   seedCompanyMasters,
   validateDbTarget,
   withTenantTx,
-} from "@indisoftpro/db";
-import { createAndPostVoucher } from "@indisoftpro/kernel";
+} from "@coridawn/db";
+import { createAndPostVoucher } from "@coridawn/kernel";
 import {
   acknowledgeBridgeWritebackItem,
   claimBridgePairSession,

@@ -7,15 +7,15 @@ import {
   RefreshCwIcon,
   ThumbsDownIcon,
   ThumbsUpIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
 import {
   Tooltip,
   TooltipPopup,
   TooltipTrigger,
-} from "@indisoftpro/ui/components/ui/tooltip";
+} from "@coridawn/ui/components/ui/tooltip";
 import { recordAiFeedbackAction } from "@/app/(shell)/assistant/actions";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Button } from "@coridawn/ui/components/ui/button";
 
 export {
   Bubble,
@@ -23,7 +23,7 @@ export {
   Message,
   MessageContent,
   type MessageProps,
-} from "@indisoftpro/ui/components/ai";
+} from "@coridawn/ui/components/ai";
 
 export function MessageFooter({
   className,

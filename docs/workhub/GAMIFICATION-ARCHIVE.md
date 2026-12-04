@@ -2,7 +2,7 @@
 
 **Status:** Abandoned / Archived (never merged into `main`, never deleted)  
 **Worktree Path:** `D:\wt-gamify` (branch `feat/gamification`, head `fdede8b8`)  
-**Backup Bundles:** `D:\backups\indisoftpro-gamify-*.bundle` (including `indisoftpro-gamify-p10-final.bundle` and `indisoftpro-gamify-r2.bundle`)  
+**Backup Bundles:** `D:\backups\coridawn-gamify-*.bundle` (including `coridawn-gamify-p10-final.bundle` and `coridawn-gamify-r2.bundle`)  
 **Key Tags:**
 - `gamify-p10-final` (`342f5054`) — Original Phases 1–10 completion (all engines + telemetry + DPDP + league/perks/health engines)
 - `gamify-r2` (`fdede8b8`) — UI redesign iteration (`Play` shell, Daily Session, Starter Path, Vacation Mode)

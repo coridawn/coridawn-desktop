@@ -29,7 +29,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: `pnpm --filter @indisoftpro/app exec next start --port ${appPort}`,
+      command: `pnpm --filter @coridawn/app exec next start --port ${appPort}`,
       url: `${process.env.E2E_APP_URL}/api/auth/get-session`,
       env: {
         ACCOUNTS_URL: process.env.E2E_ACCOUNTS_URL,

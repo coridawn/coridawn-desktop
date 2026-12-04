@@ -5,7 +5,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/indisoftpro/tally-bridge/internal/app"
+	"github.com/coridawn/tally-bridge/internal/app"
 )
 
 // ParsedProtocolURI holds validated fields from a coridawn-bridge:// launch URI.

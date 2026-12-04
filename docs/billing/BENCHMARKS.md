@@ -1,4 +1,4 @@
-# Indisoftpro Pricing & Packaging Benchmarks
+# Coridawn Pricing & Packaging Benchmarks
 
 Date: 2026-11-21
 Status: engineering-verified
@@ -11,7 +11,7 @@ Status: engineering-verified
 | **Zoho Books (India)** | Free (turnover cap ₹25L/yr, 1 user + 1 accountant)      | Standard ₹749/mo · Professional ₹1,499/mo (annual)              | Premium ₹2,999/mo · Elite ₹4,999/mo              | Hard turnover & bill/journal caps on lower tiers; custom SQL BI absent                                                                                               |
 | **TallyPrime**         | Silver ~₹1,875/mo equiv (`₹22,500 + GST` license + TSS) | TSS renewal ~₹4,500+/yr per single user                         | Gold ~₹5,625/mo (`₹67,500 + GST` LAN multi-user) | Single-LAN license; no cloud AI assistant or browser multi-tab SaaS                                                                                                  |
 | **Marg ERP**           | Basic ~₹825/mo (`₹9,900` perp + AMC)                    | Silver ~₹1,125/mo                                               | Gold multi-user ~₹2,160+/mo equiv                | Pharma/FMCG legacy desktop UI                                                                                                                                        |
-| **Indisoftpro**        | **Starter ₹299/mo** (₹20 first 14d incl. GST)           | **Growth ₹799/mo** (₹99 promo) · **Pro ₹1,799/mo** (₹199 promo) | **Scale ₹3,999/mo** (₹399 promo)                 | **Zero voucher caps on all plans**, free external CA seat(s) included on every tier, Cost/Profit Centres & Visual Reports in Pro, Guarded SQL Report Studio in Scale |
+| **Coridawn**        | **Starter ₹299/mo** (₹20 first 14d incl. GST)           | **Growth ₹799/mo** (₹99 promo) · **Pro ₹1,799/mo** (₹199 promo) | **Scale ₹3,999/mo** (₹399 promo)                 | **Zero voucher caps on all plans**, free external CA seat(s) included on every tier, Cost/Profit Centres & Visual Reports in Pro, Guarded SQL Report Studio in Scale |
 
 ## Packaging Decisions Recorded
 

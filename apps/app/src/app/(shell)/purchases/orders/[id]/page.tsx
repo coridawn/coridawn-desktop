@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SceneHeader } from "@/components/shell/scene-header";
-import { FileTextIcon } from "@indisoftpro/ui/components/ui/icons";
+import { FileTextIcon } from "@coridawn/ui/components/ui/icons";
 import {
   getProcurementMastersAction,
   getPurchaseOrderAction,

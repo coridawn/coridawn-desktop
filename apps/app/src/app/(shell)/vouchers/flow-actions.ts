@@ -1,16 +1,16 @@
 "use server";
 
-import { APP_URL } from "@indisoftpro/config/urls";
-import { recordAdaptationSignalBackground } from "@indisoftpro/services/ai";
+import { APP_URL } from "@coridawn/config/urls";
+import { recordAdaptationSignalBackground } from "@coridawn/services/ai";
 import {
   systemClock,
   type ReportScope,
-} from "@indisoftpro/contracts";
-import { createSql, withTenantTx } from "@indisoftpro/db";
+} from "@coridawn/contracts";
+import { createSql, withTenantTx } from "@coridawn/db";
 import {
   peekNextVoucherNumber,
   validateGstVoucherNumber,
-} from "@indisoftpro/kernel";
+} from "@coridawn/kernel";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import {
@@ -23,21 +23,21 @@ import {
   type OpenBill,
   type PostedFlow,
   type TimelineEvent,
-} from "@indisoftpro/services/transactions";
+} from "@coridawn/services/transactions";
 
 export type { TimelineEvent };
 import {
   ENTRY_FLOWS,
   type EntryFlow,
   type FlowId,
-} from "@indisoftpro/services/transactions/flows";
+} from "@coridawn/services/transactions/flows";
 import { readGate, writeGate } from "@/lib/tenant-gate";
 import type {
   CompanyInvoiceProfile,
   ReminderScheduleState,
 } from "@/modules/transactions/components/entry-flow/types";
 import { validateGstinChecksum } from "@/modules/transactions/components/entry-flow/indian-states";
-import { scheduleVoucherRemindersInTx } from "@indisoftpro/services/reminders";
+import { scheduleVoucherRemindersInTx } from "@coridawn/services/reminders";
 import type { ServerActionResult } from "./actions";
 
 const pgSql = createSql();

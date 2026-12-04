@@ -1,6 +1,6 @@
 # Static Text Allowlist (`docs/assistant/STATIC_TEXT_ALLOWLIST.md`)
 
-This document defines the strict inventory of permitted static strings in the Indisoftpro AI assistant UI. All user-facing explanations, answers, advice, recommendations, summaries, and follow-ups MUST be dynamically generated from tenant accounting data and the autonomous agent loop.
+This document defines the strict inventory of permitted static strings in the Coridawn AI assistant UI. All user-facing explanations, answers, advice, recommendations, summaries, and follow-ups MUST be dynamically generated from tenant accounting data and the autonomous agent loop.
 
 ---
 

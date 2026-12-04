@@ -1,15 +1,15 @@
 "use client";
 
 import * as React from "react";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Menu,
   MenuItem,
   MenuPopup,
   MenuSeparator,
   MenuTrigger,
-} from "@indisoftpro/ui/components/ui/menu";
-import { toastManager } from "@indisoftpro/ui/components/ui/toast";
+} from "@coridawn/ui/components/ui/menu";
+import { toastManager } from "@coridawn/ui/components/ui/toast";
 import {
   ArrowDownIcon,
   ArrowUpIcon,
@@ -19,8 +19,8 @@ import {
   MoreHorizontalIcon,
   StarFilledIcon,
   StarIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
 import type { NavIconName } from "@/config/nav-manifest";
 import { useOptionalFavorites } from "../favorites-context";
 

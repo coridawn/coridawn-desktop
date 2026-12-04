@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
-import { createSql, ensureCompanyMasters } from "@indisoftpro/db";
-import type { IsoDate, ReportScope } from "@indisoftpro/contracts";
+import { createSql, ensureCompanyMasters } from "@coridawn/db";
+import type { IsoDate, ReportScope } from "@coridawn/contracts";
 import { createPartyService } from "../parties";
 import {
   actOnPoApproval,

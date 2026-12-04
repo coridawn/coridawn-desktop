@@ -14,7 +14,7 @@ import type {
   CpcSettings,
   MastersDryRunResult,
   ProfitCentreRow,
-} from "@indisoftpro/services/cpc";
+} from "@coridawn/services/cpc";
 import {
   AlertDialog,
   AlertDialogClose,
@@ -23,11 +23,11 @@ import {
   AlertDialogHeader,
   AlertDialogPopup,
   AlertDialogTitle,
-} from "@indisoftpro/ui/components/ui/alert-dialog";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Card } from "@indisoftpro/ui/components/ui/card";
-import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
+} from "@coridawn/ui/components/ui/alert-dialog";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Card } from "@coridawn/ui/components/ui/card";
+import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
 import {
   Dialog,
   DialogDescription,
@@ -36,18 +36,18 @@ import {
   DialogPanel,
   DialogPopup,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
+} from "@coridawn/ui/components/ui/dialog";
 import {
   Empty,
   EmptyDescription,
   EmptyHeader,
   EmptyTitle,
-} from "@indisoftpro/ui/components/ui/empty";
+} from "@coridawn/ui/components/ui/empty";
 import {
   Frame,
   FrameHeader,
   FramePanel,
-} from "@indisoftpro/ui/components/ui/frame";
+} from "@coridawn/ui/components/ui/frame";
 import {
   BarChart3Icon,
   BuildingIcon,
@@ -62,28 +62,28 @@ import {
   StoreIcon,
   TrashIcon,
   UploadIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Separator } from "@indisoftpro/ui/components/ui/separator";
-import { Input } from "@indisoftpro/ui/components/ui/input";
+} from "@coridawn/ui/components/ui/icons";
+import { Separator } from "@coridawn/ui/components/ui/separator";
+import { Input } from "@coridawn/ui/components/ui/input";
 import {
   HierarchicalCombobox,
   buildHierarchicalOptions,
-} from "@indisoftpro/ui/components/ui/hierarchical-combobox";
-import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/ui/components/ui/hierarchical-combobox";
+import { DateField } from "@coridawn/ui/components/patterns/date-field";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@indisoftpro/ui/components/ui/popover";
-import { Progress } from "@indisoftpro/ui/components/ui/progress";
+} from "@coridawn/ui/components/ui/popover";
+import { Progress } from "@coridawn/ui/components/ui/progress";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
+} from "@coridawn/ui/components/ui/select";
 import { useTable, type ColumnDef } from "@tanstack/react-table";
 import {
   Sheet,
@@ -93,17 +93,17 @@ import {
   SheetHeader,
   SheetPanel,
   SheetTitle,
-} from "@indisoftpro/ui/components/ui/sheet";
+} from "@coridawn/ui/components/ui/sheet";
 import {
   DataGrid,
   DataGridContainer,
   dataGridFeatures,
   type DataGridFeatures,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
-import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
-import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
-import { DataGridTable } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
-import { EntityCell } from "@indisoftpro/ui/components/patterns/entity-cell";
+} from "@coridawn/ui/components/reui/data-grid/data-grid";
+import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
+import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
+import { DataGridTable } from "@coridawn/ui/components/reui/data-grid/data-grid-table";
+import { EntityCell } from "@coridawn/ui/components/patterns/entity-cell";
 import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
 import { RecordDataGrid } from "@/components/patterns/record-data-grid";
 import { SceneHeader } from "@/components/shell/scene-header";
@@ -112,9 +112,9 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
-} from "@indisoftpro/ui/components/ui/tabs";
-import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
-import { toastManager } from "@indisoftpro/ui/components/ui/toast";
+} from "@coridawn/ui/components/ui/tabs";
+import { Textarea } from "@coridawn/ui/components/ui/textarea";
+import { toastManager } from "@coridawn/ui/components/ui/toast";
 import { formatInr } from "@/modules/transactions/components/entry-flow/indian-states";
 import { ProfitCentrePicker } from "@/components/patterns/centre-picker";
 import { UniversalImportDialog } from "@/components/import/universal-import-dialog";

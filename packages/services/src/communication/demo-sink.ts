@@ -1,4 +1,4 @@
-import { getActiveClockNow } from "@indisoftpro/db";
+import { getActiveClockNow } from "@coridawn/db";
 
 export interface DemoCommunicationRecord {
   id: string;

@@ -1,21 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { systemClock } from "@indisoftpro/contracts";
+import { systemClock } from "@coridawn/contracts";
 import {
   checkCustomDocumentTypesEntitlement,
   resolvePeriod,
-} from "@indisoftpro/services";
+} from "@coridawn/services";
 import {
   listCustomDocumentTypes,
   type CustomDocumentTypeRecord,
-} from "@indisoftpro/services/custom-document-types";
+} from "@coridawn/services/custom-document-types";
 import {
   ENTRY_FLOWS,
   resolveEntryFlow,
-} from "@indisoftpro/services/transactions/flows";
+} from "@coridawn/services/transactions/flows";
 import { reportScope, resolveTenant } from "@/lib/tenant-context";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   getFlowAccountsAction,
   getCompanyInvoiceProfileAction,
@@ -24,13 +24,13 @@ import {
 import { getInventoryMastersAction } from "../actions";
 import { getTaxRatesAction } from "../../gst/actions";
 import { EntryFlowForm } from "@/modules/transactions/entry-flow-form";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   ArrowRightIcon,
   FileTextIcon,
   ReceiptIcon,
   SlidersIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import { SceneHeader } from "@/components/shell/scene-header";
 
 export const metadata: Metadata = {

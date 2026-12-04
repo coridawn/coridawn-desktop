@@ -1,18 +1,18 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
-import { systemClock } from "@indisoftpro/contracts";
+import { systemClock } from "@coridawn/contracts";
 import {
   createSql,
   schema,
   seedCompanyMasters,
   withTenantTx,
-} from "@indisoftpro/db";
+} from "@coridawn/db";
 import {
   createAndPostVoucher,
   extractEntity,
   parseXml,
-} from "@indisoftpro/kernel";
-import { resolvePeriod } from "@indisoftpro/services";
+} from "@coridawn/kernel";
+import { resolvePeriod } from "@coridawn/services";
 import { getBillWiseOutstandingReport } from "../reports";
 import { allocateOnPostInTx } from "../engine";
 import { exportFullTallyXml } from "../../tally/xml-export";

@@ -7,13 +7,13 @@ import {
   getDefaultClassNames,
   Locale,
 } from "@daypicker/react";
-import { Button, buttonVariants } from "@indisoftpro/ui/components/ui/button";
+import { Button, buttonVariants } from "@coridawn/ui/components/ui/button";
 import {
   ChevronDownIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
 
 function Calendar({
   className,

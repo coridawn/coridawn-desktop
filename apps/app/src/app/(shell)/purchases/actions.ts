@@ -1,6 +1,6 @@
 "use server";
 
-import type { IsoDate } from "@indisoftpro/contracts";
+import type { IsoDate } from "@coridawn/contracts";
 import {
   actOnPoApproval,
   approvePurchaseOrder,
@@ -35,12 +35,12 @@ import {
   type ReleaseStrategySlab,
   type ThreeWayMatchEvaluation,
   type ThreeWayMatchLineInput,
-} from "@indisoftpro/services/procurement";
-import { createStockMasters } from "@indisoftpro/services/stock";
+} from "@coridawn/services/procurement";
+import { createStockMasters } from "@coridawn/services/stock";
 import {
   createTransactionService,
   type FlowAccount,
-} from "@indisoftpro/services/transactions";
+} from "@coridawn/services/transactions";
 import {
   attempt,
   readGate,

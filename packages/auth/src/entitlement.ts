@@ -1,4 +1,4 @@
-import { createSql } from "@indisoftpro/db";
+import { createSql } from "@coridawn/db";
 import {
   getPlanCatalogEntry,
   isBillingFlagEnabled,

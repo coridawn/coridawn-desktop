@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { gunzipSync } from "node:zlib";
 import { z } from "zod";
-import { ImportXmlError, stageTallyXml } from "@indisoftpro/kernel";
-import { createSql, withUserTx } from "@indisoftpro/db";
+import { ImportXmlError, stageTallyXml } from "@coridawn/kernel";
+import { createSql, withUserTx } from "@coridawn/db";
 
 /** Largest single XML chunk accepted from the bridge (25 MB uncompressed). */
 const MAX_CHUNK_BYTES = 25 * 1024 * 1024;

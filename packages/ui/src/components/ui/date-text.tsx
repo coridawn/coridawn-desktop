@@ -1,8 +1,8 @@
 "use client";
 
 import { format as formatDateFns } from "date-fns";
-import { formatDate as formatIndianDate } from "@indisoftpro/i18n";
-import { cn } from "@indisoftpro/ui/lib/utils";
+import { formatDate as formatIndianDate } from "@coridawn/i18n";
+import { cn } from "@coridawn/ui/lib/utils";
 
 export type DateFormat =
   | "short" // dd/mm/yyyy

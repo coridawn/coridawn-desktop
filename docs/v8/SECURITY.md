@@ -1,4 +1,4 @@
-# Indisoftpro v8 — Security & OWASP ASVS L2 Verification
+# Coridawn v8 — Security & OWASP ASVS L2 Verification
 
 - **Review Date**: 2026-11-16
 - **Branch**: `feat/v8-final-completion`

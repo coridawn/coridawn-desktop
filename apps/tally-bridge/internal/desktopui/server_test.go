@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/indisoftpro/tally-bridge/internal/app"
-	bridgecrypto "github.com/indisoftpro/tally-bridge/internal/crypto"
-	"github.com/indisoftpro/tally-bridge/internal/tray"
+	"github.com/coridawn/tally-bridge/internal/app"
+	bridgecrypto "github.com/coridawn/tally-bridge/internal/crypto"
+	"github.com/coridawn/tally-bridge/internal/tray"
 )
 
 func TestDesktopUISecurityMiddleware(t *testing.T) {

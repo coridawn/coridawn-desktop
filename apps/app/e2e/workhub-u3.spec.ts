@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
-import type { IsoDate, ReportScope } from "@indisoftpro/contracts";
-import { createTransactionService, ENTRY_FLOWS } from "@indisoftpro/services/transactions";
+import type { IsoDate, ReportScope } from "@coridawn/contracts";
+import { createTransactionService, ENTRY_FLOWS } from "@coridawn/services/transactions";
 import { assertQaDatabase, createCompany, signInAs } from "./support/qa-session";
 
 const app = process.env.E2E_APP_URL ?? "http://localhost:3300";

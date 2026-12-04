@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import {
   checkDuplicates,
   duplicateCheckRequestSchema,
-} from "@indisoftpro/services/duplicates";
+} from "@coridawn/services/duplicates";
 import { isTrustedAppOrigin } from "@/lib/request-security";
 import { reportScope, resolveTenant } from "@/lib/tenant-context";
 

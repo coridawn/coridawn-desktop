@@ -2,7 +2,7 @@ import type {
   HomeQuickFixSummaryDto,
   QuickFixItemDto,
   QuickFixRecordGroup,
-} from "@indisoftpro/services/quick-fix";
+} from "@coridawn/services/quick-fix";
 
 export interface UndoQuickFixEntry {
   group: QuickFixRecordGroup;

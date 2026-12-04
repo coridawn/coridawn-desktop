@@ -28,4 +28,4 @@ export * from "./tally/xml-export";
 export {
   ensureCompanyMasters,
   backfillAllCompaniesMasters,
-} from "@indisoftpro/db";
+} from "@coridawn/db";

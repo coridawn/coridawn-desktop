@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { applyAiFixesToBatch } from "@indisoftpro/services/bridge";
+import { applyAiFixesToBatch } from "@coridawn/services/bridge";
 import {
   bridgeQuickFixPatchSchema,
   requireBridgeMutationTenant,

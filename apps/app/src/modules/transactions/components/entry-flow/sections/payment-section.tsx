@@ -2,18 +2,18 @@
 
 import { useMemo } from "react";
 import Decimal from "decimal.js";
-import type { FlowAccount, OpenBill } from "@indisoftpro/services/transactions";
-import type { EntryFlow } from "@indisoftpro/services/transactions/flows";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import type { FlowAccount, OpenBill } from "@coridawn/services/transactions";
+import type { EntryFlow } from "@coridawn/services/transactions/flows";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   LandmarkIcon,
   QrCodeIcon,
   TriangleAlertIcon,
   WalletIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/ui/components/ui/icons";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Combobox,
   ComboboxButton,
@@ -22,15 +22,15 @@ import {
   ComboboxList,
   ComboboxPopup,
   ComboboxSearch,
-} from "@indisoftpro/ui/components/ui/combobox";
+} from "@coridawn/ui/components/ui/combobox";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
+} from "@coridawn/ui/components/ui/select";
+import { Switch } from "@coridawn/ui/components/ui/switch";
 import {
   Table,
   TableBody,
@@ -38,7 +38,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@indisoftpro/ui/components/ui/table";
+} from "@coridawn/ui/components/ui/table";
 import { formatInr, formatIsoToDdMmYyyy } from "../indian-states";
 import type { CompanyInvoiceProfile, InvoiceStyleConfig } from "../types";
 

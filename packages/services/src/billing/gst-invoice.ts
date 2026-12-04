@@ -49,8 +49,8 @@ export interface PlatformGstInvoice {
 }
 
 const PLATFORM_SUPPLIER = {
-  legalName: "Indisoftpro Technologies Private Limited",
-  tradeName: "Indisoftpro Accounting",
+  legalName: "Coridawn Technologies Private Limited",
+  tradeName: "Coridawn Accounting",
   gstin: "27AABCI1234F1Z5",
   pan: "AABCI1234F",
   address: "IndiQube Delta, B-Wing, Pune, Maharashtra 411014",
@@ -101,7 +101,7 @@ export function generatePlatformSubscriptionGstInvoice(
       isB2b,
     },
     lineItem: {
-      description: `Indisoftpro SaaS Subscription - ${input.planName.toUpperCase()} Plan (${input.interval})`,
+      description: `Coridawn SaaS Subscription - ${input.planName.toUpperCase()} Plan (${input.interval})`,
       sac: "998313",
       taxableValue: taxable.toFixed(2),
       cgstRate,

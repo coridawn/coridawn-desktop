@@ -1,5 +1,5 @@
 {
-  "name": "@indisoftpro/ai",
+  "name": "@coridawn/ai",
   "version": "0.0.0",
   "private": true,
   "license": "UNLICENSED",
@@ -15,7 +15,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@indisoftpro/config": "workspace:*",
+    "@coridawn/config": "workspace:*",
     "@ai-sdk/google-vertex": "^5.0.141",
     "@ai-sdk/openai-compatible": "^3.0.92",
     "ai": "^7.0.173",

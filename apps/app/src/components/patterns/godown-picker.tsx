@@ -5,7 +5,7 @@ import {
   HierarchicalCombobox,
   type HierarchicalLeafContext,
   type HierarchicalOption,
-} from "@indisoftpro/ui/components/ui/hierarchical-combobox";
+} from "@coridawn/ui/components/ui/hierarchical-combobox";
 import { EntityCombobox, type ComboboxOption } from "./entity-combobox";
 
 export interface GodownOption {

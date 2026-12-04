@@ -16,7 +16,7 @@ describe("Q4 ExcelJS Smart Workbooks, Data Validation, Prefill & Error Reports",
       states: ["Maharashtra", "Gujarat"],
     });
 
-    expect(generated.filename).toBe("indisoftpro-parties-smart-template.xlsx");
+    expect(generated.filename).toBe("coridawn-parties-smart-template.xlsx");
     expect(generated.buffer.subarray(0, 4).toString("binary")).toBe("PK\x03\x04");
 
     // Inspect workbook internals via ExcelJS directly
@@ -85,7 +85,7 @@ describe("Q4 ExcelJS Smart Workbooks, Data Validation, Prefill & Error Reports",
     });
 
     expect(prefilled.filename).toBe(
-      "indisoftpro-parties-smart-template-company-data.xlsx",
+      "coridawn-parties-smart-template-company-data.xlsx",
     );
 
     const parsed = UniversalFileReader.read(prefilled.buffer, {
@@ -109,7 +109,7 @@ describe("Q4 ExcelJS Smart Workbooks, Data Validation, Prefill & Error Reports",
       ],
     });
 
-    expect(report.filename).toBe("indisoftpro-parties-error-report.xlsx");
+    expect(report.filename).toBe("coridawn-parties-error-report.xlsx");
     const parsed = UniversalFileReader.read(report.buffer, {
       filename: report.filename,
     });

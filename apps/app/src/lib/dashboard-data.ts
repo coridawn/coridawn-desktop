@@ -13,10 +13,10 @@ import type {
   RecentEntryRow,
   TopCustomerRow,
   TrendPoint,
-} from "@indisoftpro/contracts";
-import { systemClock } from "@indisoftpro/contracts";
-import { createSql, withTenantTx } from "@indisoftpro/db";
-import { createReportQueries, resolvePeriod } from "@indisoftpro/services";
+} from "@coridawn/contracts";
+import { systemClock } from "@coridawn/contracts";
+import { createSql, withTenantTx } from "@coridawn/db";
+import { createReportQueries, resolvePeriod } from "@coridawn/services";
 import { reportScope, type Tenant } from "./tenant-context";
 
 const dbSql = createSql();

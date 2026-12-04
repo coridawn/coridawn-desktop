@@ -1,6 +1,6 @@
 # Interaction Contract
 
-> UX0 — P5.5 UI/UX Foundation. Interaction contracts for every shared primitive used across Indisoftpro. Defines API, keyboard behaviour, focus handling, mobile behaviour, and states.
+> UX0 — P5.5 UI/UX Foundation. Interaction contracts for every shared primitive used across Coridawn. Defines API, keyboard behaviour, focus handling, mobile behaviour, and states.
 
 ## Product Rules
 

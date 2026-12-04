@@ -236,7 +236,7 @@ function runStaticChecks(): Finding[] {
 
     if (
       !rel.startsWith("packages/ui/") &&
-      /from\s+["']@indisoftpro\/ui\/components\/ui\/card["']/.test(text)
+      /from\s+["']@coridawn\/ui\/components\/ui\/card["']/.test(text)
     ) {
       findings.push({
         rule: "M1.no-card-import",

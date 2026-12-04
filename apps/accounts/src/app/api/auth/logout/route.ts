@@ -5,8 +5,8 @@ import {
   extractClientMeta,
   getActiveSessionFromHeaders,
   revokeSessionToken,
-} from "@indisoftpro/auth";
-import { ACCOUNTS_URL } from "@indisoftpro/config/urls";
+} from "@coridawn/auth";
+import { ACCOUNTS_URL } from "@coridawn/config/urls";
 
 export const dynamic = "force-dynamic";
 

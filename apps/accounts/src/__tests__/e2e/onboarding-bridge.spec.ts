@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { spawn, type ChildProcess } from "node:child_process";
 import { resolve } from "node:path";
 import { and, count, eq, like } from "drizzle-orm";
-import { createDb, schema } from "@indisoftpro/db";
+import { createDb, schema } from "@coridawn/db";
 import { expect, test } from "@playwright/test";
 import {
   accountsBaseUrl,

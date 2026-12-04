@@ -1,9 +1,9 @@
 /**
- * Indisoftpro icon wrapper (ADR-006 / U6):
+ * Coridawn icon wrapper (ADR-006 / U6):
  *  - UI chrome & stroke icons → 100% Hugeicons (@hugeicons/react + @hugeicons/core-free-icons, Stroke Rounded style, strokeWidth 2)
  *  - Non-chrome filled / duotone illustrations → isolated in icons/fill.tsx & icons/duotone.tsx
  *
- * All icons MUST be imported from @indisoftpro/ui/components/ui/icons.
+ * All icons MUST be imported from @coridawn/ui/components/ui/icons.
  * Direct imports from @hugeicons/* or @phosphor-icons/* are prohibited by lint rule M1.no-direct-icon-imports.
  * SparklesIcon is reserved strictly for Ask AI entry points (U6).
  */
@@ -12,7 +12,7 @@
 
 import * as React from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { GOOGLE_BRAND_COLORS } from "@indisoftpro/config/theme/static-colors";
+import { GOOGLE_BRAND_COLORS } from "@coridawn/config/theme/static-colors";
 
 import {
   Activity,

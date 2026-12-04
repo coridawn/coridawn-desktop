@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { sql as drizzleSql } from "drizzle-orm";
-import { createSql, withTenantTx } from "@indisoftpro/db";
-import { buildIndiCompactSystemPrompt } from "@indisoftpro/ai/server";
-import type { IsoDate, ReportScope } from "@indisoftpro/contracts";
+import { createSql, withTenantTx } from "@coridawn/db";
+import { buildIndiCompactSystemPrompt } from "@coridawn/ai/server";
+import type { IsoDate, ReportScope } from "@coridawn/contracts";
 import {
   computeAdaptationScore,
   extractPrimaryItemToken,

@@ -1,8 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { sql } from "drizzle-orm";
-import { createSql, withTenantTx } from "@indisoftpro/db";
-import type { ReportScope } from "@indisoftpro/contracts";
-import type { Fact, InsightBlock, Source, ToolName } from "@indisoftpro/ai";
+import { createSql, withTenantTx } from "@coridawn/db";
+import type { ReportScope } from "@coridawn/contracts";
+import type { Fact, InsightBlock, Source, ToolName } from "@coridawn/ai";
 import { createAiExecutor, type AiToolResult } from "./executor";
 
 const client = createSql();

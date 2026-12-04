@@ -33,7 +33,7 @@ Before running any schema migration against production Supabase Postgres:
 ## 3. Exact Production Migration Command (Verified)
 
 Verified from [`package.json`](../../package.json) (`"db:migrate:prod": "node scripts/db-migrate-prod.mjs"`) and [`scripts/db-migrate-prod.mjs`](../../scripts/db-migrate-prod.mjs):
-- **Does `db:migrate:prod` run lane migrations?** **YES.** Step 1/2 runs `pnpm --filter @indisoftpro/db db:migrate` (Drizzle migrations), and Step 2/2 automatically scans `packages/db/migrations/*.sql` (`202612011400_bridge_devices-and-pairing.sql`, `202612011500_bridge_sync-engine.sql`, `202612011600_bridge_writeback-queue.sql`), applies all un-applied files inside transactions, and records them in `lane_migration`.
+- **Does `db:migrate:prod` run lane migrations?** **YES.** Step 1/2 runs `pnpm --filter @coridawn/db db:migrate` (Drizzle migrations), and Step 2/2 automatically scans `packages/db/migrations/*.sql` (`202612011400_bridge_devices-and-pairing.sql`, `202612011500_bridge_sync-engine.sql`, `202612011600_bridge_writeback-queue.sql`), applies all un-applied files inside transactions, and records them in `lane_migration`.
 - Requires **direct/session** Postgres URL on port `5432` (never `:6543` transaction pooler or `?pgbouncer=true`).
 
 Run from the repo root **before** merging/deploying app code:

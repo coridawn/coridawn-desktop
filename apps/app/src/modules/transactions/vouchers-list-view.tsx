@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { listAccountMasters } from "@indisoftpro/services/accounts";
+import { listAccountMasters } from "@coridawn/services/accounts";
 import { resolveTenant } from "@/lib/tenant-context";
 import { getVouchersAction } from "@/app/(shell)/vouchers/actions";
 import VouchersListLoading from "@/app/(shell)/vouchers/vouchers-list-loading";

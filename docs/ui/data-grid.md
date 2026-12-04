@@ -1,16 +1,16 @@
 # DataGrid — Reusable Table Primitive
 
-> UX2 — Production-grade table component in `packages/ui`. Built on TanStack Table v8 (headless) + coss Table (styled primitives). Single source for all data tables in Indisoftpro.
+> UX2 — Production-grade table component in `packages/ui`. Built on TanStack Table v8 (headless) + coss Table (styled primitives). Single source for all data tables in Coridawn.
 
 ## Installation
 
-No extra setup needed. The DataGrid is exported from `@indisoftpro/ui/components/ui/data-grid`.
+No extra setup needed. The DataGrid is exported from `@coridawn/ui/components/ui/data-grid`.
 
 ## Quick Start
 
 ```tsx
-import { DataGrid } from "@indisoftpro/ui/components/ui/data-grid";
-import type { DataGridColumnDef } from "@indisoftpro/ui/components/data-grid/types";
+import { DataGrid } from "@coridawn/ui/components/ui/data-grid";
+import type { DataGridColumnDef } from "@coridawn/ui/components/data-grid/types";
 
 interface Invoice {
   id: string;

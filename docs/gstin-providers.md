@@ -2,7 +2,7 @@
 
 Last updated: 2026-11-18
 
-Indisoftpro supports zero-cost offline validation by default and cleanly plugs into GST Suvidha Providers (GSPs) / NIC Sandbox when API credentials are supplied via environment variables. No paid GSP subscription is bundled or required to start using the app.
+Coridawn supports zero-cost offline validation by default and cleanly plugs into GST Suvidha Providers (GSPs) / NIC Sandbox when API credentials are supplied via environment variables. No paid GSP subscription is bundled or required to start using the app.
 
 ## 1. Environment Switch: `INDI_GSTIN_PROVIDER`
 

@@ -25,7 +25,7 @@ Command: `git diff --name-only main...feat/gamification` (70 files total on `fea
 | `packages/i18n/src/messages/en.ts` | Added `gamification` + `gamification.swipe` namespaces | Additive `masters` / `inventoryHierarchy` / `quickItem` / `universalImport` keys (Phases 2–5) | **Low** | Place under distinct top-level namespaces (`masters`, `universalImport`) at bottom of exported object. |
 | `packages/i18n/src/messages/hi.ts` | Added Hindi translations for `gamification` | Additive Hindi translations matching `en.ts` | **Low** | Same distinct top-level namespaces. |
 | `apps/app/src/config/nav-manifest.ts` | Added `settings.play` & `swipe` entries | Only if any missing master/import route needs nav exposure (Inventory Masters & Import already registered on `fix/production-readiness`) | **Low / None** | Prefer keeping existing routes; if adding, append to inventory group only. |
-| `apps/app/package.json` & `pnpm-lock.yaml` | Added `@indisoftpro/gamification` | **None** (`exceljs` is already installed in `packages/importers/package.json` on `fix/production-readiness`) | **None** | Zero new npm dependencies planned. |
+| `apps/app/package.json` & `pnpm-lock.yaml` | Added `@coridawn/gamification` | **None** (`exceljs` is already installed in `packages/importers/package.json` on `fix/production-readiness`) | **None** | Zero new npm dependencies planned. |
 | `apps/app/src/app/(shell)/layout.tsx`, `app-frame.tsx`, `frame-header.tsx`, `home-view.tsx`, `settings/[[...section]]/page.tsx` | Gamification shell & Home/Settings slots | **None** | **None** | Do not touch shell layout or Home/Settings pages. |
 | `docs/STATE.md` | Updated gamification status | Only update if blocked/quota-stopped per `AGENTS.md` | **Low** | Track Phase 0–6 status in `docs/masters-inventory/` instead. |
 
@@ -43,7 +43,7 @@ Command: `git diff --name-only main...feat/gamification` (70 files total on `fea
 | # | File | Phase | Change Summary | Risk |
 | :--- | :--- | :---: | :--- | :--- |
 | 1 | `packages/contracts/src/index.ts` | P1 | Append `export * from "./masters-hierarchy";` (+1 line) | Low |
-| 2 | `packages/db/src/index.ts` | P1 | No extra export needed (kept `uqc` in `@indisoftpro/contracts`) | None |
+| 2 | `packages/db/src/index.ts` | P1 | No extra export needed (kept `uqc` in `@coridawn/contracts`) | None |
 | 3 | `packages/db/src/schema/inventory.ts` | P1 | Additive hierarchy/tax columns + `itemTaxSlab` table | None (gamify untouched) |
 | 4 | `packages/services/src/transactions/document-engine.ts` | P1 | Additive `cessPerUnitPaise` + `rateSlabs` support | None (gamify untouched) |
 | 5 | `apps/app/src/lib/report-data.ts` & `report-view.tsx` | P2 | Added `includeExcludedGodowns` stock report toggle | None |

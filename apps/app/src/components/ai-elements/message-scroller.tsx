@@ -14,4 +14,4 @@ export {
   MessageScrollerProvider,
   MessageScrollerViewport,
   useMessageScroller,
-} from "@indisoftpro/ui/components/ai";
+} from "@coridawn/ui/components/ai";

@@ -1,4 +1,4 @@
-# Indisoftpro — Feature Ledger (`docs/ui/FEATURES.md`)
+# Coridawn — Feature Ledger (`docs/ui/FEATURES.md`)
 
 This ledger provides a strict, honest accounting of every UI/UX and business feature slice from STEP 4 to STEP 7 of the overhaul prompt book (`docs/prompt-book/ui-feature-overhaul.md`).
 

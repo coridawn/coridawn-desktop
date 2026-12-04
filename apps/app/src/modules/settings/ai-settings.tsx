@@ -6,11 +6,11 @@ import type {
   UserAssistPrefDto,
   WorkScorePayloadDto,
   WorkScorePrefDto,
-} from "@indisoftpro/contracts";
-import type { AdaptationProfileSummaryDto } from "@indisoftpro/services/ai";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { TrashIcon } from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/contracts";
+import type { AdaptationProfileSummaryDto } from "@coridawn/services/ai";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { TrashIcon } from "@coridawn/ui/components/ui/icons";
 import type { GateResult } from "@/lib/tenant-gate";
 import {
   setHostedAiConsentAction,

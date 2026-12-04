@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   getVoucherSectionVisibility,
   VOUCHER_SECTION_VISIBILITY,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 
 describe("v11 Phase 5: VOUCHER_SECTION_VISIBILITY matrix (S6, S7)", () => {
   it("hides godown, ewayBill, placeOfSupply, supplyCategory, rcm, and taxInclusive on receipt/payment/journal/contra", () => {

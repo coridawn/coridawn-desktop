@@ -5,9 +5,9 @@ import {
   createSql,
   recordAuditLogInTx,
   withTenantTx,
-} from "@indisoftpro/db";
-import { createDraftVoucher } from "@indisoftpro/kernel";
-import type { ReportScope } from "@indisoftpro/contracts";
+} from "@coridawn/db";
+import { createDraftVoucher } from "@coridawn/kernel";
+import type { ReportScope } from "@coridawn/contracts";
 import {
   type BankMapping,
   type ParsedTable,

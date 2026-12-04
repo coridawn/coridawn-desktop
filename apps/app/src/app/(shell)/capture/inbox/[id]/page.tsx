@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { readGate } from "@/lib/tenant-gate";
-import { getCaptureDocument } from "@indisoftpro/services/capture";
+import { getCaptureDocument } from "@coridawn/services/capture";
 import { CaptureReviewClient } from "@/modules/capture/capture-review-client";
 
 export const dynamic = "force-dynamic";

@@ -2,8 +2,8 @@
 
 import { OTPField as OTPFieldPrimitive } from "@base-ui/react/otp-field";
 import type * as React from "react";
-import { cn } from "@indisoftpro/ui/lib/utils";
-import { Separator } from "@indisoftpro/ui/components/ui/separator";
+import { cn } from "@coridawn/ui/lib/utils";
+import { Separator } from "@coridawn/ui/components/ui/separator";
 
 export function OTPField({
   className,

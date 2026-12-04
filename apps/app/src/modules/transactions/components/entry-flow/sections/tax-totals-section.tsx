@@ -5,21 +5,21 @@ import Decimal from "decimal.js";
 import type {
   FlowAccount,
   FlowPreview,
-} from "@indisoftpro/services/transactions";
+} from "@coridawn/services/transactions";
 import {
   lineAmount,
   type EntryFlow,
   type FlowLine,
-} from "@indisoftpro/services/transactions/flows";
-import { AmountInWords } from "@indisoftpro/ui/components/ui/amount-in-words";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/services/transactions/flows";
+import { AmountInWords } from "@coridawn/ui/components/ui/amount-in-words";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   ChevronDownIcon,
   ChevronRightIcon,
   SparklesIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/ui/components/ui/icons";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Combobox,
   ComboboxButton,
@@ -28,19 +28,19 @@ import {
   ComboboxList,
   ComboboxPopup,
   ComboboxSearch,
-} from "@indisoftpro/ui/components/ui/combobox";
+} from "@coridawn/ui/components/ui/combobox";
 import {
   Popover,
   PopoverPopup,
   PopoverTrigger,
-} from "@indisoftpro/ui/components/ui/popover";
+} from "@coridawn/ui/components/ui/popover";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
+} from "@coridawn/ui/components/ui/select";
 import {
   Table,
   TableBody,
@@ -48,8 +48,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@indisoftpro/ui/components/ui/table";
-import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
+} from "@coridawn/ui/components/ui/table";
+import { Textarea } from "@coridawn/ui/components/ui/textarea";
 import { formatInr } from "../indian-states";
 import type {
   CompanyInvoiceProfile,

@@ -11,12 +11,12 @@ import React, {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
-import type { IsoDate } from "@indisoftpro/contracts";
+import type { IsoDate } from "@coridawn/contracts";
 import type {
   ProcurementAllocationEntry,
   PurchaseOrderDetail,
   PoStatus,
-} from "@indisoftpro/services/procurement";
+} from "@coridawn/services/procurement";
 import {
   approvePurchaseOrderAction,
   closeOrCancelPurchaseOrderAction,
@@ -46,16 +46,16 @@ import {
   suggestCpcForContext,
   suggestGodownForContext,
 } from "@/lib/ai/smart-autofill";
-import { toIsoDateLocal } from "@indisoftpro/ui/components/patterns/date-field";
-import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { toIsoDateLocal } from "@coridawn/ui/components/patterns/date-field";
+import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
-} from "@indisoftpro/ui/components/patterns";
+} from "@coridawn/ui/components/patterns";
 import {
   Dialog,
   DialogContent,
@@ -63,15 +63,15 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
-import { Money } from "@indisoftpro/ui/components/ui/money";
-import { Quantity } from "@indisoftpro/ui/components/ui/quantity";
-import { DateField } from "@indisoftpro/ui/components/ui/date-field";
-import { DateText } from "@indisoftpro/ui/components/ui/date-text";
-import { Table } from "@indisoftpro/ui/components/ui/table";
-import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
+} from "@coridawn/ui/components/ui/dialog";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
+import { Money } from "@coridawn/ui/components/ui/money";
+import { Quantity } from "@coridawn/ui/components/ui/quantity";
+import { DateField } from "@coridawn/ui/components/ui/date-field";
+import { DateText } from "@coridawn/ui/components/ui/date-text";
+import { Table } from "@coridawn/ui/components/ui/table";
+import { Textarea } from "@coridawn/ui/components/ui/textarea";
 import {
   ArrowLeftIcon,
   CheckIcon,
@@ -80,7 +80,7 @@ import {
   PrinterIcon,
   RefreshCwIcon,
   TrashIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import { PurchaseOrderPrint } from "@/components/print/purchase-order-print";
 
 type LineState = {

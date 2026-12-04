@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
-import type { IsoDate, ReportScope } from "@indisoftpro/contracts";
-import { createSql } from "@indisoftpro/db";
-import { ADVANCED_ITEM_COLUMNS, FieldMappingEngine } from "@indisoftpro/importers";
-import { createPurchaseOrder } from "@indisoftpro/services/procurement";
-import { createStockMasters } from "@indisoftpro/services/stock";
-import { createTransactionService } from "@indisoftpro/services/transactions";
+import type { IsoDate, ReportScope } from "@coridawn/contracts";
+import { createSql } from "@coridawn/db";
+import { ADVANCED_ITEM_COLUMNS, FieldMappingEngine } from "@coridawn/importers";
+import { createPurchaseOrder } from "@coridawn/services/procurement";
+import { createStockMasters } from "@coridawn/services/stock";
+import { createTransactionService } from "@coridawn/services/transactions";
 import {
   commitExtendedMasterRows,
   validateItemsGodownsForImport,

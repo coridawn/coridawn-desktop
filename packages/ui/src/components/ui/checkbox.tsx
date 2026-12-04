@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox";
-import { cn } from "@indisoftpro/ui/lib/utils";
+import { cn } from "@coridawn/ui/lib/utils";
 import { CheckIcon, MinusIcon } from "./icons";
 
 export type CheckboxProps = Omit<CheckboxPrimitive.Root.Props, "checked"> & {

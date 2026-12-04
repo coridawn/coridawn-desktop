@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
-import type { ReportScope } from "@indisoftpro/contracts";
-import { APP_URL } from "@indisoftpro/config/urls";
-import { createSql, withTenantTx } from "@indisoftpro/db";
+import type { ReportScope } from "@coridawn/contracts";
+import { APP_URL } from "@coridawn/config/urls";
+import { createSql, withTenantTx } from "@coridawn/db";
 import { createCacheClient } from "../cache";
 import { normalizeIdentifierKey } from "../duplicates/normalize";
 import { isSsrfSafeUrl } from "../security/ssrf";

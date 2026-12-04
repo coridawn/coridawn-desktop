@@ -1,11 +1,11 @@
 "use client";
 
 import * as React from "react";
-import type { FlowAccount } from "@indisoftpro/services/transactions";
-import type { EntryFlow } from "@indisoftpro/services/transactions/flows";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { PlusIcon, UserIcon } from "@indisoftpro/ui/components/ui/icons";
-import { Input } from "@indisoftpro/ui/components/ui/input";
+import type { FlowAccount } from "@coridawn/services/transactions";
+import type { EntryFlow } from "@coridawn/services/transactions/flows";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { PlusIcon, UserIcon } from "@coridawn/ui/components/ui/icons";
+import { Input } from "@coridawn/ui/components/ui/input";
 import {
   Combobox,
   ComboboxActionRow,
@@ -16,16 +16,16 @@ import {
   ComboboxPopup,
   ComboboxSearch,
   ComboboxSeparator,
-} from "@indisoftpro/ui/components/ui/combobox";
+} from "@coridawn/ui/components/ui/combobox";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
-import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
+} from "@coridawn/ui/components/ui/select";
+import { Textarea } from "@coridawn/ui/components/ui/textarea";
+import { DateField } from "@coridawn/ui/components/patterns/date-field";
 import { IndianStateCombobox } from "@/components/patterns/indian-state-combobox";
 import { formatInr, formatStateLabel } from "../indian-states";
 import type { SupplyCategory } from "../types";
@@ -60,7 +60,7 @@ export interface PartySectionProps {
   onPricesIncludeGstChange?: (inc: boolean) => void;
   taxInclusive?: boolean;
   onTaxInclusiveChange?: (inc: boolean) => void;
-  preview?: import("@indisoftpro/services/transactions").FlowPreview | null;
+  preview?: import("@coridawn/services/transactions").FlowPreview | null;
   previewPending?: boolean;
   paidNowEnabled?: boolean;
   amountPaidNow?: string;

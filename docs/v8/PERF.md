@@ -1,4 +1,4 @@
-# Indisoftpro v8 — 100k Row Performance Benchmark
+# Coridawn v8 — 100k Row Performance Benchmark
 
 - **Date**: 2026-11-16T14:25:18.558Z
 - **Dataset**: 50,000 posted `voucher` rows + 100,000 balanced `voucher_line` rows in an isolated benchmark tenant (`__v8_perf_bench__`), cleaned up immediately after measurement

@@ -7,14 +7,14 @@ import {
   AlertTriangleIcon,
   CheckCircle2Icon,
   XIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import type React from "react";
-import { cn } from "@indisoftpro/ui/lib/utils";
-import { buttonVariants } from "@indisoftpro/ui/components/ui/button";
+import { cn } from "@coridawn/ui/lib/utils";
+import { buttonVariants } from "@coridawn/ui/components/ui/button";
 import {
   DEFAULT_ALERT_TOAST_CONFIG,
   type ToastMotionPreset,
-} from "@indisoftpro/ui/lib/alerts-toasts-tokens";
+} from "@coridawn/ui/lib/alerts-toasts-tokens";
 
 const TOAST_ICONS = {
   error: AlertTriangleIcon,

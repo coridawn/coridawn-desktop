@@ -7,11 +7,11 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
-} from "@indisoftpro/ui/components/ui/dialog";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+} from "@coridawn/ui/components/ui/dialog";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   CreditCardIcon,
   CheckIcon,
@@ -19,8 +19,8 @@ import {
   CopyIcon,
   AlertTriangleIcon,
   TerminalIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { getClientAppUrl } from "@indisoftpro/config/urls";
+} from "@coridawn/ui/components/ui/icons";
+import { getClientAppUrl } from "@coridawn/config/urls";
 import type { OnlinePaymentConfig } from "../../types";
 import { testCashfreeConnectionAction } from "@/app/(shell)/vouchers/flow-actions";
 

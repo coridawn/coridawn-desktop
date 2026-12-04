@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { createSql, schema, withUserTx } from "@indisoftpro/db";
+import { createSql, schema, withUserTx } from "@coridawn/db";
 
 export const IMPORT_RUN_ROLES = new Set(["owner", "admin"]);
 

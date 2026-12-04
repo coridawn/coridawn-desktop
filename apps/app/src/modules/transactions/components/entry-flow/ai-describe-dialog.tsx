@@ -7,8 +7,8 @@ import {
   type ParsedAiVoucherLine,
 } from "@/app/(shell)/vouchers/ai-actions";
 import type { InventoryMasters } from "@/app/(shell)/vouchers/actions";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Dialog,
   DialogDescription,
@@ -16,8 +16,8 @@ import {
   DialogHeader,
   DialogPopup,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
-import { SparklesIcon } from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/dialog";
+import { SparklesIcon } from "@coridawn/ui/components/ui/icons";
 import {
   Table,
   TableBody,
@@ -25,8 +25,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@indisoftpro/ui/components/ui/table";
-import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
+} from "@coridawn/ui/components/ui/table";
+import { Textarea } from "@coridawn/ui/components/ui/textarea";
 import { formatInr } from "./indian-states";
 import type { TaxRateOption } from "./types";
 

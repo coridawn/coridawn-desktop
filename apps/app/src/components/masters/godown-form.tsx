@@ -5,38 +5,38 @@ import {
   GODOWN_TYPES,
   GODOWN_TYPE_PRESETS,
   type GodownType,
-} from "@indisoftpro/contracts";
-import type { GodownRow } from "@indisoftpro/services/stock";
+} from "@coridawn/contracts";
+import type { GodownRow } from "@coridawn/services/stock";
 import {
   defaultGodownValues,
   godownFormSchema,
   type GodownFormParsed,
   type GodownFormValues,
-} from "@indisoftpro/validation/masters";
+} from "@coridawn/validation/masters";
 import { IndianStateCombobox } from "@/components/patterns/indian-state-combobox";
-import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   FormCard,
   FormCardBody,
   FormCardCollapsible,
   FormCardHeader,
-} from "@indisoftpro/ui/components/ui/form-card";
+} from "@coridawn/ui/components/ui/form-card";
 import {
   HierarchicalCombobox,
   buildHierarchicalOptions,
-} from "@indisoftpro/ui/components/ui/hierarchical-combobox";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/ui/components/ui/hierarchical-combobox";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Select,
   SelectItem,
   SelectPopup,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
-import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
+} from "@coridawn/ui/components/ui/select";
+import { Switch } from "@coridawn/ui/components/ui/switch";
+import { Textarea } from "@coridawn/ui/components/ui/textarea";
 import { DuplicateHint } from "@/components/duplicates/duplicate-hint";
 import { useDuplicateCheck } from "@/components/duplicates/use-duplicate-check";
 

@@ -1,8 +1,8 @@
 "use client";
 
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { CheckIcon } from "@indisoftpro/ui/components/ui/icons";
-import { cn } from "@indisoftpro/ui/lib/utils";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { CheckIcon } from "@coridawn/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
 
 export interface StepItem {
   id: string;

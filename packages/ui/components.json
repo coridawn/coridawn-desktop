@@ -11,11 +11,11 @@
   },
   "iconLibrary": "hugeicons",
   "aliases": {
-    "components": "@indisoftpro/ui/components",
-    "utils": "@indisoftpro/ui/lib/utils",
-    "hooks": "@indisoftpro/ui/hooks",
-    "lib": "@indisoftpro/ui/lib",
-    "ui": "@indisoftpro/ui/components/ui"
+    "components": "@coridawn/ui/components",
+    "utils": "@coridawn/ui/lib/utils",
+    "hooks": "@coridawn/ui/hooks",
+    "lib": "@coridawn/ui/lib",
+    "ui": "@coridawn/ui/components/ui"
   },
   "registries": {
     "@coss": "https://coss.com/ui/r/{name}.json",

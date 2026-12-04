@@ -3,7 +3,7 @@ Started: 2026-11-02T20:51:17.656Z
 
 --- Tenancy & Concurrency Tests ---
 
-[1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90mD:/indisoftpro/packages/db[39m
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90mD:/coridawn/packages/db[39m
 
  [32m✓[39m src/__tests__/tenancy.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 5055[2mms[22m[39m
    [32m✓[39m tenancy and RLS [2m(5)[22m

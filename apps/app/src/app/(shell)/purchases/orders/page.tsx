@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { SceneHeader } from "@/components/shell/scene-header";
-import { ClipboardIcon } from "@indisoftpro/ui/components/ui/icons";
+import { ClipboardIcon } from "@coridawn/ui/components/ui/icons";
 import { listPurchaseOrdersAction } from "../actions";
 import { PurchaseOrdersGrid } from "@/modules/procurement/purchase-orders-grid";
 

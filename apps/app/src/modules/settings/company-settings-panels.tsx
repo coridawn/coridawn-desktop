@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useTransition } from "react";
-import { validateSettingsCandidate } from "@indisoftpro/validation";
+import { validateSettingsCandidate } from "@coridawn/validation";
 import { FormIssue } from "@/components/patterns/form-issue";
 import { RecommendedFieldsNudge } from "@/components/patterns/recommended-fields-nudge";
 import {
@@ -13,37 +13,37 @@ import {
 } from "@/hooks/use-gstin-autofill";
 import { usePincodeAutofill } from "@/hooks/use-pincode-autofill";
 import { useTable, type ColumnDef } from "@tanstack/react-table";
-import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Select,
   SelectItem,
   SelectPopup,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
+} from "@coridawn/ui/components/ui/select";
+import { Switch } from "@coridawn/ui/components/ui/switch";
 import {
   DataGrid,
   DataGridContainer,
   dataGridFeatures,
   type DataGridFeatures,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
-import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
-import { DataGridPagination } from "@indisoftpro/ui/components/reui/data-grid/data-grid-pagination";
-import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
-import { DataGridTable } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
-import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
+} from "@coridawn/ui/components/reui/data-grid/data-grid";
+import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
+import { DataGridPagination } from "@coridawn/ui/components/reui/data-grid/data-grid-pagination";
+import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
+import { DataGridTable } from "@coridawn/ui/components/reui/data-grid/data-grid-table";
+import { Textarea } from "@coridawn/ui/components/ui/textarea";
 import {
   CopyIcon,
   DownloadIcon,
   RefreshCwIcon,
   Tick02Icon,
   TriangleAlertIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import {
   cancelCompanyDeletionAction,
   getBooksHealthAction,
@@ -63,11 +63,11 @@ import {
   type SetupChecklistData,
 } from "@/app/(shell)/settings/[[...section]]/actions";
 import { updateProcurementSettingsAction } from "@/app/(shell)/purchases/actions";
-import type { ProcurementSettings } from "@indisoftpro/services/procurement";
+import type { ProcurementSettings } from "@coridawn/services/procurement";
 import { setNegativeStockAction } from "@/app/(shell)/stock/actions";
-import type { BooksHealthReport } from "@indisoftpro/kernel";
-import { ROLE_MATRIX } from "@indisoftpro/services/security";
-import type { NegativeStockPolicy } from "@indisoftpro/services/stock";
+import type { BooksHealthReport } from "@coridawn/kernel";
+import { ROLE_MATRIX } from "@coridawn/services/security";
+import type { NegativeStockPolicy } from "@coridawn/services/stock";
 import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
 
 function CopyReadonlyField({

@@ -1,7 +1,7 @@
-# Indisoftpro Shell & Sidebar Rebuild — Measured Specification
+# Coridawn Shell & Sidebar Rebuild — Measured Specification
 
 **Branch**: `final-sidebar` (branched off `main`)
-**Source of truth**: 13 reference screenshots (Shopify September 2026 Admin + current Indisoftpro state).
+**Source of truth**: 13 reference screenshots (Shopify September 2026 Admin + current Coridawn state).
 
 ---
 
@@ -14,7 +14,7 @@
 ### B. Primary Sidebar (`primary` mode)
 - **Width**: `--nav-width: 240px` (was `220px` / `13.75rem`).
 - **Top header row** (padding `12px 10px 8px`):
-  - Left: Indisoftpro brand mark (`IspLogoIcon`, `24px × 24px`, `ml-1`).
+  - Left: Coridawn brand mark (`IspLogoIcon`, `24px × 24px`, `ml-1`).
   - Right: Collapse-sidebar toggle button (`30px × 30px`, rounded `8px`, `PanelLeftIcon` `16px`, subtle border/hover `rgba(255,255,255,0.08)`).
 - **Company switcher**: Full-width trigger directly below header (`padding: 6px 8px`, radius `10px`, 2 lines: company name `13px/600` white + subtitle `HR (06) · FY 2026-27` `11.5px` muted + `ChevronsUpDownIcon` `14px`).
 - **Search pill**: Height `34px`, radius `10px`, background `--shell-search-bg: rgba(255, 255, 255, 0.09)` (hover `0.13`), border `1px solid rgba(255, 255, 255, 0.06)`, left `SearchIcon` (`15px`), `"Search"` (`13px`, muted white), right `Ctrl K` (or `⌘K` on macOS) hint (`12px`, muted).

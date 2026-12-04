@@ -2,20 +2,20 @@
 
 import * as React from "react";
 import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox";
-import { cn } from "@indisoftpro/ui/lib/utils";
+import { cn } from "@coridawn/ui/lib/utils";
 import {
   Input,
   type InputSize,
   type InputVariant,
-} from "@indisoftpro/ui/components/ui/input";
-import { ScrollArea } from "@indisoftpro/ui/components/ui/scroll-area";
+} from "@coridawn/ui/components/ui/input";
+import { ScrollArea } from "@coridawn/ui/components/ui/scroll-area";
 import {
   CheckIcon,
   ChevronsUpDownIcon,
   Loader2Icon,
   SearchIcon,
   XIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import {
   renderSelectDot,
   selectIconVisibilityClassName,
@@ -23,7 +23,7 @@ import {
   selectTriggerVariants,
   type SelectDotProp,
   type SelectIconMode,
-} from "@indisoftpro/ui/components/ui/select";
+} from "@coridawn/ui/components/ui/select";
 import {
   controlAriaDataProps,
   normalizeControlSize,
@@ -31,7 +31,7 @@ import {
   type CanonicalControlSize,
   type ControlSize,
   type ControlVariant,
-} from "@indisoftpro/ui/lib/control-styles";
+} from "@coridawn/ui/lib/control-styles";
 
 const ADORNMENT_SIZE_CLASSES: Record<CanonicalControlSize, string> = {
   xs: "size-control-xs end-0",

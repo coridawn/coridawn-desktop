@@ -1,8 +1,8 @@
 "use client";
 
 import { useTransition } from "react";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { DownloadIcon } from "@indisoftpro/ui/components/ui/icons";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { DownloadIcon } from "@coridawn/ui/components/ui/icons";
 import { exportTallyXmlAction } from "@/app/(shell)/gst/actions";
 
 export function TallyXmlDownloadButton({

@@ -3,31 +3,31 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { identiconDataUri } from "@indisoftpro/identicon";
+import { identiconDataUri } from "@coridawn/identicon";
 import {
   Avatar,
   AvatarFallback,
   AvatarImage,
-} from "@indisoftpro/ui/components/ui/avatar";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/ui/avatar";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@indisoftpro/ui/components/ui/popover";
+} from "@coridawn/ui/components/ui/popover";
 import {
   CheckIcon,
   LogOutIcon,
   PlusCircleIcon,
   SettingsIcon,
   UsersIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { cn } from "@indisoftpro/ui/lib/utils";
-import { broadcastLogout } from "@indisoftpro/auth/client";
+} from "@coridawn/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
+import { broadcastLogout } from "@coridawn/auth/client";
 import { unregisterCaptureServiceWorkersAndCaches } from "@/components/pwa-register";
 import { useCompanyHref } from "@/lib/company-urls";
-import { getClientAccountsUrl } from "@indisoftpro/config/urls";
+import { getClientAccountsUrl } from "@coridawn/config/urls";
 import type { Tenant } from "@/lib/tenant-context";
 
 const ACCOUNTS_URL = getClientAccountsUrl();

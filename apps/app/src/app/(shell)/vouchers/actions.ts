@@ -18,7 +18,7 @@ import {
   ensureCompanyMasters,
   schema,
   withTenantTx,
-} from "@indisoftpro/db";
+} from "@coridawn/db";
 import {
   VALUATION_METHODS,
   normalizeItemUnitRole,
@@ -31,25 +31,25 @@ import {
   type IsoDate,
   type ReportScope,
   type TaxCalculationType,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 import {
   DuplicateGuardError,
   enforceDuplicatesInTx,
   type DuplicateMatch,
-} from "@indisoftpro/services/duplicates";
-import { type Permission } from "@indisoftpro/services/security";
+} from "@coridawn/services/duplicates";
+import { type Permission } from "@coridawn/services/security";
 import {
   reverseBillAllocationsInTx,
   syncBillWiseForPostedVoucherInTx,
-} from "@indisoftpro/services/billwise";
-import { reversePurchaseBillProcurementInTx } from "@indisoftpro/services/procurement";
+} from "@coridawn/services/billwise";
+import { reversePurchaseBillProcurementInTx } from "@coridawn/services/procurement";
 import {
   createStockValuation,
   reverseVoucherStockMovementsInTx,
   type BatchExpiryRow,
-} from "@indisoftpro/services/stock";
+} from "@coridawn/services/stock";
 import { readGate, writeGate } from "@/lib/tenant-gate";
-import { validateDraftCpcBeforePostInTx } from "@indisoftpro/services";
+import { validateDraftCpcBeforePostInTx } from "@coridawn/services";
 import {
   createDraftVoucher,
   updateDraftVoucher,
@@ -59,7 +59,7 @@ import {
   previewVoucherLedgerEffects,
   type CreateVoucherInput,
   type VoucherPreviewResult,
-} from "@indisoftpro/kernel";
+} from "@coridawn/kernel";
 
 const dbSql = createSql();
 
@@ -1484,7 +1484,7 @@ export async function quickCreateItemAction(
             : [];
       if (openingRows.length > 0) {
         const [{ syncOpeningStockByGodown }, { thisFy }] = await Promise.all([
-          import("@indisoftpro/services/stock"),
+          import("@coridawn/services/stock"),
           import("@/lib/tenant-gate"),
         ]);
         const period = thisFy();

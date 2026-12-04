@@ -4,9 +4,9 @@ import * as React from "react";
 import {
   normalizeStreamingMarkdown,
   sanitizeToolSlugLeakage,
-} from "@indisoftpro/ai";
-import { MessageResponse } from "@indisoftpro/ui/components/ai";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ai";
+import { MessageResponse } from "@coridawn/ui/components/ai";
+import { cn } from "@coridawn/ui/lib/utils";
 
 export interface StreamingMarkdownProps {
   text: string;

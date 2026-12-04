@@ -1,5 +1,5 @@
 {
-  "name": "@indisoftpro/ui",
+  "name": "@coridawn/ui",
   "version": "0.0.0",
   "private": true,
   "license": "UNLICENSED",
@@ -33,7 +33,7 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@hugeicons/core-free-icons": "^4.3.5",
     "@hugeicons/react": "1.1.10",
-    "@indisoftpro/i18n": "workspace:*",
+    "@coridawn/i18n": "workspace:*",
     "@phosphor-icons/react": "^2.1.10",
     "@tanstack/react-table": "^9.3.1",
     "@tanstack/react-table-v8": "npm:@tanstack/react-table@^8.21.3",
@@ -57,7 +57,7 @@
     "use-stick-to-bottom": "^1.1.6"
   },
   "devDependencies": {
-    "@indisoftpro/config": "workspace:*",
+    "@coridawn/config": "workspace:*",
     "@tailwindcss/postcss": "4.3.3",
     "@types/node": "^24.0.0",
     "@types/react": "19.3.0",

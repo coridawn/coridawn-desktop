@@ -398,7 +398,7 @@ export const TOOL_HINTS: Record<ToolName, string> = {
   search_accounting_records:
     "search vouchers, customers, suppliers, or stock items by name, invoice number, or GSTIN",
   navigate_to_page:
-    "provide an interactive navigation card to open any verified Indisoftpro screen",
+    "provide an interactive navigation card to open any verified Coridawn screen",
   list_procurement:
     "inspect pending purchase orders, unbilled GRNs, and 3-way match variances",
   draft_purchase_order:

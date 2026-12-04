@@ -1,6 +1,6 @@
 import { serializeSignedCookie } from "better-call";
-import { isDemoCompanyEnabled } from "@indisoftpro/config/env";
-import { createSql, recordAuditLogInTx, withTenantTx } from "@indisoftpro/db";
+import { isDemoCompanyEnabled } from "@coridawn/config/env";
+import { createSql, recordAuditLogInTx, withTenantTx } from "@coridawn/db";
 import { auth } from "./auth";
 
 const sql = createSql();

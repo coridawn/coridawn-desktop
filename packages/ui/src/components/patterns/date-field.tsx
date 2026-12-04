@@ -1,17 +1,17 @@
 "use client";
 
 import * as React from "react";
-import { cn } from "@indisoftpro/ui/lib/utils";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { cn } from "@coridawn/ui/lib/utils";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Popover,
   PopoverTrigger,
   PopoverPopup,
-} from "@indisoftpro/ui/components/ui/popover";
-import { Calendar } from "@indisoftpro/ui/components/ui/calendar";
-import { CalendarIcon } from "@indisoftpro/ui/components/ui/icons";
-import type { ControlSize, ControlVariant } from "@indisoftpro/ui/lib/control-styles";
+} from "@coridawn/ui/components/ui/popover";
+import { Calendar } from "@coridawn/ui/components/ui/calendar";
+import { CalendarIcon } from "@coridawn/ui/components/ui/icons";
+import type { ControlSize, ControlVariant } from "@coridawn/ui/lib/control-styles";
 
 export interface DateFieldPreset {
   label: string;

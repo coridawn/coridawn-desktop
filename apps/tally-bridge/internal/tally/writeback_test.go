@@ -3,7 +3,7 @@ package tally
 import (
 	"testing"
 
-	"github.com/indisoftpro/tally-bridge/internal/simulator"
+	"github.com/coridawn/tally-bridge/internal/simulator"
 )
 
 func TestDispatchWritebackSafetyAndRoundTripAgainstSimulator(t *testing.T) {

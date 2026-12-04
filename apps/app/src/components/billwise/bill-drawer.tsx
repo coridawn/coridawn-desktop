@@ -5,32 +5,32 @@ import Link from "next/link";
 import {
   paiseToDecimalString,
   parseDueDateOrCreditDays,
-} from "@indisoftpro/services/billwise/types";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+} from "@coridawn/services/billwise/types";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   Alert,
   AlertDescription,
   AlertTitle,
-} from "@indisoftpro/ui/components/ui/alert";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { DateText } from "@indisoftpro/ui/components/ui/date-text";
+} from "@coridawn/ui/components/ui/alert";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { DateText } from "@coridawn/ui/components/ui/date-text";
 import {
   CalendarIcon,
   CheckIcon,
   ExternalLinkIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
-import { Money } from "@indisoftpro/ui/components/ui/money";
+} from "@coridawn/ui/components/ui/icons";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
+import { Money } from "@coridawn/ui/components/ui/money";
 import {
   Sheet,
   SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
-} from "@indisoftpro/ui/components/ui/sheet";
-import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
-import { toastManager } from "@indisoftpro/ui/components/ui/toast";
+} from "@coridawn/ui/components/ui/sheet";
+import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
+import { toastManager } from "@coridawn/ui/components/ui/toast";
 import {
   getBillDrawerAction,
   setBillTermsAction,

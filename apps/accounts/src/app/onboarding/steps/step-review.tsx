@@ -1,27 +1,27 @@
 "use client";
 
 import * as React from "react";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { SectionLabel } from "@indisoftpro/ui/components/ui/section-label";
-import { Field, FieldLabel } from "@indisoftpro/ui/components/ui/field";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { SectionLabel } from "@coridawn/ui/components/ui/section-label";
+import { Field, FieldLabel } from "@coridawn/ui/components/ui/field";
 import {
   Select,
   SelectTrigger,
   SelectValue,
   SelectPopup,
   SelectItem,
-} from "@indisoftpro/ui/components/ui/select";
+} from "@coridawn/ui/components/ui/select";
 import {
   ArrowRightIcon,
   ChevronLeftIcon,
   CheckCircle2Icon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { SparkleIcon } from "@indisoftpro/ui/components/ui/icons/fill";
-import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
+} from "@coridawn/ui/components/ui/icons";
+import { SparkleIcon } from "@coridawn/ui/components/ui/icons/fill";
+import { DateField } from "@coridawn/ui/components/patterns/date-field";
 import { StateSelect } from "@/components/ui/state-select";
-import { validateGstin, derivePanFromGstin } from "@indisoftpro/tax";
+import { validateGstin, derivePanFromGstin } from "@coridawn/tax";
 
 export interface CompanyDetailsData {
   legalName: string;

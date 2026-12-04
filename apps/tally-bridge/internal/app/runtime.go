@@ -14,12 +14,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/indisoftpro/tally-bridge/internal/bridge"
-	bridgecrypto "github.com/indisoftpro/tally-bridge/internal/crypto"
-	"github.com/indisoftpro/tally-bridge/internal/daemon"
-	syncengine "github.com/indisoftpro/tally-bridge/internal/sync"
-	"github.com/indisoftpro/tally-bridge/internal/tally"
-	"github.com/indisoftpro/tally-bridge/internal/tray"
+	"github.com/coridawn/tally-bridge/internal/bridge"
+	bridgecrypto "github.com/coridawn/tally-bridge/internal/crypto"
+	"github.com/coridawn/tally-bridge/internal/daemon"
+	syncengine "github.com/coridawn/tally-bridge/internal/sync"
+	"github.com/coridawn/tally-bridge/internal/tally"
+	"github.com/coridawn/tally-bridge/internal/tray"
 )
 
 type ActivityEvent struct {

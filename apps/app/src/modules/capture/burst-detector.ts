@@ -1,5 +1,5 @@
-import { parseGstEinvoiceQr } from "@indisoftpro/tax";
-import type { CaptureEventType } from "@indisoftpro/contracts";
+import { parseGstEinvoiceQr } from "@coridawn/tax";
+import type { CaptureEventType } from "@coridawn/contracts";
 
 export function selectCaptureConsumer<
   T extends { types: ReadonlySet<CaptureEventType>; priority: number; order: number },

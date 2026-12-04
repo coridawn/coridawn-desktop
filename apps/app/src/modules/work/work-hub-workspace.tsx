@@ -16,7 +16,7 @@ import {
   type DragStartEvent,
 } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
-import { getMessages, isLocale } from "@indisoftpro/i18n";
+import { getMessages, isLocale } from "@coridawn/i18n";
 import type {
   TaskRoutingRuleDto,
   WorkMemberSummaryDto,
@@ -25,16 +25,16 @@ import type {
   WorkTaskPriority,
   WorkTaskStatus,
   WorkViewMode,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 import { useCompanyHref } from "@/lib/company-urls";
 import { SceneHeader } from "@/components/shell/scene-header";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   Alert,
   AlertAction,
   AlertDescription,
-} from "@indisoftpro/ui/components/ui/alert";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/ui/alert";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   CalendarIcon,
   CheckCircle2Icon,
@@ -44,7 +44,7 @@ import {
   PlusIcon,
   RefreshCwIcon,
   SearchIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import {
   Empty,
   EmptyContent,
@@ -52,16 +52,16 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "@indisoftpro/ui/components/ui/empty";
-import { Input } from "@indisoftpro/ui/components/ui/input";
+} from "@coridawn/ui/components/ui/empty";
+import { Input } from "@coridawn/ui/components/ui/input";
 import {
   Select,
   SelectItem,
   SelectPopup,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
+} from "@coridawn/ui/components/ui/select";
+import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -69,13 +69,13 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@indisoftpro/ui/components/ui/table";
+} from "@coridawn/ui/components/ui/table";
 import {
   Tabs,
   TabsList,
   TabsTrigger,
-} from "@indisoftpro/ui/components/ui/tabs";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/tabs";
+import { cn } from "@coridawn/ui/lib/utils";
 import { WorkPeekPanel } from "./work-peek-panel";
 import { BusinessScoreCard } from "./business-score-card";
 import { subscribeWorkRealtime } from "./work-realtime-client";

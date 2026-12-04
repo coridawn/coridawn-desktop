@@ -2,16 +2,16 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import type { MappableEntityType } from "@indisoftpro/importers";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import type { MappableEntityType } from "@coridawn/importers";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Dialog,
   DialogDescription,
   DialogHeader,
   DialogPopup,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
-import { UploadIcon } from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/dialog";
+import { UploadIcon } from "@coridawn/ui/components/ui/icons";
 import { GuidedImportWizard } from "@/components/import/guided-import-wizard";
 
 export interface UniversalImportDialogProps {

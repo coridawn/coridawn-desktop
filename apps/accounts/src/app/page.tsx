@@ -4,15 +4,15 @@ import { redirect } from "next/navigation";
 import {
   getActiveSessionFromHeaders,
   isDemoPersonaSwitcherEnabled,
-} from "@indisoftpro/auth";
+} from "@coridawn/auth";
 import {
   ACCOUNTS_URL,
   APP_URL,
   getAllowedOrigins,
   validateReturnTo,
   wwwUrl,
-} from "@indisoftpro/config/urls";
-import { WalletIcon } from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/config/urls";
+import { WalletIcon } from "@coridawn/ui/components/ui/icons";
 import { SignInForm } from "./sign-in-form";
 
 export const dynamic = "force-dynamic";

@@ -4,21 +4,21 @@ import React, { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
-import { formatDate, formatINR } from "@indisoftpro/i18n";
+import { formatDate, formatINR } from "@coridawn/i18n";
 import type {
   FlowAccount,
   TimelineEvent,
-} from "@indisoftpro/services/transactions";
-import { resolveEntryFlow } from "@indisoftpro/services/transactions/flows";
+} from "@coridawn/services/transactions";
+import { resolveEntryFlow } from "@coridawn/services/transactions/flows";
 import { BillDrawer } from "@/components/billwise/bill-drawer";
 import { EntryFlowForm } from "@/modules/transactions/entry-flow-form";
 import type {
   CompanyInvoiceProfile,
   TaxRateOption,
 } from "@/modules/transactions/components/entry-flow/types";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Input } from "@indisoftpro/ui/components/ui/input";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Input } from "@coridawn/ui/components/ui/input";
 import {
   Table,
   TableBody,
@@ -26,14 +26,14 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@indisoftpro/ui/components/ui/table";
+} from "@coridawn/ui/components/ui/table";
 import {
   Dialog,
   DialogPopup,
   DialogHeader,
   DialogTitle,
   DialogFooter,
-} from "@indisoftpro/ui/components/ui/dialog";
+} from "@coridawn/ui/components/ui/dialog";
 import {
   AlertTriangleIcon,
   BuildingIcon,
@@ -47,9 +47,9 @@ import {
   RefreshCwIcon,
   ShareIcon,
   StoreIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import { SceneHeader } from "@/components/shell/scene-header";
-import { buildVoucherDocumentViewModel } from "@indisoftpro/services/transactions/document-viewmodel";
+import { buildVoucherDocumentViewModel } from "@coridawn/services/transactions/document-viewmodel";
 import { VoucherEntryForm } from "@/components/vouchers/voucher-entry-form";
 import { VoucherShareDialog } from "@/components/vouchers/voucher-share-dialog";
 import {
@@ -65,19 +65,19 @@ import {
   type VoucherDetail,
 } from "../actions";
 
-import { GST_STATE_MAP } from "@indisoftpro/tax";
+import { GST_STATE_MAP } from "@coridawn/tax";
 import {
   AllocationEditorPopover,
   useCpcEntryContext,
 } from "@/components/patterns/allocation-editor-popover";
 import { reclassifyVoucherLineAction } from "@/app/(shell)/accounting/cpc-actions";
-import { toastManager } from "@indisoftpro/ui/components/ui/toast";
+import { toastManager } from "@coridawn/ui/components/ui/toast";
 import {
   describeDueStatus,
   diffDaysIso,
   getVoucherSectionVisibility,
   type IsoDate,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 
 interface VoucherDetailClientProps extends VoucherDetail {
   accounts: VoucherAccountOption[];

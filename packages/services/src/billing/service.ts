@@ -1,12 +1,12 @@
 import crypto from "node:crypto";
 import Decimal from "decimal.js";
-import { createSql } from "@indisoftpro/db";
+import { createSql } from "@coridawn/db";
 import {
   FREE_SETUP_DAYS,
   PLAN_BY_ID,
   TRIAL_DAYS,
   normalizePlanId,
-} from "@indisoftpro/config/plans";
+} from "@coridawn/config/plans";
 import type {
   BillingInterval,
   BillingInvoiceRecord,

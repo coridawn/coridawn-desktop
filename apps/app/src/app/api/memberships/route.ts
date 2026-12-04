@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { auth } from "@indisoftpro/auth";
-import { extractCompanyHandleFromUrlOrReferer } from "@indisoftpro/config/handles";
+import { auth } from "@coridawn/auth";
+import { extractCompanyHandleFromUrlOrReferer } from "@coridawn/config/handles";
 import { asc, desc, eq, inArray } from "drizzle-orm";
-import { createSql, schema, withUserTx } from "@indisoftpro/db";
+import { createSql, schema, withUserTx } from "@coridawn/db";
 
 export async function GET(request: Request) {
   const session = await auth.api.getSession({

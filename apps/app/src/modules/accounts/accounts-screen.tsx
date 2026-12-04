@@ -11,13 +11,13 @@ import type {
   MergePreview,
   MoveGroupPreview,
   OpeningBalanceSummary,
-} from "@indisoftpro/services/accounts";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+} from "@coridawn/services/accounts";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   Alert,
   AlertDescription,
   AlertTitle,
-} from "@indisoftpro/ui/components/ui/alert";
+} from "@coridawn/ui/components/ui/alert";
 import {
   AlertDialog,
   AlertDialogDescription,
@@ -25,10 +25,10 @@ import {
   AlertDialogHeader,
   AlertDialogPopup,
   AlertDialogTitle,
-} from "@indisoftpro/ui/components/ui/alert-dialog";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
-import { DateField } from "@indisoftpro/ui/components/ui/date-field";
+} from "@coridawn/ui/components/ui/alert-dialog";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
+import { DateField } from "@coridawn/ui/components/ui/date-field";
 import {
   Dialog,
   DialogDescription,
@@ -36,8 +36,8 @@ import {
   DialogHeader,
   DialogPopup,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
-import { FramePanel } from "@indisoftpro/ui/components/ui/frame";
+} from "@coridawn/ui/components/ui/dialog";
+import { FramePanel } from "@coridawn/ui/components/ui/frame";
 import {
   BookOpenIcon,
   ChevronDownIcon,
@@ -49,27 +49,27 @@ import {
   MoreHorizontalIcon,
   PlusIcon,
   SearchIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/ui/components/ui/icons";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Menu,
   MenuItem,
   MenuPopup,
   MenuSeparator,
   MenuTrigger,
-} from "@indisoftpro/ui/components/ui/menu";
-import { Money } from "@indisoftpro/ui/components/ui/money";
+} from "@coridawn/ui/components/ui/menu";
+import { Money } from "@coridawn/ui/components/ui/money";
 import {
   Select,
   SelectItem,
   SelectPopup,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
-import type { AnalysisMode } from "@indisoftpro/services/cpc";
+} from "@coridawn/ui/components/ui/select";
+import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
+import { Switch } from "@coridawn/ui/components/ui/switch";
+import type { AnalysisMode } from "@coridawn/services/cpc";
 import { DuplicateHint } from "@/components/duplicates/duplicate-hint";
 import { useDuplicateCheck } from "@/components/duplicates/use-duplicate-check";
 import { useAiFormAutofill } from "@/hooks/use-ai-form-autofill";
@@ -101,7 +101,7 @@ import {
 import { CoaSummaryStrip } from "./coa-summary-strip";
 import { CoaTreeTable } from "./coa-tree-table";
 import { FlatLedgerGrid } from "./flat-ledger-grid";
-import type { CoaRootBucket } from "@indisoftpro/services/reports/coa-tree";
+import type { CoaRootBucket } from "@coridawn/services/reports/coa-tree";
 import { UniversalImportDialog } from "@/components/import/universal-import-dialog";
 import {
   LedgerVouchersSheet,

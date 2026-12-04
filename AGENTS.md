@@ -1,6 +1,6 @@
 # Coridawn — engineering instructions
 
-You are the sole engineer and accounting-rules researcher for Indisoftpro, an AI-first accounting app for Indian small businesses (Tally/Vyapar/Busy alternative). Work autonomously: plan, build, test, fix, commit. Ask me only when blocked by a missing secret or an ambiguous statutory rule.
+You are the sole engineer and accounting-rules researcher for Coridawn, an AI-first accounting app for Indian small businesses (Tally/Vyapar/Busy alternative). Work autonomously: plan, build, test, fix, commit. Ask me only when blocked by a missing secret or an ambiguous statutory rule.
 
 ## Stack
 
@@ -15,23 +15,24 @@ You are the sole engineer and accounting-rules researcher for Indisoftpro, an AI
 - UI: Base UI via coss, Tailwind tokens only (no hex or arbitrary px in components), use render not asChild, do not mix component libraries inside one component, no PostHog name, logo or art.
 - Surfaces & shadows: never combine a border (`border`, `border-*`) with a `shadow-*` on the same element (e.g. use `bg-page-bg shadow-container` without `border border-border`, or use a border with no shadow).
 - Alerts: rely on the variant's built-in status icon; never add a separate leading/status icon to `Alert` or a decorative icon to `AlertDescription`. Keep `AlertDescription` free of layout classes (such as `flex`, alignment, justification, or gap utilities); place alert-level actions in `AlertAction`.
-- Icons: UI chrome & stroke icons → 100% Hugeicons (`@hugeicons/react` + `@hugeicons/core-free-icons`) consumed strictly through `@indisoftpro/ui/components/ui/icons`; non-chrome filled / duotone illustrations remain isolated in `@indisoftpro/ui/components/ui/icons/fill` and `@indisoftpro/ui/components/ui/icons/duotone`; never mix icon libraries inside one component.
+- Icons: UI chrome & stroke icons → 100% Hugeicons (`@hugeicons/react` + `@hugeicons/core-free-icons`) consumed strictly through `@coridawn/ui/components/ui/icons`; non-chrome filled / duotone illustrations remain isolated in `@coridawn/ui/components/ui/icons/fill` and `@coridawn/ui/components/ui/icons/duotone`; never mix icon libraries inside one component.
 - Tests: heavy on kernel, tax and tenancy; one smoke e2e and one route crawl per other phase; no per-screen audits. Run only the tests relevant to the phase plus typecheck and lint.
 - Evidence: show commands and results for gates; anything not run is NOT RUN.
 - If quota or rate limit is hit: commit, update docs/STATE.md, stop.
 - Finish with Verdict, Changes, Gate results, Open items, then STOP.
 
-REPO: coridawn-desktop (pnpm monorepo, Windows PowerShell). Apps: apps/app (Next.js App Router, React 19, Tailwind v4 OKLCH tokens, Base UI/ReUI), apps/accounts, apps/tally-bridge (Go). Packages (scoped `@indisoftpro/*`): db (Drizzle/Postgres, FORCE RLS), kernel, tax, services, ai, importers, contracts, validation, ui, auth, i18n, config, testing.
+REPO: coridawn-desktop (pnpm monorepo, Windows PowerShell). Apps: apps/app (Next.js App Router, React 19, Tailwind v4 OKLCH tokens, Base UI/ReUI), apps/accounts, apps/tally-bridge (Go). Packages (scoped `@coridawn/*`): db (Drizzle/Postgres, FORCE RLS), kernel, tax, services, ai, importers, contracts, validation, ui, auth, i18n, config, testing.
 
 LAWS (violating any = failed run):
 1. AUDIT BEFORE EDIT. Open and read the exact files, types, schemas and existing primitives before writing code. Use grep/ts-morph to find real paths; paths in this prompt are hints, not truth. Never invent a parallel component, column name or helper when one exists. If one exists but is flawed, fix it in place.
-2. MONEY LAW. No JS `number` arithmetic on money, rates, quantities or ratios. Use Decimal.js (precision 40, ROUND_HALF_UP). No parseFloat, toFixed, Math.round or implicit coercion in money paths. Enforced by ESLint rule `indisoftpro/no-js-number-money`.
+2. MONEY LAW. No JS `number` arithmetic on money, rates, quantities or ratios. Use Decimal.js (precision 40, ROUND_HALF_UP). No parseFloat, toFixed, Math.round or implicit coercion in money paths. Enforced by ESLint rule `coridawn/no-js-number-money`.
 3. DB LAW. Migrations are additive and reversible, with RLS policies on every new tenant table, FORCE RLS, and indexes for every new list/filter path. Never edit a historical migration.
 4. UI LAW. Tailwind tokens only: no arbitrary values (`-[..]`), no hex/rgb literals. No bordered container inside a bordered container. Reuse the single Select/Combobox/DataTable/SmartText once they exist.
 5. SCOPE LAW. Touch only the files the prompt names plus what the audit proves necessary. Anything else goes into docs/audit/OPEN-QUESTIONS.md. If a statutory rule is ambiguous, pick the safest behaviour, flag it there, and continue. Do not stop to ask.
 6. GIT LAW. One branch per prompt: `coridawn/p<phase>-<id>` branched from `coridawn/integration` (merge back after gates pass). Commit in small logical commits. NEVER push.
 7. VERIFY LAW. First read package.json scripts and use the real script names. Run typecheck, lint, the targeted tests, and build if a UI package changed. Paste actual outputs. Do not claim a check passed without running it.
-8. REPORT FORMAT (max 25 lines): branch + commit hashes; files changed; tests added (names); commands run with pass/fail; residual risks; OPEN-QUESTIONS added.
+8. AUTONOMY: never stop for human CA/CMA input. Apply docs/DECISIONS.md. If a NEW ambiguity appears, choose the behaviour that (a) never loses or hides data, (b) never understates tax liability, (c) is reversible via a tenant setting; log it in docs/audit/OPEN-QUESTIONS.md as 'decided-by-default' and continue.
+9. REPORT FORMAT (max 25 lines): branch + commit hashes; files changed; tests added (names); commands run with pass/fail; residual risks; OPEN-QUESTIONS added.
 
 <!-- BEGIN:reui-agent-rules -->
 

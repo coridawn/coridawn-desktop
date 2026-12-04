@@ -1,9 +1,9 @@
 "use client";
 
 import type * as React from "react";
-import { Card } from "@indisoftpro/ui/components/ui/card";
-import { Spinner } from "@indisoftpro/ui/components/ui/spinner";
-import { cn } from "@indisoftpro/ui/lib/utils";
+import { Card } from "@coridawn/ui/components/ui/card";
+import { Spinner } from "@coridawn/ui/components/ui/spinner";
+import { cn } from "@coridawn/ui/lib/utils";
 
 export function Shimmer({
   children,

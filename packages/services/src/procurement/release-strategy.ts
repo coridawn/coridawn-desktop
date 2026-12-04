@@ -1,7 +1,7 @@
 import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
-import { createSql, getActiveClockNow, withTenantTx } from "@indisoftpro/db";
-import type { ReportScope } from "@indisoftpro/contracts";
+import { createSql, getActiveClockNow, withTenantTx } from "@coridawn/db";
+import type { ReportScope } from "@coridawn/contracts";
 import { emitNotificationEventInTx } from "../notifications/events";
 
 const pgClient = createSql();

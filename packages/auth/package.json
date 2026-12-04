@@ -1,5 +1,5 @@
 {
-  "name": "@indisoftpro/auth",
+  "name": "@coridawn/auth",
   "version": "0.0.0",
   "private": true,
   "license": "UNLICENSED",
@@ -42,8 +42,8 @@
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "^1.7.12",
-    "@indisoftpro/config": "workspace:*",
-    "@indisoftpro/db": "workspace:*",
+    "@coridawn/config": "workspace:*",
+    "@coridawn/db": "workspace:*",
     "better-auth": "^1.7.12",
     "better-call": "^1.4.4",
     "drizzle-orm": "^0.45.4",
