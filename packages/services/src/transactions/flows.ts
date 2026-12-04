@@ -1,9 +1,16 @@
 import Decimal from "decimal.js";
 import {
+  D,
+  ensureMoneyDecimalConfig,
+  formatMoney,
+} from "@coridawn/contracts/money";
+import {
   type BillAllocationInput,
   type VoucherLineInput,
   type VoucherType,
 } from "@coridawn/kernel/client";
+
+ensureMoneyDecimalConfig();
 
 /**
  * The eight money events a small business records, in the owner's words. Each
@@ -633,8 +640,8 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
 
     lines.push({
       accountId,
-      debit: debit.toFixed(2),
-      credit: credit.toFixed(2),
+      debit: formatMoney(debit),
+      credit: formatMoney(credit),
       ledgerName: resolvedName,
       isParty: role === "party",
       narration: lineNarration,
@@ -657,7 +664,7 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
     effect.push({
       ledgerName: resolvedName,
       side,
-      amount: value.toFixed(2),
+      amount: formatMoney(value),
       meaning: meaningFor(flow, role, side),
     });
   };
@@ -961,7 +968,7 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
     new Decimal(0),
   );
   if (bill.length === 1 && allocTotal.isZero()) {
-    bill[0]!.amount = netPartyTotal.toFixed(2);
+    bill[0]!.amount = formatMoney(netPartyTotal);
   } else if (
     bill.length > 0 &&
     allocTotal.lt(netPartyTotal) &&
@@ -971,15 +978,15 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
     bill.push({
       billType: "new_ref",
       billName: args.billName,
-      amount: netPartyTotal.minus(allocTotal).toFixed(2),
+      amount: formatMoney(netPartyTotal.minus(allocTotal)),
       dueDate: args.dueDate,
       creditPeriodDays: args.creditPeriodDays,
     });
   }
   push(
     accounts.partyAccountId,
-    partyDebit ? netPartyTotal : new Decimal(0),
-    partyDebit ? new Decimal(0) : netPartyTotal,
+    partyDebit ? netPartyTotal : D(0),
+    partyDebit ? D(0) : netPartyTotal,
     "party",
     bill,
     args.narration,
@@ -1007,11 +1014,11 @@ function finish(
   total?: Decimal,
   lineMeta?: FlowPostingLineMeta[],
 ): FlowPosting {
-  const debit = lines.reduce((sum, l) => sum.plus(l.debit), new Decimal(0));
+  const debit = lines.reduce((sum, l) => sum.plus(l.debit), D(0));
   return {
     lines,
     lineMeta,
-    total: (total ?? debit).toFixed(2),
+    total: formatMoney(total ?? debit),
     effect,
   };
 }

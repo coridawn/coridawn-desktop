@@ -1,5 +1,11 @@
 import Decimal from "decimal.js";
+import {
+  ensureMoneyDecimalConfig,
+  formatMoney,
+} from "@coridawn/contracts/money";
 import { sql } from "drizzle-orm";
+
+ensureMoneyDecimalConfig();
 import { createSql, withTenantTx } from "@coridawn/db";
 import { createAndPostVoucher } from "@coridawn/kernel";
 import { syncBillWiseForPostedVoucherInTx } from "../billwise/engine";
@@ -64,7 +70,7 @@ export async function recordVoucherPaymentInTx(
   if (!paymentAmount.isFinite() || paymentAmount.lte(0)) {
     throw new Error("Payment amount must be greater than zero.");
   }
-  const amtStr = paymentAmount.toFixed(2);
+  const amtStr = formatMoney(paymentAmount);
 
   // 1. Resolve target posted, non-cancelled voucher
   const voucherRows = input.voucherId
@@ -338,7 +344,7 @@ export async function recordVoucherPaymentInTx(
     );
     const linkTotal = new Decimal(paymentLink.amount || "0");
     const nextStatus = nextPaid.gte(linkTotal) ? "paid" : "partially_paid";
-    const nextPaidStr = nextPaid.toFixed(2);
+    const nextPaidStr = formatMoney(nextPaid);
 
     await tx.execute(sql`
       UPDATE voucher_payment_link

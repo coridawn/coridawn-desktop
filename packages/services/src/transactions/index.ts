@@ -1,9 +1,21 @@
 import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
 import {
+  D,
+  ensureMoneyDecimalConfig,
+  formatFixed,
+  formatMoney,
+  formatQty,
+  formatRate,
+  largestRemainderAllocate,
+  roundTo,
+} from "@coridawn/contracts/money";
+import {
   reverseBillAllocationsInTx,
   syncBillWiseForPostedVoucherInTx,
 } from "../billwise/engine";
+
+ensureMoneyDecimalConfig();
 import {
   createDb,
   createSql,
@@ -480,7 +492,7 @@ export function createTransactionService(deps?: {
       reservedKey: r.reserved_key,
       groupName: r.group_name,
       nature: r.nature,
-      balance: new Decimal(r.balance).toFixed(2),
+      balance: formatMoney(D(r.balance)),
       balanceType: r.balance_type,
       creditPeriodDays: r.credit_period_days,
       stateCode: r.state_code,
@@ -617,10 +629,9 @@ export function createTransactionService(deps?: {
       const netTaxable = l.nominal.minus(lineDocDiscount);
       return {
         lineId: l.item.key,
-        taxableValue: (netTaxable.greaterThan(0)
-          ? netTaxable
-          : new Decimal(0)
-        ).toFixed(2),
+        taxableValue: formatMoney(
+          netTaxable.greaterThan(0) ? netTaxable : D(0),
+        ),
         taxRateId: l.item.taxRateId,
       };
     });
@@ -722,12 +733,12 @@ export function createTransactionService(deps?: {
 
     return {
       ...docTaxResult,
-      taxableValue: nextTaxable.toFixed(2),
-      cgst: nextCgst.toFixed(2),
-      sgst: nextSgst.toFixed(2),
-      igst: nextIgst.toFixed(2),
-      roundOff: nextRoundOff.toFixed(2),
-      grandTotal: nextGrand.toFixed(2),
+      taxableValue: formatMoney(nextTaxable),
+      cgst: formatMoney(nextCgst),
+      sgst: formatMoney(nextSgst),
+      igst: formatMoney(nextIgst),
+      roundOff: formatMoney(nextRoundOff),
+      grandTotal: formatMoney(nextGrand),
     };
   }
 
@@ -820,7 +831,7 @@ export function createTransactionService(deps?: {
           chargeMasterId: c.chargeMasterId ?? null,
           label: c.label,
           accountId: c.accountId || byName || fallbackLedger,
-          amount: new Decimal(c.amount || "0").toFixed(2),
+          amount: formatMoney(D(c.amount || "0")),
           gstHandling: c.gstHandling ?? "follow_principal",
           sacCode: c.sacCode ?? null,
           gstRate: chTax.effectiveRatePercent,
@@ -863,12 +874,10 @@ export function createTransactionService(deps?: {
       cfg: FlowSubmission["tds"],
     ): FlowStatutoryTax | null => {
       if (!cfg?.sectionCode) return null;
-      const defaultBase =
-        kind === "tds" ? netItemsTaxable : new Decimal(tax.grandTotal || "0");
       const baseAmount =
-        cfg.baseAmount && new Decimal(cfg.baseAmount).gt(0)
+        cfg.baseAmount && D(cfg.baseAmount).gt(0)
           ? cfg.baseAmount
-          : defaultBase.toFixed(2);
+          : formatMoney(defaultBase);
       const computed = computeTdsOrTcs({
         kind,
         sectionCode: cfg.sectionCode,
@@ -1409,15 +1418,9 @@ export function createTransactionService(deps?: {
         }
       }
 
-      const absPaise = new Decimal(line.debit || "0").gt(0)
-        ? new Decimal(line.debit)
-            .times(100)
-            .toDecimalPlaces(0, Decimal.ROUND_HALF_UP)
-            .toNumber()
-        : new Decimal(line.credit || "0")
-            .times(100)
-            .toDecimalPlaces(0, Decimal.ROUND_HALF_UP)
-            .toNumber();
+      const absPaise = D(line.debit || "0").gt(0)
+        ? parseInt(roundTo(D(line.debit).times(100), 0).toString(), 10)
+        : parseInt(roundTo(D(line.credit || "0").times(100), 0).toString(), 10);
 
       const itemDef = meta?.stockItemId
         ? itemDefaultsMap.get(meta.stockItemId)
@@ -1476,7 +1479,7 @@ export function createTransactionService(deps?: {
           costCategoryId: a.costCategoryId,
           costCentreId: a.costCentreId,
           costCentreName: a.costCentreName,
-          amount: new Decimal(a.amountPaise).div(100).toFixed(2),
+          amount: formatMoney(D(a.amountPaise).div(100)),
           amountPaise: a.amountPaise,
           sharePercent: a.sharePercent,
           shareBasis: a.shareBasis,
@@ -1807,10 +1810,7 @@ export function createTransactionService(deps?: {
                 percent:
                   a.share_percent ??
                   (totalPaise > 0
-                    ? new Decimal(a.amount_paise)
-                        .div(totalPaise)
-                        .times(100)
-                        .toFixed(4)
+                    ? formatFixed(D(a.amount_paise).div(totalPaise).times(100), 4)
                     : "100.0000"),
                 shareBasis: "percent",
                 source: "default",
@@ -1894,7 +1894,7 @@ export function createTransactionService(deps?: {
       const outstanding = new Decimal(byName.get(billName)!.outstanding);
       if (amount.greaterThan(outstanding)) {
         throw new Error(
-          `"${billName}" has only ${outstanding.toFixed(2)} outstanding, so ${amount.toFixed(2)} cannot be settled against it.`,
+          `"${billName}" has only ${formatMoney(outstanding)} outstanding, so ${formatMoney(amount)} cannot be settled against it.`,
         );
       }
     }
@@ -1945,9 +1945,9 @@ export function createTransactionService(deps?: {
       voucherNumber: row.voucher_number,
       voucherDate: row.voucher_date,
       dueDate: row.due_date,
-      billed: new Decimal(row.billed).toFixed(2),
-      settled: new Decimal(row.settled).toFixed(2),
-      outstanding: new Decimal(row.outstanding).toFixed(2),
+      billed: formatMoney(D(row.billed)),
+      settled: formatMoney(D(row.settled)),
+      outstanding: formatMoney(D(row.outstanding)),
     }));
   }
 
@@ -2135,7 +2135,7 @@ export function createTransactionService(deps?: {
       }
 
       const effectiveAmount = grnMatch
-        ? effectiveQty.times(new Decimal(source.rate || "0")).toFixed(2)
+        ? formatMoney(effectiveQty.times(D(source.rate || "0")))
         : source.amount;
 
       let movementRate = source.rate;
@@ -2152,11 +2152,8 @@ export function createTransactionService(deps?: {
           submission.date,
         );
         if (costInfo.rate.gt(0)) {
-          movementRate = costInfo.rate.toFixed(4);
-          movementAmount = effectiveQty
-            .times(costInfo.rate)
-            .toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
-            .toFixed(2);
+          movementRate = formatRate(costInfo.rate);
+          movementAmount = formatMoney(effectiveQty.times(costInfo.rate));
         }
       }
 
@@ -2167,7 +2164,7 @@ export function createTransactionService(deps?: {
         voucherId,
         voucherLineId: null,
         direction: source.direction,
-        quantity: effectiveQty.toFixed(4) as StockMovement["quantity"],
+        quantity: formatQty(effectiveQty) as StockMovement["quantity"],
         rate: movementRate,
         amount: movementAmount as StockMovement["amount"],
         date: submission.date,
@@ -2306,7 +2303,7 @@ export function createTransactionService(deps?: {
         `);
         return {
           list: accs,
-          hasStockItems: Number(stockRows[0]?.count ?? "0") > 0,
+          hasStockItems: (parseInt(stockRows[0]?.count ?? "0", 10) || 0) > 0,
           lockedUptoDate: lockRows[0]?.locked_upto_date ?? null,
         };
       },
@@ -2725,39 +2722,14 @@ export function createTransactionService(deps?: {
             }
             return new Decimal(s.amount || "0");
           });
-          const denom = weights.reduce((sum, w) => sum.plus(w), new Decimal(0));
-          const allocations: Array<{
-            lineKey: string;
-            stockItemId: string;
-            itemLabel: string;
-            godownId: string | null;
-            amount: Money;
-          }> = [];
-          let allocatedSoFar = new Decimal(0);
-          for (let i = 0; i < physicalTargets.length; i++) {
-            const target = physicalTargets[i]!;
-            const isLast = i === physicalTargets.length - 1;
-            const share = isLast
-              ? chargeAmt
-                  .minus(allocatedSoFar)
-                  .toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
-              : denom.gt(0)
-                ? chargeAmt
-                    .times(weights[i]!)
-                    .dividedBy(denom)
-                    .toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
-                : chargeAmt
-                    .dividedBy(physicalTargets.length)
-                    .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
-            allocatedSoFar = allocatedSoFar.plus(share);
-            allocations.push({
-              lineKey: `${target.idx}`,
-              stockItemId: target.s.stockItemId,
-              itemLabel: target.s.stockItemName,
-              godownId: target.s.godownId,
-              amount: share.toFixed(2) as Money,
-            });
-          }
+          const shares = largestRemainderAllocate(chargeAmt, weights, 2);
+          const allocations = physicalTargets.map((target, i) => ({
+            lineKey: `${target.idx}`,
+            stockItemId: target.s.stockItemId,
+            itemLabel: target.s.stockItemName,
+            godownId: target.s.godownId,
+            amount: formatMoney(shares[i] ?? 0) as Money,
+          }));
           await capitalizeLandedCostInTx(tx, scope, {
             voucherId: voucher.id,
             date: effectiveSubmission.date,
@@ -2934,7 +2906,7 @@ export function createTransactionService(deps?: {
         );
 
         if (requestedCash && settleFlow && partyAcc) {
-          const settleAmtStr = settleDec.toFixed(2);
+          const settleAmtStr = formatMoney(settleDec);
           const raisedBillName = effectiveSubmission.reference.trim();
           const settleSubmission: FlowSubmission = {
             flow: settleFlow,
@@ -3462,7 +3434,7 @@ export function createTransactionService(deps?: {
             amount:
               r.action === "COMMENT_VOUCHER" || r.total_amount === null
                 ? null
-                : new Decimal(r.total_amount).toFixed(2),
+                : formatMoney(D(r.total_amount)),
           }));
 
           // v11 Phase 5 (S7): Ensure a Posted event is always visible on posted vouchers
@@ -3493,7 +3465,7 @@ export function createTransactionService(deps?: {
                 label: TIMELINE_LABELS.POST_VOUCHER!,
                 voucherId,
                 voucherNumber: v.voucher_number,
-                amount: new Decimal(v.total_amount).toFixed(2),
+                amount: formatMoney(D(v.total_amount)),
               });
             }
           }

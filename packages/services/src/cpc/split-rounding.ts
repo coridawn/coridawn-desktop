@@ -1,5 +1,14 @@
-import Decimal from "decimal.js";
+import {
+  D,
+  ensureMoneyDecimalConfig,
+  formatFixed,
+  formatMoney,
+  roundTo,
+} from "@coridawn/contracts/money";
+import type Decimal from "decimal.js";
 import type { Money } from "@coridawn/contracts";
+
+ensureMoneyDecimalConfig();
 
 export interface SplitWeightItem {
   costCentreId: string;
@@ -20,13 +29,15 @@ export interface SplitPaiseResult {
 export function moneyToPaise(
   value: string | number | null | undefined,
 ): number {
+  ensureMoneyDecimalConfig();
   if (value === null || value === undefined || value === "") return 0;
-  const d = new Decimal(value);
-  return Math.round(d.times(100).toNumber());
+  const rounded = roundTo(D(value).times(100), 0);
+  return parseInt(rounded.toString(), 10);
 }
 
 export function paiseToMoney(paise: number): Money {
-  return new Decimal(paise).div(100).toFixed(2) as Money;
+  ensureMoneyDecimalConfig();
+  return formatMoney(D(paise).div(100)) as Money;
 }
 
 /**
@@ -38,13 +49,14 @@ export function splitAmountPaise(
   totalPaise: number,
   items: SplitWeightItem[],
 ): SplitPaiseResult[] {
+  ensureMoneyDecimalConfig();
   if (items.length === 0) return [];
-  const totalRounded = Math.round(totalPaise);
+  const totalRounded = parseInt(roundTo(D(totalPaise), 0).toString(), 10);
   const sign = totalRounded < 0 ? -1 : 1;
-  const absTotal = Math.abs(totalRounded);
+  const absTotal = D(Math.abs(totalRounded));
 
   const weights = items.map((item, originalIndex) => {
-    const w = new Decimal(item.weight || 0);
+    const w = D(item.weight || 0);
     if (w.isNegative()) {
       throw new Error(
         `Split weight for "${item.costCentreName}" cannot be negative.`,
@@ -53,16 +65,23 @@ export function splitAmountPaise(
     return { item, originalIndex, w };
   });
 
-  const weightSum = weights.reduce((acc, x) => acc.plus(x.w), new Decimal(0));
+  const weightSum = weights.reduce((acc, x) => acc.plus(x.w), D(0));
   if (weightSum.lte(0)) {
     throw new Error("Total split weight must be greater than zero.");
   }
 
-  const shares = weights.map(({ item, originalIndex, w }) => {
+  const shares: Array<{
+    item: SplitWeightItem;
+    originalIndex: number;
+    floorPaise: Decimal;
+    remainder: Decimal;
+    pct: string;
+    allocatedAbs: Decimal;
+  }> = weights.map(({ item, originalIndex, w }) => {
     const exactPaise = w.div(weightSum).times(absTotal);
-    const floorPaise = exactPaise.floor().toNumber();
+    const floorPaise = exactPaise.floor();
     const remainder = exactPaise.minus(floorPaise);
-    const pct = w.div(weightSum).times(100).toFixed(4);
+    const pct = formatFixed(w.div(weightSum).times(100), 4);
     return {
       item,
       originalIndex,
@@ -73,8 +92,8 @@ export function splitAmountPaise(
     };
   });
 
-  const assignedAbs = shares.reduce((acc, s) => acc + s.floorPaise, 0);
-  const remaining = absTotal - assignedAbs;
+  const assignedAbs = shares.reduce((acc, s) => acc.plus(s.floorPaise), D(0));
+  const remaining = parseInt(absTotal.minus(assignedAbs).toString(), 10);
 
   if (remaining > 0) {
     const ranked = [...shares].sort((a, b) => {
@@ -91,12 +110,15 @@ export function splitAmountPaise(
     });
 
     for (let i = 0; i < remaining; i++) {
-      ranked[i % ranked.length]!.allocatedAbs += 1;
+      ranked[i % ranked.length]!.allocatedAbs = ranked[
+        i % ranked.length
+      ]!.allocatedAbs.plus(1);
     }
   }
 
   return shares.map((s) => {
-    const signedPaise = sign * s.allocatedAbs;
+    const allocInt = parseInt(s.allocatedAbs.toString(), 10);
+    const signedPaise = sign * allocInt;
     return {
       costCentreId: s.item.costCentreId,
       costCentreName: s.item.costCentreName,
@@ -121,14 +143,12 @@ export function splitByPercentPaise(
   totalPaise: number,
   rows: Array<Omit<SplitWeightItem, "weight"> & { percent: number | string }>,
 ): SplitPaiseResult[] {
+  ensureMoneyDecimalConfig();
   if (rows.length === 0) return [];
-  const pctSum = rows.reduce(
-    (acc, r) => acc.plus(new Decimal(r.percent || 0)),
-    new Decimal(0),
-  );
+  const pctSum = rows.reduce((acc, r) => acc.plus(D(r.percent || 0)), D(0));
   if (pctSum.minus(100).abs().gt(0.05)) {
     throw new Error(
-      `Split percentages must total 100% (currently ${pctSum.toFixed(2)}%).`,
+      `Split percentages must total 100% (currently ${formatMoney(pctSum)}%).`,
     );
   }
   return splitAmountPaise(
