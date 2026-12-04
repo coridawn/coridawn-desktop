@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	bridgecrypto "github.com/indisoftpro/tally-bridge/internal/crypto"
+	bridgecrypto "github.com/coridawn/tally-bridge/internal/crypto"
 )
 
 var (

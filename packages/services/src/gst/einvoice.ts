@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
-import { createSql, withTenantTx } from "@indisoftpro/db";
-import type { ReportScope } from "@indisoftpro/contracts";
-import { validateGstin } from "@indisoftpro/tax";
+import { createSql, withTenantTx } from "@coridawn/db";
+import type { ReportScope } from "@coridawn/contracts";
+import { validateGstin } from "@coridawn/tax";
 import {
   NIC_EINVOICE_SCHEMA_VERSION,
   NIC_ERROR_MAPPINGS,

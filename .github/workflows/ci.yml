@@ -106,9 +106,9 @@ jobs:
       - run: pnpm db:migrate
       - run: pnpm exec tsx scripts/qa-seed.ts
       - run: pnpm build
-      - run: pnpm --filter @indisoftpro/app exec playwright install --with-deps chromium
-      - run: pnpm --filter @indisoftpro/app exec playwright test --project=chromium e2e/smoke.spec.ts e2e/route-crawl.spec.ts e2e/capture-e2e.spec.ts
-      - run: pnpm --filter @indisoftpro/app test:e2e:cross-subdomain
+      - run: pnpm --filter @coridawn/app exec playwright install --with-deps chromium
+      - run: pnpm --filter @coridawn/app exec playwright test --project=chromium e2e/smoke.spec.ts e2e/route-crawl.spec.ts e2e/capture-e2e.spec.ts
+      - run: pnpm --filter @coridawn/app test:e2e:cross-subdomain
 
   go:
     runs-on: ubuntu-latest

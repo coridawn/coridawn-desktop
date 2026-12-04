@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { IsoDate, Money, Quantity } from "@indisoftpro/contracts";
+import type { IsoDate, Money, Quantity } from "@coridawn/contracts";
 
 export const PO_STATUSES = [
   "draft",

@@ -1,6 +1,6 @@
 "use client";
 
-import type { WorkTaskEventDto } from "@indisoftpro/contracts";
+import type { WorkTaskEventDto } from "@coridawn/contracts";
 
 export interface WorkStreamMessage {
   type: "work_events" | "work_sync";

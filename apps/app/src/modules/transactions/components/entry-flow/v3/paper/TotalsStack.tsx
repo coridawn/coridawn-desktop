@@ -2,11 +2,11 @@
 
 import * as React from "react";
 import Decimal from "decimal.js";
-import { amountToWordsINR } from "@indisoftpro/i18n";
-import { TDS_TCS_RULES } from "@indisoftpro/tax";
-import type { ChargeMasterRow } from "@indisoftpro/services/charges";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { amountToWordsINR } from "@coridawn/i18n";
+import { TDS_TCS_RULES } from "@coridawn/tax";
+import type { ChargeMasterRow } from "@coridawn/services/charges";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   Dialog,
   DialogDescription,
@@ -14,19 +14,19 @@ import {
   DialogHeader,
   DialogPopup,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
+} from "@coridawn/ui/components/ui/dialog";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
+import { Switch } from "@coridawn/ui/components/ui/switch";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { PlusIcon, XIcon } from "@indisoftpro/ui/components/ui/icons";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/select";
+import { PlusIcon, XIcon } from "@coridawn/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
 import {
   InlineCurrencyInput,
   InlineNumberInput,
@@ -36,8 +36,8 @@ import { DuplicateNameWarning } from "@/components/patterns/duplicate-name-warni
 import { createChargeMasterAction } from "@/app/(shell)/charges/actions";
 import { formatInr } from "../../indian-states";
 import type { ChargeItemInput } from "../../../../hooks/useVoucherCalculations";
-import type { FlowPreview } from "@indisoftpro/services/transactions";
-import type { DocumentComputedOutput } from "@indisoftpro/services/transactions/document-engine";
+import type { FlowPreview } from "@coridawn/services/transactions";
+import type { DocumentComputedOutput } from "@coridawn/services/transactions/document-engine";
 import {
   isThermalTemplate,
   normalizeTemplateId,

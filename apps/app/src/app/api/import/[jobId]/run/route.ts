@@ -2,9 +2,9 @@ import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { sql } from "drizzle-orm";
-import { auth } from "@indisoftpro/auth";
-import { createSql, schema, withTenantTx } from "@indisoftpro/db";
-import { runImport } from "@indisoftpro/kernel";
+import { auth } from "@coridawn/auth";
+import { createSql, schema, withTenantTx } from "@coridawn/db";
+import { runImport } from "@coridawn/kernel";
 import { loadImportAccess } from "@/lib/import-access";
 import { isTrustedAppOrigin } from "@/lib/request-security";
 

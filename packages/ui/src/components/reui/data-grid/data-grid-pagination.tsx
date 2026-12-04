@@ -4,22 +4,22 @@
 "use no memo";
 
 import type { JSX, ReactNode } from "react";
-import { useDataGrid } from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+import { useDataGrid } from "@coridawn/ui/components/reui/data-grid/data-grid";
 
-import { cn } from "@indisoftpro/ui/lib/utils";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { cn } from "@coridawn/ui/lib/utils";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
+} from "@coridawn/ui/components/ui/select";
+import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 
 interface DataGridPaginationProps {
   sizes?: number[];

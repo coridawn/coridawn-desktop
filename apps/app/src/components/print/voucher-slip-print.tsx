@@ -1,5 +1,5 @@
-import { formatINR } from "@indisoftpro/i18n";
-import type { CustomVoucherPayload } from "@indisoftpro/services/custom-document-types";
+import { formatINR } from "@coridawn/i18n";
+import type { CustomVoucherPayload } from "@coridawn/services/custom-document-types";
 import {
   Table,
   TableBody,
@@ -7,7 +7,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@indisoftpro/ui/components/ui/table";
+} from "@coridawn/ui/components/ui/table";
 import { DocumentPrintShell } from "./document-print-shell";
 
 export interface VoucherSlipLine {

@@ -1,14 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { sql } from "drizzle-orm";
-import type { Period, ReportScope } from "@indisoftpro/contracts";
+import type { Period, ReportScope } from "@coridawn/contracts";
 import {
   createSql,
   seedCompanyMasters,
   validateDbTarget,
   withTenantTx,
-} from "@indisoftpro/db";
-import { amendVoucher, reverseVoucher } from "@indisoftpro/kernel";
+} from "@coridawn/db";
+import { amendVoucher, reverseVoucher } from "@coridawn/kernel";
 import { createPartyService } from "../parties/index";
 import { createReportQueries } from "../report-queries";
 import {

@@ -1,5 +1,5 @@
-import { checkInMemoryRateLimit, getTrustedClientIp } from "@indisoftpro/config/http";
-import { createSql } from "@indisoftpro/db";
+import { checkInMemoryRateLimit, getTrustedClientIp } from "@coridawn/config/http";
+import { createSql } from "@coridawn/db";
 
 export const dynamic = "force-dynamic";
 

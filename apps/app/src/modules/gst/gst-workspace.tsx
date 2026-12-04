@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
 import { useTable, type ColumnDef } from "@tanstack/react-table";
-import { formatDate, formatINR } from "@indisoftpro/i18n";
+import { formatDate, formatINR } from "@coridawn/i18n";
 import type {
   ComplianceCalendarItem,
   GstSettings,
@@ -14,29 +14,29 @@ import type {
   InvoiceRow,
   Msme43BhSummary,
   TaxRateRecord,
-} from "@indisoftpro/services/gst";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+} from "@coridawn/services/gst";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   DataGrid,
   DataGridContainer,
   dataGridFeatures,
   type DataGridFeatures,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
-import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
+} from "@coridawn/ui/components/reui/data-grid/data-grid";
+import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
 import {
   DataGridTable,
   DataGridTableFootRow,
   DataGridTableFootRowCell,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
+} from "@coridawn/ui/components/reui/data-grid/data-grid-table";
 import {
   Alert,
   AlertAction,
   AlertDescription,
   AlertTitle,
-} from "@indisoftpro/ui/components/ui/alert";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { DateField } from "@indisoftpro/ui/components/ui/date-field";
-import { FramePanel } from "@indisoftpro/ui/components/ui/frame";
+} from "@coridawn/ui/components/ui/alert";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { DateField } from "@coridawn/ui/components/ui/date-field";
+import { FramePanel } from "@coridawn/ui/components/ui/frame";
 import {
   CalendarIcon,
   ChevronDownIcon,
@@ -44,15 +44,15 @@ import {
   PrinterIcon,
   SettingsIcon,
   TaxesIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/ui/components/ui/icons";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Menu,
   MenuItem,
   MenuPopup,
   MenuSeparator,
   MenuTrigger,
-} from "@indisoftpro/ui/components/ui/menu";
+} from "@coridawn/ui/components/ui/menu";
 import { useCompanyHref } from "@/lib/company-urls";
 import {
   Select,
@@ -60,14 +60,14 @@ import {
   SelectPopup,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { Stepper } from "@indisoftpro/ui/components/ui/stepper";
+} from "@coridawn/ui/components/ui/select";
+import { Stepper } from "@coridawn/ui/components/ui/stepper";
 import {
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
-} from "@indisoftpro/ui/components/ui/tabs";
+} from "@coridawn/ui/components/ui/tabs";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { TallyXmlDownloadButton } from "@/modules/gst/tally-xml-button";
 import { ComplianceScreen } from "@/modules/gst/compliance-screen";

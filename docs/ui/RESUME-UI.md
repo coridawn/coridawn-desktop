@@ -22,7 +22,7 @@ Fidelity pass (owner prompt 2026-11-03):
   - `FS-9` (`79abd39`): Mobile 390×844 responsive navigation, fluid cards, sticky bottom controls, and live evidence gallery at `docs/ui/fidelity/INDEX.html`.
 - Verification Gate Results:
   - `pnpm ui:lint` (M1 static + M2 DOM at 1440 & 390 + M3 copy + C1 contrast + C2 geometry + C3 brand + C4 overlays): **0 findings** (`docs/ui/evidence/fidelity/latest-lint.txt`).
-  - `pnpm --filter @indisoftpro/app test:e2e e2e/ui-fidelity.spec.ts`: **2/2 passed** (0 contrast violations, exact shell and button geometry).
+  - `pnpm --filter @coridawn/app test:e2e e2e/ui-fidelity.spec.ts`: **2/2 passed** (0 contrast violations, exact shell and button geometry).
   - Screenshots: 19 side-by-side comparison images generated in `docs/ui/fidelity/` linking to full size.
   - Live Servers: Serving on `http://localhost:3400` (app), `http://localhost:3401` (accounts), `http://localhost:3402/qa-login` (QA one-click login helper).
 - Approval gate: `docs/ui/OWNER-APPROVAL.md` status is `Pending owner review`. `READY TO MERGE` remains `no` until owner signs off.

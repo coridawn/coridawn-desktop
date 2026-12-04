@@ -4,8 +4,8 @@ import { redirect } from "next/navigation";
 import {
   getAccountSecuritySnapshot,
   getActiveSessionFromHeaders,
-} from "@indisoftpro/auth";
-import { ACCOUNTS_URL, APP_URL } from "@indisoftpro/config/urls";
+} from "@coridawn/auth";
+import { ACCOUNTS_URL, APP_URL } from "@coridawn/config/urls";
 import { AccountSecurityClient } from "./account-client";
 
 export const dynamic = "force-dynamic";

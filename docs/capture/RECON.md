@@ -91,7 +91,7 @@
 | Duplicate detection & normalization | `packages/db/migrations/202611261910_workhub_m1-duplicate-guard.sql`, `packages/services/src/duplicates/import-review.ts` | Reuse `norm_dup_id` for barcode/SKU lookup; implement strict R8 purchase invoice normalization (do **not** strip leading zeros/slashes/hyphens) and FY-scoped unique constraint. |
 | AI routing, masking, consent & `<think>` strip | `packages/ai/src/router.ts`, `masking.ts`, `sanitizer.ts`, `sdk/chat-stream.ts`, `packages/services/src/ai/config.ts` (`reserveHostedCall`) | Enforce consent gate + atomic daily cap before hosted calls; add recorded-fixture deterministic provider; ensure GSTIN/PAN never enter free-form prompts. |
 | Voucher posting, period locks, audit | `packages/kernel/src/index.ts` (`createDraftVoucher`, `postVoucher`, `assertNotPeriodLocked`), `packages/db/src/index.ts` `recordAuditLogInTx` | All capture confirmations post strictly via `packages/kernel`; record capture provenance & human overrides via `recordAuditLogInTx`. |
-| Draft review & inbox UI patterns | `apps/app/src/app/(shell)/import/[jobId]/import-centre-view.tsx`, `apps/app/src/modules/transactions/entry-flow-form.tsx`, `@indisoftpro/ui` | Reuse review status badges, confirm/override flow, and entry form line mechanics using `@indisoftpro/ui` + Hugeicons. |
+| Draft review & inbox UI patterns | `apps/app/src/app/(shell)/import/[jobId]/import-centre-view.tsx`, `apps/app/src/modules/transactions/entry-flow-form.tsx`, `@coridawn/ui` | Reuse review status badges, confirm/override flow, and entry form line mechanics using `@coridawn/ui` + Hugeicons. |
 
 ---
 

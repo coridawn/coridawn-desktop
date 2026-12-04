@@ -4,16 +4,16 @@ import * as React from "react";
 import type {
   EntryFlow,
   FlowLine,
-} from "@indisoftpro/services/transactions/flows";
+} from "@coridawn/services/transactions/flows";
 import {
   deleteEntryPresetAction,
   listEntryPresetsAction,
   saveEntryPresetAction,
   type EntryPresetRow,
 } from "@/app/(shell)/vouchers/flow-actions";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
 import {
   Dialog,
   DialogDescription,
@@ -21,15 +21,15 @@ import {
   DialogHeader,
   DialogPopup,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
+} from "@coridawn/ui/components/ui/dialog";
 import {
   PlusIcon,
   SearchIcon,
   SparklesIcon,
   TrashIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/ui/components/ui/icons";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
 import type { LineExtraMeta } from "./sections/items-section";
 import type { InvoiceStyleConfig, LayoutTemplateId } from "./types";
 

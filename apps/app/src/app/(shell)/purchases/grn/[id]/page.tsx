@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SceneHeader } from "@/components/shell/scene-header";
-import { PackageIcon } from "@indisoftpro/ui/components/ui/icons";
+import { PackageIcon } from "@coridawn/ui/components/ui/icons";
 import { getGrnAction, getProcurementMastersAction } from "../../actions";
 import { GrnEditor } from "@/modules/procurement/grn-editor";
 

@@ -2,8 +2,8 @@ import type {
   PageContextSnapshot,
   PageFieldEntry,
   PageTableRowEntry,
-} from "@indisoftpro/ai";
-import type { MentionCandidate } from "@indisoftpro/ui/components/ai-elements";
+} from "@coridawn/ai";
+import type { MentionCandidate } from "@coridawn/ui/components/ai-elements";
 
 const UUID_REGEX =
   /\b[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b/gi;

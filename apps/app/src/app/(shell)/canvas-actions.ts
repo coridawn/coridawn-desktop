@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { systemClock, type Period } from "@indisoftpro/contracts";
+import { systemClock, type Period } from "@coridawn/contracts";
 import {
   createCustomDashboardCard,
   deleteCustomDashboardCard,
@@ -15,8 +15,8 @@ import {
   type CustomCardGroupBy,
   type CustomCardMetricKey,
   type HomeCanvasState,
-} from "@indisoftpro/services/dashboard";
-import { resolvePeriod } from "@indisoftpro/services";
+} from "@coridawn/services/dashboard";
+import { resolvePeriod } from "@coridawn/services";
 import { reportScope, resolveTenant } from "@/lib/tenant-context";
 import { writeGate } from "@/lib/tenant-gate";
 import type { ServerActionResult } from "./vouchers/actions";

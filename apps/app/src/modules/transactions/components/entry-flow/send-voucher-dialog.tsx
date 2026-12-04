@@ -2,8 +2,8 @@
 
 import * as React from "react";
 import { getMessagingCapabilitiesAction } from "@/app/(shell)/vouchers/flow-actions";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Dialog,
   DialogDescription,
@@ -11,7 +11,7 @@ import {
   DialogHeader,
   DialogPopup,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
+} from "@coridawn/ui/components/ui/dialog";
 import {
   MailIcon,
   PrinterIcon,
@@ -19,10 +19,10 @@ import {
   DownloadIcon,
   CopyIcon,
   CheckCircle2Icon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
-import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
+} from "@coridawn/ui/components/ui/icons";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
+import { Textarea } from "@coridawn/ui/components/ui/textarea";
 import { formatInr } from "./indian-states";
 import type { CompanyInvoiceProfile } from "./types";
 

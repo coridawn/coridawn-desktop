@@ -1,33 +1,33 @@
 "use client";
 
-import type { Observation } from "@indisoftpro/contracts";
-import type { ChecklistItem } from "@indisoftpro/services/automation";
-import { formatDate } from "@indisoftpro/i18n";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { DateText } from "@indisoftpro/ui/components/ui/date-text";
-import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
-import { Label } from "@indisoftpro/ui/components/ui/label";
-import { Money } from "@indisoftpro/ui/components/ui/money";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import type { Observation } from "@coridawn/contracts";
+import type { ChecklistItem } from "@coridawn/services/automation";
+import { formatDate } from "@coridawn/i18n";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { DateText } from "@coridawn/ui/components/ui/date-text";
+import { DateField } from "@coridawn/ui/components/patterns/date-field";
+import { Label } from "@coridawn/ui/components/ui/label";
+import { Money } from "@coridawn/ui/components/ui/money";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   Select,
   SelectItem,
   SelectPopup,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
+} from "@coridawn/ui/components/ui/select";
+import { Switch } from "@coridawn/ui/components/ui/switch";
 import type { ColumnDef } from "@tanstack/react-table";
-import type { DataGridFeatures } from "@indisoftpro/ui/components/reui/data-grid/data-grid";
-import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
+import type { DataGridFeatures } from "@coridawn/ui/components/reui/data-grid/data-grid";
+import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
 import { RecordDataGrid } from "@/components/patterns/record-data-grid";
 import { SetupChecklistCard } from "./setup-checklist-card";
 import {
   RefreshCwIcon,
   BarChart3Icon,
   SparklesIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
 import Decimal from "decimal.js";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";

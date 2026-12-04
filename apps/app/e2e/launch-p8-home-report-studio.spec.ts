@@ -2,8 +2,8 @@ import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { sql } from "drizzle-orm";
 import { expect, test } from "@playwright/test";
-import { createSql, seedCompanyMasters, withTenantTx } from "@indisoftpro/db";
-import { createAndPostVoucher } from "@indisoftpro/kernel";
+import { createSql, seedCompanyMasters, withTenantTx } from "@coridawn/db";
+import { createAndPostVoucher } from "@coridawn/kernel";
 import {
   assertQaDatabase,
   createCompany,

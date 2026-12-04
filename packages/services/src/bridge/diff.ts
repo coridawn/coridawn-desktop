@@ -1,5 +1,5 @@
 import { and, eq, inArray } from "drizzle-orm";
-import { schema } from "@indisoftpro/db";
+import { schema } from "@coridawn/db";
 
 export interface DualModifiedCheckInput {
   mapEntry:

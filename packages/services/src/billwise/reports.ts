@@ -1,6 +1,6 @@
 import Decimal from "decimal.js";
-import type { ReportScope } from "@indisoftpro/contracts";
-import { createSql, schema, withTenantTx } from "@indisoftpro/db";
+import type { ReportScope } from "@coridawn/contracts";
+import { createSql, schema, withTenantTx } from "@coridawn/db";
 import { and, eq, sql } from "drizzle-orm";
 import { getBillWiseSettingsInTx, listOpenBillsInTx } from "./engine";
 import { decimalToPaise, paiseToDecimalString, type OpenBillSummary } from "./types";

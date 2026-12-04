@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import type { Period, ReportScope } from "@indisoftpro/contracts";
-import { createSql, seedCompanyMasters, withTenantTx } from "@indisoftpro/db";
-import { verifyGrounding, resolveIndianPeriod } from "@indisoftpro/ai";
+import type { Period, ReportScope } from "@coridawn/contracts";
+import { createSql, seedCompanyMasters, withTenantTx } from "@coridawn/db";
+import { verifyGrounding, resolveIndianPeriod } from "@coridawn/ai";
 import { ask } from "../ai/answer";
 
 const client = createSql();

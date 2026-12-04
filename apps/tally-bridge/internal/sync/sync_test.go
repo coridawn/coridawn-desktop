@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/indisoftpro/tally-bridge/internal/simulator"
-	"github.com/indisoftpro/tally-bridge/internal/tally"
+	"github.com/coridawn/tally-bridge/internal/simulator"
+	"github.com/coridawn/tally-bridge/internal/tally"
 )
 
 type recordingUploader struct {

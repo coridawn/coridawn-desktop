@@ -1,11 +1,11 @@
 import { sql } from "drizzle-orm";
-import type { ReportScope } from "@indisoftpro/contracts";
+import type { ReportScope } from "@coridawn/contracts";
 import {
   createDb,
   createSql,
   recordAuditLogInTx,
   withTenantTx,
-} from "@indisoftpro/db";
+} from "@coridawn/db";
 import { mergeLedgers } from "../accounts/index";
 import { getDuplicatePolicy } from "./duplicate-policy";
 import { enforceDuplicatesInTx } from "./guard";

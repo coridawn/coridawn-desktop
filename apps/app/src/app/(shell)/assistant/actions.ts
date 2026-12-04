@@ -7,12 +7,12 @@ import {
   createAiNotesStore,
   recordAiFeedback,
   type AskResult,
-} from "@indisoftpro/services/ai";
+} from "@coridawn/services/ai";
 import {
   extractBillDraft,
   generateConversationTitle,
   type AnswerEnvelope,
-} from "@indisoftpro/ai";
+} from "@coridawn/ai";
 import { askForTenant } from "@/lib/ai-context";
 import { writeGate } from "@/lib/tenant-gate";
 

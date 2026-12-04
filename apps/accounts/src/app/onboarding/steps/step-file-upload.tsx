@@ -1,16 +1,16 @@
 "use client";
 
 import * as React from "react";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Input } from "@indisoftpro/ui/components/ui/input";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Input } from "@coridawn/ui/components/ui/input";
 import {
   FileTextIcon,
   LoaderIcon,
   ChevronLeftIcon,
   AlertTriangleIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import type { ImportCompanyProfile } from "@/lib/import/adapter";
-import { cn } from "@indisoftpro/ui/lib/utils";
+import { cn } from "@coridawn/ui/lib/utils";
 
 export interface StepFileUploadProps {
   onBack: () => void;

@@ -198,7 +198,7 @@ describe("Cost Centre Dynamic Excel/CSV Templates, Profit Centre Dropdowns & Fie
 
   it("generates CSV template and sorts parent before child hierarchically", () => {
     const csvTpl = getImportTemplateCsv("cost_centres");
-    expect(csvTpl.filename).toBe("indisoftpro-cost-centres-template.csv");
+    expect(csvTpl.filename).toBe("coridawn-cost-centres-template.csv");
     expect(csvTpl.csv).toContain("Profit Centre");
     expect(csvTpl.csv).toContain("Budget Control Mode");
 

@@ -6,7 +6,7 @@ import {
   createStockCountSession,
   getStockCountSession,
   recordStockCountScan,
-} from "@indisoftpro/services/capture";
+} from "@coridawn/services/capture";
 
 export const dynamic = "force-dynamic";
 

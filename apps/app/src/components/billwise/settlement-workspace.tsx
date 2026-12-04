@@ -6,42 +6,42 @@ import {
   type OpenCreditItem,
   paiseToDecimalString,
   parseIndianAmountToPaise,
-} from "@indisoftpro/services/billwise/types";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
-import { DateText } from "@indisoftpro/ui/components/ui/date-text";
+} from "@coridawn/services/billwise/types";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
+import { DateText } from "@coridawn/ui/components/ui/date-text";
 import {
   Empty,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "@indisoftpro/ui/components/ui/empty";
+} from "@coridawn/ui/components/ui/empty";
 import {
   Frame,
   FrameDescription,
   FrameHeader,
   FramePanel,
   FrameTitle,
-} from "@indisoftpro/ui/components/ui/frame";
+} from "@coridawn/ui/components/ui/frame";
 import {
   CheckIcon,
   FileTextIcon,
   ScaleIcon,
   ZapIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
-import { Money } from "@indisoftpro/ui/components/ui/money";
+} from "@coridawn/ui/components/ui/icons";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
+import { Money } from "@coridawn/ui/components/ui/money";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { toastManager } from "@indisoftpro/ui/components/ui/toast";
+} from "@coridawn/ui/components/ui/select";
+import { toastManager } from "@coridawn/ui/components/ui/toast";
 import {
   listOpenBillsAction,
   listOpenCreditsAction,

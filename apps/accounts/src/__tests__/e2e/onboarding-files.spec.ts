@@ -1,7 +1,7 @@
 import { rm, writeFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { eq } from "drizzle-orm";
-import { createDb, schema } from "@indisoftpro/db";
+import { createDb, schema } from "@coridawn/db";
 import {
   accountsBaseUrl,
   assertQaDatabase,
@@ -150,7 +150,7 @@ test.describe("R3 Onboarding file import E2E", () => {
         response.request().method() === "POST",
     );
     await chooseFile(page, {
-      name: "indisoftpro-template.csv",
+      name: "coridawn-template.csv",
       mimeType: "text/csv",
       buffer: Buffer.from(csv),
     });

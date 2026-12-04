@@ -7,10 +7,10 @@ import {
   DataGridContainer,
   dataGridFeatures,
   type DataGridFeatures,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
-import { DataGridPagination } from "@indisoftpro/ui/components/reui/data-grid/data-grid-pagination";
-import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
-import { DataGridTable } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
+} from "@coridawn/ui/components/reui/data-grid/data-grid";
+import { DataGridPagination } from "@coridawn/ui/components/reui/data-grid/data-grid-pagination";
+import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
+import { DataGridTable } from "@coridawn/ui/components/reui/data-grid/data-grid-table";
 import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
 
 export interface RecordDataGridProps<TData extends object> {

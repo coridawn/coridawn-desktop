@@ -1,8 +1,8 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
-import { createDb, schema } from "@indisoftpro/db";
+import { createDb, schema } from "@coridawn/db";
 import { authHooks } from "./hooks";
-import { APP_URL, ACCOUNTS_URL } from "@indisoftpro/config/urls";
+import { APP_URL, ACCOUNTS_URL } from "@coridawn/config/urls";
 import { getAuthRuntimeConfig, getTrustedAuthOrigins } from "./config";
 
 const db = createDb();

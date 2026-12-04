@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
-import { createDb, createSql, withTenantTx } from "@indisoftpro/db";
+import { createDb, createSql, withTenantTx } from "@coridawn/db";
 import {
   ZERO,
   type AgeingBucket,
@@ -25,7 +25,7 @@ import {
   type TopCustomerRow,
   type TrendPoint,
   type TrialBalanceRow,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 import { trendGranularity } from "./period";
 
 type Tx = ReturnType<typeof createDb>;

@@ -1,5 +1,5 @@
 import { sql, type SQL } from "drizzle-orm";
-import type { TaxRateRow } from "@indisoftpro/tax";
+import type { TaxRateRow } from "@coridawn/tax";
 
 type RateDbRow = {
   id: string;

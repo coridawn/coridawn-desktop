@@ -1,6 +1,6 @@
 import Decimal from "decimal.js";
 import { and, eq } from "drizzle-orm";
-import { createSql, schema, withTenantTx } from "@indisoftpro/db";
+import { createSql, schema, withTenantTx } from "@coridawn/db";
 import { approveBridgeBatch } from "./commit";
 import {
   getOrCreateBridgeSettings,

@@ -60,7 +60,7 @@ function getClockFallbackStack(): Clock[] {
 }
 
 /**
- * Registers an async-context-aware store (e.g., Node AsyncLocalStorage in `@indisoftpro/db`)
+ * Registers an async-context-aware store (e.g., Node AsyncLocalStorage in `@coridawn/db`)
  * without importing Node-only builtins in browser bundles.
  */
 export function registerClockStore(store: ClockStore): void {

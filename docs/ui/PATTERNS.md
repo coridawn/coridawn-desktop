@@ -1,8 +1,8 @@
-# UI Pattern Library (`@indisoftpro/ui/patterns`)
+# UI Pattern Library (`@coridawn/ui/patterns`)
 
-This document defines the single source of truth for all reusable UI pattern components across Indisoftpro, adhering to the UI Law (`U1`–`U15`). Hand-styling of pages, local `Field`/`Stat`/`Detail` helpers, and importing `Card` or raw table elements into product routes is strictly forbidden.
+This document defines the single source of truth for all reusable UI pattern components across Coridawn, adhering to the UI Law (`U1`–`U15`). Hand-styling of pages, local `Field`/`Stat`/`Detail` helpers, and importing `Card` or raw table elements into product routes is strictly forbidden.
 
-All pattern components are exported from `@indisoftpro/ui/patterns` and verified by `pnpm ui:lint` (`M1`–`M5`).
+All pattern components are exported from `@coridawn/ui/patterns` and verified by `pnpm ui:lint` (`M1`–`M5`).
 
 ---
 

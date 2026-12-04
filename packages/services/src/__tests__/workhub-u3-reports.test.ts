@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import Decimal from "decimal.js";
-import { createSql, ensureCompanyMasters, withTenantTx } from "@indisoftpro/db";
-import type { IsoDate, ReportScope } from "@indisoftpro/contracts";
+import { createSql, ensureCompanyMasters, withTenantTx } from "@coridawn/db";
+import type { IsoDate, ReportScope } from "@coridawn/contracts";
 import { listAccountMasters } from "../accounts";
 import { createReportQueries } from "../report-queries";
 import { buildCoaTreeWithRollups } from "../reports/coa-tree";

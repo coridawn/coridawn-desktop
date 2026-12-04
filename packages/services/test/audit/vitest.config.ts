@@ -10,31 +10,31 @@ export default defineConfig({
   resolve: {
     alias: [
       {
-        find: "@indisoftpro/db",
+        find: "@coridawn/db",
         replacement: resolve(import.meta.dirname, "../../../db/src/index.ts"),
       },
       {
-        find: "@indisoftpro/tax",
+        find: "@coridawn/tax",
         replacement: resolve(import.meta.dirname, "../../../tax/src/index.ts"),
       },
       {
-        find: "@indisoftpro/kernel",
+        find: "@coridawn/kernel",
         replacement: resolve(import.meta.dirname, "../../../kernel/src/index.ts"),
       },
       {
-        find: "@indisoftpro/contracts",
+        find: "@coridawn/contracts",
         replacement: resolve(import.meta.dirname, "../../../contracts/src/index.ts"),
       },
       {
-        find: "@indisoftpro/i18n",
+        find: "@coridawn/i18n",
         replacement: resolve(import.meta.dirname, "../../../i18n/src/index.ts"),
       },
       {
-        find: "@indisoftpro/importers",
+        find: "@coridawn/importers",
         replacement: resolve(import.meta.dirname, "../../../importers/src/index.ts"),
       },
       {
-        find: "@indisoftpro/validation",
+        find: "@coridawn/validation",
         replacement: resolve(import.meta.dirname, "../../../validation/src/index.ts"),
       },
       {

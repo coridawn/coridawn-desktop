@@ -1,4 +1,4 @@
-# Indisoftpro Launch-Blocker Decisions Log
+# Coridawn Launch-Blocker Decisions Log
 
 1. `main` is fast-forwarded to `demo-company` (`677d39c0`); each phase P0..P9 lands via short-lived `launch/p<n>-<slug>` branch and `--ff-only` merge back into `main` without pushing.
 2. Env-driven origins support both `ACCOUNTS_ORIGIN`/`APP_ORIGIN` and existing `ACCOUNTS_URL`/`APP_URL` as fallback aliases so existing dev `.env` and CI configs never break.
@@ -15,11 +15,11 @@
 13. All `ownerUserId`, `partyId`, `costCentreId`, `profitCentreId`, and other foreign keys must render through `<EntityCell>` or pre-resolved display names; raw UUIDs in visible UI or CSV exports are treated as failures.
 14. Operational index tables migrate to the shared ReUI `DataGrid` + chip `DataToolbar` + `SavedViewTabs`; voucher entry line grids and A4 paper previews remain specialized document editors.
 15. Settings `"developer"` / `"API"` routes and navigation entries are completely removed (`404`); company deletion/danger controls move into `Business profile` and `Connected accounts & backup` after step-up re-auth.
-16. Chart tokens `--chart-neutral` (`#78757a` light / `#a1a1aa` dark), `--chart-neutral-strong`, and color-blind-safe `--chart-1..8` live centrally in `packages/ui/src/styles/globals.css` and `@indisoftpro/ui` theme helper.
+16. Chart tokens `--chart-neutral` (`#78757a` light / `#a1a1aa` dark), `--chart-neutral-strong`, and color-blind-safe `--chart-1..8` live centrally in `packages/ui/src/styles/globals.css` and `@coridawn/ui` theme helper.
 17. Command palette match highlight bug fixed by isolating `<HighlightMatch>` inside an inline `<span>` outside Flex `gap-*` containers and rendering matches as single inline `<mark>` nodes with zero spacing changes.
 18. Toast & alert motion/tokens centralize in `packages/ui/src/tokens/alerts-toasts.json` + CSS variables consumed by `toast.tsx` and `alert.tsx`, with live token editing and dev-only disk save in `/dev/ui`.
 19. Notifications upgrade to an event-driven pipeline (`notification_event`, `notification`, `notification_preference`, `notification_delivery`) with SSE live stream + polling fallback and inline PO approval actions.
-20. Home canvas implements a native zero-extra-dependency 12-column responsive drag/resize grid with keyboard arrow move/resize and undo/redo, powered strictly by `@indisoftpro/services` reporting helpers.
+20. Home canvas implements a native zero-extra-dependency 12-column responsive drag/resize grid with keyboard arrow move/resize and undo/redo, powered strictly by `@coridawn/services` reporting helpers.
 21. Report Studio SQL mode strictly enforces an allowlisted `reporting.rpt_*` view schema, AST read-only single-SELECT parser guard, `BEGIN READ ONLY` + `statement_timeout = 5000ms` + `EXPLAIN` cost guard + `SET LOCAL` RLS tenant/centre variables.
 22. Home Canvas stores per-user layout and company custom card definitions in Postgres (`dashboard_layout`, `dashboard_custom_card`) with full-grid fallback presets (`Owner`, `Accountant`, `Sales Ops`, `Minimal`) and company-prefixed links via `useCompanyHref()`.
 23. Showcase demo (`aranya-crafts`) seeds an active `Scale` subscription alongside P7 notifications (GST filing alert, bank reconciliation alert, pending PO approvals), an owner Home Canvas layout with custom card `"Monthly Sales by Customer"`, and saved Visual + Guarded SQL Studio reports.

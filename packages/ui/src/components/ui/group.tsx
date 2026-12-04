@@ -4,8 +4,8 @@ import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 import { cva, type VariantProps } from "class-variance-authority";
 import type * as React from "react";
-import { Separator } from "@indisoftpro/ui/components/ui/separator";
-import { cn } from "@indisoftpro/ui/lib/utils";
+import { Separator } from "@coridawn/ui/components/ui/separator";
+import { cn } from "@coridawn/ui/lib/utils";
 
 export const groupVariants = cva(
   "flex w-fit *:focus-visible:z-1 has-[>[data-slot=group]]:gap-2 *:has-focus-visible:z-1",

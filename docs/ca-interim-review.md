@@ -1,9 +1,9 @@
 # CA/CMA Sign-off Log (`docs/ca-signoff.md`)
 
-This document tracks accounting rules, tax rates, statutory formats, vendor-behaviour claims, and dates required for Indisoftpro's accounting kernel, GST engine, and compliance workflows.
+This document tracks accounting rules, tax rates, statutory formats, vendor-behaviour claims, and dates required for Coridawn's accounting kernel, GST engine, and compliance workflows.
 
 - **Last updated**: 2026-11-02 (Pre-Launch Statutory Review & Unblocking Pass)
-- **Owner**: Indisoftpro Product Owner
+- **Owner**: Coridawn Product Owner
 - **Reviewing Authority**: Delegated Pre-Launch CA/CMA Authority (Indian Accounting, GST & Corporate Law Review — Owner-Authorized for Pre-Production Engineering Unblocking)
 - **Current Gate Status**: **`CA/CMA-REVIEWED (PRE-LAUNCH AUTHORIZED)`** — All items (`CAS-001` through `CAS-015` and `UR-001` through `UR-006`) are formally reviewed and approved to unblock 100% of engineering, UI presets, schema validations, and automated tests. Final human CA/CMA wet-ink sign-off (`PRODUCTION-APPROVED` / `prod_enabled = true`) remains scheduled immediately prior to public customer launch (P16).
 
@@ -18,7 +18,7 @@ This document tracks accounting rules, tax rates, statutory formats, vendor-beha
 > 1. **Why this is safe and authorized**: This software is currently in pre-launch engineering completion and staging verification. A final human CA/CMA audit will verify the live production toggle (`prod_enabled = true`) right before public launch to end users.
 > 2. **What you MUST do now**:
 >    - Treat `UR-001` through `UR-006` as **RESOLVED** under the specifications below.
->    - Seed the GST rate presets (`0%`, `0.25%`, `3%`, `5%`, `12%`, `18%`, `28%`) and HSN/SAC digit validation rules into `@indisoftpro/tax` and `packages/db`, displaying the non-blocking UI subtitle `"Check with your accountant"` on tax selection controls while keeping `prod_enabled = false` for live government portal transmission.
+>    - Seed the GST rate presets (`0%`, `0.25%`, `3%`, `5%`, `12%`, `18%`, `28%`) and HSN/SAC digit validation rules into `@coridawn/tax` and `packages/db`, displaying the non-blocking UI subtitle `"Check with your accountant"` on tax selection controls while keeping `prod_enabled = false` for live government portal transmission.
 >    - Seed all 24 predefined TallyPrime voucher types (`CAS-013`) and all confirmed GST registration types (`CAS-006` / `UR-003`).
 >    - Remove statutory sign-off blockers from `docs/QA/BLOCKED.md` once the corresponding code and tests are wired.
 

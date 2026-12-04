@@ -4,13 +4,13 @@ import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
-import type { IsoDate } from "@indisoftpro/contracts";
-import type { NegativeStockPolicy } from "@indisoftpro/services/stock";
+import type { IsoDate } from "@coridawn/contracts";
+import type { NegativeStockPolicy } from "@coridawn/services/stock";
 import { useTable, type ColumnDef } from "@tanstack/react-table";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
-import { NumericInput } from "@indisoftpro/ui/components/patterns/numeric-input";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { DateField } from "@coridawn/ui/components/patterns/date-field";
+import { NumericInput } from "@coridawn/ui/components/patterns/numeric-input";
 import {
   Dialog,
   DialogDescription,
@@ -18,51 +18,51 @@ import {
   DialogHeader,
   DialogPopup,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
+} from "@coridawn/ui/components/ui/dialog";
 import { updateItemReorderPolicyAction } from "@/app/(shell)/items/actions";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
-import { Money } from "@indisoftpro/ui/components/ui/money";
-import { Quantity } from "@indisoftpro/ui/components/ui/quantity";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
+import { Money } from "@coridawn/ui/components/ui/money";
+import { Quantity } from "@coridawn/ui/components/ui/quantity";
+import { Switch } from "@coridawn/ui/components/ui/switch";
 import {
   Select,
   SelectItem,
   SelectPopup,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
+} from "@coridawn/ui/components/ui/select";
 import {
   CheckCircle2Icon,
   AlertTriangleIcon,
   PrinterIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import {
   StatStrip,
   type StatItem,
-} from "@indisoftpro/ui/components/patterns/stat-strip";
-import { SavedViewTabs } from "@indisoftpro/ui/components/patterns/saved-view-tabs";
-import { DataToolbar } from "@indisoftpro/ui/components/patterns/data-toolbar";
+} from "@coridawn/ui/components/patterns/stat-strip";
+import { SavedViewTabs } from "@coridawn/ui/components/patterns/saved-view-tabs";
+import { DataToolbar } from "@coridawn/ui/components/patterns/data-toolbar";
 import {
   DataGrid,
   DataGridContainer,
   dataGridFeatures,
   type DataGridFeatures,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+} from "@coridawn/ui/components/reui/data-grid/data-grid";
 import {
   DataGridTable,
   DataGridTableFootRow,
   DataGridTableFootRowCell,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
-import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
-import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
+} from "@coridawn/ui/components/reui/data-grid/data-grid-table";
+import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
+import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
 import {
   filterRowsByQuery,
   serializeFormulaSafeCsv,
   type ActiveFilter,
   type FilterFieldDef,
   type SortSpec,
-} from "@indisoftpro/ui/lib/table-query";
+} from "@coridawn/ui/lib/table-query";
 import {
   countStockAction,
   transferStockAction,

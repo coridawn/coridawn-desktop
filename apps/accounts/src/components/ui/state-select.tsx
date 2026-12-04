@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { GST_STATES } from "@indisoftpro/tax";
+import { GST_STATES } from "@coridawn/tax";
 import {
   Combobox,
   ComboboxEmpty,
@@ -9,7 +9,7 @@ import {
   ComboboxItem,
   ComboboxList,
   ComboboxPopup,
-} from "@indisoftpro/ui/components/ui/combobox";
+} from "@coridawn/ui/components/ui/combobox";
 
 export interface StateSelectProps {
   value?: string; // 2-digit state code (e.g. "27")

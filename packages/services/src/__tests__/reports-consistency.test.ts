@@ -5,8 +5,8 @@ import type {
   Period,
   ReportScope,
   TrialBalanceRow,
-} from "@indisoftpro/contracts";
-import { createSql, seedCompanyMasters, withTenantTx } from "@indisoftpro/db";
+} from "@coridawn/contracts";
+import { createSql, seedCompanyMasters, withTenantTx } from "@coridawn/db";
 import { createReportQueries } from "../report-queries";
 import { createRegisterQueries } from "../reports/registers";
 import { ENTRY_FLOWS, type EntryFlow } from "../transactions/flows";

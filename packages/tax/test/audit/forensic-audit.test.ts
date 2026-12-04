@@ -4,7 +4,7 @@ import { computeTdsOrTcs, TDS_TCS_RULES } from "../../src/tds-tcs";
 import { createTaxEngine } from "../../src/engine";
 
 describe("Forensic Accounting Audit — Tax & Statutory Compliance", () => {
-  it("KNOWN_DEFECT_S0_09_tax: @indisoftpro/tax uses default Decimal precision 20 instead of MONEY LAW precision 40", () => {
+  it("KNOWN_DEFECT_S0_09_tax: @coridawn/tax uses default Decimal precision 20 instead of MONEY LAW precision 40", () => {
     expect(Decimal.precision).toBe(40);
   });
 

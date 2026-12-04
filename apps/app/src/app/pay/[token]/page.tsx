@@ -2,16 +2,16 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Decimal from "decimal.js";
 import QRCode from "qrcode";
-import { createSql } from "@indisoftpro/db";
-import { buildUpiUri } from "@indisoftpro/services/transactions/document-viewmodel";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { createSql } from "@coridawn/db";
+import { buildUpiUri } from "@coridawn/services/transactions/document-viewmodel";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   CheckCircle2Icon,
   LockIcon,
   CreditCardIcon,
   PrinterIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import { PayStatusPoller } from "./PayStatusPoller";
 
 export const dynamic = "force-dynamic";

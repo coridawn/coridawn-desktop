@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { auth } from "@indisoftpro/auth";
-import { setActiveCompany } from "@indisoftpro/auth/session";
+import { auth } from "@coridawn/auth";
+import { setActiveCompany } from "@coridawn/auth/session";
 import { isTrustedAppOrigin } from "@/lib/request-security";
 
 export async function POST(request: Request) {

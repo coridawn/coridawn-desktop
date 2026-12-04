@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Clock } from "@indisoftpro/contracts";
+import type { Clock } from "@coridawn/contracts";
 import { resolvePeriod } from "../period";
 
 function clock(today: string): Clock {

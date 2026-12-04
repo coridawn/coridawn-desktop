@@ -1,4 +1,4 @@
-# Indisoftpro audit log — P0 through R3 claim verification
+# Coridawn audit log — P0 through R3 claim verification
 
 Every claim made in phases P0–R3 is listed below as VERIFIED (command output retained) or UNVERIFIED. Source of evidence: `docs/STATE.md` session reports plus the commands re-run in this session. "NOT RUN" is a failure, not a pass (AGENTS.md rule 3).
 
@@ -6,8 +6,8 @@ Every claim made in phases P0–R3 is listed below as VERIFIED (command output r
 
 | Claim                                                                                                                                                                                 | Status   | Evidence                                                                                                              |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------- |
-| 16 onboarding unit/integration tests pass                                                                                                                                             | VERIFIED | `pnpm --filter @indisoftpro/accounts run test` → 16 passed (session 2026-10-29; re-run this session)                  |
-| Kernel tests pass                                                                                                                                                                     | VERIFIED | `pnpm --filter @indisoftpro/kernel test` → 38 passed / 1 skipped (dump replay skips without `TALLY_DUMP_DIR`; KG-001) |
+| 16 onboarding unit/integration tests pass                                                                                                                                             | VERIFIED | `pnpm --filter @coridawn/accounts run test` → 16 passed (session 2026-10-29; re-run this session)                  |
+| Kernel tests pass                                                                                                                                                                     | VERIFIED | `pnpm --filter @coridawn/kernel test` → 38 passed / 1 skipped (dump replay skips without `TALLY_DUMP_DIR`; KG-001) |
 | `pnpm typecheck` 11/11                                                                                                                                                                | VERIFIED | kernel, ui, app, accounts typecheck pass                                                                              |
 | `pnpm lint` all packages pass                                                                                                                                                         | VERIFIED | with `NODE_OPTIONS=--max-old-space-size=4096` (tech debt recorded in STATE.md)                                        |
 | `pnpm exec prettier --check .` all files pass                                                                                                                                         | VERIFIED | re-run this session                                                                                                   |
@@ -19,7 +19,7 @@ Every claim made in phases P0–R3 is listed below as VERIFIED (command output r
 
 | Claim                                                                                                                        | Status     | Evidence                                                                                                                                              |
 | ---------------------------------------------------------------------------------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Stroke icons → Hugeicons, filled/duotone → Lucide, consumed via `@indisoftpro/ui/components/ui/icons` as `Stroke.*`/`Fill.*` | VERIFIED   | `packages/ui/src/components/ui/icons.tsx`, `icons/duotone.tsx`, `icons/fill.tsx` committed on r2-icons; eslint `no-direct-icon-imports` rule in place |
+| Stroke icons → Hugeicons, filled/duotone → Lucide, consumed via `@coridawn/ui/components/ui/icons` as `Stroke.*`/`Fill.*` | VERIFIED   | `packages/ui/src/components/ui/icons.tsx`, `icons/duotone.tsx`, `icons/fill.tsx` committed on r2-icons; eslint `no-direct-icon-imports` rule in place |
 | No lucide-react / direct @hugeicons imports outside packages/ui                                                              | UNVERIFIED | Rule exists; repo-wide grep not yet re-run after prettier reformat                                                                                    |
 
 ## R1 — r0-audit

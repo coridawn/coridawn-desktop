@@ -3,7 +3,7 @@ import {
   type PlanCatalogEntry,
   type PlanFeatureLine,
   type PlanId,
-} from "@indisoftpro/config/plans";
+} from "@coridawn/config/plans";
 
 export type BillingInterval = "monthly" | "yearly";
 

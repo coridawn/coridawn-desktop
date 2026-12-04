@@ -1,4 +1,4 @@
-# UI Component Sources & Licences (Indisoftpro v12.2)
+# UI Component Sources & Licences (Coridawn v12.2)
 
 > Records all UI component registries, sources, installation methods, and licence tiers in accordance with prompt pack rules 15 and 6B.
 
@@ -7,7 +7,7 @@
 1. **ReUI** (`https://reui.io`) — Primary component source for shared primitives, tables, lists, filters, kanban boards, trees, and navigation components. Installed via shadcn CLI (`shadcn add @reui/<item>`) or adapted into `packages/ui`.
 2. **shadcn/ui** — Secondary component source for official UI primitives and data table patterns.
 3. **coss.ui** — Base UI foundational components restyled with PostHog theme tokens.
-4. **Custom Domain Primitives** — Indisoftpro-specific components (MoneyInput, GstinText, AmountInWords, Identicon) built on top of ReUI/shadcn primitives.
+4. **Custom Domain Primitives** — Coridawn-specific components (MoneyInput, GstinText, AmountInWords, Identicon) built on top of ReUI/shadcn primitives.
 
 ---
 

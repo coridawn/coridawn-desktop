@@ -14,7 +14,7 @@ Authority for what exists: `docs/REALITY.md`. Authority for the target UI:
 
 **Why:**
 
-1. **Full Honest Gate Passing with Zero Cache:** `node scripts/gate.mjs --no-cache` passes 11/11 stages cleanly in 537.9s (whole-repo Prettier check, typecheck across all 13 packages, lint, test:unit, test:db, test:tenancy, Next.js App Router production build for `@indisoftpro/accounts` and `@indisoftpro/app`, smoke e2e, 108 route crawl runs, and 0 skipped/known-red).
+1. **Full Honest Gate Passing with Zero Cache:** `node scripts/gate.mjs --no-cache` passes 11/11 stages cleanly in 537.9s (whole-repo Prettier check, typecheck across all 13 packages, lint, test:unit, test:db, test:tenancy, Next.js App Router production build for `@coridawn/accounts` and `@coridawn/app`, smoke e2e, 108 route crawl runs, and 0 skipped/known-red).
 2. **DATA-01 S0 Bug Resolved:** Tally debit-negative opening values (`-879.09`, `-37,883.93`) normalized to positive absolute values per accountant review rule; negative opening quantities quarantined (`NEGATIVE_OPENING_STOCK`) for owner review; verified via kernel golden tests, browser Playwright regression with screenshot evidence (`docs/QA/evidence/closeout/data-01-stock-opening-debit-negative.png`), and Stock report vs Trial balance `Stock-in-hand` equality (`difference: 0.00`, `isBalanced: true`).
 3. **Claims Corrected & Fixture Depth Added:** Corrected TallyPrime live pairing claims in `docs/QA/FINAL-REPORT.md`, `docs/HANDOVER.md`, and `docs/QA/BLOCKED.md` (distinguishing automated HTTP bridge test from opt-in live desktop app); 200-voucher synthetic fixture added with 100% tie-out (`₹130,480.00` debits = credits in `packages/kernel/src/__tests__/migration-multi-voucher.test.ts`); all Phase 3 specs explicitly named.
 4. **Evidence Gaps Closed:**
@@ -417,11 +417,11 @@ drill unverified. See [`ops-health-test.txt`](./evidence/phase-4-1/ops-health-te
 - Applied 15 Drizzle migrations and 9 lane migrations without dropping/recreating the database.
   The latest `qa:doctor` output is [qa-doctor.txt](./evidence/phase-0/qa-doctor.txt) and records
   Chromium, database connectivity, and FORCE RLS on all 55 company tables.
-- Targeted ESLint and `@indisoftpro/db` typecheck passed; QA target tests passed 5/5. Importing
+- Targeted ESLint and `@coridawn/db` typecheck passed; QA target tests passed 5/5. Importing
   Drizzle config with a non-QA URL in QA mode refused before connecting. Vitest configs now
   prefer this checkout's QA DB when provisioned, while explicit URLs retain precedence.
   `qa:reset` without explicit authorization refused before mutation.
-- Production builds for `@indisoftpro/app` and `@indisoftpro/accounts` passed; both were started
+- Production builds for `@coridawn/app` and `@coridawn/accounts` passed; both were started
   under QA mode on ports 3300/3301 and returned HTTP 200. See
   [qa-production-apps.txt](./evidence/phase-0/qa-production-apps.txt).
 - After explicit authorization, `qa:reset` followed by `qa:doctor` passed twice consecutively.

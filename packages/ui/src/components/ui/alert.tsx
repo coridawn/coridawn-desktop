@@ -1,13 +1,13 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import * as React from "react";
-import { cn } from "@indisoftpro/ui/lib/utils";
-import { buttonVariants } from "@indisoftpro/ui/components/ui/button";
+import { cn } from "@coridawn/ui/lib/utils";
+import { buttonVariants } from "@coridawn/ui/components/ui/button";
 import {
   AlertTriangleIcon,
   CheckCircle2Icon,
   WarningCircleIcon,
   XIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 
 const ALERT_ICONS = {
   error: AlertTriangleIcon,

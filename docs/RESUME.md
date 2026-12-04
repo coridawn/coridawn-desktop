@@ -55,7 +55,7 @@ see `docs/NOTES.md`. The demo company is already seeded; `pnpm seed:demo` is ide
 
 ### Wave 0 build and e2e — 2026-10-31
 
-- Unblocked `next build`: exported `@indisoftpro/kernel/client` and pointed the one client component
+- Unblocked `next build`: exported `@coridawn/kernel/client` and pointed the one client component
   that value-imported the kernel barrel at it. Details in `docs/REALITY.md`.
 - Gave the route crawl a real time budget (`test.setTimeout(180_000)`); it now passes every route, so
   the `e2e:crawl` known-red allowance is deleted.
@@ -102,7 +102,7 @@ see `docs/NOTES.md`. The demo company is already seeded; `pnpm seed:demo` is ide
   entries list on the Data Grid (`entries-grid.tsx`, `vouchers-list-client.tsx` deleted), document page with
   history + print CSS (`@media print` in `globals.css`, `print:` variants in `app-frame.tsx`).
 - **Announced post-marker bug fix** in `packages/ui`: `data-grid.tsx` self-imported through
-  `@indisoftpro/ui/components/data-grid/*` specifiers missing from the exports map and its default export
+  `@coridawn/ui/components/data-grid/*` specifiers missing from the exports map and its default export
   was not generic — the grid had never been consumable. Added the export entry, made the internal
   specifiers relative, exported a generic `DataGridComponent`, moved two ref writes out of render.
   Voucher tables also dropped raw `<table>`/`<button>` for the ui components; `keyboard-shortcuts-bar.tsx`

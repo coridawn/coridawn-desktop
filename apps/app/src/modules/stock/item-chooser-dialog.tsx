@@ -2,11 +2,11 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
-import { MoneyInput } from "@indisoftpro/ui/components/ui/money";
-import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
+import { MoneyInput } from "@coridawn/ui/components/ui/money";
+import { DateField } from "@coridawn/ui/components/patterns/date-field";
 import {
   Dialog,
   DialogDescription,
@@ -14,26 +14,26 @@ import {
   DialogHeader,
   DialogPopup,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
+} from "@coridawn/ui/components/ui/dialog";
 import {
   Select,
   SelectItem,
   SelectPopup,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
+} from "@coridawn/ui/components/ui/select";
 import {
   PackageIcon,
   FileTextIcon,
   WarehouseIcon,
   ArrowRightIcon,
   ChevronLeftIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import type {
   GodownRow,
   StockGroupRow,
   UnitRow,
-} from "@indisoftpro/services/stock";
+} from "@coridawn/services/stock";
 import { saveItemAction } from "@/app/(shell)/items/actions";
 import {
   GodownOpeningStockGrid,

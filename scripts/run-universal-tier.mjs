@@ -96,51 +96,51 @@ try {
       log += runCommand("node packages/db/scripts/migrate-lanes.mjs");
       log += "\n--- 3. DB Smoke Suite ---\n";
       log += runCommand(
-        "pnpm --filter @indisoftpro/db exec vitest run src/__tests__/smoke.test.ts",
+        "pnpm --filter @coridawn/db exec vitest run src/__tests__/smoke.test.ts",
       );
       log += "\n--- 4. RLS Meta-Test Suite ---\n";
       log += runCommand(
-        "pnpm --filter @indisoftpro/db exec vitest run src/__tests__/rls-meta.test.ts",
+        "pnpm --filter @coridawn/db exec vitest run src/__tests__/rls-meta.test.ts",
       );
       break;
     }
 
     case "tier-3": {
       log += "--- Kernel Math & Invariants ---\n";
-      log += runCommand("pnpm --filter @indisoftpro/kernel test");
+      log += runCommand("pnpm --filter @coridawn/kernel test");
       break;
     }
 
     case "tier-4": {
       log += "--- Tenancy & Concurrency Tests ---\n";
       log += runCommand(
-        "pnpm --filter @indisoftpro/db exec vitest run src/__tests__/tenancy.test.ts",
+        "pnpm --filter @coridawn/db exec vitest run src/__tests__/tenancy.test.ts",
       );
       break;
     }
 
     case "tier-5": {
       log += "--- Tax Engine & GST Presets ---\n";
-      log += runCommand("pnpm --filter @indisoftpro/tax test");
+      log += runCommand("pnpm --filter @coridawn/tax test");
       break;
     }
 
     case "tier-6": {
       log += "--- 1. Domain Services Suite ---\n";
-      log += runCommand("pnpm --filter @indisoftpro/services test");
+      log += runCommand("pnpm --filter @coridawn/services test");
       log += "\n--- 2. Auth Suite ---\n";
-      log += runCommand("pnpm --filter @indisoftpro/auth test");
+      log += runCommand("pnpm --filter @coridawn/auth test");
       break;
     }
 
     case "tier-7": {
       log += "--- 1. Smoke E2E ---\n";
       log += runCommand(
-        "pnpm --filter @indisoftpro/app exec playwright test e2e/smoke.spec.ts",
+        "pnpm --filter @coridawn/app exec playwright test e2e/smoke.spec.ts",
       );
       log += "\n--- 2. Route Crawl E2E ---\n";
       log += runCommand(
-        "pnpm --filter @indisoftpro/app exec playwright test e2e/route-crawl.spec.ts e2e/qa/crawl-signed-in.spec.ts",
+        "pnpm --filter @coridawn/app exec playwright test e2e/route-crawl.spec.ts e2e/qa/crawl-signed-in.spec.ts",
       );
       break;
     }
@@ -148,11 +148,11 @@ try {
     case "tier-8": {
       log += "--- 1. App QA E2E Suite (20 spec files) ---\n";
       log += runCommand(
-        "pnpm --filter @indisoftpro/app exec playwright test e2e/qa/",
+        "pnpm --filter @coridawn/app exec playwright test e2e/qa/",
       );
       log += "\n--- 2. Accounts E2E Suite ---\n";
       log += runCommand(
-        "pnpm --filter @indisoftpro/accounts exec playwright test src/__tests__/e2e/",
+        "pnpm --filter @coridawn/accounts exec playwright test src/__tests__/e2e/",
       );
       break;
     }

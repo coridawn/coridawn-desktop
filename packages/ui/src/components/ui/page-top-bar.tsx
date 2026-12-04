@@ -2,17 +2,17 @@
 
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   ChevronDownIcon,
   ChevronUpIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import {
   Tooltip,
   TooltipPopup,
   TooltipTrigger,
-} from "@indisoftpro/ui/components/ui/tooltip";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/tooltip";
+import { cn } from "@coridawn/ui/lib/utils";
 
 export type TopBarLinkComponent = React.ComponentType<
   React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }

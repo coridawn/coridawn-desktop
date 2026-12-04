@@ -1,7 +1,7 @@
 # Showcase Demo Company — Architectural Decisions (One Line Each)
 
 1. Pin deterministic demo runs via `--as-of=YYYY-MM-DD` (defaulting to current `Asia/Kolkata` date) and fixed Mulberry32 PRNG seed `20261121` so every rebuild reproduces identical business totals and document numbers.
-2. Provide an `AsyncLocalStorage`-backed ambient `Clock` seam (`withClock` / `getActiveClock`) in `@indisoftpro/contracts` (defaulting to `systemClock` in production) and wire it into timestamp creation across vouchers, PO approvals, audit log entries, and stock postings instead of backdating via raw SQL `UPDATE`s.
+2. Provide an `AsyncLocalStorage`-backed ambient `Clock` seam (`withClock` / `getActiveClock`) in `@coridawn/contracts` (defaulting to `systemClock` in production) and wire it into timestamp creation across vouchers, PO approvals, audit log entries, and stock postings instead of backdating via raw SQL `UPDATE`s.
 3. Flag showcase tenants with `company.is_demo = true` (`"aranya-crafts"` and `"sharma-tiffin"`) and store a deterministic `demo_seed_version` marker so `--rebuild` removes ONLY the target demo tenant without touching real tenants.
 4. Refuse `demo:seed` / `demo:rebuild` / `demo:remove` whenever `NODE_ENV=production` or the DB host is non-local unless BOTH `--allow-remote` and `--confirm=<company-slug>` are explicitly passed.
 5. Enforce strictly synthetic, PII-free fixtures: `.example` email domain (`@aranya.demo.example`), fictional phone prefix `+91-98000-XXXXX` (passing Indian 10-digit validation), Luhn Mod-36 checksum-valid fictional GSTINs/PANs, and fictional bank/counterparty names (`Demo Bank`, `Demo Ads Platform`).

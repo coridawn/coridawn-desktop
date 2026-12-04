@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createSql } from "@indisoftpro/db";
+import { createSql } from "@coridawn/db";
 import { assertQaDatabase, createCompany, signInAs } from "./support/qa-session";
 
 const app = process.env.E2E_APP_URL ?? "http://localhost:3300";

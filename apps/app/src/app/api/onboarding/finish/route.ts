@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
-import { auth, assertEntitlement, setActiveCompany } from "@indisoftpro/auth";
+import { auth, assertEntitlement, setActiveCompany } from "@coridawn/auth";
 import {
   onboardCompanySchema,
   provisionOnboardedCompany,
-} from "@indisoftpro/services";
+} from "@coridawn/services";
 import { isTrustedAppOrigin } from "@/lib/request-security";
 
 export async function POST(req: Request) {

@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/indisoftpro/tally-bridge/internal/bridge"
-	bridgecrypto "github.com/indisoftpro/tally-bridge/internal/crypto"
-	"github.com/indisoftpro/tally-bridge/internal/tray"
+	"github.com/coridawn/tally-bridge/internal/bridge"
+	bridgecrypto "github.com/coridawn/tally-bridge/internal/crypto"
+	"github.com/coridawn/tally-bridge/internal/tray"
 )
 
 // Tightening (OQ-10): Default idle polling interval is locked to 60 seconds

@@ -7,8 +7,8 @@ import {
   timingSafeEqual,
 } from "node:crypto";
 import { serializeSignedCookie } from "better-call";
-import { isSignupEmailAllowed } from "@indisoftpro/config/env";
-import { createSql } from "@indisoftpro/db";
+import { isSignupEmailAllowed } from "@coridawn/config/env";
+import { createSql } from "@coridawn/db";
 import {
   ACCOUNTS_URL,
   APP_URL,
@@ -16,7 +16,7 @@ import {
   getDefaultFromEmail,
   normalizeRootDomain,
   resolveUrls,
-} from "@indisoftpro/config/urls";
+} from "@coridawn/config/urls";
 import { auth } from "./auth";
 import { getAuthRuntimeConfig } from "./config";
 import {
@@ -924,7 +924,7 @@ export async function generatePasskeyRegistrationChallenge(params: {
 
   return {
     challenge,
-    rp: { name: "Indisoftpro", id: rpId },
+    rp: { name: "Coridawn", id: rpId },
     user: {
       id: toBase64Url(Buffer.from(params.userId, "utf8")),
       name: params.email,
@@ -1018,7 +1018,7 @@ export async function verifyAndSavePasskeyRegistration(params: {
     to: params.email,
     kind: "security_alert",
     ...renderSecurityAlertEmail({
-      headline: "A new passkey was added to your Indisoftpro account",
+      headline: "A new passkey was added to your Coridawn account",
       detail: `Passkey "${passkeyName}" was added to your account.`,
       accountUrl: `${ACCOUNTS_URL}/account`,
     }),
@@ -1433,9 +1433,9 @@ export async function setAccountPassword(params: {
     to: params.email,
     kind: "security_alert",
     ...renderSecurityAlertEmail({
-      headline: "Your Indisoftpro password was updated",
+      headline: "Your Coridawn password was updated",
       detail:
-        "Your Indisoftpro account password was updated. If this was not you, sign out other devices immediately.",
+        "Your Coridawn account password was updated. If this was not you, sign out other devices immediately.",
       accountUrl: `${ACCOUNTS_URL}/account`,
     }),
   });
@@ -1467,7 +1467,7 @@ export async function setAccountRecoveryEmail(params: {
     to: params.email,
     kind: "security_alert",
     ...renderSecurityAlertEmail({
-      headline: "Recovery email updated on Indisoftpro",
+      headline: "Recovery email updated on Coridawn",
       detail: `Your backup recovery email was updated to ${clean}.`,
       accountUrl: `${ACCOUNTS_URL}/account`,
     }),
@@ -1545,9 +1545,9 @@ export async function removeUserPasskey(params: {
     to: params.email,
     kind: "security_alert",
     ...renderSecurityAlertEmail({
-      headline: "A passkey was removed from your Indisoftpro account",
+      headline: "A passkey was removed from your Coridawn account",
       detail:
-        "A passkey sign-in method was removed from your Indisoftpro account.",
+        "A passkey sign-in method was removed from your Coridawn account.",
       accountUrl: `${ACCOUNTS_URL}/account`,
     }),
   });

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { sql } from "drizzle-orm";
-import { createSql, withTenantTx } from "@indisoftpro/db";
+import { createSql, withTenantTx } from "@coridawn/db";
 import {
   appBaseUrl,
   assertQaDatabase,

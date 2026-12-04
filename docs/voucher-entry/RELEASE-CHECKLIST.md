@@ -1,7 +1,7 @@
 # Voucher Entry & Invoicing Studio — Production Release Checklist
 
 **Release Candidate:** v6.0-RELEASE  
-**Repository:** `indisoftpro-accounting`  
+**Repository:** `coridawn-accounting`  
 **Worktree:** `D:\wt-ui`  
 **Target Branch:** `final-overhaul`  
 **Environment:** Staging / Production Pre-Flight  

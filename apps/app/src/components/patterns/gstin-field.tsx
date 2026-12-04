@@ -1,21 +1,21 @@
 "use client";
 
 import React from "react";
-import type { GstinLookupResult } from "@indisoftpro/services/gst";
+import type { GstinLookupResult } from "@coridawn/services/gst";
 import {
   Alert,
   AlertAction,
   AlertDescription,
-} from "@indisoftpro/ui/components/ui/alert";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/ui/components/ui/alert";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   AlertTriangleIcon,
   CheckCircle2Icon,
   RefreshCwIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import {
   normalizeGstinInput,
   useGstinAutofill,

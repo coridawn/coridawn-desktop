@@ -4,19 +4,19 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCompanyHref, useCompanyPathname } from "@/lib/company-urls";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Menu,
   MenuItem,
   MenuPopup,
   MenuTrigger,
-} from "@indisoftpro/ui/components/ui/menu";
+} from "@coridawn/ui/components/ui/menu";
 import {
   Tooltip,
   TooltipPopup,
   TooltipTrigger,
-} from "@indisoftpro/ui/components/ui/tooltip";
-import { useOptionalPageTopBar } from "@indisoftpro/ui/components/ui/page-top-bar";
+} from "@coridawn/ui/components/ui/tooltip";
+import { useOptionalPageTopBar } from "@coridawn/ui/components/ui/page-top-bar";
 import {
   CheckIcon,
   ChevronDownIcon,
@@ -27,8 +27,8 @@ import {
   SparklesIcon,
   UploadIcon,
   WalletIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
 import {
   getNavMeta,
   getSidebarChildren,

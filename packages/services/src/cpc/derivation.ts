@@ -1,7 +1,7 @@
 import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
-import { createSql, withTenantTx } from "@indisoftpro/db";
-import type { IsoDate, ReportScope } from "@indisoftpro/contracts";
+import { createSql, withTenantTx } from "@coridawn/db";
+import type { IsoDate, ReportScope } from "@coridawn/contracts";
 
 type Sql = ReturnType<typeof createSql>;
 import { splitAmountPaise, splitByPercentPaise } from "./split-rounding";

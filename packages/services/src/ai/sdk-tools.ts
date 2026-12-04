@@ -1,14 +1,14 @@
 import { tool } from "ai";
 import { z } from "zod";
 import Decimal from "decimal.js";
-import type { ReportScope } from "@indisoftpro/contracts";
+import type { ReportScope } from "@coridawn/contracts";
 import {
   getCurrentIstDate,
   resolveIndianPeriod,
   sanitizeForAssistant,
   sanitizeToolSlugLeakage,
   type ToolName,
-} from "@indisoftpro/ai";
+} from "@coridawn/ai";
 import { listUserCompanies } from "./companies";
 import { createAiExecutor } from "./executor";
 import { portfolioOverview } from "./portfolio";
@@ -242,7 +242,7 @@ export function createIndiSdkTools(
 
     navigate_to_page: tool({
       description:
-        "Return an interactive navigation card to open any Indisoftpro workspace screen.",
+        "Return an interactive navigation card to open any Coridawn workspace screen.",
       inputSchema: z.object({
         targetRoute: z.string().describe("Screen name or route path"),
         label: z.string().optional(),

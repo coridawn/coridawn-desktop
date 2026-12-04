@@ -24,7 +24,7 @@ When switching `Inventory -> Stock groups` to **Table** view without any search 
 
 ---
 
-## 2. Indisoftpro Copilot Failure Autopsy
+## 2. Coridawn Copilot Failure Autopsy
 
 ### Component Inventory
 - Prompt Builder & Core AI SDK wrapper: `packages/ai/src/sdk/{prompt.ts, chat-stream.ts, provider.ts, intent-router.ts, redaction.ts}`

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import { createSql, schema, withTenantTx } from "@indisoftpro/db";
+import { createSql, schema, withTenantTx } from "@coridawn/db";
 import { isTrustedAppOrigin } from "@/lib/request-security";
 import { writeGate } from "@/lib/tenant-gate";
 

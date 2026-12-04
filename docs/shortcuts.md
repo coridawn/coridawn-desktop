@@ -1,4 +1,4 @@
-# Indisoftpro Keyboard Shortcuts
+# Coridawn Keyboard Shortcuts
 
 Global and contextual shortcuts for power users. All shortcuts use the `Command` (Mac) / `Ctrl` (Windows/Linux) key unless noted.
 
@@ -254,7 +254,7 @@ To add a shortcut:
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                    INDISOFTPRO SHORTCUTS                    │
+│                    CORIDAWN SHORTCUTS                    │
 ├─────────────────────────────────────────────────────────────┤
 │ GLOBAL                                                      │
 │   Ctrl+K        Command Palette        Ctrl+B  Sidebar      │

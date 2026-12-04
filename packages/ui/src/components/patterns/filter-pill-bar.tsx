@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { cn } from "@indisoftpro/ui/lib/utils";
+import { cn } from "@coridawn/ui/lib/utils";
 
 export interface FilterPillBarProps {
   /** Left-side pill controls (period selector, date range pill, currency, etc.) */

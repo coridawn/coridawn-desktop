@@ -1,4 +1,4 @@
-import { createGstService, type GstSummary } from "@indisoftpro/services/gst";
+import { createGstService, type GstSummary } from "@coridawn/services/gst";
 import { reportScope, resolveTenant } from "@/lib/tenant-context";
 
 const gst = createGstService();

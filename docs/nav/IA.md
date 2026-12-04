@@ -1,6 +1,6 @@
 # Navigation Information Architecture (IA) Specification
 
-This document serves as the single source of truth for the Indisoftpro application navigation hierarchy, canonical unique paths, primary grouping (`Home | Starred | Business | Books`), section secondary sidebar width rules, Starred (Favorites) data model, and interactive navigation patterns.
+This document serves as the single source of truth for the Coridawn application navigation hierarchy, canonical unique paths, primary grouping (`Home | Starred | Business | Books`), section secondary sidebar width rules, Starred (Favorites) data model, and interactive navigation patterns.
 
 ---
 
@@ -85,8 +85,8 @@ Every navigation entry owns a **unique canonical pathname** (query strings never
 
 ## 4. Verification Commands
 
-- `pnpm --filter @indisoftpro/app exec tsx --test src/config/__tests__/nav-manifest.test.ts src/components/shell/__tests__/sidebar-logic.test.ts src/components/shell/__tests__/favorites-logic.test.ts src/lib/search/__tests__/local-search.test.ts`
-- `pnpm --filter @indisoftpro/services exec vitest run src/__tests__/nav-favorites.test.ts`
-- `pnpm --filter @indisoftpro/app typecheck`
-- `pnpm --filter @indisoftpro/app lint`
-- `pnpm --filter @indisoftpro/app exec playwright test e2e/nav-defects-repro.spec.ts e2e/nav-secondary-sidebar.spec.ts`
+- `pnpm --filter @coridawn/app exec tsx --test src/config/__tests__/nav-manifest.test.ts src/components/shell/__tests__/sidebar-logic.test.ts src/components/shell/__tests__/favorites-logic.test.ts src/lib/search/__tests__/local-search.test.ts`
+- `pnpm --filter @coridawn/services exec vitest run src/__tests__/nav-favorites.test.ts`
+- `pnpm --filter @coridawn/app typecheck`
+- `pnpm --filter @coridawn/app lint`
+- `pnpm --filter @coridawn/app exec playwright test e2e/nav-defects-repro.spec.ts e2e/nav-secondary-sidebar.spec.ts`

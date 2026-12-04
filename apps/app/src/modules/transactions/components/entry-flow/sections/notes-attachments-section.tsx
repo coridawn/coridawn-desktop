@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   BoldIcon,
   PaperclipIcon,
@@ -10,10 +10,10 @@ import {
   TrashIcon,
   TriangleAlertIcon,
   UploadIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
-import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
+} from "@coridawn/ui/components/ui/icons";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
+import { Textarea } from "@coridawn/ui/components/ui/textarea";
 import type {
   CompanyInvoiceProfile,
   InvoiceStyleConfig,

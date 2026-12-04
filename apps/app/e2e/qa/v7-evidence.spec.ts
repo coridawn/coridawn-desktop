@@ -2,8 +2,8 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
-import type { Quantity } from "@indisoftpro/contracts";
-import { postOpeningStock } from "@indisoftpro/services/stock";
+import type { Quantity } from "@coridawn/contracts";
+import { postOpeningStock } from "@coridawn/services/stock";
 import {
   setupQaCompany,
   teardownQaCompany,
@@ -74,7 +74,7 @@ test.describe("v7 Launch-Readiness Production E2E & Evidence", () => {
     await page.goto(`${appUrl}/`, { waitUntil: "load" });
     await expect(page.locator("main").first()).toBeVisible({ timeout: 30000 });
     await expect(
-      page.getByRole("heading", { name: /Welcome to Indisoftpro/i }),
+      page.getByRole("heading", { name: /Welcome to Coridawn/i }),
     ).toBeVisible({ timeout: 30000 });
     await assertNoOverflow(page);
     await assertNoLeak(page);

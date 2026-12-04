@@ -5,25 +5,25 @@ import {
   createVoucherPaymentLinkAction,
   getMessagingCapabilitiesAction,
 } from "@/app/(shell)/vouchers/flow-actions";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
 import {
   BellIcon,
   CreditCardIcon,
   PlusIcon,
   TrashIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/ui/components/ui/icons";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
+} from "@coridawn/ui/components/ui/select";
+import { Switch } from "@coridawn/ui/components/ui/switch";
 import { formatInr } from "../indian-states";
 import type {
   OnlinePaymentConfig,

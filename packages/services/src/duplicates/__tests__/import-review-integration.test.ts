@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { sql } from "drizzle-orm";
-import type { ReportScope } from "@indisoftpro/contracts";
+import type { ReportScope } from "@coridawn/contracts";
 import {
   createSql,
   seedCompanyMasters,
   withTenantTx,
-} from "@indisoftpro/db";
+} from "@coridawn/db";
 import {
   DuplicateGuardError,
   revalidateImportRow,

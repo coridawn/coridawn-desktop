@@ -30,7 +30,7 @@ import type {
   BankRow,
   MatchSuggestion,
   PreviewResult,
-} from "@indisoftpro/services/bank";
+} from "@coridawn/services/bank";
 import {
   AlertDialog,
   AlertDialogDescription,
@@ -38,12 +38,12 @@ import {
   AlertDialogHeader,
   AlertDialogPopup,
   AlertDialogTitle,
-} from "@indisoftpro/ui/components/ui/alert-dialog";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { formatINR } from "@indisoftpro/i18n";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { DateText } from "@indisoftpro/ui/components/ui/date-text";
-import { Money } from "@indisoftpro/ui/components/ui/money";
+} from "@coridawn/ui/components/ui/alert-dialog";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { formatINR } from "@coridawn/i18n";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { DateText } from "@coridawn/ui/components/ui/date-text";
+import { Money } from "@coridawn/ui/components/ui/money";
 import { useTable, type ColumnDef } from "@tanstack/react-table";
 import {
   Dialog,
@@ -51,46 +51,46 @@ import {
   DialogHeader,
   DialogPopup,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/ui/components/ui/dialog";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Select,
   SelectItem,
   SelectPopup,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
+} from "@coridawn/ui/components/ui/select";
 import {
   EditIcon,
   LandmarkIcon,
   PaperclipIcon,
   TrashIcon,
   XIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { SavedViewTabs } from "@indisoftpro/ui/components/patterns/saved-view-tabs";
-import { DataToolbar } from "@indisoftpro/ui/components/patterns/data-toolbar";
+} from "@coridawn/ui/components/ui/icons";
+import { SavedViewTabs } from "@coridawn/ui/components/patterns/saved-view-tabs";
+import { DataToolbar } from "@coridawn/ui/components/patterns/data-toolbar";
 import {
   DataGrid,
   DataGridContainer,
   dataGridFeatures,
   type DataGridFeatures,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+} from "@coridawn/ui/components/reui/data-grid/data-grid";
 import {
   DataGridTable,
   DataGridTableFootRow,
   DataGridTableFootRowCell,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
-import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
-import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
+} from "@coridawn/ui/components/reui/data-grid/data-grid-table";
+import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
+import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
 import {
   filterRowsByQuery,
   serializeFormulaSafeCsv,
   type ActiveFilter,
   type FilterFieldDef,
   type SortSpec,
-} from "@indisoftpro/ui/lib/table-query";
-import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
+} from "@coridawn/ui/lib/table-query";
+import { DateField } from "@coridawn/ui/components/patterns/date-field";
 import { EmptyScene } from "@/components/patterns/empty-scene";
 import {
   compareDecimalValues,

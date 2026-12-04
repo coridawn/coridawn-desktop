@@ -3,7 +3,7 @@ Started: 2026-11-02T20:51:34.706Z
 
 --- 1. Domain Services Suite ---
 
-[1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90mD:/indisoftpro/packages/services[39m
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90mD:/coridawn/packages/services[39m
 
  [32m✓[39m src/__tests__/entry-flows.test.ts [2m([22m[2m17 tests[22m[2m)[22m[33m 4449[2mms[22m[39m
    [32m✓[39m gapless numbering [2m(1)[22m
@@ -57,7 +57,7 @@ Started: 2026-11-02T20:51:34.706Z
 
 --- 2. Auth Suite ---
 
-[1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90mD:/indisoftpro/packages/auth[39m
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90mD:/coridawn/packages/auth[39m
 
  [32m✓[39m src/__tests__/auth.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 373[2mms[22m[39m
 

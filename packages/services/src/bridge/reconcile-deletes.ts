@@ -1,12 +1,12 @@
 import { createHash } from "node:crypto";
 import { and, eq, inArray, lte, or } from "drizzle-orm";
-import type { ReportScope } from "@indisoftpro/contracts";
+import type { ReportScope } from "@coridawn/contracts";
 import {
   createSql,
   recordAuditLogInTx,
   schema,
   withTenantTx,
-} from "@indisoftpro/db";
+} from "@coridawn/db";
 
 type DbSql = ReturnType<typeof createSql>;
 

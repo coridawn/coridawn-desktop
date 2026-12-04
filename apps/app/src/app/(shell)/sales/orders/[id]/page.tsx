@@ -1,11 +1,11 @@
-import { accountsUrl } from "@indisoftpro/config/urls";
+import { accountsUrl } from "@coridawn/config/urls";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { sql } from "drizzle-orm";
-import { systemClock } from "@indisoftpro/contracts";
-import { createSql, withTenantTx } from "@indisoftpro/db";
-import { resolvePeriod } from "@indisoftpro/services";
-import { getSalesOrderDetails } from "@indisoftpro/services/sales-order";
+import { systemClock } from "@coridawn/contracts";
+import { createSql, withTenantTx } from "@coridawn/db";
+import { resolvePeriod } from "@coridawn/services";
+import { getSalesOrderDetails } from "@coridawn/services/sales-order";
 import { SalesOrderDetail } from "@/components/sales-order/sales-order-detail";
 import { reportScope, resolveTenant } from "@/lib/tenant-context";
 

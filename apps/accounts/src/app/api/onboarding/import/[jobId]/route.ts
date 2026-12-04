@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { eq, and } from "drizzle-orm";
-import { auth } from "@indisoftpro/auth";
-import { createDb, schema } from "@indisoftpro/db";
+import { auth } from "@coridawn/auth";
+import { createDb, schema } from "@coridawn/db";
 
 interface RouteParams {
   params: Promise<{ jobId: string }>;

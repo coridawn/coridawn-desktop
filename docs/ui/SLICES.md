@@ -70,7 +70,7 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
   - Zero legacy PostHog tokens or chunky button borders in active code.
   - `docs/posthog-ui-spec.md` and `docs/posthog-ai-ui-spec.md` archived.
   - `pnpm ui:lint --static-only` passes with 0 findings.
-  - Typecheck passes across `@indisoftpro/ui` and `@indisoftpro/app`.
+  - Typecheck passes across `@coridawn/ui` and `@coridawn/app`.
 - **Anti-Slop Checklist**:
   - 1. Uses extracted Polaris/Shopify tokens exclusively? YES
   - 2. No arbitrary hex or px in components? YES
@@ -341,7 +341,7 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
 
 - **Phase**: Phase 4 (Onboarding and Home)
 - **Goal**: Rebuild `apps/app/src/app/(shell)/page.tsx` and create `apps/app/src/app/(shell)/home-view.tsx` matching Shopify Admin redesign Twins `H1` and `H2`:
-  1. Top centered greeting: `"Welcome to Indisoftpro. Let's set up <Company>"` with underlined company name.
+  1. Top centered greeting: `"Welcome to Coridawn. Let's set up <Company>"` with underlined company name.
   2. Sidekick composer on top: Sparkles avatar, placeholder `"Ask Sidekick anything about your business"`, Recents trigger, `+` Attach menu, optional Web Speech API mic button (`en-IN`), Send capsule button, and disclaimer line.
   3. Interactive suggestion trigger rows with arrows (Twin `H2`): `"Add a sale"`, `"Who owes me money?"`, `"Show this month's sales"`, `"Add an item"`.
   4. 3-column grid of Setup Cards driven by onboarding answers: Add your first item, Add a customer or supplier, Make your first sale, Set up GST & taxes, Import your old data, Invite your accountant, with `"N of 6 tasks done"` chip and original clean SVG illustrations in brand tints.

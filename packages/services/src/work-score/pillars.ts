@@ -1,5 +1,5 @@
 ﻿import Decimal from "decimal.js";
-import type { HealthScorePillarResult } from "@indisoftpro/contracts";
+import type { HealthScorePillarResult } from "@coridawn/contracts";
 import {
   HEALTH_SCORE_CONFIG_V1,
   type HealthScoreConfigV1,
@@ -49,7 +49,7 @@ export interface GstRecordInputs {
   isGstRegistered: boolean;
   /** Up to last 12 due periods WITH a recorded filing. Unrecorded periods are unknown != late. */
   recordedFilings: readonly GstRecordedPeriodSignal[];
-  /** Informational count of past due periods with no filing recorded in Indisoftpro. */
+  /** Informational count of past due periods with no filing recorded in Coridawn. */
   unrecordedDuePeriodsCount: number;
 }
 

@@ -7,21 +7,21 @@ import {
   type RecommendedEntityType,
   type RecommendedFieldContext,
   type RecommendedFieldFinding,
-} from "@indisoftpro/validation";
+} from "@coridawn/validation";
 import {
   Alert,
   AlertAction,
   AlertDescription,
   AlertTitle,
-} from "@indisoftpro/ui/components/ui/alert";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/ui/alert";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   ChevronDownIcon,
   ChevronRightIcon,
   SparklesIcon,
   UndoIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 
 export interface RecommendedFieldsNudgeProps {
   entityType: RecommendedEntityType;

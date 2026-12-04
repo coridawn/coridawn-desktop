@@ -1,4 +1,4 @@
-# IndiSoftPro — Operations & Incident Runbook (v7)
+# Coridawn — Operations & Incident Runbook (v7)
 
 ## 1. Environment & Database Topology
 
@@ -26,12 +26,12 @@ psql "postgres://indisoftpro:indisoftpro@localhost:54330/indisoftpro_test" -f .b
 - All schema changes must be **additive and idempotent** (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`).
 - Never execute `DROP` or `TRUNCATE` against existing customer tables.
 - After running migrations or HSN seeds, execute:
-  - `pnpm --filter @indisoftpro/services exec vitest run src/__tests__/masters-idempotent.test.ts src/__tests__/tenant-idor.test.ts`
+  - `pnpm --filter @coridawn/services exec vitest run src/__tests__/masters-idempotent.test.ts src/__tests__/tenant-idor.test.ts`
 
 ## 4. Health & Security Checks
 
 - **Health endpoint**: `GET /api/health` -> HTTP `200`, `{ "status": "ok" }`, `Cache-Control: no-store`.
-- **Audit-chain integrity**: `verifyAuditChain(entries)` in `@indisoftpro/services` verifies SHA-256 chaining across sequential `audit_log` rows; any tampered payload or hash returns `{ valid: false, tamperedIndex }`.
+- **Audit-chain integrity**: `verifyAuditChain(entries)` in `@coridawn/services` verifies SHA-256 chaining across sequential `audit_log` rows; any tampered payload or hash returns `{ valid: false, tamperedIndex }`.
 - **Multi-tenancy RLS verification**: Run `security-hardening.test.ts`, `stock-tenancy.test.ts`, `gst-tenancy.test.ts`, and `tenant-idor.test.ts` (tests query as `NOSUPERUSER / NOBYPASSRLS` role `app`).
 
 ## 5. Tally Bridge Troubleshooting

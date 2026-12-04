@@ -3,7 +3,7 @@ import {
   ITEM_ITC_ELIGIBILITY,
   TAX_CALCULATION_TYPES,
   VALUATION_METHODS,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 
 const optionalMoney = z
   .string()

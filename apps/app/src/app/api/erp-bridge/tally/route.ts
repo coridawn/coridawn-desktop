@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
-import { auth } from "@indisoftpro/auth";
+import { auth } from "@coridawn/auth";
 import { isTrustedAppOrigin } from "@/lib/request-security";
 
 /**

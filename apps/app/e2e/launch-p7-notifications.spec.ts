@@ -2,14 +2,14 @@ import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { sql } from "drizzle-orm";
 import { expect, test } from "@playwright/test";
-import type { Period, ReportScope } from "@indisoftpro/contracts";
-import { createSql, withTenantTx } from "@indisoftpro/db";
-import { emitNotificationEvent } from "@indisoftpro/services/notifications";
+import type { Period, ReportScope } from "@coridawn/contracts";
+import { createSql, withTenantTx } from "@coridawn/db";
+import { emitNotificationEvent } from "@coridawn/services/notifications";
 import {
   DEFAULT_PO_RELEASE_SLABS,
   savePoReleaseStrategy,
   submitPoForApproval,
-} from "@indisoftpro/services/procurement";
+} from "@coridawn/services/procurement";
 import {
   assertQaDatabase,
   createCompany,

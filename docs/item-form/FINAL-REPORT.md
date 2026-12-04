@@ -1,4 +1,4 @@
-# Indisoftpro ERP — Add / Edit Item Experience Rebuild: Final Report
+# Coridawn ERP — Add / Edit Item Experience Rebuild: Final Report
 
 **Date:** November 4, 2026  
 **Branch:** `final-overhaul`  
@@ -9,7 +9,7 @@
 
 ## 1. Executive Summary
 
-The "Add / Edit Item" master record creation flow in Indisoftpro ERP has been completely overhauled from the ground up. The previous implementation suffered from severe usability defects (a 24rem right-rail requiring a user to step through 6 disconnected screens to save an item, 90+ individual `useState` hooks, ~1,440 lines of monolithic component code, and over 30 UI fields disconnected from backend persistence).
+The "Add / Edit Item" master record creation flow in Coridawn ERP has been completely overhauled from the ground up. The previous implementation suffered from severe usability defects (a 24rem right-rail requiring a user to step through 6 disconnected screens to save an item, 90+ individual `useState` hooks, ~1,440 lines of monolithic component code, and over 30 UI fields disconnected from backend persistence).
 
 We have replaced it with a **Shopify-grade single-page 12-column responsive layout** backed by an **accounting-grade persistence layer (AS-2 / Ind AS 2 perpetual inventory, strict decimal arithmetic, and optimistic concurrency)** and **verified Indian GST intelligence**:
 
@@ -173,7 +173,7 @@ Every field in the item editor is registered in `packages/contracts/src/item-reg
 
 ### 5.1 Verification Over Guesswork
 
-- **Strict Rule 4 Adherence:** Universal 18% defaults are banned. If an item lacks a confirmed HSN/SAC and GST rate, it is marked with an Amber badge and banner: `"Review needed: GST rate or HSN code is not yet specified. Indisoftpro never defaults to 18% automatically."`
+- **Strict Rule 4 Adherence:** Universal 18% defaults are banned. If an item lacks a confirmed HSN/SAC and GST rate, it is marked with an Amber badge and banner: `"Review needed: GST rate or HSN code is not yet specified. Coridawn never defaults to 18% automatically."`
 - **Validation Engine:** `validateHsnCodeAction(code)` queries `hsn_sac_master` to verify whether the 4-, 6-, or 8-digit tariff heading exists.
 - **Taxability Alignment:**
   - `taxable`: Requires valid positive `gstRate` (> 0%).
@@ -229,7 +229,7 @@ export type FieldProvenance = {
 - **Tab Error Counters:** Red pill badges render next to tab headers (e.g. `Accounting (2)`) indicating exact invalid fields when validation fails, guiding users straight to issues.
 - **Keyboard Navigation:** Full tab order across inputs, popover quick-adds, and segmented controls. `Esc` dismisses quick-add popovers without clearing form values.
 - **Design Tokens:** Strict use of Tailwind v4 CSS variables (`bg-background`, `border-border`, `text-foreground`, `bg-muted`), 0 arbitrary pixel classes, and 0 hex codes.
-- **Icons:** 100% compliant with Indisoftpro ADR-006 (Hugeicons for strokes, Phosphor for Ask AI sparkles, 0 mixed icons per component).
+- **Icons:** 100% compliant with Coridawn ADR-006 (Hugeicons for strokes, Phosphor for Ask AI sparkles, 0 mixed icons per component).
 
 ---
 
@@ -239,7 +239,7 @@ export type FieldProvenance = {
 | :---------- | :--------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------- | :---------------------------------------------------------------------- |
 | **DEC-001** | Replace 6-screen right-rail with single-page Overview + Tab navigation | 95% of small business items require only Name, Group, Unit, Price, and GST. Forcing 6 screen transitions is high-friction.             | Retain wizard rail with mode switch.   | Eliminates incomplete item creation and abandoned workflows.            |
 | **DEC-002** | Independent Stock Category table                                       | Tally and standard Indian ERPs distinguish Stock Group (valuation/accounting parent) from Stock Category (cross-group classification). | Reusing group name as category string. | Accurate export to Tally XML and GSTR compliance reporting.             |
-| **DEC-003** | Supplier tracking via `account` table (`party_type = 'creditor'`)      | Creditors are real chart-of-accounts parties in Indisoftpro; hardcoded vendor strings caused data loss.                                | Free-text vendor string.               | Full accounts payable reconciliation and purchase voucher linking.      |
+| **DEC-003** | Supplier tracking via `account` table (`party_type = 'creditor'`)      | Creditors are real chart-of-accounts parties in Coridawn; hardcoded vendor strings caused data loss.                                | Free-text vendor string.               | Full accounts payable reconciliation and purchase voucher linking.      |
 | **DEC-004** | OCC via `version` column                                               | Concurrent multi-user edits previously overwrote data silently.                                                                        | Last-write-wins (LWW).                 | Prevents inventory valuation tampering and simultaneous edit conflicts. |
 | **DEC-005** | Ban universal 18% default rate                                         | Under GST law, charging 18% on a 5% or 12% item (or non-GST item) is a statutory violation leading to penalties.                       | Default to 18% with disclaimer.        | Guarantees compliance and triggers explicit user or CA review.          |
 | **DEC-006** | Custom fields as JSON array in DB `text` column                        | Provides flexible user-defined attributes without schema churn.                                                                        | EAV (entity-attribute-value) table.    | Simple, portable, and fast serialisation.                               |
@@ -252,15 +252,15 @@ export type FieldProvenance = {
 
 ```powershell
 # Packages Contracts
-cd D:\wt-ui; pnpm --filter @indisoftpro/contracts typecheck
+cd D:\wt-ui; pnpm --filter @coridawn/contracts typecheck
 # Result: $ tsc --noEmit (Exit Code 0)
 
 # Packages Services
-cd D:\wt-ui; pnpm --filter @indisoftpro/services typecheck
+cd D:\wt-ui; pnpm --filter @coridawn/services typecheck
 # Result: $ tsc --noEmit (Exit Code 0)
 
 # Apps App
-cd D:\wt-ui; pnpm --filter @indisoftpro/app typecheck
+cd D:\wt-ui; pnpm --filter @coridawn/app typecheck
 # Result: $ next typegen && tsc --noEmit (Exit Code 0)
 ```
 
@@ -268,7 +268,7 @@ cd D:\wt-ui; pnpm --filter @indisoftpro/app typecheck
 
 ```powershell
 # Item Persistence Round-Trip Test (6 tests)
-cd D:\wt-ui; pnpm --filter @indisoftpro/services test -- item-persistence-roundtrip
+cd D:\wt-ui; pnpm --filter @coridawn/services test -- item-persistence-roundtrip
 # Result:
 #  ✓ src/__tests__/item-persistence-roundtrip.test.ts (6 tests) 2212ms
 #    ✓ persists all scalar, enum, and ledger fields with 100% fidelity (314ms)
@@ -280,7 +280,7 @@ cd D:\wt-ui; pnpm --filter @indisoftpro/services test -- item-persistence-roundt
 # Tests: 6 passed (6)
 
 # Stock Valuation Test Suite (7 tests)
-cd D:\wt-ui; pnpm --filter @indisoftpro/services test -- stock-valuation
+cd D:\wt-ui; pnpm --filter @coridawn/services test -- stock-valuation
 # Result:
 #  ✓ src/__tests__/stock-valuation.test.ts (7 tests) 2348ms
 #    ✓ values opening stock at quantity times rate (135ms)
@@ -293,14 +293,14 @@ cd D:\wt-ui; pnpm --filter @indisoftpro/services test -- stock-valuation
 # Tests: 7 passed (7)
 
 # Stock Tenancy Isolation (1 test)
-cd D:\wt-ui; pnpm --filter @indisoftpro/services test -- stock-tenancy
+cd D:\wt-ui; pnpm --filter @coridawn/services test -- stock-tenancy
 # Result: 1 passed (1)
 ```
 
 ### Gate 3: Next.js Production Build
 
 ```powershell
-cd D:\wt-ui; pnpm --filter @indisoftpro/app build
+cd D:\wt-ui; pnpm --filter @coridawn/app build
 # Result:
 # ▲ Next.js 16.4.3 (Turbopack)
 # ✓ Compiled successfully in 14.9s

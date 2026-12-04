@@ -1,9 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { systemClock } from "@indisoftpro/contracts";
-import { createSql, schema, withTenantTx } from "@indisoftpro/db";
-import { requireFeature, resolvePeriod } from "@indisoftpro/services";
+import { systemClock } from "@coridawn/contracts";
+import { createSql, schema, withTenantTx } from "@coridawn/db";
+import { requireFeature, resolvePeriod } from "@coridawn/services";
 import {
   allocateHistoricalOnAccountOldestFirst,
   applyAdvance,
@@ -22,14 +22,14 @@ import {
   updateBillWiseSettings,
   verifyBillWiseReconciliation,
   writeOffDifference,
-} from "@indisoftpro/services/billwise";
+} from "@coridawn/services/billwise";
 import {
   type BillWiseSettingsDto,
   type OpenBillSummary,
   type OpenCreditItem,
   type SuggestedBillAllocation,
   paiseToDecimalString,
-} from "@indisoftpro/services/billwise/types";
+} from "@coridawn/services/billwise/types";
 import { and, eq, ne } from "drizzle-orm";
 import { reportScope, resolveTenant } from "@/lib/tenant-context";
 import { readGate, writeGate } from "@/lib/tenant-gate";

@@ -8,65 +8,65 @@ All matched files use Prettier code style!
 --- 2. Turbo Lint ---
 
    • turbo 2.11.10
-   • Packages in scope: @indisoftpro/accounts, @indisoftpro/ai, @indisoftpro/app, @indisoftpro/auth, @indisoftpro/config, @indisoftpro/contracts, @indisoftpro/db, @indisoftpro/i18n, @indisoftpro/identicon, @indisoftpro/kernel, @indisoftpro/services, @indisoftpro/tax, @indisoftpro/ui
+   • Packages in scope: @coridawn/accounts, @coridawn/ai, @coridawn/app, @coridawn/auth, @coridawn/config, @coridawn/contracts, @coridawn/db, @coridawn/i18n, @coridawn/identicon, @coridawn/kernel, @coridawn/services, @coridawn/tax, @coridawn/ui
    • Running lint in 13 packages
    • Remote caching disabled
 
-@indisoftpro/app:lint: cache miss, executing 5e506ffff2083ff6
-@indisoftpro/accounts:lint: cache miss, executing 9953eb1a1af3cac5
-@indisoftpro/ui:lint: cache hit, replaying logs d3fc030071eeeac4
-@indisoftpro/identicon:lint: cache hit, replaying logs aba4f59fd295b58a
-@indisoftpro/ui:lint: $ eslint .
-@indisoftpro/ui:lint: 
-@indisoftpro/ui:lint: D:\indisoftpro\packages\ui\src\components\data-grid\hooks\useVirtualization.ts
-@indisoftpro/ui:lint:   80:26  warning  Compilation Skipped: Use of incompatible library
-@indisoftpro/ui:lint: 
-@indisoftpro/ui:lint: This API returns functions which cannot be memoized without leading to stale UI. To prevent this, by default React Compiler will skip memoizing this component/hook. However, you may see issues if values from this API are passed to other components/hooks that are memoized.
-@indisoftpro/ui:lint: 
-@indisoftpro/ui:lint: D:\indisoftpro\packages\ui\src\components\data-grid\hooks\useVirtualization.ts:80:26
-@indisoftpro/ui:lint:   78 | }: VirtualizationOptions): VirtualizationResult {
-@indisoftpro/ui:lint:   79 |   // Row virtualizer
-@indisoftpro/ui:lint: > 80 |   const rowVirtualizer = useVirtualizer({
-@indisoftpro/ui:lint:      |                          ^^^^^^^^^^^^^^ TanStack Virtual's `useVirtualizer()` API returns functions that cannot be memoized safely
-@indisoftpro/ui:lint:   81 |     count: rowCount,
-@indisoftpro/ui:lint:   82 |     getScrollElement: () => parentRef.current,
-@indisoftpro/ui:lint:   83 |     estimateSize: () => rowHeight,  react-hooks/incompatible-library
-@indisoftpro/ui:lint: 
-@indisoftpro/ui:lint: D:\indisoftpro\packages\ui\src\components\ui\data-grid.tsx
-@indisoftpro/ui:lint:   2085:19  warning  Compilation Skipped: Use of incompatible library
-@indisoftpro/ui:lint: 
-@indisoftpro/ui:lint: This API returns functions which cannot be memoized without leading to stale UI. To prevent this, by default React Compiler will skip memoizing this component/hook. However, you may see issues if values from this API are passed to other components/hooks that are memoized.
-@indisoftpro/ui:lint: 
-@indisoftpro/ui:lint: D:\indisoftpro\packages\ui\src\components\ui\data-grid.tsx:2085:19
-@indisoftpro/ui:lint:   2083 |     // ------------------------------------------------------------------------
-@indisoftpro/ui:lint:   2084 |
-@indisoftpro/ui:lint: > 2085 |     const table = useReactTable({
-@indisoftpro/ui:lint:        |                   ^^^^^^^^^^^^^ TanStack Table's `useReactTable()` API returns functions that cannot be memoized safely
-@indisoftpro/ui:lint:   2086 |       data: serverData as Record<string, unknown>[],
-@indisoftpro/ui:lint:   2087 |       columns: tanstackColumns,
-@indisoftpro/ui:lint:   2088 |       state: {  react-hooks/incompatible-library
-@indisoftpro/ui:lint: 
-@indisoftpro/ui:lint: ✖ 2 problems (0 errors, 2 warnings)
-@indisoftpro/ui:lint: 
-@indisoftpro/ai:lint: cache hit, replaying logs 60086001d1a30b06
-@indisoftpro/ai:lint: $ eslint .
-@indisoftpro/identicon:lint: $ eslint .
-@indisoftpro/db:lint: cache miss, executing 8acf57cfbeba9d15
-@indisoftpro/tax:lint: cache hit, replaying logs 560df785a532d449
-@indisoftpro/tax:lint: $ eslint .
-@indisoftpro/kernel:lint: cache hit, replaying logs 7640a2dd955fd372
-@indisoftpro/i18n:lint: cache hit, replaying logs 580305abd5b3265f
-@indisoftpro/contracts:lint: cache hit, replaying logs 5816cd757964d9ec
-@indisoftpro/kernel:lint: $ eslint .
-@indisoftpro/contracts:lint: $ eslint .
-@indisoftpro/i18n:lint: $ eslint .
-@indisoftpro/app:lint: $ eslint .
-@indisoftpro/services:lint: cache hit, replaying logs 836e9e762aed34bf
-@indisoftpro/services:lint: $ eslint .
-@indisoftpro/config:lint: cache hit, replaying logs 08ba885ea4233151
-@indisoftpro/config:lint: $ eslint .
-@indisoftpro/accounts:lint: $ eslint .
-@indisoftpro/db:lint: $ eslint .
+@coridawn/app:lint: cache miss, executing 5e506ffff2083ff6
+@coridawn/accounts:lint: cache miss, executing 9953eb1a1af3cac5
+@coridawn/ui:lint: cache hit, replaying logs d3fc030071eeeac4
+@coridawn/identicon:lint: cache hit, replaying logs aba4f59fd295b58a
+@coridawn/ui:lint: $ eslint .
+@coridawn/ui:lint: 
+@coridawn/ui:lint: D:\indisoftpro\packages\ui\src\components\data-grid\hooks\useVirtualization.ts
+@coridawn/ui:lint:   80:26  warning  Compilation Skipped: Use of incompatible library
+@coridawn/ui:lint: 
+@coridawn/ui:lint: This API returns functions which cannot be memoized without leading to stale UI. To prevent this, by default React Compiler will skip memoizing this component/hook. However, you may see issues if values from this API are passed to other components/hooks that are memoized.
+@coridawn/ui:lint: 
+@coridawn/ui:lint: D:\indisoftpro\packages\ui\src\components\data-grid\hooks\useVirtualization.ts:80:26
+@coridawn/ui:lint:   78 | }: VirtualizationOptions): VirtualizationResult {
+@coridawn/ui:lint:   79 |   // Row virtualizer
+@coridawn/ui:lint: > 80 |   const rowVirtualizer = useVirtualizer({
+@coridawn/ui:lint:      |                          ^^^^^^^^^^^^^^ TanStack Virtual's `useVirtualizer()` API returns functions that cannot be memoized safely
+@coridawn/ui:lint:   81 |     count: rowCount,
+@coridawn/ui:lint:   82 |     getScrollElement: () => parentRef.current,
+@coridawn/ui:lint:   83 |     estimateSize: () => rowHeight,  react-hooks/incompatible-library
+@coridawn/ui:lint: 
+@coridawn/ui:lint: D:\indisoftpro\packages\ui\src\components\ui\data-grid.tsx
+@coridawn/ui:lint:   2085:19  warning  Compilation Skipped: Use of incompatible library
+@coridawn/ui:lint: 
+@coridawn/ui:lint: This API returns functions which cannot be memoized without leading to stale UI. To prevent this, by default React Compiler will skip memoizing this component/hook. However, you may see issues if values from this API are passed to other components/hooks that are memoized.
+@coridawn/ui:lint: 
+@coridawn/ui:lint: D:\indisoftpro\packages\ui\src\components\ui\data-grid.tsx:2085:19
+@coridawn/ui:lint:   2083 |     // ------------------------------------------------------------------------
+@coridawn/ui:lint:   2084 |
+@coridawn/ui:lint: > 2085 |     const table = useReactTable({
+@coridawn/ui:lint:        |                   ^^^^^^^^^^^^^ TanStack Table's `useReactTable()` API returns functions that cannot be memoized safely
+@coridawn/ui:lint:   2086 |       data: serverData as Record<string, unknown>[],
+@coridawn/ui:lint:   2087 |       columns: tanstackColumns,
+@coridawn/ui:lint:   2088 |       state: {  react-hooks/incompatible-library
+@coridawn/ui:lint: 
+@coridawn/ui:lint: ✖ 2 problems (0 errors, 2 warnings)
+@coridawn/ui:lint: 
+@coridawn/ai:lint: cache hit, replaying logs 60086001d1a30b06
+@coridawn/ai:lint: $ eslint .
+@coridawn/identicon:lint: $ eslint .
+@coridawn/db:lint: cache miss, executing 8acf57cfbeba9d15
+@coridawn/tax:lint: cache hit, replaying logs 560df785a532d449
+@coridawn/tax:lint: $ eslint .
+@coridawn/kernel:lint: cache hit, replaying logs 7640a2dd955fd372
+@coridawn/i18n:lint: cache hit, replaying logs 580305abd5b3265f
+@coridawn/contracts:lint: cache hit, replaying logs 5816cd757964d9ec
+@coridawn/kernel:lint: $ eslint .
+@coridawn/contracts:lint: $ eslint .
+@coridawn/i18n:lint: $ eslint .
+@coridawn/app:lint: $ eslint .
+@coridawn/services:lint: cache hit, replaying logs 836e9e762aed34bf
+@coridawn/services:lint: $ eslint .
+@coridawn/config:lint: cache hit, replaying logs 08ba885ea4233151
+@coridawn/config:lint: $ eslint .
+@coridawn/accounts:lint: $ eslint .
+@coridawn/db:lint: $ eslint .
 
  Tasks:    12 successful, 12 total
 Cached:    9 cached, 12 total
@@ -76,40 +76,40 @@ Cached:    9 cached, 12 total
 --- 3. Turbo Typecheck ---
 
    • turbo 2.11.10
-   • Packages in scope: @indisoftpro/accounts, @indisoftpro/ai, @indisoftpro/app, @indisoftpro/auth, @indisoftpro/config, @indisoftpro/contracts, @indisoftpro/db, @indisoftpro/i18n, @indisoftpro/identicon, @indisoftpro/kernel, @indisoftpro/services, @indisoftpro/tax, @indisoftpro/ui
+   • Packages in scope: @coridawn/accounts, @coridawn/ai, @coridawn/app, @coridawn/auth, @coridawn/config, @coridawn/contracts, @coridawn/db, @coridawn/i18n, @coridawn/identicon, @coridawn/kernel, @coridawn/services, @coridawn/tax, @coridawn/ui
    • Running typecheck in 13 packages
    • Remote caching disabled
 
-@indisoftpro/config:typecheck: cache hit, replaying logs 78ec96459e9b25e9
-@indisoftpro/config:typecheck: $ tsc --noEmit
-@indisoftpro/db:typecheck: cache miss, executing f4fad78a2d20ce84
-@indisoftpro/contracts:typecheck: cache hit, replaying logs c4ac8223414f5dc9
-@indisoftpro/ai:typecheck: cache hit, replaying logs 9b07ee84e18e3af7
-@indisoftpro/contracts:typecheck: $ tsc --noEmit
-@indisoftpro/identicon:typecheck: cache hit, replaying logs f584cade7244ead1
-@indisoftpro/ai:typecheck: $ tsc --noEmit
-@indisoftpro/identicon:typecheck: $ tsc --noEmit
-@indisoftpro/i18n:typecheck: cache hit, replaying logs 9f88c797b31e7595
-@indisoftpro/i18n:typecheck: $ tsc --noEmit
-@indisoftpro/tax:typecheck: cache hit, replaying logs bd925e3542c84e0d
-@indisoftpro/ui:typecheck: cache hit, replaying logs 40b36f0024bcdc20
-@indisoftpro/tax:typecheck: $ tsc --noEmit
-@indisoftpro/ui:typecheck: $ tsc --noEmit
-@indisoftpro/db:typecheck: $ tsc --noEmit
-@indisoftpro/auth:typecheck: cache miss, executing a67a78f5cb1ca78c
-@indisoftpro/kernel:typecheck: cache miss, executing 21ded2724eb72cf2
-@indisoftpro/auth:typecheck: $ tsc --noEmit
-@indisoftpro/kernel:typecheck: $ tsc --noEmit
-@indisoftpro/services:typecheck: cache miss, executing a240d75c431c8d72
-@indisoftpro/services:typecheck: $ tsc --noEmit
-@indisoftpro/accounts:typecheck: cache miss, executing 56a0dc7eb8494325
-@indisoftpro/accounts:typecheck: $ next typegen && tsc --noEmit
-@indisoftpro/accounts:typecheck: Generating route types...
-@indisoftpro/accounts:typecheck: ✓ Types generated successfully
-@indisoftpro/app:typecheck: cache miss, executing d704b1df3be27605
-@indisoftpro/app:typecheck: $ next typegen && tsc --noEmit
-@indisoftpro/app:typecheck: Generating route types...
-@indisoftpro/app:typecheck: ✓ Types generated successfully
+@coridawn/config:typecheck: cache hit, replaying logs 78ec96459e9b25e9
+@coridawn/config:typecheck: $ tsc --noEmit
+@coridawn/db:typecheck: cache miss, executing f4fad78a2d20ce84
+@coridawn/contracts:typecheck: cache hit, replaying logs c4ac8223414f5dc9
+@coridawn/ai:typecheck: cache hit, replaying logs 9b07ee84e18e3af7
+@coridawn/contracts:typecheck: $ tsc --noEmit
+@coridawn/identicon:typecheck: cache hit, replaying logs f584cade7244ead1
+@coridawn/ai:typecheck: $ tsc --noEmit
+@coridawn/identicon:typecheck: $ tsc --noEmit
+@coridawn/i18n:typecheck: cache hit, replaying logs 9f88c797b31e7595
+@coridawn/i18n:typecheck: $ tsc --noEmit
+@coridawn/tax:typecheck: cache hit, replaying logs bd925e3542c84e0d
+@coridawn/ui:typecheck: cache hit, replaying logs 40b36f0024bcdc20
+@coridawn/tax:typecheck: $ tsc --noEmit
+@coridawn/ui:typecheck: $ tsc --noEmit
+@coridawn/db:typecheck: $ tsc --noEmit
+@coridawn/auth:typecheck: cache miss, executing a67a78f5cb1ca78c
+@coridawn/kernel:typecheck: cache miss, executing 21ded2724eb72cf2
+@coridawn/auth:typecheck: $ tsc --noEmit
+@coridawn/kernel:typecheck: $ tsc --noEmit
+@coridawn/services:typecheck: cache miss, executing a240d75c431c8d72
+@coridawn/services:typecheck: $ tsc --noEmit
+@coridawn/accounts:typecheck: cache miss, executing 56a0dc7eb8494325
+@coridawn/accounts:typecheck: $ next typegen && tsc --noEmit
+@coridawn/accounts:typecheck: Generating route types...
+@coridawn/accounts:typecheck: ✓ Types generated successfully
+@coridawn/app:typecheck: cache miss, executing d704b1df3be27605
+@coridawn/app:typecheck: $ next typegen && tsc --noEmit
+@coridawn/app:typecheck: Generating route types...
+@coridawn/app:typecheck: ✓ Types generated successfully
 
  Tasks:    13 successful, 13 total
 Cached:    7 cached, 13 total

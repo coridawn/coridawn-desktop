@@ -1,11 +1,11 @@
 "use client";
 
 import { Autocomplete as AutocompletePrimitive } from "@base-ui/react/autocomplete";
-import { ChevronsUpDownIcon, XIcon } from "@indisoftpro/ui/components/ui/icons";
+import { ChevronsUpDownIcon, XIcon } from "@coridawn/ui/components/ui/icons";
 import type React from "react";
-import { cn } from "@indisoftpro/ui/lib/utils";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { ScrollArea } from "@indisoftpro/ui/components/ui/scroll-area";
+import { cn } from "@coridawn/ui/lib/utils";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { ScrollArea } from "@coridawn/ui/components/ui/scroll-area";
 
 export const Autocomplete: typeof AutocompletePrimitive.Root =
   AutocompletePrimitive.Root;

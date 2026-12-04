@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { IsoDate, Money } from "@indisoftpro/contracts";
+import type { IsoDate, Money } from "@coridawn/contracts";
 
 export class CpcValidationError extends Error {
   readonly code: string;

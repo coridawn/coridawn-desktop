@@ -2,7 +2,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { DEFAULT_ALERT_TOAST_CONFIG } from "@indisoftpro/ui/lib/alerts-toasts-tokens";
+import { DEFAULT_ALERT_TOAST_CONFIG } from "@coridawn/ui/lib/alerts-toasts-tokens";
 
 export const dynamic = "force-dynamic";
 

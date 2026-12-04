@@ -9,22 +9,22 @@ import {
   type AlertToastConfig,
   type StudioToastPosition,
   type ToastMotionPreset,
-} from "@indisoftpro/ui/lib/alerts-toasts-tokens";
+} from "@coridawn/ui/lib/alerts-toasts-tokens";
 import {
   Alert,
   AlertAction,
   AlertDescription,
   AlertTitle,
-} from "@indisoftpro/ui/components/ui/alert";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/ui/alert";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Frame,
   FrameDescription,
   FrameHeader,
   FramePanel,
   FrameTitle,
-} from "@indisoftpro/ui/components/ui/frame";
+} from "@coridawn/ui/components/ui/frame";
 import {
   BellIcon,
   CheckCircle2Icon,
@@ -32,20 +32,20 @@ import {
   RefreshCwIcon,
   SlidersIcon,
   TriangleAlertIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/ui/components/ui/icons";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
+} from "@coridawn/ui/components/ui/select";
 import {
   ToastProvider,
   createToastManager,
-} from "@indisoftpro/ui/components/ui/toast";
+} from "@coridawn/ui/components/ui/toast";
 
 const POSITION_OPTIONS: Array<{ value: StudioToastPosition; label: string }> = [
   { value: "bottom-right", label: "Bottom Right (Default)" },

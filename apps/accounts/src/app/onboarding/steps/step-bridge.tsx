@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   CodeBlock,
   CodeBlockHeader,
@@ -9,7 +9,7 @@ import {
   CodeBlockActions,
   CodeBlockCopyButton,
   CodeBlockContent,
-} from "@indisoftpro/ui/components/ui/code-block";
+} from "@coridawn/ui/components/ui/code-block";
 import {
   CopyIcon,
   CheckIcon,
@@ -17,15 +17,15 @@ import {
   ChevronLeftIcon,
   TerminalIcon,
   ChevronRightIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import {
   BuildingApartmentIcon,
   StorefrontIcon,
-} from "@indisoftpro/ui/components/ui/icons/duotone";
+} from "@coridawn/ui/components/ui/icons/duotone";
 
 import type { ImportCompanyProfile } from "@/lib/import/adapter";
-import { cn } from "@indisoftpro/ui/lib/utils";
-import { useHighlightedCode } from "@indisoftpro/ui/hooks/use-highlighted-code";
+import { cn } from "@coridawn/ui/lib/utils";
+import { useHighlightedCode } from "@coridawn/ui/hooks/use-highlighted-code";
 
 export interface StepBridgeProps {
   onBack: () => void;

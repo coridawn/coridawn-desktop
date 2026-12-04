@@ -4,27 +4,27 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
-import { formatINR } from "@indisoftpro/i18n";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { formatINR } from "@coridawn/i18n";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Dialog,
   DialogPopup,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
+} from "@coridawn/ui/components/ui/dialog";
 import {
   Tabs,
   TabsList,
   TabsTab,
-} from "@indisoftpro/ui/components/ui/tabs";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
+} from "@coridawn/ui/components/ui/tabs";
+import { Switch } from "@coridawn/ui/components/ui/switch";
 import {
   ArrowLeftIcon,
   CheckCircle2Icon,
   CreditCardIcon,
   LockIcon,
   WalletIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import { useCompanyHref } from "@/lib/company-urls";
 import {
   BILLING_PLANS,

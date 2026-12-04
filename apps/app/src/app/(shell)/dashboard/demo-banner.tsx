@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Button } from "@coridawn/ui/components/ui/button";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { InfoBanner } from "@/components/patterns/info-banner";

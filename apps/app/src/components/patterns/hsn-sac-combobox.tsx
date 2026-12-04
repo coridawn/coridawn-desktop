@@ -7,8 +7,8 @@ import {
   suggestHsnMatches,
   type HsnContextHints,
   type HsnDirectoryEntry,
-} from "@indisoftpro/contracts";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+} from "@coridawn/contracts";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   Combobox,
   ComboboxEmpty,
@@ -17,8 +17,8 @@ import {
   ComboboxList,
   ComboboxPopup,
   ComboboxPrimitive,
-} from "@indisoftpro/ui/components/ui/combobox";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/combobox";
+import { cn } from "@coridawn/ui/lib/utils";
 
 export interface HsnSacComboboxProps {
   id?: string;

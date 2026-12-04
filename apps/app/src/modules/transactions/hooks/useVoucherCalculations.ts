@@ -5,18 +5,18 @@ import Decimal from "decimal.js";
 import type {
   GstRegistrationType,
   GstSupplyType,
-} from "@indisoftpro/contracts";
-import { computeChargeGst, computeTdsOrTcs } from "@indisoftpro/tax";
+} from "@coridawn/contracts";
+import { computeChargeGst, computeTdsOrTcs } from "@coridawn/tax";
 import type {
   FlowCostCentreAllocationInput,
   FlowLine,
-} from "@indisoftpro/services/transactions/flows";
-import type { FlowAccount } from "@indisoftpro/services/transactions";
+} from "@coridawn/services/transactions/flows";
+import type { FlowAccount } from "@coridawn/services/transactions";
 import {
   computeDocument,
   numberToIndianWords,
   type DocumentComputedOutput,
-} from "@indisoftpro/services/transactions/document-engine";
+} from "@coridawn/services/transactions/document-engine";
 import type { InventoryMasters } from "@/app/(shell)/vouchers/actions";
 import type { TaxRateOption } from "../components/entry-flow/types";
 import type { LineExtraMeta } from "../components/entry-flow/sections/items-section";

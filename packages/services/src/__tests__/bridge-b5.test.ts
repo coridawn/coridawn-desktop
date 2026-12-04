@@ -10,8 +10,8 @@ import {
   validateDbTarget,
   withTenantTx,
   withUserTx,
-} from "@indisoftpro/db";
-import { cleanTallyXml, stageTallyBundle } from "@indisoftpro/kernel";
+} from "@coridawn/db";
+import { cleanTallyXml, stageTallyBundle } from "@coridawn/kernel";
 import { provisionOnboardedCompany } from "../accounts/onboarding";
 import {
   completeBridgeSyncJob,

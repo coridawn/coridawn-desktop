@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { createTransactionService } from "@indisoftpro/services/transactions";
+import { createTransactionService } from "@coridawn/services/transactions";
 import {
   appBaseUrl,
   assertQaDatabase,

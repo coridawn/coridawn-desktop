@@ -169,7 +169,7 @@ export function routeIntentZeroLlm(
   if (isPromptInjectionAttempt(trimmed)) {
     return {
       kind: "refusal",
-      text: "I can only help with your Indisoftpro books, reports, and workflows.",
+      text: "I can only help with your Coridawn books, reports, and workflows.",
       suggestions: getStarterSuggestionsForRoute(
         options?.pathname ?? "/",
         options?.query ?? "",
@@ -203,7 +203,7 @@ export function routeIntentZeroLlm(
   ) {
     const text = options?.hasHistory
       ? "Hello again! What would you like to check in your books or workspace?"
-      : "Hi! I'm Indi, your Indisoftpro accounting co-pilot. Ask me about sales, GST, overdue bills, stock, or how to get around any screen.";
+      : "Hi! I'm Indi, your Coridawn accounting co-pilot. Ask me about sales, GST, overdue bills, stock, or how to get around any screen.";
     return {
       kind: "greeting",
       text,
@@ -223,7 +223,7 @@ export function routeIntentZeroLlm(
   ) {
     return {
       kind: "identity",
-      text: "I can check live sales, expenses, receivables, payables, GST liability, and stock levels, answer step-by-step how-to questions from Indisoftpro help docs, scan bills or spreadsheets you attach, and prepare draft items, invoices, or receipts for your approval.",
+      text: "I can check live sales, expenses, receivables, payables, GST liability, and stock levels, answer step-by-step how-to questions from Coridawn help docs, scan bills or spreadsheets you attach, and prepare draft items, invoices, or receipts for your approval.",
       suggestions: [
         "Give me a business snapshot",
         "Who owes me money?",

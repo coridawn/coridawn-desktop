@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { lookupPublicPincode } from "@indisoftpro/services/gst";
+import { lookupPublicPincode } from "@coridawn/services/gst";
 import { resolveTenant } from "@/lib/tenant-context";
 
 export const dynamic = "force-dynamic";

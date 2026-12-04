@@ -1,6 +1,6 @@
-# Indisoftpro UI Patterns
+# Coridawn UI Patterns
 
-This document describes the canonical UI patterns used across Indisoftpro. Every screen composes these patterns—no ad-hoc tables, forms, dialogs, selects, date inputs, or charts.
+This document describes the canonical UI patterns used across Coridawn. Every screen composes these patterns—no ad-hoc tables, forms, dialogs, selects, date inputs, or charts.
 
 ## 1. Shell & Navigation
 
@@ -198,7 +198,7 @@ statutory aggregates with a fixed presentation; those are not record-list grids.
 
 ### 4.1 FormKit (Standard Form)
 
-**Package:** `@indisoftpro/form-kit`
+**Package:** `@coridawn/form-kit`
 
 ```tsx
 <Form onSubmit={handleSubmit}>
@@ -374,7 +374,7 @@ toastManager.add({ title: "Saved", description: "Party created." });
 
 ## 7. Icons
 
-**Package:** `@indisoftpro/ui/components/ui/icons`
+**Package:** `@coridawn/ui/components/ui/icons`
 
 - **Stroke** → Hugeicons (`Stroke.*`): ActivityIcon, ChevronDownIcon, PlusIcon, etc.
 - **Filled/Duotone** → Phosphor (`Fill.*`): SparklesIcon, LoaderIcon, CheckCircle2Icon, AlertTriangleIcon
@@ -391,7 +391,7 @@ toastManager.add({ title: "Saved", description: "Party created." });
 - **Radius**: `--radius: 6px` → `rounded-lg` (6px), `rounded-md` (4px), `rounded-sm` (2px), `rounded-xs` (1px)
 - **Controls**: 32px height (comfortable), 28px (compact)
 - **Fonts**: Inter Variable, `font-sans`
-- **Indian grouping**: `formatINR` / `formatINRCompact` from `@indisoftpro/i18n` (lakh/crore)
+- **Indian grouping**: `formatINR` / `formatINRCompact` from `@coridawn/i18n` (lakh/crore)
 - **Dates**: ISO in storage, Asia/Kolkata, displayed dd/mm/yyyy
 
 **Never** use hex, arbitrary px, or raw color values in components.

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { createAiReportStore } from "@indisoftpro/services/ai";
+import { createAiReportStore } from "@coridawn/services/ai";
 import { TenantBlocked } from "@/components/patterns/tenant-blocked";
 import { reportScope, resolveTenant } from "@/lib/tenant-context";
 import { thisFy } from "@/lib/tenant-gate";

@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { buildSecurityHeaders } from "@indisoftpro/config/http";
+import { buildSecurityHeaders } from "@coridawn/config/http";
 
 const securityHeaders = buildSecurityHeaders("app", process.env);
 
@@ -16,10 +16,10 @@ const nextConfig: NextConfig = {
         : "0",
   },
   transpilePackages: [
-    "@indisoftpro/ui",
-    "@indisoftpro/i18n",
-    "@indisoftpro/identicon",
-    "@indisoftpro/validation",
+    "@coridawn/ui",
+    "@coridawn/i18n",
+    "@coridawn/identicon",
+    "@coridawn/validation",
   ],
   serverExternalPackages: ["pdf-parse", "pdfjs-dist"],
   poweredByHeader: false,

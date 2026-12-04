@@ -85,7 +85,7 @@ export function buildSmartTemplateSpec(
         : DEFAULT_PARTY_GROUPS;
     return {
       sheetName: "Parties",
-      filename: "indisoftpro-parties-smart-template.xlsx",
+      filename: "coridawn-parties-smart-template.xlsx",
       headers: [
         "Party Name",
         "Account Group",
@@ -132,7 +132,7 @@ export function buildSmartTemplateSpec(
   if (entityType === "items") {
     return {
       sheetName: "Items",
-      filename: "indisoftpro-items-smart-template.xlsx",
+      filename: "coridawn-items-smart-template.xlsx",
       headers: [
         "Item Name",
         "SKU",
@@ -178,7 +178,7 @@ export function buildSmartTemplateSpec(
   if (entityType === "vouchers") {
     return {
       sheetName: "Vouchers",
-      filename: "indisoftpro-vouchers-smart-template.xlsx",
+      filename: "coridawn-vouchers-smart-template.xlsx",
       headers: [
         "Voucher Date",
         "Voucher Number",
@@ -222,7 +222,7 @@ export function buildSmartTemplateSpec(
 
     return {
       sheetName: "Opening Balances",
-      filename: "indisoftpro-opening-balances-smart-template.xlsx",
+      filename: "coridawn-opening-balances-smart-template.xlsx",
       headers: ["Account Name", "Account Group", "Opening Balance", "Dr/Cr"],
       exampleRows: [
         ["HDFC Current A/c", "Bank Accounts", "250000.00", "Dr"],
@@ -239,7 +239,7 @@ export function buildSmartTemplateSpec(
   const catalog = MASTER_IMPORT_CATALOG[entityType];
   return {
     sheetName: "Data Entry",
-    filename: `indisoftpro-${entityType.replaceAll("_", "-")}-smart-template.xlsx`,
+    filename: `coridawn-${entityType.replaceAll("_", "-")}-smart-template.xlsx`,
     headers: catalog.basicColumns.map((c) => c.header.replace(/\s*\*$/, "")),
     exampleRows: catalog.basicSamples,
     dropdownsByColumnIndex: {},

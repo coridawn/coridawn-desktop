@@ -11,9 +11,9 @@ import {
   resolveEntryHref,
   type NavEntry,
 } from "@/config/nav-manifest";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { ChevronLeftIcon } from "@indisoftpro/ui/components/ui/icons";
-import { cn } from "@indisoftpro/ui/lib/utils";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { ChevronLeftIcon } from "@coridawn/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
 import { useOptionalFavorites } from "./favorites-context";
 import { getNavIcon } from "./nav-icons";
 import { SidebarRowMenu } from "./popovers/sidebar-row-menu";

@@ -1,11 +1,11 @@
-import { accountsUrl } from "@indisoftpro/config/urls";
+import { accountsUrl } from "@coridawn/config/urls";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
-import { createSql } from "@indisoftpro/db";
-import { listWorkHubWorkspace } from "@indisoftpro/services/work-hub";
+import { createSql } from "@coridawn/db";
+import { listWorkHubWorkspace } from "@coridawn/services/work-hub";
 import { reportScope, resolveTenant } from "@/lib/tenant-context";
 import { WorkHubWorkspace } from "@/modules/work/work-hub-workspace";
-import type { Period } from "@indisoftpro/contracts";
+import type { Period } from "@coridawn/contracts";
 
 export const metadata: Metadata = {
   title: "Work Hub — Coridawn",

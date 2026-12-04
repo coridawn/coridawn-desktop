@@ -1,9 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { cn } from "@indisoftpro/ui/lib/utils";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { ChevronLeftIcon } from "@indisoftpro/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { ChevronLeftIcon } from "@coridawn/ui/components/ui/icons";
 import {
   PageTopBarLeft,
   PageTopBarRight,
@@ -11,7 +11,7 @@ import {
   useOptionalPageTopBar,
   useTopBarLink,
   type TopBarPrevNextStepperProps,
-} from "@indisoftpro/ui/components/ui/page-top-bar";
+} from "@coridawn/ui/components/ui/page-top-bar";
 
 export type PageHeaderArchetype = "index" | "analytics" | "form" | "detail";
 

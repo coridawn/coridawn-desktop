@@ -1,24 +1,24 @@
 "use client";
 
 import * as React from "react";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Calendar } from "@indisoftpro/ui/components/ui/calendar";
-import { Input } from "@indisoftpro/ui/components/ui/input";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Calendar } from "@coridawn/ui/components/ui/calendar";
+import { Input } from "@coridawn/ui/components/ui/input";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@indisoftpro/ui/components/ui/popover";
+} from "@coridawn/ui/components/ui/popover";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { CalendarIcon } from "@indisoftpro/ui/components/ui/icons";
-import { toIsoDateLocal } from "@indisoftpro/ui/components/patterns/date-field";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/select";
+import { CalendarIcon } from "@coridawn/ui/components/ui/icons";
+import { toIsoDateLocal } from "@coridawn/ui/components/patterns/date-field";
+import { cn } from "@coridawn/ui/lib/utils";
 
 export interface InlineDatePickerProps {
   id?: string;

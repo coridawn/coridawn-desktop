@@ -310,7 +310,7 @@ async function qaReset() {
     "CREATE DATABASE hisab_qa OWNER hisab_qa",
   ]);
   await loadQaEnv();
-  run("pnpm", ["--filter", "@indisoftpro/db", "db:migrate"]);
+  run("pnpm", ["--filter", "@coridawn/db", "db:migrate"]);
   run(process.execPath, ["packages/db/scripts/migrate-lanes.mjs"]);
   run("pnpm", ["exec", "tsx", "scripts/qa-seed.ts"]);
   console.log("QA database reset, migrated, and global reference data seeded.");

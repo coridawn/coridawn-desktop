@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import Decimal from "decimal.js";
-import { createSql, ensureCompanyMasters } from "@indisoftpro/db";
+import { createSql, ensureCompanyMasters } from "@coridawn/db";
 import { createTransactionService } from "../transactions";
 import { ENTRY_FLOWS, type FlowLine } from "../transactions/flows";
-import type { ReportScope } from "@indisoftpro/contracts";
+import type { ReportScope } from "@coridawn/contracts";
 
 const client = createSql();
 const service = createTransactionService();

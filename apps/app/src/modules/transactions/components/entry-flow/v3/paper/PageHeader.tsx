@@ -2,14 +2,14 @@
 
 import * as React from "react";
 import Image from "next/image";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   CheckCircle2Icon,
   EditIcon,
   QrCodeIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
 import {
   InlineSelect,
   InlineTextField,

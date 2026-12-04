@@ -1,9 +1,9 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
-import { auth } from "@indisoftpro/auth";
-import { ACCOUNTS_URL, APP_URL } from "@indisoftpro/config/urls";
-import { createSql, schema, withUserTx } from "@indisoftpro/db";
+import { auth } from "@coridawn/auth";
+import { ACCOUNTS_URL, APP_URL } from "@coridawn/config/urls";
+import { createSql, schema, withUserTx } from "@coridawn/db";
 import { DualPathOnboardingWizard } from "@/components/onboarding/dual-path-onboarding-wizard";
 
 export const dynamic = "force-dynamic";

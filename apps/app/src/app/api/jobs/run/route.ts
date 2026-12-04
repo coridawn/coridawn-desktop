@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { createAutomationService } from "@indisoftpro/services/automation";
+import { createAutomationService } from "@coridawn/services/automation";
 import {
   verifyQstashSignature,
   verifyRunnerSecret,
-} from "@indisoftpro/services/automation/qstash";
+} from "@coridawn/services/automation/qstash";
 
 export const dynamic = "force-dynamic";
 

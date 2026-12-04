@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import type { IsoDate } from "@indisoftpro/contracts";
+import type { IsoDate } from "@coridawn/contracts";
 import {
   auditCpcIntegrity,
   inferCpcIntelligenceInputSchema,
   inferLineCpcIntelligence,
-} from "@indisoftpro/services/cpc";
+} from "@coridawn/services/cpc";
 import { readGate } from "@/lib/tenant-gate";
 
 export const dynamic = "force-dynamic";

@@ -3,9 +3,9 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { DateText } from "@indisoftpro/ui/components/ui/date-text";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { DateText } from "@coridawn/ui/components/ui/date-text";
 import {
   Dialog,
   DialogContent,
@@ -13,16 +13,16 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
+} from "@coridawn/ui/components/ui/dialog";
 import {
   Frame,
   FrameHeader,
   FramePanel,
   FrameTitle,
-} from "@indisoftpro/ui/components/ui/frame";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
-import { Money } from "@indisoftpro/ui/components/ui/money";
+} from "@coridawn/ui/components/ui/frame";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
+import { Money } from "@coridawn/ui/components/ui/money";
 import {
   Table,
   TableBody,
@@ -30,9 +30,9 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@indisoftpro/ui/components/ui/table";
-import { toastManager } from "@indisoftpro/ui/components/ui/toast";
-import { PrinterIcon } from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/table";
+import { toastManager } from "@coridawn/ui/components/ui/toast";
+import { PrinterIcon } from "@coridawn/ui/components/ui/icons";
 import { SalesOrderPrint } from "@/components/print/sales-order-print";
 import { SceneHeader } from "@/components/shell/scene-header";
 import {

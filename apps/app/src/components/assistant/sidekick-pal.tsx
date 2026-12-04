@@ -2,22 +2,22 @@
 
 import * as React from "react";
 import { usePathname } from "next/navigation";
-import { isFieldDenylisted } from "@indisoftpro/ai";
+import { isFieldDenylisted } from "@coridawn/ai";
 import type {
   AssistLevel,
   PalSuggestResponse,
   PalSuggestionDto,
   UserAssistPrefDto,
-} from "@indisoftpro/contracts";
-import { getMessages, isLocale } from "@indisoftpro/i18n";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/contracts";
+import { getMessages, isLocale } from "@coridawn/i18n";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   CheckCircle2Icon,
   UndoIcon,
   XIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
 
 const SESSION_HIDE_KEY = "indisoftpro:sidekick-pal-hidden";
 

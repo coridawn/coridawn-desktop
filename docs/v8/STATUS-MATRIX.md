@@ -1,4 +1,4 @@
-# IndiSoftPro v8 — Final Route & Feature Audit Matrix
+# Coridawn v8 — Final Route & Feature Audit Matrix
 
 Generated from fresh production build signed-in crawl (46 routes × 3 viewports: 1440×900, 768×1024, 390×844).
 

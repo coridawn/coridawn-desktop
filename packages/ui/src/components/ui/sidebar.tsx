@@ -3,27 +3,27 @@
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 import { cva, type VariantProps } from "class-variance-authority";
-import { PanelLeftIcon } from "@indisoftpro/ui/components/ui/icons";
+import { PanelLeftIcon } from "@coridawn/ui/components/ui/icons";
 import * as React from "react";
-import { useMediaQuery } from "@indisoftpro/ui/hooks/use-media-query";
-import { cn } from "@indisoftpro/ui/lib/utils";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { ScrollArea } from "@indisoftpro/ui/components/ui/scroll-area";
-import { Separator } from "@indisoftpro/ui/components/ui/separator";
+import { useMediaQuery } from "@coridawn/ui/hooks/use-media-query";
+import { cn } from "@coridawn/ui/lib/utils";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { ScrollArea } from "@coridawn/ui/components/ui/scroll-area";
+import { Separator } from "@coridawn/ui/components/ui/separator";
 import {
   Sheet,
   SheetDescription,
   SheetHeader,
   SheetPopup,
   SheetTitle,
-} from "@indisoftpro/ui/components/ui/sheet";
-import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
+} from "@coridawn/ui/components/ui/sheet";
+import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
 import {
   Tooltip,
   TooltipPopup,
   TooltipTrigger,
-} from "@indisoftpro/ui/components/ui/tooltip";
+} from "@coridawn/ui/components/ui/tooltip";
 
 const SIDEBAR_COOKIE_NAME: string = "sidebar_state";
 const SIDEBAR_COOKIE_MAX_AGE: number = 60 * 60 * 24 * 7;

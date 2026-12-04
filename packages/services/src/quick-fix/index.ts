@@ -1,7 +1,7 @@
 import { eq, sql } from "drizzle-orm";
-import type { ReportScope } from "@indisoftpro/contracts";
-import { createSql, schema, withTenantTx } from "@indisoftpro/db";
-import { validateGstin } from "@indisoftpro/tax";
+import type { ReportScope } from "@coridawn/contracts";
+import { createSql, schema, withTenantTx } from "@coridawn/db";
+import { validateGstin } from "@coridawn/tax";
 import {
   applyRecommendedPatchSafe,
   evaluateRecommendedFields,
@@ -9,7 +9,7 @@ import {
   type RecommendedFieldContext,
   type RecommendedFieldEvaluation,
   type RecommendedImpact,
-} from "@indisoftpro/validation";
+} from "@coridawn/validation";
 import { createPartyService } from "../parties/index";
 import { createStockMasters } from "../stock/index";
 import { getHsnCandidates, reRankCandidates } from "../stock/hsn-suggestions";

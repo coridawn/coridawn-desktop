@@ -1,5 +1,5 @@
 import { reportScope, resolveTenant } from "@/lib/tenant-context";
-import { listCaptureSessionEvents } from "@indisoftpro/services/capture";
+import { listCaptureSessionEvents } from "@coridawn/services/capture";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;

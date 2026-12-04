@@ -1,5 +1,5 @@
 /**
- * Hinglish deterministic normaliser for Indisoftpro.
+ * Hinglish deterministic normaliser for Coridawn.
  * Roman script only — maps Hinglish queries into canonical English intents,
  * parses Hindi number words and units, and detects Devanagari script.
  */

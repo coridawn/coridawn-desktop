@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { writeGate } from "@/lib/tenant-gate";
-import { ingestCaptureDocument } from "@indisoftpro/services/capture";
+import { ingestCaptureDocument } from "@coridawn/services/capture";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;

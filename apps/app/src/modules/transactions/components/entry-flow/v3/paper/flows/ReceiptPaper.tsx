@@ -2,8 +2,8 @@
 
 import * as React from "react";
 import Decimal from "decimal.js";
-import type { FlowAccount, OpenBill } from "@indisoftpro/services/transactions";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import type { FlowAccount, OpenBill } from "@coridawn/services/transactions";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Combobox,
   ComboboxButton,
@@ -12,9 +12,9 @@ import {
   ComboboxList,
   ComboboxPopup,
   ComboboxSearch,
-} from "@indisoftpro/ui/components/ui/combobox";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
+} from "@coridawn/ui/components/ui/combobox";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Textarea } from "@coridawn/ui/components/ui/textarea";
 import {
   Table,
   TableBody,
@@ -23,13 +23,13 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@indisoftpro/ui/components/ui/table";
+} from "@coridawn/ui/components/ui/table";
 import {
   BuildingIcon,
   LandmarkIcon,
   SparklesIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
 import { formatInr } from "../../../indian-states";
 import type { CompanyInvoiceProfile } from "../../../types";
 import type { VoucherBlueprint, PrintCopyLabel } from "../../blueprints/types";

@@ -1,5 +1,5 @@
 import Decimal from "decimal.js";
-import { validateGstin } from "@indisoftpro/tax";
+import { validateGstin } from "@coridawn/tax";
 import { normaliseHeader, parseDelimitedText, type ParsedTable } from "../csv";
 
 export type PartyImportUpload = {

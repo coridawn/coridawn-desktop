@@ -1,5 +1,5 @@
 import Decimal from "decimal.js";
-import { validateGstin } from "@indisoftpro/tax";
+import { validateGstin } from "@coridawn/tax";
 
 /**
  * NIC E-Invoice JSON Payload Schema vs IRP API Version Selector (T6).

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { sql } from "drizzle-orm";
-import type { ReportScope } from "@indisoftpro/contracts";
-import { createSql, seedCompanyMasters, withTenantTx } from "@indisoftpro/db";
+import type { ReportScope } from "@coridawn/contracts";
+import { createSql, seedCompanyMasters, withTenantTx } from "@coridawn/db";
 import {
   onboardCompanySchema,
   provisionOnboardedCompany,

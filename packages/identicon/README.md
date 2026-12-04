@@ -1,4 +1,4 @@
-# @indisoftpro/identicon
+# @coridawn/identicon
 
 zero-dependency, GitHub-style identicons. Same algorithm GitHub uses for default
 avatars: the seed is hashed with MD5, the first 15 nibbles fill a horizontally
@@ -11,7 +11,7 @@ import {
   identiconDataUri,
   identiconSprite,
   identiconSvg,
-} from "@indisoftpro/identicon";
+} from "@coridawn/identicon";
 
 // Inline SVG string (6x6 viewBox: 5 sprite cells + a half-cell margin).
 const svg = identiconSvg(companyNameOrId, { size: 512 });

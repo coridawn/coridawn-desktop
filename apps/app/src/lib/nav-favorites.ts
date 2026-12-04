@@ -1,4 +1,4 @@
-import { systemClock, type ReportScope } from "@indisoftpro/contracts";
+import { systemClock, type ReportScope } from "@coridawn/contracts";
 import {
   batchResolveFavoriteTargets,
   getNavBadgeCounts,
@@ -11,7 +11,7 @@ import {
   type ResolvedRecordMeta,
   type ResolvedViewMeta,
   type UserNavPreferencesData,
-} from "@indisoftpro/services/nav-favorites";
+} from "@coridawn/services/nav-favorites";
 import {
   NAV_BY_ID,
   resolveEntryHref,

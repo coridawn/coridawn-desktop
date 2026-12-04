@@ -6,7 +6,7 @@ import {
   resolveRouteAtlasEntry,
   sanitizePageContextSnapshot,
   type PageContextSnapshot,
-} from "@indisoftpro/ai";
+} from "@coridawn/ai";
 
 export interface AiPanelContextValue {
   open: boolean;

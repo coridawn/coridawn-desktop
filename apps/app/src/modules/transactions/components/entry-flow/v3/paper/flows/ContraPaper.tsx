@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import type { FlowAccount } from "@indisoftpro/services/transactions";
+import type { FlowAccount } from "@coridawn/services/transactions";
 import {
   Combobox,
   ComboboxButton,
@@ -10,14 +10,14 @@ import {
   ComboboxList,
   ComboboxPopup,
   ComboboxSearch,
-} from "@indisoftpro/ui/components/ui/combobox";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
+} from "@coridawn/ui/components/ui/combobox";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Textarea } from "@coridawn/ui/components/ui/textarea";
 import {
   ArrowRightIcon,
   LandmarkIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
 import { formatInr } from "../../../indian-states";
 import type { CompanyInvoiceProfile } from "../../../types";
 import type { VoucherBlueprint, PrintCopyLabel } from "../../blueprints/types";

@@ -1,16 +1,16 @@
 "use client";
 
 import * as React from "react";
-import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@indisoftpro/ui/components/ui/card";
+} from "@coridawn/ui/components/ui/card";
 import {
   ActivityIcon,
   CheckCircleIcon,
@@ -25,10 +25,10 @@ import {
   TriangleAlertIcon,
   UploadIcon,
   ZapIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
-import { Spinner } from "@indisoftpro/ui/components/ui/spinner";
+} from "@coridawn/ui/components/ui/icons";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
+import { Spinner } from "@coridawn/ui/components/ui/spinner";
 import {
   decodeFrameWithZxingFallback,
   hasNativeFullBarcodeDetector,

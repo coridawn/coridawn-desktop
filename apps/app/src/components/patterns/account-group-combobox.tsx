@@ -9,28 +9,28 @@ import {
   useTransition,
 } from "react";
 import { useRouter } from "next/navigation";
-import type { AccountGroupRow } from "@indisoftpro/services/accounts";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import type { AccountGroupRow } from "@coridawn/services/accounts";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   HierarchicalCombobox,
   buildHierarchicalOptions,
   type HierarchicalOption,
-} from "@indisoftpro/ui/components/ui/hierarchical-combobox";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/ui/components/ui/hierarchical-combobox";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Loader2Icon,
   ListTreeIcon,
   PlusIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import type {
   ControlSize,
   ControlVariant,
-} from "@indisoftpro/ui/lib/control-styles";
+} from "@coridawn/ui/lib/control-styles";
 import type {
   SelectDotProp,
   SelectIconMode,
-} from "@indisoftpro/ui/components/ui/select";
+} from "@coridawn/ui/components/ui/select";
 import { createAccountGroupAction } from "@/app/(shell)/accounts/actions";
 
 type AccountGroupOption = Pick<

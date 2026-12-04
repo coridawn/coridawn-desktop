@@ -4,7 +4,7 @@ import {
   teardownQaCompany,
   type QaCompanyFixture,
 } from "../support/qa-company-setup";
-import { createDb, schema } from "@indisoftpro/db";
+import { createDb, schema } from "@coridawn/db";
 import { randomUUID } from "node:crypto";
 import { assertNoLeak } from "../support/helpers";
 

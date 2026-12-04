@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { test, expect } from "@playwright/test";
 import { and, count, eq } from "drizzle-orm";
-import { createDb, schema } from "@indisoftpro/db";
+import { createDb, schema } from "@coridawn/db";
 import {
   accountsBaseUrl,
   appBaseUrl,

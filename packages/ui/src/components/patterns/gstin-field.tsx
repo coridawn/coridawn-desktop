@@ -1,13 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { cn } from "@indisoftpro/ui/lib/utils";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { cn } from "@coridawn/ui/lib/utils";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   CheckCircle2Icon,
   AlertTriangleIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 
 // Official GST state directory (Census 2011 / CBIC State Codes)
 const GST_STATES: Record<string, string> = {
@@ -59,7 +59,7 @@ export interface GstinFieldProps {
 }
 
 /**
- * GstinField per U15 & Indisoftpro Admin Polaris redesign:
+ * GstinField per U15 & Coridawn Admin Polaris redesign:
  * Standard 15-character uppercase GSTIN input showing auto-detected state name badge.
  * Uses the shared 36px field height and standard field radius.
  */

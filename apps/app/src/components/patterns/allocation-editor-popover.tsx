@@ -8,29 +8,29 @@ import type {
   CostCentreRow,
   CpcSettings,
   ProfitCentreRow,
-} from "@indisoftpro/services/cpc";
-import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/services/cpc";
+import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@indisoftpro/ui/components/ui/popover";
+} from "@coridawn/ui/components/ui/popover";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
+} from "@coridawn/ui/components/ui/select";
 import {
   Tabs,
   TabsList,
   TabsTrigger,
-} from "@indisoftpro/ui/components/ui/tabs";
+} from "@coridawn/ui/components/ui/tabs";
 import {
   BuildingIcon,
   CheckIcon,
@@ -39,8 +39,8 @@ import {
   SparklesIcon,
   StoreIcon,
   TrashIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { toastManager } from "@indisoftpro/ui/components/ui/toast";
+} from "@coridawn/ui/components/ui/icons";
+import { toastManager } from "@coridawn/ui/components/ui/toast";
 import {
   getCpcBootstrapAction,
   listAllocationTemplatesAction,

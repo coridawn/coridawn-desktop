@@ -1,4 +1,4 @@
-import { FilterPillBar } from "@indisoftpro/ui/components/patterns/filter-pill-bar";
+import { FilterPillBar } from "@coridawn/ui/components/patterns/filter-pill-bar";
 
 export function FilterBar({
   start,

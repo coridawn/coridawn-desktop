@@ -55,7 +55,7 @@ const GOLDEN_README_ADVANCED = [
   ["How Hierarchy Works (' > ')", "Use 'Parent > Child > Leaf' paths on Items (e.g. Electricals > Switchgear > MCB) or add new rows below existing rows on Stock Groups / Stock Categories (parents before children)."],
   ["How Alternate Units Work", "Explicit formula: 1 Alternate Unit = Factor × Base Unit (factor > 0, up to 6 decimals, e.g. 1 Box = 12 Nos -> enter Factor = 12). Set 'Used for' (Sales & Purchase, Purchase only, Sales only, Packaging) and Default Purchase/Sales Units accordingly."],
   ["How Opening Stock & Branches Work", "Rule A: Leave Items Opening quantity blank/0 and split by Godown/Batch on 'Opening Stock' (auto-summed). Rule B: Single opening on Items. Rule C: Both populated must match within 0.01 Base Units. Branches are derived automatically from each Godown."],
-  ["Google Sheets Note", "Auto-growing dynamic Lists named ranges and Excel COUNTIF conditional formatting degrade in Google Sheets; upload via Indisoftpro's Import Review Grid for full duplicate checks and inline fixing."],
+  ["Google Sheets Note", "Auto-growing dynamic Lists named ranges and Excel COUNTIF conditional formatting degrade in Google Sheets; upload via Coridawn's Import Review Grid for full duplicate checks and inline fixing."],
 ];
 
 function sampleCtx(
@@ -63,7 +63,7 @@ function sampleCtx(
 ): CatalogWorkbookContext {
   return {
     companyId: "11111111-1111-4111-8111-111111111111",
-    companyName: "Indisoftpro Switchgear Co",
+    companyName: "Coridawn Switchgear Co",
     mode: "advanced",
     populated: false,
     stockGroups: [

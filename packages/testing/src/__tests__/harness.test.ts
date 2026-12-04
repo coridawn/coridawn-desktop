@@ -4,7 +4,7 @@ import {
   type FieldSpec,
   getFieldSpecsForEntity,
   getStoredFieldSpecs,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 import { describe, expect, it } from "vitest";
 import {
   D,
@@ -27,7 +27,7 @@ import {
   verifyParityRegistry,
 } from "../index";
 
-describe("@indisoftpro/testing verification harness", () => {
+describe("@coridawn/testing verification harness", () => {
   it("builds deterministic fixtures and passes assertBooksBalanced (I1, I2)", () => {
     const bundle = createAccountingFixture();
     expect(bundle.tenant.tradeName).toBe("Synthetic Trading Co Pvt Ltd");

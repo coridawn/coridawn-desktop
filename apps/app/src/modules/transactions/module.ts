@@ -1,5 +1,5 @@
-import { FileTextIcon } from "@indisoftpro/ui/components/ui/icons";
-import { ENTRY_FLOWS } from "@indisoftpro/services/transactions/flows";
+import { FileTextIcon } from "@coridawn/ui/components/ui/icons";
+import { ENTRY_FLOWS } from "@coridawn/services/transactions/flows";
 import type { AppModule } from "../types";
 
 const transactions: AppModule = {

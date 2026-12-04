@@ -1,19 +1,19 @@
 "use client";
 
 import * as React from "react";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@indisoftpro/ui/components/ui/menu";
+} from "@coridawn/ui/components/ui/menu";
 import {
   Tooltip,
   TooltipTrigger,
   TooltipPopup,
-} from "@indisoftpro/ui/components/ui/tooltip";
+} from "@coridawn/ui/components/ui/tooltip";
 import {
   ChevronDownIcon,
   MoreHorizontalIcon,
@@ -24,8 +24,8 @@ import {
   ViewIcon,
   HelpCircleIcon,
   TrashIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
 import { StatusPill } from "./StatusPill";
 import { ReviewPopover, type ReviewIssue } from "./ReviewPopover";
 import type { VoucherStatus } from "../tokens";

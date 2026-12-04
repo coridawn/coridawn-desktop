@@ -5,31 +5,31 @@ import {
   type OpenCreditItem,
   paiseToDecimalString,
   parseDueDateOrCreditDays,
-} from "@indisoftpro/services/billwise/types";
+} from "@coridawn/services/billwise/types";
 import {
   Alert,
   AlertAction,
   AlertDescription,
   AlertTitle,
-} from "@indisoftpro/ui/components/ui/alert";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { DateField } from "@indisoftpro/ui/components/ui/date-field";
+} from "@coridawn/ui/components/ui/alert";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { DateField } from "@coridawn/ui/components/ui/date-field";
 import {
   Frame,
   FrameDescription,
   FrameHeader,
   FramePanel,
   FrameTitle,
-} from "@indisoftpro/ui/components/ui/frame";
+} from "@coridawn/ui/components/ui/frame";
 import {
   CalendarIcon,
   PlusIcon,
   TrashIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
+} from "@coridawn/ui/components/ui/icons";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
+import { Switch } from "@coridawn/ui/components/ui/switch";
 import { listOpenCreditsAction } from "@/app/(shell)/billwise/actions";
 
 export interface BillInstalmentDraft {

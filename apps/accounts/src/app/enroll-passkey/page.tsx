@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { getActiveSessionFromHeaders } from "@indisoftpro/auth";
+import { getActiveSessionFromHeaders } from "@coridawn/auth";
 import {
   APP_URL,
   getAllowedOrigins,
   validateReturnTo,
-} from "@indisoftpro/config/urls";
-import { WalletIcon } from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/config/urls";
+import { WalletIcon } from "@coridawn/ui/components/ui/icons";
 import { EnrollPasskeyClient } from "./enroll-passkey-client";
 
 export const dynamic = "force-dynamic";

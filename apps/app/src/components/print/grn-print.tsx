@@ -5,7 +5,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@indisoftpro/ui/components/ui/table";
+} from "@coridawn/ui/components/ui/table";
 import { DocumentPrintShell } from "./document-print-shell";
 
 export interface GrnPrintProps {

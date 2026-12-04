@@ -1,15 +1,15 @@
 "use client";
 
 import * as React from "react";
-import { cn } from "@indisoftpro/ui/lib/utils";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { cn } from "@coridawn/ui/lib/utils";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   MinusIcon,
   PlusIcon,
   ViewIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import { useFitScale } from "./useFitScale";
 import { V3_TOKENS } from "../tokens";
 import {

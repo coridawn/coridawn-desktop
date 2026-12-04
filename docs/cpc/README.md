@@ -1,6 +1,6 @@
 # Cost Centres, Profit Centres & Management Accounting (CPC)
 
-Production-grade management accounting for Indisoftpro: Cost Centres (departmental/project/vehicle/order cost buckets), Profit Centres (branches, divisions, stores, business units with full P&L), Cost Categories (multi-dimensional cost attribution), Statistical Key Figures (SKF), Step-Down Overhead Allocation Cycles, Monthly Phased Budgets & Commitment Control, Exception Backfill Queue, Role-Based Centre Scoping, Indi AI Copilot integration, and Tally XML round-trip.
+Production-grade management accounting for Coridawn: Cost Centres (departmental/project/vehicle/order cost buckets), Profit Centres (branches, divisions, stores, business units with full P&L), Cost Categories (multi-dimensional cost attribution), Statistical Key Figures (SKF), Step-Down Overhead Allocation Cycles, Monthly Phased Budgets & Commitment Control, Exception Backfill Queue, Role-Based Centre Scoping, Indi AI Copilot integration, and Tally XML round-trip.
 
 ---
 

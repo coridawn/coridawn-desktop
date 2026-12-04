@@ -1,6 +1,6 @@
 import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
-import type { ReportScope } from "@indisoftpro/contracts";
+import type { ReportScope } from "@coridawn/contracts";
 import type { GstSummary } from "./index";
 
 type DbExecutor = {

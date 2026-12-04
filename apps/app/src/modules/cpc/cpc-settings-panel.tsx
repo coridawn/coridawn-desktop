@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { DEFAULT_DERIVATION_ORDER } from "@indisoftpro/services/cpc/types";
+import { DEFAULT_DERIVATION_ORDER } from "@coridawn/services/cpc/types";
 import type {
   AnalysisMode,
   BackfillPreviewResult,
@@ -11,32 +11,32 @@ import type {
   CpcSettings,
   DerivationStep,
   ProfitCentreRow,
-} from "@indisoftpro/services/cpc";
-import type { AccountGroupRow } from "@indisoftpro/services/accounts";
-import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/services/cpc";
+import type { AccountGroupRow } from "@coridawn/services/accounts";
+import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Frame,
   FrameDescription,
   FrameHeader,
   FramePanel,
   FrameTitle,
-} from "@indisoftpro/ui/components/ui/frame";
-import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/ui/components/ui/frame";
+import { DateField } from "@coridawn/ui/components/patterns/date-field";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
+} from "@coridawn/ui/components/ui/select";
+import { Switch } from "@coridawn/ui/components/ui/switch";
 import type { ColumnDef } from "@tanstack/react-table";
-import type { DataGridFeatures } from "@indisoftpro/ui/components/reui/data-grid/data-grid";
-import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
-import { toastManager } from "@indisoftpro/ui/components/ui/toast";
+import type { DataGridFeatures } from "@coridawn/ui/components/reui/data-grid/data-grid";
+import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
+import { toastManager } from "@coridawn/ui/components/ui/toast";
 import { RecordDataGrid } from "@/components/patterns/record-data-grid";
 import { ProfitCentrePicker } from "@/components/patterns/centre-picker";
 import { useShell } from "@/components/shell/shell-context";

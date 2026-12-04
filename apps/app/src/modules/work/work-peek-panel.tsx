@@ -8,31 +8,31 @@ import type {
   WorkTaskEventDto,
   WorkTaskPriority,
   WorkTaskStatus,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 import { useCompanyHref } from "@/lib/company-urls";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   Alert,
   AlertAction,
   AlertDescription,
-} from "@indisoftpro/ui/components/ui/alert";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/ui/alert";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   ArrowRightIcon,
   CalendarIcon,
   MessageSquareIcon,
   TrashIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { DateField } from "@indisoftpro/ui/components/ui/date-field";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/ui/components/ui/icons";
+import { DateField } from "@coridawn/ui/components/ui/date-field";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Select,
   SelectItem,
   SelectPopup,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
+} from "@coridawn/ui/components/ui/select";
 import {
   Sheet,
   SheetDescription,
@@ -41,9 +41,9 @@ import {
   SheetPanel,
   SheetPopup,
   SheetTitle,
-} from "@indisoftpro/ui/components/ui/sheet";
-import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
-import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
+} from "@coridawn/ui/components/ui/sheet";
+import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
+import { Textarea } from "@coridawn/ui/components/ui/textarea";
 
 const STATUS_ITEMS: Array<{ value: WorkTaskStatus; label: string }> = [
   { value: "todo", label: "To do" },

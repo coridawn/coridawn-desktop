@@ -1,6 +1,6 @@
 "use client";
 
-import type { HierarchicalOption } from "@indisoftpro/ui/components/ui/hierarchical-combobox";
+import type { HierarchicalOption } from "@coridawn/ui/components/ui/hierarchical-combobox";
 
 export interface StockWorkbenchRow {
   id: string;

@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
-import { createSql, schema, withTenantTx } from "@indisoftpro/db";
-import type { ReportScope } from "@indisoftpro/contracts";
+import { createSql, schema, withTenantTx } from "@coridawn/db";
+import type { ReportScope } from "@coridawn/contracts";
 
 function getPgClient() {
   return createSql();

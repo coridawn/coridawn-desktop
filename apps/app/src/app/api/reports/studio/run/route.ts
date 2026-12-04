@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { systemClock } from "@indisoftpro/contracts";
-import { resolvePeriod } from "@indisoftpro/services";
+import { systemClock } from "@coridawn/contracts";
+import { resolvePeriod } from "@coridawn/services";
 import {
   cancelGuardedSqlQuery,
   executeGuardedSqlReport,
   executePreviewSqlReport,
-} from "@indisoftpro/services/reports/studio";
+} from "@coridawn/services/reports/studio";
 import { reportScope, resolveTenant } from "@/lib/tenant-context";
 
 function defaultStudioPeriod() {

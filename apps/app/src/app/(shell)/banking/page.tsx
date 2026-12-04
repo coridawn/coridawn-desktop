@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { BellIcon, LandmarkIcon } from "@indisoftpro/ui/components/ui/icons";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { BellIcon, LandmarkIcon } from "@coridawn/ui/components/ui/icons";
 import { EmptyScene } from "@/components/patterns/empty-scene";
 import { TenantBlocked } from "@/components/patterns/tenant-blocked";
 import { SceneHeader } from "@/components/shell/scene-header";

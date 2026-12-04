@@ -1,18 +1,18 @@
 "use client";
 
 import * as React from "react";
-import { cn } from "@indisoftpro/ui/lib/utils";
+import { cn } from "@coridawn/ui/lib/utils";
 import {
   CheckIcon,
   ChevronDownIcon,
   XIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Spinner } from "@indisoftpro/ui/components/ui/spinner";
+} from "@coridawn/ui/components/ui/icons";
+import { Spinner } from "@coridawn/ui/components/ui/spinner";
 import {
   Collapsible,
   CollapsiblePanel,
   CollapsibleTrigger,
-} from "@indisoftpro/ui/components/ui/collapsible";
+} from "@coridawn/ui/components/ui/collapsible";
 
 export function Trace({ className, ...props }: React.ComponentProps<"div">) {
   return (

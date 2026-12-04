@@ -26,7 +26,7 @@ import {
   type MergePreview,
   type MoveGroupPreview,
   type OpeningBalanceSummary,
-} from "@indisoftpro/services/accounts";
+} from "@coridawn/services/accounts";
 import {
   attempt,
   readGate,

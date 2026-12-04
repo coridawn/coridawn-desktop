@@ -1,12 +1,12 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { sql } from "drizzle-orm";
-import type { Period, ReportScope } from "@indisoftpro/contracts";
+import type { Period, ReportScope } from "@coridawn/contracts";
 import {
   createSql,
   seedCompanyMasters,
   validateDbTarget,
   withTenantTx,
-} from "@indisoftpro/db";
+} from "@coridawn/db";
 import { createStockMasters } from "../stock/masters";
 
 const url = process.env.DATABASE_URL;

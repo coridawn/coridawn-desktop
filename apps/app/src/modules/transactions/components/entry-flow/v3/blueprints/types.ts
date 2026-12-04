@@ -3,7 +3,7 @@
  * Blueprints define the data-driven presentation and behaviour of each voucher type.
  */
 
-import type { FlowId } from "@indisoftpro/services/transactions/flows";
+import type { FlowId } from "@coridawn/services/transactions/flows";
 
 export type SupplyType =
   | "B2B"

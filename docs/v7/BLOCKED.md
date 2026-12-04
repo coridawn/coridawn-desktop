@@ -1,4 +1,4 @@
-# IndiSoftPro v7 Blocked / Credential-Gated Items
+# Coridawn v7 Blocked / Credential-Gated Items
 
 Items requiring owner-supplied secrets, live desktop software, or statutory CA review. None block local code/build/mock/unit/E2E verification.
 

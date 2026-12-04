@@ -1,6 +1,6 @@
-import type { ReportScope } from "@indisoftpro/contracts";
-import { createSql, schema, withTenantTx } from "@indisoftpro/db";
-import { createAndPostVoucher, reverseVoucher } from "@indisoftpro/kernel";
+import type { ReportScope } from "@coridawn/contracts";
+import { createSql, schema, withTenantTx } from "@coridawn/db";
+import { createAndPostVoucher, reverseVoucher } from "@coridawn/kernel";
 import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
 
 type Sql = ReturnType<typeof createSql>;

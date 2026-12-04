@@ -11,19 +11,19 @@ import {
   AlertDialogHeader,
   AlertDialogPopup,
   AlertDialogTitle,
-} from "@indisoftpro/ui/components/ui/alert-dialog";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/ui/alert-dialog";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   ChevronLeftIcon,
   CheckIcon,
   ClockIcon,
   SparklesIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import {
   SegmentedControl,
   SegmentedControlItem,
-} from "@indisoftpro/ui/components/ui/segmented-control";
+} from "@coridawn/ui/components/ui/segmented-control";
 import { useItemEditor } from "../context/item-context";
 
 export function EditorHeader() {

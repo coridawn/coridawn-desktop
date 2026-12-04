@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { cn } from "@indisoftpro/ui/lib/utils";
+import { cn } from "@coridawn/ui/lib/utils";
 import {
   Sheet,
   SheetDescription,
@@ -10,7 +10,7 @@ import {
   SheetPanel,
   SheetPopup,
   SheetTitle,
-} from "@indisoftpro/ui/components/ui/sheet";
+} from "@coridawn/ui/components/ui/sheet";
 import {
   Dialog,
   DialogClose,
@@ -20,8 +20,8 @@ import {
   DialogPanel,
   DialogPopup,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/ui/dialog";
+import { Button } from "@coridawn/ui/components/ui/button";
 
 export interface DetailSheetProps {
   open: boolean;

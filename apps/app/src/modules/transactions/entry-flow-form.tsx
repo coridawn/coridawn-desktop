@@ -18,16 +18,16 @@ import {
   resolveDefaultFlowLedger,
   type EntryFlow,
   type FlowLine,
-} from "@indisoftpro/services/transactions/flows";
-import { validateGstVoucherNumber } from "@indisoftpro/kernel/client";
+} from "@coridawn/services/transactions/flows";
+import { validateGstVoucherNumber } from "@coridawn/kernel/client";
 import type {
   FlowAccount,
   FlowPreview,
   FlowSubmission,
   NewParty,
   OpenBill,
-} from "@indisoftpro/services/transactions";
-import type { PurchaseBillProcurementLink } from "@indisoftpro/services/procurement";
+} from "@coridawn/services/transactions";
+import type { PurchaseBillProcurementLink } from "@coridawn/services/procurement";
 import {
   PurchaseBillMatchPanel,
   type ImportedProcurementPayload,
@@ -47,16 +47,16 @@ import {
   suggestGodownForContext,
   suggestLedgerForLineContext,
 } from "@/lib/ai/smart-autofill";
-import type { ChargeMasterRow } from "@indisoftpro/services/charges";
-import type { CpcMistakeWarning } from "@indisoftpro/services/cpc";
-import { TDS_TCS_RULES } from "@indisoftpro/tax";
+import type { ChargeMasterRow } from "@coridawn/services/charges";
+import type { CpcMistakeWarning } from "@coridawn/services/cpc";
+import { TDS_TCS_RULES } from "@coridawn/tax";
 import {
   useVoucherCalculations,
   type ChargeItemInput,
 } from "./hooks/useVoucherCalculations";
 import { listChargesAction } from "@/app/(shell)/charges/actions";
 import { getEligibleCounterLedgers } from "@/lib/accounting/ledger-eligibility";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
+import { Switch } from "@coridawn/ui/components/ui/switch";
 import { useAssistantPageContext } from "@/components/shell/ai-panel-context";
 import {
   type InventoryMasters,
@@ -79,11 +79,11 @@ import {
   fixWithIndiAction,
   type FixWithIndiResult,
 } from "@/app/(shell)/vouchers/ai-actions";
-import { validateVoucherCandidate } from "@indisoftpro/validation";
+import { validateVoucherCandidate } from "@coridawn/validation";
 import { RecommendedFieldsNudge } from "@/components/patterns/recommended-fields-nudge";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
 import {
   Dialog,
   DialogDescription,
@@ -91,21 +91,21 @@ import {
   DialogHeader,
   DialogPopup,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
+} from "@coridawn/ui/components/ui/dialog";
 import {
   SparklesIcon,
   UndoIcon,
   XIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/ui/components/ui/icons";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
+} from "@coridawn/ui/components/ui/select";
 import { type GstinAutofillPayload } from "@/components/voucher/inline-fields";
 import { type ReviewIssue } from "./components/entry-flow/v3/bar/ReviewPopover";
 import {

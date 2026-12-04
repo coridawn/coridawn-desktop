@@ -1,4 +1,4 @@
-# Indisoftpro v11: PostHog-style fresh-start prompt pack
+# Coridawn v11: PostHog-style fresh-start prompt pack
 
 Updated 25 Oct 2026. Replaces the leaner pack from the previous message. Built from the v7.3 lessons plus live research on PostHog's current UI stack, coss ui and Kumo. I have not read your v8 to v10 uploads.
 
@@ -46,14 +46,14 @@ You must copy the screenshots into docs/reference/posthog/ before P0. The agent 
 17. **Settings:** left tree nav with Search settings and collapsible groups; right content in sections with an anchor-link icon and copyable code-style fields.
 18. **Density defaults where screenshots are silent (from Quill docs):** control height 28px (h-7), small 24px, body text-xs, lucide icons.
 
-**Accounting mapping:** Product analytics becomes Reports (All reports, My reports, Alerts, History). Insights become saved reports. Dashboards stay dashboards. Web analytics becomes Overview (cash, receivables, payables, sales trend). Quick start becomes Setup checklist (import from Tally, add first customer, first invoice, first receipt). Welcome becomes Home with 'Ask Indisoft AI'. Notebooks become Notes. Session replay and the SQL editor have no equivalent.
+**Accounting mapping:** Product analytics becomes Reports (All reports, My reports, Alerts, History). Insights become saved reports. Dashboards stay dashboards. Web analytics becomes Overview (cash, receivables, payables, sales trend). Quick start becomes Setup checklist (import from Tally, add first customer, first invoice, first receipt). Welcome becomes Home with 'Ask Coridawn AI'. Notebooks become Notes. Session replay and the SQL editor have no equivalent.
 
 **Fidelity check (each UI phase, max two rounds to save quota):** Playwright screenshots at 1440x900 of the phase's pages; view each next to its reference; write a delta list; fix; stop.
 
 ## 5. Master header (paste at the top of every session)
 
 ```
-You are the sole engineer and accounting-rules researcher for Indisoftpro, an AI-first accounting app for Indian small businesses (Tally/Vyapar/Busy alternative). Work autonomously: plan, build, test, fix, commit. Ask me only when blocked by a missing secret or an ambiguous statutory rule.
+You are the sole engineer and accounting-rules researcher for Coridawn, an AI-first accounting app for Indian small businesses (Tally/Vyapar/Busy alternative). Work autonomously: plan, build, test, fix, commit. Ask me only when blocked by a missing secret or an ambiguous statutory rule.
 First read AGENTS.md and docs/STATE.md. At the end of every session update docs/STATE.md (done, next, blockers, open CA items).
 Stack: pnpm Turborepo; apps/accounts and apps/app on separate subdomains; Next.js App Router, TS strict; Tailwind v4; Base UI via the coss registry (npx shadcn@latest add @coss/...), restyled with our tokens to match docs/posthog-ui-spec.md; Kumo only for gaps; Drizzle + postgres.js; Supabase Postgres with RLS and an app role without BYPASSRLS; Better Auth; QStash; Resend; Vercel AI SDK + Gemini behind AiProvider; Cashfree Subscriptions.
 Rules:

@@ -20,8 +20,8 @@ import {
   useSortable,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { getMessages, isLocale } from "@indisoftpro/i18n";
-import type { FlowAccount } from "@indisoftpro/services/transactions";
+import { getMessages, isLocale } from "@coridawn/i18n";
+import type { FlowAccount } from "@coridawn/services/transactions";
 import {
   CUSTOM_COL_SPANS,
   CUSTOM_FIELD_TYPES,
@@ -34,24 +34,24 @@ import {
   type CustomFieldDef,
   type CustomFieldType,
   type CustomPostingRules,
-} from "@indisoftpro/services/custom-document-types/schema";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
-import { FramePanel } from "@indisoftpro/ui/components/ui/frame";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/services/custom-document-types/schema";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
+import { FramePanel } from "@coridawn/ui/components/ui/frame";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Select,
   SelectItem,
   SelectPopup,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
-import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
-import { toastManager } from "@indisoftpro/ui/components/ui/toast";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/select";
+import { Switch } from "@coridawn/ui/components/ui/switch";
+import { Textarea } from "@coridawn/ui/components/ui/textarea";
+import { toastManager } from "@coridawn/ui/components/ui/toast";
+import { cn } from "@coridawn/ui/lib/utils";
 import { EntityCombobox } from "@/components/patterns/entity-combobox";
 import { SceneHeader } from "@/components/shell/scene-header";
 import {
@@ -65,7 +65,7 @@ import {
   PlusIcon,
   SparklesIcon,
   TrashIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 
 const COL_SPAN_CLASS: Record<CustomColSpan, string> = {
   4: "col-span-12 md:col-span-4",

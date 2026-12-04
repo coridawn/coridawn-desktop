@@ -5,7 +5,7 @@ import {
   captureEventSchema,
   generateUuidV7,
   type CaptureEvent,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 import {
   ScannerBurstDetector,
   classifyCapturePayload,

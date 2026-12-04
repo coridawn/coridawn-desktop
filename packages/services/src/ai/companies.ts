@@ -1,4 +1,4 @@
-import { createSql } from "@indisoftpro/db";
+import { createSql } from "@coridawn/db";
 
 /**
  * The companies a signed-in user may answer for. Reads membership and the

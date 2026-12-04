@@ -1,14 +1,14 @@
 "use client";
 
 import * as React from "react";
-import { cn } from "@indisoftpro/ui/lib/utils";
+import { cn } from "@coridawn/ui/lib/utils";
 import {
   Alert,
   AlertAction,
   AlertDescription,
   AlertTitle,
-} from "@indisoftpro/ui/components/ui/alert";
-import { Button, type ButtonProps } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/ui/alert";
+import { Button, type ButtonProps } from "@coridawn/ui/components/ui/button";
 import {
   Card,
   CardContent,
@@ -16,33 +16,33 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from "@indisoftpro/ui/components/ui/card";
+} from "@coridawn/ui/components/ui/card";
 import {
   Field,
   FieldDescription,
   FieldError,
   FieldLabel,
-} from "@indisoftpro/ui/components/ui/field";
-import { Input, type InputSize } from "@indisoftpro/ui/components/ui/input";
+} from "@coridawn/ui/components/ui/field";
+import { Input, type InputSize } from "@coridawn/ui/components/ui/input";
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
   InputGroupText,
-} from "@indisoftpro/ui/components/ui/input-group";
+} from "@coridawn/ui/components/ui/input-group";
 import {
   Popover,
   PopoverPopup,
   PopoverTrigger,
-} from "@indisoftpro/ui/components/ui/popover";
+} from "@coridawn/ui/components/ui/popover";
 import {
   Select,
   SelectItem,
   SelectPopup,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
+} from "@coridawn/ui/components/ui/select";
+import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -50,8 +50,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@indisoftpro/ui/components/ui/table";
-import { Badge, type BadgeProps } from "@indisoftpro/ui/components/reui/badge";
+} from "@coridawn/ui/components/ui/table";
+import { Badge, type BadgeProps } from "@coridawn/ui/components/reui/badge";
 import {
   ArrowLeftIcon,
   CheckIcon,
@@ -61,7 +61,7 @@ import {
   SearchIcon,
   TriangleAlertIcon,
   XIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 
 /* -------------------------------------------------------------------------- */
 /*  IspProvider — Global Admin UI Configuration Context                        */
@@ -111,7 +111,7 @@ export interface IspProviderProps {
 }
 
 /**
- * Self-hosted root UI context for Indisoftpro admin workspaces.
+ * Self-hosted root UI context for Coridawn admin workspaces.
  * Supplies locale, density preferences, and shared UI labels without external scripts.
  */
 export function IspProvider({

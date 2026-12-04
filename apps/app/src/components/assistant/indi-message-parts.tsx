@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { sanitizeToolSlugLeakage } from "@indisoftpro/ai";
+import { sanitizeToolSlugLeakage } from "@coridawn/ai";
 import type { DynamicToolUIPart, ToolUIPart, UIMessage } from "ai";
 import { StreamingMarkdown } from "./streaming-markdown";
 import {
@@ -44,20 +44,20 @@ import {
   WorkingGradientCard,
   type ClarifyingQuestionOption,
   type InteractiveChartData,
-} from "@indisoftpro/ui/components/ai-elements";
+} from "@coridawn/ui/components/ai-elements";
 import {
   GenerativeReportCard,
   NavigationActionCard,
-} from "@indisoftpro/ui/components/ai";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Input } from "@indisoftpro/ui/components/ui/input";
+} from "@coridawn/ui/components/ai";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Input } from "@coridawn/ui/components/ui/input";
 import {
   CheckIcon,
   CopyIcon,
   RefreshCwIcon,
   ThumbsDownIcon,
   ThumbsUpIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 
 export interface IndiMessageMetadata {
   ttftMs?: number;

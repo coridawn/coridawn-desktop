@@ -11,7 +11,7 @@ const statsPath = resolve(nextDir, "diagnostics/route-bundle-stats.json");
 const manifestPath = resolve(nextDir, "build-manifest.json");
 
 if (!existsSync(statsPath) || !existsSync(manifestPath)) {
-  console.error("Missing Next.js production build diagnostics in apps/app/.next. Run pnpm --filter @indisoftpro/app build first.");
+  console.error("Missing Next.js production build diagnostics in apps/app/.next. Run pnpm --filter @coridawn/app build first.");
   process.exit(1);
 }
 

@@ -1,4 +1,4 @@
-# Indisoftpro Final Overhaul V3 — Engineering Verification & Acceptance Report
+# Coridawn Final Overhaul V3 — Engineering Verification & Acceptance Report
 
 **Date**: 02 November 2026  
 **Target Design**: September 2026 Shopify Admin Redesign  
@@ -10,7 +10,7 @@
 
 ## 1. Executive Summary
 
-The Final Overhaul V3 sprint has completely transformed Indisoftpro from its legacy PostHog-styled interface into a cohesive, high-density, modern cloud accounting and stock application matching the **September 2026 Shopify Admin redesign**.
+The Final Overhaul V3 sprint has completely transformed Coridawn from its legacy PostHog-styled interface into a cohesive, high-density, modern cloud accounting and stock application matching the **September 2026 Shopify Admin redesign**.
 
 All 11 major audit items (`R-01` through `R-11`) identified during the Phase 0 baseline inspection have been rigorously addressed, implemented, and verified against the Polaris design system rules, statutory Indian accounting constraints, and the strict Anti-Slop checklist.
 
@@ -50,7 +50,7 @@ All 11 major audit items (`R-01` through `R-11`) identified during the Phase 0 b
 
 ## 4. Machine Gate Verification Results
 
-### 1. Typecheck (`pnpm --filter @indisoftpro/app typecheck`)
+### 1. Typecheck (`pnpm --filter @coridawn/app typecheck`)
 
 ```
 $ next typegen && tsc --noEmit

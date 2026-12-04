@@ -1,15 +1,15 @@
 "use client";
 
 import * as React from "react";
-import { CHART_PALETTE_TOKENS } from "@indisoftpro/ui/lib/chart-palette";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { CHART_PALETTE_TOKENS } from "@coridawn/ui/lib/chart-palette";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   Frame,
   FrameDescription,
   FrameHeader,
   FramePanel,
   FrameTitle,
-} from "@indisoftpro/ui/components/ui/frame";
+} from "@coridawn/ui/components/ui/frame";
 
 function parseCssRgb(colorStr: string): [number, number, number] | null {
   const m = /^rgba?\((\d+)[,\s]+(\d+)[,\s]+(\d+)/i.exec(colorStr.trim());

@@ -7,10 +7,10 @@ import { useTable, type ColumnDef } from "@tanstack/react-table";
 import type {
   BillableProcurementLine,
   BillableProcurementSource,
-} from "@indisoftpro/services/procurement";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
+} from "@coridawn/services/procurement";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -20,12 +20,12 @@ import {
   DialogPanel,
   DialogTitle,
   DialogToolbar,
-} from "@indisoftpro/ui/components/ui/dialog";
-import { Money } from "@indisoftpro/ui/components/ui/money";
-import { DateText } from "@indisoftpro/ui/components/ui/date-text";
-import { Quantity } from "@indisoftpro/ui/components/ui/quantity";
-import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
-import { Spinner } from "@indisoftpro/ui/components/ui/spinner";
+} from "@coridawn/ui/components/ui/dialog";
+import { Money } from "@coridawn/ui/components/ui/money";
+import { DateText } from "@coridawn/ui/components/ui/date-text";
+import { Quantity } from "@coridawn/ui/components/ui/quantity";
+import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
+import { Spinner } from "@coridawn/ui/components/ui/spinner";
 import {
   Table,
   TableBody,
@@ -33,31 +33,31 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@indisoftpro/ui/components/ui/table";
-import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
+} from "@coridawn/ui/components/ui/table";
+import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
 import {
   Tooltip,
   TooltipPopup,
   TooltipTrigger,
-} from "@indisoftpro/ui/components/ui/tooltip";
+} from "@coridawn/ui/components/ui/tooltip";
 import {
   DataGrid,
   DataGridContainer,
   dataGridFeatures,
   type DataGridFeatures,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+} from "@coridawn/ui/components/reui/data-grid/data-grid";
 import {
   DataGridTable,
   DataGridTableRowExpand,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
-import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
-import { EmptyState } from "@indisoftpro/ui/components/patterns/states";
+} from "@coridawn/ui/components/reui/data-grid/data-grid-table";
+import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
+import { EmptyState } from "@coridawn/ui/components/patterns/states";
 import {
   FilterPill,
   TableFilterBar,
   type SortPopoverOption,
-} from "@indisoftpro/ui/components/patterns/table-filter-bar";
-import { FileTextIcon, InfoIcon } from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/patterns/table-filter-bar";
+import { FileTextIcon, InfoIcon } from "@coridawn/ui/components/ui/icons";
 
 export type ProcurementSourceType = "po" | "grn";
 

@@ -8,7 +8,7 @@ import {
   seedCompanyMasters,
   validateDbTarget,
   withTenantTx,
-} from "@indisoftpro/db";
+} from "@coridawn/db";
 import {
   applyQuickFixToBatchItem,
   approveBridgeBatch,

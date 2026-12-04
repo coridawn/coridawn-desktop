@@ -2,8 +2,8 @@ import { randomUUID } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
-import { createStockMasters } from "@indisoftpro/services/stock";
-import { createTransactionService } from "@indisoftpro/services/transactions";
+import { createStockMasters } from "@coridawn/services/stock";
+import { createTransactionService } from "@coridawn/services/transactions";
 import {
   appBaseUrl,
   assertQaDatabase,

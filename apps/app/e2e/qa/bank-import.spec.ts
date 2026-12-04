@@ -2,10 +2,10 @@ import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import { sql } from "drizzle-orm";
 import { expect, test } from "@playwright/test";
-import type { ReportScope } from "@indisoftpro/contracts";
-import { createSql, withTenantTx } from "@indisoftpro/db";
-import { createDraftVoucher, postVoucher } from "@indisoftpro/kernel";
-import { createBankService } from "@indisoftpro/services/bank";
+import type { ReportScope } from "@coridawn/contracts";
+import { createSql, withTenantTx } from "@coridawn/db";
+import { createDraftVoucher, postVoucher } from "@coridawn/kernel";
+import { createBankService } from "@coridawn/services/bank";
 import {
   appBaseUrl,
   assertQaDatabase,

@@ -2,7 +2,7 @@
 
 ## 1. Overview
 
-Indisoftpro uses Cashfree Payments for SaaS subscriptions and recurring payments (UPI autopay, eMandate, Credit/Debit cards) in compliance with RBI recurring mandate guidelines.
+Coridawn uses Cashfree Payments for SaaS subscriptions and recurring payments (UPI autopay, eMandate, Credit/Debit cards) in compliance with RBI recurring mandate guidelines.
 
 ## 2. API Reference & Base URLs
 

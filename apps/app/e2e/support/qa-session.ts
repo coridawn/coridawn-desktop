@@ -6,13 +6,13 @@ import type {
   Browser,
   BrowserContext,
 } from "@playwright/test";
-import { createDb, schema } from "@indisoftpro/db";
+import { createDb, schema } from "@coridawn/db";
 import { and, eq } from "drizzle-orm";
 import {
   createQaSession,
   type QaMembershipRole,
   type QaSession,
-} from "@indisoftpro/auth/testing/session";
+} from "@coridawn/auth/testing/session";
 
 const appUrl = process.env.E2E_APP_URL ?? "http://localhost:3300";
 const accountsUrl = process.env.E2E_ACCOUNTS_URL ?? "http://localhost:3301";

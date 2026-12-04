@@ -11,15 +11,15 @@ import type {
   CpcSettings,
   StatisticalKeyFigureDto,
   StatisticalKeyValueDto,
-} from "@indisoftpro/services/cpc";
-import type { AccountGroupRow } from "@indisoftpro/services/accounts";
+} from "@coridawn/services/cpc";
+import type { AccountGroupRow } from "@coridawn/services/accounts";
 import {
   Alert,
   AlertDescription,
   AlertTitle,
-} from "@indisoftpro/ui/components/ui/alert";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/ui/alert";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Dialog,
   DialogDescription,
@@ -28,20 +28,20 @@ import {
   DialogPanel,
   DialogPopup,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
+} from "@coridawn/ui/components/ui/dialog";
 import {
   Empty,
   EmptyDescription,
   EmptyHeader,
   EmptyTitle,
-} from "@indisoftpro/ui/components/ui/empty";
+} from "@coridawn/ui/components/ui/empty";
 import {
   Frame,
   FrameDescription,
   FrameHeader,
   FramePanel,
   FrameTitle,
-} from "@indisoftpro/ui/components/ui/frame";
+} from "@coridawn/ui/components/ui/frame";
 import {
   ArrowRightIcon,
   CopyIcon,
@@ -49,29 +49,29 @@ import {
   RefreshCwIcon,
   RepeatIcon,
   TrashIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/ui/components/ui/icons";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
+} from "@coridawn/ui/components/ui/select";
+import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
 import type { ColumnDef } from "@tanstack/react-table";
-import type { DataGridFeatures } from "@indisoftpro/ui/components/reui/data-grid/data-grid";
-import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
-import { sanitizeEntityDisplayLabel } from "@indisoftpro/ui/components/patterns/entity-cell";
+import type { DataGridFeatures } from "@coridawn/ui/components/reui/data-grid/data-grid";
+import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
+import { sanitizeEntityDisplayLabel } from "@coridawn/ui/components/patterns/entity-cell";
 import { RecordDataGrid } from "@/components/patterns/record-data-grid";
 import {
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
-} from "@indisoftpro/ui/components/ui/tabs";
-import { toastManager } from "@indisoftpro/ui/components/ui/toast";
+} from "@coridawn/ui/components/ui/tabs";
+import { toastManager } from "@coridawn/ui/components/ui/toast";
 import { formatInr } from "@/modules/transactions/components/entry-flow/indian-states";
 import {
   carryForwardSkfValuesAction,

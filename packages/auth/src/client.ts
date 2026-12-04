@@ -1,5 +1,5 @@
 import { createAuthClient } from "better-auth/client";
-import { getClientAccountsUrl } from "@indisoftpro/config/urls";
+import { getClientAccountsUrl } from "@coridawn/config/urls";
 
 export const authClient = createAuthClient({
   baseURL:

@@ -11,24 +11,24 @@ import {
   type AnswerEnvelope,
   type Fact,
   type InsightBlock,
-} from "@indisoftpro/ai";
+} from "@coridawn/ai";
 import { useTable, type ColumnDef } from "@tanstack/react-table";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Input } from "@indisoftpro/ui/components/ui/input";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Input } from "@coridawn/ui/components/ui/input";
 import {
   DataGrid,
   DataGridContainer,
   dataGridFeatures,
   type DataGridFeatures,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+} from "@coridawn/ui/components/reui/data-grid/data-grid";
 import {
   DataGridTable,
   DataGridTableFootRow,
   DataGridTableFootRowCell,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
-import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
-import { serializeFormulaSafeCsv } from "@indisoftpro/ui/lib/table-query";
+} from "@coridawn/ui/components/reui/data-grid/data-grid-table";
+import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
+import { serializeFormulaSafeCsv } from "@coridawn/ui/lib/table-query";
 import {
   CheckIcon,
   ChevronDownIcon,
@@ -36,10 +36,10 @@ import {
   DownloadIcon,
   ExternalLinkIcon,
   XIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Code } from "@indisoftpro/ui/components/ui/code";
-import { Money } from "@indisoftpro/ui/components/ui/money";
-import { Quantity } from "@indisoftpro/ui/components/ui/quantity";
+} from "@coridawn/ui/components/ui/icons";
+import { Code } from "@coridawn/ui/components/ui/code";
+import { Money } from "@coridawn/ui/components/ui/money";
+import { Quantity } from "@coridawn/ui/components/ui/quantity";
 import { confirmAiNoteAction } from "@/app/(shell)/assistant/actions";
 import { StreamingText } from "@/components/assistant/streaming-text";
 import { MessageActions } from "@/components/ai-elements/message";
@@ -56,7 +56,7 @@ import {
   TraceIcon,
   TraceLine,
   TraceTitle,
-} from "@indisoftpro/ui/components/ai";
+} from "@coridawn/ui/components/ai";
 
 export type ToolTrace = {
   id: string;

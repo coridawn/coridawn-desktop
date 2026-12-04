@@ -11,7 +11,7 @@ import {
   UploadIcon,
   UsersIcon,
   WalletIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 
 export interface SettingsSectionDef {
   id: string;

@@ -22,7 +22,7 @@ import {
   MenuSubPopup,
   MenuSubTrigger,
   MenuSub,
-} from "@indisoftpro/ui/components/ui/menu";
+} from "@coridawn/ui/components/ui/menu";
 import {
   CopyIcon,
   PasteIcon,
@@ -37,7 +37,7 @@ import {
   CalculatorIcon,
   UndoIcon,
   RedoIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import type { RangeSelectionState } from "../types";
 
 interface ContextMenuProps {

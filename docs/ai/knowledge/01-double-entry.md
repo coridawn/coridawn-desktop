@@ -1,6 +1,6 @@
 # Double-Entry Bookkeeping & Indian Books (`docs/ai/knowledge/01-double-entry.md`)
 
-- **Core Principle**: Every posted financial entry in Indisoftpro records equal total Debits (`Dr`) and Credits (`Cr`) across two or more accounts (`SUM(debit) = SUM(credit)`).
+- **Core Principle**: Every posted financial entry in Coridawn records equal total Debits (`Dr`) and Credits (`Cr`) across two or more accounts (`SUM(debit) = SUM(credit)`).
 - **Account Natures**:
   - **Assets** (Cash, Bank Accounts, Sundry Debtors, Stock-in-Hand): Debit increases balance; Credit decreases balance.
   - **Liabilities** (Sundry Creditors, Duties & Taxes, Loans): Credit increases balance; Debit decreases balance.

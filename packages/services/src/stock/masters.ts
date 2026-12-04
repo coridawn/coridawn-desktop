@@ -5,8 +5,8 @@ import {
   createSql,
   recordAuditLogInTx,
   withTenantTx,
-} from "@indisoftpro/db";
-import { reverseVoucher } from "@indisoftpro/kernel";
+} from "@coridawn/db";
+import { reverseVoucher } from "@coridawn/kernel";
 import {
   GODOWN_TYPE_PRESETS,
   normalizeUqcCode,
@@ -25,7 +25,7 @@ import {
   type Quantity,
   type ReportScope,
   type Taxability,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 import {
   assertNoHierarchyCycleAndDepth,
   buildFullPathMap,

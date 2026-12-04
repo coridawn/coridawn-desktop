@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 
-const DEMO_UUID_NAMESPACE = "indisoftpro-demo-v1";
+const DEMO_UUID_NAMESPACE = "coridawn-demo-v1";
 
 /**
  * Computes a deterministic UUID (v4-compatible layout via SHA-256 digest)

@@ -81,12 +81,12 @@ These were silent — nothing failed loudly, so nothing had been noticed:
   query in `packages/services` casts dates with `::text`. Any new raw query must do the same or
   comparisons like `bill.voucher_date > lastEntryDate` silently misbehave.
 - **`next build` failed with `Can't resolve 'fs' | 'net' | 'perf_hooks' | 'tls'`.** One `"use client"`
-  component value-imported `fromSingleEntry` from the `@indisoftpro/kernel` barrel, which pulls
-  `@indisoftpro/db` → `postgres` into the client bundle. `packages/kernel/src/client.ts` already held
+  component value-imported `fromSingleEntry` from the `@coridawn/kernel` barrel, which pulls
+  `@coridawn/db` → `postgres` into the client bundle. `packages/kernel/src/client.ts` already held
   a dependency-free mirror of exactly the voucher types and that function, written for this purpose
   but never listed in `exports` and never imported. Added `"./client"` to the kernel's exports map and
   pointed the component at it; the barrel import in that file is now type-only, so SWC elides it.
-  Rule for client components: import kernel _values_ from `@indisoftpro/kernel/client`, never from the
+  Rule for client components: import kernel _values_ from `@coridawn/kernel/client`, never from the
   barrel. The duplication between `index.ts` and `client.ts` is pre-existing and left alone.
 - **The route crawl had no time budget.** It walks up to 50 production pages inside one test with
   Playwright's 30s default, so it timed out at `/settings/books` and hid which route was at fault.

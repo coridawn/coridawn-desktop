@@ -1,10 +1,10 @@
 "use server";
 
 import { z } from "zod";
-import { createDb, schema } from "@indisoftpro/db";
+import { createDb, schema } from "@coridawn/db";
 import { eq, sql } from "drizzle-orm";
-import { auth } from "@indisoftpro/auth";
-import { assertEntitlement } from "@indisoftpro/auth/entitlement";
+import { auth } from "@coridawn/auth";
+import { assertEntitlement } from "@coridawn/auth/entitlement";
 
 const _onboardingSchema = z.object({
   legalName: z.string().min(1, "Legal name is required"),

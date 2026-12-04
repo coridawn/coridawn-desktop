@@ -1,56 +1,56 @@
 "use client";
 
 import * as React from "react";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Frame,
   FrameDescription,
   FrameHeader,
   FramePanel,
   FrameTitle,
-} from "@indisoftpro/ui/components/ui/frame";
+} from "@coridawn/ui/components/ui/frame";
 import {
   Menu,
   MenuItem,
   MenuPopup,
   MenuSeparator,
   MenuTrigger,
-} from "@indisoftpro/ui/components/ui/menu";
+} from "@coridawn/ui/components/ui/menu";
 import {
   Popover,
   PopoverDescription,
   PopoverPopup,
   PopoverTitle,
   PopoverTrigger,
-} from "@indisoftpro/ui/components/ui/popover";
-import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
-import { Spinner } from "@indisoftpro/ui/components/ui/spinner";
+} from "@coridawn/ui/components/ui/popover";
+import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
+import { Spinner } from "@coridawn/ui/components/ui/spinner";
 import {
   Tabs,
   TabsList,
   TabsPanel,
   TabsTab,
-} from "@indisoftpro/ui/components/ui/tabs";
+} from "@coridawn/ui/components/ui/tabs";
 import {
   Tooltip,
   TooltipPopup,
   TooltipProvider,
   TooltipTrigger,
-} from "@indisoftpro/ui/components/ui/tooltip";
+} from "@coridawn/ui/components/ui/tooltip";
 import {
   ProgressRing,
   QuietAchievementToast,
   StreakFlame,
   WorkBadgeMedal,
   XpBar,
-} from "@indisoftpro/ui/components/ui/work-progress";
+} from "@coridawn/ui/components/ui/work-progress";
 import {
   ChevronDownIcon,
   DownloadIcon,
   PlusIcon,
   TrashIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import { ChartPaletteStudio } from "../chart-palette-studio";
 import { EmailPreviewStudio } from "../email-preview-studio";
 
@@ -72,7 +72,7 @@ export function WorkbenchBadgesSection() {
       <FrameHeader>
         <FrameTitle>Badges & Semantic Status Matrix</FrameTitle>
         <FrameDescription>
-          @indisoftpro/ui/components/reui/badge variants at default and sm
+          @coridawn/ui/components/reui/badge variants at default and sm
           sizes.
         </FrameDescription>
       </FrameHeader>

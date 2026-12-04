@@ -1,5 +1,5 @@
-import { STATIC_COLORS } from "@indisoftpro/config/theme/static-colors";
-import { getDefaultFromEmail } from "@indisoftpro/config/urls";
+import { STATIC_COLORS } from "@coridawn/config/theme/static-colors";
+import { getDefaultFromEmail } from "@coridawn/config/urls";
 import {
   isDemoCommunicationSinkTarget,
   recordDemoCommunication,

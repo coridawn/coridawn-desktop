@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { sql } from "drizzle-orm";
-import { createSql, withUserTx } from "@indisoftpro/db";
+import { createSql, withUserTx } from "@coridawn/db";
 
 const completeSchema = z.object({
   companyName: z.string().max(200).optional(),

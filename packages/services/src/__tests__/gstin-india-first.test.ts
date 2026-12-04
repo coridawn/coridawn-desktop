@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createSql, ensureCompanyMasters, withTenantTx } from "@indisoftpro/db";
-import { createAndPostVoucher, parseXml } from "@indisoftpro/kernel";
-import type { IsoDate, ReportScope } from "@indisoftpro/contracts";
+import { createSql, ensureCompanyMasters, withTenantTx } from "@coridawn/db";
+import { createAndPostVoucher, parseXml } from "@coridawn/kernel";
+import type { IsoDate, ReportScope } from "@coridawn/contracts";
 import {
   authorize,
   bulkVerifyPartyGstins,
@@ -306,7 +306,7 @@ describe("Step 5: GSTIN Lookup, MSME 43B(h), GSTR-2B, Tally XML, CA Role & Hindi
     expect(xml).toContain("<VOUCHER ");
     expect(xml).toContain("PUR/26-27/101");
 
-    // Verify exported XML parses cleanly through @indisoftpro/kernel XML parser
+    // Verify exported XML parses cleanly through @coridawn/kernel XML parser
     const dom = parseXml(xml);
     expect(dom.name).toBe("ENVELOPE");
 

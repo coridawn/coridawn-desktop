@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { createSql } from "@indisoftpro/db";
+import { createSql } from "@coridawn/db";
 import {
   HSN_DIRECTORY,
   findHsnEntry,
@@ -7,8 +7,8 @@ import {
   type HsnContextHints,
   type HsnDirectoryEntry,
   type ReportScope,
-} from "@indisoftpro/contracts";
-import { AiProviderRouter } from "@indisoftpro/ai";
+} from "@coridawn/contracts";
+import { AiProviderRouter } from "@coridawn/ai";
 
 export { HSN_DIRECTORY, type HsnContextHints, type HsnDirectoryEntry };
 

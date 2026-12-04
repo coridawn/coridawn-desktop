@@ -1,14 +1,14 @@
 import Decimal from "decimal.js";
 import QRCode from "qrcode";
 import { and, eq, sql } from "drizzle-orm";
-import { createSql, schema, withTenantTx } from "@indisoftpro/db";
+import { createSql, schema, withTenantTx } from "@coridawn/db";
 import {
   buildVoucherDocumentViewModel,
   renderVoucherPdfBuffer,
   type VoucherDocumentViewModel,
-} from "@indisoftpro/services/transactions/document-viewmodel";
+} from "@coridawn/services/transactions/document-viewmodel";
 
-import type { CustomVoucherPayload } from "@indisoftpro/services/custom-document-types";
+import type { CustomVoucherPayload } from "@coridawn/services/custom-document-types";
 
 const dbSql = createSql();
 

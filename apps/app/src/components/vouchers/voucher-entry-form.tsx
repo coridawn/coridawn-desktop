@@ -9,23 +9,23 @@ import {
   type VoucherLineInput,
   type VoucherStockLineInput,
   type VoucherPreviewResult,
-} from "@indisoftpro/kernel";
+} from "@coridawn/kernel";
 import {
   VOUCHER_TYPES,
   fromSingleEntry,
   type BillAllocationInput,
-} from "@indisoftpro/kernel/client";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
+} from "@coridawn/kernel/client";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { DateField } from "@coridawn/ui/components/patterns/date-field";
 import {
   Select,
   SelectTrigger,
   SelectValue,
   SelectPopup,
   SelectItem,
-} from "@indisoftpro/ui/components/ui/select";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+} from "@coridawn/ui/components/ui/select";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   Table,
   TableBody,
@@ -34,14 +34,14 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@indisoftpro/ui/components/ui/table";
+} from "@coridawn/ui/components/ui/table";
 import {
   CheckIcon,
   PlusIcon,
   XIcon,
   ClockIcon,
   AlertTriangleIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import { BillAllocationModal } from "./bill-allocation-modal";
 import { InventoryLinesTable } from "./inventory-lines-table";
 import { VoucherPreviewModal } from "./voucher-preview-modal";

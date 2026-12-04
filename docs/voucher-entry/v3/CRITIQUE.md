@@ -46,7 +46,7 @@ This document records the 3-round visual QA critique and empirical design verifi
 
 ### Architectural Fixes & Implementation
 
-- **Date Selector Component (`DateSelector.tsx`):** Extended `@indisoftpro/ui` date selector to guarantee minimum 130px inline width, DD/MM/YYYY formatting, calendar icon adornment, and clean popover trigger.
+- **Date Selector Component (`DateSelector.tsx`):** Extended `@coridawn/ui` date selector to guarantee minimum 130px inline width, DD/MM/YYYY formatting, calendar icon adornment, and clean popover trigger.
 - **Progressive Disclosure Chips:** Replaced permanent inputs for secondary metadata with lightweight interactive chips:
   - `+ PO Number`
   - `+ Transport / e-Way details`

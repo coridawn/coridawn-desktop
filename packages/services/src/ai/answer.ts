@@ -1,5 +1,5 @@
 import Decimal from "decimal.js";
-import type { ReportScope } from "@indisoftpro/contracts";
+import type { ReportScope } from "@coridawn/contracts";
 import {
   AiProviderRouter,
   formatToolLabel,
@@ -15,7 +15,7 @@ import {
   type Source,
   type ToolName,
   type ToolPlan,
-} from "@indisoftpro/ai";
+} from "@coridawn/ai";
 import { createAiExecutor, emptyResult, type AiToolResult } from "./executor";
 import { listUserCompanies, type AiCompany } from "./companies";
 import { detectProposedNote } from "./learning";

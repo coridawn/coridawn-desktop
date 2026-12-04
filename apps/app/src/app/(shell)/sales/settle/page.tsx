@@ -1,10 +1,10 @@
-import { accountsUrl } from "@indisoftpro/config/urls";
+import { accountsUrl } from "@coridawn/config/urls";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { systemClock } from "@indisoftpro/contracts";
-import { resolvePeriod } from "@indisoftpro/services";
-import { createPartyService } from "@indisoftpro/services/parties";
-import { RepeatIcon } from "@indisoftpro/ui/components/ui/icons";
+import { systemClock } from "@coridawn/contracts";
+import { resolvePeriod } from "@coridawn/services";
+import { createPartyService } from "@coridawn/services/parties";
+import { RepeatIcon } from "@coridawn/ui/components/ui/icons";
 import { SettlementWorkspace } from "@/components/billwise/settlement-workspace";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { reportScope, resolveTenant } from "@/lib/tenant-context";

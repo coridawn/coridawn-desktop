@@ -9,8 +9,8 @@ import type {
   WorkBadgeKey,
   WorkScorePayloadDto,
   WorkScorePrefDto,
-} from "@indisoftpro/contracts";
-import { createSql, schema, withTenantTx } from "@indisoftpro/db";
+} from "@coridawn/contracts";
+import { createSql, schema, withTenantTx } from "@coridawn/db";
 import { addIstDays, diffIstDays, toIstDate } from "../work-hub/ist-date";
 import {
   HEALTH_SCORE_CONFIG_V1,
@@ -107,7 +107,7 @@ export async function getCompanyBusinessScore(
           opportunities:
             cached.opportunities as unknown as HealthScoreSnapshotDto["opportunities"],
           explainer:
-            "An operational health indicator computed from your records in Indisoftpro. It is not a credit score, tax opinion, or audit.",
+            "An operational health indicator computed from your records in Coridawn. It is not a credit score, tax opinion, or audit.",
           inputsHash: "cached",
           computedAt: cached.computedAt.toISOString(),
         };

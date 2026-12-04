@@ -1,6 +1,6 @@
 "use server";
 
-import type { IsoDate, StockLevel } from "@indisoftpro/contracts";
+import type { IsoDate, StockLevel } from "@coridawn/contracts";
 import {
   createStockValuation,
   postStockCount,
@@ -12,12 +12,12 @@ import {
   type StockItemRow,
   type StockReconcile,
   type StockValueRow,
-} from "@indisoftpro/services/stock";
-import { createStockMasters } from "@indisoftpro/services/stock";
+} from "@coridawn/services/stock";
+import { createStockMasters } from "@coridawn/services/stock";
 import {
   listGrns,
   listPurchaseOrders,
-} from "@indisoftpro/services/procurement";
+} from "@coridawn/services/procurement";
 import {
   attempt,
   readGate,

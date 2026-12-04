@@ -2,22 +2,22 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { getMessages, isLocale } from "@indisoftpro/i18n";
+import { getMessages, isLocale } from "@coridawn/i18n";
 import type {
   HealthScoreBand,
   HealthScorePillarKey,
   WorkScorePayloadDto,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 import { useCompanyHref } from "@/lib/company-urls";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   ProgressRing,
   StreakFlame,
   WorkBadgeMedal,
   XpBar,
-} from "@indisoftpro/ui/components/ui/work-progress";
-import { RefreshCwIcon } from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/work-progress";
+import { RefreshCwIcon } from "@coridawn/ui/components/ui/icons";
 
 const BAND_BADGE: Record<
   HealthScoreBand,

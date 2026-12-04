@@ -125,12 +125,12 @@ Vercel domain configuration lookup (`get_domain_config`) already attached all th
 
 ---
 
-## Step 9: Reconcile Dirty WIP in `d:\indisoftpro`
+## Step 9: Reconcile Dirty WIP in `d:\coridawn`
 
-`d:\indisoftpro` was left 100% untouched. Notice `apps/app/src/app/choose/choose-client.tsx` is modified in `d:\indisoftpro` AND also exists on `chore/release-prep` (expect a merge conflict there):
+`d:\coridawn` was left 100% untouched. Notice `apps/app/src/app/choose/choose-client.tsx` is modified in `d:\coridawn` AND also exists on `chore/release-prep` (expect a merge conflict there):
 
 ```powershell
-Set-Location d:\indisoftpro
+Set-Location d:\coridawn
 git checkout -b wip/pre-org-sync
 git add -A
 git commit -m "wip: snapshot local workspace changes before syncing coridawn-desktop"

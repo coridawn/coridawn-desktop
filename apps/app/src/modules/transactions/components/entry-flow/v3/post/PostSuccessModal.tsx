@@ -9,8 +9,8 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
-} from "@indisoftpro/ui/components/ui/dialog";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/ui/dialog";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   CheckCircle2Icon,
   CopyIcon,
@@ -22,12 +22,12 @@ import {
   MailIcon,
   CreditCardIcon,
   FileTextIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { VOUCHER_TYPE_LABELS, formatEnumLabel } from "@indisoftpro/contracts";
+} from "@coridawn/ui/components/ui/icons";
+import { VOUCHER_TYPE_LABELS, formatEnumLabel } from "@coridawn/contracts";
 import {
   getWhatsAppShareUrl,
   formatWhatsAppReminderText,
-} from "@indisoftpro/services/reminders/format";
+} from "@coridawn/services/reminders/format";
 
 export interface PostSuccessModalProps {
   open: boolean;

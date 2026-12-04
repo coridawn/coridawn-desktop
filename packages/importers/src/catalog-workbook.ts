@@ -7,7 +7,7 @@ import {
   type ItemUnitRole,
   type WorkbookOpeningAllocationRow,
   type WorkbookUnitConversionRow,
-} from "@indisoftpro/services/stock";
+} from "@coridawn/services/stock";
 import { sanitizeImportedCell } from "./index";
 
 export const CATALOG_WORKBOOK_VERSION = "3.1";
@@ -270,7 +270,7 @@ export function buildCatalogReadmeLines(
     ["How Hierarchy Works (' > ')", "Use 'Parent > Child > Leaf' paths on Items (e.g. Electricals > Switchgear > MCB) or add new rows below existing rows on Stock Groups / Stock Categories (parents before children)."],
     ["How Alternate Units Work", "Explicit formula: 1 Alternate Unit = Factor × Base Unit (factor > 0, up to 6 decimals, e.g. 1 Box = 12 Nos -> enter Factor = 12). Set 'Used for' (Sales & Purchase, Purchase only, Sales only, Packaging) and Default Purchase/Sales Units accordingly."],
     ["How Opening Stock & Branches Work", "Rule A: Leave Items Opening quantity blank/0 and split by Godown/Batch on 'Opening Stock' (auto-summed). Rule B: Single opening on Items. Rule C: Both populated must match within 0.01 Base Units. Branches are derived automatically from each Godown."],
-    ["Google Sheets Note", "Auto-growing dynamic Lists named ranges and Excel COUNTIF conditional formatting degrade in Google Sheets; upload via Indisoftpro's Import Review Grid for full duplicate checks and inline fixing."],
+    ["Google Sheets Note", "Auto-growing dynamic Lists named ranges and Excel COUNTIF conditional formatting degrade in Google Sheets; upload via Coridawn's Import Review Grid for full duplicate checks and inline fixing."],
   ];
 }
 
@@ -313,11 +313,11 @@ export async function generateCatalogWorkbookXlsx(
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-|-$/g, "") || "company";
   const filename = populated
-    ? `indisoftpro-${slugName}-catalog-${mode}.xlsx`
-    : `indisoftpro-catalog-${mode}-template.xlsx`;
+    ? `coridawn-${slugName}-catalog-${mode}.xlsx`
+    : `coridawn-catalog-${mode}-template.xlsx`;
 
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "Indisoftpro";
+  workbook.creator = "Coridawn";
   workbook.created = new Date();
 
   const headers =
@@ -381,7 +381,7 @@ export async function generateCatalogWorkbookXlsx(
   readmeWs.getColumn(1).width = 34;
   readmeWs.getColumn(2).width = 96;
   const rTitle = readmeWs.addRow([
-    `Indisoftpro Dynamic Stock Catalog Workbook (${mode.toUpperCase()} Mode)`,
+    `Coridawn Dynamic Stock Catalog Workbook (${mode.toUpperCase()} Mode)`,
     `Workspace: ${ctx.companyName}`,
   ]);
   rTitle.font = { bold: true, size: 13, color: { argb: "FFFFFFFF" } };
@@ -1253,7 +1253,7 @@ export async function verifyAndParseCatalogWorkbook(
   const metaWs = workbook.getWorksheet("_meta");
   if (!metaWs) {
     throw new CatalogTemplateValidationError(
-      "Workbook is missing required Indisoftpro _meta signature sheet. Download a fresh catalog template first.",
+      "Workbook is missing required Coridawn _meta signature sheet. Download a fresh catalog template first.",
     );
   }
 
@@ -1266,7 +1266,7 @@ export async function verifyAndParseCatalogWorkbook(
 
   if (meta.get("signature") !== CATALOG_META_SIGNATURE) {
     throw new CatalogTemplateValidationError(
-      "Foreign or tampered workbook signature in _meta. Download an official Indisoftpro catalog template.",
+      "Foreign or tampered workbook signature in _meta. Download an official Coridawn catalog template.",
     );
   }
 

@@ -6,24 +6,24 @@
  */
 
 import React, { useState, useRef, useEffect } from "react";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
 import {
   Select,
   SelectTrigger,
   SelectValue,
   SelectContent,
   SelectItem,
-} from "@indisoftpro/ui/components/ui/select";
+} from "@coridawn/ui/components/ui/select";
 import {
   Popover,
   PopoverTrigger,
   PopoverContent,
-} from "@indisoftpro/ui/components/ui/popover";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
-import { Calendar } from "@indisoftpro/ui/components/ui/calendar";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/popover";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Textarea } from "@coridawn/ui/components/ui/textarea";
+import { Calendar } from "@coridawn/ui/components/ui/calendar";
+import { cn } from "@coridawn/ui/lib/utils";
 import {
   XIcon,
   PlusIcon,
@@ -31,7 +31,7 @@ import {
   PaperclipIcon,
   StarIcon,
   TrendingUpIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import type {
   CellRendererProps,
   CellEditorProps,

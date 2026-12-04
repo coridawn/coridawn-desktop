@@ -1,4 +1,4 @@
-module github.com/indisoftpro/tally-bridge
+module github.com/coridawn/tally-bridge
 
 go 1.21
 

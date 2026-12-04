@@ -6,7 +6,7 @@ import {
   validateDbTarget,
   withTenantTx,
   withUserTx,
-} from "@indisoftpro/db";
+} from "@coridawn/db";
 import { runImport, stageTallyXml } from "../migration/commit";
 
 const url = process.env.DATABASE_URL;

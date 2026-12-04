@@ -1,5 +1,5 @@
 /**
- * Indisoftpro design tokens — single source of truth for the design system.
+ * Coridawn design tokens — single source of truth for the design system.
  * These are exposed as CSS custom properties via Tailwind v4 @theme in globals.css.
  * Import tokens from here for TypeScript access; use Tailwind utilities in components.
  */
@@ -215,7 +215,7 @@ export const tokens = {
 
 export type Tokens = typeof tokens;
 
-/** Indisoftpro semantic tokens namespace (admin surfaces, control geometry, elevation). */
+/** Coridawn semantic tokens namespace (admin surfaces, control geometry, elevation). */
 export const ispTokens = {
   surface: {
     bg: "var(--isp-bg)",

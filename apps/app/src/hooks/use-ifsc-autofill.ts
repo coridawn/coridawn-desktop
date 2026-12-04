@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { PublicIfscResult } from "@indisoftpro/services/gst";
+import type { PublicIfscResult } from "@coridawn/services/gst";
 
 export const IFSC_FORMAT_REGEX = /^[A-Z]{4}0[A-Z0-9]{6}$/;
 

@@ -1,4 +1,4 @@
-# Indisoftpro Visual Architecture: The 3-Layer System (V3)
+# Coridawn Visual Architecture: The 3-Layer System (V3)
 
 Adhering to the **September 2026 Shopify Admin redesign** (`docs/reference/`).
 

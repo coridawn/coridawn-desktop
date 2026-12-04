@@ -5,9 +5,9 @@ import { useRender } from "@base-ui/react/use-render";
 import {
   ChevronRightIcon,
   MoreHorizontalIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import type * as React from "react";
-import { cn } from "@indisoftpro/ui/lib/utils";
+import { cn } from "@coridawn/ui/lib/utils";
 
 export function Breadcrumb({
   ...props

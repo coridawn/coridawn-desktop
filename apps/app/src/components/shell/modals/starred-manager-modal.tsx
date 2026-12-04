@@ -18,7 +18,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Dialog,
   DialogDescription,
@@ -26,8 +26,8 @@ import {
   DialogHeader,
   DialogPopup,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
-import { Input } from "@indisoftpro/ui/components/ui/input";
+} from "@coridawn/ui/components/ui/dialog";
+import { Input } from "@coridawn/ui/components/ui/input";
 import {
   ArrowDownIcon,
   ArrowUpIcon,
@@ -37,8 +37,8 @@ import {
   StarFilledIcon,
   TrashIcon,
   XIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
 import type { ResolvedFavorite } from "@/lib/nav-favorites";
 import { getNavIcon } from "../nav-icons";
 import { useFavorites } from "../favorites-context";

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { authorize } from "@indisoftpro/services/security";
-import { revokeBridgeDevice } from "@indisoftpro/services/bridge";
+import { authorize } from "@coridawn/services/security";
+import { revokeBridgeDevice } from "@coridawn/services/bridge";
 import { isTrustedAppOrigin } from "@/lib/request-security";
 import { resolveTenant } from "@/lib/tenant-context";
 import { bridgeDisabledResponse, isBridgeV2Enabled } from "../../_shared";

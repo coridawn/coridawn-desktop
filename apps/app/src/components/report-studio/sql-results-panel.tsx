@@ -18,31 +18,31 @@ import {
 import {
   suggestVisualization,
   type ResultVizType,
-} from "@indisoftpro/services/reports/sql-engine";
-import type { StudioQueryResult } from "@indisoftpro/services/reports/studio-types";
-import { sanitizeCsvCell } from "@indisoftpro/ui/components/data-grid";
-import type { DataGridFeatures } from "@indisoftpro/ui/components/reui/data-grid/data-grid";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+} from "@coridawn/services/reports/sql-engine";
+import type { StudioQueryResult } from "@coridawn/services/reports/studio-types";
+import { sanitizeCsvCell } from "@coridawn/ui/components/data-grid";
+import type { DataGridFeatures } from "@coridawn/ui/components/reui/data-grid/data-grid";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   Alert,
   AlertAction,
   AlertDescription,
   AlertTitle,
-} from "@indisoftpro/ui/components/ui/alert";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/ui/alert";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
-} from "@indisoftpro/ui/components/ui/card";
+} from "@coridawn/ui/components/ui/card";
 import {
   type ChartConfig,
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
-} from "@indisoftpro/ui/components/ui/chart";
-import { DateText } from "@indisoftpro/ui/components/ui/date-text";
+} from "@coridawn/ui/components/ui/chart";
+import { DateText } from "@coridawn/ui/components/ui/date-text";
 import {
   Empty,
   EmptyContent,
@@ -50,32 +50,32 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "@indisoftpro/ui/components/ui/empty";
+} from "@coridawn/ui/components/ui/empty";
 import {
   Frame,
   FrameDescription,
   FrameHeader,
   FramePanel,
   FrameTitle,
-} from "@indisoftpro/ui/components/ui/frame";
+} from "@coridawn/ui/components/ui/frame";
 import {
   BarChart3Icon,
   DownloadIcon,
   RefreshCwIcon,
   TableIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Label } from "@indisoftpro/ui/components/ui/label";
-import { Money } from "@indisoftpro/ui/components/ui/money";
+} from "@coridawn/ui/components/ui/icons";
+import { Label } from "@coridawn/ui/components/ui/label";
+import { Money } from "@coridawn/ui/components/ui/money";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/select";
+import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
+import { Switch } from "@coridawn/ui/components/ui/switch";
+import { cn } from "@coridawn/ui/lib/utils";
 import { RecordDataGrid } from "@/components/patterns/record-data-grid";
 
 const MONEY_COL_HINT =

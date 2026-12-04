@@ -7,19 +7,19 @@ import {
   normalizeControlSize,
   normalizeControlVariant,
   type CanonicalControlSize,
-} from "@indisoftpro/ui/lib/control-styles";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/lib/control-styles";
+import { cn } from "@coridawn/ui/lib/utils";
 import {
   Input,
   inputControlVariants,
   type InputProps,
   type InputSize,
   type InputVariant,
-} from "@indisoftpro/ui/components/ui/input";
+} from "@coridawn/ui/components/ui/input";
 import {
   Textarea,
   type TextareaProps,
-} from "@indisoftpro/ui/components/ui/textarea";
+} from "@coridawn/ui/components/ui/textarea";
 
 const InputGroupContext = React.createContext<{ size: CanonicalControlSize }>({
   size: "md",

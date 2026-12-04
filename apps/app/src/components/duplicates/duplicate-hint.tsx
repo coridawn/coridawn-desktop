@@ -2,20 +2,20 @@
 
 import * as React from "react";
 import Link from "next/link";
-import type { DuplicateMatch } from "@indisoftpro/services/duplicates";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import type { DuplicateMatch } from "@coridawn/services/duplicates";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   Alert,
   AlertDescription,
   AlertTitle,
-} from "@indisoftpro/ui/components/ui/alert";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
+} from "@coridawn/ui/components/ui/alert";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
 import {
   ExternalLinkIcon,
   LoaderIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
 import type { DuplicateCheckState } from "./use-duplicate-check";
 
 export interface DuplicateHintProps {

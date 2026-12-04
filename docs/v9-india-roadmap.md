@@ -1,11 +1,11 @@
-# Indisoftpro v9 — India-First Roadmap & Shipped Capabilities
+# Coridawn v9 — India-First Roadmap & Shipped Capabilities
 
 Last updated: 2026-11-18
 
 ## Shipped End-to-End in v9
 
 1. **GSTIN Auto-Fetch, Cache, Diff & Bulk Verify**
-   - `INDI_GSTIN_PROVIDER` (`auto | mock | sandbox | manual`), Mod-36 checksum (`@indisoftpro/tax`), PAN + CBIC state extraction, entity classification, 24h tenant-isolated `gstin_lookup_cache`, side-by-side Company/Party diff apply, and bulk party GSTIN hygiene audit.
+   - `INDI_GSTIN_PROVIDER` (`auto | mock | sandbox | manual`), Mod-36 checksum (`@coridawn/tax`), PAN + CBIC state extraction, entity classification, 24h tenant-isolated `gstin_lookup_cache`, side-by-side Company/Party diff apply, and bulk party GSTIN hygiene audit.
 2. **Statutory Schedules (Income-tax Act 2025 Sec. 393/394 + CBIC GST)**
    - Pre-seeded FY TDS/TCS sections, automatic missing-PAN 20% / 5% override, service vouchers (SAC + milestone/recurring billing), RCM (`osup_rev` & `ISRC`), composite & standalone ancillary charges, and ICAI AS 2 landed-cost capitalization.
 3. **MSME 45-Day Sec. 43B(h) Tracker (`/gst/compliance`)**
@@ -17,9 +17,9 @@ Last updated: 2026-11-18
 6. **External CA Read-Only Role (`ca_auditor` / `viewer`)**
    - Zero write mutations across vouchers/masters while preserving full access to financial statements, GST returns, GSTR-2B reconciliation, and immutable audit trail.
 7. **WhatsApp Sharing, UPI Payment Links & Bilingual UI (`English` / `हिन्दी` + Hinglish Indi)**
-   - Real DB-persisted company/workspace preferences for Hindi UI labels (`@indisoftpro/i18n`) and Hinglish/Hindi Indi AI co-pilot mode, WhatsApp invoice link builder (`wa.me` + Meta Cloud webhook signature verifier), and UPI QR payment support.
+   - Real DB-persisted company/workspace preferences for Hindi UI labels (`@coridawn/i18n`) and Hinglish/Hindi Indi AI co-pilot mode, WhatsApp invoice link builder (`wa.me` + Meta Cloud webhook signature verifier), and UPI QR payment support.
 8. **Full TallyPrime XML Export (Masters + Vouchers)**
-   - Exports valid `<ENVELOPE>` XML containing `<GROUP>`, `<LEDGER>`, and balanced `<VOUCHER>` `<ALLLEDGERENTRIES.LIST>` verifiable through our own `@indisoftpro/kernel` XML parser.
+   - Exports valid `<ENVELOPE>` XML containing `<GROUP>`, `<LEDGER>`, and balanced `<VOUCHER>` `<ALLLEDGERENTRIES.LIST>` verifiable through our own `@coridawn/kernel` XML parser.
 
 ## Intentionally Gated Behind Provider Credentials (Never Mocked as Live)
 

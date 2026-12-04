@@ -1,11 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { Period, ReportScope } from "@indisoftpro/contracts";
+import type { Period, ReportScope } from "@coridawn/contracts";
 import {
   createSql,
   schema,
   seedCompanyMasters,
   withTenantTx,
-} from "@indisoftpro/db";
+} from "@coridawn/db";
 import {
   actOnSalesOrderApproval,
   cancelSalesOrder,

@@ -148,7 +148,7 @@ The fixture company is synthetic; the live run above is the parity evidence for 
 
 Company `Nav Bharat Trading Corporation (Demo)` on TallyPrime 5.x, exported through `cmd/dump` and replayed through
 `stageTallyXml` + `runImport` against the test database as the `app` role (FORCE RLS active).
-Command: `$env:TALLY_DUMP_DIR="D:\tally-dump\v3"; pnpm --filter @indisoftpro/kernel test migration-dump-replay`.
+Command: `$env:TALLY_DUMP_DIR="D:\tally-dump\v3"; pnpm --filter @coridawn/kernel test migration-dump-replay`.
 Dump: `go run ./cmd/dump -company "Nav Bharat Trading Corporation (Demo)" -out D:\tally-dump\v3 -from 2026-04-01 -to 2026-10-28`.
 
 | Entity         | Received | Committed | Quarantined |

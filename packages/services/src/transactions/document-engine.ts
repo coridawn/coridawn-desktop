@@ -3,7 +3,7 @@ import type {
   GstRegistrationType,
   GstSupplyType,
   ItemTaxSlabInput,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 import { resolveRateSlabForUnitPrice } from "../stock/hierarchy";
 
 // Configure Decimal.js precision and half-up rounding

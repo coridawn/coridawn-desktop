@@ -1,7 +1,7 @@
-import { accountsUrl } from "@indisoftpro/config/urls";
+import { accountsUrl } from "@coridawn/config/urls";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { getEntitlements } from "@indisoftpro/services";
+import { getEntitlements } from "@coridawn/services";
 import { AppFrame } from "@/components/shell/app-frame";
 import { loadInitialNavFavoritesBundle } from "@/lib/nav-favorites";
 import { isBillingEnabled } from "@/lib/billing-flag";

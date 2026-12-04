@@ -1,12 +1,12 @@
-import { accountsUrl } from "@indisoftpro/config/urls";
+import { accountsUrl } from "@coridawn/config/urls";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { systemClock } from "@indisoftpro/contracts";
+import { systemClock } from "@coridawn/contracts";
 import {
   checkCustomDocumentTypesEntitlement,
   resolvePeriod,
-} from "@indisoftpro/services";
-import { createTransactionService } from "@indisoftpro/services/transactions";
+} from "@coridawn/services";
+import { createTransactionService } from "@coridawn/services/transactions";
 import { reportScope, resolveTenant } from "@/lib/tenant-context";
 import { UpgradeGate } from "@/components/billing/upgrade-gate";
 import { CustomDocWizard } from "@/modules/custom-docs/custom-doc-wizard";

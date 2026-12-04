@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { suggestHsnMatches } from "@indisoftpro/contracts";
+import { suggestHsnMatches } from "@coridawn/contracts";
 
 export const missingMasterCandidateSchema = z.discriminatedUnion("kind", [
   z.object({

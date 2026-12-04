@@ -10,37 +10,37 @@ import {
   mergeDuplicateOpeningRows,
   summarizeOpeningStockRows,
   type OpeningBalanceFormRow,
-} from "@indisoftpro/contracts";
-import { getMessages, isLocale } from "@indisoftpro/i18n";
+} from "@coridawn/contracts";
+import { getMessages, isLocale } from "@coridawn/i18n";
 import {
   Alert,
   AlertAction,
   AlertDescription,
-} from "@indisoftpro/ui/components/ui/alert";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/ui/alert";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   FormCard,
   FormCardBody,
   FormCardHeader,
-} from "@indisoftpro/ui/components/ui/form-card";
+} from "@coridawn/ui/components/ui/form-card";
 import {
   InlineTable,
   type InlineTableColumn,
-} from "@indisoftpro/ui/components/ui/inline-table";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/ui/components/ui/inline-table";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Select,
   SelectItem,
   SelectPopup,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { CurrencyInput } from "@indisoftpro/ui/components/patterns/currency-input";
-import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
-import { NumericInput } from "@indisoftpro/ui/components/patterns/numeric-input";
-import { LockIcon } from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/select";
+import { CurrencyInput } from "@coridawn/ui/components/patterns/currency-input";
+import { DateField } from "@coridawn/ui/components/patterns/date-field";
+import { NumericInput } from "@coridawn/ui/components/patterns/numeric-input";
+import { LockIcon } from "@coridawn/ui/components/ui/icons";
 import { useItemEditor } from "../context/item-context";
 import { MasterPickerCombobox } from "./master-picker-combobox";
 

@@ -1,4 +1,4 @@
-# Indisoftpro v13: single master prompt for one GitHub Copilot agent
+# Coridawn v13: single master prompt for one GitHub Copilot agent
 
 Use this AFTER the Wave 0 audit has come back (docs/REALITY.md exists and the `integration` branch exists). Put `Indisoftpro_v13_12h_sprint_pack.md` at `docs/prompt-book/v13.md` and `ca-signoff.md` at `docs/ca-signoff.md` first. Paste only the block below into Copilot agent mode (VS Code), or into the Copilot CLI.
 
@@ -22,7 +22,7 @@ Use this AFTER the Wave 0 audit has come back (docs/REALITY.md exists and the `i
 
 ```text
 ROLE
-You are the single engineer finishing Indisoftpro's V1 sprint, alone, in this checkout. Work linearly, one phase at a time, one git branch per phase. Never push. UI copy is English only. Every token and tool call costs money, so be surgical: small reads, small edits, narrow tests.
+You are the single engineer finishing Coridawn's V1 sprint, alone, in this checkout. Work linearly, one phase at a time, one git branch per phase. Never push. UI copy is English only. Every token and tool call costs money, so be surgical: small reads, small edits, narrow tests.
 
 PRECONDITIONS (check in one step; if any is false, stop and tell me which)
 - docs/REALITY.md exists and a branch named `integration` exists.

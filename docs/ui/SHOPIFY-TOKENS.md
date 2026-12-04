@@ -27,7 +27,7 @@ Ten critical UI measurements cross-checked against reference screenshots (`docs/
 
 ### Surface & Background (100)
 
-| Token Name                                                      | Reference Value                                                                                | Indisoftpro Semantic Token Mapping    |
+| Token Name                                                      | Reference Value                                                                                | Coridawn Semantic Token Mapping    |
 | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------- |
 | `--p-color-app-bg`                                              | `#0a0a0a`                                                                                      | `--nav-bg` (L0 Canvas)                |
 | `--p-color-bg`                                                  | `#ffffff`                                                                                      | `--surface` / `--frame-bg` (L1 Frame) |
@@ -132,7 +132,7 @@ Ten critical UI measurements cross-checked against reference screenshots (`docs/
 
 ### Magic / AI (42)
 
-| Token Name                                              | Reference Value                                                                   | Indisoftpro Semantic Token Mapping |
+| Token Name                                              | Reference Value                                                                   | Coridawn Semantic Token Mapping |
 | ------------------------------------------------------- | --------------------------------------------------------------------------------- | ---------------------------------- |
 | `--p-color-bg-ai-accent`                                | `#7854f6`                                                                         | `--ai` / `--accent-purple`         |
 | `--p-color-bg-ai-accent-hover`                          | `#672ff4`                                                                         | `--ai` / `--accent-purple`         |
@@ -179,7 +179,7 @@ Ten critical UI measurements cross-checked against reference screenshots (`docs/
 
 ### Brand (27)
 
-| Token Name                                 | Reference Value | Indisoftpro Semantic Token Mapping |
+| Token Name                                 | Reference Value | Coridawn Semantic Token Mapping |
 | ------------------------------------------ | --------------- | ---------------------------------- |
 | `--p-color-bg-brand-accent`                | `#101010`       | —                                  |
 | `--p-color-bg-brand-accent-hover`          | `#0a0a0a`       | —                                  |
@@ -211,7 +211,7 @@ Ten critical UI measurements cross-checked against reference screenshots (`docs/
 
 ### Warning & Caution (56)
 
-| Token Name                                                  | Reference Value                                                                        | Indisoftpro Semantic Token Mapping |
+| Token Name                                                  | Reference Value                                                                        | Coridawn Semantic Token Mapping |
 | ----------------------------------------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------- |
 | `--p-color-bg-caution-accent`                               | `#ffdd34`                                                                              | `--warning`                        |
 | `--p-color-bg-caution-accent-hover`                         | `#ffd607`                                                                              | `--warning`                        |
@@ -272,7 +272,7 @@ Ten critical UI measurements cross-checked against reference screenshots (`docs/
 
 ### Critical / Danger (54)
 
-| Token Name                                                               | Reference Value                                                                                                                                                                                                                                 | Indisoftpro Semantic Token Mapping |
+| Token Name                                                               | Reference Value                                                                                                                                                                                                                                 | Coridawn Semantic Token Mapping |
 | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
 | `--s-token-color-bg-critical-accent-when-prefers-contrast`               | `var(--p-when-prefers-contrast) #981510`                                                                                                                                                                                                        | `--critical`                       |
 | `--p-color-bg-critical-accent`                                           | `var(--s-token-color-bg-critical-accent-when-prefers-contrast, rgba(216, 32, 25, 1))`                                                                                                                                                           | `--critical`                       |
@@ -331,7 +331,7 @@ Ten critical UI measurements cross-checked against reference screenshots (`docs/
 
 ### Info (29)
 
-| Token Name                                                  | Reference Value                                                                       | Indisoftpro Semantic Token Mapping |
+| Token Name                                                  | Reference Value                                                                       | Coridawn Semantic Token Mapping |
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------- |
 | `--p-color-bg-info-accent`                                  | `#5bc9eb`                                                                             | `--info`                           |
 | `--p-color-bg-info-accent-hover`                            | `#3dbce5`                                                                             | `--info`                           |
@@ -365,7 +365,7 @@ Ten critical UI measurements cross-checked against reference screenshots (`docs/
 
 ### Success (28)
 
-| Token Name                                                  | Reference Value                                                                       | Indisoftpro Semantic Token Mapping |
+| Token Name                                                  | Reference Value                                                                       | Coridawn Semantic Token Mapping |
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------- |
 | `--p-color-bg-success-accent`                               | `#8ae156`                                                                             | `--success`                        |
 | `--p-color-bg-success-accent-hover`                         | `#75d63b`                                                                             | `--success`                        |
@@ -398,7 +398,7 @@ Ten critical UI measurements cross-checked against reference screenshots (`docs/
 
 ### Icon (32)
 
-| Token Name                                               | Reference Value                                                                                                              | Indisoftpro Semantic Token Mapping |
+| Token Name                                               | Reference Value                                                                                                              | Coridawn Semantic Token Mapping |
 | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
 | `--p-color-icon-highlight-accent`                        | `#195ae8`                                                                                                                    | —                                  |
 | `--p-color-icon-highlight-accent-hover`                  | `#1650d0`                                                                                                                    | —                                  |
@@ -435,7 +435,7 @@ Ten critical UI measurements cross-checked against reference screenshots (`docs/
 
 ### Text (71)
 
-| Token Name                                                        | Reference Value                                                                                | Indisoftpro Semantic Token Mapping |
+| Token Name                                                        | Reference Value                                                                                | Coridawn Semantic Token Mapping |
 | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------- |
 | `--s-token-color-text-highlight-accent-when-prefers-contrast`     | `var(--p-when-prefers-contrast) #01246f`                                                       | —                                  |
 | `--p-color-text-highlight-accent`                                 | `var(--s-token-color-text-highlight-accent-when-prefers-contrast, rgba(22, 80, 208, 1))`       | —                                  |
@@ -511,7 +511,7 @@ Ten critical UI measurements cross-checked against reference screenshots (`docs/
 
 ### Border (25)
 
-| Token Name                                                  | Reference Value                                                                         | Indisoftpro Semantic Token Mapping |
+| Token Name                                                  | Reference Value                                                                         | Coridawn Semantic Token Mapping |
 | ----------------------------------------------------------- | --------------------------------------------------------------------------------------- | ---------------------------------- |
 | `--s-token-color-border-when-prefers-contrast`              | `var(--p-when-prefers-contrast) #606060`                                                | —                                  |
 | `--p-color-border`                                          | `var(--s-token-color-border-when-prefers-contrast, rgba(221, 221, 221, 1))`             | `--border` (L2 hairline)           |
@@ -541,7 +541,7 @@ Ten critical UI measurements cross-checked against reference screenshots (`docs/
 
 ### Interactive (17)
 
-| Token Name                                     | Reference Value                                                                                                                                      | Indisoftpro Semantic Token Mapping |
+| Token Name                                     | Reference Value                                                                                                                                      | Coridawn Semantic Token Mapping |
 | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
 | `--p-color-button-group-divider`               | `#0000001c`                                                                                                                                          | —                                  |
 | `--p-color-button-gradient-bg-fill`            | `radial-gradient(50% 50% at 50% 0%, #ffffff33 0%, #ffffff00 100%), radial-gradient(49.59% 37.11% at 50.41% 101.56%, #ffffff26 0%, #ffffff00 66.46%)` | —                                  |
@@ -563,7 +563,7 @@ Ten critical UI measurements cross-checked against reference screenshots (`docs/
 
 ### General Tokens (8)
 
-| Token Name                                    | Reference Value                                                    | Indisoftpro Semantic Token Mapping |
+| Token Name                                    | Reference Value                                                    | Coridawn Semantic Token Mapping |
 | --------------------------------------------- | ------------------------------------------------------------------ | ---------------------------------- |
 | `--p-color-page-header-divider`               | `#00000012`                                                        | —                                  |
 | `--p-color-scrollbar-thumb-hover`             | `#606060`                                                          | —                                  |
@@ -576,7 +576,7 @@ Ten critical UI measurements cross-checked against reference screenshots (`docs/
 
 ### Radius (30)
 
-| Token Name                                                                    | Reference Value                                                                                                                                     | Indisoftpro Semantic Token Mapping |
+| Token Name                                                                    | Reference Value                                                                                                                                     | Coridawn Semantic Token Mapping |
 | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
 | `--p-border-radius-tag`                                                       | `.375rem`                                                                                                                                           | —                                  |
 | `--p-border-radius-tag-inner`                                                 | `.25rem`                                                                                                                                            | —                                  |
@@ -611,7 +611,7 @@ Ten critical UI measurements cross-checked against reference screenshots (`docs/
 
 ### Shadow (72)
 
-| Token Name                                                             | Reference Value                                                                                                                                                                                                                                                                                                                                                                                                           | Indisoftpro Semantic Token Mapping |
+| Token Name                                                             | Reference Value                                                                                                                                                                                                                                                                                                                                                                                                           | Coridawn Semantic Token Mapping |
 | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
 | `--s-token-shadow-button-when-prefers-contrast`                        | `var(--p-when-prefers-contrast) inset 0rem 0rem 0rem .0625rem var(--p-color-border)`                                                                                                                                                                                                                                                                                                                                      | —                                  |
 | `--p-shadow-button`                                                    | `var(--s-token-shadow-button-when-prefers-contrast, none)`                                                                                                                                                                                                                                                                                                                                                                | —                                  |
@@ -688,7 +688,7 @@ Ten critical UI measurements cross-checked against reference screenshots (`docs/
 
 ### Spacing (10)
 
-| Token Name                                        | Reference Value      | Indisoftpro Semantic Token Mapping |
+| Token Name                                        | Reference Value      | Coridawn Semantic Token Mapping |
 | ------------------------------------------------- | -------------------- | ---------------------------------- |
 | `--p-space-button-group-gap`                      | `var(--p-space-200)` | —                                  |
 | `--p-space-card-gap`                              | `var(--p-space-400)` | —                                  |
@@ -703,7 +703,7 @@ Ten critical UI measurements cross-checked against reference screenshots (`docs/
 
 ### Typography (91)
 
-| Token Name                                                  | Reference Value                                                                                   | Indisoftpro Semantic Token Mapping |
+| Token Name                                                  | Reference Value                                                                                   | Coridawn Semantic Token Mapping |
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------- |
 | `--p-font-family-sans`                                      | `"ShopifyInter", "Noto Sans Arabic", "Noto Sans Hebrew", ui-sans-serif, system-ui, sans-serif`    | —                                  |
 | `--p-font-weight-regular`                                   | `400`                                                                                             | —                                  |

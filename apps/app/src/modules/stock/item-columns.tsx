@@ -4,26 +4,26 @@
 import Link from "next/link";
 import Decimal from "decimal.js";
 import type { ColumnDef } from "@tanstack/react-table";
-import type { StockItemRow } from "@indisoftpro/services/stock";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Money } from "@indisoftpro/ui/components/ui/money";
-import { Quantity } from "@indisoftpro/ui/components/ui/quantity";
-import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
-import { MoreHorizontalIcon } from "@indisoftpro/ui/components/ui/icons";
+import type { StockItemRow } from "@coridawn/services/stock";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Money } from "@coridawn/ui/components/ui/money";
+import { Quantity } from "@coridawn/ui/components/ui/quantity";
+import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
+import { MoreHorizontalIcon } from "@coridawn/ui/components/ui/icons";
 import {
   Menu,
   MenuTrigger,
   MenuPortal,
   MenuPopup,
   MenuItem,
-} from "@indisoftpro/ui/components/ui/menu";
-import type { DataGridFeatures } from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+} from "@coridawn/ui/components/ui/menu";
+import type { DataGridFeatures } from "@coridawn/ui/components/reui/data-grid/data-grid";
 import {
   DataGridTableRowSelect,
   DataGridTableRowSelectAll,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
-import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
+} from "@coridawn/ui/components/reui/data-grid/data-grid-table";
+import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
 import { isServiceItem, isLowStock, isOutOfStock } from "./item-predicates";
 
 export interface ItemColumnConfig {

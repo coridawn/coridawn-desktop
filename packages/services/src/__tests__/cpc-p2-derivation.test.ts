@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { Period, ReportScope } from "@indisoftpro/contracts";
-import { createSql, seedCompanyMasters, withTenantTx } from "@indisoftpro/db";
-import { reverseVoucher } from "@indisoftpro/kernel";
+import type { Period, ReportScope } from "@coridawn/contracts";
+import { createSql, seedCompanyMasters, withTenantTx } from "@coridawn/db";
+import { reverseVoucher } from "@coridawn/kernel";
 import {
   createAccountGroup,
   createLedger,

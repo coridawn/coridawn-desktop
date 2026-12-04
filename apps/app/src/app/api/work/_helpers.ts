@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
-import { createSql } from "@indisoftpro/db";
+import { createSql } from "@coridawn/db";
 import { reportScope, resolveTenant, type Tenant } from "@/lib/tenant-context";
 import {
   WorkHubConflictError,
   WorkHubNotFoundError,
   WorkHubPermissionError,
   WorkHubValidationError,
-} from "@indisoftpro/services/work-hub";
-import type { Period } from "@indisoftpro/contracts";
+} from "@coridawn/services/work-hub";
+import type { Period } from "@coridawn/contracts";
 
 const sharedSql = createSql();
 export function workHubDb() {

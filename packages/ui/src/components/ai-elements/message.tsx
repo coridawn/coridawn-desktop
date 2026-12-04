@@ -4,14 +4,14 @@ import type { ComponentProps, HTMLAttributes } from "react";
 import { memo } from "react";
 import type { UIMessage } from "ai";
 import { Streamdown } from "streamdown";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Tooltip,
   TooltipPopup,
   TooltipProvider,
   TooltipTrigger,
-} from "@indisoftpro/ui/components/ui/tooltip";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/tooltip";
+import { cn } from "@coridawn/ui/lib/utils";
 
 export type MessageProps = HTMLAttributes<HTMLDivElement> & {
   from: UIMessage["role"];

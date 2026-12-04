@@ -1,7 +1,7 @@
 "use client";
 
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { TriangleAlertIcon } from "@indisoftpro/ui/components/ui/icons";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { TriangleAlertIcon } from "@coridawn/ui/components/ui/icons";
 
 export default function NewVoucherError({
   error,

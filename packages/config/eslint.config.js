@@ -6,8 +6,8 @@ export default [
   {
     files: ["eslint/__tests__/**"],
     rules: {
-      "indisoftpro/no-raw-design-tokens": "off",
-      "indisoftpro/no-border-with-shadow": "off",
+      "coridawn/no-raw-design-tokens": "off",
+      "coridawn/no-border-with-shadow": "off",
     },
   },
 ];

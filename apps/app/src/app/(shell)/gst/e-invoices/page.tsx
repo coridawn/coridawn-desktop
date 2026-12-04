@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { systemClock } from "@indisoftpro/contracts";
-import { formatDate } from "@indisoftpro/i18n";
-import { ReceiptIcon } from "@indisoftpro/ui/components/ui/icons";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { DateField } from "@indisoftpro/ui/components/ui/date-field";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+import { systemClock } from "@coridawn/contracts";
+import { formatDate } from "@coridawn/i18n";
+import { ReceiptIcon } from "@coridawn/ui/components/ui/icons";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { DateField } from "@coridawn/ui/components/ui/date-field";
+import { Label } from "@coridawn/ui/components/ui/label";
 import { EmptyScene } from "@/components/patterns/empty-scene";
 import { TenantBlocked } from "@/components/patterns/tenant-blocked";
 import { SceneHeader } from "@/components/shell/scene-header";

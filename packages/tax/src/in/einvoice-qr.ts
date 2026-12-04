@@ -4,7 +4,7 @@ import {
   gstEinvoiceQrHeaderSchema,
   type GstEinvoiceQrData,
   type GstEinvoiceQrHeader,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 import type {
   DecodedTaxQrDocument,
   TaxQrDecodeResult,

@@ -5,15 +5,15 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
 import { useTable, type ColumnDef } from "@tanstack/react-table";
-import type { AccountGroupRow } from "@indisoftpro/services/accounts";
+import type { AccountGroupRow } from "@coridawn/services/accounts";
 import type {
   PartyProfile,
   PartyRow,
   ReminderDraft,
-} from "@indisoftpro/services/parties";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { DateText } from "@indisoftpro/ui/components/ui/date-text";
+} from "@coridawn/services/parties";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { DateText } from "@coridawn/ui/components/ui/date-text";
 import {
   Dialog,
   DialogDescription,
@@ -21,7 +21,7 @@ import {
   DialogHeader,
   DialogPopup,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
+} from "@coridawn/ui/components/ui/dialog";
 import {
   ArrowRightIcon,
   BuildingIcon,
@@ -34,25 +34,25 @@ import {
   PlusIcon,
   PrinterIcon,
   StoreIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
-import { Money } from "@indisoftpro/ui/components/ui/money";
+} from "@coridawn/ui/components/ui/icons";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
+import { Money } from "@coridawn/ui/components/ui/money";
 import {
   DataGrid,
   DataGridContainer,
   dataGridFeatures,
   type DataGridFeatures,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
-import { DataGridTable } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
-import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
+} from "@coridawn/ui/components/reui/data-grid/data-grid";
+import { DataGridTable } from "@coridawn/ui/components/reui/data-grid/data-grid-table";
+import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
 import {
   Select,
   SelectItem,
   SelectPopup,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
+} from "@coridawn/ui/components/ui/select";
 import {
   mergePartiesAction,
   saveReminderDraftAction,

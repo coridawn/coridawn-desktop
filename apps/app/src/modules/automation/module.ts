@@ -1,5 +1,5 @@
 import type { AppModule } from "../types";
-import { ClockIcon } from "@indisoftpro/ui/components/ui/icons";
+import { ClockIcon } from "@coridawn/ui/components/ui/icons";
 
 const automation: AppModule = {
   id: "automation",

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { getActiveSessionFromHeaders } from "@indisoftpro/auth";
-import { ACCOUNTS_URL } from "@indisoftpro/config/urls";
+import { getActiveSessionFromHeaders } from "@coridawn/auth";
+import { ACCOUNTS_URL } from "@coridawn/config/urls";
 
 export const dynamic = "force-dynamic";
 

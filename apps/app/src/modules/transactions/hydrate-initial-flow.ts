@@ -1,10 +1,10 @@
 import Decimal from "decimal.js";
-import type { FlowAccount } from "@indisoftpro/services/transactions";
+import type { FlowAccount } from "@coridawn/services/transactions";
 import {
   emptyLine,
   type EntryFlow,
   type FlowLine,
-} from "@indisoftpro/services/transactions/flows";
+} from "@coridawn/services/transactions/flows";
 import type {
   InventoryMasters,
   VoucherDetail,

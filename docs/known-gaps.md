@@ -1,4 +1,4 @@
-# Indisoftpro known gaps
+# Coridawn known gaps
 
 Approved skips only (AGENTS.md rule 3). A skip is allowed only if listed here with written approval.
 

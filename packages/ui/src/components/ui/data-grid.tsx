@@ -3,7 +3,7 @@
 "use client";
 
 /**
- * DataGrid - Indisoftpro-styled but spreadsheet-capable data table.
+ * DataGrid - Coridawn-styled but spreadsheet-capable data table.
  *
  * Built on TanStack Table v8 (headless) + TanStack Virtual. Every list, register
  * and report table in the product uses this one component.
@@ -44,7 +44,7 @@ import {
   type Cell,
   type Header,
 } from "@tanstack/react-table-v8";
-import { cn } from "@indisoftpro/ui/lib/utils";
+import { cn } from "@coridawn/ui/lib/utils";
 import {
   Table,
   TableHeader,
@@ -53,12 +53,12 @@ import {
   TableHead,
   TableCell,
   TableCaption,
-} from "@indisoftpro/ui/components/ui/table";
-import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
+} from "@coridawn/ui/components/ui/table";
+import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
 import {
   ChevronDownIcon,
   ChevronUpIcon,
@@ -87,7 +87,7 @@ import {
   RedoIcon,
   ExternalLinkIcon,
   TableIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import type {
   DataGridProps,
   DataGridColumnDef,

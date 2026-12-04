@@ -1,4 +1,4 @@
-import { auth } from "@indisoftpro/auth";
+import { auth } from "@coridawn/auth";
 
 export async function GET(request: Request) {
   return auth.handler(request);

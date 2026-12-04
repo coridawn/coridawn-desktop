@@ -6,7 +6,7 @@ import type {
   ItemTabId,
   ItemType,
   ItemVariantRow,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 import type {
   GodownRow,
   HsnSuggestion,
@@ -14,7 +14,7 @@ import type {
   StockGroupRow,
   StockItemRow,
   UnitRow,
-} from "@indisoftpro/services/stock";
+} from "@coridawn/services/stock";
 
 export interface ItemEditorBundle {
   items: StockItemRow[];

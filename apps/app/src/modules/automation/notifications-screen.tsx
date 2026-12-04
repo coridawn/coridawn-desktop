@@ -12,7 +12,7 @@ import {
   type NotificationFeedItem,
   type NotificationFilter,
   type NotificationPreferenceItem,
-} from "@indisoftpro/services/notifications/types";
+} from "@coridawn/services/notifications/types";
 import {
   archiveNotificationAction,
   getNotificationsFeedAction,
@@ -26,13 +26,13 @@ import {
   publishNotificationPayload,
   subscribeNotificationsStream,
 } from "@/lib/notifications-stream";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   Alert,
   AlertAction,
   AlertDescription,
-} from "@indisoftpro/ui/components/ui/alert";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/ui/alert";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -40,13 +40,13 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
+} from "@coridawn/ui/components/ui/dialog";
 import {
   Frame,
   FrameHeader,
   FramePanel,
   FrameTitle,
-} from "@indisoftpro/ui/components/ui/frame";
+} from "@coridawn/ui/components/ui/frame";
 import {
   BellIcon,
   CancelCircleIcon,
@@ -55,20 +55,20 @@ import {
   SlidersIcon,
   TickIcon,
   XIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/ui/components/ui/icons";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
-import { toastManager } from "@indisoftpro/ui/components/ui/toast";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/select";
+import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
+import { Switch } from "@coridawn/ui/components/ui/switch";
+import { toastManager } from "@coridawn/ui/components/ui/toast";
+import { cn } from "@coridawn/ui/lib/utils";
 
 function formatNoticeTimestamp(iso: string): string {
   const date = new Date(iso);

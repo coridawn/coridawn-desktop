@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { VALUATION_METHODS } from "@indisoftpro/contracts";
+import { VALUATION_METHODS } from "@coridawn/contracts";
 
 export const stockGroupFormSchema = z.object({
   name: z.string().trim().min(1, "Stock group name is required").max(120),

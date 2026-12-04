@@ -1,15 +1,15 @@
 "use client";
 
 import * as React from "react";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Kbd } from "@indisoftpro/ui/components/ui/kbd";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Kbd } from "@coridawn/ui/components/ui/kbd";
 import {
   Tooltip,
   TooltipPopup,
   TooltipTrigger,
-} from "@indisoftpro/ui/components/ui/tooltip";
-import { StarFilledIcon, StarIcon } from "@indisoftpro/ui/components/ui/icons";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/tooltip";
+import { StarFilledIcon, StarIcon } from "@coridawn/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
 import type { NavIconName } from "@/config/nav-manifest";
 import { useOptionalFavorites } from "./favorites-context";
 

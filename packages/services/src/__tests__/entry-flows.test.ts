@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
-import type { Period, ReportScope } from "@indisoftpro/contracts";
-import { createSql, seedCompanyMasters, withTenantTx } from "@indisoftpro/db";
+import type { Period, ReportScope } from "@coridawn/contracts";
+import { createSql, seedCompanyMasters, withTenantTx } from "@coridawn/db";
 import { ENTRY_FLOWS, type EntryFlow } from "../transactions/flows";
 import { createReportQueries } from "../report-queries";
 import {

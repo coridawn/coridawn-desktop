@@ -9,14 +9,14 @@ import {
   CardHeader,
   CardPanel,
   CardTitle,
-} from "@indisoftpro/ui/components/ui/card";
+} from "@coridawn/ui/components/ui/card";
 import {
   Collapsible,
   CollapsiblePanel,
   CollapsibleTrigger,
-} from "@indisoftpro/ui/components/ui/collapsible";
-import { ChevronDownIcon } from "@indisoftpro/ui/components/ui/icons";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/collapsible";
+import { ChevronDownIcon } from "@coridawn/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
 
 export interface FormCardProps {
   children: React.ReactNode;

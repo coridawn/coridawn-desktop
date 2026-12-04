@@ -1,4 +1,4 @@
-# Indisoftpro Report Studio — Shopify-Grade SQL Editor
+# Coridawn Report Studio — Shopify-Grade SQL Editor
 
 ## Architecture
 
@@ -29,6 +29,6 @@
 
 ## Verification
 
-- Unit & Integration Tests: `pnpm --filter @indisoftpro/services exec vitest run src/reports/__tests__/sql-editor-engine.test.ts src/reports/__tests__/sql-studio-server.test.ts src/reports/__tests__/report-studio.test.ts`
-- Lint & Typecheck: `pnpm turbo run lint typecheck --filter=@indisoftpro/ui --filter=@indisoftpro/services --filter=@indisoftpro/app`
+- Unit & Integration Tests: `pnpm --filter @coridawn/services exec vitest run src/reports/__tests__/sql-editor-engine.test.ts src/reports/__tests__/sql-studio-server.test.ts src/reports/__tests__/report-studio.test.ts`
+- Lint & Typecheck: `pnpm turbo run lint typecheck --filter=@coridawn/ui --filter=@coridawn/services --filter=@coridawn/app`
 - Production Build & E2E: `apps/app/e2e/rs-sql-editor.spec.ts` against `.next-qa` production build.

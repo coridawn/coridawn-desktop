@@ -1,10 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { cn } from "@indisoftpro/ui/lib/utils";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { PaperclipIcon, XIcon } from "@indisoftpro/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { PaperclipIcon, XIcon } from "@coridawn/ui/components/ui/icons";
 
 export interface FileUploadProps {
   accept?: string;

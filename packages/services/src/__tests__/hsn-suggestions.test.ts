@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { suggestHsnMatches } from "@indisoftpro/contracts";
+import { suggestHsnMatches } from "@coridawn/contracts";
 import {
   normalizeText,
   reRankCandidates,

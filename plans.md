@@ -1,4 +1,4 @@
-# Indisoftpro Plans & Pricing Architecture
+# Coridawn Plans & Pricing Architecture
 
 Transparent SMB-to-Mid-Market pricing tailored for Indian and global businesses.
 

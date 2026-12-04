@@ -6,18 +6,18 @@ import type {
   BridgeBatchItemView,
   QuickFixPatch,
   SuggestedFixOption,
-} from "@indisoftpro/services/bridge";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Frame, FramePanel } from "@indisoftpro/ui/components/ui/frame";
+} from "@coridawn/services/bridge";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Frame, FramePanel } from "@coridawn/ui/components/ui/frame";
 import {
   SparklesIcon,
   UndoIcon,
   ViewIcon,
   XIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Money } from "@indisoftpro/ui/components/ui/money";
+} from "@coridawn/ui/components/ui/icons";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Money } from "@coridawn/ui/components/ui/money";
 
 const INLINE_FIX_PROMPTS: Record<string, string> = {
   MISSING_PARENT_GROUP: "Enter active account group (e.g. Sundry Debtors)",

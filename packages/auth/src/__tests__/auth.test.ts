@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { and, eq } from "drizzle-orm";
-import { schema } from "@indisoftpro/db";
-import { createDb } from "@indisoftpro/db";
+import { schema } from "@coridawn/db";
+import { createDb } from "@coridawn/db";
 import { auth } from "../auth";
 
 const db = createDb();

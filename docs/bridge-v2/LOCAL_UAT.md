@@ -35,8 +35,8 @@ $env:NEXT_PUBLIC_APP_URL = "http://localhost:3000"
 $env:NEXT_PUBLIC_ACCOUNTS_URL = "http://localhost:3001"
 $env:BRIDGE_V2_ENABLED = "true"
 $env:BRIDGE_WRITEBACK_ENABLED = "false"
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd D:\coridawn\coridawn-desktop; `$env:DATABASE_URL='$($s.databaseUrl)'; `$env:QA_MODE='1'; `$env:QA_PORT='$($s.port)'; `$env:QA_SESSION_SECRET='$($s.sessionSecret)'; `$env:BETTER_AUTH_SECRET='$($s.betterAuthSecret)'; `$env:APP_URL='http://localhost:3000'; `$env:ACCOUNTS_URL='http://localhost:3001'; `$env:NEXT_PUBLIC_APP_URL='http://localhost:3000'; `$env:NEXT_PUBLIC_ACCOUNTS_URL='http://localhost:3001'; `$env:BRIDGE_V2_ENABLED='true'; pnpm --filter @indisoftpro/accounts dev"
-pnpm --filter @indisoftpro/app dev
+Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd D:\coridawn\coridawn-desktop; `$env:DATABASE_URL='$($s.databaseUrl)'; `$env:QA_MODE='1'; `$env:QA_PORT='$($s.port)'; `$env:QA_SESSION_SECRET='$($s.sessionSecret)'; `$env:BETTER_AUTH_SECRET='$($s.betterAuthSecret)'; `$env:APP_URL='http://localhost:3000'; `$env:ACCOUNTS_URL='http://localhost:3001'; `$env:NEXT_PUBLIC_APP_URL='http://localhost:3000'; `$env:NEXT_PUBLIC_ACCOUNTS_URL='http://localhost:3001'; `$env:BRIDGE_V2_ENABLED='true'; pnpm --filter @coridawn/accounts dev"
+pnpm --filter @coridawn/app dev
 ```
 *(Wait until `http://localhost:3000` and `http://localhost:3001` show `Ready`.)*
 

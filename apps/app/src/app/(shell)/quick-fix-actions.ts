@@ -10,7 +10,7 @@ import {
   type HomeQuickFixSummaryDto,
   type QuickFixRecordGroup,
   type QuickFixSuggestionDto,
-} from "@indisoftpro/services/quick-fix";
+} from "@coridawn/services/quick-fix";
 import {
   attempt,
   readGate,

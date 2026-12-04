@@ -1,6 +1,6 @@
 import { generateKeyPairSync, randomUUID, sign } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createSql, validateDbTarget, withTenantTx } from "@indisoftpro/db";
+import { createSql, validateDbTarget, withTenantTx } from "@coridawn/db";
 import {
   authenticateBridgeRequest,
   bindBridgeDeviceCompany,

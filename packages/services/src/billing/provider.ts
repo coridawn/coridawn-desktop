@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { getDefaultFromEmail, resolveUrls } from "@indisoftpro/config/urls";
+import { getDefaultFromEmail, resolveUrls } from "@coridawn/config/urls";
 import type { CheckoutSessionInput, CheckoutSessionOutput } from "./types";
 
 export interface IBillingProvider {
@@ -256,7 +256,7 @@ export class CashfreeBillingProvider implements IBillingProvider {
       subscription_id: `sub_${input.companyId.slice(0, 8)}_${Date.now().toString(36)}`,
       customer_details: {
         customer_id: input.userId,
-        customer_name: "Indisoftpro Workspace",
+        customer_name: "Coridawn Workspace",
         customer_email: input.userEmail || getDefaultFromEmail(process.env, "billing"),
         customer_phone: input.userPhone || "9999999999",
       },

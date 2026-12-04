@@ -1,4 +1,4 @@
-# Indisoftpro Showcase Demo Companies
+# Coridawn Showcase Demo Companies
 
 Two deterministic, service-seeded demo companies designed for live product walkthroughs, accountant reviews, and automated verification:
 

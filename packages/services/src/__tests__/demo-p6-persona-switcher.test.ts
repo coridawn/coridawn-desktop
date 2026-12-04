@@ -7,7 +7,7 @@ import {
   listDemoCompanyPersonas,
   switchDemoPersonaSession,
 } from "../../../auth/src/demo-session";
-import { createDb, createSql, schema } from "@indisoftpro/db";
+import { createDb, createSql, schema } from "@coridawn/db";
 
 const sql = createSql();
 const db = createDb();

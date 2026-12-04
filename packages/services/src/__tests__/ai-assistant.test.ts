@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import type { Period, ReportScope } from "@indisoftpro/contracts";
-import { createSql, seedCompanyMasters, withTenantTx } from "@indisoftpro/db";
+import type { Period, ReportScope } from "@coridawn/contracts";
+import { createSql, seedCompanyMasters, withTenantTx } from "@coridawn/db";
 import { ENTRY_FLOWS, type EntryFlow } from "../transactions/flows";
 import {
   createTransactionService,
@@ -494,7 +494,7 @@ describe("D7: 25 golden questions, role guard, and prompt-injection in names", (
     expect(res.envelope.skeleton).not.toContain(
       "I can only answer from your books",
     );
-    expect(res.envelope.skeleton.toLowerCase()).toContain("indisoftpro");
+    expect(res.envelope.skeleton.toLowerCase()).toContain("coridawn");
     expect(res.envelope.chips.length).toBeGreaterThanOrEqual(3);
   });
 

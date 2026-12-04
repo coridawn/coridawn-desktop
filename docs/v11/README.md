@@ -1,4 +1,4 @@
-# Indisoftpro v11 — Accountant Review Release Notes
+# Coridawn v11 — Accountant Review Release Notes
 
 Branch: `v11-accountant-review` (local only — not pushed).
 
@@ -53,7 +53,7 @@ stateDiagram-v2
 ## 4. Verification Suite
 
 ```powershell
-pnpm --filter @indisoftpro/services exec vitest run \
+pnpm --filter @coridawn/services exec vitest run \
   src/__tests__/v11-godown-integrity.test.ts \
   src/__tests__/v11-ledger-classification.test.ts \
   src/__tests__/v11-constitution-gstin.test.ts \

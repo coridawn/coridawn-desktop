@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { readGate } from "@/lib/tenant-gate";
-import { getCaptureDocumentPrimaryBlob } from "@indisoftpro/services/capture";
+import { getCaptureDocumentPrimaryBlob } from "@coridawn/services/capture";
 
 export const dynamic = "force-dynamic";
 

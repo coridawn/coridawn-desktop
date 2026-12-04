@@ -1,20 +1,20 @@
-import { accountsUrl } from "@indisoftpro/config/urls";
+import { accountsUrl } from "@coridawn/config/urls";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import * as React from "react";
-import { systemClock } from "@indisoftpro/contracts";
-import { getEntitlements, resolvePeriod } from "@indisoftpro/services";
+import { systemClock } from "@coridawn/contracts";
+import { getEntitlements, resolvePeriod } from "@coridawn/services";
 import {
   getReportingSchema,
   listSavedStudioReports,
   runVisualReportQuery,
-} from "@indisoftpro/services/reports/studio";
-import type { ReportingSchemaPayload } from "@indisoftpro/services/reports/sql-engine";
+} from "@coridawn/services/reports/studio";
+import type { ReportingSchemaPayload } from "@coridawn/services/reports/sql-engine";
 import {
   REPORTING_DATASETS,
   SQL_STARTER_EXAMPLES,
   type StudioQueryResult,
-} from "@indisoftpro/services/reports/studio-types";
+} from "@coridawn/services/reports/studio-types";
 import { reportScope, resolveTenant } from "@/lib/tenant-context";
 import { ReportStudioWorkspace } from "./report-studio-workspace";
 

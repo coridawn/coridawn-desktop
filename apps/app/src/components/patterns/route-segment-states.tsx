@@ -6,10 +6,10 @@ import {
   AlertAction,
   AlertDescription,
   AlertTitle,
-} from "@indisoftpro/ui/components/ui/alert";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { RefreshCwIcon } from "@indisoftpro/ui/components/ui/icons";
-import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
+} from "@coridawn/ui/components/ui/alert";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { RefreshCwIcon } from "@coridawn/ui/components/ui/icons";
+import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
 
 export function RouteSegmentLoading({ title }: { title?: string }) {
   return (

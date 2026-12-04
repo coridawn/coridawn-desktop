@@ -113,7 +113,7 @@ Ten critical UI measurements cross-checked against reference screenshots (\`docs
 
 for (const [cat, items] of groups.entries()) {
   md += `### ${cat} (${items.length})\n\n`;
-  md += `| Token Name | Reference Value | Indisoftpro Semantic Token Mapping |\n`;
+  md += `| Token Name | Reference Value | Coridawn Semantic Token Mapping |\n`;
   md += `|---|---|---|\n`;
   for (const item of items) {
     let mapping = "—";

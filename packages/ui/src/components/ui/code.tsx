@@ -1,12 +1,12 @@
 import * as React from "react";
-import { cn } from "@indisoftpro/ui/lib/utils";
+import { cn } from "@coridawn/ui/lib/utils";
 
 export interface CodeProps extends React.ComponentProps<"code"> {
   block?: boolean;
 }
 
 /**
- * The ONLY component in Indisoftpro allowed to render monospace text (`U2` / `M1` / `M2`).
+ * The ONLY component in Coridawn allowed to render monospace text (`U2` / `M1` / `M2`).
  * Used strictly for technical identifiers (e-invoice IRN, Ack No, API keys, webhook secrets, JSON payloads).
  * Never use `<Code>` for invoice numbers, HSN codes, GSTINs, dates, quantities, or money.
  */

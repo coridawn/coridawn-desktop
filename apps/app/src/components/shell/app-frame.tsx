@@ -1,9 +1,9 @@
 "use client";
 
-import { SidebarProvider } from "@indisoftpro/ui/components/ui/sidebar";
-import { Sheet, SheetPopup } from "@indisoftpro/ui/components/ui/sheet";
-import { ToastProvider } from "@indisoftpro/ui/components/ui/toast";
-import { TooltipProvider } from "@indisoftpro/ui/components/ui/tooltip";
+import { SidebarProvider } from "@coridawn/ui/components/ui/sidebar";
+import { Sheet, SheetPopup } from "@coridawn/ui/components/ui/sheet";
+import { ToastProvider } from "@coridawn/ui/components/ui/toast";
+import { TooltipProvider } from "@coridawn/ui/components/ui/tooltip";
 import {
   Suspense,
   useCallback,
@@ -14,13 +14,13 @@ import {
 } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import type { PageContextSnapshot } from "@indisoftpro/ai";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import type { PageContextSnapshot } from "@coridawn/ai";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   AlertTriangleIcon,
   DownloadIcon,
   LockIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import type { InitialNavFavoritesBundle } from "@/lib/nav-favorites";
 import type { Tenant } from "@/lib/tenant-context";
 import type { ShellPrefs } from "@/lib/shell-preferences";
@@ -46,10 +46,10 @@ import {
   DashboardDrawerProvider,
   useDashboardDrawerState,
 } from "./dashboard-drawer";
-import { PageTopBarProvider, useOptionalPageTopBar } from "@indisoftpro/ui/components/ui/page-top-bar";
+import { PageTopBarProvider, useOptionalPageTopBar } from "@coridawn/ui/components/ui/page-top-bar";
 import { FrameHeader } from "./frame-header";
 import { PageTransitionShell } from "./page-transition-shell";
-import { getClientAccountsUrl } from "@indisoftpro/config/urls";
+import { getClientAccountsUrl } from "@coridawn/config/urls";
 import { CaptureProvider } from "@/modules/capture/capture-provider";
 
 const DEFAULT_ACCOUNTS_URL = getClientAccountsUrl();

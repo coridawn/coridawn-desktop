@@ -1,10 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { formatINR, formatINRCompact, formatNumber } from "@indisoftpro/i18n";
+import { formatINR, formatINRCompact, formatNumber } from "@coridawn/i18n";
 import { Decimal } from "decimal.js";
-import { cn } from "@indisoftpro/ui/lib/utils";
-import { Input } from "@indisoftpro/ui/components/ui/input";
+import { cn } from "@coridawn/ui/lib/utils";
+import { Input } from "@coridawn/ui/components/ui/input";
 
 export interface MoneyProps {
   /** The amount as a decimal string (e.g., "1234567.50") */

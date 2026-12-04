@@ -8,24 +8,24 @@ import {
   AlertAction,
   AlertDescription,
   AlertTitle,
-} from "@indisoftpro/ui/components/ui/alert";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/ui/alert";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Card,
   CardDescription,
   CardHeader,
   CardPanel,
   CardTitle,
-} from "@indisoftpro/ui/components/patterns";
-import { FileUpload } from "@indisoftpro/ui/components/ui/file-upload";
-import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
+} from "@coridawn/ui/components/patterns";
+import { FileUpload } from "@coridawn/ui/components/ui/file-upload";
+import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
 import {
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
-} from "@indisoftpro/ui/components/ui/tabs";
+} from "@coridawn/ui/components/ui/tabs";
 import {
   ArrowRightIcon,
   BoxesIcon,
@@ -33,7 +33,7 @@ import {
   RefreshCwIcon,
   UndoIcon,
   UploadIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import { EmptyScene } from "@/components/patterns/empty-scene";
 import {
   exportTallyDayBookAction,
@@ -41,7 +41,7 @@ import {
   type ImportHubJobSummary,
 } from "@/app/(shell)/import/actions";
 import { GuidedImportWizard } from "@/components/import/guided-import-wizard";
-import { toastManager } from "@indisoftpro/ui/components/ui/toast";
+import { toastManager } from "@coridawn/ui/components/ui/toast";
 
 interface ImportHubScreenProps {
   companyName: string;

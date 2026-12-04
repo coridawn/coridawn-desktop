@@ -18,7 +18,7 @@ An independent security, accounting, and compliance review pass was executed on 
 
 | Domain                                       | Initial Verdict            | Post-Remediation Verdict | Proof & Evidence                                                                                                                                                                                                                       |
 | -------------------------------------------- | -------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **A. Money Paths & Accounting Kernel**       | PASS with 3 minor findings | **100% PASS**            | 100% `numeric(18,2)` in PostgreSQL schema, `Decimal.js` with `ROUND_HALF_UP` in `@indisoftpro/tax`, kernel voucher write boundaries verified, 52/52 kernel tests passed, 18/18 tax tests passed. Remediated [M-01], [M-02], [M-03].    |
+| **A. Money Paths & Accounting Kernel**       | PASS with 3 minor findings | **100% PASS**            | 100% `numeric(18,2)` in PostgreSQL schema, `Decimal.js` with `ROUND_HALF_UP` in `@coridawn/tax`, kernel voucher write boundaries verified, 52/52 kernel tests passed, 18/18 tax tests passed. Remediated [M-01], [M-02], [M-03].    |
 | **B. Tenancy & Row Level Security (RLS)**    | PASS                       | **100% PASS**            | All 56 tenant tables enforce `ENABLE ROW LEVEL SECURITY` and `FORCE ROW LEVEL SECURITY`. Application role `app` lacks `BYPASSRLS`. `withTenantTx` enforces local transaction parameter `true`. Cross-company denial verified.          |
 | **C. \_qa Harness Exposure & Target Guards** | PASS                       | **100% PASS**            | Next.js production builds exclude `.qa.ts` routes. Production bundle check (`node scripts/qa-bundle-check.mjs`) confirmed clean. `assertQaDatabaseUrl` strictly restricts test connections to local `hisab_qa` on checkout port 54340. |
 | **D. Fabricated Numbers & Billing**          | PASS with 1 UI defect      | **100% PASS**            | `BILLING_ENABLED` defaults to `false`. Billing routes 404. Sidebar trial countdown removed. Remediated [F-01] (eliminated fabricated static demo string).                                                                              |
@@ -59,9 +59,9 @@ An independent security, accounting, and compliance review pass was executed on 
 
 ## 3. Independent Auditor Verification Proofs
 
-1. **Tax Engine**: 18/18 tests green (`pnpm --filter @indisoftpro/tax test`).
-2. **Accounting Kernel**: 52/52 tests green (`pnpm --filter @indisoftpro/kernel test`).
-3. **Database Guards**: 7/7 tests green (`pnpm --filter @indisoftpro/db test qa-target`).
+1. **Tax Engine**: 18/18 tests green (`pnpm --filter @coridawn/tax test`).
+2. **Accounting Kernel**: 52/52 tests green (`pnpm --filter @coridawn/kernel test`).
+3. **Database Guards**: 7/7 tests green (`pnpm --filter @coridawn/db test qa-target`).
 4. **Production Bundle Verification**:
    ```
    $ node scripts/qa-bundle-check.mjs

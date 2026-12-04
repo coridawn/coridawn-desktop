@@ -2,8 +2,8 @@ import {
   MailIcon,
   MessageSquareIcon,
   CreditCardIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+} from "@coridawn/ui/components/ui/icons";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import { notFound, redirect } from "next/navigation";
 import { isBillingEnabled } from "@/lib/billing-flag";
 import { TenantBlocked } from "@/components/patterns/tenant-blocked";
@@ -12,10 +12,10 @@ import { scopeFor } from "@/lib/ai-context";
 import {
   computeDerivedBusinessProfile,
   createAiNotesStore,
-} from "@indisoftpro/services/ai";
-import { createStockValuation } from "@indisoftpro/services/stock";
-import { getProcurementSettings } from "@indisoftpro/services/procurement";
-import { getBillWiseSettings } from "@indisoftpro/services/billwise";
+} from "@coridawn/services/ai";
+import { createStockValuation } from "@coridawn/services/stock";
+import { getProcurementSettings } from "@coridawn/services/procurement";
+import { getBillWiseSettings } from "@coridawn/services/billwise";
 import { BillWiseSettingsCard } from "@/components/billwise/billwise-settings-card";
 import { AssistantNotesSettings } from "@/modules/settings/assistant-notes-settings";
 import { FiscalYearSettings } from "@/modules/settings/fiscal-year-settings";
@@ -29,7 +29,7 @@ import {
   getSettingsBundleAction,
   getSetupChecklistAction,
 } from "./actions";
-import { authorize } from "@indisoftpro/services/security";
+import { authorize } from "@coridawn/services/security";
 import { getCpcBootstrapAction } from "@/app/(shell)/accounting/cpc-actions";
 import { CpcSettingsPanel } from "@/modules/cpc/cpc-settings-panel";
 import {
@@ -44,7 +44,7 @@ import {
 } from "@/modules/settings/company-settings-panels";
 import { CompanySecuritySettingsPanel } from "@/modules/settings/company-security-settings";
 import { resolveSettingsEntry } from "@/config/nav-manifest";
-import { companyHref } from "@indisoftpro/config/handles";
+import { companyHref } from "@coridawn/config/handles";
 import { ImportHubScreen } from "@/modules/import/import-hub-screen";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { listRecentImportJobsAction } from "@/app/(shell)/import/actions";

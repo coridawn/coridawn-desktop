@@ -1,4 +1,4 @@
-import { formatINR } from "@indisoftpro/i18n";
+import { formatINR } from "@coridawn/i18n";
 import {
   Table,
   TableBody,
@@ -6,7 +6,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@indisoftpro/ui/components/ui/table";
+} from "@coridawn/ui/components/ui/table";
 import { DocumentPrintShell } from "./document-print-shell";
 
 export interface SalesOrderPrintProps {

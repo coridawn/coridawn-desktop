@@ -1,13 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
-import type { ReportScope } from "@indisoftpro/contracts";
+import type { ReportScope } from "@coridawn/contracts";
 import {
   createSql,
   seedCompanyMasters,
   validateDbTarget,
   withTenantTx,
-} from "@indisoftpro/db";
+} from "@coridawn/db";
 import {
   addWorkTaskComment,
   advanceStreakOnCalendar,

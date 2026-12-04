@@ -20,29 +20,29 @@ import type {
   PointerEvent as ReactPointerEvent,
   Ref,
 } from "react";
-import { cn } from "@indisoftpro/ui/lib/utils";
+import { cn } from "@coridawn/ui/lib/utils";
 import { flushSync } from "react-dom";
 
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
-} from "@indisoftpro/ui/components/ui/menu";
+} from "@coridawn/ui/components/ui/menu";
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
-} from "@indisoftpro/ui/components/ui/input-group";
+} from "@coridawn/ui/components/ui/input-group";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@indisoftpro/ui/components/ui/popover";
-import { Separator } from "@indisoftpro/ui/components/ui/separator";
-import { Stroke } from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/popover";
+import { Separator } from "@coridawn/ui/components/ui/separator";
+import { Stroke } from "@coridawn/ui/components/ui/icons";
 
 /* -------------------------------------------------------------------------- */
 /*                                    Types                                   */

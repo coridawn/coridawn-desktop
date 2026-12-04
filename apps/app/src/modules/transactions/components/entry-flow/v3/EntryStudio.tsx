@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { cn } from "@indisoftpro/ui/lib/utils";
+import { cn } from "@coridawn/ui/lib/utils";
 import { ActionBar, type ActionBarProps } from "./bar/ActionBar";
 import { Desk } from "./canvas/Desk";
 import {
@@ -9,12 +9,12 @@ import {
   SheetContent,
   SheetHeader,
   SheetTitle,
-} from "@indisoftpro/ui/components/ui/sheet";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/ui/sheet";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   SlidersIcon,
   ChevronLeftIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 
 export interface EntryStudioProps extends Omit<ActionBarProps, "className"> {
   children: React.ReactNode;

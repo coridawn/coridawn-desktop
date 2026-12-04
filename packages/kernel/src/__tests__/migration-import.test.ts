@@ -6,7 +6,7 @@ import {
   withTenantTx,
   withUserTx,
   validateDbTarget,
-} from "@indisoftpro/db";
+} from "@coridawn/db";
 import {
   getImportSummary,
   retryAllQuarantined,

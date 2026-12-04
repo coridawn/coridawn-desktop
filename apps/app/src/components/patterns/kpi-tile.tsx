@@ -1,10 +1,10 @@
 "use client";
 
-import type { Kpi } from "@indisoftpro/contracts";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { SparklesIcon } from "@indisoftpro/ui/components/ui/icons";
-import { Money } from "@indisoftpro/ui/components/ui/money";
-import { PercentText } from "@indisoftpro/ui/components/ui/percent-text";
+import type { Kpi } from "@coridawn/contracts";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { SparklesIcon } from "@coridawn/ui/components/ui/icons";
+import { Money } from "@coridawn/ui/components/ui/money";
+import { PercentText } from "@coridawn/ui/components/ui/percent-text";
 import Link from "next/link";
 
 /**

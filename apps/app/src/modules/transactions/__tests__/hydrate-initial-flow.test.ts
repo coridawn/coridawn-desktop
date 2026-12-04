@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { resolveEntryFlow } from "@indisoftpro/services/transactions/flows";
-import type { FlowAccount } from "@indisoftpro/services/transactions";
+import { resolveEntryFlow } from "@coridawn/services/transactions/flows";
+import type { FlowAccount } from "@coridawn/services/transactions";
 import type {
   InventoryMasters,
   VoucherDetail,

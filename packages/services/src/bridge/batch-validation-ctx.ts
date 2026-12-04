@@ -1,6 +1,6 @@
 import Decimal from "decimal.js";
 import { eq, sql as drizzleSql } from "drizzle-orm";
-import { schema, withTenantTx } from "@indisoftpro/db";
+import { schema, withTenantTx } from "@coridawn/db";
 import {
   computeBatchReadinessFromRows,
   isBridgeItemSkipped,

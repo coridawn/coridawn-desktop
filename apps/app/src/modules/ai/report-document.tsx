@@ -1,17 +1,17 @@
 "use client";
 
 import React, { useState } from "react";
-import type { Fact, InsightBlock } from "@indisoftpro/ai";
-import { Money } from "@indisoftpro/ui/components/ui/money";
-import { Quantity } from "@indisoftpro/ui/components/ui/quantity";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import type { Fact, InsightBlock } from "@coridawn/ai";
+import { Money } from "@coridawn/ui/components/ui/money";
+import { Quantity } from "@coridawn/ui/components/ui/quantity";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   CheckIcon,
   EditIcon,
   SparklesIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import type { SavedReport, SavedReportBlock } from "@indisoftpro/services/ai";
+} from "@coridawn/ui/components/ui/icons";
+import type { SavedReport, SavedReportBlock } from "@coridawn/services/ai";
 import { InteractiveChartBlock, InteractiveTableBlock } from "./answer-card";
 
 function FactValue({ fact }: { fact: Fact }) {

@@ -1,4 +1,4 @@
-import { getAllowedOrigins, normalizeRootDomain } from "@indisoftpro/config/urls";
+import { getAllowedOrigins, normalizeRootDomain } from "@coridawn/config/urls";
 
 export interface AuthRuntimeConfig {
   secret: string;

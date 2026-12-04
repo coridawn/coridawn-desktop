@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { lookupPublicIfsc } from "@indisoftpro/services/gst";
+import { lookupPublicIfsc } from "@coridawn/services/gst";
 import { resolveTenant } from "@/lib/tenant-context";
 
 export const dynamic = "force-dynamic";

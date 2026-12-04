@@ -1,10 +1,10 @@
 "use client";
 
 import * as React from "react";
-import type { AdaptationProfileSummaryDto } from "@indisoftpro/services/ai";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import type { AdaptationProfileSummaryDto } from "@coridawn/services/ai";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Dialog,
   DialogFooter,
@@ -12,9 +12,9 @@ import {
   DialogPanel,
   DialogPopup,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
-import { TrashIcon } from "@indisoftpro/ui/components/ui/icons";
-import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
+} from "@coridawn/ui/components/ui/dialog";
+import { TrashIcon } from "@coridawn/ui/components/ui/icons";
+import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
 
 export interface MemoryPreferenceRow {
   id: string;

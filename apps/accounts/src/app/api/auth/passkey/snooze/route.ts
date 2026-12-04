@@ -3,7 +3,7 @@ import {
   assertSameOriginRequest,
   getActiveSessionFromHeaders,
   snoozePasskeyNudge,
-} from "@indisoftpro/auth";
+} from "@coridawn/auth";
 
 export const dynamic = "force-dynamic";
 

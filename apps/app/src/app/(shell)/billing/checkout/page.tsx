@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { isBillingEnabled } from "@/lib/billing-flag";
 import { resolveTenant } from "@/lib/tenant-context";
-import { checkPromoEligibility, createBillingService } from "@indisoftpro/services";
-import { normalizePlanId, type PlanId } from "@indisoftpro/config/plans";
+import { checkPromoEligibility, createBillingService } from "@coridawn/services";
+import { normalizePlanId, type PlanId } from "@coridawn/config/plans";
 import { CheckoutClient } from "./checkout-client";
 
 export const metadata: Metadata = {

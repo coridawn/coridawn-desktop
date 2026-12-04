@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { sql } from "drizzle-orm";
-import { calculateGstinChecksum } from "@indisoftpro/tax";
-import type { Period, ReportScope } from "@indisoftpro/contracts";
-import { createSql, seedCompanyMasters, withTenantTx } from "@indisoftpro/db";
+import { calculateGstinChecksum } from "@coridawn/tax";
+import type { Period, ReportScope } from "@coridawn/contracts";
+import { createSql, seedCompanyMasters, withTenantTx } from "@coridawn/db";
 import { ENTRY_FLOWS, type EntryFlow } from "../transactions/flows";
 import {
   createTransactionService,

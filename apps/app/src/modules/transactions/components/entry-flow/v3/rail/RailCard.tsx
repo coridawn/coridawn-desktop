@@ -1,9 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { ChevronDownIcon } from "@indisoftpro/ui/components/ui/icons";
-import { cn } from "@indisoftpro/ui/lib/utils";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { ChevronDownIcon } from "@coridawn/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
 
 export interface RailCardProps {
   id?: string;

@@ -1,13 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { expect, test } from "@playwright/test";
-import type { ReportScope } from "@indisoftpro/contracts";
-import { createSql, withTenantTx } from "@indisoftpro/db";
+import type { ReportScope } from "@coridawn/contracts";
+import { createSql, withTenantTx } from "@coridawn/db";
 import {
   createAutomationService,
   type Clock,
   runDedupeKey,
-} from "@indisoftpro/services/automation";
+} from "@coridawn/services/automation";
 import {
   appBaseUrl,
   assertQaDatabase,

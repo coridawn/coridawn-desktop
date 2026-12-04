@@ -152,9 +152,9 @@ CA/CMA-reviewed or production-approved.
    exact scope reviewed; move items from AI-VERIFIED to CA/CMA-REVIEWED only
    after the review, and to PRODUCTION-APPROVED only at launch sign-off.
 6. Re-run the tax and kernel suites after any rule change:
-   `pnpm --filter @indisoftpro/tax test`,
-   `pnpm --filter @indisoftpro/kernel test`,
-   `pnpm --filter @indisoftpro/services test`.
+   `pnpm --filter @coridawn/tax test`,
+   `pnpm --filter @coridawn/kernel test`,
+   `pnpm --filter @coridawn/services test`.
 
 ## 7. Verification record for this handover
 

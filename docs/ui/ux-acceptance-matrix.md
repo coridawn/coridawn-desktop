@@ -463,7 +463,7 @@ Each primitive must have a screenshot story in `/dev/ui` gallery:
 
 ### Indian Number Formatting
 
-**Decision:** All financial numbers use Indian grouping (lakh/crore) with the `formatINR` and `formatINRCompact` functions from `@indisoftpro/i18n`. The UI never computes financial totals — all totals come from the server.
+**Decision:** All financial numbers use Indian grouping (lakh/crore) with the `formatINR` and `formatINRCompact` functions from `@coridawn/i18n`. The UI never computes financial totals — all totals come from the server.
 
 ### No Mock Data in Product Routes
 

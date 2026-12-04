@@ -1,9 +1,9 @@
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { createQaSessionForExistingUser } from "@indisoftpro/auth/testing/session";
-import { createSql } from "@indisoftpro/db";
-import { setDemoCommunicationForceMock } from "@indisoftpro/services";
+import { createQaSessionForExistingUser } from "@coridawn/auth/testing/session";
+import { createSql } from "@coridawn/db";
+import { setDemoCommunicationForceMock } from "@coridawn/services";
 import { computeDemoFyWindows } from "../../../scripts/demo/framework/clock";
 import {
   DEMO_SHOWCASE_SPEC,

@@ -11,7 +11,7 @@ import {
   recordAuditLogInTx,
   withTenantTx,
   ensureCompanyMasters,
-} from "@indisoftpro/db";
+} from "@coridawn/db";
 import {
   createAndPostVoucher,
   createDraftVoucher,
@@ -21,14 +21,14 @@ import {
   validateGstVoucherNumber,
   type CreateVoucherInput,
   type VoucherLineInput,
-} from "@indisoftpro/kernel";
+} from "@coridawn/kernel";
 import {
   computeChargeGst,
   computeTdsOrTcs,
   createTaxEngine,
   resolvePartyPan,
-} from "@indisoftpro/tax";
-import { validateVoucherCandidate } from "@indisoftpro/validation";
+} from "@coridawn/tax";
+import { validateVoucherCandidate } from "@coridawn/validation";
 import {
   resolveCreditPeriodAndDueDate,
   type GstRegistrationType,
@@ -39,7 +39,7 @@ import {
   type StockMovement,
   type TaxEngine,
   type TaxResult,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 import {
   assertGodownAllowsDirectPostingInTx,
   capitalizeLandedCostInTx,

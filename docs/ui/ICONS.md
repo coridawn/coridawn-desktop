@@ -1,4 +1,4 @@
-# Indisoftpro Icon Registry (`docs/ui/ICONS.md`)
+# Coridawn Icon Registry (`docs/ui/ICONS.md`)
 
 Enforced by `U6` and `M1.distinct-icons` in `pnpm ui:lint`.
 

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type { Period, ReportScope } from "@indisoftpro/contracts";
+import type { Period, ReportScope } from "@coridawn/contracts";
 import {
   createAutomationService,
   type ActivityRow,
@@ -14,7 +14,7 @@ import {
   type ReminderRuleInput,
   type ReminderRuleRow,
   type ScheduledJobRow,
-} from "@indisoftpro/services/automation";
+} from "@coridawn/services/automation";
 import {
   archiveNotification,
   getNotificationCounts,
@@ -30,8 +30,8 @@ import {
   type NotificationFeedItem,
   type NotificationFilter,
   type NotificationPreferenceItem,
-} from "@indisoftpro/services/notifications";
-import { authorize, type Permission } from "@indisoftpro/services/security";
+} from "@coridawn/services/notifications";
+import { authorize, type Permission } from "@coridawn/services/security";
 import type { Tenant } from "@/lib/tenant-context";
 import { reportScope } from "@/lib/tenant-context";
 import { readGate, writeGate as sharedWriteGate } from "@/lib/tenant-gate";

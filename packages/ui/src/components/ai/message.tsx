@@ -7,15 +7,15 @@ import {
   CheckIcon,
   CopyIcon,
   RefreshCwIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
 import {
   Tooltip,
   TooltipPopup,
   TooltipTrigger,
-} from "@indisoftpro/ui/components/ui/tooltip";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Code } from "@indisoftpro/ui/components/ui/code";
+} from "@coridawn/ui/components/ui/tooltip";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Code } from "@coridawn/ui/components/ui/code";
 import {
   Table,
   TableBody,
@@ -23,7 +23,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@indisoftpro/ui/components/ui/table";
+} from "@coridawn/ui/components/ui/table";
 import { normalizeStreamingMarkdown } from "./markdown";
 
 export interface MessageProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -213,7 +213,7 @@ export interface MessageResponseProps {
 
 /**
  * Assistant prose renderer (`shadcn/ui` AI Elements pattern) backed by `react-markdown` + `remark-gfm`.
- * Normalizes incremental SSE chunks cleanly and maps GFM tables/code to `@indisoftpro/ui` primitives.
+ * Normalizes incremental SSE chunks cleanly and maps GFM tables/code to `@coridawn/ui` primitives.
  */
 export function MessageResponse({
   children,

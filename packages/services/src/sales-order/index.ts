@@ -4,14 +4,14 @@ import type {
   Money,
   ReportScope,
   TaxResult,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 import {
   createSql,
   ensureCompanyMasters,
   schema,
   withTenantTx,
-} from "@indisoftpro/db";
-import { createAndPostVoucher, type VoucherLineInput } from "@indisoftpro/kernel";
+} from "@coridawn/db";
+import { createAndPostVoucher, type VoucherLineInput } from "@coridawn/kernel";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { allocateOnPostInTx } from "../billwise/engine";
 import { checkCustomerCreditControl } from "../billwise/reports";

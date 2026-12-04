@@ -1,14 +1,14 @@
 "use client";
 
 import * as React from "react";
-import { cn } from "@indisoftpro/ui/lib/utils";
-import { HelpCircleIcon } from "@indisoftpro/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
+import { HelpCircleIcon } from "@coridawn/ui/components/ui/icons";
 import {
   Popover,
   PopoverTrigger,
   PopoverPopup,
-} from "@indisoftpro/ui/components/ui/popover";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/ui/popover";
+import { Button } from "@coridawn/ui/components/ui/button";
 
 export interface TooltipHelpProps {
   /** Term title */

@@ -18,7 +18,7 @@ export {
   type ItemUnitConversionCandidate,
   type StockGroupTaxLike,
   type UnitLike,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 
 export {
   GODOWN_TYPES,
@@ -32,4 +32,4 @@ export {
   itemUnitFactorSchema,
   type ItemUnitConversionInput,
   type ItemUnitConversionRow,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";

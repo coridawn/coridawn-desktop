@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
-import { createSql } from "@indisoftpro/db";
+import { createSql } from "@coridawn/db";
 import { createBillingService } from "../billing/service";
 import {
   CashfreeBillingProvider,

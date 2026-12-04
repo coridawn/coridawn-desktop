@@ -1,10 +1,10 @@
-# Finishing Pass Report: Indisoftpro AI Assistant ("Munshi")
+# Finishing Pass Report: Coridawn AI Assistant ("Munshi")
 
 **Branch**: `final-overhaul`  
-**Identity**: Munshi (Indisoftpro's AI Accounting & ERP Assistant)  
+**Identity**: Munshi (Coridawn's AI Accounting & ERP Assistant)  
 **Visual Law**: Shopify Sidekick Precision Restyling  
 **Component Standard**: Vercel AI Elements + shadcn/ui + ReUI  
-**Icon Standard**: HugeIcons (`@hugeicons/core-free-icons`) via `@indisoftpro/ui/components/ui/icons`  
+**Icon Standard**: HugeIcons (`@hugeicons/core-free-icons`) via `@coridawn/ui/components/ui/icons`  
 **Date**: 04 November 2026
 
 ## Current UI update (05 November 2026)
@@ -15,7 +15,7 @@ The chat presentation now follows the current [shadcn AI Elements patterns](http
 
 ## 1. Executive Summary
 
-This finishing pass completely rebuilt the presentation layer, identity, and disclosure security of the Indisoftpro AI assistant into a Sidekick-grade, data-grounded business agent:
+This finishing pass completely rebuilt the presentation layer, identity, and disclosure security of the Coridawn AI assistant into a Sidekick-grade, data-grounded business agent:
 
 1. **Adopted Real Chat Components (`components/ai-elements/*`)**: Integrated `Conversation`, `ConversationContent`, `ConversationScrollButton`, `Message`, `MessageContent`, `MessageActions`, `PromptInput`, `Reasoning`, and `Task`, replacing manual scroll math, bespoke reaction containers, and ad-hoc layouts.
 2. **Shopify Sidekick Visual Law**: User messages render in right-aligned `#f1f1f1` (dark: `#262626`) rounded-2xl pills; assistant answers render directly onto the panel background without bounding cards or bubbles.
@@ -58,10 +58,10 @@ See full inventory in `docs/assistant/STATIC_TEXT_ALLOWLIST.md`.
 
 ### Gate 1: Typecheck & Compilation
 
-- `pnpm --filter @indisoftpro/ui typecheck`: **PASSED** (0 errors)
-- `pnpm --filter @indisoftpro/ai typecheck`: **PASSED** (0 errors)
-- `pnpm --filter @indisoftpro/app typecheck`: **PASSED** (0 errors)
-- `pnpm --filter @indisoftpro/app build`: **PASSED** (compiled successfully, 31 routes generated)
+- `pnpm --filter @coridawn/ui typecheck`: **PASSED** (0 errors)
+- `pnpm --filter @coridawn/ai typecheck`: **PASSED** (0 errors)
+- `pnpm --filter @coridawn/app typecheck`: **PASSED** (0 errors)
+- `pnpm --filter @coridawn/app build`: **PASSED** (compiled successfully, 31 routes generated)
 
 ### Gate 2: Automated Eval Suites
 

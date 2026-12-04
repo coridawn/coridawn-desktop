@@ -6,18 +6,18 @@ import {
   SheetContent,
   SheetHeader,
   SheetTitle,
-} from "@indisoftpro/ui/components/ui/sheet";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/ui/components/ui/sheet";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Switch } from "@coridawn/ui/components/ui/switch";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { SlidersIcon, CheckIcon } from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/select";
+import { SlidersIcon, CheckIcon } from "@coridawn/ui/components/ui/icons";
 import type { TemplateDefinition } from "./schema";
 
 export interface TemplateEditorSheetProps {

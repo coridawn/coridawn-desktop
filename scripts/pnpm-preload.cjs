@@ -6,14 +6,14 @@ const ROOT = "D:/indisoftpro";
 const PNPM_DIR = path.join(ROOT, "node_modules/.pnpm");
 
 const WORKSPACE_MAP = {
-  "@indisoftpro/db": path.join(ROOT, "packages/db/src/index.ts"),
-  "@indisoftpro/tax": path.join(ROOT, "packages/tax/src/index.ts"),
-  "@indisoftpro/kernel": path.join(ROOT, "packages/kernel/src/index.ts"),
-  "@indisoftpro/config": path.join(ROOT, "packages/config/src/index.ts"),
-  "@indisoftpro/auth": path.join(ROOT, "packages/auth/src/index.ts"),
-  "@indisoftpro/i18n": path.join(ROOT, "packages/i18n/src/index.ts"),
-  "@indisoftpro/identicon": path.join(ROOT, "packages/identicon/src/index.ts"),
-  "@indisoftpro/ui": path.join(ROOT, "packages/ui/src/index.ts"),
+  "@coridawn/db": path.join(ROOT, "packages/db/src/index.ts"),
+  "@coridawn/tax": path.join(ROOT, "packages/tax/src/index.ts"),
+  "@coridawn/kernel": path.join(ROOT, "packages/kernel/src/index.ts"),
+  "@coridawn/config": path.join(ROOT, "packages/config/src/index.ts"),
+  "@coridawn/auth": path.join(ROOT, "packages/auth/src/index.ts"),
+  "@coridawn/i18n": path.join(ROOT, "packages/i18n/src/index.ts"),
+  "@coridawn/identicon": path.join(ROOT, "packages/identicon/src/index.ts"),
+  "@coridawn/ui": path.join(ROOT, "packages/ui/src/index.ts"),
 };
 
 const packageCache = new Map();
@@ -67,8 +67,8 @@ function canonicalize(p) {
     sub = parts.slice(2).join("/");
   }
 
-  if (pkgName.startsWith("@indisoftpro/")) {
-    const wsName = pkgName.slice("@indisoftpro/".length);
+  if (pkgName.startsWith("@coridawn/")) {
+    const wsName = pkgName.slice("@coridawn/".length);
     const candidate = path.join(ROOT, "packages", wsName);
     if (origExistsSync(candidate)) {
       return path.resolve(candidate, sub);

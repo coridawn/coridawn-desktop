@@ -2,24 +2,24 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { formatINR } from "@indisoftpro/i18n";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
-import { ErrorState } from "@indisoftpro/ui/components/patterns";
+import { formatINR } from "@coridawn/i18n";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
+import { ErrorState } from "@coridawn/ui/components/patterns";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
   CheckCircle2Icon,
   ClockIcon,
   RefreshCwIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import { useCompanyHref } from "@/lib/company-urls";
 import { syncSubscriptionReturnAction } from "@/app/(shell)/billing/actions";
 import type {
   BillingInvoiceRecord,
   SubscriptionRecord,
-} from "@indisoftpro/services";
+} from "@coridawn/services";
 
 export function BillingCheckoutReturnClient({
   subscriptionId,

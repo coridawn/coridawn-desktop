@@ -1,4 +1,4 @@
-# IndiSoftPro v7 Autonomous Decisions Log
+# Coridawn v7 Autonomous Decisions Log
 
 1. **Workspace & Base Branch (`Step 0`)**:
    - **Context**: Prompt referenced `D:\wt-ui` (`final-overhaul`), while the active workspace is `D:\indisoftpro` on `feat/core-foundation-overhaul` (`b3afda1c`), which already contains `main` (`24908017`) + `final-overhaul` (`ec1dd90e`) + latest core foundation overhaul (`ac13ae86`) and voucher selection fixes (`e6d5a53e`, `b3afda1c`). `D:\wt-ui` sits on an older archived branch `archive/entry-form-v1.2` (`0190ae21`).

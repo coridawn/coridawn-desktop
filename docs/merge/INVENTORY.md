@@ -573,8 +573,8 @@ _Resolution_: `qa-hardening` contains all lane migrations including `lane-g-perf
 
 - `54340`: Isolated PostgreSQL 17 test container for default QA harness (`hisab_qa`)
 - `54341`: Isolated PostgreSQL 17 test container for secondary UI worktree (`hisab_qa_e8f47b67a636_postgres`)
-- `3300`: `@indisoftpro/app` production test build (`next start --port 3300`)
-- `3301`: `@indisoftpro/accounts` production test build (`next start --port 3301`)
+- `3300`: `@coridawn/app` production test build (`next start --port 3300`)
+- `3301`: `@coridawn/accounts` production test build (`next start --port 3301`)
 - `3000` / `3001`: Local Next.js dev server ports
 
 ### Database Names:

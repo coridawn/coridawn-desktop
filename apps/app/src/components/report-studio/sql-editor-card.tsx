@@ -6,34 +6,34 @@ import type {
   SqlCompletionItem,
   SqlCostClass,
   SqlDiagnostic,
-} from "@indisoftpro/services/reports/sql-engine";
+} from "@coridawn/services/reports/sql-engine";
 import {
   formatReportSql,
   getSqlCompletions,
   toCodeHighlightSegments,
-} from "@indisoftpro/services/reports/sql-engine";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/services/reports/sql-engine";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   CodeEditor,
   CodeEditorContent,
   type CodeCaretRect,
   type CodeDecoration,
   type CodeEditorHandle,
-} from "@indisoftpro/ui/components/ui/code-editor";
+} from "@coridawn/ui/components/ui/code-editor";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
+} from "@coridawn/ui/components/ui/dialog";
 import {
   Frame,
   FrameHeader,
   FramePanel,
-} from "@indisoftpro/ui/components/ui/frame";
-import { HighlightMatch } from "@indisoftpro/ui/components/ui/highlight-match";
+} from "@coridawn/ui/components/ui/frame";
+import { HighlightMatch } from "@coridawn/ui/components/ui/highlight-match";
 import {
   ChevronDownIcon,
   ChevronUpIcon,
@@ -46,13 +46,13 @@ import {
   TerminalIcon,
   UndoIcon,
   XIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@indisoftpro/ui/components/ui/popover";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/popover";
+import { cn } from "@coridawn/ui/lib/utils";
 import { IndiRefinerBar, type SqlDiffProposal } from "./indi-refiner-bar";
 
 export type EditorValidationStatus =

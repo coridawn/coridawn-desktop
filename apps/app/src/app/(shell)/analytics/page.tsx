@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { systemClock } from "@indisoftpro/contracts";
-import { computeAnalyticsOverview, resolvePeriod } from "@indisoftpro/services";
-import { BarChart3Icon } from "@indisoftpro/ui/components/ui/icons";
+import { systemClock } from "@coridawn/contracts";
+import { computeAnalyticsOverview, resolvePeriod } from "@coridawn/services";
+import { BarChart3Icon } from "@coridawn/ui/components/ui/icons";
 import { TenantBlocked } from "@/components/patterns/tenant-blocked";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { parsePeriodSelection } from "@/lib/dashboard-data";

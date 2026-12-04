@@ -1,5 +1,5 @@
-import { UsersIcon } from "@indisoftpro/ui/components/ui/icons";
-import type { PartySide } from "@indisoftpro/services/parties";
+import { UsersIcon } from "@coridawn/ui/components/ui/icons";
+import type { PartySide } from "@coridawn/services/parties";
 import { EmptyScene } from "@/components/patterns/empty-scene";
 import { TenantBlocked } from "@/components/patterns/tenant-blocked";
 import { SceneHeader } from "@/components/shell/scene-header";

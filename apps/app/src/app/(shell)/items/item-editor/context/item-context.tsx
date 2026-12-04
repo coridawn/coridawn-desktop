@@ -24,12 +24,12 @@ import {
   type FieldProvenance,
   type ItemFormData,
   type ItemTabId,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 import type {
   GodownOpeningBalanceRow,
   HsnSuggestion,
   StockItemRow,
-} from "@indisoftpro/services/stock";
+} from "@coridawn/services/stock";
 import {
   useDuplicateCheck,
   type DuplicateCheckState,

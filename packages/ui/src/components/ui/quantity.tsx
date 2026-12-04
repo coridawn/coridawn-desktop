@@ -1,17 +1,17 @@
 "use client";
 
 import * as React from "react";
-import { formatNumber, normalizeNumberInput } from "@indisoftpro/i18n";
+import { formatNumber, normalizeNumberInput } from "@coridawn/i18n";
 import { Decimal } from "decimal.js";
-import { cn } from "@indisoftpro/ui/lib/utils";
-import { Input } from "@indisoftpro/ui/components/ui/input";
+import { cn } from "@coridawn/ui/lib/utils";
+import { Input } from "@coridawn/ui/components/ui/input";
 import {
   Select,
   SelectTrigger,
   SelectValue,
   SelectContent,
   SelectItem,
-} from "@indisoftpro/ui/components/ui/select";
+} from "@coridawn/ui/components/ui/select";
 
 const UNIT_LABELS: Record<string, string> = {
   NOS: "Numbers (Nos)",

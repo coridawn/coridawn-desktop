@@ -1,8 +1,8 @@
 "use client";
 
-import { MicIcon, SparklesIcon } from "@indisoftpro/ui/components/ui/icons";
-import { Spinner } from "@indisoftpro/ui/components/ui/spinner";
-import { cn } from "@indisoftpro/ui/lib/utils";
+import { MicIcon, SparklesIcon } from "@coridawn/ui/components/ui/icons";
+import { Spinner } from "@coridawn/ui/components/ui/spinner";
+import { cn } from "@coridawn/ui/lib/utils";
 
 export type VoiceOrbState = "idle" | "listening" | "thinking" | "speaking";
 

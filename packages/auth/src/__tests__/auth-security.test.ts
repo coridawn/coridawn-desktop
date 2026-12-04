@@ -3,7 +3,7 @@ import {
   validateReturnTo,
   safeRedirect,
   getAllowedOrigins,
-} from "@indisoftpro/config/urls";
+} from "@coridawn/config/urls";
 import {
   hashPassword,
   verifyPasswordHash,

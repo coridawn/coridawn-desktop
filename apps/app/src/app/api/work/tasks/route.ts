@@ -1,9 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { workTaskCreateSchema } from "@indisoftpro/contracts";
+import { workTaskCreateSchema } from "@coridawn/contracts";
 import {
   createWorkTask,
   listWorkHubWorkspace,
-} from "@indisoftpro/services/work-hub";
+} from "@coridawn/services/work-hub";
 import { getWorkRealtimeHub } from "@/lib/work-realtime-hub";
 import { mapWorkHubError, requireWorkTenant, workHubDb } from "../_helpers";
 

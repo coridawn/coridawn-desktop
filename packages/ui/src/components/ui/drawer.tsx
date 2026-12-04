@@ -6,12 +6,12 @@ import { mergeProps } from "@base-ui/react/merge-props";
 import { Radio as RadioPrimitive } from "@base-ui/react/radio";
 import { RadioGroup as RadioGroupPrimitive } from "@base-ui/react/radio-group";
 import { useRender } from "@base-ui/react/use-render";
-import { ChevronRightIcon, XIcon } from "@indisoftpro/ui/components/ui/icons";
+import { ChevronRightIcon, XIcon } from "@coridawn/ui/components/ui/icons";
 import type React from "react";
 import { createContext, useContext } from "react";
-import { cn } from "@indisoftpro/ui/lib/utils";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { ScrollArea } from "@indisoftpro/ui/components/ui/scroll-area";
+import { cn } from "@coridawn/ui/lib/utils";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { ScrollArea } from "@coridawn/ui/components/ui/scroll-area";
 
 type DrawerPosition = "right" | "left" | "top" | "bottom";
 

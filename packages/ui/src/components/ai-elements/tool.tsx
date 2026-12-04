@@ -6,7 +6,7 @@ import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from "@indisoftpro/ui/components/ui/collapsible";
+} from "@coridawn/ui/components/ui/collapsible";
 import {
   BarChart3Icon,
   CancelCircleIcon,
@@ -16,9 +16,9 @@ import {
   FileTextIcon,
   SearchIcon,
   SlidersIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Spinner } from "@indisoftpro/ui/components/ui/spinner";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/icons";
+import { Spinner } from "@coridawn/ui/components/ui/spinner";
+import { cn } from "@coridawn/ui/lib/utils";
 
 export type ToolProps = ComponentProps<typeof Collapsible>;
 

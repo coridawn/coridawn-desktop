@@ -1,3 +1,3 @@
 "use client";
 
-export { Reasoning, type ReasoningStep } from "@indisoftpro/ui/components/ai";
+export { Reasoning, type ReasoningStep } from "@coridawn/ui/components/ai";

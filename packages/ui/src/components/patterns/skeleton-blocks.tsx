@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { cn } from "@indisoftpro/ui/lib/utils";
-import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
+import { cn } from "@coridawn/ui/lib/utils";
+import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
 
 export function SkeletonTable({
   rows = 5,

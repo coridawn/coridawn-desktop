@@ -7,7 +7,7 @@ import {
   NOTIFICATION_CATEGORY_LABELS,
   type NotificationCounts,
   type NotificationFeedItem,
-} from "@indisoftpro/services/notifications/types";
+} from "@coridawn/services/notifications/types";
 import {
   archiveNotificationAction,
   getNotificationsFeedAction,
@@ -20,13 +20,13 @@ import {
   publishNotificationPayload,
   subscribeNotificationsStream,
 } from "@/lib/notifications-stream";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   Alert,
   AlertAction,
   AlertDescription,
-} from "@indisoftpro/ui/components/ui/alert";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/ui/alert";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   BellIcon,
   CancelCircleIcon,
@@ -34,15 +34,15 @@ import {
   RefreshCwIcon,
   TickIcon,
   XIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@indisoftpro/ui/components/ui/popover";
-import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
-import { toastManager } from "@indisoftpro/ui/components/ui/toast";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/popover";
+import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
+import { toastManager } from "@coridawn/ui/components/ui/toast";
+import { cn } from "@coridawn/ui/lib/utils";
 
 type PopoverTab = "all" | "unread" | "approvals";
 

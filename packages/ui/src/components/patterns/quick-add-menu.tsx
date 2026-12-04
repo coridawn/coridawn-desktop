@@ -1,15 +1,15 @@
 "use client";
 
 import * as React from "react";
-import { cn } from "@indisoftpro/ui/lib/utils";
+import { cn } from "@coridawn/ui/lib/utils";
 import {
   Menu,
   MenuItem,
   MenuPopup,
   MenuSeparator,
   MenuTrigger,
-} from "@indisoftpro/ui/components/ui/menu";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/ui/menu";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   PlusIcon,
   SalesIcon,
@@ -20,7 +20,7 @@ import {
   BuildingIcon,
   PackageIcon,
   ReceiptIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 
 export interface QuickAddMenuProps {
   onAddSale?: () => void;

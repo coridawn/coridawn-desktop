@@ -5,7 +5,7 @@ import {
   getTimelineAction,
   type TimelineEvent,
 } from "@/app/(shell)/vouchers/flow-actions";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   CalendarIcon,
   CheckCircle2Icon,
@@ -13,7 +13,7 @@ import {
   FileTextIcon,
   MailIcon,
   SparklesIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import { formatInr } from "../indian-states";
 
 export interface ActivityTimelineSectionProps {

@@ -1,20 +1,20 @@
 "use client";
 
 import * as React from "react";
-import { getClientAccountsUrl } from "@indisoftpro/config/urls";
+import { getClientAccountsUrl } from "@coridawn/config/urls";
 import {
   Alert,
   AlertAction,
   AlertDescription,
-} from "@indisoftpro/ui/components/ui/alert";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/ui/alert";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Frame,
   FramePanel,
-} from "@indisoftpro/ui/components/ui/frame";
-import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
+} from "@coridawn/ui/components/ui/frame";
+import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
+import { Switch } from "@coridawn/ui/components/ui/switch";
 import {
   getSecuritySettingsAction,
   saveSecurityRecommendationAction,

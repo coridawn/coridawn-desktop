@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { SparklesIcon } from "@indisoftpro/ui/components/ui/icons";
+import { SparklesIcon } from "@coridawn/ui/components/ui/icons";
 
 export function IndiSparkleBadge() {
   return (

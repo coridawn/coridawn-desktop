@@ -1,5 +1,5 @@
 import Decimal from "decimal.js";
-import type { Money } from "@indisoftpro/contracts";
+import type { Money } from "@coridawn/contracts";
 import { createPartyService } from "../parties/index";
 import type { AiCompany } from "./companies";
 

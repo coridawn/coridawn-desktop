@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { sql as drizzleSql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createSql, ensureCompanyMasters, withTenantTx } from "@indisoftpro/db";
-import type { IsoDate, ReportScope } from "@indisoftpro/contracts";
+import { createSql, ensureCompanyMasters, withTenantTx } from "@coridawn/db";
+import type { IsoDate, ReportScope } from "@coridawn/contracts";
 import { createStockMasters } from "../masters";
 
 const sql = createSql();

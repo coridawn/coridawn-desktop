@@ -2,8 +2,8 @@
 
 import * as React from "react";
 import Decimal from "decimal.js";
-import type { FlowAccount } from "@indisoftpro/services/transactions";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import type { FlowAccount } from "@coridawn/services/transactions";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Combobox,
   ComboboxEmpty,
@@ -12,16 +12,16 @@ import {
   ComboboxPopup,
   ComboboxButton,
   ComboboxSearch,
-} from "@indisoftpro/ui/components/ui/combobox";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
+} from "@coridawn/ui/components/ui/combobox";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Textarea } from "@coridawn/ui/components/ui/textarea";
 import {
   PlusIcon,
   TrashIcon,
   CheckCircle2Icon,
   AlertTriangleIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
 import { formatInr } from "../../../indian-states";
 import type { CompanyInvoiceProfile } from "../../../types";
 import type { VoucherBlueprint, PrintCopyLabel } from "../../blueprints/types";

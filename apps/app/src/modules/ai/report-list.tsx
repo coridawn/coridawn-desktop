@@ -3,19 +3,19 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { DateField } from "@indisoftpro/ui/components/ui/date-field";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { DateField } from "@coridawn/ui/components/ui/date-field";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Select,
   SelectItem,
   SelectPopup,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
-import type { ReportSummary } from "@indisoftpro/services/ai";
+} from "@coridawn/ui/components/ui/select";
+import { Textarea } from "@coridawn/ui/components/ui/textarea";
+import type { ReportSummary } from "@coridawn/services/ai";
 import { createAiReportAction } from "@/app/(shell)/reports/ai/actions";
 
 const TEMPLATE_ITEMS = [

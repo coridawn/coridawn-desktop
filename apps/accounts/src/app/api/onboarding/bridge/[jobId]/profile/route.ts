@@ -2,9 +2,9 @@ import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
-import { GST_STATES } from "@indisoftpro/tax";
-import { auth } from "@indisoftpro/auth";
-import { createSql, schema, withUserTx } from "@indisoftpro/db";
+import { GST_STATES } from "@coridawn/tax";
+import { auth } from "@coridawn/auth";
+import { createSql, schema, withUserTx } from "@coridawn/db";
 
 const companyProfileSchema = z.object({
   legalName: z.string().min(1),

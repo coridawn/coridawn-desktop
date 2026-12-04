@@ -54,7 +54,7 @@ type CompanyProfilePayload struct {
 	Currency   string `json:"currency"`
 }
 
-// Client handles communication with the Indisoftpro cloud API.
+// Client handles communication with the Coridawn cloud API.
 type Client struct {
 	BaseURL    string
 	JobToken   string

@@ -1,30 +1,30 @@
 "use client";
 
 import * as React from "react";
-import { getClientAppUrl } from "@indisoftpro/config/urls";
+import { getClientAppUrl } from "@coridawn/config/urls";
 import {
   isValidCompanyHandle,
   slugifyCompanyHandle,
-} from "@indisoftpro/config/handles";
-import { validateGstin } from "@indisoftpro/tax";
+} from "@coridawn/config/handles";
+import { validateGstin } from "@coridawn/tax";
 import {
   Accordion,
   AccordionItem,
   AccordionPanel,
   AccordionTrigger,
-} from "@indisoftpro/ui/components/ui/accordion";
-import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Card, CardPanel } from "@indisoftpro/ui/components/ui/card";
-import { Input } from "@indisoftpro/ui/components/ui/input";
+} from "@coridawn/ui/components/ui/accordion";
+import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Card, CardPanel } from "@coridawn/ui/components/ui/card";
+import { Input } from "@coridawn/ui/components/ui/input";
 import {
   Select,
   SelectTrigger,
   SelectValue,
   SelectContent,
   SelectItem,
-} from "@indisoftpro/ui/components/ui/select";
-import { Separator } from "@indisoftpro/ui/components/ui/separator";
+} from "@coridawn/ui/components/ui/select";
+import { Separator } from "@coridawn/ui/components/ui/separator";
 import {
   AlertTriangleIcon,
   BuildingIcon,
@@ -40,14 +40,14 @@ import {
   UploadIcon,
   WalletIcon,
   WarehouseIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Spinner } from "@indisoftpro/ui/components/ui/spinner";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { FileUpload } from "@indisoftpro/ui/components/ui/file-upload";
-import { Label } from "@indisoftpro/ui/components/ui/label";
-import { Progress } from "@indisoftpro/ui/components/ui/progress";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/icons";
+import { Spinner } from "@coridawn/ui/components/ui/spinner";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { FileUpload } from "@coridawn/ui/components/ui/file-upload";
+import { Label } from "@coridawn/ui/components/ui/label";
+import { Progress } from "@coridawn/ui/components/ui/progress";
+import { Switch } from "@coridawn/ui/components/ui/switch";
+import { cn } from "@coridawn/ui/lib/utils";
 import { OnboardingStateCombobox } from "./state-combobox";
 import { StepBridge } from "./steps/step-bridge";
 

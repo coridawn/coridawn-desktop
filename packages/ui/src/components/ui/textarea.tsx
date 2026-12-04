@@ -10,8 +10,8 @@ import {
   normalizeControlVariant,
   type ControlSize,
   type ControlVariant,
-} from "@indisoftpro/ui/lib/control-styles";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/lib/control-styles";
+import { cn } from "@coridawn/ui/lib/utils";
 
 export type TextareaProps = React.ComponentPropsWithoutRef<"textarea"> &
   React.RefAttributes<HTMLTextAreaElement> & {

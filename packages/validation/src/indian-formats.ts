@@ -1,4 +1,4 @@
-import { isValidPan, validateGstin } from "@indisoftpro/tax";
+import { isValidPan, validateGstin } from "@coridawn/tax";
 
 export const INDIAN_PIN_REGEX = /^[1-9][0-9]{5}$/;
 export const IFSC_REGEX = /^[A-Z]{4}0[A-Z0-9]{6}$/;

@@ -2,15 +2,15 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { formatINR } from "@indisoftpro/i18n";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { formatINR } from "@coridawn/i18n";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Accordion,
   AccordionItem,
   AccordionPanel,
   AccordionTrigger,
-} from "@indisoftpro/ui/components/ui/accordion";
+} from "@coridawn/ui/components/ui/accordion";
 import {
   Table,
   TableBody,
@@ -18,12 +18,12 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@indisoftpro/ui/components/ui/table";
+} from "@coridawn/ui/components/ui/table";
 import {
   Tabs,
   TabsList,
   TabsTab,
-} from "@indisoftpro/ui/components/ui/tabs";
+} from "@coridawn/ui/components/ui/tabs";
 import {
   CheckCircle2Icon,
   CheckIcon,
@@ -31,7 +31,7 @@ import {
   MinusIcon,
   ReceiptIcon,
   WalletIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import { useCompanyHref } from "@/lib/company-urls";
 import {
   BILLING_PLANS,

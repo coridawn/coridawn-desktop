@@ -1,8 +1,8 @@
 import { and, eq, sql } from "drizzle-orm";
 import type {
   WorkXpSourceType,
-} from "@indisoftpro/contracts";
-import { createSql, schema, withTenantTx } from "@indisoftpro/db";
+} from "@coridawn/contracts";
+import { createSql, schema, withTenantTx } from "@coridawn/db";
 import { diffIstDays, toIstDate } from "../work-hub/ist-date";
 
 const { workXpLedger } = schema;

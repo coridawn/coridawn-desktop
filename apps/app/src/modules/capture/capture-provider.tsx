@@ -6,7 +6,7 @@ import {
   captureEventSchema,
   type CaptureEvent,
   type CaptureEventType,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 import { selectCaptureConsumer } from "./burst-detector";
 import {
   DEFAULT_SCANNER_SETTINGS,

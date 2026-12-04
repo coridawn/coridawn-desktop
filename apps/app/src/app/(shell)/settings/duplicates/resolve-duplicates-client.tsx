@@ -2,23 +2,23 @@
 
 import * as React from "react";
 import Link from "next/link";
-import type { DuplicateEntityType } from "@indisoftpro/services/duplicates";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import type { DuplicateEntityType } from "@coridawn/services/duplicates";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   Alert,
   AlertAction,
   AlertDescription,
   AlertTitle,
-} from "@indisoftpro/ui/components/ui/alert";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Input } from "@indisoftpro/ui/components/ui/input";
+} from "@coridawn/ui/components/ui/alert";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Input } from "@coridawn/ui/components/ui/input";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@indisoftpro/ui/components/patterns";
+} from "@coridawn/ui/components/patterns";
 import {
   AlertTriangleIcon,
   CheckCircleIcon,
@@ -26,7 +26,7 @@ import {
   ExternalLinkIcon,
   RefreshCwIcon,
   TrashIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import {
   getCompanyDuplicatesAction,
   resolveCompanyDuplicateAction,

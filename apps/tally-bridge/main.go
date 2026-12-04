@@ -15,10 +15,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/indisoftpro/tally-bridge/internal/app"
-	"github.com/indisoftpro/tally-bridge/internal/daemon"
-	"github.com/indisoftpro/tally-bridge/internal/desktopui"
-	"github.com/indisoftpro/tally-bridge/internal/tray"
+	"github.com/coridawn/tally-bridge/internal/app"
+	"github.com/coridawn/tally-bridge/internal/daemon"
+	"github.com/coridawn/tally-bridge/internal/desktopui"
+	"github.com/coridawn/tally-bridge/internal/tray"
 )
 
 func main() {

@@ -4,8 +4,8 @@ import * as React from "react";
 import {
   BuildingIcon,
   StoreIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/ui/icons";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Dialog,
   DialogDescription,
@@ -14,27 +14,27 @@ import {
   DialogPanel,
   DialogPopup,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
+} from "@coridawn/ui/components/ui/dialog";
 import {
   HierarchicalCombobox,
   buildHierarchicalOptions,
   type HierarchicalLeafContext,
   type HierarchicalOption,
-} from "@indisoftpro/ui/components/ui/hierarchical-combobox";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/ui/components/ui/hierarchical-combobox";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
+} from "@coridawn/ui/components/ui/select";
 import type {
   CostCentreRow,
   CostCentreType,
   ProfitCentreRow,
-} from "@indisoftpro/services/cpc";
+} from "@coridawn/services/cpc";
 import {
   createCostCentreAction,
   createProfitCentreAction,

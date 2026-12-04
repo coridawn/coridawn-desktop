@@ -96,7 +96,7 @@ All screenshots were generated during the Playwright execution of `e2e/voucher-s
 ### Gate 1: TypeScript Strict Typecheck
 
 ```powershell
-Set-Location "D:\wt-ui"; pnpm --filter @indisoftpro/app typecheck
+Set-Location "D:\wt-ui"; pnpm --filter @coridawn/app typecheck
 ```
 
 **Result:** `0 errors` (Types generated successfully; clean `tsc --noEmit`).
@@ -104,7 +104,7 @@ Set-Location "D:\wt-ui"; pnpm --filter @indisoftpro/app typecheck
 ### Gate 2: No Hardcoded Fake Data Gate
 
 ```powershell
-Set-Location "D:\wt-ui"; pnpm --filter @indisoftpro/services test src/__tests__/no-fake-data.test.ts
+Set-Location "D:\wt-ui"; pnpm --filter @coridawn/services test src/__tests__/no-fake-data.test.ts
 ```
 
 **Result:** `1 passed` (Zero hardcoded bank/UPI/IFSC demo strings in source or seeds).
@@ -112,7 +112,7 @@ Set-Location "D:\wt-ui"; pnpm --filter @indisoftpro/services test src/__tests__/
 ### Gate 3: Typography & No Monospace Gate (Gate D1)
 
 ```powershell
-Set-Location "D:\wt-ui"; pnpm --filter @indisoftpro/services test src/__tests__/no-mono.test.ts
+Set-Location "D:\wt-ui"; pnpm --filter @coridawn/services test src/__tests__/no-mono.test.ts
 ```
 
 **Result:** `1 passed` (0 occurrences of `font-mono`; all numerals formatted via `tabular-nums lining-nums`).
@@ -120,7 +120,7 @@ Set-Location "D:\wt-ui"; pnpm --filter @indisoftpro/services test src/__tests__/
 ### Gate 4: No Raw Errors to Users Gate
 
 ```powershell
-Set-Location "D:\wt-ui"; pnpm --filter @indisoftpro/services test src/__tests__/no-raw-errors.test.ts
+Set-Location "D:\wt-ui"; pnpm --filter @coridawn/services test src/__tests__/no-raw-errors.test.ts
 ```
 
 **Result:** `7 passed` (Zod dumps, UUID regexes, unseeded database errors mapped to human plain language).
@@ -128,7 +128,7 @@ Set-Location "D:\wt-ui"; pnpm --filter @indisoftpro/services test src/__tests__/
 ### Gate 5: Golden Tax Engine & Double-Entry Balance Gate (To the Paisa)
 
 ```powershell
-Set-Location "D:\wt-ui"; pnpm --filter @indisoftpro/services test src/__tests__/golden-tax.test.ts
+Set-Location "D:\wt-ui"; pnpm --filter @coridawn/services test src/__tests__/golden-tax.test.ts
 ```
 
 **Result:** `6 passed` (All 6 statutory golden tax cases verified with Decimal.js, exact intra vs inter-state splits, and balanced Dr=Cr journals).
@@ -136,7 +136,7 @@ Set-Location "D:\wt-ui"; pnpm --filter @indisoftpro/services test src/__tests__/
 ### Gate 6: Idempotent Masters & Debtor Auto-Repair Gate
 
 ```powershell
-Set-Location "D:\wt-ui"; pnpm --filter @indisoftpro/services test src/__tests__/masters-idempotent.test.ts
+Set-Location "D:\wt-ui"; pnpm --filter @coridawn/services test src/__tests__/masters-idempotent.test.ts
 ```
 
 **Result:** `4 passed` (Customer creation on unseeded companies auto-heals masters; zero "Seed the masters first" errors).
@@ -144,7 +144,7 @@ Set-Location "D:\wt-ui"; pnpm --filter @indisoftpro/services test src/__tests__/
 ### Gate 7: Item & Services Catalog Combobox Gate
 
 ```powershell
-Set-Location "D:\wt-ui"; pnpm --filter @indisoftpro/services test src/__tests__/item-combobox-selection.test.ts
+Set-Location "D:\wt-ui"; pnpm --filter @coridawn/services test src/__tests__/item-combobox-selection.test.ts
 ```
 
 **Result:** `5 passed` (Inventory stock decrement on sales, increment on purchase bills, auto-assigned income/expense accounts).
@@ -152,7 +152,7 @@ Set-Location "D:\wt-ui"; pnpm --filter @indisoftpro/services test src/__tests__/
 ### Gate 8: Playwright End-to-End Suite
 
 ```powershell
-Set-Location "D:\wt-ui"; $env:QA_MODE="1"; pnpm --filter @indisoftpro/app exec playwright test e2e/voucher-studio-final.spec.ts
+Set-Location "D:\wt-ui"; $env:QA_MODE="1"; pnpm --filter @coridawn/app exec playwright test e2e/voucher-studio-final.spec.ts
 ```
 
 **Result:** `2 passed` (Full voucher lifecycle: Simple Mode → Responsive Viewports → AI Natural Language Assist → Auto Master Creation → Paper Sheet → Profile Modal → Inspector Tabs → Post Voucher → Celebration Modal; Public `/pay/[token]` Checkout Page).

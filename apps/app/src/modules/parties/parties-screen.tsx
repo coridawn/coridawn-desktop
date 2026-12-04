@@ -5,8 +5,8 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
-import { TDS_TCS_RULES } from "@indisoftpro/tax";
-import { validatePartyCandidate } from "@indisoftpro/validation";
+import { TDS_TCS_RULES } from "@coridawn/tax";
+import { validatePartyCandidate } from "@coridawn/validation";
 import { DuplicateHint } from "@/components/duplicates/duplicate-hint";
 import { useDuplicateCheck } from "@/components/duplicates/use-duplicate-check";
 import { FormIssue } from "@/components/patterns/form-issue";
@@ -17,12 +17,12 @@ import {
   type ColumnDef,
   type RowSelectionState,
 } from "@tanstack/react-table";
-import type { AccountGroupRow } from "@indisoftpro/services/accounts";
+import type { AccountGroupRow } from "@coridawn/services/accounts";
 import type {
   PartyInput,
   PartyRow,
   PartySide,
-} from "@indisoftpro/services/parties";
+} from "@coridawn/services/parties";
 import { AccountGroupCombobox } from "@/components/patterns/account-group-combobox";
 import { EntityCombobox } from "@/components/patterns/entity-combobox";
 import { IndianStateCombobox } from "@/components/patterns/indian-state-combobox";
@@ -32,16 +32,16 @@ import {
   usePersistedTableColumns,
   type ManagedColumnMeta,
 } from "@/components/patterns/column-manager";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Switch } from "@coridawn/ui/components/ui/switch";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   FormCard,
   FormCardBody,
   FormCardCollapsible,
   FormCardHeader,
-} from "@indisoftpro/ui/components/ui/form-card";
-import { DateText } from "@indisoftpro/ui/components/ui/date-text";
+} from "@coridawn/ui/components/ui/form-card";
+import { DateText } from "@coridawn/ui/components/ui/date-text";
 import {
   Dialog,
   DialogDescription,
@@ -49,46 +49,46 @@ import {
   DialogHeader,
   DialogPopup,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
-import { EditIcon, RefreshCwIcon } from "@indisoftpro/ui/components/ui/icons";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
-import { Money } from "@indisoftpro/ui/components/ui/money";
+} from "@coridawn/ui/components/ui/dialog";
+import { EditIcon, RefreshCwIcon } from "@coridawn/ui/components/ui/icons";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
+import { Money } from "@coridawn/ui/components/ui/money";
 import {
   Select,
   SelectItem,
   SelectPopup,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
+} from "@coridawn/ui/components/ui/select";
 import {
   DataGrid,
   DataGridContainer,
   dataGridFeatures,
   type DataGridFeatures,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+} from "@coridawn/ui/components/reui/data-grid/data-grid";
 import {
   DataGridTable,
   DataGridTableFootRow,
   DataGridTableFootRowCell,
   DataGridTableRowSelect,
   DataGridTableRowSelectAll,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
-import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
-import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
-import { SavedViewTabs } from "@indisoftpro/ui/components/patterns/saved-view-tabs";
-import { DataToolbar } from "@indisoftpro/ui/components/patterns/data-toolbar";
+} from "@coridawn/ui/components/reui/data-grid/data-grid-table";
+import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
+import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
+import { SavedViewTabs } from "@coridawn/ui/components/patterns/saved-view-tabs";
+import { DataToolbar } from "@coridawn/ui/components/patterns/data-toolbar";
 import {
   StatStrip,
   type StatItem,
-} from "@indisoftpro/ui/components/patterns/stat-strip";
+} from "@coridawn/ui/components/patterns/stat-strip";
 import {
   filterRowsByQuery,
   serializeFormulaSafeCsv,
   type ActiveFilter,
   type FilterFieldDef,
   type SortSpec,
-} from "@indisoftpro/ui/lib/table-query";
+} from "@coridawn/ui/lib/table-query";
 import {
   createPartyAction,
   importPartiesAction,
@@ -114,7 +114,7 @@ import {
   Alert,
   AlertDescription,
   AlertTitle,
-} from "@indisoftpro/ui/components/ui/alert";
+} from "@coridawn/ui/components/ui/alert";
 import {
   areSelectedIdsEqual,
   compareDecimalValues,

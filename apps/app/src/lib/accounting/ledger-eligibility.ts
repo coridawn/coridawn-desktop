@@ -1,5 +1,5 @@
-import type { FlowAccount } from "@indisoftpro/services/transactions";
-import type { FlowId } from "@indisoftpro/services/transactions";
+import type { FlowAccount } from "@coridawn/services/transactions";
+import type { FlowId } from "@coridawn/services/transactions";
 
 export type MoneyInPurpose =
   | "all"

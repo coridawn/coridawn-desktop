@@ -1,9 +1,9 @@
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { auth } from "@indisoftpro/auth";
-import { ACCOUNTS_URL, isAllowedOrigin } from "@indisoftpro/config/urls";
-import { lookupPublicGstinForOnboarding } from "@indisoftpro/services/gst";
+import { auth } from "@coridawn/auth";
+import { ACCOUNTS_URL, isAllowedOrigin } from "@coridawn/config/urls";
+import { lookupPublicGstinForOnboarding } from "@coridawn/services/gst";
 
 const requestSchema = z.object({
   gstin: z.string().trim().min(15).max(15),

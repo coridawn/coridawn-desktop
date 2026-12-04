@@ -1,2 +1,2 @@
-import { react } from "@indisoftpro/config/eslint";
+import { react } from "@coridawn/config/eslint";
 export default react;

@@ -68,7 +68,7 @@ async function main() {
 
       const coldFast = await probeIndiModelStream(
         "fast",
-        "Reply in 4 words: Indisoftpro books are ready.",
+        "Reply in 4 words: Coridawn books are ready.",
       );
       const warmFast = await probeIndiModelStream(
         "fast",

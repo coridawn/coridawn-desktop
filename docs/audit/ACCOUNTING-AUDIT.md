@@ -64,7 +64,7 @@
 
 ## STEP A — Money-Path Inventory
 
-> **Global Config Violations**: `packages/services/src/transactions/document-engine.ts:10` sets `Decimal.set({ precision: 28, rounding: Decimal.ROUND_HALF_UP })` (violates Money Law precision 40); `@indisoftpro/tax`, `@indisoftpro/kernel`, and other services never set `precision: 40` (rely on Decimal.js default `20`).
+> **Global Config Violations**: `packages/services/src/transactions/document-engine.ts:10` sets `Decimal.set({ precision: 28, rounding: Decimal.ROUND_HALF_UP })` (violates Money Law precision 40); `@coridawn/tax`, `@coridawn/kernel`, and other services never set `precision: 40` (rely on Decimal.js default `20`).
 
 | Package / Module | Function (`file:line:fn`) | Inputs → Runtime → Output / DB Col | Money-Law Flags / Rounding Inconsistency |
 |---|---|---|---|

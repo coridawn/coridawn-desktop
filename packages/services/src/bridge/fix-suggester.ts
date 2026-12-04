@@ -1,13 +1,13 @@
 import Decimal from "decimal.js";
 import { and, eq, sql as drizzleSql } from "drizzle-orm";
-import { findHsnEntry, suggestHsnMatches } from "@indisoftpro/contracts";
+import { findHsnEntry, suggestHsnMatches } from "@coridawn/contracts";
 import {
   createSql,
   recordAuditLogInTx,
   schema,
   withTenantTx,
-} from "@indisoftpro/db";
-import { GST_POS_STATE_MAP } from "@indisoftpro/tax";
+} from "@coridawn/db";
+import { GST_POS_STATE_MAP } from "@coridawn/tax";
 import { assertAuthorized } from "../security/rbac";
 import { getHsnCandidates, reRankCandidates } from "../stock/hsn-suggestions";
 import { isAiAuditorConfigured } from "./ai-auditor";

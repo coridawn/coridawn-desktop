@@ -1,6 +1,6 @@
-# Indisoftpro Entity System
+# Coridawn Entity System
 
-This document describes how to define, register, and consume entities in Indisoftpro. The Party entity is the reference implementation—copy its structure for new entities.
+This document describes how to define, register, and consume entities in Coridawn. The Party entity is the reference implementation—copy its structure for new entities.
 
 ---
 
@@ -405,8 +405,8 @@ Then add to `getAllEntityDefinitions()` and `entityGroups`.
 
 ```tsx
 // app/(shell)/my-entity/page.tsx
-import { getEntity } from "@indisoftpro/entities";
-import { EntityListPage } from "@indisoftpro/ui/components/entity";
+import { getEntity } from "@coridawn/entities";
+import { EntityListPage } from "@coridawn/ui/components/entity";
 
 const entity = getEntity("myEntity");
 
@@ -424,7 +424,7 @@ export default function MyEntityListPage() {
 ### 16.2 Create/Edit Drawer
 
 ```tsx
-import { EntityFormDrawer } from "@indisoftpro/ui/components/entity";
+import { EntityFormDrawer } from "@coridawn/ui/components/entity";
 
 <EntityFormDrawer
   entity={entity}
@@ -438,7 +438,7 @@ import { EntityFormDrawer } from "@indisoftpro/ui/components/entity";
 
 ```tsx
 // app/(shell)/my-entity/[id]/page.tsx
-import { EntityDocumentPage } from "@indisoftpro/ui/components/entity";
+import { EntityDocumentPage } from "@coridawn/ui/components/entity";
 
 export default function MyEntityDocumentPage({ params }) {
   return <EntityDocumentPage entity={entity} id={params.id} />;

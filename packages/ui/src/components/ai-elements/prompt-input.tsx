@@ -1,20 +1,20 @@
 "use client";
 
 import * as React from "react";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Code } from "@indisoftpro/ui/components/ui/code";
-import { Input } from "@indisoftpro/ui/components/ui/input";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Code } from "@coridawn/ui/components/ui/code";
+import { Input } from "@coridawn/ui/components/ui/input";
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupTextarea,
-} from "@indisoftpro/ui/components/ui/input-group";
+} from "@coridawn/ui/components/ui/input-group";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@indisoftpro/ui/components/ui/popover";
+} from "@coridawn/ui/components/ui/popover";
 import {
   ArrowRightIcon,
   CheckIcon,
@@ -24,9 +24,9 @@ import {
   SparklesIcon,
   XIcon,
   ZapIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Spinner } from "@indisoftpro/ui/components/ui/spinner";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/icons";
+import { Spinner } from "@coridawn/ui/components/ui/spinner";
+import { cn } from "@coridawn/ui/lib/utils";
 import { SpeechInput } from "./speech-input";
 
 export interface PromptSlashCommand {

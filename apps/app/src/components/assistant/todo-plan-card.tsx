@@ -1,17 +1,17 @@
 "use client";
 
 import * as React from "react";
-import type { CopilotTodoPlanPayload } from "@indisoftpro/ai";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import type { CopilotTodoPlanPayload } from "@coridawn/ai";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   CheckCircle2Icon,
   ChevronDownIcon,
   ChevronRightIcon,
   ListTreeIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Spinner } from "@indisoftpro/ui/components/ui/spinner";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/icons";
+import { Spinner } from "@coridawn/ui/components/ui/spinner";
+import { cn } from "@coridawn/ui/lib/utils";
 
 export interface TodoPlanCardProps {
   plan: CopilotTodoPlanPayload;

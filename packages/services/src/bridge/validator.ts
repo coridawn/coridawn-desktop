@@ -1,5 +1,5 @@
 import Decimal from "decimal.js";
-import { validateGstin, GST_POS_STATE_MAP } from "@indisoftpro/tax";
+import { validateGstin, GST_POS_STATE_MAP } from "@coridawn/tax";
 import {
   evaluateStockItemIntegrity,
   evaluateVoucherIntegrity,

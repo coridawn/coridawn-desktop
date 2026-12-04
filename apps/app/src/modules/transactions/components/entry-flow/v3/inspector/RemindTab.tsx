@@ -1,16 +1,16 @@
 "use client";
 
 import * as React from "react";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Switch } from "@coridawn/ui/components/ui/switch";
 import {
   AlarmClockIcon,
   MessageSquareIcon,
   MailIcon,
   UserIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
 import { SettingRow } from "../rail/RailCard";
 import type { ReminderScheduleState } from "../../types";
 

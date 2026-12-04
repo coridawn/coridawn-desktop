@@ -1,6 +1,6 @@
 import http from "node:http";
 import { describe, expect, it } from "vitest";
-import { cleanTallyXml } from "@indisoftpro/kernel";
+import { cleanTallyXml } from "@coridawn/kernel";
 import {
   TALLY_EXPLICIT_FETCH_FIELDS,
   TALLY_SYNC_PHASES,

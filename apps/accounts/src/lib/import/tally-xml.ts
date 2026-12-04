@@ -3,7 +3,7 @@ import {
   extractTallyCompanyProfile,
   isTallyJsonContent,
   isTallyXmlContent,
-} from "@indisoftpro/kernel";
+} from "@coridawn/kernel";
 import type { CompanyImportAdapter, ImportCompanyProfile } from "./adapter";
 
 export class TallyXmlAdapter implements CompanyImportAdapter {

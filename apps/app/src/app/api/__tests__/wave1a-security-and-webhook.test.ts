@@ -39,9 +39,9 @@ describe("Wave 1A app security & Cashfree webhook guards", () => {
   before(async () => {
     process.env.CASHFREE_SECRET_KEY = "cf_secret_wave1a_test";
 
-    const actualDb = await import("@indisoftpro/db");
-    const actualServices = await import("@indisoftpro/services");
-    const actualTx = await import("@indisoftpro/services/transactions");
+    const actualDb = await import("@coridawn/db");
+    const actualServices = await import("@coridawn/services");
+    const actualTx = await import("@coridawn/services/transactions");
 
     const resolveTenantMock = async () => ({
       ok: true as const,
@@ -90,7 +90,7 @@ describe("Wave 1A app security & Cashfree webhook guards", () => {
       return [{ id: "22222222-2222-2222-2222-222222222222" }];
     };
     const sqlClient = Object.assign(async () => mockState.linkRows, {});
-    mock.module("@indisoftpro/db", {
+    mock.module("@coridawn/db", {
       namedExports: {
         ...actualDb,
         createSql: () => sqlClient,
@@ -103,7 +103,7 @@ describe("Wave 1A app security & Cashfree webhook guards", () => {
       },
     });
 
-    mock.module("@indisoftpro/services", {
+    mock.module("@coridawn/services", {
       namedExports: {
         ...actualServices,
         assertCompanyWriteAllowed: async () => undefined,
@@ -111,7 +111,7 @@ describe("Wave 1A app security & Cashfree webhook guards", () => {
       },
     });
 
-    mock.module("@indisoftpro/services/transactions", {
+    mock.module("@coridawn/services/transactions", {
       namedExports: {
         ...actualTx,
         recordVoucherPaymentInTx: async (

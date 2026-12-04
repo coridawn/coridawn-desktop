@@ -5,13 +5,13 @@ import {
   createSql,
   recordAuditLogInTx,
   withTenantTx,
-} from "@indisoftpro/db";
+} from "@coridawn/db";
 import {
   createDraftVoucher,
   postVoucher,
   type CreateVoucherInput,
-} from "@indisoftpro/kernel";
-import type { ReportScope } from "@indisoftpro/contracts";
+} from "@coridawn/kernel";
+import type { ReportScope } from "@coridawn/contracts";
 import {
   purgeExpiredCaptureDrafts,
   purgeExpiredCaptureSessions,

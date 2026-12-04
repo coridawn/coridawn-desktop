@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import QRCode from "qrcode";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Table,
   TableBody,
@@ -10,18 +10,18 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@indisoftpro/ui/components/ui/table";
+} from "@coridawn/ui/components/ui/table";
 import {
   EditIcon,
   QrCodeIcon,
   SparklesIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
 import { InlineTextarea } from "@/components/voucher/inline-fields";
 import { formatInr } from "../../indian-states";
 import type { CompanyInvoiceProfile } from "../../types";
-import type { FlowPreview } from "@indisoftpro/services/transactions";
-import type { ComputedHsnSummary } from "@indisoftpro/services/transactions/document-engine";
+import type { FlowPreview } from "@coridawn/services/transactions";
+import type { ComputedHsnSummary } from "@coridawn/services/transactions/document-engine";
 import {
   isThermalTemplate,
   normalizeTemplateId,

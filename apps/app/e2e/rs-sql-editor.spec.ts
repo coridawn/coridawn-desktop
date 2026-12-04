@@ -3,8 +3,8 @@ import { resolve } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { sql } from "drizzle-orm";
-import { createSql, withTenantTx } from "@indisoftpro/db";
-import { createAndPostVoucher } from "@indisoftpro/kernel";
+import { createSql, withTenantTx } from "@coridawn/db";
+import { createAndPostVoucher } from "@coridawn/kernel";
 import {
   assertQaDatabase,
   createCompany,

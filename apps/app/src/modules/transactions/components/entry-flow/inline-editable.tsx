@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { cn } from "@indisoftpro/ui/lib/utils";
-import { Input } from "@indisoftpro/ui/components/ui/input";
+import { cn } from "@coridawn/ui/lib/utils";
+import { Input } from "@coridawn/ui/components/ui/input";
 
 export interface InlineEditableProps {
   value: string;

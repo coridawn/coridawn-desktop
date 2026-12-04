@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { auth } from "@indisoftpro/auth";
+import { auth } from "@coridawn/auth";
 
 export default async function OnboardingLayout({
   children,

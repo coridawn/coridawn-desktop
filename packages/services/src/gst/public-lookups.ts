@@ -1,8 +1,8 @@
 import https from "node:https";
 import tls from "node:tls";
-import { createSql } from "@indisoftpro/db";
-import { GST_STATE_MAP } from "@indisoftpro/tax";
-import { IFSC_REGEX } from "@indisoftpro/validation";
+import { createSql } from "@coridawn/db";
+import { GST_STATE_MAP } from "@coridawn/tax";
+import { IFSC_REGEX } from "@coridawn/validation";
 
 const pgClient = createSql();
 

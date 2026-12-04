@@ -2,21 +2,21 @@
 
 import * as React from "react";
 import Decimal from "decimal.js";
-import { getMessages, isLocale } from "@indisoftpro/i18n";
+import { getMessages, isLocale } from "@coridawn/i18n";
 import {
   listFefoBatchesForItemAction,
   type FefoBatchOption,
 } from "@/app/(shell)/vouchers/actions";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@indisoftpro/ui/components/ui/popover";
-import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
-import { CalendarIcon, ChevronDownIcon } from "@indisoftpro/ui/components/ui/icons";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/popover";
+import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
+import { CalendarIcon, ChevronDownIcon } from "@coridawn/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
 
 export interface FefoBatchPickerProps {
   stockItemId: string;

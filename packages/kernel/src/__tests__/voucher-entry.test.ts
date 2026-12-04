@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { randomInt, randomUUID } from "node:crypto";
 import Decimal from "decimal.js";
-import { createSql, withTenantTx } from "@indisoftpro/db";
+import { createSql, withTenantTx } from "@coridawn/db";
 import {
   VOUCHER_TYPES,
   previewVoucher,

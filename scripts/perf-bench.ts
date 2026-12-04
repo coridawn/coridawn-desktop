@@ -182,7 +182,7 @@ async function main() {
 
     mkdirSync("docs/v8", { recursive: true });
     const report = [
-      "# Indisoftpro v8 — 100k Row Performance Benchmark",
+      "# Coridawn v8 — 100k Row Performance Benchmark",
       "",
       `- **Date**: ${new Date().toISOString()}`,
       `- **Dataset**: 50,000 posted \`voucher\` rows + 100,000 balanced \`voucher_line\` rows in an isolated benchmark tenant (\`__v8_perf_bench__\`), cleaned up immediately after measurement`,

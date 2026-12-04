@@ -3,13 +3,13 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { sql as drizzleSql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { IsoDate, ReportScope } from "@indisoftpro/contracts";
+import type { IsoDate, ReportScope } from "@coridawn/contracts";
 import {
   createSql,
   ensureCompanyMasters,
   validateDbTarget,
   withTenantTx,
-} from "@indisoftpro/db";
+} from "@coridawn/db";
 import { createAiConfigStore } from "../../ai/config";
 import { createStockMasters } from "../../stock/masters";
 import { resolveBarcode, validateGs1Barcode } from "../barcode";

@@ -1,4 +1,4 @@
-# Indisoftpro V3 Design Contract & Single Law
+# Coridawn V3 Design Contract & Single Law
 
 > [!IMPORTANT]
 > **Single Design Law**: This document describes the design system shipped in Final Overhaul V3 (September 2026 Shopify Admin redesign target). This is the **single design law** that will be preserved during the merge between `final-overhaul` and `qa-hardening`. All legacy PostHog/amber/chunky button patterns are superseded by this contract.
@@ -7,7 +7,7 @@
 
 ## 1. Visual Hierarchy & Surface Architecture (3 Layers)
 
-Indisoftpro strictly adheres to a three-layer visual model:
+Coridawn strictly adheres to a three-layer visual model:
 
 | Layer               | Token / Name                               | Purpose & Values                                                                                                 | Allowed Elements                                                                                                                                                                                       |
 | ------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -49,7 +49,7 @@ Shadows provide functional elevation and are restricted to Polaris tokens:
 
 - Use semantic theme utilities from `globals.css` for interface surfaces, text, borders, focus, and status meaning (`bg-muted`, `text-muted-foreground`, `border-border`, `ring-focus`, `text-destructive`, etc.).
 - Do not choose raw Tailwind palette utilities for semantic UI colors. Reserve raw palette colors for categorical identity, such as chart series or user-selected colors, and pair them with a dark-mode variant.
-- Voucher-entry components under `apps/app/src/modules/transactions/components/entry-flow/` and `apps/app/src/components/vouchers/` are checked by `indisoftpro/no-raw-design-tokens`; raw palette utilities are rejected there so paper, status, focus, and error colors must use the corresponding semantic tokens.
+- Voucher-entry components under `apps/app/src/modules/transactions/components/entry-flow/` and `apps/app/src/components/vouchers/` are checked by `coridawn/no-raw-design-tokens`; raw palette utilities are rejected there so paper, status, focus, and error colors must use the corresponding semantic tokens.
 - Solid status badges use `*-solid` badge color utilities, with text tokens designed for those fills.
 - Light status badges use `--p-color-badge-bg-fill-*` and `--p-color-badge-text-*`; their text uses high-contrast fallbacks for info and critical states.
 - Outlined status badges use the matching `--p-color-border-*` token and badge text token.
@@ -109,7 +109,7 @@ The design contract is machine-verified through the following rules:
 4. `M1.no-chunky-button-border`: Forbids `border-b-3` chunky button bevels.
 5. `M1.no-border-dashed`: Forbids `border-dashed` (1px solid hairlines required).
 6. `M1.no-lucide`: Forbids direct imports from `lucide-react` (barrel only).
-7. `M1.no-direct-icon-imports`: Forbids direct imports from icon libraries outside `@indisoftpro/ui/components/ui/icons`.
+7. `M1.no-direct-icon-imports`: Forbids direct imports from icon libraries outside `@coridawn/ui/components/ui/icons`.
 8. `M1.no-card-import`: Forbids direct Card imports outside `packages/ui`.
 9. `M1.no-raw-elements`: Forbids raw HTML `<button>`, `<input>`, `<select>`, `<textarea>`, `<table>`, `<dialog>` elements.
 10. `M1.no-native-date-input`: Forbids native `<input type="date">` (use `DateField`).

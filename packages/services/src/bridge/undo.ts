@@ -4,8 +4,8 @@ import {
   recordAuditLogInTx,
   schema,
   withTenantTx,
-} from "@indisoftpro/db";
-import { rebuildAccountBalances, reverseVoucher } from "@indisoftpro/kernel";
+} from "@coridawn/db";
+import { rebuildAccountBalances, reverseVoucher } from "@coridawn/kernel";
 import { assertAuthorized } from "../security/rbac";
 
 type DbSql = ReturnType<typeof createSql>;

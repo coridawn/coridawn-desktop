@@ -79,7 +79,7 @@ export default defineConfig({
       timeout: 120_000,
     },
     {
-      command: `pnpm --filter @indisoftpro/accounts exec next start --port ${accountsPort}`,
+      command: `pnpm --filter @coridawn/accounts exec next start --port ${accountsPort}`,
       url: process.env.E2E_ACCOUNTS_URL,
       env: {
         ACCOUNTS_URL: process.env.E2E_ACCOUNTS_URL ?? "http://localhost:3301",

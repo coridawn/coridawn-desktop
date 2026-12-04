@@ -7,7 +7,7 @@ import {
   withTenantTx,
   withUserTx,
   validateDbTarget,
-} from "@indisoftpro/db";
+} from "@coridawn/db";
 import {
   runImport,
   stageTallyXml,
@@ -19,7 +19,7 @@ import type { EntityKind } from "../migration/types";
  * Replays a real `cmd/dump` directory (raw TallyPrime XML) through the importer
  * against the test database, using the `app` role so FORCE RLS applies.
  *
- *   TALLY_DUMP_DIR=D:\tally-dump pnpm --filter @indisoftpro/kernel test migration-dump-replay
+ *   TALLY_DUMP_DIR=D:\tally-dump pnpm --filter @coridawn/kernel test migration-dump-replay
  *
  * The dump is the same bytes the bridge uploads, so this is the only check that
  * exercises real TallyPrime output rather than the synthetic fixture.
@@ -72,7 +72,7 @@ describe("live Tally dump replay", () => {
   beforeAll(async () => {
     if (!dumpDir || !existsSync(dumpDir)) {
       throw new Error(
-        "Set TALLY_DUMP_DIR to an existing real Tally dump directory; run `pnpm --filter @indisoftpro/kernel test:tally-dump`.",
+        "Set TALLY_DUMP_DIR to an existing real Tally dump directory; run `pnpm --filter @coridawn/kernel test:tally-dump`.",
       );
     }
 

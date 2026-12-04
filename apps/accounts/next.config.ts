@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { buildSecurityHeaders } from "@indisoftpro/config/http";
+import { buildSecurityHeaders } from "@coridawn/config/http";
 
 const securityHeaders = buildSecurityHeaders("accounts", process.env);
 
@@ -15,7 +15,7 @@ const nextConfig: NextConfig = {
         ? "1"
         : "0",
   },
-  transpilePackages: ["@indisoftpro/ui", "@indisoftpro/i18n"],
+  transpilePackages: ["@coridawn/ui", "@coridawn/i18n"],
   poweredByHeader: false,
   reactStrictMode: true,
   async headers() {

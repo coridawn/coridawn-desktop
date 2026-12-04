@@ -75,7 +75,7 @@ describe("Local Fallback Adapter (P1 / P2)", () => {
     const adapter = new LocalFallbackAdapter();
     const res = await adapter.complete([{ role: "user", content: "Hi" }]);
     expect(res.text.toLowerCase()).toContain("hello");
-    expect(res.text.toLowerCase()).toContain("indisoftpro");
+    expect(res.text.toLowerCase()).toContain("coridawn");
     expect(res.toolCalls).toBeUndefined();
   });
 
@@ -101,7 +101,7 @@ describe("Local Fallback Adapter (P1 / P2)", () => {
       }
     }
     expect(deltas.length).toBeGreaterThanOrEqual(5);
-    expect(deltas.join("")).toContain("Indisoftpro");
+    expect(deltas.join("")).toContain("Coridawn");
   });
 });
 
@@ -129,7 +129,7 @@ describe("AI Provider Router & Fallback Ladder (P2)", () => {
 
     expect(res.provider).toBe("local");
     expect(res.usingBackupModel).toBe(true);
-    expect(res.text).toContain("Indisoftpro");
+    expect(res.text).toContain("Coridawn");
   });
 
   it("trips circuit breaker on consecutive errors or 429", async () => {
@@ -183,7 +183,7 @@ describe("AI Provider Router & Fallback Ladder (P2)", () => {
         throw new Error(`Unexpected stream error event: ${ev.error}`);
       }
     }
-    expect(events.join("")).toContain("Indisoftpro");
+    expect(events.join("")).toContain("Coridawn");
 
     const health = router.getHealthSummary().find((h) => h.id === "nvidia");
     expect(health?.status).toBe("degraded");

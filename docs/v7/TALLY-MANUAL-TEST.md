@@ -16,7 +16,7 @@ Status: **NEEDS-HUMAN-VERIFY** (Mock HTTP tests pass in CI; real Tally Prime Des
 
 ## Manual Verification Steps
 
-1. Start IndiSoftPro (`pnpm --filter @indisoftpro/app start`) and open `/onboarding`.
+1. Start Coridawn (`pnpm --filter @coridawn/app start`) and open `/onboarding`.
 2. Choose **Import from Tally, TallyPrime, or BUSY**.
 3. Keep Host = `127.0.0.1` and Port = `9000`, then click **Test Connection**.
    - **Expected**: Connected pill turns green (`TallyPrime`), latency in ms shown, `ISP_SANDBOX_*` appears in company dropdown.

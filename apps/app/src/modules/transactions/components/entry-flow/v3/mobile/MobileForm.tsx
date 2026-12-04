@@ -1,23 +1,23 @@
 "use client";
 
 import * as React from "react";
-import type { FlowAccount } from "@indisoftpro/services/transactions";
-import type { FlowLine } from "@indisoftpro/services/transactions/flows";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import type { FlowAccount } from "@coridawn/services/transactions";
+import type { FlowLine } from "@coridawn/services/transactions/flows";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   BuildingIcon,
   EyeIcon,
   FileTextIcon,
   PlusIcon,
   SlidersIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import {
   Dialog,
   DialogPopup,
   DialogHeader,
   DialogTitle,
-} from "@indisoftpro/ui/components/ui/dialog";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/dialog";
+import { cn } from "@coridawn/ui/lib/utils";
 import { formatInr } from "../../indian-states";
 import type { VoucherBlueprint } from "../blueprints/types";
 

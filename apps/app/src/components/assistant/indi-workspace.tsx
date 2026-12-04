@@ -15,7 +15,7 @@ import {
   type CopilotTodoPlanPayload,
   type IndiEffortLevel,
   type StagedWorkspaceChange,
-} from "@indisoftpro/ai";
+} from "@coridawn/ai";
 import {
   collectLiveDomPageContext,
   collectLiveDomTableRecords,
@@ -41,12 +41,12 @@ import {
   Suggestion,
   Suggestions,
   type MentionCandidate,
-} from "@indisoftpro/ui/components/ai-elements";
+} from "@coridawn/ui/components/ai-elements";
 import {
   Alert,
   AlertAction,
   AlertDescription,
-} from "@indisoftpro/ui/components/ui/alert";
+} from "@coridawn/ui/components/ui/alert";
 import {
   AlertDialog,
   AlertDialogBackdrop,
@@ -56,16 +56,16 @@ import {
   AlertDialogHeader,
   AlertDialogPopup,
   AlertDialogTitle,
-} from "@indisoftpro/ui/components/ui/alert-dialog";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Input } from "@indisoftpro/ui/components/ui/input";
+} from "@coridawn/ui/components/ui/alert-dialog";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Input } from "@coridawn/ui/components/ui/input";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@indisoftpro/ui/components/ui/popover";
-import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
-import { Spinner } from "@indisoftpro/ui/components/ui/spinner";
+} from "@coridawn/ui/components/ui/popover";
+import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
+import { Spinner } from "@coridawn/ui/components/ui/spinner";
 import {
   ArrowDownIcon,
   CheckIcon,
@@ -81,7 +81,7 @@ import {
   TrashIcon,
   UploadIcon,
   XIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import { useAiPanel } from "@/components/shell/ai-panel-context";
 import {
   IndiMessageItem,

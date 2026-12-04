@@ -1,6 +1,6 @@
 import * as React from "react";
 
-// import { loadHighlighter } from "@indisoftpro/ui/lib/highlighter"
+// import { loadHighlighter } from "@coridawn/ui/lib/highlighter"
 import { loadHighlighter } from "../lib/highlighter";
 
 export function useHighlightedCode(value: string, language: string) {

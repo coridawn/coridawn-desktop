@@ -7,14 +7,14 @@ import {
   SheetContent,
   SheetHeader,
   SheetTitle,
-} from "@indisoftpro/ui/components/ui/sheet";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/ui/sheet";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@indisoftpro/ui/components/ui/popover";
+} from "@coridawn/ui/components/ui/popover";
 import {
   Table,
   TableBody,
@@ -22,7 +22,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@indisoftpro/ui/components/ui/table";
+} from "@coridawn/ui/components/ui/table";
 import {
   ScaleIcon,
   CheckIcon,
@@ -32,15 +32,15 @@ import {
   TrendingDownIcon,
   HelpCircleIcon,
   InfoIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
 import { formatInr } from "../../indian-states";
-import type { EntryFlow } from "@indisoftpro/services/transactions/flows";
+import type { EntryFlow } from "@coridawn/services/transactions/flows";
 import type { CpcEntryContext } from "@/components/patterns/allocation-editor-popover";
 import type {
   FlowAccount,
   FlowPreview,
-} from "@indisoftpro/services/transactions";
+} from "@coridawn/services/transactions";
 
 export interface AccountingImpactSheetProps {
   open: boolean;

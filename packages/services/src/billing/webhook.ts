@@ -1,5 +1,5 @@
 import Decimal from "decimal.js";
-import { createSql } from "@indisoftpro/db";
+import { createSql } from "@coridawn/db";
 import { getBillingProvider } from "./provider";
 import { emitNotificationEvent } from "../notifications/events";
 import { generatePlatformSubscriptionGstInvoice } from "./gst-invoice";

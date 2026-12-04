@@ -5,7 +5,7 @@ import {
   resetTablePreference,
   saveTablePreference,
   type TablePreferenceConfig,
-} from "@indisoftpro/services";
+} from "@coridawn/services";
 import {
   attempt,
   readGate,

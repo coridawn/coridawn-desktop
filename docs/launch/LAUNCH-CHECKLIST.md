@@ -1,4 +1,4 @@
-# Indisoftpro Production Launch Readiness Checklist (`Phase 9`)
+# Coridawn Production Launch Readiness Checklist (`Phase 9`)
 
 ## 1. Completed Launch Phases (`P0`–`P9`)
 
@@ -32,10 +32,10 @@
 
 - `pnpm lint`: 14/14 packages passed (0 errors)
 - `pnpm typecheck`: 15/15 packages passed (0 errors)
-- `pnpm --filter @indisoftpro/config test`: 6 files, 47 tests passed
-- `pnpm --filter @indisoftpro/services exec vitest run src/reports/__tests__/report-studio.test.ts src/notifications/__tests__/notifications.test.ts src/__tests__/automation-tenancy.test.ts src/__tests__/billing.test.ts src/__tests__/platform-billing.test.ts src/__tests__/tenant-idor.test.ts src/__tests__/security-hardening.test.ts`: 7 files, 43 tests passed
-- `pnpm --filter @indisoftpro/auth test`: 3 files, 8 tests passed
-- `pnpm --filter @indisoftpro/db exec vitest run src/__tests__/tenancy.test.ts src/__tests__/rls-meta.test.ts`: 2 files, 9 tests passed
+- `pnpm --filter @coridawn/config test`: 6 files, 47 tests passed
+- `pnpm --filter @coridawn/services exec vitest run src/reports/__tests__/report-studio.test.ts src/notifications/__tests__/notifications.test.ts src/__tests__/automation-tenancy.test.ts src/__tests__/billing.test.ts src/__tests__/platform-billing.test.ts src/__tests__/tenant-idor.test.ts src/__tests__/security-hardening.test.ts`: 7 files, 43 tests passed
+- `pnpm --filter @coridawn/auth test`: 3 files, 8 tests passed
+- `pnpm --filter @coridawn/db exec vitest run src/__tests__/tenancy.test.ts src/__tests__/rls-meta.test.ts`: 2 files, 9 tests passed
 - `pnpm build` & `pnpm qa:bundle-check`: both apps built (`2/2`) and `PASS: no QA session route or secret marker in either production bundle.`
 - `pnpm demo:rebuild` & `pnpm demo:verify`: 14/14 checks PASS (`plan=scale, notifs=46 (approvals=37), canvas=1/1, studio=1+1`)
 - Playwright E2E regression (`.next-qa`, `QA_MODE=1`):

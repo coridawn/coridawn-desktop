@@ -6,13 +6,13 @@ import {
   ensureCompanyMasters,
   schema,
   withTenantTx,
-} from "@indisoftpro/db";
+} from "@coridawn/db";
 import {
   createAndPostVoucher,
   reverseVoucher,
   verifyBooksHealth,
-} from "@indisoftpro/kernel";
-import type { IsoDate } from "@indisoftpro/contracts";
+} from "@coridawn/kernel";
+import type { IsoDate } from "@coridawn/contracts";
 import { authorize, ROLE_MATRIX } from "../index";
 
 const sql = createSql();

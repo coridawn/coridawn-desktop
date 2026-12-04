@@ -4,7 +4,7 @@ import { z } from "zod";
 import {
   isValidCompanyHandle,
   slugifyCompanyHandle,
-} from "@indisoftpro/config/handles";
+} from "@coridawn/config/handles";
 import {
   createDb,
   createSql,
@@ -13,17 +13,17 @@ import {
   schema,
   withTenantTx,
   withUserTx,
-} from "@indisoftpro/db";
+} from "@coridawn/db";
 import {
   createAndPostVoucher,
   rebuildAccountBalances,
   runImport,
-} from "@indisoftpro/kernel";
+} from "@coridawn/kernel";
 import {
   derivePanFromGstin,
   GST_STATE_MAP,
   validateGstin,
-} from "@indisoftpro/tax";
+} from "@coridawn/tax";
 import {
   createBridgeBatchFromStagedImportInTx,
   isBridgeV2UnifiedOnboardingEnabled,

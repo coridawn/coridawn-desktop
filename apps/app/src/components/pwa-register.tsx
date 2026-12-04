@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { subscribeLogoutEvents } from "@indisoftpro/auth/client";
+import { subscribeLogoutEvents } from "@coridawn/auth/client";
 
 export async function unregisterCaptureServiceWorkersAndCaches(): Promise<void> {
   if (typeof window === "undefined") return;

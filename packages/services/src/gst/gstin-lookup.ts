@@ -1,17 +1,17 @@
 import { sql } from "drizzle-orm";
-import { slugifyCompanyHandle } from "@indisoftpro/config/handles";
+import { slugifyCompanyHandle } from "@coridawn/config/handles";
 import {
   createSql,
   getActiveClockNow,
   recordAuditLogInTx,
   withTenantTx,
-} from "@indisoftpro/db";
+} from "@coridawn/db";
 import {
   mapGstinConstitutionToCanonical,
   type BusinessConstitution,
   type ReportScope,
-} from "@indisoftpro/contracts";
-import { GST_STATE_MAP, validateGstin } from "@indisoftpro/tax";
+} from "@coridawn/contracts";
+import { GST_STATE_MAP, validateGstin } from "@coridawn/tax";
 import {
   GSTIN_CACHE_TTL_DAYS,
   coalesceInFlight,

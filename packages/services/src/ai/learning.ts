@@ -2,8 +2,8 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
-import { createSql, recordAuditLogInTx, withTenantTx } from "@indisoftpro/db";
-import type { ReportScope } from "@indisoftpro/contracts";
+import { createSql, recordAuditLogInTx, withTenantTx } from "@coridawn/db";
+import type { ReportScope } from "@coridawn/contracts";
 
 const client = createSql();
 

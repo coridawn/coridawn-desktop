@@ -1,12 +1,12 @@
 ﻿import type {
   HealthScoreBand,
   HealthScorePillarKey,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 
 export const HEALTH_SCORE_FORMULA_VERSION = "v1" as const;
 
 export const HEALTH_SCORE_EXPLAINER =
-  "An operational health indicator computed from your records in Indisoftpro. It is not a credit score, tax opinion, or audit.";
+  "An operational health indicator computed from your records in Coridawn. It is not a credit score, tax opinion, or audit.";
 
 export interface HealthScoreConfigV1 {
   readonly formulaVersion: "v1";

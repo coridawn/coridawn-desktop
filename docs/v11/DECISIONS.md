@@ -1,4 +1,4 @@
-# Indisoftpro v11 — Architectural Decisions
+# Coridawn v11 — Architectural Decisions
 
 1. **Multi-godown flag**: Add `company.multi_godown_enabled` (default `false`, backfilled to `true` whenever a company has > 1 godown, auto-enabled on creating a 2nd godown). A company is treated as multi-godown when `multi_godown_enabled === true || godownCount > 1`.
 2. **Godown validation**: In multi-godown mode, missing `godown_id` on PO header, GRN lines, stock-affecting purchase bill lines, or opening stock rows (>0 qty) is a hard validation error on both client and server; in single-godown mode, the sole godown is auto-assigned server-side.

@@ -5,7 +5,7 @@ Branch baseline: `main` fast-forwarded to `demo-company` (`677d39c0`)
 
 ## 1. Authentication, Sessions & Domains
 
-- **Auth Engine**: Better Auth (`packages/auth/src/auth.ts`, `packages/auth/src/config.ts`). Currently configures Google OAuth + database sessions (`indisoftpro` cookie prefix, `activeCompanyId` additional session field). `emailAndPassword.enabled = false`. Missing: email OTP flow, passkeys (WebAuthn), optional password sign-in, step-up re-auth, TOTP UI, device/session list UI in `/account`, recovery email.
+- **Auth Engine**: Better Auth (`packages/auth/src/auth.ts`, `packages/auth/src/config.ts`). Currently configures Google OAuth + database sessions (`coridawn` cookie prefix, `activeCompanyId` additional session field). `emailAndPassword.enabled = false`. Missing: email OTP flow, passkeys (WebAuthn), optional password sign-in, step-up re-auth, TOTP UI, device/session list UI in `/account`, recovery email.
 - **Cross-App Session Sharing**:
   - `apps/accounts` (`http://localhost:3001`) serves Better Auth `/api/auth/[...all]` (`apps/accounts/src/app/api/auth/[...all]/route.ts`), `/sign-in`, `/onboarding`, `/logout`.
   - `apps/app` (`http://localhost:3000`) runs `apps/app/src/proxy.ts` checking `auth.api.getSession({ headers: request.headers })` and redirecting unauthenticated requests to `${ACCOUNTS_URL}/sign-in?next=...`.

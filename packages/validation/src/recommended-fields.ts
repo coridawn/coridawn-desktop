@@ -1,5 +1,5 @@
-import { suggestHsnMatches } from "@indisoftpro/contracts";
-import { validateGstin } from "@indisoftpro/tax";
+import { suggestHsnMatches } from "@coridawn/contracts";
+import { validateGstin } from "@coridawn/tax";
 import { inferStateCodeFromPin } from "./indian-formats";
 
 export type RecommendedEntityType =

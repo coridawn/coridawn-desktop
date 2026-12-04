@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { workTaskCommentCreateSchema } from "@indisoftpro/contracts";
-import { addWorkTaskComment } from "@indisoftpro/services/work-hub";
+import { workTaskCommentCreateSchema } from "@coridawn/contracts";
+import { addWorkTaskComment } from "@coridawn/services/work-hub";
 import { getWorkRealtimeHub } from "@/lib/work-realtime-hub";
 import {
   mapWorkHubError,

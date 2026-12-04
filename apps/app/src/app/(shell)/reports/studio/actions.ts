@@ -1,8 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { systemClock } from "@indisoftpro/contracts";
-import { resolvePeriod } from "@indisoftpro/services";
+import { systemClock } from "@coridawn/contracts";
+import { resolvePeriod } from "@coridawn/services";
 import {
   cancelGuardedSqlQuery,
   deleteSavedStudioReport,
@@ -14,23 +14,23 @@ import {
   runVisualReportQuery,
   saveStudioReport,
   validateReportSql,
-} from "@indisoftpro/services/reports/studio";
+} from "@coridawn/services/reports/studio";
 import type {
   StudioRunnerLimits,
   ValidateReportSqlResult,
-} from "@indisoftpro/services/reports/studio";
-import { refineReportSql } from "@indisoftpro/services/reports/sql-refiner";
+} from "@coridawn/services/reports/studio";
+import { refineReportSql } from "@coridawn/services/reports/sql-refiner";
 import type {
   RefineReportSqlInput,
   RefineReportSqlResult,
-} from "@indisoftpro/services/reports/sql-refiner";
-import type { ReportingSchemaPayload } from "@indisoftpro/services/reports/sql-engine";
+} from "@coridawn/services/reports/sql-refiner";
+import type { ReportingSchemaPayload } from "@coridawn/services/reports/sql-engine";
 import type {
   ReportingDatasetKey,
   SavedReportRow,
   StudioQueryResult,
   VisualReportSpec,
-} from "@indisoftpro/services/reports/studio-types";
+} from "@coridawn/services/reports/studio-types";
 import { reportScope, resolveTenant } from "@/lib/tenant-context";
 import { writeGate } from "@/lib/tenant-gate";
 import type { ServerActionResult } from "../../vouchers/actions";

@@ -2,57 +2,57 @@
 
 import * as React from "react";
 import Decimal from "decimal.js";
-import { cn } from "@indisoftpro/ui/lib/utils";
-import { getMessages, isLocale } from "@indisoftpro/i18n";
+import { cn } from "@coridawn/ui/lib/utils";
+import { getMessages, isLocale } from "@coridawn/i18n";
 import {
   FormCard,
   FormCardBody,
   FormCardCollapsible,
   FormCardHeader,
-} from "@indisoftpro/ui/components/ui/form-card";
-import { InlineTable } from "@indisoftpro/ui/components/ui/inline-table";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+} from "@coridawn/ui/components/ui/form-card";
+import { InlineTable } from "@coridawn/ui/components/ui/inline-table";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   ITEM_UNIT_ROLE_LABELS,
   ITEM_UNIT_ROLES,
   type ItemUnitRole,
   validateDefaultTransactionUnits,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 import { HsnSacCombobox } from "@/components/patterns/hsn-sac-combobox";
-import { validateItemCandidate } from "@indisoftpro/validation";
+import { validateItemCandidate } from "@coridawn/validation";
 import { FormIssue } from "@/components/patterns/form-issue";
 import { RecommendedFieldsNudge } from "@/components/patterns/recommended-fields-nudge";
-import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
+import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Textarea } from "@coridawn/ui/components/ui/textarea";
 import {
   DimensionInput,
   type DimensionValue,
-} from "@indisoftpro/ui/components/ui/dimension-input";
+} from "@coridawn/ui/components/ui/dimension-input";
 import {
   HierarchicalCombobox,
   buildHierarchicalOptions,
-} from "@indisoftpro/ui/components/ui/hierarchical-combobox";
+} from "@coridawn/ui/components/ui/hierarchical-combobox";
 import {
   CheckIcon,
   SparklesIcon,
   UndoIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import {
   Select,
   SelectItem,
   SelectPopup,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
+} from "@coridawn/ui/components/ui/select";
 import { DuplicateHint } from "@/components/duplicates/duplicate-hint";
 import { useItemEditor, missingMasterKey } from "../context/item-context";
-import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
-import { CurrencyInput } from "@indisoftpro/ui/components/patterns/currency-input";
-import { NumericInput } from "@indisoftpro/ui/components/patterns/numeric-input";
+import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
+import { Switch } from "@coridawn/ui/components/ui/switch";
+import { CurrencyInput } from "@coridawn/ui/components/patterns/currency-input";
+import { NumericInput } from "@coridawn/ui/components/patterns/numeric-input";
 import { MasterPickerCombobox } from "./master-picker-combobox";
 import { OpeningStockDistributionCard } from "./opening-stock-distribution-card";
 import {

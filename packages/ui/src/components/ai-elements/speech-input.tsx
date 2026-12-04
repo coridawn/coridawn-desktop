@@ -2,10 +2,10 @@
 
 import type { ComponentProps } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { MicIcon, XIcon } from "@indisoftpro/ui/components/ui/icons";
-import { Spinner } from "@indisoftpro/ui/components/ui/spinner";
-import { cn } from "@indisoftpro/ui/lib/utils";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { MicIcon, XIcon } from "@coridawn/ui/components/ui/icons";
+import { Spinner } from "@coridawn/ui/components/ui/spinner";
+import { cn } from "@coridawn/ui/lib/utils";
 
 interface SpeechRecognitionAlternative {
   transcript: string;

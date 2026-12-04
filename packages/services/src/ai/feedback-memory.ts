@@ -1,6 +1,6 @@
 import { and, desc, eq, sql } from "drizzle-orm";
-import { createSql, schema, withTenantTx } from "@indisoftpro/db";
-import type { ReportScope } from "@indisoftpro/contracts";
+import { createSql, schema, withTenantTx } from "@coridawn/db";
+import type { ReportScope } from "@coridawn/contracts";
 
 const pgClient = createSql();
 

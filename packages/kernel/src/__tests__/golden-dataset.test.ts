@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import Decimal from "decimal.js";
-import { createSql, withTenantTx, seedCompanyMasters } from "@indisoftpro/db";
+import { createSql, withTenantTx, seedCompanyMasters } from "@coridawn/db";
 import {
   createDraftVoucher,
   postVoucher,

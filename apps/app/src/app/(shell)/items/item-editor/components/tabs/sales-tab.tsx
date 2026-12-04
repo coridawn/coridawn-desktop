@@ -6,24 +6,24 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-} from "@indisoftpro/ui/components/patterns";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/ui/components/patterns";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Select,
   SelectItem,
   SelectPopup,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
+} from "@coridawn/ui/components/ui/select";
+import { Textarea } from "@coridawn/ui/components/ui/textarea";
+import { Switch } from "@coridawn/ui/components/ui/switch";
 import {
   MultiSelect,
   type MultiSelectOption,
-} from "@indisoftpro/ui/components/ui/multi-select";
-import { NumericInput } from "@indisoftpro/ui/components/patterns/numeric-input";
-import { validateDefaultTransactionUnits } from "@indisoftpro/contracts";
+} from "@coridawn/ui/components/ui/multi-select";
+import { NumericInput } from "@coridawn/ui/components/patterns/numeric-input";
+import { validateDefaultTransactionUnits } from "@coridawn/contracts";
 import { useItemEditor } from "../../context/item-context";
 
 const TEMPLATE_OPTIONS: MultiSelectOption[] = [

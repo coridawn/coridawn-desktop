@@ -7,8 +7,8 @@ import {
   schema,
   validateDbTarget,
   withTenantTx,
-} from "@indisoftpro/db";
-import { createAndPostVoucher, verifyBooksHealth } from "@indisoftpro/kernel";
+} from "@coridawn/db";
+import { createAndPostVoucher, verifyBooksHealth } from "@coridawn/kernel";
 import { authorize } from "../index";
 import { provisionOnboardedCompany } from "../accounts/onboarding";
 

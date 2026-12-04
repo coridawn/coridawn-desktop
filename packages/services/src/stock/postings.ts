@@ -7,8 +7,8 @@ import {
   createSql,
   recordAuditLogInTx,
   withTenantTx,
-} from "@indisoftpro/db";
-import { createAndPostVoucher, currentIstIsoDate } from "@indisoftpro/kernel";
+} from "@coridawn/db";
+import { createAndPostVoucher, currentIstIsoDate } from "@coridawn/kernel";
 import type {
   IsoDate,
   Money,
@@ -16,7 +16,7 @@ import type {
   ReportScope,
   StockMovement,
   StockEngine,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 import { levelAtInTx } from "./valuation";
 import { createStockValuation } from "./valuation";
 

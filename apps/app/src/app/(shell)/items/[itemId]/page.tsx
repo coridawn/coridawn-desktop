@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Decimal from "decimal.js";
-import { computeReorderSuggestion } from "@indisoftpro/contracts";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { computeReorderSuggestion } from "@coridawn/contracts";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   BuildingIcon,
   EditIcon,
@@ -13,14 +13,14 @@ import {
   PlusIcon,
   PrinterIcon,
   StoreIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { DateText } from "@indisoftpro/ui/components/ui/date-text";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Money } from "@indisoftpro/ui/components/ui/money";
-import { Quantity } from "@indisoftpro/ui/components/ui/quantity";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/ui/icons";
+import { DateText } from "@coridawn/ui/components/ui/date-text";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Money } from "@coridawn/ui/components/ui/money";
+import { Quantity } from "@coridawn/ui/components/ui/quantity";
+import { Button } from "@coridawn/ui/components/ui/button";
 
-import { EmptyState } from "@indisoftpro/ui/components/patterns/states";
+import { EmptyState } from "@coridawn/ui/components/patterns/states";
 import { TenantBlocked } from "@/components/patterns/tenant-blocked";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { resolveTenant } from "@/lib/tenant-context";

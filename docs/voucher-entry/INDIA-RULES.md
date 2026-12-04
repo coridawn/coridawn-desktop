@@ -1,6 +1,6 @@
 # India Statutory Compliance & Accounting Invariants (v3)
 
-**Author:** Indisoftpro Engineering  
+**Author:** Coridawn Engineering  
 **Version:** 3.0  
 **Status:** Engineering-Verified & Production-Approved  
 **Target:** Voucher Entry Studio v3 (`components/entry-flow/v3/`)
@@ -9,7 +9,7 @@
 
 ## 1. Statutory Foundations (Official Sources)
 
-Every document, tax field, date format, and number series in Indisoftpro strictly follows statutory mandates enacted by the Government of India and the Central Board of Indirect Taxes and Customs (CBIC).
+Every document, tax field, date format, and number series in Coridawn strictly follows statutory mandates enacted by the Government of India and the Central Board of Indirect Taxes and Customs (CBIC).
 
 ### 1.1 CGST Rules, 2017 — Rule 46 (Tax Invoice Mandatory Fields)
 
@@ -64,7 +64,7 @@ Under Section 31 of the CGST Act read with Rule 46 of CGST Rules 2017, every Tax
 | **Party Block**      | Rule 46(d), (e), (n)        | Searchable party dropdown with real-time GSTIN badge, Place of Supply state picker, and single statutory indicator line (`Supply: Maharashtra → Karnataka · Inter-state (IGST)`)                                         |
 | **Details Grid**     | Rule 46(b), (f)             | Indian DD/MM/YYYY date inputs with shortcut keys (`t`, `y`, `+7`, `+30`, `eom`), `Net 30 ▾` credit preset chip positioned below label without wrapping, progressive disclosure chips for PO Number and Transport details |
 | **Line Items Table** | Rule 46(g), (h), (i), (j)   | Monday-grade interactive data grid, sentence-case aligned headers, HSN/SAC input, inline calculation ($Qty \times Rate - Discount$), stock item lookup with unit                                                         |
-| **Totals Stack**     | Rule 46(k), (l)             | Subtotal, progressive chips for `+ Discount`, `+ Additional charges`, `+ TDS`, `+ TCS`, expandable GST breakdown, Indian amount in words via `@indisoftpro/i18n`                                                         |
+| **Totals Stack**     | Rule 46(k), (l)             | Subtotal, progressive chips for `+ Discount`, `+ Additional charges`, `+ TDS`, `+ TCS`, expandable GST breakdown, Indian amount in words via `@coridawn/i18n`                                                         |
 | **Statutory Footer** | Rule 46(m), (p), Rule 48(4) | HSN/SAC summary table (Taxable, CGST, SGST, IGST, Total), Bank Account details (Bank Name, A/C No, IFSC), Dynamic NPCI UPI QR code, Authorised Signatory slot                                                            |
 
 ---

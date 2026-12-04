@@ -2,7 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
 import { createCompany, signInAs } from "./support/qa-session";
-import { createSql } from "@indisoftpro/db";
+import { createSql } from "@coridawn/db";
 
 const app = process.env.E2E_APP_URL ?? "http://localhost:3000";
 const accounts = process.env.E2E_ACCOUNTS_URL ?? "http://localhost:3301";

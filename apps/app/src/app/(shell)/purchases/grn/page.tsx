@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { SceneHeader } from "@/components/shell/scene-header";
-import { DeliveryBoxIcon } from "@indisoftpro/ui/components/ui/icons";
+import { DeliveryBoxIcon } from "@coridawn/ui/components/ui/icons";
 import { listGrnsAction } from "../actions";
 import { GrnsGrid } from "@/modules/procurement/grns-grid";
 

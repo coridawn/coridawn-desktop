@@ -10,8 +10,8 @@ export {
   sanitizeMessage,
   resolveTargetId,
   type MappedErrorItem,
-} from "@indisoftpro/services/errors";
-import { type MappedErrorItem } from "@indisoftpro/services/errors";
+} from "@coridawn/services/errors";
+import { type MappedErrorItem } from "@coridawn/services/errors";
 
 /**
  * Focuses and scrolls to the DOM element with the given target ID.

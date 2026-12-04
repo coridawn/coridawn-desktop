@@ -42,7 +42,7 @@ Primary Fast Model: `gemini-3-flash-preview` (`global`) | Fallback: `nvidia/nemo
 |  23 | Help Doc    | `gemini-3-flash-preview` |  856 ms |  1914 ms |    958 |   Yes    |    No    | How can I change HSN and GST rates in bulk for items?      |
 |  24 | Help Doc    | `gemini-3-flash-preview` | 3277 ms |  4055 ms |    693 |   Yes    |    No    | What is the shortcut to open Command Palette?              |
 |  25 | GST Concept | `gemini-3-flash-preview` | 1248 ms |  3688 ms |    906 |   Yes    |    No    | What is the difference between CGST+SGST and IGST?         |
-|  26 | Help Doc    | `gemini-3-flash-preview` |  919 ms |  2701 ms |   1015 |   Yes    |    No    | How does negative stock policy work in Indisoftpro?        |
+|  26 | Help Doc    | `gemini-3-flash-preview` |  919 ms |  2701 ms |   1015 |   Yes    |    No    | How does negative stock policy work in Coridawn?        |
 |  27 | Hinglish    | `gemini-3-flash-preview` | 1101 ms |  2121 ms |    908 |   Yes    |    No    | Is mahine ka GST kab bharna hota hai?                      |
 |  28 | Help Doc    | `gemini-3-flash-preview` | 1212 ms |  2428 ms |    793 |   Yes    |    No    | What happens when I drop a supplier PDF into Indi?         |
 |  29 | Help Doc    | `gemini-3-flash-preview` |  973 ms |  2129 ms |    757 |   Yes    |    No    | How do I export Tally Day Book?                            |

@@ -12,7 +12,7 @@ import {
   wwwUrl,
 } from "./urls";
 
-describe("@indisoftpro/config/urls", () => {
+describe("@coridawn/config/urls", () => {
   it("accepts only the exact expected origin", () => {
     expect(
       isAllowedOrigin("http://localhost:3301", "http://localhost:3301"),

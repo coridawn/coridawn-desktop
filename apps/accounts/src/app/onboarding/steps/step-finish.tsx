@@ -2,17 +2,17 @@
 
 import * as React from "react";
 import Image from "next/image";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   ChevronLeftIcon,
   RefreshCwIcon,
   AlertTriangleIcon,
   BuildingIcon,
   CheckIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { RocketLaunchIcon } from "@indisoftpro/ui/components/ui/icons/fill";
-import { GST_STATE_MAP } from "@indisoftpro/tax";
+} from "@coridawn/ui/components/ui/icons";
+import { RocketLaunchIcon } from "@coridawn/ui/components/ui/icons/fill";
+import { GST_STATE_MAP } from "@coridawn/tax";
 import type { CompanyDetailsData } from "./step-review";
 
 export interface StepFinishProps {

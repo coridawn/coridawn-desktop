@@ -3,8 +3,8 @@ import type {
   ReportScope,
   TeamPulseMemberRowDto,
   TeamPulsePayloadDto,
-} from "@indisoftpro/contracts";
-import { createSql, withTenantTx } from "@indisoftpro/db";
+} from "@coridawn/contracts";
+import { createSql, withTenantTx } from "@coridawn/db";
 import { addIstDays, toIstDate } from "../work-hub/ist-date";
 
 type DbClient = ReturnType<typeof createSql>;

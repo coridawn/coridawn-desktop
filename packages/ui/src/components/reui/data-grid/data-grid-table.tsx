@@ -27,27 +27,27 @@ import {
   toDataGridDomId,
   useDataGrid,
   useDataGridAtom,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+} from "@coridawn/ui/components/reui/data-grid/data-grid";
 import type {
   DataGridAutoSizeController,
   DataGridFeatures,
   DataGridLayoutProps,
   DataGridTableInstance,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+} from "@coridawn/ui/components/reui/data-grid/data-grid";
 import { flexRender, Subscribe } from "@tanstack/react-table";
 import type { Cell, Column, Header, Row } from "@tanstack/react-table";
-import { cn } from "@indisoftpro/ui/lib/utils";
+import { cn } from "@coridawn/ui/lib/utils";
 
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
-import { Spinner } from "@indisoftpro/ui/components/ui/spinner";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
+import { Spinner } from "@coridawn/ui/components/ui/spinner";
 import {
   ChevronDownIcon,
   LoaderIcon,
   PinIcon,
   PlusIcon,
   UnpinIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 
 // Static spacing lookups; called once per cell, so they stay plain string
 // picks instead of runtime variant machinery.

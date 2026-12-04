@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { authorize } from "@indisoftpro/services/security";
+import { authorize } from "@coridawn/services/security";
 import { TenantBlocked } from "@/components/patterns/tenant-blocked";
 import { resolveTenant } from "@/lib/tenant-context";
 import {

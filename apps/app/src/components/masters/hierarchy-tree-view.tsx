@@ -5,16 +5,16 @@ import type {
   GodownRow,
   StockCategoryRow,
   StockGroupRow,
-} from "@indisoftpro/services/stock";
+} from "@coridawn/services/stock";
 import {
   buildHierarchyTree,
   computeGodownRollupTotals,
   resolveInheritedGroupDefaults,
-} from "@indisoftpro/contracts";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Card, CardPanel } from "@indisoftpro/ui/components/patterns";
-import { EmptyState } from "@indisoftpro/ui/components/patterns/states";
+} from "@coridawn/contracts";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Card, CardPanel } from "@coridawn/ui/components/patterns";
+import { EmptyState } from "@coridawn/ui/components/patterns/states";
 import {
   ChevronDownIcon,
   ChevronRightIcon,
@@ -24,9 +24,9 @@ import {
   PlusIcon,
   TrashIcon,
   WarehouseIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Money } from "@indisoftpro/ui/components/ui/money";
-import { Quantity } from "@indisoftpro/ui/components/ui/quantity";
+} from "@coridawn/ui/components/ui/icons";
+import { Money } from "@coridawn/ui/components/ui/money";
+import { Quantity } from "@coridawn/ui/components/ui/quantity";
 
 export type GodownDirectStockMap = Record<
   string,

@@ -1,7 +1,7 @@
 import { and, desc, eq, gte, isNull, lte, ne, sql } from "drizzle-orm";
 import Decimal from "decimal.js";
 import { z } from "zod";
-import { getActiveClockNow, recordAuditLogInTx, schema } from "@indisoftpro/db";
+import { getActiveClockNow, recordAuditLogInTx, schema } from "@coridawn/db";
 
 export const VOUCHER_TYPES = [
   "sales",

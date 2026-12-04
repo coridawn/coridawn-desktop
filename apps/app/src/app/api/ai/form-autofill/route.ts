@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getIndiModelConfig } from "@indisoftpro/ai/server";
-import { getLearnedQuickFixOverrides } from "@indisoftpro/services/ai";
+import { getIndiModelConfig } from "@coridawn/ai/server";
+import { getLearnedQuickFixOverrides } from "@coridawn/services/ai";
 import {
   autofillFormDeterministic,
   filterEmptyAndUnlockedFields,

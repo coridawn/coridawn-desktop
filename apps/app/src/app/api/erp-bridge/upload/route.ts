@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { eq } from "drizzle-orm";
-import { auth } from "@indisoftpro/auth";
-import { createSql, withTenantTx, withUserTx, schema } from "@indisoftpro/db";
+import { auth } from "@coridawn/auth";
+import { createSql, withTenantTx, withUserTx, schema } from "@coridawn/db";
 import {
   cleanTallyXml,
   computePreCommitReconciliation,
@@ -15,12 +15,12 @@ import {
   stageTallyBundle,
   stageTallyJson,
   stageTallyXml,
-} from "@indisoftpro/kernel";
+} from "@coridawn/kernel";
 import {
   createBridgeBatchFromStagedImportInTx,
   isBridgeV2UnifiedOnboardingEnabled,
-} from "@indisoftpro/services/bridge";
-import { authorize } from "@indisoftpro/services/security";
+} from "@coridawn/services/bridge";
+import { authorize } from "@coridawn/services/security";
 import { isTrustedAppOrigin } from "@/lib/request-security";
 import { resolveTenant } from "@/lib/tenant-context";
 

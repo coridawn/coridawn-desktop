@@ -28,7 +28,7 @@ Command: `pnpm ui:lint`
 
 ## 2. Playwright Fidelity Spec Output (`apps/app/e2e/ui-fidelity.spec.ts` — 2 Failed)
 
-Command: `pnpm --filter @indisoftpro/app exec playwright test e2e/ui-fidelity.spec.ts`
+Command: `pnpm --filter @coridawn/app exec playwright test e2e/ui-fidelity.spec.ts`
 
 ```text
 Running 2 tests using 1 worker

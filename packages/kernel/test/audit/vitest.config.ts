@@ -5,15 +5,15 @@ export default defineConfig({
   resolve: {
     alias: [
       {
-        find: "@indisoftpro/db",
+        find: "@coridawn/db",
         replacement: resolve(import.meta.dirname, "../../../db/src/index.ts"),
       },
       {
-        find: "@indisoftpro/tax",
+        find: "@coridawn/tax",
         replacement: resolve(import.meta.dirname, "../../../tax/src/index.ts"),
       },
       {
-        find: "@indisoftpro/kernel",
+        find: "@coridawn/kernel",
         replacement: resolve(import.meta.dirname, "../../src/index.ts"),
       },
       {

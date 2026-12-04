@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
-import { createSql, withTenantTx } from "@indisoftpro/db";
-import type { ReportScope } from "@indisoftpro/contracts";
+import { createSql, withTenantTx } from "@coridawn/db";
+import type { ReportScope } from "@coridawn/contracts";
 
 type Sql = ReturnType<typeof createSql>;
 import { normaliseHeader, parseDelimitedText } from "../csv";

@@ -6,18 +6,18 @@ import {
   Alert,
   AlertDescription,
   AlertTitle,
-} from "@indisoftpro/ui/components/ui/alert";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/ui/alert";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@indisoftpro/ui/components/ui/card";
-import { UsersIcon, WalletIcon } from "@indisoftpro/ui/components/ui/icons";
-import type { InvitationLookupResult } from "@indisoftpro/services";
+} from "@coridawn/ui/components/ui/card";
+import { UsersIcon, WalletIcon } from "@coridawn/ui/components/ui/icons";
+import type { InvitationLookupResult } from "@coridawn/services";
 
 export function InviteAcceptClient({
   token,

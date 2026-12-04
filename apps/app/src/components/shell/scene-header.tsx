@@ -2,16 +2,16 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { ChevronLeftIcon } from "@indisoftpro/ui/components/ui/icons";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { ChevronLeftIcon } from "@coridawn/ui/components/ui/icons";
 import {
   PageTopBarLeft,
   PageTopBarRight,
   TopBarPrevNextStepper,
   useOptionalPageTopBar,
   type TopBarPrevNextStepperProps,
-} from "@indisoftpro/ui/components/ui/page-top-bar";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/components/ui/page-top-bar";
+import { cn } from "@coridawn/ui/lib/utils";
 import { StarToggle, type StarToggleProps } from "./star-toggle";
 
 export type SceneHeaderVariant = "index" | "analytics" | "form" | "detail";

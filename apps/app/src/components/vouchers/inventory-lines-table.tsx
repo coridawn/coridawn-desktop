@@ -1,18 +1,18 @@
 "use client";
 
 import Decimal from "decimal.js";
-import { type VoucherStockLineInput } from "@indisoftpro/kernel";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { PlusIcon, XIcon } from "@indisoftpro/ui/components/ui/icons";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Money } from "@indisoftpro/ui/components/ui/money";
+import { type VoucherStockLineInput } from "@coridawn/kernel";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { PlusIcon, XIcon } from "@coridawn/ui/components/ui/icons";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Money } from "@coridawn/ui/components/ui/money";
 import {
   Select,
   SelectItem,
   SelectPopup,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
+} from "@coridawn/ui/components/ui/select";
 import {
   Table,
   TableBody,
@@ -20,7 +20,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@indisoftpro/ui/components/ui/table";
+} from "@coridawn/ui/components/ui/table";
 
 interface InventoryLinesTableProps {
   lines: VoucherStockLineInput[];

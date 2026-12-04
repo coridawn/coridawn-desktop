@@ -1,9 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { ArrowDownIcon } from "@indisoftpro/ui/components/ui/icons";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { cn } from "@indisoftpro/ui/lib/utils";
+import { ArrowDownIcon } from "@coridawn/ui/components/ui/icons";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { cn } from "@coridawn/ui/lib/utils";
 
 type MessageScrollerContextValue = {
   viewportRef: React.RefObject<HTMLDivElement | null>;

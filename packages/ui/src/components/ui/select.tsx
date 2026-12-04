@@ -9,7 +9,7 @@ import {
   ChevronsUpDownIcon,
   ChevronUpIcon,
   Loader2Icon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import * as React from "react";
 import {
   controlAriaDataProps,
@@ -19,8 +19,8 @@ import {
   normalizeControlVariant,
   type ControlSize,
   type ControlVariant,
-} from "@indisoftpro/ui/lib/control-styles";
-import { cn } from "@indisoftpro/ui/lib/utils";
+} from "@coridawn/ui/lib/control-styles";
+import { cn } from "@coridawn/ui/lib/utils";
 
 function extractSelectNodeText(node: React.ReactNode): string {
   if (node == null || typeof node === "boolean") return "";

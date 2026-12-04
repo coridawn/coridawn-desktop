@@ -19,7 +19,7 @@ import { allocateOldestFirst } from "../components/entry-flow/sections/payment-s
 import { verifyFileMagicBytes } from "../components/entry-flow/sections/notes-attachments-section";
 import { verifyCashfreeSignature } from "../../../app/api/vouchers/webhook/cashfree/route";
 import { FLOW_TITLES, getFlowCopy } from "../components/entry-flow/copy";
-import type { OpenBill } from "@indisoftpro/services/transactions";
+import type { OpenBill } from "@coridawn/services/transactions";
 import type { TaxRateOption } from "../components/entry-flow/types";
 
 describe("Voucher Entry Studio Unit Tests", () => {

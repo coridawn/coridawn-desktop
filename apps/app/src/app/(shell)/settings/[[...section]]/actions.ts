@@ -4,23 +4,23 @@ import { revalidatePath } from "next/cache";
 import { createHash } from "node:crypto";
 import { resolveTxt } from "node:dns/promises";
 import { and, eq, gte, lte, sql } from "drizzle-orm";
-import { createSql, schema, withTenantTx } from "@indisoftpro/db";
-import { getClientAccountsUrl } from "@indisoftpro/config/urls";
-import { validateGstin } from "@indisoftpro/tax";
-import { lookupGstin, type GstinLookupResult } from "@indisoftpro/services/gst";
+import { createSql, schema, withTenantTx } from "@coridawn/db";
+import { getClientAccountsUrl } from "@coridawn/config/urls";
+import { validateGstin } from "@coridawn/tax";
+import { lookupGstin, type GstinLookupResult } from "@coridawn/services/gst";
 import {
   closeFiscalYearWithClosingEntry,
   reconcileAccountBalances,
   verifyBooksHealth,
   type BooksHealthReport,
-} from "@indisoftpro/kernel";
-import { getOpeningBalanceSummary } from "@indisoftpro/services/accounts";
-import { authorize } from "@indisoftpro/services/security";
+} from "@coridawn/kernel";
+import { getOpeningBalanceSummary } from "@coridawn/services/accounts";
+import { authorize } from "@coridawn/services/security";
 import {
   createAiConfigStore,
   indiaCalendarDate,
   type AiConfig,
-} from "@indisoftpro/services/ai";
+} from "@coridawn/services/ai";
 import {
   attempt,
   readGate,

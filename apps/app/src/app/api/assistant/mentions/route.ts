@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { createPartyService } from "@indisoftpro/services/parties";
-import { createStockMasters } from "@indisoftpro/services/stock";
-import { listMentionVouchers } from "@indisoftpro/services/ai";
-import { APP_ROUTE_ATLAS, sanitizeForAssistant } from "@indisoftpro/ai";
+import { createPartyService } from "@coridawn/services/parties";
+import { createStockMasters } from "@coridawn/services/stock";
+import { listMentionVouchers } from "@coridawn/services/ai";
+import { APP_ROUTE_ATLAS, sanitizeForAssistant } from "@coridawn/ai";
 import { reportCatalogue } from "@/lib/report-catalogue";
 import { scopeFor } from "@/lib/ai-context";
 import { resolveTenant } from "@/lib/tenant-context";

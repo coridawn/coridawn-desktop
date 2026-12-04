@@ -6,14 +6,14 @@ import {
   type APIResponse,
   type Page,
 } from "@playwright/test";
-import { createDraftVoucher } from "@indisoftpro/kernel";
-import { createDb, createSql, schema, withTenantTx } from "@indisoftpro/db";
+import { createDraftVoucher } from "@coridawn/kernel";
+import { createDb, createSql, schema, withTenantTx } from "@coridawn/db";
 import {
   createAiChatStore,
   createAiReportStore,
-} from "@indisoftpro/services/ai";
-import { createPartyService } from "@indisoftpro/services/parties";
-import { createStockMasters } from "@indisoftpro/services/stock";
+} from "@coridawn/services/ai";
+import { createPartyService } from "@coridawn/services/parties";
+import { createStockMasters } from "@coridawn/services/stock";
 import {
   accountsBaseUrl,
   appBaseUrl,

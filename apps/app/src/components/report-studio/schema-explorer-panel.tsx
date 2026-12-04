@@ -1,29 +1,29 @@
 "use client";
 
 import * as React from "react";
-import type { ReportingSchemaPayload } from "@indisoftpro/services/reports/sql-engine";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import type { ReportingSchemaPayload } from "@coridawn/services/reports/sql-engine";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from "@indisoftpro/ui/components/ui/collapsible";
+} from "@coridawn/ui/components/ui/collapsible";
 import {
   Frame,
   FrameDescription,
   FrameHeader,
   FramePanel,
   FrameTitle,
-} from "@indisoftpro/ui/components/ui/frame";
+} from "@coridawn/ui/components/ui/frame";
 import {
   ChevronDownIcon,
   ChevronRightIcon,
   ColumnsIcon,
   PlusIcon,
   SearchIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Input } from "@indisoftpro/ui/components/ui/input";
+} from "@coridawn/ui/components/ui/icons";
+import { Input } from "@coridawn/ui/components/ui/input";
 
 export interface SchemaExplorerPanelProps {
   schema: ReportingSchemaPayload;

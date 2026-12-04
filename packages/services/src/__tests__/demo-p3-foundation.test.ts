@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { ReportScope } from "@indisoftpro/contracts";
-import { createSql, withTenantTx } from "@indisoftpro/db";
+import type { ReportScope } from "@coridawn/contracts";
+import { createSql, withTenantTx } from "@coridawn/db";
 import { setDemoCommunicationForceMock } from "../communication";
 import { getUserAllowedCentreScope } from "../cpc";
 import { getPoReleaseStrategy } from "../procurement/release-strategy";

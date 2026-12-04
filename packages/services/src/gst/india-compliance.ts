@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
-import { createSql, recordAuditLogInTx, withTenantTx } from "@indisoftpro/db";
-import type { IsoDate, ReportScope } from "@indisoftpro/contracts";
+import { createSql, recordAuditLogInTx, withTenantTx } from "@coridawn/db";
+import type { IsoDate, ReportScope } from "@coridawn/contracts";
 
 const pgClient = createSql();
 

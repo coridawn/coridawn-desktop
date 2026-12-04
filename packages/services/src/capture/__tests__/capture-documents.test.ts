@@ -3,15 +3,15 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { sql as drizzleSql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { IsoDate, ReportScope } from "@indisoftpro/contracts";
+import type { IsoDate, ReportScope } from "@coridawn/contracts";
 import {
   createSql,
   ensureCompanyMasters,
   validateDbTarget,
   withTenantTx,
-} from "@indisoftpro/db";
-import { calculateGstinChecksum } from "@indisoftpro/tax";
-import { createDraftVoucher, postVoucher } from "@indisoftpro/kernel";
+} from "@coridawn/db";
+import { calculateGstinChecksum } from "@coridawn/tax";
+import { createDraftVoucher, postVoucher } from "@coridawn/kernel";
 import { createAiConfigStore } from "../../ai/config";
 import { createAutomationService } from "../../automation";
 import { createCaptureSession } from "../sessions";

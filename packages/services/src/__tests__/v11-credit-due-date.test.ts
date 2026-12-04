@@ -7,7 +7,7 @@ import {
   parsePaymentTermsToDays,
   resolveCreditPeriodAndDueDate,
   type IsoDate,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 
 describe("v11 Phase 4: Credit Period & Due Date Resolution (S11, S2, S8)", () => {
   it("parses payment terms strings and formats credit days cleanly", () => {

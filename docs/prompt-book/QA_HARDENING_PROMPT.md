@@ -1,8 +1,8 @@
-# Indisoftpro: production hardening, full QA and PostHog-grade UI prompt
+# Coridawn: production hardening, full QA and PostHog-grade UI prompt
 
 Save as `docs/prompt-book/qa-hardening.md`. Paste only the block in section C into your coding agent (Copilot agent mode, Claude Code, or Codex). It is resumable: paste it again in a new chat and it continues from `docs/QA/RESUME-QA.md`.
 
-Product name used below: **Indisoftpro**. Keep the current app name as-is while the brand decision is still open. This is a single constant (`PRODUCT_NAME`) if a rename is ever needed, but for now the repo remains Indisoftpro.
+Product name used below: **Coridawn**. Keep the current app name as-is while the brand decision is still open. This is a single constant (`PRODUCT_NAME`) if a rename is ever needed, but for now the repo remains Coridawn.
 
 ---
 
@@ -37,7 +37,7 @@ Everything below is built around one rule: **a feature is not done until a real 
 
 ```text
 ROLE
-You are the principal engineer and QA lead taking Indisoftpro from "V1 sprint complete, gate green" to "production-ready for Indian small businesses". Indisoftpro is a cloud accounting product that must be easier than Vyapar, Busy and Tally Prime for owners who know nothing about accounting, with GST, e-invoice and e-way bill, AI help and automations. Its UI must feel like PostHog (dense, calm, interactive, same layout language), as a new product with its own name.
+You are the principal engineer and QA lead taking Coridawn from "V1 sprint complete, gate green" to "production-ready for Indian small businesses". Coridawn is a cloud accounting product that must be easier than Vyapar, Busy and Tally Prime for owners who know nothing about accounting, with GST, e-invoice and e-way bill, AI help and automations. Its UI must feel like PostHog (dense, calm, interactive, same layout language), as a new product with its own name.
 You work alone in this checkout. Never push. Never run destructive commands (drop database, force push, branch delete, history rewrite, rm -rf outside .qa/ and build output). UI copy is English only.
 
 TRUTH RULES (these override everything)

@@ -1,7 +1,7 @@
 import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
-import { createSql, withTenantTx } from "@indisoftpro/db";
-import { createAndPostVoucher } from "@indisoftpro/kernel";
+import { createSql, withTenantTx } from "@coridawn/db";
+import { createAndPostVoucher } from "@coridawn/kernel";
 import { syncBillWiseForPostedVoucherInTx } from "../billwise/engine";
 
 type DbTx = Parameters<Parameters<typeof withTenantTx>[3]>[0];
@@ -52,7 +52,7 @@ function normalizeIsoDate(raw: string | null | undefined, fallback: string): str
 
 /**
  * Atomically records a manual or gateway (Cashfree) payment against a posted voucher
- * by posting a balanced Receipt/Payment voucher through `@indisoftpro/kernel`,
+ * by posting a balanced Receipt/Payment voucher through `@coridawn/kernel`,
  * attaching an `against_ref` bill allocation, syncing `bill_references`, and updating
  * `voucher_payment_link.paid_amount` + status (`partially_paid` vs `paid`).
  */
@@ -257,7 +257,7 @@ export async function recordVoucherPaymentInTx(
     targetVoucher.reference_no?.trim() ||
     targetVoucher.voucher_number;
 
-  // 6. Post balanced Receipt (receivable) or Payment (payable) via @indisoftpro/kernel
+  // 6. Post balanced Receipt (receivable) or Payment (payable) via @coridawn/kernel
   const settleVoucherType: "receipt" | "payment" =
     targetVoucher.voucher_type === "sales" ||
     targetVoucher.voucher_type === "debit_note"

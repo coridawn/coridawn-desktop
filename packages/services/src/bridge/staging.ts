@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import { and, eq, sql as drizzleSql } from "drizzle-orm";
-import { createSql, schema, withTenantTx } from "@indisoftpro/db";
-import { stageTallyBundle, stageTallyXml } from "@indisoftpro/kernel";
-import { GST_POS_STATES } from "@indisoftpro/tax";
+import { createSql, schema, withTenantTx } from "@coridawn/db";
+import { stageTallyBundle, stageTallyXml } from "@coridawn/kernel";
+import { GST_POS_STATES } from "@coridawn/tax";
 import { emitNotificationEventInTx } from "../notifications/events";
 import {
   isAiAuditorConfigured,
@@ -591,7 +591,7 @@ export async function createBridgeBatchFromStagedImportInTx(
 }
 
 /**
- * Stages uploaded Tally XML chunks through `@indisoftpro/kernel`'s parser into
+ * Stages uploaded Tally XML chunks through `@coridawn/kernel`'s parser into
  * `import_staging`, diffs against `bridge_entity_map`, validates all rules, and
  * emits a previewable `bridge_sync_batch` + `bridge_sync_item` set.
  * ZERO accounting tables (`account`, `voucher`, `stock_item`) are touched here.

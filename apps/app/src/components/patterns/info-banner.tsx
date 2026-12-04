@@ -1,7 +1,7 @@
 "use client";
 
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { InfoIcon, XIcon } from "@indisoftpro/ui/components/ui/icons";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { InfoIcon, XIcon } from "@coridawn/ui/components/ui/icons";
 import { useState } from "react";
 
 export function InfoBanner({

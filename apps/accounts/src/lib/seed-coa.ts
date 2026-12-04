@@ -1,4 +1,4 @@
-import { seedCompanyMasters, type SeedMastersContext } from "@indisoftpro/db";
+import { seedCompanyMasters, type SeedMastersContext } from "@coridawn/db";
 
 export type SeedCoaContext = SeedMastersContext;
 

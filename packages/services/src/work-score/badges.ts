@@ -2,7 +2,7 @@ import type {
   HealthScoreSnapshotDto,
   WorkBadgeDto,
   WorkBadgeKey,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 
 export interface WorkBadgeDefinition {
   key: WorkBadgeKey;

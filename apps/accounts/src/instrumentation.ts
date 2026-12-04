@@ -1,7 +1,7 @@
 import {
   assertProductionEnv,
   formatSafeBootStatus,
-} from "@indisoftpro/config/env";
+} from "@coridawn/config/env";
 
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;

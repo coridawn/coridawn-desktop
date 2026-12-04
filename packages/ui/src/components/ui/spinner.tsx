@@ -1,4 +1,4 @@
-import { cn } from "@indisoftpro/ui/lib/utils";
+import { cn } from "@coridawn/ui/lib/utils";
 import { LoaderIcon } from "./icons";
 
 function Spinner({ className, ...props }: React.ComponentProps<"svg">) {

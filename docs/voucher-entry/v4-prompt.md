@@ -159,7 +159,7 @@ Build on the existing outbox (`voucher_reminder_job`, `FOR UPDATE SKIP LOCKED`, 
 - Webhooks: HMAC verify (constant-time) + timestamp window + replay/idempotency by event id; reconcile order/amount/currency against our snapshot (mismatch → hold + alert, never auto-settle); settlement creates the receipt + bill allocation through the service layer; **reconciliation job** polls open links; TDS-short-pay suggestion; gateway-fee expense suggestion.
 - Customer **pay page** `/pay/[token]`: ≥128-bit token, read-only invoice summary, rate-limited, `noindex`, strict CSP, expiry/revocation, view tracking.
 
-### 9B. Indisoftpro's own **plan subscription** (the "Subscribe for ₹20" / trial in the sidebar)
+### 9B. Coridawn's own **plan subscription** (the "Subscribe for ₹20" / trial in the sidebar)
 
 - A separate **platform billing** module (own tables, own Cashfree credentials, never mixed with tenant books): plans/prices in DB (not hard-coded; ₹20 is a test value), 14-day trial, checkout via **Cashfree Subscriptions** (UPI AutoPay / e-mandate / cards — verify current product capabilities), plus one-time annual payment option, upgrade/downgrade with defined proration, cancel at period end, **dunning** (retry schedule, grace period, read-only mode, then lock), entitlements/feature gating from the _server-verified_ subscription state (never from client data), billing page (plan, next charge, payment method, invoices), and **GST tax invoices issued by us to the subscriber** (their GSTIN captured, our numbering series).
 - Webhooks: signature verified, idempotent, state machine (`trialing → active → past_due → grace → locked/cancelled`), full audit; tests for every transition, duplicate/out-of-order events, and entitlement enforcement.

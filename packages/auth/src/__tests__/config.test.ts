@@ -161,7 +161,7 @@ describe("Cross-subdomain logout & OTP email delivery guards", () => {
     ).rejects.toThrow("RESEND_API_KEY");
 
     vi.stubEnv("RESEND_API_KEY", "re_test_dummy_key");
-    vi.stubEnv("AUTH_FROM_EMAIL", "Indisoftpro Auth <auth@example.test>");
+    vi.stubEnv("AUTH_FROM_EMAIL", "Coridawn Auth <auth@example.test>");
     const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
 
@@ -175,7 +175,7 @@ describe("Cross-subdomain logout & OTP email delivery guards", () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const body = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body ?? "{}"));
-    expect(body.from).toBe("Indisoftpro Auth <auth@example.test>");
+    expect(body.from).toBe("Coridawn Auth <auth@example.test>");
     expect(body.to).toEqual(["user@example.test"]);
   });
 

@@ -1,14 +1,14 @@
 "use client";
 
 import * as React from "react";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   ActivityIcon,
   PhoneIcon,
   QrCodeIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+} from "@coridawn/ui/components/ui/icons";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Popover,
   PopoverContent,
@@ -16,8 +16,8 @@ import {
   PopoverHeader,
   PopoverTitle,
   PopoverTrigger,
-} from "@indisoftpro/ui/components/ui/popover";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
+} from "@coridawn/ui/components/ui/popover";
+import { Switch } from "@coridawn/ui/components/ui/switch";
 import { clampInterKeyMs } from "./burst-detector";
 import { useOptionalCaptureContext } from "./capture-provider";
 

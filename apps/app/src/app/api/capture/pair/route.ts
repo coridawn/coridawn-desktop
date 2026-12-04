@@ -2,7 +2,7 @@ import { isIP } from "node:net";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isTrustedAppOrigin } from "@/lib/request-security";
-import { claimCompanionSession } from "@indisoftpro/services/capture";
+import { claimCompanionSession } from "@coridawn/services/capture";
 
 export const dynamic = "force-dynamic";
 

@@ -20,7 +20,7 @@ Across `packages/ui`, `apps/app`, and `apps/accounts`, **60+ UI component files*
    - `states.tsx` uses undefined `bg-danger/10 text-danger` tokens.
    - `hierarchical-combobox.tsx` styles `data-[selected]:bg-surface-selected` without ever setting `data-selected`.
    - `PhoneInput` and `packages/ui/src/components/patterns/gstin-field.tsx` use `localVal ?? value` state that ignores external form resets.
-4. **Architectural Boundary Leaks:** `ai-elements/prompt-input.tsx` calls `fetch('/api/assistant/mentions?q=...')` directly from `packages/ui`; `packages/ui/src/components/patterns/gstin-field.tsx` duplicates `GST_STATES` instead of using `@indisoftpro/tax`.
+4. **Architectural Boundary Leaks:** `ai-elements/prompt-input.tsx` calls `fetch('/api/assistant/mentions?q=...')` directly from `packages/ui`; `packages/ui/src/components/patterns/gstin-field.tsx` duplicates `GST_STATES` instead of using `@coridawn/tax`.
 
 ---
 
@@ -72,7 +72,7 @@ Across `packages/ui`, `apps/app`, and `apps/accounts`, **60+ UI component files*
 | `packages/ui/src/components/ui/date-text.tsx` | `DateFormat`, `DateTextProps`, `DateText`, `DateRangeText` | `<span>` + `date-fns` | 23 | `KEEP_CANONICAL` | Display-only component. |
 | `packages/ui/src/components/patterns/phone-input.tsx` | `PhoneInputProps`, `PhoneInput` | Custom `<div>` + `<Input unstyled>` | 1 | `REFACTOR_TO_THIN_WRAPPER` | Wrap `InputGroup` + `InputGroupAddon` + `InputGroupInput`; fix stale `localPhone` state. |
 | `packages/ui/src/components/patterns/gstin-field.tsx` | `GstinFieldProps`, `GstinField` | `Input` + `Badge` | 2 | `MERGE_INTO_CANONICAL` | Tier 2 UI (`InputGroup` + `Badge`) + optional `onLookup`; remove hardcoded `GST_STATES`. |
-| `apps/app/src/components/patterns/gstin-field.tsx` | `GstinFieldDiffItem`, `GstinFieldProps`, `GstinField` | `Input` + `Button` + `Badge` + `Alert` | 1 | `REFACTOR_TO_THIN_WRAPPER` | Tier 3 domain adapter adding `@indisoftpro/tax` `validateGstin` + `/api/gstin/lookup`. |
+| `apps/app/src/components/patterns/gstin-field.tsx` | `GstinFieldDiffItem`, `GstinFieldProps`, `GstinField` | `Input` + `Button` + `Badge` + `Alert` | 1 | `REFACTOR_TO_THIN_WRAPPER` | Tier 3 domain adapter adding `@coridawn/tax` `validateGstin` + `/api/gstin/lookup`. |
 | `packages/ui/src/components/ai/prompt-input.tsx` | `PromptSlashCommand`, `DEFAULT_COPILOT_SLASH_COMMANDS`, `PromptInput` (+1) | `InputGroup` + `Button` | 0 | `DELETE_DUPLICATE` | Dead legacy duplicate of `ai-elements/prompt-input.tsx`. |
 | `packages/ui/src/components/ai-elements/prompt-input.tsx` | `PromptSlashCommand`, `MentionCandidate`, `PromptEffortLevel`, `PromptInput` (+2) | `InputGroup` + `Popover` + `SpeechInput` | 1 | `KEEP_CANONICAL` | Canonical AI prompt input; remove hardcoded `/api/assistant/mentions` fetch. |
 | `packages/ui/src/components/ai-elements/speech-input.tsx` | `SpeechInputProps`, `SpeechInput` | `Button` + Web Speech / `MediaRecorder` | 1 | `KEEP_CANONICAL` | Canonical voice input button. |

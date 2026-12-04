@@ -1,5 +1,5 @@
 {
-  "extends": "@indisoftpro/config/tsconfig/library.json",
+  "extends": "@coridawn/config/tsconfig/library.json",
   "include": ["src"],
   "exclude": ["node_modules", "dist", "src/__tests__"]
 }

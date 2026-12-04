@@ -1,6 +1,6 @@
-import { createSql } from "@indisoftpro/db";
-import { getCompanyWorkEventsSince } from "@indisoftpro/services/work-hub";
-import type { WorkTaskEventDto } from "@indisoftpro/contracts";
+import { createSql } from "@coridawn/db";
+import { getCompanyWorkEventsSince } from "@coridawn/services/work-hub";
+import type { WorkTaskEventDto } from "@coridawn/contracts";
 
 export interface WorkStreamNotification {
   type: "work_events" | "work_sync";

@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import sharp from "sharp";
-import type { ReportScope } from "@indisoftpro/contracts";
-import { createSql, validateDbTarget } from "@indisoftpro/db";
+import type { ReportScope } from "@coridawn/contracts";
+import { createSql, validateDbTarget } from "@coridawn/db";
 import { sanitizeCaptureBlob } from "../blobs";
 import {
   claimCompanionSession,

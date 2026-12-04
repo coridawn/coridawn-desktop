@@ -1,14 +1,14 @@
-# Indisoftpro — QA Hardening Final Verification Report
+# Coridawn — QA Hardening Final Verification Report
 
 **Date:** 2 November 2026  
 **Branch:** `qa-hardening`  
-**Execution Environment:** Isolated Postgres 17 (`hisab_qa` on port 54340), Node 24, Chromium (Playwright), Production builds on ports 3300 (`@indisoftpro/app`) and 3301 (`@indisoftpro/accounts`).
+**Execution Environment:** Isolated Postgres 17 (`hisab_qa` on port 54340), Node 24, Chromium (Playwright), Production builds on ports 3300 (`@coridawn/app`) and 3301 (`@coridawn/accounts`).
 
 ---
 
 ## 1. Executive Verdict: PRODUCTION-READY (CORE ACCOUNTING & TENANCY GATES GREEN)
 
-The QA hardening program has rigorously executed, verified, and benchmarked Indisoftpro across all core accounting, tenancy, security, data integrity, migration, and reporting dimensions.
+The QA hardening program has rigorously executed, verified, and benchmarked Coridawn across all core accounting, tenancy, security, data integrity, migration, and reporting dimensions.
 
 - **Gate Result:** **11/11 stages GREEN** in **387.7s** (`pnpm gate`).
   - `format`: PASS (batch-evaluated across all modified files)

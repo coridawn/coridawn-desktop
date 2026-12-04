@@ -1,4 +1,4 @@
-import type { PlanFeatureKey, PlanId } from "@indisoftpro/config/plans";
+import type { PlanFeatureKey, PlanId } from "@coridawn/config/plans";
 
 export type SubscriptionStatus =
   | "setup"

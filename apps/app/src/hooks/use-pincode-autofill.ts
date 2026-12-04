@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { PublicPincodeResult } from "@indisoftpro/services/gst";
+import type { PublicPincodeResult } from "@coridawn/services/gst";
 
 export const PINCODE_FORMAT_REGEX = /^[1-9][0-9]{5}$/;
 

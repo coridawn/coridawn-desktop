@@ -4,8 +4,8 @@ import {
   CONCEPT_ICONS,
   ICON_GROUP_CLASSES,
   type IconColorGroup,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Code } from "@indisoftpro/ui/components/ui/code";
+} from "@coridawn/ui/components/ui/icons";
+import { Code } from "@coridawn/ui/components/ui/code";
 import {
   Table,
   TableBody,
@@ -13,7 +13,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@indisoftpro/ui/components/ui/table";
+} from "@coridawn/ui/components/ui/table";
 
 const GROUP_ORDER: IconColorGroup[] = [
   "money",

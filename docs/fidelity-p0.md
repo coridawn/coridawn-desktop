@@ -1,6 +1,6 @@
 # P0 gallery fidelity check
 
-Command: `ENABLE_DEV_UI=1 pnpm --filter @indisoftpro/app start` then `node apps/app/scripts/gallery-screenshot.mjs <outDir>` (1600x900 viewport; viewport, full-page, dialog and command captures). Compared visually against `docs/reference/posthog/` 121 (form + chunky button), 127 (sidebar, cards), 133 (settings cards), 136 (tabs, filters, KPI row, stacked bar), 140 (index table, segmented control).
+Command: `ENABLE_DEV_UI=1 pnpm --filter @coridawn/app start` then `node apps/app/scripts/gallery-screenshot.mjs <outDir>` (1600x900 viewport; viewport, full-page, dialog and command captures). Compared visually against `docs/reference/posthog/` 121 (form + chunky button), 127 (sidebar, cards), 133 (settings cards), 136 (tabs, filters, KPI row, stacked bar), 140 (index table, segmented control).
 
 Status: AI-verified (agent visual review; no pixel-diff tooling, since the reference screens are different content).
 

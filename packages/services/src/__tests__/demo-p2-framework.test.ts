@@ -7,19 +7,19 @@ import {
   withClock,
   type Period,
   type ReportScope,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 import {
   createSql,
   getActiveClockNow,
   seedCompanyMasters,
   withTenantTx,
-} from "@indisoftpro/db";
+} from "@coridawn/db";
 import {
   createAndPostVoucher,
   createDraftVoucher,
   postVoucher,
-} from "@indisoftpro/kernel";
-import { calculateGstinChecksum } from "@indisoftpro/tax";
+} from "@coridawn/kernel";
+import { calculateGstinChecksum } from "@coridawn/tax";
 import { getEntitlements } from "../billing";
 import {
   clearDemoCommunications,

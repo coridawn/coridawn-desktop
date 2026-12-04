@@ -2,8 +2,8 @@ import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import { sql } from "drizzle-orm";
 import { expect, test } from "@playwright/test";
-import { createDraftVoucher, postVoucher } from "@indisoftpro/kernel";
-import { createSql, schema, withTenantTx } from "@indisoftpro/db";
+import { createDraftVoucher, postVoucher } from "@coridawn/kernel";
+import { createSql, schema, withTenantTx } from "@coridawn/db";
 import {
   appBaseUrl,
   assertQaDatabase,

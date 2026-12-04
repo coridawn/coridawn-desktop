@@ -6,7 +6,7 @@ import {
   confirmCaptureDocument,
   DuplicatePurchaseBillError,
   RoundOffOverrideRequiredError,
-} from "@indisoftpro/services/capture";
+} from "@coridawn/services/capture";
 
 export const dynamic = "force-dynamic";
 

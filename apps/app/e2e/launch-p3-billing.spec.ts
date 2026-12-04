@@ -1,9 +1,9 @@
 import { createHmac, randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
-import { readDevAuthEmails } from "@indisoftpro/auth";
+import { readDevAuthEmails } from "@coridawn/auth";
 import { expect, test } from "@playwright/test";
-import { createSql } from "@indisoftpro/db";
+import { createSql } from "@coridawn/db";
 
 const appUrl = process.env.E2E_APP_URL ?? "http://localhost:3300";
 const accountsUrl = process.env.E2E_ACCOUNTS_URL ?? "http://localhost:3301";

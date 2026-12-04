@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { validateGstin } from "@indisoftpro/tax";
+import { validateGstin } from "@coridawn/tax";
 
 export const partyFormSchema = z
   .object({

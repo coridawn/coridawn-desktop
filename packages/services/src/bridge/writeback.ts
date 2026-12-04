@@ -5,7 +5,7 @@ import {
   recordAuditLogInTx,
   schema,
   withTenantTx,
-} from "@indisoftpro/db";
+} from "@coridawn/db";
 import { authorize } from "../security/rbac";
 import {
   buildLedgerWritebackXml,

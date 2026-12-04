@@ -37,7 +37,7 @@ export function setupUiEnv() {
   process.env.NEXT_PUBLIC_ACCOUNTS_URL = ACCOUNTS_URL;
 }
 
-// IMPORTANT: Set env vars BEFORE importing @indisoftpro/db or @indisoftpro/auth
+// IMPORTANT: Set env vars BEFORE importing @coridawn/db or @coridawn/auth
 setupUiEnv();
 
 const { createDb, createSql, schema } =
@@ -109,7 +109,7 @@ export async function withProductionServers<T>(
         pnpmCmd,
         [
           "--filter",
-          "@indisoftpro/app",
+          "@coridawn/app",
           "exec",
           "next",
           "start",
@@ -132,7 +132,7 @@ export async function withProductionServers<T>(
         pnpmCmd,
         [
           "--filter",
-          "@indisoftpro/accounts",
+          "@coridawn/accounts",
           "exec",
           "next",
           "start",

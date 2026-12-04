@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { sql } from "drizzle-orm";
-import { createSql, validateDbTarget, withTenantTx } from "@indisoftpro/db";
-import type { ReportScope } from "@indisoftpro/contracts";
+import { createSql, validateDbTarget, withTenantTx } from "@coridawn/db";
+import type { ReportScope } from "@coridawn/contracts";
 import { getEntitlements, requireFeature } from "../billing/entitlements";
 import { getCpcSettings } from "../cpc/index";
 import {

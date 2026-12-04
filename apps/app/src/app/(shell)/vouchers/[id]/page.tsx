@@ -14,7 +14,7 @@ import {
 } from "../flow-actions";
 import { getTaxRatesAction } from "../../gst/actions";
 import { and, eq, sql } from "drizzle-orm";
-import { createSql, schema, withTenantTx } from "@indisoftpro/db";
+import { createSql, schema, withTenantTx } from "@coridawn/db";
 import { resolveTenant } from "@/lib/tenant-context";
 import { getEInvoicePanelAction } from "../../gst/actions";
 import { VoucherDetailClient } from "./voucher-detail-client";

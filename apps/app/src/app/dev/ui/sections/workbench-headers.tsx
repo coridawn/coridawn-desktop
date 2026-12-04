@@ -1,16 +1,16 @@
 "use client";
 
 import * as React from "react";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { ContextualSaveBar } from "@indisoftpro/ui/components/ui/contextual-save-bar";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { ContextualSaveBar } from "@coridawn/ui/components/ui/contextual-save-bar";
 import {
   Frame,
   FrameDescription,
   FrameHeader,
   FramePanel,
   FrameTitle,
-} from "@indisoftpro/ui/components/ui/frame";
+} from "@coridawn/ui/components/ui/frame";
 import {
   BarChart3Icon,
   CalendarIcon,
@@ -21,10 +21,10 @@ import {
   PlusIcon,
   PrinterIcon,
   SparklesIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { TopBarPrevNextStepper } from "@indisoftpro/ui/components/ui/page-top-bar";
-import { FilterPillBar } from "@indisoftpro/ui/components/patterns/filter-pill-bar";
-import { PageHeader } from "@indisoftpro/ui/components/patterns/page-header";
+} from "@coridawn/ui/components/ui/icons";
+import { TopBarPrevNextStepper } from "@coridawn/ui/components/ui/page-top-bar";
+import { FilterPillBar } from "@coridawn/ui/components/patterns/filter-pill-bar";
+import { PageHeader } from "@coridawn/ui/components/patterns/page-header";
 
 type SavePillPreviewMode = "clean" | "dirty" | "saving" | "saved" | "error";
 

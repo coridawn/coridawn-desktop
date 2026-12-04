@@ -4,10 +4,10 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { Avatar, AvatarImage } from "@indisoftpro/ui/components/ui/avatar";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
-import { sanitizeCsvCell } from "@indisoftpro/ui/components/data-grid";
+import { Avatar, AvatarImage } from "@coridawn/ui/components/ui/avatar";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { DateField } from "@coridawn/ui/components/patterns/date-field";
+import { sanitizeCsvCell } from "@coridawn/ui/components/data-grid";
 import {
   DownloadIcon,
   FileTextIcon,
@@ -19,36 +19,36 @@ import {
   ArrowDownIcon,
   ArrowUpDownIcon,
   SearchIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { sortRowsMulti, type SortSpec } from "@indisoftpro/ui/lib/table-query";
+} from "@coridawn/ui/components/ui/icons";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { sortRowsMulti, type SortSpec } from "@coridawn/ui/lib/table-query";
 import { useTable, type ColumnDef } from "@tanstack/react-table";
-import { Label } from "@indisoftpro/ui/components/ui/label";
+import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Menu,
   MenuItem,
   MenuPopup,
   MenuTrigger,
-} from "@indisoftpro/ui/components/ui/menu";
+} from "@coridawn/ui/components/ui/menu";
 import {
   Select,
   SelectItem,
   SelectPopup,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
+} from "@coridawn/ui/components/ui/select";
+import { Switch } from "@coridawn/ui/components/ui/switch";
 import {
   DataGrid,
   DataGridContainer,
   dataGridFeatures,
   type DataGridFeatures,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+} from "@coridawn/ui/components/reui/data-grid/data-grid";
 import {
   DataGridTable,
   DataGridTableFootRow,
   DataGridTableFootRowCell,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
+} from "@coridawn/ui/components/reui/data-grid/data-grid-table";
 import { EmptyScene } from "@/components/patterns/empty-scene";
 import { InfoBanner } from "@/components/patterns/info-banner";
 import { FilterBar } from "@/components/patterns/filter-bar";
@@ -56,7 +56,7 @@ import { AccountGroupCombobox } from "@/components/patterns/account-group-combob
 import { SceneHeader } from "@/components/shell/scene-header";
 import { CoaSummaryStrip } from "@/modules/accounts/coa-summary-strip";
 import { CoaTreeTable } from "@/modules/accounts/coa-tree-table";
-import type { CoaRootBucket } from "@indisoftpro/services/reports/coa-tree";
+import type { CoaRootBucket } from "@coridawn/services/reports/coa-tree";
 import { LedgerReportView } from "./ledger-report-view";
 import type { PeriodSelection } from "@/lib/dashboard-data";
 import type {
@@ -66,7 +66,7 @@ import type {
   ReportModel,
   ReportPage,
 } from "@/lib/report-data";
-import { formatDate } from "@indisoftpro/i18n";
+import { formatDate } from "@coridawn/i18n";
 import { compareDecimalValues } from "@/lib/data-grid-state";
 
 const PERIOD_LABELS = {

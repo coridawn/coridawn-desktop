@@ -1,7 +1,7 @@
 import {
   summarizeOpeningStockRows,
   type OpeningBalanceFormRow,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 import type { ItemEditorAction, ItemEditorState } from "./types";
 
 export function itemEditorReducer(

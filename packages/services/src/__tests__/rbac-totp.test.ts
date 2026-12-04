@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
-import { createSql, validateDbTarget, withTenantTx } from "@indisoftpro/db";
+import { createSql, validateDbTarget, withTenantTx } from "@coridawn/db";
 import {
   authorize,
   assertAuthorized,

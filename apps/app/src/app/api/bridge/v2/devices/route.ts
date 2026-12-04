@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { listBridgeDevices } from "@indisoftpro/services/bridge";
+import { listBridgeDevices } from "@coridawn/services/bridge";
 import { resolveTenant } from "@/lib/tenant-context";
 import { bridgeDisabledResponse, isBridgeV2Enabled } from "../_shared";
 

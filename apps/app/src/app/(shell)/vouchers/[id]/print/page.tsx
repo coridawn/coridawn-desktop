@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Decimal from "decimal.js";
-import { formatINR } from "@indisoftpro/i18n";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { formatINR } from "@coridawn/i18n";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Table,
   TableBody,
@@ -11,11 +11,11 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@indisoftpro/ui/components/ui/table";
+} from "@coridawn/ui/components/ui/table";
 import {
   ChevronLeftIcon,
   DownloadIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 import { PrintTriggerButton } from "@/components/print/print-trigger-button";
 import { VoucherSlipPrint } from "@/components/print/voucher-slip-print";
 import { resolveTenant } from "@/lib/tenant-context";

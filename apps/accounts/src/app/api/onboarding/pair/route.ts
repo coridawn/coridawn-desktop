@@ -2,9 +2,9 @@ import { randomInt } from "node:crypto";
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { eq, and } from "drizzle-orm";
-import { auth } from "@indisoftpro/auth";
-import { createSql, schema, withUserTx } from "@indisoftpro/db";
-import { ACCOUNTS_URL, isAllowedOrigin } from "@indisoftpro/config/urls";
+import { auth } from "@coridawn/auth";
+import { createSql, schema, withUserTx } from "@coridawn/db";
+import { ACCOUNTS_URL, isAllowedOrigin } from "@coridawn/config/urls";
 
 function generate6DigitCode(): string {
   return randomInt(100_000, 1_000_000).toString();

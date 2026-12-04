@@ -7,7 +7,7 @@ All notable changes to this repository are documented here.
 ### Added
 - Multi-host domain routing (`ROOT_DOMAIN=coridawn.com` -> `www.`, `accounts.`, `app.`) with shared parent-domain session cookie policy (`COOKIE_DOMAIN=.coridawn.com`).
 - Private beta access controls (`SIGNUP_MODE=invite_only`, `SIGNUP_ALLOWLIST`, `SITE_INDEXING=off`, `DEMO_COMPANY_ENABLED=false`, statutory kill-switches `PROD_ENABLED=false`).
-- Universal Capture W1–W5 (`@indisoftpro/services/capture`, mobile `/s` companion, offline queue, `zxing-wasm` lazy 1D/QR decode fallback).
+- Universal Capture W1–W5 (`@coridawn/services/capture`, mobile `/s` companion, offline queue, `zxing-wasm` lazy 1D/QR decode fallback).
 - Production release tooling (`scripts/prod-readiness.ts`, `scripts/db-migrate-prod.mjs`, `scripts/db-seed-reference.ts`, `scripts/smoke-live.mjs`) and deployment/ecosystem documentation (`docs/ECOSYSTEM.md`, `docs/deploy/`).
 - Repository governance (`SECURITY.md`, `.github/CODEOWNERS`, `.github/dependabot.yml`, `.nvmrc`, temporary Vercel CLI GitHub Actions deploy workflows).
 

@@ -5,31 +5,31 @@ import { useTable, type ColumnDef } from "@tanstack/react-table";
 import type {
   ActivityRow,
   AuditChainCheckResult,
-} from "@indisoftpro/services/automation";
-import { formatDate } from "@indisoftpro/i18n";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { sanitizeCsvCell } from "@indisoftpro/ui/components/data-grid";
-import { DataToolbar } from "@indisoftpro/ui/components/patterns/data-toolbar";
+} from "@coridawn/services/automation";
+import { formatDate } from "@coridawn/i18n";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { sanitizeCsvCell } from "@coridawn/ui/components/data-grid";
+import { DataToolbar } from "@coridawn/ui/components/patterns/data-toolbar";
 import {
   EntityCell,
   isRawUuidLike,
-} from "@indisoftpro/ui/components/patterns/entity-cell";
+} from "@coridawn/ui/components/patterns/entity-cell";
 import type {
   ActiveFilter,
   FilterFieldDef,
-} from "@indisoftpro/ui/components/ui/filters";
-import { filterRowsByQuery } from "@indisoftpro/ui/lib/table-query";
+} from "@coridawn/ui/components/ui/filters";
+import { filterRowsByQuery } from "@coridawn/ui/lib/table-query";
 import {
   DataGrid,
   DataGridContainer,
   dataGridFeatures,
   type DataGridFeatures,
-} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
-import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
-import { DataGridPagination } from "@indisoftpro/ui/components/reui/data-grid/data-grid-pagination";
-import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
-import { DataGridTable } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
+} from "@coridawn/ui/components/reui/data-grid/data-grid";
+import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
+import { DataGridPagination } from "@coridawn/ui/components/reui/data-grid/data-grid-pagination";
+import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
+import { DataGridTable } from "@coridawn/ui/components/reui/data-grid/data-grid-table";
 import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
 import { verifyActivitySequenceAction } from "../automation/actions";
 
@@ -325,7 +325,7 @@ export function ActivityGrid({ rows }: { rows: ActivityRow[] }) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "indisoftpro-audit-log.csv";
+    a.download = "coridawn-audit-log.csv";
     a.click();
     URL.revokeObjectURL(url);
   };

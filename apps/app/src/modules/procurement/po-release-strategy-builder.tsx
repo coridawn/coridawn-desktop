@@ -6,35 +6,35 @@ import type {
   ApproverRole,
   PoReleaseStrategyConfig,
   ReleaseStrategySlab,
-} from "@indisoftpro/services/procurement";
+} from "@coridawn/services/procurement";
 import { savePoReleaseStrategyAction } from "@/app/(shell)/purchases/actions";
-import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
-} from "@indisoftpro/ui/components/patterns";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
-import { Money } from "@indisoftpro/ui/components/ui/money";
+} from "@coridawn/ui/components/patterns";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
+import { Money } from "@coridawn/ui/components/ui/money";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
-import { Table } from "@indisoftpro/ui/components/ui/table";
+} from "@coridawn/ui/components/ui/select";
+import { Switch } from "@coridawn/ui/components/ui/switch";
+import { Table } from "@coridawn/ui/components/ui/table";
 import {
   CheckIcon,
   PlusIcon,
   RefreshCwIcon,
   TrashIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/icons";
 
 const ROLE_OPTIONS: Array<{ value: ApproverRole; label: string }> = [
   { value: "accountant", label: "Assistant Manager (Accountant)" },

@@ -74,7 +74,7 @@ async function main() {
   console.log(`[db:migrate:prod] Step 1/2: Running Drizzle migrations against ${parsed.hostname}:${parsed.port || "5432"}`);
   const drizzleRes = spawnSync(
     "pnpm",
-    ["--filter", "@indisoftpro/db", "db:migrate"],
+    ["--filter", "@coridawn/db", "db:migrate"],
     {
       cwd: ROOT,
       env: { ...process.env, DATABASE_URL: directUrl, DATABASE_URL_DIRECT: directUrl },

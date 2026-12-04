@@ -1,17 +1,17 @@
 import { NextResponse, type NextRequest } from "next/server";
-import type { Period } from "@indisoftpro/contracts";
+import type { Period } from "@coridawn/contracts";
 import {
   palOutcomeRequestSchema,
   palSuggestRequestSchema,
   updateUserAssistPrefSchema,
-} from "@indisoftpro/contracts";
-import { createSql } from "@indisoftpro/db";
+} from "@coridawn/contracts";
+import { createSql } from "@coridawn/db";
 import {
   getPalSuggestion,
   getUserAssistPref,
   recordPalOutcome,
   updateUserAssistPref,
-} from "@indisoftpro/services/ai";
+} from "@coridawn/services/ai";
 import { reportScope, resolveTenant } from "@/lib/tenant-context";
 
 export const dynamic = "force-dynamic";

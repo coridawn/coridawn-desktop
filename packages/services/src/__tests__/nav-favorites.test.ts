@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { sql } from "drizzle-orm";
-import type { Period, ReportScope } from "@indisoftpro/contracts";
-import { createSql, validateDbTarget, withTenantTx } from "@indisoftpro/db";
+import type { Period, ReportScope } from "@coridawn/contracts";
+import { createSql, validateDbTarget, withTenantTx } from "@coridawn/db";
 import {
   batchResolveFavoriteTargets,
   getUserNavPreferences,

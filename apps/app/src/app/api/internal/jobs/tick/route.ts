@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { redactSensitiveText } from "@indisoftpro/config/http";
+import { redactSensitiveText } from "@coridawn/config/http";
 import {
   createAutomationService,
   executeJobsTick,
   verifyCronSecret,
-} from "@indisoftpro/services/automation";
+} from "@coridawn/services/automation";
 
 export const dynamic = "force-dynamic";
 

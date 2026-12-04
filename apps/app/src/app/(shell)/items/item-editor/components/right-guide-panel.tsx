@@ -2,15 +2,15 @@
 
 import * as React from "react";
 import Decimal from "decimal.js";
-import { cn } from "@indisoftpro/ui/lib/utils";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { cn } from "@coridawn/ui/lib/utils";
+import { Switch } from "@coridawn/ui/components/ui/switch";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   CheckCircle2Icon,
   CircleDashed2Icon,
   CornerDownRightIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import type { ItemTabId } from "@indisoftpro/contracts";
+} from "@coridawn/ui/components/ui/icons";
+import type { ItemTabId } from "@coridawn/contracts";
 import { useItemEditor } from "../context/item-context";
 
 interface StepItem {

@@ -1,4 +1,4 @@
-import type { Money, Quantity } from "@indisoftpro/contracts";
+import type { Money, Quantity } from "@coridawn/contracts";
 import { D, formatMoney, formatQty } from "./decimal-config";
 import type { FixtureVoucher } from "./fixtures";
 

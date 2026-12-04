@@ -1,6 +1,6 @@
 import Decimal from "decimal.js";
 import { asc, eq } from "drizzle-orm";
-import { createSql, schema, withTenantTx } from "@indisoftpro/db";
+import { createSql, schema, withTenantTx } from "@coridawn/db";
 import {
   systemClock,
   type AgeingBucket,
@@ -8,30 +8,30 @@ import {
   type Period,
   type ReportScope,
   type TrialBalanceRow,
-} from "@indisoftpro/contracts";
-import { createReportQueries, resolvePeriod } from "@indisoftpro/services";
+} from "@coridawn/contracts";
+import { createReportQueries, resolvePeriod } from "@coridawn/services";
 import {
   listAccountMasters,
   type AccountGroupRow,
-} from "@indisoftpro/services/accounts";
-import { createRegisterQueries } from "@indisoftpro/services/reports/registers";
-import { createStockValuation } from "@indisoftpro/services/stock";
+} from "@coridawn/services/accounts";
+import { createRegisterQueries } from "@coridawn/services/reports/registers";
+import { createStockValuation } from "@coridawn/services/stock";
 import {
   getPendingGrnsReport,
   getPendingPurchaseOrdersReport,
   getSupplierDeliveryPerformanceReport,
   getThreeWayMatchVarianceReport,
-} from "@indisoftpro/services/procurement";
-import { createChargeService } from "@indisoftpro/services/charges";
+} from "@coridawn/services/procurement";
+import { createChargeService } from "@coridawn/services/charges";
 import {
   listCostCategories,
   listCostCentres,
   listProfitCentres,
   runCpcReport,
   type CpcReportId,
-} from "@indisoftpro/services/cpc";
-import { formatDate, formatINR } from "@indisoftpro/i18n";
-import { identiconDataUri } from "@indisoftpro/identicon";
+} from "@coridawn/services/cpc";
+import { formatDate, formatINR } from "@coridawn/i18n";
+import { identiconDataUri } from "@coridawn/identicon";
 import { reportScope, type Tenant } from "./tenant-context";
 import { reportCatalogue } from "./report-catalogue";
 import type { PeriodSelection } from "./dashboard-data";

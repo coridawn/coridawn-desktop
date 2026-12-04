@@ -1,5 +1,5 @@
 {
-  "name": "@indisoftpro/testing",
+  "name": "@coridawn/testing",
   "version": "0.0.0",
   "private": true,
   "license": "UNLICENSED",
@@ -20,12 +20,12 @@
     "verify:parity": "tsx scripts/verify-parity.ts"
   },
   "dependencies": {
-    "@indisoftpro/contracts": "workspace:*",
+    "@coridawn/contracts": "workspace:*",
     "decimal.js": "10.6.0",
     "fast-check": "^4.10.2"
   },
   "devDependencies": {
-    "@indisoftpro/config": "workspace:*",
+    "@coridawn/config": "workspace:*",
     "@types/node": "^24.0.0",
     "eslint": "10.13.0",
     "tsx": "^4.23.15",

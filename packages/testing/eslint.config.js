@@ -1,11 +1,11 @@
-import { base } from "@indisoftpro/config/eslint";
+import { base } from "@coridawn/config/eslint";
 
 export default [
   ...base,
   {
     files: ["src/**/*.ts"],
     rules: {
-      "indisoftpro/no-js-number-money": "error",
+      "coridawn/no-js-number-money": "error",
     },
   },
 ];

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { systemClock } from "@indisoftpro/contracts";
-import { FileTextIcon } from "@indisoftpro/ui/components/ui/icons";
+import { systemClock } from "@coridawn/contracts";
+import { FileTextIcon } from "@coridawn/ui/components/ui/icons";
 import { EmptyScene } from "@/components/patterns/empty-scene";
 import { TenantBlocked } from "@/components/patterns/tenant-blocked";
 import { SceneHeader } from "@/components/shell/scene-header";

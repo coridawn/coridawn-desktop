@@ -5,7 +5,7 @@ import {
   withTenantTx,
   withUserTx,
   validateDbTarget,
-} from "@indisoftpro/db";
+} from "@coridawn/db";
 import { runImport, stageTallyXml } from "../migration/commit";
 import { SAMPLE_COLLECTIONS } from "./fixtures/tally-sample";
 

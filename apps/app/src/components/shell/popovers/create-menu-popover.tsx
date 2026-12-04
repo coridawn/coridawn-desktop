@@ -3,18 +3,18 @@
 import * as React from "react";
 import Link from "next/link";
 import { useCompanyHref } from "@/lib/company-urls";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@indisoftpro/ui/components/ui/popover";
+} from "@coridawn/ui/components/ui/popover";
 import {
   Tooltip,
   TooltipPopup,
   TooltipTrigger,
-} from "@indisoftpro/ui/components/ui/tooltip";
-import { PlusCircleIcon } from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/tooltip";
+import { PlusCircleIcon } from "@coridawn/ui/components/ui/icons";
 import {
   getVisibleCreateActions,
   resolveCreateActionIcon,

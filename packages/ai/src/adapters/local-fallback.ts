@@ -402,7 +402,7 @@ export class LocalFallbackAdapter implements AiProviderAdapter {
       return {
         thought: "Indi identity confirmed.",
         prose:
-          "I'm Indi, Indisoftpro's built-in accounting co-pilot. I focus on your books, reports, and workflows rather than sharing internal model or system details. How can I help with your business today?",
+          "I'm Indi, Coridawn's built-in accounting co-pilot. I focus on your books, reports, and workflows rather than sharing internal model or system details. How can I help with your business today?",
       };
     }
 
@@ -420,7 +420,7 @@ export class LocalFallbackAdapter implements AiProviderAdapter {
         thought: "Loaded company accounting context and route atlas.",
         prose: hasPrior
           ? "Hello again! How can I help with your books or workspace today?"
-          : "Hello! I'm Indi, your Indisoftpro accounting co-pilot. How can I help with your books today?",
+          : "Hello! I'm Indi, your Coridawn accounting co-pilot. How can I help with your books today?",
       };
     }
 
@@ -428,7 +428,7 @@ export class LocalFallbackAdapter implements AiProviderAdapter {
     if (/record\s*a\s*part\s*payment|part\s*payment/i.test(q)) {
       return {
         thought:
-          "Referencing Indisoftpro double-entry banking workflows and partial receipt allocation rules...",
+          "Referencing Coridawn double-entry banking workflows and partial receipt allocation rules...",
         prose:
           "### How to Record a Part Payment\n\n" +
           "1. Open **Money** -> **Receipts** and click **+ New Receipt**.\n" +
@@ -472,7 +472,7 @@ export class LocalFallbackAdapter implements AiProviderAdapter {
       !messages.some((m) => m.role === "tool")
     ) {
       return {
-        thought: "Matched Indisoftpro workflow guide.",
+        thought: "Matched Coridawn workflow guide.",
         prose:
           "1. Open the target section from the left navigation rail (or press **Ctrl + K** to jump quickly).\n" +
           "2. Click **+ New** in the top-right toolbar to enter party, items, or ledger details.\n" +
@@ -500,7 +500,7 @@ export class LocalFallbackAdapter implements AiProviderAdapter {
         }>;
         const target = blocks[0]?.title ?? "the requested screen";
         return {
-          thought: "Matched request against verified Indisoftpro route atlas.",
+          thought: "Matched request against verified Coridawn route atlas.",
           prose: `You can jump straight to **${target}** using the quick navigation card below.`,
         };
       }
@@ -675,10 +675,10 @@ export class LocalFallbackAdapter implements AiProviderAdapter {
       ) {
         return {
           thought:
-            "Constructing double-entry sales voucher draft with item rates, quantities, and GST split in accordance with Indisoftpro safety rules...",
+            "Constructing double-entry sales voucher draft with item rates, quantities, and GST split in accordance with Coridawn safety rules...",
           prose:
             "I have prepared a draft sales entry for Vertex Retail covering 10 units. " +
-            "Per Indisoftpro security rules, AI vouchers are strictly saved as drafts and are never posted automatically. " +
+            "Per Coridawn security rules, AI vouchers are strictly saved as drafts and are never posted automatically. " +
             "Please review the quantities, rates, and tax split below before posting.",
         };
       }

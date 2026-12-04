@@ -1,4 +1,4 @@
-# Indisoftpro v12.1: production-grade prompt pack (R0 to P26, with UI kit U0 to U7)
+# Coridawn v12.1: production-grade prompt pack (R0 to P26, with UI kit U0 to U7)
 
 Updated 29 Oct 2026. Extends v12 (26 Oct 2026). R0 to R3 are unchanged (only phase cross-references were renumbered). New in this revision: a UI/UX foundation block (U0 to U7) that must exist before the product screens, and a rewritten P5 to P26 that covers the full ERPNext sidebar surface (Accounts, Selling, Buying, Stock, Manufacturing, Assets, Projects, Quality) with friendlier India-first naming, AI assistance and automation on top, followed by GST, TDS/TCS, banking, documents, AI, automation, plans, migration and launch.
 
@@ -47,7 +47,7 @@ Evidence from the repo files and screenshots, not opinion:
 3. **No secret-free way to test sign-in**, so e2e was skipped. Fix: email OTP into a local Mailpit inbox, no Google or Resend keys needed in tests.
 4. **The app is static because the data is mock.** P1 deliberately used `src/lib/mock.ts`; nothing after it removed that. "Hello Asha" and the "Business overview" dashboard are hard-coded.
 5. **Onboarding is a form, not a flow.** Native `alert()` for errors ("Onboarding failed. Please try again."), free-text State field, browser-native mm/dd/yyyy date input, native `<select>`, no import path, no logo, and the Next dev overlay shows "2 Issues".
-6. **User and company are not separated.** The switcher shows only a company ("indisoftpro"); there is no account section, no company list, no role, no plan limit. Redirects were hand-built strings, so creating a second company lands in the wrong place.
+6. **User and company are not separated.** The switcher shows only a company ("coridawn"); there is no account section, no company list, no role, no plan limit. Redirects were hand-built strings, so creating a second company lands in the wrong place.
 7. **STATE.md is unreliable**: duplicated sections, says P4 is "Next" while you report P4 finished.
 
 Changes in v12: remediation phases first (R0 to R3), then the real accounting product (P5 onward) with a parity checklist, strict Definition of Done, a two-strike debugging rule, no mock data in product routes, HugeIcons, user/company separation with plan limits, and a Tally-bridge onboarding.
@@ -86,9 +86,9 @@ Therefore: stroke icons = HugeIcons free. Filled/duotone icons = **Phosphor** (`
 - **Admin**: setup and settings, behind the company settings area, never in the main sidebar.
   Module visibility is driven by the company's **business profile** (Trader, Manufacturer, Service provider, Retail/POS, Professional/CA) plus explicit toggles in Company settings. Every module's first page is a **Home** that answers "what needs my attention" (overdue, pending approvals, drafts, setup progress, AI suggestions), not a link list. Search and the command palette accept both our names and ERPNext/Tally names as aliases, so "Journal Entry", "Delivery Note" and "Voucher" all find the right screen.
 
-Naming map (ERPNext term, then Indisoftpro label, then why):
+Naming map (ERPNext term, then Coridawn label, then why):
 
-| ERPNext                       | Indisoftpro label                                                          | Note                            |
+| ERPNext                       | Coridawn label                                                          | Note                            |
 | ----------------------------- | -------------------------------------------------------------------------- | ------------------------------- |
 | Selling (module)              | **Sell**                                                                   |                                 |
 | Buying                        | **Buy**                                                                    |                                 |
@@ -161,7 +161,7 @@ Naming map (ERPNext term, then Indisoftpro label, then why):
 ## 2. Master header v12.1 (paste at the top of every session; replaces the v12 header)
 
 ```text
-You are the sole engineer and accounting-rules researcher for Indisoftpro, an AI-first accounting and business-operations app for Indian small businesses (a Tally Prime / Busy / Vyapar / ERPNext alternative that is simpler, faster and more capable). Work autonomously: plan, build, test, fix, commit. Ask me only when blocked by a missing secret or an ambiguous statutory rule.
+You are the sole engineer and accounting-rules researcher for Coridawn, an AI-first accounting and business-operations app for Indian small businesses (a Tally Prime / Busy / Vyapar / ERPNext alternative that is simpler, faster and more capable). Work autonomously: plan, build, test, fix, commit. Ask me only when blocked by a missing secret or an ambiguous statutory rule.
 First read AGENTS.md, docs/STATE.md, docs/AUDIT.md, docs/PARITY.md, docs/ui-patterns.md (once it exists) and the entity definitions in packages/entities relevant to this phase. At the end of every session update docs/STATE.md.
 
 STACK: pnpm Turborepo; apps/accounts and apps/app (separate hosts); Next.js App Router, TypeScript strict, Tailwind v4; UI components from the shadcn CLI registries, ReUI (https://reui.io, installed with `shadcn add @reui/<item>`) FIRST, then official shadcn, restyled with our tokens (docs/posthog-ui-spec.md); the official shadcn Data Table pattern (TanStack Table v8) wrapped once inside packages/ui/data-table, with TanStack Virtual only if a benchmark proves it is needed; react-hook-form with zod for forms; nuqs for URL state; Drizzle + postgres.js; Postgres with RLS (app role without BYPASSRLS, FORCE RLS); Better Auth; QStash; Resend; Vercel AI SDK behind AiProvider; Cashfree Subscriptions; Go Tally bridge. Icons: HugeIcons only through packages/ui/icons.
@@ -920,13 +920,13 @@ Gate: bad signature, replay, out-of-order, duplicate delivery, renewal-failure a
 ### P25: Full migration: Tally, Excel and other software (branch p25-migration) [strongest model]
 
 ```text
-GOAL: move a real company into Indisoftpro with proof that the numbers tie. Hardens the importer started in R3 and uses the generic import tool from P7.
+GOAL: move a real company into Coridawn with proof that the numbers tie. Hardens the importer started in R3 and uses the generic import tool from P7.
 
 1. SOURCES: Tally masters and vouchers through the bridge and XML exports (day book, ledgers, stock items, vouchers by type), Excel and CSV templates for each master and opening balances, ERPNext export files (CSV or JSON exports from standard DocTypes; a documented format, so supported), and other software only where a documented export format exists (research Busy, Vyapar, Zoho Books, QuickBooks; adapter only if documented; otherwise UNRESOLVED). One CompanyImportAdapter interface (from R3) with detect, readCompanyProfile, streamMasters, streamVouchers.
 2. MAPPING: Tally group hierarchy to our chart; ledger types to nature; stock item units, godowns and batches; voucher types to ours (including contra, payment, receipt, journal, sales, purchase, credit and debit notes, delivery and receipt notes, stock journal, memorandum); bill references and allocations preserved; cost centres to cost centres and tags; GST ledgers and tax details mapped to the P8 model with unmapped items queued, never guessed; party addresses and GSTINs; opening balances at the books-begin date.
 3. PROCESS: preview first (counts, sample rows, issues), a mapping assistant with AI suggestions for ambiguous ledgers shown for confirmation, staged import into import_staging tables, commit through the kernel and stock-kernel only (idempotent, resumable, chunked, hash-checked, rate-limited), progress UI in the Import centre, pause and resume, unmapped queue with bulk resolve, error report as a downloadable grid, and a safe rollback of a whole import batch until the user accepts it.
 4. TIE-OUT (the acceptance test): imported trial balance equals the source trial balance per ledger to the paisa; party outstanding bill by bill; stock quantity and value per item and godown; GST ledger balances; voucher counts and totals by type and month. Differences are listed in a report, never hidden, and block "Accept import" unless the owner explicitly waives each with a reason.
-5. PARALLEL RUN HELPER: a checklist and daily comparison between Tally and Indisoftpro for the first month (totals and outstanding), and a "close the books in Tally" guide.
+5. PARALLEL RUN HELPER: a checklist and daily comparison between Tally and Coridawn for the first month (totals and outstanding), and a "close the books in Tally" guide.
 6. SECURITY: files treated as hostile (size caps, streaming, entity-expansion limits in XML parsers, zip bomb protection, path traversal), tenant-scoped storage, retention and deletion after commit, no raw data in logs.
 AI FEATURES: mapping suggestions with reasons, anomaly detection in the source data (negative stock, unbalanced vouchers, duplicate ledgers), plain-language import report.
 AUTOMATIONS: import-completion and tie-out-failure notifications.

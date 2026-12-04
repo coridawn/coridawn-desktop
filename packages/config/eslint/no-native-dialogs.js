@@ -59,7 +59,7 @@ const rule = {
             : node.callee.property.name;
         context.report({
           node,
-          message: `Native ${name}() is prohibited. Use the dialog and toast components from "@indisoftpro/ui" so the message is styled, dismissible and testable.`,
+          message: `Native ${name}() is prohibited. Use the dialog and toast components from "@coridawn/ui" so the message is styled, dismissible and testable.`,
         });
       },
     };

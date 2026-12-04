@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createAiChatStore } from "@indisoftpro/services/ai";
+import { createAiChatStore } from "@coridawn/services/ai";
 import { askForTenant, scopeFor } from "@/lib/ai-context";
 import { resolveTenant } from "@/lib/tenant-context";
 import {
@@ -9,7 +9,7 @@ import {
   stripUuidsFromText,
   type AiMessage,
   type InsightBlock,
-} from "@indisoftpro/ai";
+} from "@coridawn/ai";
 
 export const dynamic = "force-dynamic";
 

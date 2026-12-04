@@ -1,6 +1,6 @@
 # Design Reconciliation: Single Design Law
 
-> **Authority**: `docs/ui/DESIGN-CONTRACT.md` is the sole design law of Indisoftpro.
+> **Authority**: `docs/ui/DESIGN-CONTRACT.md` is the sole design law of Coridawn.
 
 ## 1. Superseded Rules and Documents
 
@@ -22,7 +22,7 @@ During the merge between `qa-hardening` and `final-overhaul`, all legacy styling
    - Inter Variable font exclusively across main app screens. Zero monospace in main app pages (`M1.no-font-mono`, `M2.no-mono-in-main`); monospace restricted to cryptographic IRN, HMAC keys, and JSON blocks via `<Code>` / `<CodeBlock>`.
 5. **Component Libraries**:
    - Base UI primitives via `@coss/...`, styled with Polaris tokens.
-   - Dual icon convention: Stroke icons via `Hugeicons` (`hugeicons-react`), filled/duotone icons via `Lucide` (`lucide-react`), consumed via `@indisoftpro/ui/components/ui/icons` as `Stroke.*` and `Fill.*`. Never mixed in a single component.
+   - Dual icon convention: Stroke icons via `Hugeicons` (`hugeicons-react`), filled/duotone icons via `Lucide` (`lucide-react`), consumed via `@coridawn/ui/components/ui/icons` as `Stroke.*` and `Fill.*`. Never mixed in a single component.
 
 ## 2. Verification
 

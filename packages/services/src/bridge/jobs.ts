@@ -11,7 +11,7 @@ import {
   recordAuditLogInTx,
   schema,
   withTenantTx,
-} from "@indisoftpro/db";
+} from "@coridawn/db";
 import { assertAuthorized } from "../security/rbac";
 import { isBridgeWritebackEnabled } from "../tally/xml-export";
 import type { AuthenticatedBridgeDevice } from "./auth";

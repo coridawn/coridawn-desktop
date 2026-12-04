@@ -1,7 +1,7 @@
 "use client";
 
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { ChartPanel } from "@indisoftpro/ui/components/patterns/chart-panel";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { ChartPanel } from "@coridawn/ui/components/patterns/chart-panel";
 import {
   type ChartConfig,
   ChartContainer,
@@ -9,7 +9,7 @@ import {
   ChartLegendContent,
   ChartTooltip,
   ChartTooltipContent,
-} from "@indisoftpro/ui/components/ui/chart";
+} from "@coridawn/ui/components/ui/chart";
 import {
   Table,
   TableBody,
@@ -17,8 +17,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@indisoftpro/ui/components/ui/table";
-import { TableIcon } from "@indisoftpro/ui/components/ui/icons";
+} from "@coridawn/ui/components/ui/table";
+import { TableIcon } from "@coridawn/ui/components/ui/icons";
 import { useState } from "react";
 import {
   Area,

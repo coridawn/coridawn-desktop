@@ -5,9 +5,9 @@ import {
   recordAuditLogInTx,
   withTenantTx,
   ensureCompanyMasters,
-} from "@indisoftpro/db";
-import type { ReportScope } from "@indisoftpro/contracts";
-import type { TaxRateRow } from "@indisoftpro/tax";
+} from "@coridawn/db";
+import type { ReportScope } from "@coridawn/contracts";
+import type { TaxRateRow } from "@coridawn/tax";
 import { loadTaxRates } from "./rates";
 import {
   generateGstr1PortalJson,

@@ -112,7 +112,7 @@ export const SHOTS: ShotSpec[] = [
     defectsClosed: "FD-04, FD-05, FD-12",
     title: "Sign-In (/sign-in)",
     subtitle:
-      "Twin before-02 fix: dark teal-slate gradient canvas, crisp white top-left Indisoftpro wordmark, centered white card (16px radius), and 46px black capsule primary buttons.",
+      "Twin before-02 fix: dark teal-slate gradient canvas, crisp white top-left Coridawn wordmark, centered white card (16px radius), and 46px black capsule primary buttons.",
     refFile: "docs/reference/shopify/before-02-sign-in.png",
     url: `${ACCOUNTS_URL}/sign-in`,
     authenticated: false,
@@ -155,7 +155,7 @@ export const SHOTS: ShotSpec[] = [
     title:
       "Home — Centered Greeting, Composer Card & Arrow-Prefixed Suggestions",
     subtitle:
-      "Twin 05: two-line centered greeting ('Welcome to Indisoftpro / Let's set up …'), 660px composer card with Recents, + and Mic, and arrow-prefixed suggestion list on focus.",
+      "Twin 05: two-line centered greeting ('Welcome to Coridawn / Let's set up …'), 660px composer card with Recents, + and Mic, and arrow-prefixed suggestion list on focus.",
     refFile: "docs/reference/shopify/05-home-suggestions.png",
     url: `${APP_URL}/`,
     authenticated: true,
@@ -643,7 +643,7 @@ const indexHtml = `<!doctype html>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Indisoftpro UI Fidelity Pass — Live Evidence Gallery</title>
+  <title>Coridawn UI Fidelity Pass — Live Evidence Gallery</title>
   <style>
     :root { color-scheme: dark; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -787,7 +787,7 @@ const indexHtml = `<!doctype html>
 <body>
   <header>
     <div>
-      <h1>Indisoftpro UI Fidelity Pass — Live Evidence Index</h1>
+      <h1>Coridawn UI Fidelity Pass — Live Evidence Index</h1>
       <p class="subtitle">
         Side-by-side verification against reference screenshots (01–12 &amp; before-01/before-02).
         Includes 1440×900 desktop, 390×844 mobile, and automated C1–C4 contrast, geometry, copy, and interactive visibility checks.

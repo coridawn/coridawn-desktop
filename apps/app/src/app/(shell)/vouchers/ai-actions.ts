@@ -7,14 +7,14 @@ import {
   AiProviderRouter,
   parseVoucherPrompt,
   type ParsedVoucherResult,
-} from "@indisoftpro/ai";
+} from "@coridawn/ai";
 import {
   buildIndiDraftFixPlan,
   validateVoucherCandidate,
   type DraftFixProposalItem,
   type VoucherValidationInput,
-} from "@indisoftpro/validation";
-import { createSql, withTenantTx } from "@indisoftpro/db";
+} from "@coridawn/validation";
+import { createSql, withTenantTx } from "@coridawn/db";
 import { readGate, writeGate } from "@/lib/tenant-gate";
 import type {
   AiAnomalyItem,

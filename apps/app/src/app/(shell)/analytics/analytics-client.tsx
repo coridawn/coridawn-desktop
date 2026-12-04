@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { AnalyticsOverview } from "@indisoftpro/services";
+import type { AnalyticsOverview } from "@coridawn/services";
 import {
   AnalyticsChartCard,
   CohortHeatmapGrid,
@@ -13,17 +13,17 @@ import {
   HorizontalRankList,
   KpiSparklineCard,
   formatIndianMetric,
-} from "@indisoftpro/ui/components/analytics";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+} from "@coridawn/ui/components/analytics";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
+} from "@coridawn/ui/components/ui/select";
+import { Switch } from "@coridawn/ui/components/ui/switch";
 import {
   Table,
   TableBody,
@@ -31,7 +31,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@indisoftpro/ui/components/ui/table";
+} from "@coridawn/ui/components/ui/table";
 import {
   ArrowDownIcon,
   ArrowUpIcon,
@@ -39,8 +39,8 @@ import {
   EyeIcon,
   SlidersIcon,
   TerminalIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { FilterPillBar } from "@indisoftpro/ui/components/patterns/filter-pill-bar";
+} from "@coridawn/ui/components/ui/icons";
+import { FilterPillBar } from "@coridawn/ui/components/patterns/filter-pill-bar";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { useCompanyHref } from "@/lib/company-urls";
 

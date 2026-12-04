@@ -5,9 +5,9 @@ import {
   ensureCompanyMasters,
   validateDbTarget,
   withTenantTx,
-} from "@indisoftpro/db";
-import type { IsoDate, ReportScope } from "@indisoftpro/contracts";
-import { validateVoucherCandidate } from "@indisoftpro/validation";
+} from "@coridawn/db";
+import type { IsoDate, ReportScope } from "@coridawn/contracts";
+import { validateVoucherCandidate } from "@coridawn/validation";
 import {
   clearSandboxTokenCache,
   lookupBankIfsc,

@@ -29,9 +29,9 @@ Tenants collect payment directly into their own merchant bank account via Cashfr
 
 ---
 
-## 2. Cashfree Subscriptions (Indisoftpro Platform Billing)
+## 2. Cashfree Subscriptions (Coridawn Platform Billing)
 
-For Indisoftpro's recurring SaaS plan billing (e.g. ₹20 trial / standard annual subscriptions) via UPI AutoPay, e-Mandates, and debit/credit cards.
+For Coridawn's recurring SaaS plan billing (e.g. ₹20 trial / standard annual subscriptions) via UPI AutoPay, e-Mandates, and debit/credit cards.
 
 | Credential / Setting            | Purpose                          | Environment Variable / Setting Name |
 | :------------------------------ | :------------------------------- | :---------------------------------- |
@@ -62,7 +62,7 @@ For sending automated payment reminders, invoice PDF links, and payment links ov
 ### Action Required by Human Owner:
 
 1. Create a Meta Business Manager account and WhatsApp Business App on [Meta Developers](https://developers.facebook.com).
-2. Add a dedicated phone number with display name approval ("Indisoftpro Notifications").
+2. Add a dedicated phone number with display name approval ("Coridawn Notifications").
 3. Submit the statutory utility templates for approval (e.g. `invoice_reminder_v1`, `payment_receipt_v1`).
 4. In Webhooks, subscribe to the `messages` topic targeting:
    `https://app.indisoftpro.com/api/webhooks/whatsapp`

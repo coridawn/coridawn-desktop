@@ -3,11 +3,11 @@ import { sql } from "drizzle-orm";
 import jsQR from "jsqr";
 import sharp from "sharp";
 import { z } from "zod";
-import { createMaskingVault, maskText } from "@indisoftpro/ai";
-import type { IsoDate, ReportScope } from "@indisoftpro/contracts";
-import { createSql, recordAuditLogInTx, withTenantTx } from "@indisoftpro/db";
-import { createDraftVoucher, currentIstIsoDate, postVoucher } from "@indisoftpro/kernel";
-import { validateGstin, verifyGstEinvoiceQrWithNodeCrypto } from "@indisoftpro/tax";
+import { createMaskingVault, maskText } from "@coridawn/ai";
+import type { IsoDate, ReportScope } from "@coridawn/contracts";
+import { createSql, recordAuditLogInTx, withTenantTx } from "@coridawn/db";
+import { createDraftVoucher, currentIstIsoDate, postVoucher } from "@coridawn/kernel";
+import { validateGstin, verifyGstEinvoiceQrWithNodeCrypto } from "@coridawn/tax";
 import { createAiConfigStore, indiaCalendarDate } from "../ai/config";
 import { sanitizeCaptureBlob } from "./blobs";
 
@@ -847,7 +847,7 @@ export async function getCaptureDocumentPrimaryBlob(
 
 /**
  * R1/R4/R6/R11/DEC-05: Confirms a reviewed capture document by creating & posting a balanced
- * voucher exclusively through `@indisoftpro/kernel`, enforcing period locks, duplicate purchase
+ * voucher exclusively through `@coridawn/kernel`, enforcing period locks, duplicate purchase
  * bill guard, fixed ₹1 round-off rule, and immutable `voucher_attachments`.
  */
 export async function confirmCaptureDocument(

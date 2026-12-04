@@ -78,9 +78,9 @@ function isSurroundingIdentifierUpperEnv(line: string, idx: number, len: number)
 
 function getSurroundingToken(line: string, idx: number, len: number): string {
   let s = idx;
-  while (s > 0 && /[A-Za-z0-9_./:@-]/.test(line[s - 1]!)) s -= 1;
+  while (s > 0 && /[A-Za-z0-9_./:@\\-]/.test(line[s - 1]!)) s -= 1;
   let e = idx + len;
-  while (e < line.length && /[A-Za-z0-9_./:@-]/.test(line[e]!)) e += 1;
+  while (e < line.length && /[A-Za-z0-9_./:@\\-]/.test(line[e]!)) e += 1;
   return line.slice(s, e).replace(/[.:-]+$/, "");
 }
 
@@ -179,6 +179,7 @@ function classifyMatch(
     lowerRel === "docker-compose.yml" ||
     lowerToken.includes("indisoftpro_app") ||
     lowerToken.includes("indisoftpro_test") ||
+    /\.sql$/i.test(lowerToken) ||
     /postgres(?:ql)?:\/\/[^\s"'`]*indisoftpro/i.test(line) ||
     /\b(?:set\s+(?:local\s+)?role|grant\s+.*\s+to|alter\s+role|create\s+role|pg_roles|rolname)\b/i.test(
       line,

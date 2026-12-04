@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { Money } from "@indisoftpro/ui/components/ui/money";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { Money } from "@coridawn/ui/components/ui/money";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 
 export interface KpiCardProps {
   label: string;

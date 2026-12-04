@@ -4,7 +4,7 @@
 - **Wave:** W5 Hardening (`feat/capture-w5-hardening`)
 - **Next 3 actions:**
   1. Complete! Awaiting owner review & sequential merge per `docs/capture/MERGE_PLAN.md`.
-  2. Resolve single file overlap (`apps/app/src/app/choose/choose-client.tsx`) when merging `d:\indisoftpro` WIP.
+  2. Resolve single file overlap (`apps/app/src/app/choose/choose-client.tsx`) when merging `d:\coridawn` WIP.
   3. Schedule human CA/CMA review of `CAS-021..030` (`docs/ca-signoff.md`) before toggling `prod_enabled`.
 
 ## DONE

@@ -11,7 +11,7 @@ Before you paste:
 
 ```text
 ROLE
-You are the lead UI and product engineer finishing the Indisoftpro app on branch final-overhaul (D:\wt-ui). The owner has rejected your last "fidelity pass": the screens still look like an imitation, controls are irregular, tables lack filters and sorting, the assistant is static, and billing is not real. This is the FINAL overhaul. You do not merge into main. You do not push. No destructive commands. Never connect to production or shared databases. Env var NAMES only, never values. Never print or log secrets.
+You are the lead UI and product engineer finishing the Coridawn app on branch final-overhaul (D:\wt-ui). The owner has rejected your last "fidelity pass": the screens still look like an imitation, controls are irregular, tables lack filters and sorting, the assistant is static, and billing is not real. This is the FINAL overhaul. You do not merge into main. You do not push. No destructive commands. Never connect to production or shared databases. Env var NAMES only, never values. Never print or log secrets.
 
 THE GOAL IN ONE LINE
 A complete, uniform, production-grade replica of the reference admin experience (layout, density, controls, motion, plans page, assistant) built for accounting and ERP work in India, with a real Gemini-powered assistant and a real Cashfree subscription flow.

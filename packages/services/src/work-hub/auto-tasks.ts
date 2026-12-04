@@ -1,5 +1,5 @@
 import { and, eq, isNull, ne, sql } from "drizzle-orm";
-import { createSql, schema, withTenantTx } from "@indisoftpro/db";
+import { createSql, schema, withTenantTx } from "@coridawn/db";
 
 type DbClient = ReturnType<typeof createSql>;
 
@@ -15,7 +15,7 @@ import {
   type WorkSignalType,
   type WorkTaskPriority,
   type WorkTaskSourceRefDto,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 import { normalizeRole } from "../security/rbac";
 import { addIstDays, toIstDate } from "./ist-date";
 import {

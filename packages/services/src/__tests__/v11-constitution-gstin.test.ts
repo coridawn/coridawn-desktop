@@ -3,7 +3,7 @@ import {
   BUSINESS_CONSTITUTIONS,
   checkPanConstitutionWarning,
   mapGstinConstitutionToCanonical,
-} from "@indisoftpro/contracts";
+} from "@coridawn/contracts";
 import {
   lookupPublicGstinForOnboarding,
   resolveGstinProviderMode,

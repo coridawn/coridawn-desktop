@@ -1,8 +1,8 @@
 "use client";
 
 import React from "react";
-import type { ItemTabId } from "@indisoftpro/contracts";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import type { ItemTabId } from "@coridawn/contracts";
+import { Button } from "@coridawn/ui/components/ui/button";
 import { useItemEditor } from "../context/item-context";
 
 interface TabDef {

@@ -1,4 +1,4 @@
-import { accountsUrl } from "@indisoftpro/config/urls";
+import { accountsUrl } from "@coridawn/config/urls";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import * as React from "react";
@@ -6,10 +6,10 @@ import { resolveTenant, resolveUser } from "@/lib/tenant-context";
 import { loadDashboard, parsePeriodSelection } from "@/lib/dashboard-data";
 import { getSetupChecklistAction } from "./automation/actions";
 import { getHomeCanvasStateAction } from "./canvas-actions";
-import { createBillingService } from "@indisoftpro/services";
-import { createSql } from "@indisoftpro/db";
-import { listWorkHubWorkspace } from "@indisoftpro/services/work-hub";
-import { listHomeQuickFixes } from "@indisoftpro/services/quick-fix";
+import { createBillingService } from "@coridawn/services";
+import { createSql } from "@coridawn/db";
+import { listWorkHubWorkspace } from "@coridawn/services/work-hub";
+import { listHomeQuickFixes } from "@coridawn/services/quick-fix";
 import { reportScope } from "@/lib/tenant-context";
 import { HomeView } from "./home-view";
 
