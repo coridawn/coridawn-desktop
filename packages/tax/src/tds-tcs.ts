@@ -1,6 +1,13 @@
 import Decimal from "decimal.js";
+import {
+  D,
+  ensureMoneyDecimalConfig,
+  formatMoney,
+  round2,
+} from "@coridawn/contracts/money";
 
-const MONEY = Decimal.ROUND_HALF_UP;
+ensureMoneyDecimalConfig();
+
 const PAN_REGEX = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
 
 export type StatutoryTaxKind = "tds" | "tcs";
@@ -362,7 +369,8 @@ export function computeTdsOrTcs(args: {
   partyPan?: string | null;
   partyGstin?: string | null;
 }): ComputedStatutoryTax {
-  const base = new Decimal(args.baseAmount || "0");
+  ensureMoneyDecimalConfig();
+  const base = D(args.baseAmount || "0");
   const partyPan = resolvePartyPan({
     pan: args.partyPan,
     gstin: args.partyGstin,
@@ -376,7 +384,7 @@ export function computeTdsOrTcs(args: {
       sectionCode: rule?.code ?? args.sectionCode ?? "",
       statutoryRef: rule?.newActRef ?? "",
       kind: args.kind,
-      baseAmount: base.toFixed(2),
+      baseAmount: formatMoney(base),
       ratePercent: "0.00",
       taxAmount: "0.00",
       panMissing: false,
@@ -388,38 +396,35 @@ export function computeTdsOrTcs(args: {
   let effectiveRate: Decimal;
   let warning: string | null = null;
   if (rule?.isRepealed) {
-    effectiveRate = new Decimal(0);
+    effectiveRate = D(0);
     warning = rule.note ?? "This section was withdrawn w.e.f. 1 April 2025.";
   } else if (
     args.overrideRatePercent !== undefined &&
     args.overrideRatePercent !== null &&
     args.overrideRatePercent !== ""
   ) {
-    effectiveRate = new Decimal(args.overrideRatePercent);
+    effectiveRate = D(args.overrideRatePercent);
   } else if (rule) {
-    effectiveRate = new Decimal(
+    effectiveRate = D(
       panMissing ? rule.noPanRatePercent : rule.ratePercent,
     );
     if (panMissing) {
-      warning = `Party PAN missing — higher rate (${effectiveRate.toFixed(2)}%) applied per Sec. 206AA / ITA 2025.`;
+      warning = `Party PAN missing — higher rate (${formatMoney(effectiveRate)}%) applied per Sec. 206AA / ITA 2025.`;
     }
   } else {
-    effectiveRate = new Decimal(0);
+    effectiveRate = D(0);
   }
 
-  const taxAmount = base
-    .times(effectiveRate)
-    .dividedBy(100)
-    .toDecimalPlaces(2, MONEY);
+  const taxAmount = round2(base.times(effectiveRate).dividedBy(100));
 
   return {
     rule,
     sectionCode: rule?.code ?? args.sectionCode ?? "CUSTOM",
     statutoryRef: rule?.newActRef ?? "Custom statutory rate",
     kind: args.kind,
-    baseAmount: base.toFixed(2),
-    ratePercent: effectiveRate.toFixed(2),
-    taxAmount: taxAmount.toFixed(2),
+    baseAmount: formatMoney(base),
+    ratePercent: formatMoney(effectiveRate),
+    taxAmount: formatMoney(taxAmount),
     panMissing,
     partyPan,
     warning,
@@ -457,10 +462,11 @@ export function computeChargeGst(
   principalLines: PrincipalTaxLineInput[],
   isInterState: boolean,
 ): ComputedChargeTax {
-  const amt = new Decimal(charge.amount || "0").toDecimalPlaces(2, MONEY);
+  ensureMoneyDecimalConfig();
+  const amt = round2(charge.amount || "0");
   if (amt.lte(0) || charge.gstHandling === "none") {
     return {
-      taxableAmount: amt.toFixed(2),
+      taxableAmount: formatMoney(amt),
       effectiveRatePercent: "0.00",
       cgst: "0.00",
       sgst: "0.00",
@@ -469,62 +475,53 @@ export function computeChargeGst(
     };
   }
 
-  let totalTax = new Decimal(0);
-  let effectiveRate = new Decimal(0);
+  let totalTax = D(0);
+  let effectiveRate = D(0);
 
   if (charge.gstHandling === "sac_rate") {
-    effectiveRate = new Decimal(charge.sacRatePercent || "0");
-    totalTax = amt
-      .times(effectiveRate)
-      .dividedBy(100)
-      .toDecimalPlaces(2, MONEY);
+    effectiveRate = D(charge.sacRatePercent || "0");
+    totalTax = round2(amt.times(effectiveRate).dividedBy(100));
   } else {
     const totalPrincipal = principalLines.reduce(
-      (s, l) => s.plus(new Decimal(l.taxableValue || "0")),
-      new Decimal(0),
+      (s, l) => s.plus(D(l.taxableValue || "0")),
+      D(0),
     );
     if (totalPrincipal.gt(0)) {
       const weightedTax = principalLines.reduce((s, l) => {
-        const lineTaxable = new Decimal(l.taxableValue || "0");
-        const rate = new Decimal(l.gstRatePercent || "0");
+        const lineTaxable = D(l.taxableValue || "0");
+        const rate = D(l.gstRatePercent || "0");
         const share = amt.times(lineTaxable).dividedBy(totalPrincipal);
         return s.plus(share.times(rate).dividedBy(100));
-      }, new Decimal(0));
-      totalTax = weightedTax.toDecimalPlaces(2, MONEY);
-      effectiveRate = totalTax
-        .times(100)
-        .dividedBy(amt)
-        .toDecimalPlaces(2, MONEY);
+      }, D(0));
+      totalTax = round2(weightedTax);
+      effectiveRate = round2(totalTax.times(100).dividedBy(amt));
     }
   }
 
   if (isInterState) {
     return {
-      taxableAmount: amt.toFixed(2),
-      effectiveRatePercent: effectiveRate.toFixed(2),
+      taxableAmount: formatMoney(amt),
+      effectiveRatePercent: formatMoney(effectiveRate),
       cgst: "0.00",
       sgst: "0.00",
-      igst: totalTax.toFixed(2),
-      totalTax: totalTax.toFixed(2),
+      igst: formatMoney(totalTax),
+      totalTax: formatMoney(totalTax),
     };
   }
 
   const halfTax =
     charge.gstHandling === "sac_rate"
-      ? amt
-          .times(effectiveRate.dividedBy(2))
-          .dividedBy(100)
-          .toDecimalPlaces(2, MONEY)
-      : totalTax.dividedBy(2).toDecimalPlaces(2, MONEY);
+      ? round2(amt.times(effectiveRate.dividedBy(2)).dividedBy(100))
+      : round2(totalTax.dividedBy(2));
   const cgst = halfTax;
   const sgst = halfTax;
   const combinedIntraTax = cgst.plus(sgst);
   return {
-    taxableAmount: amt.toFixed(2),
-    effectiveRatePercent: effectiveRate.toFixed(2),
-    cgst: cgst.toFixed(2),
-    sgst: sgst.toFixed(2),
+    taxableAmount: formatMoney(amt),
+    effectiveRatePercent: formatMoney(effectiveRate),
+    cgst: formatMoney(cgst),
+    sgst: formatMoney(sgst),
     igst: "0.00",
-    totalTax: combinedIntraTax.toFixed(2),
+    totalTax: formatMoney(combinedIntraTax),
   };
 }
