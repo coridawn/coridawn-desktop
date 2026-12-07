@@ -245,8 +245,6 @@ export async function parseItemImport(
     const reorderLevel = reorderCheck.normalizedValue;
 
     const openingValue = formatMoney(D(openingQuantity).times(D(openingRate)));
-      .toFixed(2);
->>>>>>> coridawn/p1-2
 
     const normalizedName = name.toLowerCase();
     if (name && seenNames.has(normalizedName)) {
