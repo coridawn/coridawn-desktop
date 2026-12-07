@@ -2,6 +2,7 @@ import Decimal from "decimal.js";
 import { sql, type SQL } from "drizzle-orm";
 import type {
   GstSupplyType,
+  OriginalInvoiceLink,
   ReportScope,
   TaxResult,
 } from "@coridawn/contracts";
@@ -18,6 +19,10 @@ export type GstDocumentInput = {
   supplyType?: GstSupplyType;
   placeOfSupplyStateCode?: string | null;
   isReverseCharge?: boolean;
+  gstTreatment?: "gst_adjusted" | "commercial_only";
+  noteReasonCode?: string | null;
+  originalInvoiceLinks?: readonly OriginalInvoiceLink[];
+  recipientMustReverseItc?: boolean;
   items: Array<{
     key: string;
     stockItemId: string | null;
@@ -142,6 +147,7 @@ export async function recordGstDocument(
       company_id, voucher_id, document_type, document_date, party_name, party_gstin,
       party_state_code, place_of_supply, is_b2b, is_reverse_charge,
       supply_type, place_of_supply_state_code,
+      gst_treatment, note_reason_code, original_invoice_links, recipient_must_reverse_itc,
       taxable_value, cgst, sgst, igst, cess,
       blocked_itc_cgst, blocked_itc_sgst, blocked_itc_igst, blocked_itc_cess,
       grand_total, has_unverified_rates
@@ -151,6 +157,10 @@ export async function recordGstDocument(
       ${party?.state_code ?? null}, ${interState ? "inter_state" : "intra_state"},
       ${Boolean(party?.gstin)}, ${isReverseCharge},
       ${supplyType}, ${posStateCode},
+      ${input.gstTreatment ?? "gst_adjusted"},
+      ${input.noteReasonCode ?? null},
+      ${JSON.stringify(input.originalInvoiceLinks ?? [])}::jsonb,
+      ${Boolean(input.recipientMustReverseItc)},
       ${input.tax.taxableValue}, ${input.tax.cgst},
       ${input.tax.sgst}, ${input.tax.igst}, ${input.tax.cess},
       ${blockedCgst.toFixed(2)}, ${blockedSgst.toFixed(2)},
@@ -168,6 +178,10 @@ export async function recordGstDocument(
       is_reverse_charge = EXCLUDED.is_reverse_charge,
       supply_type = EXCLUDED.supply_type,
       place_of_supply_state_code = EXCLUDED.place_of_supply_state_code,
+      gst_treatment = EXCLUDED.gst_treatment,
+      note_reason_code = EXCLUDED.note_reason_code,
+      original_invoice_links = EXCLUDED.original_invoice_links,
+      recipient_must_reverse_itc = EXCLUDED.recipient_must_reverse_itc,
       taxable_value = EXCLUDED.taxable_value,
       cgst = EXCLUDED.cgst,
       sgst = EXCLUDED.sgst,

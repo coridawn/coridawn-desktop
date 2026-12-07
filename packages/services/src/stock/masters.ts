@@ -188,6 +188,7 @@ export type GodownRow = {
   rollupToParentReports: boolean;
   branchGstinId: string | null;
   branchGstin?: string | null;
+  gstin?: string | null;
   address: string | null;
   city: string | null;
   stateCode: string | null;
@@ -200,6 +201,26 @@ export type GodownRow = {
   usageCount: number;
   childCount?: number;
 };
+
+/**
+ * Default godown rule (D16): pick tenant default (`isDefault: true`), falling back
+ * to the sole active direct-stock godown when exactly one exists.
+ */
+export function resolveDefaultGodown<
+  T extends {
+    id: string;
+    isDefault?: boolean;
+    isActive?: boolean;
+    allowDirectStock?: boolean;
+  },
+>(godowns: readonly T[]): T | null {
+  const active = godowns.filter(
+    (g) => g.isActive !== false && g.allowDirectStock !== false,
+  );
+  const explicitDefault = active.find((g) => Boolean(g.isDefault));
+  if (explicitDefault) return explicitDefault;
+  return active.length === 1 ? active[0]! : null;
+}
 
 export type StockGroupRow = {
   id: string;
@@ -3673,6 +3694,7 @@ export function createStockMasters(): StockMasters {
                    COALESCE(g.rollup_to_parent_reports, true) AS "rollupToParentReports",
                    g.branch_gstin_id::text AS "branchGstinId",
                    g.branch_gstin AS "branchGstin",
+                   COALESCE(g.gstin, g.branch_gstin) AS gstin,
                    g.address, g.city, g.state_code AS "stateCode", g.pincode,
                    g.manager_name AS "managerName", g.contact_phone AS "contactPhone",
                    COALESCE(g.is_active, true) AS "isActive",
@@ -3797,7 +3819,7 @@ export function createStockMasters(): StockMasters {
               is_default, is_primary, godown_type,
               allow_direct_stock, include_in_stock_reports,
               include_in_available_stock, rollup_to_parent_reports,
-              branch_gstin_id, branch_gstin, address, city, state_code, pincode,
+              branch_gstin_id, branch_gstin, gstin, address, city, state_code, pincode,
               manager_name, contact_phone, is_active,
               default_cost_centre_id, default_profit_centre_id
             )
@@ -3813,6 +3835,7 @@ export function createStockMasters(): StockMasters {
               ${allowDirectStock}, ${includeInStockReports},
               ${includeInAvailableStock}, ${rollupToParentReports},
               ${input.branchGstinId ? sql`${input.branchGstinId}::uuid` : sql`NULL`},
+              ${input.branchGstin?.trim().toUpperCase() || null},
               ${input.branchGstin?.trim().toUpperCase() || null},
               ${address}, ${city}, ${stateCode}, ${pincode},
               ${input.managerName?.trim() || null},
