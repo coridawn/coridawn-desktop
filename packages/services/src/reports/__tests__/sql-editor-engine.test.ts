@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
+import { ensureSqlParserLoaded } from "../sql-ast-allowlist";
 import {
   canRedoSql,
   canUndoSql,
@@ -21,6 +22,10 @@ import {
 } from "../sql-engine";
 
 describe("Report Studio SQL Editor Pure Engine (Step 1)", () => {
+  beforeAll(async () => {
+    await ensureSqlParserLoaded();
+  });
+
   it("tokenizes SQL keywords, views, functions, strings, numbers, and unterminated literals", () => {
     const tokens = tokenizeSql(
       "SELECT party_name, SUM(total_amount) FROM reporting.rpt_invoices WHERE status = 'posted' AND total_amount > 100",
