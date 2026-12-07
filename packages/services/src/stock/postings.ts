@@ -1735,7 +1735,6 @@ export async function recordStockMovementInTx(
   );
   const value = money(D(movement.amount));
   const rate = quantity.isZero()
-  const rate = quantity.isZero()
     ? D(0)
     : D(value).div(quantity);
 

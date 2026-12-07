@@ -319,7 +319,7 @@ export async function importItems(
         fyRows[0]?.cutover_date ?? new Date().toISOString().slice(0, 10);
 
       let insertCount = 0;
-      let totalImportedOpeningValue = new Decimal(0);
+      let totalImportedOpeningValue = D(0);
       for (const row of parsed.rows) {
         if (existingNames.has(row.name.toLowerCase())) {
           problems.push({
@@ -370,8 +370,8 @@ export async function importItems(
           RETURNING id::text AS id
         `);
         const newItemId = insertedItem[0]?.id;
-        const rowOpenQty = new Decimal(row.openingQuantity || "0");
-        const rowOpenVal = new Decimal(row.openingValue || "0");
+        const rowOpenQty = D(row.openingQuantity || "0");
+        const rowOpenVal = D(row.openingValue || "0");
         if (newItemId && rowOpenQty.gt(0)) {
           await tx.execute(sql`
             INSERT INTO stock_opening (
@@ -467,7 +467,7 @@ export async function importItems(
                 AND id = ${stockAcc}::uuid
               LIMIT 1
             `);
-            const obDec = new Decimal(accRows[0]?.opening_balance ?? "0");
+            const obDec = D(accRows[0]?.opening_balance ?? "0");
             const obSigned =
               accRows[0]?.opening_balance_type === "Cr" ? obDec.neg() : obDec;
             let amtDec = totalImportedOpeningValue;
@@ -481,10 +481,7 @@ export async function importItems(
               amtDec = totalImportedOpeningValue.minus(obSigned);
             }
             if (contraAcc && !amtDec.isZero()) {
-              const absAmt = amtDec
-                .abs()
-                .toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
-                .toFixed(2);
+              const absAmt = formatMoney(amtDec.abs());
               const drAcc = amtDec.gt(0) ? stockAcc : contraAcc;
               const crAcc = amtDec.gt(0) ? contraAcc : stockAcc;
               await createAndPostVoucher(tx, {
