@@ -27,6 +27,12 @@ import {
   type TrialBalanceRow,
 } from "@coridawn/contracts";
 import { trendGranularity } from "./period";
+import {
+  activePostedVoucherSql,
+  activeVoucherBaseSql,
+  dayBookIncludedVoucherSql,
+  glIncludedVoucherSql,
+} from "./reports/active-voucher-filter";
 
 type Tx = ReturnType<typeof createDb>;
 
@@ -189,7 +195,7 @@ async function loadSums(
   const conditions = [
     sql`v.company_id = ${companyId}`,
     sql`vl.company_id = ${companyId}`,
-    sql`v.status IN ('posted', 'reversed', 'amended')`,
+    glIncludedVoucherSql("v"),
   ];
   if (accountId) conditions.push(sql`vl.account_id = ${accountId}::uuid`);
   if (bounds.from) conditions.push(sql`v.date >= ${bounds.from}`);
@@ -306,7 +312,7 @@ export async function loadOpenBills(
       JOIN voucher v ON v.id = ba.voucher_id
       WHERE ba.company_id = ${companyId}
         AND v.company_id = ${companyId}
-        AND v.status = 'posted'
+        AND ${activePostedVoucherSql("v")}
         AND v.date <= ${asOf}
         ${partyAccountId ? sql`AND ba.account_id = ${partyAccountId}::uuid` : sql``}
       GROUP BY ba.account_id, ba.bill_name
@@ -427,7 +433,7 @@ async function loadPartyAgeingSummary(
       JOIN voucher v ON v.id = ba.voucher_id
       WHERE ba.company_id = ${companyId}
         AND v.company_id = ${companyId}
-        AND v.status = 'posted'
+        AND ${activePostedVoucherSql("v")}
         AND v.date <= ${asOf}
       UNION ALL
       SELECT ob.account_id, ob.bill_name,
@@ -701,7 +707,7 @@ export function createReportQueries(): ReportQueries {
           FROM voucher_line vl
           JOIN voucher v ON v.id = vl.voucher_id
           WHERE v.company_id = ${scope.companyId}
-            AND v.status IN ('posted', 'reversed', 'amended')
+            AND ${glIncludedVoucherSql("v")}
             AND vl.account_id = ${accountId}::uuid
             AND v.date BETWEEN ${scope.period.from} AND ${scope.period.to}
           ORDER BY v.date, v.created_at, v.voucher_number`);
@@ -756,7 +762,7 @@ export function createReportQueries(): ReportQueries {
                  narration, status, total_amount
           FROM voucher
           WHERE company_id = ${scope.companyId}
-            AND status IN ('draft', 'posted', 'reversed', 'amended')
+            AND ${dayBookIncludedVoucherSql("")}
             AND date BETWEEN ${scope.period.from} AND ${scope.period.to}
           ORDER BY date DESC, created_at DESC`);
 
@@ -1129,7 +1135,7 @@ export function createReportQueries(): ReportQueries {
           JOIN account a ON a.id = vl.account_id
           JOIN account_group g ON g.id = a.account_group_id
           WHERE v.company_id = ${scope.companyId}
-            AND v.status IN ('posted', 'reversed', 'amended')
+            AND ${glIncludedVoucherSql("v")}
             AND v.date BETWEEN ${scope.period.from} AND ${scope.period.to}
             AND g.reserved_key IN ('sales_accounts', 'purchase_accounts')
           GROUP BY 1
@@ -1156,7 +1162,7 @@ export function createReportQueries(): ReportQueries {
           JOIN voucher v ON v.id = vl.voucher_id
           JOIN account a ON a.id = vl.account_id
           WHERE v.company_id = ${scope.companyId}
-            AND v.status = 'posted'
+            AND ${activePostedVoucherSql("v")}
             AND v.voucher_type IN ('sales', 'credit_note', 'debit_note')
             AND a.party_type = 'debtor'
             AND v.date BETWEEN ${scope.period.from} AND ${scope.period.to}
@@ -1235,7 +1241,7 @@ export function createReportQueries(): ReportQueries {
           JOIN account a ON a.id = vl.account_id
           JOIN account_group g ON g.id = a.account_group_id
           WHERE v.company_id = ${scope.companyId}
-            AND v.status IN ('posted', 'reversed', 'amended')
+            AND ${glIncludedVoucherSql("v")}
             AND g.reserved_key IN ('cash_in_hand', 'bank_accounts')
             AND v.date BETWEEN ${scope.period.from} AND ${scope.period.to}
           GROUP BY 1
@@ -1266,7 +1272,7 @@ export function createReportQueries(): ReportQueries {
           JOIN voucher v ON v.id = ba.voucher_id
           JOIN account a ON a.id = ba.account_id
           WHERE v.company_id = ${scope.companyId}
-            AND v.status = 'posted'
+            AND ${activePostedVoucherSql("v")}
             AND a.party_type = 'debtor'
             AND v.date <= ${asOf}
           GROUP BY ba.account_id, ba.bill_name
@@ -1362,10 +1368,10 @@ async function buildObservations(
 
   const [draftRow] = (await tx.execute<CountRow>(sql`
     SELECT count(*)::int AS n FROM voucher
-    WHERE company_id = ${scope.companyId} AND status = 'draft'`)) as CountRow[];
+    WHERE company_id = ${scope.companyId} AND status = 'draft' AND ${activeVoucherBaseSql("")}`)) as CountRow[];
   const [postedRow] = (await tx.execute<CountRow>(sql`
     SELECT count(*)::int AS n FROM voucher
-    WHERE company_id = ${scope.companyId} AND status = 'posted'
+    WHERE company_id = ${scope.companyId} AND ${activePostedVoucherSql("")}
       AND date BETWEEN ${scope.period.from} AND ${scope.period.to}`)) as CountRow[];
 
   const drafts = draftRow?.n ?? 0;
