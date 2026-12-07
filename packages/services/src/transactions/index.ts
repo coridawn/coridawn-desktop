@@ -2140,23 +2140,122 @@ export function createTransactionService(deps?: {
 
       let movementRate = source.rate;
       let movementAmount = effectiveAmount;
+      let purchaseReturnOrigRate: string | null = null;
       if (
         submission.flow.id === "sale-return" &&
         source.direction === "in"
       ) {
-        const costInfo = await issueRate(
-          tx,
-          scope.companyId,
-          row.stock_item_id,
-          source.godownId,
-          submission.date,
-        );
-        if (costInfo.rate.gt(0)) {
-          movementRate = costInfo.rate.toFixed(4);
+        let linkedLayerRate: Decimal | null = null;
+        const linkedOrigId =
+          submission.originalVoucherId ??
+          (await (async () => {
+            const refBill = submission.allocations.find(
+              (a) => a.billType === "against_ref" && a.billName,
+            );
+            if (!refBill) return null;
+            const mv = await tx.execute<{ id: string }>(sql`
+              SELECT v.id::text FROM voucher v
+              JOIN bill_allocation ba ON ba.voucher_id = v.id AND ba.company_id = v.company_id
+              WHERE v.company_id = ${scope.companyId}::uuid
+                AND v.status = 'posted'
+                AND v.is_cancelled = false
+                AND ba.bill_name = ${refBill.billName}
+              ORDER BY v.date DESC
+              LIMIT 1
+            `);
+            return mv[0]?.id ?? null;
+          })());
+
+        if (linkedOrigId) {
+          const origLayerRows = await tx.execute<{
+            qty: string;
+            val: string;
+            rate: string;
+          }>(sql`
+            SELECT quantity::text AS qty, value::text AS val, rate::text AS rate
+            FROM stock_movement
+            WHERE company_id = ${scope.companyId}::uuid
+              AND voucher_id = ${linkedOrigId}::uuid
+              AND stock_item_id = ${row.stock_item_id}::uuid
+              AND direction = 'out'
+              AND quantity > 0
+            ORDER BY created_at ASC
+            LIMIT 1
+          `);
+          const lr = origLayerRows[0];
+          if (lr && new Decimal(lr.qty || "0").gt(0)) {
+            linkedLayerRate = new Decimal(lr.val || "0").div(
+              new Decimal(lr.qty),
+            );
+          } else if (lr && new Decimal(lr.rate || "0").gt(0)) {
+            linkedLayerRate = new Decimal(lr.rate);
+          }
+        }
+
+        if (linkedLayerRate && linkedLayerRate.gt(0)) {
+          movementRate = linkedLayerRate
+            .toDecimalPlaces(6, Decimal.ROUND_HALF_UP)
+            .toFixed(6);
           movementAmount = effectiveQty
-            .times(costInfo.rate)
+            .times(linkedLayerRate)
             .toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
             .toFixed(2);
+        } else {
+          const costInfo = await issueRate(
+            tx,
+            scope.companyId,
+            row.stock_item_id,
+            source.godownId,
+            submission.date,
+          );
+          if (costInfo.rate.gt(0)) {
+            movementRate = costInfo.rate
+              .toDecimalPlaces(6, Decimal.ROUND_HALF_UP)
+              .toFixed(6);
+            movementAmount = effectiveQty
+              .times(costInfo.rate)
+              .toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
+              .toFixed(2);
+          }
+        }
+      } else if (
+        submission.flow.id === "purchase-return" &&
+        source.direction === "out"
+      ) {
+        const linkedOrigId = submission.originalVoucherId ?? null;
+        if (linkedOrigId) {
+          const origInRows = await tx.execute<{
+            qty: string;
+            val: string;
+            rate: string;
+          }>(sql`
+            SELECT quantity::text AS qty, value::text AS val, rate::text AS rate
+            FROM stock_movement
+            WHERE company_id = ${scope.companyId}::uuid
+              AND voucher_id = ${linkedOrigId}::uuid
+              AND stock_item_id = ${row.stock_item_id}::uuid
+              AND direction = 'in'
+              AND quantity > 0
+            ORDER BY created_at ASC
+            LIMIT 1
+          `);
+          const lr = origInRows[0];
+          if (lr && new Decimal(lr.qty || "0").gt(0)) {
+            const rRate = new Decimal(lr.val || "0").div(new Decimal(lr.qty));
+            purchaseReturnOrigRate = rRate
+              .toDecimalPlaces(6, Decimal.ROUND_HALF_UP)
+              .toFixed(6);
+            movementRate = purchaseReturnOrigRate;
+            movementAmount = effectiveQty
+              .times(rRate)
+              .toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
+              .toFixed(2);
+          } else if (lr && new Decimal(lr.rate || "0").gt(0)) {
+            purchaseReturnOrigRate = new Decimal(lr.rate)
+              .toDecimalPlaces(6, Decimal.ROUND_HALF_UP)
+              .toFixed(6);
+            movementRate = purchaseReturnOrigRate;
+          }
         }
       }
 
@@ -2196,6 +2295,7 @@ export function createTransactionService(deps?: {
           : undefined,
         itemLabel: source.stockItemName,
         confirmNegativeStock: submission.confirmNegativeStock,
+        overrideCostRate: purchaseReturnOrigRate,
         cogsAnalysis:
           movement.direction === "out" && cogsProfitCentreId
             ? {

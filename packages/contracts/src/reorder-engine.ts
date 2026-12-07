@@ -116,7 +116,9 @@ export function computeReorderSuggestion(
 ): ReorderSuggestionResult {
   const available =
     parseNonNegativeDecimal(input.currentAvailableStock) ?? new Decimal(0);
-  const reorder = parseNonNegativeDecimal(input.reorderLevel);
+  const reorder = parseNonNegativeDecimal(
+    input.reorderLevel == null ? null : String(input.reorderLevel),
+  );
   const minOrder = parseNonNegativeDecimal(input.minOrderQty);
   const maxOrder = parseNonNegativeDecimal(input.maxOrderQty);
 
@@ -254,7 +256,9 @@ export function classifyStockStatus(input: {
   }
   if (!qty.isFinite()) qty = new Decimal(0);
 
-  const reorder = parseNonNegativeDecimal(input.reorderLevel);
+  const reorder = parseNonNegativeDecimal(
+    input.reorderLevel == null ? null : String(input.reorderLevel),
+  );
   const hasReorder = Boolean(reorder && reorder.gt(0));
   const out = qty.lte(0);
   const low = Boolean(hasReorder && !out && qty.lte(reorder!));
@@ -376,7 +380,11 @@ export function validateImportedReorderLevel(input: {
   const normalizedValue = qtyDec.toFixed(4);
   let warning: string | null = null;
   let needsReview = false;
-  const usageDec = parseNonNegativeDecimal(input.trailing12MonthMonthlyUsage);
+  const usageDec = parseNonNegativeDecimal(
+    input.trailing12MonthMonthlyUsage == null
+      ? null
+      : String(input.trailing12MonthMonthlyUsage),
+  );
   if (usageDec && usageDec.gt(0) && qtyDec.gt(usageDec.times(100))) {
     needsReview = true;
     warning = `Reorder level (${qtyDec.toString()} ${input.baseUnitSymbol ?? "units"}) exceeds 100x trailing 12-month monthly usage (${usageDec.toString()}); flagged for review.`;

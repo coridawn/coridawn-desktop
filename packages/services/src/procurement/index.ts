@@ -474,11 +474,21 @@ async function ensureStockAndGrnAccrualLedgersInTx(
   stockAccountId: string;
   grnAccrualAccountId: string;
   purchaseAccountId: string;
+  ppvAccountId: string;
+  inventoryAccountingMode: "perpetual" | "periodic";
 }> {
   const existingStock = await tx.execute<{
     stock_account_id: string | null;
+    ppv_account_id: string | null;
+    grir_account_id: string | null;
+    inventory_accounting_mode: string | null;
   }>(sql`
-    SELECT stock_account_id::text FROM stock_config
+    SELECT
+      stock_account_id::text,
+      ppv_account_id::text,
+      grir_account_id::text,
+      inventory_accounting_mode
+    FROM stock_config
     WHERE company_id = ${companyId}::uuid
     LIMIT 1
   `);
@@ -523,20 +533,35 @@ async function ensureStockAndGrnAccrualLedgersInTx(
             updated_at = NOW()
     `);
   }
-  const grnAccrualAccountId = await findOrCreate(
-    "GRN Accrual",
-    "current_liabilities",
-    "GRNI01",
-    "Cr",
-  );
+  const grnAccrualAccountId =
+    existingStock[0]?.grir_account_id ??
+    (await findOrCreate("GRN Accrual", "current_liabilities", "GRNI01", "Cr"));
   const purchaseAccountId = await findOrCreate(
     "Purchase Account",
     "purchase_accounts",
     "PUR01",
     "Dr",
   );
+  const ppvAccountId =
+    existingStock[0]?.ppv_account_id ??
+    (await findOrCreate(
+      "Purchase Price Variance",
+      "direct_expenses",
+      "PPV_ACC",
+      "Dr",
+    ));
+  const inventoryAccountingMode =
+    existingStock[0]?.inventory_accounting_mode === "periodic"
+      ? "periodic"
+      : "perpetual";
 
-  return { stockAccountId, grnAccrualAccountId, purchaseAccountId };
+  return {
+    stockAccountId,
+    grnAccrualAccountId,
+    purchaseAccountId,
+    ppvAccountId,
+    inventoryAccountingMode,
+  };
 }
 
 function computePoLineAmounts(line: CreatePurchaseOrderInput["lines"][number]) {
@@ -2386,7 +2411,12 @@ export async function createGrn(
           totalAccrual = totalAccrual.plus(lineValue);
         }
 
-        if (settings.grnAccrualEnabled && ledgers && totalAccrual.gt(0)) {
+        const postGrnGlAccrual =
+          ledgers &&
+          (settings.grnAccrualEnabled ||
+            ledgers.inventoryAccountingMode === "perpetual") &&
+          totalAccrual.gt(0);
+        if (postGrnGlAccrual) {
           const accrualVoucher = await createAndPostVoucher(tx, {
             companyId: scope.companyId,
             userId: scope.userId,
@@ -3161,7 +3191,13 @@ export async function finalizePurchaseBillProcurementInTx(
             grnRate,
           });
           const coveredAtGrnValue = coveredQty.times(grnRate);
-          if (settings.grnAccrualEnabled) {
+          const [grnHdr] = await tx.execute<{ voucher_id: string | null }>(sql`
+            SELECT voucher_id::text FROM goods_receipt_note
+            WHERE company_id = ${scope.companyId}::uuid
+              AND id = ${gl.grnId}::uuid
+            LIMIT 1
+          `);
+          if (grnHdr?.voucher_id || settings.grnAccrualEnabled) {
             totalGrnClearingValue =
               totalGrnClearingValue.plus(coveredAtGrnValue);
           } else {
@@ -3171,34 +3207,6 @@ export async function finalizePurchaseBillProcurementInTx(
           const rateDiff = coveredQty.times(billedRate.minus(grnRate));
           if (!rateDiff.isZero()) {
             totalRateDiffAdjustment = totalRateDiffAdjustment.plus(rateDiff);
-            // Adjust stock valuation for the rate difference without changing physical quantity
-            if (gl.stockItemId) {
-              const adjDir = rateDiff.gt(0) ? "in" : "out";
-              await tx.execute(sql`
-                INSERT INTO stock_movement (
-                  company_id, stock_item_id, godown_id, direction, kind,
-                  quantity, rate, value, occurred_on, voucher_id,
-                  purchase_order_id, grn_id, reference_note, idempotency_key
-                )
-                VALUES (
-                  ${scope.companyId}::uuid,
-                  ${gl.stockItemId}::uuid,
-                  ${gl.godownId ? sql`${gl.godownId}::uuid` : sql`NULL`},
-                  ${adjDir},
-                  'document',
-                  0.0000,
-                  0.0000,
-                  ${moneyStr(rateDiff.abs())}::numeric,
-                  ${voucherDate}::date,
-                  ${voucherId}::uuid,
-                  ${(linePoId || procurement.purchaseOrderId) ? sql`${linePoId || procurement.purchaseOrderId}::uuid` : sql`NULL`},
-                  ${gl.grnId}::uuid,
-                  ${`Bill ${voucherNumber} rate variance vs GRN`},
-                  ${`bill-rate-adj:${voucherId}:${gl.id}`}
-                )
-                ON CONFLICT (company_id, idempotency_key) DO NOTHING
-              `);
-            }
           }
         }
 
@@ -3267,54 +3275,56 @@ export async function finalizePurchaseBillProcurementInTx(
     scope.companyId,
   );
 
-  if (totalGrnClearingValue.gt(0)) {
-    await postStockJournal(
-      tx,
-      scope,
-      voucherDate,
-      ledgers.grnAccrualAccountId,
-      purchaseContraAccountId,
-      moneyStr(totalGrnClearingValue),
-      `Clear GRN Accrual on Purchase Bill ${voucherNumber}`,
-      { referenceId: voucherId, voucherSubtype: "procurement_stock_journal" },
-    );
-  }
-  if (totalStockAccrualCatchup.gt(0)) {
-    await postStockJournal(
-      tx,
-      scope,
-      voucherDate,
-      ledgers.stockAccountId,
-      purchaseContraAccountId,
-      moneyStr(totalStockAccrualCatchup),
-      `Book stock against GRN on Purchase Bill ${voucherNumber}`,
-      { referenceId: voucherId, voucherSubtype: "procurement_stock_journal" },
-    );
-  }
-  if (!totalRateDiffAdjustment.isZero()) {
-    const absDiff = moneyStr(totalRateDiffAdjustment.abs());
-    if (totalRateDiffAdjustment.gt(0)) {
+  if (ledgers.inventoryAccountingMode === "perpetual") {
+    if (totalGrnClearingValue.gt(0)) {
+      await postStockJournal(
+        tx,
+        scope,
+        voucherDate,
+        ledgers.grnAccrualAccountId,
+        purchaseContraAccountId,
+        moneyStr(totalGrnClearingValue),
+        `Clear GRN Accrual on Purchase Bill ${voucherNumber}`,
+        { referenceId: voucherId, voucherSubtype: "procurement_stock_journal" },
+      );
+    }
+    if (totalStockAccrualCatchup.gt(0)) {
       await postStockJournal(
         tx,
         scope,
         voucherDate,
         ledgers.stockAccountId,
         purchaseContraAccountId,
-        absDiff,
-        `Purchase price variance (+) on ${voucherNumber}`,
+        moneyStr(totalStockAccrualCatchup),
+        `Book stock against GRN on Purchase Bill ${voucherNumber}`,
         { referenceId: voucherId, voucherSubtype: "procurement_stock_journal" },
       );
-    } else {
-      await postStockJournal(
-        tx,
-        scope,
-        voucherDate,
-        purchaseContraAccountId,
-        ledgers.stockAccountId,
-        absDiff,
-        `Purchase price variance (-) on ${voucherNumber}`,
-        { referenceId: voucherId, voucherSubtype: "procurement_stock_journal" },
-      );
+    }
+    if (!totalRateDiffAdjustment.isZero()) {
+      const absDiff = moneyStr(totalRateDiffAdjustment.abs());
+      if (totalRateDiffAdjustment.gt(0)) {
+        await postStockJournal(
+          tx,
+          scope,
+          voucherDate,
+          ledgers.ppvAccountId,
+          purchaseContraAccountId,
+          absDiff,
+          `Purchase price variance (+) on ${voucherNumber}`,
+          { referenceId: voucherId, voucherSubtype: "procurement_stock_journal" },
+        );
+      } else {
+        await postStockJournal(
+          tx,
+          scope,
+          voucherDate,
+          purchaseContraAccountId,
+          ledgers.ppvAccountId,
+          absDiff,
+          `Purchase price variance (-) on ${voucherNumber}`,
+          { referenceId: voucherId, voucherSubtype: "procurement_stock_journal" },
+        );
+      }
     }
   }
 
