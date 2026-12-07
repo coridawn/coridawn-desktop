@@ -646,6 +646,7 @@ export function createGstService() {
               AND d.document_date BETWEEN ${from}::date AND ${to}::date
               AND v.status = 'posted'
               AND v.is_cancelled = false
+              AND COALESCE(d.gst_treatment, 'gst_adjusted') <> 'commercial_only'
               AND d.document_type IN (${sql.join(
                 types.map((type) => sql`${type}`),
                 sql`, `,

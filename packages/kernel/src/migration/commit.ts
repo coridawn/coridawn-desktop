@@ -1135,6 +1135,59 @@ async function commitLedgers(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
     await markCommitted(tx, row.id, id);
     committed += 1;
   }
+
+  // DEC-09: If proprietorship has one imported non-system Capital Account ledger, map to OWNER_CAP
+  const capGroupId = groupsByReservedKey.get("capital_account");
+  if (capGroupId) {
+    const coRows = (await tx.execute(sql`
+      SELECT business_type FROM company WHERE id = ${ctx.companyId}::uuid LIMIT 1
+    `)) as Array<{ business_type: string | null }>;
+    const bType = coRows[0]?.business_type?.trim().toLowerCase() ?? null;
+    if (!bType || bType === "proprietorship") {
+      const capLedgers = (await tx.execute(sql`
+        SELECT a.id::text AS id, a.code, a.import_job_id::text AS "importJobId",
+               (SELECT COUNT(*)::int FROM voucher_line vl WHERE vl.account_id = a.id) AS "lineCount",
+               a.opening_balance::text AS "openingBalance"
+        FROM account a
+        WHERE a.company_id = ${ctx.companyId}::uuid
+          AND a.account_group_id = ${capGroupId}::uuid
+          AND a.is_system = false
+        ORDER BY a.created_at ASC
+      `)) as Array<{
+        id: string;
+        code: string | null;
+        importJobId: string | null;
+        lineCount: number;
+        openingBalance: string;
+      }>;
+      const importedCap = capLedgers.filter((l) => Boolean(l.importJobId));
+      const seededDefault = capLedgers.find(
+        (l) => !l.importJobId && l.code === "OWNER_CAP",
+      );
+      if (importedCap.length === 1) {
+        if (
+          seededDefault &&
+          seededDefault.id !== importedCap[0]!.id &&
+          seededDefault.lineCount === 0 &&
+          new Decimal(seededDefault.openingBalance || "0").isZero()
+        ) {
+          await tx.execute(sql`
+            DELETE FROM account_balance WHERE account_id = ${seededDefault.id}::uuid AND company_id = ${ctx.companyId}::uuid
+          `);
+          await tx.execute(sql`
+            DELETE FROM account WHERE id = ${seededDefault.id}::uuid AND company_id = ${ctx.companyId}::uuid
+          `);
+        }
+        if (importedCap[0]!.code !== "OWNER_CAP") {
+          await tx.execute(sql`
+            UPDATE account SET code = 'OWNER_CAP', updated_at = NOW()
+            WHERE id = ${importedCap[0]!.id}::uuid AND company_id = ${ctx.companyId}::uuid
+          `);
+        }
+      }
+    }
+  }
+
   return committed;
 }
 
@@ -1320,9 +1373,18 @@ async function commitGodowns(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
   let committed = 0;
   for (const row of rows) {
     const payload = row.payload as unknown as GodownRecord;
+    const stateCode =
+      payload.stateCode ?? mapStateCode(payload.stateName) ?? null;
+    const gstin = payload.gstin?.trim().toUpperCase() || null;
     const id = await upsertSimpleMaster(tx, ctx, "godown", row, {
       parent_name: payload.parent ?? null,
       alias: payload.alias ?? null,
+      address: payload.address ?? null,
+      city: payload.city ?? null,
+      state_code: stateCode ?? (gstin ? gstin.slice(0, 2) : null),
+      pincode: payload.pincode ?? null,
+      branch_gstin: gstin,
+      gstin,
     });
     await markCommitted(tx, row.id, id);
     committed += 1;

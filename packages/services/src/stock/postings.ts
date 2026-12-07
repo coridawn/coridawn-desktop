@@ -510,6 +510,10 @@ interface MovementSeed {
   referenceNote?: string | null;
   isProvisionalCost?: boolean;
   provisionalCostSource?: string | null;
+  isInterGstinTransfer?: boolean;
+  taxableTransfer?: boolean;
+  sourceGstin?: string | null;
+  destGstin?: string | null;
 }
 
 async function insertValuationEventInTx(
@@ -587,7 +591,9 @@ async function insertMovement(
                                 delivery_note_id, batch_name, serial_number,
                                 manufacturing_date, expiry_date,
                                 reference_note, is_provisional_cost,
-                                provisional_cost_source, idempotency_key)
+                                provisional_cost_source, is_inter_gstin_transfer,
+                                taxable_transfer, source_gstin, dest_gstin,
+                                idempotency_key)
     VALUES (${companyId}::uuid, ${seed.stockItemId}::uuid,
             ${seed.godownId ? sql`${seed.godownId}::uuid` : sql`NULL`},
             ${seed.direction}, ${seed.kind}, ${seed.quantity}::numeric,
@@ -603,6 +609,10 @@ async function insertMovement(
             ${seed.referenceNote ?? null},
             ${Boolean(seed.isProvisionalCost)},
             ${seed.provisionalCostSource ?? null},
+            ${Boolean(seed.isInterGstinTransfer)},
+            ${Boolean(seed.taxableTransfer)},
+            ${seed.sourceGstin ?? null},
+            ${seed.destGstin ?? null},
             ${seed.idempotencyKey})
     ON CONFLICT (company_id, idempotency_key) DO NOTHING
     RETURNING id::text AS id
@@ -2593,7 +2603,16 @@ export async function syncOpeningStockByGodown(
   );
 }
 
-/** Move stock between godowns. Value is conserved, so no ledger effect. */
+export function isCrossGstinTransfer(
+  sourceGstin: string | null | undefined,
+  destGstin: string | null | undefined,
+): boolean {
+  const s = sourceGstin?.trim().toUpperCase() || null;
+  const d = destGstin?.trim().toUpperCase() || null;
+  return Boolean(s && d && s !== d);
+}
+
+/** Move stock between godowns. Same-GSTIN moves conserve value without GST; cross-GSTIN moves flag taxable supply. */
 export async function transferStock(
   scope: ReportScope,
   input: {
@@ -2607,7 +2626,12 @@ export async function transferStock(
     grnId?: string | null;
     referenceNote?: string | null;
   },
-): Promise<{ movedValue: Money }> {
+): Promise<{
+  movedValue: Money;
+  crossGstinTaxable: boolean;
+  sourceGstin: string | null;
+  destGstin: string | null;
+}> {
   const quantity = new Decimal(input.quantity);
   if (quantity.lte(0)) throw new Error("Enter the quantity to move.");
   if (input.fromGodownId === input.toGodownId) {
@@ -2624,6 +2648,25 @@ export async function transferStock(
       scope.companyId,
       input.toGodownId,
     );
+    const gstinRows = await tx.execute<{
+      id: string;
+      gstin: string | null;
+      company_gstin: string | null;
+    }>(sql`
+      SELECT g.id::text AS id,
+             COALESCE(g.gstin, g.branch_gstin) AS gstin,
+             c.gstin AS company_gstin
+      FROM godown g
+      JOIN company c ON c.id = g.company_id
+      WHERE g.company_id = ${scope.companyId}::uuid
+        AND g.id IN (${input.fromGodownId}::uuid, ${input.toGodownId}::uuid)
+    `);
+    const fromMeta = gstinRows.find((r) => r.id === input.fromGodownId);
+    const toMeta = gstinRows.find((r) => r.id === input.toGodownId);
+    const sourceGstin = fromMeta?.gstin || fromMeta?.company_gstin || null;
+    const destGstin = toMeta?.gstin || toMeta?.company_gstin || null;
+    const crossGstinTaxable = isCrossGstinTransfer(sourceGstin, destGstin);
+
     const { rate, quantity: available } = await issueRate(
       tx,
       scope.companyId,
@@ -2809,6 +2852,10 @@ export async function transferStock(
       purchaseOrderId: input.purchaseOrderId ?? null,
       grnId: input.grnId ?? null,
       referenceNote: input.referenceNote ?? null,
+      isInterGstinTransfer: crossGstinTaxable,
+      taxableTransfer: crossGstinTaxable,
+      sourceGstin,
+      destGstin,
       idempotencyKey: `${key}:out`,
     });
     await insertMovement(tx, scope.companyId, {
@@ -2824,9 +2871,13 @@ export async function transferStock(
       purchaseOrderId: input.purchaseOrderId ?? null,
       grnId: input.grnId ?? null,
       referenceNote: input.referenceNote ?? null,
+      isInterGstinTransfer: crossGstinTaxable,
+      taxableTransfer: crossGstinTaxable,
+      sourceGstin,
+      destGstin,
       idempotencyKey: `${key}:in`,
     });
-    return { movedValue: value };
+    return { movedValue: value, crossGstinTaxable, sourceGstin, destGstin };
   });
 }
 

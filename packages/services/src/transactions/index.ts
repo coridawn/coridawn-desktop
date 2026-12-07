@@ -43,16 +43,25 @@ import {
 } from "@coridawn/tax";
 import { validateVoucherCandidate } from "@coridawn/validation";
 import {
+  evaluateCreditNoteSec34Deadline,
+  generateVoucherEffectExplanation,
+  getDocTypeCapabilities,
   resolveCreditPeriodAndDueDate,
+  validateCreditDebitNoteLinking,
+  type CreditDebitNoteReasonCode,
   type GstRegistrationType,
   type GstSupplyType,
   type IsoDate,
   type Money,
+  type OriginalInvoiceLink,
   type ReportScope,
   type StockMovement,
   type TaxEngine,
   type TaxResult,
 } from "@coridawn/contracts";
+import { parseAndMigratePartyAddressContact } from "../parties/index";
+import { resolveDefaultGodown } from "../stock/masters";
+import { resolvePaperCompanyHeader } from "./document-viewmodel";
 import {
   assertGodownAllowsDirectPostingInTx,
   capitalizeLandedCostInTx,
@@ -174,6 +183,10 @@ export interface NewParty {
   stateCode?: string | null;
   pan?: string | null;
   address?: string | null;
+  addressLine1?: string | null;
+  addressLine2?: string | null;
+  city?: string | null;
+  pincode?: string | null;
   gstinStatus?: string | null;
   gstTaxpayerType?: string | null;
   gstConstitution?: string | null;
@@ -194,6 +207,14 @@ export interface FlowSubmission {
   narration: string | null;
   /** Invoice or bill reference. Required when the flow raises a bill. */
   reference: string;
+  /** Distinct supplier invoice number for purchase vouchers (stored separately from internal PUR/... number). */
+  supplierInvoiceNumber?: string | null;
+  supplierInvoiceDate?: IsoDate | null;
+  /** DEC-06: Linked original invoices for credit/debit notes (or explicit reasonCode). */
+  originalInvoices?: readonly OriginalInvoiceLink[];
+  reasonCode?: CreditDebitNoteReasonCode | null;
+  /** Enforces strict capability validation (purchase supplier invoice, CN/DN linking). */
+  enforceCapabilityRules?: boolean;
   voucherNumber?: string;
   customVoucherNumber?: boolean;
   dueDate: IsoDate | null;
@@ -299,6 +320,8 @@ function resolveDefaultParty(
     const ownerParty = list.find(
       (account) =>
         account.name === OWNER_PARTY_NAME ||
+        (account as FlowAccount & { code?: string | null }).code ===
+          "OWNER_CAP" ||
         (account.isParty &&
           account.partyType === null &&
           account.reservedKey === "capital_account"),
@@ -1053,7 +1076,20 @@ export function createTransactionService(deps?: {
       date: submission.date,
       narration: submission.narration,
       partyName,
-      referenceNo: submission.reference || null,
+      noteReasonCode: submission.reasonCode ?? null,
+      originalInvoiceLinks: submission.originalInvoices
+        ? [...submission.originalInvoices]
+        : [],
+      referenceNo:
+        submission.flow.voucherType === "purchase"
+          ? submission.supplierInvoiceNumber?.trim() ||
+            submission.reference ||
+            null
+          : submission.reference || null,
+      referenceDate:
+        submission.flow.voucherType === "purchase"
+          ? submission.supplierInvoiceDate ?? null
+          : null,
       voucherNumber: mode === "draft" ? "DRAFT" : explicitCustomNumber,
       customVoucherNumber: Boolean(explicitCustomNumber),
       isInvoice: submission.flow.createsBill,
@@ -2514,9 +2550,10 @@ export function createTransactionService(deps?: {
               `Select a godown for "${s.stockItemName}" before posting.`,
             );
           }
-          if (godownPolicy.godowns.length === 1) {
-            nextGodownId = godownPolicy.godowns[0]!.id;
-            nextGodownName = godownPolicy.godowns[0]!.name;
+          const soleGodown = resolveDefaultGodown(godownPolicy.godowns);
+          if (soleGodown) {
+            nextGodownId = soleGodown.id;
+            nextGodownName = soleGodown.name;
           }
         } else if (nextGodownId && !nextGodownName) {
           nextGodownName = godownNameById.get(nextGodownId) ?? null;
@@ -2545,12 +2582,80 @@ export function createTransactionService(deps?: {
     )
       ? { ...submission, stock: resolvedStock }
       : submission;
+    const supplierInv =
+      resolvedStockSubmission.supplierInvoiceNumber?.trim() ||
+      resolvedStockSubmission.reference.trim();
+    if (
+      resolvedStockSubmission.flow.voucherType === "purchase" &&
+      resolvedStockSubmission.enforceCapabilityRules &&
+      !supplierInv
+    ) {
+      throw new Error(
+        "Purchase voucher requires the supplier's invoice number (separate from internal voucher numbering).",
+      );
+    }
+
+    let noteGstTreatment: "gst_adjusted" | "commercial_only" = "gst_adjusted";
+    let noteReasonCode: string | null = resolvedStockSubmission.reasonCode ?? null;
+    const noteOriginalLinks: readonly OriginalInvoiceLink[] =
+      resolvedStockSubmission.originalInvoices ?? [];
+    let noteRecipientReverseItc = false;
+
+    if (
+      (resolvedStockSubmission.flow.voucherType === "credit_note" ||
+        resolvedStockSubmission.flow.voucherType === "debit_note") &&
+      (resolvedStockSubmission.enforceCapabilityRules ||
+        resolvedStockSubmission.originalInvoices !== undefined ||
+        resolvedStockSubmission.reasonCode !== undefined)
+    ) {
+      const linkCheck = validateCreditDebitNoteLinking({
+        voucherType: resolvedStockSubmission.flow.voucherType,
+        noteDate: resolvedStockSubmission.date,
+        originalInvoices: resolvedStockSubmission.originalInvoices,
+        reasonCode: resolvedStockSubmission.reasonCode,
+      });
+      if (!linkCheck.ok) {
+        throw new Error(linkCheck.error);
+      }
+      noteReasonCode = linkCheck.reasonCode;
+
+      const gstSettingsRows = await tx.execute<{ gstr9_filing_date: string | null }>(sql`
+        SELECT gstr9_filing_date::text AS gstr9_filing_date
+        FROM gst_settings
+        WHERE company_id = ${scope.companyId}::uuid
+        LIMIT 1
+      `);
+      const sec34 = evaluateCreditNoteSec34Deadline({
+        voucherType: resolvedStockSubmission.flow.voucherType,
+        noteDate: resolvedStockSubmission.date,
+        originalInvoiceDates: noteOriginalLinks.map((l) => l.invoiceDate),
+        gstr9FilingDate: gstSettingsRows[0]?.gstr9_filing_date ?? null,
+        reasonCode: noteReasonCode,
+      });
+      noteGstTreatment = sec34.treatment;
+      noteRecipientReverseItc =
+        linkCheck.recipientMustReverseItc || sec34.recipientMustReverseItc;
+    }
+
     const autoBillRef =
       resolvedStockSubmission.flow.createsBill &&
+      resolvedStockSubmission.flow.voucherType !== "purchase" &&
       !resolvedStockSubmission.reference.trim();
-    let effectiveSubmission = autoBillRef
-      ? { ...resolvedStockSubmission, reference: "__AUTO_VOUCHER_NO__" }
-      : resolvedStockSubmission;
+    let effectiveSubmission: FlowSubmission = autoBillRef
+      ? {
+          ...resolvedStockSubmission,
+          reference: "__AUTO_VOUCHER_NO__",
+          reasonCode: noteReasonCode as CreditDebitNoteReasonCode | null,
+          originalInvoices: noteOriginalLinks,
+        }
+      : {
+          ...resolvedStockSubmission,
+          ...(supplierInv && resolvedStockSubmission.flow.voucherType === "purchase"
+            ? { reference: supplierInv }
+            : {}),
+          reasonCode: noteReasonCode as CreditDebitNoteReasonCode | null,
+          originalInvoices: noteOriginalLinks,
+        };
 
     const tax = await computeTaxFor(tx, scope, effectiveSubmission, list);
     const missingStateIssue = tax.unresolved.find((u) =>
@@ -2878,6 +2983,10 @@ export function createTransactionService(deps?: {
           quantity: item.quantity,
           hsnSac: item.sacCode ?? null,
         })),
+        gstTreatment: noteGstTreatment,
+        noteReasonCode,
+        originalInvoiceLinks: noteOriginalLinks,
+        recipientMustReverseItc: noteRecipientReverseItc,
         tax,
       });
     }
@@ -3162,24 +3271,39 @@ export function createTransactionService(deps?: {
             (party.gstTaxpayerType?.toLowerCase().includes("composition")
               ? "composition"
               : null);
+          const structured = parseAndMigratePartyAddressContact({
+            address: party.address,
+            addressLine1: party.addressLine1,
+            addressLine2: party.addressLine2,
+            city: party.city,
+            pincode: party.pincode,
+            phone: party.phone,
+            email: party.email,
+          });
           const ledgerKind =
             party.partyType === "creditor" ? "supplier" : "customer";
           const inserted = await tx.execute<{ id: string }>(sql`
           INSERT INTO account (
             company_id, account_group_id, name, ledger_kind, is_party, party_type,
-            gstin, pan, state_code, address, gstin_status, gstin_verified_at,
+            gstin, pan, state_code, address, address_line1, address_line2, city, pincode,
+            phone_extracted_review, gstin_status, gstin_verified_at,
             gst_taxpayer_type, gst_constitution, gst_registration_type,
             phone, email, credit_period_days, bill_wise_enabled
           ) VALUES (
             ${scope.companyId}, ${groupId}, ${name}, ${ledgerKind}, true, ${party.partyType},
             ${cleanGstin}, ${derivedPan}, ${derivedState},
-            ${party.address?.trim() || null},
+            ${structured.cleanAddress},
+            ${structured.addressLine1},
+            ${structured.addressLine2},
+            ${structured.city},
+            ${structured.pincode},
+            ${structured.phoneExtractedReview},
             ${party.gstinStatus ?? null},
             ${party.gstinStatus ? sql`${getActiveClockNow().toISOString()}::timestamptz` : sql`NULL`},
             ${party.gstTaxpayerType ?? null},
             ${party.gstConstitution ?? null},
             ${regType},
-            ${party.phone ?? null}, ${party.email ?? null},
+            ${structured.phone}, ${structured.email},
             ${party.creditPeriodDays ?? null}, ${party.billWiseEnabled ?? true}
           )
           RETURNING id
@@ -3568,11 +3692,17 @@ const TIMELINE_LABELS: Record<string, string> = {
   CREATE_AND_POST_VOUCHER: "Posted to your books",
   POST_VOUCHER: "Posted to your books",
   REVERSE_VOUCHER: "Cancelled by reversal",
+  CANCEL_VOUCHER: "Cancelled",
   AMEND_VOUCHER: "Amended",
   COMMENT_VOUCHER: "Comment added",
 };
 
 export * from "./document-engine";
+export {
+  generateVoucherEffectExplanation,
+  getDocTypeCapabilities,
+  resolvePaperCompanyHeader,
+};
 export {
   recordVoucherPayment,
   recordVoucherPaymentInTx,

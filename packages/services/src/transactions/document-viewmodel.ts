@@ -192,11 +192,16 @@ export interface VoucherDocumentViewModel {
   isInterState: boolean;
   placeOfSupplyLabel: string;
   company: {
+    primaryName: string;
+    secondaryLegalName: string | null;
     legalName: string;
     tradeName: string | null;
     addressLine: string;
     contactLine: string;
     gstin: string | null;
+    pan: string | null;
+    email: string | null;
+    phone: string | null;
     stateCode: string | null;
     stateLabel: string;
     logoUrl: string | null;
@@ -456,6 +461,76 @@ export function resolveVoucherParty(
   return { line: line ?? byNonSystem ?? null, account, name: partyName };
 }
 
+export interface PaperHeaderBranchInput {
+  gstin?: string | null;
+  stateCode?: string | null;
+  address?: string | null;
+  city?: string | null;
+  pincode?: string | null;
+}
+
+/**
+ * Resolves the authoritative seller/company paper header strictly from `company_profile`
+ * (`company` row + optional branch GSTIN), NEVER falling back to user profile fields (DEC-09 / D9).
+ */
+export function resolvePaperCompanyHeader(
+  company: DocumentCompanyInput & { pan?: string | null },
+  branch?: PaperHeaderBranchInput | null,
+) {
+  const legalName = company.legalName?.trim() || "";
+  const tradeName = company.tradeName?.trim() || null;
+  const primaryName = tradeName || legalName;
+  const secondaryLegalName =
+    tradeName && legalName && tradeName.toLowerCase() !== legalName.toLowerCase()
+      ? legalName
+      : null;
+
+  const gstin = branch?.gstin?.trim() || company.gstin?.trim() || null;
+  const stateCode =
+    branch?.stateCode?.trim() ||
+    company.stateCode?.trim() ||
+    (gstin && gstin.length >= 2 ? gstin.slice(0, 2) : null) ||
+    null;
+  const addressLine = [
+    branch?.address ?? company.address,
+    branch?.city ?? company.city,
+    branch?.pincode ?? company.pincode,
+  ]
+    .filter(Boolean)
+    .join(", ");
+  const email = company.email?.trim() || null;
+  const phone = company.phone?.trim() || null;
+  const contactLine = [phone ? `Phone: ${phone}` : null, email ? `Email: ${email}` : null]
+    .filter(Boolean)
+    .join(" · ");
+  const pan =
+    company.pan?.trim() || (gstin && gstin.length === 15 ? gstin.slice(2, 12) : null);
+
+  return {
+    primaryName,
+    secondaryLegalName,
+    legalName,
+    tradeName,
+    gstin,
+    pan,
+    stateCode,
+    stateLabel: formatStateLabel(stateCode),
+    addressLine,
+    contactLine,
+    email,
+    phone,
+    logoUrl: company.logoUrl ?? null,
+    upiId: company.upiId?.trim() || null,
+    bankName: company.bankName ?? null,
+    bankAccountNumber: company.bankAccountNumber ?? null,
+    bankIfsc: company.bankIfsc ?? null,
+    signatoryName: company.signatoryName ?? null,
+    signatoryImageUrl: company.signatoryImageUrl?.trim() || null,
+    defaultTerms: company.defaultTerms ?? null,
+    defaultNotes: company.defaultNotes ?? null,
+  };
+}
+
 export function buildVoucherDocumentViewModel(
   input: BuildDocumentViewModelInput,
 ): VoucherDocumentViewModel {
@@ -474,10 +549,8 @@ export function buildVoucherDocumentViewModel(
   const itemMap = new Map(stockItems.map((i) => [i.id, i]));
   const resolvedParty = resolveVoucherParty(voucher, lines, accounts);
 
-  const companyStateCode =
-    company.stateCode ||
-    (company.gstin ? company.gstin.slice(0, 2) : null) ||
-    null;
+  const header = resolvePaperCompanyHeader(company);
+  const companyStateCode = header.stateCode;
   const partyStateCode =
     partyDetail?.stateCode ||
     (voucher.partyGstin ? voucher.partyGstin.slice(0, 2) : null) ||
@@ -736,7 +809,7 @@ export function buildVoucherDocumentViewModel(
   const upiUri = !isVoid
     ? buildUpiUri({
         upiId: company.upiId,
-        merchantName: company.legalName,
+        merchantName: header.primaryName,
         outstandingAmount: formatMoney(outstanding),
         voucherNumber: voucher.voucherNumber,
       })
@@ -747,16 +820,6 @@ export function buildVoucherDocumentViewModel(
   );
   const showComputerGeneratedNote =
     hasIrn || Boolean(input.computerGeneratedNoteEnabled);
-
-  const companyAddressLine = [company.address, company.city, company.pincode]
-    .filter(Boolean)
-    .join(", ");
-  const companyContactLine = [
-    company.phone ? `Phone: ${company.phone}` : null,
-    company.email ? `Email: ${company.email}` : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
 
   const partyGstin = voucher.partyGstin || partyDetail?.gstin || null;
 
@@ -776,22 +839,27 @@ export function buildVoucherDocumentViewModel(
         : partyStateCode || companyStateCode,
     ),
     company: {
-      legalName: company.legalName,
-      tradeName: company.tradeName ?? null,
-      addressLine: companyAddressLine,
-      contactLine: companyContactLine,
-      gstin: company.gstin ?? null,
-      stateCode: companyStateCode,
-      stateLabel: formatStateLabel(companyStateCode),
-      logoUrl: company.logoUrl ?? null,
-      upiId: company.upiId?.trim() || null,
-      bankName: company.bankName ?? null,
-      bankAccountNumber: company.bankAccountNumber ?? null,
-      bankIfsc: company.bankIfsc ?? null,
-      signatoryName: company.signatoryName ?? null,
-      signatoryImageUrl: company.signatoryImageUrl?.trim() || null,
-      defaultTerms: company.defaultTerms ?? null,
-      defaultNotes: company.defaultNotes ?? null,
+      primaryName: header.primaryName,
+      secondaryLegalName: header.secondaryLegalName,
+      legalName: header.legalName,
+      tradeName: header.tradeName,
+      addressLine: header.addressLine,
+      contactLine: header.contactLine,
+      gstin: header.gstin,
+      pan: header.pan,
+      email: header.email,
+      phone: header.phone,
+      stateCode: header.stateCode,
+      stateLabel: header.stateLabel,
+      logoUrl: header.logoUrl,
+      upiId: header.upiId,
+      bankName: header.bankName,
+      bankAccountNumber: header.bankAccountNumber,
+      bankIfsc: header.bankIfsc,
+      signatoryName: header.signatoryName,
+      signatoryImageUrl: header.signatoryImageUrl,
+      defaultTerms: header.defaultTerms,
+      defaultNotes: header.defaultNotes,
     },
     party: {
       accountId:

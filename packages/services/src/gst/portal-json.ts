@@ -344,7 +344,7 @@ export async function generateGstr1PortalJson(
 
   type DocLineRow = {
     voucher_number: string;
-    document_type: "sales" | "credit_note";
+    document_type: "sales" | "credit_note" | "debit_note";
     document_date: string;
     party_gstin: string | null;
     party_state_code: string | null;
@@ -383,7 +383,19 @@ export async function generateGstr1PortalJson(
     JOIN voucher v ON v.id = d.voucher_id AND v.company_id = d.company_id
     JOIN gst_document_line l ON l.document_id = d.id AND l.company_id = d.company_id
     WHERE d.company_id = ${scope.companyId}::uuid
-      AND d.document_type IN ('sales', 'credit_note')
+      AND (
+        d.document_type IN ('sales', 'credit_note')
+        OR (
+          d.document_type = 'debit_note'
+          AND EXISTS (
+            SELECT 1
+            FROM voucher_line vl
+            JOIN account a ON a.id = vl.account_id
+            WHERE vl.voucher_id = v.id AND vl.is_party = true AND a.party_type = 'debtor'
+          )
+        )
+      )
+      AND COALESCE(d.gst_treatment, 'gst_adjusted') <> 'commercial_only'
       AND d.document_date >= ${from}::date
       AND d.document_date <= ${to}::date
       AND v.status = 'posted'
@@ -398,6 +410,7 @@ export async function generateGstr1PortalJson(
     pos: string;
     rchrg: "Y" | "N";
     inv_typ: "R" | "SEWP" | "SEWOP" | "DE";
+    ntty?: "C" | "D";
     byRate: Map<string, RateBucket>;
   };
 
@@ -447,7 +460,8 @@ export async function generateGstr1PortalJson(
     const rchrg: "Y" | "N" = r.is_reverse_charge ? "Y" : "N";
     const inv_typ = invTypeOf(supplyType);
 
-    if (r.document_type === "credit_note") {
+    if (r.document_type === "credit_note" || r.document_type === "debit_note") {
+      const ntty: "C" | "D" = r.document_type === "debit_note" ? "D" : "C";
       if (r.party_gstin) {
         let partyMap = cdnrByGstin.get(r.party_gstin);
         if (!partyMap) {
@@ -463,6 +477,7 @@ export async function generateGstr1PortalJson(
             pos,
             rchrg,
             inv_typ,
+            ntty,
             byRate: new Map(),
           };
           partyMap.set(r.voucher_number, note);
@@ -488,6 +503,7 @@ export async function generateGstr1PortalJson(
             pos: isExport ? "96" : pos,
             rchrg: "N",
             inv_typ: "R",
+            ntty,
             typ,
             byRate: new Map(),
           };
@@ -507,11 +523,12 @@ export async function generateGstr1PortalJson(
           iamt: new Decimal(0),
           csamt: new Decimal(0),
         };
-        bucket.txval = bucket.txval.minus(dec(r.taxable_value));
-        bucket.camt = bucket.camt.minus(dec(r.cgst));
-        bucket.samt = bucket.samt.minus(dec(r.sgst));
-        bucket.iamt = bucket.iamt.minus(dec(r.igst));
-        bucket.csamt = bucket.csamt.minus(dec(r.cess));
+        const adj = r.document_type === "credit_note" ? -1 : 1;
+        bucket.txval = bucket.txval.plus(dec(r.taxable_value).times(adj));
+        bucket.camt = bucket.camt.plus(dec(r.cgst).times(adj));
+        bucket.samt = bucket.samt.plus(dec(r.sgst).times(adj));
+        bucket.iamt = bucket.iamt.plus(dec(r.igst).times(adj));
+        bucket.csamt = bucket.csamt.plus(dec(r.cess).times(adj));
         b2csAgg.set(key, bucket);
       }
       continue;
@@ -629,6 +646,7 @@ export async function generateGstr1PortalJson(
       AND d.document_type = 'sales'
       AND v.status = 'posted'
       AND v.is_cancelled = false
+      AND COALESCE(d.gst_treatment, 'gst_adjusted') <> 'commercial_only'
     GROUP BY l.hsn_sac, l.unit_symbol
     ORDER BY l.hsn_sac, l.unit_symbol
   `);
@@ -687,7 +705,7 @@ export async function generateGstr1PortalJson(
     cdnr: Array.from(cdnrByGstin.entries()).map(([ctin, noteMap]) => ({
       ctin,
       nt: Array.from(noteMap.values()).map((n) => ({
-        ntty: "C" as const,
+        ntty: n.ntty ?? ("C" as const),
         nt_num: n.inum,
         nt_dt: n.idt,
         val: formatMoney(n.val),
@@ -698,7 +716,7 @@ export async function generateGstr1PortalJson(
       })),
     })),
     cdnur: Array.from(cdnurMap.values()).map((n) => ({
-      ntty: "C" as const,
+      ntty: n.ntty ?? ("C" as const),
       nt_num: n.inum,
       nt_dt: n.idt,
       val: formatMoney(n.val),
