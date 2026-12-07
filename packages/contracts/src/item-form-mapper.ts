@@ -44,6 +44,8 @@ export interface CanonicalStockItemRecord {
   altUnit?: string | null;
   alternateUnitId?: string | null;
   altConversion?: string | null;
+  altRatioNumerator?: number | null;
+  altRatioDenominator?: number | null;
   hsnSac?: string | null;
   hsnDescription?: string | null;
   taxCalculationType?: "on_value" | "on_item_rate_slab";
@@ -90,13 +92,28 @@ export interface CanonicalStockItemRecord {
   tags?: string[];
   media?: string[];
   barcode?: string | null;
+  eanUpc?: string | null;
+  asin?: string | null;
   mpn?: string | null;
   brand?: string | null;
   countryOfOrigin?: string | null;
+  customsTariffDuty?: string | null;
+  eInvoiceApplicable?: boolean;
+  eWayBillThresholdOverride?: string | null;
+  mrpBasedTax?: boolean;
+  abatementRate?: string | null;
+  isBomActive?: boolean;
+  productionUnit?: string | null;
+  byProducts?: string | null;
   valuationMethod?: string | null;
   incomeAccountId?: string | null;
   expenseAccountId?: string | null;
   assetAccountId?: string | null;
+  stockAccountId?: string | null;
+  cogsAccountId?: string | null;
+  adjustmentAccountId?: string | null;
+  ppvAccountId?: string | null;
+  grirAccountId?: string | null;
   allowNegativeStock?: boolean;
   sellOutOfStock?: boolean;
   minSalesQty?: string | null;
@@ -145,6 +162,8 @@ export interface CanonicalItemSavePayload {
   altUnit: string | null;
   alternateUnitId: string | null;
   altConversion: string | null;
+  altRatioNumerator?: number | null;
+  altRatioDenominator?: number | null;
   unitConversions: Array<{
     altUnitId: string;
     factor: string;
@@ -196,13 +215,28 @@ export interface CanonicalItemSavePayload {
   tags: string[];
   media: string[];
   barcode: string | null;
+  eanUpc?: string | null;
+  asin?: string | null;
   mpn: string | null;
   brand: string | null;
   countryOfOrigin: string | null;
+  customsTariffDuty?: string | null;
+  eInvoiceApplicable?: boolean;
+  eWayBillThresholdOverride?: string | null;
+  mrpBasedTax?: boolean;
+  abatementRate?: string | null;
+  isBomActive?: boolean;
+  productionUnit?: string | null;
+  byProducts?: string | null;
   valuationMethod: string;
   incomeAccountId: string | null;
   expenseAccountId: string | null;
   assetAccountId: string | null;
+  stockAccountId?: string | null;
+  cogsAccountId?: string | null;
+  adjustmentAccountId?: string | null;
+  ppvAccountId?: string | null;
+  grirAccountId?: string | null;
   defaultCostCentreId: string | null;
   defaultProfitCentreId: string | null;
   allowNegativeStock: boolean;
@@ -595,6 +629,8 @@ export function mapStockItemRecordToFormData(
     altUnitName: item.altUnit || null,
     altUnit: item.altUnit || null,
     altConversion: item.altConversion || unitConversions[0]?.factor || null,
+    altRatioNumerator: item.altRatioNumerator ?? null,
+    altRatioDenominator: item.altRatioDenominator ?? null,
     unitConversions,
     defaultSalesUnit: item.defaultSalesUnit || null,
     defaultPurchaseUnit: item.defaultPurchaseUnit || null,
@@ -673,34 +709,42 @@ export function mapStockItemRecordToFormData(
     incomeAccountId: item.incomeAccountId || null,
     expenseAccountId: item.expenseAccountId || null,
     assetAccountId: item.assetAccountId || null,
+    stockAccountId: item.stockAccountId || null,
+    cogsAccountId: item.cogsAccountId || null,
+    adjustmentAccountId: item.adjustmentAccountId || null,
+    ppvAccountId: item.ppvAccountId || null,
+    grirAccountId: item.grirAccountId || null,
     defaultCostCentreId: item.defaultCostCentreId || null,
     defaultProfitCentreId: item.defaultProfitCentreId || null,
     valuationMethod:
       item.valuationMethod === "fifo"
         ? "fifo"
-        : item.valuationMethod === "standard"
-          ? "standard"
-          : "weighted_average",
+        : item.valuationMethod === "fefo"
+          ? "fefo"
+          : item.valuationMethod === "standard"
+            ? "standard"
+            : "weighted_average",
     standardCost: item.buyingPrice || null,
 
     variants: item.variants || [],
-    isBomActive: Boolean(item.bomComponents && item.bomComponents.length > 0),
-    productionUnit: "1 Unit",
-    byProducts: null,
+    isBomActive:
+      item.isBomActive ?? Boolean(item.bomComponents && item.bomComponents.length > 0),
+    productionUnit: item.productionUnit || "1 Unit",
+    byProducts: item.byProducts || null,
     bomComponents: item.bomComponents || [],
 
     countryOfOrigin: item.countryOfOrigin || "IN",
-    customsTariffDuty: null,
-    eInvoiceApplicable: true,
-    eWayBillThresholdOverride: null,
-    mrpBasedTax: false,
-    abatementRate: "0.00",
+    customsTariffDuty: item.customsTariffDuty ?? null,
+    eInvoiceApplicable: item.eInvoiceApplicable ?? true,
+    eWayBillThresholdOverride: item.eWayBillThresholdOverride ?? null,
+    mrpBasedTax: Boolean(item.mrpBasedTax),
+    abatementRate: item.abatementRate || "0.00",
 
     barcode: item.barcode || null,
-    eanUpc: null,
+    eanUpc: item.eanUpc ?? null,
     mpn: item.mpn || null,
     brand: item.brand || null,
-    asin: null,
+    asin: item.asin ?? null,
     attachments: item.attachments || [],
     customFields,
     notes: item.notes || null,
@@ -851,6 +895,8 @@ export function mapFormDataToItemSavePayload(
       trimOrNull(validData.altUnitId) ?? firstConv?.altUnitId ?? null,
     altConversion:
       trimOrNull(validData.altConversion) ?? firstConv?.factor ?? null,
+    altRatioNumerator: validData.altRatioNumerator ?? null,
+    altRatioDenominator: validData.altRatioDenominator ?? null,
     unitConversions: validData.unitConversions.map((c, idx) => ({
       altUnitId: c.altUnitId,
       factor: c.factor,
@@ -904,13 +950,28 @@ export function mapFormDataToItemSavePayload(
     tags: validData.tags || [],
     media: validData.media || [],
     barcode: trimOrNull(validData.barcode),
+    eanUpc: trimOrNull(validData.eanUpc),
+    asin: trimOrNull(validData.asin),
     mpn: trimOrNull(validData.mpn) ?? trimOrNull(validData.partNumber),
     brand: trimOrNull(validData.brand),
     countryOfOrigin: trimOrNull(validData.countryOfOrigin),
+    customsTariffDuty: trimOrNull(validData.customsTariffDuty),
+    eInvoiceApplicable: validData.eInvoiceApplicable ?? true,
+    eWayBillThresholdOverride: trimOrNull(validData.eWayBillThresholdOverride),
+    mrpBasedTax: Boolean(validData.mrpBasedTax),
+    abatementRate: trimOrNull(validData.abatementRate) ?? "0.00",
+    isBomActive: Boolean(validData.isBomActive),
+    productionUnit: trimOrNull(validData.productionUnit) ?? "1 Unit",
+    byProducts: trimOrNull(validData.byProducts),
     valuationMethod: validData.valuationMethod,
     incomeAccountId: trimOrNull(validData.incomeAccountId),
     expenseAccountId: trimOrNull(validData.expenseAccountId),
     assetAccountId: trimOrNull(validData.assetAccountId),
+    stockAccountId: trimOrNull(validData.stockAccountId),
+    cogsAccountId: trimOrNull(validData.cogsAccountId),
+    adjustmentAccountId: trimOrNull(validData.adjustmentAccountId),
+    ppvAccountId: trimOrNull(validData.ppvAccountId),
+    grirAccountId: trimOrNull(validData.grirAccountId),
     defaultCostCentreId: trimOrNull(validData.defaultCostCentreId),
     defaultProfitCentreId: trimOrNull(validData.defaultProfitCentreId),
     allowNegativeStock: Boolean(validData.allowNegativeStock),

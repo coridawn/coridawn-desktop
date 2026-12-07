@@ -575,3 +575,97 @@ export const gstr2bReconciliationLine = pgTable("gstr2b_reconciliation_line", {
   docType: text("doc_type").notNull().default("B2B"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
+
+/** Per-company GST statutory settings & IRP/E-Way configuration. */
+export const gstSettings = pgTable("gst_settings", {
+  companyId: uuid("company_id")
+    .primaryKey()
+    .references(() => company.id, { onDelete: "cascade" }),
+  einvoiceApplicable: boolean("einvoice_applicable").notNull().default(false),
+  einvoiceThreshold: numeric("einvoice_threshold", { precision: 18, scale: 2 }),
+  ewayApplicable: boolean("eway_applicable").notNull().default(false),
+  ewayThreshold: numeric("eway_threshold", { precision: 18, scale: 2 }),
+  thresholdSource: text("threshold_source"),
+  irpUsername: text("irp_username"),
+  irpPasswordEnc: text("irp_password_enc"),
+  irpGstin: text("irp_gstin"),
+  ewayUsername: text("eway_username"),
+  ewayPasswordEnc: text("eway_password_enc"),
+  sandboxMode: text("sandbox_mode").notNull().default("auto"),
+  tdsDeductorTan: text("tds_deductor_tan"),
+  tcsCollectorPan: text("tcs_collector_pan"),
+  gstr9FilingDate: date("gstr9_filing_date"),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+/** Posted GST summary document per voucher (used for GSTR-1 / GSTR-3B / Sec. 34). */
+export const gstDocument = pgTable(
+  "gst_document",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    voucherId: uuid("voucher_id").notNull(),
+    documentType: text("document_type").notNull(),
+    documentDate: date("document_date").notNull(),
+    partyName: text("party_name"),
+    partyGstin: text("party_gstin"),
+    partyStateCode: text("party_state_code"),
+    placeOfSupply: text("place_of_supply").notNull().default("intra_state"),
+    isB2b: boolean("is_b2b").notNull().default(false),
+    isReverseCharge: boolean("is_reverse_charge").notNull().default(false),
+    taxableValue: numeric("taxable_value", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    cgst: numeric("cgst", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    sgst: numeric("sgst", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    igst: numeric("igst", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    cess: numeric("cess", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    grandTotal: numeric("grand_total", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    hasUnverifiedRates: boolean("has_unverified_rates")
+      .notNull()
+      .default(false),
+    supplyType: text("supply_type").notNull().default("regular"),
+    placeOfSupplyStateCode: text("place_of_supply_state_code"),
+    blockedItcCgst: numeric("blocked_itc_cgst", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    blockedItcSgst: numeric("blocked_itc_sgst", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    blockedItcIgst: numeric("blocked_itc_igst", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    blockedItcCess: numeric("blocked_itc_cess", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    gstTreatment: text("gst_treatment").notNull().default("gst_adjusted"),
+    noteReasonCode: text("note_reason_code"),
+    originalInvoiceLinks: jsonb("original_invoice_links")
+      .notNull()
+      .default([]),
+    recipientMustReverseItc: boolean("recipient_must_reverse_itc")
+      .notNull()
+      .default(false),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    unique("gst_document_voucher").on(table.companyId, table.voucherId),
+    index("gst_document_period").on(
+      table.companyId,
+      table.documentDate,
+      table.documentType,
+    ),
+  ],
+);

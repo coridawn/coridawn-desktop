@@ -115,6 +115,7 @@ export const account = pgTable("account", {
   addressLine2: text("address_line2"),
   city: text("city"),
   pincode: text("pincode"),
+  country: text("country").default("India"),
   phoneExtractedReview: boolean("phone_extracted_review")
     .notNull()
     .default(false),
@@ -247,6 +248,13 @@ export const voucher = pgTable(
     defaultProfitCentreId: uuid("default_profit_centre_id"),
     customDocumentTypeId: uuid("custom_document_type_id"),
     customFieldsJson: jsonb("custom_fields_json"),
+    poNumber: text("po_number"),
+    terms: text("terms"),
+    supplyCategory: text("supply_category"),
+    placeOfSupplyStateCode: text("place_of_supply_state_code"),
+    billingAddress: text("billing_address"),
+    shippingAddress: text("shipping_address"),
+    transportDetails: jsonb("transport_details"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
