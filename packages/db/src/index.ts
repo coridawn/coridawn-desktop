@@ -1,5 +1,7 @@
+import { createHash } from "node:crypto";
 import postgres, { type Sql } from "postgres";
 import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import { sql as drizzleSql } from "drizzle-orm";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { existsSync } from "node:fs";
 import { resolve, dirname } from "node:path";
@@ -299,6 +301,11 @@ function assertQaDatabaseUrl(url: string): void {
   }
 }
 
+export interface TenantTxContextOptions {
+  requestId?: string | null;
+  auditReason?: string | null;
+}
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /** Runs a transaction with tenant context set via set_config. */
 export async function withTenantTx<T>(
@@ -306,10 +313,17 @@ export async function withTenantTx<T>(
   companyId: string,
   userId: string,
   callback: (tx: ReturnType<typeof createDb>) => Promise<T>,
+  options?: TenantTxContextOptions,
 ): Promise<T> {
   const result = await sql.begin(async (txSql: any) => {
     await txSql`SELECT set_config('app.company_id', ${companyId}, true)`;
     await txSql`SELECT set_config('app.user_id', ${userId}, true)`;
+    if (options?.requestId !== undefined) {
+      await txSql`SELECT set_config('app.request_id', ${options.requestId ?? ""}, true)`;
+    }
+    if (options?.auditReason !== undefined) {
+      await txSql`SELECT set_config('app.audit_reason', ${options.auditReason ?? ""}, true)`;
+    }
     if (!txSql.options && (sql as any).options) {
       txSql.options = (sql as any).options;
     }
@@ -318,6 +332,202 @@ export async function withTenantTx<T>(
     return callback(tx as any);
   });
   return result as T;
+}
+
+export interface AuditEventHashInput {
+  prevHash: string;
+  companyId: string;
+  entityType: string;
+  entityId: string;
+  action: string;
+  actorUserId: string;
+  requestId?: string | null;
+  reason?: string | null;
+  beforeData?: unknown;
+  afterData?: unknown;
+  diffData?: unknown;
+  createdAtIsoUtc: string;
+}
+
+export function canonicalAuditJson(value: unknown): string {
+  if (value === undefined || value === null) return "null";
+  if (typeof value !== "object") return JSON.stringify(value);
+  if (Array.isArray(value)) {
+    return `[${value.map((v) => canonicalAuditJson(v)).join(",")}]`;
+  }
+  const obj = value as Record<string, unknown>;
+  const keys = Object.keys(obj).sort();
+  return `{${keys
+    .map((k) => `${JSON.stringify(k)}:${canonicalAuditJson(obj[k])}`)
+    .join(",")}}`;
+}
+
+/** Pure canonical SHA-256 chain hash helper for unit/offline chain checks. */
+export function computeAuditEventHash(input: AuditEventHashInput): string {
+  const payload = [
+    input.prevHash || "GENESIS",
+    input.companyId || "",
+    input.entityType || "",
+    input.entityId || "",
+    input.action || "",
+    input.actorUserId || "system",
+    input.requestId || "",
+    input.reason || "",
+    canonicalAuditJson(input.beforeData),
+    canonicalAuditJson(input.afterData),
+    canonicalAuditJson(input.diffData),
+    input.createdAtIsoUtc,
+  ].join("|");
+  return createHash("sha256").update(payload, "utf8").digest("hex");
+}
+
+export function verifyCanonicalAuditEventList(
+  events: ReadonlyArray<{
+    id: string;
+    companyId: string;
+    entityType: string;
+    entityId: string;
+    action: string;
+    actorUserId: string;
+    requestId?: string | null;
+    reason?: string | null;
+    beforeData?: unknown;
+    afterData?: unknown;
+    diffData?: unknown;
+    prevHash: string;
+    eventHash: string;
+    createdAtIsoUtc: string;
+  }>,
+): {
+  ok: boolean;
+  checkedRows: number;
+  firstBrokenId: string | null;
+  reason: string | null;
+} {
+  let expectedPrev = "GENESIS";
+  let checked = 0;
+  for (const ev of events) {
+    checked += 1;
+    if (ev.prevHash !== expectedPrev) {
+      return {
+        ok: false,
+        checkedRows: checked,
+        firstBrokenId: ev.id,
+        reason: "prev_hash mismatch (broken chain link)",
+      };
+    }
+    const recomputed = computeAuditEventHash({
+      prevHash: ev.prevHash,
+      companyId: ev.companyId,
+      entityType: ev.entityType,
+      entityId: ev.entityId,
+      action: ev.action,
+      actorUserId: ev.actorUserId,
+      requestId: ev.requestId,
+      reason: ev.reason,
+      beforeData: ev.beforeData,
+      afterData: ev.afterData,
+      diffData: ev.diffData,
+      createdAtIsoUtc: ev.createdAtIsoUtc,
+    });
+    if (ev.eventHash !== recomputed) {
+      return {
+        ok: false,
+        checkedRows: checked,
+        firstBrokenId: ev.id,
+        reason: "event_hash mismatch (payload tampered)",
+      };
+    }
+    expectedPrev = ev.eventHash;
+  }
+  return { ok: true, checkedRows: checked, firstBrokenId: null, reason: null };
+}
+
+export async function verifyAuditEventChain(
+  tx: any,
+  companyId: string,
+): Promise<{
+  ok: boolean;
+  checkedRows: number;
+  firstBrokenId: string | null;
+  reason: string | null;
+}> {
+  const rows = (await tx.execute(drizzleSql`
+    SELECT ok, checked_rows::int AS "checkedRows", first_broken_id::text AS "firstBrokenId", reason
+    FROM public.fn_verify_audit_event_chain(${companyId}::uuid)
+  `)) as Array<{
+    ok: boolean;
+    checkedRows: number;
+    firstBrokenId: string | null;
+    reason: string | null;
+  }>;
+  return (
+    rows[0] ?? {
+      ok: true,
+      checkedRows: 0,
+      firstBrokenId: null,
+      reason: null,
+    }
+  );
+}
+
+export async function listEntityAuditTimeline(
+  tx: any,
+  companyId: string,
+  entityType: string,
+  entityId: string,
+): Promise<
+  Array<{
+    id: string;
+    entityType: string;
+    entityId: string;
+    action: string;
+    actorUserId: string;
+    requestId: string | null;
+    reason: string | null;
+    beforeData: unknown;
+    afterData: unknown;
+    diffData: unknown;
+    prevHash: string;
+    eventHash: string;
+    createdAt: string;
+  }>
+> {
+  return (await tx.execute(drizzleSql`
+    SELECT
+      id::text AS id,
+      entity_type AS "entityType",
+      entity_id AS "entityId",
+      action,
+      actor_user_id AS "actorUserId",
+      request_id AS "requestId",
+      reason,
+      before_data AS "beforeData",
+      after_data AS "afterData",
+      diff_data AS "diffData",
+      prev_hash AS "prevHash",
+      event_hash AS "eventHash",
+      created_at::text AS "createdAt"
+    FROM public.audit_event
+    WHERE company_id = ${companyId}::uuid
+      AND entity_type = ${entityType}
+      AND entity_id = ${entityId}
+    ORDER BY created_at ASC, id ASC
+  `)) as Array<{
+    id: string;
+    entityType: string;
+    entityId: string;
+    action: string;
+    actorUserId: string;
+    requestId: string | null;
+    reason: string | null;
+    beforeData: unknown;
+    afterData: unknown;
+    diffData: unknown;
+    prevHash: string;
+    eventHash: string;
+    createdAt: string;
+  }>;
 }
 
 /**

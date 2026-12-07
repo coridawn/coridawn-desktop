@@ -13,3 +13,24 @@ export const auditLog = pgTable("audit_log", {
   changes: jsonb("changes").notNull(), // JSON representation of changes
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
+
+export const auditEvent = pgTable("audit_event", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  companyId: uuid("company_id")
+    .notNull()
+    .references(() => company.id, { onDelete: "cascade" }),
+  entityType: text("entity_type").notNull(),
+  entityId: text("entity_id").notNull(),
+  action: text("action").notNull(),
+  actorUserId: text("actor_user_id").notNull().default("system"),
+  requestId: text("request_id"),
+  reason: text("reason"),
+  beforeData: jsonb("before_data"),
+  afterData: jsonb("after_data"),
+  diffData: jsonb("diff_data"),
+  prevHash: text("prev_hash").notNull(),
+  eventHash: text("event_hash").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});

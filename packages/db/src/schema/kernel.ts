@@ -111,6 +111,13 @@ export const account = pgTable("account", {
   creditPeriodDays: integer("credit_period_days"),
   creditLimit: numeric("credit_limit", { precision: 18, scale: 2 }),
   address: text("address"),
+  addressLine1: text("address_line1"),
+  addressLine2: text("address_line2"),
+  city: text("city"),
+  pincode: text("pincode"),
+  phoneExtractedReview: boolean("phone_extracted_review")
+    .notNull()
+    .default(false),
   email: text("email"),
   phone: text("phone"),
   contactPerson: text("contact_person"),
@@ -184,12 +191,21 @@ export const voucher = pgTable(
       .references(() => company.id, { onDelete: "cascade" }),
     voucherType: text("voucher_type").notNull(), // 'sales', 'purchase', 'receipt', 'payment', 'journal', 'contra', 'credit_note', 'debit_note'
     voucherNumber: text("voucher_number").notNull(),
+    draftRef: text("draft_ref"),
     customVoucherNumber: boolean("custom_voucher_number")
       .notNull()
       .default(false),
     date: date("date").notNull(),
     narration: text("narration"),
-    status: text("status").notNull().default("draft"), // 'draft', 'posted', 'reversed', 'amended'
+    status: text("status").notNull().default("draft"), // 'draft', 'posted', 'reversed', 'cancelled', 'amended'
+    reversalReason: text("reversal_reason"),
+    cancelReason: text("cancel_reason"),
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    cancelledBy: text("cancelled_by"),
+    noteReasonCode: text("note_reason_code"),
+    originalInvoiceLinks: jsonb("original_invoice_links")
+      .notNull()
+      .default([]),
     referenceId: uuid("reference_id"),
     createdBy: text("created_by").notNull(),
     sourceGuid: text("source_guid"),

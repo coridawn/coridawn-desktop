@@ -113,6 +113,7 @@ export const godown = pgTable("godown", {
     .default(true),
   branchGstinId: uuid("branch_gstin_id"),
   branchGstin: text("branch_gstin"),
+  gstin: text("gstin"),
   address: text("address"),
   city: text("city"),
   stateCode: text("state_code"),

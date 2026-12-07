@@ -532,15 +532,6 @@ export const PREDEFINED_LEDGERS_SEED: readonly PredefinedLedgerSeed[] = [
     partyType: "debtor",
   },
   {
-    groupReservedKey: "capital_account",
-    name: "Owner / Proprietor",
-    code: "OWNER_CAP",
-    openingBalanceType: "Cr",
-    isSystem: false,
-    isParty: false,
-    partyType: null,
-  },
-  {
     groupReservedKey: "duties_taxes",
     name: "TDS Payable",
     code: "TDS_PAY",
@@ -1222,6 +1213,76 @@ export async function runEnsureMasters(
           netBalanceType: l.openingBalanceType,
         })
         .onConflictDoNothing();
+    }
+  }
+
+  // 3b. Constitution-aware single proprietor capital ledger (DEC-09 / D9)
+  const capitalGroupId = groupMap.get("capital_account");
+  if (capitalGroupId) {
+    const [coMeta] = await tx
+      .select({ businessType: schema.company.businessType })
+      .from(schema.company)
+      .where(eq(schema.company.id, companyId))
+      .limit(1);
+    const bType = coMeta?.businessType?.trim().toLowerCase() ?? null;
+    const isProprietorship = !bType || bType === "proprietorship";
+    if (isProprietorship) {
+      const capLedgers = await tx
+        .select({
+          id: schema.account.id,
+          name: schema.account.name,
+          code: schema.account.code,
+          isSystem: schema.account.isSystem,
+        })
+        .from(schema.account)
+        .where(
+          and(
+            eq(schema.account.companyId, companyId),
+            eq(schema.account.accountGroupId, capitalGroupId),
+          ),
+        );
+      const nonSystemCap = capLedgers.filter(
+        (c: { isSystem: boolean }) => !c.isSystem,
+      );
+      const hasOwnerCapCode = nonSystemCap.some(
+        (c: { code: string | null }) => c.code === "OWNER_CAP",
+      );
+      if (nonSystemCap.length === 1 && !hasOwnerCapCode) {
+        await tx
+          .update(schema.account)
+          .set({ code: "OWNER_CAP" })
+          .where(eq(schema.account.id, nonSystemCap[0]!.id));
+      } else if (nonSystemCap.length === 0 && !hasOwnerCapCode) {
+        const [propAcc] = await tx
+          .insert(schema.account)
+          .values({
+            companyId,
+            accountGroupId: capitalGroupId,
+            name: "Proprietor Capital",
+            code: "OWNER_CAP",
+            isSystem: false,
+            ledgerKind: "general",
+            isParty: false,
+            partyType: null,
+            isPredefined: true,
+            openingBalance: "0.00",
+            openingBalanceType: "Cr",
+          })
+          .returning({ id: schema.account.id });
+        if (propAcc) {
+          await tx
+            .insert(schema.accountBalance)
+            .values({
+              companyId,
+              accountId: propAcc.id,
+              debitTotal: "0.00",
+              creditTotal: "0.00",
+              netBalance: "0.00",
+              netBalanceType: "Cr",
+            })
+            .onConflictDoNothing();
+        }
+      }
     }
   }
 
