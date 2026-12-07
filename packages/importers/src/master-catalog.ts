@@ -1,4 +1,5 @@
 import type { MappableEntityType } from "./field-mapper";
+import { applyRegistryToMasterCatalog } from "./registry-derived";
 
 const GODOWN_TYPES = [
   "standard",
@@ -12,11 +13,10 @@ const GODOWN_TYPES = [
 const TAX_CALCULATION_TYPES = ["on_value", "on_item_rate_slab"] as const;
 
 const ITEM_GST_APPLICABILITY = [
-  "applicable",
+  "taxable",
   "exempt",
   "nil_rated",
   "non_gst",
-  "not_applicable",
 ] as const;
 
 const ITEM_ITC_ELIGIBILITY = [
@@ -3594,6 +3594,8 @@ export const MASTER_IMPORT_CATALOG: Record<
     ],
   },
 };
+
+applyRegistryToMasterCatalog(MASTER_IMPORT_CATALOG);
 
 export function listOrderedMasterCatalog(): MasterTemplateSpec[] {
   return Object.values(MASTER_IMPORT_CATALOG).sort(

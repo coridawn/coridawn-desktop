@@ -210,12 +210,17 @@ describe("@coridawn/testing verification harness", () => {
   });
 
   it("fails verify:parity on empty FIELD_REGISTRY and passes when all required entities exist", () => {
-    const emptyResult = verifyParityRegistry(FIELD_REGISTRY);
+    const emptyResult = verifyParityRegistry([]);
     expect(emptyResult.ok).toBe(false);
     expect(emptyResult.missingEntities).toEqual(REQUIRED_PARITY_ENTITIES);
     expect(emptyResult.summary).toContain("FIELD_REGISTRY is empty");
 
-    const populated: FieldSpec[] = REQUIRED_PARITY_ENTITIES.map((entity) => ({
+    const populatedResult = verifyParityRegistry(FIELD_REGISTRY);
+    expect(populatedResult.ok).toBe(true);
+    expect(getFieldSpecsForEntity("company").length).toBeGreaterThan(0);
+    expect(getStoredFieldSpecs().length).toBeGreaterThan(0);
+
+    const minimalPopulated: FieldSpec[] = REQUIRED_PARITY_ENTITIES.map((entity) => ({
       entity,
       key: "id",
       label: "ID",
@@ -227,9 +232,7 @@ describe("@coridawn/testing verification harness", () => {
       roundTrip: "exact",
     }));
 
-    expect(verifyParityRegistry(populated).ok).toBe(true);
-    expect(getFieldSpecsForEntity("company")).toHaveLength(0);
-    expect(getStoredFieldSpecs()).toHaveLength(0);
+    expect(verifyParityRegistry(minimalPopulated).ok).toBe(true);
     expect(CREDIT_NOTE_CAPABILITIES.gst.originalInvoiceLinkRequired).toBe(true);
     expect(CREDIT_NOTE_CAPABILITIES.dueDate.enabled).toBe(false);
   });

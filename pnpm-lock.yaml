@@ -841,12 +841,27 @@ importers:
       '@coridawn/contracts':
         specifier: workspace:*
         version: link:../contracts
+      '@coridawn/db':
+        specifier: workspace:*
+        version: link:../db
+      '@coridawn/validation':
+        specifier: workspace:*
+        version: link:../validation
       decimal.js:
         specifier: 10.6.0
         version: 10.6.0
+      drizzle-orm:
+        specifier: ^0.45.4
+        version: 0.45.4(gel@2.2.1)(kysely@0.29.7)(postgres@3.4.9)
       fast-check:
         specifier: ^4.10.2
         version: 4.10.2
+      ts-morph:
+        specifier: ^28.0.0
+        version: 28.0.0
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
       '@coridawn/config':
         specifier: workspace:*

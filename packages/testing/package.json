@@ -10,7 +10,8 @@
     "./fixtures": "./src/fixtures.ts",
     "./assertions": "./src/assertions.ts",
     "./fast-check": "./src/fast-check.ts",
-    "./parity": "./src/parity.ts"
+    "./parity": "./src/parity.ts",
+    "./round-trip": "./src/round-trip.ts"
   },
   "scripts": {
     "lint": "eslint .",
@@ -21,8 +22,13 @@
   },
   "dependencies": {
     "@coridawn/contracts": "workspace:*",
+    "@coridawn/db": "workspace:*",
+    "@coridawn/validation": "workspace:*",
     "decimal.js": "10.6.0",
-    "fast-check": "^4.10.2"
+    "drizzle-orm": "^0.45.4",
+    "fast-check": "^4.10.2",
+    "ts-morph": "^28.0.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@coridawn/config": "workspace:*",

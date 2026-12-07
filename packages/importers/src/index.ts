@@ -738,3 +738,4 @@ export * from "./google-sheets";
 export * from "./smart-template";
 export * from "./exceljs-templates";
 export * from "./catalog-workbook";
+export * from "./registry-derived";

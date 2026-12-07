@@ -3,6 +3,7 @@ import { validateImportedReorderLevel } from "@coridawn/contracts";
 import { normaliseHeader } from "@coridawn/services";
 import { normalizeImportUnitRoleLabel } from "@coridawn/services/stock";
 import { sanitizeImportedCell } from "./index";
+import { applyRegistryToTargetFields } from "./registry-derived";
 
 export type MappableEntityType =
   | "parties"
@@ -1787,6 +1788,8 @@ export const ENTITY_TARGET_FIELDS: Record<
     },
   ],
 };
+
+applyRegistryToTargetFields(ENTITY_TARGET_FIELDS);
 
 function levenshteinDistance(a: string, b: string): number {
   if (a === b) return 0;
