@@ -1,0 +1,764 @@
+{
+  "generatedAt": "2026-12-07T14:06:00.000Z",
+  "branch": "coridawn/p1-4",
+  "summary": {
+    "totalOpen": 56,
+    "byFailure": {
+      "dropped-in-zod": 41,
+      "no-column": 0,
+      "not-hydrated": 10,
+      "transform-mismatch": 2,
+      "not-importable": 3
+    }
+  },
+  "items": [
+    {
+      "id": "PM-001",
+      "entity": "party",
+      "field": "isParty",
+      "failure": "dropped-in-zod",
+      "files": [
+        "packages/validation/src/masters/party.ts",
+        "apps/app/src/app/(shell)/parties/actions.ts"
+      ],
+      "exactFixSteps": [
+        "Add optional boolean `isParty` (default true for party saves) to `partyFormSchema` and `defaultPartyValues` in `packages/validation/src/masters/party.ts`.",
+        "Forward `isParty` cleanly in party create/update actions in `apps/app/src/app/(shell)/parties/actions.ts`."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-002",
+      "entity": "party",
+      "field": "gstinVerifiedAt",
+      "failure": "dropped-in-zod",
+      "files": [
+        "packages/validation/src/masters/party.ts",
+        "apps/app/src/app/(shell)/parties/actions.ts"
+      ],
+      "exactFixSteps": [
+        "Expose optional nullable `gstinVerifiedAt` in `partyFormSchema` (read-only/preserved on edit round-trip) so GET -> form -> POST does not drop verification metadata."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-003",
+      "entity": "party",
+      "field": "gstinStatus",
+      "failure": "dropped-in-zod",
+      "files": ["packages/validation/src/masters/party.ts"],
+      "exactFixSteps": [
+        "Add nullable optional `gstinStatus` to `partyFormSchema` and `defaultPartyValues`."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-004",
+      "entity": "party",
+      "field": "gstTaxpayerType",
+      "failure": "dropped-in-zod",
+      "files": ["packages/validation/src/masters/party.ts"],
+      "exactFixSteps": [
+        "Add nullable optional `gstTaxpayerType` to `partyFormSchema` and `defaultPartyValues`."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-005",
+      "entity": "party",
+      "field": "gstConstitution",
+      "failure": "dropped-in-zod",
+      "files": ["packages/validation/src/masters/party.ts"],
+      "exactFixSteps": [
+        "Add nullable optional `gstConstitution` to `partyFormSchema` and `defaultPartyValues`."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-006",
+      "entity": "party",
+      "field": "gstReturnStatus",
+      "failure": "dropped-in-zod",
+      "files": ["packages/validation/src/masters/party.ts"],
+      "exactFixSteps": [
+        "Add nullable optional `gstReturnStatus` to `partyFormSchema` and `defaultPartyValues`."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-007",
+      "entity": "party",
+      "field": "panVerifiedAt",
+      "failure": "dropped-in-zod",
+      "files": ["packages/validation/src/masters/party.ts"],
+      "exactFixSteps": [
+        "Add nullable optional `panVerifiedAt` to `partyFormSchema` and `defaultPartyValues`."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-008",
+      "entity": "party",
+      "field": "panStatus",
+      "failure": "dropped-in-zod",
+      "files": ["packages/validation/src/masters/party.ts"],
+      "exactFixSteps": [
+        "Add nullable optional `panStatus` to `partyFormSchema` and `defaultPartyValues`."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-009",
+      "entity": "party",
+      "field": "aadhaarSeedingStatus",
+      "failure": "dropped-in-zod",
+      "files": ["packages/validation/src/masters/party.ts"],
+      "exactFixSteps": [
+        "Add nullable optional `aadhaarSeedingStatus` to `partyFormSchema` and `defaultPartyValues`."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-010",
+      "entity": "party",
+      "field": "msmeVerifiedAt",
+      "failure": "dropped-in-zod",
+      "files": ["packages/validation/src/masters/party.ts"],
+      "exactFixSteps": [
+        "Add nullable optional `msmeVerifiedAt` to `partyFormSchema` and `defaultPartyValues`."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-011",
+      "entity": "party",
+      "field": "defaultTdsSection",
+      "failure": "dropped-in-zod",
+      "files": [
+        "packages/validation/src/masters/party.ts",
+        "apps/app/src/app/(shell)/parties/actions.ts",
+        "apps/app/src/modules/parties/party-profile.tsx"
+      ],
+      "exactFixSteps": [
+        "Add `defaultTdsSection` to `partyFormSchema` & `defaultPartyValues` in `packages/validation/src/masters/party.ts`.",
+        "Bind, hydrate, and persist `defaultTdsSection` in `party-profile.tsx` and `parties/actions.ts`."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-012",
+      "entity": "party",
+      "field": "defaultTcsSection",
+      "failure": "dropped-in-zod",
+      "files": [
+        "packages/validation/src/masters/party.ts",
+        "apps/app/src/app/(shell)/parties/actions.ts",
+        "apps/app/src/modules/parties/party-profile.tsx"
+      ],
+      "exactFixSteps": [
+        "Add `defaultTcsSection` to `partyFormSchema` & `defaultPartyValues`.",
+        "Bind, hydrate, and persist `defaultTcsSection` in `party-profile.tsx` and `parties/actions.ts`."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-013",
+      "entity": "party",
+      "field": "entityStatus",
+      "failure": "dropped-in-zod",
+      "files": ["packages/validation/src/masters/party.ts"],
+      "exactFixSteps": [
+        "Add `entityStatus` enum (`active` | `blocked` | `archived`) to `partyFormSchema` and `defaultPartyValues`."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-014",
+      "entity": "party",
+      "field": "addressLine1",
+      "failure": "dropped-in-zod",
+      "files": [
+        "packages/validation/src/masters/party.ts",
+        "apps/app/src/app/(shell)/parties/actions.ts"
+      ],
+      "exactFixSteps": [
+        "Add `addressLine1` to `partyFormSchema`, `defaultPartyValues`, and party edit/save actions."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-015",
+      "entity": "party",
+      "field": "addressLine2",
+      "failure": "dropped-in-zod",
+      "files": [
+        "packages/validation/src/masters/party.ts",
+        "apps/app/src/app/(shell)/parties/actions.ts"
+      ],
+      "exactFixSteps": [
+        "Add `addressLine2` to `partyFormSchema`, `defaultPartyValues`, and party edit/save actions."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-016",
+      "entity": "party",
+      "field": "city",
+      "failure": "dropped-in-zod",
+      "files": [
+        "packages/validation/src/masters/party.ts",
+        "apps/app/src/app/(shell)/parties/actions.ts"
+      ],
+      "exactFixSteps": [
+        "Add `city` to `partyFormSchema`, `defaultPartyValues`, and party edit/save actions."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-017",
+      "entity": "party",
+      "field": "pincode",
+      "failure": "dropped-in-zod",
+      "files": [
+        "packages/validation/src/masters/party.ts",
+        "apps/app/src/app/(shell)/parties/actions.ts"
+      ],
+      "exactFixSteps": [
+        "Add 6-digit Indian pincode validation for `pincode` to `partyFormSchema` & `defaultPartyValues`."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-018",
+      "entity": "party",
+      "field": "country",
+      "failure": "dropped-in-zod",
+      "files": [
+        "packages/validation/src/masters/party.ts",
+        "apps/app/src/app/(shell)/parties/actions.ts"
+      ],
+      "exactFixSteps": [
+        "Add `country` (default `India` / ISO-2) to `partyFormSchema` and `defaultPartyValues`."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-019",
+      "entity": "party",
+      "field": "phoneExtractedReview",
+      "failure": "dropped-in-zod",
+      "files": ["packages/validation/src/masters/party.ts"],
+      "exactFixSteps": [
+        "Add nullable boolean `phoneExtractedReview` to `partyFormSchema` so import/capture flag round-trips cleanly."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-020",
+      "entity": "party",
+      "field": "contactPerson",
+      "failure": "dropped-in-zod",
+      "files": [
+        "packages/validation/src/masters/party.ts",
+        "apps/app/src/app/(shell)/parties/actions.ts"
+      ],
+      "exactFixSteps": [
+        "Add `contactPerson` to `partyFormSchema`, `defaultPartyValues`, and `parties/actions.ts`."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-021",
+      "entity": "party",
+      "field": "bankName",
+      "failure": "dropped-in-zod",
+      "files": [
+        "packages/validation/src/masters/party.ts",
+        "apps/app/src/app/(shell)/parties/actions.ts"
+      ],
+      "exactFixSteps": [
+        "Add `bankName` to `partyFormSchema`, `defaultPartyValues`, and `parties/actions.ts`."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-022",
+      "entity": "party",
+      "field": "bankAccountNumber",
+      "failure": "dropped-in-zod",
+      "files": [
+        "packages/validation/src/masters/party.ts",
+        "apps/app/src/app/(shell)/parties/actions.ts"
+      ],
+      "exactFixSteps": [
+        "Add `bankAccountNumber` to `partyFormSchema`, `defaultPartyValues`, and `parties/actions.ts`."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-023",
+      "entity": "party",
+      "field": "bankIfsc",
+      "failure": "dropped-in-zod",
+      "files": [
+        "packages/validation/src/masters/party.ts",
+        "apps/app/src/app/(shell)/parties/actions.ts"
+      ],
+      "exactFixSteps": [
+        "Add IFSC-validated `bankIfsc` to `partyFormSchema`, `defaultPartyValues`, and `parties/actions.ts`."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-024",
+      "entity": "party",
+      "field": "bankBranch",
+      "failure": "dropped-in-zod",
+      "files": [
+        "packages/validation/src/masters/party.ts",
+        "apps/app/src/app/(shell)/parties/actions.ts"
+      ],
+      "exactFixSteps": [
+        "Add `bankBranch` to `partyFormSchema`, `defaultPartyValues`, and `parties/actions.ts`."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-025",
+      "entity": "party",
+      "field": "bankAccountVerifiedAt",
+      "failure": "dropped-in-zod",
+      "files": ["packages/validation/src/masters/party.ts"],
+      "exactFixSteps": [
+        "Add nullable optional `bankAccountVerifiedAt` to `partyFormSchema` and `defaultPartyValues`."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-026",
+      "entity": "party",
+      "field": "bankBeneficiaryName",
+      "failure": "dropped-in-zod",
+      "files": ["packages/validation/src/masters/party.ts"],
+      "exactFixSteps": [
+        "Add nullable optional `bankBeneficiaryName` to `partyFormSchema` and `defaultPartyValues`."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-027",
+      "entity": "unit",
+      "field": "originalName",
+      "failure": "dropped-in-zod",
+      "files": ["packages/validation/src/masters/stock-unit.ts"],
+      "exactFixSteps": [
+        "Add optional nullable `originalName` to `stockUnitFormSchema` and `defaultStockUnitValues`."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-028",
+      "entity": "unit",
+      "field": "seedSource",
+      "failure": "dropped-in-zod",
+      "files": ["packages/validation/src/masters/stock-unit.ts"],
+      "exactFixSteps": [
+        "Add optional nullable `seedSource` to `stockUnitFormSchema` and `defaultStockUnitValues`."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-029",
+      "entity": "stock_group",
+      "field": "isPrimary",
+      "failure": "dropped-in-zod",
+      "files": [
+        "packages/validation/src/masters/stock-group.ts",
+        "apps/app/src/components/masters/stock-group-form.tsx",
+        "apps/app/src/app/(shell)/stock/actions.ts"
+      ],
+      "exactFixSteps": [
+        "Add `isPrimary` boolean (default false) to `stockGroupFormSchema`, `defaultStockGroupValues`, `stock-group-form.tsx`, and `stock/actions.ts`."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-030",
+      "entity": "stock_group",
+      "field": "stockAccountId",
+      "failure": "dropped-in-zod",
+      "files": [
+        "packages/validation/src/masters/stock-group.ts",
+        "apps/app/src/components/masters/stock-group-form.tsx",
+        "apps/app/src/app/(shell)/stock/actions.ts"
+      ],
+      "exactFixSteps": [
+        "Add optional UUID `stockAccountId` to `stockGroupFormSchema`, `defaultStockGroupValues`, `stock-group-form.tsx`, and `stock/actions.ts`."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-031",
+      "entity": "stock_group",
+      "field": "cogsAccountId",
+      "failure": "dropped-in-zod",
+      "files": [
+        "packages/validation/src/masters/stock-group.ts",
+        "apps/app/src/components/masters/stock-group-form.tsx",
+        "apps/app/src/app/(shell)/stock/actions.ts"
+      ],
+      "exactFixSteps": [
+        "Add optional UUID `cogsAccountId` to `stockGroupFormSchema`, `defaultStockGroupValues`, `stock-group-form.tsx`, and `stock/actions.ts`."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-032",
+      "entity": "stock_group",
+      "field": "adjustmentAccountId",
+      "failure": "dropped-in-zod",
+      "files": [
+        "packages/validation/src/masters/stock-group.ts",
+        "apps/app/src/components/masters/stock-group-form.tsx",
+        "apps/app/src/app/(shell)/stock/actions.ts"
+      ],
+      "exactFixSteps": [
+        "Add optional UUID `adjustmentAccountId` to `stockGroupFormSchema`, `defaultStockGroupValues`, `stock-group-form.tsx`, and `stock/actions.ts`."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-033",
+      "entity": "stock_group",
+      "field": "ppvAccountId",
+      "failure": "dropped-in-zod",
+      "files": [
+        "packages/validation/src/masters/stock-group.ts",
+        "apps/app/src/components/masters/stock-group-form.tsx",
+        "apps/app/src/app/(shell)/stock/actions.ts"
+      ],
+      "exactFixSteps": [
+        "Add optional UUID `ppvAccountId` to `stockGroupFormSchema`, `defaultStockGroupValues`, `stock-group-form.tsx`, and `stock/actions.ts`."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-034",
+      "entity": "stock_group",
+      "field": "grirAccountId",
+      "failure": "dropped-in-zod",
+      "files": [
+        "packages/validation/src/masters/stock-group.ts",
+        "apps/app/src/components/masters/stock-group-form.tsx",
+        "apps/app/src/app/(shell)/stock/actions.ts"
+      ],
+      "exactFixSteps": [
+        "Add optional UUID `grirAccountId` to `stockGroupFormSchema`, `defaultStockGroupValues`, `stock-group-form.tsx`, and `stock/actions.ts`."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-035",
+      "entity": "voucher",
+      "field": "chargeLines_tdsTcs_taxInclusive_reverseCharge",
+      "failure": "not-hydrated",
+      "files": [
+        "apps/app/src/modules/transactions/hydrate-initial-flow.ts",
+        "apps/app/src/app/(shell)/vouchers/[id]/voucher-detail-client.tsx"
+      ],
+      "exactFixSteps": [
+        "Include `chargeLines`, `tdsTcsLines`, `taxInclusive`, `isReverseCharge`, `poNumber`, `terms`, `roundOff`, `discountMode`, `isServiceVoucher`, `supplierInvoiceNumber`, `originalInvoiceLinks`, `supplyCategory` in `hydrateFlowStateFromVoucher`.",
+        "Stop overwriting `supplyCategory` / `settlementMode` to hardcoded defaults when hydrating edit state."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-036",
+      "entity": "voucher",
+      "field": "placeOfSupplyStateCode_billingShippingAddress_transportDetails_poNumber_terms_roundOff",
+      "failure": "dropped-in-zod",
+      "files": [
+        "apps/app/src/modules/transactions/entry-flow-form.tsx",
+        "apps/app/src/app/(shell)/vouchers/flow-actions.ts"
+      ],
+      "exactFixSteps": [
+        "Include `supplyCategory`, `placeOfSupplyStateCode`, `poNumber`, `terms`, `billingAddress`, `shippingAddress`, `transportDetails`, and manual `roundOff` in `FlowSubmission` payload.",
+        "Validate `submitEntryFlowAction` and `saveVoucherDraftAction` inputs in `flow-actions.ts` with shared Zod schema instead of unparsed object casting."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-037",
+      "entity": "voucher_line",
+      "field": "discountMode_discountPercent_cess",
+      "failure": "not-hydrated",
+      "files": [
+        "apps/app/src/modules/transactions/hydrate-initial-flow.ts"
+      ],
+      "exactFixSteps": [
+        "Hydrate actual line `discountMode`, `discountPercent`, and match `taxRateId` by both `gstRate` and `cessRate` instead of hardcoding `discountMode='amount'` and `discountPercent='0'`."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-038",
+      "entity": "godown",
+      "field": "alias_branchGstinId_defaultCostCentreId_defaultProfitCentreId",
+      "failure": "not-hydrated",
+      "files": [
+        "apps/app/src/components/masters/godown-form.tsx",
+        "apps/app/src/app/(shell)/stock/actions.ts"
+      ],
+      "exactFixSteps": [
+        "Initialize `GodownForm` via `defaultGodownValues(...)` and expose inputs for `alias`, `branchGstinId`, `defaultCostCentreId`, and `defaultProfitCentreId`.",
+        "Parse and persist all `godownFormSchema` fields in `apps/app/src/app/(shell)/stock/actions.ts`."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-039",
+      "entity": "godown",
+      "field": "isPrimary_includeInStockReports_includeInAvailableStock_rollupToParentReports",
+      "failure": "dropped-in-zod",
+      "files": [
+        "apps/app/src/app/(shell)/stock/actions.ts",
+        "apps/app/src/components/masters/godown-form.tsx"
+      ],
+      "exactFixSteps": [
+        "Validate godown server actions with `godownFormSchema` and persist `isPrimary`, `includeInStockReports`, `includeInAvailableStock`, and `rollupToParentReports`."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-040",
+      "entity": "stock_group",
+      "field": "defaultCostCentreId_defaultProfitCentreId_isActive",
+      "failure": "not-hydrated",
+      "files": [
+        "apps/app/src/components/masters/stock-group-form.tsx",
+        "apps/app/src/app/(shell)/stock/actions.ts"
+      ],
+      "exactFixSteps": [
+        "Hydrate `defaultCostCentreId`, `defaultProfitCentreId`, `isActive`, and GL ledger mappings in `stock-group-form.tsx` using `defaultStockGroupValues`.",
+        "Forward all `stockGroupFormSchema` fields in `apps/app/src/app/(shell)/stock/actions.ts`."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-041",
+      "entity": "stock_item",
+      "field": "saveActionExtendedFields_eanUpc_asin_bom_compliance_glLedgers",
+      "failure": "not-hydrated",
+      "files": [
+        "apps/app/src/app/(shell)/items/actions.ts",
+        "apps/app/src/app/(shell)/items/item-editor/context/item-context.tsx"
+      ],
+      "exactFixSteps": [
+        "Wire Zod `itemFormSchema.parse` inside `saveItemAction` in `apps/app/src/app/(shell)/items/actions.ts`.",
+        "Persist & hydrate `eanUpc`, `asin`, `customsTariffDuty`, `eInvoiceApplicable`, `eWayBillThresholdOverride`, `mrpBasedTax`, `abatementRate`, `isBomActive`, `productionUnit`, `byProducts`, `stockAccountId`, `cogsAccountId`, `adjustmentAccountId`, `ppvAccountId`, `grirAccountId`, `altRatioNumerator`, `altRatioDenominator` in item editor & `saveItemAction`."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-042",
+      "entity": "stock_item",
+      "field": "stockItemFormSchemaQtyPrecision",
+      "failure": "transform-mismatch",
+      "files": ["packages/validation/src/masters/stock-item.ts"],
+      "exactFixSteps": [
+        "Upgrade `optionalQty` precision helper in `packages/validation/src/masters/stock-item.ts` from 4dp to 6dp to match `numeric(18,6)` rate/conversion schema per DEC-03."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-043",
+      "entity": "party",
+      "field": "partyDialogAndActionsParity",
+      "failure": "not-hydrated",
+      "files": [
+        "apps/app/src/app/(shell)/parties/actions.ts",
+        "apps/app/src/modules/parties/party-profile.tsx",
+        "apps/app/src/components/patterns/party-picker.tsx"
+      ],
+      "exactFixSteps": [
+        "Validate `parties/actions.ts` payloads with `partyFormSchema` and initialize forms with `defaultPartyValues`.",
+        "Stop coercing optional blank inputs to `\"\"` instead of `null`, and ensure structured address, MSME, bank details, and TDS/TCS sections round-trip cleanly."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-044",
+      "entity": "account",
+      "field": "openingBalance_reset_on_edit",
+      "failure": "not-hydrated",
+      "files": [
+        "apps/app/src/app/(shell)/accounts/actions.ts",
+        "apps/app/src/modules/accounts/coa-tree-table.tsx"
+      ],
+      "exactFixSteps": [
+        "Hydrate existing `openingBalance` and `openingBalanceType` when opening ledger edit UI instead of resetting `openingBalance` to empty string."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-045",
+      "entity": "account_group",
+      "field": "affectsGrossProfit",
+      "failure": "dropped-in-zod",
+      "files": [
+        "apps/app/src/app/(shell)/accounts/actions.ts",
+        "apps/app/src/modules/accounts/coa-tree-table.tsx"
+      ],
+      "exactFixSteps": [
+        "Parse and persist `affectsGrossProfit` (and `scheduleIiiHead`) in account group create/update server actions and UI form."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-046",
+      "entity": "company",
+      "field": "onboarding_gstin_stateCode_chartTemplate",
+      "failure": "dropped-in-zod",
+      "files": [
+        "apps/app/src/components/onboarding/dual-path-onboarding-wizard.tsx",
+        "apps/app/src/app/(shell)/settings/[[...section]]/actions.ts"
+      ],
+      "exactFixSteps": [
+        "Enforce Zod validation on onboarding submit and forward `gstin`, `stateCode`, and `chartTemplate` cleanly."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-047",
+      "entity": "settings",
+      "field": "settingsActionsMissingZod",
+      "failure": "dropped-in-zod",
+      "files": [
+        "apps/app/src/app/(shell)/settings/[[...section]]/actions.ts",
+        "apps/app/src/modules/settings/company-settings-panels.tsx"
+      ],
+      "exactFixSteps": [
+        "Add explicit Zod validation schemas to `updateBusinessProfileAction`, GST settings, stock config, CPC settings, and bill-wise setting save actions in `settings/[[...section]]/actions.ts`."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-048",
+      "entity": "unit",
+      "field": "unitType_vs_isSimple_transform",
+      "failure": "transform-mismatch",
+      "files": [
+        "packages/validation/src/masters/stock-unit.ts",
+        "apps/app/src/app/(shell)/stock/actions.ts"
+      ],
+      "exactFixSteps": [
+        "Unify simple vs compound unit transform (`unitType` vs `isSimple`, `additionalUnit` vs `secondaryUnit`) between quick-unit modal actions and `stockUnitFormSchema`."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-049",
+      "entity": "stock_item",
+      "field": "universalMasterCommits_extendedFields",
+      "failure": "not-importable",
+      "files": ["apps/app/src/app/(shell)/import/universal-master-commits.ts"],
+      "exactFixSteps": [
+        "Consume `taxability`, `valuationMethod`, `itcEligibility`, `cessPerUnitRupees`, `defaultCostCentre`, `defaultProfitCentre`, and `openingBalances` (`batchName`, `mfgDate`, `expiryDate`) during `items`/`goods`/`services`/`opening_stock` commit in `universal-master-commits.ts`."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-050",
+      "entity": "account",
+      "field": "universalMasterCommits_ledgersAndGroups",
+      "failure": "not-importable",
+      "files": ["apps/app/src/app/(shell)/import/universal-master-commits.ts"],
+      "exactFixSteps": [
+        "Consume `code`, `gstin`, `stateCode`, `isActive`, and `scheduleIiiHead` when committing `ledgers` and `account_groups` in `universal-master-commits.ts`."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-051",
+      "entity": "tax_rate",
+      "field": "universalMasterCommits_isReverseCharge",
+      "failure": "not-importable",
+      "files": ["apps/app/src/app/(shell)/import/universal-master-commits.ts"],
+      "exactFixSteps": [
+        "Persist `isReverseCharge` during `tax_hsn` import commit and `isPrimary`/`defaultCostCentreId`/`defaultProfitCentreId` for `godowns` and `stock_groups` in `universal-master-commits.ts`."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-052",
+      "entity": "additional_charge",
+      "field": "chargeLines_voucherFormRoundTrip",
+      "failure": "not-hydrated",
+      "files": [
+        "apps/app/src/modules/transactions/hydrate-initial-flow.ts",
+        "apps/app/src/modules/transactions/entry-flow-form.tsx",
+        "apps/app/src/app/(shell)/vouchers/flow-actions.ts"
+      ],
+      "exactFixSteps": [
+        "Hydrate `voucher_charge_line` rows back into entry flow state on voucher edit and preserve `chargeMasterId`, `gstHandling`, `gstRate`, `sacCode`, `affectsLandedCost`, and `landedCostBasis`."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-053",
+      "entity": "bill_allocation",
+      "field": "billWise_voucherFormRoundTrip",
+      "failure": "not-hydrated",
+      "files": [
+        "apps/app/src/modules/transactions/hydrate-initial-flow.ts",
+        "apps/app/src/app/(shell)/vouchers/flow-actions.ts"
+      ],
+      "exactFixSteps": [
+        "Hydrate saved `bill_allocation` (`billRefType`, `billName`, `creditPeriodDays`, `dueDate`) rows on voucher edit rather than resetting allocations on re-save."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-054",
+      "entity": "cpc_split",
+      "field": "cpcSplit_voucherLineHydration",
+      "failure": "not-hydrated",
+      "files": [
+        "apps/app/src/modules/transactions/hydrate-initial-flow.ts",
+        "apps/app/src/app/(shell)/vouchers/[id]/voucher-detail-client.tsx"
+      ],
+      "exactFixSteps": [
+        "Ensure line-level `costCentreId` and `profitCentreId` allocations hydrate back cleanly into voucher entry & edit flows."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-055",
+      "entity": "voucher",
+      "field": "noteReasonCode_and_originalInvoiceLinks",
+      "failure": "dropped-in-zod",
+      "files": [
+        "apps/app/src/app/(shell)/vouchers/flow-actions.ts",
+        "apps/app/src/modules/transactions/entry-flow-form.tsx"
+      ],
+      "exactFixSteps": [
+        "Validate and forward `noteReasonCode` and structured `originalInvoiceLinks` (`invoiceId`, `invoiceNumber`, `invoiceDate`, `commercialOnly`) from entry UI -> `flow-actions.ts` -> `kernel.postVoucher` per DEC-06."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-056",
+      "entity": "profit_centre",
+      "field": "branchGstin_and_isActive",
+      "failure": "not-hydrated",
+      "files": [
+        "apps/app/src/modules/cpc/centres-workspace.tsx",
+        "apps/app/src/app/(shell)/accounting/cpc-actions.ts"
+      ],
+      "exactFixSteps": [
+        "Bind `branchGstin` / `gstin` and `isActive` cleanly in profit centre edit forms and CPC actions."
+      ],
+      "status": "open"
+    }
+  ]
+}
