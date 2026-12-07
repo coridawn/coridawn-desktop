@@ -11,7 +11,14 @@ import {
 import { writeGate } from "@/lib/tenant-gate";
 
 export type ReportActionOutcome =
-  { ok: true; id: string; token?: string } | { ok: false; error: string };
+  | {
+      ok: true;
+      id: string;
+      token?: string;
+      expiresAt?: string;
+      aiShareLinksEnabled?: boolean;
+    }
+  | { ok: false; error: string };
 
 const store = createAiReportStore();
 const templates = Object.keys(REPORT_TEMPLATES) as Exclude<
@@ -129,14 +136,23 @@ export async function refreshAiReportAction(
 
 export async function shareAiReportAction(
   reportId: string,
+  ttlDays?: number,
 ): Promise<ReportActionOutcome> {
   const gate = await writeGate();
   if (!gate.ok) return { ok: false, error: gate.error };
   try {
-    const shared = await store.share(gate.scope, reportId);
+    const shared = await store.share(gate.scope, reportId, {
+      ...(typeof ttlDays === "number" ? { ttlDays } : {}),
+    });
     if (!shared) return { ok: false, error: "That report is not available." };
     revalidatePath(`/reports/ai/${reportId}`);
-    return { ok: true, id: reportId, token: shared.token };
+    revalidatePath("/reports/ai");
+    return {
+      ok: true,
+      id: reportId,
+      token: shared.token,
+      expiresAt: shared.expiresAt,
+    };
   } catch (error) {
     return {
       ok: false,
@@ -144,6 +160,58 @@ export async function shareAiReportAction(
         error instanceof Error
           ? error.message
           : "The link could not be created.",
+    };
+  }
+}
+
+export async function revokeAiReportShareAction(
+  reportId: string,
+): Promise<ReportActionOutcome> {
+  const gate = await writeGate();
+  if (!gate.ok) return { ok: false, error: gate.error };
+  try {
+    const revoked = await store.revokeShare(gate.scope, reportId);
+    if (!revoked) return { ok: false, error: "That report is not available." };
+    revalidatePath(`/reports/ai/${reportId}`);
+    revalidatePath("/reports/ai");
+    return { ok: true, id: reportId };
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "The share link could not be revoked.",
+    };
+  }
+}
+
+export async function setAiSharePolicyAction(
+  enabled: boolean,
+): Promise<ReportActionOutcome> {
+  const gate = await writeGate();
+  if (!gate.ok) return { ok: false, error: gate.error };
+  if (gate.tenant.role !== "owner" && gate.tenant.role !== "admin") {
+    return {
+      ok: false,
+      error: "Only owners or admins can change company sharing policy.",
+    };
+  }
+  try {
+    const updated = await store.setSharePolicy(gate.scope, enabled);
+    revalidatePath("/reports/ai");
+    return {
+      ok: true,
+      id: gate.scope.companyId,
+      aiShareLinksEnabled: updated.aiShareLinksEnabled,
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Sharing policy could not be updated.",
     };
   }
 }

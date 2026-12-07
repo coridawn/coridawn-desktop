@@ -28,13 +28,21 @@ export default async function AiReportsPage() {
   }
 
   const fy = thisFy();
-  const reports = await createAiReportStore().list(
-    reportScope(resolution.tenant, fy),
-  );
+  const scope = reportScope(resolution.tenant, fy);
+  const store = createAiReportStore();
+  const [reports, sharePolicy] = await Promise.all([
+    store.list(scope),
+    store.getSharePolicy(scope),
+  ]);
   return (
     <main className="flex flex-col gap-6 px-6 py-4">
       {header}
       <ReportList
+        aiShareLinksEnabled={sharePolicy.aiShareLinksEnabled}
+        canManageSharePolicy={
+          resolution.tenant.role === "owner" ||
+          resolution.tenant.role === "admin"
+        }
         canWrite={resolution.tenant.role !== "viewer"}
         defaultFrom={fy.from}
         defaultTo={fy.to}
