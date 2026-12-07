@@ -668,12 +668,19 @@ function mapStockCategory(node: XmlNode, name: string): StockCategoryRecord {
 }
 
 function mapGodown(node: XmlNode, name: string): GodownRecord {
+  const addresses = allText(node, "ADDRESS");
+  const rawGstin = firstText(node, "PARTYGSTIN") ?? firstText(node, "GSTIN");
   return withRaw(
     {
       name,
       guid: guidOf(node),
       parent: parentNameOf(node),
       alias: firstText(node, "ALIAS"),
+      address: addresses.length > 0 ? addresses.join(", ") : undefined,
+      city: firstText(node, "CITY"),
+      stateName: firstText(node, "STATENAME") ?? firstText(node, "STATE"),
+      pincode: firstText(node, "PINCODE"),
+      gstin: rawGstin ? rawGstin.trim().toUpperCase() : undefined,
     },
     node,
   );

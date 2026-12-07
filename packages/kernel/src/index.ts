@@ -1,4 +1,5 @@
-import { and, desc, eq, gte, isNull, lte, ne, sql } from "drizzle-orm";
+import { randomBytes } from "node:crypto";
+import { and, desc, eq, gte, inArray, isNull, lte, ne, sql } from "drizzle-orm";
 import Decimal from "decimal.js";
 import { z } from "zod";
 import { getActiveClockNow, recordAuditLogInTx, schema } from "@coridawn/db";
@@ -20,6 +21,63 @@ export const VOUCHER_TYPES = [
 ] as const;
 
 export type VoucherType = (typeof VOUCHER_TYPES)[number];
+
+export const VOUCHER_LIFECYCLE_STATES = [
+  "draft",
+  "posted",
+  "reversed",
+  "cancelled",
+  "amended",
+] as const;
+
+export type VoucherLifecycleState = (typeof VOUCHER_LIFECYCLE_STATES)[number];
+
+export const ALLOWED_VOUCHER_TRANSITIONS: Record<
+  VoucherLifecycleState,
+  readonly VoucherLifecycleState[]
+> = {
+  draft: ["posted", "cancelled"],
+  posted: ["reversed", "cancelled", "amended"],
+  reversed: [],
+  cancelled: [],
+  amended: [],
+};
+
+export function isValidVoucherTransition(
+  fromStatus: string,
+  toStatus: VoucherLifecycleState,
+): boolean {
+  const allowed =
+    ALLOWED_VOUCHER_TRANSITIONS[fromStatus as VoucherLifecycleState];
+  if (!allowed) return false;
+  return allowed.includes(toStatus);
+}
+
+export function assertValidVoucherTransition(
+  fromStatus: string,
+  toStatus: VoucherLifecycleState,
+): void {
+  if (!isValidVoucherTransition(fromStatus, toStatus)) {
+    throw new Error(
+      `Illegal voucher status transition: '${fromStatus}' -> '${toStatus}'`,
+    );
+  }
+}
+
+export function deriveVoucherStatusBadge(
+  status: string,
+  isCancelled?: boolean | null,
+): "Draft" | "Posted" | "Reversed" | "Cancelled" | "Amended" {
+  if (status === "reversed") return "Reversed";
+  if (status === "amended") return "Amended";
+  if (status === "cancelled" || Boolean(isCancelled)) return "Cancelled";
+  if (status === "posted") return "Posted";
+  return "Draft";
+}
+
+export function generateShortDraftRef(prefix = "DRF"): string {
+  return `${prefix}-${randomBytes(3).toString("hex").toUpperCase()}`;
+}
 
 /** CGST Rule 46(b): max 16 chars, alphanumeric, hyphen or slash only. */
 export const GST_VOUCHER_NUMBER_REGEX = /^[A-Z0-9/-]{1,16}$/;
@@ -160,7 +218,19 @@ export const createVoucherSchema = z.object({
   userId: z.string(),
   voucherType: z.enum(VOUCHER_TYPES),
   voucherNumber: z.string().optional(),
+  draftRef: z.string().max(24).optional().nullable(),
   customVoucherNumber: z.boolean().optional(),
+  noteReasonCode: z.string().max(64).optional().nullable(),
+  originalInvoiceLinks: z
+    .array(
+      z.object({
+        voucherId: z.string().optional().nullable(),
+        invoiceNumber: z.string(),
+        invoiceDate: z.string(),
+        invoiceValue: z.string(),
+      }),
+    )
+    .optional(),
   date: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, { message: "Date must be YYYY-MM-DD" }),
@@ -446,8 +516,12 @@ export async function getNextVoucherNumber(
         and(
           eq(schema.voucher.companyId, companyId),
           eq(schema.voucher.voucherType, voucherType),
-          eq(schema.voucher.status, "posted"),
-          eq(schema.voucher.isCancelled, false),
+          inArray(schema.voucher.status, [
+            "posted",
+            "reversed",
+            "cancelled",
+            "amended",
+          ]),
         ),
       );
     const taken = new Set(
@@ -859,21 +933,21 @@ export async function createDraftVoucher(tx: any, input: CreateVoucherInput) {
   await assertNotPeriodLocked(tx, parsed.companyId, parsed.date);
 
   const now = getActiveClockNow();
-  const trimmedVoucherNumber = parsed.voucherNumber?.trim();
-  const hasCustomVoucherNumber = Boolean(
-    trimmedVoucherNumber &&
-    trimmedVoucherNumber.toUpperCase() !== "DRAFT" &&
-    parsed.customVoucherNumber !== false,
-  );
+  const requestedDraftRef = parsed.draftRef?.trim();
+  const draftRef =
+    requestedDraftRef && requestedDraftRef.toUpperCase().startsWith("DRF-")
+      ? requestedDraftRef.slice(0, 24)
+      : generateShortDraftRef();
+  // Drafts NEVER hold a final statutory serial number ("DRAFT" + short draftRef only).
+  // Final voucher numbers are allocated solely at POST inside the posting transaction.
   const [newVoucher] = await tx
     .insert(schema.voucher)
     .values({
       companyId: parsed.companyId,
       voucherType: parsed.voucherType,
-      voucherNumber: hasCustomVoucherNumber
-        ? trimmedVoucherNumber!
-        : parsed.voucherNumber || "DRAFT",
-      customVoucherNumber: hasCustomVoucherNumber,
+      voucherNumber: "DRAFT",
+      draftRef,
+      customVoucherNumber: false,
       date: parsed.date,
       narration: parsed.narration,
       partyName: parsed.partyName,
@@ -882,6 +956,8 @@ export async function createDraftVoucher(tx: any, input: CreateVoucherInput) {
       effectiveDate: parsed.effectiveDate,
       referenceNo: parsed.referenceNo,
       referenceDate: parsed.referenceDate,
+      noteReasonCode: parsed.noteReasonCode ?? null,
+      originalInvoiceLinks: parsed.originalInvoiceLinks ?? [],
       isInvoice: parsed.isInvoice ?? false,
       isOptional: parsed.isOptional ?? false,
       isPostDated: parsed.isPostDated ?? false,
@@ -1051,21 +1127,17 @@ export async function updateDraftVoucher(
 
   await assertNotPeriodLocked(tx, parsed.companyId, parsed.date);
 
-  // Update voucher header
-  const trimmedUpdateNumber = parsed.voucherNumber?.trim();
-  const hasCustomVoucherNumber = Boolean(
-    trimmedUpdateNumber &&
-    trimmedUpdateNumber.toUpperCase() !== "DRAFT" &&
-    parsed.customVoucherNumber !== false,
-  );
+  // Update voucher header (drafts stay un-numbered until post)
   const [updatedVoucher] = await tx
     .update(schema.voucher)
     .set({
       voucherType: parsed.voucherType,
-      voucherNumber: hasCustomVoucherNumber
-        ? trimmedUpdateNumber!.toUpperCase()
-        : "DRAFT",
-      customVoucherNumber: hasCustomVoucherNumber,
+      voucherNumber: "DRAFT",
+      draftRef: existing.draftRef ?? generateShortDraftRef(),
+      customVoucherNumber: false,
+      noteReasonCode: parsed.noteReasonCode ?? existing.noteReasonCode ?? null,
+      originalInvoiceLinks:
+        parsed.originalInvoiceLinks ?? existing.originalInvoiceLinks ?? [],
       date: parsed.date,
       narration: parsed.narration,
       partyName: parsed.partyName,
@@ -1224,11 +1296,18 @@ export function currentIstIsoDate(now = getActiveClockNow()): string {
  * Posts a draft voucher or creates and posts atomically.
  * Updates account balances using exact Decimal calculations.
  */
+export interface PostVoucherOptions {
+  customVoucherNumber?: string | null;
+  requireSupplierInvoiceNo?: boolean;
+  auditReason?: string | null;
+}
+
 export async function postVoucher(
   tx: any,
   companyId: string,
   userId: string,
   voucherId: string,
+  options?: PostVoucherOptions,
 ) {
   const [v] = await tx
     .select()
@@ -1246,8 +1325,17 @@ export async function postVoucher(
   }
 
   if (v.status === "posted") return v;
-  if (v.status !== "draft")
-    throw new Error(`Voucher is already ${v.status} and cannot be posted`);
+  assertValidVoucherTransition(v.status, "posted");
+
+  if (
+    options?.requireSupplierInvoiceNo &&
+    v.voucherType === "purchase" &&
+    (!v.referenceNo || !v.referenceNo.trim())
+  ) {
+    throw new Error(
+      "Purchase voucher requires the supplier's invoice number (referenceNo) separate from the internal voucher number.",
+    );
+  }
 
   const todayIst = currentIstIsoDate();
   if (!v.isPostDated && !v.isOptional && v.date > todayIst) {
@@ -1278,15 +1366,17 @@ export async function postVoucher(
     );
   }
 
-  // Allocate gapless voucher number or honor explicit non-colliding custom series number
+  // Allocate gapless voucher number at POST or honor explicit non-colliding custom series number
   let voucherNumber: string;
+  const requestedCustom =
+    options?.customVoucherNumber?.trim() ||
+    (v.customVoucherNumber ? v.voucherNumber?.trim() : null);
   if (
-    v.customVoucherNumber &&
-    v.voucherNumber &&
-    v.voucherNumber.trim() !== "" &&
-    v.voucherNumber !== "DRAFT"
+    requestedCustom &&
+    requestedCustom !== "" &&
+    requestedCustom.toUpperCase() !== "DRAFT"
   ) {
-    voucherNumber = v.voucherNumber.trim();
+    voucherNumber = requestedCustom;
     const [collision] = await tx
       .select({ id: schema.voucher.id })
       .from(schema.voucher)
@@ -1295,8 +1385,12 @@ export async function postVoucher(
           eq(schema.voucher.companyId, companyId),
           eq(schema.voucher.voucherType, v.voucherType),
           eq(schema.voucher.voucherNumber, voucherNumber),
-          eq(schema.voucher.status, "posted"),
-          eq(schema.voucher.isCancelled, false),
+          inArray(schema.voucher.status, [
+            "posted",
+            "reversed",
+            "cancelled",
+            "amended",
+          ]),
           ne(schema.voucher.id, voucherId),
         ),
       )
@@ -1320,6 +1414,9 @@ export async function postVoucher(
     .set({
       status: "posted",
       voucherNumber,
+      customVoucherNumber: Boolean(
+        requestedCustom && requestedCustom.toUpperCase() !== "DRAFT",
+      ),
       totalAmount: postedTotal,
       updatedAt: getActiveClockNow(),
     })
@@ -1395,9 +1492,22 @@ export async function postVoucher(
 /**
  * Direct post helper: creates and posts a voucher atomically in one call.
  */
-export async function createAndPostVoucher(tx: any, input: CreateVoucherInput) {
+export async function createAndPostVoucher(
+  tx: any,
+  input: CreateVoucherInput,
+  options?: Pick<PostVoucherOptions, "requireSupplierInvoiceNo">,
+) {
   const { voucher } = await createDraftVoucher(tx, input);
-  return postVoucher(tx, input.companyId, input.userId, voucher.id);
+  const customNum =
+    input.customVoucherNumber &&
+    input.voucherNumber &&
+    input.voucherNumber.trim().toUpperCase() !== "DRAFT"
+      ? input.voucherNumber.trim()
+      : undefined;
+  return postVoucher(tx, input.companyId, input.userId, voucher.id, {
+    ...(customNum ? { customVoucherNumber: customNum } : {}),
+    ...(options?.requireSupplierInvoiceNo ? { requireSupplierInvoiceNo: true } : {}),
+  });
 }
 
 /**
@@ -1409,7 +1519,7 @@ export async function reverseVoucher(
   userId: string,
   voucherId: string,
   narration?: string,
-  options?: { date?: string },
+  options?: { date?: string; targetStatus?: "reversed" | "amended" },
 ) {
   const [v] = await tx
     .select()
@@ -1422,9 +1532,9 @@ export async function reverseVoucher(
     )
     .for("update");
 
+  const finalOriginalStatus = options?.targetStatus ?? "reversed";
   if (!v) throw new Error("Voucher not found");
-  if (v.status !== "posted")
-    throw new Error("Only posted vouchers can be reversed");
+  assertValidVoucherTransition(v.status, finalOriginalStatus);
 
   // Default reversal date to original voucher date so original + reversal cancel
   // cleanly within the same period and financial-year numbering series.
@@ -1532,10 +1642,14 @@ export async function reverseVoucher(
     .where(eq(schema.voucher.id, revDraft.id))
     .returning();
 
-  // Update original voucher status to reversed
+  // Update original voucher status (reversed or amended; retains allocated voucherNumber permanently)
   await tx
     .update(schema.voucher)
-    .set({ status: "reversed", updatedAt: revDoneAt })
+    .set({
+      status: finalOriginalStatus,
+      reversalReason: narration?.trim() || null,
+      updatedAt: revDoneAt,
+    })
     .where(eq(schema.voucher.id, voucherId));
 
   // Update account balance projections for reversal if original affected balances
@@ -1605,6 +1719,199 @@ export async function reverseVoucher(
 }
 
 /**
+ * Cancels a draft or posted voucher while preserving its allocated number permanently.
+ * Draft cancellations move status `draft -> cancelled`. Posted cancellations reverse GL impact and mark `cancelled`.
+ */
+export async function cancelVoucher(
+  tx: any,
+  companyId: string,
+  userId: string,
+  voucherId: string,
+  reason: string,
+  options?: { date?: string },
+) {
+  const cleanReason = reason?.trim();
+  if (!cleanReason) {
+    throw new Error("Cancellation reason is required.");
+  }
+
+  const [v] = await tx
+    .select()
+    .from(schema.voucher)
+    .where(
+      and(
+        eq(schema.voucher.id, voucherId),
+        eq(schema.voucher.companyId, companyId),
+      ),
+    )
+    .for("update");
+
+  if (!v) throw new Error("Voucher not found");
+  assertValidVoucherTransition(v.status, "cancelled");
+
+  const now = getActiveClockNow();
+  if (v.status === "draft") {
+    const [cancelledDraft] = await tx
+      .update(schema.voucher)
+      .set({
+        status: "cancelled",
+        isCancelled: true,
+        cancelReason: cleanReason,
+        cancelledAt: now,
+        cancelledBy: userId,
+        updatedAt: now,
+      })
+      .where(eq(schema.voucher.id, voucherId))
+      .returning();
+
+    await recordAuditLogInTx(tx, {
+      companyId,
+      userId,
+      action: "CANCEL_VOUCHER",
+      entityType: "voucher",
+      entityId: voucherId,
+      changes: {
+        status: "cancelled",
+        reason: cleanReason,
+        voucherNumber: v.voucherNumber,
+        draftRef: v.draftRef ?? null,
+      },
+    });
+    return {
+      cancelledVoucher: cancelledDraft,
+      counterVoucher: null,
+    };
+  }
+
+  // Posted -> Cancelled: retain allocated voucherNumber permanently & reverse GL impact
+  const revDate = options?.date ?? v.date;
+  await assertNotPeriodLocked(tx, companyId, v.date);
+  if (revDate !== v.date) {
+    await assertNotPeriodLocked(tx, companyId, revDate);
+  }
+  const lines = await lockVoucherAccounts(tx, companyId, voucherId);
+  const counterNum = await getNextVoucherNumber(tx, companyId, "journal", revDate);
+
+  const [counterDraft] = await tx
+    .insert(schema.voucher)
+    .values({
+      companyId,
+      voucherType: "journal",
+      voucherNumber: "DRAFT",
+      draftRef: generateShortDraftRef("CNL"),
+      date: revDate,
+      narration: `Cancellation of ${v.voucherNumber}: ${cleanReason}`,
+      status: "draft",
+      referenceId: v.id,
+      createdBy: userId,
+      totalAmount: v.totalAmount,
+      createdAt: now,
+      updatedAt: now,
+    })
+    .returning();
+
+  const counterLinesData = lines.map((line: any) => ({
+    companyId,
+    voucherId: counterDraft.id,
+    accountId: line.accountId,
+    debit: line.credit,
+    credit: line.debit,
+    narration: `Cancellation reversal for ${v.voucherNumber}`,
+    ledgerName: line.ledgerName,
+    isParty: line.isParty,
+    profitCentreId: line.profitCentreId ?? null,
+    profitCentreSource: line.profitCentreSource ?? null,
+  }));
+  const insertedCounterLines = counterLinesData.length
+    ? await tx.insert(schema.voucherLine).values(counterLinesData).returning()
+    : [];
+
+  const [counterVoucher] = await tx
+    .update(schema.voucher)
+    .set({
+      status: "posted",
+      voucherNumber: counterNum,
+      updatedAt: now,
+    })
+    .where(eq(schema.voucher.id, counterDraft.id))
+    .returning();
+
+  const [cancelledVoucher] = await tx
+    .update(schema.voucher)
+    .set({
+      status: "cancelled",
+      isCancelled: true,
+      cancelReason: cleanReason,
+      cancelledAt: now,
+      cancelledBy: userId,
+      updatedAt: now,
+    })
+    .where(eq(schema.voucher.id, voucherId))
+    .returning();
+
+  if (!v.isOptional && !v.isPostDated && v.voucherType !== "memorandum") {
+    const accountDeltas = new Map<
+      string,
+      { debit: Decimal; credit: Decimal }
+    >();
+    for (const line of insertedCounterLines) {
+      const cur = accountDeltas.get(line.accountId) || {
+        debit: new Decimal(0),
+        credit: new Decimal(0),
+      };
+      cur.debit = cur.debit.plus(line.debit);
+      cur.credit = cur.credit.plus(line.credit);
+      accountDeltas.set(line.accountId, cur);
+    }
+    for (const accId of Array.from(accountDeltas.keys()).sort()) {
+      const deltas = accountDeltas.get(accId)!;
+      const dStr = deltas.debit.toFixed(2);
+      const cStr = deltas.credit.toFixed(2);
+      await tx.execute(sql`
+        INSERT INTO account_balance (
+          company_id, account_id, debit_total, credit_total, net_balance, net_balance_type, updated_at
+        )
+        VALUES (
+          ${companyId}, ${accId}, ${dStr}::numeric, ${cStr}::numeric,
+          ABS(${dStr}::numeric - ${cStr}::numeric),
+          CASE WHEN ${dStr}::numeric >= ${cStr}::numeric THEN 'Dr' ELSE 'Cr' END,
+          NOW()
+        )
+        ON CONFLICT (company_id, account_id)
+        DO UPDATE SET
+          debit_total = account_balance.debit_total + EXCLUDED.debit_total,
+          credit_total = account_balance.credit_total + EXCLUDED.credit_total,
+          net_balance = ABS((account_balance.debit_total + EXCLUDED.debit_total) - (account_balance.credit_total + EXCLUDED.credit_total)),
+          net_balance_type = CASE
+            WHEN (account_balance.debit_total + EXCLUDED.debit_total) >= (account_balance.credit_total + EXCLUDED.credit_total) THEN 'Dr'
+            ELSE 'Cr'
+          END,
+          updated_at = NOW();
+      `);
+    }
+  }
+
+  await recordAuditLogInTx(tx, {
+    companyId,
+    userId,
+    action: "CANCEL_VOUCHER",
+    entityType: "voucher",
+    entityId: voucherId,
+    changes: {
+      status: "cancelled",
+      reason: cleanReason,
+      retainedVoucherNumber: v.voucherNumber,
+      counterVoucherId: counterVoucher.id,
+    },
+  });
+
+  return {
+    cancelledVoucher,
+    counterVoucher,
+  };
+}
+
+/**
  * Amends a posted voucher by atomically reversing the old one and posting the amended one.
  */
 export async function amendVoucher(
@@ -1638,22 +1945,17 @@ export async function amendVoucher(
 
   await lockVoucherAccounts(tx, companyId, voucherId);
 
-  // 1. Reverse the original
+  // 1. Reverse the original directly into status 'amended'
   await reverseVoucher(
     tx,
     companyId,
     userId,
     voucherId,
     `Reversal for amendment of ${original.voucherNumber}`,
+    { targetStatus: "amended" },
   );
 
-  // 2. Mark original status as amended
-  await tx
-    .update(schema.voucher)
-    .set({ status: "amended", updatedAt: getActiveClockNow() })
-    .where(eq(schema.voucher.id, voucherId));
-
-  // 3. Create and post the new amended voucher with referenceId linking to original
+  // 2. Create and post the new amended voucher with referenceId linking to original
   const draftInput: CreateVoucherInput = {
     ...input,
     companyId,

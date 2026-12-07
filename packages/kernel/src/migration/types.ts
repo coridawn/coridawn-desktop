@@ -819,6 +819,12 @@ export interface StockCategoryRecord extends CanonicalBase {
 export interface GodownRecord extends CanonicalBase {
   parent?: string;
   alias?: string;
+  address?: string;
+  city?: string;
+  stateName?: string;
+  stateCode?: string;
+  pincode?: string;
+  gstin?: string;
 }
 
 export interface CurrencyRecord extends CanonicalBase {
