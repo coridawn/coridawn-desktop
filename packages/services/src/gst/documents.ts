@@ -18,6 +18,10 @@ export type GstDocumentInput = {
   supplyType?: GstSupplyType;
   placeOfSupplyStateCode?: string | null;
   isReverseCharge?: boolean;
+  gstTreatment?: "gst_adjusted" | "commercial_only";
+  noteReasonCode?: string | null;
+  originalInvoiceLinks?: readonly unknown[];
+  recipientMustReverseItc?: boolean;
   items: Array<{
     key: string;
     stockItemId: string | null;
@@ -137,6 +141,10 @@ export async function recordGstDocument(
     };
   });
 
+  const gstTreatment = input.gstTreatment ?? "gst_adjusted";
+  const zeroOutTaxForCommercialOnly =
+    input.documentType === "credit_note" && gstTreatment === "commercial_only";
+
   const created = (await db.execute(sql`
     INSERT INTO gst_document (
       company_id, voucher_id, document_type, document_date, party_name, party_gstin,
@@ -144,18 +152,25 @@ export async function recordGstDocument(
       supply_type, place_of_supply_state_code,
       taxable_value, cgst, sgst, igst, cess,
       blocked_itc_cgst, blocked_itc_sgst, blocked_itc_igst, blocked_itc_cess,
-      grand_total, has_unverified_rates
+      grand_total, has_unverified_rates,
+      gst_treatment, note_reason_code, original_invoice_links, recipient_must_reverse_itc
     ) VALUES (
       ${scope.companyId}::uuid, ${input.voucherId}::uuid, ${input.documentType},
       ${input.date}::date, ${party?.name ?? null}, ${party?.gstin ?? null},
       ${party?.state_code ?? null}, ${interState ? "inter_state" : "intra_state"},
       ${Boolean(party?.gstin)}, ${isReverseCharge},
       ${supplyType}, ${posStateCode},
-      ${input.tax.taxableValue}, ${input.tax.cgst},
-      ${input.tax.sgst}, ${input.tax.igst}, ${input.tax.cess},
+      ${input.tax.taxableValue},
+      ${zeroOutTaxForCommercialOnly ? "0.00" : input.tax.cgst},
+      ${zeroOutTaxForCommercialOnly ? "0.00" : input.tax.sgst},
+      ${zeroOutTaxForCommercialOnly ? "0.00" : input.tax.igst},
+      ${zeroOutTaxForCommercialOnly ? "0.00" : input.tax.cess},
       ${blockedCgst.toFixed(2)}, ${blockedSgst.toFixed(2)},
       ${blockedIgst.toFixed(2)}, ${blockedCess.toFixed(2)},
-      ${input.tax.grandTotal}, ${input.tax.hasUnverifiedRates}
+      ${input.tax.grandTotal}, ${input.tax.hasUnverifiedRates},
+      ${gstTreatment}, ${input.noteReasonCode ?? null},
+      ${JSON.stringify(input.originalInvoiceLinks ?? [])}::jsonb,
+      ${Boolean(input.recipientMustReverseItc)}
     )
     ON CONFLICT ("company_id", "voucher_id") DO UPDATE SET
       document_type = EXCLUDED.document_type,
@@ -178,7 +193,11 @@ export async function recordGstDocument(
       blocked_itc_igst = EXCLUDED.blocked_itc_igst,
       blocked_itc_cess = EXCLUDED.blocked_itc_cess,
       grand_total = EXCLUDED.grand_total,
-      has_unverified_rates = EXCLUDED.has_unverified_rates
+      has_unverified_rates = EXCLUDED.has_unverified_rates,
+      gst_treatment = EXCLUDED.gst_treatment,
+      note_reason_code = EXCLUDED.note_reason_code,
+      original_invoice_links = EXCLUDED.original_invoice_links,
+      recipient_must_reverse_itc = EXCLUDED.recipient_must_reverse_itc
     RETURNING id`)) as { id: string }[];
   const documentId = created[0]?.id;
   if (!documentId) return;

@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
 import { createSql, recordAuditLogInTx, withTenantTx } from "@coridawn/db";
+import { evaluateMsme43BhBills } from "@coridawn/tax";
 import type { IsoDate, ReportScope } from "@coridawn/contracts";
 
 const pgClient = createSql();
@@ -50,6 +51,7 @@ export async function getMsme43BhTracker(
       msme_number: string;
       msme_category: string | null;
       credit_period_days: number | null;
+      has_written_msme_agreement: boolean | null;
       bill_amount: string;
       settled_amount: string;
     }>(sql`
@@ -64,6 +66,9 @@ export async function getMsme43BhTracker(
           AND ba.bill_type = 'against_ref'
           AND pv.status = 'posted'
           AND pv.is_cancelled = false
+          AND pv.is_optional = false
+          AND pv.is_post_dated = false
+          AND pv.date <= ${refDate}::date
         GROUP BY ba.company_id, ba.account_id, ba.bill_name
       )
       SELECT
@@ -75,6 +80,7 @@ export async function getMsme43BhTracker(
         a.msme_number,
         a.msme_category,
         a.credit_period_days,
+        COALESCE(a.has_written_msme_agreement, false) AS has_written_msme_agreement,
         COALESCE(SUM(vl.credit), 0)::text AS bill_amount,
         COALESCE(MAX(sbb.settled_total), 0)::text AS settled_amount
       FROM voucher v
@@ -88,86 +94,60 @@ export async function getMsme43BhTracker(
         AND v.voucher_type = 'purchase'
         AND v.status = 'posted'
         AND v.is_cancelled = false
+        AND v.is_optional = false
+        AND v.is_post_dated = false
+        AND v.date <= ${refDate}::date
         AND a.is_party = true
         AND a.party_type = 'creditor'
-        AND a.msme_number IS NOT NULL
-        AND TRIM(a.msme_number) <> ''
-        AND (a.msme_category IS NULL OR a.msme_category IN ('micro', 'small'))
+        AND a.msme_category IN ('micro', 'small')
         AND vl.credit > 0
       GROUP BY v.id, v.voucher_number, v.date, a.id, a.name, a.msme_number,
-               a.msme_category, a.credit_period_days
+               a.msme_category, a.credit_period_days, a.has_written_msme_agreement
       ORDER BY v.date ASC
     `);
 
-    const refMs = Date.parse(`${refDate}T00:00:00Z`);
-    const rows: MsmePayableRow[] = [];
-    let totalTracked = new Decimal(0);
-    let overdueAmt = new Decimal(0);
-    let dueSoonAmt = new Decimal(0);
-    let withinAmt = new Decimal(0);
-    let overdueCount = 0;
-    let dueSoonCount = 0;
-
-    for (const b of bills) {
-      const billAmt = new Decimal(b.bill_amount || "0");
-      const settled = new Decimal(b.settled_amount || "0");
-      const outstanding = billAmt.minus(settled);
-      if (outstanding.lte(0)) continue;
-
-      // MSMED Act Sec. 15: max 45 days with written agreement; 15 days default without written term.
-      const limitDays =
-        b.credit_period_days && b.credit_period_days > 0
-          ? Math.min(45, b.credit_period_days)
-          : 15;
-
-      const billMs = Date.parse(`${b.bill_date}T00:00:00Z`);
-      const ageDays = Math.max(0, Math.floor((refMs - billMs) / 86_400_000));
-      const daysRemaining = limitDays - ageDays;
-      const dueObj = new Date(billMs + limitDays * 86_400_000);
-      const dueDate = dueObj.toISOString().slice(0, 10);
-
-      let status: MsmePayableRow["status"] = "within_limit";
-      if (daysRemaining < 0) {
-        status = "overdue_disallowed";
-        overdueAmt = overdueAmt.plus(outstanding);
-        overdueCount += 1;
-      } else if (daysRemaining <= 10) {
-        status = "due_soon";
-        dueSoonAmt = dueSoonAmt.plus(outstanding);
-        dueSoonCount += 1;
-      } else {
-        withinAmt = withinAmt.plus(outstanding);
-      }
-
-      totalTracked = totalTracked.plus(outstanding);
-      rows.push({
+    const evalRes = evaluateMsme43BhBills(
+      bills.map((b) => ({
         voucherId: b.voucher_id,
         voucherNumber: b.voucher_number,
         billDate: b.bill_date,
         supplierId: b.supplier_id,
         supplierName: b.supplier_name,
         msmeNumber: b.msme_number,
-        msmeCategory: b.msme_category ?? "micro/small",
-        billAmount: billAmt.toFixed(2),
-        settledAmount: settled.toFixed(2),
-        outstandingAmount: outstanding.toFixed(2),
-        statutoryLimitDays: limitDays,
-        dueDate,
-        ageDays,
-        daysRemaining,
-        status,
-      });
-    }
+        msmeCategory: b.msme_category,
+        creditPeriodDays: b.credit_period_days,
+        hasWrittenAgreement: Boolean(b.has_written_msme_agreement),
+        billAmount: b.bill_amount,
+        settledAmount: b.settled_amount,
+      })),
+      refDate,
+    );
 
     return {
-      asOfDate: refDate,
-      totalTrackedPayables: totalTracked.toFixed(2),
-      overdueDisallowedAmount: overdueAmt.toFixed(2),
-      dueSoonAmount: dueSoonAmt.toFixed(2),
-      withinLimitAmount: withinAmt.toFixed(2),
-      overdueCount,
-      dueSoonCount,
-      rows,
+      asOfDate: evalRes.asOfDate,
+      totalTrackedPayables: evalRes.totalTrackedPayables,
+      overdueDisallowedAmount: evalRes.overdueDisallowedAmount,
+      dueSoonAmount: evalRes.dueSoonAmount,
+      withinLimitAmount: evalRes.withinLimitAmount,
+      overdueCount: evalRes.overdueCount,
+      dueSoonCount: evalRes.dueSoonCount,
+      rows: evalRes.rows.map((r) => ({
+        voucherId: r.voucherId,
+        voucherNumber: r.voucherNumber,
+        billDate: r.billDate,
+        supplierId: r.supplierId,
+        supplierName: r.supplierName,
+        msmeNumber: r.msmeNumber,
+        msmeCategory: r.msmeCategory,
+        billAmount: r.billAmount,
+        settledAmount: r.settledAmount,
+        outstandingAmount: r.outstandingAmount,
+        statutoryLimitDays: r.statutoryLimitDays,
+        dueDate: r.dueDate,
+        ageDays: r.ageDays,
+        daysRemaining: r.daysRemaining,
+        status: r.status,
+      })),
     };
   });
 }
