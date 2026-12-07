@@ -304,3 +304,133 @@ export const purchaseBillMatch = pgTable(
     ),
   ],
 );
+
+export const poReleaseStrategy = pgTable(
+  "po_release_strategy",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    name: text("name").notNull().default("Default PO Release Strategy"),
+    isActive: boolean("is_active").notNull().default(true),
+    allowSelfApproval: boolean("allow_self_approval").notNull().default(false),
+    activeVersion: integer("active_version").notNull().default(1),
+    createdBy: text("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [uniqueIndex("uq_po_release_strategy_company").on(t.companyId)],
+);
+
+export const poReleaseStrategyVersion = pgTable(
+  "po_release_strategy_version",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    strategyId: uuid("strategy_id")
+      .notNull()
+      .references(() => poReleaseStrategy.id, { onDelete: "cascade" }),
+    version: integer("version").notNull(),
+    slabsJson: jsonb("slabs_json").notNull(),
+    allowSelfApproval: boolean("allow_self_approval").notNull().default(false),
+    createdBy: text("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("uq_po_release_strategy_version").on(t.strategyId, t.version),
+  ],
+);
+
+export const purchaseOrderRevision = pgTable(
+  "purchase_order_revision",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    purchaseOrderId: uuid("purchase_order_id")
+      .notNull()
+      .references(() => purchaseOrder.id, { onDelete: "cascade" }),
+    revisionNo: integer("revision_no").notNull(),
+    snapshotJson: jsonb("snapshot_json").notNull(),
+    diffJson: jsonb("diff_json").notNull(),
+    editedBy: text("edited_by").notNull(),
+    reason: text("reason"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("uq_po_revision_no").on(t.purchaseOrderId, t.revisionNo),
+  ],
+);
+
+export const purchaseOrderApproval = pgTable(
+  "purchase_order_approval",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    purchaseOrderId: uuid("purchase_order_id")
+      .notNull()
+      .references(() => purchaseOrder.id, { onDelete: "cascade" }),
+    strategyVersionId: uuid("strategy_version_id").references(
+      () => poReleaseStrategyVersion.id,
+    ),
+    stepOrder: integer("step_order").notNull(),
+    stepLabel: text("step_label").notNull(),
+    approverRole: text("approver_role").notNull(),
+    status: text("status").notNull().default("pending"),
+    actedBy: text("acted_by"),
+    actedAt: timestamp("acted_at", { withTimezone: true }),
+    comment: text("comment"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index("idx_po_approval_company_po").on(
+      t.companyId,
+      t.purchaseOrderId,
+      t.stepOrder,
+    ),
+  ],
+);
+
+export const purchaseOrderApprovalEvent = pgTable(
+  "purchase_order_approval_event",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    purchaseOrderId: uuid("purchase_order_id")
+      .notNull()
+      .references(() => purchaseOrder.id, { onDelete: "cascade" }),
+    eventType: text("event_type").notNull(),
+    stepOrder: integer("step_order"),
+    actorUserId: text("actor_user_id").notNull(),
+    comment: text("comment"),
+    metadataJson: jsonb("metadata_json"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index("idx_po_approval_event_company_po").on(
+      t.companyId,
+      t.purchaseOrderId,
+      t.createdAt,
+    ),
+  ],
+);

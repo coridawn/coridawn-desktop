@@ -741,3 +741,68 @@ export const itemTaxSlab = pgTable(
     ),
   ],
 );
+
+/** Immutable physical stock ledger (append-only; weighted-average folds over it). */
+export const stockMovement = pgTable(
+  "stock_movement",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    stockItemId: uuid("stock_item_id")
+      .notNull()
+      .references(() => stockItem.id),
+    godownId: uuid("godown_id").references(() => godown.id),
+    direction: text("direction").notNull(),
+    kind: text("kind").notNull(),
+    quantity: numeric("quantity", { precision: 18, scale: 4 }).notNull(),
+    rate: numeric("rate", { precision: 18, scale: 4 }).notNull().default("0"),
+    value: numeric("value", { precision: 18, scale: 2 }).notNull().default("0"),
+    occurredOn: date("occurred_on").notNull(),
+    voucherId: uuid("voucher_id").references(() => voucher.id, {
+      onDelete: "cascade",
+    }),
+    purchaseOrderId: uuid("purchase_order_id"),
+    grnId: uuid("grn_id"),
+    deliveryNoteId: uuid("delivery_note_id"),
+    batchName: text("batch_name"),
+    serialNumber: text("serial_number"),
+    manufacturingDate: date("manufacturing_date"),
+    expiryDate: date("expiry_date"),
+    referenceNote: text("reference_note"),
+    idempotencyKey: text("idempotency_key").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    unique("stock_movement_idempotent").on(table.companyId, table.idempotencyKey),
+    index("stock_movement_item_date").on(
+      table.companyId,
+      table.stockItemId,
+      table.occurredOn,
+    ),
+    index("stock_movement_date").on(table.companyId, table.occurredOn),
+    index("stock_movement_godown").on(table.companyId, table.godownId),
+    index("idx_stock_movement_voucher_id").on(table.voucherId),
+    index("idx_stock_movement_po_id").on(table.purchaseOrderId),
+    index("idx_stock_movement_grn_id").on(table.grnId),
+    index("idx_stock_movement_dn_id").on(table.deliveryNoteId),
+  ],
+);
+
+/** Company-level inventory valuation & negative stock policy configuration. */
+export const stockConfig = pgTable("stock_config", {
+  companyId: uuid("company_id")
+    .primaryKey()
+    .references(() => company.id, { onDelete: "cascade" }),
+  inventoryEnabled: boolean("inventory_enabled").notNull().default(true),
+  negativeStock: text("negative_stock").notNull().default("warn"),
+  valuation: text("valuation").notNull().default("weighted_average"),
+  stockAccountId: uuid("stock_account_id").references(() => account.id),
+  cogsAccountId: uuid("cogs_account_id").references(() => account.id),
+  openingAccountId: uuid("opening_account_id").references(() => account.id),
+  differenceAccountId: uuid("difference_account_id").references(
+    () => account.id,
+  ),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
