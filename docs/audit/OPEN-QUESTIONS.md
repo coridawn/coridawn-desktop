@@ -73,3 +73,12 @@ Items requiring product/CA sign-off, statutory interpretation, runtime staging d
    - `stock_config.valuation` CHECK constraint widened to `'weighted_average' | 'fifo' | 'fefo'`, with pure layer consumption helper `computeLayerIssueCost` and DB issue-cost path `issueRate` in `packages/services/src/stock/postings.ts`.
    - `purchase_return` and `debit_note` share the credit-side round-off sign convention in `document-viewmodel.ts`; `document-engine.ts` matches `@coridawn/tax` per-rate GST buckets and absorbs inclusive rounding remainder on the last line of each rate group so `sum(lineTotal) === grandTotal`.
 
+## 4. Phase 1.2 Engineering Defaults (`decided-by-default` per AGENTS.md Law 8)
+
+9. **`P1-2-01` (Cross-GSTIN Distinct-Person Godown Transfer GL & GST Document)**:
+   - Status: `decided-by-default`
+   - When `transferStock` moves goods between two godowns bearing distinct non-null `branch_gstin` values (CGST Schedule I, Sec. 7(1)(c)), inventory valuation remains conserved at the entity Stock-in-hand level while posting a balanced `sales` taxable-supply voucher (`Dr Inter-Branch Stock Transfer Receivable` / `Cr Inter-Branch Stock Transfer Supply` + Output IGST or CGST/SGST based on origin/destination `state_code`) and recording a corresponding B2B `gst_document` row (`party_gstin` = destination branch GSTIN). Reversible via dedicated inter-branch clearing accounts once multi-GSTIN per-branch Trial Balance segmentation lands.
+
+10. **`P1-2-02` (Reorder Level Import Validation Threshold & Review Flagging)**:
+    - Status: `decided-by-default`
+    - `validateImportedReorderLevel` enforces base-unit consistency (rejecting alternate/unknown unit suffixes such as `"50 BOX"` when base unit is `"PCS"` with `valid: false, needsReview: true`) and flags numeric values exceeding `100x` trailing 12-month monthly usage (`needsReview: true`) without silently dropping valid outlier data. Reversible per-tenant via import mapping rules.

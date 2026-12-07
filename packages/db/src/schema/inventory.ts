@@ -61,6 +61,11 @@ export const stockGroup = pgTable("stock_group", {
   defaultGstTaxability: text("default_gst_taxability"),
   defaultGstRate: numeric("default_gst_rate", { precision: 5, scale: 2 }),
   defaultValuationMethod: text("default_valuation_method"),
+  stockAccountId: uuid("stock_account_id").references(() => account.id),
+  cogsAccountId: uuid("cogs_account_id").references(() => account.id),
+  adjustmentAccountId: uuid("adjustment_account_id").references(() => account.id),
+  ppvAccountId: uuid("ppv_account_id").references(() => account.id),
+  grirAccountId: uuid("grir_account_id").references(() => account.id),
   isActive: boolean("is_active").notNull().default(true),
   defaultCostCentreId: uuid("default_cost_centre_id"),
   defaultProfitCentreId: uuid("default_profit_centre_id"),
@@ -222,6 +227,11 @@ export const stockItem = pgTable("stock_item", {
   incomeAccountId: uuid("income_account_id").references(() => account.id),
   expenseAccountId: uuid("expense_account_id").references(() => account.id),
   assetAccountId: uuid("asset_account_id").references(() => account.id),
+  stockAccountId: uuid("stock_account_id").references(() => account.id),
+  cogsAccountId: uuid("cogs_account_id").references(() => account.id),
+  adjustmentAccountId: uuid("adjustment_account_id").references(() => account.id),
+  ppvAccountId: uuid("ppv_account_id").references(() => account.id),
+  grirAccountId: uuid("grir_account_id").references(() => account.id),
   allowNegativeStock: boolean("allow_negative_stock").notNull().default(false),
   sellOutOfStock: boolean("sell_out_of_stock").notNull().default(false),
   minSalesQty: numeric("min_sales_qty", { precision: 18, scale: 6 }),
@@ -742,6 +752,133 @@ export const itemTaxSlab = pgTable(
     index("idx_item_tax_slab_company_item").on(
       table.companyId,
       table.stockItemId,
+    ),
+  ],
+);
+
+export const stockConfig = pgTable("stock_config", {
+  companyId: uuid("company_id")
+    .primaryKey()
+    .references(() => company.id, { onDelete: "cascade" }),
+  inventoryEnabled: boolean("inventory_enabled").notNull().default(true),
+  inventoryAccountingMode: text("inventory_accounting_mode")
+    .notNull()
+    .default("perpetual"),
+  negativeStock: text("negative_stock").notNull().default("warn"),
+  valuation: text("valuation").notNull().default("weighted_average"),
+  stockAccountId: uuid("stock_account_id").references(() => account.id),
+  cogsAccountId: uuid("cogs_account_id").references(() => account.id),
+  openingAccountId: uuid("opening_account_id").references(() => account.id),
+  differenceAccountId: uuid("difference_account_id").references(
+    () => account.id,
+  ),
+  ppvAccountId: uuid("ppv_account_id").references(() => account.id),
+  grirAccountId: uuid("grir_account_id").references(() => account.id),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const stockMovement = pgTable(
+  "stock_movement",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    stockItemId: uuid("stock_item_id")
+      .notNull()
+      .references(() => stockItem.id),
+    godownId: uuid("godown_id").references(() => godown.id),
+    direction: text("direction").notNull(),
+    kind: text("kind").notNull(),
+    quantity: numeric("quantity", { precision: 18, scale: 4 }).notNull(),
+    rate: numeric("rate", { precision: 18, scale: 6 })
+      .notNull()
+      .default("0.000000"),
+    value: numeric("value", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    occurredOn: date("occurred_on").notNull(),
+    voucherId: uuid("voucher_id").references(() => voucher.id, {
+      onDelete: "cascade",
+    }),
+    idempotencyKey: text("idempotency_key").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    unique("stock_movement_idempotent").on(
+      table.companyId,
+      table.idempotencyKey,
+    ),
+    index("stock_movement_item_date").on(
+      table.companyId,
+      table.stockItemId,
+      table.occurredOn,
+    ),
+    index("stock_movement_date").on(table.companyId, table.occurredOn),
+    index("stock_movement_godown").on(table.companyId, table.godownId),
+  ],
+);
+
+export const stockValuationEvent = pgTable(
+  "stock_valuation_event",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    stockItemId: uuid("stock_item_id")
+      .notNull()
+      .references(() => stockItem.id, { onDelete: "cascade" }),
+    godownId: uuid("godown_id").references(() => godown.id),
+    movementId: uuid("movement_id").references(() => stockMovement.id, {
+      onDelete: "cascade",
+    }),
+    occurredOn: date("occurred_on").notNull(),
+    seqOrder: bigint("seq_order", { mode: "number" }).notNull().default(0),
+    eventKind: text("event_kind").notNull(),
+    direction: text("direction").notNull(),
+    quantity: numeric("quantity", { precision: 18, scale: 4 })
+      .notNull()
+      .default("0.0000"),
+    unitCost: numeric("unit_cost", { precision: 18, scale: 6 })
+      .notNull()
+      .default("0.000000"),
+    value: numeric("value", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    runningQty: numeric("running_qty", { precision: 18, scale: 4 })
+      .notNull()
+      .default("0.0000"),
+    runningValue: numeric("running_value", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    costVariance: numeric("cost_variance", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    layerRef: text("layer_ref"),
+    replayGeneration: bigint("replay_generation", { mode: "number" })
+      .notNull()
+      .default(1),
+    idempotencyKey: text("idempotency_key").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    unique("stock_valuation_event_idempotent").on(
+      table.companyId,
+      table.idempotencyKey,
+    ),
+    index("stock_valuation_event_stream_idx").on(
+      table.companyId,
+      table.stockItemId,
+      table.godownId,
+      table.occurredOn,
+      table.seqOrder,
+    ),
+    index("stock_valuation_event_movement_idx").on(
+      table.companyId,
+      table.movementId,
     ),
   ],
 );

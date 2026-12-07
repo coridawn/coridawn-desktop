@@ -12,6 +12,7 @@ import {
 } from "@coridawn/contracts/money";
 import { createDb, createSql, withTenantTx } from "@coridawn/db";
 import {
+  classifyStockStatus,
   computeReorderSuggestion,
   type IsoDate,
   type Money,
@@ -36,15 +37,19 @@ function asQuantity(value: Decimal): Quantity {
 }
 
 export type NegativeStockPolicy = "block" | "warn" | "allow";
+export type InventoryAccountingMode = "perpetual" | "periodic";
 
 export interface StockConfig {
   inventoryEnabled: boolean;
+  inventoryAccountingMode: InventoryAccountingMode;
   negativeStock: NegativeStockPolicy;
   /** Null until the first stock posting provisions the ledger. */
   stockAccountId: string | null;
   cogsAccountId: string | null;
   openingAccountId: string | null;
   differenceAccountId: string | null;
+  ppvAccountId: string | null;
+  grirAccountId: string | null;
 }
 
 export interface MovementRow {
@@ -130,6 +135,16 @@ export interface StockValueRow {
   preferredSupplierId: string | null;
   altUnitHint: string | null;
   isLowStock: boolean;
+  isOutOfStock: boolean;
+}
+
+export interface StockLedgerReconcileLine {
+  accountId: string;
+  accountName: string;
+  subledger: Money;
+  gl: Money;
+  diff: Money;
+  isBalanced: boolean;
 }
 
 export interface StockReconcile {
@@ -138,6 +153,7 @@ export interface StockReconcile {
   ledgerBalance: Money;
   difference: Money;
   isBalanced: boolean;
+  perLedger?: StockLedgerReconcileLine[];
 }
 
 export interface StockValuation {
@@ -215,6 +231,10 @@ export interface StockValuation {
   setNegativeStockPolicy(
     scope: ReportScope,
     policy: NegativeStockPolicy,
+  ): Promise<StockConfig>;
+  setInventoryAccountingMode(
+    scope: ReportScope,
+    mode: InventoryAccountingMode,
   ): Promise<StockConfig>;
 }
 
@@ -369,6 +389,10 @@ function toValueRow(row: RawLevel): StockValueRow {
           }
         : null,
   });
+  const status = classifyStockStatus({
+    quantity: qty.toFixed(4),
+    reorderLevel,
+  });
   return {
     stockItemId: row.stock_item_id,
     stockItemName: row.stock_item_name,
@@ -384,7 +408,8 @@ function toValueRow(row: RawLevel): StockValueRow {
     capExceeded: suggestion.capExceeded,
     preferredSupplierId: row.preferred_supplier_id ?? null,
     altUnitHint: suggestion.altUnitHint,
-    isLowStock: suggestion.needsReorder,
+    isLowStock: status.isLowStock,
+    isOutOfStock: status.isOutOfStock,
   };
 }
 
@@ -415,11 +440,14 @@ type RawMovement = {
 
 type ConfigSqlRow = {
   inventory_enabled: boolean;
+  inventory_accounting_mode?: string | null;
   negative_stock: NegativeStockPolicy;
   stock_account_id: string | null;
   cogs_account_id: string | null;
   opening_account_id: string | null;
   difference_account_id: string | null;
+  ppv_account_id?: string | null;
+  grir_account_id?: string | null;
 };
 
 export function createStockValuation(): StockValuation {
@@ -946,45 +974,139 @@ export function createStockValuation(): StockValuation {
         (sum, row) => sum.plus(row.val),
         new Decimal(0),
       );
-      if (!config.stockAccountId) {
+      const reportVisibilityFilter = options?.includeExcludedGodowns
+        ? sql``
+        : sql`AND (m.godown_id IS NULL OR COALESCE(gd.include_in_stock_reports, true) = true)`;
+      const reconRows = await withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        (tx) =>
+          tx.execute<{
+            account_id: string;
+            account_name: string;
+            subledger_value: string;
+            gl_balance: string;
+          }>(sql`
+            WITH default_stock_ledger AS (
+              SELECT DISTINCT ON (a.company_id)
+                a.company_id,
+                a.id AS account_id
+              FROM account a
+              LEFT JOIN account_group g
+                ON g.id = a.account_group_id AND g.company_id = a.company_id
+              WHERE a.company_id = ${scope.companyId}::uuid
+                AND (g.reserved_key = 'stock_in_hand' OR LOWER(a.name) = 'stock-in-hand')
+              ORDER BY a.company_id, (LOWER(a.name) = 'stock-in-hand') DESC, a.created_at ASC
+            ),
+            item_subledger AS (
+              SELECT
+                COALESCE(si.stock_account_id, si.asset_account_id, sg.stock_account_id, sc.stock_account_id, dsl.account_id) AS account_id,
+                COALESCE(SUM(CASE WHEN m.direction = 'in' THEN m.value ELSE -m.value END), 0)::numeric(18, 2) AS subledger_value
+              FROM stock_movement m
+              JOIN stock_item si
+                ON si.id = m.stock_item_id AND si.company_id = m.company_id
+              LEFT JOIN stock_group sg
+                ON sg.id = si.stock_group_id AND sg.company_id = si.company_id
+              LEFT JOIN stock_config sc
+                ON sc.company_id = m.company_id
+              LEFT JOIN godown gd
+                ON gd.id = m.godown_id AND gd.company_id = m.company_id
+              LEFT JOIN default_stock_ledger dsl
+                ON dsl.company_id = m.company_id
+              WHERE m.company_id = ${scope.companyId}::uuid
+                AND m.occurred_on <= ${asOf}
+                ${reportVisibilityFilter}
+              GROUP BY COALESCE(si.stock_account_id, si.asset_account_id, sg.stock_account_id, sc.stock_account_id, dsl.account_id)
+            ),
+            mapped_accounts AS (
+              SELECT DISTINCT account_id FROM item_subledger WHERE account_id IS NOT NULL
+              UNION
+              SELECT sc.stock_account_id AS account_id
+              FROM stock_config sc
+              WHERE sc.company_id = ${scope.companyId}::uuid
+                AND sc.stock_account_id IS NOT NULL
+              UNION
+              SELECT account_id FROM default_stock_ledger
+            )
+            SELECT
+              ma.account_id::text AS account_id,
+              a.name AS account_name,
+              COALESCE(isub.subledger_value, 0)::text AS subledger_value,
+              (
+                (CASE WHEN a.opening_balance_type = 'Cr' THEN -COALESCE(a.opening_balance, 0) ELSE COALESCE(a.opening_balance, 0) END)
+                + COALESCE((
+                  SELECT SUM(vl.debit - vl.credit)
+                  FROM voucher_line vl
+                    JOIN voucher v ON v.id = vl.voucher_id AND v.company_id = vl.company_id
+                  WHERE vl.account_id = a.id
+                    AND vl.company_id = a.company_id
+                    AND v.status IN ('posted', 'reversed', 'amended')
+                    AND NOT COALESCE(v.is_cancelled, false)
+                    AND NOT COALESCE(v.is_optional, false)
+                    AND NOT COALESCE(v.is_post_dated, false)
+                    AND v.voucher_type <> 'memorandum'
+                    AND v.date <= ${asOf}
+                ), 0)
+              )::text AS gl_balance
+            FROM mapped_accounts ma
+            JOIN account a
+              ON a.id = ma.account_id AND a.company_id = ${scope.companyId}::uuid
+            LEFT JOIN item_subledger isub
+              ON isub.account_id = ma.account_id
+            ORDER BY a.name ASC
+          `),
+      );
+
+      if (reconRows.length === 0) {
+        if (!config.stockAccountId) {
+          return {
+            asOf,
+            stockValue: asMoney(stockValue),
+            ledgerBalance: "0.00" as Money,
+            difference: asMoney(stockValue),
+            isBalanced: stockValue.isZero(),
+            perLedger: [],
+          };
+        }
         return {
           asOf,
           stockValue: asMoney(stockValue),
           ledgerBalance: "0.00" as Money,
           difference: asMoney(stockValue),
           isBalanced: stockValue.isZero(),
+          perLedger: [],
         };
       }
-      const ledger = await withTenantTx(
-        pgClient,
-        scope.companyId,
-        scope.userId,
-        (tx) =>
-          tx.execute<{ balance: string }>(sql`
-            SELECT ((CASE WHEN a.opening_balance_type = 'Cr' THEN -a.opening_balance ELSE a.opening_balance END)
-                    + COALESCE((
-                        SELECT SUM(vl.debit - vl.credit)
-                        FROM voucher_line vl
-                          JOIN voucher v ON v.id = vl.voucher_id
-                        WHERE vl.account_id = a.id
-                          AND vl.company_id = a.company_id
-                          AND v.status IN ('posted', 'reversed', 'amended')
-                          AND NOT v.is_cancelled
-                          AND v.date <= ${asOf}
-                      ), 0))::text AS balance
-            FROM account a
-            WHERE a.company_id = ${scope.companyId}::uuid
-              AND a.id = ${config.stockAccountId}::uuid
-          `),
+
+      const perLedger: StockLedgerReconcileLine[] = reconRows.map((row) => {
+        const sub = new Decimal(row.subledger_value || "0");
+        const gl = new Decimal(row.gl_balance || "0");
+        const diff = sub.minus(gl).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+        return {
+          accountId: row.account_id,
+          accountName: row.account_name,
+          subledger: asMoney(sub),
+          gl: asMoney(gl),
+          diff: asMoney(diff),
+          isBalanced: diff.isZero(),
+        };
+      });
+
+      const balance = reconRows.reduce(
+        (sum, r) => sum.plus(r.gl_balance || "0"),
+        new Decimal(0),
       );
-      const balance = new Decimal(ledger[0]?.balance ?? "0");
-      const difference = stockValue.minus(balance);
+      const difference = stockValue
+        .minus(balance)
+        .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
       return {
         asOf,
         stockValue: asMoney(stockValue),
         ledgerBalance: asMoney(balance),
         difference: asMoney(difference),
         isBalanced: difference.isZero(),
+        perLedger,
       };
     },
 
@@ -995,8 +1117,11 @@ export function createStockValuation(): StockValuation {
         scope.userId,
         (tx) =>
           tx.execute<ConfigSqlRow>(sql`
-            SELECT inventory_enabled, negative_stock, stock_account_id,
-                   cogs_account_id, opening_account_id, difference_account_id
+            SELECT inventory_enabled,
+                   COALESCE(inventory_accounting_mode, 'perpetual') AS inventory_accounting_mode,
+                   negative_stock, stock_account_id,
+                   cogs_account_id, opening_account_id, difference_account_id,
+                   ppv_account_id, grir_account_id
             FROM stock_config
             WHERE company_id = ${scope.companyId}::uuid
             LIMIT 1
@@ -1005,11 +1130,17 @@ export function createStockValuation(): StockValuation {
       const row = rows[0];
       return {
         inventoryEnabled: row?.inventory_enabled ?? true,
+        inventoryAccountingMode:
+          row?.inventory_accounting_mode === "periodic"
+            ? "periodic"
+            : "perpetual",
         negativeStock: row?.negative_stock ?? "warn",
         stockAccountId: row?.stock_account_id ?? null,
         cogsAccountId: row?.cogs_account_id ?? null,
         openingAccountId: row?.opening_account_id ?? null,
         differenceAccountId: row?.difference_account_id ?? null,
+        ppvAccountId: row?.ppv_account_id ?? null,
+        grirAccountId: row?.grir_account_id ?? null,
       };
     },
 
@@ -1020,6 +1151,19 @@ export function createStockValuation(): StockValuation {
           VALUES (${scope.companyId}::uuid, ${policy})
           ON CONFLICT (company_id)
           DO UPDATE SET negative_stock = EXCLUDED.negative_stock,
+                        updated_at = NOW()
+        `),
+      );
+      return this.getConfig(scope);
+    },
+
+    async setInventoryAccountingMode(scope, mode) {
+      await withTenantTx(pgClient, scope.companyId, scope.userId, (tx) =>
+        tx.execute(sql`
+          INSERT INTO stock_config (company_id, inventory_accounting_mode)
+          VALUES (${scope.companyId}::uuid, ${mode})
+          ON CONFLICT (company_id)
+          DO UPDATE SET inventory_accounting_mode = EXCLUDED.inventory_accounting_mode,
                         updated_at = NOW()
         `),
       );

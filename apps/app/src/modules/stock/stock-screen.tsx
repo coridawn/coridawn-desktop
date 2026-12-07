@@ -628,12 +628,23 @@ export function StockScreen({
           )}
           <span className="text-xs text-muted-foreground">
             As of {view.asOf} · Stock valued at{" "}
-            <Money value={totalValue.toFixed(2)} tabular /> across{" "}
+            <Money value={view.reconcile.stockValue} tabular /> across{" "}
             {view.levels.length} {view.levels.length === 1 ? "line" : "lines"}.
             Books balance <Money value={view.reconcile.ledgerBalance} tabular />
-            {view.reconcile.isBalanced
-              ? "."
-              : ` (difference: ${view.reconcile.difference}).`}
+            {view.reconcile.isBalanced ? (
+              "."
+            ) : (
+              <>
+                {" "}
+                (difference:{" "}
+                <Money value={view.reconcile.difference} tabular />
+                {view.reconcile.perLedger &&
+                view.reconcile.perLedger.length > 1
+                  ? ` across ${view.reconcile.perLedger.filter((l) => !l.isBalanced).map((l) => l.accountName).join(", ")}`
+                  : ""}
+                ).
+              </>
+            )}
           </span>
         </div>
 

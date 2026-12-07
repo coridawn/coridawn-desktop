@@ -1932,6 +1932,187 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
     await markCommitted(tx, row.id, id);
     committed += 1;
   }
+
+  // DEC-02: In perpetual mode, post opening stock valuation to GL once per (company, cutoverDate).
+  const cfgRows = (await tx.execute(sql`
+    SELECT COALESCE(inventory_accounting_mode, 'perpetual') AS mode,
+           stock_account_id::text,
+           opening_account_id::text
+    FROM stock_config
+    WHERE company_id = ${ctx.companyId}::uuid
+    LIMIT 1
+  `)) as Array<{
+    mode: string;
+    stock_account_id: string | null;
+    opening_account_id: string | null;
+  }>;
+  const invMode = cfgRows[0]?.mode ?? "perpetual";
+  if (invMode === "perpetual") {
+    const openingTotalRows = (await tx.execute(sql`
+      SELECT
+        COALESCE(SUM(value), 0)::text AS total_val,
+        COALESCE(
+          (SELECT start_date::text FROM fiscal_year WHERE company_id = ${ctx.companyId}::uuid ORDER BY start_date ASC LIMIT 1),
+          (SELECT books_begin_date::text FROM company WHERE id = ${ctx.companyId}::uuid LIMIT 1),
+          CURRENT_DATE::text
+        ) AS cutover_date
+      FROM stock_opening
+      WHERE company_id = ${ctx.companyId}::uuid
+        AND quantity > 0
+    `)) as Array<{ total_val: string; cutover_date: string }>;
+    const subledgerOpening = new Decimal(openingTotalRows[0]?.total_val ?? "0");
+    const cutoverDate = openingTotalRows[0]?.cutover_date ?? new Date().toISOString().slice(0, 10);
+
+    if (subledgerOpening.gt(0)) {
+      const findOrProvisionLedger = async (
+        name: string,
+        groupKey: string,
+        code: string,
+        obType: "Dr" | "Cr",
+      ): Promise<string | null> => {
+        const existingAcc = (await tx.execute(sql`
+          SELECT id::text FROM account
+          WHERE company_id = ${ctx.companyId}::uuid AND LOWER(name) = LOWER(${name})
+          LIMIT 1
+        `)) as Array<{ id: string }>;
+        if (existingAcc[0]) return existingAcc[0].id;
+        const grp = (await tx.execute(sql`
+          SELECT id::text FROM account_group
+          WHERE company_id = ${ctx.companyId}::uuid AND reserved_key = ${groupKey}
+          LIMIT 1
+        `)) as Array<{ id: string }>;
+        if (!grp[0]) return null;
+        const ins = (await tx.execute(sql`
+          INSERT INTO account (company_id, account_group_id, name, code, opening_balance, opening_balance_type, is_system, is_party)
+          VALUES (${ctx.companyId}::uuid, ${grp[0].id}::uuid, ${name}, ${code}, '0.00', ${obType}, true, false)
+          RETURNING id::text
+        `)) as Array<{ id: string }>;
+        return ins[0]?.id ?? null;
+      };
+
+      const stockAccountId =
+        cfgRows[0]?.stock_account_id ??
+        (await findOrProvisionLedger("Stock-in-hand", "stock_in_hand", "STOCK_HAND", "Dr"));
+      const stockOpeningId =
+        cfgRows[0]?.opening_account_id ??
+        (await findOrProvisionLedger("Stock opening", "capital_account", "STOCK_OPEN", "Cr"));
+
+      const glOpeningRows = (await tx.execute(sql`
+        SELECT COALESCE(SUM(
+          CASE WHEN a.opening_balance_type = 'Cr' THEN -a.opening_balance ELSE a.opening_balance END
+        ), 0)::text AS gl_opening
+        FROM account a
+        JOIN account_group g ON g.id = a.account_group_id
+        WHERE a.company_id = ${ctx.companyId}::uuid
+          AND (g.reserved_key = 'stock_in_hand' OR a.id = ${stockAccountId ?? null}::uuid)
+      `)) as Array<{ gl_opening: string }>;
+      const glOpening = new Decimal(glOpeningRows[0]?.gl_opening ?? "0");
+      const postAmount = glOpening.isZero()
+        ? subledgerOpening
+        : subledgerOpening.minus(glOpening);
+
+      if (stockAccountId && !postAmount.isZero()) {
+        const counterAccountId = glOpening.isZero()
+          ? stockOpeningId
+          : await findOrProvisionLedger(
+              "Opening Stock Revaluation Difference",
+              "reserves_surplus",
+              "STOCK_REVAL_DIFF",
+              "Cr",
+            );
+        const absPost = postAmount.abs().toFixed(2);
+        const opKey = `opening-stock-gl:${ctx.companyId}:${cutoverDate}`;
+        const claim = (await tx.execute(sql`
+          INSERT INTO idempotency_key (company_id, operation, idempotency_key, key, status, response, expires_at)
+          VALUES (
+            ${ctx.companyId}::uuid,
+            'opening_stock_gl',
+            ${opKey},
+            ${`${ctx.companyId}:opening_stock_gl:${opKey}`},
+            'completed',
+            ${JSON.stringify({ cutoverDate, subledgerOpening: subledgerOpening.toFixed(2), postAmount: postAmount.toFixed(2) })},
+            NOW() + INTERVAL '365 days'
+          )
+          ON CONFLICT (company_id, operation, idempotency_key) DO NOTHING
+          RETURNING id::text AS id
+        `)) as Array<{ id: string }>;
+
+        if (claim.length > 0 && counterAccountId) {
+          const vNum = `OS/${cutoverDate.slice(2, 4)}/${String(Date.now()).slice(-4)}`;
+          const [vRow] = (await tx.execute(sql`
+            INSERT INTO voucher (
+              company_id, voucher_type, voucher_number, date, narration,
+              status, total_amount, created_by
+            )
+            VALUES (
+              ${ctx.companyId}::uuid,
+              'journal',
+              ${vNum},
+              ${cutoverDate}::date,
+              ${glOpening.isZero()
+                ? "Opening stock cutover posted to Stock-in-hand (DEC-02)"
+                : "Opening stock revaluation difference vs imported ledger balance (DEC-02)"},
+              'draft',
+              ${absPost}::numeric(18, 2),
+              ${ctx.userId}
+            )
+            RETURNING id::text AS id
+          `)) as Array<{ id: string }>;
+          if (vRow?.id) {
+            const drAcc = postAmount.gt(0) ? stockAccountId : counterAccountId;
+            const crAcc = postAmount.gt(0) ? counterAccountId : stockAccountId;
+            await tx.execute(sql`
+              INSERT INTO voucher_line (company_id, voucher_id, account_id, debit, credit, narration)
+              VALUES
+                (${ctx.companyId}::uuid, ${vRow.id}::uuid, ${drAcc}::uuid, ${absPost}::numeric(18, 2), 0.00, 'Opening stock cutover'),
+                (${ctx.companyId}::uuid, ${vRow.id}::uuid, ${crAcc}::uuid, 0.00, ${absPost}::numeric(18, 2), 'Opening stock cutover')
+            `);
+            await tx.execute(sql`
+              UPDATE voucher SET status = 'posted', updated_at = NOW()
+              WHERE id = ${vRow.id}::uuid AND company_id = ${ctx.companyId}::uuid
+            `);
+            for (const leg of [
+              { accountId: drAcc, d: absPost, c: "0.00" },
+              { accountId: crAcc, d: "0.00", c: absPost },
+            ]) {
+              await tx.execute(sql`
+                INSERT INTO account_balance (company_id, account_id, debit_total, credit_total, net_balance, net_balance_type, updated_at)
+                VALUES (
+                  ${ctx.companyId}::uuid, ${leg.accountId}::uuid, ${leg.d}::numeric, ${leg.c}::numeric,
+                  ${absPost}::numeric, ${leg.d === absPost ? "Dr" : "Cr"}, NOW()
+                )
+                ON CONFLICT (company_id, account_id) DO UPDATE SET
+                  debit_total = account_balance.debit_total + EXCLUDED.debit_total,
+                  credit_total = account_balance.credit_total + EXCLUDED.credit_total,
+                  net_balance = ABS((account_balance.debit_total + EXCLUDED.debit_total) - (account_balance.credit_total + EXCLUDED.credit_total)),
+                  net_balance_type = CASE
+                    WHEN (account_balance.debit_total + EXCLUDED.debit_total) >= (account_balance.credit_total + EXCLUDED.credit_total) THEN 'Dr' ELSE 'Cr'
+                  END,
+                  updated_at = NOW()
+              `);
+            }
+          }
+          if (!glOpening.isZero()) {
+            await tx.execute(sql`
+              INSERT INTO import_reconciliation
+                (job_id, company_id, name, kind, source_value, imported_value, difference, status, detail)
+              VALUES (
+                ${ctx.jobId}, ${ctx.companyId}::uuid, 'Opening Stock Revaluation Difference', 'stock_opening_gl',
+                ${glOpening.toFixed(2)}, ${subledgerOpening.toFixed(2)}, ${postAmount.toFixed(2)}, 'reconciled',
+                ${JSON.stringify({ cutoverDate, counterLedger: "Opening Stock Revaluation Difference" })}::jsonb
+              )
+              ON CONFLICT (job_id, name) DO UPDATE SET
+                source_value = EXCLUDED.source_value,
+                imported_value = EXCLUDED.imported_value,
+                difference = EXCLUDED.difference,
+                status = EXCLUDED.status,
+                detail = EXCLUDED.detail
+            `);
+          }
+        }
+      }
+    }
+  }
   return committed;
 }
 

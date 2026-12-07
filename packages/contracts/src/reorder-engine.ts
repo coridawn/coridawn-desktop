@@ -116,7 +116,9 @@ export function computeReorderSuggestion(
 ): ReorderSuggestionResult {
   const available =
     parseNonNegativeDecimal(input.currentAvailableStock) ?? new Decimal(0);
-  const reorder = parseNonNegativeDecimal(input.reorderLevel);
+  const reorder = parseNonNegativeDecimal(
+    input.reorderLevel == null ? null : String(input.reorderLevel),
+  );
   const minOrder = parseNonNegativeDecimal(input.minOrderQty);
   const maxOrder = parseNonNegativeDecimal(input.maxOrderQty);
 
@@ -207,5 +209,192 @@ export function computeReorderSuggestion(
     altUnitQty,
     altUnitLabel,
     altUnitHint,
+  };
+}
+
+export type StockAvailabilityStatus =
+  | "out_of_stock"
+  | "low_stock"
+  | "healthy"
+  | "unconfigured";
+
+export interface StockStatusClassification {
+  status: StockAvailabilityStatus;
+  /** True iff not a service, reorderLevel > 0, and 0 < qty <= reorderLevel. */
+  isLowStock: boolean;
+  /** True iff not a service and qty <= 0. */
+  isOutOfStock: boolean;
+  /** True iff not a service, reorderLevel > 0, and qty <= reorderLevel (includes out_of_stock). */
+  needsReorder: boolean;
+}
+
+/**
+ * Single authoritative low-stock and out-of-stock classifier shared across
+ * Items page, Stock page, valuation, and reorder APIs:
+ *   low = 0 < qty <= reorder_level
+ *   out = qty <= 0
+ */
+export function classifyStockStatus(input: {
+  quantity: string | number | null | undefined;
+  reorderLevel: string | number | null | undefined;
+  isService?: boolean;
+}): StockStatusClassification {
+  if (input.isService) {
+    return {
+      status: "unconfigured",
+      isLowStock: false,
+      isOutOfStock: false,
+      needsReorder: false,
+    };
+  }
+  let qty = new Decimal(0);
+  try {
+    const rawQty = String(input.quantity ?? "0").trim();
+    if (rawQty) qty = new Decimal(rawQty);
+  } catch {
+    qty = new Decimal(0);
+  }
+  if (!qty.isFinite()) qty = new Decimal(0);
+
+  const reorder = parseNonNegativeDecimal(
+    input.reorderLevel == null ? null : String(input.reorderLevel),
+  );
+  const hasReorder = Boolean(reorder && reorder.gt(0));
+  const out = qty.lte(0);
+  const low = Boolean(hasReorder && !out && qty.lte(reorder!));
+  const needsReorder = Boolean(hasReorder && qty.lte(reorder!));
+  const status: StockAvailabilityStatus = out
+    ? "out_of_stock"
+    : low
+      ? "low_stock"
+      : hasReorder
+        ? "healthy"
+        : "unconfigured";
+
+  return {
+    status,
+    isLowStock: low,
+    isOutOfStock: out,
+    needsReorder,
+  };
+}
+
+export function isLowStockStatus(input: {
+  quantity: string | number | null | undefined;
+  reorderLevel: string | number | null | undefined;
+  isService?: boolean;
+}): boolean {
+  return classifyStockStatus(input).isLowStock;
+}
+
+export function isOutOfStockStatus(input: {
+  quantity: string | number | null | undefined;
+  reorderLevel: string | number | null | undefined;
+  isService?: boolean;
+}): boolean {
+  return classifyStockStatus(input).isOutOfStock;
+}
+
+export interface ImportedReorderValidationResult {
+  valid: boolean;
+  normalizedValue: string | null;
+  needsReview: boolean;
+  error: string | null;
+  warning: string | null;
+}
+
+/**
+ * Validates that an imported reorder level is expressed in the item's base unit
+ * and flags implausible values (> 100x trailing 12-month monthly usage) for review.
+ */
+export function validateImportedReorderLevel(input: {
+  reorderLevel: string | number | null | undefined;
+  baseUnitSymbol?: string | null;
+  altUnitSymbols?: ReadonlyArray<string | null | undefined>;
+  trailing12MonthMonthlyUsage?: string | number | null | undefined;
+}): ImportedReorderValidationResult {
+  const raw = String(input.reorderLevel ?? "").trim();
+  if (!raw) {
+    return {
+      valid: true,
+      normalizedValue: null,
+      needsReview: false,
+      error: null,
+      warning: null,
+    };
+  }
+
+  // Extract optional unit suffix if user pasted "50 BOX" instead of bare base-unit number
+  const match = raw.match(
+    /^([+-]?(?:\d+\.?\d*|\.\d+))\s*([A-Za-z][A-Za-z0-9._/-]*)?$/,
+  );
+  if (!match) {
+    return {
+      valid: false,
+      normalizedValue: null,
+      needsReview: true,
+      error: `Reorder level "${raw}" must be a non-negative number in the base unit${input.baseUnitSymbol ? ` (${input.baseUnitSymbol})` : ""}.`,
+      warning: null,
+    };
+  }
+
+  let qtyDec: Decimal;
+  try {
+    qtyDec = new Decimal(match[1]!);
+  } catch {
+    return {
+      valid: false,
+      normalizedValue: null,
+      needsReview: true,
+      error: `Invalid reorder level "${raw}".`,
+      warning: null,
+    };
+  }
+  if (!qtyDec.isFinite() || qtyDec.isNegative()) {
+    return {
+      valid: false,
+      normalizedValue: null,
+      needsReview: true,
+      error: `Reorder level "${raw}" cannot be negative.`,
+      warning: null,
+    };
+  }
+
+  const suffixUnit = match[2]?.trim().toLowerCase() ?? "";
+  const baseNorm = input.baseUnitSymbol?.trim().toLowerCase() ?? "";
+  if (suffixUnit && baseNorm && suffixUnit !== baseNorm) {
+    const altMatch = (input.altUnitSymbols ?? []).some(
+      (u) => u && u.trim().toLowerCase() === suffixUnit,
+    );
+    return {
+      valid: false,
+      normalizedValue: null,
+      needsReview: true,
+      error: altMatch
+        ? `Reorder level unit "${match[2]}" is an alternate unit; enter reorder level in base unit "${input.baseUnitSymbol}".`
+        : `Reorder level unit "${match[2]}" does not match base unit "${input.baseUnitSymbol}".`,
+      warning: null,
+    };
+  }
+
+  const normalizedValue = qtyDec.toFixed(4);
+  let warning: string | null = null;
+  let needsReview = false;
+  const usageDec = parseNonNegativeDecimal(
+    input.trailing12MonthMonthlyUsage == null
+      ? null
+      : String(input.trailing12MonthMonthlyUsage),
+  );
+  if (usageDec && usageDec.gt(0) && qtyDec.gt(usageDec.times(100))) {
+    needsReview = true;
+    warning = `Reorder level (${qtyDec.toString()} ${input.baseUnitSymbol ?? "units"}) exceeds 100x trailing 12-month monthly usage (${usageDec.toString()}); flagged for review.`;
+  }
+
+  return {
+    valid: true,
+    normalizedValue,
+    needsReview,
+    error: null,
+    warning,
   };
 }

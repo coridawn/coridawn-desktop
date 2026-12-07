@@ -7,6 +7,7 @@ import {
   formatMoney,
   formatQty,
   formatRate,
+  formatRate6,
   largestRemainderAllocate,
   roundTo,
 } from "@coridawn/contracts/money";
@@ -2140,20 +2141,103 @@ export function createTransactionService(deps?: {
 
       let movementRate = source.rate;
       let movementAmount = effectiveAmount;
+      let purchaseReturnOrigRate: string | null = null;
       if (
         submission.flow.id === "sale-return" &&
         source.direction === "in"
       ) {
-        const costInfo = await issueRate(
-          tx,
-          scope.companyId,
-          row.stock_item_id,
-          source.godownId,
-          submission.date,
-        );
-        if (costInfo.rate.gt(0)) {
-          movementRate = formatRate(costInfo.rate);
-          movementAmount = formatMoney(effectiveQty.times(costInfo.rate));
+        let linkedLayerRate: Decimal | null = null;
+        const linkedOrigId =
+          submission.originalVoucherId ??
+          (await (async () => {
+            const refBill = submission.allocations.find(
+              (a) => a.billType === "against_ref" && a.billName,
+            );
+            if (!refBill) return null;
+            const mv = await tx.execute<{ id: string }>(sql`
+              SELECT v.id::text FROM voucher v
+              JOIN bill_allocation ba ON ba.voucher_id = v.id AND ba.company_id = v.company_id
+              WHERE v.company_id = ${scope.companyId}::uuid
+                AND v.status = 'posted'
+                AND v.is_cancelled = false
+                AND ba.bill_name = ${refBill.billName}
+              ORDER BY v.date DESC
+              LIMIT 1
+            `);
+            return mv[0]?.id ?? null;
+          })());
+
+        if (linkedOrigId) {
+          const origLayerRows = await tx.execute<{
+            qty: string;
+            val: string;
+            rate: string;
+          }>(sql`
+            SELECT quantity::text AS qty, value::text AS val, rate::text AS rate
+            FROM stock_movement
+            WHERE company_id = ${scope.companyId}::uuid
+              AND voucher_id = ${linkedOrigId}::uuid
+              AND stock_item_id = ${row.stock_item_id}::uuid
+              AND direction = 'out'
+              AND quantity > 0
+            ORDER BY created_at ASC
+            LIMIT 1
+          `);
+          const lr = origLayerRows[0];
+          if (lr && D(lr.qty || "0").gt(0)) {
+            linkedLayerRate = D(lr.val || "0").div(D(lr.qty));
+          } else if (lr && D(lr.rate || "0").gt(0)) {
+            linkedLayerRate = D(lr.rate);
+          }
+        }
+
+        if (linkedLayerRate && linkedLayerRate.gt(0)) {
+          movementRate = formatRate6(linkedLayerRate);
+          movementAmount = formatMoney(effectiveQty.times(linkedLayerRate));
+        } else {
+          const costInfo = await issueRate(
+            tx,
+            scope.companyId,
+            row.stock_item_id,
+            source.godownId,
+            submission.date,
+          );
+          if (costInfo.rate.gt(0)) {
+            movementRate = formatRate6(costInfo.rate);
+            movementAmount = formatMoney(effectiveQty.times(costInfo.rate));
+          }
+        }
+      } else if (
+        submission.flow.id === "purchase-return" &&
+        source.direction === "out"
+      ) {
+        const linkedOrigId = submission.originalVoucherId ?? null;
+        if (linkedOrigId) {
+          const origInRows = await tx.execute<{
+            qty: string;
+            val: string;
+            rate: string;
+          }>(sql`
+            SELECT quantity::text AS qty, value::text AS val, rate::text AS rate
+            FROM stock_movement
+            WHERE company_id = ${scope.companyId}::uuid
+              AND voucher_id = ${linkedOrigId}::uuid
+              AND stock_item_id = ${row.stock_item_id}::uuid
+              AND direction = 'in'
+              AND quantity > 0
+            ORDER BY created_at ASC
+            LIMIT 1
+          `);
+          const lr = origInRows[0];
+          if (lr && D(lr.qty || "0").gt(0)) {
+            const rRate = D(lr.val || "0").div(D(lr.qty));
+            purchaseReturnOrigRate = formatRate6(rRate);
+            movementRate = purchaseReturnOrigRate;
+            movementAmount = formatMoney(effectiveQty.times(rRate));
+          } else if (lr && D(lr.rate || "0").gt(0)) {
+            purchaseReturnOrigRate = formatRate6(D(lr.rate));
+            movementRate = purchaseReturnOrigRate;
+          }
         }
       }
 
@@ -2193,6 +2277,7 @@ export function createTransactionService(deps?: {
           : undefined,
         itemLabel: source.stockItemName,
         confirmNegativeStock: submission.confirmNegativeStock,
+        overrideCostRate: purchaseReturnOrigRate,
         cogsAnalysis:
           movement.direction === "out" && cogsProfitCentreId
             ? {

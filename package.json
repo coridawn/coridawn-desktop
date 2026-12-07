@@ -28,6 +28,7 @@
     "db:migrate:prod": "node scripts/db-migrate-prod.mjs",
     "db:seed:reference": "pnpm exec tsx scripts/db-seed-reference.ts",
     "db:check": "pnpm exec tsx scripts/db-check.ts",
+    "backfill:stock-gl": "pnpm exec tsx scripts/backfill-stock-gl.ts",
     "duplicates:report": "tsx scripts/duplicates-report.ts",
     "prod:readiness": "pnpm exec tsx scripts/prod-readiness.ts",
     "qa:up": "node scripts/qa.mjs up",
