@@ -271,10 +271,28 @@ export const createVoucherSchema = z.object({
   serviceMilestoneLabel: z.string().max(120).optional().nullable(),
   defaultCostCentreId: z.string().uuid().optional().nullable(),
   defaultProfitCentreId: z.string().uuid().optional().nullable(),
-  lines: z
-    .array(voucherLineSchema)
-    .min(1, { message: "Voucher must have at least 1 line" }),
+  lines: z.array(voucherLineSchema).default([]),
   stockLines: z.array(voucherStockLineSchema).optional().default([]),
+}).superRefine((data, ctx) => {
+  if (data.voucherType !== "stock_journal" && data.lines.length < 1) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["lines"],
+      message: "Voucher must have at least 1 line",
+    });
+  }
+  if (
+    data.voucherType === "stock_journal" &&
+    data.lines.length === 0 &&
+    data.stockLines.length === 0
+  ) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["stockLines"],
+      message:
+        "Stock journal must have at least 1 stock line or balanced GL lines",
+    });
+  }
 });
 
 export type CreateVoucherInput = z.input<typeof createVoucherSchema>;
@@ -304,9 +322,19 @@ export interface VoucherPreviewResult {
 function voucherDocumentTotal(
   lines: Array<{ debit: string; credit: string; isParty?: boolean | null }>,
   fallbackTotal: string,
+  stockLines?: Array<{ amount: string }>,
 ): string {
   const partyLines = lines.filter((l) => l.isParty === true);
-  if (partyLines.length === 0) return fallbackTotal;
+  if (partyLines.length === 0) {
+    if (lines.length === 0 && stockLines && stockLines.length > 0) {
+      let stockTotal = new Decimal(0);
+      for (const s of stockLines) {
+        stockTotal = stockTotal.plus(new Decimal(s.amount || "0"));
+      }
+      if (stockTotal.gt(0)) return stockTotal.toFixed(2);
+    }
+    return fallbackTotal;
+  }
   let dr = new Decimal(0);
   let cr = new Decimal(0);
   for (const l of partyLines) {
@@ -335,10 +363,11 @@ export function previewVoucher(
 
   const difference = totalDebit.minus(totalCredit).abs();
   const isBalanced =
-    parsed.voucherType === "memorandum" ||
-    parsed.voucherType === "stock_journal"
+    parsed.voucherType === "memorandum"
       ? true
-      : totalDebit.equals(totalCredit);
+      : parsed.voucherType === "stock_journal"
+        ? parsed.lines.length === 0 || totalDebit.equals(totalCredit)
+        : totalDebit.equals(totalCredit);
 
   return {
     isBalanced,
@@ -977,7 +1006,11 @@ export async function createDraftVoucher(tx: any, input: CreateVoucherInput) {
       serviceMilestoneLabel: parsed.serviceMilestoneLabel ?? null,
       defaultCostCentreId: parsed.defaultCostCentreId ?? null,
       defaultProfitCentreId: parsed.defaultProfitCentreId ?? null,
-      totalAmount: voucherDocumentTotal(parsed.lines, preview.totalDebit),
+      totalAmount: voucherDocumentTotal(
+        parsed.lines,
+        preview.totalDebit,
+        parsed.stockLines,
+      ),
       status: "draft",
       createdBy: parsed.userId,
       createdAt: now,
@@ -1162,7 +1195,11 @@ export async function updateDraftVoucher(
       serviceMilestoneLabel: parsed.serviceMilestoneLabel ?? null,
       defaultCostCentreId: parsed.defaultCostCentreId ?? null,
       defaultProfitCentreId: parsed.defaultProfitCentreId ?? null,
-      totalAmount: voucherDocumentTotal(parsed.lines, preview.totalDebit),
+      totalAmount: voucherDocumentTotal(
+        parsed.lines,
+        preview.totalDebit,
+        parsed.stockLines,
+      ),
       updatedAt: getActiveClockNow(),
     })
     .where(eq(schema.voucher.id, voucherId))
@@ -1358,14 +1395,22 @@ export async function postVoucher(
     totalCredit = totalCredit.plus(new Decimal(line.credit));
   }
 
-  if (
-    v.voucherType !== "memorandum" &&
-    v.voucherType !== "stock_journal" &&
-    !totalDebit.equals(totalCredit)
-  ) {
-    throw new Error(
-      `Voucher lines are unbalanced at post time: Dr ${formatMoney(totalDebit)} != Cr ${formatMoney(totalCredit)}`,
-    );
+  if (v.voucherType === "stock_journal") {
+    if (lines.length > 0 && !totalDebit.equals(totalCredit)) {
+      throw new Error(
+        `Stock journal GL lines are unbalanced at post time: Dr ${formatMoney(totalDebit)} != Cr ${formatMoney(totalCredit)}`,
+      );
+    }
+  } else if (v.voucherType !== "memorandum") {
+    if (
+      lines.length === 0 ||
+      totalDebit.lte(0) ||
+      !totalDebit.equals(totalCredit)
+    ) {
+      throw new Error(
+        `Voucher lines are unbalanced at post time: Dr ${formatMoney(totalDebit)} != Cr ${formatMoney(totalCredit)}`,
+      );
+    }
   }
 
   // Allocate gapless voucher number at POST or honor explicit non-colliding custom series number
@@ -1410,7 +1455,10 @@ export async function postVoucher(
   }
 
   // Update voucher status to posted
-  const postedTotal = voucherDocumentTotal(lines, formatMoney(totalDebit));
+  const postedTotal =
+    lines.length === 0
+      ? v.totalAmount
+      : voucherDocumentTotal(lines, formatMoney(totalDebit));
   const [updatedVoucher] = await tx
     .update(schema.voucher)
     .set({
@@ -1425,8 +1473,14 @@ export async function postVoucher(
     .where(eq(schema.voucher.id, voucherId))
     .returning();
 
-  // If not optional and not post-dated, update account balance projections
-  if (!v.isOptional && !v.isPostDated && v.voucherType !== "memorandum") {
+  // If not optional and not post-dated, update account balance projections.
+  // memorandum and stock_journal never touch GL account_balance.
+  if (
+    !v.isOptional &&
+    !v.isPostDated &&
+    v.voucherType !== "memorandum" &&
+    v.voucherType !== "stock_journal"
+  ) {
     // Aggregate delta per account to handle compound entries cleanly
     const accountDeltas = new Map<
       string,
@@ -1492,24 +1546,117 @@ export async function postVoucher(
 }
 
 /**
+ * Table-backed atomic idempotency inside an existing tenant transaction.
+ * Executes INSERT ... ON CONFLICT (company_id, operation, idempotency_key) DO NOTHING
+ * FIRST inside the posting tx so concurrent callers serialize cleanly:
+ * returns stored response if already completed and unexpired; otherwise executes `fn()`
+ * and records the serialized result before commit.
+ */
+export async function withAtomicIdempotencyInTx<T>(
+  tx: any,
+  params: {
+    companyId: string;
+    operation: string;
+    idempotencyKey?: string | null;
+    ttlHours?: number;
+  },
+  fn: () => Promise<T>,
+): Promise<T> {
+  const rawKey = params.idempotencyKey?.trim();
+  if (!rawKey) return fn();
+
+  const ttlHours = params.ttlHours ?? 24;
+  const legacyKey = `${params.companyId}:${params.operation}:${rawKey}`;
+
+  const claimed = (await tx.execute(sql`
+    INSERT INTO idempotency_key (
+      company_id, operation, idempotency_key, key, status, response, expires_at
+    )
+    VALUES (
+      ${params.companyId}::uuid,
+      ${params.operation},
+      ${rawKey},
+      ${legacyKey},
+      'pending',
+      '{}',
+      NOW() + (${String(ttlHours)} || ' hours')::interval
+    )
+    ON CONFLICT (company_id, operation, idempotency_key) DO NOTHING
+    RETURNING id::text AS id
+  `)) as Array<{ id: string }>;
+
+  if (claimed.length === 0) {
+    const existing = (await tx.execute(sql`
+      SELECT
+        id::text AS id,
+        status,
+        response,
+        (expires_at <= NOW()) AS expired
+      FROM idempotency_key
+      WHERE company_id = ${params.companyId}::uuid
+        AND operation = ${params.operation}
+        AND idempotency_key = ${rawKey}
+      FOR UPDATE
+      LIMIT 1
+    `)) as Array<{
+      id: string;
+      status: string;
+      response: string;
+      expired: boolean;
+    }>;
+    const row = existing[0];
+    if (row && row.status === "completed" && !row.expired && row.response) {
+      return JSON.parse(row.response) as T;
+    }
+  }
+
+  const result = await fn();
+  await tx.execute(sql`
+    UPDATE idempotency_key
+    SET status = 'completed',
+        response = ${JSON.stringify(result)},
+        expires_at = NOW() + (${String(ttlHours)} || ' hours')::interval
+    WHERE company_id = ${params.companyId}::uuid
+      AND operation = ${params.operation}
+      AND idempotency_key = ${rawKey}
+  `);
+  return result;
+}
+
+/**
  * Direct post helper: creates and posts a voucher atomically in one call.
  */
 export async function createAndPostVoucher(
   tx: any,
   input: CreateVoucherInput,
-  options?: Pick<PostVoucherOptions, "requireSupplierInvoiceNo">,
+  options?: Pick<PostVoucherOptions, "requireSupplierInvoiceNo"> & {
+    idempotencyKey?: string | null;
+    operation?: string;
+  },
 ) {
-  const { voucher } = await createDraftVoucher(tx, input);
-  const customNum =
-    input.customVoucherNumber &&
-    input.voucherNumber &&
-    input.voucherNumber.trim().toUpperCase() !== "DRAFT"
-      ? input.voucherNumber.trim()
-      : undefined;
-  return postVoucher(tx, input.companyId, input.userId, voucher.id, {
-    ...(customNum ? { customVoucherNumber: customNum } : {}),
-    ...(options?.requireSupplierInvoiceNo ? { requireSupplierInvoiceNo: true } : {}),
-  });
+  return withAtomicIdempotencyInTx(
+    tx,
+    {
+      companyId: input.companyId,
+      operation: options?.operation ?? `kernel:createAndPost:${input.voucherType}`,
+      idempotencyKey: options?.idempotencyKey,
+    },
+    async () => {
+      const { voucher } = await createDraftVoucher(tx, input);
+      const customNum =
+        input.customVoucherNumber &&
+        input.voucherNumber &&
+        input.voucherNumber.trim().toUpperCase() !== "DRAFT"
+          ? input.voucherNumber.trim()
+          : undefined;
+      return postVoucher(tx, input.companyId, input.userId, voucher.id, {
+        ...(customNum ? { customVoucherNumber: customNum } : {}),
+        ...(options?.requireSupplierInvoiceNo
+          ? { requireSupplierInvoiceNo: true }
+          : {}),
+      });
+    },
+  );
 }
 
 /**
@@ -1548,11 +1695,13 @@ export async function reverseVoucher(
 
   const lines = await lockVoucherAccounts(tx, companyId, voucherId);
 
-  // Create reversal voucher with gapless journal sequence
+  // Create reversal voucher (stock_journal preserves its own type so 0-GL reversals satisfy DB triggers)
+  const revVoucherType =
+    v.voucherType === "stock_journal" ? "stock_journal" : "journal";
   const voucherNumber = await getNextVoucherNumber(
     tx,
     companyId,
-    "journal",
+    revVoucherType,
     revDate,
   );
 
@@ -1561,7 +1710,7 @@ export async function reverseVoucher(
     .insert(schema.voucher)
     .values({
       companyId,
-      voucherType: "journal",
+      voucherType: revVoucherType,
       voucherNumber,
       date: revDate,
       narration: narration || `Reversal of voucher ${v.voucherNumber}`,
@@ -1590,10 +1739,10 @@ export async function reverseVoucher(
     profitCentreSource: line.profitCentreSource ?? null,
   }));
 
-  const revLines = await tx
-    .insert(schema.voucherLine)
-    .values(revLinesData)
-    .returning();
+  const revLines =
+    revLinesData.length > 0
+      ? await tx.insert(schema.voucherLine).values(revLinesData).returning()
+      : [];
 
   // Carry cost centre allocations onto reversal lines so centre totals stay balanced
   const origAllocs = await tx
@@ -1655,7 +1804,12 @@ export async function reverseVoucher(
     .where(eq(schema.voucher.id, voucherId));
 
   // Update account balance projections for reversal if original affected balances
-  if (!v.isOptional && !v.isPostDated && v.voucherType !== "memorandum") {
+  if (
+    !v.isOptional &&
+    !v.isPostDated &&
+    v.voucherType !== "memorandum" &&
+    v.voucherType !== "stock_journal"
+  ) {
     // Aggregate delta per account to handle compound entries cleanly
     const accountDeltas = new Map<
       string,
@@ -1703,6 +1857,15 @@ export async function reverseVoucher(
     }
   }
 
+  // S0-05 / I10: Neutralize all sub-ledgers & statutory documents inside the SAME transaction
+  await neutralizeVoucherDimensionsInTx(tx, {
+    companyId,
+    userId,
+    originalVoucher: v,
+    reversalVoucher: revVoucher,
+    reversalDate: revDate,
+  });
+
   // Audit log
   await recordAuditLogInTx(tx, {
     companyId,
@@ -1722,7 +1885,7 @@ export async function reverseVoucher(
 
 /**
  * Cancels a draft or posted voucher while preserving its allocated number permanently.
- * Draft cancellations move status `draft -> cancelled`. Posted cancellations reverse GL impact and mark `cancelled`.
+ * Draft cancellations move status `draft -> cancelled`. Posted cancellations reverse GL & sub-ledger impact and mark `cancelled`.
  */
 export async function cancelVoucher(
   tx: any,
@@ -1785,7 +1948,7 @@ export async function cancelVoucher(
     };
   }
 
-  // Posted -> Cancelled: retain allocated voucherNumber permanently & reverse GL impact
+  // Posted -> Cancelled: retain allocated voucherNumber permanently & reverse GL + sub-ledger impact
   const revDate = options?.date ?? v.date;
   await assertNotPeriodLocked(tx, companyId, v.date);
   if (revDate !== v.date) {
@@ -1851,7 +2014,12 @@ export async function cancelVoucher(
     .where(eq(schema.voucher.id, voucherId))
     .returning();
 
-  if (!v.isOptional && !v.isPostDated && v.voucherType !== "memorandum") {
+  if (
+    !v.isOptional &&
+    !v.isPostDated &&
+    v.voucherType !== "memorandum" &&
+    v.voucherType !== "stock_journal"
+  ) {
     const accountDeltas = new Map<
       string,
       { debit: Decimal; credit: Decimal }
@@ -1867,8 +2035,8 @@ export async function cancelVoucher(
     }
     for (const accId of Array.from(accountDeltas.keys()).sort()) {
       const deltas = accountDeltas.get(accId)!;
-      const dStr = deltas.debit.toFixed(2);
-      const cStr = deltas.credit.toFixed(2);
+      const dStr = formatMoney(deltas.debit);
+      const cStr = formatMoney(deltas.credit);
       await tx.execute(sql`
         INSERT INTO account_balance (
           company_id, account_id, debit_total, credit_total, net_balance, net_balance_type, updated_at
@@ -1893,6 +2061,14 @@ export async function cancelVoucher(
     }
   }
 
+  await neutralizeVoucherDimensionsInTx(tx, {
+    companyId,
+    userId,
+    originalVoucher: v,
+    reversalVoucher: counterVoucher,
+    reversalDate: revDate,
+  });
+
   await recordAuditLogInTx(tx, {
     companyId,
     userId,
@@ -1911,6 +2087,282 @@ export async function cancelVoucher(
     cancelledVoucher,
     counterVoucher,
   };
+}
+
+/**
+ * Neutralizes every non-GL dimension owned by a reversed or amended voucher in one tx:
+ * linked perpetual/procurement stock journals, stock_movement counter-movements,
+ * bill_references/bill_allocation, purchase_bill_match, bank_match, and soft-cancels
+ * gst_document (never DELETE per DEC-05).
+ */
+async function neutralizeVoucherDimensionsInTx(
+  tx: any,
+  params: {
+    companyId: string;
+    userId: string;
+    originalVoucher: any;
+    reversalVoucher: any;
+    reversalDate: string;
+  },
+): Promise<void> {
+  const { companyId, userId, originalVoucher, reversalVoucher, reversalDate } =
+    params;
+  const voucherId = String(originalVoucher.id);
+
+  // 1. Reverse any linked perpetual stock or procurement clearing journals posted for this voucher
+  const linkedJournals = (await tx.execute(sql`
+    SELECT j.id::text AS id, j.voucher_number
+    FROM voucher j
+    WHERE j.company_id = ${companyId}::uuid
+      AND j.id <> ${voucherId}::uuid
+      AND j.reference_id = ${voucherId}::uuid
+      AND j.voucher_type = 'journal'
+      AND j.voucher_subtype IN ('stock_perpetual_journal', 'procurement_stock_journal')
+      AND j.status = 'posted'
+      AND NOT EXISTS (
+        SELECT 1 FROM voucher r
+        WHERE r.company_id = j.company_id
+          AND r.reference_id = j.id
+          AND r.status = 'posted'
+      )
+    ORDER BY j.created_at ASC
+  `)) as Array<{ id: string; voucher_number: string }>;
+
+  for (const j of linkedJournals) {
+    await reverseVoucher(
+      tx,
+      companyId,
+      userId,
+      j.id,
+      `Reversal of linked journal ${j.voucher_number} for ${originalVoucher.voucherNumber}`,
+      { date: reversalDate },
+    );
+  }
+
+  // 2. Stock movements: insert counter-movements dated reversalDate using original layer rate & value
+  await tx.execute(sql`
+    INSERT INTO stock_movement (
+      company_id, stock_item_id, godown_id, direction, kind,
+      quantity, rate, value, occurred_on, voucher_id,
+      delivery_note_id, batch_name, serial_number, manufacturing_date, expiry_date,
+      purchase_order_id, grn_id, reference_note, idempotency_key
+    )
+    SELECT
+      m.company_id,
+      m.stock_item_id,
+      m.godown_id,
+      CASE WHEN m.direction = 'in' THEN 'out' ELSE 'in' END,
+      m.kind,
+      m.quantity,
+      m.rate,
+      m.value,
+      ${reversalDate}::date,
+      ${reversalVoucher.id}::uuid,
+      m.delivery_note_id,
+      m.batch_name,
+      m.serial_number,
+      m.manufacturing_date,
+      m.expiry_date,
+      m.purchase_order_id,
+      m.grn_id,
+      ${`Reversal of ${originalVoucher.voucherNumber}`},
+      'rev:' || m.id::text
+    FROM stock_movement m
+    WHERE m.company_id = ${companyId}::uuid
+      AND m.voucher_id = ${voucherId}::uuid
+      AND NOT EXISTS (
+        SELECT 1 FROM stock_movement ex
+        WHERE ex.company_id = m.company_id
+          AND (
+            ex.idempotency_key = 'rev:' || m.id::text
+            OR ex.idempotency_key = 'amend-rev:' || m.id::text
+          )
+      )
+    ORDER BY m.created_at ASC
+    ON CONFLICT (company_id, idempotency_key) DO NOTHING
+  `);
+
+  // 3. Bill-wise: cancel originated bill_references and recompute target open/closed bills
+  const cancelledRefs = (await tx.execute(sql`
+    UPDATE bill_references
+    SET status = 'cancelled', updated_at = NOW()
+    WHERE company_id = ${companyId}::uuid
+      AND source_voucher_id = ${voucherId}::uuid
+      AND status <> 'cancelled'
+    RETURNING id::text AS id
+  `)) as Array<{ id: string }>;
+
+  for (const cr of cancelledRefs) {
+    await tx.execute(sql`
+      INSERT INTO bill_audit_log (company_id, bill_ref_id, voucher_id, action, actor_user_id, details_json)
+      VALUES (
+        ${companyId}::uuid,
+        ${cr.id}::uuid,
+        ${voucherId}::uuid,
+        'reversed',
+        ${userId},
+        ${JSON.stringify({ reason: "Source voucher reversed" })}
+      )
+    `);
+  }
+
+  const affectedRefs = (await tx.execute(sql`
+    SELECT DISTINCT ba.bill_ref_id::text AS bill_ref_id
+    FROM bill_allocation ba
+    WHERE ba.company_id = ${companyId}::uuid
+      AND ba.voucher_id = ${voucherId}::uuid
+      AND ba.bill_type = 'against_ref'
+      AND ba.bill_ref_id IS NOT NULL
+  `)) as Array<{ bill_ref_id: string }>;
+
+  for (const row of affectedRefs) {
+    await tx.execute(sql`
+      WITH target_settled AS (
+        SELECT
+          br.id,
+          br.original_amount_paise - COALESCE(SUM(
+            CASE
+              WHEN ba.bill_type = 'against_ref'
+                AND av.status = 'posted'
+                AND NOT av.is_cancelled
+              THEN
+                CASE
+                  WHEN COALESCE(ba.side, 'Cr') = br.natural_side
+                  THEN -COALESCE(ba.amount_paise, 0)
+                  ELSE COALESCE(ba.amount_paise, 0)
+                END
+              ELSE 0
+            END
+          ), 0)::bigint AS remaining_paise
+        FROM bill_references br
+        LEFT JOIN bill_allocation ba ON ba.bill_ref_id = br.id AND ba.company_id = br.company_id
+        LEFT JOIN voucher av ON av.id = ba.voucher_id
+        WHERE br.company_id = ${companyId}::uuid
+          AND br.id = ${row.bill_ref_id}::uuid
+          AND br.status <> 'cancelled'
+        GROUP BY br.id, br.original_amount_paise, br.natural_side
+      )
+      UPDATE bill_references br
+      SET status = CASE WHEN ts.remaining_paise <= 0 THEN 'closed' ELSE 'open' END,
+          updated_at = NOW()
+      FROM target_settled ts
+      WHERE br.id = ts.id
+        AND br.status IS DISTINCT FROM CASE WHEN ts.remaining_paise <= 0 THEN 'closed' ELSE 'open' END
+    `);
+  }
+
+  // 4. Procurement 3-way match: rollback GRN & PO billed_qty and mark match reversed (never delete)
+  const reversedMatches = (await tx.execute(sql`
+    UPDATE purchase_bill_match
+    SET is_reversed = true,
+        reversed_at = COALESCE(reversed_at, NOW()),
+        reversed_by = COALESCE(reversed_by, ${userId}),
+        reversal_voucher_id = COALESCE(reversal_voucher_id, ${reversalVoucher.id}::uuid)
+    WHERE company_id = ${companyId}::uuid
+      AND purchase_voucher_id = ${voucherId}::uuid
+      AND COALESCE(is_reversed, false) = false
+    RETURNING
+      grn_id::text AS grn_id,
+      grn_line_id::text AS grn_line_id,
+      purchase_order_id::text AS purchase_order_id,
+      purchase_order_line_id::text AS purchase_order_line_id,
+      billed_qty::text AS billed_qty
+  `)) as Array<{
+    grn_id: string | null;
+    grn_line_id: string | null;
+    purchase_order_id: string | null;
+    purchase_order_line_id: string | null;
+    billed_qty: string;
+  }>;
+
+  if (reversedMatches.length > 0) {
+    const touchedGrnIds = new Set<string>();
+    const touchedPoIds = new Set<string>();
+    for (const m of reversedMatches) {
+      if (m.grn_line_id) {
+        await tx.execute(sql`
+          UPDATE grn_line
+          SET billed_qty = GREATEST(0, billed_qty - ${m.billed_qty}::numeric(18, 4))
+          WHERE company_id = ${companyId}::uuid
+            AND id = ${m.grn_line_id}::uuid
+        `);
+      }
+      if (m.grn_id) touchedGrnIds.add(m.grn_id);
+      if (m.purchase_order_line_id) {
+        await tx.execute(sql`
+          UPDATE purchase_order_line
+          SET billed_qty = GREATEST(0, billed_qty - ${m.billed_qty}::numeric(18, 4))
+          WHERE company_id = ${companyId}::uuid
+            AND id = ${m.purchase_order_line_id}::uuid
+        `);
+      }
+      if (m.purchase_order_id) touchedPoIds.add(m.purchase_order_id);
+    }
+
+    for (const grnId of touchedGrnIds) {
+      await tx.execute(sql`
+        UPDATE goods_receipt_note g
+        SET status = CASE
+              WHEN NOT EXISTS (SELECT 1 FROM grn_line gl WHERE gl.grn_id = g.id AND gl.billed_qty > 0)
+                THEN 'posted'
+              WHEN NOT EXISTS (SELECT 1 FROM grn_line gl WHERE gl.grn_id = g.id AND gl.billed_qty < gl.accepted_qty)
+                THEN 'fully_billed'
+              ELSE 'partially_billed'
+            END,
+            updated_at = NOW()
+        WHERE g.company_id = ${companyId}::uuid
+          AND g.id = ${grnId}::uuid
+          AND g.status <> 'cancelled'
+      `);
+    }
+
+    for (const poId of touchedPoIds) {
+      await tx.execute(sql`
+        UPDATE purchase_order po
+        SET status = CASE
+              WHEN NOT EXISTS (SELECT 1 FROM purchase_order_line pol WHERE pol.purchase_order_id = po.id AND pol.received_qty > 0)
+                THEN 'approved'
+              WHEN NOT EXISTS (SELECT 1 FROM purchase_order_line pol WHERE pol.purchase_order_id = po.id AND pol.received_qty < pol.ordered_qty)
+                THEN 'fully_received'
+              ELSE 'partially_received'
+            END,
+            updated_at = NOW()
+        WHERE po.company_id = ${companyId}::uuid
+          AND po.id = ${poId}::uuid
+          AND po.status NOT IN ('cancelled', 'closed')
+      `);
+    }
+  }
+
+  // 5. Bank reconciliation: release matched statement lines & mark bank_match reversed
+  await tx.execute(sql`
+    WITH released_rows AS (
+      UPDATE bank_statement_row
+      SET status = 'unmatched', voucher_id = NULL
+      WHERE company_id = ${companyId}::uuid
+        AND voucher_id = ${voucherId}::uuid
+        AND status = 'matched'
+      RETURNING id
+    )
+    UPDATE bank_match
+    SET state = 'reversed'
+    WHERE company_id = ${companyId}::uuid
+      AND (
+        (voucher_id = ${voucherId}::uuid AND state IN ('confirmed', 'suggested'))
+        OR (state = 'confirmed' AND row_id IN (SELECT id FROM released_rows))
+      )
+  `);
+
+  // 6. GST documents: non-destructive cancellation per DEC-05 (NEVER DELETE)
+  await tx.execute(sql`
+    UPDATE gst_document
+    SET status = 'cancelled',
+        cancelled_at = COALESCE(cancelled_at, NOW()),
+        cancelled_by = COALESCE(cancelled_by, ${userId})
+    WHERE company_id = ${companyId}::uuid
+      AND voucher_id = ${voucherId}::uuid
+      AND status <> 'cancelled'
+  `);
 }
 
 /**

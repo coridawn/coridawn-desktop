@@ -29,6 +29,9 @@ export type GstDocumentInput = {
   noteReasonCode?: string | null;
   originalInvoiceLinks?: readonly OriginalInvoiceLink[];
   recipientMustReverseItc?: boolean;
+  partyNameOverride?: string | null;
+  partyGstinOverride?: string | null;
+  partyStateCodeOverride?: string | null;
   items: Array<{
     key: string;
     stockItemId: string | null;
@@ -58,7 +61,15 @@ export async function recordGstDocument(
         state_code: string | null;
       }[])
     : [];
-  const party = partyRows[0] ?? null;
+  const party =
+    partyRows[0] ??
+    (input.partyNameOverride || input.partyGstinOverride || input.partyStateCodeOverride
+      ? {
+          name: input.partyNameOverride ?? "Branch Transfer",
+          gstin: input.partyGstinOverride ?? null,
+          state_code: input.partyStateCodeOverride ?? null,
+        }
+      : null);
 
   const itemIds = input.items
     .map((item) => item.stockItemId)
@@ -198,7 +209,10 @@ export async function recordGstDocument(
       blocked_itc_igst = EXCLUDED.blocked_itc_igst,
       blocked_itc_cess = EXCLUDED.blocked_itc_cess,
       grand_total = EXCLUDED.grand_total,
-      has_unverified_rates = EXCLUDED.has_unverified_rates
+      has_unverified_rates = EXCLUDED.has_unverified_rates,
+      status = 'active',
+      cancelled_at = NULL,
+      cancelled_by = NULL
     RETURNING id`)) as { id: string }[];
   const documentId = created[0]?.id;
   if (!documentId) return;

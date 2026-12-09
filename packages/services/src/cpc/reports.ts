@@ -362,7 +362,7 @@ async function loadCpcReportSnapshotInTx(
       FROM voucher_line vl
       JOIN voucher v ON v.id = vl.voucher_id AND v.company_id = vl.company_id
       WHERE vl.company_id = ${scope.companyId}::uuid
-        AND v.status = 'posted'
+        AND v.status IN ('posted', 'reversed', 'amended')
         AND v.is_cancelled = false
         AND v.date >= ${fromDate}::date
         AND v.date <= ${toDate}::date
@@ -386,7 +386,7 @@ async function loadCpcReportSnapshotInTx(
       WHERE cca.company_id = ${scope.companyId}::uuid
         AND cca.superseded_by IS NULL
         AND cca.cost_centre_id IS NOT NULL
-        AND v.status = 'posted'
+        AND v.status IN ('posted', 'reversed', 'amended')
         AND v.is_cancelled = false
         AND v.date >= ${fromDate}::date
         AND v.date <= ${toDate}::date

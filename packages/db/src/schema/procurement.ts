@@ -294,6 +294,12 @@ export const purchaseBillMatch = pgTable(
       .default("0.000000"),
     matchStatus: text("match_status").notNull().default("matched"),
     overrideReason: text("override_reason"),
+    isReversed: boolean("is_reversed").notNull().default(false),
+    reversedAt: timestamp("reversed_at", { withTimezone: true }),
+    reversedBy: text("reversed_by"),
+    reversalVoucherId: uuid("reversal_voucher_id").references(() => voucher.id, {
+      onDelete: "set null",
+    }),
     createdBy: text("created_by").notNull(),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
@@ -301,6 +307,11 @@ export const purchaseBillMatch = pgTable(
     index("purchase_bill_match_voucher_idx").on(
       t.companyId,
       t.purchaseVoucherId,
+    ),
+    index("purchase_bill_match_active_idx").on(
+      t.companyId,
+      t.purchaseVoucherId,
+      t.isReversed,
     ),
   ],
 );

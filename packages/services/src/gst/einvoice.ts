@@ -553,6 +553,7 @@ export function createEInvoiceService(
         ) ba ON true
         WHERE d.company_id = ${scope.companyId}::uuid
           AND d.voucher_id = ${voucherId}::uuid
+          AND d.status = 'active'
         LIMIT 1`)) as DocumentRow[];
       const doc = rows[0];
       if (!doc) return null;
@@ -571,7 +572,9 @@ export function createEInvoiceService(
         FROM gst_document_line
         WHERE company_id = ${scope.companyId}::uuid AND document_id = (
           SELECT id FROM gst_document
-          WHERE company_id = ${scope.companyId}::uuid AND voucher_id = ${voucherId}::uuid
+          WHERE company_id = ${scope.companyId}::uuid
+            AND voucher_id = ${voucherId}::uuid
+            AND status = 'active'
         )
         ORDER BY position`)) as Array<{
         hsn_sac: string | null;

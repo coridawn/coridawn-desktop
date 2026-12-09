@@ -658,7 +658,7 @@ export async function reconcileGstr2bJson(
           0
         )::text AS total_tax
       FROM voucher v
-      LEFT JOIN gst_document d ON d.voucher_id = v.id AND d.company_id = v.company_id
+      LEFT JOIN gst_document d ON d.voucher_id = v.id AND d.company_id = v.company_id AND d.status = 'active'
       JOIN voucher_line vl ON vl.voucher_id = v.id AND vl.company_id = v.company_id
       JOIN account a ON a.id = vl.account_id AND a.company_id = vl.company_id
       WHERE v.company_id = ${scope.companyId}::uuid
@@ -727,7 +727,7 @@ export async function reconcileGstr2bJson(
               0
             )::text AS total_tax
           FROM voucher v
-          LEFT JOIN gst_document d ON d.voucher_id = v.id AND d.company_id = v.company_id
+          LEFT JOIN gst_document d ON d.voucher_id = v.id AND d.company_id = v.company_id AND d.status = 'active'
           JOIN voucher_line vl ON vl.voucher_id = v.id AND vl.company_id = v.company_id
           JOIN account a ON a.id = vl.account_id AND a.company_id = vl.company_id
           WHERE v.company_id = ${scope.companyId}::uuid

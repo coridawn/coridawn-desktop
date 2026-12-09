@@ -18,6 +18,7 @@ import {
   withTenantTx,
 } from "@coridawn/db";
 import { createAndPostVoucher, currentIstIsoDate } from "@coridawn/kernel";
+import { recordGstDocument } from "../gst/documents";
 import type {
   IsoDate,
   Money,
@@ -464,6 +465,8 @@ export async function postStockJournal(
     date,
     narration,
     isInvoice: false,
+    referenceId: options?.referenceId ?? null,
+    voucherSubtype: options?.voucherSubtype ?? null,
     defaultProfitCentreId: options?.profitCentreId ?? null,
     lines: [
       {
@@ -1697,7 +1700,11 @@ export async function recordStockMovementInTx(
         ledgers.stockAccountId,
         value,
         outflowNarration,
-        options?.cogsAnalysis,
+        {
+          ...options?.cogsAnalysis,
+          referenceId: movement.voucherId,
+          voucherSubtype: "stock_perpetual_journal",
+        },
       );
     }
 
@@ -1779,6 +1786,10 @@ export async function recordStockMovementInTx(
       contra,
       value,
       `Stock received — ${label}`,
+      {
+        referenceId: movement.voucherId,
+        voucherSubtype: "stock_perpetual_journal",
+      },
     );
   }
 
@@ -2680,6 +2691,134 @@ export async function transferStock(
       );
     }
     const value = money(rate.times(quantity));
+    const godownRows = await tx.execute<{
+      id: string;
+      name: string;
+      branch_gstin: string | null;
+      state_code: string | null;
+    }>(sql`
+      SELECT id::text AS id, name, branch_gstin, state_code
+      FROM godown
+      WHERE company_id = ${scope.companyId}::uuid
+        AND id IN (${input.fromGodownId}::uuid, ${input.toGodownId}::uuid)
+    `);
+    const fromGodown = godownRows.find((g) => g.id === input.fromGodownId);
+    const toGodown = godownRows.find((g) => g.id === input.toGodownId);
+    const fromGstin = fromGodown?.branch_gstin?.trim().toUpperCase() || null;
+    const toGstin = toGodown?.branch_gstin?.trim().toUpperCase() || null;
+    const isCrossGstinTransfer = Boolean(
+      fromGstin && toGstin && fromGstin !== toGstin,
+    );
+
+    let transferVoucherId: string | null = null;
+    if (isCrossGstinTransfer) {
+      const [itemMeta] = await tx.execute<{
+        hsn_sac: string | null;
+        gst_rate: string | null;
+      }>(sql`
+        SELECT hsn_sac, gst_rate::text AS gst_rate
+        FROM stock_item
+        WHERE company_id = ${scope.companyId}::uuid
+          AND id = ${input.stockItemId}::uuid
+        LIMIT 1
+      `);
+      const fromState =
+        fromGodown?.state_code?.trim() || fromGstin!.slice(0, 2);
+      const toState = toGodown?.state_code?.trim() || toGstin!.slice(0, 2);
+      const isInterState = fromState !== toState;
+      const ratePct = new Decimal(itemMeta?.gst_rate ?? "0");
+      const taxableDec = new Decimal(value);
+      const igst = isInterState
+        ? money(taxableDec.times(ratePct).div(100))
+        : ("0.00" as Money);
+      const cgst = !isInterState
+        ? money(taxableDec.times(ratePct).div(200))
+        : ("0.00" as Money);
+      const sgst = !isInterState
+        ? money(taxableDec.times(ratePct).div(200))
+        : ("0.00" as Money);
+      const grandTotal = money(taxableDec.plus(igst).plus(cgst).plus(sgst));
+
+      const transferVoucher = await createAndPostVoucher(tx, {
+        companyId: scope.companyId,
+        userId: scope.userId,
+        voucherType: "stock_journal",
+        date: input.date,
+        narration:
+          input.referenceNote ??
+          `Cross-GSTIN branch stock transfer (${fromGstin} -> ${toGstin}) — ${input.itemLabel}`,
+        partyName: toGodown?.name ?? toGstin,
+        partyGstin: toGstin,
+        placeOfSupply: toState,
+        isInvoice: true,
+        lines: [],
+        stockLines: [
+          {
+            stockItemId: input.stockItemId,
+            stockItemName: input.itemLabel,
+            quantity: input.quantity,
+            rate: rate.toFixed(4),
+            amount: value,
+            hsnSac: itemMeta?.hsn_sac ?? null,
+            gstRate: itemMeta?.gst_rate ?? undefined,
+            isDeemedPositive: false,
+          },
+        ],
+      });
+      transferVoucherId = transferVoucher.id;
+
+      await recordGstDocument(tx, scope, {
+        voucherId: transferVoucher.id,
+        documentType: "sales",
+        date: input.date,
+        partyAccountId: null,
+        partyNameOverride: toGodown?.name ?? toGstin,
+        partyGstinOverride: toGstin,
+        partyStateCodeOverride: toState,
+        isTaxInclusive: false,
+        isInterState,
+        supplyType: "regular",
+        placeOfSupplyStateCode: toState,
+        isReverseCharge: false,
+        items: [
+          {
+            key: "1",
+            stockItemId: input.stockItemId,
+            quantity: input.quantity,
+            hsnSac: itemMeta?.hsn_sac ?? null,
+          },
+        ],
+        tax: {
+          lines: [
+            {
+              lineId: "1",
+              taxableValue: value,
+              cgst,
+              sgst,
+              igst,
+              cess: "0.00",
+              total: grandTotal,
+              taxRateId: null,
+              ratePercent: ratePct.toFixed(2),
+              rateVerified: itemMeta?.gst_rate != null,
+            },
+          ],
+          taxableValue: value,
+          cgst,
+          sgst,
+          igst,
+          cess: "0.00",
+          roundOff: "0.00",
+          grandTotal,
+          hasUnverifiedRates: itemMeta?.gst_rate == null,
+          unresolved: [],
+          isInterState,
+          supplyType: "regular",
+          isReverseCharge: false,
+        },
+      });
+    }
+
     const key = `transfer:${randomUUID()}`;
     const godownGstinRows = await tx.execute<{
       id: string;
@@ -3050,6 +3189,14 @@ export async function reverseVoucherStockMovementsInTx(
     LEFT JOIN stock_item i ON i.id = m.stock_item_id
     WHERE m.company_id = ${scope.companyId}::uuid
       AND m.voucher_id = ${originalVoucherId}::uuid
+      AND NOT EXISTS (
+        SELECT 1 FROM stock_movement ex
+        WHERE ex.company_id = m.company_id
+          AND (
+            ex.idempotency_key = 'rev:' || m.id::text
+            OR ex.idempotency_key = 'amend-rev:' || m.id::text
+          )
+      )
     ORDER BY m.created_at ASC
   `);
   if (existing.length === 0) return;

@@ -383,6 +383,7 @@ export async function generateGstr1PortalJson(
     JOIN voucher v ON v.id = d.voucher_id AND v.company_id = d.company_id
     JOIN gst_document_line l ON l.document_id = d.id AND l.company_id = d.company_id
     WHERE d.company_id = ${scope.companyId}::uuid
+      AND d.status = 'active'
       AND (
         d.document_type IN ('sales', 'credit_note')
         OR (
@@ -641,6 +642,7 @@ export async function generateGstr1PortalJson(
     JOIN gst_document d ON d.id = l.document_id AND d.company_id = l.company_id
     JOIN voucher v ON v.id = d.voucher_id AND v.company_id = d.company_id
     WHERE d.company_id = ${scope.companyId}::uuid
+      AND d.status = 'active'
       AND d.document_date >= ${from}::date
       AND d.document_date <= ${to}::date
       AND d.document_type = 'sales'
@@ -798,6 +800,7 @@ export async function generateGstr3bPortalJson(
     FROM gst_document d
     JOIN voucher v ON v.id = d.voucher_id AND v.company_id = d.company_id
     WHERE d.company_id = ${scope.companyId}::uuid
+      AND d.status = 'active'
       AND d.document_type IN ('sales', 'credit_note')
       AND COALESCE(d.supply_type, 'regular') IN ('export_wp', 'export_wop', 'sez_wp', 'sez_wop')
       AND d.document_date >= ${from}::date
@@ -858,6 +861,7 @@ export async function generateGstr3bPortalJson(
     FROM gst_document d
     JOIN voucher v ON v.id = d.voucher_id AND v.company_id = d.company_id
     WHERE d.company_id = ${scope.companyId}::uuid
+      AND d.status = 'active'
       AND d.document_type IN ('purchase', 'debit_note')
       AND d.document_date >= ${from}::date
       AND d.document_date <= ${to}::date
@@ -886,6 +890,7 @@ export async function generateGstr3bPortalJson(
     FROM gst_document d
     JOIN voucher v ON v.id = d.voucher_id AND v.company_id = d.company_id
     WHERE d.company_id = ${scope.companyId}::uuid
+      AND d.status = 'active'
       AND d.document_type = 'purchase'
       AND d.document_date >= ${from}::date
       AND d.document_date <= ${to}::date

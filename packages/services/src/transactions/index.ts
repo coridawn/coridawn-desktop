@@ -32,6 +32,7 @@ import {
   reverseVoucher,
   updateDraftVoucher,
   validateGstVoucherNumber,
+  withAtomicIdempotencyInTx,
   type CreateVoucherInput,
   type VoucherLineInput,
 } from "@coridawn/kernel";
@@ -393,12 +394,26 @@ export interface TransactionService {
   postFlow(
     scope: ReportScope,
     submission: FlowSubmission,
-    options?: { draftVoucherId?: string },
+    options?: {
+      draftVoucherId?: string;
+      idempotencyKey?: string;
+      afterPostInTx?: (
+        tx: ReturnType<typeof createDb>,
+        posted: PostedFlow,
+      ) => Promise<void>;
+    },
   ): Promise<PostedFlow>;
   amendFlow(
     scope: ReportScope,
     originalVoucherId: string,
     submission: FlowSubmission,
+    options?: {
+      idempotencyKey?: string;
+      afterPostInTx?: (
+        tx: ReturnType<typeof createDb>,
+        posted: PostedFlow,
+      ) => Promise<void>;
+    },
   ): Promise<PostedFlow>;
   saveFlowDraft(
     scope: ReportScope,
@@ -3383,13 +3398,34 @@ export function createTransactionService(deps?: {
         rawSubmission,
       );
       return withTenantTx(pgClient, scope.companyId, scope.userId, (tx) =>
-        executePostInTx(tx, scope, list, submission, rawSubmission, {
-          draftVoucherId: options?.draftVoucherId,
-        }),
+        withAtomicIdempotencyInTx(
+          tx,
+          {
+            companyId: scope.companyId,
+            operation: "postFlow",
+            idempotencyKey: options?.idempotencyKey,
+          },
+          async () => {
+            const posted = await executePostInTx(
+              tx,
+              scope,
+              list,
+              submission,
+              rawSubmission,
+              {
+                draftVoucherId: options?.draftVoucherId,
+              },
+            );
+            if (options?.afterPostInTx) {
+              await options.afterPostInTx(tx, posted);
+            }
+            return posted;
+          },
+        ),
       );
     },
 
-    async amendFlow(scope, originalVoucherId, rawSubmission) {
+    async amendFlow(scope, originalVoucherId, rawSubmission, options) {
       await assertCompanyWriteAllowed(scope.companyId);
       const { submission, list } = await prepareValidatedSubmission(
         scope,
@@ -3399,25 +3435,34 @@ export function createTransactionService(deps?: {
         pgClient,
         scope.companyId,
         scope.userId,
-        async (tx) => {
-          const origRows = await tx.execute<{
-            id: string;
-            status: string;
-            voucher_number: string;
-          }>(sql`
-            SELECT id::text, status, voucher_number
-            FROM voucher
-            WHERE id = ${originalVoucherId}::uuid
-              AND company_id = ${scope.companyId}::uuid
-            LIMIT 1
-          `);
-          const orig = origRows[0];
-          if (!orig) throw new Error("Voucher not found.");
-          if (orig.status !== "posted") {
-            throw new Error(
-              `Cannot amend an entry in status '${orig.status}'.`,
-            );
-          }
+        (tx) =>
+          withAtomicIdempotencyInTx(
+            tx,
+            {
+              companyId: scope.companyId,
+              operation: "amendFlow",
+              idempotencyKey: options?.idempotencyKey,
+            },
+            async () => {
+              const origRows = await tx.execute<{
+                id: string;
+                status: string;
+                voucher_number: string;
+              }>(sql`
+                SELECT id::text, status, voucher_number
+                FROM voucher
+                WHERE id = ${originalVoucherId}::uuid
+                  AND company_id = ${scope.companyId}::uuid
+                FOR UPDATE
+                LIMIT 1
+              `);
+              const orig = origRows[0];
+              if (!orig) throw new Error("Voucher not found.");
+              if (orig.status !== "posted") {
+                throw new Error(
+                  `Cannot amend an entry in status '${orig.status}'.`,
+                );
+              }
 
           const reversed = await reverseVoucher(
             tx,
@@ -3476,18 +3521,13 @@ export function createTransactionService(deps?: {
           );
 
           await tx.execute(sql`
-            DELETE FROM gst_document_line
-            WHERE company_id = ${scope.companyId}::uuid
-              AND document_id IN (
-                SELECT id FROM gst_document
-                WHERE company_id = ${scope.companyId}::uuid
-                  AND voucher_id = ${originalVoucherId}::uuid
-              )
-          `);
-          await tx.execute(sql`
-            DELETE FROM gst_document
+            UPDATE gst_document
+            SET status = 'cancelled',
+                cancelled_at = COALESCE(cancelled_at, NOW()),
+                cancelled_by = COALESCE(cancelled_by, ${scope.userId})
             WHERE company_id = ${scope.companyId}::uuid
               AND voucher_id = ${originalVoucherId}::uuid
+              AND status <> 'cancelled'
           `);
 
           const amended = await executePostInTx(
@@ -3528,8 +3568,13 @@ export function createTransactionService(deps?: {
             },
           });
 
+          if (options?.afterPostInTx) {
+            await options.afterPostInTx(tx, amended);
+          }
+
           return amended;
         },
+      ),
       );
     },
 

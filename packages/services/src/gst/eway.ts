@@ -265,6 +265,7 @@ export function createEwayService(provider: EwayProvider = mockEwayProvider) {
             ON ei.company_id = d.company_id AND ei.voucher_id = d.voucher_id
           WHERE d.company_id = ${scope.companyId}::uuid
             AND d.voucher_id = ${voucherId}::uuid
+            AND d.status = 'active'
           LIMIT 1`)) as Array<{
             document_date: string;
             grand_total: string;
