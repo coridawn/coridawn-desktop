@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
-import { createDb, createSql } from "@coridawn/db";
-import { parseAndMigratePartyAddressContact } from "@coridawn/services/parties";
+import { createDb, createSql } from "../packages/db/src/index";
+import { parseAndMigratePartyAddressContact } from "../packages/services/src/parties/index";
 
 const APPLY = process.argv.includes("--apply");
 
@@ -27,7 +27,7 @@ export async function migratePartyContactsAndAddresses(options: {
   pincodeExtracted: number;
 }> {
   const client = createSql();
-  const db = createDb(client);
+  const db = createDb();
 
   const companies = (await client`
     SELECT DISTINCT company_id::text AS company_id

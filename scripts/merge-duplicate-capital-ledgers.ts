@@ -1,6 +1,6 @@
 import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
-import { createDb, createSql } from "@coridawn/db";
+import { createDb, createSql } from "../packages/db/src/index";
 
 const APPLY = process.argv.includes("--apply");
 
@@ -37,7 +37,8 @@ export interface CapitalMergePlan {
 
 function signedDecimal(amount: string | null | undefined, type: string | null | undefined): Decimal {
   const val = new Decimal(amount ?? "0");
-  return (type ?? "credit") === "debit" ? val.neg() : val;
+  const normalized = (type ?? "credit").trim().toLowerCase();
+  return normalized === "debit" || normalized === "dr" ? val.neg() : val;
 }
 
 function fromSignedDecimal(signed: Decimal): { balance: string; balanceType: "debit" | "credit" } {
@@ -55,7 +56,7 @@ export async function planAndMergeDuplicateCapitalLedgers(options: {
   plans: CapitalMergePlan[];
 }> {
   const client = createSql();
-  const db = createDb(client);
+  const db = createDb();
 
   const companies = (await client`
     SELECT id::text AS id, legal_name, business_type
@@ -75,29 +76,17 @@ export async function planAndMergeDuplicateCapitalLedgers(options: {
       await tx.execute(
         sql`SELECT set_config('app.company_id', ${company.id}, true)`,
       );
-      const candidates = (await tx.execute<{
-        id: string;
-        name: string;
-        code: string;
-        reserved_key: string | null;
-        is_system: boolean;
-        opening_balance: string;
-        opening_balance_type: string;
-        closing_balance: string;
-        closing_balance_type: string;
-        line_count: number;
-        created_at: string;
-      }>(sql`
+      const candidates = (await tx.execute<CapitalLedgerRow>(sql`
         SELECT
           a.id::text AS id,
           a.name,
-          a.code,
-          a.reserved_key,
+          COALESCE(a.code, '') AS code,
+          ag.reserved_key AS reserved_key,
           a.is_system,
           COALESCE(a.opening_balance, 0)::text AS opening_balance,
           COALESCE(a.opening_balance_type, 'credit') AS opening_balance_type,
-          COALESCE(a.closing_balance, 0)::text AS closing_balance,
-          COALESCE(a.closing_balance_type, 'credit') AS closing_balance_type,
+          COALESCE(ab.net_balance, a.opening_balance, 0)::text AS closing_balance,
+          COALESCE(ab.net_balance_type, a.opening_balance_type, 'credit') AS closing_balance_type,
           (
             SELECT COUNT(*)::int
             FROM voucher_line vl
@@ -105,9 +94,21 @@ export async function planAndMergeDuplicateCapitalLedgers(options: {
           ) AS line_count,
           a.created_at::text AS created_at
         FROM account a
+        LEFT JOIN account_group ag
+          ON ag.id = a.account_group_id AND ag.company_id = a.company_id
+        LEFT JOIN account_balance ab
+          ON ab.account_id = a.id AND ab.company_id = a.company_id
         WHERE a.company_id = ${company.id}::uuid
+          AND COALESCE(a.is_system, false) = false
+          AND LOWER(BTRIM(a.name)) NOT IN (
+            'stock opening',
+            'drawings',
+            'opening balance equity',
+            'opening balance offset',
+            'retained earnings'
+          )
           AND (
-            a.reserved_key = 'capital_account'
+            ag.reserved_key = 'capital_account'
             OR a.code = 'OWNER_CAP'
             OR LOWER(BTRIM(a.name)) IN (
               'owner / proprietor',
@@ -117,9 +118,9 @@ export async function planAndMergeDuplicateCapitalLedgers(options: {
             )
           )
         ORDER BY
-          (CASE WHEN a.reserved_key = 'capital_account' THEN 0 ELSE 1 END),
-          line_count DESC,
           (CASE WHEN a.code = 'OWNER_CAP' THEN 0 ELSE 1 END),
+          line_count DESC,
+          (CASE WHEN ag.reserved_key = 'capital_account' THEN 0 ELSE 1 END),
           a.created_at ASC
       `)) as CapitalLedgerRow[];
 
@@ -162,13 +163,6 @@ export async function planAndMergeDuplicateCapitalLedgers(options: {
           `);
 
           await tx.execute(sql`
-            UPDATE voucher
-            SET party_account_id = ${survivor.id}::uuid
-            WHERE company_id = ${company.id}::uuid
-              AND party_account_id = ${dupId}::uuid
-          `);
-
-          await tx.execute(sql`
             DELETE FROM account_balance
             WHERE company_id = ${company.id}::uuid
               AND account_id = ${dupId}::uuid
@@ -183,15 +177,21 @@ export async function planAndMergeDuplicateCapitalLedgers(options: {
 
         await tx.execute(sql`
           UPDATE account
-          SET reserved_key = COALESCE(reserved_key, 'capital_account'),
-              code = CASE WHEN code = '' THEN 'OWNER_CAP' ELSE code END,
+          SET code = CASE WHEN COALESCE(code, '') = '' THEN 'OWNER_CAP' ELSE code END,
               opening_balance = ${nextOpening.balance}::numeric,
               opening_balance_type = ${nextOpening.balanceType},
-              closing_balance = ${nextClosing.balance}::numeric,
-              closing_balance_type = ${nextClosing.balanceType},
               updated_at = NOW()
           WHERE company_id = ${company.id}::uuid
             AND id = ${survivor.id}::uuid
+        `);
+
+        await tx.execute(sql`
+          UPDATE account_balance
+          SET net_balance = ${nextClosing.balance}::numeric,
+              net_balance_type = ${nextClosing.balanceType},
+              updated_at = NOW()
+          WHERE company_id = ${company.id}::uuid
+            AND account_id = ${survivor.id}::uuid
         `);
       }
 

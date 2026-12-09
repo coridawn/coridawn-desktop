@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { createSql } from "@coridawn/db";
+import { createSql } from "../packages/db/src/index";
 
 const ALLOWED_LIFECYCLE_REPAIRS = process.argv.includes("--apply");
 
