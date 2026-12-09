@@ -2691,32 +2691,19 @@ export async function transferStock(
       );
     }
     const value = money(rate.times(quantity));
-    const godownRows = await tx.execute<{
-      id: string;
-      name: string;
-      branch_gstin: string | null;
-      state_code: string | null;
-    }>(sql`
-      SELECT id::text AS id, name, branch_gstin, state_code
-      FROM godown
-      WHERE company_id = ${scope.companyId}::uuid
-        AND id IN (${input.fromGodownId}::uuid, ${input.toGodownId}::uuid)
-    `);
-    const fromGodown = godownRows.find((g) => g.id === input.fromGodownId);
-    const toGodown = godownRows.find((g) => g.id === input.toGodownId);
-    const fromGstin = fromGodown?.branch_gstin?.trim().toUpperCase() || null;
-    const toGstin = toGodown?.branch_gstin?.trim().toUpperCase() || null;
-    const isCrossGstinTransfer = Boolean(
-      fromGstin && toGstin && fromGstin !== toGstin,
-    );
+    const fromGodown = fromMeta;
+    const toGodown = toMeta;
+    const fromGstin = sourceGstin?.trim().toUpperCase() || null;
+    const toGstin = destGstin?.trim().toUpperCase() || null;
 
     let transferVoucherId: string | null = null;
-    if (isCrossGstinTransfer) {
+    if (crossGstinTaxable && new Decimal(value).gt(0)) {
       const [itemMeta] = await tx.execute<{
         hsn_sac: string | null;
         gst_rate: string | null;
+        taxability: string | null;
       }>(sql`
-        SELECT hsn_sac, gst_rate::text AS gst_rate
+        SELECT hsn_sac, gst_rate::text AS gst_rate, taxability
         FROM stock_item
         WHERE company_id = ${scope.companyId}::uuid
           AND id = ${input.stockItemId}::uuid
@@ -2726,16 +2713,23 @@ export async function transferStock(
         fromGodown?.state_code?.trim() || fromGstin!.slice(0, 2);
       const toState = toGodown?.state_code?.trim() || toGstin!.slice(0, 2);
       const isInterState = fromState !== toState;
-      const ratePct = new Decimal(itemMeta?.gst_rate ?? "0");
+      const ratePct =
+        itemMeta?.taxability === "exempt" || itemMeta?.taxability === "nil_rated"
+          ? new Decimal(0)
+          : new Decimal(itemMeta?.gst_rate ?? "0");
       const taxableDec = new Decimal(value);
+      const totalTax = taxableDec
+        .times(ratePct)
+        .div(100)
+        .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
       const igst = isInterState
-        ? money(taxableDec.times(ratePct).div(100))
+        ? money(totalTax)
         : ("0.00" as Money);
       const cgst = !isInterState
-        ? money(taxableDec.times(ratePct).div(200))
+        ? money(totalTax.div(2).toDecimalPlaces(2, Decimal.ROUND_HALF_UP))
         : ("0.00" as Money);
       const sgst = !isInterState
-        ? money(taxableDec.times(ratePct).div(200))
+        ? money(totalTax.minus(cgst))
         : ("0.00" as Money);
       const grandTotal = money(taxableDec.plus(igst).plus(cgst).plus(sgst));
 
@@ -2757,7 +2751,7 @@ export async function transferStock(
             stockItemId: input.stockItemId,
             stockItemName: input.itemLabel,
             quantity: input.quantity,
-            rate: rate.toFixed(4),
+            rate: formatRate6(rate),
             amount: value,
             hsnSac: itemMeta?.hsn_sac ?? null,
             gstRate: itemMeta?.gst_rate ?? undefined,
@@ -2799,7 +2793,7 @@ export async function transferStock(
               cess: "0.00",
               total: grandTotal,
               taxRateId: null,
-              ratePercent: ratePct.toFixed(2),
+              ratePercent: formatMoney(ratePct),
               rateVerified: itemMeta?.gst_rate != null,
             },
           ],
@@ -2820,162 +2814,6 @@ export async function transferStock(
     }
 
     const key = `transfer:${randomUUID()}`;
-    const godownGstinRows = await tx.execute<{
-      id: string;
-      name: string;
-      branch_gstin: string | null;
-      state_code: string | null;
-    }>(sql`
-      SELECT id::text AS id, name, branch_gstin, state_code
-      FROM godown
-      WHERE company_id = ${scope.companyId}::uuid
-        AND id IN (${input.fromGodownId}::uuid, ${input.toGodownId}::uuid)
-    `);
-    const fromGodownMeta = godownGstinRows.find(
-      (g) => g.id === input.fromGodownId,
-    );
-    const toGodownMeta = godownGstinRows.find((g) => g.id === input.toGodownId);
-    const fromGstin = fromGodownMeta?.branch_gstin?.trim().toUpperCase() || null;
-    const toGstin = toGodownMeta?.branch_gstin?.trim().toUpperCase() || null;
-    const isCrossGstin = Boolean(fromGstin && toGstin && fromGstin !== toGstin);
-
-    let transferVoucherId: string | null = null;
-    if (isCrossGstin && new Decimal(value).gt(0)) {
-      const [itemTaxMeta] = await tx.execute<{
-        gst_rate: string | null;
-        hsn_sac: string | null;
-        taxability: string | null;
-      }>(sql`
-        SELECT gst_rate::text AS gst_rate, hsn_sac, taxability
-        FROM stock_item
-        WHERE company_id = ${scope.companyId}::uuid
-          AND id = ${input.stockItemId}::uuid
-        LIMIT 1
-      `);
-      const gstRate =
-        itemTaxMeta?.taxability === "exempt" || itemTaxMeta?.taxability === "nil_rated"
-          ? new Decimal(0)
-          : new Decimal(itemTaxMeta?.gst_rate ?? "0");
-      const fromState =
-        fromGodownMeta?.state_code || fromGstin!.slice(0, 2);
-      const toState = toGodownMeta?.state_code || toGstin!.slice(0, 2);
-      const isInterState = fromState !== toState;
-      const totalTax = new Decimal(value)
-        .times(gstRate)
-        .div(100)
-        .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
-      const igst = isInterState ? totalTax : new Decimal(0);
-      const cgst = isInterState
-        ? new Decimal(0)
-        : totalTax.div(2).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
-      const sgst = isInterState ? new Decimal(0) : totalTax.minus(cgst);
-      const grandTotal = new Decimal(value).plus(totalTax);
-
-      const branchCtrlGrp = await ensureAccountGroup(
-        tx,
-        scope.companyId,
-        "current_assets",
-      );
-      const outputTaxGrp = await ensureAccountGroup(
-        tx,
-        scope.companyId,
-        "duties_taxes",
-      );
-      const ensureAcc = async (name: string, groupId: string) => {
-        const foundAcc = await tx.execute<{ id: string }>(sql`
-          SELECT id::text AS id FROM account
-          WHERE company_id = ${scope.companyId}::uuid AND LOWER(name) = LOWER(${name})
-          LIMIT 1
-        `);
-        if (foundAcc[0]?.id) return foundAcc[0].id;
-        const createdAcc = await tx.execute<{ id: string }>(sql`
-          INSERT INTO account (company_id, account_group_id, name, is_system, is_predefined)
-          VALUES (${scope.companyId}::uuid, ${groupId}::uuid, ${name}, true, false)
-          RETURNING id::text AS id
-        `);
-        return createdAcc[0]!.id;
-      };
-      const transferOutAcc = await ensureAcc(
-        "Inter-Branch Stock Transfer Receivable",
-        branchCtrlGrp,
-      );
-      const transferCrAcc = await ensureAcc(
-        "Inter-Branch Stock Transfer Supply",
-        branchCtrlGrp,
-      );
-      const lines: Array<{
-        accountId: string;
-        debit: Money;
-        credit: Money;
-        narration: string;
-      }> = [
-        {
-          accountId: transferOutAcc,
-          debit: money(grandTotal),
-          credit: "0.00",
-          narration: `Cross-GSTIN stock transfer (${fromGstin} -> ${toGstin})`,
-        },
-        {
-          accountId: transferCrAcc,
-          debit: "0.00",
-          credit: value,
-          narration: `Schedule I taxable branch transfer — ${input.itemLabel}`,
-        },
-      ];
-      if (igst.gt(0)) {
-        const igstAcc = await ensureAcc("Output IGST", outputTaxGrp);
-        lines.push({
-          accountId: igstAcc,
-          debit: "0.00",
-          credit: money(igst),
-          narration: `Output IGST on branch transfer (${fromGstin} -> ${toGstin})`,
-        });
-      }
-      if (cgst.gt(0)) {
-        const cgstAcc = await ensureAcc("Output CGST", outputTaxGrp);
-        lines.push({
-          accountId: cgstAcc,
-          debit: "0.00",
-          credit: money(cgst),
-          narration: `Output CGST on branch transfer (${fromGstin} -> ${toGstin})`,
-        });
-      }
-      if (sgst.gt(0)) {
-        const sgstAcc = await ensureAcc("Output SGST", outputTaxGrp);
-        lines.push({
-          accountId: sgstAcc,
-          debit: "0.00",
-          credit: money(sgst),
-          narration: `Output SGST on branch transfer (${fromGstin} -> ${toGstin})`,
-        });
-      }
-      const voucher = await createAndPostVoucher(tx, {
-        companyId: scope.companyId,
-        userId: scope.userId,
-        voucherType: "sales",
-        date: input.date,
-        narration: `Cross-GSTIN stock transfer ${fromGstin} -> ${toGstin} — ${input.itemLabel}`,
-        isInvoice: true,
-        lines,
-      });
-      transferVoucherId = voucher.id;
-      await tx.execute(sql`
-        INSERT INTO gst_document (
-          company_id, voucher_id, document_type, document_date,
-          party_name, party_gstin, party_state_code, place_of_supply,
-          is_b2b, is_reverse_charge, supply_type, place_of_supply_state_code,
-          taxable_value, cgst, sgst, igst, cess, grand_total, has_unverified_rates
-        ) VALUES (
-          ${scope.companyId}::uuid, ${voucher.id}::uuid, 'sales', ${input.date}::date,
-          ${toGodownMeta?.name ?? "Branch Transfer"}, ${toGstin}, ${toState},
-          ${isInterState ? "inter_state" : "intra_state"},
-          true, false, 'regular', ${toState},
-          ${value}::numeric, ${money(cgst)}::numeric, ${money(sgst)}::numeric,
-          ${money(igst)}::numeric, '0.00'::numeric, ${money(grandTotal)}::numeric, false
-        )
-        ON CONFLICT ("company_id", "voucher_id") DO NOTHING
-      `);
-    }
 
     await insertMovement(tx, scope.companyId, {
       stockItemId: input.stockItemId,
