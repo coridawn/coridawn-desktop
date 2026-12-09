@@ -19,7 +19,7 @@ export function AiPanel({
   onHeightChange?: (height: number | null) => void;
 }) {
   const { open, setOpen } = useAiPanel();
-  const [internalWidthPx, setInternalWidthPx] = React.useState(360);
+  const [internalWidthPx, setInternalWidthPx] = React.useState(396);
   const [internalHeightPx, setInternalHeightPx] = React.useState<number | null>(
     null,
   );
@@ -214,7 +214,7 @@ export function AiPanel({
       <IndiWorkspace
         variant="panel"
         isExpanded={widthPx >= 520}
-        onToggleExpand={() => setWidthPx(widthPx >= 520 ? 360 : 560)}
+        onToggleExpand={() => setWidthPx(widthPx >= 520 ? 396 : 560)}
         onClosePanel={() => setOpen(false)}
       />
     </aside>

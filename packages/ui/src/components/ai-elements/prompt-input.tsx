@@ -103,6 +103,7 @@ export interface PromptInputProps {
   onRemoveMention?: (id: string) => void;
   onSearchMentions?: (query: string) => Promise<MentionCandidate[]>;
   attachmentSlot?: React.ReactNode;
+  voiceSlot?: React.ReactNode;
   lastUserMessage?: string;
   pending?: boolean;
   disabled?: boolean;
@@ -154,6 +155,7 @@ export function PromptInput({
   onRemoveMention,
   onSearchMentions,
   attachmentSlot,
+  voiceSlot,
   lastUserMessage,
   pending = false,
   disabled = false,
@@ -722,21 +724,23 @@ export function PromptInput({
               </Button>
             )}
 
-            <SpeechInput
-              onInterimTranscript={(text) => setInterimVoice(text)}
-              onFinalTranscript={(text) => {
-                setInterimVoice("");
-                const next = value.trim() ? `${value.trim()} ${text}` : text;
-                if (autoSendVoice) {
-                  onChange("");
-                  onSubmit(next);
-                } else {
-                  onChange(next);
-                }
-              }}
-              onAudioRecorded={onAudioRecorded}
-              data-testid="ai-voice-dictate-btn"
-            />
+            {voiceSlot ?? (
+              <SpeechInput
+                onInterimTranscript={(text) => setInterimVoice(text)}
+                onFinalTranscript={(text) => {
+                  setInterimVoice("");
+                  const next = value.trim() ? `${value.trim()} ${text}` : text;
+                  if (autoSendVoice) {
+                    onChange("");
+                    onSubmit(next);
+                  } else {
+                    onChange(next);
+                  }
+                }}
+                onAudioRecorded={onAudioRecorded}
+                data-testid="ai-voice-dictate-btn"
+              />
+            )}
 
             {pending ? (
               <Button

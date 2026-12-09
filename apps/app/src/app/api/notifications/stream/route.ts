@@ -30,7 +30,11 @@ export async function GET(request: NextRequest) {
   }
 
   const scope = reportScope(resolved.tenant, currentDayPeriod());
-  let counts = { unread: 0, urgent: 0 };
+  let counts: Awaited<ReturnType<typeof getNotificationCounts>> = {
+    unread: 0,
+    pendingApprovals: 0,
+    total: 0,
+  };
   let items: Awaited<ReturnType<typeof listNotifications>> = [];
   try {
     [counts, items] = await Promise.all([

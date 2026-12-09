@@ -27,6 +27,7 @@ import type { ShellPrefs } from "@/lib/shell-preferences";
 import type { BillingSummary } from "@/modules/billing/types";
 import { AiPanel } from "./ai-panel";
 import { CommandPalette } from "./command-palette";
+import { CopilotFloatingDock } from "./copilot-floating-dock";
 import { StaleActionRecovery } from "./stale-action-recovery";
 import { SidekickPal } from "@/components/assistant/sidekick-pal";
 import { FavoritesProvider, useFavorites } from "./favorites-context";
@@ -253,7 +254,7 @@ function AppFrameContent({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [handleSetOpen]);
 
-  const [aiPanelWidth, setAiPanelWidth] = useState(360);
+  const [aiPanelWidth, setAiPanelWidth] = useState(396);
   const [viewportWidth, setViewportWidth] = useState<number>(1440);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const userPreferredSidebarOpenRef = useRef(true);
@@ -476,6 +477,7 @@ function AppFrameContent({
               </div>
 
               <CommandPalette initialTenant={initialTenant} />
+              <CopilotFloatingDock />
               <StaleActionRecovery />
               {process.env.NEXT_PUBLIC_SIDEKICK_PAL_ENABLED === "true" ? (
                 <SidekickPal />
@@ -509,7 +511,9 @@ function AppFrameMainContainer({
       onScroll={(e) => {
         setScrolled?.(e.currentTarget.scrollTop > 4);
       }}
-      className="@container/main min-w-0 flex-1 overflow-y-auto bg-page-bg print:h-auto print:overflow-visible print:bg-print-surface"
+      className={`@container/main min-w-0 flex-1 overflow-y-auto bg-page-bg print:h-auto print:overflow-visible print:bg-print-surface ${
+        !aiOpen ? "pb-20" : ""
+      }`}
     >
       <PageTransitionShell>{children}</PageTransitionShell>
     </div>

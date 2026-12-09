@@ -842,7 +842,7 @@ export function IndiWorkspace({
       {/* Header */}
       <div className="flex shrink-0 flex-col border-b border-border/60">
         <div className="flex h-12 items-center justify-between gap-2 px-3">
-          <div className="flex min-w-0 items-center gap-1.5">
+          <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
             {showHistory ? (
               <>
                 <Button
@@ -876,12 +876,12 @@ export function IndiWorkspace({
                       size="sm"
                       variant="tertiary"
                       data-testid="ai-panel-title"
-                      className="max-w-52 justify-start gap-1.5 px-2 font-semibold text-foreground"
+                      className="min-w-0 max-w-full justify-start gap-1.5 px-2 font-semibold text-foreground"
                     />
                   }
                 >
-                  <span className="truncate">
-                    {chatTitle || "Coridawn Copilot"}
+                  <span className="min-w-0 truncate">
+                    {chatTitle || "Indi Copilot"}
                   </span>
                   <ChevronDownIcon
                     className="size-3.5 shrink-0 text-muted-foreground"
@@ -1411,100 +1411,98 @@ export function IndiWorkspace({
             </div>
           )}
 
-          <div className="flex items-end gap-1.5">
-            <div className="min-w-0 flex-1">
-              <PromptInput
-                value={input}
-                onChange={setInput}
-                onSearchMentions={async (q) => {
-                  const res = await fetch(
-                    `/api/assistant/mentions?q=${encodeURIComponent(q)}`,
-                  );
-                  if (!res.ok) return [];
-                  const json = (await res.json()) as {
-                    ok?: boolean;
-                    items?: Array<{
-                      kind:
-                        | "page"
-                        | "table_row"
-                        | "item"
-                        | "party"
-                        | "voucher"
-                        | "report";
-                      id: string;
-                      label: string;
-                      meta?: string;
-                      href?: string;
-                    }>;
-                  };
-                  return json.ok && Array.isArray(json.items) ? json.items : [];
-                }}
-                onSubmit={(val) => void handleSubmitText(val)}
-                onStop={stop}
-                onAttachClick={() => fileInputRef.current?.click()}
-                onAudioRecorded={handleAudioTranscribe}
-                effortLevel={effortLevel}
-                onEffortLevelChange={setEffortLevel}
-                availablePages={availablePages}
-                onOpenContextPicker={collectLiveDomTableRecords}
-                activePageTitle={pageContext.pageTitle}
-                mentions={mentions}
-                onAddMention={(m) =>
-                  setMentions((prev) =>
-                    prev.some((x) => x.id === m.id) ? prev : [...prev, m],
-                  )
+          <PromptInput
+            value={input}
+            onChange={setInput}
+            onSearchMentions={async (q) => {
+              const res = await fetch(
+                `/api/assistant/mentions?q=${encodeURIComponent(q)}`,
+              );
+              if (!res.ok) return [];
+              const json = (await res.json()) as {
+                ok?: boolean;
+                items?: Array<{
+                  kind:
+                    | "page"
+                    | "table_row"
+                    | "item"
+                    | "party"
+                    | "voucher"
+                    | "report";
+                  id: string;
+                  label: string;
+                  meta?: string;
+                  href?: string;
+                }>;
+              };
+              return json.ok && Array.isArray(json.items) ? json.items : [];
+            }}
+            onSubmit={(val) => void handleSubmitText(val)}
+            onStop={stop}
+            onAttachClick={() => fileInputRef.current?.click()}
+            onAudioRecorded={handleAudioTranscribe}
+            effortLevel={effortLevel}
+            onEffortLevelChange={setEffortLevel}
+            availablePages={availablePages}
+            onOpenContextPicker={collectLiveDomTableRecords}
+            activePageTitle={pageContext.pageTitle}
+            mentions={mentions}
+            onAddMention={(m) =>
+              setMentions((prev) =>
+                prev.some((x) => x.id === m.id) ? prev : [...prev, m],
+              )
+            }
+            onRemoveMention={(id) =>
+              setMentions((prev) => prev.filter((m) => m.id !== id))
+            }
+            attachmentSlot={
+              pendingFiles.length > 0 ? (
+                <Attachments variant="inline">
+                  {pendingFiles.map((f) => (
+                    <Attachment
+                      key={f.id}
+                      data={{
+                        id: f.id,
+                        type: "file",
+                        mediaType: f.mimeType,
+                        filename: f.fileName,
+                        url: f.previewUrl ?? "",
+                      }}
+                      onRemove={() =>
+                        setPendingFiles((prev) =>
+                          prev.filter((x) => x.id !== f.id),
+                        )
+                      }
+                    >
+                      <AttachmentPreview />
+                      <AttachmentInfo />
+                      <AttachmentRemove />
+                    </Attachment>
+                  ))}
+                </Attachments>
+              ) : null
+            }
+            voiceSlot={
+              <Button
+                type="button"
+                size="icon"
+                variant={voiceState !== "idle" ? "primary" : "tertiary"}
+                aria-label={
+                  voiceState !== "idle"
+                    ? "Stop Live Voice Mode"
+                    : "Start Live Voice Mode"
                 }
-                onRemoveMention={(id) =>
-                  setMentions((prev) => prev.filter((m) => m.id !== id))
-                }
-                attachmentSlot={
-                  pendingFiles.length > 0 ? (
-                    <Attachments variant="inline">
-                      {pendingFiles.map((f) => (
-                        <Attachment
-                          key={f.id}
-                          data={{
-                            id: f.id,
-                            type: "file",
-                            mediaType: f.mimeType,
-                            filename: f.fileName,
-                            url: f.previewUrl ?? "",
-                          }}
-                          onRemove={() =>
-                            setPendingFiles((prev) =>
-                              prev.filter((x) => x.id !== f.id),
-                            )
-                          }
-                        >
-                          <AttachmentPreview />
-                          <AttachmentInfo />
-                          <AttachmentRemove />
-                        </Attachment>
-                      ))}
-                    </Attachments>
-                  ) : null
-                }
-                lastUserMessage={lastUserMessageText}
-                pending={isBusy || uploading}
-                textareaRef={textareaRef}
-              />
-            </div>
-            <Button
-              type="button"
-              size="icon"
-              variant={voiceState !== "idle" ? "primary" : "secondary"}
-              aria-label={
-                voiceState !== "idle"
-                  ? "Stop Live Voice Mode"
-                  : "Start Live Voice Mode"
-              }
-              data-testid="copilot-live-voice-btn"
-              onClick={() => void toggleLiveVoice()}
-              className="mb-1 shrink-0 rounded-full"
-            >
-              <MicIcon className="size-4" aria-hidden="true" />
-            </Button>
-          </div>
+                data-testid="copilot-live-voice-btn"
+                onClick={() => void toggleLiveVoice()}
+                className="shrink-0 rounded-full text-muted-foreground hover:text-foreground"
+              >
+                <MicIcon className="size-4" aria-hidden="true" />
+              </Button>
+            }
+            lastUserMessage={lastUserMessageText}
+            pending={isBusy || uploading}
+            textareaRef={textareaRef}
+          />
         </div>
       )}
 
