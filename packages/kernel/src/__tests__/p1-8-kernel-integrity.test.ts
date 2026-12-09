@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import Decimal from "decimal.js";
-import { createSql, schema, seedCompanyMasters, withTenantTx } from "@coridawn/db";
+import { assertTestDbReachable, createSql, schema, seedCompanyMasters, withTenantTx } from "@coridawn/db";
 import {
   VOUCHER_TYPES,
   amendVoucher,
@@ -15,10 +15,7 @@ import {
 } from "../index";
 
 const testClient = createSql();
-const dbReachable = await Promise.race([
-  testClient`SELECT 1`.then(() => true),
-  new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 1500)),
-]).catch(() => false);
+const dbReachable = await assertTestDbReachable();
 
 describe("P1-8 Kernel Integrity (unit & invariant checks)", () => {
   it("S0-04: previewVoucher rejects unbalanced stock_journal GL lines and accepts pure 0-GL stock_journal", () => {

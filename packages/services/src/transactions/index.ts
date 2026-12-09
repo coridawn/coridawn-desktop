@@ -44,17 +44,14 @@ import {
   getIndianFyBounds,
   resolvePartyPan,
   validateCreditDebitNoteLinks,
-  type CreditDebitNoteReasonCode,
   type NoteOriginalInvoiceRef,
   type Sec197CertificateInput,
 } from "@coridawn/tax";
 import { validateVoucherCandidate } from "@coridawn/validation";
 import {
-  evaluateCreditNoteSec34Deadline,
   generateVoucherEffectExplanation,
   getDocTypeCapabilities,
   resolveCreditPeriodAndDueDate,
-  validateCreditDebitNoteLinking,
   type CreditDebitNoteReasonCode,
   type GstRegistrationType,
   type GstSupplyType,
@@ -272,8 +269,6 @@ export interface FlowSubmission {
     accountId?: string | null;
     applyThreshold?: boolean;
   } | null;
-  originalInvoices?: readonly NoteOriginalInvoiceRef[];
-  reasonCode?: CreditDebitNoteReasonCode | string | null;
   enforceNoteLinking?: boolean;
   isServiceVoucher?: boolean;
   isReverseCharge?: boolean;
@@ -2900,48 +2895,6 @@ export function createTransactionService(deps?: {
       );
     }
 
-    let noteGstTreatment: "gst_adjusted" | "commercial_only" = "gst_adjusted";
-    let noteReasonCode: string | null = resolvedStockSubmission.reasonCode ?? null;
-    const noteOriginalLinks: readonly OriginalInvoiceLink[] =
-      resolvedStockSubmission.originalInvoices ?? [];
-    let noteRecipientReverseItc = false;
-
-    if (
-      (resolvedStockSubmission.flow.voucherType === "credit_note" ||
-        resolvedStockSubmission.flow.voucherType === "debit_note") &&
-      (resolvedStockSubmission.enforceCapabilityRules ||
-        resolvedStockSubmission.originalInvoices !== undefined ||
-        resolvedStockSubmission.reasonCode !== undefined)
-    ) {
-      const linkCheck = validateCreditDebitNoteLinking({
-        voucherType: resolvedStockSubmission.flow.voucherType,
-        noteDate: resolvedStockSubmission.date,
-        originalInvoices: resolvedStockSubmission.originalInvoices,
-        reasonCode: resolvedStockSubmission.reasonCode,
-      });
-      if (!linkCheck.ok) {
-        throw new Error(linkCheck.error);
-      }
-      noteReasonCode = linkCheck.reasonCode;
-
-      const gstSettingsRows = await tx.execute<{ gstr9_filing_date: string | null }>(sql`
-        SELECT gstr9_filing_date::text AS gstr9_filing_date
-        FROM gst_settings
-        WHERE company_id = ${scope.companyId}::uuid
-        LIMIT 1
-      `);
-      const sec34 = evaluateCreditNoteSec34Deadline({
-        voucherType: resolvedStockSubmission.flow.voucherType,
-        noteDate: resolvedStockSubmission.date,
-        originalInvoiceDates: noteOriginalLinks.map((l) => l.invoiceDate),
-        gstr9FilingDate: gstSettingsRows[0]?.gstr9_filing_date ?? null,
-        reasonCode: noteReasonCode,
-      });
-      noteGstTreatment = sec34.treatment;
-      noteRecipientReverseItc =
-        linkCheck.recipientMustReverseItc || sec34.recipientMustReverseItc;
-    }
-
     const autoBillRef =
       resolvedStockSubmission.flow.createsBill &&
       resolvedStockSubmission.flow.voucherType !== "purchase" &&
@@ -2950,16 +2903,12 @@ export function createTransactionService(deps?: {
       ? {
           ...resolvedStockSubmission,
           reference: "__AUTO_VOUCHER_NO__",
-          reasonCode: noteReasonCode as CreditDebitNoteReasonCode | null,
-          originalInvoices: noteOriginalLinks,
         }
       : {
           ...resolvedStockSubmission,
           ...(supplierInv && resolvedStockSubmission.flow.voucherType === "purchase"
             ? { reference: supplierInv }
             : {}),
-          reasonCode: noteReasonCode as CreditDebitNoteReasonCode | null,
-          originalInvoices: noteOriginalLinks,
         };
 
     const rawTax = await computeTaxFor(tx, scope, effectiveSubmission, list);
@@ -2990,7 +2939,7 @@ export function createTransactionService(deps?: {
     let noteGstTreatment: "gst_adjusted" | "commercial_only" = "gst_adjusted";
     let noteReasonCode: string | null =
       effectiveSubmission.reasonCode ?? null;
-    const noteLinks: NoteOriginalInvoiceRef[] = [
+    const noteLinks: readonly OriginalInvoiceLink[] = [
       ...(effectiveSubmission.originalInvoices ?? []),
     ];
     let noteRecipientMustReverseItc = false;
@@ -3000,14 +2949,15 @@ export function createTransactionService(deps?: {
       effectiveSubmission.flow.voucherType === "debit_note"
     ) {
       if (
+        effectiveSubmission.enforceCapabilityRules ||
         effectiveSubmission.enforceNoteLinking ||
-        noteLinks.length > 0 ||
-        noteReasonCode
+        effectiveSubmission.originalInvoices !== undefined ||
+        effectiveSubmission.reasonCode !== undefined
       ) {
         const linkCheck = validateCreditDebitNoteLinks({
           voucherType: effectiveSubmission.flow.voucherType,
           noteDate: effectiveSubmission.date,
-          originalInvoices: noteLinks,
+          originalInvoices: noteLinks as NoteOriginalInvoiceRef[],
           reasonCode: noteReasonCode,
         });
         if (!linkCheck.ok) {
@@ -3038,9 +2988,9 @@ export function createTransactionService(deps?: {
             sgst: "0.00",
             igst: "0.00",
             cess: "0.00",
-            grandTotal: new Decimal(rawTax.taxableValue)
-              .plus(rawTax.roundOff || "0")
-              .toFixed(2),
+            grandTotal: formatMoney(
+              D(rawTax.taxableValue).plus(rawTax.roundOff || "0"),
+            ),
             lines: rawTax.lines.map((l) => ({
               ...l,
               cgst: "0.00",
@@ -3406,10 +3356,6 @@ export function createTransactionService(deps?: {
           quantity: item.quantity,
           hsnSac: item.sacCode ?? null,
         })),
-        gstTreatment: noteGstTreatment,
-        noteReasonCode,
-        originalInvoiceLinks: noteOriginalLinks,
-        recipientMustReverseItc: noteRecipientReverseItc,
         tax,
       });
     }

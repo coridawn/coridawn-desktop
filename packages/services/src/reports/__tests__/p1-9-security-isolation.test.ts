@@ -1,10 +1,14 @@
 import { createHash } from "node:crypto";
-import { Socket } from "node:net";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Period, ReportScope } from "@coridawn/contracts";
-import { createSql, seedCompanyMasters, withTenantTx } from "@coridawn/db";
+import {
+  assertTestDbReachable,
+  createSql,
+  seedCompanyMasters,
+  withTenantTx,
+} from "@coridawn/db";
 import { createAndPostVoucher } from "@coridawn/kernel";
 import {
   DEFAULT_SHARE_TTL_DAYS,
@@ -22,34 +26,7 @@ import {
 
 const REPO_ROOT = resolve(import.meta.dirname, "../../../../..");
 
-async function checkPostgresReachable(): Promise<boolean> {
-  const urlStr = process.env.DATABASE_URL;
-  let host = "127.0.0.1";
-  let port = 54330;
-  if (urlStr) {
-    try {
-      const parsed = new URL(urlStr);
-      host = parsed.hostname || host;
-      port = Number(parsed.port || "5432");
-    } catch {
-      // fall through
-    }
-  }
-  return new Promise((res) => {
-    const sock = new Socket();
-    const done = (ok: boolean) => {
-      sock.destroy();
-      res(ok);
-    };
-    sock.setTimeout(800);
-    sock.once("connect", () => done(true));
-    sock.once("timeout", () => done(false));
-    sock.once("error", () => done(false));
-    sock.connect(port, host);
-  });
-}
-
-const dbReachable = await checkPostgresReachable();
+const dbReachable = await assertTestDbReachable();
 
 describe("P1-9 Static Security & Schema Drift Verifiers", () => {
   it("verify:rls passes with 0 violations across all migrations, views, and SECURITY DEFINER functions", async () => {

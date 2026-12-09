@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import Decimal from "decimal.js";
-import { createSql, seedCompanyMasters, withTenantTx } from "@coridawn/db";
+import { assertTestDbReachable, createSql, seedCompanyMasters, withTenantTx } from "@coridawn/db";
 import { reverseVoucher } from "@coridawn/kernel";
 import { createTransactionService, recordVoucherPaymentInTx } from "../transactions";
 import { transferStock } from "../stock/postings";
@@ -16,10 +16,7 @@ function readRepo(relPath: string): string {
 }
 
 const testClient = createSql();
-const dbReachable = await Promise.race([
-  testClient`SELECT 1`.then(() => true),
-  new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 1500)),
-]).catch(() => false);
+const dbReachable = await assertTestDbReachable();
 
 describe("P1-8 Services Atomic Idempotency & Soft Cancellation (unit checks)", () => {
   it("S0-05: gst_document and purchase_bill_match are never hard-deleted on reversal or amend", () => {
