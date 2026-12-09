@@ -18,6 +18,8 @@
     "test:audit": "node -e \"const {spawnSync}=require('node:child_process');const pkgs=['packages/kernel','packages/tax','packages/services'];let fail=0;for(const p of pkgs){const r=spawnSync('pnpm',['--dir',p,'exec','vitest','run','--config','test/audit/vitest.config.ts'],{stdio:'inherit',shell:process.platform==='win32'});if(r.status!==0)fail++;}process.exit(fail?1:0);\"",
     "verify:invariants": "pnpm --filter @coridawn/testing verify:invariants",
     "verify:parity": "pnpm --filter @coridawn/testing verify:parity",
+    "verify:rls": "tsx scripts/verify-rls.ts",
+    "verify:schema-drift": "tsx scripts/verify-schema-drift.ts",
     "audit:fields": "tsx scripts/audit/field-inventory.ts",
     "audit:ui": "tsx scripts/audit/ui-debt.ts",
     "test:e2e": "pnpm --filter @coridawn/app test:e2e",

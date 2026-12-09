@@ -7,10 +7,14 @@ import {
   boolean,
   integer,
   date,
+  numeric,
   unique,
+  uniqueIndex,
   index,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { company } from "./company";
+import { account } from "./kernel";
 
 /**
  * A job the software runs for the owner: a recurring entry or a reminder sweep.
@@ -240,25 +244,42 @@ export const messageTemplate = pgTable(
   (table) => [unique("message_template_name").on(table.companyId, table.name)],
 );
 
-/**
- * Global dispatch-window lock/deduplication for /api/jobs/run cron/QStash triggers.
- */
-export const jobDispatchRun = pgTable(
-  "job_dispatch_run",
-  {
-    id: uuid("id").primaryKey().defaultRandom(),
-    job: text("job").notNull().default("due_jobs"),
-    windowKey: text("window_key").notNull(),
-    deliveryId: text("delivery_id"),
-    status: text("status").notNull().default("running"),
-    resultJson: jsonb("result_json"),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .notNull()
-      .defaultNow(),
-    finishedAt: timestamp("finished_at", { withTimezone: true }),
-  },
   (table) => [
     unique("job_dispatch_run_job_window_uq").on(table.job, table.windowKey),
     index("job_dispatch_run_created_idx").on(table.createdAt),
+  ],
+);
+
+/** Outbound customer reminder drafts prepared by scheduler/rules for explicit approval. */
+export const messageDraft = pgTable(
+  "message_draft",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    partyAccountId: uuid("party_account_id").references(() => account.id, {
+      onDelete: "cascade",
+    }),
+    channel: text("channel").notNull().default("whatsapp"),
+    subject: text("subject"),
+    body: text("body").notNull(),
+    amountDue: numeric("amount_due", { precision: 18, scale: 2 }),
+    status: text("status").notNull().default("draft"),
+    createdBy: text("created_by").notNull(),
+    dedupeKey: text("dedupe_key"),
+    ruleId: uuid("rule_id").references(() => reminderRule.id, {
+      onDelete: "set null",
+    }),
+    approvedAt: timestamp("approved_at"),
+    approvedBy: text("approved_by"),
+    sentAt: timestamp("sent_at"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    index("message_draft_party").on(table.companyId, table.partyAccountId),
+    uniqueIndex("message_draft_dedupe")
+      .on(table.companyId, table.dedupeKey)
+      .where(sql`${table.dedupeKey} is not null`),
   ],
 );

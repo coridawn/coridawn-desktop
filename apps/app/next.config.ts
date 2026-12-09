@@ -21,7 +21,13 @@ const nextConfig: NextConfig = {
     "@coridawn/identicon",
     "@coridawn/validation",
   ],
-  serverExternalPackages: ["pdf-parse", "pdfjs-dist"],
+  serverExternalPackages: [
+    "pdf-parse",
+    "pdfjs-dist",
+    "pgsql-parser",
+    "@pgsql/parser",
+    "libpg-query",
+  ],
   poweredByHeader: false,
   reactStrictMode: true,
   async headers() {

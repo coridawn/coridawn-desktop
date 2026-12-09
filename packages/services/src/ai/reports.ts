@@ -1,9 +1,34 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { createSql, withTenantTx } from "@coridawn/db";
 import type { ReportScope } from "@coridawn/contracts";
 import type { Fact, InsightBlock, Source, ToolName } from "@coridawn/ai";
 import { createAiExecutor, type AiToolResult } from "./executor";
+
+export const DEFAULT_SHARE_TTL_DAYS = 30;
+export const MAX_SHARE_TTL_DAYS = 90;
+
+export function hashShareToken(token: string): string {
+  return createHash("sha256").update(token, "utf8").digest("hex");
+}
+
+export function resolveShareExpiresAt(
+  ttlDays: number = DEFAULT_SHARE_TTL_DAYS,
+  now: Date = new Date(),
+): Date {
+  if (
+    !Number.isInteger(ttlDays) ||
+    ttlDays < 1 ||
+    ttlDays > MAX_SHARE_TTL_DAYS
+  ) {
+    throw new Error(
+      `Share link expiry must be between 1 and ${MAX_SHARE_TTL_DAYS} days.`,
+    );
+  }
+  const expiresAt = new Date(now.getTime());
+  expiresAt.setUTCDate(expiresAt.getUTCDate() + ttlDays);
+  return expiresAt;
+}
 
 const client = createSql();
 const executor = createAiExecutor();
@@ -46,6 +71,10 @@ export type SavedReport = {
   periodFrom: string;
   periodTo: string;
   shareToken: string | null;
+  hasActiveShare: boolean;
+  shareExpiresAt: string | null;
+  shareLastAccessedAt: string | null;
+  shareRevokedAt: string | null;
   createdAt: string;
   updatedAt: string;
   blocks: SavedReportBlock[];
@@ -123,6 +152,10 @@ type ReportRow = {
   period_from: string;
   period_to: string;
   share_token: string | null;
+  has_active_share: boolean;
+  share_expires_at: string | null;
+  share_last_accessed_at: string | null;
+  share_revoked_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -144,7 +177,11 @@ function toSummary(row: ReportRow): ReportSummary {
     template: row.template,
     periodFrom: row.period_from,
     periodTo: row.period_to,
-    shareToken: row.share_token,
+    shareToken: null, // DEC-08: plaintext token is never stored or re-exposed after issuance
+    hasActiveShare: Boolean(row.has_active_share),
+    shareExpiresAt: row.share_expires_at ?? null,
+    shareLastAccessedAt: row.share_last_accessed_at ?? null,
+    shareRevokedAt: row.share_revoked_at ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -213,10 +250,33 @@ export interface AiReportStore {
   share(
     scope: ReportScope,
     reportId: string,
-  ): Promise<{ token: string } | null>;
+    options?: { ttlDays?: number },
+  ): Promise<{ token: string; expiresAt: string } | null>;
+  revokeShare(scope: ReportScope, reportId: string): Promise<boolean>;
+  getSharePolicy(scope: Pick<ReportScope, "companyId" | "userId">): Promise<{
+    aiShareLinksEnabled: boolean;
+  }>;
+  setSharePolicy(
+    scope: Pick<ReportScope, "companyId" | "userId">,
+    enabled: boolean,
+  ): Promise<{ aiShareLinksEnabled: boolean }>;
   getShared(token: string): Promise<SavedReport | null>;
   remove(scope: ReportScope, reportId: string): Promise<void>;
 }
+
+const REPORT_SELECT_FIELDS = sql`
+  id, name, template, period_from::text, period_to::text,
+  NULL::text AS share_token,
+  (
+    share_token_hash IS NOT NULL
+    AND share_revoked_at IS NULL
+    AND (share_expires_at IS NULL OR share_expires_at > NOW())
+  ) AS has_active_share,
+  share_expires_at::text,
+  share_last_accessed_at::text,
+  share_revoked_at::text,
+  created_at::text, updated_at::text
+`;
 
 export function createAiReportStore(): AiReportStore {
   async function load(
@@ -225,8 +285,7 @@ export function createAiReportStore(): AiReportStore {
   ): Promise<SavedReport | null> {
     return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
       const rows = await tx.execute<ReportRow>(sql`
-        SELECT id, name, template, period_from::text, period_to::text, share_token,
-               created_at::text, updated_at::text
+        SELECT ${REPORT_SELECT_FIELDS}
         FROM ai_report
         WHERE id = ${reportId}::uuid AND company_id = ${scope.companyId}::uuid
           AND user_id = ${scope.userId}`);
@@ -298,8 +357,7 @@ export function createAiReportStore(): AiReportStore {
         scope.userId,
         (tx) =>
           tx.execute<ReportRow>(sql`
-          SELECT id, name, template, period_from::text, period_to::text, share_token,
-                 created_at::text, updated_at::text
+          SELECT ${REPORT_SELECT_FIELDS}
           FROM ai_report
           WHERE company_id = ${scope.companyId}::uuid AND user_id = ${scope.userId}
           ORDER BY updated_at DESC
@@ -356,29 +414,107 @@ export function createAiReportStore(): AiReportStore {
       return load(scope, reportId);
     },
 
-    async share(scope, reportId) {
-      const token = randomBytes(16).toString("hex");
+    async share(scope, reportId, options) {
+      const expiresAt = resolveShareExpiresAt(options?.ttlDays);
+      const token = randomBytes(32).toString("hex");
+      const tokenHash = hashShareToken(token);
       const updated = await withTenantTx(
         client,
         scope.companyId,
         scope.userId,
-        (tx) =>
-          tx.execute(sql`
-          UPDATE ai_report SET share_token = ${token}, updated_at = NOW()
-          WHERE id = ${reportId}::uuid AND company_id = ${scope.companyId}::uuid
-            AND user_id = ${scope.userId}
-          RETURNING id`),
+        async (tx) => {
+          const policy = await tx.execute<{ ai_share_links_enabled: boolean }>(
+            sql`
+              SELECT ai_share_links_enabled
+              FROM company_security_policy
+              WHERE company_id = ${scope.companyId}::uuid
+              LIMIT 1`,
+          );
+          if (policy[0]?.ai_share_links_enabled === false) {
+            throw new Error(
+              "Shareable report links are disabled by your company security policy.",
+            );
+          }
+          return tx.execute(sql`
+            UPDATE ai_report
+            SET share_token = NULL,
+                share_token_hash = ${tokenHash},
+                share_expires_at = ${expiresAt.toISOString()}::timestamptz,
+                share_revoked_at = NULL,
+                share_last_accessed_at = NULL,
+                updated_at = NOW()
+            WHERE id = ${reportId}::uuid AND company_id = ${scope.companyId}::uuid
+              AND user_id = ${scope.userId}
+            RETURNING id`);
+        },
       );
       if (updated.length === 0) return null;
-      return { token };
+      return { token, expiresAt: expiresAt.toISOString() };
+    },
+
+    async revokeShare(scope, reportId) {
+      const rows = await withTenantTx(
+        client,
+        scope.companyId,
+        scope.userId,
+        (tx) =>
+          tx.execute<{ id: string }>(sql`
+            UPDATE ai_report
+            SET share_token = NULL,
+                share_token_hash = NULL,
+                share_revoked_at = NOW(),
+                updated_at = NOW()
+            WHERE id = ${reportId}::uuid AND company_id = ${scope.companyId}::uuid
+              AND user_id = ${scope.userId}
+            RETURNING id`),
+      );
+      return rows.length > 0;
+    },
+
+    async getSharePolicy(scope) {
+      const rows = await withTenantTx(
+        client,
+        scope.companyId,
+        scope.userId,
+        (tx) =>
+          tx.execute<{ ai_share_links_enabled: boolean }>(sql`
+            SELECT ai_share_links_enabled
+            FROM company_security_policy
+            WHERE company_id = ${scope.companyId}::uuid
+            LIMIT 1`),
+      );
+      return {
+        aiShareLinksEnabled: rows[0]?.ai_share_links_enabled ?? true,
+      };
+    },
+
+    async setSharePolicy(scope, enabled) {
+      const rows = await withTenantTx(
+        client,
+        scope.companyId,
+        scope.userId,
+        (tx) =>
+          tx.execute<{ ai_share_links_enabled: boolean }>(sql`
+            INSERT INTO company_security_policy (company_id, ai_share_links_enabled, updated_by, updated_at)
+            VALUES (${scope.companyId}::uuid, ${enabled}, ${scope.userId}, NOW())
+            ON CONFLICT (company_id) DO UPDATE
+              SET ai_share_links_enabled = EXCLUDED.ai_share_links_enabled,
+                  updated_by = EXCLUDED.updated_by,
+                  updated_at = NOW()
+            RETURNING ai_share_links_enabled`),
+      );
+      return {
+        aiShareLinksEnabled: rows[0]?.ai_share_links_enabled ?? enabled,
+      };
     },
 
     async getShared(token) {
-      // The token is the capability. It resolves only the report's own tenant,
-      // then the document is read inside that company's tenant transaction; no
-      // accounting table is touched on this path.
+      if (!token || token.length < 16) return null;
+      const tokenHash = hashShareToken(token);
+      // The hash of the token resolves only the report's own tenant inside ai_share_lookup,
+      // which enforces revocation, TTL expiry, and the company's share-link kill switch.
       const rows = (await client`
-        SELECT company_id, user_id FROM ai_share_lookup(${token})`) as {
+        SELECT company_id, user_id FROM ai_share_lookup(${tokenHash})`) as {
         company_id: string;
         user_id: string;
       }[];
@@ -389,10 +525,23 @@ export function createAiReportStore(): AiReportStore {
         owner.company_id,
         owner.user_id,
         async (tx) => {
+          const policy = await tx.execute<{ ai_share_links_enabled: boolean }>(
+            sql`
+              SELECT ai_share_links_enabled
+              FROM company_security_policy
+              WHERE company_id = ${owner.company_id}::uuid
+              LIMIT 1`,
+          );
+          if (policy[0]?.ai_share_links_enabled === false) {
+            return null;
+          }
           const found = await tx.execute<ReportRow>(sql`
-            SELECT id, name, template, period_from::text, period_to::text, share_token,
-                   created_at::text, updated_at::text
-            FROM ai_report WHERE share_token = ${token} LIMIT 1`);
+            UPDATE ai_report
+            SET share_last_accessed_at = NOW()
+            WHERE share_token_hash = ${tokenHash}
+              AND share_revoked_at IS NULL
+              AND (share_expires_at IS NULL OR share_expires_at > NOW())
+            RETURNING ${REPORT_SELECT_FIELDS}`);
           return found[0] ?? null;
         },
       );

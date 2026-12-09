@@ -793,6 +793,7 @@ export const stockConfig = pgTable("stock_config", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
+/** Physical stock ledger (qty/date/item/godown/direction immutable; valuation outputs in stock_valuation_event). */
 export const stockMovement = pgTable(
   "stock_movement",
   {
@@ -817,6 +818,14 @@ export const stockMovement = pgTable(
     voucherId: uuid("voucher_id").references(() => voucher.id, {
       onDelete: "cascade",
     }),
+    purchaseOrderId: uuid("purchase_order_id"),
+    grnId: uuid("grn_id"),
+    deliveryNoteId: uuid("delivery_note_id"),
+    batchName: text("batch_name"),
+    serialNumber: text("serial_number"),
+    manufacturingDate: date("manufacturing_date"),
+    expiryDate: date("expiry_date"),
+    referenceNote: text("reference_note"),
     idempotencyKey: text("idempotency_key").notNull(),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
@@ -832,6 +841,10 @@ export const stockMovement = pgTable(
     ),
     index("stock_movement_date").on(table.companyId, table.occurredOn),
     index("stock_movement_godown").on(table.companyId, table.godownId),
+    index("idx_stock_movement_voucher_id").on(table.voucherId),
+    index("idx_stock_movement_po_id").on(table.purchaseOrderId),
+    index("idx_stock_movement_grn_id").on(table.grnId),
+    index("idx_stock_movement_dn_id").on(table.deliveryNoteId),
   ],
 );
 

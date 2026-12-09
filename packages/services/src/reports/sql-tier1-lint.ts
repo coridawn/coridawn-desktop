@@ -1,6 +1,7 @@
 import { REPORTING_SCHEMA_VIEWS, type ReportingViewSchema } from "./sql-schema";
 import { tokenizeSql, type SqlToken } from "./sql-tokenizer";
 import { normalizeSqlNewlines, offsetToLineColumn } from "./sql-utf8";
+import { validateReportSqlAst } from "./sql-ast-allowlist";
 
 export type SqlDiagnosticSeverity = "error" | "warning" | "info";
 
@@ -78,19 +79,6 @@ const FORBIDDEN_STATEMENTS = new Set([
   "LOAD",
   "IMPORT",
   "MERGE",
-]);
-
-const FORBIDDEN_FUNCTIONS = new Set([
-  "pg_sleep",
-  "set_config",
-  "current_setting",
-  "txid_current",
-  "pg_read_file",
-  "pg_read_binary_file",
-  "pg_ls_dir",
-  "dblink",
-  "lo_import",
-  "lo_export",
 ]);
 
 const FORBIDDEN_SCHEMAS = new Set([
@@ -234,22 +222,41 @@ export function extractQuerySources(
       }
     }
 
-    // FROM or JOIN target (ignoring EXTRACT(... FROM ...))
+    // FROM or JOIN target (ignoring EXTRACT/SUBSTRING/TRIM(... FROM ...))
     if (upper === "FROM" || upper === "JOIN") {
-      // Check if inside EXTRACT( ... )
-      const prev1 = nonWs[i - 1]?.text.toUpperCase();
-      const prev2 = nonWs[i - 2]?.text.toUpperCase();
+      // Walk backward to the enclosing '(' if any; skip syntax FROM inside EXTRACT/SUBSTRING/TRIM/OVERLAY
+      let depth = 0;
+      let isFnFrom = false;
+      for (let back = i - 1; back >= 0; back -= 1) {
+        const bText = nonWs[back]!.text;
+        if (bText === ")") depth += 1;
+        else if (bText === "(") {
+          if (depth === 0) {
+            const fnTok = nonWs[back - 1]?.text.toUpperCase();
+            if (
+              fnTok === "EXTRACT" ||
+              fnTok === "SUBSTRING" ||
+              fnTok === "TRIM" ||
+              fnTok === "OVERLAY"
+            ) {
+              isFnFrom = true;
+            }
+            break;
+          }
+          depth -= 1;
+        }
+      }
+      if (isFnFrom) continue;
+
+      const targetTok = nonWs[i + 1];
       if (
-        prev2 === "EXTRACT" ||
-        prev1 === "MONTH" ||
-        prev1 === "YEAR" ||
-        prev1 === "DAY"
+        !targetTok ||
+        targetTok.text === "(" ||
+        targetTok.kind === "number" ||
+        targetTok.kind === "string"
       ) {
         continue;
       }
-
-      const targetTok = nonWs[i + 1];
-      if (!targetTok || targetTok.text === "(") continue;
 
       let fullName = targetTok.text;
       let endToken = targetTok;
@@ -475,65 +482,6 @@ export function runTier1Lint(
     }
   }
 
-  // 5. Forbidden keywords, functions, and schemas anywhere in query
-  for (let i = 0; i < codeTokens.length; i++) {
-    const tok = codeTokens[i]!;
-    const upper = tok.text.toUpperCase();
-    const lower = tok.text.toLowerCase();
-
-    if (i > 0 && FORBIDDEN_STATEMENTS.has(upper)) {
-      pushDiag({
-        severity: "error",
-        code: "FORBIDDEN_STATEMENT",
-        message: `Line ${tok.line}: "${upper}" statements are not allowed in Report Studio`,
-        from: tok.from,
-        to: tok.to,
-      });
-    }
-    if (FORBIDDEN_FUNCTIONS.has(lower)) {
-      pushDiag({
-        severity: "error",
-        code: "FORBIDDEN_FUNCTION",
-        message: `Line ${tok.line}: Function "${tok.text}" is blocked for security`,
-        from: tok.from,
-        to: tok.to,
-      });
-    }
-    if (
-      FORBIDDEN_SCHEMAS.has(lower) ||
-      lower.startsWith("pg_catalog") ||
-      lower.startsWith("information_schema") ||
-      (lower.startsWith("pg_") && tok.kind !== "string")
-    ) {
-      pushDiag({
-        severity: "error",
-        code: "FORBIDDEN_SCHEMA",
-        message: `Line ${tok.line}: System schema or table "${tok.text}" is not accessible`,
-        hint: "Use reporting.rpt_* views only.",
-        from: tok.from,
-        to: tok.to,
-      });
-    }
-    if (upper === "INTO" && codeTokens[i - 1]?.text.toUpperCase() !== "MERGE") {
-      pushDiag({
-        severity: "error",
-        code: "FORBIDDEN_STATEMENT",
-        message: `Line ${tok.line}: SELECT INTO is not permitted`,
-        from: tok.from,
-        to: tok.to,
-      });
-    }
-    if (upper === "FOR" && codeTokens[i + 1]?.text.toUpperCase() === "UPDATE") {
-      pushDiag({
-        severity: "error",
-        code: "FORBIDDEN_STATEMENT",
-        message: `Line ${tok.line}: Locking clauses (FOR UPDATE) are not permitted`,
-        from: tok.from,
-        to: codeTokens[i + 1]!.to,
-      });
-    }
-  }
-
   // 6. Sources / Views & Unknown views
   const sources = extractQuerySources(tokens, viewsCatalog);
   const allViewNames = viewsCatalog.flatMap((v) => [v.viewName, v.shortName]);
@@ -647,6 +595,30 @@ export function runTier1Lint(
         });
       }
     }
+  }
+
+  // 7b. AST Allowlist gate (PostgreSQL 18 parser — runs after typo quickFixes)
+  const astCheck = validateReportSqlAst(sql, viewsCatalog);
+  const hasTypoSyntaxQuickFix = diagnostics.some(
+    (d) => d.code === "SYNTAX" && d.quickFix,
+  );
+  if (
+    !astCheck.ok &&
+    !(astCheck.code === "SYNTAX" && hasTypoSyntaxQuickFix) &&
+    !diagnostics.some((d) => d.code === astCheck.code)
+  ) {
+    const locOffset = Math.min(
+      Math.max(0, astCheck.location ?? 0),
+      sql.length,
+    );
+    pushDiag({
+      severity: "error",
+      code: astCheck.code ?? "FORBIDDEN_STATEMENT",
+      message: astCheck.error ?? "Query rejected by Report Studio allowlist.",
+      hint: "Only single SELECT queries over reporting.rpt_* views and allowlisted scalar/aggregate functions are permitted.",
+      from: locOffset,
+      to: Math.min(sql.length, Math.max(locOffset + 1, locOffset + 24)),
+    });
   }
 
   // 8. Check unknown columns against active referenced views (when views resolved)

@@ -34,6 +34,7 @@ export const idempotencyKey = pgTable(
       t.operation,
       t.idempotencyKey,
     ),
+    index("idempotency_key_company_idx").on(t.companyId, t.key),
     index("idempotency_key_expires_idx").on(t.expiresAt),
   ],
 );

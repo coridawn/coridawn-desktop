@@ -26,10 +26,11 @@ export default async function SavedReportPage({
   }
 
   const store = createAiReportStore();
-  const report = await store.get(
-    reportScope(resolution.tenant, thisFy()),
-    reportId,
-  );
+  const scope = reportScope(resolution.tenant, thisFy());
+  const [report, sharePolicy] = await Promise.all([
+    store.get(scope, reportId),
+    store.getSharePolicy(scope),
+  ]);
   if (!report) notFound();
 
   return (
@@ -41,9 +42,12 @@ export default async function SavedReportPage({
         Back to saved reports
       </Link>
       <ReportActions
+        aiShareLinksEnabled={sharePolicy.aiShareLinksEnabled}
         canWrite={resolution.tenant.role !== "viewer"}
+        hasActiveShare={report.hasActiveShare}
         reportId={report.id}
-        shareToken={report.shareToken}
+        shareExpiresAt={report.shareExpiresAt}
+        shareLastAccessedAt={report.shareLastAccessedAt}
       />
       <ReportDocument report={report} />
     </main>
