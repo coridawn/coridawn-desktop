@@ -6,7 +6,6 @@ import {
   formatFixed,
   formatMoney,
   formatQty,
-  formatRate,
   formatRate6,
   largestRemainderAllocate,
   roundTo,
@@ -326,15 +325,20 @@ function resolveDefaultParty(
   list: FlowAccount[],
 ): FlowSubmission {
   if (submission.partyAccountId === OWNER_PARTY_ID) {
-    const ownerParty = list.find(
-      (account) =>
-        account.name === OWNER_PARTY_NAME ||
-        (account as FlowAccount & { code?: string | null }).code ===
-          "OWNER_CAP" ||
-        (account.isParty &&
+    const ownerParty =
+      list.find(
+        (account) =>
+          account.name === "Proprietor Capital" ||
+          account.name === OWNER_PARTY_NAME ||
+          (account as FlowAccount & { code?: string | null }).code ===
+            "OWNER_CAP",
+      ) ??
+      list.find(
+        (account) =>
           account.partyType === null &&
-          account.reservedKey === "capital_account"),
-    );
+          account.reservedKey === "capital_account" &&
+          account.name !== "Stock opening",
+      );
     if (!ownerParty) {
       throw new Error(
         "The Owner / Proprietor capital account is missing. Refresh your accounts and try again.",
@@ -1142,10 +1146,14 @@ export function createTransactionService(deps?: {
       cfg: FlowSubmission["tds"],
     ): FlowStatutoryTax | null => {
       if (!cfg?.sectionCode) return null;
+      const defaultTcsBase =
+        tax.lines.length > 0
+          ? new Decimal(tax.grandTotal || "0")
+          : netItemsTaxable;
       const baseAmount =
         cfg.baseAmount && D(cfg.baseAmount).gt(0)
           ? cfg.baseAmount
-          : formatMoney(netItemsTaxable);
+          : formatMoney(kind === "tcs" ? defaultTcsBase : netItemsTaxable);
       const agg = statutoryCtx?.priorBaseBySection[cfg.sectionCode];
       const cert = statutoryCtx?.sec197BySection[cfg.sectionCode] ?? null;
 
@@ -3842,6 +3850,7 @@ export function createTransactionService(deps?: {
             scope.userId,
             originalVoucherId,
             `Reversal for amendment of ${orig.voucher_number}`,
+            { targetStatus: "amended" },
           );
 
           await reverseBillAllocationsInTx(
@@ -3860,13 +3869,6 @@ export function createTransactionService(deps?: {
               reversalDate: reversed.reversalVoucher.date as string,
             },
           );
-
-          await tx.execute(sql`
-            UPDATE voucher
-            SET status = 'amended', updated_at = ${getActiveClockNow().toISOString()}::timestamptz
-            WHERE id = ${originalVoucherId}::uuid
-              AND company_id = ${scope.companyId}::uuid
-          `);
 
           await tx.execute(sql`
             WITH released_rows AS (
@@ -4124,9 +4126,12 @@ export function createTransactionService(deps?: {
               AND id = ${posted.id}::uuid
           `);
 
-          const totalPaid = [input.cgst, input.sgst, input.igst, input.cess]
-            .reduce((s, v) => s.plus(new Decimal(v || "0")), new Decimal(0))
-            .toFixed(2);
+          const totalPaid = formatMoney(
+            [input.cgst, input.sgst, input.igst, input.cess].reduce(
+              (s, v) => s.plus(new Decimal(v || "0")),
+              new Decimal(0),
+            ),
+          );
 
           return {
             voucherId: posted.id,

@@ -333,7 +333,7 @@ function voucherDocumentTotal(
       for (const s of stockLines) {
         stockTotal = stockTotal.plus(new Decimal(s.amount || "0"));
       }
-      if (stockTotal.gt(0)) return stockTotal.toFixed(2);
+      if (stockTotal.gt(0)) return formatMoney(stockTotal);
     }
     return fallbackTotal;
   }
@@ -972,13 +972,20 @@ export async function createDraftVoucher(tx: any, input: CreateVoucherInput) {
   await assertNotPeriodLocked(tx, parsed.companyId, parsed.date);
 
   const now = getActiveClockNow();
+  const requestedCustomInput =
+    parsed.customVoucherNumber &&
+    parsed.voucherNumber &&
+    parsed.voucherNumber.trim() !== "" &&
+    parsed.voucherNumber.trim().toUpperCase() !== "DRAFT"
+      ? parsed.voucherNumber.trim()
+      : null;
   const requestedDraftRef = parsed.draftRef?.trim();
   const draftRef =
     requestedDraftRef && requestedDraftRef.toUpperCase().startsWith("DRF-")
       ? requestedDraftRef.slice(0, 24)
       : generateShortDraftRef();
   // Drafts NEVER hold a final statutory serial number ("DRAFT" + short draftRef only).
-  // Final voucher numbers are allocated solely at POST inside the posting transaction.
+  // If a custom voucher number was requested for posting, stash it in sourceRef until postVoucher allocates/validates it.
   const [newVoucher] = await tx
     .insert(schema.voucher)
     .values({
@@ -987,6 +994,9 @@ export async function createDraftVoucher(tx: any, input: CreateVoucherInput) {
       voucherNumber: "DRAFT",
       draftRef,
       customVoucherNumber: false,
+      sourceRef: requestedCustomInput
+        ? `__custom_num__:${requestedCustomInput}`
+        : undefined,
       date: parsed.date,
       narration: parsed.narration,
       partyName: parsed.partyName,
@@ -1421,9 +1431,18 @@ export async function postVoucher(
 
   // Allocate gapless voucher number at POST or honor explicit non-colliding custom series number
   let voucherNumber: string;
+  const stashedCustom =
+    typeof v.sourceRef === "string" && v.sourceRef.startsWith("__custom_num__:")
+      ? v.sourceRef.slice("__custom_num__:".length).trim()
+      : null;
   const requestedCustom =
     options?.customVoucherNumber?.trim() ||
-    (v.customVoucherNumber ? v.voucherNumber?.trim() : null);
+    stashedCustom ||
+    (v.customVoucherNumber &&
+    v.voucherNumber?.trim() &&
+    v.voucherNumber.trim().toUpperCase() !== "DRAFT"
+      ? v.voucherNumber.trim()
+      : null);
   if (
     requestedCustom &&
     requestedCustom !== "" &&
@@ -1473,6 +1492,7 @@ export async function postVoucher(
       customVoucherNumber: Boolean(
         requestedCustom && requestedCustom.toUpperCase() !== "DRAFT",
       ),
+      ...(stashedCustom !== null ? { sourceRef: null } : {}),
       totalAmount: postedTotal,
       updatedAt: getActiveClockNow(),
     })
@@ -1587,7 +1607,7 @@ export async function withAtomicIdempotencyInTx<T>(
       '{}',
       NOW() + (${String(ttlHours)} || ' hours')::interval
     )
-    ON CONFLICT (company_id, operation, idempotency_key) DO NOTHING
+    ON CONFLICT DO NOTHING
     RETURNING id::text AS id
   `)) as Array<{ id: string }>;
 
@@ -1689,6 +1709,11 @@ export async function reverseVoucher(
 
   const finalOriginalStatus = options?.targetStatus ?? "reversed";
   if (!v) throw new Error("Voucher not found");
+  if (v.status !== "posted") {
+    throw new Error(
+      `Only posted vouchers can be reversed (Illegal voucher status transition: '${v.status}' -> '${finalOriginalStatus}')`,
+    );
+  }
   assertValidVoucherTransition(v.status, finalOriginalStatus);
 
   // Default reversal date to original voucher date so original + reversal cancel
@@ -2706,7 +2731,7 @@ export async function verifyBooksHealth(
     count: parseInt(String(r.cnt), 10) || 0,
   }));
 
-  let provisionalStockLines: ProvisionalStockLineInfo[] = [];
+  const provisionalStockLines: ProvisionalStockLineInfo[] = [];
   try {
     const provRows = (await tx.execute(sql`
       SELECT
@@ -2737,19 +2762,21 @@ export async function verifyBooksHealth(
       value: string;
       source: string | null;
     }>;
-    provisionalStockLines = provRows.map((r) => ({
-      movementId: r.movement_id,
-      voucherId: r.voucher_id,
-      stockItemId: r.stock_item_id,
-      itemName: r.item_name,
-      occurredOn: r.occurred_on,
-      quantity: r.quantity,
-      rate: r.rate,
-      value: r.value,
-      source: r.source,
-    }));
+    for (const r of provRows) {
+      provisionalStockLines.push({
+        movementId: r.movement_id,
+        voucherId: r.voucher_id,
+        stockItemId: r.stock_item_id,
+        itemName: r.item_name,
+        occurredOn: r.occurred_on,
+        quantity: r.quantity,
+        rate: r.rate,
+        value: r.value,
+        source: r.source,
+      });
+    }
   } catch {
-    provisionalStockLines = [];
+    // provisional_cost_source migration may not exist on legacy test snapshots
   }
 
   const healthy =

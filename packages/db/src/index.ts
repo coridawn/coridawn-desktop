@@ -204,6 +204,7 @@ export async function assertTestDbReachable(
         `CORIDAWN_REQUIRE_DB=1: PostgreSQL test DB unreachable at ${safeTarget}: ${
           err instanceof Error ? err.message : String(err)
         }`,
+        { cause: err },
       );
     }
     return false;

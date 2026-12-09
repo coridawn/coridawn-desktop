@@ -822,6 +822,7 @@ export async function executeGuardedSqlReport(
     requestId?: string;
   },
 ): Promise<StudioQueryResult> {
+  const readSqlClient = getSafeReadSqlClient();
   await requireFeature(scope.companyId, "sql_report_studio");
   await ensureSqlParserLoaded();
 
@@ -852,7 +853,7 @@ export async function executeGuardedSqlReport(
 
   try {
     const execResult = await withTenantTx(
-      getSafeReadSqlClient(),
+      readSqlClient,
       scope.companyId,
       scope.userId,
       async (tx) => {

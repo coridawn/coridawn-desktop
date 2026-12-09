@@ -2077,30 +2077,49 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
         (await findOrProvisionLedger("Stock opening", "capital_account", "STOCK_OPEN", "Cr"));
 
       const glOpeningRows = (await tx.execute(sql`
-        SELECT COALESCE(SUM(
-          CASE WHEN a.opening_balance_type = 'Cr' THEN -a.opening_balance ELSE a.opening_balance END
-        ), 0)::text AS gl_opening
+        SELECT
+          COALESCE(SUM(
+            CASE WHEN a.opening_balance_type = 'Cr' THEN -a.opening_balance ELSE a.opening_balance END
+          ), 0)::text AS gl_opening_only,
+          COALESCE((
+            SELECT SUM(vl.debit - vl.credit)
+            FROM voucher_line vl
+            JOIN voucher v ON v.id = vl.voucher_id
+            JOIN account a2 ON a2.id = vl.account_id
+            JOIN account_group g2 ON g2.id = a2.account_group_id
+            WHERE vl.company_id = ${ctx.companyId}::uuid
+              AND v.company_id = ${ctx.companyId}::uuid
+              AND (g2.reserved_key = 'stock_in_hand' OR a2.id = ${stockAccountId ?? null}::uuid)
+              AND v.status = 'posted'
+              AND v.is_cancelled = false
+              AND v.is_optional = false
+              AND v.is_post_dated = false
+              AND v.voucher_type <> 'memorandum'
+              AND v.date <= ${cutoverDate}::date
+          ), 0)::text AS gl_posted_cutover
         FROM account a
         JOIN account_group g ON g.id = a.account_group_id
         WHERE a.company_id = ${ctx.companyId}::uuid
           AND (g.reserved_key = 'stock_in_hand' OR a.id = ${stockAccountId ?? null}::uuid)
-      `)) as Array<{ gl_opening: string }>;
-      const glOpening = new Decimal(glOpeningRows[0]?.gl_opening ?? "0");
-      const postAmount = glOpening.isZero()
-        ? subledgerOpening
-        : subledgerOpening.minus(glOpening);
+      `)) as Array<{ gl_opening_only: string; gl_posted_cutover: string }>;
+      const glOpeningOnly = new Decimal(glOpeningRows[0]?.gl_opening_only ?? "0");
+      const glPostedCutover = new Decimal(glOpeningRows[0]?.gl_posted_cutover ?? "0");
+      const existingGl = glOpeningOnly.plus(glPostedCutover);
+      const postAmount = subledgerOpening.minus(existingGl);
+      const glOpening = glOpeningOnly;
 
       if (stockAccountId && !postAmount.isZero()) {
-        const counterAccountId = glOpening.isZero()
-          ? stockOpeningId
-          : await findOrProvisionLedger(
+        const useRevalDiff = !glOpeningOnly.isZero() && glPostedCutover.isZero();
+        const counterAccountId = useRevalDiff
+          ? await findOrProvisionLedger(
               "Opening Stock Revaluation Difference",
               "reserves_surplus",
               "STOCK_REVAL_DIFF",
               "Cr",
-            );
-        const absPost = postAmount.abs().toFixed(2);
-        const opKey = `opening-stock-gl:${ctx.companyId}:${cutoverDate}`;
+            )
+          : stockOpeningId;
+        const absPost = formatMoney(postAmount.abs());
+        const opKey = `opening-stock-gl:${ctx.companyId}:${cutoverDate}:${ctx.jobId}`;
         const claim = (await tx.execute(sql`
           INSERT INTO idempotency_key (company_id, operation, idempotency_key, key, status, response, expires_at)
           VALUES (
@@ -2109,7 +2128,7 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
             ${opKey},
             ${`${ctx.companyId}:opening_stock_gl:${opKey}`},
             'completed',
-            ${JSON.stringify({ cutoverDate, subledgerOpening: subledgerOpening.toFixed(2), postAmount: postAmount.toFixed(2) })},
+            ${JSON.stringify({ cutoverDate, subledgerOpening: formatMoney(subledgerOpening), postAmount: formatMoney(postAmount) })},
             NOW() + INTERVAL '365 days'
           )
           ON CONFLICT (company_id, operation, idempotency_key) DO NOTHING
@@ -2177,7 +2196,7 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
                 (job_id, company_id, name, kind, source_value, imported_value, difference, status, detail)
               VALUES (
                 ${ctx.jobId}, ${ctx.companyId}::uuid, 'Opening Stock Revaluation Difference', 'stock_opening_gl',
-                ${glOpening.toFixed(2)}, ${subledgerOpening.toFixed(2)}, ${postAmount.toFixed(2)}, 'reconciled',
+                ${formatMoney(glOpening)}, ${formatMoney(subledgerOpening)}, ${formatMoney(postAmount)}, 'reconciled',
                 ${JSON.stringify({ cutoverDate, counterLedger: "Opening Stock Revaluation Difference" })}::jsonb
               )
               ON CONFLICT (job_id, name) DO UPDATE SET
@@ -2604,13 +2623,7 @@ async function commitVouchers(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
              ${moveKind}, ${formatQty(moveQty)}::numeric, ${moveRate}::numeric, ${moveVal}::numeric,
              ${payload.date}::date, ${voucherId}, ${stock.batch ?? null}, ${stock.serial ?? null},
              ${`voucher:${voucherId}:${sIdx}`})
-          ON CONFLICT (company_id, idempotency_key) DO UPDATE SET
-            direction = EXCLUDED.direction,
-            kind = EXCLUDED.kind,
-            quantity = EXCLUDED.quantity,
-            rate = EXCLUDED.rate,
-            value = EXCLUDED.value,
-            occurred_on = EXCLUDED.occurred_on
+          ON CONFLICT (company_id, idempotency_key) DO NOTHING
         `);
       }
     }

@@ -390,7 +390,7 @@ function toValueRow(row: RawLevel): StockValueRow {
         : null,
   });
   const status = classifyStockStatus({
-    quantity: qty.toFixed(4),
+    quantity: asQuantity(qty),
     reorderLevel,
   });
   return {

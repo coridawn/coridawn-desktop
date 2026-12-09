@@ -166,9 +166,21 @@ export async function runStockGlBackfill(
         const postingDate = co.books_begin_date ?? currentIstIsoDate();
 
         // Step 1: Identify items with opening stock in stock_opening / stock_item missing kind='opening' movement
+        const defaultStockAccRows = await tx.execute<{ id: string }>(sql`
+          SELECT a.id::text AS id
+          FROM account a
+          JOIN account_group ag ON ag.id = a.account_group_id
+          WHERE a.company_id = ${co.id}::uuid
+            AND ag.reserved_key = 'stock_in_hand'
+          ORDER BY a.is_system DESC, a.created_at ASC
+          LIMIT 1
+        `);
+        const defaultStockAccountId = defaultStockAccRows[0]?.id ?? null;
+
         const missingOpenings = await tx.execute<{
           stock_item_id: string;
           godown_id: string | null;
+          stock_account_id: string | null;
           qty: string;
           rate: string;
           value: string;
@@ -178,6 +190,7 @@ export async function runStockGlBackfill(
           SELECT
             so.stock_item_id::text AS stock_item_id,
             so.godown_id::text AS godown_id,
+            COALESCE(si.stock_account_id, sg.stock_account_id)::text AS stock_account_id,
             so.quantity::text AS qty,
             so.rate::text AS rate,
             so.value::text AS value,
@@ -185,6 +198,7 @@ export async function runStockGlBackfill(
             COALESCE(so.godown_id::text, 'primary') || ':' || COALESCE(LOWER(so.batch_name), 'nobatch') || ':' || so.id::text AS idem_suffix
           FROM stock_opening so
           JOIN stock_item si ON si.id = so.stock_item_id AND si.company_id = so.company_id
+          LEFT JOIN stock_group sg ON sg.id = si.stock_group_id AND sg.company_id = si.company_id
           WHERE so.company_id = ${co.id}::uuid
             AND so.quantity > 0
             AND NOT EXISTS (
@@ -198,12 +212,14 @@ export async function runStockGlBackfill(
           SELECT
             si.id::text AS stock_item_id,
             si.default_godown_id::text AS godown_id,
+            COALESCE(si.stock_account_id, sg.stock_account_id)::text AS stock_account_id,
             si.opening_quantity::text AS qty,
             COALESCE(si.opening_rate, 0)::text AS rate,
             COALESCE(si.opening_value, 0)::text AS value,
             COALESCE(si.opening_date, ${postingDate}::date)::text AS occurred_on,
             'item-master' AS idem_suffix
           FROM stock_item si
+          LEFT JOIN stock_group sg ON sg.id = si.stock_group_id AND sg.company_id = si.company_id
           WHERE si.company_id = ${co.id}::uuid
             AND si.opening_quantity > 0
             AND NOT EXISTS (
@@ -217,6 +233,23 @@ export async function runStockGlBackfill(
                 AND m.kind = 'opening'
             )
         `);
+
+        const pendingByAccount = new Map<string, Decimal>();
+        if (!options.apply) {
+          for (const mo of missingOpenings) {
+            const valDec = new Decimal(mo.value || "0");
+            const qtyDec = new Decimal(mo.qty || "0");
+            const rateDec = new Decimal(mo.rate || "0");
+            const effVal = valDec.gt(0) ? valDec : qtyDec.times(rateDec);
+            const acctId = mo.stock_account_id ?? defaultStockAccountId;
+            if (acctId && !effVal.isZero()) {
+              pendingByAccount.set(
+                acctId,
+                (pendingByAccount.get(acctId) ?? new Decimal(0)).plus(effVal),
+              );
+            }
+          }
+        }
 
         let createdOpeningMovements = 0;
         if (options.apply) {
@@ -300,7 +333,7 @@ export async function runStockGlBackfill(
           opening_balance_type: string | null;
         }>(sql`
           SELECT r.stock_account_id::text, r.account_name,
-                 r.subledger_value::text, r.gl_balance::text, r.difference::text,
+                 r.subledger_value::text, r.gl_balance::text, r.diff::text AS difference,
                  a.opening_balance::text, a.opening_balance_type
           FROM v_stock_gl_recon r
           JOIN account a ON a.id = r.stock_account_id AND a.company_id = r.company_id
@@ -310,7 +343,10 @@ export async function runStockGlBackfill(
 
         const ledgerChecks: BackfillTenantReport["ledgerChecks"] = [];
         for (const r of reconRows) {
-          const subDec = new Decimal(r.subledger_value || "0");
+          const pendingVal = !options.apply
+            ? (pendingByAccount.get(r.stock_account_id) ?? new Decimal(0))
+            : new Decimal(0);
+          const subDec = new Decimal(r.subledger_value || "0").plus(pendingVal);
           const glDec = new Decimal(r.gl_balance || "0");
           const diffDec = subDec.minus(glDec).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
           const obRaw = new Decimal(r.opening_balance ?? "0");
@@ -428,7 +464,7 @@ export async function runStockGlBackfill(
           });
 
           const afterRow = await tx.execute<{ difference: string }>(sql`
-            SELECT difference::text AS difference
+            SELECT diff::text AS difference
             FROM v_stock_gl_recon
             WHERE company_id = ${co.id}::uuid
               AND stock_account_id = ${r.stock_account_id}::uuid

@@ -4,6 +4,7 @@ import {
   ensureMoneyDecimalConfig,
   formatFixed,
   formatMoney,
+  formatRate6,
   reduceUnitRatio,
 } from "@coridawn/contracts/money";
 import { findNodes, nodeToJson, type XmlNode } from "./xml";
@@ -855,8 +856,8 @@ function mapStockItem(node: XmlNode, name: string): StockItemRecord {
 
   let openingValue = openingValNum ?? "0.00";
   let openingRate = rawOpenRate?.perBaseRate
-    ? formatCompactRate(rawOpenRate.perBaseRate)
-    : "0.00";
+    ? formatRate6(rawOpenRate.perBaseRate)
+    : "0.000000";
 
   // Align rate when Tally quoted OPENINGRATE in alternate units ("₹X/pcs" vs base "kg")
   const qtyDec = D(openingQuantity);
@@ -882,13 +883,13 @@ function mapStockItem(node: XmlNode, name: string): StockItemRecord {
   }
 
   if (qtyDec.gt(0) && D(openingValue).abs().gt(0) && rateInAltUnit) {
-    openingRate = formatCompactRate(D(openingValue).abs().div(qtyDec));
+    openingRate = formatRate6(D(openingValue).abs().div(qtyDec));
   } else if (
     D(openingRate).isZero() &&
     qtyDec.gt(0) &&
     D(openingValue).abs().gt(0)
   ) {
-    openingRate = formatCompactRate(D(openingValue).abs().div(qtyDec));
+    openingRate = formatRate6(D(openingValue).abs().div(qtyDec));
   }
 
   const openingCostMissing =

@@ -1121,7 +1121,7 @@ export function buildRcmPaymentFlowLines(
     if (recognizeItc) {
       lines.push({
         accountId: h.inputAccountId,
-        debit: amt.toFixed(2),
+        debit: formatMoney(amt),
         credit: "0.00",
         narration: `Recognize Input ${h.headLabel} on RCM payment (${args.challanNo})`,
       });
@@ -1132,7 +1132,7 @@ export function buildRcmPaymentFlowLines(
     throw new Error("Enter a positive RCM tax payment amount.");
   }
 
-  const totalStr = totalCashPaid.toFixed(2);
+  const totalStr = formatMoney(totalCashPaid);
   lines.push({
     accountId: args.rcmPayableAccountId,
     debit: totalStr,

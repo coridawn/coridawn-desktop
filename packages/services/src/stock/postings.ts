@@ -1244,10 +1244,10 @@ export function computeValuationStreamReplay(
         seqOrder: seq,
         eventKind: r.kind,
         direction: "in",
-        quantity: q.toFixed(4),
+        quantity: formatQty(q),
         unitCost: q.gt(0) ? rate6(v.div(q)) : "0.000000",
         value: money(v),
-        runningQty: pool.qty.toFixed(4),
+        runningQty: formatQty(pool.qty),
         runningValue: money(pool.val),
         costVariance: money(costVariance),
         idempotencyKey: r.idempotencyKey,
@@ -1264,10 +1264,10 @@ export function computeValuationStreamReplay(
         seqOrder: seq,
         eventKind: r.kind,
         direction: "out",
-        quantity: q.toFixed(4),
+        quantity: formatQty(q),
         unitCost: "0.000000",
         value: money(v),
-        runningQty: pool.qty.toFixed(4),
+        runningQty: formatQty(pool.qty),
         runningValue: money(pool.val),
         costVariance: "0.00",
         idempotencyKey: r.idempotencyKey,
@@ -1309,10 +1309,10 @@ export function computeValuationStreamReplay(
         seqOrder: seq,
         eventKind: r.kind,
         direction: "out",
-        quantity: q.toFixed(4),
+        quantity: formatQty(q),
         unitCost: rate6(v.div(q)),
         value: money(v),
-        runningQty: pool.qty.toFixed(4),
+        runningQty: formatQty(pool.qty),
         runningValue: money(pool.val),
         costVariance: "0.00",
         idempotencyKey: r.idempotencyKey,
@@ -1414,10 +1414,10 @@ export function computeValuationStreamReplay(
       seqOrder: seq,
       eventKind: r.kind,
       direction: "out",
-      quantity: q.toFixed(4),
+      quantity: formatQty(q),
       unitCost: rate6(finalOutVal.div(q)),
       value: money(finalOutVal),
-      runningQty: pool.qty.toFixed(4),
+      runningQty: formatQty(pool.qty),
       runningValue: money(pool.val),
       costVariance: r.occurredOn >= fromDate && diff.abs().gte("0.01") ? money(diff) : "0.00",
       idempotencyKey: r.idempotencyKey,
@@ -1430,7 +1430,7 @@ export function computeValuationStreamReplay(
   let totalValue = new Decimal(0);
 
   for (const [k, pool] of stateByGodown.entries()) {
-    finalQtyByGodown[k] = pool.qty.toFixed(4);
+    finalQtyByGodown[k] = formatQty(pool.qty);
     finalValueByGodown[k] = money(pool.val);
     totalQty = totalQty.plus(pool.qty);
     totalValue = totalValue.plus(pool.val);
@@ -1441,7 +1441,7 @@ export function computeValuationStreamReplay(
     events,
     finalQtyByGodown,
     finalValueByGodown,
-    totalQty: totalQty.toFixed(4),
+    totalQty: formatQty(totalQty),
     totalValue: money(totalValue),
   };
 }

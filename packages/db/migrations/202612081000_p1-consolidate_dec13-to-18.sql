@@ -83,9 +83,9 @@ BEGIN
     NEW.id := gen_random_uuid();
   END IF;
 
-  IF NEW.seq IS NULL THEN
-    NEW.seq := nextval(pg_get_serial_sequence('public.audit_log', 'seq'));
-  END IF;
+  -- Re-draw seq AFTER acquiring the per-company advisory lock so seq order matches
+  -- hash-chain lock acquisition order even when column DEFAULT already called nextval().
+  NEW.seq := nextval(pg_get_serial_sequence('public.audit_log', 'seq'));
 
   SELECT al.row_hash INTO v_prev_hash
   FROM public.audit_log al
@@ -180,11 +180,12 @@ BEGIN
   END IF;
 END $$;
 
+DROP TRIGGER IF EXISTS trg_block_audit_event_mutation ON audit_event;
+DROP TABLE IF EXISTS "audit_event";
 DROP FUNCTION IF EXISTS public.fn_verify_audit_event_chain(uuid);
 DROP FUNCTION IF EXISTS public.fn_capture_audit_event();
 DROP FUNCTION IF EXISTS public.fn_block_audit_event_mutation();
 DROP FUNCTION IF EXISTS public.fn_compute_audit_event_hash(text, uuid, text, text, text, text, text, text, jsonb, jsonb, jsonb, timestamptz);
-DROP TABLE IF EXISTS "audit_event";
 
 CREATE OR REPLACE FUNCTION fn_verify_audit_log_chain(p_company_id uuid)
 RETURNS TABLE (
@@ -264,7 +265,7 @@ BEGIN
     RETURN NULL;
   END IF;
 
-  IF TG_OP = 'DELETE' AND TG_TABLE_NAME <> 'company' THEN
+  IF TG_OP = 'DELETE' THEN
     IF NOT EXISTS (SELECT 1 FROM public.company c WHERE c.id = v_company_id) THEN
       RETURN NULL;
     END IF;
@@ -411,7 +412,7 @@ BEGIN
          OR NEW.voucher_number IS DISTINCT FROM OLD.voucher_number
          OR NEW.date IS DISTINCT FROM OLD.date
          OR NEW.total_amount IS DISTINCT FROM OLD.total_amount THEN
-        RAISE EXCEPTION 'Finalized voucher % (%) is immutable and retains its allocated number.', OLD.voucher_number, OLD.status;
+        RAISE EXCEPTION 'Finalized voucher % (%) cannot be edited; it is immutable and retains its allocated number.', OLD.voucher_number, OLD.status;
       END IF;
     END IF;
   END IF;

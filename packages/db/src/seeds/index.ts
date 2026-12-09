@@ -1346,10 +1346,14 @@ export async function runEnsureMasters(
     .where(eq(schema.unit.companyId, companyId));
 
   const existingUnitSymbols = new Set(
-    existingUnits.map((u: { symbol: string }) => u.symbol.toLowerCase()),
+    existingUnits
+      .filter((u: { symbol: string | null }) => Boolean(u.symbol))
+      .map((u: { symbol: string | null }) => (u.symbol ?? "").toLowerCase()),
   );
   const existingUnitNames = new Set(
-    existingUnits.map((u: { name: string }) => u.name.toLowerCase()),
+    existingUnits
+      .filter((u: { name: string | null }) => Boolean(u.name))
+      .map((u: { name: string | null }) => (u.name ?? "").toLowerCase()),
   );
 
   for (const u of DEFAULT_UNITS_SEED) {

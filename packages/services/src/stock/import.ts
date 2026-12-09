@@ -299,14 +299,20 @@ export async function importItems(
         existing.map((item) => item.name.trim().toLowerCase()),
       );
 
-      const units = await tx.execute<{ id: string; name: string }>(sql`
-        SELECT id, name
+      const units = await tx.execute<{
+        id: string;
+        name: string;
+        symbol: string | null;
+      }>(sql`
+        SELECT id, name, symbol
         FROM unit
         WHERE company_id = ${scope.companyId}::uuid
       `);
-      const unitMap = new Map(
-        units.map((u) => [u.name.trim().toLowerCase(), u.id]),
-      );
+      const unitMap = new Map<string, string>();
+      for (const u of units) {
+        if (u.name) unitMap.set(u.name.trim().toLowerCase(), u.id);
+        if (u.symbol) unitMap.set(u.symbol.trim().toLowerCase(), u.id);
+      }
 
       const fyRows = await tx.execute<{ cutover_date: string }>(sql`
         SELECT COALESCE(
@@ -336,8 +342,8 @@ export async function importItems(
             unitId = matchedId;
           } else {
             const createdUnit = await tx.execute<{ id: string }>(sql`
-              INSERT INTO unit (company_id, name, is_simple, decimal_places)
-              VALUES (${scope.companyId}::uuid, ${row.unit}, true, 2)
+              INSERT INTO unit (company_id, name, symbol, is_simple, decimal_places)
+              VALUES (${scope.companyId}::uuid, ${row.unit}, ${row.unit}, true, 2)
               RETURNING id::text
             `);
             unitId = createdUnit[0]?.id ?? null;
@@ -350,7 +356,7 @@ export async function importItems(
         const insertedItem = await tx.execute<{ id: string }>(sql`
           INSERT INTO stock_item (
             company_id, name, hsn_sac, unit_id, base_unit,
-            selling_price, buying_price, reorder_level,
+            standard_selling_price, standard_cost, reorder_level,
             opening_quantity, opening_rate, opening_value, is_active
           )
           VALUES (
@@ -457,28 +463,52 @@ export async function importItems(
             cfgRows[0]?.opening_account_id ??
             (await findOrCreateAcc("Stock opening", "capital_account", "STOCK_OPEN", "Cr"));
           if (stockAcc) {
-            const accRows = await tx.execute<{
-              opening_balance: string | null;
-              opening_balance_type: string | null;
-            }>(sql`
-              SELECT opening_balance::text, opening_balance_type
-              FROM account
-              WHERE company_id = ${scope.companyId}::uuid
-                AND id = ${stockAcc}::uuid
-              LIMIT 1
+            const subRows = await tx.execute<{ total_val: string }>(sql`
+              SELECT COALESCE(SUM(value), 0)::text AS total_val
+              FROM stock_opening
+              WHERE company_id = ${scope.companyId}::uuid AND quantity > 0
             `);
-            const obDec = D(accRows[0]?.opening_balance ?? "0");
-            const obSigned =
-              accRows[0]?.opening_balance_type === "Cr" ? obDec.neg() : obDec;
-            let amtDec = totalImportedOpeningValue;
-            if (!obSigned.isZero()) {
+            const subledgerTotal = D(subRows[0]?.total_val ?? "0");
+            const glRows = await tx.execute<{
+              gl_opening_only: string;
+              gl_posted_cutover: string;
+            }>(sql`
+              SELECT
+                COALESCE(SUM(
+                  CASE WHEN a.opening_balance_type = 'Cr' THEN -a.opening_balance ELSE a.opening_balance END
+                ), 0)::text AS gl_opening_only,
+                COALESCE((
+                  SELECT SUM(vl.debit - vl.credit)
+                  FROM voucher_line vl
+                  JOIN voucher v ON v.id = vl.voucher_id
+                  JOIN account a2 ON a2.id = vl.account_id
+                  JOIN account_group g2 ON g2.id = a2.account_group_id
+                  WHERE vl.company_id = ${scope.companyId}::uuid
+                    AND v.company_id = ${scope.companyId}::uuid
+                    AND (g2.reserved_key = 'stock_in_hand' OR a2.id = ${stockAcc}::uuid)
+                    AND v.status = 'posted'
+                    AND v.is_cancelled = false
+                    AND v.is_optional = false
+                    AND v.is_post_dated = false
+                    AND v.voucher_type <> 'memorandum'
+                    AND v.date <= ${cutoverDate}::date
+                ), 0)::text AS gl_posted_cutover
+              FROM account a
+              JOIN account_group g ON g.id = a.account_group_id
+              WHERE a.company_id = ${scope.companyId}::uuid
+                AND (g.reserved_key = 'stock_in_hand' OR a.id = ${stockAcc}::uuid)
+            `);
+            const obSigned = D(glRows[0]?.gl_opening_only ?? "0");
+            const postedCutover = D(glRows[0]?.gl_posted_cutover ?? "0");
+            const useRevalDiff = !obSigned.isZero() && postedCutover.isZero();
+            const amtDec = subledgerTotal.minus(obSigned.plus(postedCutover));
+            if (useRevalDiff) {
               contraAcc = await findOrCreateAcc(
                 "Opening Stock Revaluation Difference",
                 "reserves_surplus",
                 "STOCK_REVAL_DIFF",
                 "Cr",
               );
-              amtDec = totalImportedOpeningValue.minus(obSigned);
             }
             if (contraAcc && !amtDec.isZero()) {
               const absAmt = formatMoney(amtDec.abs());
@@ -489,9 +519,9 @@ export async function importItems(
                 userId: scope.userId,
                 voucherType: "journal",
                 date: cutoverDate,
-                narration: obSigned.isZero()
-                  ? "Opening stock CSV import cutover (DEC-02)"
-                  : "Opening stock CSV revaluation difference (DEC-02)",
+                narration: useRevalDiff
+                  ? "Opening stock CSV revaluation difference (DEC-02)"
+                  : "Opening stock CSV import cutover (DEC-02)",
                 lines: [
                   { accountId: drAcc, debit: absAmt, credit: "0.00" },
                   { accountId: crAcc, debit: "0.00", credit: absAmt },

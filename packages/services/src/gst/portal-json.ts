@@ -1111,16 +1111,16 @@ export async function generateGstr3bPortalJson(
         AND v.date <= ${to}::date
     `);
     const paid = paidRcmRows[0];
-    rcmClaimIgst = Decimal.max(new Decimal(0), dec(paid?.iamt)).toFixed(2);
-    rcmClaimCgst = Decimal.max(new Decimal(0), dec(paid?.camt)).toFixed(2);
-    rcmClaimSgst = Decimal.max(new Decimal(0), dec(paid?.samt)).toFixed(2);
-    rcmClaimCess = Decimal.max(new Decimal(0), dec(paid?.csamt)).toFixed(2);
+    rcmClaimIgst = formatMoney(Decimal.max(new Decimal(0), dec(paid?.iamt)));
+    rcmClaimCgst = formatMoney(Decimal.max(new Decimal(0), dec(paid?.camt)));
+    rcmClaimSgst = formatMoney(Decimal.max(new Decimal(0), dec(paid?.samt)));
+    rcmClaimCess = formatMoney(Decimal.max(new Decimal(0), dec(paid?.csamt)));
   }
 
-  const deferredIgst = Decimal.max(new Decimal(0), dec(rcmIgst).minus(rcmClaimIgst)).toFixed(2);
-  const deferredCgst = Decimal.max(new Decimal(0), dec(rcmCgst).minus(rcmClaimCgst)).toFixed(2);
-  const deferredSgst = Decimal.max(new Decimal(0), dec(rcmSgst).minus(rcmClaimSgst)).toFixed(2);
-  const deferredCess = Decimal.max(new Decimal(0), dec(rcmCess).minus(rcmClaimCess)).toFixed(2);
+  const deferredIgst = formatMoney(Decimal.max(new Decimal(0), dec(rcmIgst).minus(rcmClaimIgst)));
+  const deferredCgst = formatMoney(Decimal.max(new Decimal(0), dec(rcmCgst).minus(rcmClaimCgst)));
+  const deferredSgst = formatMoney(Decimal.max(new Decimal(0), dec(rcmSgst).minus(rcmClaimSgst)));
+  const deferredCess = formatMoney(Decimal.max(new Decimal(0), dec(rcmCess).minus(rcmClaimCess)));
 
   return {
     gstin: co?.gstin ?? "UNREGISTERED",
