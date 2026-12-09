@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
-import { eq } from "drizzle-orm";
 import { expect, test, type Page } from "@playwright/test";
 import { createSql, schema, withTenantTx } from "@coridawn/db";
 import { createAndPostVoucher } from "@coridawn/kernel";
@@ -110,8 +109,7 @@ test.describe("Phase 1 Release Smoke Suite", () => {
     let companyHandle = "";
     let expenseAccId = "";
     let cashAccId = "";
-    let supplierAccId = "";
-    let saleVoucherId = "";
+    let saleVoucherId: string;
 
     try {
       // Seed party masters, catalog item, Scale plan, and 18 Cost Centres
@@ -221,7 +219,6 @@ test.describe("Phase 1 Release Smoke Suite", () => {
         `)) as Array<{ id: string; reserved_key: string | null }>;
         expenseAccId = accs.find((a) => a.reserved_key === "indirect_expenses")?.id ?? accs[0]!.id;
         cashAccId = accs.find((a) => a.reserved_key === "cash")?.id ?? accs[0]!.id;
-        supplierAccId = accs.find((a) => a.reserved_key === "sundry_creditors")?.id ?? accs[0]!.id;
 
         const postedExp = await createAndPostVoucher(tx, {
           companyId: company.companyId,
