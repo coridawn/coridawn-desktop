@@ -1,5 +1,19 @@
 import Decimal from "decimal.js";
+import {
+  D,
+  ensureMoneyDecimalConfig,
+  formatFixed,
+  round6,
+} from "@coridawn/contracts/money";
 import { tagList, tagText, type XmlNode } from "./xml";
+
+ensureMoneyDecimalConfig();
+
+export function formatCompactRate(value: Decimal.Value): string {
+  const rounded = round6(value);
+  const dp = Math.min(6, Math.max(2, rounded.decimalPlaces()));
+  return formatFixed(rounded, dp);
+}
 
 /** Canonical entities the importer understands. Order is the commit order. */
 export const ENTITY_ORDER = [
@@ -103,7 +117,8 @@ export type ReasonCode =
   | "INVALID_XML"
   | "UNMAPPED_GROUP"
   | "PARTY_GROUP_MISMATCH"
-  | "NEGATIVE_OPENING_STOCK";
+  | "NEGATIVE_OPENING_STOCK"
+  | "ZERO_COST_OPENING";
 
 export const REASON_MESSAGES: Record<ReasonCode, string> = {
   MISSING_NAME: "Record has no name or Tally GUID, so it cannot be identified.",
@@ -134,6 +149,8 @@ export const REASON_MESSAGES: Record<ReasonCode, string> = {
     "Party role conflicts with the selected account group subtree (customers must sit under Sundry Debtors; suppliers under Sundry Creditors).",
   NEGATIVE_OPENING_STOCK:
     "Stock item has a negative opening quantity, which is prohibited under AS 2 and quarantined for review.",
+  ZERO_COST_OPENING:
+    "Positive opening stock has zero rate and zero value under strict costing policy.",
 };
 
 // ---------------------------------------------------------------------------
@@ -458,9 +475,9 @@ export function parseNumber(
   if (token === "" || token === "-" || token === "+" || token === ".")
     return null;
   try {
-    const decimal = new Decimal(token);
+    const decimal = D(token);
     if (!decimal.isFinite()) return null;
-    return (negative ? decimal.negated() : decimal).toFixed(scale);
+    return formatFixed(negative ? decimal.negated() : decimal, scale);
   } catch {
     return null;
   }
@@ -479,8 +496,8 @@ function formatQtyToken(rawNum: string): string | null {
   const clean = rawNum.replace(/,/g, "").trim();
   if (!clean) return null;
   try {
-    const d = new Decimal(clean);
-    return d.isFinite() ? d.toFixed(4) : null;
+    const d = D(clean);
+    return d.isFinite() ? formatFixed(d, 4) : null;
   } catch {
     return null;
   }
@@ -645,12 +662,12 @@ export function parseTallyRate(
       }
     }
     const perBaseDec = rateDec.div(perQtyDec);
-    const rateDp = Math.min(4, Math.max(2, rateDec.decimalPlaces()));
-    const baseDp = Math.min(4, Math.max(2, perBaseDec.decimalPlaces()));
+    const rateDp = Math.min(6, Math.max(2, rateDec.decimalPlaces()));
+    const baseDp = Math.min(6, Math.max(2, perBaseDec.decimalPlaces()));
     return {
-      rate: rateDec.toFixed(rateDp),
+      rate: formatFixed(rateDec, rateDp),
       perQty: perQtyDec.toString(),
-      perBaseRate: perBaseDec.toFixed(baseDp),
+      perBaseRate: formatFixed(perBaseDec, baseDp),
       unit,
       raw: trimmed,
     };
@@ -693,10 +710,10 @@ export function parseTallyDate(raw: string | undefined | null): string | null {
   const parts = value.split(/[-/.]/).map((p) => p.trim());
   if (parts.length === 3) {
     const [d, m, y] = parts;
-    const day = Number(d);
-    const year = Number(y);
+    const day = parseInt(d ?? "", 10);
+    const year = parseInt(y ?? "", 10);
     const month = /^\d+$/.test(m!)
-      ? Number(m)
+      ? parseInt(m ?? "", 10)
       : MONTHS[m!.slice(0, 3).toLowerCase()];
     if (
       month &&
@@ -716,7 +733,10 @@ export function parseTallyDate(raw: string | undefined | null): string | null {
 }
 
 function isIsoDate(value: string): boolean {
-  const [y, m, d] = value.split("-").map(Number);
+  const parts = value.split("-").map((s) => parseInt(s, 10));
+  const y = parts[0];
+  const m = parts[1];
+  const d = parts[2];
   if (!y || !m || !d) return false;
   const date = new Date(Date.UTC(y, m - 1, d));
   return (
@@ -819,6 +839,12 @@ export interface StockCategoryRecord extends CanonicalBase {
 export interface GodownRecord extends CanonicalBase {
   parent?: string;
   alias?: string;
+  address?: string;
+  city?: string;
+  stateName?: string;
+  stateCode?: string;
+  pincode?: string;
+  gstin?: string;
 }
 
 export interface CurrencyRecord extends CanonicalBase {
@@ -855,6 +881,7 @@ export interface StockOpeningRecord {
   value: string;
   manufacturingDate?: string;
   expiryDate?: string;
+  isProvisionalCost?: boolean;
 }
 
 export interface StockItemRecord extends CanonicalBase {
@@ -868,7 +895,10 @@ export interface StockItemRecord extends CanonicalBase {
   altConversion?: string;
   altUnitNumerator?: string;
   altUnitDenominator?: string;
+  altRatioNumerator?: string;
+  altRatioDenominator?: string;
   altUnitMathValid?: boolean;
+  openingCostMissing?: boolean;
   hsnSac?: string;
   hsnDescription?: string;
   hsnSource?: string;

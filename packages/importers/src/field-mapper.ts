@@ -1,7 +1,9 @@
 import Decimal from "decimal.js";
+import { validateImportedReorderLevel } from "@coridawn/contracts";
 import { normaliseHeader } from "@coridawn/services";
 import { normalizeImportUnitRoleLabel } from "@coridawn/services/stock";
 import { sanitizeImportedCell } from "./index";
+import { applyRegistryToTargetFields } from "./registry-derived";
 
 export type MappableEntityType =
   | "parties"
@@ -1521,6 +1523,12 @@ export const ENTITY_TARGET_FIELDS: Record<
       aliases: ["reorderlevel", "reorderpoint"],
     },
     {
+      key: "trailingMonthlyUsage",
+      label: "Trailing Monthly Usage",
+      required: false,
+      aliases: ["trailingmonthlyusage", "monthlyusage", "avgmonthlyusage"],
+    },
+    {
       key: "reorderMinOrderQty",
       label: "Min Order Qty",
       required: false,
@@ -1780,6 +1788,8 @@ export const ENTITY_TARGET_FIELDS: Record<
     },
   ],
 };
+
+applyRegistryToTargetFields(ENTITY_TARGET_FIELDS);
 
 function levenshteinDistance(a: string, b: string): number {
   if (a === b) return 0;
@@ -2290,6 +2300,20 @@ export class FieldMappingEngine {
             rowErrors.push(
               `Row ${rowNumber}: Default sales unit "${defSalesUpper}" cannot use an alternate unit restricted to "${matchedSales.role}".`,
             );
+          }
+        }
+        const reorderRaw = (values["reorderLevel"] ?? values["reorderMin"] ?? "").trim();
+        if (reorderRaw) {
+          const reorderCheck = validateImportedReorderLevel({
+            reorderLevel: reorderRaw,
+            baseUnitSymbol: values["baseUnit"] || values["unit"] || null,
+            altUnitSymbols: [values["altUnit1"], values["altUnit2"]].filter(Boolean),
+            trailing12MonthMonthlyUsage: values["trailingMonthlyUsage"] || null,
+          });
+          if (!reorderCheck.valid && reorderCheck.error) {
+            rowErrors.push(`Row ${rowNumber}: ${reorderCheck.error}`);
+          } else if (reorderCheck.warning) {
+            rowWarnings.push(`Row ${rowNumber}: ${reorderCheck.warning}`);
           }
         }
         const minOrderRaw = (values["reorderMinOrderQty"] ?? "").trim();

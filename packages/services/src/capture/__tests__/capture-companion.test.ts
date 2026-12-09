@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import sharp from "sharp";
 import type { ReportScope } from "@coridawn/contracts";
-import { createSql, validateDbTarget } from "@coridawn/db";
+import { assertTestDbReachable, createSql, validateDbTarget } from "@coridawn/db";
 import { sanitizeCaptureBlob } from "../blobs";
 import {
   claimCompanionSession,
@@ -14,6 +14,7 @@ import {
 } from "../sessions";
 
 const url = process.env.DATABASE_URL;
+const dbReachable = await assertTestDbReachable(url);
 
 describe("Wave 2 Capture Blob & Barcode Security (Unit / Hostile Input)", () => {
   it("strips EXIF/GPS metadata on server-side image re-encode", async () => {
@@ -103,7 +104,7 @@ describe("Wave 2 Capture Blob & Barcode Security (Unit / Hostile Input)", () => 
   });
 });
 
-describe.skipIf(!url)("Wave 2 Companion Bridge (Real Postgres 17 RLS & Race Tests)", () => {
+describe.runIf(dbReachable)("Wave 2 Companion Bridge (Real Postgres 17 RLS & Race Tests)", () => {
   let sql: ReturnType<typeof createSql>;
   let companyA: string;
   let companyB: string;

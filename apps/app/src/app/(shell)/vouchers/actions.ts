@@ -185,20 +185,16 @@ async function releaseGstDocumentsForVoucher(
   tx: ReturnType<typeof createDb>,
   companyId: string,
   voucherId: string,
+  userId = "system",
 ): Promise<void> {
   await tx.execute(sql`
-    DELETE FROM gst_document_line
-    WHERE company_id = ${companyId}::uuid
-      AND document_id IN (
-        SELECT id FROM gst_document
-        WHERE company_id = ${companyId}::uuid
-          AND voucher_id = ${voucherId}::uuid
-      )
-  `);
-  await tx.execute(sql`
-    DELETE FROM gst_document
+    UPDATE gst_document
+    SET status = 'cancelled',
+        cancelled_at = COALESCE(cancelled_at, NOW()),
+        cancelled_by = COALESCE(cancelled_by, ${userId})
     WHERE company_id = ${companyId}::uuid
       AND voucher_id = ${voucherId}::uuid
+      AND status <> 'cancelled'
   `);
 }
 
@@ -1678,7 +1674,7 @@ export async function reverseVoucherAction(
         reversed.reversalVoucher.id,
         revDate,
       );
-      await releaseGstDocumentsForVoucher(tx, companyId, voucherId);
+      await releaseGstDocumentsForVoucher(tx, companyId, voucherId, userId);
       return reversed;
     });
 
@@ -1744,7 +1740,7 @@ export async function amendVoucherAction(
           revDate,
         );
       }
-      await releaseGstDocumentsForVoucher(tx, companyId, voucherId);
+      await releaseGstDocumentsForVoucher(tx, companyId, voucherId, userId);
       await syncBillWiseForPostedVoucherInTx(tx, companyId, result.id, userId);
       await tx.execute(sql`
         UPDATE voucher AS dst

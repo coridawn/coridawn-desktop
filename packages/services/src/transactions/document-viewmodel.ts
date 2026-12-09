@@ -1,6 +1,21 @@
 import Decimal from "decimal.js";
+import {
+  D,
+  ensureMoneyDecimalConfig,
+  formatFixed,
+  formatMoney,
+  round4,
+} from "@coridawn/contracts/money";
 import { GST_STATE_MAP } from "@coridawn/tax";
 import { computeDocument, type DocumentComputeInput } from "./document-engine";
+
+ensureMoneyDecimalConfig();
+
+function formatDisplayRate(val: Decimal.Value): string {
+  const r = round4(val);
+  const dp = Math.min(4, Math.max(2, r.decimalPlaces()));
+  return formatFixed(r, dp);
+}
 
 type DocumentType = NonNullable<DocumentComputeInput["documentType"]>;
 
@@ -22,7 +37,7 @@ export function buildUpiUri(params: {
   if (!outstanding.isFinite() || outstanding.lte(0)) return null;
   const pa = encodeURIComponent(params.upiId.trim());
   const pn = encodeURIComponent(params.merchantName.trim() || "Merchant");
-  const am = outstanding.toFixed(2);
+  const am = formatMoney(outstanding);
   const tn = encodeURIComponent(params.voucherNumber.trim() || "Invoice");
   return `upi://pay?pa=${pa}&pn=${pn}&am=${am}&cu=INR&tn=${tn}`;
 }
@@ -177,11 +192,16 @@ export interface VoucherDocumentViewModel {
   isInterState: boolean;
   placeOfSupplyLabel: string;
   company: {
+    primaryName: string;
+    secondaryLegalName: string | null;
     legalName: string;
     tradeName: string | null;
     addressLine: string;
     contactLine: string;
     gstin: string | null;
+    pan: string | null;
+    email: string | null;
+    phone: string | null;
     stateCode: string | null;
     stateLabel: string;
     logoUrl: string | null;
@@ -352,17 +372,16 @@ function indianWordsBelow1000(n: number): string {
 }
 
 export function amountInWordsINR(amountStr: string | number): string {
-  const dec = new Decimal(amountStr || "0")
+  const dec = D(amountStr || "0")
     .abs()
     .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
-  const wholeStr = dec.toFixed(2);
+  const wholeStr = formatMoney(dec);
   const [rupeesRaw, paiseRaw] = wholeStr.split(".");
-  let n = Number(rupeesRaw || "0");
-  const paise = Number(paiseRaw || "0");
-
-  if (!Number.isFinite(n) || n > 9999999999) {
+  if ((rupeesRaw?.length ?? 0) > 10) {
     return `Rupees ${wholeStr} Only`;
   }
+  let n = parseInt(rupeesRaw || "0", 10);
+  const paise = parseInt(paiseRaw || "0", 10);
 
   let words: string;
   if (n === 0) {
@@ -442,6 +461,76 @@ export function resolveVoucherParty(
   return { line: line ?? byNonSystem ?? null, account, name: partyName };
 }
 
+export interface PaperHeaderBranchInput {
+  gstin?: string | null;
+  stateCode?: string | null;
+  address?: string | null;
+  city?: string | null;
+  pincode?: string | null;
+}
+
+/**
+ * Resolves the authoritative seller/company paper header strictly from `company_profile`
+ * (`company` row + optional branch GSTIN), NEVER falling back to user profile fields (DEC-09 / D9).
+ */
+export function resolvePaperCompanyHeader(
+  company: DocumentCompanyInput & { pan?: string | null },
+  branch?: PaperHeaderBranchInput | null,
+) {
+  const legalName = company.legalName?.trim() || "";
+  const tradeName = company.tradeName?.trim() || null;
+  const primaryName = tradeName || legalName;
+  const secondaryLegalName =
+    tradeName && legalName && tradeName.toLowerCase() !== legalName.toLowerCase()
+      ? legalName
+      : null;
+
+  const gstin = branch?.gstin?.trim() || company.gstin?.trim() || null;
+  const stateCode =
+    branch?.stateCode?.trim() ||
+    company.stateCode?.trim() ||
+    (gstin && gstin.length >= 2 ? gstin.slice(0, 2) : null) ||
+    null;
+  const addressLine = [
+    branch?.address ?? company.address,
+    branch?.city ?? company.city,
+    branch?.pincode ?? company.pincode,
+  ]
+    .filter(Boolean)
+    .join(", ");
+  const email = company.email?.trim() || null;
+  const phone = company.phone?.trim() || null;
+  const contactLine = [phone ? `Phone: ${phone}` : null, email ? `Email: ${email}` : null]
+    .filter(Boolean)
+    .join(" · ");
+  const pan =
+    company.pan?.trim() || (gstin && gstin.length === 15 ? gstin.slice(2, 12) : null);
+
+  return {
+    primaryName,
+    secondaryLegalName,
+    legalName,
+    tradeName,
+    gstin,
+    pan,
+    stateCode,
+    stateLabel: formatStateLabel(stateCode),
+    addressLine,
+    contactLine,
+    email,
+    phone,
+    logoUrl: company.logoUrl ?? null,
+    upiId: company.upiId?.trim() || null,
+    bankName: company.bankName ?? null,
+    bankAccountNumber: company.bankAccountNumber ?? null,
+    bankIfsc: company.bankIfsc ?? null,
+    signatoryName: company.signatoryName ?? null,
+    signatoryImageUrl: company.signatoryImageUrl?.trim() || null,
+    defaultTerms: company.defaultTerms ?? null,
+    defaultNotes: company.defaultNotes ?? null,
+  };
+}
+
 export function buildVoucherDocumentViewModel(
   input: BuildDocumentViewModelInput,
 ): VoucherDocumentViewModel {
@@ -460,10 +549,8 @@ export function buildVoucherDocumentViewModel(
   const itemMap = new Map(stockItems.map((i) => [i.id, i]));
   const resolvedParty = resolveVoucherParty(voucher, lines, accounts);
 
-  const companyStateCode =
-    company.stateCode ||
-    (company.gstin ? company.gstin.slice(0, 2) : null) ||
-    null;
+  const header = resolvePaperCompanyHeader(company);
+  const companyStateCode = header.stateCode;
   const partyStateCode =
     partyDetail?.stateCode ||
     (voucher.partyGstin ? voucher.partyGstin.slice(0, 2) : null) ||
@@ -475,7 +562,8 @@ export function buildVoucherDocumentViewModel(
 
   const isCreditFlow =
     voucher.voucherType === "sales" ||
-    voucher.voucherType === "purchase_return";
+    voucher.voucherType === "purchase_return" ||
+    voucher.voucherType === "debit_note";
 
   // Extract tax, discount, and round-off ledgers directly from actual voucher lines
   let ledgerCgst = new Decimal(0);
@@ -560,13 +648,13 @@ export function buildVoucherDocumentViewModel(
       supplierStateCode: companyStateCode || "27",
       placeOfSupplyStateCode: partyStateCode || companyStateCode || "27",
       documentDiscount: ledgerDocDiscount.gt(0)
-        ? ledgerDocDiscount.toFixed(2)
+        ? formatMoney(ledgerDocDiscount)
         : "0",
       roundOffOverride: ledgerRoundOff.isZero()
-        ? voucher.roundOff && !new Decimal(voucher.roundOff).isZero()
+        ? voucher.roundOff && !D(voucher.roundOff).isZero()
           ? voucher.roundOff
           : null
-        : ledgerRoundOff.toFixed(2),
+        : formatMoney(ledgerRoundOff),
       lines: stockLines.map((sl, idx) => {
         const master = sl.stockItemId ? itemMap.get(sl.stockItemId) : undefined;
         const hsn = sl.hsnSac ?? master?.hsnSac ?? undefined;
@@ -623,21 +711,14 @@ export function buildVoucherDocumentViewModel(
         id: sl.id,
         description: sl.stockItemName || master?.name || "Stock item",
         hsnSac: sl.hsnSac || master?.hsnSac || null,
-        quantity: new Decimal(sl.quantity || "0")
-          .abs()
-          .toFixed(2)
-          .replace(/\.00$/, ""),
+        quantity: formatMoney(D(sl.quantity || "0").abs()).replace(/\.00$/, ""),
         unit: sl.unitSymbol || master?.baseUnit || "Nos",
-        rate: new Decimal(sl.rate || "0").toFixed(2),
-        discount: new Decimal(sl.discount || "0").toFixed(2),
-        taxableAmount: cl
-          ? cl.taxableValue
-          : new Decimal(sl.amount || "0").toFixed(2),
-        gstRatePct: new Decimal(sl.gstRate ?? master?.gstRate ?? "0").toFixed(
-          2,
-        ),
-        taxAmount: lineTax.toFixed(2),
-        lineTotal: cl ? cl.lineTotal : new Decimal(sl.amount || "0").toFixed(2),
+        rate: formatDisplayRate(sl.rate || "0"),
+        discount: formatMoney(D(sl.discount || "0")),
+        taxableAmount: cl ? cl.taxableValue : formatMoney(D(sl.amount || "0")),
+        gstRatePct: formatMoney(D(sl.gstRate ?? master?.gstRate ?? "0")),
+        taxAmount: formatMoney(lineTax),
+        lineTotal: cl ? cl.lineTotal : formatMoney(D(sl.amount || "0")),
         godownName: sl.godownName ?? null,
         batchName: sl.batchName ?? null,
         manufacturingDate: sl.manufacturingDate ?? null,
@@ -670,16 +751,16 @@ export function buildVoucherDocumentViewModel(
         hsnSac: null,
         quantity: "1",
         unit: "Nos",
-        rate: entry.amount.toFixed(2),
+        rate: formatMoney(entry.amount),
         discount: "0.00",
-        taxableAmount: entry.amount.toFixed(2),
+        taxableAmount: formatMoney(entry.amount),
         gstRatePct: entry.line.gstRate
-          ? new Decimal(entry.line.gstRate).toFixed(2)
+          ? formatMoney(D(entry.line.gstRate))
           : "0.00",
         taxAmount: entry.line.taxAmount
-          ? new Decimal(entry.line.taxAmount).toFixed(2)
+          ? formatMoney(D(entry.line.taxAmount))
           : "0.00",
-        lineTotal: entry.amount.toFixed(2),
+        lineTotal: formatMoney(entry.amount),
         godownName: null,
         batchName: null,
         manufacturingDate: null,
@@ -728,8 +809,8 @@ export function buildVoucherDocumentViewModel(
   const upiUri = !isVoid
     ? buildUpiUri({
         upiId: company.upiId,
-        merchantName: company.legalName,
-        outstandingAmount: outstanding.toFixed(2),
+        merchantName: header.primaryName,
+        outstandingAmount: formatMoney(outstanding),
         voucherNumber: voucher.voucherNumber,
       })
     : null;
@@ -739,16 +820,6 @@ export function buildVoucherDocumentViewModel(
   );
   const showComputerGeneratedNote =
     hasIrn || Boolean(input.computerGeneratedNoteEnabled);
-
-  const companyAddressLine = [company.address, company.city, company.pincode]
-    .filter(Boolean)
-    .join(", ");
-  const companyContactLine = [
-    company.phone ? `Phone: ${company.phone}` : null,
-    company.email ? `Email: ${company.email}` : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
 
   const partyGstin = voucher.partyGstin || partyDetail?.gstin || null;
 
@@ -768,22 +839,27 @@ export function buildVoucherDocumentViewModel(
         : partyStateCode || companyStateCode,
     ),
     company: {
-      legalName: company.legalName,
-      tradeName: company.tradeName ?? null,
-      addressLine: companyAddressLine,
-      contactLine: companyContactLine,
-      gstin: company.gstin ?? null,
-      stateCode: companyStateCode,
-      stateLabel: formatStateLabel(companyStateCode),
-      logoUrl: company.logoUrl ?? null,
-      upiId: company.upiId?.trim() || null,
-      bankName: company.bankName ?? null,
-      bankAccountNumber: company.bankAccountNumber ?? null,
-      bankIfsc: company.bankIfsc ?? null,
-      signatoryName: company.signatoryName ?? null,
-      signatoryImageUrl: company.signatoryImageUrl?.trim() || null,
-      defaultTerms: company.defaultTerms ?? null,
-      defaultNotes: company.defaultNotes ?? null,
+      primaryName: header.primaryName,
+      secondaryLegalName: header.secondaryLegalName,
+      legalName: header.legalName,
+      tradeName: header.tradeName,
+      addressLine: header.addressLine,
+      contactLine: header.contactLine,
+      gstin: header.gstin,
+      pan: header.pan,
+      email: header.email,
+      phone: header.phone,
+      stateCode: header.stateCode,
+      stateLabel: header.stateLabel,
+      logoUrl: header.logoUrl,
+      upiId: header.upiId,
+      bankName: header.bankName,
+      bankAccountNumber: header.bankAccountNumber,
+      bankIfsc: header.bankIfsc,
+      signatoryName: header.signatoryName,
+      signatoryImageUrl: header.signatoryImageUrl,
+      defaultTerms: header.defaultTerms,
+      defaultNotes: header.defaultNotes,
     },
     party: {
       accountId:
@@ -799,19 +875,19 @@ export function buildVoucherDocumentViewModel(
     items,
     taxSummaryByHsn,
     totals: {
-      subtotal: subtotal.toFixed(2),
-      discountTotal: discountTotal.toFixed(2),
-      taxableAmount: taxableAmount.toFixed(2),
-      cgstTotal: cgstTotal.toFixed(2),
-      sgstTotal: sgstTotal.toFixed(2),
-      igstTotal: igstTotal.toFixed(2),
-      cessTotal: cessTotal.toFixed(2),
-      totalTax: totalTax.toFixed(2),
-      roundOff: roundOff.toFixed(2),
-      grandTotal: grandTotal.toFixed(2),
-      settledAmount: settled.toFixed(2),
-      outstandingAmount: outstanding.toFixed(2),
-      amountInWords: amountInWordsINR(grandTotal.toFixed(2)),
+      subtotal: formatMoney(subtotal),
+      discountTotal: formatMoney(discountTotal),
+      taxableAmount: formatMoney(taxableAmount),
+      cgstTotal: formatMoney(cgstTotal),
+      sgstTotal: formatMoney(sgstTotal),
+      igstTotal: formatMoney(igstTotal),
+      cessTotal: formatMoney(cessTotal),
+      totalTax: formatMoney(totalTax),
+      roundOff: formatMoney(roundOff),
+      grandTotal: formatMoney(grandTotal),
+      settledAmount: formatMoney(settled),
+      outstandingAmount: formatMoney(outstanding),
+      amountInWords: amountInWordsINR(formatMoney(grandTotal)),
     },
     upiUri,
     showUpiQr: Boolean(upiUri),
@@ -945,7 +1021,7 @@ export function renderVoucherPdfBuffer(
         marginX,
         "F1",
         7,
-        `${item.quantity} ${item.unit} x Rs.${item.rate} (${Number(item.gstRatePct || 0)}%)`.slice(
+        `${item.quantity} ${item.unit} x Rs.${item.rate} (${D(item.gstRatePct || "0").toString()}%)`.slice(
           0,
           is58 ? 20 : 28,
         ),
@@ -959,11 +1035,12 @@ export function renderVoucherPdfBuffer(
     tText(marginX, "F1", 7.5, "Taxable:");
     tText(is58 ? 114 : 162, "F1", 7.5, `Rs.${vm.totals.taxableAmount}`);
     ty -= 10;
-    const taxSum = new Decimal(vm.totals.cgstTotal)
-      .plus(vm.totals.sgstTotal)
-      .plus(vm.totals.igstTotal)
-      .plus(vm.totals.cessTotal)
-      .toFixed(2);
+    const taxSum = formatMoney(
+      D(vm.totals.cgstTotal)
+        .plus(vm.totals.sgstTotal)
+        .plus(vm.totals.igstTotal)
+        .plus(vm.totals.cessTotal),
+    );
     tText(marginX, "F1", 7.5, "GST:");
     tText(is58 ? 114 : 162, "F1", 7.5, `Rs.${taxSum}`);
     ty -= 12;
@@ -1089,13 +1166,18 @@ export function renderVoucherPdfBuffer(
       drawTableHeader();
     }
     const item = vm.items[idx]!;
-    const gstPct = Number(item.gstRatePct || 0);
+    const gstDec = D(item.gstRatePct || "0");
     drawText(40, "F1", 9, String(idx + 1));
     drawText(58, "F1", 9, item.description.slice(0, 32));
     drawText(250, "F1", 9, (item.hsnSac || "-").slice(0, 8));
     drawText(305, "F1", 9, `${item.quantity} ${item.unit}`.slice(0, 10));
     drawText(365, "F1", 9, `Rs. ${item.rate}`);
-    drawText(435, "F1", 9, `${Number.isInteger(gstPct) ? gstPct : gstPct.toFixed(2)}%`);
+    drawText(
+      435,
+      "F1",
+      9,
+      `${gstDec.isInteger() ? gstDec.toString() : formatMoney(gstDec)}%`,
+    );
     drawText(480, "F1", 9, `Rs. ${item.taxableAmount}`);
     y -= 15;
   }
@@ -1145,7 +1227,7 @@ export function renderVoucherPdfBuffer(
       485,
       "F1",
       9,
-      `${r.isPositive() ? "+" : "-"}Rs. ${r.abs().toFixed(2)}`,
+      `${r.isPositive() ? "+" : "-"}Rs. ${formatMoney(r.abs())}`,
       y,
     );
     y -= 13;

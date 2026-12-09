@@ -1,3 +1,4 @@
+import { isLowStockStatus, isOutOfStockStatus } from "@coridawn/contracts";
 import type { StockItemRow } from "@coridawn/services/stock";
 
 export type StockItemLike = Pick<
@@ -32,18 +33,20 @@ export function isServiceItem(
   return false;
 }
 
-/** Checks live stock level (falling back to openingQuantity in isolated unit checks). */
+/** Checks live stock level (low = 0 < quantity <= reorderLevel via shared @coridawn/contracts classifier). */
 export function isLowStock(
   item: Pick<StockItemRow, "openingQuantity" | "reorderLevel"> &
-    Partial<Pick<StockItemRow, "currentStock">>,
+    Partial<Pick<StockItemRow, "currentStock" | "hsnSac" | "unitId" | "itemType" | "baseUnit">>,
 ): boolean {
-  const qty = Number(item.currentStock ?? item.openingQuantity ?? 0);
-  const reorder = Number(item.reorderLevel || 0);
-  return reorder > 0 && qty <= reorder && qty > 0;
+  return isLowStockStatus({
+    quantity: item.currentStock ?? item.openingQuantity ?? "0",
+    reorderLevel: item.reorderLevel,
+    isService: item.itemType === "service",
+  });
 }
 
 /**
- * Checks whether an item is out of stock using live ledger balance.
+ * Checks whether an item is out of stock (quantity <= 0) using live ledger balance.
  * Services are never marked out of stock.
  */
 export function isOutOfStock(
@@ -51,6 +54,9 @@ export function isOutOfStock(
     Partial<Pick<StockItemRow, "currentStock" | "itemType" | "baseUnit">>,
 ): boolean {
   if (isServiceItem(item)) return false;
-  const qty = Number(item.currentStock ?? item.openingQuantity ?? 0);
-  return qty <= 0;
+  return isOutOfStockStatus({
+    quantity: item.currentStock ?? item.openingQuantity ?? "0",
+    reorderLevel: null,
+    isService: false,
+  });
 }

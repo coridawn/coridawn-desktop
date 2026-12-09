@@ -9,6 +9,7 @@ import {
   type WorkbookUnitConversionRow,
 } from "@coridawn/services/stock";
 import { sanitizeImportedCell } from "./index";
+import { deriveCatalogItemHeaders } from "./registry-derived";
 
 export const CATALOG_WORKBOOK_VERSION = "3.1";
 export const SUPPORTED_CATALOG_WORKBOOK_VERSIONS = ["3.0", "3.1"] as const;
@@ -190,6 +191,12 @@ export const ADVANCED_ITEM_COLUMNS: readonly string[] = [
   "Default purchase unit",
   "Default sales unit",
 ];
+
+export const REGISTRY_BASIC_ITEM_COLUMNS: readonly string[] =
+  deriveCatalogItemHeaders(BASIC_ITEM_COLUMNS, "basic");
+
+export const REGISTRY_ADVANCED_ITEM_COLUMNS: readonly string[] =
+  deriveCatalogItemHeaders(ADVANCED_ITEM_COLUMNS, "advanced");
 
 const CATALOG_WORKBOOK_CACHE = new Map<
   string,
@@ -460,7 +467,7 @@ export async function generateCatalogWorkbookXlsx(
             "No",
             "No",
             "0",
-            "applicable",
+            "taxable",
             "No",
             "No",
             "eligible",
@@ -523,7 +530,7 @@ export async function generateCatalogWorkbookXlsx(
               it.batchTracking ? "Yes" : "No",
               it.expiryTracking ? "Yes" : "No",
               it.cessRate ?? "0",
-              sanitizeImportedCell(it.taxability ?? "applicable"),
+              sanitizeImportedCell(it.taxability ?? "taxable"),
               it.taxInclusive ? "Yes" : "No",
               it.reverseCharge ? "Yes" : "No",
               sanitizeImportedCell(it.itcEligibility ?? "eligible"),

@@ -1,4 +1,15 @@
 import Decimal from "decimal.js";
+import {
+  allocateExactToTarget,
+  D,
+  ensureMoneyDecimalConfig,
+  formatFixed,
+  formatMoney,
+  largestRemainderAllocate,
+  parseSafeDecimal,
+  round2,
+  roundTo,
+} from "@coridawn/contracts/money";
 import type {
   GstRegistrationType,
   GstSupplyType,
@@ -6,8 +17,7 @@ import type {
 } from "@coridawn/contracts";
 import { resolveRateSlabForUnitPrice } from "../stock/hierarchy";
 
-// Configure Decimal.js precision and half-up rounding
-Decimal.set({ precision: 28, rounding: Decimal.ROUND_HALF_UP });
+ensureMoneyDecimalConfig();
 
 export interface DocumentComputeLineInput {
   key: string;
@@ -138,18 +148,11 @@ export interface DocumentComputedOutput {
 }
 
 function toD(val: string | number | null | undefined): Decimal {
-  if (val === undefined || val === null || val === "") return new Decimal(0);
-  try {
-    const clean = String(val).replace(/,/g, "").trim();
-    if (clean === "" || isNaN(Number(clean))) return new Decimal(0);
-    return new Decimal(clean);
-  } catch {
-    return new Decimal(0);
-  }
+  return parseSafeDecimal(val, 0);
 }
 
 function fmt(d: Decimal, dp: number = 2): string {
-  return d.toFixed(dp);
+  return formatFixed(d, dp);
 }
 
 /**
@@ -160,9 +163,13 @@ export function numberToIndianWords(amount: string | number): string {
   if (d.isZero()) return "Zero Rupees Only";
 
   const isNeg = d.isNegative();
-  const abs = d.abs();
-  const integerPart = abs.floor().toNumber();
-  const paisePart = abs.minus(integerPart).times(100).round().toNumber();
+  const absStr = formatMoney(d.abs());
+  const [rupeesStr, paiseStr] = absStr.split(".");
+  if ((rupeesStr?.length ?? 0) > 12) {
+    return `${isNeg ? "Minus " : ""}Rupees ${absStr} Only`;
+  }
+  const integerPart = parseInt(rupeesStr ?? "0", 10);
+  const paisePart = parseInt(paiseStr ?? "0", 10);
 
   const ones = [
     "",
@@ -258,6 +265,7 @@ export function numberToIndianWords(amount: string | number): string {
 export function computeDocument(
   input: DocumentComputeInput,
 ): DocumentComputedOutput {
+  ensureMoneyDecimalConfig();
   const warnings: string[] = [];
   const docType = input.documentType || "sale";
   const supplyType: GstSupplyType = input.supplyType ?? "regular";
@@ -344,7 +352,10 @@ export function computeDocument(
       line.rateSlabs &&
       line.rateSlabs.length > 0
     ) {
-      const unitRatePaise = Math.round(rate.times(100).toNumber());
+      const unitRatePaise = parseInt(
+        roundTo(rate.times(100), 0).toString(),
+        10,
+      );
       const matchedSlab = resolveRateSlabForUnitPrice(
         line.rateSlabs,
         unitRatePaise,
@@ -420,18 +431,170 @@ export function computeDocument(
     });
   }
 
-  // 2. Proportional Allocation of Document Discount
-  const remainingDocDisc = docDiscount.greaterThan(sumNetBeforeDocDisc)
-    ? sumNetBeforeDocDisc
-    : docDiscount;
-  let docDiscountAllocatedSoFar = new Decimal(0);
+  // 2. Proportional Allocation of Document Discount via Largest-Remainder Method
+  const remainingDocDisc = round2(
+    docDiscount.greaterThan(sumNetBeforeDocDisc)
+      ? sumNetBeforeDocDisc
+      : docDiscount,
+  );
+  const allocatedDocDiscounts =
+    sumNetBeforeDocDisc.greaterThan(0) && remainingDocDisc.greaterThan(0)
+      ? largestRemainderAllocate(
+          remainingDocDisc,
+          intermediate.map((l) => l.netBeforeDocDisc),
+          2,
+        )
+      : intermediate.map(() => D(0));
+
+  type WorkingComputedLine = {
+    item: IntermediateLine;
+    allocatedDocDisc: Decimal;
+    netAfterAllDisc: Decimal;
+    perUnitCess: Decimal;
+    netExPerUnitCess: Decimal;
+    taxable: Decimal;
+    cgstRate: Decimal;
+    sgstRate: Decimal;
+    igstRate: Decimal;
+    cgst: Decimal;
+    sgst: Decimal;
+    igst: Decimal;
+    adValoremCess: Decimal;
+    cess: Decimal;
+  };
+
+  const workingLines: WorkingComputedLine[] = intermediate.map((item, i) => {
+    const allocatedDocDisc = allocatedDocDiscounts[i] ?? D(0);
+    const netAfterAllDisc = round2(item.netBeforeDocDisc.minus(allocatedDocDisc));
+    const perUnitCess = item.cessPerUnitRupees.gt(0)
+      ? round2(item.qty.times(item.cessPerUnitRupees))
+      : D(0);
+    const netExPerUnitCess =
+      item.isTaxInclusive && perUnitCess.gt(0)
+        ? Decimal.max(0, netAfterAllDisc.minus(perUnitCess))
+        : netAfterAllDisc;
+
+    const totalLinePct = item.taxRatePct.plus(item.cessRatePct);
+    const taxable =
+      item.isTaxInclusive && !totalLinePct.isZero()
+        ? round2(netExPerUnitCess.dividedBy(D(1).plus(totalLinePct.dividedBy(100))))
+        : round2(netExPerUnitCess);
+
+    return {
+      item,
+      allocatedDocDisc,
+      netAfterAllDisc,
+      perUnitCess,
+      netExPerUnitCess,
+      taxable,
+      cgstRate: isInterState ? D(0) : item.taxRatePct.dividedBy(2),
+      sgstRate: isInterState ? D(0) : item.taxRatePct.dividedBy(2),
+      igstRate: isInterState ? item.taxRatePct : D(0),
+      cgst: D(0),
+      sgst: D(0),
+      igst: D(0),
+      adValoremCess: D(0),
+      cess: perUnitCess,
+    };
+  });
+
+  // 2b. Reconcile inclusive base & per-rate bucket GST so line taxes equal rate-bucket GST
+  const rateBuckets = new Map<string, WorkingComputedLine[]>();
+  for (const wl of workingLines) {
+    const key = `${formatMoney(wl.item.taxRatePct)}|${formatMoney(wl.item.cessRatePct)}|${wl.item.isTaxInclusive ? "1" : "0"}`;
+    const list = rateBuckets.get(key) ?? [];
+    list.push(wl);
+    rateBuckets.set(key, list);
+  }
+
+  for (const bucketLines of rateBuckets.values()) {
+    const sample = bucketLines[0]!;
+    const totalPct = sample.item.taxRatePct.plus(sample.item.cessRatePct);
+    if (sample.item.isTaxInclusive && !totalPct.isZero()) {
+      const divisor = D(1).plus(totalPct.dividedBy(100));
+      const bucketInclusive = bucketLines.reduce(
+        (s, l) => s.plus(l.netExPerUnitCess),
+        D(0),
+      );
+      const exactBases = bucketLines.map((l) => l.netExPerUnitCess.dividedBy(divisor));
+      const targetBucketBase = round2(bucketInclusive.dividedBy(divisor));
+      let prefixSum = D(0);
+      for (let i = 0; i < bucketLines.length - 1; i += 1) {
+        const b = round2(exactBases[i]!);
+        bucketLines[i]!.taxable = b;
+        prefixSum = prefixSum.plus(b);
+      }
+      bucketLines[bucketLines.length - 1]!.taxable = round2(
+        targetBucketBase.minus(prefixSum),
+      );
+    }
+
+    const bucketTaxable = bucketLines.reduce((s, l) => s.plus(l.taxable), D(0));
+
+    if (!sample.item.cessRatePct.isZero()) {
+      const exactCess = bucketLines.map((l) =>
+        l.taxable.times(l.item.cessRatePct).dividedBy(100),
+      );
+      const targetCess = round2(
+        bucketTaxable.times(sample.item.cessRatePct).dividedBy(100),
+      );
+      const allocCess = allocateExactToTarget(exactCess, targetCess, 2);
+      for (let i = 0; i < bucketLines.length; i += 1) {
+        bucketLines[i]!.adValoremCess = allocCess[i]!;
+        bucketLines[i]!.cess = bucketLines[i]!.adValoremCess.plus(
+          bucketLines[i]!.perUnitCess,
+        );
+      }
+    }
+
+    if (!sample.item.taxRatePct.isZero()) {
+      if (isInterState) {
+        const exactIgst = bucketLines.map((l) =>
+          l.taxable.times(l.item.taxRatePct).dividedBy(100),
+        );
+        const targetIgst = round2(
+          bucketTaxable.times(sample.item.taxRatePct).dividedBy(100),
+        );
+        const allocIgst = allocateExactToTarget(exactIgst, targetIgst, 2);
+        for (let i = 0; i < bucketLines.length; i += 1) {
+          bucketLines[i]!.igst = allocIgst[i]!;
+        }
+      } else {
+        const halfRate = sample.item.taxRatePct.dividedBy(2);
+        const exactHalf = bucketLines.map((l) =>
+          l.taxable.times(halfRate).dividedBy(100),
+        );
+        const targetHalf = round2(bucketTaxable.times(halfRate).dividedBy(100));
+        const allocHalf = allocateExactToTarget(exactHalf, targetHalf, 2);
+        for (let i = 0; i < bucketLines.length; i += 1) {
+          bucketLines[i]!.cgst = allocHalf[i]!;
+          bucketLines[i]!.sgst = allocHalf[i]!;
+        }
+      }
+    }
+
+    if (sample.item.isTaxInclusive && !totalPct.isZero() && bucketLines.length > 0) {
+      const targetInclusive = round2(
+        bucketLines.reduce((s, l) => s.plus(l.netAfterAllDisc), D(0)),
+      );
+      const computedBucketTotal = bucketLines.reduce(
+        (s, l) => s.plus(l.taxable).plus(l.cgst).plus(l.sgst).plus(l.igst).plus(l.cess),
+        D(0),
+      );
+      const residual = round2(targetInclusive.minus(computedBucketTotal));
+      if (!residual.isZero()) {
+        const last = bucketLines[bucketLines.length - 1]!;
+        last.taxable = round2(last.taxable.plus(residual));
+      }
+    }
+  }
 
   const computedLines: ComputedLine[] = [];
-  let totalTaxable = new Decimal(0);
-  let totalCgst = new Decimal(0);
-  let totalSgst = new Decimal(0);
-  let totalIgst = new Decimal(0);
-  let totalCess = new Decimal(0);
+  let totalTaxable = D(0);
+  let totalCgst = D(0);
+  let totalSgst = D(0);
+  let totalIgst = D(0);
+  let totalCess = D(0);
 
   const hsnMap = new Map<
     string,
@@ -446,81 +609,19 @@ export function computeDocument(
     }
   >();
 
-  for (let i = 0; i < intermediate.length; i++) {
-    const item = intermediate[i]!;
-    let allocatedDocDisc = new Decimal(0);
-
-    if (sumNetBeforeDocDisc.greaterThan(0) && remainingDocDisc.greaterThan(0)) {
-      if (i === intermediate.length - 1) {
-        allocatedDocDisc = remainingDocDisc.minus(docDiscountAllocatedSoFar);
-      } else {
-        allocatedDocDisc = remainingDocDisc
-          .times(item.netBeforeDocDisc)
-          .dividedBy(sumNetBeforeDocDisc)
-          .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
-        docDiscountAllocatedSoFar =
-          docDiscountAllocatedSoFar.plus(allocatedDocDisc);
-      }
-    }
-
-    const netAfterAllDisc = item.netBeforeDocDisc.minus(allocatedDocDisc);
-
-    // Tax calculation (supports ad-valorem Cess % + specific Cess per unit)
-    const perUnitCess = item.cessPerUnitRupees.gt(0)
-      ? item.qty
-          .times(item.cessPerUnitRupees)
-          .toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
-      : new Decimal(0);
-    const netExPerUnitCess =
-      item.isTaxInclusive && perUnitCess.gt(0)
-        ? Decimal.max(0, netAfterAllDisc.minus(perUnitCess))
-        : netAfterAllDisc;
-
-    let taxable = netExPerUnitCess;
-    const totalLinePct = item.taxRatePct.plus(item.cessRatePct);
-    if (item.isTaxInclusive && !totalLinePct.isZero()) {
-      // taxable = netAfterAllDisc / (1 + (gstRate + cessRate) / 100)
-      const factor = new Decimal(1).plus(totalLinePct.dividedBy(100));
-      taxable = netExPerUnitCess
-        .dividedBy(factor)
-        .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
-    } else {
-      taxable = taxable.toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
-    }
-
-    let cgstRate = new Decimal(0);
-    let sgstRate = new Decimal(0);
-    let igstRate = new Decimal(0);
-    let cgst = new Decimal(0);
-    let sgst = new Decimal(0);
-    let igst = new Decimal(0);
-
-    if (!item.taxRatePct.isZero()) {
-      if (isInterState) {
-        igstRate = item.taxRatePct;
-        igst = taxable
-          .times(igstRate)
-          .dividedBy(100)
-          .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
-      } else {
-        cgstRate = item.taxRatePct.dividedBy(2);
-        sgstRate = item.taxRatePct.dividedBy(2);
-        const halfTax = taxable
-          .times(cgstRate)
-          .dividedBy(100)
-          .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
-        cgst = halfTax;
-        sgst = halfTax;
-      }
-    }
-
-    const adValoremCess = item.cessRatePct.isZero()
-      ? new Decimal(0)
-      : taxable
-          .times(item.cessRatePct)
-          .dividedBy(100)
-          .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
-    const cess = adValoremCess.plus(perUnitCess);
+  for (const wl of workingLines) {
+    const {
+      item,
+      allocatedDocDisc,
+      taxable,
+      cgstRate,
+      sgstRate,
+      igstRate,
+      cgst,
+      sgst,
+      igst,
+      cess,
+    } = wl;
     const lineTax = cgst.plus(sgst).plus(igst).plus(cess);
     const lineTotal = isReverseCharge ? taxable : taxable.plus(lineTax);
 
@@ -532,7 +633,7 @@ export function computeDocument(
 
     // Group by HSN
     const hsnCode = item.input.hsnSac || (item.input.description ? "—" : "");
-    const hsnKey = `${hsnCode}_${item.taxRatePct.toFixed(2)}`;
+    const hsnKey = `${hsnCode}_${formatMoney(item.taxRatePct)}`;
     const existing = hsnMap.get(hsnKey);
     if (existing) {
       existing.taxableAmount = existing.taxableAmount.plus(taxable);

@@ -307,7 +307,7 @@ describe("Charges, Duplicate Safety, Statutory TDS/TCS, Service Vouchers & Lande
           taxRateId: rate18Id,
         },
       ],
-      tds: { sectionCode: "194C_OTH" }, // PAN missing -> 20% = 2000.00!
+      tds: { sectionCode: "194C_OTH", applyThreshold: false }, // Explicit manual deduction (PAN missing -> 20% = 2000.00!)
       journal: [],
       amount: "0.00",
       allocations: [],

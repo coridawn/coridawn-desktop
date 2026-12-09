@@ -1,6 +1,14 @@
 import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
+import {
+  D,
+  ensureMoneyDecimalConfig,
+  formatQty,
+  parseSafeDecimal,
+} from "@coridawn/contracts/money";
 import { createSql, withTenantTx } from "@coridawn/db";
+
+ensureMoneyDecimalConfig();
 import type { IsoDate, Money, ReportScope } from "@coridawn/contracts";
 import { paiseToMoney, splitAmountPaise } from "./split-rounding";
 import {
@@ -12,6 +20,12 @@ import {
 import { CpcValidationError } from "./types";
 
 type Sql = ReturnType<typeof createSql>;
+function toInt(val: string | number | null | undefined): number {
+  if (typeof val === "number") return Number.isFinite(val) ? val : 0;
+  if (val === null || val === undefined || val === "") return 0;
+  return parseInt(String(val), 10) || 0;
+}
+
 const pgClient = createSql();
 
 export interface AllocationCycleReceiverConfig {
@@ -120,8 +134,8 @@ function periodMonthBounds(periodMonth: string): {
       "INVALID_PERIOD_MONTH",
     );
   }
-  const y = Number(m[1]);
-  const mo = Number(m[2]);
+  const y = parseInt(m[1]!, 10);
+  const mo = parseInt(m[2]!, 10);
   if (mo < 1 || mo > 12) {
     throw new CpcValidationError(
       `Invalid month in "${periodMonth}".`,
@@ -390,7 +404,7 @@ export async function listStatisticalKeyValues(
       costCentreCode: r.cc_code,
       costCentreName: r.cc_name,
       periodMonth: r.period_month,
-      value: new Decimal(r.value || "0").toFixed(4),
+      value: formatQty(r.value || "0"),
     }));
   });
 }
@@ -412,14 +426,14 @@ export async function upsertStatisticalKeyValues(
     let saved = 0;
     for (const item of entries) {
       periodMonthBounds(item.periodMonth);
-      const valDec = new Decimal(item.value);
+      const valDec = D(item.value);
       if (!valDec.isFinite() || valDec.lt(0)) {
         throw new CpcValidationError(
           "Statistical key figure values must be non-negative numbers.",
           "INVALID_SKF_VALUE",
         );
       }
-      const valStr = valDec.toFixed(4);
+      const valStr = formatQty(valDec);
       await tx.execute(sql`
         INSERT INTO statistical_key_value (
           company_id, key_figure_id, cost_centre_id, period_month, value, created_by
@@ -549,7 +563,7 @@ async function listAllocationCyclesInTx(
   return rows.map((r) => ({
     id: r.id,
     name: r.name,
-    version: Number(r.version),
+    version: toInt(r.version),
     senderCostCentreIds: Array.isArray(r.sender_cost_centre_ids)
       ? r.sender_cost_centre_ids
       : [],
@@ -634,7 +648,7 @@ export async function createAllocationCycle(
       FROM allocation_cycle
       WHERE company_id = ${scope.companyId}::uuid AND name = ${name}
     `);
-    const nextVersion = Number(verRows[0]?.max_ver ?? 0) + 1;
+    const nextVersion = toInt(verRows[0]?.max_ver) + 1;
 
     const [created] = await tx.execute<{ id: string }>(sql`
       INSERT INTO allocation_cycle (
@@ -878,7 +892,7 @@ async function computeAllocationPreviewInTx(
   const inboundByCc = new Map<string, number>();
   const outboundByCc = new Map<string, number>();
   for (const rc of reclassRows) {
-    const amt = Number(rc.amount_paise);
+    const amt = toInt(rc.amount_paise);
     outboundByCc.set(
       rc.from_cost_centre_id,
       (outboundByCc.get(rc.from_cost_centre_id) ?? 0) + amt,
@@ -902,7 +916,7 @@ async function computeAllocationPreviewInTx(
       if (senderGroupSubtree && !senderGroupSubtree.has(dr.account_group_id)) {
         continue;
       }
-      directCostPaise += Number(dr.net_debit_paise);
+      directCostPaise += toInt(dr.net_debit_paise);
     }
     const inboundPaise = senderGroupSubtree ? 0 : (inboundByCc.get(sId) ?? 0);
     const alreadyAllocatedPaise = outboundByCc.get(sId) ?? 0;
@@ -933,9 +947,9 @@ async function computeAllocationPreviewInTx(
     WHERE company_id = ${scope.companyId}::uuid
       AND period_month = ${periodMonth}
   `);
-  const skfMap = new Map<string, number>();
+  const skfMap = new Map<string, Decimal>();
   for (const r of skfRows) {
-    skfMap.set(`${r.key_figure_id}:${r.cost_centre_id}`, Number(r.value));
+    skfMap.set(`${r.key_figure_id}:${r.cost_centre_id}`, parseSafeDecimal(r.value));
   }
 
   const receiverBeforeCostMap = new Map<string, number>();
@@ -945,13 +959,13 @@ async function computeAllocationPreviewInTx(
       receiverBeforeCostMap.set(
         dr.cost_centre_id,
         (receiverBeforeCostMap.get(dr.cost_centre_id) ?? 0) +
-          Number(dr.net_debit_paise),
+          toInt(dr.net_debit_paise),
       );
     } else if (dr.nature === "income") {
       receiverRevenueMap.set(
         dr.cost_centre_id,
         (receiverRevenueMap.get(dr.cost_centre_id) ?? 0) +
-          Number(dr.net_credit_paise),
+          toInt(dr.net_credit_paise),
       );
     }
   }
@@ -964,19 +978,19 @@ async function computeAllocationPreviewInTx(
   }
 
   const receiverWeights = cycle.receivers.map((r) => {
-    let w = 0;
+    let w = D(0);
     if (r.driverType === "equal") {
-      w = 1;
+      w = D(1);
     } else if (r.driverType === "fixed_percent") {
-      w = Math.max(0, Number(r.weight ?? 0));
+      w = Decimal.max(0, parseSafeDecimal(r.weight ?? "0"));
     } else if (r.driverType === "key_figure") {
       w = r.keyFigureId
-        ? Math.max(0, skfMap.get(`${r.keyFigureId}:${r.costCentreId}`) ?? 0)
-        : 0;
+        ? Decimal.max(0, skfMap.get(`${r.keyFigureId}:${r.costCentreId}`) ?? D(0))
+        : D(0);
     } else if (r.driverType === "direct_cost") {
-      w = Math.max(0, receiverBeforeCostMap.get(r.costCentreId) ?? 0);
+      w = Decimal.max(0, D(receiverBeforeCostMap.get(r.costCentreId) ?? 0));
     } else if (r.driverType === "revenue") {
-      w = Math.max(0, receiverRevenueMap.get(r.costCentreId) ?? 0);
+      w = Decimal.max(0, D(receiverRevenueMap.get(r.costCentreId) ?? 0));
     }
     return {
       config: r,
@@ -985,8 +999,8 @@ async function computeAllocationPreviewInTx(
     };
   });
 
-  const weightSum = receiverWeights.reduce((acc, w) => acc + w.weight, 0);
-  if (totalPoolPaise > 0 && weightSum <= 0) {
+  const weightSum = receiverWeights.reduce((acc, w) => acc.plus(w.weight), D(0));
+  if (totalPoolPaise > 0 && weightSum.lte(0)) {
     throw new CpcValidationError(
       `Cannot allocate cycle "${cycle.name}" for ${periodMonth}: total receiver driver weight is zero.`,
       "ZERO_ALLOCATION_DRIVER",
@@ -997,13 +1011,13 @@ async function computeAllocationPreviewInTx(
   const transfers: AllocationPreviewReceiverLine[] = [];
 
   for (const s of senders) {
-    if (s.poolAvailablePaise <= 0 || weightSum <= 0) continue;
+    if (s.poolAvailablePaise <= 0 || weightSum.lte(0)) continue;
     const split = splitAmountPaise(
       s.poolAvailablePaise,
       receiverWeights.map((rw, idx) => ({
         costCentreId: rw.config.costCentreId,
         costCentreName: rw.name,
-        weight: rw.weight,
+        weight: rw.weight.toString(),
         sortOrder: idx,
       })),
     );
@@ -1021,7 +1035,7 @@ async function computeAllocationPreviewInTx(
         toCostCentreId: sh.costCentreId,
         toCostCentreName: sh.costCentreName,
         driverType: rw.config.driverType,
-        driverWeight: String(rw.weight),
+        driverWeight: rw.weight.toString(),
         sharePercent: sh.sharePercent,
         amountPaise: sh.amountPaise,
         amount: sh.amount,
@@ -1096,7 +1110,7 @@ async function getCycleRunByIdInTx(
   `);
   const r = rows[0];
   if (!r) return null;
-  const totalPaise = Number(r.total_allocated_paise);
+  const totalPaise = toInt(r.total_allocated_paise);
   return {
     id: r.id,
     cycleId: r.cycle_id,
@@ -1294,7 +1308,7 @@ export async function listAllocationCycleRuns(
     `);
 
     return rows.map((r) => {
-      const totalPaise = Number(r.total_allocated_paise);
+      const totalPaise = toInt(r.total_allocated_paise);
       return {
         id: r.id,
         cycleId: r.cycle_id,
@@ -1394,7 +1408,7 @@ export async function reverseAllocationCycleRun(
           ${orig.to_cost_centre_id}::uuid,
           ${orig.from_cost_centre_id}::uuid,
           ${orig.source_account_group_id ? sql`${orig.source_account_group_id}::uuid` : sql`NULL`},
-          ${Number(orig.amount_paise)},
+          ${toInt(orig.amount_paise)},
           ${orig.period_month},
           ${orig.effective_date}::date,
           true
@@ -1417,7 +1431,7 @@ export async function reverseAllocationCycleRun(
       entityId: runId,
       changes: {
         periodMonth: run.period_month,
-        totalReversed: paiseToMoney(Number(run.total_allocated_paise)),
+        totalReversed: paiseToMoney(toInt(run.total_allocated_paise)),
         reason: cleanReason,
       },
     });

@@ -71,6 +71,21 @@ describe("ESLint Money Law fixture enforcement (I19)", () => {
         code: `export const x = Number("100.00");`,
         expectedId: "noJsNumberCoercion",
       },
+      {
+        relativePath: "packages/services/src/gst/einvoice.ts",
+        code: `export const x = (12.3).toFixed(2);`,
+        expectedId: "noToFixed",
+      },
+      {
+        relativePath: "packages/services/src/procurement/index.ts",
+        code: `export const x = Math.round(12.3);`,
+        expectedId: "noMathRound",
+      },
+      {
+        relativePath: "packages/services/src/sales-order/index.ts",
+        code: `export const x = parseFloat("12.3");`,
+        expectedId: "noJsNumberCoercion",
+      },
     ];
 
     for (const sample of violations) {

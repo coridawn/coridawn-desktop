@@ -1,12 +1,21 @@
 import Decimal from "decimal.js";
 import { isUtgstStateCode } from "./gstin";
 import {
+  allocateExactToTarget,
+  D,
+  ensureMoneyDecimalConfig,
+  formatMoney,
+  round2,
+} from "@coridawn/contracts/money";
+import {
   taxDocumentSchema,
   type TaxDocument,
   type TaxEngine,
   type TaxResult,
   type TaxResultLine,
 } from "@coridawn/contracts";
+
+ensureMoneyDecimalConfig();
 
 /**
  * A rate is a row the owner picked. The engine never supplies one: it asks for
@@ -36,11 +45,11 @@ const ZERO = "0.00";
 const MONEY = Decimal.ROUND_HALF_UP;
 
 function money(value: Decimal): string {
-  return value.toDecimalPlaces(2, MONEY).toFixed(2);
+  return formatMoney(value);
 }
 
 function roundToStep(total: Decimal, step: string): Decimal {
-  const unit = new Decimal(step);
+  const unit = D(step);
   return total
     .dividedBy(unit)
     .toDecimalPlaces(0, MONEY)
@@ -66,6 +75,7 @@ function emptyResult(unresolved: string[]): TaxResult {
 export function createTaxEngine(loadRates: TaxRateLoader): TaxEngine {
   return {
     async computeDocumentTax(document: TaxDocument): Promise<TaxResult> {
+      ensureMoneyDecimalConfig();
       const doc = taxDocumentSchema.parse(document);
       const ids = [
         ...new Set(
@@ -135,20 +145,41 @@ export function createTaxEngine(loadRates: TaxRateLoader): TaxEngine {
 
       let hasReverseChargeRate = Boolean(doc.isReverseCharge);
 
-      const lines: TaxResultLine[] = doc.lines.map((line) => {
-        const nominal = new Decimal(line.taxableValue);
+      type WorkingLine = {
+        idx: number;
+        lineId: string;
+        nominal: Decimal;
+        taxRateId: string | null;
+        taxable: Decimal;
+        ratePercent: Decimal;
+        cessPercent: Decimal;
+        effectiveZero: boolean;
+        verified: boolean;
+        skipTax: boolean;
+        cgst: Decimal;
+        sgst: Decimal;
+        igst: Decimal;
+        cess: Decimal;
+      };
+
+      const working: WorkingLine[] = doc.lines.map((line, idx) => {
+        const nominal = D(line.taxableValue);
         if (!line.taxRateId) {
           return {
+            idx,
             lineId: line.lineId,
-            taxableValue: money(nominal),
-            cgst: ZERO,
-            sgst: ZERO,
-            igst: ZERO,
-            cess: ZERO,
-            total: money(nominal),
+            nominal,
             taxRateId: null,
-            ratePercent: ZERO,
-            rateVerified: true,
+            taxable: round2(nominal),
+            ratePercent: D(0),
+            cessPercent: D(0),
+            effectiveZero: true,
+            verified: true,
+            skipTax: true,
+            cgst: D(0),
+            sgst: D(0),
+            igst: D(0),
+            cess: D(0),
           };
         }
         const rate = rates.get(line.taxRateId);
@@ -158,16 +189,20 @@ export function createTaxEngine(loadRates: TaxRateLoader): TaxEngine {
           );
           hasUnverifiedRates = true;
           return {
+            idx,
             lineId: line.lineId,
-            taxableValue: money(nominal),
-            cgst: ZERO,
-            sgst: ZERO,
-            igst: ZERO,
-            cess: ZERO,
-            total: money(nominal),
+            nominal,
             taxRateId: line.taxRateId,
-            ratePercent: ZERO,
-            rateVerified: false,
+            taxable: round2(nominal),
+            ratePercent: D(0),
+            cessPercent: D(0),
+            effectiveZero: true,
+            verified: false,
+            skipTax: true,
+            cgst: D(0),
+            sgst: D(0),
+            igst: D(0),
+            cess: D(0),
           };
         }
         const verified = rate.verified && !rate.devPlaceholder;
@@ -177,30 +212,38 @@ export function createTaxEngine(loadRates: TaxRateLoader): TaxEngine {
             `Tax rate "${rate.label}" is inactive and was not applied.`,
           );
           return {
+            idx,
             lineId: line.lineId,
-            taxableValue: money(nominal),
-            cgst: ZERO,
-            sgst: ZERO,
-            igst: ZERO,
-            cess: ZERO,
-            total: money(nominal),
+            nominal,
             taxRateId: line.taxRateId,
-            ratePercent: ZERO,
-            rateVerified: verified,
+            taxable: round2(nominal),
+            ratePercent: D(0),
+            cessPercent: D(0),
+            effectiveZero: true,
+            verified,
+            skipTax: true,
+            cgst: D(0),
+            sgst: D(0),
+            igst: D(0),
+            cess: D(0),
           };
         }
         if (!stateKnown && !isZeroRatedLut && !taxDisabledReason) {
           return {
+            idx,
             lineId: line.lineId,
-            taxableValue: money(nominal),
-            cgst: ZERO,
-            sgst: ZERO,
-            igst: ZERO,
-            cess: ZERO,
-            total: money(nominal),
+            nominal,
             taxRateId: line.taxRateId,
-            ratePercent: rate.rate,
-            rateVerified: verified,
+            taxable: round2(nominal),
+            ratePercent: D(rate.rate),
+            cessPercent: D(rate.cess),
+            effectiveZero: true,
+            verified,
+            skipTax: true,
+            cgst: D(0),
+            sgst: D(0),
+            igst: D(0),
+            cess: D(0),
           };
         }
 
@@ -209,50 +252,140 @@ export function createTaxEngine(loadRates: TaxRateLoader): TaxEngine {
         }
 
         const effectiveZero = Boolean(taxDisabledReason) || isZeroRatedLut;
-        const ratePercent = effectiveZero ? new Decimal(0) : new Decimal(rate.rate);
-        const cessPercent = effectiveZero ? new Decimal(0) : new Decimal(rate.cess);
-        const combined = ratePercent.plus(cessPercent).dividedBy(100);
+        const ratePercent = effectiveZero ? D(0) : D(rate.rate);
+        const cessPercent = effectiveZero ? D(0) : D(rate.cess);
 
-        const taxable =
-          doc.isTaxInclusive && !effectiveZero
-            ? nominal.dividedBy(new Decimal(1).plus(combined))
-            : nominal;
-        const lineTaxable = new Decimal(money(taxable));
-        // Tax on the rounded taxable value, so the printed lines add up.
-        const cess = lineTaxable.times(cessPercent).dividedBy(100);
-
-        const cessMoney = money(cess);
-        let cgst = "0.00";
-        let sgst = "0.00";
-        let igst = "0.00";
-        if (interState) {
-          const igstDec = new Decimal(
-            money(lineTaxable.times(ratePercent).dividedBy(100)),
-          );
-          igst = money(igstDec);
-        } else {
-          // GSTN rule: intra-state CGST and SGST/UTGST must be equal (half rate each).
-          const halfTax = money(
-            lineTaxable.times(ratePercent.dividedBy(2)).dividedBy(100),
-          );
-          cgst = halfTax;
-          sgst = halfTax;
-        }
         return {
+          idx,
           lineId: line.lineId,
-          taxableValue: money(lineTaxable),
-          cgst,
-          sgst,
-          igst,
-          cess: cessMoney,
-          total: money(
-            lineTaxable.plus(cgst).plus(sgst).plus(igst).plus(cessMoney),
-          ),
+          nominal,
           taxRateId: line.taxRateId,
-          ratePercent: effectiveZero ? ZERO : rate.rate,
-          rateVerified: verified,
+          taxable: round2(nominal),
+          ratePercent,
+          cessPercent,
+          effectiveZero,
+          verified,
+          skipTax: false,
+          cgst: D(0),
+          sgst: D(0),
+          igst: D(0),
+          cess: D(0),
         };
       });
+
+      // Group taxable lines into rate buckets so bucket tax agrees with aggregate
+      // taxable * rate (no systematic penny drift) while sum(line tax) === bucket tax.
+      const buckets = new Map<string, WorkingLine[]>();
+      for (const item of working) {
+        if (item.skipTax) continue;
+        const key = `${item.ratePercent.toString()}|${item.cessPercent.toString()}|${item.effectiveZero ? "0" : "1"}`;
+        const arr = buckets.get(key) ?? [];
+        arr.push(item);
+        buckets.set(key, arr);
+      }
+
+      for (const bucketLines of buckets.values()) {
+        const sample = bucketLines[0]!;
+        const combinedPct = sample.ratePercent.plus(sample.cessPercent).dividedBy(100);
+        if (doc.isTaxInclusive && !sample.effectiveZero && combinedPct.gt(0)) {
+          const divisor = D(1).plus(combinedPct);
+          const bucketInclusive = bucketLines.reduce(
+            (s, l) => s.plus(l.nominal),
+            D(0),
+          );
+          const exactBases = bucketLines.map((l) => l.nominal.dividedBy(divisor));
+          const targetBucketBase = round2(bucketInclusive.dividedBy(divisor));
+          // Assign rounded bases to first n-1 lines and deterministic remainder to last line
+          let prefixSum = D(0);
+          for (let i = 0; i < bucketLines.length - 1; i += 1) {
+            const b = round2(exactBases[i]!);
+            bucketLines[i]!.taxable = b;
+            prefixSum = prefixSum.plus(b);
+          }
+          bucketLines[bucketLines.length - 1]!.taxable = round2(
+            targetBucketBase.minus(prefixSum),
+          );
+        }
+
+        const bucketTaxable = bucketLines.reduce(
+          (s, l) => s.plus(l.taxable),
+          D(0),
+        );
+
+        const exactCess = bucketLines.map((l) =>
+          l.taxable.times(l.cessPercent).dividedBy(100),
+        );
+        const targetBucketCess = round2(
+          bucketTaxable.times(sample.cessPercent).dividedBy(100),
+        );
+        const allocCess = allocateExactToTarget(exactCess, targetBucketCess, 2);
+        for (let i = 0; i < bucketLines.length; i += 1) {
+          bucketLines[i]!.cess = allocCess[i]!;
+        }
+
+        if (interState) {
+          const exactIgst = bucketLines.map((l) =>
+            l.taxable.times(l.ratePercent).dividedBy(100),
+          );
+          const targetBucketIgst = round2(
+            bucketTaxable.times(sample.ratePercent).dividedBy(100),
+          );
+          const allocIgst = allocateExactToTarget(exactIgst, targetBucketIgst, 2);
+          for (let i = 0; i < bucketLines.length; i += 1) {
+            bucketLines[i]!.igst = allocIgst[i]!;
+          }
+        } else {
+          // GSTN rule: intra-state CGST and SGST/UTGST must be equal (half rate each).
+          const halfRate = sample.ratePercent.dividedBy(2);
+          const exactHalf = bucketLines.map((l) =>
+            l.taxable.times(halfRate).dividedBy(100),
+          );
+          const targetBucketHalf = round2(
+            bucketTaxable.times(halfRate).dividedBy(100),
+          );
+          const allocHalf = allocateExactToTarget(exactHalf, targetBucketHalf, 2);
+          for (let i = 0; i < bucketLines.length; i += 1) {
+            bucketLines[i]!.cgst = allocHalf[i]!;
+            bucketLines[i]!.sgst = allocHalf[i]!;
+          }
+        }
+
+        // For tax-inclusive pricing, absorb any 1-paisa back-calculation residual onto
+        // the last line's taxable value so sum(line totals) === inclusive total cleanly.
+        if (doc.isTaxInclusive && !sample.effectiveZero && bucketLines.length > 0) {
+          const targetInclusive = round2(
+            bucketLines.reduce((s, l) => s.plus(l.nominal), D(0)),
+          );
+          const computedBucketTotal = bucketLines.reduce(
+            (s, l) => s.plus(l.taxable).plus(l.cgst).plus(l.sgst).plus(l.igst).plus(l.cess),
+            D(0),
+          );
+          const residual = round2(targetInclusive.minus(computedBucketTotal));
+          if (!residual.isZero()) {
+            const last = bucketLines[bucketLines.length - 1]!;
+            last.taxable = round2(last.taxable.plus(residual));
+          }
+        }
+      }
+
+      const lines: TaxResultLine[] = working.map((w) => ({
+        lineId: w.lineId,
+        taxableValue: money(w.taxable),
+        cgst: money(w.cgst),
+        sgst: money(w.sgst),
+        igst: money(w.igst),
+        cess: money(w.cess),
+        total: money(w.taxable.plus(w.cgst).plus(w.sgst).plus(w.igst).plus(w.cess)),
+        taxRateId: w.taxRateId,
+        ratePercent: w.skipTax
+          ? w.ratePercent.isZero()
+            ? ZERO
+            : formatMoney(w.ratePercent)
+          : w.effectiveZero
+            ? ZERO
+            : formatMoney(w.ratePercent),
+        rateVerified: w.verified,
+      }));
 
       if (lines.length === 0) return emptyResult(unresolved);
 

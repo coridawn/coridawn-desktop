@@ -268,7 +268,8 @@ export async function seedStarterCompany(
       type: "Dr",
     });
     await setLedgerOpeningBalance(scope, {
-      accountId: ledgersByName["Owner / Proprietor"]!,
+      accountId: (ledgersByName["Proprietor Capital"] ??
+        ledgersByName["Owner / Proprietor"])!,
       amount: "450000.00",
       type: "Cr",
     });
@@ -376,7 +377,8 @@ export async function seedStarterCompany(
         type: "Dr",
       });
       await setLedgerOpeningBalance(scope, {
-        accountId: ledgersByName["Owner / Proprietor"]!,
+        accountId: (ledgersByName["Proprietor Capital"] ??
+          ledgersByName["Owner / Proprietor"])!,
         amount: totalOpenStock.plus("450000.00").toFixed(2),
         type: "Cr",
       });

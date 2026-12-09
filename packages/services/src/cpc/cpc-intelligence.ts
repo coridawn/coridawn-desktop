@@ -1,7 +1,13 @@
-import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
+import {
+  D,
+  ensureMoneyDecimalConfig,
+  formatFixed,
+} from "@coridawn/contracts/money";
 import { createSql, withTenantTx } from "@coridawn/db";
+
+ensureMoneyDecimalConfig();
 import { getAiProviderRouter } from "@coridawn/ai";
 import type { IsoDate, Money, ReportScope } from "@coridawn/contracts";
 import {
@@ -140,11 +146,14 @@ function formatConfidenceLabel(
   totalCount?: number,
 ): string {
   if (source === "history" && matchCount && totalCount) {
-    const pct = Math.round((matchCount / totalCount) * 100);
+    const pct = parseInt(
+      formatFixed(D(matchCount).div(totalCount).times(100), 0),
+      10,
+    );
     return `${pct}% of ${totalCount} prior bills`;
   }
   if (source === "ai") return "AI suggested";
-  return `${Math.round(confidence * 100)}% rule match`;
+  return `${parseInt(formatFixed(D(confidence).times(100), 0), 10)}% rule match`;
 }
 
 /**
@@ -527,7 +536,7 @@ export async function inferLineCpcIntelligence(
       if (histCc && histCc.cnt >= 2 && histCc.ratio >= 0.65) {
         tryCc(
           histCc.id,
-          Number(Math.min(0.95, 0.55 + histCc.ratio * 0.4).toFixed(2)),
+          Math.min(0.95, 0.55 + histCc.ratio * 0.4),
           `Used in ${histCc.cnt} of ${histCc.total} prior transactions (${histCc.basis})`,
           "history",
           histCc.cnt,
@@ -596,7 +605,7 @@ export async function inferLineCpcIntelligence(
       if (histPc && histPc.cnt >= 2 && histPc.ratio >= 0.65) {
         tryPc(
           histPc.id,
-          Number(Math.min(0.95, 0.55 + histPc.ratio * 0.4).toFixed(2)),
+          Math.min(0.95, 0.55 + histPc.ratio * 0.4),
           `Used in ${histPc.cnt} of ${histPc.total} prior transactions (${histPc.basis})`,
           "history",
           histPc.cnt,
@@ -642,7 +651,7 @@ export async function inferLineCpcIntelligence(
             message: `Usually allocated to ${expected.name} — switch?`,
             suggestedId: expected.id,
             suggestedName: expected.name,
-            confidence: Number(histCc.ratio.toFixed(2)),
+            confidence: histCc.ratio,
             basisCount: histCc.cnt,
             totalCount: histCc.total,
           });
@@ -664,7 +673,7 @@ export async function inferLineCpcIntelligence(
               message: `Usually allocated to ${expected.name} — switch?`,
               suggestedId: expected.id,
               suggestedName: expected.name,
-              confidence: Number(histPc.ratio.toFixed(2)),
+              confidence: histPc.ratio,
               basisCount: histPc.cnt,
               totalCount: histPc.total,
             });
@@ -1120,14 +1129,12 @@ export async function auditCpcIntegrity(
     const applyFrom = settings.cpcApplyFromDate;
 
     for (const r of lineRows) {
-      const dr = new Decimal(r.debit || "0");
-      const cr = new Decimal(r.credit || "0");
-      const amountPaise = dr
-        .minus(cr)
-        .abs()
-        .times(100)
-        .toDecimalPlaces(0, Decimal.ROUND_HALF_UP)
-        .toNumber();
+      const dr = D(r.debit || "0");
+      const cr = D(r.credit || "0");
+      const amountPaise = parseInt(
+        formatFixed(dr.minus(cr).abs().times(100), 0),
+        10,
+      );
       if (amountPaise <= 0) continue;
 
       const ledgerCfg: LedgerAnalysisConfig = {
@@ -1231,7 +1238,7 @@ export async function auditCpcIntegrity(
         ) {
           sugCcId = domCc.id;
           const expectedName = ccMap.get(domCc.id)?.name ?? "usual centre";
-          mismatchReason = `Usually allocated to ${expectedName} (${Math.round(domCc.ratio * 100)}% of ${domCc.total} postings)`;
+          mismatchReason = `Usually allocated to ${expectedName} (${parseInt(formatFixed(D(domCc.ratio).times(100), 0), 10)}% of ${domCc.total} postings)`;
         } else if (
           r.top_cc_id &&
           r.profit_centre_id &&
@@ -1250,7 +1257,7 @@ export async function auditCpcIntegrity(
           ) {
             sugPcId = domPc.id;
             const expectedPcName = pcMap.get(domPc.id)?.name ?? "usual PC";
-            mismatchReason = `Usually allocated to ${expectedPcName} (${Math.round(domPc.ratio * 100)}% of ${domPc.total} postings)`;
+            mismatchReason = `Usually allocated to ${expectedPcName} (${parseInt(formatFixed(D(domPc.ratio).times(100), 0), 10)}% of ${domPc.total} postings)`;
           }
         }
 

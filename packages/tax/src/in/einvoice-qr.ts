@@ -1,4 +1,4 @@
-import Decimal from "decimal.js";
+import { D, ensureMoneyDecimalConfig, formatMoney } from "@coridawn/contracts/money";
 import {
   gstEinvoiceQrDataSchema,
   gstEinvoiceQrHeaderSchema,
@@ -72,9 +72,9 @@ function decodeBase64UrlToUtf8(segment: string): string | null {
 function parseDdMmYyyyToIso(raw: string): string | null {
   const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(raw);
   if (!m) return null;
-  const dd = Number(m[1]);
-  const mm = Number(m[2]);
-  const yyyy = Number(m[3]);
+  const dd = parseInt(m[1] ?? "", 10);
+  const mm = parseInt(m[2] ?? "", 10);
+  const yyyy = parseInt(m[3] ?? "", 10);
   if (mm < 1 || mm > 12 || dd < 1 || dd > 31) return null;
   const dt = new Date(Date.UTC(yyyy, mm - 1, dd));
   if (
@@ -194,7 +194,8 @@ export function parseGstEinvoiceQr(
 
   let totalValueStr: string;
   try {
-    totalValueStr = new Decimal(String(qrData.TotInvVal)).toFixed(2);
+    ensureMoneyDecimalConfig();
+    totalValueStr = formatMoney(D(String(qrData.TotInvVal)));
   } catch {
     return failQr("TotInvVal is not a valid decimal value.", warnings);
   }

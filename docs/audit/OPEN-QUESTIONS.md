@@ -58,3 +58,27 @@ Items requiring product/CA sign-off, statutory interpretation, runtime staging d
 8. **`OQ-08` (Share-Link Security Policy for `ai_report`)**:
    - Currently `ai_report.share_token` (`202610311500:60`) is stored in **plaintext** (128-bit hex), has **no `expires_at`**, and lacks an `unshare()` / revoke method in `packages/services/src/ai/reports.ts`. Confirm whether share links should store SHA-256 token hashes, default TTL (e.g. 7–30 days), and expose a `revokeShare` endpoint.
    - Status: RESOLVED -> DEC-08
+
+---
+
+## 3. Phase 1.1 Decisions & `test:audit` Disposition (`decided-by-default` per AGENTS.md Law 8)
+
+1. **`KNOWN_DEFECT_D3` — Positive stock opening with zero opening cost in XML (`decided-by-default`)**:
+   - `packages/kernel/test/audit/forensic-audit.test.ts:65-80` passes Tally XML with `<OPENINGRATE>0/Pcs</OPENINGRATE>` and `<OPENINGVALUE>0</OPENINGVALUE>` and no `standardCost`, then asserts `rate.gt(0)`.
+   - Phase 1.1 adds `stock_config.unknown_cost_policy` (`'block' | 'last_purchase_cost' | 'standard_cost'`, default `'block'`) and `stock_movement.is_provisional_cost` / `provisional_cost_source`. When opening qty > 0 arrives with cost <= 0 and no fallback cost exists, Coridawn blocks silent 0-cost valuation (or marks `openingCostMissing` / `ZERO_COST_OPENING` in migration parse preview) rather than inventing a synthetic non-zero rate.
+2. **`KNOWN_DEFECT_D5` & `KNOWN_DEFECT_D5_services` — Exact rational unit conversion vs legacy 6dp `altConversion` (`decided-by-default`)**:
+   - `KNOWN_DEFECT_D5` (`packages/kernel/test/audit/forensic-audit.test.ts:82-96`) asserts both `altConversion === "0.333333"` AND `33 / 0.333333 === "99.000000"`, which is mathematically contradictory (exact decimal division yields `99.000099`). Phase 1.1 adds integer `alt_ratio_numerator` / `alt_ratio_denominator` on `stock_item` & `numerator` / `denominator` on `item_unit_conversion` plus `convertUnitRatio` (`I13`) where `1/3` round-trips `33 -> 99` exactly.
+   - `KNOWN_DEFECT_D5_services` inspects `apps/app/src/modules/stock/stock-screen.tsx` for `"altUnit"` UI wiring; deferred to Phase 2 Neon per Scope Law (no UI edits in 1.1).
+3. **`stock_config.valuation` & GST/Procurement/Sales-Order precision (`decided-by-default`)**:
+   - `stock_config.valuation` CHECK constraint widened to `'weighted_average' | 'fifo' | 'fefo'`, with pure layer consumption helper `computeLayerIssueCost` and DB issue-cost path `issueRate` in `packages/services/src/stock/postings.ts`.
+   - `purchase_return` and `debit_note` share the credit-side round-off sign convention in `document-viewmodel.ts`; `document-engine.ts` matches `@coridawn/tax` per-rate GST buckets and absorbs inclusive rounding remainder on the last line of each rate group so `sum(lineTotal) === grandTotal`.
+
+## 4. Phase 1.2 Engineering Defaults (`decided-by-default` per AGENTS.md Law 8)
+
+9. **`P1-2-01` (Cross-GSTIN Distinct-Person Godown Transfer GL & GST Document)**:
+   - Status: `decided-by-default`
+   - When `transferStock` moves goods between two godowns bearing distinct non-null `branch_gstin` values (CGST Schedule I, Sec. 7(1)(c)), inventory valuation remains conserved at the entity Stock-in-hand level while posting a balanced `sales` taxable-supply voucher (`Dr Inter-Branch Stock Transfer Receivable` / `Cr Inter-Branch Stock Transfer Supply` + Output IGST or CGST/SGST based on origin/destination `state_code`) and recording a corresponding B2B `gst_document` row (`party_gstin` = destination branch GSTIN). Reversible via dedicated inter-branch clearing accounts once multi-GSTIN per-branch Trial Balance segmentation lands.
+
+10. **`P1-2-02` (Reorder Level Import Validation Threshold & Review Flagging)**:
+    - Status: `decided-by-default`
+    - `validateImportedReorderLevel` enforces base-unit consistency (rejecting alternate/unknown unit suffixes such as `"50 BOX"` when base unit is `"PCS"` with `valid: false, needsReview: true`) and flags numeric values exceeding `100x` trailing 12-month monthly usage (`needsReview: true`) without silently dropping valid outlier data. Reversible per-tenant via import mapping rules.

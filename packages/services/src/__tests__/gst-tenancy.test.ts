@@ -141,10 +141,13 @@ describe("cross-company denial on the GST tables", () => {
     // Service reads are filtered the same way as the raw ones.
     expect(await eInvoice.get(mine, theirVoucherId)).toBeNull();
     expect(await gst.getSettings(mine)).toEqual({
+      aatoBand: "below_5cr",
       einvoiceApplicable: false,
       einvoiceThreshold: null,
       ewayApplicable: false,
       ewayThreshold: null,
+      gstr9FilingDate: null,
+      rcmItcRecognition: "on_payment",
       thresholdSource: null,
       tdsDeductorTan: null,
       tcsCollectorPan: null,

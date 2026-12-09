@@ -1,7 +1,13 @@
 import Decimal from "decimal.js";
+import {
+  ensureMoneyDecimalConfig,
+  formatMoney,
+} from "@coridawn/contracts/money";
 import { sql } from "drizzle-orm";
+
+ensureMoneyDecimalConfig();
 import { createSql, withTenantTx } from "@coridawn/db";
-import { createAndPostVoucher } from "@coridawn/kernel";
+import { createAndPostVoucher, withAtomicIdempotencyInTx } from "@coridawn/kernel";
 import { syncBillWiseForPostedVoucherInTx } from "../billwise/engine";
 
 type DbTx = Parameters<Parameters<typeof withTenantTx>[3]>[0];
@@ -26,6 +32,7 @@ export interface RecordVoucherPaymentInput {
   reference?: string | null;
   notes?: string | null;
   webhookPayload?: string | null;
+  idempotencyKey?: string | null;
 }
 
 export interface RecordVoucherPaymentResult {
@@ -60,11 +67,26 @@ export async function recordVoucherPaymentInTx(
   tx: DbTx,
   input: RecordVoucherPaymentInput,
 ): Promise<RecordVoucherPaymentResult> {
+  return withAtomicIdempotencyInTx(
+    tx,
+    {
+      companyId: input.companyId,
+      operation: "voucher_payment",
+      idempotencyKey: input.idempotencyKey,
+    },
+    async () => executeVoucherPaymentLockedInTx(tx, input),
+  );
+}
+
+async function executeVoucherPaymentLockedInTx(
+  tx: DbTx,
+  input: RecordVoucherPaymentInput,
+): Promise<RecordVoucherPaymentResult> {
   const paymentAmount = new Decimal(input.amount || "0");
   if (!paymentAmount.isFinite() || paymentAmount.lte(0)) {
     throw new Error("Payment amount must be greater than zero.");
   }
-  const amtStr = paymentAmount.toFixed(2);
+  let amtDec = paymentAmount;
 
   // 1. Resolve target posted, non-cancelled voucher
   const voucherRows = input.voucherId
@@ -129,13 +151,15 @@ export async function recordVoucherPaymentInTx(
         amount: string;
         paid_amount: string;
         status: string;
+        receipt_voucher_id: string | null;
       }>(sql`
         SELECT
           id::text AS id,
           party_account_id::text AS party_account_id,
           amount::text AS amount,
           paid_amount::text AS paid_amount,
-          status
+          status,
+          receipt_voucher_id::text AS receipt_voucher_id
         FROM voucher_payment_link
         WHERE company_id = ${input.companyId}::uuid
           AND id = ${input.paymentLinkId}::uuid
@@ -147,13 +171,15 @@ export async function recordVoucherPaymentInTx(
         amount: string;
         paid_amount: string;
         status: string;
+        receipt_voucher_id: string | null;
       }>(sql`
         SELECT
           id::text AS id,
           party_account_id::text AS party_account_id,
           amount::text AS amount,
           paid_amount::text AS paid_amount,
-          status
+          status,
+          receipt_voucher_id::text AS receipt_voucher_id
         FROM voucher_payment_link
         WHERE company_id = ${input.companyId}::uuid
           AND (
@@ -165,6 +191,69 @@ export async function recordVoucherPaymentInTx(
         FOR UPDATE
       `);
   const paymentLink = linkRows[0] ?? null;
+
+  // Idempotent guard inside the FOR UPDATE lock: never post duplicate receipt when already paid
+  if (paymentLink?.status === "paid") {
+    let existingReceiptNumber = targetVoucher.voucher_number;
+    if (paymentLink.receipt_voucher_id) {
+      const rRows = await tx.execute<{ voucher_number: string }>(sql`
+        SELECT voucher_number
+        FROM voucher
+        WHERE company_id = ${input.companyId}::uuid
+          AND id = ${paymentLink.receipt_voucher_id}::uuid
+        LIMIT 1
+      `);
+      if (rRows[0]?.voucher_number) {
+        existingReceiptNumber = rRows[0].voucher_number;
+      }
+    }
+    return {
+      receiptVoucherId: paymentLink.receipt_voucher_id ?? targetVoucher.id,
+      receiptVoucherNumber: existingReceiptNumber,
+      voucherType:
+        targetVoucher.voucher_type === "sales" ||
+        targetVoucher.voucher_type === "debit_note"
+          ? "receipt"
+          : "payment",
+      paidAmount: "0.00",
+      linkStatus: "paid",
+      totalPaidOnLink: paymentLink.paid_amount,
+    };
+  }
+  if (
+    paymentLink &&
+    (paymentLink.status === "cancelled" || paymentLink.status === "expired")
+  ) {
+    throw new Error(
+      `Payment link is ${paymentLink.status} and cannot accept payments.`,
+    );
+  }
+  if (paymentLink) {
+    const linkRemaining = Decimal.max(
+      0,
+      new Decimal(paymentLink.amount || "0").minus(
+        new Decimal(paymentLink.paid_amount || "0"),
+      ),
+    );
+    if (linkRemaining.lte(0)) {
+      return {
+        receiptVoucherId: paymentLink.receipt_voucher_id ?? targetVoucher.id,
+        receiptVoucherNumber: targetVoucher.voucher_number,
+        voucherType:
+          targetVoucher.voucher_type === "sales" ||
+          targetVoucher.voucher_type === "debit_note"
+            ? "receipt"
+            : "payment",
+        paidAmount: "0.00",
+        linkStatus: "paid",
+        totalPaidOnLink: paymentLink.paid_amount,
+      };
+    }
+    if (amtDec.gt(linkRemaining)) {
+      amtDec = linkRemaining;
+    }
+  }
+  const amtStr = formatMoney(amtDec);
 
   // 3. Resolve party ledger from voucher lines (fallback payment link)
   const partyRows = await tx.execute<{
@@ -333,12 +422,10 @@ export async function recordVoucherPaymentInTx(
   let linkStatus: RecordVoucherPaymentResult["linkStatus"] = null;
   let totalPaidOnLink: string | null = null;
   if (paymentLink) {
-    const nextPaid = new Decimal(paymentLink.paid_amount || "0").plus(
-      paymentAmount,
-    );
+    const nextPaid = new Decimal(paymentLink.paid_amount || "0").plus(amtDec);
     const linkTotal = new Decimal(paymentLink.amount || "0");
     const nextStatus = nextPaid.gte(linkTotal) ? "paid" : "partially_paid";
-    const nextPaidStr = nextPaid.toFixed(2);
+    const nextPaidStr = formatMoney(nextPaid);
 
     await tx.execute(sql`
       UPDATE voucher_payment_link

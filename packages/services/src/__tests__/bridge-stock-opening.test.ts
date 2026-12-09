@@ -177,7 +177,7 @@ describe("Bridge v2 Stock Opening Debit-Negative Sign & ICAI AS 2 Validation", (
     const committedPos = rows.find(
       (r) => r.name === "Synthetic Positive Asset Item",
     );
-    expect(committedPos?.qty).toBe("10.0000");
+    expect(committedPos?.qty).toBe("10.000000");
     expect(committedPos?.val).toBe("25000.00");
 
     // Sanity check reject unused helper kept imported

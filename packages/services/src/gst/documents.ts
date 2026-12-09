@@ -1,12 +1,19 @@
-import Decimal from "decimal.js";
 import { sql, type SQL } from "drizzle-orm";
+import {
+  D,
+  ensureMoneyDecimalConfig,
+  formatMoney,
+} from "@coridawn/contracts/money";
 import type {
   GstSupplyType,
+  OriginalInvoiceLink,
   ReportScope,
   TaxResult,
 } from "@coridawn/contracts";
 
 export type Queryable = { execute: (query: SQL) => Promise<unknown> };
+
+ensureMoneyDecimalConfig();
 
 export type GstDocumentInput = {
   voucherId: string;
@@ -18,6 +25,13 @@ export type GstDocumentInput = {
   supplyType?: GstSupplyType;
   placeOfSupplyStateCode?: string | null;
   isReverseCharge?: boolean;
+  gstTreatment?: "gst_adjusted" | "commercial_only";
+  noteReasonCode?: string | null;
+  originalInvoiceLinks?: readonly OriginalInvoiceLink[];
+  recipientMustReverseItc?: boolean;
+  partyNameOverride?: string | null;
+  partyGstinOverride?: string | null;
+  partyStateCodeOverride?: string | null;
   items: Array<{
     key: string;
     stockItemId: string | null;
@@ -47,7 +61,15 @@ export async function recordGstDocument(
         state_code: string | null;
       }[])
     : [];
-  const party = partyRows[0] ?? null;
+  const party =
+    partyRows[0] ??
+    (input.partyNameOverride || input.partyGstinOverride || input.partyStateCodeOverride
+      ? {
+          name: input.partyNameOverride ?? "Branch Transfer",
+          gstin: input.partyGstinOverride ?? null,
+          state_code: input.partyStateCodeOverride ?? null,
+        }
+      : null);
 
   const itemIds = input.items
     .map((item) => item.stockItemId)
@@ -90,7 +112,7 @@ export async function recordGstDocument(
       supplyType === "export_wop" ||
       supplyType === "sez_wp" ||
       supplyType === "sez_wop" ||
-      !new Decimal(input.tax.igst || "0").isZero());
+      !D(input.tax.igst || "0").isZero());
   const posStateCode =
     input.placeOfSupplyStateCode ??
     party?.state_code ??
@@ -101,10 +123,10 @@ export async function recordGstDocument(
   const isInward =
     input.documentType === "purchase" || input.documentType === "debit_note";
 
-  let blockedCgst = new Decimal(0);
-  let blockedSgst = new Decimal(0);
-  let blockedIgst = new Decimal(0);
-  let blockedCess = new Decimal(0);
+  let blockedCgst = D(0);
+  let blockedSgst = D(0);
+  let blockedIgst = D(0);
+  let blockedCess = D(0);
 
   const lineRows = input.tax.lines.map((line, position) => {
     const item = input.items.find((entry) => entry.key === line.lineId);
@@ -137,11 +159,16 @@ export async function recordGstDocument(
     };
   });
 
+  const gstTreatment = input.gstTreatment ?? "gst_adjusted";
+  const zeroOutTaxForCommercialOnly =
+    input.documentType === "credit_note" && gstTreatment === "commercial_only";
+
   const created = (await db.execute(sql`
     INSERT INTO gst_document (
       company_id, voucher_id, document_type, document_date, party_name, party_gstin,
       party_state_code, place_of_supply, is_b2b, is_reverse_charge,
       supply_type, place_of_supply_state_code,
+      gst_treatment, note_reason_code, original_invoice_links, recipient_must_reverse_itc,
       taxable_value, cgst, sgst, igst, cess,
       blocked_itc_cgst, blocked_itc_sgst, blocked_itc_igst, blocked_itc_cess,
       grand_total, has_unverified_rates
@@ -151,10 +178,17 @@ export async function recordGstDocument(
       ${party?.state_code ?? null}, ${interState ? "inter_state" : "intra_state"},
       ${Boolean(party?.gstin)}, ${isReverseCharge},
       ${supplyType}, ${posStateCode},
-      ${input.tax.taxableValue}, ${input.tax.cgst},
-      ${input.tax.sgst}, ${input.tax.igst}, ${input.tax.cess},
-      ${blockedCgst.toFixed(2)}, ${blockedSgst.toFixed(2)},
-      ${blockedIgst.toFixed(2)}, ${blockedCess.toFixed(2)},
+      ${gstTreatment},
+      ${input.noteReasonCode ?? null},
+      ${JSON.stringify(input.originalInvoiceLinks ?? [])}::jsonb,
+      ${Boolean(input.recipientMustReverseItc)},
+      ${input.tax.taxableValue},
+      ${zeroOutTaxForCommercialOnly ? "0.00" : input.tax.cgst},
+      ${zeroOutTaxForCommercialOnly ? "0.00" : input.tax.sgst},
+      ${zeroOutTaxForCommercialOnly ? "0.00" : input.tax.igst},
+      ${zeroOutTaxForCommercialOnly ? "0.00" : input.tax.cess},
+      ${formatMoney(blockedCgst)}, ${formatMoney(blockedSgst)},
+      ${formatMoney(blockedIgst)}, ${formatMoney(blockedCess)},
       ${input.tax.grandTotal}, ${input.tax.hasUnverifiedRates}
     )
     ON CONFLICT ("company_id", "voucher_id") DO UPDATE SET
@@ -168,6 +202,10 @@ export async function recordGstDocument(
       is_reverse_charge = EXCLUDED.is_reverse_charge,
       supply_type = EXCLUDED.supply_type,
       place_of_supply_state_code = EXCLUDED.place_of_supply_state_code,
+      gst_treatment = EXCLUDED.gst_treatment,
+      note_reason_code = EXCLUDED.note_reason_code,
+      original_invoice_links = EXCLUDED.original_invoice_links,
+      recipient_must_reverse_itc = EXCLUDED.recipient_must_reverse_itc,
       taxable_value = EXCLUDED.taxable_value,
       cgst = EXCLUDED.cgst,
       sgst = EXCLUDED.sgst,
@@ -178,7 +216,10 @@ export async function recordGstDocument(
       blocked_itc_igst = EXCLUDED.blocked_itc_igst,
       blocked_itc_cess = EXCLUDED.blocked_itc_cess,
       grand_total = EXCLUDED.grand_total,
-      has_unverified_rates = EXCLUDED.has_unverified_rates
+      has_unverified_rates = EXCLUDED.has_unverified_rates,
+      status = 'active',
+      cancelled_at = NULL,
+      cancelled_by = NULL
     RETURNING id`)) as { id: string }[];
   const documentId = created[0]?.id;
   if (!documentId) return;

@@ -1,7 +1,17 @@
 import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
+import {
+  D,
+  ensureMoneyDecimalConfig,
+  formatMoney,
+  formatQty,
+  formatRate6,
+  reduceUnitRatio,
+} from "@coridawn/contracts/money";
 import { createHash } from "node:crypto";
 import { cleanTallyXml, parseXml, nodeToJson, type XmlNode } from "./xml";
+
+ensureMoneyDecimalConfig();
 import { detectEntity, extractEntity, resolveEntity } from "./tally";
 import {
   ENTITY_ORDER,
@@ -1018,7 +1028,7 @@ async function commitLedgers(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
     // the sign is flipped exactly once, here on the way in.
     const opening = new Decimal(payload.openingBalance || "0");
     const openingType = opening.isNegative() ? "Dr" : "Cr";
-    const openingAmount = opening.abs().toFixed(2);
+    const openingAmount = formatMoney(opening.abs());
     const partyType = subtreeSide;
     const isParty = partyType !== null;
     const existing = await findId(
@@ -1116,7 +1126,7 @@ async function commitLedgers(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
           (company_id, account_id, bill_name, bill_type, amount, balance_type, due_date,
            credit_period_days, import_job_id)
         VALUES
-          (${ctx.companyId}, ${id}, ${bill.name}, ${bill.type ?? null}, ${billAmount.abs().toFixed(2)},
+          (${ctx.companyId}, ${id}, ${bill.name}, ${bill.type ?? null}, ${formatMoney(billAmount.abs())},
            ${billAmount.isNegative() ? "Dr" : "Cr"}, ${bill.dueDate ?? null},
            ${bill.creditPeriodDays ?? null}, ${ctx.jobId})
       `);
@@ -1125,6 +1135,59 @@ async function commitLedgers(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
     await markCommitted(tx, row.id, id);
     committed += 1;
   }
+
+  // DEC-09: If proprietorship has one imported non-system Capital Account ledger, map to OWNER_CAP
+  const capGroupId = groupsByReservedKey.get("capital_account");
+  if (capGroupId) {
+    const coRows = (await tx.execute(sql`
+      SELECT business_type FROM company WHERE id = ${ctx.companyId}::uuid LIMIT 1
+    `)) as Array<{ business_type: string | null }>;
+    const bType = coRows[0]?.business_type?.trim().toLowerCase() ?? null;
+    if (!bType || bType === "proprietorship") {
+      const capLedgers = (await tx.execute(sql`
+        SELECT a.id::text AS id, a.code, a.import_job_id::text AS "importJobId",
+               (SELECT COUNT(*)::int FROM voucher_line vl WHERE vl.account_id = a.id) AS "lineCount",
+               a.opening_balance::text AS "openingBalance"
+        FROM account a
+        WHERE a.company_id = ${ctx.companyId}::uuid
+          AND a.account_group_id = ${capGroupId}::uuid
+          AND a.is_system = false
+        ORDER BY a.created_at ASC
+      `)) as Array<{
+        id: string;
+        code: string | null;
+        importJobId: string | null;
+        lineCount: number;
+        openingBalance: string;
+      }>;
+      const importedCap = capLedgers.filter((l) => Boolean(l.importJobId));
+      const seededDefault = capLedgers.find(
+        (l) => !l.importJobId && l.code === "OWNER_CAP",
+      );
+      if (importedCap.length === 1) {
+        if (
+          seededDefault &&
+          seededDefault.id !== importedCap[0]!.id &&
+          seededDefault.lineCount === 0 &&
+          new Decimal(seededDefault.openingBalance || "0").isZero()
+        ) {
+          await tx.execute(sql`
+            DELETE FROM account_balance WHERE account_id = ${seededDefault.id}::uuid AND company_id = ${ctx.companyId}::uuid
+          `);
+          await tx.execute(sql`
+            DELETE FROM account WHERE id = ${seededDefault.id}::uuid AND company_id = ${ctx.companyId}::uuid
+          `);
+        }
+        if (importedCap[0]!.code !== "OWNER_CAP") {
+          await tx.execute(sql`
+            UPDATE account SET code = 'OWNER_CAP', updated_at = NOW()
+            WHERE id = ${importedCap[0]!.id}::uuid AND company_id = ${ctx.companyId}::uuid
+          `);
+        }
+      }
+    }
+  }
+
   return committed;
 }
 
@@ -1310,9 +1373,18 @@ async function commitGodowns(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
   let committed = 0;
   for (const row of rows) {
     const payload = row.payload as unknown as GodownRecord;
+    const stateCode =
+      payload.stateCode ?? mapStateCode(payload.stateName) ?? null;
+    const gstin = payload.gstin?.trim().toUpperCase() || null;
     const id = await upsertSimpleMaster(tx, ctx, "godown", row, {
       parent_name: payload.parent ?? null,
       alias: payload.alias ?? null,
+      address: payload.address ?? null,
+      city: payload.city ?? null,
+      state_code: stateCode ?? (gstin ? gstin.slice(0, 2) : null),
+      pincode: payload.pincode ?? null,
+      branch_gstin: gstin,
+      gstin,
     });
     await markCommitted(tx, row.id, id);
     committed += 1;
@@ -1499,6 +1571,30 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
   };
   const godownMap = new Map(godowns.map((g) => [normaliseKey(g.name), g.id]));
 
+  let unknownCostPolicy:
+    | "provisional"
+    | "block"
+    | "last_purchase_cost"
+    | "standard_cost" = "provisional";
+  try {
+    const cfgRows = (await tx.execute(sql`
+      SELECT unknown_cost_policy FROM stock_config
+      WHERE company_id = ${ctx.companyId}
+      LIMIT 1
+    `)) as Array<{ unknown_cost_policy?: string | null }>;
+    const rawPolicy = cfgRows[0]?.unknown_cost_policy;
+    if (
+      rawPolicy === "provisional" ||
+      rawPolicy === "block" ||
+      rawPolicy === "last_purchase_cost" ||
+      rawPolicy === "standard_cost"
+    ) {
+      unknownCostPolicy = rawPolicy;
+    }
+  } catch {
+    unknownCostPolicy = "provisional";
+  }
+
   let committed = 0;
   for (const row of rows) {
     const payload = row.payload as unknown as StockItemRecord;
@@ -1586,7 +1682,8 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
     }
 
     let resolvedOpeningValue = valDec;
-    let resolvedOpeningRate = new Decimal(payload.openingRate ?? "0");
+    let resolvedOpeningRate = D(payload.openingRate ?? "0");
+    let openingProvisionalSource: string | null = null;
 
     if (valDec.isNegative()) {
       resolvedOpeningValue = valDec.abs();
@@ -1595,11 +1692,11 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
           (job_id, company_id, name, kind, source_value, imported_value, difference, status, detail)
         VALUES
           (${ctx.jobId}, ${ctx.companyId}, ${`stock:${name}`}, 'stock opening value convention',
-           ${valDec.toFixed(2)}, ${resolvedOpeningValue.toFixed(2)}, '0.00', 'matched',
+           ${formatMoney(valDec)}, ${formatMoney(resolvedOpeningValue)}, '0.00', 'matched',
            ${JSON.stringify({
              item: name,
-             rawSourceValue: valDec.toFixed(2),
-             normalizedValue: resolvedOpeningValue.toFixed(2),
+             rawSourceValue: formatMoney(valDec),
+             normalizedValue: formatMoney(resolvedOpeningValue),
              reason:
                "Debit-negative convention converted to positive opening value per accounting rules",
            })}::jsonb)
@@ -1623,6 +1720,58 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
       resolvedOpeningRate = resolvedOpeningValue.dividedBy(qtyDec);
     }
 
+    const openingsHaveCost = Boolean(
+      payload.openings?.some(
+        (op) =>
+          D(op.quantity ?? "0").gt(0) &&
+          (D(op.rate ?? "0").gt(0) || D(op.value ?? "0").abs().gt(0)),
+      ),
+    );
+    if (
+      qtyDec.gt(0) &&
+      resolvedOpeningRate.isZero() &&
+      resolvedOpeningValue.isZero() &&
+      !openingsHaveCost
+    ) {
+      // DEC-13: Importers never block on unknown opening cost; use standard_cost if set else 0 with provisional flag.
+      const stdCost = payload.standardCost ? D(payload.standardCost) : D(0);
+      if (stdCost.gt(0) && unknownCostPolicy !== "block") {
+        resolvedOpeningRate = stdCost;
+        resolvedOpeningValue = qtyDec.times(stdCost);
+        openingProvisionalSource = "standard_cost";
+      } else {
+        resolvedOpeningRate = D(0);
+        resolvedOpeningValue = D(0);
+        openingProvisionalSource = "provisional_zero";
+      }
+    }
+
+    let ratioInt: { numerator: bigint; denominator: bigint } | null = null;
+    if (payload.altRatioNumerator && payload.altRatioDenominator) {
+      try {
+        ratioInt = reduceUnitRatio(
+          payload.altRatioNumerator,
+          payload.altRatioDenominator,
+        );
+      } catch {
+        ratioInt = null;
+      }
+    } else if (payload.altUnitNumerator && payload.altUnitDenominator) {
+      try {
+        if (
+          D(payload.altUnitNumerator).gt(0) &&
+          D(payload.altUnitDenominator).gt(0)
+        ) {
+          ratioInt = reduceUnitRatio(
+            payload.altUnitNumerator,
+            payload.altUnitDenominator,
+          );
+        }
+      } catch {
+        ratioInt = null;
+      }
+    }
+
     const values = {
       alias: payload.alias ?? null,
       description: payload.description ?? null,
@@ -1637,6 +1786,8 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
       alt_conversion: payload.altConversion ?? null,
       alt_unit_numerator: payload.altUnitNumerator ?? null,
       alt_unit_denominator: payload.altUnitDenominator ?? null,
+      alt_ratio_numerator: ratioInt ? ratioInt.numerator.toString() : null,
+      alt_ratio_denominator: ratioInt ? ratioInt.denominator.toString() : null,
       hsn_sac: effectiveHsnSac,
       hsn_description: payload.hsnDescription ?? null,
       gst_rate: effectiveGstRate,
@@ -1653,9 +1804,9 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
       mrp: payload.mrp ?? null,
       reorder_level: payload.reorderLevel ?? null,
       minimum_order_qty: payload.minimumOrderQty ?? null,
-      opening_quantity: qtyDec.toFixed(4),
-      opening_rate: resolvedOpeningRate.toFixed(2),
-      opening_value: resolvedOpeningValue.toFixed(2),
+      opening_quantity: formatQty(qtyDec),
+      opening_rate: formatRate6(resolvedOpeningRate),
+      opening_value: formatMoney(resolvedOpeningValue),
       is_batch_wise: payload.isBatchWise ?? false,
       is_serial_wise: payload.isSerialWise ?? false,
       standard_cost: payload.standardCost ?? null,
@@ -1677,6 +1828,8 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
           alt_conversion = ${values.alt_conversion},
           alt_unit_numerator = ${values.alt_unit_numerator},
           alt_unit_denominator = ${values.alt_unit_denominator},
+          alt_ratio_numerator = ${values.alt_ratio_numerator}::bigint,
+          alt_ratio_denominator = ${values.alt_ratio_denominator}::bigint,
           hsn_sac = ${values.hsn_sac}, hsn_description = ${values.hsn_description},
           gst_rate = ${values.gst_rate}, gst_supply_type = ${values.gst_supply_type},
           taxability = ${values.taxability},
@@ -1701,6 +1854,7 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
           (company_id, name, alias, description, stock_group_id, stock_group_name,
            stock_category_id, stock_category_name, unit_id, base_unit, alt_unit, alternate_unit_id,
            alt_conversion, alt_unit_numerator, alt_unit_denominator,
+           alt_ratio_numerator, alt_ratio_denominator,
            hsn_sac, hsn_description, gst_rate, gst_supply_type, taxability,
            is_exempt, is_nil_rated, is_non_gst, reverse_charge, cess_rate, tax_effective_from,
            item_type, valuation_method, mrp, reorder_level, minimum_order_qty,
@@ -1711,6 +1865,7 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
            ${values.stock_group_name}, ${values.stock_category_id}, ${values.stock_category_name},
            ${values.unit_id}, ${values.base_unit}, ${values.alt_unit}, ${values.alternate_unit_id},
            ${values.alt_conversion}, ${values.alt_unit_numerator}, ${values.alt_unit_denominator},
+           ${values.alt_ratio_numerator}::bigint, ${values.alt_ratio_denominator}::bigint,
            ${values.hsn_sac}, ${values.hsn_description}, ${values.gst_rate}, ${values.gst_supply_type},
            ${values.taxability}, ${values.is_exempt}, ${values.is_nil_rated}, ${values.is_non_gst},
            ${values.reverse_charge}, ${values.cess_rate}, ${values.tax_effective_from},
@@ -1730,18 +1885,23 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
       alternateUnitId &&
       alternateUnitId !== unitId &&
       values.alt_conversion &&
-      new Decimal(values.alt_conversion).gt(0)
+      D(values.alt_conversion).gt(0)
     ) {
       await tx.execute(sql`
         INSERT INTO item_unit_conversion
-          (company_id, item_id, alt_unit_id, base_unit_id, factor, role, sort_order)
+          (company_id, item_id, alt_unit_id, base_unit_id, factor, numerator, denominator, role, sort_order)
         VALUES
           (${ctx.companyId}, ${id}, ${alternateUnitId}, ${unitId},
-           ${values.alt_conversion}::numeric, 'both', 0)
+           ${values.alt_conversion}::numeric,
+           ${values.alt_ratio_numerator}::bigint,
+           ${values.alt_ratio_denominator}::bigint,
+           'both', 0)
         ON CONFLICT (company_id, item_id, alt_unit_id)
         DO UPDATE SET
           base_unit_id = EXCLUDED.base_unit_id,
           factor = EXCLUDED.factor,
+          numerator = COALESCE(EXCLUDED.numerator, item_unit_conversion.numerator),
+          denominator = COALESCE(EXCLUDED.denominator, item_unit_conversion.denominator),
           updated_at = NOW()
       `);
     }
@@ -1749,17 +1909,45 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
     await tx.execute(sql`
       DELETE FROM stock_opening WHERE stock_item_id = ${id} AND company_id = ${ctx.companyId}
     `);
-    await tx.execute(sql`
-      DELETE FROM stock_movement
+    const existingOpenMoves = (await tx.execute(sql`
+      SELECT id::text, godown_id::text, direction, quantity::text, rate::text, value::text, occurred_on::text, batch_name
+      FROM stock_movement
       WHERE stock_item_id = ${id} AND company_id = ${ctx.companyId} AND kind = 'opening'
-    `);
+      ORDER BY created_at ASC, id ASC
+    `)) as Array<{
+      id: string;
+      godown_id: string | null;
+      direction: "in" | "out";
+      quantity: string;
+      rate: string;
+      value: string;
+      occurred_on: string;
+      batch_name: string | null;
+    }>;
+    const openingsRevSuffix =
+      existingOpenMoves.length > 0 ? `:r${existingOpenMoves.length}` : "";
+    for (const oldMove of existingOpenMoves) {
+      await tx.execute(sql`
+        INSERT INTO stock_movement
+          (company_id, stock_item_id, godown_id, direction, kind, quantity, rate, value,
+           occurred_on, batch_name, reference_note, idempotency_key)
+        VALUES
+          (${ctx.companyId}, ${id}, ${oldMove.godown_id},
+           ${oldMove.direction === "in" ? "out" : "in"}, 'opening',
+           ${oldMove.quantity}::numeric, ${oldMove.rate}::numeric, ${oldMove.value}::numeric,
+           ${oldMove.occurred_on}::date, ${oldMove.batch_name},
+           'Tally opening re-import counter-movement',
+           ${`opening-rev:${oldMove.id}:${existingOpenMoves.length}`})
+        ON CONFLICT (company_id, idempotency_key) DO NOTHING
+      `);
+    }
     const openings =
       payload.openings && payload.openings.length > 0
         ? payload.openings.map((op) => {
-            const opQty = new Decimal(op.quantity ?? "0");
-            const rawVal = new Decimal(op.value ?? "0");
+            const opQty = D(op.quantity ?? "0");
+            const rawVal = D(op.value ?? "0");
             let opVal = rawVal.isNegative() ? rawVal.abs() : rawVal;
-            let opRate = new Decimal(op.rate ?? "0");
+            let opRate = D(op.rate ?? "0");
             if (opVal.isZero() && !opQty.isZero() && !opRate.isZero()) {
               opVal = opQty.times(opRate);
             } else if (opRate.isZero() && !opQty.isZero() && !opVal.isZero()) {
@@ -1767,18 +1955,20 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
             }
             return {
               ...op,
-              quantity: opQty.toFixed(4),
-              rate: opRate.toFixed(2),
-              value: opVal.toFixed(2),
+              quantity: formatQty(opQty),
+              rate: formatRate6(opRate),
+              value: formatMoney(opVal),
+              isProvisionalCost: op.isProvisionalCost ?? false,
             };
           })
         : !qtyDec.isZero()
           ? [
               {
                 godown: "Main Location",
-                quantity: qtyDec.toFixed(4),
-                rate: resolvedOpeningRate.toFixed(2),
-                value: resolvedOpeningValue.toFixed(2),
+                quantity: formatQty(qtyDec),
+                rate: formatRate6(resolvedOpeningRate),
+                value: formatMoney(resolvedOpeningValue),
+                isProvisionalCost: openingProvisionalSource !== null,
               },
             ]
           : [];
@@ -1797,31 +1987,229 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
            ${opening.manufacturingDate ?? null}, ${opening.expiryDate ?? null}, ${ctx.jobId})
       `);
 
-      if (new Decimal(opening.quantity).gt(0)) {
+      if (D(opening.quantity).gt(0)) {
         await tx.execute(sql`
           INSERT INTO stock_movement
             (company_id, stock_item_id, godown_id, direction, kind, quantity, rate, value,
+             is_provisional_cost, provisional_cost_source,
              batch_name, serial_number, manufacturing_date, expiry_date,
              occurred_on, idempotency_key)
           VALUES
             (${ctx.companyId}, ${id}, ${godownId}, 'in', 'opening',
              ${opening.quantity}::numeric, ${opening.rate}::numeric, ${opening.value}::numeric,
+             ${Boolean(opening.isProvisionalCost || openingProvisionalSource !== null)},
+             ${openingProvisionalSource},
              ${opening.batch ?? null}, ${opening.serial ?? null},
              ${opening.manufacturingDate ?? null}, ${opening.expiryDate ?? null},
              COALESCE((SELECT start_date FROM fiscal_year WHERE company_id = ${ctx.companyId} ORDER BY start_date ASC LIMIT 1), CURRENT_DATE),
-             ${`opening:${id}:${godownId ?? "primary"}:${opIdx}`})
-          ON CONFLICT (company_id, idempotency_key) DO UPDATE SET
-            quantity = EXCLUDED.quantity,
-            rate = EXCLUDED.rate,
-            value = EXCLUDED.value,
-            batch_name = EXCLUDED.batch_name,
-            serial_number = EXCLUDED.serial_number
+             ${`opening:${id}:${godownId ?? "primary"}:${opIdx}${openingsRevSuffix}`})
+          ON CONFLICT (company_id, idempotency_key) DO NOTHING
         `);
       }
     }
 
     await markCommitted(tx, row.id, id);
     committed += 1;
+  }
+
+  // DEC-02: In perpetual mode, post opening stock valuation to GL once per (company, cutoverDate).
+  const cfgRows = (await tx.execute(sql`
+    SELECT COALESCE(inventory_accounting_mode, 'perpetual') AS mode,
+           stock_account_id::text,
+           opening_account_id::text
+    FROM stock_config
+    WHERE company_id = ${ctx.companyId}::uuid
+    LIMIT 1
+  `)) as Array<{
+    mode: string;
+    stock_account_id: string | null;
+    opening_account_id: string | null;
+  }>;
+  const invMode = cfgRows[0]?.mode ?? "perpetual";
+  if (invMode === "perpetual") {
+    const openingTotalRows = (await tx.execute(sql`
+      SELECT
+        COALESCE(SUM(value), 0)::text AS total_val,
+        COALESCE(
+          (SELECT start_date::text FROM fiscal_year WHERE company_id = ${ctx.companyId}::uuid ORDER BY start_date ASC LIMIT 1),
+          (SELECT books_begin_date::text FROM company WHERE id = ${ctx.companyId}::uuid LIMIT 1),
+          CURRENT_DATE::text
+        ) AS cutover_date
+      FROM stock_opening
+      WHERE company_id = ${ctx.companyId}::uuid
+        AND quantity > 0
+    `)) as Array<{ total_val: string; cutover_date: string }>;
+    const subledgerOpening = new Decimal(openingTotalRows[0]?.total_val ?? "0");
+    const cutoverDate = openingTotalRows[0]?.cutover_date ?? new Date().toISOString().slice(0, 10);
+
+    if (subledgerOpening.gt(0)) {
+      const findOrProvisionLedger = async (
+        name: string,
+        groupKey: string,
+        code: string,
+        obType: "Dr" | "Cr",
+      ): Promise<string | null> => {
+        const existingAcc = (await tx.execute(sql`
+          SELECT id::text FROM account
+          WHERE company_id = ${ctx.companyId}::uuid AND LOWER(name) = LOWER(${name})
+          LIMIT 1
+        `)) as Array<{ id: string }>;
+        if (existingAcc[0]) return existingAcc[0].id;
+        const grp = (await tx.execute(sql`
+          SELECT id::text FROM account_group
+          WHERE company_id = ${ctx.companyId}::uuid AND reserved_key = ${groupKey}
+          LIMIT 1
+        `)) as Array<{ id: string }>;
+        if (!grp[0]) return null;
+        const ins = (await tx.execute(sql`
+          INSERT INTO account (company_id, account_group_id, name, code, opening_balance, opening_balance_type, is_system, is_party)
+          VALUES (${ctx.companyId}::uuid, ${grp[0].id}::uuid, ${name}, ${code}, '0.00', ${obType}, true, false)
+          RETURNING id::text
+        `)) as Array<{ id: string }>;
+        return ins[0]?.id ?? null;
+      };
+
+      const stockAccountId =
+        cfgRows[0]?.stock_account_id ??
+        (await findOrProvisionLedger("Stock-in-hand", "stock_in_hand", "STOCK_HAND", "Dr"));
+      const stockOpeningId =
+        cfgRows[0]?.opening_account_id ??
+        (await findOrProvisionLedger("Stock opening", "capital_account", "STOCK_OPEN", "Cr"));
+
+      const glOpeningRows = (await tx.execute(sql`
+        SELECT
+          COALESCE(SUM(
+            CASE WHEN a.opening_balance_type = 'Cr' THEN -a.opening_balance ELSE a.opening_balance END
+          ), 0)::text AS gl_opening_only,
+          COALESCE((
+            SELECT SUM(vl.debit - vl.credit)
+            FROM voucher_line vl
+            JOIN voucher v ON v.id = vl.voucher_id
+            JOIN account a2 ON a2.id = vl.account_id
+            JOIN account_group g2 ON g2.id = a2.account_group_id
+            WHERE vl.company_id = ${ctx.companyId}::uuid
+              AND v.company_id = ${ctx.companyId}::uuid
+              AND (g2.reserved_key = 'stock_in_hand' OR a2.id = ${stockAccountId ?? null}::uuid)
+              AND v.status = 'posted'
+              AND v.is_cancelled = false
+              AND v.is_optional = false
+              AND v.is_post_dated = false
+              AND v.voucher_type <> 'memorandum'
+              AND v.date <= ${cutoverDate}::date
+          ), 0)::text AS gl_posted_cutover
+        FROM account a
+        JOIN account_group g ON g.id = a.account_group_id
+        WHERE a.company_id = ${ctx.companyId}::uuid
+          AND (g.reserved_key = 'stock_in_hand' OR a.id = ${stockAccountId ?? null}::uuid)
+      `)) as Array<{ gl_opening_only: string; gl_posted_cutover: string }>;
+      const glOpeningOnly = new Decimal(glOpeningRows[0]?.gl_opening_only ?? "0");
+      const glPostedCutover = new Decimal(glOpeningRows[0]?.gl_posted_cutover ?? "0");
+      const existingGl = glOpeningOnly.plus(glPostedCutover);
+      const postAmount = subledgerOpening.minus(existingGl);
+      const glOpening = glOpeningOnly;
+
+      if (stockAccountId && !postAmount.isZero()) {
+        const useRevalDiff = !glOpeningOnly.isZero() && glPostedCutover.isZero();
+        const counterAccountId = useRevalDiff
+          ? await findOrProvisionLedger(
+              "Opening Stock Revaluation Difference",
+              "reserves_surplus",
+              "STOCK_REVAL_DIFF",
+              "Cr",
+            )
+          : stockOpeningId;
+        const absPost = formatMoney(postAmount.abs());
+        const opKey = `opening-stock-gl:${ctx.companyId}:${cutoverDate}:${ctx.jobId}`;
+        const claim = (await tx.execute(sql`
+          INSERT INTO idempotency_key (company_id, operation, idempotency_key, key, status, response, expires_at)
+          VALUES (
+            ${ctx.companyId}::uuid,
+            'opening_stock_gl',
+            ${opKey},
+            ${`${ctx.companyId}:opening_stock_gl:${opKey}`},
+            'completed',
+            ${JSON.stringify({ cutoverDate, subledgerOpening: formatMoney(subledgerOpening), postAmount: formatMoney(postAmount) })},
+            NOW() + INTERVAL '365 days'
+          )
+          ON CONFLICT (company_id, operation, idempotency_key) DO NOTHING
+          RETURNING id::text AS id
+        `)) as Array<{ id: string }>;
+
+        if (claim.length > 0 && counterAccountId) {
+          const vNum = `OS/${cutoverDate.slice(2, 4)}/${String(Date.now()).slice(-4)}`;
+          const [vRow] = (await tx.execute(sql`
+            INSERT INTO voucher (
+              company_id, voucher_type, voucher_number, date, narration,
+              status, total_amount, created_by
+            )
+            VALUES (
+              ${ctx.companyId}::uuid,
+              'journal',
+              ${vNum},
+              ${cutoverDate}::date,
+              ${glOpening.isZero()
+                ? "Opening stock cutover posted to Stock-in-hand (DEC-02)"
+                : "Opening stock revaluation difference vs imported ledger balance (DEC-02)"},
+              'draft',
+              ${absPost}::numeric(18, 2),
+              ${ctx.userId}
+            )
+            RETURNING id::text AS id
+          `)) as Array<{ id: string }>;
+          if (vRow?.id) {
+            const drAcc = postAmount.gt(0) ? stockAccountId : counterAccountId;
+            const crAcc = postAmount.gt(0) ? counterAccountId : stockAccountId;
+            await tx.execute(sql`
+              INSERT INTO voucher_line (company_id, voucher_id, account_id, debit, credit, narration)
+              VALUES
+                (${ctx.companyId}::uuid, ${vRow.id}::uuid, ${drAcc}::uuid, ${absPost}::numeric(18, 2), 0.00, 'Opening stock cutover'),
+                (${ctx.companyId}::uuid, ${vRow.id}::uuid, ${crAcc}::uuid, 0.00, ${absPost}::numeric(18, 2), 'Opening stock cutover')
+            `);
+            await tx.execute(sql`
+              UPDATE voucher SET status = 'posted', updated_at = NOW()
+              WHERE id = ${vRow.id}::uuid AND company_id = ${ctx.companyId}::uuid
+            `);
+            for (const leg of [
+              { accountId: drAcc, d: absPost, c: "0.00" },
+              { accountId: crAcc, d: "0.00", c: absPost },
+            ]) {
+              await tx.execute(sql`
+                INSERT INTO account_balance (company_id, account_id, debit_total, credit_total, net_balance, net_balance_type, updated_at)
+                VALUES (
+                  ${ctx.companyId}::uuid, ${leg.accountId}::uuid, ${leg.d}::numeric, ${leg.c}::numeric,
+                  ${absPost}::numeric, ${leg.d === absPost ? "Dr" : "Cr"}, NOW()
+                )
+                ON CONFLICT (company_id, account_id) DO UPDATE SET
+                  debit_total = account_balance.debit_total + EXCLUDED.debit_total,
+                  credit_total = account_balance.credit_total + EXCLUDED.credit_total,
+                  net_balance = ABS((account_balance.debit_total + EXCLUDED.debit_total) - (account_balance.credit_total + EXCLUDED.credit_total)),
+                  net_balance_type = CASE
+                    WHEN (account_balance.debit_total + EXCLUDED.debit_total) >= (account_balance.credit_total + EXCLUDED.credit_total) THEN 'Dr' ELSE 'Cr'
+                  END,
+                  updated_at = NOW()
+              `);
+            }
+          }
+          if (!glOpening.isZero()) {
+            await tx.execute(sql`
+              INSERT INTO import_reconciliation
+                (job_id, company_id, name, kind, source_value, imported_value, difference, status, detail)
+              VALUES (
+                ${ctx.jobId}, ${ctx.companyId}::uuid, 'Opening Stock Revaluation Difference', 'stock_opening_gl',
+                ${formatMoney(glOpening)}, ${formatMoney(subledgerOpening)}, ${formatMoney(postAmount)}, 'reconciled',
+                ${JSON.stringify({ cutoverDate, counterLedger: "Opening Stock Revaluation Difference" })}::jsonb
+              )
+              ON CONFLICT (job_id, name) DO UPDATE SET
+                source_value = EXCLUDED.source_value,
+                imported_value = EXCLUDED.imported_value,
+                difference = EXCLUDED.difference,
+                status = EXCLUDED.status,
+                detail = EXCLUDED.detail
+            `);
+          }
+        }
+      }
+    }
   }
   return committed;
 }
@@ -1979,7 +2367,7 @@ async function commitVouchers(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
         ctx,
         row.id,
         "UNBALANCED_VOUCHER",
-        `Voucher "${payload.number}" is unbalanced: Dr ${debit.toFixed(2)} vs Cr ${credit.toFixed(2)}.`,
+        `Voucher "${payload.number}" is unbalanced: Dr ${formatMoney(debit)} vs Cr ${formatMoney(credit)}.`,
       );
       quarantined += 1;
       continue;
@@ -2041,7 +2429,7 @@ async function commitVouchers(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
       reference_no: payload.reference ?? null,
       reference_date: payload.referenceDate ?? null,
       round_off: payload.roundOff ?? "0.00",
-      total_amount: debit.toFixed(2),
+      total_amount: formatMoney(debit),
       is_invoice: payload.isInvoice ?? false,
       is_cancelled: payload.isCancelled ?? false,
       is_optional: payload.isOptional ?? false,
@@ -2085,9 +2473,37 @@ async function commitVouchers(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
       await tx.execute(
         sql`DELETE FROM voucher_tax_line WHERE voucher_id = ${voucherId}`,
       );
-      await tx.execute(
-        sql`DELETE FROM stock_movement WHERE company_id = ${ctx.companyId} AND voucher_id = ${voucherId}`,
-      );
+      const priorVoucherMoves = (await tx.execute(sql`
+        SELECT id::text, stock_item_id::text, godown_id::text, direction, kind,
+               quantity::text, rate::text, value::text, occurred_on::text
+        FROM stock_movement
+        WHERE company_id = ${ctx.companyId} AND voucher_id = ${voucherId}
+      `)) as Array<{
+        id: string;
+        stock_item_id: string;
+        godown_id: string | null;
+        direction: "in" | "out";
+        kind: string;
+        quantity: string;
+        rate: string;
+        value: string;
+        occurred_on: string;
+      }>;
+      for (const pm of priorVoucherMoves) {
+        await tx.execute(sql`
+          INSERT INTO stock_movement
+            (company_id, stock_item_id, godown_id, direction, kind, quantity, rate, value,
+             occurred_on, voucher_id, reference_note, idempotency_key)
+          VALUES
+            (${ctx.companyId}, ${pm.stock_item_id}::uuid, ${pm.godown_id},
+             ${pm.direction === "in" ? "out" : "in"}, ${pm.kind},
+             ${pm.quantity}::numeric, ${pm.rate}::numeric, ${pm.value}::numeric,
+             ${pm.occurred_on}::date, ${voucherId}::uuid,
+             'Tally re-import counter-movement',
+             ${`tally-reimp-rev:${pm.id}:${priorVoucherMoves.length}`})
+          ON CONFLICT (company_id, idempotency_key) DO NOTHING
+        `);
+      }
       await tx.execute(
         sql`DELETE FROM voucher_line WHERE voucher_id = ${voucherId}`,
       );
@@ -2196,24 +2612,18 @@ async function commitVouchers(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
               : "out";
         const moveKind =
           voucherType === "stock_journal" ? "transfer" : "document";
-        const moveVal = new Decimal(stock.amount || "0").abs().toFixed(2);
-        const moveRate = new Decimal(stock.rate || "0").abs().toFixed(2);
+        const moveVal = formatMoney(D(stock.amount || "0").abs());
+        const moveRate = formatRate6(D(stock.rate || "0").abs());
         await tx.execute(sql`
           INSERT INTO stock_movement
             (company_id, stock_item_id, godown_id, direction, kind, quantity, rate, value,
              occurred_on, voucher_id, batch_name, serial_number, idempotency_key)
           VALUES
             (${ctx.companyId}, ${stockItemId}, ${godown?.id ?? null}, ${direction},
-             ${moveKind}, ${moveQty.toFixed(4)}::numeric, ${moveRate}::numeric, ${moveVal}::numeric,
+             ${moveKind}, ${formatQty(moveQty)}::numeric, ${moveRate}::numeric, ${moveVal}::numeric,
              ${payload.date}::date, ${voucherId}, ${stock.batch ?? null}, ${stock.serial ?? null},
              ${`voucher:${voucherId}:${sIdx}`})
-          ON CONFLICT (company_id, idempotency_key) DO UPDATE SET
-            direction = EXCLUDED.direction,
-            kind = EXCLUDED.kind,
-            quantity = EXCLUDED.quantity,
-            rate = EXCLUDED.rate,
-            value = EXCLUDED.value,
-            occurred_on = EXCLUDED.occurred_on
+          ON CONFLICT (company_id, idempotency_key) DO NOTHING
         `);
       }
     }
@@ -2294,10 +2704,10 @@ function closingOf(
   openingType: string,
   movement: string,
 ): string {
-  const opening = new Decimal(openingBalance);
-  return (openingType === "Cr" ? opening.negated() : opening)
-    .plus(movement)
-    .toFixed(2);
+  const opening = D(openingBalance);
+  return formatMoney(
+    (openingType === "Cr" ? opening.negated() : opening).plus(movement),
+  );
 }
 
 async function reconcile(
@@ -2389,18 +2799,18 @@ async function reconcile(
     const difference = imported.minus(source).abs();
     controls.push({
       name,
-      source: source.toFixed(2),
-      imported: imported.toFixed(2),
-      difference: difference.toFixed(2),
+      source: formatMoney(source),
+      imported: formatMoney(imported),
+      difference: formatMoney(difference),
       status: difference.isZero() ? "matched" : "mismatch",
     });
     await tx.execute(sql`
       INSERT INTO import_reconciliation (job_id, company_id, name, kind, source_value, imported_value,
         difference, status, detail)
-      VALUES (${ctx.jobId}, ${ctx.companyId}, ${name}, ${kind}, ${source.toFixed(2)},
-        ${imported.toFixed(2)}, ${difference.toFixed(2)},
+      VALUES (${ctx.jobId}, ${ctx.companyId}, ${name}, ${kind}, ${formatMoney(source)},
+        ${formatMoney(imported)}, ${formatMoney(difference)},
         ${difference.isZero() ? "matched" : "mismatch"},
-        ${JSON.stringify({ source: source.toFixed(2), imported: imported.toFixed(2) })}::jsonb)
+        ${JSON.stringify({ source: formatMoney(source), imported: formatMoney(imported) })}::jsonb)
       ON CONFLICT (job_id, name) DO UPDATE SET
         source_value = EXCLUDED.source_value, imported_value = EXCLUDED.imported_value,
         difference = EXCLUDED.difference, status = EXCLUDED.status, detail = EXCLUDED.detail
@@ -2452,9 +2862,9 @@ async function reconcile(
       INSERT INTO import_reconciliation (job_id, company_id, name, kind, source_value, imported_value,
         difference, status, detail)
       VALUES (${ctx.jobId}, ${ctx.companyId}, ${name}, 'ledger closing balance',
-        ${tally.toFixed(2)}, ${ours}, ${difference.abs().toFixed(2)},
+        ${formatMoney(tally)}, ${ours}, ${formatMoney(difference.abs())},
         ${difference.abs().lessThan("0.01") ? "matched" : "mismatch"},
-        ${JSON.stringify({ ledger: ledger.name, opening: ledger.opening_balance, openingType: ledger.opening_balance_type, movement: ledger.movement, tallyRaw: tallyRaw.toFixed(2) })}::jsonb)
+        ${JSON.stringify({ ledger: ledger.name, opening: ledger.opening_balance, openingType: ledger.opening_balance_type, movement: ledger.movement, tallyRaw: formatMoney(tallyRaw) })}::jsonb)
       ON CONFLICT (job_id, name) DO UPDATE SET
         source_value = EXCLUDED.source_value, imported_value = EXCLUDED.imported_value,
         difference = EXCLUDED.difference, status = EXCLUDED.status, detail = EXCLUDED.detail
@@ -2548,11 +2958,11 @@ async function reconcile(
     {
       name: "validation:opening_balances",
       kind: "opening balance Dr vs Cr",
-      source: obDr.toFixed(2),
-      imported: obCr.toFixed(2),
-      diff: obDiff.toFixed(2),
+      source: formatMoney(obDr),
+      imported: formatMoney(obCr),
+      diff: formatMoney(obDiff),
       status: obDiff.lessThan("0.01") ? "matched" : "mismatch",
-      detail: { debitTotal: obDr.toFixed(2), creditTotal: obCr.toFixed(2) },
+      detail: { debitTotal: formatMoney(obDr), creditTotal: formatMoney(obCr) },
     },
   ];
 
@@ -2692,7 +3102,7 @@ export async function parkOpeningDifferenceInSuspense(
   }
 
   const targetType = diff.greaterThan(0) ? "Cr" : "Dr";
-  const targetAmount = absDiff.toFixed(2);
+  const targetAmount = formatMoney(absDiff);
 
   if (existingSuspense[0]) {
     await tx.execute(sql`
@@ -3311,7 +3721,7 @@ export async function computePreCommitReconciliation(
         sampleLedgers.push({
           name: p.name,
           parent: p.parent,
-          opening: `${bal.abs().toFixed(2)} ${bal.isNegative() ? "Dr" : "Cr"}`,
+          opening: `${formatMoney(bal.abs())} ${bal.isNegative() ? "Dr" : "Cr"}`,
           gstin: p.gstin,
         });
       }
@@ -3334,8 +3744,8 @@ export async function computePreCommitReconciliation(
           sampleUnbalanced.push({
             number: p.number || "AUTO",
             date: p.date || "",
-            debit: d.toFixed(2),
-            credit: c.toFixed(2),
+            debit: formatMoney(d),
+            credit: formatMoney(c),
           });
         }
       }
@@ -3344,7 +3754,7 @@ export async function computePreCommitReconciliation(
           typeName: p.typeName,
           number: p.number || "AUTO",
           date: p.date,
-          amount: d.greaterThan(c) ? d.toFixed(2) : c.toFixed(2),
+          amount: d.greaterThan(c) ? formatMoney(d) : formatMoney(c),
         });
       }
     }
@@ -3359,7 +3769,7 @@ export async function computePreCommitReconciliation(
   const warnings: string[] = [];
   if (!obBalanced) {
     warnings.push(
-      `Opening Trial Balance differs by ₹${obDiff.abs().toFixed(2)} (${obDiff.isPositive() ? "Dr > Cr" : "Cr > Dr"}). On commit, this will auto-balance into "Opening Balance Difference".`,
+      `Opening Trial Balance differs by ₹${formatMoney(obDiff.abs())} (${obDiff.isPositive() ? "Dr > Cr" : "Cr > Dr"}). On commit, this will auto-balance into "Opening Balance Difference".`,
     );
   }
   if (unbalancedVouchers > 0) {
@@ -3383,9 +3793,9 @@ export async function computePreCommitReconciliation(
       totalMasters: groups + accounts + units + stockItems + godowns,
     },
     openingBalances: {
-      debitTotal: openingDr.toFixed(2),
-      creditTotal: openingCr.toFixed(2),
-      difference: obDiff.abs().toFixed(2),
+      debitTotal: formatMoney(openingDr),
+      creditTotal: formatMoney(openingCr),
+      difference: formatMoney(obDiff.abs()),
       differenceSide,
       differenceType,
       isBalanced: obBalanced,
@@ -3395,8 +3805,8 @@ export async function computePreCommitReconciliation(
       totalVouchers: vouchers,
       balancedCount: balancedVouchers,
       unbalancedCount: unbalancedVouchers,
-      totalDebit: vchDrTotal.toFixed(2),
-      totalCredit: vchCrTotal.toFixed(2),
+      totalDebit: formatMoney(vchDrTotal),
+      totalCredit: formatMoney(vchCrTotal),
       sampleUnbalanced,
     },
     voucherBalanceCheck: {

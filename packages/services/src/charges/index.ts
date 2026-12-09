@@ -2,11 +2,18 @@ import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 import {
   checkDuplicateName,
+  D,
   duplicateKeyOf,
+  ensureMoneyDecimalConfig,
+  formatMoney,
+  largestRemainderAllocate,
+  round2,
   type DuplicateMatchResult,
   type Money,
   type ReportScope,
 } from "@coridawn/contracts";
+
+ensureMoneyDecimalConfig();
 import {
   createSql,
   getActiveClockNow,
@@ -125,7 +132,7 @@ function mapChargeRow(r: ChargeSqlRow): ChargeMasterRow {
     accountName: r.account_name,
     gstHandling: r.gst_handling,
     sacCode: r.sac_code,
-    gstRate: new Decimal(r.gst_rate || "0").toFixed(2),
+    gstRate: formatMoney(D(r.gst_rate || "0")),
     affectsLandedCost: r.affects_landed_cost,
     landedCostBasis: r.landed_cost_basis,
     isActive: r.is_active,
@@ -265,7 +272,7 @@ export function createChargeService() {
               ${input.accountId}::uuid,
               ${input.gstHandling ?? "follow_principal"},
               ${input.sacCode?.trim() || null},
-              ${gstRateNum.toFixed(2)}::numeric,
+              ${formatMoney(gstRateNum)}::numeric,
               ${input.affectsLandedCost ?? false},
               ${input.landedCostBasis ?? "value"}
             )
@@ -345,8 +352,8 @@ export function createChargeService() {
 
           const nextRate =
             input.gstRate !== undefined && input.gstRate !== null
-              ? new Decimal(input.gstRate).toFixed(2)
-              : new Decimal(current.gst_rate).toFixed(2);
+              ? formatMoney(D(input.gstRate))
+              : formatMoney(D(current.gst_rate));
 
           const updated = await tx.execute<
             Omit<ChargeSqlRow, "account_name">
@@ -429,8 +436,11 @@ export function createChargeService() {
             JOIN voucher v ON v.id = l.voucher_id
             JOIN account a ON a.id = l.account_id
             WHERE l.company_id = ${scope.companyId}::uuid
+              AND l.tax_amount > 0
               AND v.status = 'posted'
               AND v.is_cancelled = false
+              AND COALESCE(v.is_optional, false) = false
+              AND COALESCE(v.is_post_dated, false) = false
               AND v.date >= ${from}::date
               AND v.date <= ${to}::date
               ${options?.kind ? sql`AND l.kind = ${options.kind}` : sql``}
@@ -501,9 +511,9 @@ export function createChargeService() {
           direction: r.direction,
           sectionCode: r.section_code,
           statutoryRef: r.statutory_ref,
-          baseAmount: new Decimal(r.base_amount || "0").toFixed(2) as Money,
-          rate: new Decimal(r.rate || "0").toFixed(2),
-          taxAmount: amt.toFixed(2) as Money,
+          baseAmount: formatMoney(D(r.base_amount || "0")) as Money,
+          rate: formatMoney(D(r.rate || "0")),
+          taxAmount: formatMoney(amt) as Money,
           panMissing: r.pan_missing,
           partyPan: r.party_pan,
           accountId: r.account_id,
@@ -515,10 +525,10 @@ export function createChargeService() {
       return {
         rows: mapped,
         totals: {
-          tdsPayable: tdsPay.toFixed(2) as Money,
-          tdsReceivable: tdsRec.toFixed(2) as Money,
-          tcsPayable: tcsPay.toFixed(2) as Money,
-          tcsReceivable: tcsRec.toFixed(2) as Money,
+          tdsPayable: formatMoney(tdsPay) as Money,
+          tdsReceivable: formatMoney(tdsRec) as Money,
+          tcsPayable: formatMoney(tcsPay) as Money,
+          tcsReceivable: formatMoney(tcsRec) as Money,
           panMissingCount,
         },
         bySection: [...secMap.values()].map((s) => ({
@@ -527,10 +537,47 @@ export function createChargeService() {
           statutoryRef: s.statutoryRef,
           direction: s.direction,
           entryCount: s.entryCount,
-          baseTotal: s.baseTotal.toFixed(2) as Money,
-          taxTotal: s.taxTotal.toFixed(2) as Money,
+          baseTotal: formatMoney(s.baseTotal) as Money,
+          taxTotal: formatMoney(s.taxTotal) as Money,
         })),
       };
     },
   };
+}
+
+export interface ChargeApportionTarget {
+  lineId?: string;
+  taxableValue: Decimal.Value;
+  quantity?: Decimal.Value;
+  weight?: Decimal.Value;
+}
+
+export interface ApportionedChargeLine {
+  lineId?: string;
+  allocatedAmount: Money;
+}
+
+/**
+ * Apportions an invoice charge amount deterministically across lines by
+ * taxable value, quantity, or weight using largest-remainder allocation so the
+ * sum of apportioned amounts equals round2(chargeAmount) to the paisa.
+ */
+export function apportionChargeAcrossLines(
+  chargeAmount: Decimal.Value,
+  lines: readonly ChargeApportionTarget[],
+  basis: LandedCostBasis = "value",
+): ApportionedChargeLine[] {
+  ensureMoneyDecimalConfig();
+  if (lines.length === 0) return [];
+  const target = round2(chargeAmount);
+  const weights = lines.map((l) => {
+    if (basis === "qty") return D(l.quantity ?? 0);
+    if (basis === "weight") return D(l.weight ?? l.quantity ?? 0);
+    return D(l.taxableValue);
+  });
+  const allocated = largestRemainderAllocate(target, weights, 2);
+  return allocated.map((amt, i) => ({
+    lineId: lines[i]?.lineId,
+    allocatedAmount: formatMoney(amt) as Money,
+  }));
 }

@@ -8,7 +8,7 @@
  * Scope:
  * - packages/kernel/src/**
  * - packages/tax/src/**
- * - packages/services/src/{stock,billwise,cpc,charges,transactions}/**
+ * - packages/services/src/{stock,billwise,cpc,charges,transactions,gst,procurement,sales-order}/**
  * - packages/testing/src/**
  *
  * Excludes test files and audit fixtures.
@@ -28,7 +28,7 @@ function isGlobalBuiltin(scope, name) {
 }
 
 const MONEY_PATH_RE =
-  /(?:^|\/)packages\/(?:kernel\/src|tax\/src|testing\/src|services\/src\/(?:stock|billwise|cpc|charges|transactions))\//;
+  /(?:^|\/)packages\/(?:kernel\/src|tax\/src|testing\/src|services\/src\/(?:stock|billwise|cpc|charges|transactions|gst|procurement|sales-order))\//;
 
 function inScope(filename) {
   const path = filename.replaceAll("\\", "/");

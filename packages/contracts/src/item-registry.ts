@@ -93,6 +93,9 @@ export const itemUnitConversionFormRowSchema = z.object({
       return false;
     }
   }, "Conversion factor must be > 0 with up to 6 decimals"),
+  numerator: z.string().nullable().optional(),
+  denominator: z.string().nullable().optional(),
+  barcode: z.string().trim().nullable().optional(),
   role: z.enum(["both", "purchase", "sales", "packaging"]).default("both"),
   sortOrder: z.number().int().nonnegative().default(0),
 });
@@ -107,6 +110,7 @@ export const openingBalanceFormRowSchema = z.object({
   godownId: z.string().uuid().nullable().optional(),
   unitId: z.string().uuid().nullable().optional(),
   batchName: z.string().trim().nullable().optional(),
+  serialNumber: z.string().trim().nullable().optional(),
   manufacturingDate: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Format: YYYY-MM-DD")
@@ -119,6 +123,7 @@ export const openingBalanceFormRowSchema = z.object({
     .optional(),
   quantity: z.string().default("0"),
   rate: z.string().default("0.00"),
+  value: z.string().optional(),
 });
 export type OpeningBalanceFormRow = z.infer<typeof openingBalanceFormRowSchema>;
 
@@ -169,8 +174,12 @@ export const itemFormSchema = z
     itemType: z.enum(["stock", "service", "non-stock"]).default("stock"),
     status: z.enum(["active", "draft", "archived"]).default("active"),
     stockGroupId: z.string().uuid("Select a stock group").nullable().optional(),
+    stockGroupName: z.string().trim().nullable().optional(),
     stockCategoryId: z.string().uuid().nullable().optional(),
+    stockCategoryName: z.string().trim().nullable().optional(),
+    baseUnit: z.string().trim().nullable().optional(),
     defaultGodownId: z.string().uuid().nullable().optional(),
+    isActive: z.boolean().optional(),
     sku: z.string().trim().max(100).nullable().optional(),
     partNumber: z.string().trim().nullable().optional(),
     alias: z.string().trim().nullable().optional(),
@@ -184,6 +193,8 @@ export const itemFormSchema = z
     altUnitName: z.string().trim().nullable().optional(),
     altUnit: z.string().trim().nullable().optional(),
     altConversion: decimalString(true).nullable().optional(),
+    altRatioNumerator: z.number().int().positive().nullable().optional(),
+    altRatioDenominator: z.number().int().positive().nullable().optional(),
     unitConversions: z.array(itemUnitConversionFormRowSchema).default([]),
     defaultSalesUnit: z.string().nullable().optional(),
     defaultPurchaseUnit: z.string().nullable().optional(),
@@ -273,10 +284,15 @@ export const itemFormSchema = z
     incomeAccountId: z.string().uuid().nullable().optional(),
     expenseAccountId: z.string().uuid().nullable().optional(),
     assetAccountId: z.string().uuid().nullable().optional(),
+    stockAccountId: z.string().uuid().nullable().optional(),
+    cogsAccountId: z.string().uuid().nullable().optional(),
+    adjustmentAccountId: z.string().uuid().nullable().optional(),
+    ppvAccountId: z.string().uuid().nullable().optional(),
+    grirAccountId: z.string().uuid().nullable().optional(),
     defaultCostCentreId: z.string().uuid().nullable().optional(),
     defaultProfitCentreId: z.string().uuid().nullable().optional(),
     valuationMethod: z
-      .enum(["weighted_average", "standard", "fifo"])
+      .enum(["weighted_average", "standard", "fifo", "fefo"])
       .default("weighted_average"),
     standardCost: decimalString(true).nullable().optional(),
 
@@ -300,7 +316,11 @@ export const itemFormSchema = z
     eanUpc: z.string().trim().nullable().optional(),
     mpn: z.string().trim().nullable().optional(),
     brand: z.string().trim().nullable().optional(),
+    vendor: z.string().trim().nullable().optional(),
+    unitWeight: decimalString(true).nullable().optional(),
     asin: z.string().trim().nullable().optional(),
+    source: z.string().trim().optional(),
+    sourceRef: z.string().trim().nullable().optional(),
     attachments: z.array(z.string()).default([]),
     customFields: z.array(customFieldRowSchema).default([]),
     notes: z.string().trim().nullable().optional(),
@@ -1244,6 +1264,7 @@ export function createDefaultItemFormData(options?: {
     name: "",
     itemType: options?.initialType ?? "stock",
     status: "active",
+    isActive: true,
     stockGroupId: options?.defaultGroupId ?? null,
     stockCategoryId: null,
     defaultGodownId: options?.defaultGodownId ?? null,
@@ -1259,6 +1280,8 @@ export function createDefaultItemFormData(options?: {
     altUnitName: null,
     altUnit: null,
     altConversion: null,
+    altRatioNumerator: null,
+    altRatioDenominator: null,
     unitConversions: [],
     defaultSalesUnit: null,
     defaultPurchaseUnit: null,
@@ -1331,6 +1354,11 @@ export function createDefaultItemFormData(options?: {
     incomeAccountId: null,
     expenseAccountId: null,
     assetAccountId: null,
+    stockAccountId: null,
+    cogsAccountId: null,
+    adjustmentAccountId: null,
+    ppvAccountId: null,
+    grirAccountId: null,
     defaultCostCentreId: null,
     defaultProfitCentreId: null,
     valuationMethod: "weighted_average",

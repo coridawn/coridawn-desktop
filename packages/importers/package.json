@@ -15,6 +15,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@coridawn/contracts": "workspace:*",
     "@coridawn/kernel": "workspace:*",
     "@coridawn/services": "workspace:*",
     "@coridawn/tax": "workspace:*",

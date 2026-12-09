@@ -236,8 +236,7 @@ describe("golden GST postings", () => {
       [
         "Output CGST|0.00|38.14",
         "Output SGST|0.00|38.14",
-        "Round Off|0.01|0.00",
-        "Sales Account|0.00|423.73",
+        "Sales Account|0.00|423.72",
         "Walk-in Customer|500.00|0.00",
       ],
     );
@@ -300,7 +299,7 @@ describe("GST summary", () => {
       },
       {
         rate: "18.00",
-        taxable: "2323.73",
+        taxable: "2323.72",
         cgst: "119.14",
         sgst: "119.14",
         igst: "180.00",
@@ -321,14 +320,14 @@ describe("GST summary", () => {
       summary.hsn.map((row) => [row.hsnSac, row.rate, row.taxable]),
     ).toEqual([
       ["—", "12.00", "1000.00"],
-      ["—", "18.00", "2323.73"],
+      ["—", "18.00", "2323.72"],
     ]);
     expect(summary.b2b).toEqual({
       count: 3,
       taxable: "2900.00",
       tax: "472.00",
     });
-    expect(summary.b2c).toEqual({ count: 1, taxable: "423.73", tax: "76.28" });
+    expect(summary.b2c).toEqual({ count: 1, taxable: "423.72", tax: "76.28" });
     expect(summary.net).toEqual({
       cgst: "90.04",
       sgst: "90.04",
@@ -380,9 +379,9 @@ describe("e-invoice provider boundary", () => {
     );
   });
 
-  it("refuses a purchase, because only sales can carry an e-invoice", async () => {
+  it("refuses a purchase, because only Tax Invoices, Credit Notes, and Debit Notes can carry an e-invoice", async () => {
     await expect(eInvoice.generate(scope, purchaseId)).rejects.toThrow(
-      /only sales/i,
+      /Only Tax Invoices, Credit Notes, and Debit Notes can carry an e-invoice IRN/i,
     );
   });
 });

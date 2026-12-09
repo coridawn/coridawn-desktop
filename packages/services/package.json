@@ -74,12 +74,14 @@
     "drizzle-orm": "^0.45.4",
     "jsqr": "^1.4.0",
     "pdf-parse": "^2.4.5",
+    "pgsql-parser": "^18.4.9",
     "read-excel-file": "^9.3.14",
     "sharp": "0.35.5",
     "sql-formatter": "^15.10.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@coridawn/testing": "workspace:*",
     "@types/node": "^24.0.0",
     "@types/pdf-parse": "^1.1.5",
     "eslint": "10.13.0",

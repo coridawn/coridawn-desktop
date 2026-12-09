@@ -61,6 +61,11 @@ export const stockGroup = pgTable("stock_group", {
   defaultGstTaxability: text("default_gst_taxability"),
   defaultGstRate: numeric("default_gst_rate", { precision: 5, scale: 2 }),
   defaultValuationMethod: text("default_valuation_method"),
+  stockAccountId: uuid("stock_account_id").references(() => account.id),
+  cogsAccountId: uuid("cogs_account_id").references(() => account.id),
+  adjustmentAccountId: uuid("adjustment_account_id").references(() => account.id),
+  ppvAccountId: uuid("ppv_account_id").references(() => account.id),
+  grirAccountId: uuid("grir_account_id").references(() => account.id),
   isActive: boolean("is_active").notNull().default(true),
   defaultCostCentreId: uuid("default_cost_centre_id"),
   defaultProfitCentreId: uuid("default_profit_centre_id"),
@@ -113,6 +118,7 @@ export const godown = pgTable("godown", {
     .default(true),
   branchGstinId: uuid("branch_gstin_id"),
   branchGstin: text("branch_gstin"),
+  gstin: text("gstin"),
   address: text("address"),
   city: text("city"),
   stateCode: text("state_code"),
@@ -154,6 +160,8 @@ export const stockItem = pgTable("stock_item", {
     precision: 18,
     scale: 6,
   }),
+  altRatioNumerator: bigint("alt_ratio_numerator", { mode: "number" }),
+  altRatioDenominator: bigint("alt_ratio_denominator", { mode: "number" }),
   hsnSac: text("hsn_sac"),
   hsnDescription: text("hsn_description"),
   taxCalculationType: text("tax_calculation_type")
@@ -162,19 +170,19 @@ export const stockItem = pgTable("stock_item", {
   gstRate: numeric("gst_rate", { precision: 5, scale: 2 }),
   gstSupplyType: text("gst_supply_type"),
   mrp: numeric("mrp", { precision: 18, scale: 2 }),
-  reorderLevel: numeric("reorder_level", { precision: 18, scale: 4 }),
-  reorderQty: numeric("reorder_qty", { precision: 18, scale: 4 }),
-  minStockLevel: numeric("min_stock_level", { precision: 18, scale: 4 }),
-  maxStockLevel: numeric("max_stock_level", { precision: 18, scale: 4 }),
-  minimumOrderQty: numeric("minimum_order_qty", { precision: 18, scale: 4 }),
-  reorderMinOrderQty: numeric("reorder_min_order_qty", { precision: 18, scale: 4 }),
-  reorderMaxOrderQty: numeric("reorder_max_order_qty", { precision: 18, scale: 4 }),
-  openingQuantity: numeric("opening_quantity", { precision: 18, scale: 4 })
+  reorderLevel: numeric("reorder_level", { precision: 18, scale: 6 }),
+  reorderQty: numeric("reorder_qty", { precision: 18, scale: 6 }),
+  minStockLevel: numeric("min_stock_level", { precision: 18, scale: 6 }),
+  maxStockLevel: numeric("max_stock_level", { precision: 18, scale: 6 }),
+  minimumOrderQty: numeric("minimum_order_qty", { precision: 18, scale: 6 }),
+  reorderMinOrderQty: numeric("reorder_min_order_qty", { precision: 18, scale: 6 }),
+  reorderMaxOrderQty: numeric("reorder_max_order_qty", { precision: 18, scale: 6 }),
+  openingQuantity: numeric("opening_quantity", { precision: 18, scale: 6 })
     .notNull()
-    .default("0.0000"),
-  openingRate: numeric("opening_rate", { precision: 18, scale: 2 })
+    .default("0.000000"),
+  openingRate: numeric("opening_rate", { precision: 18, scale: 6 })
     .notNull()
-    .default("0.00"),
+    .default("0.000000"),
   openingValue: numeric("opening_value", { precision: 18, scale: 2 })
     .notNull()
     .default("0.00"),
@@ -185,10 +193,10 @@ export const stockItem = pgTable("stock_item", {
   expiryAlertDays: integer("expiry_alert_days").notNull().default(30),
   isSerialWise: boolean("is_serial_wise").notNull().default(false),
   isActive: boolean("is_active").notNull().default(true),
-  standardCost: numeric("standard_cost", { precision: 18, scale: 2 }),
+  standardCost: numeric("standard_cost", { precision: 18, scale: 6 }),
   standardSellingPrice: numeric("standard_selling_price", {
     precision: 18,
-    scale: 2,
+    scale: 6,
   }),
   taxInclusive: boolean("tax_inclusive").notNull().default(false),
   isTaxInclusivePurchase: boolean("is_tax_inclusive_purchase")
@@ -213,17 +221,37 @@ export const stockItem = pgTable("stock_item", {
   tags: text("tags").array(),
   media: text("media").array(),
   barcode: text("barcode"),
+  eanUpc: text("ean_upc"),
+  asin: text("asin"),
   mpn: text("mpn"),
   brand: text("brand"),
   countryOfOrigin: text("country_of_origin"),
+  customsTariffDuty: numeric("customs_tariff_duty", { precision: 5, scale: 2 }),
+  eInvoiceApplicable: boolean("e_invoice_applicable").notNull().default(true),
+  eWayBillThresholdOverride: numeric("e_way_bill_threshold_override", {
+    precision: 18,
+    scale: 2,
+  }),
+  mrpBasedTax: boolean("mrp_based_tax").notNull().default(false),
+  abatementRate: numeric("abatement_rate", { precision: 5, scale: 2 })
+    .notNull()
+    .default("0.00"),
+  isBomActive: boolean("is_bom_active").notNull().default(false),
+  productionUnit: text("production_unit").default("1 Unit"),
+  byProducts: text("by_products"),
   valuationMethod: text("valuation_method").default("weighted_average"),
   incomeAccountId: uuid("income_account_id").references(() => account.id),
   expenseAccountId: uuid("expense_account_id").references(() => account.id),
   assetAccountId: uuid("asset_account_id").references(() => account.id),
+  stockAccountId: uuid("stock_account_id").references(() => account.id),
+  cogsAccountId: uuid("cogs_account_id").references(() => account.id),
+  adjustmentAccountId: uuid("adjustment_account_id").references(() => account.id),
+  ppvAccountId: uuid("ppv_account_id").references(() => account.id),
+  grirAccountId: uuid("grir_account_id").references(() => account.id),
   allowNegativeStock: boolean("allow_negative_stock").notNull().default(false),
   sellOutOfStock: boolean("sell_out_of_stock").notNull().default(false),
-  minSalesQty: numeric("min_sales_qty", { precision: 18, scale: 4 }),
-  maxSalesQty: numeric("max_sales_qty", { precision: 18, scale: 4 }),
+  minSalesQty: numeric("min_sales_qty", { precision: 18, scale: 6 }),
+  maxSalesQty: numeric("max_sales_qty", { precision: 18, scale: 6 }),
   salesDescription: text("sales_description"),
   purchaseDescription: text("purchase_description"),
   leadTimeDays: integer("lead_time_days"),
@@ -280,10 +308,10 @@ export const stockOpening = pgTable("stock_opening", {
   godownName: text("godown_name"),
   batchName: text("batch_name"),
   serialNumber: text("serial_number"),
-  quantity: numeric("quantity", { precision: 18, scale: 4 })
+  quantity: numeric("quantity", { precision: 18, scale: 6 })
     .notNull()
-    .default("0.0000"),
-  rate: numeric("rate", { precision: 18, scale: 2 }).notNull().default("0.00"),
+    .default("0.000000"),
+  rate: numeric("rate", { precision: 18, scale: 6 }).notNull().default("0.000000"),
   value: numeric("value", { precision: 18, scale: 2 })
     .notNull()
     .default("0.00"),
@@ -319,7 +347,7 @@ export const priceListLine = pgTable("price_list_line", {
     onDelete: "cascade",
   }),
   stockItemName: text("stock_item_name"),
-  rate: numeric("rate", { precision: 18, scale: 2 }).notNull().default("0.00"),
+  rate: numeric("rate", { precision: 18, scale: 6 }).notNull().default("0.000000"),
   discountPercent: numeric("discount_percent", { precision: 9, scale: 2 }),
   applicableFrom: date("applicable_from"),
   importJobId: uuid("import_job_id"),
@@ -490,14 +518,14 @@ export const voucherStockLine = pgTable("voucher_stock_line", {
   serialNumber: text("serial_number"),
   manufacturingDate: date("manufacturing_date"),
   expiryDate: date("expiry_date"),
-  quantity: numeric("quantity", { precision: 18, scale: 4 })
+  quantity: numeric("quantity", { precision: 18, scale: 6 })
     .notNull()
-    .default("0.0000"),
-  billedQuantity: numeric("billed_quantity", { precision: 18, scale: 4 })
+    .default("0.000000"),
+  billedQuantity: numeric("billed_quantity", { precision: 18, scale: 6 })
     .notNull()
-    .default("0.0000"),
+    .default("0.000000"),
   unitSymbol: text("unit_symbol"),
-  rate: numeric("rate", { precision: 18, scale: 2 }).notNull().default("0.00"),
+  rate: numeric("rate", { precision: 18, scale: 6 }).notNull().default("0.000000"),
   amount: numeric("amount", { precision: 18, scale: 2 })
     .notNull()
     .default("0.00"),
@@ -507,6 +535,7 @@ export const voucherStockLine = pgTable("voucher_stock_line", {
   hsnSac: text("hsn_sac"),
   gstRate: numeric("gst_rate", { precision: 5, scale: 2 }),
   isDeemedPositive: boolean("is_deemed_positive"),
+  isFreeOfCost: boolean("is_free_of_cost").notNull().default(false),
   narration: text("narration"),
   importJobId: uuid("import_job_id"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
@@ -686,6 +715,8 @@ export const itemUnitConversion = pgTable(
       .notNull()
       .references(() => unit.id, { onDelete: "restrict" }),
     factor: numeric("factor", { precision: 18, scale: 6 }).notNull(),
+    numerator: bigint("numerator", { mode: "number" }),
+    denominator: bigint("denominator", { mode: "number" }),
     role: text("role", {
       enum: ["both", "purchase", "sales", "packaging"],
     })
@@ -738,6 +769,146 @@ export const itemTaxSlab = pgTable(
     index("idx_item_tax_slab_company_item").on(
       table.companyId,
       table.stockItemId,
+    ),
+  ],
+);
+
+export const stockConfig = pgTable("stock_config", {
+  companyId: uuid("company_id")
+    .primaryKey()
+    .references(() => company.id, { onDelete: "cascade" }),
+  inventoryEnabled: boolean("inventory_enabled").notNull().default(true),
+  inventoryAccountingMode: text("inventory_accounting_mode")
+    .notNull()
+    .default("perpetual"),
+  negativeStock: text("negative_stock").notNull().default("warn"),
+  valuation: text("valuation").notNull().default("weighted_average"),
+  stockAccountId: uuid("stock_account_id").references(() => account.id),
+  cogsAccountId: uuid("cogs_account_id").references(() => account.id),
+  openingAccountId: uuid("opening_account_id").references(() => account.id),
+  differenceAccountId: uuid("difference_account_id").references(
+    () => account.id,
+  ),
+  ppvAccountId: uuid("ppv_account_id").references(() => account.id),
+  grirAccountId: uuid("grir_account_id").references(() => account.id),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+/** Physical stock ledger (qty/date/item/godown/direction immutable; valuation outputs in stock_valuation_event). */
+export const stockMovement = pgTable(
+  "stock_movement",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    stockItemId: uuid("stock_item_id")
+      .notNull()
+      .references(() => stockItem.id),
+    godownId: uuid("godown_id").references(() => godown.id),
+    direction: text("direction").notNull(),
+    kind: text("kind").notNull(),
+    quantity: numeric("quantity", { precision: 18, scale: 4 }).notNull(),
+    rate: numeric("rate", { precision: 18, scale: 6 })
+      .notNull()
+      .default("0.000000"),
+    value: numeric("value", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    occurredOn: date("occurred_on").notNull(),
+    voucherId: uuid("voucher_id").references(() => voucher.id, {
+      onDelete: "cascade",
+    }),
+    purchaseOrderId: uuid("purchase_order_id"),
+    grnId: uuid("grn_id"),
+    deliveryNoteId: uuid("delivery_note_id"),
+    batchName: text("batch_name"),
+    serialNumber: text("serial_number"),
+    manufacturingDate: date("manufacturing_date"),
+    expiryDate: date("expiry_date"),
+    referenceNote: text("reference_note"),
+    idempotencyKey: text("idempotency_key").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    unique("stock_movement_idempotent").on(
+      table.companyId,
+      table.idempotencyKey,
+    ),
+    index("stock_movement_item_date").on(
+      table.companyId,
+      table.stockItemId,
+      table.occurredOn,
+    ),
+    index("stock_movement_date").on(table.companyId, table.occurredOn),
+    index("stock_movement_godown").on(table.companyId, table.godownId),
+    index("idx_stock_movement_voucher_id").on(table.voucherId),
+    index("idx_stock_movement_po_id").on(table.purchaseOrderId),
+    index("idx_stock_movement_grn_id").on(table.grnId),
+    index("idx_stock_movement_dn_id").on(table.deliveryNoteId),
+  ],
+);
+
+export const stockValuationEvent = pgTable(
+  "stock_valuation_event",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    stockItemId: uuid("stock_item_id")
+      .notNull()
+      .references(() => stockItem.id, { onDelete: "cascade" }),
+    godownId: uuid("godown_id").references(() => godown.id),
+    movementId: uuid("movement_id").references(() => stockMovement.id, {
+      onDelete: "cascade",
+    }),
+    occurredOn: date("occurred_on").notNull(),
+    seqOrder: bigint("seq_order", { mode: "number" }).notNull().default(0),
+    eventKind: text("event_kind").notNull(),
+    direction: text("direction").notNull(),
+    quantity: numeric("quantity", { precision: 18, scale: 4 })
+      .notNull()
+      .default("0.0000"),
+    unitCost: numeric("unit_cost", { precision: 18, scale: 6 })
+      .notNull()
+      .default("0.000000"),
+    value: numeric("value", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    runningQty: numeric("running_qty", { precision: 18, scale: 4 })
+      .notNull()
+      .default("0.0000"),
+    runningValue: numeric("running_value", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    costVariance: numeric("cost_variance", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    layerRef: text("layer_ref"),
+    replayGeneration: bigint("replay_generation", { mode: "number" })
+      .notNull()
+      .default(1),
+    idempotencyKey: text("idempotency_key").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    unique("stock_valuation_event_idempotent").on(
+      table.companyId,
+      table.idempotencyKey,
+    ),
+    index("stock_valuation_event_stream_idx").on(
+      table.companyId,
+      table.stockItemId,
+      table.godownId,
+      table.occurredOn,
+      table.seqOrder,
+    ),
+    index("stock_valuation_event_movement_idx").on(
+      table.companyId,
+      table.movementId,
     ),
   ],
 );

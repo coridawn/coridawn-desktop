@@ -11,5 +11,11 @@ export const auditLog = pgTable("audit_log", {
   entityType: text("entity_type").notNull(), // e.g., "voucher", "party"
   entityId: text("entity_id").notNull(),
   changes: jsonb("changes").notNull(), // JSON representation of changes
+  requestId: text("request_id"),
+  reason: text("reason"),
+  beforeData: jsonb("before_data"),
+  afterData: jsonb("after_data"),
+  prevHash: text("prev_hash"),
+  rowHash: text("row_hash"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });

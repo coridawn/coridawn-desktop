@@ -96,6 +96,11 @@ export type PartyRow = {
   email: string | null;
   phone: string | null;
   address: string | null;
+  addressLine1?: string | null;
+  addressLine2?: string | null;
+  city?: string | null;
+  pincode?: string | null;
+  phoneExtractedReview?: boolean;
   contactPerson: string | null;
   bankName: string | null;
   bankAccountNumber: string | null;
@@ -151,6 +156,10 @@ export interface PartyInput {
   email?: string | null;
   phone?: string | null;
   address?: string | null;
+  addressLine1?: string | null;
+  addressLine2?: string | null;
+  city?: string | null;
+  pincode?: string | null;
   contactPerson?: string | null;
   bankName?: string | null;
   bankAccountNumber?: string | null;
@@ -222,6 +231,11 @@ type PartySqlRow = {
   email: string | null;
   phone: string | null;
   address: string | null;
+  address_line1: string | null;
+  address_line2: string | null;
+  city: string | null;
+  pincode: string | null;
+  phone_extracted_review: boolean | null;
   contact_person: string | null;
   bank_name: string | null;
   bank_account_number: string | null;
@@ -321,6 +335,74 @@ export interface PartyService {
     scope: ReportScope,
     input: { keepAccountId: string; mergeAccountId: string },
   ): Promise<{ movedBills: number }>;
+}
+
+const PHONE_IN_ADDRESS_REGEX = /(?:\+?91[\s-]?)?[6-9]\d{9}\b|\b0\d{2,4}[\s-]?\d{6,8}\b/g;
+const PIN_IN_ADDRESS_REGEX = /\b([1-9]\d{5})\b/;
+
+/**
+ * Normalizes structured party address fields (`addressLine1`, `addressLine2`, `city`, `pincode`),
+ * extracting any embedded Indian phone numbers from legacy free-text addresses with `phoneExtractedReview`.
+ */
+export function parseAndMigratePartyAddressContact(input: {
+  address?: string | null;
+  addressLine1?: string | null;
+  addressLine2?: string | null;
+  city?: string | null;
+  pincode?: string | null;
+  phone?: string | null;
+  email?: string | null;
+}): {
+  addressLine1: string | null;
+  addressLine2: string | null;
+  city: string | null;
+  pincode: string | null;
+  phone: string | null;
+  email: string | null;
+  cleanAddress: string | null;
+  phoneExtractedReview: boolean;
+} {
+  let workingAddress = input.address?.trim() || "";
+  let extractedPhone: string | null = null;
+  let phoneExtractedReview = false;
+
+  const existingPhone = input.phone?.trim() || null;
+  const phoneMatches = workingAddress.match(PHONE_IN_ADDRESS_REGEX);
+  if (!existingPhone && phoneMatches && phoneMatches.length > 0) {
+    extractedPhone = phoneMatches[0]!.trim();
+    phoneExtractedReview = true;
+    workingAddress = workingAddress
+      .replace(PHONE_IN_ADDRESS_REGEX, "")
+      .replace(/\b(?:ph|phone|mob|mobile|tel|contact)\s*[:.-]*\s*/gi, "")
+      .replace(/[,;\s]+$/g, "")
+      .replace(/\s{2,}/g, " ")
+      .trim();
+  }
+
+  let extractedPin: string | null = input.pincode?.trim() || null;
+  if (!extractedPin && workingAddress) {
+    const pinMatch = workingAddress.match(PIN_IN_ADDRESS_REGEX);
+    if (pinMatch) {
+      extractedPin = pinMatch[1]!;
+    }
+  }
+
+  const line1 = input.addressLine1?.trim() || (workingAddress || null);
+  const line2 = input.addressLine2?.trim() || null;
+  const city = input.city?.trim() || null;
+  const parts = [line1, line2, city, extractedPin].filter(Boolean);
+  const cleanAddress = parts.length > 0 ? parts.join(", ") : workingAddress || null;
+
+  return {
+    addressLine1: line1,
+    addressLine2: line2,
+    city,
+    pincode: extractedPin,
+    phone: existingPhone ?? extractedPhone,
+    email: input.email?.trim() || null,
+    cleanAddress,
+    phoneExtractedReview,
+  };
 }
 
 export function createPartyService(): PartyService {
@@ -437,7 +519,9 @@ export function createPartyService(): PartyService {
                a.msme_number, a.msme_category, a.msme_verified_at::text,
                a.default_tds_section, a.default_tcs_section, a.entity_status,
                a.state_code, a.email,
-               a.phone, a.address, a.contact_person, a.bank_name,
+               a.phone, a.address,
+               a.address_line1, a.address_line2, a.city, a.pincode, a.phone_extracted_review,
+               a.contact_person, a.bank_name,
                a.bank_account_number, a.bank_ifsc, a.bank_branch,
                a.bank_account_verified_at::text, a.bank_beneficiary_name,
                a.credit_limit::text,
@@ -542,6 +626,11 @@ export function createPartyService(): PartyService {
       email: row.email,
       phone: row.phone,
       address: row.address,
+      addressLine1: row.address_line1,
+      addressLine2: row.address_line2,
+      city: row.city,
+      pincode: row.pincode,
+      phoneExtractedReview: Boolean(row.phone_extracted_review),
       contactPerson: row.contact_person,
       bankName: row.bank_name,
       bankAccountNumber: row.bank_account_number,
@@ -818,6 +907,15 @@ export function createPartyService(): PartyService {
           );
           const derivedStateCode =
             input.stateCode?.trim() || (gstin ? gstin.slice(0, 2) : null);
+          const structured = parseAndMigratePartyAddressContact({
+            address: input.address,
+            addressLine1: input.addressLine1,
+            addressLine2: input.addressLine2,
+            city: input.city,
+            pincode: input.pincode,
+            phone: input.phone,
+            email: input.email,
+          });
           const ledgerKind = side === "creditor" ? "supplier" : "customer";
           const created = await tx.execute<{ id: string }>(sql`
             INSERT INTO account (
@@ -825,7 +923,9 @@ export function createPartyService(): PartyService {
               opening_balance, opening_balance_type,
               gstin, pan, msme_number, msme_category,
               default_tds_section, default_tcs_section, entity_status,
-              state_code, email, phone, address, contact_person,
+              state_code, email, phone, address,
+              address_line1, address_line2, city, pincode, phone_extracted_review,
+              contact_person,
               bank_name, bank_account_number, bank_ifsc, bank_branch,
               credit_limit, credit_period_days,
               default_cost_centre_id, default_profit_centre_id,
@@ -841,9 +941,14 @@ export function createPartyService(): PartyService {
               ${input.defaultTcsSection?.trim() || null},
               ${input.entityStatus ?? null},
               ${derivedStateCode},
-              ${input.email?.trim() || null},
-              ${input.phone?.trim() || null},
-              ${input.address?.trim() || null},
+              ${structured.email},
+              ${structured.phone},
+              ${structured.cleanAddress},
+              ${structured.addressLine1},
+              ${structured.addressLine2},
+              ${structured.city},
+              ${structured.pincode},
+              ${structured.phoneExtractedReview},
               ${input.contactPerson?.trim() || null},
               ${input.bankName?.trim() || null},
               ${input.bankAccountNumber?.trim() || null},
@@ -1002,6 +1107,10 @@ export function createPartyService(): PartyService {
             email = ${input.email ?? row.email},
             phone = ${input.phone ?? row.phone},
             address = ${input.address ?? row.address},
+            address_line1 = ${input.addressLine1 === undefined ? row.address_line1 : input.addressLine1?.trim() || null},
+            address_line2 = ${input.addressLine2 === undefined ? row.address_line2 : input.addressLine2?.trim() || null},
+            city = ${input.city === undefined ? row.city : input.city?.trim() || null},
+            pincode = ${input.pincode === undefined ? row.pincode : input.pincode?.trim() || null},
             contact_person = ${input.contactPerson ?? row.contact_person},
             bank_name = ${input.bankName ?? row.bank_name},
             bank_account_number = ${input.bankAccountNumber ?? row.bank_account_number},

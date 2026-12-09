@@ -1,8 +1,21 @@
-import Decimal from "decimal.js";
+import {
+  D,
+  ensureMoneyDecimalConfig,
+  formatMoney,
+  formatQty,
+  round6,
+  formatFixed,
+} from "@coridawn/contracts/money";
 import { sql } from "drizzle-orm";
 import { createSql, recordAuditLogInTx, withTenantTx } from "@coridawn/db";
-import type { ReportScope } from "@coridawn/contracts";
+import { createAndPostVoucher } from "@coridawn/kernel";
+import {
+  validateImportedReorderLevel,
+  type ReportScope,
+} from "@coridawn/contracts";
 import { normaliseHeader, parseDelimitedText, type ParsedTable } from "../csv";
+
+ensureMoneyDecimalConfig();
 
 const pgClient = createSql();
 
@@ -21,6 +34,7 @@ export type ItemImportRow = {
   openingQuantity: string;
   openingRate: string;
   openingValue: string;
+  reorderLevel?: string | null;
 };
 
 export type ItemImportProblem = { line: number; message: string };
@@ -153,6 +167,7 @@ export async function parseItemImport(
       "stock",
     );
     const openingRateRaw = get(values, "openingrate", "costperunit", "rate");
+    const reorderRaw = get(values, "reorderlevel", "reorderpoint");
 
     const messages: string[] = [];
 
@@ -179,7 +194,7 @@ export async function parseItemImport(
           "Selling price must be non-negative with up to 2 decimal places.",
         );
       } else {
-        sellingPrice = new Decimal(sellingPriceRaw).toFixed(2);
+        sellingPrice = formatMoney(D(sellingPriceRaw));
       }
     }
 
@@ -190,35 +205,46 @@ export async function parseItemImport(
           "Buying price must be non-negative with up to 2 decimal places.",
         );
       } else {
-        buyingPrice = new Decimal(buyingPriceRaw).toFixed(2);
+        buyingPrice = formatMoney(D(buyingPriceRaw));
       }
     }
 
     let openingQuantity = "0.0000";
     if (openingStockRaw) {
-      if (!/^\d{1,14}(?:\.\d{1,4})?$/.test(openingStockRaw)) {
+      if (!/^\d{1,14}(?:\.\d{1,6})?$/.test(openingStockRaw)) {
         messages.push(
-          "Opening stock must be non-negative with up to 4 decimal places.",
+          "Opening stock must be non-negative with up to 6 decimal places.",
         );
       } else {
-        openingQuantity = new Decimal(openingStockRaw).toFixed(4);
+        openingQuantity = formatQty(D(openingStockRaw));
       }
     }
 
-    let openingRate = "0.00";
+    let openingRate = "0.000000";
     if (openingRateRaw) {
-      if (!/^\d{1,16}(?:\.\d{1,2})?$/.test(openingRateRaw)) {
+      if (!/^\d{1,16}(?:\.\d{1,6})?$/.test(openingRateRaw)) {
         messages.push(
-          "Opening rate must be non-negative with up to 2 decimal places.",
+          "Opening rate must be non-negative with up to 6 decimal places.",
         );
       } else {
-        openingRate = new Decimal(openingRateRaw).toFixed(2);
+        const rDec = round6(openingRateRaw);
+        openingRate = formatFixed(
+          rDec,
+          Math.min(6, Math.max(2, rDec.decimalPlaces())),
+        );
       }
     }
 
-    const openingValue = new Decimal(openingQuantity)
-      .times(new Decimal(openingRate))
-      .toFixed(2);
+    const reorderCheck = validateImportedReorderLevel({
+      reorderLevel: reorderRaw || null,
+      baseUnitSymbol: unit,
+    });
+    if (!reorderCheck.valid && reorderCheck.error) {
+      messages.push(reorderCheck.error);
+    }
+    const reorderLevel = reorderCheck.normalizedValue;
+
+    const openingValue = formatMoney(D(openingQuantity).times(D(openingRate)));
 
     const normalizedName = name.toLowerCase();
     if (name && seenNames.has(normalizedName)) {
@@ -241,6 +267,7 @@ export async function parseItemImport(
       openingQuantity,
       openingRate,
       openingValue,
+      reorderLevel,
     });
   });
 
@@ -272,16 +299,33 @@ export async function importItems(
         existing.map((item) => item.name.trim().toLowerCase()),
       );
 
-      const units = await tx.execute<{ id: string; name: string }>(sql`
-        SELECT id, name
+      const units = await tx.execute<{
+        id: string;
+        name: string;
+        symbol: string | null;
+      }>(sql`
+        SELECT id, name, symbol
         FROM unit
         WHERE company_id = ${scope.companyId}::uuid
       `);
-      const unitMap = new Map(
-        units.map((u) => [u.name.trim().toLowerCase(), u.id]),
-      );
+      const unitMap = new Map<string, string>();
+      for (const u of units) {
+        if (u.name) unitMap.set(u.name.trim().toLowerCase(), u.id);
+        if (u.symbol) unitMap.set(u.symbol.trim().toLowerCase(), u.id);
+      }
+
+      const fyRows = await tx.execute<{ cutover_date: string }>(sql`
+        SELECT COALESCE(
+          (SELECT start_date::text FROM fiscal_year WHERE company_id = ${scope.companyId}::uuid ORDER BY start_date ASC LIMIT 1),
+          (SELECT books_begin_date::text FROM company WHERE id = ${scope.companyId}::uuid LIMIT 1),
+          CURRENT_DATE::text
+        ) AS cutover_date
+      `);
+      const cutoverDate =
+        fyRows[0]?.cutover_date ?? new Date().toISOString().slice(0, 10);
 
       let insertCount = 0;
+      let totalImportedOpeningValue = D(0);
       for (const row of parsed.rows) {
         if (existingNames.has(row.name.toLowerCase())) {
           problems.push({
@@ -298,8 +342,8 @@ export async function importItems(
             unitId = matchedId;
           } else {
             const createdUnit = await tx.execute<{ id: string }>(sql`
-              INSERT INTO unit (company_id, name, is_simple, decimal_places)
-              VALUES (${scope.companyId}::uuid, ${row.unit}, true, 2)
+              INSERT INTO unit (company_id, name, symbol, is_simple, decimal_places)
+              VALUES (${scope.companyId}::uuid, ${row.unit}, ${row.unit}, true, 2)
               RETURNING id::text
             `);
             unitId = createdUnit[0]?.id ?? null;
@@ -309,10 +353,10 @@ export async function importItems(
           }
         }
 
-        await tx.execute(sql`
+        const insertedItem = await tx.execute<{ id: string }>(sql`
           INSERT INTO stock_item (
-            company_id, name, hsn_sac, unit_id,
-            selling_price, buying_price,
+            company_id, name, hsn_sac, unit_id, base_unit,
+            standard_selling_price, standard_cost, reorder_level,
             opening_quantity, opening_rate, opening_value, is_active
           )
           VALUES (
@@ -320,17 +364,172 @@ export async function importItems(
             ${row.name},
             ${row.hsnSac},
             ${unitId ? sql`${unitId}::uuid` : sql`NULL`},
+            ${row.unit ?? null},
             ${row.sellingPrice ? sql`${row.sellingPrice}::numeric` : sql`NULL`},
             ${row.buyingPrice ? sql`${row.buyingPrice}::numeric` : sql`NULL`},
+            ${row.reorderLevel ? sql`${row.reorderLevel}::numeric` : sql`NULL`},
             ${row.openingQuantity}::numeric,
             ${row.openingRate}::numeric,
             ${row.openingValue}::numeric,
             true
           )
+          RETURNING id::text AS id
         `);
+        const newItemId = insertedItem[0]?.id;
+        const rowOpenQty = D(row.openingQuantity || "0");
+        const rowOpenVal = D(row.openingValue || "0");
+        if (newItemId && rowOpenQty.gt(0)) {
+          await tx.execute(sql`
+            INSERT INTO stock_opening (
+              company_id, stock_item_id, quantity, rate, value
+            )
+            VALUES (
+              ${scope.companyId}::uuid,
+              ${newItemId}::uuid,
+              ${row.openingQuantity}::numeric,
+              ${row.openingRate}::numeric,
+              ${row.openingValue}::numeric
+            )
+          `);
+          await tx.execute(sql`
+            INSERT INTO stock_movement (
+              company_id, stock_item_id, godown_id, direction, kind,
+              quantity, rate, value, occurred_on, idempotency_key
+            )
+            VALUES (
+              ${scope.companyId}::uuid,
+              ${newItemId}::uuid,
+              NULL,
+              'in',
+              'opening',
+              ${row.openingQuantity}::numeric,
+              ${row.openingRate}::numeric,
+              ${row.openingValue}::numeric,
+              ${cutoverDate}::date,
+              ${`opening:${newItemId}:primary`}
+            )
+            ON CONFLICT (company_id, idempotency_key) DO NOTHING
+          `);
+          totalImportedOpeningValue = totalImportedOpeningValue.plus(rowOpenVal);
+        }
 
         existingNames.add(row.name.toLowerCase());
         insertCount += 1;
+      }
+
+      if (totalImportedOpeningValue.gt(0)) {
+        const cfgRows = await tx.execute<{
+          mode: string;
+          stock_account_id: string | null;
+          opening_account_id: string | null;
+        }>(sql`
+          SELECT COALESCE(inventory_accounting_mode, 'perpetual') AS mode,
+                 stock_account_id::text,
+                 opening_account_id::text
+          FROM stock_config
+          WHERE company_id = ${scope.companyId}::uuid
+          LIMIT 1
+        `);
+        if ((cfgRows[0]?.mode ?? "perpetual") === "perpetual") {
+          const findOrCreateAcc = async (
+            name: string,
+            groupKey: string,
+            code: string,
+            ob: "Dr" | "Cr",
+          ) => {
+            const f = await tx.execute<{ id: string }>(sql`
+              SELECT id::text FROM account
+              WHERE company_id = ${scope.companyId}::uuid AND LOWER(name) = LOWER(${name})
+              LIMIT 1
+            `);
+            if (f[0]) return f[0].id;
+            const g = await tx.execute<{ id: string }>(sql`
+              SELECT id::text FROM account_group
+              WHERE company_id = ${scope.companyId}::uuid AND reserved_key = ${groupKey}
+              LIMIT 1
+            `);
+            if (!g[0]) return null;
+            const ins = await tx.execute<{ id: string }>(sql`
+              INSERT INTO account (company_id, account_group_id, name, code, opening_balance, opening_balance_type, is_system, is_party)
+              VALUES (${scope.companyId}::uuid, ${g[0].id}::uuid, ${name}, ${code}, '0.00', ${ob}, true, false)
+              RETURNING id::text
+            `);
+            return ins[0]?.id ?? null;
+          };
+          const stockAcc =
+            cfgRows[0]?.stock_account_id ??
+            (await findOrCreateAcc("Stock-in-hand", "stock_in_hand", "STOCK_HAND", "Dr"));
+          let contraAcc =
+            cfgRows[0]?.opening_account_id ??
+            (await findOrCreateAcc("Stock opening", "capital_account", "STOCK_OPEN", "Cr"));
+          if (stockAcc) {
+            const subRows = await tx.execute<{ total_val: string }>(sql`
+              SELECT COALESCE(SUM(value), 0)::text AS total_val
+              FROM stock_opening
+              WHERE company_id = ${scope.companyId}::uuid AND quantity > 0
+            `);
+            const subledgerTotal = D(subRows[0]?.total_val ?? "0");
+            const glRows = await tx.execute<{
+              gl_opening_only: string;
+              gl_posted_cutover: string;
+            }>(sql`
+              SELECT
+                COALESCE(SUM(
+                  CASE WHEN a.opening_balance_type = 'Cr' THEN -a.opening_balance ELSE a.opening_balance END
+                ), 0)::text AS gl_opening_only,
+                COALESCE((
+                  SELECT SUM(vl.debit - vl.credit)
+                  FROM voucher_line vl
+                  JOIN voucher v ON v.id = vl.voucher_id
+                  JOIN account a2 ON a2.id = vl.account_id
+                  JOIN account_group g2 ON g2.id = a2.account_group_id
+                  WHERE vl.company_id = ${scope.companyId}::uuid
+                    AND v.company_id = ${scope.companyId}::uuid
+                    AND (g2.reserved_key = 'stock_in_hand' OR a2.id = ${stockAcc}::uuid)
+                    AND v.status = 'posted'
+                    AND v.is_cancelled = false
+                    AND v.is_optional = false
+                    AND v.is_post_dated = false
+                    AND v.voucher_type <> 'memorandum'
+                    AND v.date <= ${cutoverDate}::date
+                ), 0)::text AS gl_posted_cutover
+              FROM account a
+              JOIN account_group g ON g.id = a.account_group_id
+              WHERE a.company_id = ${scope.companyId}::uuid
+                AND (g.reserved_key = 'stock_in_hand' OR a.id = ${stockAcc}::uuid)
+            `);
+            const obSigned = D(glRows[0]?.gl_opening_only ?? "0");
+            const postedCutover = D(glRows[0]?.gl_posted_cutover ?? "0");
+            const useRevalDiff = !obSigned.isZero() && postedCutover.isZero();
+            const amtDec = subledgerTotal.minus(obSigned.plus(postedCutover));
+            if (useRevalDiff) {
+              contraAcc = await findOrCreateAcc(
+                "Opening Stock Revaluation Difference",
+                "reserves_surplus",
+                "STOCK_REVAL_DIFF",
+                "Cr",
+              );
+            }
+            if (contraAcc && !amtDec.isZero()) {
+              const absAmt = formatMoney(amtDec.abs());
+              const drAcc = amtDec.gt(0) ? stockAcc : contraAcc;
+              const crAcc = amtDec.gt(0) ? contraAcc : stockAcc;
+              await createAndPostVoucher(tx, {
+                companyId: scope.companyId,
+                userId: scope.userId,
+                voucherType: "journal",
+                date: cutoverDate,
+                narration: useRevalDiff
+                  ? "Opening stock CSV revaluation difference (DEC-02)"
+                  : "Opening stock CSV import cutover (DEC-02)",
+                lines: [
+                  { accountId: drAcc, debit: absAmt, credit: "0.00" },
+                  { accountId: crAcc, debit: "0.00", credit: absAmt },
+                ],
+              });
+            }
+          }
+        }
       }
 
       if (insertCount > 0) {

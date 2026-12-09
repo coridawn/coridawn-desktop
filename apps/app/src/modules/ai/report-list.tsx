@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { DateField } from "@coridawn/ui/components/ui/date-field";
 import { Input } from "@coridawn/ui/components/ui/input";
@@ -14,9 +15,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@coridawn/ui/components/ui/select";
+import { Switch } from "@coridawn/ui/components/ui/switch";
 import { Textarea } from "@coridawn/ui/components/ui/textarea";
 import type { ReportSummary } from "@coridawn/services/ai";
-import { createAiReportAction } from "@/app/(shell)/reports/ai/actions";
+import {
+  createAiReportAction,
+  setAiSharePolicyAction,
+} from "@/app/(shell)/reports/ai/actions";
 
 const TEMPLATE_ITEMS = [
   { value: "monthly_summary", label: "Monthly summary" },
@@ -30,11 +35,15 @@ export function ReportList({
   defaultFrom,
   defaultTo,
   canWrite,
+  aiShareLinksEnabled,
+  canManageSharePolicy,
 }: {
   reports: ReportSummary[];
   defaultFrom: string;
   defaultTo: string;
   canWrite: boolean;
+  aiShareLinksEnabled: boolean;
+  canManageSharePolicy: boolean;
 }) {
   const router = useRouter();
   const [name, setName] = useState("");
@@ -43,8 +52,24 @@ export function ReportList({
   const [template, setTemplate] = useState("monthly_summary");
   const [question, setQuestion] = useState("");
   const [pending, setPending] = useState(false);
+  const [shareEnabled, setShareEnabled] = useState(aiShareLinksEnabled);
+  const [policyError, setPolicyError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [, startTransition] = useTransition();
+  const [policyPending, startTransition] = useTransition();
+
+  const toggleSharePolicy = (nextEnabled: boolean) => {
+    setPolicyError(null);
+    setShareEnabled(nextEnabled);
+    startTransition(async () => {
+      const outcome = await setAiSharePolicyAction(nextEnabled);
+      if (!outcome.ok) {
+        setShareEnabled(!nextEnabled);
+        setPolicyError(outcome.error);
+        return;
+      }
+      router.refresh();
+    });
+  };
 
   const submit = () => {
     if (!name.trim()) {
@@ -136,9 +161,37 @@ export function ReportList({
             data-primary-cta=""
             loading={pending}
             onClick={submit}
+            type="button"
           >
             Create report
           </Button>
+        </div>
+      )}
+
+      {canManageSharePolicy && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3">
+          <div className="flex flex-col gap-0.5">
+            <span className="font-medium text-sm">
+              Allow read-only share links
+            </span>
+            <span className="text-muted-foreground text-xs">
+              Company kill switch for external report URLs. Disabling blocks
+              all active links immediately.
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Switch
+              aria-label="Allow read-only report share links"
+              checked={shareEnabled}
+              disabled={policyPending}
+              onCheckedChange={toggleSharePolicy}
+            />
+            {policyError && (
+              <span className="text-destructive text-xs" role="status">
+                {policyError}
+              </span>
+            )}
+          </div>
         </div>
       )}
 
@@ -165,9 +218,15 @@ export function ReportList({
                 <p className="text-muted-foreground text-xs tabular-nums">
                   {report.periodFrom} to {report.periodTo}
                 </p>
-                <p className="text-muted-foreground text-xs">
-                  {report.shareToken ? "Has a share link" : "Private"}
-                </p>
+                <div className="flex items-center gap-2">
+                  {!shareEnabled ? (
+                    <Badge variant="warning-light">Sharing disabled</Badge>
+                  ) : report.hasActiveShare ? (
+                    <Badge variant="info-light">Share active</Badge>
+                  ) : (
+                    <Badge variant="neutral">Private</Badge>
+                  )}
+                </div>
               </div>
             ))}
           </div>

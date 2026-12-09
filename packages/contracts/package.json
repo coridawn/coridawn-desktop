@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./common": "./src/common.ts",
+    "./money": "./src/money.ts",
     "./engines": "./src/engines.ts",
     "./providers": "./src/providers.ts",
     "./field-registry": "./src/field-registry/index.ts",

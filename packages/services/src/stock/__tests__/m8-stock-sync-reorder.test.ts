@@ -167,17 +167,17 @@ describe("M8 DB Integration: Hydration Parity, Opening Distribution, Batch/Expir
 
     expect(created.sku).toBe("CEF-200");
     expect(created.defaultGodownId).toBe(godown1Id);
-    expect(created.openingQuantity).toBe("25.0000");
+    expect(created.openingQuantity).toBe("25.000000");
     expect(created.openingValue).toBe("2050.00"); // 700 + 1350
-    expect(created.openingRate).toBe("82.00"); // 2050 / 25
+    expect(created.openingRate).toBe("82.000000"); // 2050 / 25
     expect(created.openingDate).toBe("2026-04-01");
     expect(created.isBatchWise).toBe(true);
     expect(created.trackExpiry).toBe(true);
     expect(created.shelfLifeDays).toBe(180);
     expect(created.expiryAlertDays).toBe(60);
-    expect(created.reorderLevel).toBe("50.0000");
-    expect(created.reorderMinOrderQty).toBe("20.0000");
-    expect(created.reorderMaxOrderQty).toBe("40.0000");
+    expect(created.reorderLevel).toBe("50.000000");
+    expect(created.reorderMinOrderQty).toBe("20.000000");
+    expect(created.reorderMaxOrderQty).toBe("40.000000");
 
     // Partial update: rename only — must NOT clobber SKU, reorder, batch/expiry, or prices
     const updated = await masters.updateItem(scopeA(), created.id, {
@@ -187,11 +187,11 @@ describe("M8 DB Integration: Hydration Parity, Opening Distribution, Batch/Expir
     expect(updated.name).toBe("M8 Cefixime 200mg DT");
     expect(updated.sku).toBe("CEF-200");
     expect(updated.defaultGodownId).toBe(godown1Id);
-    expect(updated.reorderMaxOrderQty).toBe("40.0000");
+    expect(updated.reorderMaxOrderQty).toBe("40.000000");
     expect(updated.shelfLifeDays).toBe(180);
     expect(updated.trackExpiry).toBe(true);
     expect(updated.gstRate).toBe("12.00");
-    expect(updated.sellingPrice).toBe("120.00");
+    expect(updated.sellingPrice).toBe("120.000000");
 
     // Opening balances hydrate back with branch, mfg, and expiry
     const openings = await masters.getItemOpeningBalances(scopeA(), created.id);
@@ -363,8 +363,8 @@ describe("M8 DB Integration: Hydration Parity, Opening Distribution, Batch/Expir
 
     expect(item.defaultPurchaseUnitId).toBe(boxUnit.id);
     expect(item.defaultSalesUnitId).toBe(packUnit.id);
-    expect(item.openingQuantity).toBe("40.0000"); // 3*10 + 10
-    expect(item.openingRate).toBe("105.00"); // (3000 + 1200) / 40
+    expect(item.openingQuantity).toBe("40.000000"); // 3*10 + 10
+    expect(item.openingRate).toBe("105.000000"); // (3000 + 1200) / 40
     expect((item.unitConversions ?? []).map((c) => c.role)).toEqual([
       "purchase",
       "sales",

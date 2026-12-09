@@ -27,6 +27,10 @@ export const company = pgTable("company", {
   businessType: text("business_type"), // 'proprietorship' | 'partnership' | 'llp' | 'pvt_ltd' | 'public_ltd' | 'opc' | 'huf' | 'others'
   constitutionOther: text("constitution_other"),
   multiGodownEnabled: boolean("multi_godown_enabled").notNull().default(false),
+  priorFyTurnover: numeric("prior_fy_turnover", { precision: 18, scale: 2 }),
+  smallPayerTdsExempt: boolean("small_payer_tds_exempt")
+    .notNull()
+    .default(false),
   gstin: text("gstin"), // validated 15-char GSTIN
   pan: text("pan"), // derived from GSTIN or separately entered
   stateCode: text("state_code"), // 2-digit GST state code

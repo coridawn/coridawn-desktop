@@ -205,7 +205,7 @@ describe("entity detection and mapping", () => {
     expect(bulb.hsnSac).toBe("8539");
     expect(bulb.gstRate).toBe("18.00");
     expect(bulb.openingQuantity).toBe("100.0000");
-    expect(bulb.openingRate).toBe("80.00");
+    expect(bulb.openingRate).toBe("80.000000");
     expect(bulb.openingValue).toBe("8000.00");
     expect(bulb.reorderLevel).toBe("20.0000");
     expect(bulb.standardSellingPrice).toBe("115.00");

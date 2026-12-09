@@ -34,7 +34,9 @@ export const DEFAULT_DATABASE_URL =
  * explicit DATABASE_URL still outranks both. Refuses any non-local host.
  */
 export function databaseUrl() {
-  applyQaTestTarget();
+  if (process.env.QA_MODE === "1") {
+    applyQaTestTarget();
+  }
   loadEnv();
   const url = process.env.DATABASE_URL ?? DEFAULT_DATABASE_URL;
   const parsed = new URL(url);

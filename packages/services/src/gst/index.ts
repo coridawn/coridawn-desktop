@@ -1,6 +1,11 @@
 import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 import {
+  D,
+  ensureMoneyDecimalConfig,
+  formatMoney,
+} from "@coridawn/contracts/money";
+import {
   createSql,
   recordAuditLogInTx,
   withTenantTx,
@@ -15,6 +20,8 @@ import {
 } from "./portal-json";
 import { isSandboxConfigured } from "./sandbox-client";
 import { encryptTenantSecret } from "./statutory-verification";
+
+ensureMoneyDecimalConfig();
 
 export * from "./einvoice";
 export * from "./eway";
@@ -47,6 +54,9 @@ export type GstSettings = {
   sandboxPlatformConfigured?: boolean;
   tdsDeductorTan?: string | null;
   tcsCollectorPan?: string | null;
+  rcmItcRecognition?: "on_payment" | "on_posting";
+  aatoBand?: "below_5cr" | "5cr_to_10cr" | "10cr_and_above";
+  gstr9FilingDate?: string | null;
 };
 
 export type SaveGstSettingsInput = GstSettings & {
@@ -122,6 +132,9 @@ type SettingsRow = {
   sandbox_mode: string | null;
   tds_deductor_tan?: string | null;
   tcs_collector_pan?: string | null;
+  rcm_itc_recognition?: string | null;
+  aato_band?: string | null;
+  gstr9_filing_date?: string | null;
 };
 
 export function createGstService() {
@@ -225,7 +238,7 @@ export function createGstService() {
           INSERT INTO tax_rate (company_id, label, hsn_sac, rate, cess, effective_from,
                                 source_url, verified, dev_placeholder)
           VALUES (${scope.companyId}::uuid, ${input.label.slice(0, 80)}, ${input.hsnSac},
-                  ${rate.toFixed(2)}, ${cess.toFixed(2)}, ${input.effectiveFrom}::date,
+                  ${formatMoney(rate)}, ${formatMoney(cess)}, ${input.effectiveFrom}::date,
                   ${input.sourceUrl}, false, false)
           RETURNING id`)) as { id: string }[];
         return { id: rows[0]!.id };
@@ -269,8 +282,8 @@ export function createGstService() {
           SET
             label = ${input.label !== undefined ? input.label.trim().slice(0, 80) : sql`label`},
             hsn_sac = ${input.hsnSac !== undefined ? input.hsnSac?.trim() || null : sql`hsn_sac`},
-            rate = ${nextRate ? sql`${nextRate.toFixed(2)}::numeric` : sql`rate`},
-            cess = ${nextCess ? sql`${nextCess.toFixed(2)}::numeric` : sql`cess`},
+            rate = ${nextRate ? sql`${formatMoney(nextRate)}::numeric` : sql`rate`},
+            cess = ${nextCess ? sql`${formatMoney(nextCess)}::numeric` : sql`cess`},
             effective_from = ${input.effectiveFrom ? sql`${input.effectiveFrom}::date` : sql`effective_from`},
             source_url = ${input.sourceUrl !== undefined ? input.sourceUrl?.trim() || null : sql`source_url`},
             is_reverse_charge = ${input.isReverseCharge !== undefined ? input.isReverseCharge : sql`is_reverse_charge`},
@@ -395,7 +408,10 @@ export function createGstService() {
           (await tx.execute<SettingsRow>(sql`
           SELECT einvoice_applicable, einvoice_threshold::text, eway_applicable,
                  eway_threshold::text, threshold_source,
-                 tds_deductor_tan, tcs_collector_pan
+                 tds_deductor_tan, tcs_collector_pan,
+                 COALESCE(rcm_itc_recognition, 'on_payment') AS rcm_itc_recognition,
+                 COALESCE(aato_band, 'below_5cr') AS aato_band,
+                 gstr9_filing_date::text AS gstr9_filing_date
           FROM gst_settings WHERE company_id = ${scope.companyId}::uuid`)) as SettingsRow[],
       );
       const row = rows[0];
@@ -407,6 +423,15 @@ export function createGstService() {
         thresholdSource: row?.threshold_source ?? null,
         tdsDeductorTan: row?.tds_deductor_tan ?? null,
         tcsCollectorPan: row?.tcs_collector_pan ?? null,
+        rcmItcRecognition:
+          row?.rcm_itc_recognition === "on_posting"
+            ? "on_posting"
+            : "on_payment",
+        aatoBand:
+          row?.aato_band === "10cr_and_above" || row?.aato_band === "5cr_to_10cr"
+            ? row.aato_band
+            : "below_5cr",
+        gstr9FilingDate: row?.gstr9_filing_date ?? null,
       };
     },
 
@@ -421,7 +446,10 @@ export function createGstService() {
                  eway_threshold::text, threshold_source,
                  irp_username, irp_password_enc, irp_gstin,
                  eway_username, eway_password_enc, sandbox_mode,
-                 tds_deductor_tan, tcs_collector_pan
+                 tds_deductor_tan, tcs_collector_pan,
+                 COALESCE(rcm_itc_recognition, 'on_payment') AS rcm_itc_recognition,
+                 COALESCE(aato_band, 'below_5cr') AS aato_band,
+                 gstr9_filing_date::text AS gstr9_filing_date
           FROM gst_settings WHERE company_id = ${scope.companyId}::uuid`)) as SettingsRow[],
       );
       const row = rows[0];
@@ -443,6 +471,15 @@ export function createGstService() {
         sandboxPlatformConfigured: isSandboxConfigured(),
         tdsDeductorTan: row?.tds_deductor_tan ?? null,
         tcsCollectorPan: row?.tcs_collector_pan ?? null,
+        rcmItcRecognition:
+          row?.rcm_itc_recognition === "on_posting"
+            ? "on_posting"
+            : "on_payment",
+        aatoBand:
+          row?.aato_band === "10cr_and_above" || row?.aato_band === "5cr_to_10cr"
+            ? row.aato_band
+            : "below_5cr",
+        gstr9FilingDate: row?.gstr9_filing_date ?? null,
       };
     },
 
@@ -492,6 +529,19 @@ export function createGstService() {
         );
       }
 
+      const rcmItcRecognition =
+        input.rcmItcRecognition === "on_posting" ? "on_posting" : "on_payment";
+      const aatoBand =
+        input.aatoBand === "10cr_and_above" || input.aatoBand === "5cr_to_10cr"
+          ? input.aatoBand
+          : input.aatoBand === "below_5cr"
+            ? "below_5cr"
+            : undefined;
+      const gstr9FilingDate =
+        input.gstr9FilingDate !== undefined
+          ? input.gstr9FilingDate?.trim() || null
+          : undefined;
+
       await withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
         await tx.execute(sql`
           INSERT INTO gst_settings (
@@ -499,7 +549,8 @@ export function createGstService() {
             eway_applicable, eway_threshold, threshold_source,
             irp_username, irp_password_enc, irp_gstin,
             eway_username, eway_password_enc, sandbox_mode,
-            tds_deductor_tan, tcs_collector_pan
+            tds_deductor_tan, tcs_collector_pan,
+            rcm_itc_recognition, aato_band, gstr9_filing_date
           )
           VALUES (
             ${scope.companyId}::uuid, ${input.einvoiceApplicable},
@@ -507,7 +558,10 @@ export function createGstService() {
             ${input.ewayThreshold}, ${input.thresholdSource},
             ${irpUsername}, ${irpEnc}, ${irpGstin},
             ${ewayUsername}, ${ewayEnc}, ${sandboxMode},
-            ${tdsDeductorTan ?? null}, ${tcsCollectorPan ?? null}
+            ${tdsDeductorTan ?? null}, ${tcsCollectorPan ?? null},
+            ${input.rcmItcRecognition !== undefined ? rcmItcRecognition : "on_payment"},
+            ${aatoBand ?? "below_5cr"},
+            ${gstr9FilingDate ? sql`${gstr9FilingDate}::date` : sql`NULL`}
           )
           ON CONFLICT ("company_id") DO UPDATE SET
             einvoice_applicable = EXCLUDED.einvoice_applicable,
@@ -519,6 +573,21 @@ export function createGstService() {
             irp_gstin = COALESCE(${irpGstin}, gst_settings.irp_gstin),
             eway_username = COALESCE(${ewayUsername}, gst_settings.eway_username),
             sandbox_mode = ${sandboxMode},
+            rcm_itc_recognition = ${
+              input.rcmItcRecognition !== undefined
+                ? sql`${rcmItcRecognition}`
+                : sql`gst_settings.rcm_itc_recognition`
+            },
+            aato_band = ${
+              aatoBand !== undefined ? sql`${aatoBand}` : sql`gst_settings.aato_band`
+            },
+            gstr9_filing_date = ${
+              gstr9FilingDate !== undefined
+                ? gstr9FilingDate
+                  ? sql`${gstr9FilingDate}::date`
+                  : sql`NULL`
+                : sql`gst_settings.gstr9_filing_date`
+            },
             tds_deductor_tan = ${
               tdsDeductorTan !== undefined
                 ? sql`${tdsDeductorTan}`
@@ -583,6 +652,7 @@ export function createGstService() {
           LEFT JOIN e_invoice e
             ON e.company_id = d.company_id AND e.voucher_id = d.voucher_id
           WHERE d.company_id = ${scope.companyId}::uuid
+            AND d.status = 'active'
             AND d.document_type = 'sales'
             AND d.document_date BETWEEN ${from}::date AND ${to}::date
             AND v.status = 'posted'
@@ -636,9 +706,13 @@ export function createGstService() {
             JOIN gst_document d ON d.id = l.document_id AND d.company_id = l.company_id
             JOIN voucher v ON v.id = d.voucher_id AND v.company_id = d.company_id
             WHERE d.company_id = ${scope.companyId}::uuid
+              AND d.status = 'active'
               AND d.document_date BETWEEN ${from}::date AND ${to}::date
               AND v.status = 'posted'
               AND v.is_cancelled = false
+              AND COALESCE(v.is_optional, false) = false
+              AND COALESCE(v.is_post_dated, false) = false
+              AND COALESCE(d.gst_treatment, 'gst_adjusted') <> 'commercial_only'
               AND d.document_type IN (${sql.join(
                 types.map((type) => sql`${type}`),
                 sql`, `,
@@ -661,19 +735,32 @@ export function createGstService() {
           cess: string;
         }>(sql`
           SELECT COALESCE(l.hsn_sac, '—') AS hsn_sac, l.rate::text AS rate,
-                 COALESCE(SUM(l.taxable_value), 0)::text AS taxable,
-                 COALESCE(SUM(l.cgst), 0)::text AS cgst,
-                 COALESCE(SUM(l.sgst), 0)::text AS sgst,
-                 COALESCE(SUM(l.igst), 0)::text AS igst,
-                 COALESCE(SUM(l.cess), 0)::text AS cess
+                 COALESCE(SUM(CASE WHEN d.document_type = 'credit_note' THEN -l.taxable_value ELSE l.taxable_value END), 0)::text AS taxable,
+                 COALESCE(SUM(CASE WHEN d.document_type = 'credit_note' THEN -l.cgst ELSE l.cgst END), 0)::text AS cgst,
+                 COALESCE(SUM(CASE WHEN d.document_type = 'credit_note' THEN -l.sgst ELSE l.sgst END), 0)::text AS sgst,
+                 COALESCE(SUM(CASE WHEN d.document_type = 'credit_note' THEN -l.igst ELSE l.igst END), 0)::text AS igst,
+                 COALESCE(SUM(CASE WHEN d.document_type = 'credit_note' THEN -l.cess ELSE l.cess END), 0)::text AS cess
           FROM gst_document_line l
           JOIN gst_document d ON d.id = l.document_id AND d.company_id = l.company_id
           JOIN voucher v ON v.id = d.voucher_id AND v.company_id = d.company_id
           WHERE d.company_id = ${scope.companyId}::uuid
+            AND d.status = 'active'
             AND d.document_date BETWEEN ${from}::date AND ${to}::date
             AND v.status = 'posted'
             AND v.is_cancelled = false
-            AND d.document_type LIKE '%sales%'
+            AND COALESCE(v.is_optional, false) = false
+            AND COALESCE(v.is_post_dated, false) = false
+            AND COALESCE(d.gst_treatment, 'gst_adjusted') <> 'commercial_only'
+            AND (
+              d.document_type IN ('sales', 'credit_note')
+              OR (
+                d.document_type = 'debit_note'
+                AND EXISTS (
+                  SELECT 1 FROM voucher_line vl JOIN account a ON a.id = vl.account_id
+                  WHERE vl.voucher_id = v.id AND vl.is_party = true AND a.party_type = 'debtor'
+                )
+              )
+            )
           GROUP BY l.hsn_sac, l.rate
           ORDER BY l.hsn_sac, l.rate`)) as Array<{
           hsn_sac: string | null;
@@ -708,10 +795,14 @@ export function createGstService() {
           FROM gst_document d
           JOIN voucher v ON v.id = d.voucher_id AND v.company_id = d.company_id
           WHERE d.company_id = ${scope.companyId}::uuid
+            AND d.status = 'active'
             AND d.document_date BETWEEN ${from}::date AND ${to}::date
             AND d.document_type = 'sales'
             AND v.status = 'posted'
             AND v.is_cancelled = false
+            AND COALESCE(v.is_optional, false) = false
+            AND COALESCE(v.is_post_dated, false) = false
+            AND COALESCE(d.gst_treatment, 'gst_adjusted') <> 'commercial_only'
           GROUP BY d.is_b2b`)) as {
           is_b2b: boolean;
           count: string;
@@ -775,21 +866,21 @@ export function createGstService() {
           debitNotes,
           hsn: hsnRows,
           b2b: {
-            count: Number(b2b?.count ?? "0"),
-            taxable: new Decimal(b2b?.taxable ?? 0).toFixed(2),
-            tax: new Decimal(b2b?.tax ?? 0).toFixed(2),
+            count: parseInt(b2b?.count ?? "0", 10) || 0,
+            taxable: formatMoney(D(b2b?.taxable ?? 0)),
+            tax: formatMoney(D(b2b?.tax ?? 0)),
           },
           b2c: {
-            count: Number(b2c?.count ?? "0"),
-            taxable: new Decimal(b2c?.taxable ?? 0).toFixed(2),
-            tax: new Decimal(b2c?.tax ?? 0).toFixed(2),
+            count: parseInt(b2c?.count ?? "0", 10) || 0,
+            taxable: formatMoney(D(b2c?.taxable ?? 0)),
+            tax: formatMoney(D(b2c?.tax ?? 0)),
           },
           net: {
-            cgst: netCgst.toFixed(2),
-            sgst: netSgst.toFixed(2),
-            igst: netIgst.toFixed(2),
-            cess: netCess.toFixed(2),
-            payable: payable.toFixed(2),
+            cgst: formatMoney(netCgst),
+            sgst: formatMoney(netSgst),
+            igst: formatMoney(netIgst),
+            cess: formatMoney(netCess),
+            payable: formatMoney(payable),
           },
           hasUnverifiedRates: sections.some((row) => row.unverified),
           unresolved: sections.some((row) => row.unverified)

@@ -317,9 +317,9 @@ describe("Procurement: PO -> GRN -> Purchase Bill 3-Way Match", () => {
       asOf: "2026-11-30" as IsoDate,
     });
     const bearLevel = levelsAfterBill1.find((l) => l.stockItemId === itemId)!;
-    // Quantity must remain 5.0000 (NOT 10.0000!), Value adjusted to 5200.00
+    // Quantity must remain 5.0000 (NOT 10.0000!), stock valuation stays at GRN cost 5000.00 (200.00 variance booked to PPV)
     expect(bearLevel.quantity).toBe("5.0000");
-    expect(bearLevel.value).toBe("5200.00");
+    expect(bearLevel.value).toBe("5000.00");
 
     const reconcileAfterBill1 = await stockValuation.reconcile(ownerScope(), {
       asOf: "2026-11-30" as IsoDate,

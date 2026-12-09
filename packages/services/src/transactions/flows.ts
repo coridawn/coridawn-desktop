@@ -1,9 +1,16 @@
 import Decimal from "decimal.js";
 import {
+  D,
+  ensureMoneyDecimalConfig,
+  formatMoney,
+} from "@coridawn/contracts/money";
+import {
   type BillAllocationInput,
   type VoucherLineInput,
   type VoucherType,
 } from "@coridawn/kernel/client";
+
+ensureMoneyDecimalConfig();
 
 /**
  * The eight money events a small business records, in the owner's words. Each
@@ -359,6 +366,8 @@ export interface FlowLine {
   expiryDate?: string | null;
   godownId?: string | null;
   godownOverridden?: boolean;
+  /** DEC-13: Explicit confirmation required for zero-rate manual purchase lines. */
+  isFreeOfCost?: boolean;
 }
 
 export function emptyLine(accountId: string, key: string): FlowLine {
@@ -575,6 +584,9 @@ export interface BuildFlowArgs {
   tcs?: FlowStatutoryTax | null;
   isReverseCharge?: boolean;
   rcmPayableAccountId?: string | null;
+  rcmItcDeferredAccountId?: string | null;
+  /** DEC-04: Default 'on_payment' defers RCM Input ITC until cash payment of RCM tax. */
+  rcmItcRecognition?: "on_payment" | "on_posting";
   /** Free debit/credit lines for Adjustment. */
   journal: Array<{
     accountId: string;
@@ -633,8 +645,8 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
 
     lines.push({
       accountId,
-      debit: debit.toFixed(2),
-      credit: credit.toFixed(2),
+      debit: formatMoney(debit),
+      credit: formatMoney(credit),
       ledgerName: resolvedName,
       isParty: role === "party",
       narration: lineNarration,
@@ -657,7 +669,7 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
     effect.push({
       ledgerName: resolvedName,
       side,
-      amount: value.toFixed(2),
+      amount: formatMoney(value),
       meaning: meaningFor(flow, role, side),
     });
   };
@@ -848,39 +860,52 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
 
   let taxTotal = new Decimal(0);
   let rcmLiabilityTotal = new Decimal(0);
+  const deferRcmItc =
+    Boolean(args.isReverseCharge) &&
+    (flow.id === "purchase" || flow.id === "purchase-return") &&
+    args.rcmItcRecognition !== "on_posting";
+
   for (const component of tax) {
     const value = new Decimal(component.amount || "0");
     if (value.isZero()) continue;
-    const id = accountIdByName(accounts.names, component.accountName);
+    const isRoundOff = component.accountName.toLowerCase().includes("round");
+    const isRcmTaxLine =
+      !isRoundOff &&
+      args.isReverseCharge &&
+      (flow.id === "purchase" || flow.id === "purchase-return");
+
+    const id =
+      isRcmTaxLine && deferRcmItc
+        ? (args.rcmItcDeferredAccountId ??
+          accountIdByName(accounts.names, "RCM ITC Deferred") ??
+          "rcm-itc-deferred")
+        : accountIdByName(accounts.names, component.accountName);
     if (id === null) {
       throw new Error(
         `Required tax or rounding ledger "${component.accountName}" was not found. Refresh your chart of accounts.`,
       );
     }
     taxTotal = taxTotal.plus(value);
-    const isRoundOff = component.accountName.toLowerCase().includes("round");
-    if (
-      !isRoundOff &&
-      args.isReverseCharge &&
-      (flow.id === "purchase" || flow.id === "purchase-return")
-    ) {
+    if (isRcmTaxLine) {
       rcmLiabilityTotal = rcmLiabilityTotal.plus(value);
     }
     const isNegative = value.isNegative();
     const absValue = value.abs();
+    const labelPrefix =
+      isRcmTaxLine && deferRcmItc ? "RCM ITC Deferred" : undefined;
     if (debitValue) {
       // Normally debited (e.g. purchase / sale-return)
       if (isNegative) {
-        push(id, new Decimal(0), absValue, "tax");
+        push(id, new Decimal(0), absValue, "tax", [], labelPrefix);
       } else {
-        push(id, absValue, new Decimal(0), "tax");
+        push(id, absValue, new Decimal(0), "tax", [], labelPrefix);
       }
     } else {
       // Normally credited (e.g. sale / purchase-return)
       if (isNegative) {
-        push(id, absValue, new Decimal(0), "tax");
+        push(id, absValue, new Decimal(0), "tax", [], labelPrefix);
       } else {
-        push(id, new Decimal(0), absValue, "tax");
+        push(id, new Decimal(0), absValue, "tax", [], labelPrefix);
       }
     }
   }
@@ -961,7 +986,7 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
     new Decimal(0),
   );
   if (bill.length === 1 && allocTotal.isZero()) {
-    bill[0]!.amount = netPartyTotal.toFixed(2);
+    bill[0]!.amount = formatMoney(netPartyTotal);
   } else if (
     bill.length > 0 &&
     allocTotal.lt(netPartyTotal) &&
@@ -971,15 +996,15 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
     bill.push({
       billType: "new_ref",
       billName: args.billName,
-      amount: netPartyTotal.minus(allocTotal).toFixed(2),
+      amount: formatMoney(netPartyTotal.minus(allocTotal)),
       dueDate: args.dueDate,
       creditPeriodDays: args.creditPeriodDays,
     });
   }
   push(
     accounts.partyAccountId,
-    partyDebit ? netPartyTotal : new Decimal(0),
-    partyDebit ? new Decimal(0) : netPartyTotal,
+    partyDebit ? netPartyTotal : D(0),
+    partyDebit ? D(0) : netPartyTotal,
     "party",
     bill,
     args.narration,
@@ -1007,11 +1032,11 @@ function finish(
   total?: Decimal,
   lineMeta?: FlowPostingLineMeta[],
 ): FlowPosting {
-  const debit = lines.reduce((sum, l) => sum.plus(l.debit), new Decimal(0));
+  const debit = lines.reduce((sum, l) => sum.plus(l.debit), D(0));
   return {
     lines,
     lineMeta,
-    total: (total ?? debit).toFixed(2),
+    total: formatMoney(total ?? debit),
     effect,
   };
 }
@@ -1055,7 +1080,86 @@ const VOUCHER_TYPE_OR_ALIAS_TO_FLOW: Record<string, FlowId> = {
   "purchase-return": "purchase-return",
 };
 
-/** Maps a kernel `voucherType` or URL `flow`/`type` param into an EntryFlow definition. */
+export interface RcmPaymentFlowArgs {
+  challanNo: string;
+  challanDate: string;
+  narration?: string | null;
+  rcmPayableAccountId: string;
+  electronicCashLedgerId: string;
+  rcmItcDeferredAccountId: string;
+  heads: Array<{
+    headLabel: "CGST" | "SGST" | "IGST" | "Cess";
+    inputAccountId: string;
+    amount: string;
+  }>;
+  recognizeItc?: boolean;
+}
+
+/**
+ * DEC-04: Builds balanced double-entry journal lines for `gst_payment` subtype when RCM tax
+ * is paid via GST Electronic Cash Ledger (PMT-06):
+ * 1) Dr RCM Payable / Cr GST Electronic Cash Ledger
+ * 2) Dr Input CGST/SGST/IGST/Cess / Cr RCM ITC Deferred (recognizes ITC upon payment)
+ */
+export function buildRcmPaymentFlowLines(
+  args: RcmPaymentFlowArgs,
+): VoucherLineInput[] {
+  const lines: VoucherLineInput[] = [];
+  let totalCashPaid = new Decimal(0);
+  const recognizeItc = args.recognizeItc !== false;
+  const narr =
+    args.narration?.trim() ||
+    `RCM GST payment Challan ${args.challanNo} (${args.challanDate})`;
+
+  for (const h of args.heads) {
+    const amt = new Decimal(h.amount || "0").toDecimalPlaces(
+      2,
+      Decimal.ROUND_HALF_UP,
+    );
+    if (amt.lte(0)) continue;
+    totalCashPaid = totalCashPaid.plus(amt);
+    if (recognizeItc) {
+      lines.push({
+        accountId: h.inputAccountId,
+        debit: formatMoney(amt),
+        credit: "0.00",
+        narration: `Recognize Input ${h.headLabel} on RCM payment (${args.challanNo})`,
+      });
+    }
+  }
+
+  if (totalCashPaid.lte(0)) {
+    throw new Error("Enter a positive RCM tax payment amount.");
+  }
+
+  const totalStr = formatMoney(totalCashPaid);
+  lines.push({
+    accountId: args.rcmPayableAccountId,
+    debit: totalStr,
+    credit: "0.00",
+    narration: narr,
+  });
+  lines.push({
+    accountId: args.electronicCashLedgerId,
+    debit: "0.00",
+    credit: totalStr,
+    narration: narr,
+  });
+
+  if (recognizeItc) {
+    lines.push({
+      accountId: args.rcmItcDeferredAccountId,
+      debit: "0.00",
+      credit: totalStr,
+      narration: `Clear RCM ITC Deferred on Challan ${args.challanNo}`,
+    });
+  }
+
+  return lines;
+}
+
+/**
+ * Maps a kernel `voucherType` or URL `flow`/`type` param into an EntryFlow definition. */
 export function resolveEntryFlow(
   typeOrFlow: string | null | undefined,
 ): EntryFlow | null {

@@ -16,6 +16,7 @@
     "test:tally-dump": "vitest run src/__tests__/migration-dump-replay.test.ts"
   },
   "dependencies": {
+    "@coridawn/contracts": "workspace:*",
     "@coridawn/db": "workspace:*",
     "@coridawn/tax": "workspace:*",
     "decimal.js": "10.6.0",

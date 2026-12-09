@@ -1,5 +1,7 @@
-import Decimal from "decimal.js";
+import { D, ensureMoneyDecimalConfig, formatMoney } from "@coridawn/contracts/money";
 import { validateGstin } from "@coridawn/tax";
+
+ensureMoneyDecimalConfig();
 
 /**
  * NIC E-Invoice JSON Payload Schema vs IRP API Version Selector (T6).
@@ -288,28 +290,24 @@ export function validateNicEInvoicePayload(payload: NicEInvoicePayload): {
   // 5. Value Reconciliation check
   const calculatedTaxable = payload.ItemList.reduce(
     (acc, it) => acc.plus(it.AssAmt),
-    new Decimal(0),
+    D(0),
   );
-  if (
-    Math.abs(calculatedTaxable.minus(payload.ValDtls.AssVal).toNumber()) > 0.05
-  ) {
+  if (calculatedTaxable.minus(payload.ValDtls.AssVal).abs().gt("0.05")) {
     errors.push(
       `Sum of line item taxable amounts (₹${calculatedTaxable}) does not match ValDtls.AssVal (₹${payload.ValDtls.AssVal}).`,
     );
   }
 
-  const calculatedTotal = new Decimal(payload.ValDtls.AssVal)
+  const calculatedTotal = D(payload.ValDtls.AssVal)
     .plus(payload.ValDtls.CgstVal)
     .plus(payload.ValDtls.SgstVal)
     .plus(payload.ValDtls.IgstVal)
     .plus(payload.ValDtls.CesVal)
     .plus(payload.ValDtls.RndOffAmt);
 
-  if (
-    Math.abs(calculatedTotal.minus(payload.ValDtls.TotInvVal).toNumber()) > 1.0
-  ) {
+  if (calculatedTotal.minus(payload.ValDtls.TotInvVal).abs().gt("1.0")) {
     errors.push(
-      `Calculated grand total (₹${calculatedTotal.toFixed(2)}) deviates from TotInvVal (₹${payload.ValDtls.TotInvVal}).`,
+      `Calculated grand total (₹${formatMoney(calculatedTotal)}) deviates from TotInvVal (₹${payload.ValDtls.TotInvVal}).`,
     );
   }
 

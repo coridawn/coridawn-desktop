@@ -1,7 +1,20 @@
 import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
+import {
+  ensureMoneyDecimalConfig,
+  formatMoney,
+} from "@coridawn/contracts/money";
 import { createSql, recordAuditLogInTx, withTenantTx } from "@coridawn/db";
+import { evaluateMsme43BhBills } from "@coridawn/tax";
 import type { IsoDate, ReportScope } from "@coridawn/contracts";
+
+ensureMoneyDecimalConfig();
+
+function toInt(val: string | number | null | undefined): number {
+  if (typeof val === "number") return Number.isFinite(val) ? val : 0;
+  if (val === null || val === undefined || val === "") return 0;
+  return parseInt(String(val), 10) || 0;
+}
 
 const pgClient = createSql();
 
@@ -50,6 +63,7 @@ export async function getMsme43BhTracker(
       msme_number: string;
       msme_category: string | null;
       credit_period_days: number | null;
+      has_written_msme_agreement: boolean | null;
       bill_amount: string;
       settled_amount: string;
     }>(sql`
@@ -64,6 +78,9 @@ export async function getMsme43BhTracker(
           AND ba.bill_type = 'against_ref'
           AND pv.status = 'posted'
           AND pv.is_cancelled = false
+          AND pv.is_optional = false
+          AND pv.is_post_dated = false
+          AND pv.date <= ${refDate}::date
         GROUP BY ba.company_id, ba.account_id, ba.bill_name
       )
       SELECT
@@ -75,6 +92,7 @@ export async function getMsme43BhTracker(
         a.msme_number,
         a.msme_category,
         a.credit_period_days,
+        COALESCE(a.has_written_msme_agreement, false) AS has_written_msme_agreement,
         COALESCE(SUM(vl.credit), 0)::text AS bill_amount,
         COALESCE(MAX(sbb.settled_total), 0)::text AS settled_amount
       FROM voucher v
@@ -88,86 +106,60 @@ export async function getMsme43BhTracker(
         AND v.voucher_type = 'purchase'
         AND v.status = 'posted'
         AND v.is_cancelled = false
+        AND v.is_optional = false
+        AND v.is_post_dated = false
+        AND v.date <= ${refDate}::date
         AND a.is_party = true
         AND a.party_type = 'creditor'
-        AND a.msme_number IS NOT NULL
-        AND TRIM(a.msme_number) <> ''
-        AND (a.msme_category IS NULL OR a.msme_category IN ('micro', 'small'))
+        AND a.msme_category IN ('micro', 'small')
         AND vl.credit > 0
       GROUP BY v.id, v.voucher_number, v.date, a.id, a.name, a.msme_number,
-               a.msme_category, a.credit_period_days
+               a.msme_category, a.credit_period_days, a.has_written_msme_agreement
       ORDER BY v.date ASC
     `);
 
-    const refMs = Date.parse(`${refDate}T00:00:00Z`);
-    const rows: MsmePayableRow[] = [];
-    let totalTracked = new Decimal(0);
-    let overdueAmt = new Decimal(0);
-    let dueSoonAmt = new Decimal(0);
-    let withinAmt = new Decimal(0);
-    let overdueCount = 0;
-    let dueSoonCount = 0;
-
-    for (const b of bills) {
-      const billAmt = new Decimal(b.bill_amount || "0");
-      const settled = new Decimal(b.settled_amount || "0");
-      const outstanding = billAmt.minus(settled);
-      if (outstanding.lte(0)) continue;
-
-      // MSMED Act Sec. 15: max 45 days with written agreement; 15 days default without written term.
-      const limitDays =
-        b.credit_period_days && b.credit_period_days > 0
-          ? Math.min(45, b.credit_period_days)
-          : 15;
-
-      const billMs = Date.parse(`${b.bill_date}T00:00:00Z`);
-      const ageDays = Math.max(0, Math.floor((refMs - billMs) / 86_400_000));
-      const daysRemaining = limitDays - ageDays;
-      const dueObj = new Date(billMs + limitDays * 86_400_000);
-      const dueDate = dueObj.toISOString().slice(0, 10);
-
-      let status: MsmePayableRow["status"] = "within_limit";
-      if (daysRemaining < 0) {
-        status = "overdue_disallowed";
-        overdueAmt = overdueAmt.plus(outstanding);
-        overdueCount += 1;
-      } else if (daysRemaining <= 10) {
-        status = "due_soon";
-        dueSoonAmt = dueSoonAmt.plus(outstanding);
-        dueSoonCount += 1;
-      } else {
-        withinAmt = withinAmt.plus(outstanding);
-      }
-
-      totalTracked = totalTracked.plus(outstanding);
-      rows.push({
+    const evalRes = evaluateMsme43BhBills(
+      bills.map((b) => ({
         voucherId: b.voucher_id,
         voucherNumber: b.voucher_number,
         billDate: b.bill_date,
         supplierId: b.supplier_id,
         supplierName: b.supplier_name,
         msmeNumber: b.msme_number,
-        msmeCategory: b.msme_category ?? "micro/small",
-        billAmount: billAmt.toFixed(2),
-        settledAmount: settled.toFixed(2),
-        outstandingAmount: outstanding.toFixed(2),
-        statutoryLimitDays: limitDays,
-        dueDate,
-        ageDays,
-        daysRemaining,
-        status,
-      });
-    }
+        msmeCategory: b.msme_category,
+        creditPeriodDays: b.credit_period_days,
+        hasWrittenAgreement: Boolean(b.has_written_msme_agreement),
+        billAmount: b.bill_amount,
+        settledAmount: b.settled_amount,
+      })),
+      refDate,
+    );
 
     return {
-      asOfDate: refDate,
-      totalTrackedPayables: totalTracked.toFixed(2),
-      overdueDisallowedAmount: overdueAmt.toFixed(2),
-      dueSoonAmount: dueSoonAmt.toFixed(2),
-      withinLimitAmount: withinAmt.toFixed(2),
-      overdueCount,
-      dueSoonCount,
-      rows,
+      asOfDate: evalRes.asOfDate,
+      totalTrackedPayables: evalRes.totalTrackedPayables,
+      overdueDisallowedAmount: evalRes.overdueDisallowedAmount,
+      dueSoonAmount: evalRes.dueSoonAmount,
+      withinLimitAmount: evalRes.withinLimitAmount,
+      overdueCount: evalRes.overdueCount,
+      dueSoonCount: evalRes.dueSoonCount,
+      rows: evalRes.rows.map((r) => ({
+        voucherId: r.voucherId,
+        voucherNumber: r.voucherNumber,
+        billDate: r.billDate,
+        supplierId: r.supplierId,
+        supplierName: r.supplierName,
+        msmeNumber: r.msmeNumber,
+        msmeCategory: r.msmeCategory,
+        billAmount: r.billAmount,
+        settledAmount: r.settledAmount,
+        outstandingAmount: r.outstandingAmount,
+        statutoryLimitDays: r.statutoryLimitDays,
+        dueDate: r.dueDate,
+        ageDays: r.ageDays,
+        daysRemaining: r.daysRemaining,
+        status: r.status,
+      })),
     };
   });
 }
@@ -212,9 +204,9 @@ export async function getComplianceCalendar(
         AND msme_number IS NOT NULL AND TRIM(msme_number) <> ''
     `);
 
-    const hasSales = Number(salesActivity?.cnt ?? "0") > 0;
-    const hasTds = Number(tdsActivity?.cnt ?? "0") > 0;
-    const hasMsme = Number(msmeVendorCount?.cnt ?? "0") > 0;
+    const hasSales = toInt(salesActivity?.cnt) > 0;
+    const hasTds = toInt(tdsActivity?.cnt) > 0;
+    const hasMsme = toInt(msmeVendorCount?.cnt) > 0;
 
     const statusFor = (
       dueIso: string,
@@ -394,13 +386,11 @@ export function extractGstr2bInvoices(raw: unknown): ParsedGstr2bDoc[] {
           : r.invoiceDate
             ? String(r.invoiceDate)
             : null,
-        taxableValue: new Decimal(
-          String(r.txval ?? r.taxableValue ?? 0),
-        ).toFixed(2),
-        igst: new Decimal(String(r.igst ?? 0)).toFixed(2),
-        cgst: new Decimal(String(r.cgst ?? 0)).toFixed(2),
-        sgst: new Decimal(String(r.sgst ?? 0)).toFixed(2),
-        cess: new Decimal(String(r.cess ?? 0)).toFixed(2),
+        taxableValue: formatMoney(String(r.txval ?? r.taxableValue ?? 0)),
+        igst: formatMoney(String(r.igst ?? 0)),
+        cgst: formatMoney(String(r.cgst ?? 0)),
+        sgst: formatMoney(String(r.sgst ?? 0)),
+        cess: formatMoney(String(r.cess ?? 0)),
         docType: "B2B",
       });
     }
@@ -438,11 +428,11 @@ export function extractGstr2bInvoices(raw: unknown): ParsedGstr2bDoc[] {
           supplierName: trdnm,
           invoiceNo: inum,
           invoiceDate: typeof v.dt === "string" ? v.dt : null,
-          taxableValue: sums.txval.toFixed(2),
-          igst: sums.igst.toFixed(2),
-          cgst: sums.cgst.toFixed(2),
-          sgst: sums.sgst.toFixed(2),
-          cess: sums.cess.toFixed(2),
+          taxableValue: formatMoney(sums.txval),
+          igst: formatMoney(sums.igst),
+          cgst: formatMoney(sums.cgst),
+          sgst: formatMoney(sums.sgst),
+          cess: formatMoney(sums.cess),
           docType,
         });
       }
@@ -474,11 +464,11 @@ export function extractGstr2bInvoices(raw: unknown): ParsedGstr2bDoc[] {
           supplierName: trdnm,
           invoiceNo: ntnum,
           invoiceDate: typeof n.dt === "string" ? n.dt : null,
-          taxableValue: sums.txval.toFixed(2),
-          igst: sums.igst.toFixed(2),
-          cgst: sums.cgst.toFixed(2),
-          sgst: sums.sgst.toFixed(2),
-          cess: sums.cess.toFixed(2),
+          taxableValue: formatMoney(sums.txval),
+          igst: formatMoney(sums.igst),
+          cgst: formatMoney(sums.cgst),
+          sgst: formatMoney(sums.sgst),
+          cess: formatMoney(sums.cess),
           docType: "CDNR",
           noteType,
         });
@@ -504,11 +494,11 @@ export function extractGstr2bInvoices(raw: unknown): ParsedGstr2bDoc[] {
             : typeof r.dt === "string"
               ? r.dt
               : null,
-        taxableValue: sums.txval.toFixed(2),
-        igst: sums.igst.toFixed(2),
-        cgst: sums.cgst.toFixed(2),
-        sgst: sums.sgst.toFixed(2),
-        cess: sums.cess.toFixed(2),
+        taxableValue: formatMoney(sums.txval),
+        igst: formatMoney(sums.igst),
+        cgst: formatMoney(sums.cgst),
+        sgst: formatMoney(sums.sgst),
+        cess: formatMoney(sums.cess),
         docType: "IMPG",
       });
     }
@@ -526,11 +516,11 @@ function parseReturnPeriodBounds(
   const isoMatch = /^(\d{4})-(\d{2})$/.exec(clean);
   const mmYyyyMatch = /^(\d{2})(\d{4})$/.exec(clean);
   if (isoMatch) {
-    year = Number(isoMatch[1]);
-    month = Number(isoMatch[2]);
+    year = parseInt(isoMatch[1]!, 10);
+    month = parseInt(isoMatch[2]!, 10);
   } else if (mmYyyyMatch) {
-    month = Number(mmYyyyMatch[1]);
-    year = Number(mmYyyyMatch[2]);
+    month = parseInt(mmYyyyMatch[1]!, 10);
+    year = parseInt(mmYyyyMatch[2]!, 10);
   }
   if (!year || !month || month < 1 || month > 12) return null;
   const mm = String(month).padStart(2, "0");
@@ -648,7 +638,7 @@ export async function reconcileGstr2bJson(
           0
         )::text AS total_tax
       FROM voucher v
-      LEFT JOIN gst_document d ON d.voucher_id = v.id AND d.company_id = v.company_id
+      LEFT JOIN gst_document d ON d.voucher_id = v.id AND d.company_id = v.company_id AND d.status = 'active'
       JOIN voucher_line vl ON vl.voucher_id = v.id AND vl.company_id = v.company_id
       JOIN account a ON a.id = vl.account_id AND a.company_id = vl.company_id
       WHERE v.company_id = ${scope.companyId}::uuid
@@ -717,7 +707,7 @@ export async function reconcileGstr2bJson(
               0
             )::text AS total_tax
           FROM voucher v
-          LEFT JOIN gst_document d ON d.voucher_id = v.id AND d.company_id = v.company_id
+          LEFT JOIN gst_document d ON d.voucher_id = v.id AND d.company_id = v.company_id AND d.status = 'active'
           JOIN voucher_line vl ON vl.voucher_id = v.id AND vl.company_id = v.company_id
           JOIN account a ON a.id = vl.account_id AND a.company_id = vl.company_id
           WHERE v.company_id = ${scope.companyId}::uuid
@@ -776,10 +766,10 @@ export async function reconcileGstr2bJson(
           sgst: d.sgst,
           cess: d.cess,
           docType,
-          taxTotal2b: tax2b.toFixed(2),
+          taxTotal2b: formatMoney(tax2b),
           booksTaxableValue: null,
           booksTaxTotal: null,
-          differenceAmount: total2b.toFixed(2),
+          differenceAmount: formatMoney(total2b),
           matchStatus: "missing_in_books",
           matchedVoucherId: null,
         });
@@ -809,10 +799,10 @@ export async function reconcileGstr2bJson(
           sgst: d.sgst,
           cess: d.cess,
           docType,
-          taxTotal2b: tax2b.toFixed(2),
-          booksTaxableValue: bTaxable.abs().toFixed(2),
-          booksTaxTotal: bTax.abs().toFixed(2),
-          differenceAmount: diff.toFixed(2),
+          taxTotal2b: formatMoney(tax2b),
+          booksTaxableValue: formatMoney(bTaxable.abs()),
+          booksTaxTotal: formatMoney(bTax.abs()),
+          differenceAmount: formatMoney(diff),
           matchStatus: "matched",
           matchedVoucherId: book.voucher_id,
         });
@@ -831,10 +821,10 @@ export async function reconcileGstr2bJson(
           sgst: d.sgst,
           cess: d.cess,
           docType,
-          taxTotal2b: tax2b.toFixed(2),
-          booksTaxableValue: bTaxable.abs().toFixed(2),
-          booksTaxTotal: bTax.abs().toFixed(2),
-          differenceAmount: diff.toFixed(2),
+          taxTotal2b: formatMoney(tax2b),
+          booksTaxableValue: formatMoney(bTaxable.abs()),
+          booksTaxTotal: formatMoney(bTax.abs()),
+          differenceAmount: formatMoney(diff),
           matchStatus: "value_mismatch",
           matchedVoucherId: book.voucher_id,
         });
@@ -858,9 +848,9 @@ export async function reconcileGstr2bJson(
         cess: "0.00",
         docType: "B2B",
         taxTotal2b: "0.00",
-        booksTaxableValue: new Decimal(b.taxable_value || "0").toFixed(2),
-        booksTaxTotal: bTax.toFixed(2),
-        differenceAmount: bTax.toFixed(2),
+        booksTaxableValue: formatMoney(b.taxable_value || "0"),
+        booksTaxTotal: formatMoney(bTax),
+        differenceAmount: formatMoney(bTax),
         matchStatus: "missing_in_2b",
         matchedVoucherId: b.voucher_id,
       });
@@ -876,7 +866,7 @@ export async function reconcileGstr2bJson(
         ${scope.companyId}::uuid, ${input.returnPeriod}, ${input.fileName ?? "gstr2b.json"},
         ${lines.length}, ${matchedCount}, ${mismatchCount},
         ${missingInBooksCount}, ${missingIn2bCount},
-        ${eligibleItc.toFixed(2)}, ${atRiskItc.toFixed(2)}, ${scope.userId}
+        ${formatMoney(eligibleItc)}, ${formatMoney(atRiskItc)}, ${scope.userId}
       )
       RETURNING id
     `);
@@ -928,8 +918,8 @@ export async function reconcileGstr2bJson(
       mismatchCount,
       missingInBooksCount,
       missingIn2bCount,
-      eligibleItc: eligibleItc.toFixed(2),
-      atRiskItc: atRiskItc.toFixed(2),
+      eligibleItc: formatMoney(eligibleItc),
+      atRiskItc: formatMoney(atRiskItc),
       lines,
     };
   });

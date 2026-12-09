@@ -28,3 +28,5 @@ export * from "./sidekick-pal";
 export * from "./work-score";
 export * from "./capture";
 export * from "./bridge";
+export * from "./ai";
+export * from "./security";

@@ -113,28 +113,30 @@ describe("Wave 1B: Kernel concurrency locks, custom numbering, Zod decimals & si
   });
 
   it("honors explicit customVoucherNumber even when prefixed with SLS/ and handles cross-FY collisions in getNextVoucherNumber", async () => {
-    const customPosted = await withTenantTx(client, companyId, userId, async (tx) => {
+    const iso = await setupCompany();
+    const isoCoId = iso.companyId;
+    const customPosted = await withTenantTx(client, isoCoId, userId, async (tx) => {
       const { voucher } = await createDraftVoucher(tx, {
-        companyId,
+        companyId: isoCoId,
         userId,
         voucherType: "sales",
         voucherNumber: "SLS/CUSTOM/01",
         customVoucherNumber: true,
         date: "2026-04-12",
         lines: [
-          { accountId: debtorId, debit: "100.00", credit: "0.00", isParty: true },
-          { accountId: salesId, debit: "0.00", credit: "100.00" },
+          { accountId: iso.debtorId, debit: "100.00", credit: "0.00", isParty: true },
+          { accountId: iso.salesId, debit: "0.00", credit: "100.00" },
         ],
       });
-      return postVoucher(tx, companyId, userId, voucher.id);
+      return postVoucher(tx, isoCoId, userId, voucher.id);
     });
     expect(customPosted.voucherNumber).toBe("SLS/CUSTOM/01");
     expect(customPosted.customVoucherNumber).toBe(true);
 
     // Seed an earlier FY voucher matching the default series prefix and create a new FY with no numbering_sequence row yet
-    const nextNum = await withTenantTx(client, companyId, userId, async (tx) => {
+    const nextNum = await withTenantTx(client, isoCoId, userId, async (tx) => {
       await tx.insert(schema.fiscalYear).values({
-        companyId,
+        companyId: isoCoId,
         name: "FY 2027-28",
         startDate: "2027-04-01",
         endDate: "2028-03-31",
@@ -145,7 +147,7 @@ describe("Wave 1B: Kernel concurrency locks, custom numbering, Zod decimals & si
         .from(schema.numberingSequence)
         .where(
           and(
-            eq(schema.numberingSequence.companyId, companyId),
+            eq(schema.numberingSequence.companyId, isoCoId),
             eq(schema.numberingSequence.voucherType, "sales"),
           ),
         )
@@ -154,28 +156,28 @@ describe("Wave 1B: Kernel concurrency locks, custom numbering, Zod decimals & si
       const padding = existingSeq[0]?.padding ?? 4;
       const collideNumber = `${prefix}${String(1).padStart(padding, "0")}`;
       await createAndPostVoucher(tx, {
-        companyId,
+        companyId: isoCoId,
         userId,
         voucherType: "sales",
         voucherNumber: collideNumber,
         customVoucherNumber: true,
         date: "2026-04-13",
         lines: [
-          { accountId: debtorId, debit: "50.00", credit: "0.00", isParty: true },
-          { accountId: salesId, debit: "0.00", credit: "50.00" },
+          { accountId: iso.debtorId, debit: "50.00", credit: "0.00", isParty: true },
+          { accountId: iso.salesId, debit: "0.00", credit: "50.00" },
         ],
       });
-      return getNextVoucherNumber(tx, companyId, "sales", "2027-05-01");
+      return getNextVoucherNumber(tx, isoCoId, "sales", "2027-05-01");
     });
 
     expect(nextNum).toBe("SLS/0002");
-    const takenAlready = await withTenantTx(client, companyId, userId, (tx) =>
+    const takenAlready = await withTenantTx(client, isoCoId, userId, (tx) =>
       tx
         .select({ num: schema.voucher.voucherNumber })
         .from(schema.voucher)
         .where(
           and(
-            eq(schema.voucher.companyId, companyId),
+            eq(schema.voucher.companyId, isoCoId),
             eq(schema.voucher.status, "posted"),
             eq(schema.voucher.isCancelled, false),
           ),

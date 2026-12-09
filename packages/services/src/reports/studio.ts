@@ -25,6 +25,10 @@ import {
   runTier1Lint,
   type SqlDiagnostic,
 } from "./sql-tier1-lint";
+import {
+  ensureSqlParserLoaded,
+  validateReportSqlAst,
+} from "./sql-ast-allowlist";
 import type { SqlCostClass } from "./sql-status-reducer";
 import {
   codepointOffsetToUtf16Index,
@@ -149,131 +153,20 @@ export async function getReportingSchema(
 }
 
 function getSafeReadSqlClient() {
-  const url = process.env.DATABASE_URL;
-  if (!url) return pgClient;
-  try {
-    validateDbTarget(url);
-    const { hostname, port, pathname } = new URL(url);
-    return createSql(`postgres://app:app@${hostname}:${port}${pathname}`);
-  } catch {
-    return pgClient;
+  const url = process.env.REPORT_STUDIO_DATABASE_URL?.trim() || process.env.DATABASE_URL?.trim();
+  if (!url) {
+    throw new Error(
+      "Report Studio read-only execution requires REPORT_STUDIO_DATABASE_URL or DATABASE_URL; fallback to owner client is disabled.",
+    );
   }
-}
-
-const ALLOWED_REPORTING_VIEWS = new Set(
-  REPORTING_DATASETS.map((d) => d.viewName),
-);
-const ALLOWED_SHORT_VIEWS = new Set(
-  REPORTING_DATASETS.map((d) => d.viewName.replace(/^reporting\./, "")),
-);
-
-const FORBIDDEN_SQL_KEYWORDS = [
-  "insert",
-  "update",
-  "delete",
-  "drop",
-  "alter",
-  "truncate",
-  "create",
-  "replace",
-  "grant",
-  "revoke",
-  "copy",
-  "call",
-  "do",
-  "execute",
-  "prepare",
-  "deallocate",
-  "set",
-  "reset",
-  "show",
-  "begin",
-  "commit",
-  "rollback",
-  "savepoint",
-  "lock",
-  "vacuum",
-  "analyze",
-  "cluster",
-  "comment",
-  "explain",
-  "listen",
-  "notify",
-  "load",
-  "import",
-  "merge",
-  "security",
-  "dblink",
-  "pg_sleep",
-  "set_config",
-  "current_setting",
-  "txid_current",
-  "pg_read_file",
-  "pg_read_binary_file",
-  "pg_ls_dir",
-  "pg_catalog",
-  "information_schema",
-  "pg_roles",
-  "pg_user",
-  "pg_authid",
-  "pg_stat_activity",
-  "pg_settings",
-  "lo_import",
-  "lo_export",
-];
-
-const FORBIDDEN_RAW_SCHEMAS = new Set([
-  "public",
-  "pg_catalog",
-  "information_schema",
-  "pg_toast",
-  "pg_temp",
-  "auth",
-]);
-
-function stripQuotedLiteralsAndIdentifiers(query: string): string {
-  // Replace single-quoted string literals and double-quoted identifiers with safe placeholders
-  let out = "";
-  let i = 0;
-  while (i < query.length) {
-    const ch = query[i]!;
-    if (ch === "'") {
-      out += " '' ";
-      i++;
-      while (i < query.length) {
-        if (query[i] === "'" && query[i + 1] === "'") {
-          i += 2;
-        } else if (query[i] === "'") {
-          i++;
-          break;
-        } else {
-          i++;
-        }
-      }
-      continue;
-    }
-    if (ch === '"') {
-      let ident = "";
-      i++;
-      while (i < query.length) {
-        if (query[i] === '"' && query[i + 1] === '"') {
-          ident += '"';
-          i += 2;
-        } else if (query[i] === '"') {
-          i++;
-          break;
-        } else {
-          ident += query[i];
-          i++;
-        }
-      }
-      out += ` ${ident} `;
-      continue;
-    }
-    out += ch;
-    i++;
+  validateDbTarget(url);
+  const parsed = new URL(url);
+  if (process.env.REPORT_STUDIO_DATABASE_URL?.trim()) {
+    return createSql(url);
   }
-  return out;
+  return createSql(
+    `postgres://app:app@${parsed.hostname}:${parsed.port || "5432"}${parsed.pathname}${parsed.search}`,
+  );
 }
 
 export function analyzeReportSql(
@@ -293,9 +186,6 @@ export function analyzeReportSql(
   const withoutTrailingSemi = trimmed.endsWith(";")
     ? trimmed.slice(0, -1).trim()
     : trimmed;
-
-  const allowedNames = new Set(viewsCatalog.map((v) => v.viewName));
-  const allowedShort = new Set(viewsCatalog.map((v) => v.shortName));
 
   if (!trimmed) {
     return {
@@ -319,48 +209,62 @@ export function analyzeReportSql(
     };
   }
 
-  // Enforce allowlist against active company views & guard rules
-  const legacyCheck = validateGuardedSqlWithAllowlist(
-    normalizedSql,
-    allowedNames,
-    allowedShort,
-  );
-  if (!legacyCheck.ok && !diagnostics.some((d) => d.severity === "error")) {
+  if (trimmed.length > MAX_SQL_LENGTH) {
+    return {
+      ok: false,
+      cleanedSql: "",
+      normalizedSql,
+      diagnostics: diagnostics.some((d) => d.code === "TOO_LONG")
+        ? diagnostics
+        : [
+            {
+              id: "too-long-0",
+              severity: "error",
+              code: "TOO_LONG",
+              message: `SQL query exceeds maximum length of ${MAX_SQL_LENGTH.toLocaleString()} characters.`,
+              from: 0,
+              to: Math.min(normalizedSql.length, 40),
+              line: 1,
+              column: 1,
+            },
+            ...diagnostics,
+          ],
+      referencedViews: [],
+      error: `SQL query exceeds maximum length of ${MAX_SQL_LENGTH.toLocaleString()} characters.`,
+    };
+  }
+
+  // Enforce strict PostgreSQL AST allowlist (single SELECT, allowlisted views & functions only)
+  const astCheck = validateReportSqlAst(withoutTrailingSemi, viewsCatalog);
+  if (!astCheck.ok && !diagnostics.some((d) => d.severity === "error")) {
+    const loc = Math.min(Math.max(0, astCheck.location ?? 0), normalizedSql.length);
+    const lc = offsetToLineColumn(normalizedSql, loc);
     diagnostics.unshift({
-      id: "guard-0",
+      id: "ast-guard-0",
       severity: "error",
-      code: legacyCheck.code ?? "SYNTAX",
-      message: legacyCheck.error,
-      from: 0,
-      to: Math.min(normalizedSql.length, 40),
-      line: 1,
-      column: 1,
+      code: astCheck.code ?? "FORBIDDEN_STATEMENT",
+      message: astCheck.error ?? "Query rejected by Report Studio AST allowlist.",
+      from: loc,
+      to: Math.min(normalizedSql.length, Math.max(loc + 1, 40)),
+      line: lc.line,
+      column: lc.column,
     });
   }
 
   const blocking = diagnostics.find((d) => d.severity === "error");
-  const referencedViews = viewsCatalog
-    .filter((v) => {
-      const low = normalizedSql.toLowerCase();
-      return low.includes(v.shortName.toLowerCase());
-    })
-    .map((v) => v.viewName);
-
   return {
-    ok: !blocking && legacyCheck.ok,
+    ok: !blocking && astCheck.ok,
     cleanedSql: withoutTrailingSemi,
     normalizedSql,
     diagnostics,
-    referencedViews,
-    error:
-      blocking?.message ?? (legacyCheck.ok ? undefined : legacyCheck.error),
+    referencedViews: astCheck.referencedViews,
+    error: blocking?.message ?? (astCheck.ok ? undefined : astCheck.error),
   };
 }
 
-function validateGuardedSqlWithAllowlist(
+export function validateGuardedSql(
   rawSql: string,
-  allowedViews: Set<string>,
-  allowedShortViews: Set<string>,
+  viewsCatalog: ReportingViewSchema[] = REPORTING_SCHEMA_VIEWS,
 ):
   | {
       ok: true;
@@ -369,145 +273,12 @@ function validateGuardedSqlWithAllowlist(
   | {
       ok: false;
       error: string;
-      code?: SqlDiagnostic["code"];
     } {
-  const trimmed = rawSql.trim();
-  if (!trimmed) {
-    return { ok: false, error: "SQL query cannot be empty.", code: "SYNTAX" };
+  const analysis = analyzeReportSql(rawSql, viewsCatalog);
+  if (!analysis.ok) {
+    return { ok: false, error: analysis.error ?? "Query rejected." };
   }
-  if (trimmed.length > MAX_SQL_LENGTH) {
-    return {
-      ok: false,
-      error: `SQL query exceeds maximum length of ${MAX_SQL_LENGTH.toLocaleString()} characters.`,
-      code: "TOO_LONG",
-    };
-  }
-
-  const withoutTrailingSemi = trimmed.endsWith(";")
-    ? trimmed.slice(0, -1).trim()
-    : trimmed;
-
-  const unscopedCheck = stripQuotedLiteralsAndIdentifiers(withoutTrailingSemi);
-
-  if (/--|\/\*/.test(unscopedCheck)) {
-    return {
-      ok: false,
-      error: "SQL comments (-- or /* */) are not permitted in Report Studio.",
-      code: "FORBIDDEN_STATEMENT",
-    };
-  }
-
-  if (unscopedCheck.includes(";")) {
-    return {
-      ok: false,
-      error: "Only a single SELECT statement is allowed.",
-      code: "MULTI_STATEMENT",
-    };
-  }
-
-  const lower = unscopedCheck.toLowerCase();
-  const firstWordMatch = /^\s*([a-z_][a-z0-9_]*)/.exec(lower);
-  const firstWord = firstWordMatch?.[1] ?? "";
-  if (firstWord !== "select" && firstWord !== "with") {
-    return {
-      ok: false,
-      error:
-        "Only read-only SELECT (or WITH ... SELECT) queries are permitted.",
-      code: "FORBIDDEN_STATEMENT",
-    };
-  }
-
-  for (const kw of FORBIDDEN_SQL_KEYWORDS) {
-    const rx = new RegExp(`\\b${kw}\\b`, "i");
-    if (rx.test(lower)) {
-      return {
-        ok: false,
-        error: `Disallowed SQL keyword or function "${kw}".`,
-        code: "FORBIDDEN_STATEMENT",
-      };
-    }
-  }
-
-  const cteNames = new Set<string>();
-  const cteRx = /\b(?:with|,)\s+([a-z_][a-z0-9_]*)\s+as\s*\(/gi;
-  let cteMatch: RegExpExecArray | null;
-  while ((cteMatch = cteRx.exec(lower)) !== null) {
-    if (cteMatch[1]) cteNames.add(cteMatch[1]);
-  }
-
-  const schemaPrefixRx = /\b([a-z_][a-z0-9_]*)\s*\.\s*([a-z_][a-z0-9_*]*)/gi;
-  let schemaMatch: RegExpExecArray | null;
-  while ((schemaMatch = schemaPrefixRx.exec(lower)) !== null) {
-    const left = schemaMatch[1]!;
-    if (FORBIDDEN_RAW_SCHEMAS.has(left)) {
-      return {
-        ok: false,
-        error: `Access to schema "${left}" is not allowed; query reporting.rpt_* views only.`,
-        code: "FORBIDDEN_SCHEMA",
-      };
-    }
-  }
-
-  const sourceClauseRx =
-    /\b(?:from|join)\s+((?!\()(?:[a-z_][a-z0-9_]*\.)?[a-z_][a-z0-9_]*(?:\s*(?:as\s+)?[a-z_][a-z0-9_]*)?(?:\s*,\s*(?:[a-z_][a-z0-9_]*\.)?[a-z_][a-z0-9_]*(?:\s*(?:as\s+)?[a-z_][a-z0-9_]*)?)*)/gi;
-  let clauseMatch: RegExpExecArray | null;
-  let sourceCount = 0;
-  while ((clauseMatch = sourceClauseRx.exec(lower)) !== null) {
-    const listText = clauseMatch[1] ?? "";
-    const parts = listText.split(",");
-    for (const part of parts) {
-      const targetMatch = /^\s*((?:[a-z_][a-z0-9_]*\.)?[a-z_][a-z0-9_]*)/.exec(
-        part,
-      );
-      const target = targetMatch?.[1];
-      if (!target) continue;
-      const prefixBeforeFrom = lower.slice(
-        Math.max(0, clauseMatch.index - 40),
-        clauseMatch.index,
-      );
-      if (/\bextract\s*\([^)]*$/i.test(prefixBeforeFrom)) {
-        continue;
-      }
-      sourceCount++;
-      const allowed =
-        allowedViews.has(target) ||
-        allowedShortViews.has(target) ||
-        cteNames.has(target);
-      if (!allowed) {
-        return {
-          ok: false,
-          error: `Table or view "${target}" is not available in your active reporting catalog.`,
-          code: "UNKNOWN_VIEW",
-        };
-      }
-    }
-  }
-
-  if (sourceCount === 0 && !/\bfrom\s*\(/.test(lower)) {
-    return {
-      ok: false,
-      error: "Query must select from at least one reporting.rpt_* view.",
-      code: "UNKNOWN_VIEW",
-    };
-  }
-
-  return { ok: true, cleanedSql: withoutTrailingSemi };
-}
-
-export function validateGuardedSql(rawSql: string):
-  | {
-      ok: true;
-      cleanedSql: string;
-    }
-  | {
-      ok: false;
-      error: string;
-    } {
-  return validateGuardedSqlWithAllowlist(
-    rawSql,
-    ALLOWED_REPORTING_VIEWS,
-    ALLOWED_SHORT_VIEWS,
-  );
+  return { ok: true, cleanedSql: analysis.cleanedSql };
 }
 
 function serializeCell(val: unknown): unknown {
@@ -633,7 +404,9 @@ export async function runVisualReportQuery(
     scope.userId,
     async (tx) => {
       await tx.execute(sql.raw("SET TRANSACTION READ ONLY"));
+      await tx.execute(sql.raw("SET LOCAL ROLE report_reader"));
       await tx.execute(sql.raw("SET LOCAL statement_timeout = '5000ms'"));
+      await tx.execute(sql.raw("SET LOCAL search_path = reporting"));
       const raw = await tx.execute<Record<string, unknown>>(sql`
         SELECT
           ${dimExpr} AS dimension_label,
@@ -833,6 +606,7 @@ export async function validateReportSql(
   scope: Pick<ReportScope, "companyId" | "userId">,
   input: { sql: string },
 ): Promise<ValidateReportSqlResult> {
+  await ensureSqlParserLoaded();
   const limits = await getStudioRunnerLimits(scope.companyId);
   if (!limits.hasSqlAccess) {
     return {
@@ -913,10 +687,11 @@ export async function validateReportSql(
       scope.userId,
       async (tx) => {
         await tx.execute(sql.raw("SET TRANSACTION READ ONLY"));
+        await tx.execute(sql.raw("SET LOCAL ROLE report_reader"));
         await tx.execute(
           sql.raw(`SET LOCAL statement_timeout = '${limits.timeoutMs}ms'`),
         );
-        await tx.execute(sql.raw("SET LOCAL search_path = reporting, public"));
+        await tx.execute(sql.raw("SET LOCAL search_path = reporting"));
 
         const explainRows = await tx.execute<{
           "QUERY PLAN": Array<{ Plan?: { "Total Cost"?: number } }>;
@@ -1047,7 +822,9 @@ export async function executeGuardedSqlReport(
     requestId?: string;
   },
 ): Promise<StudioQueryResult> {
+  const readSqlClient = getSafeReadSqlClient();
   await requireFeature(scope.companyId, "sql_report_studio");
+  await ensureSqlParserLoaded();
 
   const start = Date.now();
   const schema = await getReportingSchema(scope);
@@ -1076,22 +853,22 @@ export async function executeGuardedSqlReport(
 
   try {
     const execResult = await withTenantTx(
-      getSafeReadSqlClient(),
+      readSqlClient,
       scope.companyId,
       scope.userId,
       async (tx) => {
         await tx.execute(sql.raw("SET TRANSACTION READ ONLY"));
-        await tx.execute(
-          sql.raw(`SET LOCAL statement_timeout = '${timeoutMs}ms'`),
-        );
-        await tx.execute(sql.raw("SET LOCAL search_path = reporting, public"));
-
         if (pidKey) {
           const [pidRow] = await tx.execute<{ pid: number }>(
             sql.raw("SELECT pg_backend_pid() AS pid"),
           );
           if (pidRow?.pid) activeBackendPids.set(pidKey, Number(pidRow.pid));
         }
+        await tx.execute(sql.raw("SET LOCAL ROLE report_reader"));
+        await tx.execute(
+          sql.raw(`SET LOCAL statement_timeout = '${timeoutMs}ms'`),
+        );
+        await tx.execute(sql.raw("SET LOCAL search_path = reporting"));
 
         // Cost check via EXPLAIN (FORMAT JSON) before execution
         const explainRows = await tx.execute<{
@@ -1216,6 +993,7 @@ export async function saveStudioReport(
 ): Promise<SavedReportRow> {
   if (input.mode === "sql") {
     await requireFeature(scope.companyId, "sql_report_studio");
+    await ensureSqlParserLoaded();
     if (input.sqlQuery) {
       const check = validateGuardedSql(input.sqlQuery);
       if (!check.ok) throw new Error(check.error);

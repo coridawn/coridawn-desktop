@@ -22,8 +22,12 @@ export default defineConfig({
         replacement: resolve(import.meta.dirname, "../../../kernel/src/index.ts"),
       },
       {
-        find: "@coridawn/contracts",
+        find: /^@coridawn\/contracts$/,
         replacement: resolve(import.meta.dirname, "../../../contracts/src/index.ts"),
+      },
+      {
+        find: /^@coridawn\/contracts\/money$/,
+        replacement: resolve(import.meta.dirname, "../../../contracts/src/money.ts"),
       },
       {
         find: "@coridawn/i18n",

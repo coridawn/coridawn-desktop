@@ -1,11 +1,22 @@
 import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
 import {
+  D,
+  ensureMoneyDecimalConfig,
+  formatFixed,
+  formatMoney,
+  formatQty,
+  formatRate6,
+  reduceUnitRatio,
+} from "@coridawn/contracts/money";
+import {
   createDb,
   createSql,
   recordAuditLogInTx,
   withTenantTx,
 } from "@coridawn/db";
+
+ensureMoneyDecimalConfig();
 import { reverseVoucher } from "@coridawn/kernel";
 import {
   GODOWN_TYPE_PRESETS,
@@ -188,6 +199,7 @@ export type GodownRow = {
   rollupToParentReports: boolean;
   branchGstinId: string | null;
   branchGstin?: string | null;
+  gstin?: string | null;
   address: string | null;
   city: string | null;
   stateCode: string | null;
@@ -200,6 +212,26 @@ export type GodownRow = {
   usageCount: number;
   childCount?: number;
 };
+
+/**
+ * Default godown rule (D16): pick tenant default (`isDefault: true`), falling back
+ * to the sole active direct-stock godown when exactly one exists.
+ */
+export function resolveDefaultGodown<
+  T extends {
+    id: string;
+    isDefault?: boolean;
+    isActive?: boolean;
+    allowDirectStock?: boolean;
+  },
+>(godowns: readonly T[]): T | null {
+  const active = godowns.filter(
+    (g) => g.isActive !== false && g.allowDirectStock !== false,
+  );
+  const explicitDefault = active.find((g) => Boolean(g.isDefault));
+  if (explicitDefault) return explicitDefault;
+  return active.length === 1 ? active[0]! : null;
+}
 
 export type StockGroupRow = {
   id: string;
@@ -364,7 +396,7 @@ export type CreateItemWithMissingMastersResult = {
  * the rounding policy (half-up to 2 dp), so it is derived rather than trusted.
  */
 function openingFrom(qty: Decimal, rate: Decimal): Money {
-  return qty.times(rate).toFixed(2) as Money;
+  return formatMoney(qty.times(rate)) as Money;
 }
 
 function toPgArray(arr?: string[] | null) {
@@ -657,7 +689,7 @@ function mapItem(row: ItemSqlRow): StockItemRow {
     unitId: row.unit_id,
     unitName: row.unit_name,
     unitSymbol: row.unit_symbol,
-    decimalPlaces: Number(row.decimal_places ?? 0),
+    decimalPlaces: parseInt(String(row.decimal_places ?? 0), 10) || 0,
     baseUnit: row.base_unit,
     altUnit: row.alt_unit,
     alternateUnitId: row.alternate_unit_id,
@@ -692,9 +724,9 @@ function mapItem(row: ItemSqlRow): StockItemRow {
     trackExpiry: Boolean(row.track_expiry),
     shelfLifeDays:
       row.shelf_life_days !== null && row.shelf_life_days !== undefined
-        ? Number(row.shelf_life_days)
+        ? parseInt(String(row.shelf_life_days), 10)
         : null,
-    expiryAlertDays: Number(row.expiry_alert_days ?? 30),
+    expiryAlertDays: parseInt(String(row.expiry_alert_days ?? 30), 10) || 30,
     isSerialWise: Boolean(row.is_serial_wise),
     isActive: row.is_active,
     gstRate: row.gst_rate,
@@ -708,7 +740,7 @@ function mapItem(row: ItemSqlRow): StockItemRow {
     reverseCharge: row.reverse_charge,
     itcEligibility: row.itc_eligibility,
     cessRate: row.cess_rate,
-    cessPerUnitPaise: Number(row.cess_per_unit_paise ?? 0),
+    cessPerUnitPaise: parseInt(String(row.cess_per_unit_paise ?? 0), 10) || 0,
     taxEffectiveFrom: row.tax_effective_from,
     status: row.status,
     itemType: row.item_type,
@@ -718,7 +750,7 @@ function mapItem(row: ItemSqlRow): StockItemRow {
     salespersonId: row.salesperson_id,
     salesGroupId: row.sales_group_id,
     purchasingGroupId: row.purchasing_group_id,
-    version: Number(row.version ?? 1),
+    version: parseInt(String(row.version ?? 1), 10) || 1,
     attachments: row.attachments ?? [],
     invoiceTemplate: row.invoice_template,
     tags: row.tags ?? [],
@@ -748,7 +780,7 @@ function mapItem(row: ItemSqlRow): StockItemRow {
     openingGrnId: row.opening_grn_id,
     defaultCostCentreId: row.default_cost_centre_id,
     defaultProfitCentreId: row.default_profit_centre_id,
-    usageCount: Number(row.usage_count ?? 0),
+    usageCount: parseInt(String(row.usage_count ?? 0), 10) || 0,
   };
 }
 
@@ -1143,7 +1175,7 @@ export function createStockMasters(): StockMasters {
       baseUnitSymbol: r.base_unit_symbol,
       factor: r.factor,
       role: r.role ?? "both",
-      sortOrder: Number(r.sort_order ?? 0),
+      sortOrder: parseInt(String(r.sort_order ?? 0), 10) || 0,
     }));
   }
 
@@ -1183,13 +1215,24 @@ export function createStockMasters(): StockMasters {
     }
 
     for (const row of normalized) {
+      let ratioNum: string | null;
+      let ratioDen: string | null;
+      try {
+        const reduced = reduceUnitRatio(row.factor, 1);
+        ratioNum = reduced.numerator.toString();
+        ratioDen = reduced.denominator.toString();
+      } catch {
+        ratioNum = null;
+        ratioDen = null;
+      }
       await tx.execute(sql`
         INSERT INTO item_unit_conversion (
-          company_id, item_id, alt_unit_id, base_unit_id, factor, role, sort_order
+          company_id, item_id, alt_unit_id, base_unit_id, factor, numerator, denominator, role, sort_order
         ) VALUES (
           ${scope.companyId}::uuid, ${stockItemId}::uuid,
           ${row.altUnitId}::uuid, ${row.baseUnitId}::uuid,
-          ${row.factor}::numeric, ${row.role}, ${row.sortOrder}
+          ${row.factor}::numeric, ${ratioNum}::bigint, ${ratioDen}::bigint,
+          ${row.role}, ${row.sortOrder}
         )
       `);
     }
@@ -1230,7 +1273,7 @@ export function createStockMasters(): StockMasters {
     }>(sql`
       SELECT
         (SELECT COUNT(*) FROM voucher_stock_line WHERE company_id = ${scope.companyId}::uuid AND stock_item_id = ${stockItemId}::uuid)::int AS vsl_count,
-        (SELECT COUNT(*) FROM stock_movement WHERE company_id = ${scope.companyId}::uuid AND stock_item_id = ${stockItemId}::uuid AND kind <> 'opening')::int AS move_count,
+        (SELECT COUNT(*) FROM stock_movement WHERE company_id = ${scope.companyId}::uuid AND stock_item_id = ${stockItemId}::uuid)::int AS move_count,
         (SELECT COUNT(*) FROM item_bom_line WHERE company_id = ${scope.companyId}::uuid AND component_item_id = ${stockItemId}::uuid)::int AS bom_count,
         (SELECT COUNT(*) FROM purchase_order_line WHERE company_id = ${scope.companyId}::uuid AND stock_item_id = ${stockItemId}::uuid)::int AS po_count,
         (SELECT COUNT(*) FROM grn_line WHERE company_id = ${scope.companyId}::uuid AND stock_item_id = ${stockItemId}::uuid)::int AS grn_count,
@@ -1292,11 +1335,6 @@ export function createStockMasters(): StockMasters {
       }
     }
 
-    await tx.execute(sql`
-      DELETE FROM stock_movement WHERE company_id = ${scope.companyId}::uuid
-        AND stock_item_id = ${stockItemId}::uuid
-        AND kind = 'opening'
-    `);
     await tx.execute(sql`
       DELETE FROM stock_opening WHERE company_id = ${scope.companyId}::uuid
         AND stock_item_id = ${stockItemId}::uuid
@@ -1432,9 +1470,11 @@ export function createStockMasters(): StockMasters {
 
     base.taxSlabs = taxSlabs.map((ts) => ({
       id: ts.id,
-      minRatePaise: Number(ts.min_rate_paise ?? 0),
+      minRatePaise: parseInt(String(ts.min_rate_paise ?? 0), 10) || 0,
       maxRatePaise:
-        ts.max_rate_paise === null ? null : Number(ts.max_rate_paise),
+        ts.max_rate_paise === null
+          ? null
+          : parseInt(String(ts.max_rate_paise), 10),
       gstRate: ts.gst_rate,
       cessRate: ts.cess_rate,
       effectiveFrom: ts.effective_from,
@@ -1584,7 +1624,7 @@ export function createStockMasters(): StockMasters {
         ${effectiveMinOrder ? sql`${effectiveMinOrder}::numeric` : sql`NULL`},
         ${effectiveMinOrder ? sql`${effectiveMinOrder}::numeric` : sql`NULL`},
         ${input.reorderMaxOrderQty ? sql`${input.reorderMaxOrderQty}::numeric` : sql`NULL`},
-        ${qty.toFixed(4)}::numeric, ${rate.toFixed(2)}::numeric,
+        ${formatQty(qty)}::numeric, ${formatRate6(rate)}::numeric,
         ${openingValue}::numeric,
         ${input.openingDate ? sql`${input.openingDate}::date` : sql`NULL`},
         ${input.buyingPrice ? sql`${input.buyingPrice}::numeric` : sql`NULL`},
@@ -1742,8 +1782,8 @@ export function createStockMasters(): StockMasters {
           ? [
               {
                 godownId: input.godownId ?? null,
-                quantity: qty.toFixed(4),
-                rate: rate.toFixed(2),
+                quantity: formatQty(qty),
+                rate: formatRate6(rate),
               },
             ]
           : [];
@@ -1752,7 +1792,7 @@ export function createStockMasters(): StockMasters {
       await syncOpeningStockByGodownInTx(tx, scope, {
         stockItemId: id,
         itemLabel: name,
-        defaultRate: rate.toFixed(2),
+        defaultRate: formatRate6(rate),
         date: input.openingDate ?? scope.period.from,
         rows: openingRows,
         purchaseOrderId: input.openingPoId ?? null,
@@ -1764,7 +1804,7 @@ export function createStockMasters(): StockMasters {
       action: "create",
       entityType: "stock_item",
       entityId: id,
-      changes: { after: { name, openingQuantity: qty.toFixed(4) } },
+      changes: { after: { name, openingQuantity: formatQty(qty) } },
     });
     return id;
   }
@@ -2137,7 +2177,7 @@ export function createStockMasters(): StockMasters {
       const altConversion = current.altUnit
         ? current.altConversion
         : input.altConversion
-          ? new Decimal(input.altConversion).toFixed(6)
+          ? formatFixed(D(input.altConversion), 6)
           : null;
 
       const nextGroupId =
@@ -2816,7 +2856,7 @@ export function createStockMasters(): StockMasters {
               await syncOpeningStockByGodownInTx(tx, scope, {
                 stockItemId,
                 itemLabel: name,
-                defaultRate: nextRate.toFixed(2),
+                defaultRate: formatRate6(nextRate),
                 date:
                   input.openingDate ?? current.openingDate ?? scope.period.from,
                 rows: nextQty.gt(0)
@@ -2826,8 +2866,8 @@ export function createStockMasters(): StockMasters {
                           input.godownId !== undefined
                             ? input.godownId
                             : current.defaultGodownId,
-                        quantity: nextQty.toFixed(4),
-                        rate: nextRate.toFixed(2),
+                        quantity: formatQty(nextQty),
+                        rate: formatRate6(nextRate),
                       },
                     ]
                   : [],
@@ -2985,7 +3025,7 @@ export function createStockMasters(): StockMasters {
 
       const norm = (v: string | null | undefined, scale = 4): string | null => {
         if (v === undefined || v === null || !v.trim()) return null;
-        return new Decimal(v.trim()).toFixed(scale);
+        return formatFixed(D(v.trim()), scale);
       };
 
       const lvl = norm(input.reorderLevel);
@@ -3108,7 +3148,7 @@ export function createStockMasters(): StockMasters {
         input.gstRate !== undefined &&
         input.gstRate !== null &&
         input.gstRate.trim() !== ""
-          ? new Decimal(input.gstRate.trim()).toFixed(2)
+          ? formatMoney(D(input.gstRate.trim()))
           : input.gstRate === null
             ? null
             : undefined;
@@ -3345,7 +3385,7 @@ export function createStockMasters(): StockMasters {
       const conversion = isSimple
         ? null
         : input.conversion
-          ? new Decimal(input.conversion).toFixed(6)
+          ? formatFixed(D(input.conversion), 6)
           : null;
 
       const row = await withTenantTx(
@@ -3673,6 +3713,7 @@ export function createStockMasters(): StockMasters {
                    COALESCE(g.rollup_to_parent_reports, true) AS "rollupToParentReports",
                    g.branch_gstin_id::text AS "branchGstinId",
                    g.branch_gstin AS "branchGstin",
+                   COALESCE(g.gstin, g.branch_gstin) AS gstin,
                    g.address, g.city, g.state_code AS "stateCode", g.pincode,
                    g.manager_name AS "managerName", g.contact_phone AS "contactPhone",
                    COALESCE(g.is_active, true) AS "isActive",
@@ -3797,7 +3838,7 @@ export function createStockMasters(): StockMasters {
               is_default, is_primary, godown_type,
               allow_direct_stock, include_in_stock_reports,
               include_in_available_stock, rollup_to_parent_reports,
-              branch_gstin_id, branch_gstin, address, city, state_code, pincode,
+              branch_gstin_id, branch_gstin, gstin, address, city, state_code, pincode,
               manager_name, contact_phone, is_active,
               default_cost_centre_id, default_profit_centre_id
             )
@@ -3813,6 +3854,7 @@ export function createStockMasters(): StockMasters {
               ${allowDirectStock}, ${includeInStockReports},
               ${includeInAvailableStock}, ${rollupToParentReports},
               ${input.branchGstinId ? sql`${input.branchGstinId}::uuid` : sql`NULL`},
+              ${input.branchGstin?.trim().toUpperCase() || null},
               ${input.branchGstin?.trim().toUpperCase() || null},
               ${address}, ${city}, ${stateCode}, ${pincode},
               ${input.managerName?.trim() || null},
@@ -3859,19 +3901,67 @@ export function createStockMasters(): StockMasters {
             `);
             await tx.execute(sql`
               WITH first_gd AS (
-                SELECT id, name FROM godown
+                SELECT id FROM godown
                 WHERE company_id = ${scope.companyId}::uuid
                   AND COALESCE(allow_direct_stock, true) = true
                 ORDER BY COALESCE(is_default, false) DESC,
                          CASE WHEN lower(name) = 'main location' THEN 0 ELSE 1 END,
                          created_at ASC
                 LIMIT 1
+              ),
+              unassigned_openings AS (
+                SELECT stock_item_id,
+                       MIN(occurred_on) AS occurred_on,
+                       SUM(CASE WHEN direction = 'in' THEN quantity ELSE -quantity END) AS net_qty,
+                       SUM(CASE WHEN direction = 'in' THEN value ELSE -value END) AS net_val
+                FROM stock_movement
+                WHERE company_id = ${scope.companyId}::uuid
+                  AND kind = 'opening'
+                  AND godown_id IS NULL
+                GROUP BY stock_item_id
+                HAVING SUM(CASE WHEN direction = 'in' THEN quantity ELSE -quantity END) <> 0
+                    OR SUM(CASE WHEN direction = 'in' THEN value ELSE -value END) <> 0
+              ),
+              out_moves AS (
+                INSERT INTO stock_movement (
+                  company_id, stock_item_id, godown_id, direction, kind,
+                  quantity, rate, value, occurred_on, reference_note, idempotency_key
+                )
+                SELECT
+                  ${scope.companyId}::uuid,
+                  u.stock_item_id,
+                  NULL,
+                  'out',
+                  'transfer',
+                  ABS(u.net_qty),
+                  CASE WHEN ABS(u.net_qty) > 0 THEN ROUND(ABS(u.net_val) / ABS(u.net_qty), 6) ELSE 0 END,
+                  ABS(u.net_val),
+                  u.occurred_on,
+                  'Assign unallocated opening stock to default godown',
+                  'gd-assign-out:' || u.stock_item_id::text || ':' || (SELECT id::text FROM first_gd)
+                FROM unassigned_openings u
+                WHERE (SELECT id FROM first_gd) IS NOT NULL
+                ON CONFLICT (company_id, idempotency_key) DO NOTHING
               )
-              UPDATE stock_movement sm
-              SET godown_id = (SELECT id FROM first_gd)
-              WHERE sm.company_id = ${scope.companyId}::uuid
-                AND sm.kind = 'opening'
-                AND sm.godown_id IS NULL
+              INSERT INTO stock_movement (
+                company_id, stock_item_id, godown_id, direction, kind,
+                quantity, rate, value, occurred_on, reference_note, idempotency_key
+              )
+              SELECT
+                ${scope.companyId}::uuid,
+                u.stock_item_id,
+                (SELECT id FROM first_gd),
+                'in',
+                'transfer',
+                ABS(u.net_qty),
+                CASE WHEN ABS(u.net_qty) > 0 THEN ROUND(ABS(u.net_val) / ABS(u.net_qty), 6) ELSE 0 END,
+                ABS(u.net_val),
+                u.occurred_on,
+                'Assign unallocated opening stock to default godown',
+                'gd-assign-in:' || u.stock_item_id::text || ':' || (SELECT id::text FROM first_gd)
+              FROM unassigned_openings u
+              WHERE (SELECT id FROM first_gd) IS NOT NULL
+              ON CONFLICT (company_id, idempotency_key) DO NOTHING
             `);
           }
           await writeAudit(tx, scope, {

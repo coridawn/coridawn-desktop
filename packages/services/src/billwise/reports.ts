@@ -1,9 +1,27 @@
-import Decimal from "decimal.js";
+import { D, ensureMoneyDecimalConfig, formatFixed } from "@coridawn/contracts/money";
 import type { ReportScope } from "@coridawn/contracts";
 import { createSql, schema, withTenantTx } from "@coridawn/db";
 import { and, eq, sql } from "drizzle-orm";
 import { getBillWiseSettingsInTx, listOpenBillsInTx } from "./engine";
 import { decimalToPaise, paiseToDecimalString, type OpenBillSummary } from "./types";
+
+ensureMoneyDecimalConfig();
+
+function toInt(val: string | number | null | undefined): number {
+  if (typeof val === "number") return Number.isFinite(val) ? val : 0;
+  if (val === null || val === undefined || val === "") return 0;
+  return parseInt(String(val), 10) || 0;
+}
+
+function formatInrPaise(paise: number): string {
+  const s = paiseToDecimalString(paise);
+  const neg = s.startsWith("-");
+  const [intPart = "0", decPart = "00"] = (neg ? s.slice(1) : s).split(".");
+  if (intPart.length <= 3) return `${neg ? "-" : ""}${intPart}.${decPart}`;
+  const last3 = intPart.slice(-3);
+  const head = intPart.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ",");
+  return `${neg ? "-" : ""}${head},${last3}.${decPart}`;
+}
 
 type Sql = ReturnType<typeof createSql>;
 const { account, billAuditLog, billReference, notificationEvent } = schema;
@@ -114,7 +132,7 @@ export async function getBillWiseOutstandingReport(
         days61To90Paise: 0,
         over90Paise: 0,
         totalOpenPaise: 0,
-        onAccountPaise: Number(onAccRow?.on_acc_paise ?? 0),
+        onAccountPaise: toInt(onAccRow?.on_acc_paise),
         advancePaise: 0,
         netPayableOrReceivablePaise: 0,
       };
@@ -233,7 +251,7 @@ export async function getPartyStatement(
         AND NOT v.is_cancelled
         AND v.date < ${input.fromDate}::date
     `);
-    running += Number(priorRow?.net_paise ?? 0);
+    running += toInt(priorRow?.net_paise);
     const openingBalancePaise = running;
 
     const txRows = await tx.execute<{
@@ -266,8 +284,8 @@ export async function getPartyStatement(
 
     const lines: PartyStatementLine[] = [];
     for (const r of txRows) {
-      const dr = Number(r.debit_paise);
-      const cr = Number(r.credit_paise);
+      const dr = toInt(r.debit_paise);
+      const cr = toInt(r.credit_paise);
       running += dr - cr;
       lines.push({
         date: r.v_date,
@@ -363,10 +381,15 @@ export async function getMsmePaymentsDueReport(
         if (b.kind === "advance") continue;
         const ageDays = Math.max(
           0,
-          Math.round(
-            (Date.parse(`${asOfIso}T00:00:00Z`) -
-              Date.parse(`${b.refDate}T00:00:00Z`)) /
-              86_400_000,
+          parseInt(
+            formatFixed(
+              D(
+                Date.parse(`${asOfIso}T00:00:00Z`) -
+                  Date.parse(`${b.refDate}T00:00:00Z`),
+              ).div(86_400_000),
+              0,
+            ),
+            10,
           ),
         );
         const maxAllowed =
@@ -461,13 +484,13 @@ export async function checkCustomerCreditControl(
 
     if (creditLimitPaise > 0 && projected > creditLimitPaise) {
       status = "over_limit";
-      message = `${party?.name ?? "Customer"} exceeds credit limit (₹${Number(paiseToDecimalString(projected)).toLocaleString("en-IN")} / ₹${Number(paiseToDecimalString(creditLimitPaise)).toLocaleString("en-IN")}).`;
+      message = `${party?.name ?? "Customer"} exceeds credit limit (₹${formatInrPaise(projected)} / ₹${formatInrPaise(creditLimitPaise)}).`;
     } else if (overduePaise > 0) {
       status = "overdue";
-      message = `${party?.name ?? "Customer"} has ₹${Number(paiseToDecimalString(overduePaise)).toLocaleString("en-IN")} overdue.`;
+      message = `${party?.name ?? "Customer"} has ₹${formatInrPaise(overduePaise)} overdue.`;
     } else if (
       creditLimitPaise > 0 &&
-      new Decimal(projected).gte(new Decimal(creditLimitPaise).times("0.8"))
+      D(projected).gte(D(creditLimitPaise).times("0.8"))
     ) {
       status = "near_limit";
       message = `${party?.name ?? "Customer"} is above 80% of credit limit.`;

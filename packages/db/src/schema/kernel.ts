@@ -102,6 +102,9 @@ export const account = pgTable("account", {
   msmeNumber: text("msme_number"),
   msmeCategory: text("msme_category"),
   msmeVerifiedAt: timestamp("msme_verified_at"),
+  hasWrittenMsmeAgreement: boolean("has_written_msme_agreement")
+    .notNull()
+    .default(false),
   defaultTdsSection: text("default_tds_section"),
   defaultTcsSection: text("default_tcs_section"),
   entityStatus: text("entity_status"),
@@ -111,6 +114,14 @@ export const account = pgTable("account", {
   creditPeriodDays: integer("credit_period_days"),
   creditLimit: numeric("credit_limit", { precision: 18, scale: 2 }),
   address: text("address"),
+  addressLine1: text("address_line1"),
+  addressLine2: text("address_line2"),
+  city: text("city"),
+  pincode: text("pincode"),
+  country: text("country").default("India"),
+  phoneExtractedReview: boolean("phone_extracted_review")
+    .notNull()
+    .default(false),
   email: text("email"),
   phone: text("phone"),
   contactPerson: text("contact_person"),
@@ -184,12 +195,21 @@ export const voucher = pgTable(
       .references(() => company.id, { onDelete: "cascade" }),
     voucherType: text("voucher_type").notNull(), // 'sales', 'purchase', 'receipt', 'payment', 'journal', 'contra', 'credit_note', 'debit_note'
     voucherNumber: text("voucher_number").notNull(),
+    draftRef: text("draft_ref"),
     customVoucherNumber: boolean("custom_voucher_number")
       .notNull()
       .default(false),
     date: date("date").notNull(),
     narration: text("narration"),
-    status: text("status").notNull().default("draft"), // 'draft', 'posted', 'reversed', 'amended'
+    status: text("status").notNull().default("draft"), // 'draft', 'posted', 'reversed', 'cancelled', 'amended'
+    reversalReason: text("reversal_reason"),
+    cancelReason: text("cancel_reason"),
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    cancelledBy: text("cancelled_by"),
+    noteReasonCode: text("note_reason_code"),
+    originalInvoiceLinks: jsonb("original_invoice_links")
+      .notNull()
+      .default([]),
     referenceId: uuid("reference_id"),
     createdBy: text("created_by").notNull(),
     sourceGuid: text("source_guid"),
@@ -225,12 +245,25 @@ export const voucher = pgTable(
     dueDateSource: text("due_date_source"),
     isServiceVoucher: boolean("is_service_voucher").notNull().default(false),
     isReverseCharge: boolean("is_reverse_charge").notNull().default(false),
+    challanNo: text("challan_no"),
+    challanDate: date("challan_date"),
+    rcmSourceVoucherIds: jsonb("rcm_source_voucher_ids")
+      .$type<string[]>()
+      .notNull()
+      .default([]),
     serviceBillingMode: text("service_billing_mode"),
     serviceMilestoneLabel: text("service_milestone_label"),
     defaultCostCentreId: uuid("default_cost_centre_id"),
     defaultProfitCentreId: uuid("default_profit_centre_id"),
     customDocumentTypeId: uuid("custom_document_type_id"),
     customFieldsJson: jsonb("custom_fields_json"),
+    poNumber: text("po_number"),
+    terms: text("terms"),
+    supplyCategory: text("supply_category"),
+    placeOfSupplyStateCode: text("place_of_supply_state_code"),
+    billingAddress: text("billing_address"),
+    shippingAddress: text("shipping_address"),
+    transportDetails: jsonb("transport_details"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },

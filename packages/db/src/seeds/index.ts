@@ -532,15 +532,6 @@ export const PREDEFINED_LEDGERS_SEED: readonly PredefinedLedgerSeed[] = [
     partyType: "debtor",
   },
   {
-    groupReservedKey: "capital_account",
-    name: "Owner / Proprietor",
-    code: "OWNER_CAP",
-    openingBalanceType: "Cr",
-    isSystem: false,
-    isParty: false,
-    partyType: null,
-  },
-  {
     groupReservedKey: "duties_taxes",
     name: "TDS Payable",
     code: "TDS_PAY",
@@ -552,6 +543,13 @@ export const PREDEFINED_LEDGERS_SEED: readonly PredefinedLedgerSeed[] = [
     name: "RCM Payable",
     code: "RCM_PAY",
     openingBalanceType: "Cr",
+    isSystem: true,
+  },
+  {
+    groupReservedKey: "input_tax_credit",
+    name: "RCM ITC Deferred",
+    code: "RCM_ITC_DEF",
+    openingBalanceType: "Dr",
     isSystem: true,
   },
   {
@@ -649,6 +647,48 @@ export const PREDEFINED_LEDGERS_SEED: readonly PredefinedLedgerSeed[] = [
     groupReservedKey: "current_liabilities",
     name: "GRN Accrual",
     code: "GRNI01",
+    openingBalanceType: "Cr",
+    isSystem: true,
+  },
+  {
+    groupReservedKey: "stock_in_hand",
+    name: "Stock-in-hand",
+    code: "STOCK_HAND",
+    openingBalanceType: "Dr",
+    isSystem: true,
+  },
+  {
+    groupReservedKey: "direct_expenses",
+    name: "Cost of goods sold",
+    code: "COGS_ACC",
+    openingBalanceType: "Dr",
+    isSystem: true,
+  },
+  {
+    groupReservedKey: "capital_account",
+    name: "Stock opening",
+    code: "STOCK_OPEN",
+    openingBalanceType: "Cr",
+    isSystem: true,
+  },
+  {
+    groupReservedKey: "indirect_expenses",
+    name: "Stock differences",
+    code: "STOCK_DIFF",
+    openingBalanceType: "Dr",
+    isSystem: true,
+  },
+  {
+    groupReservedKey: "direct_expenses",
+    name: "Purchase Price Variance",
+    code: "PPV_ACC",
+    openingBalanceType: "Dr",
+    isSystem: true,
+  },
+  {
+    groupReservedKey: "reserves_surplus",
+    name: "Opening Stock Revaluation Difference",
+    code: "STOCK_REVAL_DIFF",
     openingBalanceType: "Cr",
     isSystem: true,
   },
@@ -1225,6 +1265,76 @@ export async function runEnsureMasters(
     }
   }
 
+  // 3b. Constitution-aware single proprietor capital ledger (DEC-09 / D9)
+  const capitalGroupId = groupMap.get("capital_account");
+  if (capitalGroupId) {
+    const [coMeta] = await tx
+      .select({ businessType: schema.company.businessType })
+      .from(schema.company)
+      .where(eq(schema.company.id, companyId))
+      .limit(1);
+    const bType = coMeta?.businessType?.trim().toLowerCase() ?? null;
+    const isProprietorship = !bType || bType === "proprietorship";
+    if (isProprietorship) {
+      const capLedgers = await tx
+        .select({
+          id: schema.account.id,
+          name: schema.account.name,
+          code: schema.account.code,
+          isSystem: schema.account.isSystem,
+        })
+        .from(schema.account)
+        .where(
+          and(
+            eq(schema.account.companyId, companyId),
+            eq(schema.account.accountGroupId, capitalGroupId),
+          ),
+        );
+      const nonSystemCap = capLedgers.filter(
+        (c: { isSystem: boolean }) => !c.isSystem,
+      );
+      const hasOwnerCapCode = nonSystemCap.some(
+        (c: { code: string | null }) => c.code === "OWNER_CAP",
+      );
+      if (nonSystemCap.length === 1 && !hasOwnerCapCode) {
+        await tx
+          .update(schema.account)
+          .set({ code: "OWNER_CAP" })
+          .where(eq(schema.account.id, nonSystemCap[0]!.id));
+      } else if (nonSystemCap.length === 0 && !hasOwnerCapCode) {
+        const [propAcc] = await tx
+          .insert(schema.account)
+          .values({
+            companyId,
+            accountGroupId: capitalGroupId,
+            name: "Proprietor Capital",
+            code: "OWNER_CAP",
+            isSystem: false,
+            ledgerKind: "general",
+            isParty: false,
+            partyType: null,
+            isPredefined: true,
+            openingBalance: "0.00",
+            openingBalanceType: "Cr",
+          })
+          .returning({ id: schema.account.id });
+        if (propAcc) {
+          await tx
+            .insert(schema.accountBalance)
+            .values({
+              companyId,
+              accountId: propAcc.id,
+              debitTotal: "0.00",
+              creditTotal: "0.00",
+              netBalance: "0.00",
+              netBalanceType: "Cr",
+            })
+            .onConflictDoNothing();
+        }
+      }
+    }
+  }
+
   // 4. Default Units
   const existingUnits = await tx
     .select({
@@ -1236,10 +1346,14 @@ export async function runEnsureMasters(
     .where(eq(schema.unit.companyId, companyId));
 
   const existingUnitSymbols = new Set(
-    existingUnits.map((u: { symbol: string }) => u.symbol.toLowerCase()),
+    existingUnits
+      .filter((u: { symbol: string | null }) => Boolean(u.symbol))
+      .map((u: { symbol: string | null }) => (u.symbol ?? "").toLowerCase()),
   );
   const existingUnitNames = new Set(
-    existingUnits.map((u: { name: string }) => u.name.toLowerCase()),
+    existingUnits
+      .filter((u: { name: string | null }) => Boolean(u.name))
+      .map((u: { name: string | null }) => (u.name ?? "").toLowerCase()),
   );
 
   for (const u of DEFAULT_UNITS_SEED) {

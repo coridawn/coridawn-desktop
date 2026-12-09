@@ -115,7 +115,7 @@ describe("v11 Phase 1: Multi-Godown Integrity (PO -> GRN -> Bill -> Stock) & Ope
     );
     expect(opening.length).toBe(1);
     expect(opening[0]?.godownId).toBe(sector10GodownId);
-    expect(opening[0]?.quantity).toBe("10.0000");
+    expect(opening[0]?.quantity).toBe("10.000000");
 
     // Edit opening stock to split 6 in Sector 10 + 4 in New Delhi
     await stockMasters.updateItem(ownerScope(), itemId, {
