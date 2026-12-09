@@ -244,6 +244,21 @@ export const messageTemplate = pgTable(
   (table) => [unique("message_template_name").on(table.companyId, table.name)],
 );
 
+/** Global dispatch-window lock/deduplication for /api/jobs/run cron/QStash triggers. */
+export const jobDispatchRun = pgTable(
+  "job_dispatch_run",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    job: text("job").notNull().default("due_jobs"),
+    windowKey: text("window_key").notNull(),
+    deliveryId: text("delivery_id"),
+    status: text("status").notNull().default("running"),
+    resultJson: jsonb("result_json"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+  },
   (table) => [
     unique("job_dispatch_run_job_window_uq").on(table.job, table.windowKey),
     index("job_dispatch_run_created_idx").on(table.createdAt),
