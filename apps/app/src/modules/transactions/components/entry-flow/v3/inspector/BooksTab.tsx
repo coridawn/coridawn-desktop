@@ -19,6 +19,11 @@ import {
   AlertTriangleIcon,
 } from "@coridawn/ui/components/ui/icons";
 import { cn } from "@coridawn/ui/lib/utils";
+import {
+  generateVoucherEffectExplanation,
+  getDocTypeCapabilities,
+  type DocVoucherType,
+} from "@coridawn/contracts";
 import { formatInr } from "../../indian-states";
 import type { FlowPreview } from "@coridawn/services/transactions";
 import type { EntryFlow } from "@coridawn/services/transactions/flows";
@@ -28,7 +33,7 @@ function getBooksFlowMeta(
   resolvedPartyName: string,
 ) {
   switch (flowId) {
-    case "purchase":
+      case "purchase":
       return {
         defaultParty: "Supplier Account",
         partyTitle: `${resolvedPartyName} (Creditor)`,
@@ -36,25 +41,29 @@ function getBooksFlowMeta(
         policyText:
           "Payable is recorded when goods or services are received from the supplier.",
         counterTitle: "Purchase / Expense Account",
+        counterSubtitle: "Expense / Purchase cost increases (Net taxable purchase cost)",
         counterPolicyTitle: "Expense & Inventory Costing",
         counterPolicyText:
           "Purchases are recorded net of trade discounts and recoverable input GST.",
         taxTitle: "GST Input Tax Credit (ITC)",
         taxSubtitle: "Asset increases (Recoverable input CGST/SGST/IGST)",
+        standardLabel: "Accrual & Matching Principle",
       };
-    case "purchase-return":
+      case "purchase-return":
       return {
         defaultParty: "Supplier Account",
         partyTitle: `${resolvedPartyName} (Creditor)`,
-        partySubtitle: "Payable decreases (Debit note against supplier)",
+        partySubtitle: "Liability decreases (Debit note reduces supplier payable)",
         policyText:
-          "Supplier payable is reduced by goods returned and corresponding GST reversal.",
+          "Supplier payable is reduced by goods returned and corresponding GST input reversal.",
         counterTitle: "Purchase Return Account",
+        counterSubtitle: "Purchase cost decreases (Return / allowance on purchases)",
         counterPolicyTitle: "Purchase Return Adjustment",
         counterPolicyText:
           "Purchase cost and eligible input tax credit are reversed proportionally.",
         taxTitle: "GST Input Tax Reversal",
         taxSubtitle: "Input tax credit reduced on purchase return",
+        standardLabel: "Accounting Standard & GST Sec. 34",
       };
     case "sale-return":
       return {
@@ -64,11 +73,13 @@ function getBooksFlowMeta(
         policyText:
           "Customer receivable is reduced on goods returned or rate revision.",
         counterTitle: "Sales Return Account",
-        counterPolicyTitle: "Revenue Adjustment (AS 9)",
+        counterSubtitle: "Income decreases (Credit note reverses recognized sales)",
+        counterPolicyTitle: "Sales Return & Sec. 34(2) Adjustment",
         counterPolicyText:
-          "Recognized revenue is reduced net of output GST adjustment.",
+          "Recognized sales revenue decreases net of eligible output GST adjustment.",
         taxTitle: "GST Output Tax Adjustment",
         taxSubtitle: "Output tax liability reduced on credit note",
+        standardLabel: "CGST Sec. 34 / AS 9",
       };
     case "money-in":
       return {
@@ -78,11 +89,13 @@ function getBooksFlowMeta(
         policyText:
           "Cash/Bank asset increases while customer receivable decreases.",
         counterTitle: "Cash / Bank Account",
+        counterSubtitle: "Cash / Bank asset increases on receipt",
         counterPolicyTitle: "Liquidity Inflow",
         counterPolicyText:
           "Funds received are debited to the selected Cash or Bank ledger.",
         taxTitle: "GST Tax Component",
         taxSubtitle: "Included in settlement amount if applicable",
+        standardLabel: "Receipt Settlement",
       };
     case "money-out":
       return {
@@ -92,11 +105,13 @@ function getBooksFlowMeta(
         policyText:
           "Supplier payable decreases as Cash/Bank funds are disbursed.",
         counterTitle: "Cash / Bank Account",
+        counterSubtitle: "Cash / Bank asset decreases on disbursement",
         counterPolicyTitle: "Liquidity Outflow",
         counterPolicyText:
           "Funds disbursed are credited from the selected Cash or Bank ledger.",
         taxTitle: "GST Tax Component",
         taxSubtitle: "Included in settlement amount if applicable",
+        standardLabel: "Payment Settlement",
       };
     case "transfer":
       return {
@@ -106,11 +121,13 @@ function getBooksFlowMeta(
         policyText:
           "Destination Cash/Bank ledger is debited and source ledger is credited equally.",
         counterTitle: "Source Cash / Bank Account",
+        counterSubtitle: "Source account decreases as destination increases",
         counterPolicyTitle: "Internal Cash Movement",
         counterPolicyText:
           "Net cash & bank balance remains unchanged across the company.",
         taxTitle: "GST Tax Component",
         taxSubtitle: "Not applicable to contra transfers",
+        standardLabel: "Contra Double-Entry",
       };
     case "adjustment":
       return {
@@ -120,11 +137,13 @@ function getBooksFlowMeta(
         policyText:
           "Each journal row posts directly to the selected ledger with balanced Dr/Cr.",
         counterTitle: "Offsetting Ledger Account",
+        counterSubtitle: "Direct ledger Dr/Cr adjustment per posting matrix",
         counterPolicyTitle: "Double-Entry Invariant",
         counterPolicyText:
           "Total debits always equal total credits before posting is allowed.",
         taxTitle: "GST Tax Adjustment",
         taxSubtitle: "Posted per explicit tax ledger lines if included",
+        standardLabel: "Double-Entry Invariant",
       };
     case "sale":
     default:
@@ -135,12 +154,14 @@ function getBooksFlowMeta(
         policyText:
           "Revenue and claims are recorded when goods are delivered, establishing an immediate legal claim to payment.",
         counterTitle: "Sales Revenue Account",
-        counterPolicyTitle: "Revenue Recognition (AS 9)",
+        counterSubtitle: "Sales revenue increases (Net taxable supply value)",
+        counterPolicyTitle: "Revenue Recognition (AS 9 / Ind AS 115)",
         counterPolicyText:
           "Sales income is recognized net of trade discounts and taxes collected for the government.",
         taxTitle: "GST Output Tax Liability",
         taxSubtitle:
           "Liability increases (CGST/SGST/IGST collected for government)",
+        standardLabel: "AS 9 / Ind AS 115",
       };
   }
 }
@@ -189,6 +210,29 @@ export function BooksTab({
   const initialMeta = getBooksFlowMeta(flow?.id, "");
   const partyName = selectedPartyName || initialMeta.defaultParty;
   const flowMeta = getBooksFlowMeta(flow?.id, partyName);
+  const voucherType = (flow?.voucherType ?? "sales") as DocVoucherType;
+  const caps = getDocTypeCapabilities(voucherType);
+  const generatedEffects = React.useMemo(
+    () =>
+      generateVoucherEffectExplanation({
+        voucherType,
+        partyName,
+        lines: (preview?.lines ?? []).map((l) => ({
+          accountName: l.ledgerName || "Ledger",
+          nature:
+            voucherType === "purchase" || voucherType === "debit_note"
+              ? "expense"
+              : "income",
+          debit: l.debit,
+          credit: l.credit,
+        })),
+      }),
+    [partyName, preview?.lines, voucherType],
+  );
+  const standardRef =
+    generatedEffects.accountingStandardRef ||
+    caps.effectExplanationTemplateIds.accountingStandardRef ||
+    flowMeta.standardLabel;
   const taxAmount = preview?.tax
     ? new Decimal(preview.tax.cgst || "0")
         .plus(new Decimal(preview.tax.sgst || "0"))
@@ -398,7 +442,7 @@ export function BooksTab({
                         className="h-5 text-caption gap-1 p-0 text-primary"
                       >
                         <HelpCircleIcon className="size-3" />
-                        <span>Why? (AS 1 / Ind AS 115)</span>
+                        <span>Why? ({standardRef})</span>
                       </Button>
                     }
                   />
@@ -407,7 +451,7 @@ export function BooksTab({
                     align="end"
                   >
                     <div className="font-semibold text-foreground">
-                      Accrual Principle (AS 1)
+                      {standardRef}
                     </div>
                     <p className="text-caption text-muted-foreground leading-normal">
                       {flowMeta.policyText}
@@ -433,7 +477,8 @@ export function BooksTab({
                 </span>
               </div>
               <span className="text-caption text-muted-foreground">
-                Income increases (Net taxable sales value)
+                {generatedEffects.cards.find((c) => c.role === "counter")
+                  ?.subtitle || flowMeta.counterSubtitle}
               </span>
               <div className="pt-1.5 flex justify-end">
                 <Popover>
@@ -445,7 +490,7 @@ export function BooksTab({
                         className="h-5 text-caption gap-1 p-0 text-primary"
                       >
                         <HelpCircleIcon className="size-3" />
-                        <span>Why? (AS 9)</span>
+                        <span>Why? ({standardRef})</span>
                       </Button>
                     }
                   />

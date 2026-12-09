@@ -48,6 +48,12 @@ export interface HydratedFlowState {
   allocated: Record<string, string>;
   settleMode: "invoices" | "on_account" | "advance";
   settlementMode: "on_credit" | "paid_full" | "partly_paid";
+  noteReasonCode?: string | null;
+  originalInvoiceLinks?: Array<{
+    invoiceNumber: string;
+    invoiceDate: string;
+    invoiceValue: string;
+  }>;
 }
 
 function matchTaxRateOption(
@@ -490,5 +496,13 @@ export function hydrateFlowStateFromVoucher(params: {
     settleMode,
     settlementMode:
       flow.id === "sale" && isWalkInParty ? "paid_full" : "on_credit",
+    noteReasonCode: voucher.noteReasonCode ?? null,
+    originalInvoiceLinks: Array.isArray(voucher.originalInvoiceLinks)
+      ? voucher.originalInvoiceLinks.map((l) => ({
+          invoiceNumber: l.invoiceNumber ?? "",
+          invoiceDate: l.invoiceDate ?? "",
+          invoiceValue: l.invoiceValue ?? "",
+        }))
+      : [],
   };
 }

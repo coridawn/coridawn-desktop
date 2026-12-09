@@ -798,6 +798,18 @@ export function EntryFlowForm({
     hydrated?.dueDateOverride ?? null,
   );
   const [poNumber, setPoNumber] = useState("");
+  const [originalInvoiceNumber, setOriginalInvoiceNumber] = useState(
+    hydrated?.originalInvoiceLinks?.[0]?.invoiceNumber ?? "",
+  );
+  const [originalInvoiceDate, setOriginalInvoiceDate] = useState(
+    hydrated?.originalInvoiceLinks?.[0]?.invoiceDate ?? "",
+  );
+  const [originalInvoiceValue, setOriginalInvoiceValue] = useState(
+    hydrated?.originalInvoiceLinks?.[0]?.invoiceValue ?? "",
+  );
+  const [noteReasonCode, setNoteReasonCode] = useState(
+    hydrated?.noteReasonCode ?? "",
+  );
   const [supplyCategory, setSupplyCategory] = useState<SupplyCategory>(
     hydrated?.supplyCategory ?? "B2B",
   );
@@ -2177,6 +2189,21 @@ export function EntryFlowForm({
         : settlementMode === "partly_paid"
           ? new Decimal(amountPaidNow || "0").toFixed(2)
           : "0.00";
+    const isNoteVoucher =
+      flow.voucherType === "credit_note" || flow.voucherType === "debit_note";
+    const parsedOrigLinks =
+      isNoteVoucher && originalInvoiceNumber.trim()
+        ? [
+            {
+              invoiceNumber: originalInvoiceNumber.trim(),
+              invoiceDate: originalInvoiceDate || date,
+              invoiceValue:
+                originalInvoiceValue.trim() ||
+                docCalculated.totals.grandTotal ||
+                "0.00",
+            },
+          ]
+        : undefined;
     return {
       flow,
       partyAccountId,
@@ -2187,6 +2214,13 @@ export function EntryFlowForm({
       defaultCostCentreId,
       defaultProfitCentreId,
       reference: reference || (isCustomVoucherNumber ? voucherNumber : ""),
+      ...(parsedOrigLinks ? { originalInvoices: parsedOrigLinks } : {}),
+      ...(isNoteVoucher && noteReasonCode
+        ? {
+            reasonCode:
+              noteReasonCode as FlowSubmission["reasonCode"],
+          }
+        : {}),
       voucherNumber: isCustomVoucherNumber ? voucherNumber : undefined,
       customVoucherNumber: isCustomVoucherNumber,
       dueDate: computedDueDate,
@@ -2305,6 +2339,10 @@ export function EntryFlowForm({
     journal,
     lineMeta,
     narration,
+    noteReasonCode,
+    originalInvoiceDate,
+    originalInvoiceNumber,
+    originalInvoiceValue,
     overrideReason,
     party,
     partyAccountId,
@@ -4084,6 +4122,8 @@ export function EntryFlowForm({
                         templateId={styleConfig.templateId}
                         accentColor={styleConfig.accentColor}
                         reverseCharge={reverseCharge}
+                        voucherStatus={initialVoucher?.voucher.status ?? "draft"}
+                        isCancelled={Boolean(initialVoucher?.voucher.isCancelled)}
                       />
                     </div>
                   )
@@ -4193,6 +4233,8 @@ export function EntryFlowForm({
                           setBusinessProfileOpen(true)
                         }
                         onOpenSignatureModal={() => setSignatureModalOpen(true)}
+                        blueprint={blueprint}
+                        voucherType={flow.voucherType}
                         templateId={styleConfig.templateId}
                       />
                     </div>
@@ -4312,6 +4354,16 @@ export function EntryFlowForm({
                         onPoNumberChange={setPoNumber}
                         transportDetails={transportDetails}
                         onTransportDetailsChange={setTransportDetails}
+                        blueprint={blueprint}
+                        voucherType={flow.voucherType}
+                        originalInvoiceNumber={originalInvoiceNumber}
+                        onOriginalInvoiceNumberChange={setOriginalInvoiceNumber}
+                        originalInvoiceDate={originalInvoiceDate}
+                        onOriginalInvoiceDateChange={setOriginalInvoiceDate}
+                        originalInvoiceValue={originalInvoiceValue}
+                        onOriginalInvoiceValueChange={setOriginalInvoiceValue}
+                        noteReasonCode={noteReasonCode}
+                        onNoteReasonCodeChange={setNoteReasonCode}
                         templateId={styleConfig.templateId}
                         aiFilledDates={Boolean(aiFilledFields.dates)}
                       />

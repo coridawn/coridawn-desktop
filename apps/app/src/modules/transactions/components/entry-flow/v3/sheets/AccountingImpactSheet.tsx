@@ -498,12 +498,17 @@ export function AccountingImpactSheet({
                         <h5 className="text-xs font-semibold text-foreground truncate">
                           {flow.voucherType === "sales"
                             ? "Sales Revenue Account"
-                            : "Purchase / Direct Expense Account"}
+                            : flow.voucherType === "credit_note"
+                              ? "Sales Return Account"
+                              : flow.voucherType === "debit_note"
+                                ? "Purchase Return Account"
+                                : "Purchase / Direct Expense Account"}
                         </h5>
                         <span className="text-caption text-muted-foreground">
-                          {flow.voucherType === "sales"
+                          {flow.voucherType === "sales" ||
+                          flow.voucherType === "credit_note"
                             ? "Profit & Loss · Operating Incomes"
-                            : "Profit & Loss · Direct Expenses"}
+                            : "Profit & Loss · Direct Expenses / Purchases"}
                         </span>
                       </div>
                     </div>
@@ -512,7 +517,11 @@ export function AccountingImpactSheet({
                       <Badge variant="success-light" className="text-xs">
                         {flow.voucherType === "sales"
                           ? "Income ↑"
-                          : "Expense ↑"}
+                          : flow.voucherType === "credit_note"
+                            ? "Income ↓"
+                            : flow.voucherType === "debit_note"
+                              ? "Expense ↓"
+                              : "Expense ↑"}
                       </Badge>
                       <span className="text-sm font-semibold tabular-nums text-foreground">
                         {formatInr(taxableValue)}
@@ -523,7 +532,11 @@ export function AccountingImpactSheet({
                   <p className="text-xs text-muted-foreground leading-relaxed">
                     {flow.voucherType === "sales"
                       ? `Net operating revenue of ${formatInr(taxableValue)} is credited to your Profit & Loss statement (excluding statutory taxes collected).`
-                      : `Procurement cost of ${formatInr(taxableValue)} is debited to Direct Expenses / Purchases to reflect cost of goods sold.`}
+                      : flow.voucherType === "credit_note"
+                        ? `Sales return of ${formatInr(taxableValue)} reduces operating revenue on your Profit & Loss statement (excluding eligible GST reversal).`
+                        : flow.voucherType === "debit_note"
+                          ? `Purchase return of ${formatInr(taxableValue)} reduces procurement cost on your Profit & Loss statement.`
+                          : `Procurement cost of ${formatInr(taxableValue)} is debited to Direct Expenses / Purchases to reflect cost of goods sold.`}
                   </p>
 
                   <div className="pt-2 border-t border-border flex items-center justify-between">

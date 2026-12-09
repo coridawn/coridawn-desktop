@@ -18,8 +18,10 @@ import {
 } from "@coridawn/ui/components/ui/icons";
 import { cn } from "@coridawn/ui/lib/utils";
 import { InlineTextarea } from "@/components/voucher/inline-fields";
+import { getDocTypeCapabilities } from "@coridawn/contracts";
 import { formatInr } from "../../indian-states";
 import type { CompanyInvoiceProfile } from "../../types";
+import type { VoucherBlueprint } from "../blueprints/types";
 import type { FlowPreview } from "@coridawn/services/transactions";
 import type { ComputedHsnSummary } from "@coridawn/services/transactions/document-engine";
 import {
@@ -48,6 +50,8 @@ export interface FooterBlocksProps {
   paymentLinkUrl?: string | null;
   onOpenBusinessProfile?: () => void;
   onOpenSignatureModal?: () => void;
+  blueprint?: VoucherBlueprint;
+  voucherType?: string;
   templateId?: string;
   className?: string;
 }
@@ -68,6 +72,8 @@ export function FooterBlocks({
   paymentLinkUrl,
   onOpenBusinessProfile,
   onOpenSignatureModal,
+  blueprint,
+  voucherType,
   templateId = "modern-gst-a4",
   className,
 }: FooterBlocksProps) {
@@ -75,6 +81,16 @@ export function FooterBlocks({
   const isThermal = isThermalTemplate(canonicalTemplate);
   const isClassic = canonicalTemplate === "classic-tally-gst";
   const isMinimal = canonicalTemplate === "minimal-service-proforma";
+  const caps = voucherType ? getDocTypeCapabilities(voucherType) : null;
+  const hasUpiQr =
+    blueprint?.hasUpiQr ?? (caps ? caps.bankAndUpiBlock.showUpiQr : true);
+  const hasBankDetails =
+    blueprint?.hasBankDetails ??
+    (caps ? caps.bankAndUpiBlock.showBankDetails : true);
+  const hasDefaultTerms = caps
+    ? caps.defaultTerms.allowSuggestTermsAction ||
+      caps.fields.termsAndConditions.visible
+    : true;
 
   const [qrDataUrl, setQrDataUrl] = React.useState<string | null>(null);
 
@@ -84,12 +100,14 @@ export function FooterBlocks({
     bankDetails?.accountNumber || companyProfile.bankAccountNumber || "";
   const ifsc = bankDetails?.ifsc || companyProfile.bankIfsc || "";
   const branch = bankDetails?.branch || "";
-  const companyName = companyProfile.legalName || "";
+  const companyName =
+    companyProfile.tradeName || companyProfile.legalName || "";
 
-  const hasBank = Boolean(bankName && accountNumber && ifsc);
-  const hasDynamicPayLink = Boolean(paymentLinkUrl);
+  const hasBank = hasBankDetails && Boolean(bankName && accountNumber && ifsc);
+  const hasDynamicPayLink = hasUpiQr && Boolean(paymentLinkUrl);
 
   const qrTarget = React.useMemo(() => {
+    if (!hasUpiQr) return null;
     if (hasDynamicPayLink && paymentLinkUrl) {
       return paymentLinkUrl;
     }
@@ -104,6 +122,7 @@ export function FooterBlocks({
     }
     return null;
   }, [
+    hasUpiQr,
     hasDynamicPayLink,
     paymentLinkUrl,
     effectiveUpiId,
@@ -273,36 +292,38 @@ export function FooterBlocks({
             />
           </div>
 
-          <div
-            data-print-empty={!terms?.trim() ? "true" : undefined}
-            className="space-y-1"
-          >
-            <div className="flex items-center justify-between gap-1">
-              <span className="text-label text-paper-label">
-                Terms & Conditions
-              </span>
-              <Button
-                type="button"
-                variant="tertiary"
-                size="sm"
-                onClick={() => onTermsChange(SUGGESTED_B2B_TERMS)}
-                className="h-6 gap-1 rounded-full border border-badge-ai-border bg-badge-ai px-2.5 text-badge font-medium text-badge-ai-foreground hover:bg-badge-ai/80 voucher-no-print"
-              >
-                <SparklesIcon className="size-3" />
-                <span>Suggest terms</span>
-              </Button>
+          {hasDefaultTerms && (
+            <div
+              data-print-empty={!terms?.trim() ? "true" : undefined}
+              className="space-y-1"
+            >
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-label text-paper-label">
+                  Terms & Conditions
+                </span>
+                <Button
+                  type="button"
+                  variant="tertiary"
+                  size="sm"
+                  onClick={() => onTermsChange(SUGGESTED_B2B_TERMS)}
+                  className="h-6 gap-1 rounded-full border border-badge-ai-border bg-badge-ai px-2.5 text-badge font-medium text-badge-ai-foreground hover:bg-badge-ai/80 voucher-no-print"
+                >
+                  <SparklesIcon className="size-3" />
+                  <span>Suggest terms</span>
+                </Button>
+              </div>
+              <InlineTextarea
+                id="voucher-terms-input"
+                ariaLabel="Terms and conditions"
+                value={terms}
+                placeholder="Enter payment terms & conditions..."
+                onChange={onTermsChange}
+                minRows={2}
+                maxRows={5}
+                valueClassName="text-caption leading-relaxed text-paper-muted"
+              />
             </div>
-            <InlineTextarea
-              id="voucher-terms-input"
-              ariaLabel="Terms and conditions"
-              value={terms}
-              placeholder="Enter payment terms & conditions..."
-              onChange={onTermsChange}
-              minRows={2}
-              maxRows={5}
-              valueClassName="text-caption leading-relaxed text-paper-muted"
-            />
-          </div>
+          )}
 
           {isClassic && (
             <div className="border border-paper-foreground p-2.5 text-caption leading-snug text-paper-muted">
@@ -318,68 +339,70 @@ export function FooterBlocks({
 
         {/* Right: Real Verified Bank / UPI QR + Authorized Signatory */}
         <div className="flex flex-col gap-4">
-          {hasBank || qrDataUrl ? (
-            <div
-              className={cn(
-                "flex items-start justify-between gap-3 p-3",
-                isClassic
-                  ? "border border-paper-foreground"
-                  : "rounded-control border border-paper-border bg-paper-accent/40",
-              )}
-            >
-              <div className="space-y-0.5 min-w-0 text-caption">
-                <span className="block font-semibold text-paper-foreground">
-                  Bank & UPI Payment
-                </span>
-                {hasBank && (
-                  <>
-                    <p className="text-paper-muted">
-                      {bankName}
-                      {branch ? ` · ${branch}` : ""}
-                    </p>
-                    <p className="tabular-nums text-paper-foreground">
-                      A/c: {accountNumber}
-                    </p>
-                    <p className="tabular-nums text-paper-muted">
-                      IFSC: {ifsc}
-                    </p>
-                  </>
+          {hasBankDetails || hasUpiQr ? (
+            hasBank || qrDataUrl ? (
+              <div
+                className={cn(
+                  "flex items-start justify-between gap-3 p-3",
+                  isClassic
+                    ? "border border-paper-foreground"
+                    : "rounded-control border border-paper-border bg-paper-accent/40",
                 )}
-                {effectiveUpiId && (
-                  <p className="tabular-nums text-paper-muted">
-                    UPI: {effectiveUpiId}
-                  </p>
+              >
+                <div className="space-y-0.5 min-w-0 text-caption">
+                  <span className="block font-semibold text-paper-foreground">
+                    Bank & UPI Payment
+                  </span>
+                  {hasBank && (
+                    <>
+                      <p className="text-paper-muted">
+                        {bankName}
+                        {branch ? ` · ${branch}` : ""}
+                      </p>
+                      <p className="tabular-nums text-paper-foreground">
+                        A/c: {accountNumber}
+                      </p>
+                      <p className="tabular-nums text-paper-muted">
+                        IFSC: {ifsc}
+                      </p>
+                    </>
+                  )}
+                  {hasUpiQr && effectiveUpiId && (
+                    <p className="tabular-nums text-paper-muted">
+                      UPI: {effectiveUpiId}
+                    </p>
+                  )}
+                </div>
+
+                {hasUpiQr && qrDataUrl && (
+                  <div className="flex flex-col items-center shrink-0">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={qrDataUrl}
+                      alt="Payment QR"
+                      className="size-20 rounded-control border border-paper-border bg-paper p-1"
+                    />
+                    <span className="mt-1 text-caption text-paper-muted">
+                      Scan to pay
+                    </span>
+                  </div>
                 )}
               </div>
-
-              {qrDataUrl && (
-                <div className="flex flex-col items-center shrink-0">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={qrDataUrl}
-                    alt="Payment QR"
-                    className="size-20 rounded-control border border-paper-border bg-paper p-1"
-                  />
-                  <span className="mt-1 text-caption text-paper-muted">
-                    Scan to pay
-                  </span>
-                </div>
-              )}
-            </div>
-          ) : (
-            onOpenBusinessProfile && (
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={onOpenBusinessProfile}
-                className="justify-start gap-2 border-solid text-caption text-paper-muted hover:text-paper-foreground voucher-no-print"
-              >
-                <QrCodeIcon className="size-4" />
-                <span>Add verified bank account & UPI QR</span>
-              </Button>
+            ) : (
+              onOpenBusinessProfile && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={onOpenBusinessProfile}
+                  className="justify-start gap-2 border-solid text-caption text-paper-muted hover:text-paper-foreground voucher-no-print"
+                >
+                  <QrCodeIcon className="size-4" />
+                  <span>Add verified bank account & UPI QR</span>
+                </Button>
+              )
             )
-          )}
+          ) : null}
 
           <div
             className={cn(
