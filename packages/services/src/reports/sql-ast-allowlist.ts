@@ -1,20 +1,88 @@
-import { loadModule, parseSync } from "pgsql-parser";
 import type { SqlDiagnosticCode } from "./sql-tier1-lint";
 import type { ReportingViewSchema } from "./sql-schema";
 
+interface PgsqlParserModule {
+  loadModule: () => Promise<void>;
+  parseSync: (sql: string) => unknown;
+}
+
 let parserLoaded = false;
 let parserLoadPromise: Promise<void> | null = null;
+let loadedParseSync: ((sql: string) => unknown) | null = null;
 
-/** Lazily loads the PostgreSQL 18 WASM parser once without module-level top-level await. */
+async function resolveServerPgsqlParser(): Promise<PgsqlParserModule> {
+  const proc = (
+    globalThis as {
+      process?: {
+        cwd?: () => string;
+        getBuiltinModule?: (id: string) => unknown;
+      };
+    }
+  ).process;
+
+  const nodeMod = proc?.getBuiltinModule?.("node:module") as
+    | typeof import("node:module")
+    | undefined;
+  const nodePath = proc?.getBuiltinModule?.("node:path") as
+    | typeof import("node:path")
+    | undefined;
+  const nodeFs = proc?.getBuiltinModule?.("node:fs") as
+    | typeof import("node:fs")
+    | undefined;
+
+  if (nodeMod?.createRequire && nodePath && nodeFs) {
+    const cwd = proc?.cwd?.() ?? ".";
+    const anchors: string[] = [
+      nodePath.resolve(cwd, "packages/services/package.json"),
+      nodePath.resolve(cwd, "../../packages/services/package.json"),
+      nodePath.resolve(cwd, "package.json"),
+    ];
+    if (
+      typeof import.meta !== "undefined" &&
+      typeof import.meta.url === "string" &&
+      import.meta.url.startsWith("file:")
+    ) {
+      anchors.unshift(import.meta.url);
+    }
+
+    for (const anchor of anchors) {
+      try {
+        if (!anchor.startsWith("file:") && !nodeFs.existsSync(anchor)) {
+          continue;
+        }
+        const req = nodeMod.createRequire(anchor);
+        const mod = req("pgsql-parser") as Partial<PgsqlParserModule>;
+        if (
+          typeof mod.loadModule === "function" &&
+          typeof mod.parseSync === "function"
+        ) {
+          return mod as PgsqlParserModule;
+        }
+      } catch {
+        // Try next resolution anchor
+      }
+    }
+  }
+
+  throw new Error(
+    "Unable to resolve 'pgsql-parser' on the server runtime.",
+  );
+}
+
+/** Lazily loads the PostgreSQL 18 WASM parser once on the server without bundling WASM paths into client/SSR chunks. */
 export async function ensureSqlParserLoaded(): Promise<void> {
-  if (parserLoaded) return;
+  if (typeof globalThis.window !== "undefined") return;
+  if (parserLoaded && loadedParseSync) return;
   if (!parserLoadPromise) {
-    parserLoadPromise = loadModule()
-      .then(() => {
+    parserLoadPromise = resolveServerPgsqlParser()
+      .then(async (mod) => {
+        await mod.loadModule();
+        loadedParseSync = mod.parseSync;
         parserLoaded = true;
       })
       .catch((err) => {
         parserLoadPromise = null;
+        loadedParseSync = null;
         throw err;
       });
   }
@@ -298,9 +366,9 @@ export function validateReportSqlAst(
     return fail(lexIssue.code, lexIssue.error, lexIssue.location);
   }
 
-  if (!parserLoaded) {
+  if (!parserLoaded || !loadedParseSync) {
     void ensureSqlParserLoaded().catch(() => undefined);
-    // In browser UI live typing, skip AST parse until WASM finishes loading;
+    // In browser UI live typing, skip AST parse until server validation runs;
     // server paths (validateReportSql / executeGuardedSqlReport) always await ensureSqlParserLoaded() and fail closed.
     if (typeof globalThis.window !== "undefined") {
       return { ok: true, referencedViews: [] };
@@ -314,7 +382,7 @@ export function validateReportSqlAst(
 
   let parsed: { stmts?: Array<{ stmt?: AstObj; stmt_len?: number }> };
   try {
-    parsed = parseSync(trimmed) as {
+    parsed = loadedParseSync(trimmed) as {
       stmts?: Array<{ stmt?: AstObj; stmt_len?: number }>;
     };
   } catch (err) {

@@ -28,6 +28,13 @@ const nextConfig: NextConfig = {
     "@pgsql/parser",
     "libpg-query",
   ],
+  outputFileTracingIncludes: {
+    "/**": [
+      "../../packages/services/node_modules/pgsql-parser/**",
+      "../../node_modules/.pnpm/pgsql-parser*/node_modules/pgsql-parser/**",
+      "../../node_modules/.pnpm/libpg-query*/node_modules/libpg-query/**",
+    ],
+  },
   poweredByHeader: false,
   reactStrictMode: true,
   async headers() {
