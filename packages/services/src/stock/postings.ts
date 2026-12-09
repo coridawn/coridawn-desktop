@@ -2660,10 +2660,14 @@ export async function transferStock(
     );
     const gstinRows = await tx.execute<{
       id: string;
+      name: string;
+      state_code: string | null;
       gstin: string | null;
       company_gstin: string | null;
     }>(sql`
       SELECT g.id::text AS id,
+             g.name,
+             g.state_code,
              COALESCE(g.gstin, g.branch_gstin) AS gstin,
              c.gstin AS company_gstin
       FROM godown g
