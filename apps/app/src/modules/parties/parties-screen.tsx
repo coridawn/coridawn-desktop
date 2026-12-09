@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { IndianAddressAutocomplete } from "@/components/integrations/indian-address-autocomplete";
 import Decimal from "decimal.js";
 import { TDS_TCS_RULES } from "@coridawn/tax";
 import { validatePartyCandidate } from "@coridawn/validation";
@@ -2019,11 +2020,22 @@ export function EditPartyDialog({
               />
             </Row>
             <Row label="Address" id="party-address">
-              <Input
+              <IndianAddressAutocomplete
                 id="party-address"
                 ai={aiAutofill.isAiField("address")}
                 value={form.address ?? ""}
-                onChange={(e) => set({ address: e.target.value })}
+                onChange={(val) => set({ address: val })}
+                onPlaceResolved={(place) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    address: place.formattedAddress,
+                    ...(place.gstStateCode
+                      ? { stateCode: place.gstStateCode }
+                      : {}),
+                    ...(place.city ? { city: place.city } : {}),
+                    ...(place.pincode ? { pincode: place.pincode } : {}),
+                  }))
+                }
               />
             </Row>
             <Row label="Credit limit" id="party-credit-limit">

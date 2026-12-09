@@ -10,6 +10,7 @@ import { createDraftVoucher, currentIstIsoDate, postVoucher } from "@coridawn/ke
 import { validateGstin, verifyGstEinvoiceQrWithNodeCrypto } from "@coridawn/tax";
 import { createAiConfigStore, indiaCalendarDate } from "../ai/config";
 import { sanitizeCaptureBlob } from "./blobs";
+import { parseInvoiceWithDocumentAi } from "./document-ai";
 
 const defaultSql = createSql();
 const MAX_PDF_BYTES = 5 * 1024 * 1024;
@@ -499,7 +500,24 @@ export async function ingestCaptureDocument(
     }
   }
 
-  // Waterfall Tier 2: PDF deterministic text parse
+  // Waterfall Tier 2a: Google Cloud Document AI Invoice Parser (when configured)
+  if (sourceConfidence === "manual_draft" && input.bytes && storedMime) {
+    try {
+      const docAiDraft = await parseInvoiceWithDocumentAi(input.bytes, storedMime);
+      if (docAiDraft) {
+        const aiParsed = documentDraftSchema.partial().safeParse(docAiDraft);
+        if (aiParsed.success) {
+          draftSeed = { ...draftSeed, ...aiParsed.data };
+          sourceConfidence = "ai_hosted";
+          extracted = { ...extracted, tier: "document_ai" };
+        }
+      }
+    } catch {
+      warnings.push("Document AI parser unavailable; falling back to next extraction tier.");
+    }
+  }
+
+  // Waterfall Tier 2b: PDF deterministic text parse
   if (sourceConfidence === "manual_draft" && pdfText.trim().length > 0) {
     const { cleaned, injectionDetected } = sanitizePromptTextInput(pdfText);
     if (injectionDetected) {

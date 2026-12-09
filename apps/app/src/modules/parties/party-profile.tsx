@@ -62,6 +62,7 @@ import {
 import { useAssistantPageContext } from "@/components/shell/ai-panel-context";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { OpeningBillBreakupEditor } from "@/components/billwise/opening-bill-breakup-editor";
+import { LocationMiniMapCard } from "@/components/integrations/location-mini-map-card";
 import { EditPartyDialog } from "./parties-screen";
 
 const CHANNELS: { value: ReminderDraft["channel"]; label: string }[] = [
@@ -649,6 +650,13 @@ export function PartyProfileView({
 
         {/* Right Rail Column (1/3 width — Twins 10 & 11) */}
         <div className="rounded-lg border border-border bg-card p-4 divide-y divide-border space-y-4">
+          <LocationMiniMapCard
+            title={party.name}
+            address={party.address}
+            city={party.city}
+            pincode={party.pincode}
+            stateCode={party.stateCode}
+          />
           {/* Contact Block */}
           <div className="space-y-2 pb-4">
             <h2 className="text-sm font-semibold text-foreground">

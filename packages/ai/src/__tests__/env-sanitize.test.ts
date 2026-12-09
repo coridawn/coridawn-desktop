@@ -31,14 +31,22 @@ describe("AI environment sanitization, fallback slugs, and diagnostics", () => {
     );
   });
 
-  it("uses valid NVIDIA NIM default fallback model without :free suffix", () => {
-    const cfg = getIndiModelConfig({});
+  it("uses valid Gemini Platform ADC + NVIDIA NIM default fallback models", () => {
+    const cfg = getIndiModelConfig({
+      GOOGLE_CLOUD_PROJECT: "coridawn-gemini-plat",
+      GOOGLE_CLIENT_EMAIL: "indi@coridawn.iam.gserviceaccount.com",
+      GOOGLE_PRIVATE_KEY: "-----BEGIN PRIVATE KEY-----\\nKEY\\n-----END PRIVATE KEY-----",
+    });
+    expect(cfg.vertexProject).toBe("coridawn-gemini-plat");
+    expect(cfg.vertexConfigured).toBe(true);
+    expect(cfg.fastModel).toBe("gemini-3.5-flash-lite");
+    expect(cfg.smartModel).toBe("gemini-4-neon");
     expect(cfg.fallbackModel).toBe("meta/llama-3.3-70b-instruct");
     expect(cfg.fallbackModel).not.toContain(":free");
     expect(cfg.embeddingModel).toBe("text-embedding-004");
   });
 
-  it("classifies ByteString, billing, auth, 404, and quota failures clearly", () => {
+  it("classifies ByteString, free-trial/billing, auth, 404, and quota failures clearly", () => {
     expect(
       classifyAiProviderError(
         new TypeError("Cannot convert argument to a ByteString"),
@@ -47,6 +55,11 @@ describe("AI environment sanitization, fallback slugs, and diagnostics", () => {
     expect(classifyAiProviderError(new Error("HTTP 402 billing disabled"))).toContain(
       "billing",
     );
+    expect(
+      classifyAiProviderError(
+        new Error("Free Trial Welcome credit no longer applies to Gemini platform usage"),
+      ),
+    ).toContain("paid billing account");
     expect(classifyAiProviderError(new Error("404 model not found"))).toContain(
       "404",
     );

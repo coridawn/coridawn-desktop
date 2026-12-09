@@ -17,6 +17,10 @@ import {
 import { getOpeningBalanceSummary } from "@coridawn/services/accounts";
 import { authorize } from "@coridawn/services/security";
 import {
+  getAiProviderDiagnostics,
+  type AiProviderDiagnostics,
+} from "@coridawn/ai";
+import {
   createAiConfigStore,
   indiaCalendarDate,
   type AiConfig,
@@ -36,18 +40,23 @@ export type AiSettingsData = {
   canManage: boolean;
   todayIndia: string;
   providerConfigured: boolean;
+  diagnostics: AiProviderDiagnostics;
 };
 
 export async function getAiSettingsAction(): Promise<
   GateResult<AiSettingsData>
 > {
   const gate = await readGate();
-  return attempt(gate, "load AI settings", async (scope, tenant) => ({
-    config: await aiConfigStore.get(scope),
-    canManage: tenant.role === "owner",
-    todayIndia: indiaCalendarDate(),
-    providerConfigured: Boolean(process.env.GEMINI_API_KEY),
-  }));
+  return attempt(gate, "load AI settings", async (scope, tenant) => {
+    const diagnostics = getAiProviderDiagnostics();
+    return {
+      config: await aiConfigStore.get(scope),
+      canManage: tenant.role === "owner",
+      todayIndia: indiaCalendarDate(),
+      providerConfigured: diagnostics.anyChatProviderActive,
+      diagnostics,
+    };
+  });
 }
 
 export async function setHostedAiConsentAction(input: {

@@ -50,6 +50,7 @@
     "./errors": "./src/errors/error-mapper.ts",
     "./security": "./src/security/index.ts",
     "./capture": "./src/capture/index.ts",
+    "./integrations": "./src/integrations/google-maps.ts",
     "./bridge": "./src/bridge/index.ts",
     "./nav-favorites": "./src/nav-favorites.ts",
     "./tally-safety": "./src/tally/tally-safety.ts",

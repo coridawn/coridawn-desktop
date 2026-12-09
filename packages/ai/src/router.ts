@@ -88,10 +88,12 @@ export class AiProviderRouter {
       return;
     }
 
-    // 2a. Tier 1: Google Cloud Vertex AI ("Agent Platform API")
+    // 2a. Tier 1: Google Cloud Gemini Platform (ADC / Service Account)
     const vertexProject = sanitizeApiKey(
-      this.env.GOOGLE_VERTEX_PROJECT,
-      "GOOGLE_VERTEX_PROJECT",
+      this.env.GOOGLE_VERTEX_PROJECT ?? this.env.GOOGLE_CLOUD_PROJECT,
+      this.env.GOOGLE_VERTEX_PROJECT
+        ? "GOOGLE_VERTEX_PROJECT"
+        : "GOOGLE_CLOUD_PROJECT",
     );
     const vertexEmail = sanitizeApiKey(
       this.env.GOOGLE_CLIENT_EMAIL,
@@ -107,31 +109,31 @@ export class AiProviderRouter {
     }
     if (vertexProject.value && vertexEmail.value && vertexKey.value) {
       const vertexLocation =
-        this.env.GOOGLE_VERTEX_LOCATION?.trim() || "us-central1";
+        this.env.GOOGLE_VERTEX_LOCATION?.trim() || "global";
       const vertexConfig = AI_PROVIDERS_CONFIG.vertex;
       const vertexAdapter = new VertexAiAdapter({
         projectId: vertexProject.value,
         location: vertexLocation,
         clientEmail: vertexEmail.value,
         privateKey: vertexKey.value,
-        defaultModel: "gemini-2.5-flash",
-        fastModel: "gemini-2.5-flash",
-        proModel: "gemini-2.5-pro",
+        defaultModel: "gemini-3.5-flash-lite",
+        fastModel: "gemini-3.5-flash-lite",
+        proModel: "gemini-4-neon",
         candidateModels: vertexConfig.candidates.strong,
         fetchImpl: this.fetchImpl,
       });
       this.adapters.set("vertex", vertexAdapter);
       this.health.set("vertex", {
         id: "vertex",
-        displayName: "Google Cloud Vertex AI",
+        displayName: "Google Cloud Gemini Platform (ADC)",
         enabled: true,
         tier: "free",
         status: "healthy",
         selectedModels: {
-          strong: "gemini-2.5-pro",
-          fast: "gemini-2.5-flash",
-          vision: "gemini-2.5-flash",
-          embedding: "text-embedding-005",
+          strong: "gemini-4-neon",
+          fast: "gemini-3.5-flash-lite",
+          vision: "gemini-3.5-flash-lite",
+          embedding: "text-embedding-004",
         },
         toolCallingVerified: true,
         consecutiveFailures: 0,

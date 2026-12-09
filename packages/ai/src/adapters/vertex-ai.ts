@@ -36,12 +36,12 @@ function base64Url(input: string | Buffer): string {
 }
 
 /**
- * Google Cloud Vertex AI adapter ("Agent Platform API") using service-account
- * RS256 OAuth2 Bearer authentication and Gemini 2.5 Flash / Pro models.
+ * Google Cloud Gemini Platform / Vertex AI adapter using Application Default
+ * Credentials (ADC / Service Account RS256 OAuth2 Bearer) and Gemini 3.5 / 4 models.
  */
 export class VertexAiAdapter implements AiProviderAdapter {
   readonly id = "vertex" as const;
-  readonly displayName = "Google Cloud Vertex AI";
+  readonly displayName = "Google Cloud Gemini Platform (ADC)";
   readonly tier = "free" as const;
 
   private projectId: string;
@@ -62,20 +62,21 @@ export class VertexAiAdapter implements AiProviderAdapter {
 
   constructor(config: VertexAiAdapterConfig) {
     this.projectId = config.projectId.trim();
-    this.location = (config.location || "us-central1").trim();
+    this.location = (config.location || "global").trim();
     this.clientEmail = config.clientEmail.trim();
     this.privateKey = config.privateKey.replace(/\\n/g, "\n").trim();
-    this.defaultModel = config.defaultModel ?? "gemini-2.5-flash";
-    this.fastModel = config.fastModel ?? "gemini-2.5-flash";
-    this.proModel = config.proModel ?? "gemini-2.5-pro";
+    this.defaultModel = config.defaultModel ?? "gemini-3.5-flash-lite";
+    this.fastModel = config.fastModel ?? "gemini-3.5-flash-lite";
+    this.proModel = config.proModel ?? "gemini-4-neon";
     this.candidateModels = Array.from(
       new Set(
         [
           this.defaultModel,
           ...(config.candidateModels ?? [
+            "gemini-3.5-flash-lite",
+            "gemini-4-neon",
             "gemini-2.5-flash",
             "gemini-2.0-flash-001",
-            "gemini-2.0-flash-lite-001",
           ]),
         ].filter(Boolean),
       ),

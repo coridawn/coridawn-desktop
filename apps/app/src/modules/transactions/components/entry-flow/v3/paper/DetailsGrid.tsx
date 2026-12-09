@@ -21,6 +21,7 @@ import {
   InlineTextField,
   PolarisActionPill,
 } from "@/components/voucher/inline-fields";
+import { EwayDistanceButton } from "@/components/integrations/eway-distance-button";
 import { formatInr } from "../../indian-states";
 import {
   isThermalTemplate,
@@ -513,6 +514,14 @@ export function DetailsGrid({
                 })
               }
               valueClassName="tabular-nums text-caption"
+            />
+            <EwayDistanceButton
+              onDistanceCalculated={(km) =>
+                onTransportDetailsChange({
+                  ...transportDetails,
+                  distanceKm: km,
+                })
+              }
             />
           </div>
         )}

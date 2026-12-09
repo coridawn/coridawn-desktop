@@ -87,8 +87,12 @@ export function classifyAiProviderError(err: unknown): string {
   if (/ByteString|non-ASCII|invalid character.*header/i.test(safe)) {
     return "An AI provider API key contains invalid/non-ASCII characters (for example a copied '…'). Re-paste the full key in Vercel Environment Variables.";
   }
-  if (/402|payment required|billing|credit|insufficient_quota|BILLING_DISABLED/i.test(safe)) {
-    return "The active AI provider reported a billing or credit limit error. Verify GCP billing / API credits or rely on the configured fallback provider.";
+  if (
+    /402|payment required|billing|free trial|welcome credit|trial credit|insufficient_quota|BILLING_DISABLED/i.test(
+      safe,
+    )
+  ) {
+    return "Google Cloud Gemini Platform / AI provider requires an active paid billing account (free trial credits no longer apply) or sufficient credits. Verify billing or rely on the NVIDIA NIM fallback.";
   }
   if (/401|unauthorized|invalid api key|PERMISSION_DENIED|UNAUTHENTICATED|invalid_grant/i.test(safe)) {
     return "AI provider authentication failed. Check the configured API key or Google service account credentials in Settings → AI & Integrations.";
@@ -111,7 +115,13 @@ export function getAiProviderDiagnostics(
 ): AiProviderDiagnostics {
   const warnings: string[] = [];
 
-  const vertexProject = sanitizeApiKey(env.GOOGLE_VERTEX_PROJECT, "GOOGLE_VERTEX_PROJECT");
+  const vertexProjectName = env.GOOGLE_VERTEX_PROJECT
+    ? "GOOGLE_VERTEX_PROJECT"
+    : "GOOGLE_CLOUD_PROJECT";
+  const vertexProject = sanitizeApiKey(
+    env.GOOGLE_VERTEX_PROJECT ?? env.GOOGLE_CLOUD_PROJECT,
+    vertexProjectName,
+  );
   const clientEmail = sanitizeApiKey(env.GOOGLE_CLIENT_EMAIL, "GOOGLE_CLIENT_EMAIL");
   const privateKey = sanitizeApiKey(env.GOOGLE_PRIVATE_KEY, "GOOGLE_PRIVATE_KEY", {
     allowNewlines: true,
@@ -155,7 +165,7 @@ export function getAiProviderDiagnostics(
   const providers: ProviderDiagnosticEntry[] = [
     {
       id: "vertex",
-      label: "Google Cloud Vertex AI",
+      label: "Google Cloud Gemini Platform (ADC)",
       status: vertexWarning
         ? "invalid"
         : vertexActive
@@ -166,10 +176,10 @@ export function getAiProviderDiagnostics(
       detail: vertexWarning
         ? vertexWarning
         : vertexActive
-          ? `Project ${vertexProject.value} · Caching ${env.INDI_VERTEX_CACHE_ENABLED === "true" ? "on" : "standby"}`
+          ? `Project ${vertexProject.value} · Caching ${env.INDI_VERTEX_CACHE_ENABLED === "true" ? "on" : "standby"} (requires paid GCP billing account)`
           : vertexPartial
-            ? "Incomplete Vertex config: set GOOGLE_VERTEX_PROJECT, GOOGLE_CLIENT_EMAIL, and GOOGLE_PRIVATE_KEY."
-            : "Set GOOGLE_VERTEX_PROJECT, GOOGLE_CLIENT_EMAIL, and GOOGLE_PRIVATE_KEY.",
+            ? "Incomplete Gemini Platform ADC config: set GOOGLE_CLOUD_PROJECT (or GOOGLE_VERTEX_PROJECT), GOOGLE_CLIENT_EMAIL, and GOOGLE_PRIVATE_KEY."
+            : "Set GOOGLE_CLOUD_PROJECT (or GOOGLE_VERTEX_PROJECT), GOOGLE_CLIENT_EMAIL, and GOOGLE_PRIVATE_KEY (paid GCP billing required; org policies may disallow API keys).",
     },
     {
       id: "gemini",

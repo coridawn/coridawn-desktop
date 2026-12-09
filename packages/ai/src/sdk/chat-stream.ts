@@ -22,7 +22,6 @@ import {
   type IndiEffortLevel,
 } from "./provider";
 import { classifyAiProviderError } from "../env-sanitize";
-import { redactSensitiveForLogs } from "./redaction";
 
 export interface IndiSourceItem {
   id: string;

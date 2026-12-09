@@ -25,6 +25,7 @@ export * from "./errors/error-mapper";
 export * from "./tally/tally-safety";
 export * from "./tally/tally-bridge-client";
 export * from "./tally/xml-export";
+export * from "./integrations/google-maps";
 export {
   ensureCompanyMasters,
   backfillAllCompaniesMasters,

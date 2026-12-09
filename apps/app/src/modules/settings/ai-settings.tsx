@@ -230,6 +230,61 @@ export function AiSettings({
         ) : null}
       </section>
 
+      {initial.data.diagnostics && (
+        <section
+          data-testid="ai-provider-diagnostics"
+          className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4"
+        >
+          <div>
+            <h3 className="text-sm font-semibold text-foreground">
+              GCP, AI Providers &amp; Google Maps Status
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              Live server configuration health (secret values are never
+              displayed).
+            </p>
+          </div>
+          {initial.data.diagnostics.warnings.length > 0 && (
+            <div className="flex flex-col gap-1 rounded-control bg-warning/10 px-3 py-2 text-xs text-foreground">
+              {initial.data.diagnostics.warnings.map((w) => (
+                <p key={w}>{w}</p>
+              ))}
+            </div>
+          )}
+          <div className="grid gap-2 sm:grid-cols-2">
+            {initial.data.diagnostics.providers.map((p) => (
+              <div
+                key={p.id}
+                className="flex flex-col gap-1 rounded-lg border border-border bg-surface-secondary/40 px-3 py-2"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-foreground">
+                    {p.label}
+                  </span>
+                  <Badge
+                    size="xs"
+                    variant={
+                      p.status === "active"
+                        ? "success-light"
+                        : p.status === "invalid"
+                          ? "destructive-light"
+                          : "secondary"
+                    }
+                  >
+                    {p.status === "active"
+                      ? "Active"
+                      : p.status === "invalid"
+                        ? "Config error"
+                        : "Not set"}
+                  </Badge>
+                </div>
+                <p className="text-xs text-muted-foreground">{p.detail}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {palEnabled ? (
         <>
           <div>

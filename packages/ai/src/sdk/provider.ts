@@ -85,8 +85,10 @@ export function getIndiModelConfig(
   env: NodeJS.ProcessEnv = process.env,
 ): IndiModelConfig {
   const vertexProject = sanitizeApiKey(
-    env.GOOGLE_VERTEX_PROJECT,
-    "GOOGLE_VERTEX_PROJECT",
+    env.GOOGLE_VERTEX_PROJECT ?? env.GOOGLE_CLOUD_PROJECT,
+    env.GOOGLE_VERTEX_PROJECT
+      ? "GOOGLE_VERTEX_PROJECT"
+      : "GOOGLE_CLOUD_PROJECT",
   );
   const clientEmail = sanitizeApiKey(
     env.GOOGLE_CLIENT_EMAIL,
@@ -104,8 +106,8 @@ export function getIndiModelConfig(
     }
   }
 
-  const fastModel = (env.INDI_MODEL_FAST ?? "gemini-2.5-flash").trim();
-  const smartModel = (env.INDI_MODEL_SMART ?? "gemini-2.5-pro").trim();
+  const fastModel = (env.INDI_MODEL_FAST ?? "gemini-3.5-flash-lite").trim();
+  const smartModel = (env.INDI_MODEL_SMART ?? "gemini-4-neon").trim();
   const fallbackModel = (
     env.INDI_MODEL_FALLBACK ?? "meta/llama-3.3-70b-instruct"
   ).trim();

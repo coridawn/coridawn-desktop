@@ -63,7 +63,7 @@ export const AI_PROVIDERS_CONFIG: Record<
 > = {
   vertex: {
     id: "vertex",
-    displayName: "Google Cloud Vertex AI",
+    displayName: "Google Cloud Gemini Platform (ADC)",
     envKeyName: "GOOGLE_VERTEX_PROJECT",
     tier: "free",
     protocol: "gemini",
@@ -77,18 +77,24 @@ export const AI_PROVIDERS_CONFIG: Record<
     supportsVision: true,
     candidates: {
       strong: [
-        "gemini-2.5-flash",
-        "gemini-2.0-flash-001",
-        "gemini-2.0-flash-lite-001",
+        "gemini-4-neon",
+        "gemini-4-carbon",
+        "gemini-3.5-flash-lite",
         "gemini-2.5-pro",
+        "gemini-2.5-flash",
       ],
       fast: [
+        "gemini-3.5-flash-lite",
+        "gemini-flash-latest",
         "gemini-2.5-flash",
-        "gemini-2.0-flash-001",
         "gemini-2.0-flash-lite-001",
       ],
-      vision: ["gemini-2.5-flash", "gemini-2.0-flash-001"],
-      embedding: ["text-embedding-005"],
+      vision: [
+        "gemini-4-neon",
+        "gemini-3.5-flash-lite",
+        "gemini-2.5-flash",
+      ],
+      embedding: ["text-embedding-004", "text-embedding-005"],
     },
   },
   gemini: {
