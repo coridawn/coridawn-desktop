@@ -49,6 +49,7 @@ import {
   DataGridTableFootRow,
   DataGridTableFootRowCell,
 } from "@coridawn/ui/components/reui/data-grid/data-grid-table";
+import { DataGridPagination } from "@coridawn/ui/components/reui/data-grid/data-grid-pagination";
 import { EmptyScene } from "@/components/patterns/empty-scene";
 import { InfoBanner } from "@/components/patterns/info-banner";
 import { FilterBar } from "@/components/patterns/filter-bar";
@@ -338,6 +339,12 @@ function ReportDataGrid({
     data: rows,
     columns,
     getRowId: (row) => row.id,
+    initialState: {
+      pagination: {
+        pageIndex: 0,
+        pageSize: Math.max(rows.length, 50),
+      },
+    },
   });
 
   return (
@@ -370,6 +377,7 @@ function ReportDataGrid({
             ) : undefined
           }
         />
+        <DataGridPagination sizes={[50, 100, 200]} />
       </DataGrid>
     </DataGridContainer>
   );

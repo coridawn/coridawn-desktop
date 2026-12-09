@@ -202,9 +202,22 @@ interface MasterProfitCentre {
   depth: number;
 }
 
+function formatInrText(decimalStr: string): string {
+  const normalized = formatMoney(decimalStr);
+  const neg = normalized.startsWith("-");
+  const unsigned = neg ? normalized.slice(1) : normalized;
+  const [intPart = "0", fracPart] = unsigned.split(".");
+  const grouped =
+    intPart.length <= 3
+      ? intPart
+      : `${intPart.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ",")},${intPart.slice(-3)}`;
+  const body = fracPart ? `${grouped}.${fracPart}` : grouped;
+  return `${neg ? "-" : ""}₹${body}`;
+}
+
 function formatMoneyCell(paise: number, strong = false) {
   const m = paiseToMoney(paise);
-  return { text: m, value: m, paise, strong };
+  return { text: formatInrText(m), value: m, paise, strong };
 }
 
 async function loadCpcReportSnapshotInTx(
@@ -818,8 +831,8 @@ export async function getCostCentreSummaryReport(
       },
       stats: [
         { label: "Cost Centres", value: String(ccList.length) },
-        { label: "Allocated Spend", value: paiseToMoney(totalRootDr) },
-        { label: "Unallocated Spend", value: paiseToMoney(unallocDr) },
+        { label: "Allocated Spend", value: formatInrText(paiseToMoney(totalRootDr)) },
+        { label: "Unallocated Spend", value: formatInrText(paiseToMoney(unallocDr)) },
       ],
       notice: snap.ccScope.restricted
         ? "Filtered to cost centres assigned to your user account."

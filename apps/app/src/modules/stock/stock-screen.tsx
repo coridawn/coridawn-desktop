@@ -205,6 +205,11 @@ export function StockScreen({
     URL.revokeObjectURL(url);
   };
 
+  const itemById = useMemo(
+    () => new Map(view.items.map((item) => [item.id, item])),
+    [view.items],
+  );
+
   const levelColumns = useMemo<
     ColumnDef<DataGridFeatures, StockView["levels"][number], unknown>[]
   >(() => {
@@ -263,14 +268,32 @@ export function StockScreen({
         header: ({ column }) => (
           <DataGridColumnHeader column={column} title="Quantity" visibility />
         ),
-        cell: ({ row }) => (
-          <Quantity
-            decimals={4}
-            showUnit
-            unit={row.original.unitSymbol ?? undefined}
-            value={row.original.quantity}
-          />
-        ),
+        cell: ({ row }) => {
+          const item = itemById.get(row.original.stockItemId);
+          const factor = Number(item?.altConversion ?? 0);
+          const altQtyStr =
+            item?.altUnit && factor > 0
+              ? new Decimal(row.original.quantity || "0")
+                  .div(factor)
+                  .toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
+                  .toFixed(2)
+              : null;
+          return (
+            <div className="inline-flex items-baseline justify-end gap-1.5 tabular-nums">
+              <Quantity
+                decimals={4}
+                showUnit
+                unit={row.original.unitSymbol ?? undefined}
+                value={row.original.quantity}
+              />
+              {altQtyStr && item?.altUnit && (
+                <span className="text-xs text-muted-foreground">
+                  ({altQtyStr} {item.altUnit})
+                </span>
+              )}
+            </div>
+          );
+        },
         sortFn: compareDecimalValues,
         meta: {
           headerTitle: "Quantity",
@@ -288,7 +311,27 @@ export function StockScreen({
             visibility
           />
         ),
-        cell: ({ row }) => <Money value={row.original.valuationRate} tabular />,
+        cell: ({ row }) => {
+          const qtyDec = new Decimal(row.original.quantity || "0");
+          const shownRateDec = new Decimal(row.original.valuationRate || "0")
+            .toDecimalPlaces(4, Decimal.ROUND_HALF_UP);
+          const valDec = new Decimal(row.original.value || "0");
+          const rateDiffers =
+            qtyDec.gt(0) &&
+            qtyDec.times(shownRateDec).minus(valDec).abs().gt("0.005");
+          return (
+            <span
+              title={rateDiffers ? "value = quantity × exact cost" : undefined}
+              className="inline-flex items-center justify-end"
+            >
+              <Money
+                value={row.original.valuationRate}
+                decimals={4}
+                tabular
+              />
+            </span>
+          );
+        },
         sortFn: compareDecimalValues,
         meta: {
           headerTitle: "Average rate",
@@ -331,7 +374,7 @@ export function StockScreen({
       },
     );
     return cols;
-  }, [splitByGodown]);
+  }, [itemById, splitByGodown]);
 
   const stockSorting = toSortingState(sorts);
   const levelsTable = useTable({
@@ -546,12 +589,25 @@ export function StockScreen({
     new Decimal(0),
   );
 
-  const stockItems = view.items.filter((item) => item.isActive);
-  const inStockCount = view.levels.filter((l) =>
-    new Decimal(l.quantity).greaterThan(0),
+  const stockItems = view.items.filter(
+    (item) => item.isActive && item.itemType !== "service",
+  );
+  const qtyByItem = new Map<string, Decimal>();
+  for (const level of view.levels) {
+    qtyByItem.set(
+      level.stockItemId,
+      (qtyByItem.get(level.stockItemId) ?? new Decimal(0)).plus(
+        level.quantity || "0",
+      ),
+    );
+  }
+  const inStockCount = stockItems.filter((item) =>
+    (qtyByItem.get(item.id) ?? new Decimal(0)).greaterThan(0),
   ).length;
   const lowStockCount = view.lowStock.length;
-  const outOfStockCount = Math.max(0, view.items.length - inStockCount);
+  const outOfStockCount = stockItems.filter((item) =>
+    (qtyByItem.get(item.id) ?? new Decimal(0)).lessThanOrEqualTo(0),
+  ).length;
 
   const stats: StatItem[] = [
     {
