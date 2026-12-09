@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { createDb, createSql } from "../packages/db/src/index";
-import { parseAndMigratePartyAddressContact } from "../packages/services/src/parties/index";
+import { parseAndMigratePartyAddressContact } from "../packages/services/src/parties/address-parser";
 
 const APPLY = process.argv.includes("--apply");
 

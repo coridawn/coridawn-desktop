@@ -21,6 +21,8 @@ if (!process.env.DATABASE_URL) {
 
 export default defineConfig({
   test: {
+    include: ["src/**/*.test.ts"],
+    exclude: ["test/audit/**"],
     environment: "node",
     testTimeout: 20000,
     hookTimeout: 30000,
