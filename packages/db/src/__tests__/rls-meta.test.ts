@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createSql, validateDbTarget } from "../index";
+import { assertTestDbReachable, createSql, validateDbTarget } from "../index";
 
 const url = process.env.DATABASE_URL;
+const dbReachable = await assertTestDbReachable(url);
 
-describe.skipIf(!url)("RLS meta-test", () => {
+describe.runIf(dbReachable)("RLS meta-test", () => {
   let sql: ReturnType<typeof createSql>;
   let companyId: string | null = null;
   const userId = `qa-rls-${randomUUID()}`;

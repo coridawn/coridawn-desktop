@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq, sql } from "drizzle-orm";
 import {
   PREDEFINED_LEDGERS_SEED,
+  assertTestDbReachable,
   computeAuditEventHash,
   createDb,
   createSql,
@@ -27,19 +28,7 @@ import {
 import { extractEntity, type GodownRecord } from "../migration/tally";
 import { parseXml } from "../migration/xml";
 
-async function checkDbReachable(): Promise<boolean> {
-  const probe = createSql();
-  try {
-    await probe`SELECT 1`;
-    return true;
-  } catch {
-    return false;
-  } finally {
-    await probe.end({ timeout: 2 }).catch(() => {});
-  }
-}
-
-const dbReachable = await checkDbReachable();
+const dbReachable = await assertTestDbReachable();
 
 function createMockKernelTx(initialRows?: {
   voucher?: {

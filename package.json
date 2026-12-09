@@ -23,6 +23,8 @@
     "test:e2e": "pnpm --filter @coridawn/app test:e2e",
     "db:up": "docker compose up -d --wait postgres",
     "db:down": "docker compose down",
+    "db:test:up": "node scripts/db-test-up.mjs",
+    "test:db": "node scripts/test-db.mjs",
     "db:migrate": "pnpm --filter @coridawn/db db:migrate && pnpm db:migrate:lanes && pnpm exec tsx scripts/seed-hsn.ts",
     "db:migrate:lanes": "node packages/db/scripts/migrate-lanes.mjs",
     "db:migrate:prod": "node scripts/db-migrate-prod.mjs",

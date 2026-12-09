@@ -1,5 +1,18 @@
+import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { defineConfig } from "vitest/config";
+
+if (!process.env.DATABASE_URL) {
+  const rootEnv = resolve(import.meta.dirname, "../../.env");
+  if (existsSync(rootEnv) && typeof process.loadEnvFile === "function") {
+    process.loadEnvFile(rootEnv);
+  }
+}
+
+if (!process.env.DATABASE_URL) {
+  process.env.DATABASE_URL =
+    "postgres://indisoftpro:indisoftpro@localhost:54330/indisoftpro_test";
+}
 
 export default defineConfig({
   resolve: {

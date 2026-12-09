@@ -151,6 +151,69 @@ function getOrCreateDb(
   return db as PostgresJsDatabase<typeof schema>;
 }
 
+export function isRequireDbEnabled(
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  return env.CORIDAWN_REQUIRE_DB === "1";
+}
+
+/**
+ * Checks whether the canonical test database is reachable.
+ * When `CORIDAWN_REQUIRE_DB=1`, throws loudly instead of letting DB-gated suites skip.
+ */
+export async function assertTestDbReachable(
+  explicitUrl?: string,
+): Promise<boolean> {
+  const requireDb = isRequireDbEnabled();
+  const candidate = (
+    explicitUrl ??
+    process.env.DATABASE_URL ??
+    DEFAULT_DATABASE_URL
+  ).trim();
+  if (!candidate) {
+    if (requireDb) {
+      throw new Error(
+        "CORIDAWN_REQUIRE_DB=1: DATABASE_URL is not configured. Run 'pnpm db:test:up'.",
+      );
+    }
+    return false;
+  }
+
+  let probe: Sql | null = null;
+  try {
+    const ssl = resolvePostgresSslOption(candidate, process.env);
+    probe = postgres(candidate, {
+      max: 1,
+      connect_timeout: 2,
+      idle_timeout: 1,
+      prepare: false,
+      ...(ssl !== undefined ? { ssl } : {}),
+    });
+    await probe`SELECT 1`;
+    return true;
+  } catch (err) {
+    if (requireDb) {
+      let safeTarget = "localhost:54330/indisoftpro_test";
+      try {
+        const u = new URL(candidate);
+        safeTarget = `${u.hostname}:${u.port || "5432"}${u.pathname}`;
+      } catch {
+        // Keep safe placeholder
+      }
+      throw new Error(
+        `CORIDAWN_REQUIRE_DB=1: PostgreSQL test DB unreachable at ${safeTarget}: ${
+          err instanceof Error ? err.message : String(err)
+        }`,
+      );
+    }
+    return false;
+  } finally {
+    if (probe) {
+      await probe.end({ timeout: 1 }).catch(() => {});
+    }
+  }
+}
+
 /** Creates or retrieves a lazy cached postgres.js client (defers URL parsing and connection until first query). */
 export function createSql(explicitUrl?: string): Sql {
   if (process.env.QA_MODE === "1" && explicitUrl) {

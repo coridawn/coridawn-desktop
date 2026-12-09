@@ -1,10 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createSql, validateDbTarget } from "../index";
+import { assertTestDbReachable, createSql, validateDbTarget } from "../index";
 
-// Requires the docker compose Postgres (pnpm db:up). Skipped when DATABASE_URL is unset.
+// Requires the docker compose Postgres (pnpm db:test:up). Throws if CORIDAWN_REQUIRE_DB=1 and unreachable.
 const url = process.env.DATABASE_URL;
+const dbReachable = await assertTestDbReachable(url);
 
-describe.skipIf(!url)("db smoke", () => {
+describe.runIf(dbReachable)("db smoke", () => {
   let sql: ReturnType<typeof createSql>;
 
   beforeAll(() => {

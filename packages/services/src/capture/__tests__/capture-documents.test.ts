@@ -5,6 +5,7 @@ import { sql as drizzleSql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { IsoDate, ReportScope } from "@coridawn/contracts";
 import {
+  assertTestDbReachable,
   createSql,
   ensureCompanyMasters,
   validateDbTarget,
@@ -32,6 +33,7 @@ import {
 } from "../document-pipeline";
 
 const url = process.env.DATABASE_URL;
+const dbReachable = await assertTestDbReachable(url);
 
 function makeGstin(prefix14: string): string {
   return `${prefix14}${calculateGstinChecksum(prefix14)}`;
@@ -231,8 +233,8 @@ describe("Wave 4 Pure Guards: Float Ban, IST FY Boundary, Prompt Injection & Rou
   });
 });
 
-describe.skipIf(!url)("Wave 4 Document Pipeline, Kernel Confirm, Immutability & Purge (Real Postgres 17)", () => {
-  const sql = url ? createSql(url) : (null as unknown as ReturnType<typeof createSql>);
+describe.runIf(dbReachable)("Wave 4 Document Pipeline, Kernel Confirm, Immutability & Purge (Real Postgres 17)", () => {
+  const sql = dbReachable ? createSql(url) : (null as unknown as ReturnType<typeof createSql>);
   let companyA: string;
   let companyB: string;
   const userA = `w4_user_a_${randomUUID().slice(0, 8)}`;

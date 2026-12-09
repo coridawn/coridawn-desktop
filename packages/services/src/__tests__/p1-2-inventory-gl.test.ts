@@ -10,7 +10,12 @@ import {
   type Period,
   type ReportScope,
 } from "@coridawn/contracts";
-import { createSql, seedCompanyMasters, withTenantTx } from "@coridawn/db";
+import {
+  assertTestDbReachable,
+  createSql,
+  seedCompanyMasters,
+  withTenantTx,
+} from "@coridawn/db";
 import {
   assertReplayEquivalence,
   assertSubledgerTiesToGL,
@@ -37,16 +42,7 @@ import { runStockGlBackfill } from "../../../../scripts/backfill-stock-gl";
 const client = createSql();
 const period: Period = { key: "custom", from: "2026-04-01", to: "2027-03-31" };
 
-async function isDatabaseReachable(): Promise<boolean> {
-  try {
-    await client`SELECT 1`;
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-const dbReachable = await isDatabaseReachable();
+const dbReachable = await assertTestDbReachable();
 
 interface SyntheticStockEvent {
   seq: number;

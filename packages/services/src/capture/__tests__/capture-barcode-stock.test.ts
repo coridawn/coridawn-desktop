@@ -5,6 +5,7 @@ import { sql as drizzleSql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { IsoDate, ReportScope } from "@coridawn/contracts";
 import {
+  assertTestDbReachable,
   createSql,
   ensureCompanyMasters,
   validateDbTarget,
@@ -22,6 +23,7 @@ import {
 } from "../stock-count";
 
 const url = process.env.DATABASE_URL;
+const dbReachable = await assertTestDbReachable(url);
 
 describe("Wave 3 GS1 & Product Label Pure/Unit Guards", () => {
   it("validates GS1 check digits for EAN-13, UPC-A, EAN-8, and GTIN-14", () => {
@@ -114,8 +116,8 @@ describe("Wave 3 GS1 & Product Label Pure/Unit Guards", () => {
   });
 });
 
-describe.skipIf(!url)("Wave 3 Barcode, Label AI Gate & Stock Count (Real Postgres 17)", () => {
-  const sql = url ? createSql(url) : (null as unknown as ReturnType<typeof createSql>);
+describe.runIf(dbReachable)("Wave 3 Barcode, Label AI Gate & Stock Count (Real Postgres 17)", () => {
+  const sql = dbReachable ? createSql(url) : (null as unknown as ReturnType<typeof createSql>);
   const masters = createStockMasters();
   let companyA: string;
   let companyB: string;
