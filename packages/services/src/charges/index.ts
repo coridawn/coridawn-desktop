@@ -436,8 +436,11 @@ export function createChargeService() {
             JOIN voucher v ON v.id = l.voucher_id
             JOIN account a ON a.id = l.account_id
             WHERE l.company_id = ${scope.companyId}::uuid
+              AND l.tax_amount > 0
               AND v.status = 'posted'
               AND v.is_cancelled = false
+              AND COALESCE(v.is_optional, false) = false
+              AND COALESCE(v.is_post_dated, false) = false
               AND v.date >= ${from}::date
               AND v.date <= ${to}::date
               ${options?.kind ? sql`AND l.kind = ${options.kind}` : sql``}

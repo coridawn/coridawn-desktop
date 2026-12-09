@@ -546,6 +546,13 @@ export const PREDEFINED_LEDGERS_SEED: readonly PredefinedLedgerSeed[] = [
     isSystem: true,
   },
   {
+    groupReservedKey: "input_tax_credit",
+    name: "RCM ITC Deferred",
+    code: "RCM_ITC_DEF",
+    openingBalanceType: "Dr",
+    isSystem: true,
+  },
+  {
     groupReservedKey: "suspense_account",
     name: "Opening Balance Difference",
     code: "OB_DIFF",

@@ -102,6 +102,9 @@ export const account = pgTable("account", {
   msmeNumber: text("msme_number"),
   msmeCategory: text("msme_category"),
   msmeVerifiedAt: timestamp("msme_verified_at"),
+  hasWrittenMsmeAgreement: boolean("has_written_msme_agreement")
+    .notNull()
+    .default(false),
   defaultTdsSection: text("default_tds_section"),
   defaultTcsSection: text("default_tcs_section"),
   entityStatus: text("entity_status"),
@@ -242,6 +245,12 @@ export const voucher = pgTable(
     dueDateSource: text("due_date_source"),
     isServiceVoucher: boolean("is_service_voucher").notNull().default(false),
     isReverseCharge: boolean("is_reverse_charge").notNull().default(false),
+    challanNo: text("challan_no"),
+    challanDate: date("challan_date"),
+    rcmSourceVoucherIds: jsonb("rcm_source_voucher_ids")
+      .$type<string[]>()
+      .notNull()
+      .default([]),
     serviceBillingMode: text("service_billing_mode"),
     serviceMilestoneLabel: text("service_milestone_label"),
     defaultCostCentreId: uuid("default_cost_centre_id"),

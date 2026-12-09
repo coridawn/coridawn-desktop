@@ -159,6 +159,10 @@ export async function recordGstDocument(
     };
   });
 
+  const gstTreatment = input.gstTreatment ?? "gst_adjusted";
+  const zeroOutTaxForCommercialOnly =
+    input.documentType === "credit_note" && gstTreatment === "commercial_only";
+
   const created = (await db.execute(sql`
     INSERT INTO gst_document (
       company_id, voucher_id, document_type, document_date, party_name, party_gstin,
@@ -174,12 +178,15 @@ export async function recordGstDocument(
       ${party?.state_code ?? null}, ${interState ? "inter_state" : "intra_state"},
       ${Boolean(party?.gstin)}, ${isReverseCharge},
       ${supplyType}, ${posStateCode},
-      ${input.gstTreatment ?? "gst_adjusted"},
+      ${gstTreatment},
       ${input.noteReasonCode ?? null},
       ${JSON.stringify(input.originalInvoiceLinks ?? [])}::jsonb,
       ${Boolean(input.recipientMustReverseItc)},
-      ${input.tax.taxableValue}, ${input.tax.cgst},
-      ${input.tax.sgst}, ${input.tax.igst}, ${input.tax.cess},
+      ${input.tax.taxableValue},
+      ${zeroOutTaxForCommercialOnly ? "0.00" : input.tax.cgst},
+      ${zeroOutTaxForCommercialOnly ? "0.00" : input.tax.sgst},
+      ${zeroOutTaxForCommercialOnly ? "0.00" : input.tax.igst},
+      ${zeroOutTaxForCommercialOnly ? "0.00" : input.tax.cess},
       ${formatMoney(blockedCgst)}, ${formatMoney(blockedSgst)},
       ${formatMoney(blockedIgst)}, ${formatMoney(blockedCess)},
       ${input.tax.grandTotal}, ${input.tax.hasUnverifiedRates}

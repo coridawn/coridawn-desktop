@@ -118,6 +118,20 @@ export interface Gstr1PortalJson {
       csamt: string;
     }>;
   };
+  doc_issue?: {
+    doc_det: Array<{
+      doc_num: number;
+      doc_typ: string;
+      docs: Array<{
+        num: number;
+        from: string;
+        to: string;
+        totnum: number;
+        cancel: number;
+        net_issue: number;
+      }>;
+    }>;
+  };
   meta: {
     status: "AI-CA-INTERIM-APPROVED";
     prodEnabled: false;
@@ -173,6 +187,85 @@ export interface Gstr3bPortalJson {
     note: string;
     from: string;
     to: string;
+    rcmItcRecognition?: "on_payment" | "on_posting";
+    rcmDeferredItc?: {
+      iamt: string;
+      camt: string;
+      samt: string;
+      csamt: string;
+    };
+  };
+}
+
+/**
+ * Pure GSTR-1 Table 13 (`doc_issue`) builder per DEC-05:
+ * Retains cancelled serial numbers in sequence ranges (`totnum`, `cancel`, `net_issue`).
+ */
+export function buildGstr1DocIssueTable(
+  rows: ReadonlyArray<{
+    voucherType: string;
+    voucherNumber: string;
+    status: string;
+    isCancelled?: boolean | null;
+  }>,
+): NonNullable<Gstr1PortalJson["doc_issue"]> {
+  const natureConfig: Record<
+    string,
+    { docNum: number; docTyp: string } | undefined
+  > = {
+    sales: { docNum: 1, docTyp: "Invoices for outward supply" },
+    debit_note: { docNum: 4, docTyp: "Debit Note" },
+    credit_note: { docNum: 5, docTyp: "Credit Note" },
+  };
+
+  const grouped = new Map<
+    number,
+    { docTyp: string; serials: string[]; cancelCount: number }
+  >();
+
+  for (const r of rows) {
+    const numStr = r.voucherNumber?.trim();
+    if (!numStr || numStr.toUpperCase() === "DRAFT") continue;
+    const nature = natureConfig[r.voucherType];
+    if (!nature) continue;
+    const bucket = grouped.get(nature.docNum) ?? {
+      docTyp: nature.docTyp,
+      serials: [],
+      cancelCount: 0,
+    };
+    bucket.serials.push(numStr);
+    if (
+      r.status === "cancelled" ||
+      r.status === "reversed" ||
+      Boolean(r.isCancelled)
+    ) {
+      bucket.cancelCount += 1;
+    }
+    grouped.set(nature.docNum, bucket);
+  }
+
+  return {
+    doc_det: Array.from(grouped.entries())
+      .sort((a, b) => a[0] - b[0])
+      .map(([doc_num, bucket]) => {
+        const sorted = [...bucket.serials].sort((a, b) => a.localeCompare(b));
+        const totnum = sorted.length;
+        const cancel = bucket.cancelCount;
+        return {
+          doc_num,
+          doc_typ: bucket.docTyp,
+          docs: [
+            {
+              num: 1,
+              from: sorted[0]!,
+              to: sorted[sorted.length - 1]!,
+              totnum,
+              cancel,
+              net_issue: Math.max(0, totnum - cancel),
+            },
+          ],
+        };
+      }),
   };
 }
 
@@ -401,6 +494,8 @@ export async function generateGstr1PortalJson(
       AND d.document_date <= ${to}::date
       AND v.status = 'posted'
       AND v.is_cancelled = false
+      AND COALESCE(v.is_optional, false) = false
+      AND COALESCE(v.is_post_dated, false) = false
     ORDER BY d.document_date ASC, v.voucher_number ASC, l.position ASC
   `);
 
@@ -524,12 +619,11 @@ export async function generateGstr1PortalJson(
           iamt: new Decimal(0),
           csamt: new Decimal(0),
         };
-        const adj = r.document_type === "credit_note" ? -1 : 1;
-        bucket.txval = bucket.txval.plus(dec(r.taxable_value).times(adj));
-        bucket.camt = bucket.camt.plus(dec(r.cgst).times(adj));
-        bucket.samt = bucket.samt.plus(dec(r.sgst).times(adj));
-        bucket.iamt = bucket.iamt.plus(dec(r.igst).times(adj));
-        bucket.csamt = bucket.csamt.plus(dec(r.cess).times(adj));
+        bucket.txval = bucket.txval.plus(dec(r.taxable_value).times(sign));
+        bucket.camt = bucket.camt.plus(dec(r.cgst).times(sign));
+        bucket.samt = bucket.samt.plus(dec(r.sgst).times(sign));
+        bucket.iamt = bucket.iamt.plus(dec(r.igst).times(sign));
+        bucket.csamt = bucket.csamt.plus(dec(r.cess).times(sign));
         b2csAgg.set(key, bucket);
       }
       continue;
@@ -632,12 +726,30 @@ export async function generateGstr1PortalJson(
     SELECT
       COALESCE(l.hsn_sac, '—') AS hsn_sac,
       COALESCE(l.unit_symbol, 'OTH') AS unit_symbol,
-      COALESCE(SUM(COALESCE(l.quantity, 0)), 0)::text AS qty,
-      COALESCE(SUM(l.taxable_value), 0)::text AS taxable,
-      COALESCE(SUM(l.cgst), 0)::text AS cgst,
-      COALESCE(SUM(l.sgst), 0)::text AS sgst,
-      COALESCE(SUM(l.igst), 0)::text AS igst,
-      COALESCE(SUM(l.cess), 0)::text AS cess
+      COALESCE(SUM(
+        CASE WHEN d.document_type = 'credit_note'
+             THEN -COALESCE(l.quantity, 0) ELSE COALESCE(l.quantity, 0) END
+      ), 0)::text AS qty,
+      COALESCE(SUM(
+        CASE WHEN d.document_type = 'credit_note'
+             THEN -l.taxable_value ELSE l.taxable_value END
+      ), 0)::text AS taxable,
+      COALESCE(SUM(
+        CASE WHEN d.document_type = 'credit_note'
+             THEN -l.cgst ELSE l.cgst END
+      ), 0)::text AS cgst,
+      COALESCE(SUM(
+        CASE WHEN d.document_type = 'credit_note'
+             THEN -l.sgst ELSE l.sgst END
+      ), 0)::text AS sgst,
+      COALESCE(SUM(
+        CASE WHEN d.document_type = 'credit_note'
+             THEN -l.igst ELSE l.igst END
+      ), 0)::text AS igst,
+      COALESCE(SUM(
+        CASE WHEN d.document_type = 'credit_note'
+             THEN -l.cess ELSE l.cess END
+      ), 0)::text AS cess
     FROM gst_document_line l
     JOIN gst_document d ON d.id = l.document_id AND d.company_id = l.company_id
     JOIN voucher v ON v.id = d.voucher_id AND v.company_id = d.company_id
@@ -645,13 +757,61 @@ export async function generateGstr1PortalJson(
       AND d.status = 'active'
       AND d.document_date >= ${from}::date
       AND d.document_date <= ${to}::date
-      AND d.document_type = 'sales'
+      AND (
+        d.document_type IN ('sales', 'credit_note')
+        OR (
+          d.document_type = 'debit_note'
+          AND EXISTS (
+            SELECT 1
+            FROM voucher_line vl
+            JOIN account a ON a.id = vl.account_id
+            WHERE vl.voucher_id = v.id AND vl.is_party = true AND a.party_type = 'debtor'
+          )
+        )
+      )
+      AND COALESCE(d.gst_treatment, 'gst_adjusted') <> 'commercial_only'
       AND v.status = 'posted'
       AND v.is_cancelled = false
-      AND COALESCE(d.gst_treatment, 'gst_adjusted') <> 'commercial_only'
+      AND COALESCE(v.is_optional, false) = false
+      AND COALESCE(v.is_post_dated, false) = false
     GROUP BY l.hsn_sac, l.unit_symbol
     ORDER BY l.hsn_sac, l.unit_symbol
   `);
+
+  const issuedVouchers = await tx.execute<{
+    voucher_type: string;
+    voucher_number: string;
+    status: string;
+    is_cancelled: boolean;
+  }>(sql`
+    SELECT v.voucher_type, v.voucher_number, v.status, COALESCE(v.is_cancelled, false) AS is_cancelled
+    FROM voucher v
+    WHERE v.company_id = ${scope.companyId}::uuid
+      AND v.date >= ${from}::date
+      AND v.date <= ${to}::date
+      AND v.status IN ('posted', 'reversed', 'cancelled', 'amended')
+      AND COALESCE(v.is_optional, false) = false
+      AND COALESCE(v.is_post_dated, false) = false
+      AND (
+        v.voucher_type IN ('sales', 'credit_note')
+        OR (
+          v.voucher_type = 'debit_note'
+          AND EXISTS (
+            SELECT 1 FROM voucher_line vl JOIN account a ON a.id = vl.account_id
+            WHERE vl.voucher_id = v.id AND vl.is_party = true AND a.party_type = 'debtor'
+          )
+        )
+      )
+    ORDER BY v.voucher_type ASC, v.voucher_number ASC
+  `);
+  const doc_issue = buildGstr1DocIssueTable(
+    issuedVouchers.map((r) => ({
+      voucherType: r.voucher_type,
+      voucherNumber: r.voucher_number,
+      status: r.status,
+      isCancelled: r.is_cancelled,
+    })),
+  );
 
   return {
     gstin: companyGstin,
@@ -747,6 +907,7 @@ export async function generateGstr1PortalJson(
         };
       }),
     },
+    doc_issue,
     meta: {
       status: "AI-CA-INTERIM-APPROVED",
       prodEnabled: false,
@@ -874,6 +1035,19 @@ export async function generateGstr3bPortalJson(
   const blkSgst = Decimal.max(new Decimal(0), dec(blk?.samt));
   const blkCess = Decimal.max(new Decimal(0), dec(blk?.csamt));
 
+  const settingsRows = await tx.execute<{
+    rcm_itc_recognition: string | null;
+  }>(sql`
+    SELECT COALESCE(rcm_itc_recognition, 'on_payment') AS rcm_itc_recognition
+    FROM gst_settings
+    WHERE company_id = ${scope.companyId}::uuid
+    LIMIT 1
+  `);
+  const rcmItcRecognition: "on_payment" | "on_posting" =
+    settingsRows[0]?.rcm_itc_recognition === "on_posting"
+      ? "on_posting"
+      : "on_payment";
+
   const rcmRows = await tx.execute<{
     txval: string;
     iamt: string;
@@ -896,6 +1070,8 @@ export async function generateGstr3bPortalJson(
       AND d.document_date <= ${to}::date
       AND v.status = 'posted'
       AND v.is_cancelled = false
+      AND COALESCE(v.is_optional, false) = false
+      AND COALESCE(v.is_post_dated, false) = false
       AND v.is_reverse_charge = true
   `);
   const rcm = rcmRows[0];
@@ -904,6 +1080,47 @@ export async function generateGstr3bPortalJson(
   const rcmCgst = formatMoney(dec(rcm?.camt));
   const rcmSgst = formatMoney(dec(rcm?.samt));
   const rcmCess = formatMoney(dec(rcm?.csamt));
+
+  let rcmClaimIgst = rcmIgst;
+  let rcmClaimCgst = rcmCgst;
+  let rcmClaimSgst = rcmSgst;
+  let rcmClaimCess = rcmCess;
+
+  if (rcmItcRecognition === "on_payment") {
+    const paidRcmRows = await tx.execute<{
+      iamt: string;
+      camt: string;
+      samt: string;
+      csamt: string;
+    }>(sql`
+      SELECT
+        COALESCE(SUM(CASE WHEN a.code = 'IGST_IN' OR LOWER(a.name) = 'input igst' THEN vl.debit - vl.credit ELSE 0 END), 0)::text AS iamt,
+        COALESCE(SUM(CASE WHEN a.code = 'CGST_IN' OR LOWER(a.name) = 'input cgst' THEN vl.debit - vl.credit ELSE 0 END), 0)::text AS camt,
+        COALESCE(SUM(CASE WHEN a.code = 'SGST_IN' OR LOWER(a.name) = 'input sgst' THEN vl.debit - vl.credit ELSE 0 END), 0)::text AS samt,
+        COALESCE(SUM(CASE WHEN a.code = 'CESS_IN' OR LOWER(a.name) ~ 'input.*cess' THEN vl.debit - vl.credit ELSE 0 END), 0)::text AS csamt
+      FROM voucher v
+      JOIN voucher_line vl ON vl.voucher_id = v.id AND vl.company_id = v.company_id
+      JOIN account a ON a.id = vl.account_id AND a.company_id = vl.company_id
+      WHERE v.company_id = ${scope.companyId}::uuid
+        AND v.voucher_subtype = 'gst_payment'
+        AND v.status = 'posted'
+        AND v.is_cancelled = false
+        AND COALESCE(v.is_optional, false) = false
+        AND COALESCE(v.is_post_dated, false) = false
+        AND v.date >= ${from}::date
+        AND v.date <= ${to}::date
+    `);
+    const paid = paidRcmRows[0];
+    rcmClaimIgst = Decimal.max(new Decimal(0), dec(paid?.iamt)).toFixed(2);
+    rcmClaimCgst = Decimal.max(new Decimal(0), dec(paid?.camt)).toFixed(2);
+    rcmClaimSgst = Decimal.max(new Decimal(0), dec(paid?.samt)).toFixed(2);
+    rcmClaimCess = Decimal.max(new Decimal(0), dec(paid?.csamt)).toFixed(2);
+  }
+
+  const deferredIgst = Decimal.max(new Decimal(0), dec(rcmIgst).minus(rcmClaimIgst)).toFixed(2);
+  const deferredCgst = Decimal.max(new Decimal(0), dec(rcmCgst).minus(rcmClaimCgst)).toFixed(2);
+  const deferredSgst = Decimal.max(new Decimal(0), dec(rcmSgst).minus(rcmClaimSgst)).toFixed(2);
+  const deferredCess = Decimal.max(new Decimal(0), dec(rcmCess).minus(rcmClaimCess)).toFixed(2);
 
   return {
     gstin: co?.gstin ?? "UNREGISTERED",
@@ -934,10 +1151,10 @@ export async function generateGstr3bPortalJson(
       itc_avl: [
         {
           ty: "ISRC",
-          iamt: rcmIgst,
-          camt: rcmCgst,
-          samt: rcmSgst,
-          csamt: rcmCess,
+          iamt: rcmClaimIgst,
+          camt: rcmClaimCgst,
+          samt: rcmClaimSgst,
+          csamt: rcmClaimCess,
         },
         {
           ty: "OTH",
@@ -974,6 +1191,13 @@ export async function generateGstr3bPortalJson(
       note: "Generated from posted ledger documents with decimal.js; review with your CA before portal upload.",
       from,
       to,
+      rcmItcRecognition,
+      rcmDeferredItc: {
+        iamt: deferredIgst,
+        camt: deferredCgst,
+        samt: deferredSgst,
+        csamt: deferredCess,
+      },
     },
   };
 }

@@ -8,16 +8,18 @@ import {
   round2,
   roundTo,
 } from "@coridawn/contracts/money";
-import { createSql, withTenantTx } from "@coridawn/db";
+import { createSql, getActiveClockNow, withTenantTx } from "@coridawn/db";
 
 ensureMoneyDecimalConfig();
 import type { ReportScope } from "@coridawn/contracts";
-import { validateGstin } from "@coridawn/tax";
+import { diffUtcDays, validateGstin } from "@coridawn/tax";
 import {
   NIC_EINVOICE_SCHEMA_VERSION,
   NIC_ERROR_MAPPINGS,
   type NicEInvoicePayload,
+  type SupplyType,
 } from "./einvoice-schema";
+import { toGstnUqc } from "./portal-json";
 import {
   SandboxApiError,
   SandboxClient,
@@ -27,6 +29,70 @@ import {
 import { decryptTenantSecret } from "./statutory-verification";
 
 const client = createSql();
+
+export type AatoBand = "below_5cr" | "5cr_to_10cr" | "10cr_and_above";
+export const ALLOWLISTED_EINVOICE_DOC_TYPES = [
+  "sales",
+  "credit_note",
+  "debit_note",
+] as const;
+
+export const EINVOICE_30_DAY_LIMIT_DAYS = 30;
+export const EINVOICE_CANCEL_WINDOW_HOURS = 24;
+
+/**
+ * DEC-10: Blocks IRP reporting older than 30 days from document date when AATO >= Rs 10 crore.
+ * Applies equally to Tax Invoices, Credit Notes, and Debit Notes.
+ */
+export function validateEInvoiceReportingWindow(input: {
+  documentDate: string;
+  reportDate: string;
+  aatoBand: AatoBand | string | null | undefined;
+}): { ok: boolean; ageDays: number; error: string | null } {
+  const ageDays = Math.max(0, diffUtcDays(input.reportDate, input.documentDate));
+  if (
+    input.aatoBand === "10cr_and_above" &&
+    ageDays > EINVOICE_30_DAY_LIMIT_DAYS
+  ) {
+    return {
+      ok: false,
+      ageDays,
+      error: `Documents older than ${EINVOICE_30_DAY_LIMIT_DAYS} days (${ageDays} days old) cannot be reported to IRP when AATO >= Rs 10 crore.`,
+    };
+  }
+  return { ok: true, ageDays, error: null };
+}
+
+/**
+ * DEC-10: IRN can only be cancelled within 24 hours of generation; after 24h a Credit Note must be issued.
+ */
+export function validateEInvoiceCancelWindow(input: {
+  acknowledgedAtIso: string | null | undefined;
+  cancelAtIso?: string | null;
+}): { ok: boolean; elapsedHours: number; error: string | null } {
+  if (!input.acknowledgedAtIso) {
+    return { ok: true, elapsedHours: 0, error: null };
+  }
+  const ackMs = Date.parse(input.acknowledgedAtIso);
+  const nowMs = input.cancelAtIso
+    ? Date.parse(input.cancelAtIso)
+    : getActiveClockNow().getTime();
+  if (Number.isNaN(ackMs) || Number.isNaN(nowMs)) {
+    return { ok: true, elapsedHours: 0, error: null };
+  }
+  const elapsedHours = new Decimal(nowMs - ackMs)
+    .dividedBy(3600000)
+    .toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
+    .toNumber();
+  if (elapsedHours > EINVOICE_CANCEL_WINDOW_HOURS) {
+    return {
+      ok: false,
+      elapsedHours,
+      error: `IRN can only be cancelled within ${EINVOICE_CANCEL_WINDOW_HOURS} hours of acknowledgment (${elapsedHours}h elapsed). Issue a Credit Note instead.`,
+    };
+  }
+  return { ok: true, elapsedHours, error: null };
+}
 
 export type EInvoiceStatus =
   "not_required" | "ready" | "generated" | "cancelled" | "failed";
@@ -49,6 +115,9 @@ export type EInvoiceRequest = {
   invoiceNumber?: string;
   documentType: string;
   date: string;
+  supplyType?: string | null;
+  isReverseCharge?: boolean;
+  aatoBand?: AatoBand | null;
   seller: {
     legalName: string;
     gstin: string | null;
@@ -79,6 +148,7 @@ export type EInvoiceRequest = {
     rate: string;
     taxable: string;
     quantity: string | null;
+    unitSymbol?: string | null;
     cgst?: string;
     sgst?: string;
     igst?: string;
@@ -173,6 +243,19 @@ export function buildNicEInvoicePayload(
         ? "DBN"
         : "INV";
 
+  const supTyp: SupplyType =
+    request.supplyType === "export_wp"
+      ? "EXPWP"
+      : request.supplyType === "export_wop"
+        ? "EXPWOP"
+        : request.supplyType === "sez_wp"
+          ? "SEZWP"
+          : request.supplyType === "sez_wop"
+            ? "SEZWOP"
+            : request.supplyType === "deemed_export"
+              ? "DEXP"
+              : "B2B";
+
   if (request.lines.length === 0) {
     throw new Error(
       "Cannot build NIC e-Invoice payload without invoice line items and valid 4–8 digit HSN/SAC codes.",
@@ -180,7 +263,7 @@ export function buildNicEInvoicePayload(
   }
 
   const itemList = request.lines.map((line, idx) => {
-    const parsedQty = parseSafeDecimal(line.quantity, "1");
+    const parsedQty = parseSafeDecimal(line.quantity ?? "1", "1");
     const qty = parsedQty.gt(0)
       ? Decimal.max(parsedQty, D("0.001"))
       : D("1");
@@ -226,7 +309,7 @@ export function buildNicEInvoicePayload(
       IsServc: hsn.startsWith("99") ? ("Y" as const) : ("N" as const),
       HsnCd: hsn,
       Qty: roundTo(qty, 3).toNumber(),
-      Unit: "NOS",
+      Unit: toGstnUqc(line.unitSymbol),
       UnitPrice: round2(unitPrice).toNumber(),
       TotAmt: round2(taxable).toNumber(),
       Discount: 0,
@@ -254,8 +337,8 @@ export function buildNicEInvoicePayload(
     Version: NIC_EINVOICE_SCHEMA_VERSION,
     TranDtls: {
       TaxSch: "GST",
-      SupTyp: "B2B",
-      RegRev: "N",
+      SupTyp: supTyp,
+      RegRev: request.isReverseCharge ? "Y" : "N",
       EcmGstin: null,
       IgstOnIntra: "N",
     },
@@ -447,17 +530,33 @@ export function nicSandboxProvider(env: {
   };
 }
 
-function internalValidation(
+export function internalValidation(
   request: EInvoiceRequest,
   sellerState: string | null,
+  options?: { reportDate?: string },
 ): string[] {
   const problems: string[] = [];
   if (!request.seller.gstin) problems.push("The company GSTIN is missing.");
   else if (!validateGstin(request.seller.gstin).valid) {
     problems.push("The company GSTIN does not pass the checksum.");
   }
-  if (request.documentType !== "sales") {
-    problems.push("Only sales invoices can carry an e-invoice.");
+  if (
+    !ALLOWLISTED_EINVOICE_DOC_TYPES.includes(
+      request.documentType as (typeof ALLOWLISTED_EINVOICE_DOC_TYPES)[number],
+    )
+  ) {
+    problems.push(
+      "Only Tax Invoices, Credit Notes, and Debit Notes can carry an e-invoice IRN.",
+    );
+  }
+  const ageCheck = validateEInvoiceReportingWindow({
+    documentDate: request.date,
+    reportDate:
+      options?.reportDate ?? getActiveClockNow().toISOString().slice(0, 10),
+    aatoBand: request.aatoBand,
+  });
+  if (!ageCheck.ok && ageCheck.error) {
+    problems.push(ageCheck.error);
   }
   if (request.buyer.gstin && !validateGstin(request.buyer.gstin).valid) {
     problems.push("The buyer GSTIN does not pass the checksum.");
@@ -491,6 +590,9 @@ type DocumentRow = {
   voucher_number: string | null;
   document_type: string;
   document_date: string;
+  supply_type: string | null;
+  is_reverse_charge: boolean | null;
+  aato_band: AatoBand | null;
   party_name: string | null;
   party_gstin: string | null;
   party_state_code: string | null;
@@ -534,6 +636,7 @@ export function createEInvoiceService(
     return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
       const rows = (await tx.execute<DocumentRow>(sql`
         SELECT d.voucher_id, v.voucher_number::text, d.document_type, d.document_date::text,
+               d.supply_type, d.is_reverse_charge, COALESCE(gs.aato_band, 'below_5cr') AS aato_band,
                d.party_name, d.party_gstin, d.party_state_code, ba.address AS buyer_address,
                d.taxable_value::text, d.cgst::text, d.sgst::text, d.igst::text, d.cess::text,
                d.grand_total::text, c.legal_name, c.gstin AS seller_gstin,
@@ -541,6 +644,7 @@ export function createEInvoiceService(
                c.city AS seller_city, c.pincode AS seller_pincode
         FROM gst_document d
         JOIN company c ON c.id = d.company_id
+        LEFT JOIN gst_settings gs ON gs.company_id = d.company_id
         LEFT JOIN voucher v ON v.id = d.voucher_id AND v.company_id = d.company_id
         LEFT JOIN LATERAL (
           SELECT a.address
@@ -566,9 +670,11 @@ export function createEInvoiceService(
         igst: string | null;
         cess: string | null;
         quantity: string | null;
+        unit_symbol: string | null;
       }>(sql`
         SELECT hsn_sac, rate::text, taxable_value::text,
-               cgst::text, sgst::text, igst::text, cess::text, quantity::text
+               cgst::text, sgst::text, igst::text, cess::text, quantity::text,
+               unit_symbol
         FROM gst_document_line
         WHERE company_id = ${scope.companyId}::uuid AND document_id = (
           SELECT id FROM gst_document
@@ -585,6 +691,7 @@ export function createEInvoiceService(
         igst: string | null;
         cess: string | null;
         quantity: string | null;
+        unit_symbol: string | null;
       }>;
       return {
         sellerState: doc.seller_state,
@@ -594,6 +701,9 @@ export function createEInvoiceService(
           invoiceNumber: doc.voucher_number ?? undefined,
           documentType: doc.document_type,
           date: doc.document_date,
+          supplyType: doc.supply_type,
+          isReverseCharge: Boolean(doc.is_reverse_charge),
+          aatoBand: doc.aato_band ?? "below_5cr",
           seller: {
             legalName: doc.legal_name,
             gstin: doc.seller_gstin,
@@ -621,6 +731,7 @@ export function createEInvoiceService(
             rate: line.rate,
             taxable: line.taxable_value,
             quantity: line.quantity,
+            unitSymbol: line.unit_symbol,
             cgst: line.cgst ?? undefined,
             sgst: line.sgst ?? undefined,
             igst: line.igst ?? undefined,
@@ -692,13 +803,14 @@ export function createEInvoiceService(
       await withTenantTx(client, scope.companyId, scope.userId, (tx) =>
         tx.execute(sql`
           INSERT INTO e_invoice (company_id, voucher_id, status, provider, irn, ack_no,
-                                 ack_date, qr_payload, payload)
+                                 ack_date, acknowledged_at, qr_payload, payload)
           VALUES (${scope.companyId}::uuid, ${voucherId}::uuid, 'generated', ${provider.id},
-                  ${result.irn}, ${result.ackNo}, ${result.ackDate}::date,
+                  ${result.irn}, ${result.ackNo}, ${result.ackDate}::date, NOW(),
                   ${result.qrPayload}, ${JSON.stringify(record.payload)}::jsonb)
           ON CONFLICT ("company_id", "voucher_id") DO UPDATE SET
             status = 'generated', provider = EXCLUDED.provider, irn = EXCLUDED.irn,
             ack_no = EXCLUDED.ack_no, ack_date = EXCLUDED.ack_date,
+            acknowledged_at = COALESCE(e_invoice.acknowledged_at, NOW()),
             qr_payload = EXCLUDED.qr_payload, payload = EXCLUDED.payload,
             error = NULL, cancel_reason = NULL, updated_at = NOW()`),
       );
@@ -716,15 +828,31 @@ export function createEInvoiceService(
         scope.companyId,
         scope.userId,
         async (tx) =>
-          (await tx.execute<{ irn: string | null; status: string }>(sql`
-          SELECT irn, status FROM e_invoice
+          (await tx.execute<{
+            irn: string | null;
+            status: string;
+            acknowledged_at: string | null;
+          }>(sql`
+          SELECT irn, status,
+                 COALESCE(acknowledged_at, updated_at)::text AS acknowledged_at
+          FROM e_invoice
           WHERE company_id = ${scope.companyId}::uuid
             AND voucher_id = ${voucherId}::uuid
-          LIMIT 1`)) as { irn: string | null; status: string }[],
+          LIMIT 1`)) as {
+            irn: string | null;
+            status: string;
+            acknowledged_at: string | null;
+          }[],
       );
       const current = rows[0];
       if (!current || current.status !== "generated" || !current.irn) {
         throw new Error("Only a generated e-invoice can be cancelled.");
+      }
+      const winCheck = validateEInvoiceCancelWindow({
+        acknowledgedAtIso: current.acknowledged_at,
+      });
+      if (!winCheck.ok && winCheck.error) {
+        throw new Error(winCheck.error);
       }
       await provider.cancel(current.irn, reason);
       await withTenantTx(client, scope.companyId, scope.userId, (tx) =>

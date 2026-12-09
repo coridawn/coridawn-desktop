@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm";
 import { createSql, withTenantTx } from "@coridawn/db";
 import type { ReportScope } from "@coridawn/contracts";
 import { recordStudioAudit } from "../reports/studio";
+import { activePostedVoucherSql } from "../reports/active-voucher-filter";
 import {
   buildPresetLayout,
   clampCardPlacement,
@@ -121,8 +122,7 @@ async function evaluateCustomCard(
           : sql``
       }
       WHERE v.company_id = ${companyId}::uuid
-        AND v.status = 'posted'
-        AND v.is_cancelled = false
+        AND ${activePostedVoucherSql("v")}
         AND v.date >= ${fromDate}::date
         AND v.date <= ${toDate}::date
         ${voucherTypeFilter}

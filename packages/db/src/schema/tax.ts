@@ -218,6 +218,113 @@ export const gstr2bReconciliationRun = pgTable("gstr2b_reconciliation_run", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+/** Date-versioned global statutory TDS/TCS rules (DEC-01: ITA 1961 vs ITA 2025). */
+export const statutoryRule = pgTable(
+  "statutory_rule",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    regime: text("regime").notNull(), // 'ita1961' | 'ita2025'
+    kind: text("kind").notNull(), // 'tds' | 'tcs'
+    sectionCode: text("section_code").notNull(),
+    legacySection: text("legacy_section").notNull(),
+    newRef: text("new_ref").notNull(),
+    paymentCode: text("payment_code"),
+    nature: text("nature").notNull(),
+    thresholdKind: text("threshold_kind").notNull(), // 'per_payment' | 'per_month' | 'annual_aggregate' | 'single_and_aggregate'
+    singleThreshold: numeric("single_threshold", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    threshold: numeric("threshold", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    ratesByPayee: jsonb("rates_by_payee")
+      .$type<{
+        individual_huf: string;
+        others: string;
+        no_pan: string;
+      }>()
+      .notNull()
+      .default({ individual_huf: "0.00", others: "0.00", no_pan: "20.00" }),
+    smallPayerExemptible: boolean("small_payer_exemptible")
+      .notNull()
+      .default(false),
+    turnoverGate: numeric("turnover_gate", { precision: 18, scale: 2 }),
+    isRepealed: boolean("is_repealed").notNull().default(false),
+    effectiveFrom: date("effective_from").notNull(),
+    effectiveTo: date("effective_to"),
+    verificationStatus: text("verification_status")
+      .notNull()
+      .default("pending-source"), // 'official-source-verified' | 'pending-source'
+    sourceUrl: text("source_url").notNull(),
+    verifiedOn: date("verified_on"),
+    notes: text("notes"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    unique("statutory_rule_regime_code_from_uq").on(
+      table.regime,
+      table.sectionCode,
+      table.effectiveFrom,
+    ),
+    index("statutory_rule_lookup_idx").on(
+      table.sectionCode,
+      table.regime,
+      table.effectiveFrom,
+      table.effectiveTo,
+    ),
+  ],
+);
+
+/** Tenant Sec. 197 Lower / Nil Deduction Certificate registry (DEC-01). */
+export const sec197Certificate = pgTable(
+  "sec197_certificate",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    partyAccountId: uuid("party_account_id").notNull(),
+    partyPan: text("party_pan").notNull(),
+    certificateNumber: text("certificate_number").notNull(),
+    sectionCode: text("section_code").notNull(),
+    lowerRatePercent: numeric("lower_rate_percent", { precision: 6, scale: 4 })
+      .notNull()
+      .default("0.0000"),
+    maxAmount: numeric("max_amount", { precision: 18, scale: 2 }),
+    utilizedAmount: numeric("utilized_amount", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    validFrom: date("valid_from").notNull(),
+    validTo: date("valid_to").notNull(),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    unique("sec197_cert_company_no_uq").on(
+      table.companyId,
+      table.certificateNumber,
+    ),
+    index("sec197_cert_lookup_idx").on(
+      table.companyId,
+      table.partyPan,
+      table.sectionCode,
+      table.isActive,
+      table.validFrom,
+      table.validTo,
+    ),
+  ],
+);
+
 export const gstr2bReconciliationLine = pgTable("gstr2b_reconciliation_line", {
   id: uuid("id").primaryKey().defaultRandom(),
   companyId: uuid("company_id")

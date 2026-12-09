@@ -40,7 +40,13 @@ import {
   computeChargeGst,
   computeTdsOrTcs,
   createTaxEngine,
+  evaluateSec34CreditNoteDeadline,
+  getIndianFyBounds,
   resolvePartyPan,
+  validateCreditDebitNoteLinks,
+  type CreditDebitNoteReasonCode,
+  type NoteOriginalInvoiceRef,
+  type Sec197CertificateInput,
 } from "@coridawn/tax";
 import { validateVoucherCandidate } from "@coridawn/validation";
 import {
@@ -84,6 +90,7 @@ import {
 import { loadOpenBills } from "../report-queries";
 import {
   buildFlowLines,
+  buildRcmPaymentFlowLines,
   ENTRY_FLOWS,
   type BookEffect,
   isBalanced,
@@ -254,6 +261,8 @@ export interface FlowSubmission {
     rate?: string;
     partyPan?: string | null;
     accountId?: string | null;
+    /** Default true; set false only for manual below-threshold deduction overrides. */
+    applyThreshold?: boolean;
   } | null;
   tcs?: {
     sectionCode: string;
@@ -261,7 +270,11 @@ export interface FlowSubmission {
     rate?: string;
     partyPan?: string | null;
     accountId?: string | null;
+    applyThreshold?: boolean;
   } | null;
+  originalInvoices?: readonly NoteOriginalInvoiceRef[];
+  reasonCode?: CreditDebitNoteReasonCode | string | null;
+  enforceNoteLinking?: boolean;
   isServiceVoucher?: boolean;
   isReverseCharge?: boolean;
   serviceBillingMode?: "one_time" | "recurring" | "milestone" | null;
@@ -420,6 +433,21 @@ export interface TransactionService {
     submission: FlowSubmission,
     voucherId?: string,
   ): Promise<{ voucherId: string }>;
+  postRcmGstPayment(
+    scope: ReportScope,
+    input: {
+      date: IsoDate;
+      challanNo: string;
+      challanDate: IsoDate;
+      rcmSourceVoucherIds?: string[];
+      narration?: string | null;
+      cgst?: string;
+      sgst?: string;
+      igst?: string;
+      cess?: string;
+      recognizeItc?: boolean;
+    },
+  ): Promise<{ voucherId: string; voucherNumber: string; totalPaid: Money }>;
   getTimeline(scope: ReportScope, voucherId: string): Promise<TimelineEvent[]>;
 }
 
@@ -886,12 +914,202 @@ export function createTransactionService(deps?: {
       });
   }
 
+  interface StatutoryRuntimeContext {
+    payerPriorFyTurnover: string | null;
+    smallPayerExempt: boolean;
+    rcmItcRecognition: "on_payment" | "on_posting";
+    gstr9FilingDate: string | null;
+    priorBaseBySection: Record<
+      string,
+      {
+        fyBase: string;
+        fyTax: string;
+        monthBase: string;
+        monthTax: string;
+      }
+    >;
+    sec197BySection: Record<
+      string,
+      Sec197CertificateInput & { id: string; usedBase?: string }
+    >;
+  }
+
+  async function loadStatutoryContextInTx(
+    tx: Tx,
+    companyId: string,
+    submission: FlowSubmission,
+    party: FlowAccount | undefined,
+  ): Promise<StatutoryRuntimeContext> {
+    const [coRows, gstRows] = await Promise.all([
+      tx.execute<{
+        prior_fy_turnover: string | null;
+        small_payer_tds_exempt: boolean;
+      }>(sql`
+        SELECT prior_fy_turnover::text,
+               COALESCE(small_payer_tds_exempt, false) AS small_payer_tds_exempt
+        FROM company
+        WHERE id = ${companyId}::uuid
+        LIMIT 1
+      `),
+      tx.execute<{
+        rcm_itc_recognition: string | null;
+        gstr9_filing_date: string | null;
+      }>(sql`
+        SELECT COALESCE(rcm_itc_recognition, 'on_payment') AS rcm_itc_recognition,
+               gstr9_filing_date::text AS gstr9_filing_date
+        FROM gst_settings
+        WHERE company_id = ${companyId}::uuid
+        LIMIT 1
+      `),
+    ]);
+
+    const ctx: StatutoryRuntimeContext = {
+      payerPriorFyTurnover: coRows[0]?.prior_fy_turnover ?? null,
+      smallPayerExempt: Boolean(coRows[0]?.small_payer_tds_exempt),
+      rcmItcRecognition:
+        gstRows[0]?.rcm_itc_recognition === "on_posting"
+          ? "on_posting"
+          : "on_payment",
+      gstr9FilingDate: gstRows[0]?.gstr9_filing_date ?? null,
+      priorBaseBySection: {},
+      sec197BySection: {},
+    };
+
+    const sectionCodes = [
+      submission.tds?.sectionCode,
+      submission.tcs?.sectionCode,
+    ].filter((s): s is string => Boolean(s?.trim()));
+    if (sectionCodes.length === 0) return ctx;
+
+    const { fyStart, fyEnd, monthStart, monthEnd } = getIndianFyBounds(
+      submission.date,
+    );
+    const resolvedPan = resolvePartyPan({
+      pan: submission.tds?.partyPan ?? submission.tcs?.partyPan ?? party?.pan,
+      gstin: party?.gstin,
+    });
+
+    for (const sec of sectionCodes) {
+      if (party?.id || resolvedPan) {
+        const aggRows = await tx.execute<{
+          fy_base: string;
+          fy_tax: string;
+          month_base: string;
+          month_tax: string;
+        }>(sql`
+          SELECT
+            COALESCE(SUM(CASE WHEN v.date BETWEEN ${fyStart}::date AND ${fyEnd}::date
+                              THEN l.base_amount ELSE 0 END), 0)::text AS fy_base,
+            COALESCE(SUM(CASE WHEN v.date BETWEEN ${fyStart}::date AND ${fyEnd}::date
+                              THEN l.tax_amount ELSE 0 END), 0)::text AS fy_tax,
+            COALESCE(SUM(CASE WHEN v.date BETWEEN ${monthStart}::date AND ${monthEnd}::date
+                              THEN l.base_amount ELSE 0 END), 0)::text AS month_base,
+            COALESCE(SUM(CASE WHEN v.date BETWEEN ${monthStart}::date AND ${monthEnd}::date
+                              THEN l.tax_amount ELSE 0 END), 0)::text AS month_tax
+          FROM voucher_tds_tcs_line l
+          JOIN voucher v ON v.id = l.voucher_id AND v.company_id = l.company_id
+          WHERE l.company_id = ${companyId}::uuid
+            AND l.section_code = ${sec}
+            AND v.status = 'posted'
+            AND v.is_cancelled = false
+            AND COALESCE(v.is_optional, false) = false
+            AND COALESCE(v.is_post_dated, false) = false
+            AND v.date <= ${submission.date}::date
+            AND (
+              ${
+                resolvedPan
+                  ? sql`UPPER(l.party_pan) = ${resolvedPan}`
+                  : sql`FALSE`
+              }
+              OR ${
+                party?.id
+                  ? sql`EXISTS (
+                      SELECT 1 FROM voucher_line vl
+                      WHERE vl.voucher_id = v.id
+                        AND vl.company_id = v.company_id
+                        AND vl.account_id = ${party.id}::uuid
+                        AND vl.is_party = true
+                    )`
+                  : sql`FALSE`
+              }
+            )
+        `);
+        if (aggRows[0]) {
+          ctx.priorBaseBySection[sec] = {
+            fyBase: aggRows[0].fy_base,
+            fyTax: aggRows[0].fy_tax,
+            monthBase: aggRows[0].month_base,
+            monthTax: aggRows[0].month_tax,
+          };
+        }
+      }
+
+      if (resolvedPan) {
+        try {
+          const certRows = await tx.execute<{
+            id: string;
+            certificate_number: string;
+            lower_rate_percent: string;
+            max_amount: string | null;
+            utilized_amount: string;
+            valid_from: string;
+            valid_to: string;
+          }>(sql`
+            SELECT id::text, certificate_number, lower_rate_percent::text,
+                   max_amount::text, utilized_amount::text,
+                   valid_from::text, valid_to::text
+            FROM sec197_certificate
+            WHERE company_id = ${companyId}::uuid
+              AND section_code = ${sec}
+              AND UPPER(party_pan) = ${resolvedPan}
+              AND is_active = true
+              AND ${submission.date}::date BETWEEN valid_from AND valid_to
+            ORDER BY valid_to DESC
+            LIMIT 1
+          `);
+          const cert = certRows[0];
+          if (cert) {
+            ctx.sec197BySection[sec] = {
+              id: cert.id,
+              certificateNumber: cert.certificate_number,
+              lowerRatePercent: cert.lower_rate_percent,
+              maxAmount: cert.max_amount,
+              utilizedAmount: cert.utilized_amount,
+              validFrom: cert.valid_from,
+              validTo: cert.valid_to,
+            };
+          }
+        } catch {
+          // Safe fallback before migration 202612061000 runs
+        }
+      }
+    }
+
+    return ctx;
+  }
+
   function resolveStatutoryTaxes(
     submission: FlowSubmission,
     list: FlowAccount[],
     tax: TaxResult,
     party: FlowAccount | undefined,
-  ): { tds: FlowStatutoryTax | null; tcs: FlowStatutoryTax | null } {
+    statutoryCtx?: StatutoryRuntimeContext,
+  ): {
+    tds: FlowStatutoryTax | null;
+    tcs: FlowStatutoryTax | null;
+    trackedZeroSections: Array<{
+      kind: "tds" | "tcs";
+      direction: "payable" | "receivable";
+      sectionCode: string;
+      statutoryRef: string;
+      baseAmount: string;
+      rate: string;
+      panMissing: boolean;
+      partyPan: string | null;
+      accountId: string;
+    }>;
+    usedSec197: Array<{ id: string; coveredBase: string }>;
+  } {
     const netItemsTaxable =
       tax.lines.length > 0
         ? tax.lines.reduce(
@@ -908,6 +1126,22 @@ export function createTransactionService(deps?: {
             new Decimal(0),
           );
 
+    const isReturnFlow =
+      submission.flow.id === "sale-return" ||
+      submission.flow.id === "purchase-return";
+    const trackedZeroSections: Array<{
+      kind: "tds" | "tcs";
+      direction: "payable" | "receivable";
+      sectionCode: string;
+      statutoryRef: string;
+      baseAmount: string;
+      rate: string;
+      panMissing: boolean;
+      partyPan: string | null;
+      accountId: string;
+    }> = [];
+    const usedSec197: Array<{ id: string; coveredBase: string }> = [];
+
     const resolveOne = (
       kind: "tds" | "tcs",
       cfg: FlowSubmission["tds"],
@@ -917,15 +1151,30 @@ export function createTransactionService(deps?: {
         cfg.baseAmount && D(cfg.baseAmount).gt(0)
           ? cfg.baseAmount
           : formatMoney(netItemsTaxable);
+      const agg = statutoryCtx?.priorBaseBySection[cfg.sectionCode];
+      const cert = statutoryCtx?.sec197BySection[cfg.sectionCode] ?? null;
+
       const computed = computeTdsOrTcs({
         kind,
         sectionCode: cfg.sectionCode,
+        date: submission.date,
         baseAmount,
         overrideRatePercent: cfg.rate,
         partyPan: cfg.partyPan ?? party?.pan ?? null,
         partyGstin: party?.gstin ?? null,
+        cumulativeFyPaid: agg?.fyBase ?? "0.00",
+        priorFyTaxDeducted: agg?.fyTax ?? "0.00",
+        cumulativeMonthPaid: agg?.monthBase ?? "0.00",
+        priorMonthTaxDeducted: agg?.monthTax ?? "0.00",
+        payerPriorFyTurnover: statutoryCtx?.payerPriorFyTurnover ?? null,
+        smallPayerExempt: statutoryCtx?.smallPayerExempt ?? false,
+        sec197Certificate: cert,
+        // Return notes reverse prior deducted tax directly unless caller enables thresholds;
+        // regular purchases/sales always check statutory thresholds by default (DEC-01).
+        enforceThresholds: isReturnFlow
+          ? cfg.applyThreshold === true
+          : cfg.applyThreshold !== false,
       });
-      if (new Decimal(computed.taxAmount).lte(0)) return null;
 
       const isSaleSide =
         submission.flow.id === "sale" || submission.flow.id === "sale-return";
@@ -955,6 +1204,27 @@ export function createTransactionService(deps?: {
         "";
       if (!accountId) return null;
 
+      if (new Decimal(computed.taxAmount).lte(0)) {
+        if (!isReturnFlow && new Decimal(computed.baseAmount).gt(0)) {
+          trackedZeroSections.push({
+            kind,
+            direction,
+            sectionCode: computed.sectionCode,
+            statutoryRef: computed.statutoryRef,
+            baseAmount: computed.baseAmount,
+            rate: computed.ratePercent,
+            panMissing: computed.panMissing,
+            partyPan: computed.partyPan,
+            accountId,
+          });
+        }
+        return null;
+      }
+
+      if (computed.sec197Applied && cert) {
+        usedSec197.push({ id: cert.id, coveredBase: computed.baseAmount });
+      }
+
       return {
         kind,
         direction,
@@ -973,6 +1243,8 @@ export function createTransactionService(deps?: {
     return {
       tds: resolveOne("tds", submission.tds),
       tcs: resolveOne("tcs", submission.tcs),
+      trackedZeroSections,
+      usedSec197,
     };
   }
 
@@ -981,7 +1253,11 @@ export function createTransactionService(deps?: {
     submission: FlowSubmission,
     list: FlowAccount[],
     tax: TaxResult,
-  ): BuildFlowArgs {
+    statutoryCtx?: StatutoryRuntimeContext,
+  ): BuildFlowArgs & {
+    _trackedZeroSections?: ReturnType<typeof resolveStatutoryTaxes>["trackedZeroSections"];
+    _usedSec197?: ReturnType<typeof resolveStatutoryTaxes>["usedSec197"];
+  } {
     const names = nameMap(list);
     const party = list.find((a) => a.id === submission.partyAccountId);
     const cash = list.find((a) => a.id === submission.cashAccountId);
@@ -997,9 +1273,19 @@ export function createTransactionService(deps?: {
               ? "Supplier Account"
               : "Party Account";
     const enrichedCharges = resolveEnrichedCharges(submission, list, tax);
-    const { tds, tcs } = resolveStatutoryTaxes(submission, list, tax, party);
+    const { tds, tcs, trackedZeroSections, usedSec197 } = resolveStatutoryTaxes(
+      submission,
+      list,
+      tax,
+      party,
+      statutoryCtx,
+    );
     const rcmPayableAccountId = submission.isReverseCharge
       ? (findLedgerByNameOrKey(list, "RCM Payable") ?? null)
+      : null;
+    const rcmItcDeferredAccountId = submission.isReverseCharge
+      ? (findLedgerByNameOrKey(list, "RCM ITC Deferred", "input_tax_credit") ??
+        null)
       : null;
 
     return {
@@ -1035,6 +1321,8 @@ export function createTransactionService(deps?: {
       tcs,
       isReverseCharge: Boolean(submission.isReverseCharge),
       rcmPayableAccountId,
+      rcmItcDeferredAccountId,
+      rcmItcRecognition: statutoryCtx?.rcmItcRecognition ?? "on_payment",
       journal: submission.journal,
       amount: submission.amount,
       billName: submission.reference,
@@ -1048,6 +1336,8 @@ export function createTransactionService(deps?: {
         creditPeriodDays: null,
       })),
       narration: submission.narration,
+      _trackedZeroSections: trackedZeroSections,
+      _usedSec197: usedSec197,
     };
   }
 
@@ -2672,8 +2962,8 @@ export function createTransactionService(deps?: {
           originalInvoices: noteOriginalLinks,
         };
 
-    const tax = await computeTaxFor(tx, scope, effectiveSubmission, list);
-    const missingStateIssue = tax.unresolved.find((u) =>
+    const rawTax = await computeTaxFor(tx, scope, effectiveSubmission, list);
+    const missingStateIssue = rawTax.unresolved.find((u) =>
       u.includes("state is missing"),
     );
     if (missingStateIssue) {
@@ -2686,7 +2976,88 @@ export function createTransactionService(deps?: {
       effectiveSubmission,
       options,
     );
-    const flowArgs = buildArgs(scope, effectiveSubmission, list, tax);
+    const partyForCtx = list.find(
+      (a) => a.id === effectiveSubmission.partyAccountId,
+    );
+    const statutoryCtx = await loadStatutoryContextInTx(
+      tx,
+      scope.companyId,
+      effectiveSubmission,
+      partyForCtx,
+    );
+
+    // DEC-06: Credit/Debit Note linking & CGST Sec. 34(2) deadline evaluation
+    let noteGstTreatment: "gst_adjusted" | "commercial_only" = "gst_adjusted";
+    let noteReasonCode: string | null =
+      effectiveSubmission.reasonCode ?? null;
+    const noteLinks: NoteOriginalInvoiceRef[] = [
+      ...(effectiveSubmission.originalInvoices ?? []),
+    ];
+    let noteRecipientMustReverseItc = false;
+
+    if (
+      effectiveSubmission.flow.voucherType === "credit_note" ||
+      effectiveSubmission.flow.voucherType === "debit_note"
+    ) {
+      if (
+        effectiveSubmission.enforceNoteLinking ||
+        noteLinks.length > 0 ||
+        noteReasonCode
+      ) {
+        const linkCheck = validateCreditDebitNoteLinks({
+          voucherType: effectiveSubmission.flow.voucherType,
+          noteDate: effectiveSubmission.date,
+          originalInvoices: noteLinks,
+          reasonCode: noteReasonCode,
+        });
+        if (!linkCheck.ok) {
+          throw new Error(linkCheck.error ?? "Invalid credit/debit note link.");
+        }
+        noteReasonCode = linkCheck.reasonCode;
+        noteRecipientMustReverseItc = linkCheck.recipientMustReverseItc;
+      }
+
+      const sec34 = evaluateSec34CreditNoteDeadline({
+        voucherType: effectiveSubmission.flow.voucherType,
+        noteDate: effectiveSubmission.date,
+        originalInvoiceDates: noteLinks.map((l) => l.invoiceDate),
+        gstr9FilingDate: statutoryCtx.gstr9FilingDate,
+        reasonCode: noteReasonCode,
+      });
+      noteGstTreatment = sec34.treatment;
+      noteRecipientMustReverseItc =
+        noteRecipientMustReverseItc || sec34.recipientMustReverseItc;
+    }
+
+    const tax: TaxResult =
+      effectiveSubmission.flow.voucherType === "credit_note" &&
+      noteGstTreatment === "commercial_only"
+        ? {
+            ...rawTax,
+            cgst: "0.00",
+            sgst: "0.00",
+            igst: "0.00",
+            cess: "0.00",
+            grandTotal: new Decimal(rawTax.taxableValue)
+              .plus(rawTax.roundOff || "0")
+              .toFixed(2),
+            lines: rawTax.lines.map((l) => ({
+              ...l,
+              cgst: "0.00",
+              sgst: "0.00",
+              igst: "0.00",
+              cess: "0.00",
+            })),
+          }
+        : rawTax;
+
+    const flowArgs = buildArgs(
+      scope,
+      effectiveSubmission,
+      list,
+      tax,
+      statutoryCtx,
+    );
     const posting = buildFlowLines(flowArgs);
     if (!isBalanced(posting.lines)) {
       throw new Error(
@@ -2946,7 +3317,7 @@ export function createTransactionService(deps?: {
       }
     }
 
-    // Persist statutory TDS & TCS lines
+    // Persist statutory TDS & TCS lines (including zero-tax tracked lines for cumulative FY/month aggregation)
     for (const st of [flowArgs.tds, flowArgs.tcs]) {
       if (!st || new Decimal(st.taxAmount || "0").lte(0)) continue;
       await tx.execute(sql`
@@ -2971,6 +3342,39 @@ export function createTransactionService(deps?: {
       `);
     }
 
+    for (const tz of flowArgs._trackedZeroSections ?? []) {
+      await tx.execute(sql`
+        INSERT INTO voucher_tds_tcs_line (
+          company_id, voucher_id, kind, direction, section_code, statutory_ref,
+          base_amount, rate, tax_amount, pan_missing, party_pan, account_id, is_rcm
+        ) VALUES (
+          ${scope.companyId}::uuid,
+          ${voucher.id}::uuid,
+          ${tz.kind},
+          ${tz.direction},
+          ${tz.sectionCode},
+          ${tz.statutoryRef},
+          ${tz.baseAmount}::numeric,
+          '0.00'::numeric,
+          '0.00'::numeric,
+          ${tz.panMissing},
+          ${tz.partyPan},
+          ${tz.accountId}::uuid,
+          ${Boolean(effectiveSubmission.isReverseCharge)}
+        )
+      `);
+    }
+
+    for (const used of flowArgs._usedSec197 ?? []) {
+      await tx.execute(sql`
+        UPDATE sec197_certificate
+        SET utilized_amount = utilized_amount + ${used.coveredBase}::numeric,
+            updated_at = NOW()
+        WHERE company_id = ${scope.companyId}::uuid
+          AND id = ${used.id}::uuid
+      `);
+    }
+
     if (
       effectiveSubmission.flow.hasItems &&
       (effectiveSubmission.flow.voucherType === "sales" ||
@@ -2992,6 +3396,10 @@ export function createTransactionService(deps?: {
         isReverseCharge: Boolean(
           effectiveSubmission.isReverseCharge || tax.isReverseCharge,
         ),
+        gstTreatment: noteGstTreatment,
+        noteReasonCode,
+        originalInvoiceLinks: noteLinks,
+        recipientMustReverseItc: noteRecipientMustReverseItc,
         items: effectiveSubmission.items.map((item) => ({
           key: item.key,
           stockItemId: item.stockItemId,
@@ -3370,9 +3778,18 @@ export function createTransactionService(deps?: {
             scope,
             resolvedSubmission,
           );
+          const partyForPreview = list.find(
+            (a) => a.id === resolvedSubmission.partyAccountId,
+          );
+          const statutoryCtx = await loadStatutoryContextInTx(
+            tx,
+            scope.companyId,
+            resolvedSubmission,
+            partyForPreview,
+          );
           const tax = await computeTaxFor(tx, scope, resolvedSubmission, list);
           const posting = buildFlowLines(
-            buildArgs(scope, resolvedSubmission, list, tax),
+            buildArgs(scope, resolvedSubmission, list, tax, statutoryCtx),
           );
           const derivedLines = await applyCpcDerivationInTx(
             tx,
@@ -3644,6 +4061,123 @@ export function createTransactionService(deps?: {
             submission,
           );
           return { voucherId: created.voucher.id };
+        },
+      );
+    },
+
+    async postRcmGstPayment(scope, input) {
+      await assertCompanyWriteAllowed(scope.companyId);
+      try {
+        await ensureCompanyMasters(scope.companyId, { userId: scope.userId });
+      } catch (err) {
+        console.error(
+          "[ensureCompanyMasters] lazy setup failed in postRcmGstPayment:",
+          err,
+        );
+      }
+
+      return withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        async (tx) => {
+          const list = await accounts(tx, scope.companyId);
+          const rcmPayableId = findLedgerByNameOrKey(list, "RCM Payable");
+          const eclId = findLedgerByNameOrKey(
+            list,
+            "GST Electronic Cash Ledger",
+          );
+          const rcmDeferredId = findLedgerByNameOrKey(
+            list,
+            "RCM ITC Deferred",
+            "input_tax_credit",
+          );
+          const inCgstId = findLedgerByNameOrKey(list, "Input CGST");
+          const inSgstId = findLedgerByNameOrKey(list, "Input SGST");
+          const inIgstId = findLedgerByNameOrKey(list, "Input IGST");
+          const inCessId = findLedgerByNameOrKey(list, "Input Cess") ?? inIgstId;
+
+          if (!rcmPayableId || !eclId || !rcmDeferredId) {
+            throw new Error(
+              "Missing RCM Payable, GST Electronic Cash Ledger, or RCM ITC Deferred ledger. Refresh company masters.",
+            );
+          }
+
+          const heads: Array<{
+            headLabel: "CGST" | "SGST" | "IGST" | "Cess";
+            inputAccountId: string;
+            amount: string;
+          }> = [];
+          if (input.cgst && inCgstId)
+            heads.push({
+              headLabel: "CGST",
+              inputAccountId: inCgstId,
+              amount: input.cgst,
+            });
+          if (input.sgst && inSgstId)
+            heads.push({
+              headLabel: "SGST",
+              inputAccountId: inSgstId,
+              amount: input.sgst,
+            });
+          if (input.igst && inIgstId)
+            heads.push({
+              headLabel: "IGST",
+              inputAccountId: inIgstId,
+              amount: input.igst,
+            });
+          if (input.cess && inCessId)
+            heads.push({
+              headLabel: "Cess",
+              inputAccountId: inCessId,
+              amount: input.cess,
+            });
+
+          const lines = buildRcmPaymentFlowLines({
+            challanNo: input.challanNo,
+            challanDate: input.challanDate,
+            narration: input.narration,
+            rcmPayableAccountId: rcmPayableId,
+            electronicCashLedgerId: eclId,
+            rcmItcDeferredAccountId: rcmDeferredId,
+            heads,
+            recognizeItc: input.recognizeItc,
+          });
+
+          const posted = await createAndPostVoucher(tx, {
+            companyId: scope.companyId,
+            userId: scope.userId,
+            voucherType: "journal",
+            date: input.date,
+            narration:
+              input.narration?.trim() ||
+              `GST RCM Payment Challan ${input.challanNo}`,
+            referenceNo: input.challanNo,
+            referenceDate: input.challanDate,
+            isReverseCharge: true,
+            lines,
+            stockLines: [],
+          });
+
+          await tx.execute(sql`
+            UPDATE voucher
+            SET voucher_subtype = 'gst_payment',
+                challan_no = ${input.challanNo},
+                challan_date = ${input.challanDate}::date,
+                rcm_source_voucher_ids = ${JSON.stringify(input.rcmSourceVoucherIds ?? [])}::jsonb
+            WHERE company_id = ${scope.companyId}::uuid
+              AND id = ${posted.id}::uuid
+          `);
+
+          const totalPaid = [input.cgst, input.sgst, input.igst, input.cess]
+            .reduce((s, v) => s.plus(new Decimal(v || "0")), new Decimal(0))
+            .toFixed(2);
+
+          return {
+            voucherId: posted.id,
+            voucherNumber: posted.voucherNumber,
+            totalPaid,
+          };
         },
       );
     },
