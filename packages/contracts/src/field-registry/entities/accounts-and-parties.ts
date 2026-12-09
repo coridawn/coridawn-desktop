@@ -873,6 +873,17 @@ export const ACCOUNTS_AND_PARTIES_FIELDS: readonly FieldSpec[] = [
   },
   {
     entity: "party",
+    key: "hasWrittenMsmeAgreement",
+    label: "Has Written MSME Sec. 43B(h) Agreement",
+    kind: "bool",
+    ui: { formPath: "hasWrittenMsmeAgreement", component: "Switch" },
+    api: { zodPath: "partyFormSchema.hasWrittenMsmeAgreement" },
+    db: { table: "account", column: "has_written_msme_agreement" },
+    persistence: "stored",
+    roundTrip: "exact",
+  },
+  {
+    entity: "party",
     key: "defaultTdsSection",
     label: "Default TDS Section",
     kind: "text",

@@ -2,9 +2,9 @@
   "generatedAt": "2026-12-07T14:06:00.000Z",
   "branch": "coridawn/p1-4",
   "summary": {
-    "totalOpen": 56,
+    "totalOpen": 57,
     "byFailure": {
-      "dropped-in-zod": 41,
+      "dropped-in-zod": 42,
       "no-column": 0,
       "not-hydrated": 10,
       "transform-mismatch": 2,
@@ -126,6 +126,20 @@
       "files": ["packages/validation/src/masters/party.ts"],
       "exactFixSteps": [
         "Add nullable optional `msmeVerifiedAt` to `partyFormSchema` and `defaultPartyValues`."
+      ],
+      "status": "open"
+    },
+    {
+      "id": "PM-057",
+      "entity": "party",
+      "field": "hasWrittenMsmeAgreement",
+      "failure": "dropped-in-zod",
+      "files": [
+        "packages/validation/src/masters/party.ts",
+        "apps/app/src/app/(shell)/parties/actions.ts"
+      ],
+      "exactFixSteps": [
+        "Add optional boolean `hasWrittenMsmeAgreement` to `partyFormSchema` and `defaultPartyValues` for Sec. 43B(h) 45-day vs 15-day tracking per DEC-11."
       ],
       "status": "open"
     },
