@@ -303,6 +303,19 @@ describe.runIf(dbReachable)("P1-9 DB Security, Two-Tenant Isolation & Audit Chai
     await withTenantTx(ownerSql, companyB, userB, (tx) =>
       seedCompanyMasters({ tx, companyId: companyB }),
     );
+
+    const [scalePlan] = (await ownerSql`
+      SELECT id::text AS id FROM plan WHERE name = 'scale' LIMIT 1
+    `) as Array<{ id: string }>;
+    if (scalePlan?.id) {
+      for (const cid of [companyA, companyB]) {
+        await ownerSql`
+          INSERT INTO subscription (company_id, plan_id, interval, status, current_period_start, current_period_end)
+          VALUES (${cid}::uuid, ${scalePlan.id}::uuid, 'yearly', 'active', NOW(), NOW() + INTERVAL '365 days')
+          ON CONFLICT DO NOTHING
+        `;
+      }
+    }
   });
 
   afterAll(async () => {
@@ -319,16 +332,16 @@ describe.runIf(dbReachable)("P1-9 DB Security, Two-Tenant Isolation & Audit Chai
     const scopeB: ReportScope = { companyId: companyB, userId: userB, period };
 
     const [cashA] = (await ownerSql`
-      SELECT id::text AS id FROM account WHERE company_id = ${companyA}::uuid AND name = 'Cash-in-Hand' LIMIT 1
+      SELECT id::text AS id FROM account WHERE company_id = ${companyA}::uuid AND name = 'Cash' LIMIT 1
     `) as Array<{ id: string }>;
     const [capA] = (await ownerSql`
-      SELECT id::text AS id FROM account WHERE company_id = ${companyA}::uuid AND name = 'Capital Account' LIMIT 1
+      SELECT id::text AS id FROM account WHERE company_id = ${companyA}::uuid AND name = 'Proprietor Capital' LIMIT 1
     `) as Array<{ id: string }>;
     const [cashB] = (await ownerSql`
-      SELECT id::text AS id FROM account WHERE company_id = ${companyB}::uuid AND name = 'Cash-in-Hand' LIMIT 1
+      SELECT id::text AS id FROM account WHERE company_id = ${companyB}::uuid AND name = 'Cash' LIMIT 1
     `) as Array<{ id: string }>;
     const [capB] = (await ownerSql`
-      SELECT id::text AS id FROM account WHERE company_id = ${companyB}::uuid AND name = 'Capital Account' LIMIT 1
+      SELECT id::text AS id FROM account WHERE company_id = ${companyB}::uuid AND name = 'Proprietor Capital' LIMIT 1
     `) as Array<{ id: string }>;
 
     await withTenantTx(ownerSql, companyA, userA, (tx) =>
@@ -410,14 +423,29 @@ describe.runIf(dbReachable)("P1-9 DB Security, Two-Tenant Isolation & Audit Chai
       ownerSql`UPDATE audit_log SET action = 'tampered' WHERE id = ${row2!.id}::uuid`,
     ).rejects.toThrow(/append-only/i);
 
-    const [postedVoucher] = (await ownerSql`
-      INSERT INTO voucher (company_id, voucher_type, voucher_number, date, status, created_by, total_amount)
-      VALUES (${companyA}::uuid, 'journal', ${`JV-TEST-${stamp}`}, '2026-04-12', 'posted', ${userA}, 50.00)
-      RETURNING id::text AS id
+    const [cashA] = (await ownerSql`
+      SELECT id::text AS id FROM account WHERE company_id = ${companyA}::uuid AND name = 'Cash' LIMIT 1
+    `) as Array<{ id: string }>;
+    const [capA] = (await ownerSql`
+      SELECT id::text AS id FROM account WHERE company_id = ${companyA}::uuid AND name = 'Proprietor Capital' LIMIT 1
     `) as Array<{ id: string }>;
 
+    const postedVoucher = await withTenantTx(ownerSql, companyA, userA, (tx) =>
+      createAndPostVoucher(tx, {
+        companyId: companyA,
+        userId: userA,
+        voucherType: "journal",
+        date: "2026-04-12",
+        narration: `JV-TEST-${stamp}`,
+        lines: [
+          { accountId: cashA!.id, debit: "50.00", credit: "0.00" },
+          { accountId: capA!.id, debit: "0.00", credit: "50.00" },
+        ],
+      }),
+    );
+
     await expect(
-      ownerSql`UPDATE voucher SET status = 'draft' WHERE id = ${postedVoucher!.id}::uuid`,
+      ownerSql`UPDATE voucher SET status = 'draft' WHERE id = ${postedVoucher.id}::uuid`,
     ).rejects.toThrow(/Illegal voucher status transition/i);
   });
 

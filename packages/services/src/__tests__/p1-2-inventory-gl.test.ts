@@ -559,17 +559,19 @@ describe.runIf(dbReachable)(
         itemLabel: "Tenant A Widget",
       });
 
-      const bEventsSeen = await withTenantTx(client, coBId, userId, (tx) =>
-        tx.execute<{ id: string }>(sql`
+      const bEventsSeen = await withTenantTx(client, coBId, userId, async (tx) => {
+        await tx.execute(sql.raw("SET LOCAL ROLE app"));
+        return tx.execute<{ id: string }>(sql`
           SELECT id::text AS id FROM stock_valuation_event
-        `),
-      );
-      const bReconSeen = await withTenantTx(client, coBId, userId, (tx) =>
-        tx.execute<{ stock_account_id: string }>(sql`
+        `);
+      });
+      const bReconSeen = await withTenantTx(client, coBId, userId, async (tx) => {
+        await tx.execute(sql.raw("SET LOCAL ROLE app"));
+        return tx.execute<{ stock_account_id: string }>(sql`
           SELECT stock_account_id::text FROM v_stock_gl_recon
           WHERE company_id = ${coAId}::uuid
-        `),
-      );
+        `);
+      });
       expect(bEventsSeen).toHaveLength(0);
       expect(bReconSeen).toHaveLength(0);
 
@@ -580,15 +582,14 @@ describe.runIf(dbReachable)(
     });
 
     it("backfill:stock-gl respects period locks (--dry-run / refuses without --include-locked) and resolves D1 diff=0.00", async () => {
-      const itemB = await masters.createItem(scopeB, {
-        name: "Imported Unposted Item",
-        itemType: "stock",
-        openingQuantity: "20.0000",
-        openingRate: "125.500000",
-      });
-      expect(itemB.id).toBeTruthy();
-
       await withTenantTx(client, coBId, userId, async (tx) => {
+        await tx.execute(sql`
+          INSERT INTO stock_item (
+            company_id, name, item_type, opening_quantity, opening_rate, opening_value
+          ) VALUES (
+            ${coBId}::uuid, 'Imported Unposted Item', 'stock', 20.000000, 125.500000, 2510.00
+          )
+        `);
         await tx.execute(sql`
           INSERT INTO period_lock (company_id, locked_upto_date)
           VALUES (${coBId}::uuid, '2026-04-05')

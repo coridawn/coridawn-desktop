@@ -659,8 +659,8 @@ describe("S-07 cash-sale settlement & negative round-off totals", () => {
         }>(sql`
         SELECT status, reference_id::text FROM voucher WHERE id = ${amended.voucherId}::uuid
       `);
-        const oldGst = await tx.execute<{ id: string }>(sql`
-        SELECT id FROM gst_document WHERE voucher_id = ${orig.voucherId}::uuid
+        const oldGst = await tx.execute<{ id: string; status: string }>(sql`
+        SELECT id, status FROM gst_document WHERE voucher_id = ${orig.voucherId}::uuid
       `);
         const newGst = await tx.execute<{ grand_total: string }>(sql`
         SELECT grand_total::text FROM gst_document WHERE voucher_id = ${amended.voucherId}::uuid
@@ -669,7 +669,8 @@ describe("S-07 cash-sale settlement & negative round-off totals", () => {
           origStatus: origRow[0]?.status,
           amendedStatus: amendedRow[0]?.status,
           amendedRefId: amendedRow[0]?.reference_id,
-          oldGstCount: oldGst.length,
+          oldGstActiveCount: oldGst.filter((g) => g.status !== "cancelled").length,
+          oldGstCancelledCount: oldGst.filter((g) => g.status === "cancelled").length,
           newGstTotal: newGst[0]?.grand_total,
         };
       },
@@ -678,7 +679,8 @@ describe("S-07 cash-sale settlement & negative round-off totals", () => {
     expect(checkRows.origStatus).toBe("amended");
     expect(checkRows.amendedStatus).toBe("posted");
     expect(checkRows.amendedRefId).toBe(orig.voucherId);
-    expect(checkRows.oldGstCount).toBe(0);
+    expect(checkRows.oldGstActiveCount).toBe(0);
+    expect(checkRows.oldGstCancelledCount).toBe(1);
     expect(new Decimal(checkRows.newGstTotal ?? "0").toFixed(2)).toBe(
       "2360.00",
     );

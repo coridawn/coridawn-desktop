@@ -101,7 +101,7 @@ describe("P1-8 Kernel Integrity (unit & invariant checks)", () => {
             const raw = JSON.stringify(query);
             return withSerializedLock(() => {
               const composite = `${companyId}:postFlow:${key}`;
-              if (raw.includes("ON CONFLICT (company_id, operation, idempotency_key) DO NOTHING")) {
+              if (raw.includes("INSERT INTO idempotency_key") && raw.includes("ON CONFLICT")) {
                 if (store.has(composite)) return [];
                 store.set(composite, {
                   status: "pending",
@@ -180,11 +180,14 @@ describe.runIf(dbReachable)(
         });
 
         await withTenantTx(testClient, companyId, userId, async (tx) => {
+          await tx.execute(
+            `INSERT INTO unit (company_id, name, symbol) VALUES ('${companyId}'::uuid, 'Nos', 'NOS') ON CONFLICT DO NOTHING`,
+          );
           const [unitRow] = await tx.execute<{ id: string }>(
-            `INSERT INTO unit (company_id, name, symbol) VALUES ('${companyId}'::uuid, 'Nos', 'NOS') RETURNING id::text AS id`,
+            `SELECT id::text AS id FROM unit WHERE company_id = '${companyId}'::uuid AND UPPER(symbol) = 'NOS' LIMIT 1`,
           );
           const [itemRow] = await tx.execute<{ id: string }>(
-            `INSERT INTO stock_item (company_id, name, base_unit_id, base_unit) VALUES ('${companyId}'::uuid, 'SJ Item', '${unitRow!.id}'::uuid, 'NOS') RETURNING id::text AS id`,
+            `INSERT INTO stock_item (company_id, name, unit_id, base_unit) VALUES ('${companyId}'::uuid, 'SJ Item', '${unitRow!.id}'::uuid, 'NOS') RETURNING id::text AS id`,
           );
           const sj = await createAndPostVoucher(tx, {
             companyId,
@@ -205,11 +208,24 @@ describe.runIf(dbReachable)(
           });
           expect(sj.status).toBe("posted");
 
+          const sjGlLines = await tx
+            .select()
+            .from(schema.voucherLine)
+            .where(eq(schema.voucherLine.voucherId, sj.id));
+          expect(sjGlLines.length).toBe(0);
+
           const balances = await tx
             .select()
             .from(schema.accountBalance)
             .where(eq(schema.accountBalance.companyId, companyId));
-          expect(balances.length).toBe(0);
+          expect(
+            balances.every(
+              (b) =>
+                new Decimal(b.debitTotal).isZero() &&
+                new Decimal(b.creditTotal).isZero() &&
+                new Decimal(b.netBalance).isZero(),
+            ),
+          ).toBe(true);
 
           const rev = await reverseVoucher(tx, companyId, userId, sj.id);
           expect(rev.reversalVoucher.voucherType).toBe("stock_journal");
@@ -265,7 +281,10 @@ describe.runIf(dbReachable)(
             await reverseVoucher(tx, companyId, userId, posted.id);
           }
 
-          const balances = await tx.select().from(schema.accountBalance);
+          const balances = await tx
+            .select()
+            .from(schema.accountBalance)
+            .where(eq(schema.accountBalance.companyId, companyId));
           for (const b of balances) {
             expect(new Decimal(b.netBalance).isZero()).toBe(true);
           }

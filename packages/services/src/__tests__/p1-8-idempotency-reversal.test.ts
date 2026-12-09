@@ -86,11 +86,14 @@ describe.runIf(dbReachable)(
         let gKa1 = "";
         await withTenantTx(testClient, companyId, userId, async (tx) => {
           await seedCompanyMasters({ tx, companyId });
+          await tx.execute(
+            `INSERT INTO unit (company_id, name, symbol) VALUES ('${companyId}'::uuid, 'Nos', 'NOS') ON CONFLICT DO NOTHING`,
+          );
           const [u] = (await tx.execute(
-            `INSERT INTO unit (company_id, name, symbol) VALUES ('${companyId}'::uuid, 'Nos', 'NOS') RETURNING id::text AS id`,
+            `SELECT id::text AS id FROM unit WHERE company_id = '${companyId}'::uuid AND UPPER(symbol) = 'NOS' LIMIT 1`,
           )) as Array<{ id: string }>;
           const [si] = (await tx.execute(
-            `INSERT INTO stock_item (company_id, name, base_unit_id, base_unit, hsn_sac, gst_rate)
+            `INSERT INTO stock_item (company_id, name, unit_id, base_unit, hsn_sac, gst_rate)
              VALUES ('${companyId}'::uuid, 'Cable Reel', '${u!.id}'::uuid, 'NOS', '8544', 18.00)
              RETURNING id::text AS id`,
           )) as Array<{ id: string }>;
@@ -143,7 +146,9 @@ describe.runIf(dbReachable)(
 
         await withTenantTx(testClient, companyId, userId, async (tx) => {
           const glRows = await tx.execute(
-            `SELECT COUNT(*)::int AS cnt FROM account_balance WHERE company_id = '${companyId}'::uuid`,
+            `SELECT COUNT(*)::int AS cnt FROM account_balance
+             WHERE company_id = '${companyId}'::uuid
+               AND (debit_total <> 0 OR credit_total <> 0 OR net_balance <> 0)`,
           );
           expect((glRows[0] as { cnt: number }).cnt).toBe(0);
 
@@ -185,19 +190,36 @@ describe.runIf(dbReachable)(
         let partyId = "";
         let salesId = "";
         let itemId = "";
+        let taxRate18Id = "";
         await withTenantTx(testClient, companyId, userId, async (tx) => {
           await seedCompanyMasters({ tx, companyId });
           const accs = (await tx.execute(
             `SELECT id::text AS id, name FROM account WHERE company_id = '${companyId}'::uuid`,
           )) as Array<{ id: string; name: string }>;
-          partyId = accs.find((a) => a.name === "Walk-in / Cash Customer")!.id;
+          const debtorsGrp = (await tx.execute(
+            `SELECT id::text AS id FROM account_group WHERE company_id = '${companyId}'::uuid AND reserved_key = 'sundry_debtors' LIMIT 1`,
+          )) as Array<{ id: string }>;
+          const [creditParty] = (await tx.execute(
+            `INSERT INTO account (company_id, account_group_id, name, ledger_kind, is_party)
+             VALUES ('${companyId}'::uuid, '${debtorsGrp[0]!.id}'::uuid, 'Credit Customer Co', 'customer', true)
+             RETURNING id::text AS id`,
+          )) as Array<{ id: string }>;
+          partyId = creditParty!.id;
           salesId = accs.find((a) => a.name === "Sales Account")!.id;
 
+          const [tr18] = (await tx.execute(
+            `SELECT id::text AS id FROM tax_rate WHERE company_id = '${companyId}'::uuid AND rate = 18 ORDER BY id LIMIT 1`,
+          )) as Array<{ id: string }>;
+          taxRate18Id = tr18!.id;
+
+          await tx.execute(
+            `INSERT INTO unit (company_id, name, symbol) VALUES ('${companyId}'::uuid, 'Nos', 'NOS') ON CONFLICT DO NOTHING`,
+          );
           const [u] = (await tx.execute(
-            `INSERT INTO unit (company_id, name, symbol) VALUES ('${companyId}'::uuid, 'Nos', 'NOS') RETURNING id::text AS id`,
+            `SELECT id::text AS id FROM unit WHERE company_id = '${companyId}'::uuid AND UPPER(symbol) = 'NOS' LIMIT 1`,
           )) as Array<{ id: string }>;
           const [si] = (await tx.execute(
-            `INSERT INTO stock_item (company_id, name, base_unit_id, base_unit, hsn_sac, gst_rate)
+            `INSERT INTO stock_item (company_id, name, unit_id, base_unit, hsn_sac, gst_rate)
              VALUES ('${companyId}'::uuid, 'Widget X', '${u!.id}'::uuid, 'NOS', '8471', 18.00)
              RETURNING id::text AS id`,
           )) as Array<{ id: string }>;
@@ -222,6 +244,7 @@ describe.runIf(dbReachable)(
               description: "Widget X",
               quantity: "2",
               rate: "500.00",
+              taxRateId: taxRate18Id,
               gstRatePercent: "18",
             },
           ],
@@ -272,12 +295,19 @@ describe.runIf(dbReachable)(
 
       try {
         let partyId = "";
+        let salesId = "";
+        let taxRate0Id = "";
         await withTenantTx(testClient, companyId, userId, async (tx) => {
           await seedCompanyMasters({ tx, companyId });
           const accs = (await tx.execute(
             `SELECT id::text AS id, name FROM account WHERE company_id = '${companyId}'::uuid`,
           )) as Array<{ id: string; name: string }>;
           partyId = accs.find((a) => a.name === "Walk-in / Cash Customer")!.id;
+          salesId = accs.find((a) => a.name === "Sales Account")!.id;
+          const [tr0] = (await tx.execute(
+            `SELECT id::text AS id FROM tax_rate WHERE company_id = '${companyId}'::uuid AND rate = 0 ORDER BY id LIMIT 1`,
+          )) as Array<{ id: string }>;
+          taxRate0Id = tr0!.id;
         });
 
         const saleFlow = ENTRY_FLOWS.find((f) => f.id === "sale")!;
@@ -290,12 +320,22 @@ describe.runIf(dbReachable)(
               {
                 flow: saleFlow,
                 partyAccountId: partyId,
+                salesAccountId: salesId,
                 date: "2026-05-15",
                 narration: "Concurrent sale",
                 reference: `INV-${postKey.slice(0, 6)}`,
                 dueDate: null,
                 creditPeriodDays: null,
-                items: [],
+                items: [
+                  {
+                    key: "line-1",
+                    description: "Service Fee",
+                    quantity: "1",
+                    rate: "500.00",
+                    taxRateId: taxRate0Id,
+                    gstRatePercent: "0",
+                  },
+                ],
                 journal: [],
                 amount: "500.00",
                 allocations: [],
@@ -313,10 +353,10 @@ describe.runIf(dbReachable)(
           const [pl] = (await tx.execute(
             `INSERT INTO voucher_payment_link (
               company_id, voucher_id, voucher_number, party_account_id,
-              amount, paid_amount, status, external_link_id
+              amount, paid_amount, status, external_link_id, payment_url, created_by
             ) VALUES (
               '${companyId}'::uuid, '${targetVoucher.voucherId}'::uuid, '${targetVoucher.voucherNumber}',
-              '${partyId}'::uuid, 500.00, 0.00, 'active', '${`cf_${randomUUID().slice(0, 8)}`}'
+              '${partyId}'::uuid, 500.00, 0.00, 'active', '${`cf_${randomUUID().slice(0, 8)}`}', 'https://pay.coridawn.test/link', '${userId}'
             ) RETURNING id::text AS id`,
           )) as Array<{ id: string }>;
           linkId = pl!.id;

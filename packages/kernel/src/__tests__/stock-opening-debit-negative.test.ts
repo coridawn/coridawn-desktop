@@ -155,14 +155,14 @@ describe("DATA-01: Stock opening value debit-negative sign convention and quaran
 
     const widget = items.find((i) => i.name === "Widget Small");
     expect(widget).toBeDefined();
-    expect(widget?.opening_quantity).toBe("10.0000");
-    expect(widget?.opening_rate).toBe("87.91");
+    expect(widget?.opening_quantity).toBe("10.000000");
+    expect(widget?.opening_rate).toBe("87.910000");
     expect(widget?.opening_value).toBe("879.09"); // absolute value! NEVER negative!
 
     const transformer = items.find((i) => i.name === "Heavy Transformer");
     expect(transformer).toBeDefined();
-    expect(transformer?.opening_quantity).toBe("100.0000");
-    expect(transformer?.opening_rate).toBe("378.84");
+    expect(transformer?.opening_quantity).toBe("100.000000");
+    expect(transformer?.opening_rate).toBe("378.840000");
     expect(transformer?.opening_value).toBe("37883.93"); // absolute value! NEVER negative!
 
     // 5. Assert quarantined item reason

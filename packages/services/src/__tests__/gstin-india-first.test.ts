@@ -102,6 +102,12 @@ describe("Step 5: GSTIN Lookup, MSME 43B(h), GSTR-2B, Tally XML, CA Role & Hindi
     });
     expect(msmeVendor.msmeNumber).toBe("UDYAM-MH-12-0045678");
     expect(msmeVendor.msmeCategory).toBe("micro");
+    await sql`
+      UPDATE account
+      SET has_written_msme_agreement = true
+      WHERE company_id = ${companyId}::uuid
+        AND id = ${msmeVendor.accountId}::uuid
+    `;
 
     const bulk = await bulkVerifyPartyGstins(scope());
     expect(bulk.checkedCount).toBeGreaterThanOrEqual(1);
@@ -224,6 +230,7 @@ describe("Step 5: GSTIN Lookup, MSME 43B(h), GSTR-2B, Tally XML, CA Role & Hindi
         userId: ownerId,
         voucherType: "purchase",
         voucherNumber: "PUR/26-27/101",
+        customVoucherNumber: true,
         referenceNo: "KF-901",
         date: "2026-08-01" as IsoDate,
         narration: "Fasteners batch for MSME 43B(h) test",

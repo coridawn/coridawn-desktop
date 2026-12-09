@@ -145,10 +145,12 @@ describe("Demo P2 — Clock Seam, PRNG, FY Window, Mock Registry & Safety Guards
       SELECT id::text, name
       FROM account
       WHERE company_id = ${demoCompanyId}::uuid
-        AND name IN ('Cash', 'Owner / Proprietor')
+        AND name IN ('Cash', 'Proprietor Capital', 'Owner / Proprietor')
       ORDER BY name
     `;
-    const capAcc = accounts.find((a) => a.name === "Owner / Proprietor")!;
+    const capAcc =
+      accounts.find((a) => a.name === "Proprietor Capital") ??
+      accounts.find((a) => a.name === "Owner / Proprietor")!;
     const cashAcc = accounts.find((a) => a.name === "Cash")!;
 
     const draftInstant = "2025-06-18T11:20:00+05:30";
@@ -222,6 +224,7 @@ describe("Demo P2 — Clock Seam, PRNG, FY Window, Mock Registry & Safety Guards
       FROM audit_log
       WHERE company_id = ${demoCompanyId}::uuid
         AND entity_id = ${draftVoucherId}
+        AND action IN ('CREATE_VOUCHER_DRAFT', 'POST_VOUCHER')
       ORDER BY created_at ASC
     `;
 

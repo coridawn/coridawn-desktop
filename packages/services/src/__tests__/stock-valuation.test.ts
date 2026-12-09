@@ -142,6 +142,21 @@ describe("weighted-average valuation", () => {
   it("repairs a missing stock ledger group before posting opening stock", async () => {
     await withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
       await tx.execute(sql`
+        UPDATE account
+        SET account_group_id = (
+          SELECT id FROM account_group
+          WHERE company_id = ${scope.companyId}::uuid
+            AND reserved_key = 'current_assets'
+          LIMIT 1
+        )
+        WHERE company_id = ${scope.companyId}::uuid
+          AND account_group_id IN (
+            SELECT id FROM account_group
+            WHERE company_id = ${scope.companyId}::uuid
+              AND reserved_key = 'stock_in_hand'
+          )
+      `);
+      await tx.execute(sql`
         UPDATE account_group
         SET is_predefined = false
         WHERE company_id = ${scope.companyId}::uuid

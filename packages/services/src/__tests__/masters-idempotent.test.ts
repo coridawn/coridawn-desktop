@@ -100,8 +100,8 @@ describe("Phase A: Masters & Seeds Auto-Provisioning and Idempotency", () => {
     expect(counts1.groups).toBe(30); // 15 primary + 15 sub-groups
     expect(counts1.units).toBe(11); // 11 standard units (Nos, Pcs, Kg, Gm, Ltr, Mtr, Box, Dozen, Hrs, Day, Month)
     expect(counts1.taxRates).toBe(9); // 9 standard GST slabs (including 40%)
-    // Standard seeded ledgers + 1 customer created in previous test = 49 accounts
-    expect(counts1.accounts).toBe(49);
+    // 54 PREDEFINED_LEDGERS_SEED + Walk-in / Cash Customer + 1 customer created in previous test = 56 accounts
+    expect(counts1.accounts).toBe(56);
 
     // Run 2nd explicit ensureCompanyMasters
     await ensureCompanyMasters(companyId);
@@ -148,11 +148,11 @@ describe("Phase A: Masters & Seeds Auto-Provisioning and Idempotency", () => {
     const names = new Set(accounts.map((a) => a.name));
 
     expect(names.has("Walk-in / Cash Customer")).toBe(true);
-    expect(names.has("Owner / Proprietor")).toBe(true);
+    expect(names.has("Proprietor Capital")).toBe(true);
 
-    const ownerAccount = accounts.find((a) => a.name === "Owner / Proprietor");
+    const ownerAccount = accounts.find((a) => a.name === "Proprietor Capital");
     expect(ownerAccount).toEqual({
-      name: "Owner / Proprietor",
+      name: "Proprietor Capital",
       is_party: false,
       is_system: false,
     });

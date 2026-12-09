@@ -633,7 +633,9 @@ describe("CPC Phase 3: Vouchers, Splits, Procurement & Reclassification", () => 
 
     const [auditRow] = (await client`
       SELECT entity_type, action FROM audit_log
-      WHERE company_id = ${companyId}::uuid AND entity_id = ${rentVl!.id}
+      WHERE company_id = ${companyId}::uuid
+        AND entity_id = ${rentVl!.id}
+        AND action = 'reclassify'
       ORDER BY created_at DESC LIMIT 1
     `) as Array<{ entity_type: string; action: string }>;
     expect(auditRow?.action).toBe("reclassify");

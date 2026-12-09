@@ -403,9 +403,9 @@ describe("Phase C: Items, Stock & Services Catalog Combobox & Postings", () => {
         !account.isParty &&
         account.partyType === null &&
         account.reservedKey === "capital_account" &&
-        account.name === "Owner / Proprietor",
+        account.name === "Proprietor Capital",
     );
-    if (!ownerParty) throw new Error("Owner / Proprietor fixture is missing.");
+    if (!ownerParty) throw new Error("Proprietor Capital fixture is missing.");
 
     const saleFlow = ENTRY_FLOWS.find((f) => f.id === "sale")!;
     const submission = {
@@ -460,7 +460,7 @@ describe("Phase C: Items, Stock & Services Catalog Combobox & Postings", () => {
     const voucherRows = await client<{ party_name: string | null }[]>`
       SELECT party_name FROM voucher WHERE company_id = ${companyId}::uuid AND id = ${posted.voucherId}::uuid
     `;
-    expect(voucherRows[0]?.party_name).toBe("Owner / Proprietor");
+    expect(voucherRows[0]?.party_name).toBe("Proprietor Capital");
   });
 
   it("posts an owner purchase (Billed From Owner / Proprietor) on credit using the seeded capital ledger UUID", async () => {
@@ -469,9 +469,9 @@ describe("Phase C: Items, Stock & Services Catalog Combobox & Postings", () => {
         !account.isParty &&
         account.partyType === null &&
         account.reservedKey === "capital_account" &&
-        account.name === "Owner / Proprietor",
+        account.name === "Proprietor Capital",
     );
-    if (!ownerParty) throw new Error("Owner / Proprietor fixture is missing.");
+    if (!ownerParty) throw new Error("Proprietor Capital fixture is missing.");
 
     const purchaseFlow = ENTRY_FLOWS.find((f) => f.id === "purchase")!;
     const submission = {
@@ -526,6 +526,6 @@ describe("Phase C: Items, Stock & Services Catalog Combobox & Postings", () => {
     const voucherRows = await client<{ party_name: string | null }[]>`
       SELECT party_name FROM voucher WHERE company_id = ${companyId}::uuid AND id = ${posted.voucherId}::uuid
     `;
-    expect(voucherRows[0]?.party_name).toBe("Owner / Proprietor");
+    expect(voucherRows[0]?.party_name).toBe("Proprietor Capital");
   });
 });

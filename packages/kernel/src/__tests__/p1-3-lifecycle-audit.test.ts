@@ -422,14 +422,16 @@ describe.runIf(dbReachable)(
         ),
       );
 
-      const numbers = results.map((r) => r.voucher.voucherNumber).sort();
+      const numbers = results.map((r) => r.voucherNumber).sort();
       expect(new Set(numbers).size).toBe(50);
       expect(numbers[0]).toBe("INV/26-27/0001");
       expect(numbers[49]).toBe("INV/26-27/0050");
 
-      const v1 = results[0]!.voucher;
+      const v1 = results[0]!;
       await withTenantTx(client, companyId, userId, async (tx) => {
-        await reverseVoucher(tx, companyId, userId, v1.id, "2026-05-11", "Test reversal");
+        await reverseVoucher(tx, companyId, userId, v1.id, "Test reversal", {
+          date: "2026-05-11",
+        });
       });
 
       const v51 = await withTenantTx(client, companyId, userId, async (tx) =>
@@ -444,7 +446,7 @@ describe.runIf(dbReachable)(
           ],
         }),
       );
-      expect(v51.voucher.voucherNumber).toBe("INV/26-27/0051");
+      expect(v51.voucherNumber).toBe("INV/26-27/0051");
 
       await expect(
         withTenantTx(client, companyId, userId, async (tx) => {
@@ -455,7 +457,7 @@ describe.runIf(dbReachable)(
         }),
       ).rejects.toThrow();
 
-      const db = createDb(client);
+      const db = createDb();
       const chainRes = await withTenantTx(client, companyId, userId, async (tx) =>
         verifyAuditEventChain(tx, companyId),
       );

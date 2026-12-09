@@ -41,6 +41,11 @@ describe("p1-4 service & live-DB persistence parity round-trips", () => {
       const sql = createSql();
       const companyId = randomUUID();
       const userId = randomUUID();
+      const scope = {
+        companyId,
+        userId,
+        period: { key: "custom" as const, from: "2026-04-01", to: "2027-03-31" },
+      };
       try {
         await withTenantTx(sql, companyId, userId, async (tx) => {
           await tx.insert(schema.company).values({
@@ -51,42 +56,50 @@ describe("p1-4 service & live-DB persistence parity round-trips", () => {
             booksBeginDate: "2026-04-01",
             ownerUserId: userId,
           });
-          await seedCompanyMasters(tx as never, companyId);
-
-          const grpFixture = buildValidEntityFixture("account_group", 3);
-          const createdGrp = await createAccountGroup({
-            companyId,
-            userId,
-            name: String(grpFixture.payload.name),
-            nature: "asset",
-            code: "PAR-GRP",
-            affectsGrossProfit: Boolean(grpFixture.payload.affectsGrossProfit),
-            isActive: true,
-          });
-          expect(createdGrp).toBeDefined();
-
-          const ledgerFixture = buildValidEntityFixture("account", 4);
-          const createdLedger = await createLedger({
-            companyId,
-            userId,
-            name: String(ledgerFixture.payload.name),
-            groupId: createdGrp.id,
-            code: "PAR-LED",
-            isActive: true,
-          });
-          expect(createdLedger).toBeDefined();
-
-          const itemSpecs = FIELD_REGISTRY.filter(
-            (s) => s.entity === "account_group" && s.key === "name",
-          );
-          const cmp = compareRoundTripRecord(
-            itemSpecs,
-            { name: String(grpFixture.payload.name) },
-            { name: createdGrp.name },
-          );
-          expect(cmp.ok).toBe(true);
+          await seedCompanyMasters({ tx: tx as never, companyId });
         });
+
+        const groups = await sql<{ id: string }[]>`
+          SELECT id::text AS id FROM account_group
+          WHERE company_id = ${companyId}::uuid AND reserved_key = 'current_assets'
+          LIMIT 1
+        `;
+        const currentAssetsId = groups[0]!.id;
+
+        const grpFixture = buildValidEntityFixture("account_group", 3);
+        const createdGrp = await createAccountGroup(scope, {
+          name: String(grpFixture.payload.name),
+          parentId: currentAssetsId,
+          nature: "asset",
+          code: "PAR-GRP",
+          affectsGrossProfit: Boolean(grpFixture.payload.affectsGrossProfit),
+        });
+        expect(createdGrp).toBeDefined();
+
+        const ledgerFixture = buildValidEntityFixture("account", 4);
+        const createdLedger = await createLedger(scope, {
+          name: String(ledgerFixture.payload.name),
+          groupId: createdGrp.id,
+          code: "PAR-LED",
+        });
+        expect(createdLedger).toBeDefined();
+
+        const [grpRow] = await sql<{ name: string }[]>`
+          SELECT name FROM account_group WHERE id = ${createdGrp.id}::uuid LIMIT 1
+        `;
+        const itemSpecs = FIELD_REGISTRY.filter(
+          (s) => s.entity === "account_group" && s.key === "name",
+        );
+        const cmp = compareRoundTripRecord(
+          itemSpecs,
+          { name: String(grpFixture.payload.name) },
+          { name: grpRow?.name },
+        );
+        expect(cmp.ok).toBe(true);
       } finally {
+        await sql`DELETE FROM company WHERE id = ${companyId}::uuid`.catch(
+          () => undefined,
+        );
         await sql.end({ timeout: 2 });
       }
     },

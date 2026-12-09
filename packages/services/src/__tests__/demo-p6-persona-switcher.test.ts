@@ -18,8 +18,12 @@ describe("Demo Phase 6: Persona Switcher Guards, Import Pack & Indi Prompts", ()
   const ownerId = `p6_owner_${randomUUID()}`;
   const accId = `p6_acc_${randomUUID()}`;
   const origEnv = process.env.NEXT_PUBLIC_ENABLE_DEMO_SWITCHER;
+  const origAuthSecret = process.env.BETTER_AUTH_SECRET;
 
   beforeAll(async () => {
+    if (!process.env.BETTER_AUTH_SECRET || process.env.BETTER_AUTH_SECRET.trim().length < 32) {
+      process.env.BETTER_AUTH_SECRET = "coridawn-demo-p6-test-secret-key-32-chars";
+    }
     await db.insert(schema.user).values([
       {
         id: ownerId,
@@ -80,6 +84,11 @@ describe("Demo Phase 6: Persona Switcher Guards, Import Pack & Indi Prompts", ()
 
   afterAll(async () => {
     process.env.NEXT_PUBLIC_ENABLE_DEMO_SWITCHER = origEnv;
+    if (origAuthSecret === undefined) {
+      delete process.env.BETTER_AUTH_SECRET;
+    } else {
+      process.env.BETTER_AUTH_SECRET = origAuthSecret;
+    }
     await sql`DELETE FROM company WHERE id IN (${demoCompanyId}::uuid, ${realCompanyId}::uuid)`;
     await sql`DELETE FROM "user" WHERE id IN (${ownerId}, ${accId})`;
     await sql.end({ timeout: 5 });

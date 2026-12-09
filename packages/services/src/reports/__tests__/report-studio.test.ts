@@ -10,6 +10,7 @@ import {
   saveStudioReport,
   validateGuardedSql,
 } from "../studio";
+import { ensureSqlParserLoaded } from "../sql-ast-allowlist";
 import {
   createCustomDashboardCard,
   getHomeCanvasState,
@@ -34,6 +35,7 @@ function scopeFor(companyId: string, userId: string): ReportScope {
 
 describe("Phase 8: Report Studio Guarded SQL & Home Canvas Services", () => {
   beforeAll(async () => {
+    await ensureSqlParserLoaded();
     const [coA] = (await ownerSql`
       INSERT INTO company (legal_name, owner_user_id, books_begin_date, created_at, updated_at)
       VALUES (${`Studio Co A ${stamp}`}, ${userA}, '2026-04-01', NOW(), NOW())
