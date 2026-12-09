@@ -21,6 +21,7 @@ import {
   warmVertexAuth,
   type IndiEffortLevel,
 } from "./provider";
+import { classifyAiProviderError } from "../env-sanitize";
 import { redactSensitiveForLogs } from "./redaction";
 
 export interface IndiSourceItem {
@@ -137,15 +138,7 @@ export function createIndiFailoverUiStream(
 
   return createUIMessageStream({
     originalMessages: options.uiMessages,
-    onError: (err) => {
-      const msg = redactSensitiveForLogs(
-        err instanceof Error ? err.message : String(err ?? ""),
-      );
-      if (/429|rate\s*limit|quota/i.test(msg)) {
-        return "Indi is handling high traffic right now. Please retry in a few seconds.";
-      }
-      return "Indi couldn't complete that request cleanly. Please try again.";
-    },
+    onError: (err) => classifyAiProviderError(err),
     execute: async ({ writer }) => {
       const modelMessages = await convertToModelMessages(options.uiMessages, {
         tools: options.tools,
@@ -462,7 +455,7 @@ export function createIndiFailoverUiStream(
       }
 
       if (!succeeded && lastErrorText) {
-        writer.write({ type: "error", errorText: lastErrorText });
+        writer.write({ type: "error", errorText: classifyAiProviderError(lastErrorText) });
       }
 
       const totalMs = Date.now() - startedAt;

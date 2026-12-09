@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import jsQR from "jsqr";
 import sharp from "sharp";
 import { z } from "zod";
-import { createMaskingVault, maskText } from "@coridawn/ai";
+import { createMaskingVault, maskText, sanitizeApiKey } from "@coridawn/ai";
 import type { IsoDate, ReportScope } from "@coridawn/contracts";
 import { createSql, recordAuditLogInTx, withTenantTx } from "@coridawn/db";
 import { createDraftVoucher, currentIstIsoDate, postVoucher } from "@coridawn/kernel";
@@ -521,7 +521,11 @@ export async function ingestCaptureDocument(
       scope,
       indiaCalendarDate(),
     );
-    if (reservation !== "allowed" || !process.env.GEMINI_API_KEY) {
+    const geminiKey = sanitizeApiKey(
+      process.env.GEMINI_API_KEY,
+      "GEMINI_API_KEY",
+    ).value;
+    if (reservation !== "allowed" || !geminiKey) {
       warnings.push(
         reservation === "cap_exceeded"
           ? "Daily hosted AI cap reached — fill bill fields manually."

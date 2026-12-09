@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { sanitizeApiKey } from "@coridawn/ai";
 import { z } from "zod";
 import { getCompactManifestForAi } from "@/config/nav-manifest";
 import {
@@ -68,9 +69,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ ...cached.data, cached: true });
   }
 
-  const apiKey = (process.env.NVIDIA_API_KEY ?? "").trim();
+  const apiKeyRes = sanitizeApiKey(process.env.NVIDIA_API_KEY, "NVIDIA_API_KEY");
+  const apiKey = apiKeyRes.value;
   if (!apiKey) {
-    return NextResponse.json({ intent: "none", targetIds: [], fallback: true });
+    return NextResponse.json({
+      intent: "none",
+      targetIds: [],
+      fallback: true,
+      ...(apiKeyRes.warning ? { warning: apiKeyRes.warning } : {}),
+    });
   }
 
   const manifest = getCompactManifestForAi(Boolean(body.hideAdvanced));

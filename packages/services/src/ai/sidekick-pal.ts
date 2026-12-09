@@ -5,6 +5,7 @@ import {
   getLocalAssistHint,
   isFieldDenylisted,
   redactPiiForAssist,
+  sanitizeApiKey,
 } from "@coridawn/ai";
 import {
   HSN_DIRECTORY,
@@ -84,7 +85,8 @@ async function defaultHostedCaller(params: {
   hintDetail: string;
   tokensUsed: number;
 } | null> {
-  const apiKey = process.env.NVIDIA_API_KEY?.trim();
+  const apiKeyRes = sanitizeApiKey(process.env.NVIDIA_API_KEY, "NVIDIA_API_KEY");
+  const apiKey = apiKeyRes.value;
   if (!apiKey) return null;
 
   const controller = new AbortController();

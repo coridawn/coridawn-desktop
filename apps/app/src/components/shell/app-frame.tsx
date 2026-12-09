@@ -27,6 +27,7 @@ import type { ShellPrefs } from "@/lib/shell-preferences";
 import type { BillingSummary } from "@/modules/billing/types";
 import { AiPanel } from "./ai-panel";
 import { CommandPalette } from "./command-palette";
+import { StaleActionRecovery } from "./stale-action-recovery";
 import { SidekickPal } from "@/components/assistant/sidekick-pal";
 import { FavoritesProvider, useFavorites } from "./favorites-context";
 import { KeyboardShortcutsModal } from "./modals/keyboard-shortcuts-modal";
@@ -475,6 +476,7 @@ function AppFrameContent({
               </div>
 
               <CommandPalette initialTenant={initialTenant} />
+              <StaleActionRecovery />
               {process.env.NEXT_PUBLIC_SIDEKICK_PAL_ENABLED === "true" ? (
                 <SidekickPal />
               ) : null}

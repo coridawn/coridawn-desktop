@@ -11,6 +11,7 @@ import {
 import {
   extractBillDraft,
   generateConversationTitle,
+  sanitizeApiKey,
   type AnswerEnvelope,
 } from "@coridawn/ai";
 import { askForTenant } from "@/lib/ai-context";
@@ -191,7 +192,9 @@ export async function attachBillDraftAction(input: {
   const gate = await writeGate();
   if (!gate.ok) return { ok: false, error: gate.error };
 
-  const apiKey = process.env.GEMINI_API_KEY || process.env.NVIDIA_API_KEY;
+  const apiKey =
+    sanitizeApiKey(process.env.GEMINI_API_KEY, "GEMINI_API_KEY").value ||
+    sanitizeApiKey(process.env.NVIDIA_API_KEY, "NVIDIA_API_KEY").value;
 
   try {
     let parsed = apiKey

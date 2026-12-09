@@ -1,0 +1,84 @@
+import { describe, expect, it } from "vitest";
+import {
+  classifyAiProviderError,
+  getAiProviderDiagnostics,
+  getIndiModelConfig,
+  sanitizeApiKey,
+} from "../server";
+
+describe("AI environment sanitization, fallback slugs, and diagnostics", () => {
+  it("strips quotes/whitespace and rejects non-ASCII ellipsis characters", () => {
+    expect(sanitizeApiKey('  "sk-valid-ascii-123"  ', "NVIDIA_API_KEY")).toEqual({
+      value: "sk-valid-ascii-123",
+      warning: null,
+    });
+
+    const broken = sanitizeApiKey("nvapi-abc…xyz", "NVIDIA_API_KEY");
+    expect(broken.value).toBeNull();
+    expect(broken.warning).toContain("NVIDIA_API_KEY");
+    expect(broken.warning).toContain("non-ASCII");
+  });
+
+  it("normalizes escaped PEM newlines when allowNewlines is enabled", () => {
+    const pem = sanitizeApiKey(
+      '"-----BEGIN PRIVATE KEY-----\\nABC\\n-----END PRIVATE KEY-----\\n"',
+      "GOOGLE_PRIVATE_KEY",
+      { allowNewlines: true },
+    );
+    expect(pem.warning).toBeNull();
+    expect(pem.value).toBe(
+      "-----BEGIN PRIVATE KEY-----\nABC\n-----END PRIVATE KEY-----",
+    );
+  });
+
+  it("uses valid NVIDIA NIM default fallback model without :free suffix", () => {
+    const cfg = getIndiModelConfig({});
+    expect(cfg.fallbackModel).toBe("meta/llama-3.3-70b-instruct");
+    expect(cfg.fallbackModel).not.toContain(":free");
+    expect(cfg.embeddingModel).toBe("text-embedding-004");
+  });
+
+  it("classifies ByteString, billing, auth, 404, and quota failures clearly", () => {
+    expect(
+      classifyAiProviderError(
+        new TypeError("Cannot convert argument to a ByteString"),
+      ),
+    ).toContain("non-ASCII");
+    expect(classifyAiProviderError(new Error("HTTP 402 billing disabled"))).toContain(
+      "billing",
+    );
+    expect(classifyAiProviderError(new Error("404 model not found"))).toContain(
+      "404",
+    );
+    expect(classifyAiProviderError(new Error("429 quota exceeded"))).toContain(
+      "rate limit",
+    );
+  });
+
+  it("reports provider diagnostics cleanly without leaking secrets", () => {
+    const diag = getAiProviderDiagnostics({
+      GOOGLE_VERTEX_PROJECT: "coridawn-prod",
+      GOOGLE_CLIENT_EMAIL: "indi@coridawn.iam.gserviceaccount.com",
+      GOOGLE_PRIVATE_KEY: "-----BEGIN PRIVATE KEY-----\\nKEY\\n-----END PRIVATE KEY-----",
+      NVIDIA_API_KEY: "nvapi-bad…ellipsis",
+      GOOGLE_DOCUMENT_AI_PROCESSOR_ID: "proc-123",
+      NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: "AIza-maps-ok",
+    });
+
+    expect(diag.anyChatProviderActive).toBe(true);
+    expect(diag.warnings.some((w) => w.includes("NVIDIA_API_KEY"))).toBe(true);
+    expect(JSON.stringify(diag)).not.toContain("AIza-maps-ok");
+    expect(
+      diag.providers.find((p) => p.id === "nvidia")?.status,
+    ).toBe("invalid");
+    expect(
+      diag.providers.find((p) => p.id === "vertex")?.status,
+    ).toBe("active");
+    expect(
+      diag.providers.find((p) => p.id === "documentAi")?.status,
+    ).toBe("active");
+    expect(
+      diag.providers.find((p) => p.id === "googleMaps")?.status,
+    ).toBe("active");
+  });
+});

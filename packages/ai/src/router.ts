@@ -3,6 +3,7 @@ import {
   DEFAULT_PROVIDER_ORDER,
   type AiProviderId,
 } from "./models-config";
+import { sanitizeApiKey } from "./env-sanitize";
 import { GeminiAdapter } from "./adapters/gemini";
 import { LocalFallbackAdapter } from "./adapters/local-fallback";
 import { OpenAiCompatibleAdapter } from "./adapters/openai-compatible";
@@ -88,18 +89,31 @@ export class AiProviderRouter {
     }
 
     // 2a. Tier 1: Google Cloud Vertex AI ("Agent Platform API")
-    const vertexProject = this.env.GOOGLE_VERTEX_PROJECT?.trim();
-    const vertexEmail = this.env.GOOGLE_CLIENT_EMAIL?.trim();
-    const vertexKey = this.env.GOOGLE_PRIVATE_KEY?.trim();
-    if (vertexProject && vertexEmail && vertexKey) {
+    const vertexProject = sanitizeApiKey(
+      this.env.GOOGLE_VERTEX_PROJECT,
+      "GOOGLE_VERTEX_PROJECT",
+    );
+    const vertexEmail = sanitizeApiKey(
+      this.env.GOOGLE_CLIENT_EMAIL,
+      "GOOGLE_CLIENT_EMAIL",
+    );
+    const vertexKey = sanitizeApiKey(
+      this.env.GOOGLE_PRIVATE_KEY,
+      "GOOGLE_PRIVATE_KEY",
+      { allowNewlines: true },
+    );
+    for (const r of [vertexProject, vertexEmail, vertexKey]) {
+      if (r.warning) console.warn(`[ai-router] ${r.warning}`);
+    }
+    if (vertexProject.value && vertexEmail.value && vertexKey.value) {
       const vertexLocation =
         this.env.GOOGLE_VERTEX_LOCATION?.trim() || "us-central1";
       const vertexConfig = AI_PROVIDERS_CONFIG.vertex;
       const vertexAdapter = new VertexAiAdapter({
-        projectId: vertexProject,
+        projectId: vertexProject.value,
         location: vertexLocation,
-        clientEmail: vertexEmail,
-        privateKey: vertexKey,
+        clientEmail: vertexEmail.value,
+        privateKey: vertexKey.value,
         defaultModel: "gemini-2.5-flash",
         fastModel: "gemini-2.5-flash",
         proModel: "gemini-2.5-pro",
@@ -128,7 +142,11 @@ export class AiProviderRouter {
     }
 
     // 2b. Tier 2: Google AI Studio Free Tier (Flash models only — never sends pro models)
-    const geminiKey = this.env.GEMINI_API_KEY;
+    const geminiKeyRes = sanitizeApiKey(this.env.GEMINI_API_KEY, "GEMINI_API_KEY");
+    if (geminiKeyRes.warning) {
+      console.warn(`[ai-router] ${geminiKeyRes.warning}`);
+    }
+    const geminiKey = geminiKeyRes.value;
     if (geminiKey) {
       const geminiConfig = AI_PROVIDERS_CONFIG.gemini;
       const rawOverride = this.env.GEMINI_MODEL?.trim();
@@ -180,7 +198,11 @@ export class AiProviderRouter {
     ];
 
     for (const item of openAiConfigs) {
-      const key = this.env[item.envKey];
+      const keyRes = sanitizeApiKey(this.env[item.envKey], item.envKey);
+      if (keyRes.warning) {
+        console.warn(`[ai-router] ${keyRes.warning}`);
+      }
+      const key = keyRes.value;
       if (!key) continue;
       const staticConfig = AI_PROVIDERS_CONFIG[item.id];
       const nvidiaOverride =

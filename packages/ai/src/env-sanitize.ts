@@ -1,0 +1,253 @@
+import { redactSensitiveForLogs } from "./sdk/redaction";
+
+export interface SanitizedKeyResult {
+  value: string | null;
+  warning: string | null;
+}
+
+export interface ProviderDiagnosticEntry {
+  id:
+    | "vertex"
+    | "gemini"
+    | "nvidia"
+    | "openrouter"
+    | "documentAi"
+    | "googleMaps";
+  label: string;
+  status: "active" | "unconfigured" | "invalid";
+  detail: string;
+}
+
+export interface AiProviderDiagnostics {
+  anyChatProviderActive: boolean;
+  warnings: string[];
+  providers: ProviderDiagnosticEntry[];
+}
+
+/**
+ * Sanitizes API keys / service-account fields read from environment variables.
+ * Rejects non-ASCII / ByteString-incompatible characters (e.g. Unicode ellipsis `…`)
+ * so `fetch()` header serialization never throws `TypeError: Cannot convert argument to a ByteString`.
+ * Never logs or returns the secret value itself—only `envName`.
+ */
+export function sanitizeApiKey(
+  raw: string | undefined | null,
+  envName: string,
+  options?: { allowNewlines?: boolean },
+): SanitizedKeyResult {
+  if (raw == null) {
+    return { value: null, warning: null };
+  }
+
+  let cleaned = String(raw).trim();
+  if (
+    (cleaned.startsWith('"') && cleaned.endsWith('"') && cleaned.length >= 2) ||
+    (cleaned.startsWith("'") && cleaned.endsWith("'") && cleaned.length >= 2)
+  ) {
+    cleaned = cleaned.slice(1, -1).trim();
+  }
+
+  if (options?.allowNewlines) {
+    cleaned = cleaned.replace(/\\n/g, "\n").trim();
+  }
+
+  if (!cleaned) {
+    return { value: null, warning: null };
+  }
+
+  for (let i = 0; i < cleaned.length; i++) {
+    const code = cleaned.charCodeAt(i);
+    if (code > 255) {
+      return {
+        value: null,
+        warning: `${envName} contains invalid non-ASCII character (code ${code}, likely a truncated copy-paste such as '…'). Paste the full ASCII key.`,
+      };
+    }
+    const isAllowedControl =
+      options?.allowNewlines === true && (code === 10 || code === 13);
+    if (code < 32 && !isAllowedControl) {
+      return {
+        value: null,
+        warning: `${envName} contains unexpected control characters (code ${code}).`,
+      };
+    }
+  }
+
+  return { value: cleaned, warning: null };
+}
+
+/**
+ * Maps raw LLM / HTTP provider failures into concise, actionable user diagnostics
+ * without leaking secret values or stack traces.
+ */
+export function classifyAiProviderError(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err ?? "");
+  const safe = redactSensitiveForLogs(raw);
+
+  if (/ByteString|non-ASCII|invalid character.*header/i.test(safe)) {
+    return "An AI provider API key contains invalid/non-ASCII characters (for example a copied '…'). Re-paste the full key in Vercel Environment Variables.";
+  }
+  if (/402|payment required|billing|credit|insufficient_quota|BILLING_DISABLED/i.test(safe)) {
+    return "The active AI provider reported a billing or credit limit error. Verify GCP billing / API credits or rely on the configured fallback provider.";
+  }
+  if (/401|unauthorized|invalid api key|PERMISSION_DENIED|UNAUTHENTICATED|invalid_grant/i.test(safe)) {
+    return "AI provider authentication failed. Check the configured API key or Google service account credentials in Settings → AI & Integrations.";
+  }
+  if (/404|model.*not found|not found for api version|unknown model/i.test(safe)) {
+    return "The configured AI model ID was not found (404). Update the model override or remove invalid model suffixes in Vercel Environment Variables.";
+  }
+  if (/429|rate\s*limit|resource_exhausted|quota/i.test(safe)) {
+    return "Indi is handling high AI request volume right now (rate limit). Please retry in a few seconds.";
+  }
+  if (/not configured|No AI provider is configured/i.test(safe)) {
+    return "No live AI provider is active yet. Configure Vertex AI, GEMINI_API_KEY, or NVIDIA_API_KEY in Vercel Environment Variables.";
+  }
+  return "Indi couldn't complete that request cleanly. Please try again.";
+}
+
+/** Inspects environment variables and returns safe non-secret diagnostics for Settings UI & health routes. */
+export function getAiProviderDiagnostics(
+  env: Record<string, string | undefined> = process.env,
+): AiProviderDiagnostics {
+  const warnings: string[] = [];
+
+  const vertexProject = sanitizeApiKey(env.GOOGLE_VERTEX_PROJECT, "GOOGLE_VERTEX_PROJECT");
+  const clientEmail = sanitizeApiKey(env.GOOGLE_CLIENT_EMAIL, "GOOGLE_CLIENT_EMAIL");
+  const privateKey = sanitizeApiKey(env.GOOGLE_PRIVATE_KEY, "GOOGLE_PRIVATE_KEY", {
+    allowNewlines: true,
+  });
+  const gemini = sanitizeApiKey(env.GEMINI_API_KEY, "GEMINI_API_KEY");
+  const nvidia = sanitizeApiKey(env.NVIDIA_API_KEY, "NVIDIA_API_KEY");
+  const openrouter = sanitizeApiKey(env.OPENROUTER_API_KEY, "OPENROUTER_API_KEY");
+  const docAiProc = sanitizeApiKey(
+    env.GOOGLE_DOCUMENT_AI_PROCESSOR_ID,
+    "GOOGLE_DOCUMENT_AI_PROCESSOR_ID",
+  );
+  const mapsServer = sanitizeApiKey(
+    env.GOOGLE_MAPS_SERVER_API_KEY ?? env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY,
+    env.GOOGLE_MAPS_SERVER_API_KEY
+      ? "GOOGLE_MAPS_SERVER_API_KEY"
+      : "NEXT_PUBLIC_GOOGLE_MAPS_API_KEY",
+  );
+
+  for (const r of [
+    vertexProject,
+    clientEmail,
+    privateKey,
+    gemini,
+    nvidia,
+    openrouter,
+    docAiProc,
+    mapsServer,
+  ]) {
+    if (r.warning) warnings.push(r.warning);
+  }
+
+  const vertexWarning =
+    vertexProject.warning || clientEmail.warning || privateKey.warning;
+  const vertexActive = Boolean(
+    vertexProject.value && clientEmail.value && privateKey.value,
+  );
+  const vertexPartial = Boolean(
+    vertexProject.value || clientEmail.value || privateKey.value,
+  );
+
+  const providers: ProviderDiagnosticEntry[] = [
+    {
+      id: "vertex",
+      label: "Google Cloud Vertex AI",
+      status: vertexWarning
+        ? "invalid"
+        : vertexActive
+          ? "active"
+          : vertexPartial
+            ? "invalid"
+            : "unconfigured",
+      detail: vertexWarning
+        ? vertexWarning
+        : vertexActive
+          ? `Project ${vertexProject.value} · Caching ${env.INDI_VERTEX_CACHE_ENABLED === "true" ? "on" : "standby"}`
+          : vertexPartial
+            ? "Incomplete Vertex config: set GOOGLE_VERTEX_PROJECT, GOOGLE_CLIENT_EMAIL, and GOOGLE_PRIVATE_KEY."
+            : "Set GOOGLE_VERTEX_PROJECT, GOOGLE_CLIENT_EMAIL, and GOOGLE_PRIVATE_KEY.",
+    },
+    {
+      id: "gemini",
+      label: "Google Gemini API",
+      status: gemini.warning
+        ? "invalid"
+        : gemini.value
+          ? "active"
+          : "unconfigured",
+      detail:
+        gemini.warning ??
+        (gemini.value
+          ? "Configured for Smart Capture, SQL Refiner, and autofill."
+          : "Optional: set GEMINI_API_KEY."),
+    },
+    {
+      id: "nvidia",
+      label: "NVIDIA NIM",
+      status: nvidia.warning
+        ? "invalid"
+        : nvidia.value
+          ? "active"
+          : "unconfigured",
+      detail:
+        nvidia.warning ??
+        (nvidia.value
+          ? "Configured for fast search, Sidekick Pal, and Indigo failover."
+          : "Optional: set NVIDIA_API_KEY."),
+    },
+    {
+      id: "openrouter",
+      label: "OpenRouter",
+      status: openrouter.warning
+        ? "invalid"
+        : openrouter.value
+          ? "active"
+          : "unconfigured",
+      detail:
+        openrouter.warning ??
+        (openrouter.value
+          ? "Configured as extra fallback tier."
+          : "Optional: set OPENROUTER_API_KEY."),
+    },
+    {
+      id: "documentAi",
+      label: "Google Cloud Document AI",
+      status: docAiProc.warning || vertexWarning
+        ? "invalid"
+        : docAiProc.value && vertexActive
+          ? "active"
+          : "unconfigured",
+      detail:
+        docAiProc.warning ??
+        (docAiProc.value && vertexActive
+          ? `Invoice Parser active (${env.GOOGLE_DOCUMENT_AI_LOCATION?.trim() || "us"}).`
+          : docAiProc.value
+            ? "Requires Vertex service account credentials to mint access tokens."
+            : "Optional: set GOOGLE_DOCUMENT_AI_PROCESSOR_ID for high-precision OCR."),
+    },
+    {
+      id: "googleMaps",
+      label: "Google Maps Platform",
+      status: mapsServer.warning
+        ? "invalid"
+        : mapsServer.value
+          ? "active"
+          : "unconfigured",
+      detail:
+        mapsServer.warning ??
+        (mapsServer.value
+          ? "Places Autocomplete, PIN -> GST State mapping, and E-Way Routes distance active."
+          : "Optional: set NEXT_PUBLIC_GOOGLE_MAPS_API_KEY / GOOGLE_MAPS_SERVER_API_KEY."),
+    },
+  ];
+
+  const anyChatProviderActive = Boolean(
+    vertexActive || gemini.value || nvidia.value || openrouter.value,
+  );
+
+  return { anyChatProviderActive, warnings, providers };
+}

@@ -30,10 +30,19 @@ export async function GET(request: NextRequest) {
   }
 
   const scope = reportScope(resolved.tenant, currentDayPeriod());
-  const [counts, items] = await Promise.all([
-    getNotificationCounts(scope),
-    listNotifications(scope, { filter: "all", limit: 25 }),
-  ]);
+  let counts = { unread: 0, urgent: 0 };
+  let items: Awaited<ReturnType<typeof listNotifications>> = [];
+  try {
+    [counts, items] = await Promise.all([
+      getNotificationCounts(scope),
+      listNotifications(scope, { filter: "all", limit: 25 }),
+    ]);
+  } catch (err) {
+    console.warn(
+      "[notifications/stream] snapshot fallback:",
+      err instanceof Error ? err.message : "unavailable",
+    );
+  }
 
   if (request.signal.aborted) {
     return new Response(null, { status: 499 });

@@ -1,4 +1,5 @@
 import { embed, streamText, type EmbeddingModel, type LanguageModel } from "ai";
+import { sanitizeApiKey } from "../env-sanitize";
 import { redactSensitiveForLogs } from "./redaction";
 
 // Node-only dependencies are lazy-loaded so this module can be imported by
@@ -83,21 +84,36 @@ function getMonthKey(now = new Date()): string {
 export function getIndiModelConfig(
   env: NodeJS.ProcessEnv = process.env,
 ): IndiModelConfig {
-  const vertexProject = (env.GOOGLE_VERTEX_PROJECT ?? "").trim();
-  const clientEmail = (env.GOOGLE_CLIENT_EMAIL ?? "").trim();
-  const privateKey = (env.GOOGLE_PRIVATE_KEY ?? "").trim();
-  const nvidiaKey = (env.NVIDIA_API_KEY ?? "").trim();
+  const vertexProject = sanitizeApiKey(
+    env.GOOGLE_VERTEX_PROJECT,
+    "GOOGLE_VERTEX_PROJECT",
+  );
+  const clientEmail = sanitizeApiKey(
+    env.GOOGLE_CLIENT_EMAIL,
+    "GOOGLE_CLIENT_EMAIL",
+  );
+  const privateKey = sanitizeApiKey(
+    env.GOOGLE_PRIVATE_KEY,
+    "GOOGLE_PRIVATE_KEY",
+    { allowNewlines: true },
+  );
+  const nvidiaKey = sanitizeApiKey(env.NVIDIA_API_KEY, "NVIDIA_API_KEY");
+  for (const res of [vertexProject, clientEmail, privateKey, nvidiaKey]) {
+    if (res.warning) {
+      console.warn(`[ai-config] ${res.warning}`);
+    }
+  }
 
-  const fastModel = (env.INDI_MODEL_FAST ?? "gemini-3.5-flash-lite").trim();
-  const smartModel = (env.INDI_MODEL_SMART ?? "gemini-4-hydrogen").trim();
+  const fastModel = (env.INDI_MODEL_FAST ?? "gemini-2.5-flash").trim();
+  const smartModel = (env.INDI_MODEL_SMART ?? "gemini-2.5-pro").trim();
   const fallbackModel = (
-    env.INDI_MODEL_FALLBACK ?? "nvidia/nemotron-3.5-super-vl:free"
+    env.INDI_MODEL_FALLBACK ?? "meta/llama-3.3-70b-instruct"
   ).trim();
   const embeddingModel = (
-    env.INDI_EMBEDDING_MODEL ?? "gemini-embedding-2"
+    env.INDI_EMBEDDING_MODEL ?? "text-embedding-004"
   ).trim();
 
-  // Gemini 3/4 endpoints live at location=global on indisoftpro-erp; embeddings use asia-south1 (Mumbai)
+  // Gemini endpoints live at global or configured regional location; embeddings default to asia-south1 (Mumbai)
   const configuredLoc = (env.GOOGLE_VERTEX_LOCATION ?? "asia-south1").trim();
   const chatLocation =
     env.INDI_VERTEX_CHAT_LOCATION?.trim() ||
@@ -110,11 +126,13 @@ export function getIndiModelConfig(
     smartModel,
     fallbackModel,
     embeddingModel,
-    vertexProject,
+    vertexProject: vertexProject.value ?? "",
     chatLocation,
     embeddingLocation,
-    vertexConfigured: Boolean(vertexProject && clientEmail && privateKey),
-    nvidiaConfigured: Boolean(nvidiaKey),
+    vertexConfigured: Boolean(
+      vertexProject.value && clientEmail.value && privateKey.value,
+    ),
+    nvidiaConfigured: Boolean(nvidiaKey.value),
     contextCacheEnabled:
       env.INDI_VERTEX_CACHE_ENABLED === "true" && !cachedExplicitCacheDisabled,
   };
@@ -132,12 +150,21 @@ export async function getVertexAccessToken(
     return inflightTokenPromise;
   }
 
-  const clientEmail = (process.env.GOOGLE_CLIENT_EMAIL ?? "").trim();
-  const privateKey = (process.env.GOOGLE_PRIVATE_KEY ?? "")
-    .replace(/\\n/g, "\n")
-    .trim();
-  if (!clientEmail || !privateKey) {
-    throw new Error("Vertex service account credentials are not configured.");
+  const clientEmail = sanitizeApiKey(
+    process.env.GOOGLE_CLIENT_EMAIL,
+    "GOOGLE_CLIENT_EMAIL",
+  );
+  const privateKey = sanitizeApiKey(
+    process.env.GOOGLE_PRIVATE_KEY,
+    "GOOGLE_PRIVATE_KEY",
+    { allowNewlines: true },
+  );
+  if (!clientEmail.value || !privateKey.value) {
+    throw new Error(
+      clientEmail.warning ||
+        privateKey.warning ||
+        "Vertex service account credentials are not configured.",
+    );
   }
 
   inflightTokenPromise = (async () => {
@@ -146,8 +173,8 @@ export async function getVertexAccessToken(
     const header = base64Url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
     const claims = base64Url(
       JSON.stringify({
-        iss: clientEmail,
-        sub: clientEmail,
+        iss: clientEmail.value,
+        sub: clientEmail.value,
         aud: "https://oauth2.googleapis.com/token",
         scope: "https://www.googleapis.com/auth/cloud-platform",
         iat,
@@ -159,7 +186,7 @@ export async function getVertexAccessToken(
     const signer = createSign("RSA-SHA256");
     signer.update(signingInput);
     signer.end();
-    const signature = base64Url(signer.sign(privateKey));
+    const signature = base64Url(signer.sign(privateKey.value!));
     const assertion = `${signingInput}.${signature}`;
 
     const res = await fetch("https://oauth2.googleapis.com/token", {
@@ -230,12 +257,19 @@ let singletonEmbedVertex: VertexProvider | null = null;
 let singletonEmbedKey = "";
 let singletonNvidia: OpenAICompatProvider | null = null;
 
-function getVertexAuthCredentials() {
-  const clientEmail = (process.env.GOOGLE_CLIENT_EMAIL ?? "").trim();
-  const privateKey = (process.env.GOOGLE_PRIVATE_KEY ?? "")
-    .replace(/\\n/g, "\n")
-    .trim();
-  return { client_email: clientEmail, private_key: privateKey };
+function createVertexAuthClientOptions() {
+  // Uses modern authClient adapter on GoogleAuthOptions instead of deprecated `credentials`
+  return {
+    authClient: {
+      getAccessToken: async () => ({
+        token: await getVertexAccessToken(),
+        res: null,
+      }),
+      getRequestHeaders: async () => ({
+        Authorization: `Bearer ${await getVertexAccessToken()}`,
+      }),
+    } as never,
+  };
 }
 
 async function getVertexChatProvider() {
@@ -248,9 +282,7 @@ async function getVertexChatProvider() {
       project: cfg.vertexProject,
       location: cfg.chatLocation,
       baseURL: buildVertexBaseUrl(cfg.vertexProject, cfg.chatLocation),
-      googleAuthOptions: {
-        credentials: getVertexAuthCredentials(),
-      },
+      googleAuthOptions: createVertexAuthClientOptions(),
     });
     singletonChatKey = key;
   }
@@ -267,9 +299,7 @@ async function getVertexEmbeddingProvider() {
       project: cfg.vertexProject,
       location: cfg.embeddingLocation,
       baseURL: buildVertexBaseUrl(cfg.vertexProject, cfg.embeddingLocation),
-      googleAuthOptions: {
-        credentials: getVertexAuthCredentials(),
-      },
+      googleAuthOptions: createVertexAuthClientOptions(),
     });
     singletonEmbedKey = key;
   }
@@ -277,14 +307,17 @@ async function getVertexEmbeddingProvider() {
 }
 
 async function getNvidiaProvider() {
-  const apiKey = (process.env.NVIDIA_API_KEY ?? "").trim();
-  if (!apiKey) return null;
+  const apiKey = sanitizeApiKey(process.env.NVIDIA_API_KEY, "NVIDIA_API_KEY");
+  if (!apiKey.value) {
+    if (apiKey.warning) console.warn(`[ai-config] ${apiKey.warning}`);
+    return null;
+  }
   if (!singletonNvidia) {
     const { createOpenAICompatible } = await getOpenAICompatible();
     singletonNvidia = createOpenAICompatible({
       name: "nvidia",
       baseURL: "https://integrate.api.nvidia.com/v1",
-      apiKey,
+      apiKey: apiKey.value,
     });
   }
   return singletonNvidia;

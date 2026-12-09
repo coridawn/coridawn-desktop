@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getIndiModelConfig } from "@coridawn/ai/server";
+import { getIndiModelConfig, sanitizeApiKey } from "@coridawn/ai/server";
 import { getLearnedQuickFixOverrides } from "@coridawn/services/ai";
 import {
   autofillFormDeterministic,
@@ -25,8 +25,10 @@ async function tryFastLlmAutofill(
   tier0: FormAutofillResponse,
 ): Promise<FormAutofillResponse | null> {
   const cfg = getIndiModelConfig();
-  const nvidiaKey = (process.env.NVIDIA_API_KEY ?? "").trim();
-  const geminiKey = (process.env.GEMINI_API_KEY ?? "").trim();
+  const nvidiaKeyRes = sanitizeApiKey(process.env.NVIDIA_API_KEY, "NVIDIA_API_KEY");
+  const geminiKeyRes = sanitizeApiKey(process.env.GEMINI_API_KEY, "GEMINI_API_KEY");
+  const nvidiaKey = nvidiaKeyRes.value ?? "";
+  const geminiKey = geminiKeyRes.value ?? "";
   if (!nvidiaKey && !geminiKey) return null;
 
   const controller = new AbortController();

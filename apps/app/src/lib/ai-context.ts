@@ -2,6 +2,7 @@ import type { Period, ReportScope } from "@coridawn/contracts";
 import {
   hostedProvider,
   ruleProvider,
+  sanitizeApiKey,
   verifyGeminiModelsAtBoot,
   type AiMessage,
   type AiProvider,
@@ -23,10 +24,11 @@ let bootModelsVerified = false;
 async function ensureBootModelCheck() {
   if (bootModelsVerified) return;
   bootModelsVerified = true;
-  if (!process.env.GEMINI_API_KEY) return;
+  const geminiKey = sanitizeApiKey(process.env.GEMINI_API_KEY, "GEMINI_API_KEY");
+  if (!geminiKey.value) return;
   try {
     await verifyGeminiModelsAtBoot({
-      apiKey: process.env.GEMINI_API_KEY,
+      apiKey: geminiKey.value,
       model: process.env.GEMINI_MODEL ?? "gemini-2.5-flash",
       fastModel: process.env.GEMINI_FAST_MODEL ?? "gemini-2.5-flash-lite",
       embeddingModel:
@@ -100,7 +102,9 @@ export async function askForTenant(
   const scope = scopeFor(tenant);
   const configStore = createAiConfigStore();
   const config = await configStore.get(scope);
-  const key = process.env.GEMINI_API_KEY;
+  const key =
+    sanitizeApiKey(process.env.GEMINI_API_KEY, "GEMINI_API_KEY").value ??
+    undefined;
   let hostedConsent = false;
   let capped = false;
 
