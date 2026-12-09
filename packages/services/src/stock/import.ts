@@ -45,9 +45,9 @@ export type ParsedItemImport = {
 };
 
 export const ITEM_IMPORT_SAMPLE_CSV =
-  "Item Name,HSN/SAC,Unit,Selling Price,Buying Price,Opening Stock,Opening Rate\r\n" +
-  "Steel Rod 10mm,7214,KGS,65.00,55.00,100,55.00\r\n" +
-  "Cement 50kg Bag,2523,BAG,380.00,340.00,50,340.00\r\n";
+  "Item Name,SKU / Alias,Item Type,Stock Group,Category,HSN/SAC,Unit,Alternate Unit,Alt Unit Numerator,Alt Unit Denominator,GST Rate %,Cess Rate %,Taxability,Selling Price,Buying Price,Valuation Method,Opening Stock,Opening Rate,Reorder Level,Min Stock,Max Stock,Default Godown\r\n" +
+  "Steel Rod 10mm,SR-10MM,goods,Primary,Hardware,7214,KGS,TON,1,1000,18,0,taxable,65.00,55.00,weighted_average,100,55.00,20,10,500,Main Location\r\n" +
+  "Cement 50kg Bag,CEM-50KG,goods,Primary,Building Materials,2523,BAG,KGS,50,1,28,0,taxable,380.00,340.00,weighted_average,50,340.00,15,10,200,Main Location\r\n";
 
 const MAX_FILE_BYTES = 650_000;
 

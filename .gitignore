@@ -25,6 +25,7 @@ next-env.d.ts
 !.env.production.example
 
 # QA / Test outputs & logs
+docs/release/BACKUP-CONFIRMED.txt
 .qa/
 test-results/
 playwright-report/
