@@ -8,6 +8,13 @@ import {
   XIcon,
 } from "@coridawn/ui/components/ui/icons";
 import { cn } from "@coridawn/ui/lib/utils";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import {
+  CREDIT_DEBIT_NOTE_REASON_CODES,
+  evaluateCreditNoteSec34Deadline,
+  getDocTypeCapabilities,
+} from "@coridawn/contracts";
+import type { VoucherBlueprint } from "../blueprints/types";
 import {
   InlineDatePicker,
   InlineSelect,
@@ -43,6 +50,16 @@ export interface DetailsGridProps {
     distanceKm?: string;
   }) => void;
   templateId?: string;
+  blueprint?: VoucherBlueprint;
+  voucherType?: string;
+  originalInvoiceNumber?: string;
+  onOriginalInvoiceNumberChange?: (num: string) => void;
+  originalInvoiceDate?: string;
+  onOriginalInvoiceDateChange?: (date: string) => void;
+  originalInvoiceValue?: string;
+  onOriginalInvoiceValueChange?: (val: string) => void;
+  noteReasonCode?: string;
+  onNoteReasonCodeChange?: (code: string) => void;
   aiFilledDates?: boolean;
   className?: string;
 }
@@ -71,25 +88,88 @@ export function DetailsGrid({
   transportDetails,
   onTransportDetailsChange,
   templateId = "modern-gst-a4",
+  blueprint,
+  voucherType,
+  originalInvoiceNumber = "",
+  onOriginalInvoiceNumberChange,
+  originalInvoiceDate = "",
+  onOriginalInvoiceDateChange,
+  originalInvoiceValue = "",
+  onOriginalInvoiceValueChange,
+  noteReasonCode = "",
+  onNoteReasonCodeChange,
   aiFilledDates = false,
   className,
 }: DetailsGridProps) {
   const canonicalTemplate = normalizeTemplateId(templateId);
+  const caps = voucherType ? getDocTypeCapabilities(voucherType) : null;
+  const hasTransportDetails =
+    blueprint?.hasTransportDetails ?? (caps ? caps.eWay.enabled : true);
+  const hasDueDate = caps
+    ? caps.dueDate.enabled
+    : blueprint?.flowId !== "sale-return" &&
+      blueprint?.flowId !== "purchase-return";
+  const hasPoNumber = blueprint
+    ? blueprint.allowedChips.includes("poNumber") ||
+      Boolean(caps?.fields.poNumber.visible)
+    : true;
+  const isCreditOrDebitNote =
+    voucherType === "credit_note" ||
+    voucherType === "debit_note" ||
+    blueprint?.flowId === "sale-return" ||
+    blueprint?.flowId === "purchase-return";
+  const noteVoucherType: "credit_note" | "debit_note" =
+    voucherType === "debit_note" || blueprint?.flowId === "purchase-return"
+      ? "debit_note"
+      : "credit_note";
+  const sec34Eval =
+    isCreditOrDebitNote && issueDate
+      ? evaluateCreditNoteSec34Deadline({
+          voucherType: noteVoucherType,
+          noteDate: issueDate,
+          originalInvoiceDates: originalInvoiceDate
+            ? [originalInvoiceDate]
+            : [],
+          reasonCode: noteReasonCode || null,
+        })
+      : null;
+  const noteReasonOptions = React.useMemo(
+    () => [
+      { value: "", label: "Linked to original invoice" },
+      ...CREDIT_DEBIT_NOTE_REASON_CODES.map((r) => ({
+        value: r.code,
+        label: r.label,
+      })),
+    ],
+    [],
+  );
 
-  const [showPoInput, setShowPoInput] = React.useState(Boolean(poNumber));
+  const [showPoInput, setShowPoInput] = React.useState(
+    Boolean(poNumber) && hasPoNumber,
+  );
   const [showTransport, setShowTransport] = React.useState(
-    Boolean(transportDetails.vehicleNo || transportDetails.transporterId),
+    hasTransportDetails &&
+      Boolean(transportDetails.vehicleNo || transportDetails.transporterId),
   );
 
   React.useEffect(() => {
-    if (poNumber) setShowPoInput(true);
-  }, [poNumber]);
+    if (poNumber && hasPoNumber) setShowPoInput(true);
+  }, [hasPoNumber, poNumber]);
 
   React.useEffect(() => {
-    if (transportDetails.vehicleNo || transportDetails.transporterId) {
+    if (
+      hasTransportDetails &&
+      (transportDetails.vehicleNo || transportDetails.transporterId)
+    ) {
       setShowTransport(true);
+    } else if (!hasTransportDetails) {
+      setShowTransport(false);
     }
-  }, [transportDetails.vehicleNo, transportDetails.transporterId]);
+  }, [
+    hasTransportDetails,
+    transportDetails.vehicleNo,
+    transportDetails.transporterId,
+  ]);
 
   const dueDateLabel =
     canonicalTemplate === "minimal-service-proforma"
@@ -154,48 +234,54 @@ export function DetailsGrid({
           />
         </div>
 
-        <div className="p-2.5 space-y-1">
-          <span className="block text-caption text-paper-muted">
-            Mode / Terms of Payment
-          </span>
-          <InlineSelect
-            ariaLabel="Payment terms"
-            value={String(creditDays)}
-            options={CREDIT_TERMS_OPTIONS}
-            onChange={(val: string) => onCreditDaysChange(Number(val) || 0)}
-            valueClassName="text-caption font-semibold text-paper-foreground"
-          />
-        </div>
+        {hasDueDate && (
+          <>
+            <div className="p-2.5 space-y-1">
+              <span className="block text-caption text-paper-muted">
+                Mode / Terms of Payment
+              </span>
+              <InlineSelect
+                ariaLabel="Payment terms"
+                value={String(creditDays)}
+                options={CREDIT_TERMS_OPTIONS}
+                onChange={(val: string) => onCreditDaysChange(Number(val) || 0)}
+                valueClassName="text-caption font-semibold text-paper-foreground"
+              />
+            </div>
 
-        <div className="p-2.5 space-y-1">
-          <span className="block text-caption text-paper-muted">
-            {dueDateLabel}
-          </span>
-          <InlineDatePicker
-            id="due-date-button"
-            ariaLabel={dueDateLabel}
-            value={dueDate}
-            onChange={onDueDateChange}
-            baseDateIso={issueDate}
-            aiFilled={aiFilledDates}
-          />
-        </div>
+            <div className="p-2.5 space-y-1">
+              <span className="block text-caption text-paper-muted">
+                {dueDateLabel}
+              </span>
+              <InlineDatePicker
+                id="due-date-button"
+                ariaLabel={dueDateLabel}
+                value={dueDate}
+                onChange={onDueDateChange}
+                baseDateIso={issueDate}
+                aiFilled={aiFilledDates}
+              />
+            </div>
+          </>
+        )}
 
-        <div className="p-2.5 space-y-1">
-          <span className="block text-caption text-paper-muted">
-            Buyer&apos;s Order / Ref No.
-          </span>
-          <InlineTextField
-            id="voucher-reference-input"
-            ariaLabel="Reference or PO number"
-            value={poNumber || reference}
-            placeholder="e.g. PO No. 1024"
-            onChange={(val) => {
-              onReferenceChange(val);
-              onPoNumberChange(val);
-            }}
-          />
-        </div>
+        {hasPoNumber && (
+          <div className="p-2.5 space-y-1">
+            <span className="block text-caption text-paper-muted">
+              Buyer&apos;s Order / Ref No.
+            </span>
+            <InlineTextField
+              id="voucher-reference-input"
+              ariaLabel="Reference or PO number"
+              value={poNumber || reference}
+              placeholder="e.g. PO No. 1024"
+              onChange={(val) => {
+                onReferenceChange(val);
+                onPoNumberChange(val);
+              }}
+            />
+          </div>
+        )}
 
         <div className="col-span-2 flex items-center justify-between bg-paper-accent/70 p-2.5">
           <span className="text-label font-semibold text-paper-foreground">
@@ -238,23 +324,25 @@ export function DetailsGrid({
           />
         </div>
 
-        <div className="space-y-0.5">
-          <span className="block text-label text-paper-label">
-            {dueDateLabel}
-          </span>
-          <InlineDatePicker
-            id="due-date-button"
-            ariaLabel={dueDateLabel}
-            value={dueDate}
-            onChange={onDueDateChange}
-            baseDateIso={issueDate}
-            aiFilled={aiFilledDates}
-            className="-translate-x-2 print:translate-x-0"
-          />
-        </div>
+        {hasDueDate && (
+          <div className="space-y-0.5">
+            <span className="block text-label text-paper-label">
+              {dueDateLabel}
+            </span>
+            <InlineDatePicker
+              id="due-date-button"
+              ariaLabel={dueDateLabel}
+              value={dueDate}
+              onChange={onDueDateChange}
+              baseDateIso={issueDate}
+              aiFilled={aiFilledDates}
+              className="-translate-x-2 print:translate-x-0"
+            />
+          </div>
+        )}
       </div>
 
-      {/* Column B: Reference + Optional PO # / Transport Chips */}
+      {/* Column B: Reference + Optional PO # / Transport Chips / CN-DN Invoice Link */}
       <div className="flex flex-col gap-3 min-w-0">
         <div
           data-print-empty={!reference ? "true" : undefined}
@@ -265,13 +353,77 @@ export function DetailsGrid({
             id="voucher-reference-input"
             ariaLabel="Reference"
             value={reference}
-            placeholder="Enter value (e.g. PO #)"
+            placeholder={
+              isCreditOrDebitNote
+                ? "Enter note reference"
+                : "Enter value (e.g. PO #)"
+            }
             onChange={onReferenceChange}
             className="-translate-x-2 print:translate-x-0"
           />
         </div>
 
-        {showPoInput ? (
+        {isCreditOrDebitNote && (
+          <div
+            data-testid="note-original-invoice-panel"
+            className="rounded-control border border-paper-border/80 bg-paper-accent/40 p-2 space-y-1.5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-caption font-semibold text-paper-foreground">
+                Original Invoice Link (Sec. 34)
+              </span>
+              {sec34Eval?.treatment === "commercial_only" && (
+                <Badge variant="warning-light" size="xs">
+                  Commercial only
+                </Badge>
+              )}
+            </div>
+            <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+              <InlineTextField
+                id="original-invoice-number-input"
+                ariaLabel="Original invoice number"
+                value={originalInvoiceNumber}
+                placeholder="Orig Inv # (e.g. INV/26-27/0001)"
+                onChange={(val) => onOriginalInvoiceNumberChange?.(val)}
+                valueClassName="tabular-nums text-caption"
+              />
+              <InlineDatePicker
+                id="original-invoice-date-button"
+                ariaLabel="Original invoice date"
+                value={originalInvoiceDate}
+                onChange={(val) => onOriginalInvoiceDateChange?.(val)}
+                showQuickPresets={false}
+                valueClassName="tabular-nums text-caption"
+              />
+            </div>
+            <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+              <InlineTextField
+                id="original-invoice-value-input"
+                ariaLabel="Original invoice value"
+                value={originalInvoiceValue}
+                placeholder="Orig Inv Value (INR)"
+                onChange={(val) => onOriginalInvoiceValueChange?.(val)}
+                valueClassName="tabular-nums text-caption"
+              />
+              <InlineSelect
+                id="note-reason-code-select"
+                ariaLabel="Note reason code"
+                value={noteReasonCode}
+                options={noteReasonOptions}
+                onChange={(val) => onNoteReasonCodeChange?.(val)}
+                valueClassName="text-caption text-paper-foreground"
+                popoverWidthClass="w-64"
+              />
+            </div>
+            {sec34Eval?.warning && (
+              <p className="text-xs text-warning-foreground">
+                {sec34Eval.warning}
+              </p>
+            )}
+          </div>
+        )}
+
+        {hasPoNumber && showPoInput && (
           <div className="space-y-0.5">
             <div className="flex items-center justify-between gap-1">
               <span className="text-label text-paper-label">Buyer PO #</span>
@@ -296,14 +448,19 @@ export function DetailsGrid({
               onChange={onPoNumberChange}
             />
           </div>
-        ) : (
+        )}
+
+        {((hasPoNumber && !showPoInput) ||
+          (hasTransportDetails && !showTransport)) && (
           <div className="flex flex-wrap gap-1.5 -translate-x-1 voucher-no-print">
-            <PolarisActionPill
-              icon={<FileTextIcon className="size-3" />}
-              label="Add PO #"
-              onClick={() => setShowPoInput(true)}
-            />
-            {!showTransport && (
+            {hasPoNumber && !showPoInput && (
+              <PolarisActionPill
+                icon={<FileTextIcon className="size-3" />}
+                label="Add PO #"
+                onClick={() => setShowPoInput(true)}
+              />
+            )}
+            {hasTransportDetails && !showTransport && (
               <PolarisActionPill
                 icon={<TruckIcon className="size-3" />}
                 label="E-Way / Vehicle"
@@ -313,7 +470,7 @@ export function DetailsGrid({
           </div>
         )}
 
-        {showTransport && (
+        {hasTransportDetails && showTransport && (
           <div className="rounded-control border border-paper-border/80 bg-paper-accent/40 p-2 space-y-1.5">
             <div className="flex items-center justify-between gap-1">
               <span className="text-caption font-semibold text-paper-foreground">

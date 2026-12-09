@@ -130,6 +130,17 @@ function computeLineAmount(qty: string, rate: string, disc: string): string {
   }
 }
 
+function formatInStockCount(stock: string | number | null | undefined): string {
+  try {
+    const d = new Decimal(stock ?? 0);
+    return d.isInteger()
+      ? formatNumber(d.toString())
+      : formatNumber(d.toDecimalPlaces(2).toString());
+  } catch {
+    return "0";
+  }
+}
+
 export function LineTable({
   lines,
   onLinesChange,
@@ -513,7 +524,7 @@ export function LineTable({
             {!isMinimal && <col className="w-20" />}
             <col className="w-16" />
             <col className="w-24" />
-            <col className="w-16" />
+            <col className="w-20 print:w-24" />
             <col className="w-24" />
             {showCpcColumn && <col className="w-36 voucher-no-print" />}
             <col className="w-12 voucher-no-print" />
@@ -654,25 +665,12 @@ export function LineTable({
                         )}
                       </div>
                       {selectedItem && (
-                        <div className="flex items-center gap-1.5 text-caption text-paper-muted">
+                        <div className="flex items-center gap-1.5 text-caption text-paper-muted voucher-no-print">
                           {selectedItem.itemType === "stock" ? (
                             <>
                               <PackageIcon className="size-4 shrink-0 text-success-foreground" />
-                              <span>
-                                {(() => {
-                                  try {
-                                    const d = new Decimal(
-                                      selectedItem.currentStock ?? 0,
-                                    );
-                                    return d.isInteger()
-                                      ? formatNumber(d.toString())
-                                      : formatNumber(
-                                          d.toDecimalPlaces(2).toString(),
-                                        );
-                                  } catch {
-                                    return "0";
-                                  }
-                                })()}{" "}
+                              <span className="voucher-no-print">
+                                {formatInStockCount(selectedItem.currentStock)}{" "}
                                 {selectedItem.baseUnit || "Nos"} in stock
                               </span>
                             </>
@@ -877,27 +875,32 @@ export function LineTable({
                   {/* 3. HSN / SAC */}
                   {!isMinimal && (
                     <TableCell className="align-top py-2.5">
-                      <HsnSacCombobox
-                        aria-label={`Line ${idx + 1} HSN or SAC code`}
-                        value={meta.hsnSac || ""}
-                        placeholder="HSN"
-                        size="xs"
-                        contextHint={{
-                          title: line.description,
-                          unitHint: meta.unit || selectedItem?.baseUnit,
-                          supplyTypeHint:
-                            selectedItem?.itemType === "service"
-                              ? "services"
-                              : undefined,
-                        }}
-                        onChange={(val) =>
-                          handleUpdateMeta(line.key, { hsnSac: val })
-                        }
-                        onSelectEntry={(entry) =>
-                          handleSelectHsnEntry(idx, line, entry)
-                        }
-                        className="w-20 text-caption text-paper-muted"
-                      />
+                      <div className="voucher-no-print">
+                        <HsnSacCombobox
+                          aria-label={`Line ${idx + 1} HSN or SAC code`}
+                          value={meta.hsnSac || ""}
+                          placeholder="HSN"
+                          size="xs"
+                          contextHint={{
+                            title: line.description,
+                            unitHint: meta.unit || selectedItem?.baseUnit,
+                            supplyTypeHint:
+                              selectedItem?.itemType === "service"
+                                ? "services"
+                                : undefined,
+                          }}
+                          onChange={(val) =>
+                            handleUpdateMeta(line.key, { hsnSac: val })
+                          }
+                          onSelectEntry={(entry) =>
+                            handleSelectHsnEntry(idx, line, entry)
+                          }
+                          className="w-20 text-caption text-paper-muted"
+                        />
+                      </div>
+                      <span className="hidden print:inline text-caption tabular-nums text-paper-foreground">
+                        {meta.hsnSac || "—"}
+                      </span>
                     </TableCell>
                   )}
 

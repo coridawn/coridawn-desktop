@@ -114,8 +114,19 @@ type StatusVariant = "success" | "warning" | "destructive" | "secondary";
 function statusVariant(status: string): StatusVariant {
   if (status === "posted") return "success";
   if (status === "draft") return "warning";
-  if (status === "reversed") return "destructive";
+  if (status === "reversed" || status === "cancelled") return "destructive";
   return "secondary";
+}
+
+function lifecycleTagLabel(
+  status: string,
+  isCancelled?: boolean | null,
+): string {
+  if (status === "reversed") return "Reversed";
+  if (status === "amended") return "Amended";
+  if (status === "cancelled" || Boolean(isCancelled)) return "Cancelled";
+  if (status === "posted") return "Posted";
+  return "Draft";
 }
 
 function clockOf(at: string): string {
@@ -182,7 +193,7 @@ export function VoucherDetailClient({
   >([]);
   const [tags, setTags] = useState<string[]>([
     voucher.voucherType.replace(/_/g, " "),
-    voucher.status === "posted" ? "Posted" : "Draft",
+    lifecycleTagLabel(voucher.status, voucher.isCancelled),
   ]);
 
   // Unified document viewmodel ensures entry detail, print, and PDF always match to the paisa
@@ -379,7 +390,7 @@ export function VoucherDetailClient({
               variant={statusVariant(voucher.status)}
               className="capitalize"
             >
-              {voucher.status === "posted" ? "Posted" : voucher.status}
+              {lifecycleTagLabel(voucher.status, voucher.isCancelled)}
             </Badge>
             <Badge variant="outline" className="capitalize">
               {voucher.voucherType.replace(/_/g, " ")}
@@ -716,12 +727,13 @@ export function VoucherDetailClient({
               {stockLines.length > 0 ? (
                 <div className="divide-y divide-border">
                   {stockLines.map((s) => {
+                    const mfgDate = (
+                      s as { manufacturingDate?: string | null }
+                    ).manufacturingDate;
                     const extraDates = [
                       s.batchName ? `Batch: ${s.batchName}` : null,
-                      (s as { manufacturingDate?: string | null }).manufacturingDate
-                        ? `Mfg: ${(s as { manufacturingDate?: string | null }).manufacturingDate}`
-                        : null,
-                      s.expiryDate ? `Exp: ${s.expiryDate}` : null,
+                      mfgDate ? `Mfg: ${formatDate(mfgDate)}` : null,
+                      s.expiryDate ? `Exp: ${formatDate(s.expiryDate)}` : null,
                     ].filter(Boolean);
                     return (
                       <div

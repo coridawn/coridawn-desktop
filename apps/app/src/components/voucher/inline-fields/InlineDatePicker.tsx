@@ -19,6 +19,7 @@ import {
 import { CalendarIcon } from "@coridawn/ui/components/ui/icons";
 import { toIsoDateLocal } from "@coridawn/ui/components/patterns/date-field";
 import { cn } from "@coridawn/ui/lib/utils";
+import { formatDate } from "@coridawn/i18n";
 
 export interface InlineDatePickerProps {
   id?: string;
@@ -37,21 +38,6 @@ export interface InlineDatePickerProps {
   dataTestId?: string;
 }
 
-const MONTH_ABBR = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-] as const;
-
 const QUICK_DATE_PRESETS = [
   { value: "today", label: "Today" },
   { value: "7", label: "+7 Days" },
@@ -62,18 +48,6 @@ const QUICK_DATE_PRESETS = [
   { value: "end-of-month", label: "End of Month" },
   { value: "custom", label: "Custom days…" },
 ] as const;
-
-function formatReadableDate(iso: string): string {
-  if (!iso) return "Select date";
-  const parts = iso.split("-");
-  if (parts.length !== 3) return iso;
-  const year = parts[0];
-  const monthIdx = Number(parts[1]) - 1;
-  const day = Number(parts[2]);
-  const month = MONTH_ABBR[monthIdx];
-  if (!month || Number.isNaN(day)) return iso;
-  return `${String(day).padStart(2, "0")} ${month} ${year}`;
-}
 
 function addDaysIso(baseIso: string, days: number): string {
   const base = baseIso ? new Date(`${baseIso}T00:00:00`) : new Date();
@@ -202,7 +176,7 @@ export function InlineDatePicker({
         }
       >
         <span className="inline-flex items-center gap-1.5 text-paper-foreground whitespace-nowrap">
-          <span>{formatReadableDate(value)}</span>
+          <span>{value ? formatDate(value) : "Select date"}</span>
           <CalendarIcon
             aria-hidden="true"
             className="voucher-no-print size-3.5 shrink-0 text-paper-muted opacity-55 transition-opacity group-hover/inline:opacity-100"

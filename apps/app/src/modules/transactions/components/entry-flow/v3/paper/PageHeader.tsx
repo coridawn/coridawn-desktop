@@ -44,6 +44,8 @@ export interface PageHeaderProps {
   templateId?: string;
   accentColor?: PaperAccentColor;
   reverseCharge?: boolean;
+  voucherStatus?: string;
+  isCancelled?: boolean;
   aiFilledTitle?: boolean;
   className?: string;
 }
@@ -62,12 +64,20 @@ export function PageHeader({
   irnData,
   templateId = "modern-gst-a4",
   reverseCharge = false,
+  voucherStatus = "draft",
+  isCancelled = false,
   aiFilledTitle = false,
   className,
 }: PageHeaderProps) {
   const canonicalTemplate = normalizeTemplateId(templateId);
 
-  const companyName = companyProfile.legalName || "Your Business Name";
+  const companyName = companyProfile.tradeName || companyProfile.legalName || "Your Business Name";
+  const distinctLegalName =
+    companyProfile.tradeName &&
+    companyProfile.legalName &&
+    companyProfile.tradeName.trim() !== companyProfile.legalName.trim()
+      ? companyProfile.legalName.trim()
+      : null;
   const companyMonogram = React.useMemo(() => {
     const words = companyName.trim().split(/\s+/).filter(Boolean);
     if (words.length >= 2) {
@@ -343,6 +353,11 @@ export function PageHeader({
               </Button>
             )}
           </div>
+          {distinctLegalName && (
+            <p className="text-caption text-paper-muted">
+              Legal name: {distinctLegalName}
+            </p>
+          )}
 
           {addressLine ? (
             <p className="text-caption leading-relaxed text-paper-muted">
@@ -429,7 +444,7 @@ export function PageHeader({
             inputClassName="w-40 tabular-nums"
             invalid={!voucherNumberUnique}
           />
-          {voucherNumberUnique && (
+          {voucherNumberUnique && voucherStatus === "posted" && !isCancelled && (
             <CheckCircle2Icon
               weight="fill"
               className="size-4 text-success-foreground shrink-0"
