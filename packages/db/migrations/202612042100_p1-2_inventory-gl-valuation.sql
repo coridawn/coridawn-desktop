@@ -2,11 +2,28 @@
 -- stock_valuation_event backdate replay stream, and v_stock_gl_recon view (I4, I14, DEC-02).
 BEGIN;
 
--- 1. Accounting mode & complete ledger mapping columns on stock_config, stock_group, stock_item
+SET LOCAL lock_timeout = '5s';
+SET LOCAL statement_timeout = '60s';
+
+-- 1. Accounting mode & complete ledger mapping columns on stock_config, stock_group, stock_item.
+-- Safe rollout: existing stock_config rows retain 'periodic' until explicit opt-in backfill,
+-- while NEW companies default to 'perpetual'.
 ALTER TABLE "stock_config"
-  ADD COLUMN IF NOT EXISTS "inventory_accounting_mode" text NOT NULL DEFAULT 'perpetual',
+  ADD COLUMN IF NOT EXISTS "inventory_accounting_mode" text NOT NULL DEFAULT 'periodic',
   ADD COLUMN IF NOT EXISTS "ppv_account_id" uuid REFERENCES "account"("id"),
   ADD COLUMN IF NOT EXISTS "grir_account_id" uuid REFERENCES "account"("id");
+
+ALTER TABLE "stock_config"
+  ALTER COLUMN "inventory_accounting_mode" SET DEFAULT 'perpetual';
+
+-- Ensure any pre-existing company with stock items (that lacks a stock_config row) stays 'periodic'
+INSERT INTO "stock_config" ("company_id", "inventory_accounting_mode")
+SELECT DISTINCT si.company_id, 'periodic'
+FROM "stock_item" si
+WHERE NOT EXISTS (
+  SELECT 1 FROM "stock_config" sc WHERE sc.company_id = si.company_id
+)
+ON CONFLICT ("company_id") DO NOTHING;
 
 DO $$
 BEGIN
@@ -15,7 +32,9 @@ BEGIN
   ) THEN
     ALTER TABLE "stock_config"
       ADD CONSTRAINT "stock_config_inventory_mode_check"
-      CHECK ("inventory_accounting_mode" IN ('perpetual', 'periodic'));
+      CHECK ("inventory_accounting_mode" IN ('perpetual', 'periodic')) NOT VALID;
+    ALTER TABLE "stock_config"
+      VALIDATE CONSTRAINT "stock_config_inventory_mode_check";
   END IF;
 END $$;
 
@@ -33,18 +52,25 @@ ALTER TABLE "stock_item"
   ADD COLUMN IF NOT EXISTS "ppv_account_id" uuid REFERENCES "account"("id"),
   ADD COLUMN IF NOT EXISTS "grir_account_id" uuid REFERENCES "account"("id");
 
--- 2. DEC-03 Precision: Widen opening & movement rates to numeric(18, 6).
--- Drop dependent reporting view temporarily and recreate identically with security_invoker.
-DROP VIEW IF EXISTS reporting.rpt_items_stock;
-
-ALTER TABLE "stock_item"
-  ALTER COLUMN "opening_rate" TYPE numeric(18, 6);
-
-ALTER TABLE "stock_opening"
-  ALTER COLUMN "rate" TYPE numeric(18, 6);
-
-ALTER TABLE "stock_movement"
-  ALTER COLUMN "rate" TYPE numeric(18, 6);
+-- 2. DEC-03 Precision: Widen opening & movement rates to numeric(18, 6) only if not already widened by 1.1.
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND (
+        (table_name = 'stock_item' AND column_name = 'opening_rate') OR
+        (table_name = 'stock_opening' AND column_name = 'rate') OR
+        (table_name = 'stock_movement' AND column_name = 'rate')
+      )
+      AND COALESCE(numeric_scale, 0) < 6
+  ) THEN
+    DROP VIEW IF EXISTS reporting.rpt_items_stock;
+    ALTER TABLE "stock_item" ALTER COLUMN "opening_rate" TYPE numeric(18, 6);
+    ALTER TABLE "stock_opening" ALTER COLUMN "rate" TYPE numeric(18, 6);
+    ALTER TABLE "stock_movement" ALTER COLUMN "rate" TYPE numeric(18, 6);
+  END IF;
+END $$;
 
 DO $$
 BEGIN
@@ -226,6 +252,11 @@ JOIN account a ON a.id = ma.account_id AND a.company_id = ma.company_id
 LEFT JOIN item_subledger isub
   ON isub.company_id = ma.company_id AND isub.stock_account_id = ma.account_id;
 
-GRANT SELECT ON TABLE "v_stock_gl_recon" TO "app";
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'app') THEN
+    GRANT SELECT ON TABLE "v_stock_gl_recon" TO "app";
+  END IF;
+END $$;
 
 COMMIT;

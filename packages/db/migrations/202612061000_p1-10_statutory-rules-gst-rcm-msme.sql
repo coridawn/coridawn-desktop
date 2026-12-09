@@ -2,6 +2,10 @@
 -- e-Invoice AATO & 24h cancel timestamp (DEC-10), Sec 34(2) GSTR-9 date & commercial_only (DEC-06),
 -- and MSME 43B(h) written-agreement flag (DEC-11).
 -- Additive & idempotent.
+BEGIN;
+
+SET LOCAL lock_timeout = '5s';
+SET LOCAL statement_timeout = '60s';
 
 -- 1. Company prior-FY turnover & individual/HUF small-payer TDS exemption flag (DEC-01)
 ALTER TABLE "company"
@@ -21,7 +25,9 @@ BEGIN
   ) THEN
     ALTER TABLE "gst_settings"
       ADD CONSTRAINT "gst_settings_rcm_itc_recognition_chk"
-      CHECK ("rcm_itc_recognition" IN ('on_payment', 'on_posting'));
+      CHECK ("rcm_itc_recognition" IN ('on_payment', 'on_posting')) NOT VALID;
+    ALTER TABLE "gst_settings"
+      VALIDATE CONSTRAINT "gst_settings_rcm_itc_recognition_chk";
   END IF;
 
   IF NOT EXISTS (
@@ -29,7 +35,9 @@ BEGIN
   ) THEN
     ALTER TABLE "gst_settings"
       ADD CONSTRAINT "gst_settings_aato_band_chk"
-      CHECK ("aato_band" IN ('below_5cr', '5cr_to_10cr', '10cr_and_above'));
+      CHECK ("aato_band" IN ('below_5cr', '5cr_to_10cr', '10cr_and_above')) NOT VALID;
+    ALTER TABLE "gst_settings"
+      VALIDATE CONSTRAINT "gst_settings_aato_band_chk";
   END IF;
 END $$;
 
@@ -47,7 +55,9 @@ BEGIN
   ) THEN
     ALTER TABLE "gst_document"
       ADD CONSTRAINT "gst_document_gst_treatment_chk"
-      CHECK ("gst_treatment" IN ('gst_adjusted', 'commercial_only'));
+      CHECK ("gst_treatment" IN ('gst_adjusted', 'commercial_only')) NOT VALID;
+    ALTER TABLE "gst_document"
+      VALIDATE CONSTRAINT "gst_document_gst_treatment_chk";
   END IF;
 END $$;
 
@@ -346,3 +356,5 @@ VALUES
    '{"individual_huf":"0.00","others":"0.00","no_pan":"0.00"}'::jsonb, false, NULL, true,
    '2020-10-01', '2025-03-31', 'pending-source', 'https://www.incometax.gov.in/', NULL, 'Omitted by Finance Act 2025 w.e.f. 2025-04-01')
 ON CONFLICT ("regime", "section_code", "effective_from") DO NOTHING;
+
+COMMIT;

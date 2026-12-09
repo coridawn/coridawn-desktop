@@ -3,6 +3,9 @@
 
 BEGIN;
 
+SET LOCAL lock_timeout = '5s';
+SET LOCAL statement_timeout = '60s';
+
 -- 1. Stock item compliance, BOM, and identifier parity columns
 ALTER TABLE "stock_item"
   ADD COLUMN IF NOT EXISTS "ean_upc" text,

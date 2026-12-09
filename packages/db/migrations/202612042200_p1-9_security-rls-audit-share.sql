@@ -8,8 +8,12 @@
 
 BEGIN;
 
+SET LOCAL lock_timeout = '5s';
+SET LOCAL statement_timeout = '60s';
+
 -- ============================================================================
 -- 1. Dedicated read-only NOBYPASSRLS role `report_reader` for Report Studio
+--    Tolerant DO block handles managed DB roles without CREATEROLE privilege.
 -- ============================================================================
 DO $$
 BEGIN
@@ -25,28 +29,39 @@ BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'indisoftpro_app') THEN
     GRANT report_reader TO "indisoftpro_app";
   END IF;
+EXCEPTION
+  WHEN insufficient_privilege THEN
+    RAISE NOTICE 'report_reader requires manual DBA provisioning (see docs/release/MANUAL-DB-STEPS.md)';
 END $$;
 
-REVOKE ALL ON SCHEMA public FROM report_reader;
-REVOKE ALL ON ALL TABLES IN SCHEMA public FROM report_reader;
-REVOKE ALL ON ALL FUNCTIONS IN SCHEMA public FROM report_reader;
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'report_reader') THEN
+    REVOKE ALL ON SCHEMA public FROM report_reader;
+    REVOKE ALL ON ALL TABLES IN SCHEMA public FROM report_reader;
+    REVOKE ALL ON ALL FUNCTIONS IN SCHEMA public FROM report_reader;
 
-GRANT USAGE ON SCHEMA reporting TO report_reader;
-GRANT SELECT ON ALL TABLES IN SCHEMA reporting TO report_reader;
+    GRANT USAGE ON SCHEMA reporting TO report_reader;
+    GRANT SELECT ON ALL TABLES IN SCHEMA reporting TO report_reader;
 
--- Underlying reporting views invoke caller privileges (security_invoker = true); grant SELECT
--- strictly on the base tables projected by `reporting.rpt_*`, all protected by FORCE RLS.
-GRANT USAGE ON SCHEMA public TO report_reader;
-GRANT SELECT ON TABLE
-  public.voucher,
-  public.voucher_line,
-  public.account,
-  public.account_group,
-  public.stock_item,
-  public.cost_centre,
-  public.budget,
-  public.budget_line
-TO report_reader;
+    -- Underlying reporting views invoke caller privileges (security_invoker = true); grant SELECT
+    -- strictly on the base tables projected by `reporting.rpt_*`, all protected by FORCE RLS.
+    GRANT USAGE ON SCHEMA public TO report_reader;
+    GRANT SELECT ON TABLE
+      public.voucher,
+      public.voucher_line,
+      public.account,
+      public.account_group,
+      public.stock_item,
+      public.cost_centre,
+      public.budget,
+      public.budget_line
+    TO report_reader;
+  END IF;
+EXCEPTION
+  WHEN insufficient_privilege THEN
+    RAISE NOTICE 'report_reader table/schema grants require manual DBA execution (see docs/release/MANUAL-DB-STEPS.md)';
+END $$;
 
 -- ============================================================================
 -- 2. Enforce `WITH (security_invoker = true)` on EVERY active view (I16)
@@ -66,15 +81,20 @@ ALTER VIEW IF EXISTS reporting.rpt_budgets SET (security_invoker = true);
 -- 3. audit_log append-only privileges, SHA-256 hash chain, and verify RPC (S0-07 / I11)
 -- ============================================================================
 REVOKE UPDATE, DELETE ON TABLE "audit_log" FROM PUBLIC;
-REVOKE UPDATE, DELETE ON TABLE "audit_log" FROM report_reader;
 DO $$
 BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'report_reader') THEN
+    REVOKE UPDATE, DELETE ON TABLE "audit_log" FROM report_reader;
+  END IF;
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'app') THEN
     REVOKE UPDATE, DELETE ON TABLE "audit_log" FROM "app";
   END IF;
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'indisoftpro_app') THEN
     REVOKE UPDATE, DELETE ON TABLE "audit_log" FROM "indisoftpro_app";
   END IF;
+EXCEPTION
+  WHEN insufficient_privilege THEN
+    RAISE NOTICE 'audit_log REVOKE requires manual DBA execution (see docs/release/MANUAL-DB-STEPS.md)';
 END $$;
 
 ALTER TABLE "audit_log"
@@ -175,48 +195,63 @@ CREATE TRIGGER trg_block_audit_log_mutation
   FOR EACH ROW
   EXECUTE FUNCTION fn_block_audit_log_mutation();
 
--- Backfill any pre-existing audit_log rows with deterministic sequential chain hashes
+-- Batched, resumable backfill for pre-existing audit_log rows (processes NULL row_hash in chunks)
 DO $$
 DECLARE
   co_rec RECORD;
   row_rec RECORD;
   v_prev text;
   v_hash text;
+  v_batch_count integer;
+  v_total integer := 0;
 BEGIN
   ALTER TABLE audit_log DISABLE TRIGGER trg_block_audit_log_mutation;
   FOR co_rec IN
     SELECT DISTINCT company_id FROM audit_log WHERE row_hash IS NULL
   LOOP
-    v_prev := NULL;
-    FOR row_rec IN
-      SELECT id, company_id, user_id, action, entity_type, entity_id, changes, prev_hash, row_hash
-      FROM audit_log
-      WHERE company_id = co_rec.company_id
-      ORDER BY created_at ASC, id ASC
+    SELECT al.row_hash INTO v_prev
+    FROM audit_log al
+    WHERE al.company_id = co_rec.company_id
+      AND al.row_hash IS NOT NULL
+    ORDER BY al.created_at DESC, al.id DESC
+    LIMIT 1;
+
     LOOP
-      IF row_rec.row_hash IS NOT NULL THEN
-        v_prev := row_rec.row_hash;
-        CONTINUE;
-      END IF;
-      v_prev := COALESCE(v_prev, 'GENESIS');
-      v_hash := fn_compute_audit_log_hash(
-        v_prev,
-        row_rec.id,
-        row_rec.company_id,
-        row_rec.user_id,
-        row_rec.action,
-        row_rec.entity_type,
-        row_rec.entity_id,
-        row_rec.changes
-      );
-      UPDATE audit_log
-      SET prev_hash = v_prev,
-          row_hash = v_hash
-      WHERE id = row_rec.id;
-      v_prev := v_hash;
+      v_batch_count := 0;
+      FOR row_rec IN
+        SELECT id, company_id, user_id, action, entity_type, entity_id, changes
+        FROM audit_log
+        WHERE company_id = co_rec.company_id
+          AND row_hash IS NULL
+        ORDER BY created_at ASC, id ASC
+        LIMIT 1000
+      LOOP
+        v_prev := COALESCE(v_prev, 'GENESIS');
+        v_hash := fn_compute_audit_log_hash(
+          v_prev,
+          row_rec.id,
+          row_rec.company_id,
+          row_rec.user_id,
+          row_rec.action,
+          row_rec.entity_type,
+          row_rec.entity_id,
+          row_rec.changes
+        );
+        UPDATE audit_log
+        SET prev_hash = v_prev,
+            row_hash = v_hash
+        WHERE id = row_rec.id;
+        v_prev := v_hash;
+        v_batch_count := v_batch_count + 1;
+        v_total := v_total + 1;
+      END LOOP;
+      EXIT WHEN v_batch_count = 0;
     END LOOP;
   END LOOP;
   ALTER TABLE audit_log ENABLE TRIGGER trg_block_audit_log_mutation;
+  IF v_total > 0 THEN
+    RAISE NOTICE 'audit_log hash backfill completed % rows', v_total;
+  END IF;
 END $$;
 
 CREATE OR REPLACE FUNCTION fn_verify_audit_log_chain(p_company_id uuid)
@@ -332,15 +367,21 @@ CREATE TRIGGER trg_protect_posted_stock_movement
   FOR EACH ROW
   EXECUTE FUNCTION fn_protect_posted_stock_movement();
 
-REVOKE UPDATE, DELETE ON TABLE "stock_movement" FROM PUBLIC, report_reader;
+REVOKE UPDATE, DELETE ON TABLE "stock_movement" FROM PUBLIC;
 DO $$
 BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'report_reader') THEN
+    REVOKE UPDATE, DELETE ON TABLE "stock_movement" FROM report_reader;
+  END IF;
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'app') THEN
     REVOKE UPDATE, DELETE ON TABLE "stock_movement" FROM "app";
   END IF;
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'indisoftpro_app') THEN
     REVOKE UPDATE, DELETE ON TABLE "stock_movement" FROM "indisoftpro_app";
   END IF;
+EXCEPTION
+  WHEN insufficient_privilege THEN
+    RAISE NOTICE 'stock_movement REVOKE requires manual DBA execution (see docs/release/MANUAL-DB-STEPS.md)';
 END $$;
 
 -- ============================================================================
@@ -374,7 +415,15 @@ CREATE POLICY "idempotency_key_tenant_isolation" ON "idempotency_key"
 
 -- 5b. user_totp: strict owner user_id isolation
 REVOKE ALL ON TABLE "user_totp" FROM PUBLIC;
-REVOKE ALL ON TABLE "user_totp" FROM report_reader;
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'report_reader') THEN
+    REVOKE ALL ON TABLE "user_totp" FROM report_reader;
+  END IF;
+EXCEPTION
+  WHEN insufficient_privilege THEN
+    RAISE NOTICE 'user_totp REVOKE from report_reader requires manual DBA execution';
+END $$;
 ALTER TABLE "user_totp" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "user_totp" FORCE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "user_totp_owner_isolation" ON "user_totp";
@@ -406,15 +455,20 @@ CREATE POLICY "billing_promo_redemption_tenant_isolation" ON "billing_promo_rede
 
 -- 5d. sandbox_token_cache: deny all access to app/report_reader; owner/service context only
 REVOKE ALL ON TABLE "sandbox_token_cache" FROM PUBLIC;
-REVOKE ALL ON TABLE "sandbox_token_cache" FROM report_reader;
 DO $$
 BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'report_reader') THEN
+    REVOKE ALL ON TABLE "sandbox_token_cache" FROM report_reader;
+  END IF;
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'app') THEN
     REVOKE ALL ON TABLE "sandbox_token_cache" FROM "app";
   END IF;
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'indisoftpro_app') THEN
     REVOKE ALL ON TABLE "sandbox_token_cache" FROM "indisoftpro_app";
   END IF;
+EXCEPTION
+  WHEN insufficient_privilege THEN
+    RAISE NOTICE 'sandbox_token_cache REVOKE requires manual DBA execution';
 END $$;
 ALTER TABLE "sandbox_token_cache" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "sandbox_token_cache" FORCE ROW LEVEL SECURITY;
@@ -472,23 +526,12 @@ $$;
 -- ============================================================================
 -- 7. REVOKE EXECUTE on EVERY SECURITY DEFINER function from PUBLIC & report_reader (S0-06/S0-07)
 -- ============================================================================
-REVOKE ALL ON FUNCTION claim_bridge_pair_code(TEXT, TEXT, TEXT, INT) FROM PUBLIC, report_reader;
-REVOKE ALL ON FUNCTION get_import_job_by_token(UUID, TEXT) FROM PUBLIC, report_reader;
-REVOKE ALL ON FUNCTION public.consume_pair_claim_rate_limit(TEXT) FROM PUBLIC, report_reader;
-REVOKE ALL ON FUNCTION ai_share_lookup(text) FROM PUBLIC, report_reader;
-REVOKE ALL ON FUNCTION resolve_payment_link_by_token(text) FROM PUBLIC, report_reader;
-REVOKE ALL ON FUNCTION work_hub_company_members(uuid) FROM PUBLIC, report_reader;
-REVOKE ALL ON FUNCTION public.consume_capture_pair_rate_limit(TEXT, TEXT) FROM PUBLIC, report_reader;
-REVOKE ALL ON FUNCTION public.claim_capture_session_by_pin(TEXT, TEXT, TEXT, TEXT, TEXT) FROM PUBLIC, report_reader;
-REVOKE ALL ON FUNCTION public.claim_capture_session_by_token(TEXT, TEXT, TEXT, TEXT) FROM PUBLIC, report_reader;
-REVOKE ALL ON FUNCTION public.resolve_capture_session_bearer(TEXT, TEXT) FROM PUBLIC, report_reader;
-REVOKE ALL ON FUNCTION public.claim_bridge_v2_pair_session(text, text, text, text, text, text, text, text, integer) FROM PUBLIC, report_reader;
-REVOKE ALL ON FUNCTION public.resolve_bridge_device_auth(uuid) FROM PUBLIC, report_reader;
-
 DO $$
 DECLARE
   fn_sig text;
+  has_rr boolean;
 BEGIN
+  SELECT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'report_reader') INTO has_rr;
   FOR fn_sig IN
     SELECT p.oid::regprocedure::text
     FROM pg_proc p
@@ -497,7 +540,14 @@ BEGIN
       AND p.prosecdef = true
   LOOP
     EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC', fn_sig);
-    EXECUTE format('REVOKE ALL ON FUNCTION %s FROM report_reader', fn_sig);
+    IF has_rr THEN
+      BEGIN
+        EXECUTE format('REVOKE ALL ON FUNCTION %s FROM report_reader', fn_sig);
+      EXCEPTION
+        WHEN insufficient_privilege THEN
+          RAISE NOTICE 'REVOKE ON % FROM report_reader requires manual DBA execution', fn_sig;
+      END;
+    END IF;
   END LOOP;
 
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'app') THEN

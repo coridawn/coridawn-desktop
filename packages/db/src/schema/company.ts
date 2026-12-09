@@ -111,6 +111,7 @@ export const company = pgTable("company", {
   cpcSplitRoundingRule: text("cpc_split_rounding_rule")
     .notNull()
     .default("largest_remainder"),
+  enforceNoteLink: text("enforce_note_link").notNull().default("warn"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });

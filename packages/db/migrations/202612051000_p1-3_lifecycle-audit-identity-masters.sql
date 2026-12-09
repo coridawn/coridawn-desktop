@@ -3,6 +3,9 @@
 
 BEGIN;
 
+SET LOCAL lock_timeout = '5s';
+SET LOCAL statement_timeout = '60s';
+
 -- ============================================================================
 -- 1. Voucher lifecycle columns, draft_ref separation, and strict transitions
 -- ============================================================================
@@ -26,7 +29,9 @@ BEGIN
   ) THEN
     ALTER TABLE "voucher"
       ADD CONSTRAINT "voucher_status_valid"
-      CHECK ("status" IN ('draft', 'posted', 'reversed', 'cancelled', 'amended'));
+      CHECK ("status" IN ('draft', 'posted', 'reversed', 'cancelled', 'amended')) NOT VALID;
+    ALTER TABLE "voucher"
+      VALIDATE CONSTRAINT "voucher_status_valid";
   END IF;
 END $$;
 
@@ -109,7 +114,9 @@ BEGIN
   ) THEN
     ALTER TABLE "gst_document"
       ADD CONSTRAINT "gst_document_treatment_valid"
-      CHECK ("gst_treatment" IN ('gst_adjusted', 'commercial_only'));
+      CHECK ("gst_treatment" IN ('gst_adjusted', 'commercial_only')) NOT VALID;
+    ALTER TABLE "gst_document"
+      VALIDATE CONSTRAINT "gst_document_treatment_valid";
   END IF;
 END $$;
 

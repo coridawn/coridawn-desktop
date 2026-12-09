@@ -2952,7 +2952,7 @@ export function createTransactionService(deps?: {
       partyForCtx,
     );
 
-    // DEC-06: Credit/Debit Note linking & CGST Sec. 34(2) deadline evaluation
+    // DEC-06 & Release Safe Rollout Flag: Credit/Debit Note linking & CGST Sec. 34(2) deadline evaluation
     let noteGstTreatment: "gst_adjusted" | "commercial_only" = "gst_adjusted";
     let noteReasonCode: string | null =
       effectiveSubmission.reasonCode ?? null;
@@ -2960,14 +2960,31 @@ export function createTransactionService(deps?: {
       ...(effectiveSubmission.originalInvoices ?? []),
     ];
     let noteRecipientMustReverseItc = false;
+    let noteLinkWarning: string | null = null;
 
     if (
       effectiveSubmission.flow.voucherType === "credit_note" ||
       effectiveSubmission.flow.voucherType === "debit_note"
     ) {
+      const companyFlagRows = await tx.execute<{
+        enforce_note_link: string | null;
+      }>(sql`
+        SELECT enforce_note_link
+        FROM company
+        WHERE id = ${scope.companyId}::uuid
+        LIMIT 1
+      `);
+      const enforceNoteLinkFlag: "warn" | "enforce" =
+        companyFlagRows[0]?.enforce_note_link === "enforce"
+          ? "enforce"
+          : "warn";
+      const explicitEnforce =
+        effectiveSubmission.enforceNoteLinking === true ||
+        effectiveSubmission.enforceCapabilityRules === true;
+
       if (
-        effectiveSubmission.enforceCapabilityRules ||
-        effectiveSubmission.enforceNoteLinking ||
+        enforceNoteLinkFlag === "enforce" ||
+        explicitEnforce ||
         effectiveSubmission.originalInvoices !== undefined ||
         effectiveSubmission.reasonCode !== undefined
       ) {
@@ -2978,10 +2995,29 @@ export function createTransactionService(deps?: {
           reasonCode: noteReasonCode,
         });
         if (!linkCheck.ok) {
-          throw new Error(linkCheck.error ?? "Invalid credit/debit note link.");
+          if (
+            enforceNoteLinkFlag === "warn" &&
+            !explicitEnforce &&
+            noteLinks.length === 0 &&
+            !noteReasonCode
+          ) {
+            noteReasonCode = "unlinked_legacy";
+            noteLinkWarning =
+              linkCheck.error ??
+              "Posted without original invoice link (rollout flag enforce_note_link=warn; defaulted to unlinked_legacy).";
+          } else {
+            throw new Error(
+              linkCheck.error ?? "Invalid credit/debit note link.",
+            );
+          }
+        } else {
+          noteReasonCode = linkCheck.reasonCode;
+          noteRecipientMustReverseItc = linkCheck.recipientMustReverseItc;
         }
-        noteReasonCode = linkCheck.reasonCode;
-        noteRecipientMustReverseItc = linkCheck.recipientMustReverseItc;
+      } else if (noteLinks.length === 0 && !noteReasonCode) {
+        noteReasonCode = "unlinked_legacy";
+        noteLinkWarning =
+          "Posted without original invoice link (rollout flag enforce_note_link=warn; defaulted to unlinked_legacy).";
       }
 
       const sec34 = evaluateSec34CreditNoteDeadline({
@@ -3567,7 +3603,9 @@ export function createTransactionService(deps?: {
       voucherNumber: voucher.voucherNumber,
       total: posting.total,
       hasUnverifiedRates: tax.hasUnverifiedRates,
-      unresolved: tax.unresolved,
+      unresolved: noteLinkWarning
+        ? [...tax.unresolved, noteLinkWarning]
+        : tax.unresolved,
       receiptVoucherId,
       receiptVoucherNumber,
       settledAmount,

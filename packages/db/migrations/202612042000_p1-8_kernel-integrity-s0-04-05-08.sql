@@ -1,6 +1,9 @@
 -- Phase 1.8 (S0-04, S0-05, S0-08): Kernel Integrity, Non-Destructive Cancellation & Atomic Idempotency
 BEGIN;
 
+SET LOCAL lock_timeout = '5s';
+SET LOCAL statement_timeout = '60s';
+
 -- ============================================================================
 -- 1. S0-04: Align DB balanced-voucher triggers
 --    - memorandum stays excluded from GL balance checks
@@ -112,7 +115,9 @@ BEGIN
   ) THEN
     ALTER TABLE "gst_document"
       ADD CONSTRAINT "gst_document_status_check"
-      CHECK ("status" IN ('active', 'cancelled'));
+      CHECK ("status" IN ('active', 'cancelled')) NOT VALID;
+    ALTER TABLE "gst_document"
+      VALIDATE CONSTRAINT "gst_document_status_check";
   END IF;
 END $$;
 
@@ -184,7 +189,9 @@ BEGIN
   ) THEN
     ALTER TABLE "idempotency_key"
       ADD CONSTRAINT "idempotency_key_status_check"
-      CHECK ("status" IN ('pending', 'completed'));
+      CHECK ("status" IN ('pending', 'completed')) NOT VALID;
+    ALTER TABLE "idempotency_key"
+      VALIDATE CONSTRAINT "idempotency_key_status_check";
   END IF;
 END $$;
 
@@ -207,7 +214,12 @@ CREATE POLICY "tenant_or_global_onboarding" ON "idempotency_key"
     OR ("company_id"::text = current_setting('app.company_id', true))
   );
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE "idempotency_key" TO "app";
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'app') THEN
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE "idempotency_key" TO "app";
+  END IF;
+END $$;
 
 -- ============================================================================
 -- 4. S0-08: Persistent dispatch deduplication for /api/jobs/run (replaces Set)
@@ -228,7 +240,12 @@ CREATE TABLE IF NOT EXISTS "job_dispatch_run" (
 CREATE INDEX IF NOT EXISTS "job_dispatch_run_created_idx"
   ON "job_dispatch_run" ("created_at" DESC);
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE "job_dispatch_run" TO "app";
-GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE "billing_event" TO "app";
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'app') THEN
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE "job_dispatch_run" TO "app";
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE "billing_event" TO "app";
+  END IF;
+END $$;
 
 COMMIT;

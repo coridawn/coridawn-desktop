@@ -8,6 +8,9 @@
 
 BEGIN;
 
+SET LOCAL lock_timeout = '5s';
+SET LOCAL statement_timeout = '60s';
+
 DROP VIEW IF EXISTS reporting.rpt_items_stock;
 
 ALTER TABLE "stock_item"
@@ -41,7 +44,9 @@ BEGIN
       CHECK (
         ("alt_ratio_numerator" IS NULL AND "alt_ratio_denominator" IS NULL)
         OR ("alt_ratio_numerator" > 0 AND "alt_ratio_denominator" > 0)
-      );
+      ) NOT VALID;
+    ALTER TABLE "stock_item"
+      VALIDATE CONSTRAINT "chk_stock_item_alt_ratio_positive";
   END IF;
 END $$;
 
@@ -121,7 +126,9 @@ BEGIN
       CHECK (
         ("numerator" IS NULL AND "denominator" IS NULL)
         OR ("numerator" > 0 AND "denominator" > 0)
-      );
+      ) NOT VALID;
+    ALTER TABLE "item_unit_conversion"
+      VALIDATE CONSTRAINT "chk_item_unit_conversion_ratio_positive";
   END IF;
 END $$;
 
@@ -141,8 +148,13 @@ BEGIN
 END $$;
 
 ALTER TABLE "stock_config"
+  DROP CONSTRAINT IF EXISTS "stock_config_valuation_check";
+
+ALTER TABLE "stock_config"
   ADD CONSTRAINT "stock_config_valuation_check"
-  CHECK ("valuation" IN ('weighted_average', 'fifo', 'fefo'));
+  CHECK ("valuation" IN ('weighted_average', 'fifo', 'fefo')) NOT VALID;
+ALTER TABLE "stock_config"
+  VALIDATE CONSTRAINT "stock_config_valuation_check";
 
 ALTER TABLE "stock_config"
   ADD COLUMN IF NOT EXISTS "unknown_cost_policy" text NOT NULL DEFAULT 'block',
@@ -157,7 +169,9 @@ BEGIN
   ) THEN
     ALTER TABLE "stock_config"
       ADD CONSTRAINT "chk_stock_config_unknown_cost_policy"
-      CHECK ("unknown_cost_policy" IN ('block', 'last_purchase_cost', 'standard_cost'));
+      CHECK ("unknown_cost_policy" IN ('block', 'last_purchase_cost', 'standard_cost')) NOT VALID;
+    ALTER TABLE "stock_config"
+      VALIDATE CONSTRAINT "chk_stock_config_unknown_cost_policy";
   END IF;
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
@@ -166,7 +180,9 @@ BEGIN
   ) THEN
     ALTER TABLE "stock_config"
       ADD CONSTRAINT "chk_stock_config_max_round_off"
-      CHECK ("max_round_off" >= 0);
+      CHECK ("max_round_off" >= 0) NOT VALID;
+    ALTER TABLE "stock_config"
+      VALIDATE CONSTRAINT "chk_stock_config_max_round_off";
   END IF;
 END $$;
 

@@ -18,6 +18,7 @@ type Tx = ReturnType<typeof createDb>;
 export interface BackfillOptions {
   apply: boolean;
   includeLocked: boolean;
+  enablePerpetual?: boolean;
   companyId?: string;
   userId?: string;
 }
@@ -162,6 +163,8 @@ export async function runStockGlBackfill(
           cfgRows[0]?.inventory_accounting_mode === "periodic"
             ? "periodic"
             : "perpetual";
+        const effectiveMode: "perpetual" | "periodic" =
+          mode === "periodic" && options.enablePerpetual ? "perpetual" : mode;
 
         const postingDate = co.books_begin_date ?? currentIstIsoDate();
 
@@ -235,7 +238,7 @@ export async function runStockGlBackfill(
         `);
 
         const pendingByAccount = new Map<string, Decimal>();
-        if (!options.apply) {
+        if (!options.apply || effectiveMode === "periodic") {
           for (const mo of missingOpenings) {
             const valDec = new Decimal(mo.value || "0");
             const qtyDec = new Decimal(mo.qty || "0");
@@ -252,7 +255,7 @@ export async function runStockGlBackfill(
         }
 
         let createdOpeningMovements = 0;
-        if (options.apply) {
+        if (options.apply && effectiveMode === "perpetual") {
           for (const mo of missingOpenings) {
             const valDec = new Decimal(mo.value || "0");
             const qtyDec = new Decimal(mo.qty || "0");
@@ -322,6 +325,21 @@ export async function runStockGlBackfill(
           lockedUpto && postingDate <= lockedUpto,
         );
 
+        if (
+          mode === "periodic" &&
+          options.enablePerpetual &&
+          options.apply &&
+          (!isLockedForDate || options.includeLocked)
+        ) {
+          await tx.execute(sql`
+            INSERT INTO stock_config (company_id, inventory_accounting_mode)
+            VALUES (${co.id}::uuid, 'perpetual')
+            ON CONFLICT (company_id) DO UPDATE
+              SET inventory_accounting_mode = 'perpetual',
+                  updated_at = NOW()
+          `);
+        }
+
         // Read per-ledger subledger vs GL reconciliation (v_stock_gl_recon)
         const reconRows = await tx.execute<{
           stock_account_id: string;
@@ -371,7 +389,7 @@ export async function runStockGlBackfill(
             continue;
           }
 
-          if (mode === "periodic") {
+          if (effectiveMode === "periodic") {
             ledgerChecks.push({
               accountId: r.stock_account_id,
               accountName: r.account_name,
@@ -382,7 +400,8 @@ export async function runStockGlBackfill(
               contraAccountName: contraName,
               diffAfter: money(diffDec),
               status: "skipped_periodic",
-              reason: "Company uses periodic inventory accounting mode",
+              reason:
+                "Company uses periodic inventory accounting mode (pass --enable-perpetual to opt in)",
             });
             continue;
           }
@@ -486,7 +505,7 @@ export async function runStockGlBackfill(
         return {
           companyId: co.id,
           legalName: co.legal_name,
-          inventoryAccountingMode: mode,
+          inventoryAccountingMode: effectiveMode,
           createdOpeningMovements,
           ledgerChecks,
         };
@@ -509,12 +528,19 @@ function parseCliArgs(argv: string[]): BackfillOptions {
   const apply = argv.includes("--apply");
   const dryRunExplicit = argv.includes("--dry-run");
   const includeLocked = argv.includes("--include-locked");
+  const enablePerpetual = argv.includes("--enable-perpetual");
   const tenantIdx = argv.indexOf("--tenant");
+  const companyIdx = argv.indexOf("--company-id");
   const companyId =
-    tenantIdx >= 0 && argv[tenantIdx + 1] ? argv[tenantIdx + 1] : undefined;
+    tenantIdx >= 0 && argv[tenantIdx + 1]
+      ? argv[tenantIdx + 1]
+      : companyIdx >= 0 && argv[companyIdx + 1]
+        ? argv[companyIdx + 1]
+        : undefined;
   return {
     apply: apply && !dryRunExplicit,
     includeLocked,
+    enablePerpetual,
     companyId,
   };
 }

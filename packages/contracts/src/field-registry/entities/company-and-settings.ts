@@ -928,4 +928,15 @@ export const COMPANY_AND_SETTINGS_FIELDS: readonly FieldSpec[] = [
     persistence: "stored",
     roundTrip: "exact",
   },
+  {
+    entity: "settings",
+    key: "enforceNoteLink",
+    label: "Credit/Debit Note Link Policy",
+    kind: "enum",
+    ui: { formPath: "enforceNoteLink", component: "Select" },
+    api: { zodPath: "companySettingsSchema.enforceNoteLink" },
+    db: { table: "company", column: "enforce_note_link" },
+    persistence: "stored",
+    roundTrip: "exact",
+  },
 ];

@@ -11,6 +11,28 @@
 
 BEGIN;
 
+SET LOCAL lock_timeout = '5s';
+SET LOCAL statement_timeout = '60s';
+
+-- ============================================================================
+-- 0. Safe Rollout Flag: company.enforce_note_link ('warn' default | 'enforce')
+-- ============================================================================
+ALTER TABLE "company"
+  ADD COLUMN IF NOT EXISTS "enforce_note_link" text NOT NULL DEFAULT 'warn';
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'company_enforce_note_link_chk'
+  ) THEN
+    ALTER TABLE "company"
+      ADD CONSTRAINT "company_enforce_note_link_chk"
+      CHECK ("enforce_note_link" IN ('warn', 'enforce')) NOT VALID;
+    ALTER TABLE "company"
+      VALIDATE CONSTRAINT "company_enforce_note_link_chk";
+  END IF;
+END $$;
+
 -- ============================================================================
 -- 1. DEC-13: unknown_cost_policy default 'provisional' & FOC purchase flag
 -- ============================================================================
@@ -19,7 +41,9 @@ ALTER TABLE "stock_config"
 
 ALTER TABLE "stock_config"
   ADD CONSTRAINT "chk_stock_config_unknown_cost_policy"
-  CHECK ("unknown_cost_policy" IN ('provisional', 'block', 'last_purchase_cost', 'standard_cost'));
+  CHECK ("unknown_cost_policy" IN ('provisional', 'block', 'last_purchase_cost', 'standard_cost')) NOT VALID;
+ALTER TABLE "stock_config"
+  VALIDATE CONSTRAINT "chk_stock_config_unknown_cost_policy";
 
 ALTER TABLE "stock_config"
   ALTER COLUMN "unknown_cost_policy" SET DEFAULT 'provisional';
@@ -108,13 +132,14 @@ BEGIN
 END;
 $$;
 
--- Re-sequence existing audit_log chain hashes deterministically by seq ASC (handles same-tx inserts)
+-- Batched re-sequence of existing audit_log chain hashes deterministically by seq ASC
 DO $$
 DECLARE
   co_rec RECORD;
   row_rec RECORD;
   v_prev text;
   v_hash text;
+  v_done integer := 0;
 BEGIN
   ALTER TABLE public.audit_log DISABLE TRIGGER trg_block_audit_log_mutation;
   FOR co_rec IN
@@ -122,7 +147,7 @@ BEGIN
   LOOP
     v_prev := NULL;
     FOR row_rec IN
-      SELECT id, company_id, user_id, action, entity_type, entity_id, changes
+      SELECT id, company_id, user_id, action, entity_type, entity_id, changes, prev_hash, row_hash
       FROM public.audit_log
       WHERE company_id = co_rec.company_id
       ORDER BY seq ASC
@@ -138,14 +163,20 @@ BEGIN
         row_rec.entity_id,
         row_rec.changes
       );
-      UPDATE public.audit_log
-      SET prev_hash = v_prev,
-          row_hash = v_hash
-      WHERE id = row_rec.id;
+      IF row_rec.prev_hash IS DISTINCT FROM v_prev OR row_rec.row_hash IS DISTINCT FROM v_hash THEN
+        UPDATE public.audit_log
+        SET prev_hash = v_prev,
+            row_hash = v_hash
+        WHERE id = row_rec.id;
+        v_done := v_done + 1;
+      END IF;
       v_prev := v_hash;
     END LOOP;
   END LOOP;
   ALTER TABLE public.audit_log ENABLE TRIGGER trg_block_audit_log_mutation;
+  IF v_done > 0 THEN
+    RAISE NOTICE 'audit_log hash re-sequence updated % rows', v_done;
+  END IF;
 END $$;
 
 -- Migrate any leftover rows from audit_event into audit_log before dropping audit_event
@@ -330,15 +361,21 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.fn_capture_audit_log() FROM PUBLIC, report_reader;
 DO $$
 BEGIN
+  REVOKE ALL ON FUNCTION public.fn_capture_audit_log() FROM PUBLIC;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'report_reader') THEN
+    REVOKE ALL ON FUNCTION public.fn_capture_audit_log() FROM report_reader;
+  END IF;
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'app') THEN
     REVOKE ALL ON FUNCTION public.fn_capture_audit_log() FROM "app";
   END IF;
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'indisoftpro_app') THEN
     REVOKE ALL ON FUNCTION public.fn_capture_audit_log() FROM "indisoftpro_app";
   END IF;
+EXCEPTION
+  WHEN insufficient_privilege THEN
+    RAISE NOTICE 'fn_capture_audit_log REVOKE requires manual DBA execution';
 END $$;
 
 DO $$
@@ -513,15 +550,21 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.fn_repair_voucher_status() FROM PUBLIC, report_reader;
 DO $$
 BEGIN
+  REVOKE ALL ON FUNCTION public.fn_repair_voucher_status() FROM PUBLIC;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'report_reader') THEN
+    REVOKE ALL ON FUNCTION public.fn_repair_voucher_status() FROM report_reader;
+  END IF;
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'app') THEN
     REVOKE ALL ON FUNCTION public.fn_repair_voucher_status() FROM "app";
   END IF;
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'indisoftpro_app') THEN
     REVOKE ALL ON FUNCTION public.fn_repair_voucher_status() FROM "indisoftpro_app";
   END IF;
+EXCEPTION
+  WHEN insufficient_privilege THEN
+    RAISE NOTICE 'fn_repair_voucher_status REVOKE requires manual DBA execution';
 END $$;
 
 SELECT public.fn_repair_voucher_status();
@@ -532,23 +575,45 @@ SELECT public.fn_repair_voucher_status();
 ALTER TABLE "statutory_rule" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "statutory_rule" FORCE ROW LEVEL SECURITY;
 
-REVOKE ALL ON FUNCTION claim_bridge_pair_code(TEXT, TEXT, TEXT, INT) FROM PUBLIC, report_reader;
-REVOKE ALL ON FUNCTION get_import_job_by_token(UUID, TEXT) FROM PUBLIC, report_reader;
-REVOKE ALL ON FUNCTION public.consume_pair_claim_rate_limit(TEXT) FROM PUBLIC, report_reader;
-REVOKE ALL ON FUNCTION ai_share_lookup(text) FROM PUBLIC, report_reader;
-REVOKE ALL ON FUNCTION resolve_payment_link_by_token(text) FROM PUBLIC, report_reader;
-REVOKE ALL ON FUNCTION work_hub_company_members(uuid) FROM PUBLIC, report_reader;
-REVOKE ALL ON FUNCTION public.consume_capture_pair_rate_limit(TEXT, TEXT) FROM PUBLIC, report_reader;
-REVOKE ALL ON FUNCTION public.claim_capture_session_by_pin(TEXT, TEXT, TEXT, TEXT, TEXT) FROM PUBLIC, report_reader;
-REVOKE ALL ON FUNCTION public.claim_capture_session_by_token(TEXT, TEXT, TEXT, TEXT) FROM PUBLIC, report_reader;
-REVOKE ALL ON FUNCTION public.resolve_capture_session_bearer(TEXT, TEXT) FROM PUBLIC, report_reader;
-REVOKE ALL ON FUNCTION public.claim_bridge_v2_pair_session(text, text, text, text, text, text, text, text, integer) FROM PUBLIC, report_reader;
-REVOKE ALL ON FUNCTION public.resolve_bridge_device_auth(uuid) FROM PUBLIC, report_reader;
-
 DO $$
 DECLARE
   app_role text;
+  has_rr boolean;
 BEGIN
+  SELECT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'report_reader') INTO has_rr;
+  REVOKE ALL ON FUNCTION claim_bridge_pair_code(TEXT, TEXT, TEXT, INT) FROM PUBLIC;
+  REVOKE ALL ON FUNCTION get_import_job_by_token(UUID, TEXT) FROM PUBLIC;
+  REVOKE ALL ON FUNCTION public.consume_pair_claim_rate_limit(TEXT) FROM PUBLIC;
+  REVOKE ALL ON FUNCTION ai_share_lookup(text) FROM PUBLIC;
+  REVOKE ALL ON FUNCTION resolve_payment_link_by_token(text) FROM PUBLIC;
+  REVOKE ALL ON FUNCTION work_hub_company_members(uuid) FROM PUBLIC;
+  REVOKE ALL ON FUNCTION public.consume_capture_pair_rate_limit(TEXT, TEXT) FROM PUBLIC;
+  REVOKE ALL ON FUNCTION public.claim_capture_session_by_pin(TEXT, TEXT, TEXT, TEXT, TEXT) FROM PUBLIC;
+  REVOKE ALL ON FUNCTION public.claim_capture_session_by_token(TEXT, TEXT, TEXT, TEXT) FROM PUBLIC;
+  REVOKE ALL ON FUNCTION public.resolve_capture_session_bearer(TEXT, TEXT) FROM PUBLIC;
+  REVOKE ALL ON FUNCTION public.claim_bridge_v2_pair_session(text, text, text, text, text, text, text, text, integer) FROM PUBLIC;
+  REVOKE ALL ON FUNCTION public.resolve_bridge_device_auth(uuid) FROM PUBLIC;
+
+  IF has_rr THEN
+    BEGIN
+      REVOKE ALL ON FUNCTION claim_bridge_pair_code(TEXT, TEXT, TEXT, INT) FROM report_reader;
+      REVOKE ALL ON FUNCTION get_import_job_by_token(UUID, TEXT) FROM report_reader;
+      REVOKE ALL ON FUNCTION public.consume_pair_claim_rate_limit(TEXT) FROM report_reader;
+      REVOKE ALL ON FUNCTION ai_share_lookup(text) FROM report_reader;
+      REVOKE ALL ON FUNCTION resolve_payment_link_by_token(text) FROM report_reader;
+      REVOKE ALL ON FUNCTION work_hub_company_members(uuid) FROM report_reader;
+      REVOKE ALL ON FUNCTION public.consume_capture_pair_rate_limit(TEXT, TEXT) FROM report_reader;
+      REVOKE ALL ON FUNCTION public.claim_capture_session_by_pin(TEXT, TEXT, TEXT, TEXT, TEXT) FROM report_reader;
+      REVOKE ALL ON FUNCTION public.claim_capture_session_by_token(TEXT, TEXT, TEXT, TEXT) FROM report_reader;
+      REVOKE ALL ON FUNCTION public.resolve_capture_session_bearer(TEXT, TEXT) FROM report_reader;
+      REVOKE ALL ON FUNCTION public.claim_bridge_v2_pair_session(text, text, text, text, text, text, text, text, integer) FROM report_reader;
+      REVOKE ALL ON FUNCTION public.resolve_bridge_device_auth(uuid) FROM report_reader;
+    EXCEPTION
+      WHEN insufficient_privilege THEN
+        RAISE NOTICE 'RPC REVOKE from report_reader requires manual DBA execution (see docs/release/MANUAL-DB-STEPS.md)';
+    END;
+  END IF;
+
   FOREACH app_role IN ARRAY ARRAY['app', 'indisoftpro_app']
   LOOP
     IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = app_role) THEN
