@@ -6,11 +6,13 @@
  */
 import { spawnSync } from "node:child_process";
 import { readdirSync } from "node:fs";
+import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import postgres from "postgres";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const requireFromDb = createRequire(resolve(ROOT, "packages/db/package.json"));
+const postgres = requireFromDb("postgres");
 const CANONICAL_TEST_DB_URL =
   "postgres://indisoftpro:indisoftpro@localhost:54330/indisoftpro_test";
 
