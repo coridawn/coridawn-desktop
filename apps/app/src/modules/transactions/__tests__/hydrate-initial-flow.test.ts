@@ -334,6 +334,7 @@ function baseVoucherDetail(
         hsnSac: "8482",
         gstRate: null,
         isDeemedPositive: false,
+        isFreeOfCost: false,
         narration: null,
         importJobId: null,
         createdAt: new Date(),

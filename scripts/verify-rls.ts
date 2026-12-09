@@ -52,6 +52,7 @@ const GLOBAL_NON_TENANT_TABLES = new Set([
   "public_lookup_cache",
   "duplicate_index_status",
   "api_rate_limit_bucket",
+  "job_dispatch_run", // System cron dispatch window deduplication (no company_id)
   // Better Auth global user/session tables (keyed on userId, never company-scoped)
   "user",
   "session",
@@ -64,7 +65,22 @@ const GLOBAL_NON_TENANT_TABLES = new Set([
   "user_onboarding_state",
 ]);
 
-/** Narrow, explicitly audited SECURITY DEFINER RPCs invoked by server routes on `app` (NEVER `report_reader`). */
+/**
+ * Narrow, explicitly audited SECURITY DEFINER RPCs invoked by server routes on `app` (NEVER `report_reader`).
+ * DEC-18 caller inventory (each pins search_path & verifies its own token/company/user constraint):
+ * - claim_bridge_pair_code        -> apps/accounts/src/app/api/onboarding/pair/claim/route.ts
+ * - get_import_job_by_token       -> apps/accounts/src/app/api/onboarding/bridge/[jobId]/{companies,complete,data,profile,selected}/route.ts
+ * - consume_pair_claim_rate_limit -> apps/accounts/src/app/api/onboarding/pair/claim/route.ts
+ * - ai_share_lookup               -> packages/services/src/ai/reports.ts (public shared AI report lookup)
+ * - resolve_payment_link_by_token -> apps/app/src/app/pay/[token]/page.tsx & api/vouchers/{payment-status,receipt,webhook/cashfree}/route.ts
+ * - work_hub_company_members      -> packages/services/src/work-hub/{auto-tasks,tasks}.ts & work-score/team-pulse.ts
+ * - consume_capture_pair_rate_limit -> packages/services/src/capture/sessions.ts
+ * - claim_capture_session_by_pin  -> packages/services/src/capture/sessions.ts
+ * - claim_capture_session_by_token -> packages/services/src/capture/sessions.ts
+ * - resolve_capture_session_bearer -> packages/services/src/capture/sessions.ts
+ * - claim_bridge_v2_pair_session  -> packages/services/src/bridge/pairing.ts
+ * - resolve_bridge_device_auth    -> packages/services/src/bridge/auth.ts
+ */
 const AUDITED_APP_SECURITY_DEFINER_RPCS = new Set([
   "claim_bridge_pair_code",
   "get_import_job_by_token",
@@ -359,6 +375,13 @@ export function verifyMigrationsSecurity(rootDir: string = process.cwd()): Verif
       const bareName = m[1]!.toLowerCase().split(".").pop()!;
       const fn = secDefFns.get(bareName);
       if (fn) fn.grantedToApp = true;
+    }
+
+    const dropFnRx =
+      /DROP\s+FUNCTION(?:\s+IF\s+EXISTS)?\s+((?:"?[a-zA-Z0-9_]+"?\.)?"?[a-zA-Z0-9_]+"?)\s*\(/gi;
+    while ((m = dropFnRx.exec(clean)) !== null) {
+      const bareName = unquoteIdent(m[1]!).replace(/"/g, "").split(".").pop()!;
+      secDefFns.delete(bareName);
     }
   }
 

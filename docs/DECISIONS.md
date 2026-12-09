@@ -25,3 +25,15 @@ DEC-10 e-Invoice. For AATO >= Rs 10 crore block IRN reporting older than 30 days
 DEC-11 MSME Sec 43B(h). Only micro and small suppliers count; due within the agreed period, at most 45 days with a written agreement, 15 days without; report amounts at year-end that are unpaid beyond that so they can be disallowed.
 
 DEC-12 Statutory references. Never hard-code rates, thresholds or section citations in UI strings; read them from statutory_rule or the posting matrix so effect-explanations stay correct.
+
+DEC-13 Unknown cost. Default unknown_cost_policy = 'provisional' (NOT 'block'). Allow the posting, flag the line is_provisional_cost, value at last purchase cost, else item standard_cost, else 0 with the flag; list provisional lines in Books Health data; the first priced receipt posts the variance (PPV / COGS adjustment). Importers never block. 'block' stays as an optional strict mode. A manual purchase line with rate 0 needs an explicit "free of cost / sample" tick.
+
+DEC-14 DB gate policy. Canonical test DB port is 54330. `pnpm db:test:up` starts container, waits healthy, runs `db:migrate` / `db:migrate:lanes` from an empty database, and prints migration order. `pnpm test:db` sets `CORIDAWN_REQUIRE_DB=1`; every DB-gated test must FAIL, never skip, when Postgres is unreachable.
+
+DEC-15 Single tamper-evident audit trail. Keep `audit_log` (existing writers use it) with the SHA-256 chain from p1-9. Merge `p1-3`'s `audit_event` triggers and columns into `audit_log` and delete the parallel `audit_event` table/functions; the timeline API (`GET /api/timeline/:entity/:id`) and verifiers read `audit_log`. Tamper test must pass.
+
+DEC-16 stock_movement immutability. Item, godown, date, quantity, voucher link and direction are immutable. Valuation outputs live in `stock_valuation_event`, so `stock_movement` is fully append-only/immutable (`trg_protect_posted_stock_movement` blocks UPDATE/DELETE; direct UPDATE/DELETE by app role fails).
+
+DEC-17 Voucher status transitions. Allowed transitions: draft->posted, draft->deleted (DELETE row), draft->cancelled, posted->reversed, posted->amended, posted->cancelled; reversed/amended/cancelled are terminal; never ->draft. Lifecycle repair backfill runs through migration-role-only `fn_repair_voucher_status()` that writes an `audit_log` row per repaired voucher.
+
+DEC-18 SECURITY DEFINER grants. Revoke EXECUTE only from PUBLIC and report_reader. The `app` (and runtime app) role keeps EXECUTE on every audited function the app legitimately calls (resolve_payment_link_by_token, claim_bridge_pair_code, claim_bridge_v2_pair_session, resolve_bridge_device_auth, consume_pair_claim_rate_limit, get_import_job_by_token, ai_share_lookup, work_hub_company_members, consume_capture_pair_rate_limit, claim_capture_session_by_pin, claim_capture_session_by_token, resolve_capture_session_bearer), each documented with its caller, pinned `search_path`, and own tenant/token check.

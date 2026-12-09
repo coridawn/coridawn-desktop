@@ -1571,8 +1571,11 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
   };
   const godownMap = new Map(godowns.map((g) => [normaliseKey(g.name), g.id]));
 
-  let unknownCostPolicy: "block" | "last_purchase_cost" | "standard_cost" =
-    "block";
+  let unknownCostPolicy:
+    | "provisional"
+    | "block"
+    | "last_purchase_cost"
+    | "standard_cost" = "provisional";
   try {
     const cfgRows = (await tx.execute(sql`
       SELECT unknown_cost_policy FROM stock_config
@@ -1581,6 +1584,7 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
     `)) as Array<{ unknown_cost_policy?: string | null }>;
     const rawPolicy = cfgRows[0]?.unknown_cost_policy;
     if (
+      rawPolicy === "provisional" ||
       rawPolicy === "block" ||
       rawPolicy === "last_purchase_cost" ||
       rawPolicy === "standard_cost"
@@ -1588,7 +1592,7 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
       unknownCostPolicy = rawPolicy;
     }
   } catch {
-    unknownCostPolicy = "block";
+    unknownCostPolicy = "provisional";
   }
 
   let committed = 0;
@@ -1729,24 +1733,16 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
       resolvedOpeningValue.isZero() &&
       !openingsHaveCost
     ) {
+      // DEC-13: Importers never block on unknown opening cost; use standard_cost if set else 0 with provisional flag.
       const stdCost = payload.standardCost ? D(payload.standardCost) : D(0);
-      if (
-        (unknownCostPolicy === "standard_cost" ||
-          unknownCostPolicy === "last_purchase_cost") &&
-        stdCost.gt(0)
-      ) {
+      if (stdCost.gt(0) && unknownCostPolicy !== "block") {
         resolvedOpeningRate = stdCost;
         resolvedOpeningValue = qtyDec.times(stdCost);
-        openingProvisionalSource = unknownCostPolicy;
+        openingProvisionalSource = "standard_cost";
       } else {
-        await quarantine(
-          tx,
-          ctx,
-          row.id,
-          "ZERO_COST_OPENING",
-          `Stock item "${name}" has positive opening quantity (${payload.openingQuantity}) with zero opening rate and value.`,
-        );
-        continue;
+        resolvedOpeningRate = D(0);
+        resolvedOpeningValue = D(0);
+        openingProvisionalSource = "provisional_zero";
       }
     }
 
@@ -1913,10 +1909,38 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
     await tx.execute(sql`
       DELETE FROM stock_opening WHERE stock_item_id = ${id} AND company_id = ${ctx.companyId}
     `);
-    await tx.execute(sql`
-      DELETE FROM stock_movement
+    const existingOpenMoves = (await tx.execute(sql`
+      SELECT id::text, godown_id::text, direction, quantity::text, rate::text, value::text, occurred_on::text, batch_name
+      FROM stock_movement
       WHERE stock_item_id = ${id} AND company_id = ${ctx.companyId} AND kind = 'opening'
-    `);
+      ORDER BY created_at ASC, id ASC
+    `)) as Array<{
+      id: string;
+      godown_id: string | null;
+      direction: "in" | "out";
+      quantity: string;
+      rate: string;
+      value: string;
+      occurred_on: string;
+      batch_name: string | null;
+    }>;
+    const openingsRevSuffix =
+      existingOpenMoves.length > 0 ? `:r${existingOpenMoves.length}` : "";
+    for (const oldMove of existingOpenMoves) {
+      await tx.execute(sql`
+        INSERT INTO stock_movement
+          (company_id, stock_item_id, godown_id, direction, kind, quantity, rate, value,
+           occurred_on, batch_name, reference_note, idempotency_key)
+        VALUES
+          (${ctx.companyId}, ${id}, ${oldMove.godown_id},
+           ${oldMove.direction === "in" ? "out" : "in"}, 'opening',
+           ${oldMove.quantity}::numeric, ${oldMove.rate}::numeric, ${oldMove.value}::numeric,
+           ${oldMove.occurred_on}::date, ${oldMove.batch_name},
+           'Tally opening re-import counter-movement',
+           ${`opening-rev:${oldMove.id}:${existingOpenMoves.length}`})
+        ON CONFLICT (company_id, idempotency_key) DO NOTHING
+      `);
+    }
     const openings =
       payload.openings && payload.openings.length > 0
         ? payload.openings.map((op) => {
@@ -1978,15 +2002,8 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
              ${opening.batch ?? null}, ${opening.serial ?? null},
              ${opening.manufacturingDate ?? null}, ${opening.expiryDate ?? null},
              COALESCE((SELECT start_date FROM fiscal_year WHERE company_id = ${ctx.companyId} ORDER BY start_date ASC LIMIT 1), CURRENT_DATE),
-             ${`opening:${id}:${godownId ?? "primary"}:${opIdx}`})
-          ON CONFLICT (company_id, idempotency_key) DO UPDATE SET
-            quantity = EXCLUDED.quantity,
-            rate = EXCLUDED.rate,
-            value = EXCLUDED.value,
-            is_provisional_cost = EXCLUDED.is_provisional_cost,
-            provisional_cost_source = EXCLUDED.provisional_cost_source,
-            batch_name = EXCLUDED.batch_name,
-            serial_number = EXCLUDED.serial_number
+             ${`opening:${id}:${godownId ?? "primary"}:${opIdx}${openingsRevSuffix}`})
+          ON CONFLICT (company_id, idempotency_key) DO NOTHING
         `);
       }
     }
@@ -2437,9 +2454,37 @@ async function commitVouchers(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
       await tx.execute(
         sql`DELETE FROM voucher_tax_line WHERE voucher_id = ${voucherId}`,
       );
-      await tx.execute(
-        sql`DELETE FROM stock_movement WHERE company_id = ${ctx.companyId} AND voucher_id = ${voucherId}`,
-      );
+      const priorVoucherMoves = (await tx.execute(sql`
+        SELECT id::text, stock_item_id::text, godown_id::text, direction, kind,
+               quantity::text, rate::text, value::text, occurred_on::text
+        FROM stock_movement
+        WHERE company_id = ${ctx.companyId} AND voucher_id = ${voucherId}
+      `)) as Array<{
+        id: string;
+        stock_item_id: string;
+        godown_id: string | null;
+        direction: "in" | "out";
+        kind: string;
+        quantity: string;
+        rate: string;
+        value: string;
+        occurred_on: string;
+      }>;
+      for (const pm of priorVoucherMoves) {
+        await tx.execute(sql`
+          INSERT INTO stock_movement
+            (company_id, stock_item_id, godown_id, direction, kind, quantity, rate, value,
+             occurred_on, voucher_id, reference_note, idempotency_key)
+          VALUES
+            (${ctx.companyId}, ${pm.stock_item_id}::uuid, ${pm.godown_id},
+             ${pm.direction === "in" ? "out" : "in"}, ${pm.kind},
+             ${pm.quantity}::numeric, ${pm.rate}::numeric, ${pm.value}::numeric,
+             ${pm.occurred_on}::date, ${voucherId}::uuid,
+             'Tally re-import counter-movement',
+             ${`tally-reimp-rev:${pm.id}:${priorVoucherMoves.length}`})
+          ON CONFLICT (company_id, idempotency_key) DO NOTHING
+        `);
+      }
       await tx.execute(
         sql`DELETE FROM voucher_line WHERE voucher_id = ${voucherId}`,
       );

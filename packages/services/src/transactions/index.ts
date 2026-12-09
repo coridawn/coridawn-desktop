@@ -2691,6 +2691,15 @@ export function createTransactionService(deps?: {
         if (rate.lt(0)) {
           throw new Error(`Line #${idx + 1} rate cannot be negative.`);
         }
+        if (
+          flow.id === "purchase" &&
+          rate.isZero() &&
+          !item.isFreeOfCost
+        ) {
+          throw new Error(
+            `Line #${idx + 1} "${item.description || "Untitled"}" has a zero rate. Tick "Free of cost / sample" to record a zero-rate purchase line explicitly.`,
+          );
+        }
       }
     }
   }

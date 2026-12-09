@@ -465,7 +465,7 @@ describe.runIf(dbReachable)(
       await expect(
         db.transaction(async (tx) => {
           await tx.execute(sql`
-            DELETE FROM audit_event WHERE company_id = ${companyId}::uuid
+            DELETE FROM audit_log WHERE company_id = ${companyId}::uuid
           `);
         }),
       ).rejects.toThrow();

@@ -392,7 +392,13 @@ describe.runIf(dbReachable)("P1-9 DB Security, Two-Tenant Isolation & Audit Chai
       RETURNING id::text AS id, prev_hash, row_hash
     `) as Array<{ id: string; prev_hash: string; row_hash: string }>;
 
-    expect(row1!.prev_hash).toBe("GENESIS");
+    const [genesisRow] = (await ownerSql`
+      SELECT prev_hash FROM audit_log
+      WHERE company_id = ${companyA}::uuid
+      ORDER BY seq ASC
+      LIMIT 1
+    `) as Array<{ prev_hash: string }>;
+    expect(genesisRow!.prev_hash).toBe("GENESIS");
     expect(row2!.prev_hash).toBe(row1!.row_hash);
 
     const [verifyOk] = (await ownerSql`

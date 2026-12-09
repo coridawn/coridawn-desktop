@@ -78,7 +78,11 @@ function rate6(value: Decimal): string {
   return formatRate6(value);
 }
 
-export type UnknownCostPolicy = "block" | "last_purchase_cost" | "standard_cost";
+export type UnknownCostPolicy =
+  | "provisional"
+  | "block"
+  | "last_purchase_cost"
+  | "standard_cost";
 
 interface Provisioned {
   stockAccountId: string;
@@ -230,10 +234,12 @@ async function provision(tx: Tx, scope: ReportScope): Promise<Provisioned> {
     found.grir_account_id
   ) {
     const unknownCostPolicy: UnknownCostPolicy =
+      found.unknown_cost_policy === "block" ||
       found.unknown_cost_policy === "last_purchase_cost" ||
-      found.unknown_cost_policy === "standard_cost"
+      found.unknown_cost_policy === "standard_cost" ||
+      found.unknown_cost_policy === "provisional"
         ? found.unknown_cost_policy
-        : "block";
+        : "provisional";
     return {
       stockAccountId: found.stock_account_id,
       cogsAccountId: found.cogs_account_id,
@@ -325,10 +331,12 @@ async function provision(tx: Tx, scope: ReportScope): Promise<Provisioned> {
   `);
   const rawUnknownPolicy = rawPolicyRow[0]?.unknown_cost_policy;
   const unknownCostPolicy: UnknownCostPolicy =
+    rawUnknownPolicy === "block" ||
     rawUnknownPolicy === "last_purchase_cost" ||
-    rawUnknownPolicy === "standard_cost"
+    rawUnknownPolicy === "standard_cost" ||
+    rawUnknownPolicy === "provisional"
       ? rawUnknownPolicy
-      : "block";
+      : "provisional";
 
   return {
     stockAccountId,
@@ -840,7 +848,7 @@ export async function issueRate(
   godownId: string | null,
   occurredOn: IsoDate,
   requestedQty?: Decimal,
-  unknownCostPolicy: UnknownCostPolicy = "block",
+  unknownCostPolicy: UnknownCostPolicy = "provisional",
 ): Promise<{
   rate: Decimal;
   quantity: Decimal;
@@ -963,7 +971,10 @@ export async function issueRate(
   }
   let fallback = itemFallbackRate;
   let provisionalSource: string | null = null;
-  if (unknownCostPolicy === "last_purchase_cost") {
+  if (
+    unknownCostPolicy === "provisional" ||
+    unknownCostPolicy === "last_purchase_cost"
+  ) {
     const lastPur = await tx.execute<{ rate: string }>(sql`
       SELECT rate::text FROM stock_movement
       WHERE company_id = ${companyId}::uuid
@@ -977,6 +988,16 @@ export async function issueRate(
     if (lastRate.gt(0)) {
       fallback = lastRate;
       provisionalSource = "last_purchase_cost";
+    } else if (
+      unknownCostPolicy === "provisional" &&
+      standardCostDec.gt(0)
+    ) {
+      fallback = standardCostDec;
+      provisionalSource = "standard_cost";
+    } else if (unknownCostPolicy === "provisional") {
+      provisionalSource = openingRateDec.gt(0)
+        ? "opening_rate"
+        : "provisional_zero";
     }
   } else if (unknownCostPolicy === "standard_cost" && standardCostDec.gt(0)) {
     fallback = standardCostDec;
@@ -1793,7 +1814,8 @@ export async function recordStockMovementInTx(
     );
   }
 
-  // Revalue if backdated before later outbound movements OR if clearing prior negative stock
+  // Revalue if backdated before later outbound movements, clearing prior negative stock,
+  // OR settling earlier provisional-cost issues upon first priced receipt (DEC-13)
   if (!movement.idempotencyKey.startsWith("amend-rev:")) {
     const [laterOut] = await tx.execute<{ has_later: boolean }>(sql`
       SELECT EXISTS (
@@ -1806,12 +1828,26 @@ export async function recordStockMovementInTx(
           AND NOT idempotency_key LIKE 'reval:%'
       ) AS has_later
     `);
-    if (wasNegative || laterOut?.has_later) {
+    const [priorProv] = await tx.execute<{ earliest_date: string | null }>(sql`
+      SELECT MIN(occurred_on)::text AS earliest_date
+      FROM stock_movement
+      WHERE company_id = ${scope.companyId}::uuid
+        AND stock_item_id = ${movement.stockItemId}::uuid
+        AND direction = 'out'
+        AND is_provisional_cost = true
+        AND occurred_on <= ${movement.date}::date
+    `);
+    const replayFrom = priorProv?.earliest_date
+      ? priorProv.earliest_date < movement.date
+        ? (priorProv.earliest_date as IsoDate)
+        : movement.date
+      : movement.date;
+    if (wasNegative || laterOut?.has_later || Boolean(priorProv?.earliest_date)) {
       await revalueStockFromDateInTx(
         tx,
         scope,
         movement.stockItemId,
-        movement.date,
+        replayFrom,
       );
     }
   }
@@ -2438,13 +2474,48 @@ export async function syncOpeningStockByGodownInTx(
       }
     }
 
-    // Replace opening stock_movement & stock_opening rows cleanly
-    await tx.execute(sql`
-      DELETE FROM stock_movement
+    // Replace opening stock_movement rows via append-only counter-movements (DEC-16)
+    const priorOpenMoves = await tx.execute<{
+      id: string;
+      godown_id: string | null;
+      direction: "in" | "out";
+      quantity: string;
+      rate: string;
+      value: string;
+      occurred_on: string;
+      batch_name: string | null;
+      manufacturing_date: string | null;
+      expiry_date: string | null;
+    }>(sql`
+      SELECT id::text, godown_id::text, direction, quantity::text,
+             rate::text, value::text, occurred_on::text, batch_name,
+             manufacturing_date::text, expiry_date::text
+      FROM stock_movement
       WHERE company_id = ${scope.companyId}::uuid
         AND stock_item_id = ${input.stockItemId}::uuid
         AND kind = 'opening'
+      ORDER BY created_at ASC, id ASC
     `);
+    const revSuffix =
+      priorOpenMoves.length > 0 ? `:r${priorOpenMoves.length}` : "";
+    for (const oldMove of priorOpenMoves) {
+      await insertMovement(tx, scope.companyId, {
+        stockItemId: input.stockItemId,
+        godownId: oldMove.godown_id,
+        direction: oldMove.direction === "in" ? "out" : "in",
+        kind: "opening",
+        quantity: oldMove.quantity as Quantity,
+        rate: oldMove.rate,
+        value: oldMove.value as Money,
+        occurredOn: oldMove.occurred_on as IsoDate,
+        voucherId: null,
+        batchName: oldMove.batch_name,
+        manufacturingDate: (oldMove.manufacturing_date as IsoDate | null) ?? null,
+        expiryDate: (oldMove.expiry_date as IsoDate | null) ?? null,
+        referenceNote: "Opening stock revision counter-movement",
+        idempotencyKey: `opening-rev:${oldMove.id}:${priorOpenMoves.length}`,
+      });
+    }
     await tx.execute(sql`
       DELETE FROM stock_opening
       WHERE company_id = ${scope.companyId}::uuid
@@ -2501,7 +2572,7 @@ export async function syncOpeningStockByGodownInTx(
         referenceNote: row.batchName
           ? `Opening stock · Batch ${row.batchName}`
           : "Opening stock",
-        idempotencyKey: `opening:${input.stockItemId}:${row.godownId ?? "primary"}${batchSuffix}:${idx}`,
+        idempotencyKey: `opening:${input.stockItemId}:${row.godownId ?? "primary"}${batchSuffix}:${idx}${revSuffix}`,
       });
     }
 

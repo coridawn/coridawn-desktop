@@ -366,6 +366,8 @@ export interface FlowLine {
   expiryDate?: string | null;
   godownId?: string | null;
   godownOverridden?: boolean;
+  /** DEC-13: Explicit confirmation required for zero-rate manual purchase lines. */
+  isFreeOfCost?: boolean;
 }
 
 export function emptyLine(accountId: string, key: string): FlowLine {

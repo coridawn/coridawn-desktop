@@ -535,6 +535,7 @@ export const voucherStockLine = pgTable("voucher_stock_line", {
   hsnSac: text("hsn_sac"),
   gstRate: numeric("gst_rate", { precision: 5, scale: 2 }),
   isDeemedPositive: boolean("is_deemed_positive"),
+  isFreeOfCost: boolean("is_free_of_cost").notNull().default(false),
   narration: text("narration"),
   importJobId: uuid("import_job_id"),
   createdAt: timestamp("created_at").notNull().defaultNow(),

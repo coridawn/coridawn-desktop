@@ -517,7 +517,7 @@ export async function verifyAuditEventChain(
 }> {
   const rows = (await tx.execute(drizzleSql`
     SELECT ok, checked_rows::int AS "checkedRows", first_broken_id::text AS "firstBrokenId", reason
-    FROM public.fn_verify_audit_event_chain(${companyId}::uuid)
+    FROM public.fn_verify_audit_log_chain(${companyId}::uuid)
   `)) as Array<{
     ok: boolean;
     checkedRows: number;
@@ -562,20 +562,20 @@ export async function listEntityAuditTimeline(
       entity_type AS "entityType",
       entity_id AS "entityId",
       action,
-      actor_user_id AS "actorUserId",
+      user_id AS "actorUserId",
       request_id AS "requestId",
       reason,
       before_data AS "beforeData",
       after_data AS "afterData",
-      diff_data AS "diffData",
-      prev_hash AS "prevHash",
-      event_hash AS "eventHash",
+      changes AS "diffData",
+      COALESCE(prev_hash, 'GENESIS') AS "prevHash",
+      COALESCE(row_hash, '') AS "eventHash",
       created_at::text AS "createdAt"
-    FROM public.audit_event
+    FROM public.audit_log
     WHERE company_id = ${companyId}::uuid
       AND entity_type = ${entityType}
       AND entity_id = ${entityId}
-    ORDER BY created_at ASC, id ASC
+    ORDER BY seq ASC, created_at ASC, id ASC
   `)) as Array<{
     id: string;
     entityType: string;

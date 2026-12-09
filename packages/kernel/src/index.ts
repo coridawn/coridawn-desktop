@@ -2563,6 +2563,18 @@ export interface BooksProjectionDrift {
   actualCredit: string;
 }
 
+export interface ProvisionalStockLineInfo {
+  movementId: string;
+  voucherId: string | null;
+  stockItemId: string;
+  itemName: string;
+  occurredOn: string;
+  quantity: string;
+  rate: string;
+  value: string;
+  source: string | null;
+}
+
 export interface BooksHealthReport {
   companyId: string;
   healthy: boolean;
@@ -2578,6 +2590,7 @@ export interface BooksHealthReport {
     voucherNumber: string;
     count: number;
   }>;
+  provisionalStockLines: ProvisionalStockLineInfo[];
 }
 
 /**
@@ -2693,6 +2706,52 @@ export async function verifyBooksHealth(
     count: parseInt(String(r.cnt), 10) || 0,
   }));
 
+  let provisionalStockLines: ProvisionalStockLineInfo[] = [];
+  try {
+    const provRows = (await tx.execute(sql`
+      SELECT
+        sm.id::text AS movement_id,
+        sm.voucher_id::text AS voucher_id,
+        sm.stock_item_id::text AS stock_item_id,
+        COALESCE(si.name, 'Unknown item') AS item_name,
+        sm.occurred_on::text AS occurred_on,
+        sm.quantity::text AS quantity,
+        sm.rate::text AS rate,
+        sm.value::text AS value,
+        sm.provisional_cost_source AS source
+      FROM stock_movement sm
+      LEFT JOIN stock_item si
+        ON si.id = sm.stock_item_id AND si.company_id = sm.company_id
+      WHERE sm.company_id = ${companyId}::uuid
+        AND sm.is_provisional_cost = true
+      ORDER BY sm.occurred_on DESC, sm.created_at DESC
+      LIMIT 100
+    `)) as Array<{
+      movement_id: string;
+      voucher_id: string | null;
+      stock_item_id: string;
+      item_name: string;
+      occurred_on: string;
+      quantity: string;
+      rate: string;
+      value: string;
+      source: string | null;
+    }>;
+    provisionalStockLines = provRows.map((r) => ({
+      movementId: r.movement_id,
+      voucherId: r.voucher_id,
+      stockItemId: r.stock_item_id,
+      itemName: r.item_name,
+      occurredOn: r.occurred_on,
+      quantity: r.quantity,
+      rate: r.rate,
+      value: r.value,
+      source: r.source,
+    }));
+  } catch {
+    provisionalStockLines = [];
+  }
+
   const healthy =
     unbalancedVoucherIds.length === 0 &&
     projectionDrifts.length === 0 &&
@@ -2711,6 +2770,7 @@ export async function verifyBooksHealth(
     unbalancedVoucherIds,
     projectionDrifts,
     duplicateNumbers,
+    provisionalStockLines,
   };
 }
 

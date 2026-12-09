@@ -1095,6 +1095,17 @@ export const VOUCHERS_AND_CPC_FIELDS: readonly FieldSpec[] = [
   },
   {
     entity: "voucher_stock_line",
+    key: "isFreeOfCost",
+    label: "Free of Cost / Sample",
+    kind: "bool",
+    ui: { formPath: "items[].isFreeOfCost", component: "Checkbox" },
+    api: { zodPath: "flowSubmission.items[].isFreeOfCost" },
+    db: { table: "voucher_stock_line", column: "is_free_of_cost" },
+    persistence: "stored",
+    roundTrip: "exact",
+  },
+  {
+    entity: "voucher_stock_line",
     key: "narration",
     label: "Stock Line Description",
     kind: "text",

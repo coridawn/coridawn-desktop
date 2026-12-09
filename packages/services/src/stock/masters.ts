@@ -1273,7 +1273,7 @@ export function createStockMasters(): StockMasters {
     }>(sql`
       SELECT
         (SELECT COUNT(*) FROM voucher_stock_line WHERE company_id = ${scope.companyId}::uuid AND stock_item_id = ${stockItemId}::uuid)::int AS vsl_count,
-        (SELECT COUNT(*) FROM stock_movement WHERE company_id = ${scope.companyId}::uuid AND stock_item_id = ${stockItemId}::uuid AND kind <> 'opening')::int AS move_count,
+        (SELECT COUNT(*) FROM stock_movement WHERE company_id = ${scope.companyId}::uuid AND stock_item_id = ${stockItemId}::uuid)::int AS move_count,
         (SELECT COUNT(*) FROM item_bom_line WHERE company_id = ${scope.companyId}::uuid AND component_item_id = ${stockItemId}::uuid)::int AS bom_count,
         (SELECT COUNT(*) FROM purchase_order_line WHERE company_id = ${scope.companyId}::uuid AND stock_item_id = ${stockItemId}::uuid)::int AS po_count,
         (SELECT COUNT(*) FROM grn_line WHERE company_id = ${scope.companyId}::uuid AND stock_item_id = ${stockItemId}::uuid)::int AS grn_count,
@@ -1335,11 +1335,6 @@ export function createStockMasters(): StockMasters {
       }
     }
 
-    await tx.execute(sql`
-      DELETE FROM stock_movement WHERE company_id = ${scope.companyId}::uuid
-        AND stock_item_id = ${stockItemId}::uuid
-        AND kind = 'opening'
-    `);
     await tx.execute(sql`
       DELETE FROM stock_opening WHERE company_id = ${scope.companyId}::uuid
         AND stock_item_id = ${stockItemId}::uuid
@@ -3906,19 +3901,67 @@ export function createStockMasters(): StockMasters {
             `);
             await tx.execute(sql`
               WITH first_gd AS (
-                SELECT id, name FROM godown
+                SELECT id FROM godown
                 WHERE company_id = ${scope.companyId}::uuid
                   AND COALESCE(allow_direct_stock, true) = true
                 ORDER BY COALESCE(is_default, false) DESC,
                          CASE WHEN lower(name) = 'main location' THEN 0 ELSE 1 END,
                          created_at ASC
                 LIMIT 1
+              ),
+              unassigned_openings AS (
+                SELECT stock_item_id,
+                       MIN(occurred_on) AS occurred_on,
+                       SUM(CASE WHEN direction = 'in' THEN quantity ELSE -quantity END) AS net_qty,
+                       SUM(CASE WHEN direction = 'in' THEN value ELSE -value END) AS net_val
+                FROM stock_movement
+                WHERE company_id = ${scope.companyId}::uuid
+                  AND kind = 'opening'
+                  AND godown_id IS NULL
+                GROUP BY stock_item_id
+                HAVING SUM(CASE WHEN direction = 'in' THEN quantity ELSE -quantity END) <> 0
+                    OR SUM(CASE WHEN direction = 'in' THEN value ELSE -value END) <> 0
+              ),
+              out_moves AS (
+                INSERT INTO stock_movement (
+                  company_id, stock_item_id, godown_id, direction, kind,
+                  quantity, rate, value, occurred_on, reference_note, idempotency_key
+                )
+                SELECT
+                  ${scope.companyId}::uuid,
+                  u.stock_item_id,
+                  NULL,
+                  'out',
+                  'transfer',
+                  ABS(u.net_qty),
+                  CASE WHEN ABS(u.net_qty) > 0 THEN ROUND(ABS(u.net_val) / ABS(u.net_qty), 6) ELSE 0 END,
+                  ABS(u.net_val),
+                  u.occurred_on,
+                  'Assign unallocated opening stock to default godown',
+                  'gd-assign-out:' || u.stock_item_id::text || ':' || (SELECT id::text FROM first_gd)
+                FROM unassigned_openings u
+                WHERE (SELECT id FROM first_gd) IS NOT NULL
+                ON CONFLICT (company_id, idempotency_key) DO NOTHING
               )
-              UPDATE stock_movement sm
-              SET godown_id = (SELECT id FROM first_gd)
-              WHERE sm.company_id = ${scope.companyId}::uuid
-                AND sm.kind = 'opening'
-                AND sm.godown_id IS NULL
+              INSERT INTO stock_movement (
+                company_id, stock_item_id, godown_id, direction, kind,
+                quantity, rate, value, occurred_on, reference_note, idempotency_key
+              )
+              SELECT
+                ${scope.companyId}::uuid,
+                u.stock_item_id,
+                (SELECT id FROM first_gd),
+                'in',
+                'transfer',
+                ABS(u.net_qty),
+                CASE WHEN ABS(u.net_qty) > 0 THEN ROUND(ABS(u.net_val) / ABS(u.net_qty), 6) ELSE 0 END,
+                ABS(u.net_val),
+                u.occurred_on,
+                'Assign unallocated opening stock to default godown',
+                'gd-assign-in:' || u.stock_item_id::text || ':' || (SELECT id::text FROM first_gd)
+              FROM unassigned_openings u
+              WHERE (SELECT id FROM first_gd) IS NOT NULL
+              ON CONFLICT (company_id, idempotency_key) DO NOTHING
             `);
           }
           await writeAudit(tx, scope, {
