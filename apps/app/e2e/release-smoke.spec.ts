@@ -249,15 +249,29 @@ test.describe("Phase 1 Release Smoke Suite", () => {
         }
       });
 
-      // 2. Home + AI assistant opens cleanly
+      // 2. Home + Polaris v2.0 Copilot floating dock & non-overlapping AI assistant header
       await page.goto(`${appUrl}/`, { waitUntil: "networkidle" });
       await expect(
         page.getByRole("heading", { name: /^(?:Hello|Welcome to Coridawn)/ }),
       ).toBeVisible();
-      await page.getByRole("button", { name: "AI assistant" }).first().click();
+      const floatingDock = page.getByTestId("copilot-floating-dock");
+      await expect(floatingDock).toBeVisible();
+      await page.getByTestId("copilot-dock-open-btn").click();
+      const aiPanel = page.getByTestId("ai-panel");
+      await expect(aiPanel).toBeVisible();
       await expect(
         page.getByRole("complementary", { name: "AI assistant" }),
       ).toBeVisible();
+      await expect(floatingDock).toBeHidden();
+      const titleBox = await aiPanel.getByTestId("ai-panel-title").boundingBox();
+      const memoryBtnBox = await aiPanel.getByTestId("ai-memory-btn").boundingBox();
+      expect(titleBox).not.toBeNull();
+      expect(memoryBtnBox).not.toBeNull();
+      if (titleBox && memoryBtnBox) {
+        expect(titleBox.x + titleBox.width).toBeLessThanOrEqual(
+          memoryBtnBox.x + 1,
+        );
+      }
       await page.screenshot({
         path: resolve(screensDir, "01-home-ai-assistant.png"),
         fullPage: false,
