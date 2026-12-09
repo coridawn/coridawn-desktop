@@ -27,6 +27,8 @@ import {
   type MoveGroupPreview,
   type OpeningBalanceSummary,
 } from "@coridawn/services/accounts";
+import { createReportQueries } from "@coridawn/services/reports";
+import type { TrialBalanceRow } from "@coridawn/contracts";
 import {
   attempt,
   readGate,
@@ -283,4 +285,15 @@ export async function closeFiscalYearAction(input: {
       lockPeriod: input.lockPeriod,
     }),
   );
+}
+
+export async function getCoaTrialBalanceRowsAction(): Promise<
+  GateResult<TrialBalanceRow[]>
+> {
+  const gate = await readGate();
+  const reports = createReportQueries();
+  return attempt(gate, "load trial balance summary", async (scope) => {
+    const tb = await reports.getTrialBalance(scope, scope.period.to);
+    return tb.rows;
+  });
 }

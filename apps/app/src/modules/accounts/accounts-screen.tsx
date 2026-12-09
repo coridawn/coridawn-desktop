@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
+import type { TrialBalanceRow } from "@coridawn/contracts";
 import type {
   AccountGroupRow,
   LedgerReclassifyPreview,
@@ -160,11 +161,13 @@ export function AccountsScreen({
   canWrite,
   canAdjustSuspense,
   openingBalanceSummary,
+  trialBalanceRows,
 }: {
   groups: AccountGroupRow[];
   canWrite: boolean;
   canAdjustSuspense: boolean;
   openingBalanceSummary: OpeningBalanceSummary;
+  trialBalanceRows?: TrialBalanceRow[];
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -820,6 +823,7 @@ export function AccountsScreen({
       {/* Clickable 4-Bucket Summary Strip */}
       <CoaSummaryStrip
         groups={activeGroups}
+        trialBalanceRows={trialBalanceRows}
         activeNature={natureFilter}
         onSelectNature={setNatureFilter}
       />

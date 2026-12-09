@@ -7,6 +7,7 @@ import { resolveTenant } from "@/lib/tenant-context";
 import { AccountsScreen } from "@/modules/accounts/accounts-screen";
 import {
   getAccountMastersAction,
+  getCoaTrialBalanceRowsAction,
   getOpeningBalanceSummaryAction,
 } from "./actions";
 
@@ -31,10 +32,12 @@ export default async function AccountsPage() {
     );
   }
 
-  const [accountsResult, openingBalanceResult] = await Promise.all([
-    getAccountMastersAction(),
-    getOpeningBalanceSummaryAction(),
-  ]);
+  const [accountsResult, openingBalanceResult, trialBalanceResult] =
+    await Promise.all([
+      getAccountMastersAction(),
+      getOpeningBalanceSummaryAction(),
+      getCoaTrialBalanceRowsAction(),
+    ]);
   if (!accountsResult.ok || !openingBalanceResult.ok) {
     return (
       <main className="flex flex-col gap-6 px-6 py-4">
@@ -62,6 +65,7 @@ export default async function AccountsPage() {
         canAdjustSuspense={resolution.tenant.role === "owner"}
         groups={accountsResult.data}
         openingBalanceSummary={openingBalanceResult.data}
+        trialBalanceRows={trialBalanceResult.ok ? trialBalanceResult.data : undefined}
       />
     </main>
   );
