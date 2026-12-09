@@ -65,20 +65,23 @@ export class VertexAiAdapter implements AiProviderAdapter {
     this.location = (config.location || "global").trim();
     this.clientEmail = config.clientEmail.trim();
     this.privateKey = config.privateKey.replace(/\\n/g, "\n").trim();
-    this.defaultModel = config.defaultModel ?? "gemini-3.5-flash-lite";
-    this.fastModel = config.fastModel ?? "gemini-3.5-flash-lite";
-    this.proModel = config.proModel ?? "gemini-4-neon";
+    this.defaultModel = config.defaultModel ?? "gemini-4-hydrogen";
+    this.fastModel = config.fastModel ?? "gemini-4-hydrogen";
+    this.proModel = config.proModel ?? "gemini-4-hydrogen";
     this.candidateModels = Array.from(
       new Set(
         [
           this.defaultModel,
           ...(config.candidateModels ?? [
-            "gemini-3.5-flash-lite",
+            "gemini-4-hydrogen",
             "gemini-4-neon",
+            "gemini-4-carbon",
+            "gemini-3.5-flash-lite",
             "gemini-2.5-flash",
-            "gemini-2.0-flash-001",
           ]),
-        ].filter(Boolean),
+        ]
+          .filter(Boolean)
+          .filter((m) => !/gemini-4-argon/i.test(m)),
       ),
     );
     this.candidateLocations = Array.from(
@@ -252,6 +255,28 @@ export class VertexAiAdapter implements AiProviderAdapter {
         break;
       }
       const url = this.endpointFor(pair.model, stream, pair.location);
+      const isHydrogen = /\bgemini-4-hydrogen\b/i.test(pair.model);
+      const effectivePayload = (() => {
+        if (!isHydrogen || typeof payload !== "object" || payload === null) {
+          return payload;
+        }
+        const clone = { ...(payload as Record<string, unknown>) };
+        const rawGen = clone.generationConfig;
+        if (rawGen && typeof rawGen === "object") {
+          const gen = { ...(rawGen as Record<string, unknown>) };
+          delete gen.temperature;
+          delete gen.topP;
+          delete gen.topK;
+          delete gen.thinkingBudget;
+          if (!gen.thinkingConfig) {
+            gen.thinkingConfig = {
+              thinkingLevel: options?.role === "strong" ? "HIGH" : "MEDIUM",
+            };
+          }
+          clone.generationConfig = gen;
+        }
+        return clone;
+      })();
       const signal = composeTimeoutSignal({
         ...options,
         timeoutMs: Math.min(remainingMs, 4_000),
@@ -263,7 +288,7 @@ export class VertexAiAdapter implements AiProviderAdapter {
             "Content-Type": "application/json",
             Authorization: `Bearer ${accessToken}`,
           },
-          body: JSON.stringify(payload),
+          body: JSON.stringify(effectivePayload),
           signal,
         });
         if (candidateRes.status === 401) {
@@ -274,7 +299,7 @@ export class VertexAiAdapter implements AiProviderAdapter {
               "Content-Type": "application/json",
               Authorization: `Bearer ${accessToken}`,
             },
-            body: JSON.stringify(payload),
+            body: JSON.stringify(effectivePayload),
             signal,
           });
         }

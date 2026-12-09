@@ -22,6 +22,7 @@ const nextConfig: NextConfig = {
     "@coridawn/validation",
   ],
   serverExternalPackages: [
+    "@google/adk",
     "pdf-parse",
     "pdfjs-dist",
     "pgsql-parser",

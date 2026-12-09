@@ -109,16 +109,18 @@ export class AiProviderRouter {
     }
     if (vertexProject.value && vertexEmail.value && vertexKey.value) {
       const vertexLocation =
-        this.env.GOOGLE_VERTEX_LOCATION?.trim() || "global";
+        this.env.INDI_VERTEX_CHAT_LOCATION?.trim() ||
+        this.env.GOOGLE_VERTEX_LOCATION?.trim() ||
+        "global";
       const vertexConfig = AI_PROVIDERS_CONFIG.vertex;
       const vertexAdapter = new VertexAiAdapter({
         projectId: vertexProject.value,
         location: vertexLocation,
         clientEmail: vertexEmail.value,
         privateKey: vertexKey.value,
-        defaultModel: "gemini-3.5-flash-lite",
-        fastModel: "gemini-3.5-flash-lite",
-        proModel: "gemini-4-neon",
+        defaultModel: "gemini-4-hydrogen",
+        fastModel: "gemini-4-hydrogen",
+        proModel: "gemini-4-hydrogen",
         candidateModels: vertexConfig.candidates.strong,
         fetchImpl: this.fetchImpl,
       });
@@ -130,9 +132,9 @@ export class AiProviderRouter {
         tier: "free",
         status: "healthy",
         selectedModels: {
-          strong: "gemini-4-neon",
-          fast: "gemini-3.5-flash-lite",
-          vision: "gemini-3.5-flash-lite",
+          strong: "gemini-4-hydrogen",
+          fast: "gemini-4-hydrogen",
+          vision: "gemini-4-hydrogen",
           embedding: "text-embedding-004",
         },
         toolCallingVerified: true,

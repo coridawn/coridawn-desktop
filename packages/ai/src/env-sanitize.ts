@@ -8,6 +8,10 @@ export interface SanitizedKeyResult {
 export interface ProviderDiagnosticEntry {
   id:
     | "vertex"
+    | "adk"
+    | "memoryBank"
+    | "modelArmor"
+    | "cloudTrace"
     | "gemini"
     | "nvidia"
     | "openrouter"
@@ -133,6 +137,14 @@ export function getAiProviderDiagnostics(
     env.GOOGLE_DOCUMENT_AI_PROCESSOR_ID,
     "GOOGLE_DOCUMENT_AI_PROCESSOR_ID",
   );
+  const agentEngine = sanitizeApiKey(
+    env.INDI_AGENT_ENGINE_RESOURCE,
+    "INDI_AGENT_ENGINE_RESOURCE",
+  );
+  const armorTemplate = sanitizeApiKey(
+    env.VERTEX_MODEL_ARMOR_TEMPLATE,
+    "VERTEX_MODEL_ARMOR_TEMPLATE",
+  );
   const mapsServer = sanitizeApiKey(
     env.GOOGLE_MAPS_SERVER_API_KEY ?? env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY,
     env.GOOGLE_MAPS_SERVER_API_KEY
@@ -148,6 +160,8 @@ export function getAiProviderDiagnostics(
     nvidia,
     openrouter,
     docAiProc,
+    agentEngine,
+    armorTemplate,
     mapsServer,
   ]) {
     if (r.warning) warnings.push(r.warning);
@@ -161,11 +175,14 @@ export function getAiProviderDiagnostics(
   const vertexPartial = Boolean(
     vertexProject.value || clientEmail.value || privateKey.value,
   );
+  const adkEnabled = env.INDI_ADK_ENABLED !== "false";
+  const adkActive = adkEnabled && (vertexActive || Boolean(gemini.value));
+  const cloudTraceEnabled = env.INDI_CLOUD_TRACE_ENABLED === "true";
 
   const providers: ProviderDiagnosticEntry[] = [
     {
       id: "vertex",
-      label: "Google Cloud Gemini Platform (ADC)",
+      label: "Gemini 4 Hydrogen (Global ADC)",
       status: vertexWarning
         ? "invalid"
         : vertexActive
@@ -176,10 +193,68 @@ export function getAiProviderDiagnostics(
       detail: vertexWarning
         ? vertexWarning
         : vertexActive
-          ? `Project ${vertexProject.value} · Caching ${env.INDI_VERTEX_CACHE_ENABLED === "true" ? "on" : "standby"} (requires paid GCP billing account)`
+          ? `Project ${vertexProject.value} · Endpoint ${env.INDI_VERTEX_CHAT_LOCATION?.trim() || "global"} · Primary ${env.INDI_MODEL_SMART?.trim() || "gemini-4-hydrogen"} (audit ${env.INDI_MODEL_AUDIT?.trim() || "gemini-4-neon"}) · Implicit prefix caching`
           : vertexPartial
             ? "Incomplete Gemini Platform ADC config: set GOOGLE_CLOUD_PROJECT (or GOOGLE_VERTEX_PROJECT), GOOGLE_CLIENT_EMAIL, and GOOGLE_PRIVATE_KEY."
-            : "Set GOOGLE_CLOUD_PROJECT (or GOOGLE_VERTEX_PROJECT), GOOGLE_CLIENT_EMAIL, and GOOGLE_PRIVATE_KEY (paid GCP billing required; org policies may disallow API keys).",
+            : "Set GOOGLE_CLOUD_PROJECT, GOOGLE_CLIENT_EMAIL, and GOOGLE_PRIVATE_KEY (paid GCP billing required; org policies may disallow API keys).",
+    },
+    {
+      id: "adk",
+      label: "ADK Multi-Agent Runtime (@google/adk)",
+      status: !adkEnabled
+        ? "unconfigured"
+        : adkActive
+          ? "active"
+          : "unconfigured",
+      detail: !adkEnabled
+        ? "Disabled via INDI_ADK_ENABLED=false (using Vercel AI SDK failover)."
+        : adkActive
+          ? "IndiOrchestratorAgent -> LedgerVoucher, GstStatutory, InventoryStock, ReportStudio subagents active."
+          : "Standby (falls back to Vercel AI SDK / NVIDIA NIM until Vertex ADC or GEMINI_API_KEY is set).",
+    },
+    {
+      id: "memoryBank",
+      label: "Gemini Platform Memory Bank",
+      status: agentEngine.warning
+        ? "invalid"
+        : agentEngine.value && vertexActive
+          ? "active"
+          : "unconfigured",
+      detail:
+        agentEngine.warning ??
+        (agentEngine.value && vertexActive
+          ? "Vertex Agent Engine Sessions & Memory Bank synced per companyId."
+          : "Optional: set INDI_AGENT_ENGINE_RESOURCE (local tenant-isolated memory fallback active)."),
+    },
+    {
+      id: "modelArmor",
+      label: "Google Cloud Model Armor",
+      status: armorTemplate.warning
+        ? "invalid"
+        : armorTemplate.value && vertexActive
+          ? "active"
+          : "unconfigured",
+      detail:
+        armorTemplate.warning ??
+        (armorTemplate.value && vertexActive
+          ? "Managed prompt & OCR safety screening enabled."
+          : "Optional: set VERTEX_MODEL_ARMOR_TEMPLATE (local guardrail fallback active)."),
+    },
+    {
+      id: "cloudTrace",
+      label: "Cloud Trace Observability",
+      status:
+        cloudTraceEnabled && vertexActive
+          ? "active"
+          : cloudTraceEnabled
+            ? "invalid"
+            : "unconfigured",
+      detail:
+        cloudTraceEnabled && vertexActive
+          ? "Exporting ADK & agent spans to Google Cloud Trace."
+          : cloudTraceEnabled
+            ? "INDI_CLOUD_TRACE_ENABLED=true requires Vertex ADC credentials."
+            : "Optional: set INDI_CLOUD_TRACE_ENABLED=true for GCP Trace spans.",
     },
     {
       id: "gemini",

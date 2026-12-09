@@ -237,7 +237,7 @@ export function AiSettings({
         >
           <div>
             <h3 className="text-sm font-semibold text-foreground">
-              GCP, AI Providers &amp; Google Maps Status
+              Gemini Platform, AI Providers &amp; Google Maps Status
             </h3>
             <p className="text-xs text-muted-foreground">
               Live server configuration health (secret values are never

@@ -39,8 +39,11 @@ describe("AI environment sanitization, fallback slugs, and diagnostics", () => {
     });
     expect(cfg.vertexProject).toBe("coridawn-gemini-plat");
     expect(cfg.vertexConfigured).toBe(true);
-    expect(cfg.fastModel).toBe("gemini-3.5-flash-lite");
-    expect(cfg.smartModel).toBe("gemini-4-neon");
+    expect(cfg.fastModel).toBe("gemini-4-hydrogen");
+    expect(cfg.smartModel).toBe("gemini-4-hydrogen");
+    expect(cfg.auditModel).toBe("gemini-4-neon");
+    expect(cfg.liveModel).toBe("gemini-4-live");
+    expect(cfg.chatLocation).toBe("global");
     expect(cfg.fallbackModel).toBe("meta/llama-3.3-70b-instruct");
     expect(cfg.fallbackModel).not.toContain(":free");
     expect(cfg.embeddingModel).toBe("text-embedding-004");
@@ -75,6 +78,9 @@ describe("AI environment sanitization, fallback slugs, and diagnostics", () => {
       GOOGLE_PRIVATE_KEY: "-----BEGIN PRIVATE KEY-----\\nKEY\\n-----END PRIVATE KEY-----",
       NVIDIA_API_KEY: "nvapi-bad…ellipsis",
       GOOGLE_DOCUMENT_AI_PROCESSOR_ID: "proc-123",
+      INDI_AGENT_ENGINE_RESOURCE: "projects/coridawn-prod/locations/asia-south1/reasoningEngines/123",
+      VERTEX_MODEL_ARMOR_TEMPLATE: "projects/coridawn-prod/locations/asia-south1/templates/strict",
+      INDI_CLOUD_TRACE_ENABLED: "true",
       NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: "AIza-maps-ok",
     });
 
@@ -86,6 +92,18 @@ describe("AI environment sanitization, fallback slugs, and diagnostics", () => {
     ).toBe("invalid");
     expect(
       diag.providers.find((p) => p.id === "vertex")?.status,
+    ).toBe("active");
+    expect(
+      diag.providers.find((p) => p.id === "adk")?.status,
+    ).toBe("active");
+    expect(
+      diag.providers.find((p) => p.id === "memoryBank")?.status,
+    ).toBe("active");
+    expect(
+      diag.providers.find((p) => p.id === "modelArmor")?.status,
+    ).toBe("active");
+    expect(
+      diag.providers.find((p) => p.id === "cloudTrace")?.status,
     ).toBe("active");
     expect(
       diag.providers.find((p) => p.id === "documentAi")?.status,

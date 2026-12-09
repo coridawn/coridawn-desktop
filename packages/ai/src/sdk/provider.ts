@@ -28,12 +28,21 @@ function getOpenAICompatible() {
   return openaiCompatibleModule;
 }
 
-export type IndiModelTier = "fast" | "smart" | "fallback";
+export type IndiModelTier = "fast" | "smart" | "audit" | "live" | "fallback";
 export type IndiEffortLevel = "auto" | "fast" | "smart";
+export type IndiThinkingLevel = "LOW" | "MEDIUM" | "HIGH" | "XHIGH";
+export type IndiWorkloadKind =
+  | "autofill"
+  | "search"
+  | "copilot"
+  | "report"
+  | "audit";
 
 export interface IndiModelConfig {
   fastModel: string;
   smartModel: string;
+  auditModel: string;
+  liveModel: string;
   fallbackModel: string;
   embeddingModel: string;
   vertexProject: string;
@@ -42,6 +51,26 @@ export interface IndiModelConfig {
   vertexConfigured: boolean;
   nvidiaConfigured: boolean;
   contextCacheEnabled: boolean;
+}
+
+export function isGeminiHydrogenModel(modelId: string): boolean {
+  return /\bgemini-4-hydrogen\b/i.test(modelId.trim());
+}
+
+export function getMaxOutputTokensForWorkload(
+  workload: IndiWorkloadKind = "copilot",
+): number {
+  switch (workload) {
+    case "autofill":
+    case "search":
+      return 2048;
+    case "report":
+    case "audit":
+      return 32768;
+    case "copilot":
+    default:
+      return 8192;
+  }
 }
 
 export const TTFT_FAILOVER_MS = 4_000;
@@ -81,6 +110,22 @@ function getMonthKey(now = new Date()): string {
   return `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 
+/** Ensures deprecated models such as `gemini-4-argon` are never selected at runtime. */
+export function sanitizeGeminiModelId(
+  raw: string | undefined,
+  fallback: string,
+): string {
+  const cleaned = raw?.trim();
+  if (!cleaned) return fallback;
+  if (/gemini-4-argon/i.test(cleaned)) {
+    console.warn(
+      `[ai-config] Deprecated model "${cleaned}" ignored; using "${fallback}".`,
+    );
+    return fallback;
+  }
+  return cleaned;
+}
+
 export function getIndiModelConfig(
   env: NodeJS.ProcessEnv = process.env,
 ): IndiModelConfig {
@@ -106,8 +151,22 @@ export function getIndiModelConfig(
     }
   }
 
-  const fastModel = (env.INDI_MODEL_FAST ?? "gemini-3.5-flash-lite").trim();
-  const smartModel = (env.INDI_MODEL_SMART ?? "gemini-4-neon").trim();
+  const fastModel = sanitizeGeminiModelId(
+    env.INDI_MODEL_FAST,
+    "gemini-4-hydrogen",
+  );
+  const smartModel = sanitizeGeminiModelId(
+    env.INDI_MODEL_SMART,
+    "gemini-4-hydrogen",
+  );
+  const auditModel = sanitizeGeminiModelId(
+    env.INDI_MODEL_AUDIT,
+    "gemini-4-neon",
+  );
+  const liveModel = sanitizeGeminiModelId(
+    env.INDI_MODEL_LIVE,
+    "gemini-4-live",
+  );
   const fallbackModel = (
     env.INDI_MODEL_FALLBACK ?? "meta/llama-3.3-70b-instruct"
   ).trim();
@@ -115,17 +174,22 @@ export function getIndiModelConfig(
     env.INDI_EMBEDDING_MODEL ?? "text-embedding-004"
   ).trim();
 
-  // Gemini endpoints live at global or configured regional location; embeddings default to asia-south1 (Mumbai)
-  const configuredLoc = (env.GOOGLE_VERTEX_LOCATION ?? "asia-south1").trim();
+  // Default to Vertex `global` endpoint for Gemini 4 (10% pricing savings vs regional);
+  // embeddings stay on regional asia-south1 (Mumbai).
+  const configuredLoc = (env.GOOGLE_VERTEX_LOCATION ?? "").trim();
   const chatLocation =
     env.INDI_VERTEX_CHAT_LOCATION?.trim() ||
-    (/gemini-[34]/i.test(fastModel) ? "global" : configuredLoc || "asia-south1");
+    (/gemini-[34]/i.test(fastModel) || /gemini-[34]/i.test(smartModel)
+      ? "global"
+      : configuredLoc || "global");
   const embeddingLocation =
     env.INDI_VERTEX_EMBEDDING_LOCATION?.trim() || "asia-south1";
 
   return {
     fastModel,
     smartModel,
+    auditModel,
+    liveModel,
     fallbackModel,
     embeddingModel,
     vertexProject: vertexProject.value ?? "",
@@ -330,44 +394,79 @@ export interface ResolvedModelTarget {
   providerLabel: "vertex" | "nvidia";
   modelId: string;
   model: LanguageModel;
+  thinkingLevel?: IndiThinkingLevel;
+  maxOutputTokens: number;
+  omitSamplingOverrides: boolean;
   providerOptions?: Record<string, Record<string, unknown>>;
 }
 
 /**
- * Resolves the requested tier into an AI SDK `LanguageModel` + safe zero-leak providerOptions.
+ * Resolves the requested tier into an AI SDK `LanguageModel` + clean Gemini 4
+ * `thinkingLevel` / token caps (without legacy `thinkingBudget` or forced sampling overrides on Hydrogen).
  */
 export async function resolveIndiModel(
   tier: IndiModelTier = "fast",
   cachedContent?: string,
-  options?: { enableThoughts?: boolean },
+  options?: {
+    enableThoughts?: boolean;
+    thinkingLevel?: IndiThinkingLevel;
+    workload?: IndiWorkloadKind;
+  },
 ): Promise<ResolvedModelTarget | null> {
   const cfg = getIndiModelConfig();
+  const maxOutputTokens = getMaxOutputTokensForWorkload(
+    options?.workload ?? (tier === "audit" ? "audit" : "copilot"),
+  );
 
-  if (tier === "fast" || tier === "smart") {
+  if (
+    tier === "fast" ||
+    tier === "smart" ||
+    tier === "audit" ||
+    tier === "live"
+  ) {
     const vertex = await getVertexChatProvider();
     if (vertex) {
-      const modelId = tier === "smart" ? cfg.smartModel : cfg.fastModel;
-      const includeThoughts = options?.enableThoughts ?? tier === "smart";
-      const thinkingConfig = includeThoughts
-        ? {
-            includeThoughts: true,
-            thinkingBudget: tier === "smart" ? 2048 : 1024,
-          }
-        : { thinkingBudget: 0, includeThoughts: false };
+      const modelId =
+        tier === "audit"
+          ? cfg.auditModel
+          : tier === "smart"
+            ? cfg.smartModel
+            : tier === "live"
+              ? cfg.liveModel
+              : cfg.fastModel;
+      const isHydrogen = isGeminiHydrogenModel(modelId);
+      const thinkingLevel: IndiThinkingLevel =
+        options?.thinkingLevel ??
+        (tier === "audit" ? "XHIGH" : tier === "smart" ? "HIGH" : "MEDIUM");
+      const includeThoughts =
+        options?.enableThoughts ?? thinkingLevel !== "LOW";
+      const thinkingConfig = {
+        thinkingLevel,
+        includeThoughts,
+      };
+      // Hydrogen uses automatic implicit caching; never attach explicit cachedContents.
+      const effectiveCachedContent = isHydrogen ? undefined : cachedContent;
 
       return {
         tier,
         providerLabel: "vertex",
         modelId,
         model: vertex(modelId),
+        thinkingLevel,
+        maxOutputTokens,
+        omitSamplingOverrides: isHydrogen,
         providerOptions: {
           vertex: {
             thinkingConfig,
-            ...(cachedContent ? { cachedContent } : {}),
+            ...(effectiveCachedContent
+              ? { cachedContent: effectiveCachedContent }
+              : {}),
           },
           google: {
             thinkingConfig,
-            ...(cachedContent ? { cachedContent } : {}),
+            ...(effectiveCachedContent
+              ? { cachedContent: effectiveCachedContent }
+              : {}),
           },
         },
       };
@@ -381,6 +480,8 @@ export async function resolveIndiModel(
       providerLabel: "nvidia",
       modelId: cfg.fallbackModel,
       model: nvidia(cfg.fallbackModel),
+      maxOutputTokens,
+      omitSamplingOverrides: false,
     };
   }
 
@@ -396,8 +497,8 @@ export async function resolveIndiEmbeddingModel(): Promise<EmbeddingModel | null
 }
 
 /**
- * Attempts to create/reuse an explicit Vertex Context Cache for stable long prompts (>= 1024 tokens).
- * Degrades cleanly if the service account lacks `cachedContents.create` permission.
+ * Attempts to create/reuse an explicit Vertex Context Cache for non-Hydrogen models.
+ * Returns `undefined` immediately for `gemini-4-hydrogen`, which uses automatic implicit prefix caching.
  */
 export async function maybeGetVertexContextCache(
   cacheKey: string,
@@ -405,6 +506,8 @@ export async function maybeGetVertexContextCache(
   modelId?: string,
 ): Promise<string | undefined> {
   const cfg = getIndiModelConfig();
+  const targetModel = modelId ?? cfg.smartModel;
+  if (isGeminiHydrogenModel(targetModel)) return undefined;
   if (!cfg.contextCacheEnabled || !cfg.vertexConfigured) return undefined;
   if (systemText.length < 4000) return undefined; // below ~1024 token threshold
 
@@ -514,6 +617,37 @@ export function getTenantMonthlyUsage(companyId: string): {
 }
 
 /**
+ * Routes queries to Gemini 4 Hydrogen (`fast`), Gemini 4 Neon (`smart`),
+ * or Gemini 4 Carbon (`audit`) for deep multi-document forensic reconciliation.
+ */
+export function selectIndiRouteTier(
+  question: string,
+  hasAttachments = false,
+  effortLevel: IndiEffortLevel = "auto",
+): "fast" | "smart" | "audit" {
+  if (effortLevel === "fast") return "fast";
+  const q = question.toLowerCase();
+  // Restrict escalation to gemini-4-neon strictly to explicit deep multi-document forensic reconciliation
+  if (
+    /\b(forensic\s+reconcil|multi[- ]?document\s+(?:forensic|audit|reconcil)|statutory\s+forensic|hash\s+chain\s+tamper)\b/i.test(
+      q,
+    )
+  ) {
+    return "audit";
+  }
+  if (effortLevel === "smart") return "smart";
+  if (hasAttachments) return "smart";
+  if (
+    /\b(reconcil|anomaly|anomalies|audit|discrepancy|why\s+did\s+profit|deep\s+dive|multi[- ]?month|tax\s+audit|gstr[- ]?2b\s+mismatch|compare|forecast|breakdown|strategy|sub[- ]?agent|tds|rcm|gst)\b/i.test(
+      q,
+    )
+  ) {
+    return "smart";
+  }
+  return "fast";
+}
+
+/**
  * Selects the model tier considering user effort choice (`auto` | `fast` | `smart`),
  * task complexity, and cost efficiency.
  */
@@ -522,19 +656,8 @@ export function selectTierForQuestion(
   hasAttachments = false,
   effortLevel: IndiEffortLevel = "auto",
 ): "fast" | "smart" {
-  if (effortLevel === "fast") return "fast";
-  if (effortLevel === "smart") return "smart";
-
-  const q = question.toLowerCase();
-  if (hasAttachments) return "smart";
-  if (
-    /\b(reconcil|anomaly|anomalies|audit|discrepancy|why\s+did\s+profit|deep\s+dive|multi[- ]?month|year[- ]?end\s+closing|tax\s+audit|gstr[- ]?2b\s+mismatch|compare|forecast|breakdown|strategy|sub[- ]?agent)\b/i.test(
-      q,
-    )
-  ) {
-    return "smart";
-  }
-  return "fast";
+  const routed = selectIndiRouteTier(question, hasAttachments, effortLevel);
+  return routed === "audit" ? "smart" : routed;
 }
 
 /** Diagnostic stream probe helper for `pnpm indi:doctor`. */
@@ -603,7 +726,8 @@ export async function streamIndiBenchmarkTurn(
         model: candidate.model,
         system,
         prompt,
-        temperature: 0.2,
+        ...(candidate.omitSamplingOverrides ? {} : { temperature: 0.2 }),
+        maxOutputTokens: candidate.maxOutputTokens,
         maxRetries: 0,
         providerOptions: candidate.providerOptions as never,
       });

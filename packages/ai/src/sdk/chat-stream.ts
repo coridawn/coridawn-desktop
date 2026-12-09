@@ -110,7 +110,7 @@ export interface StreamIndiWithFailoverOptions {
   uiMessages: UIMessage[];
   system: string;
   tools: ToolSet;
-  tier: "fast" | "smart";
+  tier: "fast" | "smart" | "audit";
   effortLevel?: IndiEffortLevel;
   requestSignal?: AbortSignal;
   chatTitle?: string;
@@ -144,7 +144,9 @@ export function createIndiFailoverUiStream(
       });
 
       const enableThoughts =
-        options.effortLevel === "smart" || options.tier === "smart";
+        options.effortLevel === "smart" ||
+        options.tier === "smart" ||
+        options.tier === "audit";
       const primary = await resolveIndiModel(options.tier, undefined, {
         enableThoughts,
       });
@@ -216,7 +218,8 @@ export function createIndiFailoverUiStream(
             messages: modelMessages,
             tools: options.tools,
             stopWhen: stepCountIs(6),
-            temperature: 0.2,
+            ...(candidate.omitSamplingOverrides ? {} : { temperature: 0.2 }),
+            maxOutputTokens: candidate.maxOutputTokens,
             maxRetries: 0,
             abortSignal: attemptAbort.signal,
             providerOptions: candidate.providerOptions as never,
@@ -230,6 +233,7 @@ export function createIndiFailoverUiStream(
               try {
                 const repaired = await generateText({
                   model: candidate.model,
+                  maxOutputTokens: 1024,
                   system:
                     "Fix the JSON arguments for the tool call so it strictly satisfies the schema and validation error. Return ONLY valid JSON matching the schema.",
                   prompt: `Tool: ${toolCall.toolName}\nInvalid input: ${toolCall.input}\nError: ${error.message}\nJSON Schema: ${JSON.stringify(inputSchema({ toolName: toolCall.toolName }))}`,

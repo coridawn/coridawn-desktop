@@ -1,5 +1,10 @@
 import { NextResponse } from "next/server";
-import { sanitizeApiKey } from "@coridawn/ai";
+import {
+  getIndiModelConfig,
+  getMaxOutputTokensForWorkload,
+  isGeminiHydrogenModel,
+  sanitizeApiKey,
+} from "@coridawn/ai/server";
 import { z } from "zod";
 import { getCompactManifestForAi } from "@/config/nav-manifest";
 import {
@@ -70,8 +75,10 @@ export async function POST(request: Request) {
   }
 
   const apiKeyRes = sanitizeApiKey(process.env.NVIDIA_API_KEY, "NVIDIA_API_KEY");
+  const geminiKeyRes = sanitizeApiKey(process.env.GEMINI_API_KEY, "GEMINI_API_KEY");
   const apiKey = apiKeyRes.value;
-  if (!apiKey) {
+  const geminiKey = geminiKeyRes.value;
+  if (!apiKey && !geminiKey) {
     return NextResponse.json({
       intent: "none",
       targetIds: [],
@@ -82,6 +89,7 @@ export async function POST(request: Request) {
 
   const manifest = getCompactManifestForAi(Boolean(body.hideAdvanced));
   const allowedIds = new Set(manifest.map((m) => m.id));
+  const searchMaxTokens = getMaxOutputTokensForWorkload("search");
   const model =
     (process.env.NVIDIA_NIM_FAST_MODEL ?? "").trim() ||
     (process.env.NVIDIA_CHAT_MODEL ?? "").trim() ||
@@ -91,52 +99,123 @@ export async function POST(request: Request) {
   const timer = setTimeout(() => controller.abort(), 1500);
 
   try {
-    const res = await fetch(
-      "https://integrate.api.nvidia.com/v1/chat/completions",
-      {
-        method: "POST",
-        signal: controller.signal,
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`,
+    let content = "";
+    if (geminiKey) {
+      const cfg = getIndiModelConfig();
+      const gemModel = cfg.fastModel || "gemini-4-hydrogen";
+      const isHydrogen = isGeminiHydrogenModel(gemModel);
+      const generationConfig = isHydrogen
+        ? {
+            maxOutputTokens: searchMaxTokens,
+            responseMimeType: "application/json",
+            thinkingConfig: { thinkingLevel: "LOW" },
+          }
+        : {
+            temperature: 0,
+            maxOutputTokens: searchMaxTokens,
+            responseMimeType: "application/json",
+            thinkingConfig: { thinkingBudget: 0 },
+          };
+      const gemRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(gemModel)}:generateContent?key=${encodeURIComponent(geminiKey)}`,
+        {
+          method: "POST",
+          signal: controller.signal,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: {
+              parts: [
+                {
+                  text: 'You are Coridawn command search router. Return STRICT JSON only: {"intent":"navigate"|"action"|"answer"|"none","targetIds":["..."],"answer":"optional short hint"}. Every targetId MUST exist verbatim in the provided manifest. Never invent URLs or IDs. For questions asking for accounting numbers or GST calculations, set intent="answer".',
+                },
+              ],
+            },
+            contents: [
+              {
+                role: "user",
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      query: body.query,
+                      currentRoute: body.pathname ?? "/",
+                      financialYear: body.financialYear ?? "FY 2026-27",
+                      stateCode: body.stateCode ?? null,
+                      manifest,
+                    }),
+                  },
+                ],
+              },
+            ],
+            generationConfig,
+          }),
         },
-        body: JSON.stringify({
-          model,
-          temperature: 0,
-          max_tokens: 180,
-          messages: [
-            {
-              role: "system",
-              content:
-                'You are Coridawn command search router. Return STRICT JSON only: {"intent":"navigate"|"action"|"answer"|"none","targetIds":["..."],"answer":"optional short hint"}. Every targetId MUST exist verbatim in the provided manifest. Never invent URLs or IDs. For questions asking for accounting numbers or GST calculations, set intent="answer".',
-            },
-            {
-              role: "user",
-              content: JSON.stringify({
-                query: body.query,
-                currentRoute: body.pathname ?? "/",
-                financialYear: body.financialYear ?? "FY 2026-27",
-                stateCode: body.stateCode ?? null,
-                manifest,
-              }),
-            },
-          ],
-        }),
-      },
-    );
+      );
+      if (gemRes.ok) {
+        const gemJson = (await gemRes.json()) as {
+          candidates?: Array<{
+            content?: { parts?: Array<{ text?: string }> };
+          }>;
+        };
+        content = gemJson.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+      }
+    }
 
-    if (!res.ok) {
+    if (!content && apiKey) {
+      const res = await fetch(
+        "https://integrate.api.nvidia.com/v1/chat/completions",
+        {
+          method: "POST",
+          signal: controller.signal,
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${apiKey}`,
+          },
+          body: JSON.stringify({
+            model,
+            temperature: 0,
+            max_tokens: searchMaxTokens,
+            messages: [
+              {
+                role: "system",
+                content:
+                  'You are Coridawn command search router. Return STRICT JSON only: {"intent":"navigate"|"action"|"answer"|"none","targetIds":["..."],"answer":"optional short hint"}. Every targetId MUST exist verbatim in the provided manifest. Never invent URLs or IDs. For questions asking for accounting numbers or GST calculations, set intent="answer".',
+              },
+              {
+                role: "user",
+                content: JSON.stringify({
+                  query: body.query,
+                  currentRoute: body.pathname ?? "/",
+                  financialYear: body.financialYear ?? "FY 2026-27",
+                  stateCode: body.stateCode ?? null,
+                  manifest,
+                }),
+              },
+            ],
+          }),
+        },
+      );
+
+      if (!res.ok) {
+        return NextResponse.json({
+          intent: "none",
+          targetIds: [],
+          fallback: true,
+        });
+      }
+
+      const json = (await res.json()) as {
+        choices?: Array<{ message?: { content?: string } }>;
+      };
+      content = json.choices?.[0]?.message?.content ?? "";
+    }
+
+    if (!content) {
       return NextResponse.json({
         intent: "none",
         targetIds: [],
         fallback: true,
       });
     }
-
-    const json = (await res.json()) as {
-      choices?: Array<{ message?: { content?: string } }>;
-    };
-    const content = json.choices?.[0]?.message?.content ?? "";
     const validated = validateAiSearchResponse(content, allowedIds);
 
     queryCache.set(cacheKey, {

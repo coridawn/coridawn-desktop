@@ -15,9 +15,10 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@coridawn/config": "workspace:*",
     "@ai-sdk/google-vertex": "^5.0.141",
     "@ai-sdk/openai-compatible": "^3.0.92",
+    "@coridawn/config": "workspace:*",
+    "@google/adk": "^2.5.0",
     "ai": "^7.0.173",
     "zod": "^4.6.7"
   },

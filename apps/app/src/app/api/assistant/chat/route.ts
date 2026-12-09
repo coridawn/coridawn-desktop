@@ -3,19 +3,24 @@ import type { UIMessage } from "ai";
 import {
   buildIndiCompactSystemPrompt,
   checkTenantQuota,
+  createGeminiMemoryBankClient,
   createIndiFailoverUiStream,
   createZeroLlmIndiResponse,
   DEFAULT_MONTHLY_TOKEN_BUDGET,
   generateConversationTitle,
   getStarterSuggestionsForRoute,
+  isIndiAdkRuntimeActive,
   matchRouteCommandFuzzy,
   recordTenantTokenUsage,
   routeIntentZeroLlm,
+  runIndiAdkTurn,
   sanitizePageContextSnapshot,
+  screenWithModelArmor,
   searchHelpDocsHybrid,
-  selectTierForQuestion,
+  selectIndiRouteTier,
   toIndiUiMessageResponse,
   warmVertexAuth,
+  withAgentTraceSpan,
   type IndiAttachmentContext,
   type IndiEffortLevel,
   type IndiMentionContext,
@@ -127,6 +132,25 @@ export async function POST(request: Request) {
     );
   }
 
+  // Screen prompt via Google Cloud Model Armor (or local guardrails fallback) before invoking agents
+  if (lastUserText) {
+    const armorCheck = await screenWithModelArmor({
+      text: lastUserText,
+      direction: "prompt",
+      companyId: tenant.companyId,
+    });
+    if (!armorCheck.allowed) {
+      return createZeroLlmIndiResponse({
+        uiMessages: rawMessages,
+        text:
+          armorCheck.reason ??
+          "Request blocked by safety policy before accessing financial tools.",
+        suggestions: [],
+        elapsedMs: 1,
+      });
+    }
+  }
+
   // Resolve/create persistent chat thread upfront
   let chatId = body.chatId;
   let chatTitle: string | undefined;
@@ -199,7 +223,9 @@ export async function POST(request: Request) {
       lastUserText,
     );
 
-  // Parallel pre-fetch: help docs only when relevant (<20ms BM25), saved notes, workspace counts, companies, attachments, and monthly usage
+  const memoryBank = createGeminiMemoryBankClient();
+
+  // Parallel pre-fetch: help docs only when relevant (<20ms BM25), saved notes, workspace counts, companies, attachments, memory bank, and monthly usage
   const [
     helpSearch,
     notes,
@@ -208,6 +234,7 @@ export async function POST(request: Request) {
     workspaceSnapshot,
     authorizedCompanies,
     preferenceMemories,
+    memoryBankFacts,
     adaptationProfile,
   ] = await Promise.all([
     lastUserText && isHowToOrHelp
@@ -225,6 +252,9 @@ export async function POST(request: Request) {
     readWorkspaceSnapshot(scope, tenant.role).catch(() => null),
     listUserCompanies(tenant.userId).catch(() => []),
     listUserPreferenceMemories(scope).catch(() => []),
+    lastUserText
+      ? memoryBank.retrieveTenantMemories(tenant.companyId, lastUserText, 4).catch(() => [])
+      : Promise.resolve([]),
     getAdaptationProfileSummary(scope).catch(() => ({
       learningEnabled: true,
       totalPatterns: 0,
@@ -292,7 +322,10 @@ export async function POST(request: Request) {
       role: c.role,
       gstin: c.gstin,
     })),
-    userPreferences: preferenceMemories.map((m) => m.value),
+    userPreferences: [
+      ...preferenceMemories.map((m) => m.value),
+      ...memoryBankFacts.map((m) => m.fact),
+    ],
     learnedPatterns: adaptationProfile.learningEnabled
       ? adaptationProfile.promptLines
       : undefined,
@@ -352,7 +385,7 @@ export async function POST(request: Request) {
     body.effortLevel === "fast" || body.effortLevel === "smart"
       ? body.effortLevel
       : "auto";
-  const tier = selectTierForQuestion(
+  const tier = selectIndiRouteTier(
     lastUserText,
     storedAttachments.length > 0,
     effortLevel,
@@ -362,44 +395,115 @@ export async function POST(request: Request) {
     pageContext?.query ?? "",
   ).slice(0, 3);
 
-  const stream = createIndiFailoverUiStream({
-    uiMessages: enrichedMessages,
-    system,
-    tools,
-    tier,
-    effortLevel,
-    chatTitle,
-    requestSignal: request.signal,
-    metadataContext: {
-      sources,
-      actionCard: isHowToOrHelp ? matchedNav : undefined,
-      suggestions,
+  return withAgentTraceSpan(
+    "indi.copilot.turn",
+    {
+      companyId: tenant.companyId,
+      tier,
+      adkEnabled: isIndiAdkRuntimeActive(),
     },
-    onComplete: async ({ text, telemetry }) => {
-      if (telemetry.totalTokens > 0) {
-        recordTenantTokenUsage(tenant.companyId, telemetry.totalTokens);
-        await recordMonthlyAiUsage(scope, {
-          tokens: telemetry.totalTokens,
-          requests: 1,
-        }).catch(() => {});
+    async () => {
+      if (
+        isIndiAdkRuntimeActive() &&
+        storedAttachments.length === 0 &&
+        lastUserText
+      ) {
+        const adkStartedAt = Date.now();
+        const adkResult = await runIndiAdkTurn({
+          companyId: tenant.companyId,
+          userId: tenant.userId,
+          sessionId: chatId ?? body.id ?? "ephemeral",
+          userPrompt: lastUserText,
+          system,
+          tools,
+        });
+        if (adkResult.usedAdk && adkResult.text) {
+          for (const tr of adkResult.toolTraces) {
+            toolTraces.push({
+              tool: tr.tool,
+              input: {},
+              status: tr.status,
+              output: {},
+            });
+          }
+          return createZeroLlmIndiResponse({
+            uiMessages: enrichedMessages,
+            text: adkResult.text,
+            actionCard: isHowToOrHelp ? matchedNav : undefined,
+            suggestions,
+            elapsedMs: Date.now() - adkStartedAt,
+            chatId,
+            onComplete: async () => {
+              if (chatId) {
+                await persistAssistantChatTurn(scope, {
+                  chatId,
+                  question: lastUserText,
+                  assistantText: adkResult.text,
+                  parts: [{ type: "text", text: adkResult.text }],
+                  mode: "hosted",
+                  modelId: "gemini-4-hydrogen/adk",
+                  ttftMs: Date.now() - adkStartedAt,
+                  totalMs: Date.now() - adkStartedAt,
+                  runs: toolTraces,
+                }).catch(() => {});
+                await memoryBank
+                  .persistSessionState(tenant.companyId, chatId, {
+                    agentsInvoked: adkResult.agentsInvoked,
+                    lastQuestion: lastUserText.slice(0, 200),
+                  })
+                  .catch(() => {});
+              }
+            },
+          });
+        }
       }
-      if (chatId && lastUserText) {
-        await persistAssistantChatTurn(scope, {
-          chatId,
-          question: lastUserText,
-          assistantText: text,
-          parts: [{ type: "text", text }],
-          mode: "hosted",
-          modelId: telemetry.modelId,
-          ttftMs: telemetry.ttftMs,
-          totalMs: telemetry.totalMs,
-          runs: toolTraces,
-        }).catch(() => {});
-      }
-    },
-  });
 
-  return toIndiUiMessageResponse(stream, { chatId, chatTitle });
+      const stream = createIndiFailoverUiStream({
+        uiMessages: enrichedMessages,
+        system,
+        tools,
+        tier,
+        effortLevel,
+        chatTitle,
+        requestSignal: request.signal,
+        metadataContext: {
+          sources,
+          actionCard: isHowToOrHelp ? matchedNav : undefined,
+          suggestions,
+        },
+        onComplete: async ({ text, telemetry }) => {
+          if (telemetry.totalTokens > 0) {
+            recordTenantTokenUsage(tenant.companyId, telemetry.totalTokens);
+            await recordMonthlyAiUsage(scope, {
+              tokens: telemetry.totalTokens,
+              requests: 1,
+            }).catch(() => {});
+          }
+          if (chatId && lastUserText) {
+            await persistAssistantChatTurn(scope, {
+              chatId,
+              question: lastUserText,
+              assistantText: text,
+              parts: [{ type: "text", text }],
+              mode: "hosted",
+              modelId: telemetry.modelId,
+              ttftMs: telemetry.ttftMs,
+              totalMs: telemetry.totalMs,
+              runs: toolTraces,
+            }).catch(() => {});
+            await memoryBank
+              .persistSessionState(tenant.companyId, chatId, {
+                modelId: telemetry.modelId,
+                lastQuestion: lastUserText.slice(0, 200),
+              })
+              .catch(() => {});
+          }
+        },
+      });
+
+      return toIndiUiMessageResponse(stream, { chatId, chatTitle });
+    },
+  );
 }
 
 export async function GET(request: Request) {

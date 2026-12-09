@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getIndiModelConfig, sanitizeApiKey } from "@coridawn/ai/server";
+import {
+  getIndiModelConfig,
+  getMaxOutputTokensForWorkload,
+  isGeminiHydrogenModel,
+  sanitizeApiKey,
+} from "@coridawn/ai/server";
 import { getLearnedQuickFixOverrides } from "@coridawn/services/ai";
 import {
   autofillFormDeterministic,
@@ -64,7 +69,20 @@ async function tryFastLlmAutofill(
 
     let rawText = "";
     if (geminiKey) {
-      const model = cfg.fastModel || "gemini-3.5-flash-lite";
+      const model = cfg.fastModel || "gemini-4-hydrogen";
+      const isHydrogen = isGeminiHydrogenModel(model);
+      const generationConfig = isHydrogen
+        ? {
+            maxOutputTokens: getMaxOutputTokensForWorkload("autofill"),
+            responseMimeType: "application/json",
+            thinkingConfig: { thinkingLevel: "LOW" },
+          }
+        : {
+            temperature: 0,
+            maxOutputTokens: getMaxOutputTokensForWorkload("autofill"),
+            responseMimeType: "application/json",
+            thinkingConfig: { thinkingBudget: 0 },
+          };
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey)}`,
         {
@@ -73,12 +91,7 @@ async function tryFastLlmAutofill(
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             contents: [{ role: "user", parts: [{ text: prompt }] }],
-            generationConfig: {
-              temperature: 0,
-              maxOutputTokens: 280,
-              responseMimeType: "application/json",
-              thinkingConfig: { thinkingBudget: 0 },
-            },
+            generationConfig,
           }),
         },
       );
