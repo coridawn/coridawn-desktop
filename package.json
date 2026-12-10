@@ -16,6 +16,7 @@
     "check:privacy": "node scripts/check-privacy.mjs",
     "test": "turbo run test",
     "test:audit": "node -e \"const {spawnSync}=require('node:child_process');const pkgs=['packages/kernel','packages/tax','packages/services'];let fail=0;for(const p of pkgs){const r=spawnSync('pnpm',['--dir',p,'exec','vitest','run','--config','test/audit/vitest.config.ts'],{stdio:'inherit',shell:process.platform==='win32'});if(r.status!==0)fail++;}process.exit(fail?1:0);\"",
+    "test:surfaces": "pnpm --dir packages/testing exec vitest run --config vitest.surfaces.config.ts",
     "verify:invariants": "pnpm --filter @coridawn/testing verify:invariants",
     "verify:parity": "pnpm --filter @coridawn/testing verify:parity",
     "verify:rls": "tsx scripts/verify-rls.ts",
