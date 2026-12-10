@@ -62,6 +62,7 @@ import { SceneHeader } from "@/components/shell/scene-header";
 import { buildVoucherDocumentViewModel } from "@coridawn/services/transactions/document-viewmodel";
 import { VoucherEntryForm } from "@/components/vouchers/voucher-entry-form";
 import { VoucherShareDialog } from "@/components/vouchers/voucher-share-dialog";
+import { LocationCornerMap } from "@/components/integrations/location-mini-map-card";
 import {
   TaxDocumentsPanel,
   type TaxDocumentsInitial,
@@ -104,12 +105,19 @@ interface VoucherDetailClientProps extends VoucherDetail {
   taxDocuments: TaxDocumentsInitial | null;
   companyName?: string;
   partyMeta?: {
+    id?: string;
     email: string | null;
     phone: string | null;
     gstin: string | null;
     stateCode: string | null;
     gstRegistrationType: string | null;
     address: string | null;
+    addressLine1?: string | null;
+    city?: string | null;
+    pincode?: string | null;
+    latitude?: string | null;
+    longitude?: string | null;
+    geoRefreshedAt?: string | Date | null;
   } | null;
   captureAttachments?: Array<{
     id: string;
@@ -1160,6 +1168,24 @@ export function VoucherDetailClient({
                       matchedFlowAccount?.partyType === "creditor"
                     ? "Supplier"
                     : "Ledger";
+              const showRailCornerMap =
+                voucher.voucherType === "sales" ||
+                voucher.voucherType === "purchase" ||
+                voucher.voucherType === "delivery_note" ||
+                voucher.voucherType === "grn";
+              const shipToAddress = voucher.shippingAddress?.trim() || null;
+              const billingFallback =
+                voucher.billingAddress?.trim() ||
+                partyMeta?.addressLine1?.trim() ||
+                partyMeta?.address?.trim() ||
+                null;
+              const mapAddress = shipToAddress ?? billingFallback;
+              const usePartyEntityCoords = Boolean(
+                !shipToAddress &&
+                  !voucher.billingAddress?.trim() &&
+                  partyMeta?.id &&
+                  mapAddress,
+              );
               return (
                 <>
                   <RailSection
@@ -1179,28 +1205,75 @@ export function VoucherDetailClient({
                       </Badge>
                     }
                   >
-                    <div className="flex flex-col gap-1.5 text-xs text-muted-foreground">
-                      {(isPartyCounterparty || partyMeta?.email) && (
+                    {showRailCornerMap ? (
+                      <LocationCornerMap
+                        entityType={usePartyEntityCoords ? "party" : undefined}
+                        entityId={usePartyEntityCoords ? partyMeta?.id : undefined}
+                        title={partyName}
+                        address={mapAddress}
+                        city={shipToAddress ? null : partyMeta?.city}
+                        pincode={shipToAddress ? null : partyMeta?.pincode}
+                        latitude={
+                          usePartyEntityCoords ? partyMeta?.latitude : undefined
+                        }
+                        longitude={
+                          usePartyEntityCoords ? partyMeta?.longitude : undefined
+                        }
+                        geoRefreshedAt={
+                          usePartyEntityCoords && partyMeta?.geoRefreshedAt
+                            ? partyMeta.geoRefreshedAt instanceof Date
+                              ? partyMeta.geoRefreshedAt.toISOString()
+                              : String(partyMeta.geoRefreshedAt)
+                            : undefined
+                        }
+                      >
+                        <div className="flex flex-col gap-1.5 text-xs text-muted-foreground">
+                          {(isPartyCounterparty || partyMeta?.email) && (
+                            <div className="flex items-center gap-2">
+                              <MailIcon
+                                className="size-3.5 shrink-0"
+                                aria-hidden="true"
+                              />
+                              <span className="truncate text-foreground">
+                                {partyMeta?.email || "No email on file"}
+                              </span>
+                            </div>
+                          )}
+                          <div className="flex items-center gap-2">
+                            <FileTextIcon
+                              className="size-3.5 shrink-0"
+                              aria-hidden="true"
+                            />
+                            <span>
+                              {lines.length} account postings • {voucher.status}
+                            </span>
+                          </div>
+                        </div>
+                      </LocationCornerMap>
+                    ) : (
+                      <div className="flex flex-col gap-1.5 text-xs text-muted-foreground">
+                        {(isPartyCounterparty || partyMeta?.email) && (
+                          <div className="flex items-center gap-2">
+                            <MailIcon
+                              className="size-3.5 shrink-0"
+                              aria-hidden="true"
+                            />
+                            <span className="truncate text-foreground">
+                              {partyMeta?.email || "No email on file"}
+                            </span>
+                          </div>
+                        )}
                         <div className="flex items-center gap-2">
-                          <MailIcon
+                          <FileTextIcon
                             className="size-3.5 shrink-0"
                             aria-hidden="true"
                           />
-                          <span className="truncate text-foreground">
-                            {partyMeta?.email || "No email on file"}
+                          <span>
+                            {lines.length} account postings • {voucher.status}
                           </span>
                         </div>
-                      )}
-                      <div className="flex items-center gap-2">
-                        <FileTextIcon
-                          className="size-3.5 shrink-0"
-                          aria-hidden="true"
-                        />
-                        <span>
-                          {lines.length} account postings • {voucher.status}
-                        </span>
                       </div>
-                    </div>
+                    )}
                   </RailSection>
 
                   {vis.placeOfSupply && (

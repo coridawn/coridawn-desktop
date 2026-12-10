@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { calculateEwayDistanceKm } from "@coridawn/services/integrations";
+import {
+  cacheVoucherDistanceKm,
+  calculateEwayDistanceKm,
+} from "@coridawn/services/integrations";
 import { readGate } from "@/lib/tenant-gate";
 
 export const dynamic = "force-dynamic";
@@ -8,6 +11,8 @@ export const dynamic = "force-dynamic";
 const distanceSchema = z.object({
   origin: z.string().trim().min(2).max(300),
   destination: z.string().trim().min(2).max(300),
+  voucherId: z.string().uuid().optional(),
+  includeDuration: z.boolean().optional(),
 });
 
 export async function POST(request: Request) {
@@ -17,7 +22,13 @@ export async function POST(request: Request) {
   }
   try {
     const body = distanceSchema.parse(await request.json());
-    const res = await calculateEwayDistanceKm(body.origin, body.destination);
+    const res = await calculateEwayDistanceKm(body.origin, body.destination, {
+      companyId: gate.tenant.companyId,
+      includeDuration: Boolean(body.includeDuration),
+    });
+    if (body.voucherId && res.distanceKm) {
+      await cacheVoucherDistanceKm(gate.scope, body.voucherId, res.distanceKm);
+    }
     return NextResponse.json({ ok: true, ...res });
   } catch {
     return NextResponse.json(

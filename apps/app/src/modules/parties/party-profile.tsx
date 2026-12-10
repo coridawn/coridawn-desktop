@@ -74,7 +74,7 @@ import {
 import { useAssistantPageContext } from "@/components/shell/ai-panel-context";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { OpeningBillBreakupEditor } from "@/components/billwise/opening-bill-breakup-editor";
-import { LocationMiniMapCard } from "@/components/integrations/location-mini-map-card";
+import { LocationCornerMap } from "@/components/integrations/location-mini-map-card";
 import { EditPartyDialog } from "./parties-screen";
 
 const CHANNELS: { value: ReminderDraft["channel"]; label: string }[] = [
@@ -360,7 +360,9 @@ export function PartyProfileView({
     party.side === "creditor" ? "Suppliers" : "Customers";
 
   const hasLocationMiniMap = Boolean(
-    [party.address, party.city, party.pincode].some((p) => Boolean(p && p.trim())),
+    [party.addressLine1, party.address, party.city, party.pincode].some((p) =>
+      Boolean(p && p.trim()),
+    ),
   );
 
   const headerChips: React.ReactNode[] = [
@@ -705,40 +707,42 @@ export function PartyProfileView({
         }
         rail={
           <>
-            {hasLocationMiniMap && (
-              <RailSection title="Location">
-                <LocationMiniMapCard
-                  title={party.name}
-                  address={party.address}
-                  city={party.city}
-                  pincode={party.pincode}
-                  stateCode={party.stateCode}
-                />
-              </RailSection>
-            )}
-
             <RailSection title={party.contactPerson || party.name}>
-              <div className="flex flex-col gap-1.5 text-xs text-muted-foreground">
-                <div className="flex items-center gap-2">
-                  <MailIcon className="size-3.5 shrink-0" aria-hidden="true" />
-                  <span className="truncate text-foreground">
-                    {party.email || "No email on file"}
-                  </span>
+              <LocationCornerMap
+                entityType="party"
+                entityId={party.accountId}
+                title={party.name}
+                address={party.addressLine1 || party.address}
+                city={party.city}
+                pincode={party.pincode}
+                stateCode={party.stateCode}
+                latitude={party.latitude}
+                longitude={party.longitude}
+                geoRefreshedAt={party.geoRefreshedAt}
+                canRefreshLocation={canWrite && hasLocationMiniMap}
+              >
+                <div className="flex flex-col gap-1.5 text-xs text-muted-foreground">
+                  <div className="flex items-center gap-2">
+                    <MailIcon className="size-3.5 shrink-0" aria-hidden="true" />
+                    <span className="truncate text-foreground">
+                      {party.email || "No email on file"}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <PhoneIcon className="size-3.5 shrink-0" aria-hidden="true" />
+                    <span className="text-foreground">
+                      {party.phone || "No phone on file"}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <FileTextIcon
+                      className="size-3.5 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span>{party.openBillCount} open bills</span>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <PhoneIcon className="size-3.5 shrink-0" aria-hidden="true" />
-                  <span className="text-foreground">
-                    {party.phone || "No phone on file"}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <FileTextIcon
-                    className="size-3.5 shrink-0"
-                    aria-hidden="true"
-                  />
-                  <span>{party.openBillCount} open bills</span>
-                </div>
-              </div>
+              </LocationCornerMap>
             </RailSection>
 
             <RailSection

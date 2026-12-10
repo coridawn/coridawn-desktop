@@ -53,6 +53,7 @@ import {
   type GodownOpeningBalanceRow,
 } from "./postings";
 import { enforceDuplicatesInTx } from "../duplicates/guard";
+import { geocodeIndianAddress } from "../integrations/google-maps";
 
 const pgClient = createSql();
 
@@ -204,6 +205,10 @@ export type GodownRow = {
   city: string | null;
   stateCode: string | null;
   pincode: string | null;
+  placeId?: string | null;
+  latitude?: string | null;
+  longitude?: string | null;
+  geoRefreshedAt?: string | null;
   managerName: string | null;
   contactPhone: string | null;
   isActive: boolean;
@@ -942,6 +947,10 @@ export interface StockMasters {
       city?: string | null;
       stateCode?: string | null;
       pincode?: string | null;
+      placeId?: string | null;
+      latitude?: string | null;
+      longitude?: string | null;
+      geoRefreshedAt?: string | null;
       managerName?: string | null;
       contactPhone?: string | null;
       isActive?: boolean;
@@ -974,6 +983,10 @@ export interface StockMasters {
       city?: string | null;
       stateCode?: string | null;
       pincode?: string | null;
+      placeId?: string | null;
+      latitude?: string | null;
+      longitude?: string | null;
+      geoRefreshedAt?: string | null;
       managerName?: string | null;
       contactPhone?: string | null;
       isActive?: boolean;
@@ -3715,6 +3728,8 @@ export function createStockMasters(): StockMasters {
                    g.branch_gstin AS "branchGstin",
                    COALESCE(g.gstin, g.branch_gstin) AS gstin,
                    g.address, g.city, g.state_code AS "stateCode", g.pincode,
+                   g.place_id AS "placeId", g.latitude::text AS "latitude",
+                   g.longitude::text AS "longitude", g.geo_refreshed_at::text AS "geoRefreshedAt",
                    g.manager_name AS "managerName", g.contact_phone AS "contactPhone",
                    COALESCE(g.is_active, true) AS "isActive",
                    g.default_cost_centre_id::text AS "defaultCostCentreId",
@@ -3769,6 +3784,26 @@ export function createStockMasters(): StockMasters {
         throw new Error(
           "A container/grouping godown (allowDirectStock = false) cannot be the default godown.",
         );
+      }
+
+      const godownGeoQuery = [address, city, pincode]
+        .filter((p) => Boolean(p && p.trim()))
+        .join(", ");
+      let nextPlaceId = input.placeId?.trim() || null;
+      let nextLatitude = input.latitude?.trim() || null;
+      let nextLongitude = input.longitude?.trim() || null;
+      let nextGeoRefreshedAt =
+        nextLatitude && nextLongitude
+          ? input.geoRefreshedAt ?? new Date().toISOString()
+          : null;
+      if ((!nextLatitude || !nextLongitude) && godownGeoQuery) {
+        const geo = await geocodeIndianAddress(godownGeoQuery, {
+          companyId: scope.companyId,
+        });
+        nextPlaceId = geo.placeId ?? nextPlaceId;
+        nextLatitude = geo.latitude ?? nextLatitude;
+        nextLongitude = geo.longitude ?? nextLongitude;
+        nextGeoRefreshedAt = geo.geoRefreshedAt ?? nextGeoRefreshedAt;
       }
 
       const row = await withTenantTx(
@@ -3839,6 +3874,7 @@ export function createStockMasters(): StockMasters {
               allow_direct_stock, include_in_stock_reports,
               include_in_available_stock, rollup_to_parent_reports,
               branch_gstin_id, branch_gstin, gstin, address, city, state_code, pincode,
+              place_id, latitude, longitude, geo_refreshed_at,
               manager_name, contact_phone, is_active,
               default_cost_centre_id, default_profit_centre_id
             )
@@ -3857,6 +3893,10 @@ export function createStockMasters(): StockMasters {
               ${input.branchGstin?.trim().toUpperCase() || null},
               ${input.branchGstin?.trim().toUpperCase() || null},
               ${address}, ${city}, ${stateCode}, ${pincode},
+              ${nextPlaceId},
+              ${nextLatitude ? sql`${nextLatitude}::numeric` : sql`NULL`},
+              ${nextLongitude ? sql`${nextLongitude}::numeric` : sql`NULL`},
+              ${nextGeoRefreshedAt ? sql`${nextGeoRefreshedAt}::timestamptz` : sql`NULL`},
               ${input.managerName?.trim() || null},
               ${input.contactPhone?.trim() || null},
               ${input.isActive ?? true},
@@ -3874,6 +3914,8 @@ export function createStockMasters(): StockMasters {
                       branch_gstin_id::text AS "branchGstinId",
                       branch_gstin AS "branchGstin",
                       address, city, state_code AS "stateCode", pincode,
+                      place_id AS "placeId", latitude::text AS "latitude",
+                      longitude::text AS "longitude", geo_refreshed_at::text AS "geoRefreshedAt",
                       manager_name AS "managerName", contact_phone AS "contactPhone",
                       is_active AS "isActive",
                       default_cost_centre_id::text AS "defaultCostCentreId",
@@ -3994,6 +4036,87 @@ export function createStockMasters(): StockMasters {
       if (nextPin && !/^\d{6}$/.test(nextPin)) {
         throw new Error("Godown PIN code must be 6 digits.");
       }
+
+      const [existingGd] = await withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        (tx) =>
+          tx.execute<{
+            address: string | null;
+            city: string | null;
+            pincode: string | null;
+            placeId: string | null;
+            latitude: string | null;
+            longitude: string | null;
+            geoRefreshedAt: string | null;
+          }>(sql`
+            SELECT address, city, pincode,
+                   place_id AS "placeId", latitude::text AS "latitude",
+                   longitude::text AS "longitude", geo_refreshed_at::text AS "geoRefreshedAt"
+            FROM godown
+            WHERE company_id = ${scope.companyId}::uuid AND id = ${godownId}::uuid
+            LIMIT 1
+          `),
+      );
+      if (!existingGd) throw new Error("Godown not found.");
+
+      const nextAddress =
+        input.address === undefined
+          ? existingGd.address
+          : input.address?.trim() || null;
+      const nextCity =
+        input.city === undefined ? existingGd.city : input.city?.trim() || null;
+      const nextPincodeVal = nextPin === undefined ? existingGd.pincode : nextPin;
+
+      const prevGdNorm = [existingGd.address, existingGd.city, existingGd.pincode]
+        .map((s) => (s ?? "").trim().toLowerCase())
+        .join("|");
+      const nextGdNorm = [nextAddress, nextCity, nextPincodeVal]
+        .map((s) => (s ?? "").trim().toLowerCase())
+        .join("|");
+      const gdAddressChanged = nextGdNorm !== prevGdNorm;
+      const gdGeoQuery = [nextAddress, nextCity, nextPincodeVal]
+        .filter((p) => Boolean(p && p.trim()))
+        .join(", ");
+
+      let nextPlaceId =
+        input.placeId !== undefined
+          ? input.placeId?.trim() || null
+          : existingGd.placeId;
+      let nextLatitude =
+        input.latitude !== undefined
+          ? input.latitude?.trim() || null
+          : existingGd.latitude;
+      let nextLongitude =
+        input.longitude !== undefined
+          ? input.longitude?.trim() || null
+          : existingGd.longitude;
+      let nextGeoRefreshedAt =
+        input.latitude !== undefined &&
+        input.longitude !== undefined &&
+        input.latitude &&
+        input.longitude
+          ? input.geoRefreshedAt ?? new Date().toISOString()
+          : existingGd.geoRefreshedAt;
+
+      if (gdAddressChanged && !(input.latitude && input.longitude)) {
+        if (gdGeoQuery) {
+          const geo = await geocodeIndianAddress(gdGeoQuery, {
+            companyId: scope.companyId,
+          });
+          nextPlaceId = geo.placeId ?? nextPlaceId;
+          nextLatitude = geo.latitude ?? null;
+          nextLongitude = geo.longitude ?? null;
+          nextGeoRefreshedAt = geo.geoRefreshedAt ?? null;
+        } else {
+          nextPlaceId = null;
+          nextLatitude = null;
+          nextLongitude = null;
+          nextGeoRefreshedAt = null;
+        }
+      }
+
       return withTenantTx(
         pgClient,
         scope.companyId,
@@ -4151,6 +4274,10 @@ export function createStockMasters(): StockMasters {
               city = ${input.city !== undefined ? input.city?.trim() || null : sql`city`},
               state_code = ${nextState !== undefined ? sql`${nextState}` : sql`state_code`},
               pincode = ${nextPin !== undefined ? sql`${nextPin}` : sql`pincode`},
+              place_id = ${nextPlaceId},
+              latitude = ${nextLatitude ? sql`${nextLatitude}::numeric` : sql`NULL`},
+              longitude = ${nextLongitude ? sql`${nextLongitude}::numeric` : sql`NULL`},
+              geo_refreshed_at = ${nextGeoRefreshedAt ? sql`${nextGeoRefreshedAt}::timestamptz` : sql`NULL`},
               manager_name = ${input.managerName !== undefined ? input.managerName?.trim() || null : sql`manager_name`},
               contact_phone = ${input.contactPhone !== undefined ? input.contactPhone?.trim() || null : sql`contact_phone`},
               is_active = ${input.isActive !== undefined ? input.isActive : sql`is_active`},
@@ -4181,6 +4308,8 @@ export function createStockMasters(): StockMasters {
                       branch_gstin_id::text AS "branchGstinId",
                       branch_gstin AS "branchGstin",
                       address, city, state_code AS "stateCode", pincode,
+                      place_id AS "placeId", latitude::text AS "latitude",
+                      longitude::text AS "longitude", geo_refreshed_at::text AS "geoRefreshedAt",
                       manager_name AS "managerName", contact_phone AS "contactPhone",
                       is_active AS "isActive",
                       default_cost_centre_id::text AS "defaultCostCentreId",

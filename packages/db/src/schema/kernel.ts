@@ -119,6 +119,10 @@ export const account = pgTable("account", {
   city: text("city"),
   pincode: text("pincode"),
   country: text("country").default("India"),
+  placeId: text("place_id"),
+  latitude: numeric("latitude", { precision: 9, scale: 6 }),
+  longitude: numeric("longitude", { precision: 9, scale: 6 }),
+  geoRefreshedAt: timestamp("geo_refreshed_at", { withTimezone: true }),
   phoneExtractedReview: boolean("phone_extracted_review")
     .notNull()
     .default(false),

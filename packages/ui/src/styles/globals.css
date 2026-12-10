@@ -3143,3 +3143,99 @@
 [data-surface-table="true"] [data-slot="data-grid"] thead th {
   background-color: var(--surface-secondary);
 }
+
+/* Decorative top-right rail corner map with radial mask and concentric pulse */
+.map-corner-layer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 100%;
+  max-width: 360px;
+  height: 200px;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+@container (max-width: 24rem) {
+  .map-corner-layer {
+    max-width: 240px;
+    height: 150px;
+  }
+}
+
+.map-corner-mask {
+  width: 100%;
+  height: 100%;
+  -webkit-mask-image: radial-gradient(
+    ellipse 95% 92% at 88% 12%,
+    rgb(0 0 0 / 1) 18%,
+    rgb(0 0 0 / 0.65) 48%,
+    transparent 86%
+  );
+  mask-image: radial-gradient(
+    ellipse 95% 92% at 88% 12%,
+    rgb(0 0 0 / 1) 18%,
+    rgb(0 0 0 / 0.65) 48%,
+    transparent 86%
+  );
+}
+
+.map-corner-pointer {
+  position: absolute;
+  top: 28%;
+  right: 16%;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translate(50%, -50%);
+  pointer-events: none;
+}
+
+.map-corner-ring-outer {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  background-color: var(--primary);
+  opacity: 0.12;
+  animation: map-corner-pulse 3.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.map-corner-ring-inner {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  background-color: var(--primary);
+  opacity: 0.25;
+}
+
+.map-corner-dot {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--card);
+}
+
+@keyframes map-corner-pulse {
+  0%,
+  100% {
+    transform: scale(0.92);
+    opacity: 0.14;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 0.06;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-corner-ring-outer {
+    animation: none;
+  }
+}

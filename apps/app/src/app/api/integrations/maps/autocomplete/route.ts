@@ -6,7 +6,7 @@ import { readGate } from "@/lib/tenant-gate";
 export const dynamic = "force-dynamic";
 
 const querySchema = z.object({
-  query: z.string().trim().min(2).max(200),
+  query: z.string().trim().min(3).max(200),
   sessionToken: z.string().max(128).optional(),
 });
 
@@ -31,6 +31,7 @@ export async function GET(request: Request) {
   const res = await autocompleteIndianAddress(
     parsed.data.query,
     parsed.data.sessionToken,
+    { companyId: gate.tenant.companyId },
   );
   return NextResponse.json({ ok: true, ...res });
 }
@@ -42,7 +43,11 @@ export async function POST(request: Request) {
   }
   try {
     const body = querySchema.parse(await request.json());
-    const res = await autocompleteIndianAddress(body.query, body.sessionToken);
+    const res = await autocompleteIndianAddress(
+      body.query,
+      body.sessionToken,
+      { companyId: gate.tenant.companyId },
+    );
     return NextResponse.json({ ok: true, ...res });
   } catch {
     return NextResponse.json(

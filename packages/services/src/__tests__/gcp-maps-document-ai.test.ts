@@ -1,18 +1,29 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mapDocumentAiEntitiesToDraft } from "../capture/document-ai";
 import {
+  _resetMapsWarningCacheForTests,
   autocompleteIndianAddress,
+  buildStaticMapServerUrl,
   calculateEwayDistanceKm,
+  checkAndConsumeMapsBudget,
+  GEO_COORDS_TTL_DAYS,
+  getGoogleMapsServerKey,
+  isGeoCoordinateExpired,
   resolveGstStateCodeFromName,
 } from "../integrations/google-maps";
 
 describe("Google Maps & GST State Code helpers", () => {
   const prevServerKey = process.env.GOOGLE_MAPS_SERVER_API_KEY;
   const prevPublicKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+  const prevKillSwitch = process.env.MAPS_KILL_SWITCH;
+  const prevBudget = process.env.MAPS_DAILY_BUDGET_CALLS;
 
   beforeEach(() => {
     delete process.env.GOOGLE_MAPS_SERVER_API_KEY;
     delete process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+    delete process.env.MAPS_KILL_SWITCH;
+    delete process.env.MAPS_DAILY_BUDGET_CALLS;
+    _resetMapsWarningCacheForTests();
   });
 
   afterEach(() => {
@@ -26,6 +37,16 @@ describe("Google Maps & GST State Code helpers", () => {
       process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY = prevPublicKey;
     } else {
       delete process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+    }
+    if (prevKillSwitch !== undefined) {
+      process.env.MAPS_KILL_SWITCH = prevKillSwitch;
+    } else {
+      delete process.env.MAPS_KILL_SWITCH;
+    }
+    if (prevBudget !== undefined) {
+      process.env.MAPS_DAILY_BUDGET_CALLS = prevBudget;
+    } else {
+      delete process.env.MAPS_DAILY_BUDGET_CALLS;
     }
   });
 
@@ -44,6 +65,14 @@ describe("Google Maps & GST State Code helpers", () => {
     expect(resolveGstStateCodeFromName("  Uttar   Pradesh ")).toBe("09");
     expect(resolveGstStateCodeFromName("Unknown State")).toBeNull();
     expect(resolveGstStateCodeFromName(null)).toBeNull();
+  });
+
+  it("never falls back to NEXT_PUBLIC_GOOGLE_MAPS_API_KEY for server calls", () => {
+    process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY = "AIza-public-key-only";
+    expect(getGoogleMapsServerKey()).toBeNull();
+
+    process.env.GOOGLE_MAPS_SERVER_API_KEY = "AIza-server-key";
+    expect(getGoogleMapsServerKey()).toBe("AIza-server-key");
   });
 
   it("falls back safely when Google Maps API keys are absent", async () => {
@@ -65,9 +94,47 @@ describe("Google Maps & GST State Code helpers", () => {
     expect(distMissing.error).toContain("required");
   });
 
-  it("calculates rounded E-Way km via Decimal without JS float arithmetic", async () => {
+  it("requests lightweight prediction-only field masks on autocomplete (1 call, no N+1 details)", async () => {
     process.env.GOOGLE_MAPS_SERVER_API_KEY = "AIza-test-maps-key";
-    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          suggestions: [
+            {
+              placePrediction: {
+                placeId: "ChIJ-test-1",
+                text: { text: "Nariman Point, Mumbai, Maharashtra" },
+                structuredFormat: {
+                  mainText: { text: "Nariman Point" },
+                  secondaryText: { text: "Mumbai, Maharashtra" },
+                },
+              },
+            },
+          ],
+        }),
+        { status: 200 },
+      ),
+    );
+
+    const res = await autocompleteIndianAddress("Nariman Point", "sess-123");
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchSpy.mock.calls[0]!;
+    expect(String(url)).toBe("https://places.googleapis.com/v1/places:autocomplete");
+    const headers = init?.headers as Record<string, string>;
+    expect(headers["X-Goog-FieldMask"]).toContain("suggestions.placePrediction.placeId");
+    expect(res.suggestions).toEqual([
+      {
+        placeId: "ChIJ-test-1",
+        description: "Nariman Point, Mumbai, Maharashtra",
+        mainText: "Nariman Point",
+        secondaryText: "Mumbai, Maharashtra",
+      },
+    ]);
+  });
+
+  it("calculates rounded E-Way km via Decimal and requests distanceMeters only by default", async () => {
+    process.env.GOOGLE_MAPS_SERVER_API_KEY = "AIza-test-maps-key";
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
       new Response(
         JSON.stringify({
           routes: [{ distanceMeters: 1418620, duration: "79200s" }],
@@ -82,6 +149,66 @@ describe("Google Maps & GST State Code helpers", () => {
       distanceKm: "1419",
       durationText: "22h 0m",
     });
+    const headers = fetchSpy.mock.calls[0]?.[1]?.headers as Record<string, string>;
+    expect(headers["X-Goog-FieldMask"]).toBe("routes.distanceMeters");
+  });
+
+  it("builds bounded muted server-only Static Maps URLs without markers", () => {
+    const url1 = buildStaticMapServerUrl({
+      latitude: "19.076090",
+      longitude: "72.877426",
+      width: 900,
+      height: 500,
+      dpr: 1,
+      apiKey: "server-secret-key",
+    });
+    expect(url1).toContain("https://maps.googleapis.com/maps/api/staticmap");
+    expect(url1).toContain("size=480x270");
+    expect(url1).toContain("zoom=14");
+    expect(url1).toContain("scale=1");
+    expect(url1).toContain("key=server-secret-key");
+    expect(url1).toContain("style=");
+    expect(url1).not.toContain("markers=");
+
+    const url2 = buildStaticMapServerUrl({
+      latitude: "19.076090",
+      longitude: "72.877426",
+      dpr: 2,
+      apiKey: "server-secret-key",
+    });
+    expect(url2).toContain("size=360x200");
+    expect(url2).toContain("scale=2");
+
+    expect(() =>
+      buildStaticMapServerUrl({
+        latitude: "999",
+        longitude: "72.8",
+        apiKey: "k",
+      }),
+    ).toThrow("Invalid map coordinates.");
+  });
+
+  it("enforces 30-day coordinate TTL and kill-switch / budget degrade guards", async () => {
+    expect(GEO_COORDS_TTL_DAYS).toBe(30);
+    const now = new Date("2026-12-10T00:00:00.000Z");
+    expect(isGeoCoordinateExpired("2026-11-25T00:00:00.000Z", now)).toBe(false);
+    expect(isGeoCoordinateExpired("2026-11-01T00:00:00.000Z", now)).toBe(true);
+    expect(isGeoCoordinateExpired(null, now)).toBe(true);
+
+    process.env.MAPS_KILL_SWITCH = "true";
+    const killed = await checkAndConsumeMapsBudget(
+      "00000000-0000-0000-0000-000000000001",
+    );
+    expect(killed.allowed).toBe(false);
+    if (!killed.allowed) expect(killed.reason).toBe("kill_switch");
+
+    delete process.env.MAPS_KILL_SWITCH;
+    process.env.MAPS_DAILY_BUDGET_CALLS = "0";
+    const zeroBudget = await checkAndConsumeMapsBudget(
+      "00000000-0000-0000-0000-000000000001",
+    );
+    expect(zeroBudget.allowed).toBe(false);
+    if (!zeroBudget.allowed) expect(zeroBudget.reason).toBe("budget_exceeded");
   });
 });
 
