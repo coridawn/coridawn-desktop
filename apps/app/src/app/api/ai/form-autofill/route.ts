@@ -5,6 +5,7 @@ import {
   getMaxOutputTokensForWorkload,
   isGeminiHydrogenModel,
   sanitizeApiKey,
+  toGenaiThinkingLevel,
 } from "@coridawn/ai/server";
 import { getLearnedQuickFixOverrides } from "@coridawn/services/ai";
 import {
@@ -75,7 +76,7 @@ async function tryFastLlmAutofill(
         ? {
             maxOutputTokens: getMaxOutputTokensForWorkload("autofill"),
             responseMimeType: "application/json",
-            thinkingConfig: { thinkingLevel: "LOW" },
+            thinkingConfig: { thinkingLevel: toGenaiThinkingLevel("LOW") },
           }
         : {
             temperature: 0,

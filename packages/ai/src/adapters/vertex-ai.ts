@@ -14,6 +14,7 @@ import {
   parseGeminiCompletion,
   readGeminiSseStream,
 } from "./gemini-wire";
+import { toGenaiThinkingLevel } from "../thinking-level";
 
 export interface VertexAiAdapterConfig {
   projectId: string;
@@ -270,7 +271,9 @@ export class VertexAiAdapter implements AiProviderAdapter {
           delete gen.thinkingBudget;
           if (!gen.thinkingConfig) {
             gen.thinkingConfig = {
-              thinkingLevel: options?.role === "strong" ? "HIGH" : "MEDIUM",
+              thinkingLevel: toGenaiThinkingLevel(
+                options?.role === "strong" ? "HIGH" : "MEDIUM",
+              ),
             };
           }
           clone.generationConfig = gen;

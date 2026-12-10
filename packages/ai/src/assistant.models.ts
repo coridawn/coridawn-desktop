@@ -61,7 +61,6 @@ export const ASSISTANT_MODELS_CONFIG: Record<
     candidateModels: {
       primary: [
         "nvidia/nemotron-3-ultra-550b-a55b",
-        "meta/llama-3.3-70b-instruct",
         "qwen/qwen2.5-72b-instruct",
         "meta/llama-3.1-70b-instruct",
       ],

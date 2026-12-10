@@ -2,6 +2,7 @@
 // the provider ladder. No arithmetic happens in here — the model picks a tool,
 // the server runs it, and a formatter fills the sentence.
 export * from "./env-sanitize";
+export * from "./thinking-level";
 export * from "./types";
 export * from "./tools";
 export * from "./intent";

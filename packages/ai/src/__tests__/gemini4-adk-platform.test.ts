@@ -88,29 +88,29 @@ describe("Gemini 4 model stack routing and ADK multi-agent hierarchy", () => {
         thinkingLevel: "LOW",
       });
       expect(fastTarget?.modelId).toBe("gemini-4-hydrogen");
-      expect(fastTarget?.thinkingLevel).toBe("LOW");
+      expect(fastTarget?.thinkingLevel).toBe("low");
       expect(fastTarget?.maxOutputTokens).toBe(2048);
       expect(fastTarget?.omitSamplingOverrides).toBe(true);
       expect(fastTarget?.providerOptions?.vertex?.thinkingConfig).toEqual({
-        thinkingLevel: "LOW",
+        thinkingLevel: "low",
         includeThoughts: false,
       });
 
       const mediumTarget = await resolveIndiModel("fast");
-      expect(mediumTarget?.thinkingLevel).toBe("MEDIUM");
+      expect(mediumTarget?.thinkingLevel).toBe("medium");
       expect(mediumTarget?.maxOutputTokens).toBe(8192);
 
       const smartTarget = await resolveIndiModel("smart", "projects/p/locations/global/cachedContents/123", {
         workload: "report",
       });
       expect(smartTarget?.modelId).toBe("gemini-4-hydrogen");
-      expect(smartTarget?.thinkingLevel).toBe("HIGH");
+      expect(smartTarget?.thinkingLevel).toBe("high");
       expect(smartTarget?.maxOutputTokens).toBe(32768);
       expect(smartTarget?.providerOptions?.vertex).not.toHaveProperty("cachedContent");
 
       const auditTarget = await resolveIndiModel("audit");
       expect(auditTarget?.modelId).toBe("gemini-4-neon");
-      expect(auditTarget?.thinkingLevel).toBe("XHIGH");
+      expect(auditTarget?.thinkingLevel).toBe("xhigh");
       expect(auditTarget?.maxOutputTokens).toBe(32768);
 
       const cacheName = await maybeGetVertexContextCache(

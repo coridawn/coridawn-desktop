@@ -7,9 +7,12 @@ import {
   getVertexAccessToken,
   isGeminiHydrogenModel,
   type IndiModelConfig,
-  type IndiThinkingLevel,
   type IndiWorkloadKind,
 } from "../sdk/provider";
+import {
+  toGenaiThinkingLevel,
+  type IndiThinkingLevel,
+} from "../thinking-level";
 
 type AdkModule = typeof import("@google/adk");
 let adkModulePromise: Promise<AdkModule> | null = null;
@@ -162,13 +165,42 @@ function resolveAgentModel(
   accessToken?: string,
 ) {
   if (accessToken && cfg.vertexProject) {
-    return new adk.Gemini({
+    const authClient = {
+      getAccessToken: async () => ({
+        token: await getVertexAccessToken().catch(() => accessToken),
+        res: null,
+      }),
+      getRequestHeaders: async () =>
+        new Headers({
+          Authorization: `Bearer ${await getVertexAccessToken().catch(() => accessToken)}`,
+        }),
+    };
+    const gemini = new adk.Gemini({
       model: modelId,
       vertexai: true,
       project: cfg.vertexProject,
       location: cfg.chatLocation,
       headers: { Authorization: `Bearer ${accessToken}` },
     });
+    try {
+      const seedClient = gemini.apiClient as unknown as {
+        constructor: new (opts: Record<string, unknown>) => unknown;
+      };
+      const httpOptions = (
+        gemini as unknown as { getHttpOptions?: () => Record<string, unknown> }
+      ).getHttpOptions?.();
+      const customClient = new seedClient.constructor({
+        vertexai: true,
+        project: cfg.vertexProject,
+        location: cfg.chatLocation,
+        googleAuthOptions: { authClient },
+        ...(httpOptions ? { httpOptions } : {}),
+      });
+      Reflect.set(gemini, "_apiClient", customClient);
+    } catch {
+      // Fall back safely to default header-configured ADK Gemini client
+    }
+    return gemini;
   }
   return modelId;
 }
@@ -189,9 +221,10 @@ function buildAgentGenerateConfig(
   workload: IndiWorkloadKind,
 ) {
   const maxOutputTokens = getMaxOutputTokensForWorkload(workload);
+  const genaiLevel = toGenaiThinkingLevel(thinkingLevel);
   const thinkingConfig = {
-    thinkingLevel,
-    includeThoughts: thinkingLevel !== "LOW",
+    thinkingLevel: genaiLevel,
+    includeThoughts: genaiLevel !== "LOW",
   };
   // Gemini 4 Hydrogen rejects legacy thinkingBudget and forced temperature/topP/topK sampling overrides
   if (isGeminiHydrogenModel(modelId)) {
@@ -441,6 +474,7 @@ export async function runIndiAdkTurn(
 
         const agentsInvoked = new Set<string>(["IndiOrchestratorAgent"]);
         let text = "";
+        let adkError: string | null = null;
 
         for await (const event of runner.runEphemeral({
           userId: `${input.companyId}:${input.userId}`,
@@ -450,6 +484,9 @@ export async function runIndiAdkTurn(
           },
         })) {
           if (event.author) agentsInvoked.add(event.author);
+          if (event.errorMessage || event.errorCode) {
+            adkError = `${event.errorCode ?? "ADK_ERROR"}: ${event.errorMessage ?? "Failed"}`;
+          }
           if (event.content?.parts) {
             for (const part of event.content.parts) {
               if (typeof part.text === "string" && !part.thought) {
@@ -465,7 +502,7 @@ export async function runIndiAdkTurn(
             text: "",
             agentsInvoked: Array.from(agentsInvoked),
             toolTraces,
-            reason: "adk_empty_response",
+            reason: adkError ?? "adk_empty_response",
           };
         }
 
