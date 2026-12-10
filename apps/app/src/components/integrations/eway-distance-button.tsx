@@ -16,10 +16,12 @@ import { TruckIcon } from "@coridawn/ui/components/ui/icons";
 export function EwayDistanceButton({
   defaultOrigin = "",
   defaultDestination = "",
+  voucherId,
   onDistanceCalculated,
 }: {
   defaultOrigin?: string;
   defaultDestination?: string;
+  voucherId?: string | null;
   onDistanceCalculated: (distanceKm: string) => void;
 }) {
   const [open, setOpen] = React.useState(false);
@@ -50,6 +52,7 @@ export function EwayDistanceButton({
         body: JSON.stringify({
           origin: origin.trim(),
           destination: destination.trim(),
+          ...(voucherId ? { voucherId } : {}),
         }),
       });
       const json = (await res.json()) as {

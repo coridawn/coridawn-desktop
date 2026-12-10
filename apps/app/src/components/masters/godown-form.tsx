@@ -14,6 +14,8 @@ import {
   type GodownFormValues,
 } from "@coridawn/validation/masters";
 import { IndianStateCombobox } from "@/components/patterns/indian-state-combobox";
+import { IndianAddressAutocomplete } from "@/components/integrations/indian-address-autocomplete";
+import { LocationCornerMap } from "@/components/integrations/location-mini-map-card";
 import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
 import { Button } from "@coridawn/ui/components/ui/button";
 import {
@@ -36,7 +38,6 @@ import {
   SelectValue,
 } from "@coridawn/ui/components/ui/select";
 import { Switch } from "@coridawn/ui/components/ui/switch";
-import { Textarea } from "@coridawn/ui/components/ui/textarea";
 import { DuplicateHint } from "@/components/duplicates/duplicate-hint";
 import { useDuplicateCheck } from "@/components/duplicates/use-duplicate-check";
 
@@ -86,6 +87,10 @@ export function GodownForm({
             city: initial.city,
             stateCode: initial.stateCode ?? companyStateCode ?? null,
             pincode: initial.pincode,
+            placeId: initial.placeId ?? null,
+            latitude: initial.latitude ?? null,
+            longitude: initial.longitude ?? null,
+            geoRefreshedAt: initial.geoRefreshedAt ?? null,
             managerName: initial.managerName,
             contactPhone: initial.contactPhone,
             isActive: initial.isActive,
@@ -211,6 +216,37 @@ export function GodownForm({
           <AlertDescription>{serverError}</AlertDescription>
         </Alert>
       )}
+
+      {initial &&
+        [values.address, values.city, values.pincode].some((p) =>
+          Boolean(p && p.trim()),
+        ) && (
+          <LocationCornerMap
+            entityType="godown"
+            entityId={initial.id}
+            title={initial.name}
+            address={values.address}
+            city={values.city}
+            pincode={values.pincode}
+            stateCode={values.stateCode}
+            latitude={initial.latitude}
+            longitude={initial.longitude}
+            geoRefreshedAt={initial.geoRefreshedAt}
+            canRefreshLocation={!saving}
+            className="pb-2"
+          >
+            <div className="flex flex-col gap-0.5 text-xs text-muted-foreground">
+              <span className="font-medium text-foreground">
+                {initial.name}
+              </span>
+              <span>
+                {[values.address, values.city, values.pincode]
+                  .filter((p) => Boolean(p && p.trim()))
+                  .join(", ")}
+              </span>
+            </div>
+          </LocationCornerMap>
+        )}
 
       <FormCard>
         <FormCardHeader
@@ -536,13 +572,24 @@ export function GodownForm({
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="godown-address">Warehouse street address</Label>
-        <Textarea
+        <IndianAddressAutocomplete
           id="godown-address"
-          disabled={saving}
-          rows={2}
           value={values.address ?? ""}
-          onChange={(e) => setValues({ ...values, address: e.target.value })}
           placeholder="Plot, industrial estate, landmark"
+          onChange={(next) => setValues({ ...values, address: next })}
+          onPlaceResolved={(place) =>
+            setValues({
+              ...values,
+              address: place.formattedAddress,
+              placeId: place.placeId,
+              latitude: place.latitude,
+              longitude: place.longitude,
+              geoRefreshedAt: place.geoRefreshedAt,
+              ...(place.city ? { city: place.city } : {}),
+              ...(place.pincode ? { pincode: place.pincode } : {}),
+              ...(place.gstStateCode ? { stateCode: place.gstStateCode } : {}),
+            })
+          }
         />
       </div>
       </FormCardCollapsible>
