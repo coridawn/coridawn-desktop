@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const ROOT = resolve(process.cwd());
@@ -8,6 +8,67 @@ export interface PreflightCheck {
   name: string;
   ok: boolean;
   detail: string;
+}
+
+function getLatestRepoMigrationName(): string | null {
+  const dir = resolve(ROOT, "packages/db/migrations");
+  if (!existsSync(dir)) return null;
+  const files = readdirSync(dir)
+    .filter((f) => f.endsWith(".sql"))
+    .sort();
+  return files[files.length - 1] ?? null;
+}
+
+function checkTargetDbLatestMigration(): PreflightCheck {
+  const latestRepo = getLatestRepoMigrationName();
+  if (!latestRepo) {
+    return {
+      name: "latest-migration-applied",
+      ok: false,
+      detail: "No SQL migrations found in packages/db/migrations",
+    };
+  }
+  const dbUrl =
+    process.env.DATABASE_URL_DIRECT?.trim() || process.env.DATABASE_URL?.trim();
+  if (!dbUrl) {
+    return {
+      name: "latest-migration-applied",
+      ok: false,
+      detail: `DATABASE_URL / DATABASE_URL_DIRECT not set; cannot confirm ${latestRepo} is applied`,
+    };
+  }
+  const probeScript = [
+    'import postgres from "postgres";',
+    "const url = process.env.DATABASE_URL_DIRECT?.trim() || process.env.DATABASE_URL?.trim();",
+    "const sql = postgres(url, { max: 1, connect_timeout: 5 });",
+    "try {",
+    "  const rows = await sql`SELECT name FROM lane_migration ORDER BY name DESC LIMIT 1`;",
+    '  console.log(rows[0]?.name ?? "");',
+    "} finally {",
+    "  await sql.end();",
+    "}",
+  ].join("\n");
+  const res = spawnSync("node", ["--input-type=module", "-e", probeScript], {
+    cwd: ROOT,
+    env: process.env,
+    encoding: "utf8",
+  });
+  if (res.status !== 0) {
+    return {
+      name: "latest-migration-applied",
+      ok: false,
+      detail: `Failed querying lane_migration (exit ${res.status ?? 1})`,
+    };
+  }
+  const appliedLatest = (res.stdout ?? "").trim();
+  const ok = appliedLatest >= latestRepo;
+  return {
+    name: "latest-migration-applied",
+    ok,
+    detail: ok
+      ? `Target DB lane_migration head is ${appliedLatest} (matches repo ${latestRepo})`
+      : `Target DB lane_migration head is ${appliedLatest || "none"}, behind repo latest ${latestRepo}`,
+  };
 }
 
 function runStep(
@@ -76,6 +137,9 @@ export function runPreflight(): { ok: boolean; checks: PreflightCheck[] } {
       ? `docs/release/BACKUP-CONFIRMED.txt confirmed (${backupText.split(/\r?\n/)[0]})`
       : "MISSING docs/release/BACKUP-CONFIRMED.txt (owner must record backup id and timestamp)",
   });
+
+  // 4. Target database has the latest repo migration applied
+  checks.push(checkTargetDbLatestMigration());
 
   // Fail fast before heavy suites if docs/tree gates fail? Run code gates too unless --meta-only is set.
   const metaOnly = process.argv.includes("--meta-only");

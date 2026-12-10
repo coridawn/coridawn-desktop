@@ -19,9 +19,10 @@ ALTER TABLE "godown"
 CREATE TABLE IF NOT EXISTS "maps_usage_daily" (
   "company_id" uuid NOT NULL REFERENCES "company"("id") ON DELETE CASCADE,
   "usage_date" date NOT NULL,
+  "operation" text NOT NULL DEFAULT 'all',
   "call_count" integer NOT NULL DEFAULT 0,
   "updated_at" timestamptz NOT NULL DEFAULT now(),
-  PRIMARY KEY ("company_id", "usage_date")
+  PRIMARY KEY ("company_id", "usage_date", "operation")
 );
 
 CREATE INDEX IF NOT EXISTS "maps_usage_daily_date_idx"

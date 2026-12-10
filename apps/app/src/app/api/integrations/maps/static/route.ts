@@ -103,7 +103,9 @@ export async function GET(request: Request) {
     return new Response(null, { status: 204 });
   }
 
-  const budget = await checkAndConsumeMapsBudget(gate.tenant.companyId);
+  const budget = await checkAndConsumeMapsBudget(gate.tenant.companyId, {
+    operation: "static",
+  });
   if (!budget.allowed) {
     return new Response(null, { status: 204 });
   }

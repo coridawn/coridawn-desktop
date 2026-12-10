@@ -4,6 +4,7 @@ import {
   integer,
   pgTable,
   primaryKey,
+  text,
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
@@ -17,13 +18,14 @@ export const mapsUsageDaily = pgTable(
       .notNull()
       .references(() => company.id, { onDelete: "cascade" }),
     usageDate: date("usage_date").notNull(),
+    operation: text("operation").notNull().default("all"),
     callCount: integer("call_count").notNull().default(0),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
   },
   (t) => [
-    primaryKey({ columns: [t.companyId, t.usageDate] }),
+    primaryKey({ columns: [t.companyId, t.usageDate, t.operation] }),
     index("maps_usage_daily_date_idx").on(t.usageDate),
   ],
 );

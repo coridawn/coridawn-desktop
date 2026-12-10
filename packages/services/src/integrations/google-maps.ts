@@ -16,13 +16,38 @@ const pgClient = createSql();
  */
 export const GEO_COORDS_TTL_DAYS = 30;
 export const DEFAULT_MAPS_DAILY_BUDGET_CALLS = 200;
+export type MapsBudgetOperation =
+  | "autocomplete"
+  | "static"
+  | "details"
+  | "routes"
+  | "geocode";
+
+export const DEFAULT_MAPS_DAILY_BUDGETS: Record<MapsBudgetOperation, number> = {
+  autocomplete: 100,
+  static: 200,
+  details: 100,
+  routes: 50,
+  geocode: 50,
+};
+
+const MAPS_BUDGET_ENV_KEY: Record<MapsBudgetOperation, string> = {
+  autocomplete: "MAPS_DAILY_BUDGET_AUTOCOMPLETE",
+  static: "MAPS_DAILY_BUDGET_STATIC",
+  details: "MAPS_DAILY_BUDGET_DETAILS",
+  routes: "MAPS_DAILY_BUDGET_ROUTES",
+  geocode: "MAPS_DAILY_BUDGET_GEOCODE",
+};
+
 export const STATIC_MAP_MAX_WIDTH = 480;
 export const STATIC_MAP_MAX_HEIGHT = 270;
 export const STATIC_MAP_DEFAULT_WIDTH = 360;
 export const STATIC_MAP_DEFAULT_HEIGHT = 200;
 
 const MS_PER_DAY = 86_400_000;
+const MAX_CACHED_AUTOCOMPLETE_SESSIONS = 10_000;
 const loggedDegradeNotices = new Set<string>();
+const countedAutocompleteSessions = new Map<string, number>();
 
 function logOnce(key: string, message: string): void {
   if (loggedDegradeNotices.has(key)) return;
@@ -30,9 +55,10 @@ function logOnce(key: string, message: string): void {
   console.warn(`[google-maps] ${message}`);
 }
 
-/** Test-only helper to clear per-process once-only degrade warning cache. */
+/** Test-only helper to clear per-process once-only degrade warning and session caches. */
 export function _resetMapsWarningCacheForTests(): void {
   loggedDegradeNotices.clear();
+  countedAutocompleteSessions.clear();
 }
 
 export const INDIAN_STATE_TO_GST_CODE: Record<string, string> = {
@@ -94,7 +120,7 @@ export function resolveGstStateCodeFromName(
   return INDIAN_STATE_TO_GST_CODE[clean] ?? null;
 }
 
-/** Server-only Maps key reader. Never falls back to NEXT_PUBLIC_GOOGLE_MAPS_API_KEY. */
+/** Server-only Maps key reader. Uses GOOGLE_MAPS_SERVER_API_KEY exclusively. */
 export function getGoogleMapsServerKey(): string | null {
   const serverKey = sanitizeApiKey(
     process.env.GOOGLE_MAPS_SERVER_API_KEY,
@@ -118,15 +144,30 @@ export function isMapsKillSwitched(): boolean {
   return active;
 }
 
-export function getMapsDailyBudgetLimit(): number {
-  const raw = (process.env.MAPS_DAILY_BUDGET_CALLS ?? "").trim();
-  if (!raw) return DEFAULT_MAPS_DAILY_BUDGET_CALLS;
-  if (!/^\d+$/.test(raw)) return DEFAULT_MAPS_DAILY_BUDGET_CALLS;
-  const parsed = Number.parseInt(raw, 10);
-  if (!Number.isSafeInteger(parsed) || parsed < 0) {
-    return DEFAULT_MAPS_DAILY_BUDGET_CALLS;
-  }
+function parseNonNegativeBudgetInt(raw: string | undefined): number | null {
+  const clean = (raw ?? "").trim();
+  if (!clean || !/^\d+$/.test(clean)) return null;
+  const parsed = Number.parseInt(clean, 10);
+  if (!Number.isSafeInteger(parsed) || parsed < 0) return null;
   return parsed;
+}
+
+export function getMapsDailyBudgetLimit(
+  operation?: MapsBudgetOperation,
+): number {
+  if (operation) {
+    const specific = parseNonNegativeBudgetInt(
+      process.env[MAPS_BUDGET_ENV_KEY[operation]],
+    );
+    if (specific !== null) return specific;
+    const legacyFallback = parseNonNegativeBudgetInt(
+      process.env.MAPS_DAILY_BUDGET_CALLS,
+    );
+    if (legacyFallback !== null) return legacyFallback;
+    return DEFAULT_MAPS_DAILY_BUDGETS[operation];
+  }
+  const legacy = parseNonNegativeBudgetInt(process.env.MAPS_DAILY_BUDGET_CALLS);
+  return legacy ?? DEFAULT_MAPS_DAILY_BUDGET_CALLS;
 }
 
 export function isGeoCoordinateExpired(
@@ -155,23 +196,46 @@ export type MapsBudgetResult =
       limit: number;
     };
 
+function recordCountedAutocompleteSession(
+  sessionKey: string,
+  usedCount: number,
+): void {
+  if (countedAutocompleteSessions.size >= MAX_CACHED_AUTOCOMPLETE_SESSIONS) {
+    const oldest = countedAutocompleteSessions.keys().next().value;
+    if (oldest) countedAutocompleteSessions.delete(oldest);
+  }
+  countedAutocompleteSessions.set(sessionKey, usedCount);
+}
+
 export async function checkAndConsumeMapsBudget(
   companyId: string,
-  options?: { usageDate?: string },
+  options?: {
+    usageDate?: string;
+    operation?: MapsBudgetOperation;
+    sessionToken?: string;
+    _incrementFn?: (args: {
+      companyId: string;
+      usageDate: string;
+      operation: MapsBudgetOperation;
+      limit: number;
+    }) => Promise<number | null>;
+  },
 ): Promise<MapsBudgetResult> {
+  const op: MapsBudgetOperation = options?.operation ?? "static";
+  const limit = getMapsDailyBudgetLimit(options?.operation);
+
   if (isMapsKillSwitched()) {
     return {
       allowed: false,
       reason: "kill_switch",
       used: 0,
-      limit: getMapsDailyBudgetLimit(),
+      limit,
     };
   }
-  const limit = getMapsDailyBudgetLimit();
   if (limit <= 0) {
     logOnce(
-      `budget-zero:${companyId}`,
-      `Daily Maps budget is 0 for company ${companyId}; degrading to vector mode.`,
+      `budget-zero:${companyId}:${op}`,
+      `Daily Maps ${op} budget is 0 for company ${companyId}; degrading to vector mode.`,
     );
     return { allowed: false, reason: "budget_exceeded", used: 0, limit };
   }
@@ -179,30 +243,43 @@ export async function checkAndConsumeMapsBudget(
   const usageDate =
     options?.usageDate ?? new Date().toISOString().slice(0, 10);
 
+  const cleanToken = options?.sessionToken?.trim();
+  const sessionKey =
+    op === "autocomplete" && cleanToken
+      ? `${companyId}:${usageDate}:${cleanToken}`
+      : null;
+
+  if (sessionKey && countedAutocompleteSessions.has(sessionKey)) {
+    const cachedUsed = countedAutocompleteSessions.get(sessionKey) ?? 1;
+    return { allowed: true, used: cachedUsed, limit };
+  }
+
   try {
-    const updated = await withTenantTx(
-      pgClient,
-      companyId,
-      "system",
-      async (tx) => {
-        const rows = await tx.execute<{ call_count: number }>(sql`
-          INSERT INTO maps_usage_daily (company_id, usage_date, call_count, updated_at)
-          VALUES (${companyId}::uuid, ${usageDate}::date, 1, NOW())
-          ON CONFLICT (company_id, usage_date)
-          DO UPDATE SET
-            call_count = maps_usage_daily.call_count + 1,
-            updated_at = NOW()
-          WHERE maps_usage_daily.call_count < ${limit}
-          RETURNING call_count
-        `);
-        return rows[0]?.call_count ?? null;
-      },
-    );
+    const updated = options?._incrementFn
+      ? await options._incrementFn({
+          companyId,
+          usageDate,
+          operation: op,
+          limit,
+        })
+      : await withTenantTx(pgClient, companyId, "system", async (tx) => {
+          const rows = await tx.execute<{ call_count: number }>(sql`
+            INSERT INTO maps_usage_daily (company_id, usage_date, operation, call_count, updated_at)
+            VALUES (${companyId}::uuid, ${usageDate}::date, ${op}, 1, NOW())
+            ON CONFLICT (company_id, usage_date, operation)
+            DO UPDATE SET
+              call_count = maps_usage_daily.call_count + 1,
+              updated_at = NOW()
+            WHERE maps_usage_daily.call_count < ${limit}
+            RETURNING call_count
+          `);
+          return rows[0]?.call_count ?? null;
+        });
 
     if (updated === null) {
       logOnce(
-        `budget-exceeded:${companyId}:${usageDate}`,
-        `Daily Maps API budget (${limit}) reached for company ${companyId} on ${usageDate}; degrading to vector mode.`,
+        `budget-exceeded:${companyId}:${usageDate}:${op}`,
+        `Daily Maps ${op} budget (${limit}) reached for company ${companyId} on ${usageDate}; degrading to vector mode.`,
       );
       return {
         allowed: false,
@@ -212,11 +289,15 @@ export async function checkAndConsumeMapsBudget(
       };
     }
 
+    if (sessionKey) {
+      recordCountedAutocompleteSession(sessionKey, updated);
+    }
+
     return { allowed: true, used: updated, limit };
   } catch (err) {
     logOnce(
-      `budget-db-err:${companyId}`,
-      `Maps budget counter error (${err instanceof Error ? err.message : String(err)}); degrading to vector mode.`,
+      `budget-db-err:${companyId}:${op}`,
+      `Maps ${op} budget counter error (${err instanceof Error ? err.message : String(err)}); degrading to vector mode.`,
     );
     return { allowed: false, reason: "budget_exceeded", used: limit, limit };
   }
@@ -271,7 +352,10 @@ export async function autocompleteIndianAddress(
   }
 
   if (options?.companyId) {
-    const budget = await checkAndConsumeMapsBudget(options.companyId);
+    const budget = await checkAndConsumeMapsBudget(options.companyId, {
+      operation: "autocomplete",
+      sessionToken,
+    });
     if (!budget.allowed) {
       return { configured: false, degraded: true, suggestions: [] };
     }
@@ -393,7 +477,9 @@ export async function resolveIndianPlaceDetails(
     return { configured: true, place: null, error: "Place ID is required." };
   }
   if (options?.companyId) {
-    const budget = await checkAndConsumeMapsBudget(options.companyId);
+    const budget = await checkAndConsumeMapsBudget(options.companyId, {
+      operation: "details",
+    });
     if (!budget.allowed) {
       return { configured: false, degraded: true, place: null };
     }
@@ -518,7 +604,9 @@ export async function geocodeIndianAddress(
     };
   }
   if (options?.companyId) {
-    const budget = await checkAndConsumeMapsBudget(options.companyId);
+    const budget = await checkAndConsumeMapsBudget(options.companyId, {
+      operation: "geocode",
+    });
     if (!budget.allowed) {
       return {
         configured: false,
@@ -624,7 +712,9 @@ export async function calculateEwayDistanceKm(
   }
 
   if (options?.companyId) {
-    const budget = await checkAndConsumeMapsBudget(options.companyId);
+    const budget = await checkAndConsumeMapsBudget(options.companyId, {
+      operation: "routes",
+    });
     if (!budget.allowed) {
       return {
         configured: false,
@@ -733,7 +823,7 @@ export interface StaticMapUrlInput {
 }
 
 /**
- * Pure server-side Static Maps URL builder. Never run on the client or pass NEXT_PUBLIC keys.
+ * Pure server-side Static Maps URL builder. Never run on the client.
  * Clamps size <= 480x270, uses zoom=14, scale=1 (2 only for dpr >= 2), desaturated styling, no default markers.
  */
 export function buildStaticMapServerUrl(input: StaticMapUrlInput): string {

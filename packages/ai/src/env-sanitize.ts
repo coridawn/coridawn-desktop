@@ -268,10 +268,8 @@ export function getAiProviderDiagnostics(
     "VERTEX_MODEL_ARMOR_TEMPLATE",
   );
   const mapsServer = sanitizeApiKey(
-    env.GOOGLE_MAPS_SERVER_API_KEY ?? env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY,
-    env.GOOGLE_MAPS_SERVER_API_KEY
-      ? "GOOGLE_MAPS_SERVER_API_KEY"
-      : "NEXT_PUBLIC_GOOGLE_MAPS_API_KEY",
+    env.GOOGLE_MAPS_SERVER_API_KEY,
+    "GOOGLE_MAPS_SERVER_API_KEY",
   );
 
   for (const r of [
@@ -448,7 +446,7 @@ export function getAiProviderDiagnostics(
         mapsServer.warning ??
         (mapsServer.value
           ? "Places Autocomplete, PIN -> GST State mapping, and E-Way Routes distance active."
-          : "Optional: set NEXT_PUBLIC_GOOGLE_MAPS_API_KEY / GOOGLE_MAPS_SERVER_API_KEY."),
+          : "Optional: set GOOGLE_MAPS_SERVER_API_KEY."),
     },
   ];
 

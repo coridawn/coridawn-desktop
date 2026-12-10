@@ -108,7 +108,7 @@ describe("AI environment sanitization, fallback slugs, and diagnostics", () => {
       INDI_AGENT_ENGINE_RESOURCE: "projects/coridawn-prod/locations/asia-south1/reasoningEngines/123",
       VERTEX_MODEL_ARMOR_TEMPLATE: "projects/coridawn-prod/locations/asia-south1/templates/strict",
       INDI_CLOUD_TRACE_ENABLED: "true",
-      NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: "AIza-maps-ok",
+      GOOGLE_MAPS_SERVER_API_KEY: "AIza-maps-ok",
     });
 
     expect(diag.anyChatProviderActive).toBe(true);

@@ -45,7 +45,7 @@ export async function runPostDeploySmoke(): Promise<SmokeCheckResult[]> {
 
   const results: SmokeCheckResult[] = [];
 
-  // 1. /api/health (liveness + deployed SHA)
+  // 1. /api/health (liveness + deployed SHA + schema_ok guard)
   {
     const url = `${appUrl}/api/health`;
     const res = await fetchWithTimeout(url);
@@ -53,13 +53,17 @@ export async function runPostDeploySmoke(): Promise<SmokeCheckResult[]> {
       ok?: boolean;
       status?: string;
       sha?: string | null;
+      schema_ok?: boolean;
+      missing_schema?: string[];
     } | null;
     results.push({
       name: "app-health",
       url,
       status: res.status,
-      ok: res.status === 200 && body?.ok === true,
-      detail: body ? `status=${body.status} sha=${body.sha ?? "null"}` : "invalid JSON",
+      ok: res.status === 200 && body?.ok === true && body?.schema_ok === true,
+      detail: body
+        ? `status=${body.status} schema_ok=${body.schema_ok ?? false} missing=${body.missing_schema?.join(",") || "none"} sha=${body.sha ?? "null"}`
+        : "invalid JSON",
     });
   }
 
