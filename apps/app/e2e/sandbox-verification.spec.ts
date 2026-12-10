@@ -21,7 +21,7 @@ async function addCookiesForBothOrigins(page: import("@playwright/test").Page) {
   }
 }
 
-test.describe("Sandbox.co.in Statutory Verification Flows (Offline Deterministic Mode)", () => {
+test.describe("gstinapi.in Statutory Verification Flows (Offline Deterministic Mode)", () => {
   test("verifies /gst/settings IRP configuration, /parties IFSC/PAN/Udyam/Bank verification, /gst/compliance vendor track, and /gst/tds-tcs Sec. 206AA guard", async ({
     page,
   }) => {
@@ -36,10 +36,10 @@ test.describe("Sandbox.co.in Statutory Verification Flows (Offline Deterministic
     });
     await addCookiesForBothOrigins(page);
 
-    // 1. /gst/settings: configure Sandbox GSP mode + NIC IRP credentials
+    // 1. /gst/settings: configure gstinapi.in GSP mode + NIC IRP credentials
     await page.goto(`${app}/gst/settings`, { waitUntil: "networkidle" });
     await expect(
-      page.getByText(/Sandbox\.co\.in GSP & NIC IRP Credentials/i),
+      page.getByText(/gstinapi\.in GSP & NIC IRP Credentials/i),
     ).toBeVisible();
     await page.locator("#irp-username").fill("SIDDHI_IRP_API");
     await page.locator("#irp-password").fill("secret_irp_pass_123");

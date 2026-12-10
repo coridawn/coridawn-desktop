@@ -3,10 +3,10 @@ import { sql } from "drizzle-orm";
 import { createSql, withTenantTx } from "@coridawn/db";
 import type { ReportScope } from "@coridawn/contracts";
 import {
-  SandboxClient,
-  shouldUseLiveSandbox,
-  type SandboxTaxpayerCredentials,
-} from "./sandbox-client";
+  GstinApiClient,
+  shouldUseLiveGstinApi,
+} from "./gstinapi-client";
+import type { GstinApiTaxpayerCredentials } from "./einvoice";
 import { decryptTenantSecret } from "./statutory-verification";
 
 const client = createSql();
@@ -65,21 +65,17 @@ export const mockEwayProvider: EwayProvider = {
   },
 };
 
-export function sandboxEwayProvider(
-  creds: SandboxTaxpayerCredentials,
+export function gstinApiEwayProvider(
+  creds: GstinApiTaxpayerCredentials,
   options?: { fetchFn?: typeof fetch },
 ): EwayProvider {
-  const sandbox = new SandboxClient({ fetchFn: options?.fetchFn });
+  const gstinApi = new GstinApiClient({ fetchFn: options?.fetchFn });
   return {
     id: "nic",
     async generate(request) {
-      if (!request.irn) {
-        throw new Error(
-          "Generate the invoice's IRN first to issue a live E-Way Bill via Sandbox IRP-by-IRN.",
-        );
-      }
-      const res = await sandbox.generateEwayByIrn(creds, {
-        irn: request.irn,
+      const res = await gstinApi.generateEwayBill({
+        gstin: creds.gstin,
+        irn: request.irn ?? undefined,
         distanceKm: request.distanceKm ?? 50,
         transMode: request.transMode ?? "1",
         transporterId: request.transporterId ?? undefined,
@@ -96,6 +92,8 @@ export function sandboxEwayProvider(
     },
   };
 }
+
+export const sandboxEwayProvider = gstinApiEwayProvider;
 
 export async function resolveEwayProviderForCompany(
   scope: ReportScope,
@@ -138,10 +136,10 @@ export async function resolveEwayProviderForCompany(
   if (mode === "mock") {
     return mockEwayProvider;
   }
-  const useSandbox = shouldUseLiveSandbox({
+  const useGstinApi = shouldUseLiveGstinApi({
     hasCustomFetch: Boolean(options?.fetchFn),
   });
-  if (!useSandbox) {
+  if (!useGstinApi) {
     return mockEwayProvider;
   }
 
@@ -153,17 +151,17 @@ export async function resolveEwayProviderForCompany(
     .trim()
     .toUpperCase();
 
-  if (!username || !password || !gstin) {
+  if (!gstin) {
     return {
       id: "nic",
       async generate() {
         throw new Error(
-          "Configure NIC IRP / E-Way credentials in GST Settings (/gst/settings) before generating live E-Way Bills via Sandbox.co.in.",
+          "Configure Company GSTIN in GST Settings (/gst/settings) before generating live E-Way Bills via gstinapi.in.",
         );
       },
     };
   }
-  return sandboxEwayProvider({ username, password, gstin }, options);
+  return gstinApiEwayProvider({ username, password, gstin }, options);
 }
 
 export function nicEwayProvider(env: {

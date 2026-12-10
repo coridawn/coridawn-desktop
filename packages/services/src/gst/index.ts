@@ -18,7 +18,7 @@ import {
   generateGstr1PortalJson,
   generateGstr3bPortalJson,
 } from "./portal-json";
-import { isSandboxConfigured } from "./sandbox-client";
+import { isGstinApiConfigured } from "./gstinapi-client";
 import { encryptTenantSecret } from "./statutory-verification";
 
 ensureMoneyDecimalConfig();
@@ -29,7 +29,7 @@ export * from "./einvoice-schema";
 export * from "./gsp-adapter";
 export * from "./portal-json";
 export * from "./public-lookups";
-export * from "./sandbox-client";
+export * from "./gstinapi-client";
 export * from "./statutory-verification";
 
 const client = createSql();
@@ -468,7 +468,7 @@ export function createGstService() {
         ewayUsername: row?.eway_username ?? null,
         ewayPasswordSet: Boolean(row?.eway_password_enc),
         sandboxMode,
-        sandboxPlatformConfigured: isSandboxConfigured(),
+        sandboxPlatformConfigured: isGstinApiConfigured(),
         tdsDeductorTan: row?.tds_deductor_tan ?? null,
         tcsCollectorPan: row?.tcs_collector_pan ?? null,
         rcmItcRecognition:

@@ -36,8 +36,8 @@ Monitor your outward GST liability, Input Tax Credit (ITC), tax slabs, and e-Inv
 
 ## Configuring Tax Settings & Rates
 
-1. Open **GST** (`/gst`) -> **Tax settings** (`/gst/settings`) to configure your e-Invoice and e-Way bill thresholds, GSP mode, and encrypted NIC IRP / E-Way API sub-user credentials for Sandbox.co.in.
+1. Open **GST** (`/gst`) -> **Tax settings** (`/gst/settings`) to configure your e-Invoice and e-Way bill thresholds, GSP mode, and encrypted NIC IRP / E-Way API sub-user credentials for gstinapi.in.
 2. Open **GST Tax Rates** (`/gst/rates`) to inspect configured GST slabs (`0%`, `5%`, `12%`, `18%`, `28%`) and cess rules.
-3. Open **E-Invoices** (`/gst/e-invoices`) to track IRN / signed QR status on eligible B2B invoices (live NIC IRP when Sandbox keys + IRP credentials are saved, or offline `MOCK` mode for testing).
+3. Open **E-Invoices** (`/gst/e-invoices`) to track IRN / signed QR status on eligible B2B invoices (live NIC IRP when gstinapi.in keys + IRP credentials are saved, or offline `MOCK` mode for testing).
 4. Open **TDS, TCS & Charges** (`/gst/tds-tcs`) to verify deductee PAN status (detecting Individual/HUF 1%, Company/Firm 2%, or Inoperative PAN 20% TDS u/s 206AA), review statutory withholding, and manage ledger-backed Freight/Packing charges.
 5. Open **Compliance & MSME** (`/gst/compliance`) to run Supplier GSTR-1/3B Filing Track checks (Sec. 16(2)(aa) ITC Safe vs ITC at Risk), monitor 45-day MSME Section 43B(h) payable risk, monthly GST/TDS/Advance Tax due dates, and upload GSTR-2B JSON. Use **Tally XML** on `/gst` to export complete TallyPrime Masters and Vouchers XML.

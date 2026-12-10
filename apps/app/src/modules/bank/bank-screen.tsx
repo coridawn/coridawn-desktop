@@ -1338,7 +1338,7 @@ function AddAccountDialog({
           <div className="flex flex-col gap-1 sm:col-span-2">
             <div className="flex items-center justify-between gap-2">
               <Label className="text-xs">
-                Verify bank account via Sandbox (optional full A/c #)
+                Verify bank account (optional full A/c #)
               </Label>
               <Button
                 disabled={

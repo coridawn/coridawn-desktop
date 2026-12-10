@@ -8,7 +8,7 @@ const pgClient = createSql();
 
 export type PublicLookupEntityType = "gstin" | "ifsc" | "pincode";
 
-export const GSTIN_CACHE_TTL_DAYS = 30;
+export const GSTIN_CACHE_TTL_DAYS = 1;
 export const IFSC_CACHE_TTL_DAYS = 90;
 export const PINCODE_CACHE_TTL_DAYS = 90;
 

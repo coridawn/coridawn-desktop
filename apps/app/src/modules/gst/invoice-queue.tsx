@@ -236,9 +236,9 @@ export function InvoiceQueue({
         <Alert variant="warning">
           <AlertTitle>Connect GSP for Live NIC IRP</AlertTitle>
           <AlertDescription>
-            Live Sandbox GSP keys are not configured on this server, so
+            Live gstinapi.in keys are not configured on this server, so
             production IRN filing uses offline mock mode. Configure
-            SANDBOX_API_KEY and SANDBOX_API_SECRET or{" "}
+            GSTINAPI_API_KEY or{" "}
             <Link href="/gst/settings" className="font-medium underline">
               review GST settings
             </Link>
@@ -249,7 +249,7 @@ export function InvoiceQueue({
         <Alert variant="warning">
           <AlertTitle>NIC IRP Sub-User Credentials Needed</AlertTitle>
           <AlertDescription>
-            Sandbox.co.in GSP is connected. Enter your NIC IRP API Username and
+            gstinapi.in GSP is connected. Enter your NIC IRP API Username and
             Password in{" "}
             <Link href="/gst/settings" className="font-medium underline">
               Tax settings
@@ -264,7 +264,7 @@ export function InvoiceQueue({
           {!applicable
             ? "E-invoices are switched off for this company. Turn them on in tax settings."
             : gspConnected && irpConfigured && sandboxMode !== "mock"
-              ? "Connected to NIC IRP via Sandbox.co.in GSP."
+              ? "Connected to NIC IRP via gstinapi.in."
               : "Offline deterministic mock provider active. Switch to Live NIC IRP in tax settings when ready."}
         </p>
         {canWrite && applicable && pendingRows.length > 0 && (

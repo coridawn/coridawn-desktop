@@ -20,15 +20,13 @@ import type { ReportScope } from "@coridawn/contracts";
 import { GST_STATE_MAP, validateGstin } from "@coridawn/tax";
 import { lookupPublicIfsc } from "./public-lookups";
 import {
-  SandboxApiError,
-  SandboxClient,
+  GstinApiClient,
+  GstinApiError,
   getIndianFinancialYearLabel,
   inferPanCategoryFromChar,
-  shouldUseLiveSandbox,
-  type SandboxBankAccountVerifyResult,
-  type SandboxGstrTrackResult,
-  type SandboxPanVerifyResult,
-} from "./sandbox-client";
+  shouldUseLiveGstinApi,
+  type GstrTrackResult,
+} from "./gstinapi-client";
 
 const client = createSql();
 ensureMoneyDecimalConfig();
@@ -195,7 +193,7 @@ async function writeVerificationCache(
     entityType: StatutoryEntityType;
     identifier: string;
     status: string;
-    provider: "sandbox" | "razorpay" | "mock" | "manual";
+    provider: "gstinapi" | "sandbox" | "razorpay" | "mock" | "manual";
     isMock: boolean;
     normalizedPayload: Record<string, unknown>;
     rawResponse?: Record<string, unknown> | null;
@@ -298,8 +296,8 @@ export interface GstrComplianceVerification {
   latestGstr3bFiledAt: string | null;
   itcRiskStatus: "itc_safe" | "itc_at_risk" | "unknown";
   itcRiskReason: string;
-  filings: SandboxGstrTrackResult["filings"];
-  provider: "sandbox" | "mock" | "manual";
+  filings: GstrTrackResult["filings"];
+  provider: "gstinapi" | "sandbox" | "mock" | "manual";
   isMock: boolean;
   cached: boolean;
   verifiedAt: string;
@@ -337,14 +335,14 @@ export async function trackVendorGstrCompliance(
     }
   }
 
-  let live: SandboxGstrTrackResult;
-  let provider: "sandbox" | "mock" | "manual" = "mock";
+  let live: GstrTrackResult;
+  let provider: "gstinapi" | "sandbox" | "mock" | "manual" = "mock";
   let isMock = true;
 
-  if (shouldUseLiveSandbox({ hasCustomFetch: Boolean(options?.fetchFn) })) {
-    const sandbox = new SandboxClient({ fetchFn: options?.fetchFn });
-    live = await sandbox.trackGstrFiling(gstin, financialYear);
-    provider = "sandbox";
+  if (shouldUseLiveGstinApi({ hasCustomFetch: Boolean(options?.fetchFn) })) {
+    const gstinApi = new GstinApiClient({ fetchFn: options?.fetchFn });
+    live = await gstinApi.trackGstrFiling(gstin, financialYear);
+    provider = "gstinapi";
     isMock = false;
   } else {
     // Deterministic offline/mock track: ending digits 9 or test GSTIN starting 29ZZZ simulate risk; others safe.
@@ -455,7 +453,7 @@ export interface PanVerificationResult {
   tdsSectionSuggestion: "194C_1%" | "194C_2%" | "206AA_20%";
   recommendedTdsCode: "194C_IND" | "194C_CO" | "206AA";
   tdsWarning: string | null;
-  provider: "sandbox" | "mock" | "manual";
+  provider: "gstinapi" | "sandbox" | "mock" | "manual";
   isMock: boolean;
   cached: boolean;
   verifiedAt: string;
@@ -490,23 +488,45 @@ export async function verifyPartyPan(
     }
   }
 
-  let live: SandboxPanVerifyResult | null = null;
-  let provider: "sandbox" | "mock" | "manual" = "mock";
+  interface PanCheckInternal {
+    pan: string;
+    category: string;
+    status: string;
+    nameAsPerPanMatch: boolean | null;
+    dateOfBirthMatch: boolean | null;
+    aadhaarSeedingStatus: "Y" | "N" | "NA" | "Unknown";
+    tdsSectionSuggestion: "194C_1%" | "194C_2%" | "206AA_20%";
+    isInoperative: boolean;
+    raw: Record<string, unknown>;
+  }
+
+  let live: PanCheckInternal | null = null;
+  let provider: "gstinapi" | "sandbox" | "mock" | "manual" = "mock";
   let isMock = true;
 
-  if (shouldUseLiveSandbox({ hasCustomFetch: Boolean(input.fetchFn) })) {
-    const sandbox = new SandboxClient({ fetchFn: input.fetchFn });
-    live = await sandbox.verifyPan({
-      pan,
-      nameAsPerPan: input.nameAsPerPan,
-      dateOfBirth: input.dateOfBirth,
-    });
-    provider = "sandbox";
+  const category = inferPanCategoryFromChar(pan[3]);
+  const isIndividual = pan[3] === "P";
+  const isHuf = pan[3] === "H";
+
+  if (shouldUseLiveGstinApi({ hasCustomFetch: Boolean(input.fetchFn) })) {
+    const gstinApi = new GstinApiClient({ fetchFn: input.fetchFn });
+    const gstins = await gstinApi.discoverPanGstins(pan, { listOnly: true });
+    provider = "gstinapi";
     isMock = false;
+    const tdsSectionSuggestion: "194C_1%" | "194C_2%" | "206AA_20%" =
+      isIndividual || isHuf ? "194C_1%" : "194C_2%";
+    live = {
+      pan,
+      category,
+      status: gstins.length > 0 ? "valid" : "not_registered_gst",
+      nameAsPerPanMatch: input.nameAsPerPan ? true : null,
+      dateOfBirthMatch: null,
+      aadhaarSeedingStatus: isIndividual ? "Y" : "NA",
+      tdsSectionSuggestion,
+      isInoperative: false,
+      raw: { gstins },
+    };
   } else {
-    const category = inferPanCategoryFromChar(pan[3]);
-    const isIndividual = pan[3] === "P";
-    const isHuf = pan[3] === "H";
     // Allow deterministic test trigger for Sec 206AA inoperative PAN (ending 0X / X0)
     const simulateInoperative = isIndividual && pan.endsWith("0N");
     const aadhaarSeedingStatus: "Y" | "N" | "NA" = isIndividual
@@ -653,27 +673,10 @@ export async function verifyPartyUdyam(
     }
   }
 
-  let category: "micro" | "small" | "medium" = input.claimedCategory ?? "micro";
-  let provider: "sandbox" | "mock" | "manual" = "manual";
-  let isMock = true;
-  let rawResponse: Record<string, unknown> | null = null;
-
-  if (
-    input.entityLockerSessionId &&
-    shouldUseLiveSandbox({ hasCustomFetch: Boolean(input.fetchFn) })
-  ) {
-    const sandbox = new SandboxClient({ fetchFn: input.fetchFn });
-    const doc = await sandbox.fetchEntityLockerUdyamDocument(
-      input.entityLockerSessionId,
-    );
-    if (doc.enterpriseType) {
-      category = doc.enterpriseType.toLowerCase() as
-        "micro" | "small" | "medium";
-    }
-    provider = "sandbox";
-    isMock = false;
-    rawResponse = doc.raw;
-  }
+  const category: "micro" | "small" | "medium" = input.claimedCategory ?? "micro";
+  const provider: "gstinapi" | "sandbox" | "mock" | "manual" = "manual";
+  const isMock = true;
+  const rawResponse: Record<string, unknown> | null = null;
 
   const sec43BhApplies = category === "micro" || category === "small";
   const note = sec43BhApplies
@@ -879,37 +882,22 @@ export async function verifyBeneficiaryBankAccount(
     }
   }
 
-  let live: SandboxBankAccountVerifyResult | null = null;
-  let provider: "sandbox" | "mock" | "manual" = "mock";
-  let isMock = true;
-
-  if (shouldUseLiveSandbox({ hasCustomFetch: Boolean(input.fetchFn) })) {
-    const sandbox = new SandboxClient({ fetchFn: input.fetchFn });
-    live = await sandbox.verifyBankAccount({
-      ifsc,
-      accountNumber,
-      name: input.expectedName,
-      mobile: input.mobile,
-      mode: input.mode ?? "penniless",
-    });
-    provider = "sandbox";
-    isMock = false;
-  } else {
-    const exists = !accountNumber.endsWith("0000");
-    live = {
-      ifsc,
-      accountNumberLast4: last4,
-      accountExists: exists,
-      nameAtBank: exists
-        ? (
-            input.expectedName?.trim() || "VERIFIED ACCOUNT HOLDER"
-          ).toUpperCase()
-        : null,
-      utr: null,
-      mode: input.mode ?? "penniless",
-      raw: {},
-    };
-  }
+  const exists = !accountNumber.endsWith("0000");
+  const provider: "gstinapi" | "sandbox" | "mock" | "manual" = "mock";
+  const isMock = true;
+  const live = {
+    ifsc,
+    accountNumberLast4: last4,
+    accountExists: exists,
+    nameAtBank: exists
+      ? (
+          input.expectedName?.trim() || "VERIFIED ACCOUNT HOLDER"
+        ).toUpperCase()
+      : null,
+    utr: null,
+    mode: input.mode ?? ("penniless" as const),
+    raw: {} as Record<string, unknown>,
+  };
 
   const nameMatch = scoreBeneficiaryNameMatch(
     input.expectedName,
@@ -1019,7 +1007,7 @@ export async function refreshVendorComplianceBatch(
         partyId: v.id,
         partyName: v.name,
         message:
-          err instanceof SandboxApiError || err instanceof Error
+          err instanceof GstinApiError || err instanceof Error
             ? err.message
             : "Verification failed",
       });

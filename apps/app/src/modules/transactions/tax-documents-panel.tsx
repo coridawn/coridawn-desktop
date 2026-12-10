@@ -198,7 +198,7 @@ export function TaxDocumentsPanel({
             !initial.irpConfigured &&
             !generated && (
               <p className="text-xs text-muted-foreground">
-                Sandbox.co.in GSP is connected. Add NIC IRP credentials in{" "}
+                gstinapi.in GSP is connected. Add NIC IRP credentials in{" "}
                 <Link className="font-medium underline" href="/gst/settings">
                   Tax settings
                 </Link>{" "}

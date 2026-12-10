@@ -1476,7 +1476,7 @@ export function EditPartyDialog({
       } as GstinCheck);
       setGstinLookupNote(
         res.isMock
-          ? `Sandbox Mock: ${res.entityType ?? "Verified"} (${res.stateName ?? ""})`
+          ? `Mock Verification: ${res.entityType ?? "Verified"} (${res.stateName ?? ""})`
           : res.providerNotice
             ? res.providerNotice
             : res.requiresManualEntry

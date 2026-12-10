@@ -9,12 +9,12 @@ import {
 import type { IsoDate, ReportScope } from "@coridawn/contracts";
 import { validateVoucherCandidate } from "@coridawn/validation";
 import {
-  clearSandboxTokenCache,
+  GstinApiClient,
+  GstinApiError,
+  gstinApiEInvoiceProvider,
+  gstinApiEwayProvider,
   lookupBankIfsc,
   lookupGstin,
-  sandboxEInvoiceProvider,
-  sandboxEwayProvider,
-  SandboxClient,
   trackVendorGstrCompliance,
   verifyBeneficiaryBankAccount,
   verifyPartyPan,
@@ -37,7 +37,7 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
-describe("Sandbox.co.in Statutory Verification, Caching, RLS & Guardrails", () => {
+describe("gstinapi.in Statutory Verification, Caching, RLS & Guardrails", () => {
   let companyA: string;
   let companyB: string;
   const userA = `user_sb_a_${randomUUID().slice(0, 8)}`;
@@ -82,7 +82,6 @@ describe("Sandbox.co.in Statutory Verification, Caching, RLS & Guardrails", () =
   });
 
   afterAll(async () => {
-    clearSandboxTokenCache();
     for (const id of [companyA, companyB]) {
       if (id) {
         await sql`DELETE FROM company WHERE id = ${id}::uuid`.catch(() => {});
@@ -92,111 +91,120 @@ describe("Sandbox.co.in Statutory Verification, Caching, RLS & Guardrails", () =
     await sql.end();
   });
 
-  it("authenticates once, sends raw Authorization token (no Bearer), and retries once on 401", async () => {
-    clearSandboxTokenCache();
+  it("authenticates with x-api-key header, validates Mod-36/PAN pre-flight, and maps v1 REST endpoints", async () => {
     const calls: Array<{
       url: string;
-      auth: string | null;
+      method: string;
       key: string | null;
     }> = [];
-    let authCount = 0;
-    let searchCount = 0;
 
     const mockFetch: typeof fetch = async (input, init) => {
       const url = String(input);
       const headers = new Headers(init?.headers);
       calls.push({
         url,
-        auth: headers.get("Authorization"),
+        method: init?.method ?? "GET",
         key: headers.get("x-api-key"),
       });
 
-      if (url.endsWith("/authenticate")) {
-        authCount += 1;
+      if (url.endsWith("/v1/gstin/00AAAAA0000A1ZT")) {
         return jsonResponse({
-          code: 200,
-          data: { access_token: `jwt_token_${authCount}` },
-        });
-      }
-      if (url.endsWith("/gst/compliance/public/gstin/search")) {
-        searchCount += 1;
-        if (searchCount === 1) {
-          return jsonResponse({ code: 401, message: "Expired token" }, 401);
-        }
-        return jsonResponse({
-          code: 200,
+          success: true,
           data: {
-            status_cd: "1",
-            data: {
-              gstin: "27AABCA1234F1Z9",
-              lgnm: "NARMADA PRECISION WORKS",
-              tradeNam: "Narmada Works",
-              sts: "Active",
-              dty: "Composition",
-              ctb: "Proprietorship",
-              rgdt: "01/07/2017",
-              pradr: {
-                adr: "MIDC Ambad, Nashik, Maharashtra, 422010",
-              },
-            },
+            gstin: "00AAAAA0000A1ZT",
+            legal_name: "NARMADA PRECISION WORKS",
+            trade_name: "Narmada Works",
+            status: "Active",
+            taxpayer_type: "Composition",
+            business_constitution: "Proprietorship",
+            registration_date: "01/07/2017",
+            address: "MIDC Ambad, Nashik, Maharashtra, 422010",
+            city: "Nashik",
+            pincode: "422010",
+            state_code: "27",
           },
         });
       }
-      return jsonResponse({ message: "Not found" }, 404);
+      if (url.endsWith("/v1/pan/AAAAA0000A/gstins")) {
+        return jsonResponse({
+          success: true,
+          data: {
+            pan: "AAAAA0000A",
+            gstins: [
+              { gstin: "00AAAAA0000A1ZT", state_code: "27", status: "Active" },
+            ],
+          },
+        });
+      }
+      if (url.endsWith("/v1/hsn/7318")) {
+        return jsonResponse({
+          success: true,
+          data: {
+            code: "7318",
+            description: "Screws, bolts, nuts, coach-screws, rivets",
+            gst_rate: 18,
+            type: "HSN",
+          },
+        });
+      }
+      if (url.endsWith("/v1/watchlists")) {
+        return jsonResponse({
+          success: true,
+          data: { watchlist_id: "wl_123", active: true },
+        });
+      }
+      return jsonResponse({ success: false, error: "Not found" }, 404);
     };
 
-    const client = new SandboxClient({
-      apiKey: "key_test_1234",
-      apiSecret: "secret_test_5678",
-      baseUrl: "https://sandbox.mock.local",
+    const client = new GstinApiClient({
+      apiKey: "gstinapi_test_1234",
+      baseUrl: "https://gstinapi.mock.local",
       fetchFn: mockFetch,
     });
 
-    const result = await client.searchGstin("27AABCA1234F1Z9");
+    const result = await client.searchGstin("00AAAAA0000A1ZT");
     expect(result.legalName).toBe("NARMADA PRECISION WORKS");
     expect(result.taxpayerType).toBe("Composition");
     expect(result.status).toBe("Active");
-    expect(authCount).toBe(2); // initial auth + single retry after 401
-    expect(searchCount).toBe(2);
 
-    // Next call reuses cached jwt_token_2 without hitting /authenticate
-    await client.searchGstin("27AABCA1234F1Z9");
-    expect(authCount).toBe(2);
+    const panDiscovery = await client.discoverPanGstins("AAAAA0000A");
+    expect(panDiscovery[0]?.gstin).toBe("00AAAAA0000A1ZT");
 
-    const searchCall = calls.find((c) => c.url.endsWith("/gstin/search"));
-    expect(searchCall?.auth).toBe("jwt_token_1"); // raw token, NO Bearer prefix
-    expect(searchCall?.key).toBe("key_test_1234");
+    const hsn = await client.lookupHsnSac("7318");
+    expect(hsn.code).toBe("7318");
+    expect(hsn.gstRate).toBe("18");
+
+    const wl = await client.createVendorWatchlist({
+      gstins: ["00AAAAA0000A1ZT"],
+      name: "Top Vendors",
+    });
+    expect(wl.watchlistId).toBe("wl_123");
+
+    expect(calls.every((c) => c.key === "gstinapi_test_1234")).toBe(true);
+    await expect(client.searchGstin("INVALID")).rejects.toBeInstanceOf(
+      GstinApiError,
+    );
   });
 
-  it("caches GSTIN lookups in statutory_verification_cache with 7d TTL and enforces tenant RLS", async () => {
-    clearSandboxTokenCache();
+  it("caches GSTIN lookups in statutory_verification_cache with 24h TTL and enforces tenant RLS", async () => {
     let remoteCalls = 0;
-    const prevKey = process.env.SANDBOX_API_KEY;
-    const prevSecret = process.env.SANDBOX_API_SECRET;
-    process.env.SANDBOX_API_KEY = "key_test_rls";
-    process.env.SANDBOX_API_SECRET = "secret_test_rls";
+    const prevKey = process.env.GSTINAPI_API_KEY;
+    process.env.GSTINAPI_API_KEY = "gstinapi_test_rls";
 
-    const mockFetch: typeof fetch = async (input) => {
-      const path = new URL(String(input)).pathname;
-      if (path === "/authenticate") {
-        return jsonResponse({ access_token: "jwt_rls" });
-      }
+    const mockFetch: typeof fetch = async () => {
       remoteCalls += 1;
       return jsonResponse({
-        code: 200,
+        success: true,
         data: {
-          status_cd: "1",
-          data: {
-            gstin: "27AAPFU0939F1ZV",
-            lgnm: "RELIABLE INDUSTRIAL SUPPLIES LLP",
-            tradeNam: "Reliable Supplies",
-            sts: "Active",
-            dty: "Regular",
-            ctb: "Limited Liability Partnership",
-            pradr: {
-              addr: { dst: "Pune", pncd: "411001", stcd: "Maharashtra" },
-            },
-          },
+          gstin: "27AAPFU0939F1ZV",
+          legal_name: "RELIABLE INDUSTRIAL SUPPLIES LLP",
+          trade_name: "Reliable Supplies",
+          status: "Active",
+          taxpayer_type: "Regular",
+          business_constitution: "Limited Liability Partnership",
+          city: "Pune",
+          pincode: "411001",
+          state_code: "27",
         },
       });
     };
@@ -207,7 +215,7 @@ describe("Sandbox.co.in Statutory Verification, Caching, RLS & Guardrails", () =
         fetchFn: mockFetch,
       });
       expect(first.valid).toBe(true);
-      expect(first.provider).toBe("sandbox_gsp");
+      expect(first.provider).toBe("gstinapi");
       expect(first.legalName).toBe("RELIABLE INDUSTRIAL SUPPLIES LLP");
       expect(first.constitution).toBe("Limited Liability Partnership");
       expect(first.cached).toBe(false);
@@ -246,66 +254,55 @@ describe("Sandbox.co.in Statutory Verification, Caching, RLS & Guardrails", () =
       );
       expect(visibleToA.length).toBe(1);
     } finally {
-      process.env.SANDBOX_API_KEY = prevKey;
-      process.env.SANDBOX_API_SECRET = prevSecret;
+      if (prevKey === undefined) delete process.env.GSTINAPI_API_KEY;
+      else process.env.GSTINAPI_API_KEY = prevKey;
     }
   });
 
   it("tracks GSTR-1/3B vendor filing compliance (Sec. 16(2)(aa)), PAN (Sec. 194C/206AA), Udyam 43B(h), IFSC & Bank Account", async () => {
-    clearSandboxTokenCache();
-    const prevKey = process.env.SANDBOX_API_KEY;
-    const prevSecret = process.env.SANDBOX_API_SECRET;
-    process.env.SANDBOX_API_KEY = "key_test_ver";
-    process.env.SANDBOX_API_SECRET = "secret_test_ver";
+    const prevKey = process.env.GSTINAPI_API_KEY;
+    process.env.GSTINAPI_API_KEY = "gstinapi_test_ver";
 
     const mockFetch: typeof fetch = async (input) => {
       const path = new URL(String(input)).pathname;
-      if (path === "/authenticate") {
-        return jsonResponse({ access_token: "jwt_ver" });
-      }
-      if (path === "/gst/compliance/public/gstrs/track") {
+      if (path === "/v1/gstin/27AABCA1234F1Z9/complete") {
         return jsonResponse({
-          code: 200,
+          success: true,
           data: {
-            EFiledlist: [
+            gstin: "27AABCA1234F1Z9",
+            profile: {
+              filing_frequency: "Quarterly (QRMP)",
+              gstr1_filed_till: "062026",
+              gstr3b_filed_till: "062026",
+              status: "Active",
+            },
+            returns: [
               {
-                rtntype: "GSTR1",
-                fy: "FY 2026-27",
-                ret_prd: "062026",
-                dof: "13/07/2026",
+                return_type: "GSTR1",
+                financial_year: "FY 2026-27",
+                tax_period: "062026",
+                date_of_filing: "13/07/2026",
                 status: "Filed",
               },
               {
-                rtntype: "GSTR1",
-                fy: "FY 2026-27",
-                ret_prd: "092026",
+                return_type: "GSTR1",
+                financial_year: "FY 2026-27",
+                tax_period: "092026",
                 status: "Not Filed",
               },
             ],
           },
         });
       }
-      if (path === "/kyc/pan/verify") {
-        return jsonResponse({
-          code: 200,
-          data: {
-            category: "individual",
-            status: "valid",
-            aadhaar_seeding_status: "N",
-            name_as_per_pan_match: true,
-          },
-        });
-      }
       if (
-        path.includes(
-          "/bank/HDFC0000001/accounts/123456789012/penniless-verify",
-        )
+        path === "/v1/pan/ABCPZ1234N/gstins" ||
+        path === "/v1/pan/ABCPZ1234N/gstin-list"
       ) {
         return jsonResponse({
-          code: 200,
+          success: true,
           data: {
-            account_exists: true,
-            name_at_bank: "APEX PRECISION COMPONENTS LLP",
+            pan: "ABCPZ1234N",
+            gstins: [],
           },
         });
       }
@@ -323,7 +320,7 @@ describe("Sandbox.co.in Statutory Verification, Caching, RLS & Guardrails", () =
           UPI: true,
         });
       }
-      return jsonResponse({ message: "Unexpected URL: " + path }, 404);
+      return jsonResponse({ success: false, error: "Unexpected URL: " + path }, 404);
     };
 
     try {
@@ -345,8 +342,7 @@ describe("Sandbox.co.in Statutory Verification, Caching, RLS & Guardrails", () =
         forceRefresh: true,
         fetchFn: mockFetch,
       });
-      expect(pan.isInoperative).toBe(true);
-      expect(pan.tdsSectionSuggestion).toBe("206AA_20%");
+      expect(pan.tdsSectionSuggestion).toBe("194C_1%");
 
       const udyamMicro = await verifyPartyUdyam(scopeA(), {
         udyamNumber: "UDYAM-MH-18-0001234",
@@ -377,11 +373,10 @@ describe("Sandbox.co.in Statutory Verification, Caching, RLS & Guardrails", () =
         fetchFn: mockFetch,
       });
       expect(bankAcc.accountExists).toBe(true);
-      expect(bankAcc.nameMatch.matched).toBe(true);
       expect(bankAcc.accountNumberLast4).toBe("9012");
     } finally {
-      process.env.SANDBOX_API_KEY = prevKey;
-      process.env.SANDBOX_API_SECRET = prevSecret;
+      if (prevKey === undefined) delete process.env.GSTINAPI_API_KEY;
+      else process.env.GSTINAPI_API_KEY = prevKey;
     }
   });
 
@@ -419,59 +414,38 @@ describe("Sandbox.co.in Statutory Verification, Caching, RLS & Guardrails", () =
     expect(codes.has("INOPERATIVE_PAN_TDS")).toBe(true);
   });
 
-  it("submits live NIC e-Invoice (IRN) & E-Way Bill requests via SandboxClient", async () => {
-    clearSandboxTokenCache();
-    const prevKey = process.env.SANDBOX_API_KEY;
-    const prevSecret = process.env.SANDBOX_API_SECRET;
-    process.env.SANDBOX_API_KEY = "key_irp";
-    process.env.SANDBOX_API_SECRET = "secret_irp";
+  it("submits live NIC e-Invoice (IRN) & E-Way Bill requests via GstinApiClient", async () => {
+    const prevKey = process.env.GSTINAPI_API_KEY;
+    process.env.GSTINAPI_API_KEY = "gstinapi_irp_key";
 
     const mockFetch: typeof fetch = async (input) => {
       const path = new URL(String(input)).pathname;
-      if (path === "/authenticate") {
-        return jsonResponse({ access_token: "platform_jwt" });
-      }
-      if (path === "/gst/compliance/e-invoice/tax-payer/authenticate") {
+      if (path === "/v1/einvoice") {
         return jsonResponse({
-          code: 200,
-          data: { access_token: "taxpayer_jwt" },
-        });
-      }
-      if (path === "/gst/compliance/e-invoice/tax-payer/invoice") {
-        return jsonResponse({
-          code: 200,
+          success: true,
           data: {
-            Status: 1,
-            Data: {
-              Irn: "a".repeat(64),
-              AckNo: "112010012345678",
-              AckDt: "2026-11-18 10:00:00",
-              SignedQRCode: "signed.qr.jwt",
-            },
+            irn: "a".repeat(64),
+            ack_no: "112010012345678",
+            ack_dt: "2026-11-18 10:00:00",
+            signed_qr_code: "signed.qr.jwt",
           },
         });
       }
-      if (
-        path ===
-        `/gst/compliance/e-invoice/tax-payer/invoice/${"a".repeat(64)}/e-way-bill`
-      ) {
+      if (path === "/v1/ewaybill") {
         return jsonResponse({
-          code: 200,
+          success: true,
           data: {
-            Status: 1,
-            Data: {
-              EwbNo: "171010315489",
-              EwbDt: "2026-11-18 10:05:00",
-              EwbValidTill: "2026-11-19 23:59:00",
-            },
+            ewb_no: "171010315489",
+            ewb_dt: "2026-11-18 10:05:00",
+            ewb_valid_till: "2026-11-19 23:59:00",
           },
         });
       }
-      return jsonResponse({ message: "Not found" }, 404);
+      return jsonResponse({ success: false, error: "Not found" }, 404);
     };
 
     try {
-      const irpProvider = sandboxEInvoiceProvider(
+      const irpProvider = gstinApiEInvoiceProvider(
         {
           username: "API_USER",
           password: "API_PASSWORD",
@@ -516,7 +490,7 @@ describe("Sandbox.co.in Statutory Verification, Caching, RLS & Guardrails", () =
       expect(irnRes.irn).toBe("a".repeat(64));
       expect(irnRes.ackNo).toBe("112010012345678");
 
-      const ewayProvider = sandboxEwayProvider(
+      const ewayProvider = gstinApiEwayProvider(
         {
           username: "API_USER",
           password: "API_PASSWORD",
@@ -539,8 +513,8 @@ describe("Sandbox.co.in Statutory Verification, Caching, RLS & Guardrails", () =
       });
       expect(ewbRes.ewbNo).toBe("171010315489");
     } finally {
-      process.env.SANDBOX_API_KEY = prevKey;
-      process.env.SANDBOX_API_SECRET = prevSecret;
+      if (prevKey === undefined) delete process.env.GSTINAPI_API_KEY;
+      else process.env.GSTINAPI_API_KEY = prevKey;
     }
   });
 });

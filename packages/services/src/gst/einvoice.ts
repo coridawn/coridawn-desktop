@@ -21,11 +21,10 @@ import {
 } from "./einvoice-schema";
 import { toGstnUqc } from "./portal-json";
 import {
-  SandboxApiError,
-  SandboxClient,
-  shouldUseLiveSandbox,
-  type SandboxTaxpayerCredentials,
-} from "./sandbox-client";
+  GstinApiClient,
+  GstinApiError,
+  shouldUseLiveGstinApi,
+} from "./gstinapi-client";
 import { decryptTenantSecret } from "./statutory-verification";
 
 const client = createSql();
@@ -388,23 +387,29 @@ export function buildNicEInvoicePayload(
   };
 }
 
+export interface GstinApiTaxpayerCredentials {
+  username?: string;
+  password?: string;
+  gstin: string;
+}
+
 /**
- * Live NIC IRP bridge via Sandbox.co.in GSP APIs.
+ * Live NIC IRP bridge via gstinapi.in REST APIs (`POST /v1/einvoice`, `POST /v1/einvoice/cancel`).
  */
-export function sandboxEInvoiceProvider(
-  creds: SandboxTaxpayerCredentials,
+export function gstinApiEInvoiceProvider(
+  creds: GstinApiTaxpayerCredentials,
   options?: { fetchFn?: typeof fetch },
 ): EInvoiceProvider {
-  const sandbox = new SandboxClient({ fetchFn: options?.fetchFn });
+  const gstinApi = new GstinApiClient({ fetchFn: options?.fetchFn });
   return {
     id: "nic",
     async generate(request) {
       const payload = buildNicEInvoicePayload(request);
       try {
-        const res = await sandbox.generateIrn(
-          creds,
-          payload as unknown as Record<string, unknown>,
-        );
+        const res = await gstinApi.generateIrn({
+          ...(payload as unknown as Record<string, unknown>),
+          gstin: creds.gstin,
+        });
         return {
           irn: res.irn,
           ackNo: res.ackNo,
@@ -414,7 +419,7 @@ export function sandboxEInvoiceProvider(
             JSON.stringify({ Irn: res.irn, AckNo: res.ackNo }),
         };
       } catch (err) {
-        if (err instanceof SandboxApiError && NIC_ERROR_MAPPINGS[err.code]) {
+        if (err instanceof GstinApiError && NIC_ERROR_MAPPINGS[err.code]) {
           throw new Error(`${NIC_ERROR_MAPPINGS[err.code]} (${err.message})`, {
             cause: err,
           });
@@ -423,7 +428,7 @@ export function sandboxEInvoiceProvider(
       }
     },
     async cancel(irn, reason) {
-      await sandbox.cancelIrn(creds, {
+      await gstinApi.cancelIrn({
         irn,
         cancelReason: "1",
         cancelRemark: reason.trim() || "Cancelled by taxpayer",
@@ -431,6 +436,9 @@ export function sandboxEInvoiceProvider(
     },
   };
 }
+
+/** Backwards-compatible alias while callers migrate to gstinApiEInvoiceProvider. */
+export const sandboxEInvoiceProvider = gstinApiEInvoiceProvider;
 
 export async function resolveEInvoiceProviderForCompany(
   scope: ReportScope,
@@ -470,10 +478,10 @@ export async function resolveEInvoiceProviderForCompany(
     return mockEInvoiceProvider;
   }
 
-  const useSandbox = shouldUseLiveSandbox({
+  const useGstinApi = shouldUseLiveGstinApi({
     hasCustomFetch: Boolean(options?.fetchFn),
   });
-  if (!useSandbox) {
+  if (!useGstinApi) {
     return mockEInvoiceProvider;
   }
 
@@ -483,23 +491,23 @@ export async function resolveEInvoiceProviderForCompany(
     .trim()
     .toUpperCase();
 
-  if (!username || !password || !gstin) {
+  if (!gstin) {
     return {
       id: "nic",
       async generate() {
         throw new Error(
-          "Configure your NIC IRP API Username, Password, and Company GSTIN in GST Settings (/gst/settings) before generating live IRNs via Sandbox.co.in (or switch GSP Mode to Offline Mock).",
+          "Configure your Company GSTIN in GST Settings (/gst/settings) before generating live IRNs via gstinapi.in (or switch GSP Mode to Offline Mock).",
         );
       },
       async cancel() {
         throw new Error(
-          "Configure your NIC IRP API credentials in GST Settings (/gst/settings) to cancel a live IRN.",
+          "Configure your Company GSTIN in GST Settings (/gst/settings) to cancel a live IRN.",
         );
       },
     };
   }
 
-  return sandboxEInvoiceProvider({ username, password, gstin }, options);
+  return gstinApiEInvoiceProvider({ username, password, gstin }, options);
 }
 
 /**
@@ -517,11 +525,11 @@ export function nicSandboxProvider(env: {
     async generate() {
       if (!ready) {
         throw new Error(
-          "The e-invoice sandbox is not configured. Add SANDBOX_API_KEY / SANDBOX_API_SECRET or NIC credentials.",
+          "The e-invoice provider is not configured. Add GSTINAPI_API_KEY or NIC credentials.",
         );
       }
       throw new Error(
-        "Use sandboxEInvoiceProvider with per-tenant NIC IRP credentials via GST Settings.",
+        "Use gstinApiEInvoiceProvider with GSTINAPI_API_KEY via GST Settings.",
       );
     },
     async cancel() {

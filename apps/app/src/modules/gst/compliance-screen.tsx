@@ -466,7 +466,7 @@ export function ComplianceScreen({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-col gap-0.5">
                 <h2 className="text-sm font-semibold text-foreground">
-                  Supplier Filing Shield (Sec. 16(2)(aa) · Sandbox.co.in)
+                  Supplier Filing Shield (Sec. 16(2)(aa) · gstinapi.in)
                 </h2>
                 <p className="text-xs text-muted-foreground">
                   Check supplier GSTR-1 and GSTR-3B filing status before

@@ -93,9 +93,8 @@ function checkEnvContract(): GateResult {
     "ACCOUNTS_URL",
     "BETTER_AUTH_SECRET",
     "INDI_GSTIN_PROVIDER",
-    "SANDBOX_API_KEY",
-    "SANDBOX_API_SECRET",
-    "SANDBOX_BASE_URL",
+    "GSTINAPI_API_KEY",
+    "GSTINAPI_BASE_URL",
     "GSP_CLIENT_ID",
     "NIC_EINV_CLIENT_ID",
     "META_WHATSAPP_TOKEN",
@@ -119,8 +118,8 @@ function checkEnvContract(): GateResult {
 function checkIntegrationReadinessSummary(): GateResult {
   const optionalIntegrations = [
     {
-      name: "Sandbox.co.in Statutory & GSP",
-      keys: ["SANDBOX_API_KEY", "SANDBOX_API_SECRET"],
+      name: "gstinapi.in Statutory & GSP",
+      keys: ["GSTINAPI_API_KEY"],
     },
     {
       name: "GSP e-Invoice/e-Way",

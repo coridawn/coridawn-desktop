@@ -2,9 +2,9 @@ import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
 import { createSql } from "@coridawn/db";
 import {
-  SandboxClient,
+  GstinApiClient,
+  GstinApiError,
   clearPublicLookupMemoryCache,
-  clearSandboxTokenCache,
   deriveInvoicePrefixFromName,
   inferSupplyTypeFromNba,
   lookupPublicGstinForOnboarding,
@@ -12,8 +12,8 @@ import {
   lookupPublicPincode,
   parseIndiaPostPincodePayload,
   parseRazorpayIfscPayload,
+  resolveGstinApiBaseUrl,
   resolveIndianStateCodeByName,
-  resolveSandboxBaseUrl,
   smartTitleCaseCompanyName,
 } from "../gst";
 
@@ -31,7 +31,6 @@ describe("Q9 Cost-Optimized Zero-Click GSTIN, Razorpay IFSC & India Post PIN Eng
 
   afterAll(async () => {
     clearPublicLookupMemoryCache();
-    clearSandboxTokenCache();
     for (const item of insertedCacheIds) {
       await db`
         DELETE FROM public_lookup_cache WHERE entity_type = ${item.type} AND identifier = ${item.id}
@@ -40,133 +39,107 @@ describe("Q9 Cost-Optimized Zero-Click GSTIN, Razorpay IFSC & India Post PIN Eng
     await db.end().catch(() => {});
   });
 
-  it("forces https://test-api.sandbox.co.in whenever SANDBOX_API_KEY starts with key_test_", () => {
-    expect(
-      resolveSandboxBaseUrl(
-        "key_test_123456",
-        "https://api.sandbox.co.in",
-      ),
-    ).toBe("https://test-api.sandbox.co.in");
-    expect(
-      resolveSandboxBaseUrl(
-        "key_live_123456",
-        "https://api.sandbox.co.in/",
-      ),
-    ).toBe("https://api.sandbox.co.in");
+  it("resolves GSTINAPI_BASE_URL defaulting to https://www.gstinapi.in and sends x-api-key header", () => {
+    expect(resolveGstinApiBaseUrl(undefined)).toBe("https://www.gstinapi.in");
+    expect(resolveGstinApiBaseUrl("https://www.gstinapi.in/")).toBe(
+      "https://www.gstinapi.in",
+    );
 
-    const client = new SandboxClient({
-      apiKey: "key_test_abc",
-      apiSecret: "secret_test_xyz",
-      baseUrl: "https://api.sandbox.co.in",
+    const client = new GstinApiClient({
+      apiKey: "gstinapi_test_abc",
+      baseUrl: "https://www.gstinapi.in/",
     });
-    expect(client.baseUrl).toBe("https://test-api.sandbox.co.in");
+    expect(client.baseUrl).toBe("https://www.gstinapi.in");
+    expect(client.configured).toBe(true);
   });
 
-  it("reuses cached Sandbox JWT across multiple calls (only 1 /authenticate request)", async () => {
-    clearSandboxTokenCache();
-    let authCalls = 0;
-    let searchCalls = 0;
-    const mockFetch: typeof fetch = async (input) => {
+  it("calls GET /v1/gstin/{gstin} with x-api-key, validates Mod-36 pre-flight, and handles sandbox test GSTIN 00AAAAA0000A1ZT", async () => {
+    let calls = 0;
+    let lastKey: string | null = null;
+    const mockFetch: typeof fetch = async (input, init) => {
+      calls += 1;
       const url = new URL(String(input));
-      if (url.pathname === "/authenticate") {
-        authCalls += 1;
-        return jsonRes({ access_token: "jwt_cached_token_q9" });
-      }
-      if (url.pathname === "/gst/compliance/public/gstin/search") {
-        searchCalls += 1;
+      lastKey = new Headers(init?.headers).get("x-api-key");
+      if (url.pathname === "/v1/gstin/00AAAAA0000A1ZT") {
         return jsonRes({
-          code: 200,
+          success: true,
           data: {
-            status_cd: "1",
-            data: {
-              gstin: "27AAACP2997H1Z3",
-              lgnm: "SHARMA ENTERPRISES PRIVATE LIMITED",
-              tradeNam: "SHARMA ENTERPRISES",
-              sts: "Active",
-              dty: "Regular",
-              ctb: "Private Limited Company",
-              rgdt: "01/07/2017",
-              einvoiceStatus: "Yes",
-              nba: ["Retail Business", "Wholesale Business"],
-              adadr: [{ addr: { dst: "Pune" } }],
-              pradr: {
-                addr: {
-                  flno: "302",
-                  bno: "14B",
-                  bnm: "Shanti Niketan",
-                  st: "MG Road",
-                  loc: "Camp",
-                  dst: "Pune",
-                  stcd: "Maharashtra",
-                  pncd: "411001",
-                },
-              },
-            },
+            gstin: "00AAAAA0000A1ZT",
+            legal_name: "SHARMA ENTERPRISES PRIVATE LIMITED",
+            trade_name: "SHARMA ENTERPRISES",
+            status: "Active",
+            taxpayer_type: "Regular",
+            business_constitution: "Private Limited Company",
+            registration_date: "01/07/2017",
+            einvoice_enabled: true,
+            nature_of_business: ["Retail Business", "Wholesale Business"],
+            additional_places_count: 1,
+            address: "302, 14B, Shanti Niketan, MG Road, Camp, Pune",
+            city: "Pune",
+            state_code: "27",
+            pincode: "411001",
           },
         });
       }
-      return jsonRes({ message: "Not found" }, 404);
+      return jsonRes({ success: false, error: "Not found" }, 404);
     };
 
-    const client = new SandboxClient({
-      apiKey: "key_test_reuse",
-      apiSecret: "secret_test_reuse",
+    const client = new GstinApiClient({
+      apiKey: "gstinapi_key_reuse",
       fetchFn: mockFetch,
     });
 
-    const first = await client.searchGstin("27AAACP2997H1Z3");
-    const second = await client.searchGstin("06AAJCT1081G1ZF");
-    expect(authCalls).toBe(1);
-    expect(searchCalls).toBe(2);
+    await expect(client.searchGstin("27INVALID000000")).rejects.toBeInstanceOf(
+      GstinApiError,
+    );
+    expect(calls).toBe(0);
+
+    const first = await client.searchGstin("00AAAAA0000A1ZT");
+    expect(calls).toBe(1);
+    expect(lastKey).toBe("gstinapi_key_reuse");
+    expect(first.gstin).toBe("00AAAAA0000A1ZT");
     expect(first.einvoiceEnabled).toBe(true);
     expect(first.additionalPlacesCount).toBe(1);
     expect(first.address).toContain("302, 14B, Shanti Niketan, MG Road, Camp");
     expect(first.city).toBe("Pune");
     expect(first.pincode).toBe("411001");
-    expect(second.gstin).toBe("27AAACP2997H1Z3");
   });
 
   it("extracts full enriched profile with Title Case, handle, invoice prefix, supply type, and godown suggestion", async () => {
-    clearSandboxTokenCache();
     clearPublicLookupMemoryCache();
 
-    const prevKey = process.env.SANDBOX_API_KEY;
-    const prevSecret = process.env.SANDBOX_API_SECRET;
+    const prevKey = process.env.GSTINAPI_API_KEY;
     const prevProvider = process.env.INDI_GSTIN_PROVIDER;
-    process.env.SANDBOX_API_KEY = "key_test_enrich";
-    process.env.SANDBOX_API_SECRET = "secret_test_enrich";
+    process.env.GSTINAPI_API_KEY = "gstinapi_test_enrich";
     process.env.INDI_GSTIN_PROVIDER = "auto";
 
     const mockFetch: typeof fetch = async (input) => {
       const path = new URL(String(input)).pathname;
-      if (path === "/authenticate") {
-        return jsonRes({ access_token: "jwt_enrich" });
-      }
+      expect(path).toBe("/v1/gstin/27AAACP2997H1Z3");
       return jsonRes({
-        code: 200,
+        success: true,
         data: {
-          status_cd: "1",
-          data: {
-            gstin: "27AAACP2997H1Z3",
-            lgnm: "SHARMA ENTERPRISES PRIVATE LIMITED",
-            tradeNam: "",
-            sts: "Active",
-            dty: "Composition",
-            ctb: "Private Limited Company",
-            rgdt: "01/07/2017",
-            einvoiceStatus: "Yes",
-            nba: ["Supplier of Services", "Consultancy Services"],
-            adadr: [{ addr: { dst: "Thane" } }, { addr: { dst: "Nashik" } }],
-            pradr: {
-              addr: {
-                bno: "Plot 12",
-                st: "MIDC Road",
-                loc: "Andheri East",
-                dst: "Mumbai",
-                stcd: "Maharashtra",
-                pncd: "400069",
-              },
-            },
+          gstin: "27AAACP2997H1Z3",
+          legal_name: "SHARMA ENTERPRISES PRIVATE LIMITED",
+          trade_name: "",
+          status: "Active",
+          taxpayer_type: "Composition",
+          business_constitution: "Private Limited Company",
+          registration_date: "01/07/2017",
+          einvoice_enabled: true,
+          nature_of_business: ["Supplier of Services", "Consultancy Services"],
+          additional_places_count: 2,
+          address: "Plot 12, MIDC Road, Andheri East, Mumbai, Maharashtra",
+          city: "Mumbai",
+          state_code: "27",
+          pincode: "400069",
+          address_details: {
+            building_no: "Plot 12",
+            street: "MIDC Road",
+            locality: "Andheri East",
+            district: "Mumbai",
+            state: "Maharashtra",
+            pincode: "400069",
           },
         },
       });
@@ -177,7 +150,7 @@ describe("Q9 Cost-Optimized Zero-Click GSTIN, Razorpay IFSC & India Post PIN Eng
         fetchFn: mockFetch,
       });
       expect(res.valid).toBe(true);
-      expect(res.source).toBe("sandbox");
+      expect(res.source).toBe("gstinapi");
       expect(res.displayLegalName).toBe("Sharma Enterprises Private Limited");
       expect(res.displayTradeName).toBe("Sharma Enterprises Private Limited");
       expect(res.canonicalConstitution).toBe("pvt_ltd");
@@ -192,28 +165,23 @@ describe("Q9 Cost-Optimized Zero-Click GSTIN, Razorpay IFSC & India Post PIN Eng
       expect(res.pincode).toBe("400069");
       expect(res.city).toBe("Mumbai");
     } finally {
-      if (prevKey === undefined) delete process.env.SANDBOX_API_KEY;
-      else process.env.SANDBOX_API_KEY = prevKey;
-      if (prevSecret === undefined) delete process.env.SANDBOX_API_SECRET;
-      else process.env.SANDBOX_API_SECRET = prevSecret;
+      if (prevKey === undefined) delete process.env.GSTINAPI_API_KEY;
+      else process.env.GSTINAPI_API_KEY = prevKey;
       if (prevProvider === undefined) delete process.env.INDI_GSTIN_PROVIDER;
       else process.env.INDI_GSTIN_PROVIDER = prevProvider;
     }
   });
 
-  it("degrades gracefully on Sandbox 401/403 'Invalid API key' returning HTTP-200-equivalent deterministic profile", async () => {
-    clearSandboxTokenCache();
+  it("degrades gracefully on gstinapi.in 401/403 'Invalid API key' returning HTTP-200-equivalent deterministic profile", async () => {
     clearPublicLookupMemoryCache();
 
-    const prevKey = process.env.SANDBOX_API_KEY;
-    const prevSecret = process.env.SANDBOX_API_SECRET;
+    const prevKey = process.env.GSTINAPI_API_KEY;
     const prevProvider = process.env.INDI_GSTIN_PROVIDER;
-    process.env.SANDBOX_API_KEY = "key_test_invalid";
-    process.env.SANDBOX_API_SECRET = "secret_test_invalid";
+    process.env.GSTINAPI_API_KEY = "gstinapi_test_invalid";
     process.env.INDI_GSTIN_PROVIDER = "auto";
 
     const mockFetch: typeof fetch = async () =>
-      jsonRes({ code: 403, message: "Invalid API key or wallet credits are exhausted" }, 403);
+      jsonRes({ success: false, error: "Invalid API key or credits exhausted" }, 403);
 
     try {
       const res = await lookupPublicGstinForOnboarding("27AAACP2997H1Z3", {
@@ -228,10 +196,8 @@ describe("Q9 Cost-Optimized Zero-Click GSTIN, Razorpay IFSC & India Post PIN Eng
       expect(res.providerNotice).toBeTruthy();
       expect(res.providerNotice?.toLowerCase()).not.toContain("invalid api key");
     } finally {
-      if (prevKey === undefined) delete process.env.SANDBOX_API_KEY;
-      else process.env.SANDBOX_API_KEY = prevKey;
-      if (prevSecret === undefined) delete process.env.SANDBOX_API_SECRET;
-      else process.env.SANDBOX_API_SECRET = prevSecret;
+      if (prevKey === undefined) delete process.env.GSTINAPI_API_KEY;
+      else process.env.GSTINAPI_API_KEY = prevKey;
       if (prevProvider === undefined) delete process.env.INDI_GSTIN_PROVIDER;
       else process.env.INDI_GSTIN_PROVIDER = prevProvider;
     }
@@ -331,7 +297,7 @@ describe("Q9 Cost-Optimized Zero-Click GSTIN, Razorpay IFSC & India Post PIN Eng
       fetchFn: mockIfscFetch,
     });
     expect(calledUrls[0]).toBe("https://ifsc.razorpay.com/SBIN0000691");
-    expect(calledUrls.some((u) => u.includes("sandbox.co.in"))).toBe(false);
+    expect(calledUrls.some((u) => u.includes("gstinapi.in") || u.includes("sandbox.co.in"))).toBe(false);
     expect(ifsc.bank).toBe("State Bank of India");
     expect(ifsc.branch).toBe("New Delhi Main Branch");
     expect(ifsc.stateCode).toBe("07");

@@ -208,7 +208,7 @@ export function SettingsScreen({
       <section className="rounded-lg border bg-card">
         <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-muted/40 border-b">
           <h2 className="text-xs font-semibold uppercase tracking-wider">
-            Sandbox.co.in GSP &amp; NIC IRP Credentials
+            gstinapi.in GSP &amp; NIC IRP Credentials
           </h2>
           <Badge
             variant={
@@ -218,8 +218,8 @@ export function SettingsScreen({
             }
           >
             {settings.sandboxPlatformConfigured
-              ? "Sandbox GSP Keys Active"
-              : "Sandbox Env Keys Not Set"}
+              ? "gstinapi.in Keys Active"
+              : "gstinapi.in Env Keys Not Set"}
           </Badge>
         </div>
         <div className="grid gap-4 p-4 sm:grid-cols-2">
@@ -241,10 +241,10 @@ export function SettingsScreen({
               </SelectTrigger>
               <SelectPopup>
                 <SelectItem value="auto">
-                  Auto (Live Sandbox IRP when keys &amp; IRP credentials exist)
+                  Auto (Live gstinapi.in IRP when keys &amp; IRP credentials exist)
                 </SelectItem>
                 <SelectItem value="sandbox">
-                  Live NIC IRP (Sandbox.co.in)
+                  Live NIC IRP (gstinapi.in)
                 </SelectItem>
                 <SelectItem value="mock">Offline Deterministic Mock</SelectItem>
               </SelectPopup>

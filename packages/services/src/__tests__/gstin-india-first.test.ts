@@ -117,13 +117,12 @@ describe("Step 5: GSTIN Lookup, MSME 43B(h), GSTR-2B, Tally XML, CA Role & Hindi
     ).toBe("verified");
   });
 
-  it("bypasses a cached format-only result when live Sandbox lookup becomes available", async () => {
+  it("bypasses a cached format-only result when live gstinapi.in lookup becomes available", async () => {
     const gstin = "27AAACP2997H1Z3";
     const previousEnv = {
       gstinProvider: process.env.GSTIN_PROVIDER,
       indiGstinProvider: process.env.INDI_GSTIN_PROVIDER,
-      sandboxApiKey: process.env.SANDBOX_API_KEY,
-      sandboxApiSecret: process.env.SANDBOX_API_SECRET,
+      gstinApiKey: process.env.GSTINAPI_API_KEY,
     };
 
     try {
@@ -139,8 +138,7 @@ describe("Step 5: GSTIN Lookup, MSME 43B(h), GSTR-2B, Tally XML, CA Role & Hindi
 
       process.env.GSTIN_PROVIDER = "auto";
       process.env.INDI_GSTIN_PROVIDER = "auto";
-      process.env.SANDBOX_API_KEY = `key_test_cache_refresh_${randomUUID()}`;
-      process.env.SANDBOX_API_SECRET = "secret_test_cache_refresh";
+      process.env.GSTINAPI_API_KEY = `gstinapi_test_cache_refresh_${randomUUID()}`;
       const jsonResponse = (body: unknown) =>
         new Response(JSON.stringify(body), {
           status: 200,
@@ -148,36 +146,26 @@ describe("Step 5: GSTIN Lookup, MSME 43B(h), GSTR-2B, Tally XML, CA Role & Hindi
         });
       const mockFetch: typeof fetch = async (input) => {
         const path = new URL(String(input)).pathname;
-        if (path === "/authenticate") {
-          return jsonResponse({ access_token: "jwt_cache_refresh" });
-        }
+        expect(path).toBe(`/v1/gstin/${gstin}`);
         return jsonResponse({
-          code: 200,
+          success: true,
           data: {
-            status_cd: "1",
-            data: {
-              gstin,
-              lgnm: "LIVE GSTIN LEGAL NAME",
-              tradeNam: "Live Trade Name",
-              sts: "Active",
-              dty: "Regular",
-              ctb: "Private Limited Company",
-              pradr: {
-                addr: {
-                  bno: "12",
-                  st: "Test Road",
-                  dst: "Mumbai",
-                  pncd: "400001",
-                },
-              },
-            },
+            gstin,
+            legal_name: "LIVE GSTIN LEGAL NAME",
+            trade_name: "Live Trade Name",
+            status: "Active",
+            taxpayer_type: "Regular",
+            business_constitution: "Private Limited Company",
+            city: "Mumbai",
+            pincode: "400001",
+            address: "12, Test Road, Mumbai",
           },
         });
       };
 
       const live = await lookupGstin(scope(), gstin, { fetchFn: mockFetch });
-      expect(live.provider).toBe("sandbox_gsp");
-      expect(live.source).toBe("sandbox");
+      expect(live.provider).toBe("gstinapi");
+      expect(live.source).toBe("gstinapi");
       expect(live.legalName).toBe("LIVE GSTIN LEGAL NAME");
       expect(live.tradeName).toBe("Live Trade Name");
     } finally {
@@ -191,15 +179,10 @@ describe("Step 5: GSTIN Lookup, MSME 43B(h), GSTR-2B, Tally XML, CA Role & Hindi
       } else {
         process.env.INDI_GSTIN_PROVIDER = previousEnv.indiGstinProvider;
       }
-      if (previousEnv.sandboxApiKey === undefined) {
-        delete process.env.SANDBOX_API_KEY;
+      if (previousEnv.gstinApiKey === undefined) {
+        delete process.env.GSTINAPI_API_KEY;
       } else {
-        process.env.SANDBOX_API_KEY = previousEnv.sandboxApiKey;
-      }
-      if (previousEnv.sandboxApiSecret === undefined) {
-        delete process.env.SANDBOX_API_SECRET;
-      } else {
-        process.env.SANDBOX_API_SECRET = previousEnv.sandboxApiSecret;
+        process.env.GSTINAPI_API_KEY = previousEnv.gstinApiKey;
       }
     }
   });

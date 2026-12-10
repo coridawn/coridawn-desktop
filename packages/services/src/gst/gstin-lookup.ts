@@ -25,15 +25,19 @@ import {
   writePublicLookupDbCache,
 } from "./public-lookups";
 import {
-  SandboxApiError,
-  SandboxClient,
-  isSandboxConfigured,
-  shouldUseLiveSandbox,
-} from "./sandbox-client";
+  GstinApiError,
+  GstinApiClient,
+  shouldUseLiveGstinApi,
+} from "./gstinapi-client";
 
 const pgClient = createSql();
 
-export type GstinProviderMode = "auto" | "mock" | "sandbox" | "manual";
+export type GstinProviderMode =
+  | "auto"
+  | "mock"
+  | "gstinapi"
+  | "sandbox"
+  | "manual";
 
 export interface GstinLookupResult {
   gstin: string;
@@ -72,8 +76,8 @@ export interface GstinLookupResult {
   suggestedSupplyType?: "goods" | "services" | "both" | null;
   isComposition?: boolean;
   isInactive?: boolean;
-  provider: "sandbox_gsp" | "mock" | "manual";
-  source?: "cache" | "sandbox" | "gsp" | "mock" | "deterministic";
+  provider: "gstinapi" | "sandbox_gsp" | "mock" | "manual";
+  source?: "cache" | "gstinapi" | "gsp" | "mock" | "deterministic";
   providerNotice?: string | null;
   isMock: boolean;
   cached: boolean;
@@ -146,6 +150,7 @@ export function resolveGstinProviderMode(): GstinProviderMode {
     .toLowerCase();
   if (
     raw === "mock" ||
+    raw === "gstinapi" ||
     raw === "sandbox" ||
     raw === "manual" ||
     raw === "auto"
@@ -187,7 +192,7 @@ function inferFallbackConstitutionFromPan(pan: string | null): string | null {
 }
 
 function isGracefullyRecoverableGstinError(err: unknown): boolean {
-  if (err instanceof SandboxApiError) {
+  if (err instanceof GstinApiError) {
     if (
       err.status === 401 ||
       err.status === 403 ||
@@ -195,10 +200,6 @@ function isGracefullyRecoverableGstinError(err: unknown): boolean {
       err.status >= 500 ||
       err.status === 408
     ) {
-      return true;
-    }
-    const apiKey = (process.env.SANDBOX_API_KEY ?? "").trim();
-    if (err.status === 404 && apiKey.startsWith("key_test_")) {
       return true;
     }
     const msg = err.message.toLowerCase();
@@ -331,7 +332,7 @@ function deriveGstinFlags(
 
 /**
  * Un-scoped GSTIN lookup for pre-company onboarding in `apps/accounts`.
- * Uses live Sandbox.co.in when configured, otherwise validates format/checksum cleanly.
+ * Uses live gstinapi.in when configured, otherwise validates format/checksum cleanly.
  */
 export async function lookupPublicGstinForOnboarding(
   rawGstin: string,
@@ -409,11 +410,11 @@ export async function lookupPublicGstinForOnboarding(
     if (
       mode !== "manual" &&
       mode !== "mock" &&
-      shouldUseLiveSandbox({ hasCustomFetch })
+      shouldUseLiveGstinApi({ hasCustomFetch })
     ) {
       try {
-        const sandbox = new SandboxClient({ fetchFn: options?.fetchFn });
-        const live = await sandbox.searchGstin(clean);
+        const gstinApi = new GstinApiClient({ fetchFn: options?.fetchFn });
+        const live = await gstinApi.searchGstin(clean);
         const flags = deriveGstinFlags(live.status, live.taxpayerType);
         const enriched = deriveEnrichedGstinFields({
           legalName: live.legalName,
@@ -444,8 +445,8 @@ export async function lookupPublicGstinForOnboarding(
           pincode: live.pincode,
           natureOfBusiness: live.natureOfBusiness,
           ...flags,
-          provider: "sandbox_gsp",
-          source: "sandbox",
+          provider: "gstinapi",
+          source: "gstinapi",
           providerNotice: null,
           isMock: false,
           cached: false,
@@ -457,7 +458,7 @@ export async function lookupPublicGstinForOnboarding(
             entityType: "gstin",
             identifier: clean,
             status: live.status,
-            provider: "sandbox_gsp",
+            provider: "gstinapi",
             isMock: false,
             normalizedPayload: result as unknown as Record<string, unknown>,
             rawResponse: live.raw,
@@ -473,7 +474,7 @@ export async function lookupPublicGstinForOnboarding(
         const reason =
           err instanceof Error ? err.message.slice(0, 120) : "unknown error";
         console.warn(
-          `[GSTIN] Sandbox lookup unavailable (${reason}) — trying secondary GSP or deterministic fallback`,
+          `[GSTIN] gstinapi.in lookup unavailable (${reason}) — trying secondary GSP or deterministic fallback`,
         );
       }
     }
@@ -587,7 +588,7 @@ export async function lookupPublicGstinForOnboarding(
       (mode === "mock" ? `${entityType ?? "Enterprise"} (${pan})` : null);
     const resolvedTradeName =
       fixture?.tradeName ??
-      (mode === "mock" ? `Sandbox GSTIN ${clean.slice(-4)}` : null);
+      (mode === "mock" ? `Demo GSTIN ${clean.slice(-4)}` : null);
     const panFallbackConstitution = inferFallbackConstitutionFromPan(pan);
     const enriched = deriveEnrichedGstinFields({
       legalName: resolvedLegalName,
@@ -693,18 +694,18 @@ export async function lookupGstin(
         process.env.GSP_CLIENT_ID?.trim() &&
         process.env.GSP_CLIENT_SECRET?.trim(),
     );
-    const useSandbox = shouldUseLiveSandbox({
+    const useLiveGstinApi = shouldUseLiveGstinApi({
       hasCustomFetch: Boolean(options.fetchFn),
     });
     const bypassFallbackCache =
       effectiveMode !== "mock" &&
       effectiveMode !== "manual" &&
-      (useSandbox || hasLegacyGspCreds);
+      (useLiveGstinApi || hasLegacyGspCreds);
     const nowInstant = getActiveClockNow();
     const nowIso = nowInstant.toISOString();
 
     if (!options.forceRefresh) {
-      // Check 30-day tenant statutory_verification_cache first
+      // Check 24-hour tenant statutory_verification_cache first
       const statutoryRows = await tx.execute<{
         normalized_payload: Record<string, unknown> | null;
         provider: string;
@@ -716,7 +717,7 @@ export async function lookupGstin(
         WHERE company_id = ${scope.companyId}::uuid
           AND entity_type = 'gstin'
           AND identifier = ${clean}
-          AND verified_at > ${nowIso}::timestamptz - INTERVAL '30 days'
+          AND verified_at > ${nowIso}::timestamptz - INTERVAL '24 hours'
         LIMIT 1
       `);
       const sc = statutoryRows[0];
@@ -759,11 +760,13 @@ export async function lookupGstin(
           natureOfBusiness: p.natureOfBusiness ?? [],
           ...flags,
           provider:
-            sc.provider === "sandbox" || sc.provider === "sandbox_gsp"
-              ? "sandbox_gsp"
-              : sc.provider === "mock"
-                ? "mock"
-                : "manual",
+            sc.provider === "gstinapi"
+              ? "gstinapi"
+              : sc.provider === "sandbox" || sc.provider === "sandbox_gsp"
+                ? "sandbox_gsp"
+                : sc.provider === "mock"
+                  ? "mock"
+                  : "manual",
           source: "cache",
           providerNotice:
             p.providerNotice ??
@@ -788,7 +791,7 @@ export async function lookupGstin(
           pincode?: string | null;
           natureOfBusiness?: string[];
         } | null;
-        provider: "sandbox_gsp" | "mock" | "manual";
+        provider: "gstinapi" | "sandbox_gsp" | "mock" | "manual";
         is_mock: boolean;
         fetched_at: string;
       }>(sql`
@@ -797,7 +800,7 @@ export async function lookupGstin(
         FROM gstin_lookup_cache
         WHERE company_id = ${scope.companyId}::uuid
           AND gstin = ${clean}
-          AND fetched_at > ${nowIso}::timestamptz - INTERVAL '30 days'
+          AND fetched_at > ${nowIso}::timestamptz - INTERVAL '24 hours'
         LIMIT 1
       `);
       const c = cachedRows[0];
@@ -890,8 +893,9 @@ export async function lookupGstin(
       }
     }
 
-    let provider: "sandbox_gsp" | "mock" | "manual" = "manual";
-    let source: "sandbox" | "gsp" | "mock" | "deterministic" = "deterministic";
+    let provider: "gstinapi" | "sandbox_gsp" | "mock" | "manual" = "manual";
+    let source: "gstinapi" | "gsp" | "mock" | "deterministic" =
+      "deterministic";
     let providerNotice: string | null = null;
     let isMock = false;
     let legalName: string | null = null;
@@ -915,12 +919,12 @@ export async function lookupGstin(
     };
 
     let resolvedFromUpstream = false;
-    if (effectiveMode !== "mock" && effectiveMode !== "manual" && useSandbox) {
+    if (effectiveMode !== "mock" && effectiveMode !== "manual" && useLiveGstinApi) {
       try {
-        const sandbox = new SandboxClient({ fetchFn: options.fetchFn });
-        const live = await sandbox.searchGstin(clean);
-        provider = "sandbox_gsp";
-        source = "sandbox";
+        const gstinApi = new GstinApiClient({ fetchFn: options.fetchFn });
+        const live = await gstinApi.searchGstin(clean);
+        provider = "gstinapi";
+        source = "gstinapi";
         legalName = live.legalName;
         tradeName = live.tradeName;
         status = live.status;
@@ -942,7 +946,7 @@ export async function lookupGstin(
         const reason =
           err instanceof Error ? err.message.slice(0, 120) : "unknown error";
         console.warn(
-          `[GSTIN] Sandbox lookup unavailable (${reason}) — trying secondary GSP or deterministic fallback`,
+          `[GSTIN] gstinapi.in lookup unavailable (${reason}) — trying secondary GSP or deterministic fallback`,
         );
       }
     }
@@ -976,7 +980,8 @@ export async function lookupGstin(
 
     if (
       !resolvedFromUpstream &&
-      (effectiveMode === "mock" || (isSandboxConfigured() && !useSandbox))
+      (effectiveMode === "mock" ||
+        (Boolean(process.env.GSTINAPI_API_KEY?.trim()) && !useLiveGstinApi))
     ) {
       // Deterministic mock fallback when running automated test suites, demo companies, or explicit mock mode
       const fixture = MOCK_GSTIN_FIXTURES[clean];
@@ -1031,8 +1036,8 @@ export async function lookupGstin(
       isMock = true;
       legalName =
         fixture?.legalName ?? `${entityType ?? "Enterprise"} (${pan})`;
-      tradeName = fixture?.tradeName ?? `Sandbox GSTIN ${clean.slice(-4)}`;
-      status = fixture?.status ?? "Active (Sandbox Mock)";
+      tradeName = fixture?.tradeName ?? `Demo GSTIN ${clean.slice(-4)}`;
+      status = fixture?.status ?? "Active (Demo Mock)";
       taxpayerType = fixture?.taxpayerType ?? "Regular";
       constitution = fixture?.constitution ?? entityType;
       registrationDate = fixture?.registrationDate ?? "2017-07-01";
@@ -1133,7 +1138,7 @@ export async function lookupGstin(
       !isMock &&
       resolvedFromUpstream &&
       !options.fetchFn &&
-      provider === "sandbox_gsp"
+      (provider === "gstinapi" || provider === "sandbox_gsp")
     ) {
       await writePublicLookupDbCache({
         entityType: "gstin",
