@@ -278,7 +278,7 @@ export function LocationCornerMap({
           {canRefreshLocation && entityType && entityId && !coordsFresh && (
             <Button
               type="button"
-              size="xs"
+              size="sm"
               variant="tertiary"
               disabled={refreshing}
               onClick={() => void handleRefreshGeocode()}

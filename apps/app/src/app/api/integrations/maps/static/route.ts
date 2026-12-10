@@ -125,7 +125,7 @@ export async function GET(request: Request) {
     }
 
     const contentType = upstream.headers.get("content-type") || "image/png";
-    return new NextResponse(upstream.body, {
+    return new Response(upstream.body, {
       status: 200,
       headers: {
         "Content-Type": contentType,

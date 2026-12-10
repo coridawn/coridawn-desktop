@@ -50,10 +50,7 @@ vi.mock("@/components/shell/star-toggle", () => ({
   StarToggle: () => null,
 }));
 
-vi.mock("@/components/integrations/location-mini-map-card", () => ({
-  LocationMiniMapCard: ({ title }: { title: string }) =>
-    React.createElement("div", { "data-testid": "location-mini-map-card" }, title),
-}));
+// Render real LocationCornerMap (vector fallback in SSR/DOM tests) so nested-surface checks include it.
 
 vi.mock("@/components/billwise/opening-bill-breakup-editor", () => ({
   OpeningBillBreakupEditor: () => null,
@@ -299,6 +296,9 @@ describe("Polaris 2.0 Surface & Detail Page DOM Invariants", () => {
     // Header status chips capped at <= 3 even with multiple statutory flags present
     expect(html).toContain("ITC Safe");
     expect(html).toContain("PUR/26-27/0012");
+    expect(html).toContain('data-testid="location-corner-map"');
+    expect(html).toContain('data-testid="vector-pseudo-map"');
+    expect(html).toContain("Open in Google Maps");
   });
 
   it("renders ItemDetailView with unit decimals, cleaned description, human timeline, and zero nested Surfaces", async () => {
@@ -500,6 +500,8 @@ describe("Polaris 2.0 Surface & Detail Page DOM Invariants", () => {
     expect(html).toContain('data-slot="detail-page"');
     expect(html).toContain('data-slot="detail-rail"');
     expect(html).not.toContain("10.0000");
+    expect(html).toContain('data-testid="location-corner-map"');
+    expect(html).toContain("Open in Google Maps");
   });
 
   it("DetailPage container layout renders header, main, and flat rail", () => {

@@ -52,11 +52,21 @@ export default defineConfig({
         find: /^@coridawn\/tax$/,
         replacement: resolve(PACKAGES_DIR, "tax/src/index.ts"),
       },
+      {
+        find: /^@coridawn\/services\/integrations$/,
+        replacement: resolve(
+          PACKAGES_DIR,
+          "services/src/integrations/google-maps.ts",
+        ),
+      },
     ],
   },
   test: {
     environment: "node",
     testTimeout: 30_000,
-    include: ["src/__tests__/ui-surfaces-dom.test.tsx"],
+    include: [
+      "src/__tests__/ui-surfaces-dom.test.tsx",
+      "src/__tests__/map-corner.test.tsx",
+    ],
   },
 });
