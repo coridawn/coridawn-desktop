@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
+import { deflateSync } from "node:zlib";
 import { expect, test, type Page } from "@playwright/test";
-import { PNG } from "pngjs";
 import { createSql, schema, withTenantTx } from "@coridawn/db";
 import { createAndPostVoucher } from "@coridawn/kernel";
 import {
@@ -16,11 +16,35 @@ const appUrl = process.env.E2E_APP_URL ?? "http://localhost:3300";
 const accountsUrl = process.env.E2E_ACCOUNTS_URL ?? "http://localhost:3301";
 const screensDir = resolve(process.cwd(), "../../docs/design/screens");
 
+function crc32(buf: Buffer): number {
+  let c = 0xffffffff;
+  for (let i = 0; i < buf.length; i += 1) {
+    c ^= buf[i]!;
+    for (let k = 0; k < 8; k += 1) {
+      c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    }
+  }
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function pngChunk(type: string, data: Buffer): Buffer {
+  const len = Buffer.alloc(4);
+  len.writeUInt32BE(data.length, 0);
+  const tag = Buffer.from(type, "ascii");
+  const crcBuf = Buffer.alloc(4);
+  crcBuf.writeUInt32BE(crc32(Buffer.concat([tag, data])), 0);
+  return Buffer.concat([len, tag, data, crcBuf]);
+}
+
 function makeSampleStaticMapPng(): Buffer {
-  const png = new PNG({ width: 360, height: 200 });
-  for (let y = 0; y < 200; y += 1) {
-    for (let x = 0; x < 360; x += 1) {
-      const idx = (y * 360 + x) << 2;
+  const width = 360;
+  const height = 200;
+  const raw = Buffer.alloc((width * 4 + 1) * height);
+  for (let y = 0; y < height; y += 1) {
+    const rowStart = y * (width * 4 + 1);
+    raw[rowStart] = 0;
+    for (let x = 0; x < width; x += 1) {
+      const idx = rowStart + 1 + x * 4;
       const isMajorRoad =
         Math.abs(y - 68) < 3 ||
         Math.abs(x - 245) < 3 ||
@@ -51,13 +75,24 @@ function makeSampleStaticMapPng(): Buffer {
         g = 252;
         b = 246;
       }
-      png.data[idx] = r;
-      png.data[idx + 1] = g;
-      png.data[idx + 2] = b;
-      png.data[idx + 3] = 255;
+      raw[idx] = r;
+      raw[idx + 1] = g;
+      raw[idx + 2] = b;
+      raw[idx + 3] = 255;
     }
   }
-  return PNG.sync.write(png);
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 6;
+  const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  return Buffer.concat([
+    signature,
+    pngChunk("IHDR", ihdr),
+    pngChunk("IDAT", deflateSync(raw)),
+    pngChunk("IEND", Buffer.alloc(0)),
+  ]);
 }
 
 async function addCookiesForBothOrigins(page: Page) {
