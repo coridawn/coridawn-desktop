@@ -855,10 +855,13 @@ export function buildStaticMapServerUrl(input: StaticMapUrlInput): string {
 
   const center = `${latDec.toFixed(6)},${lngDec.toFixed(6)}`;
   const styles = [
-    "feature:all|saturation:-75|lightness:20",
+    "feature:all|saturation:-45|lightness:22",
+    "feature:landscape.man_made|element:geometry.fill|lightness:28",
+    "feature:road|element:geometry.fill|color:0xffffff",
+    "feature:road|element:labels.icon|visibility:off",
+    "feature:water|element:geometry.fill|saturation:-20|lightness:25",
     "feature:poi|visibility:off",
     "feature:transit|visibility:off",
-    "feature:road|element:labels.icon|visibility:off",
   ]
     .map((s) => `&style=${encodeURIComponent(s)}`)
     .join("");

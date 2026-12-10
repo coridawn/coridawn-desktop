@@ -3144,14 +3144,15 @@
   background-color: var(--surface-secondary);
 }
 
-/* Decorative top-right rail corner map with radial mask and concentric pulse */
+/* Decorative top-right rail corner map with multi-directional fade & concentric location ring */
 .map-corner-layer {
   position: absolute;
   top: 0;
   right: 0;
   width: 100%;
   max-width: 340px;
-  height: 215px;
+  height: 100%;
+  max-height: 220px;
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
@@ -3159,8 +3160,8 @@
 
 @container (max-width: 24rem) {
   .map-corner-layer {
-    max-width: 240px;
-    height: 165px;
+    max-width: 250px;
+    max-height: 175px;
   }
 }
 
@@ -3169,56 +3170,56 @@
   height: 100%;
   -webkit-mask-image:
     radial-gradient(
-      ellipse 88% 88% at 80% 24%,
-      rgb(0 0 0 / 0.96) 24%,
-      rgb(0 0 0 / 0.6) 56%,
-      transparent 96%
+      ellipse 90% 90% at 84% 22%,
+      rgb(0 0 0 / 0.98) 28%,
+      rgb(0 0 0 / 0.65) 56%,
+      transparent 92%
     ),
     linear-gradient(
       to left,
       rgb(0 0 0 / 1) 0%,
-      rgb(0 0 0 / 0.8) 46%,
-      rgb(0 0 0 / 0.2) 78%,
-      transparent 100%
+      rgb(0 0 0 / 0.84) 44%,
+      rgb(0 0 0 / 0.22) 76%,
+      transparent 96%
     ),
     linear-gradient(
       to bottom,
       rgb(0 0 0 / 1) 0%,
-      rgb(0 0 0 / 0.72) 52%,
-      rgb(0 0 0 / 0.16) 80%,
-      transparent 100%
+      rgb(0 0 0 / 0.78) 46%,
+      rgb(0 0 0 / 0.18) 76%,
+      transparent 95%
     );
   -webkit-mask-composite: source-in;
   mask-image:
     radial-gradient(
-      ellipse 88% 88% at 80% 24%,
-      rgb(0 0 0 / 0.96) 24%,
-      rgb(0 0 0 / 0.6) 56%,
-      transparent 96%
+      ellipse 90% 90% at 84% 22%,
+      rgb(0 0 0 / 0.98) 28%,
+      rgb(0 0 0 / 0.65) 56%,
+      transparent 92%
     ),
     linear-gradient(
       to left,
       rgb(0 0 0 / 1) 0%,
-      rgb(0 0 0 / 0.8) 46%,
-      rgb(0 0 0 / 0.2) 78%,
-      transparent 100%
+      rgb(0 0 0 / 0.84) 44%,
+      rgb(0 0 0 / 0.22) 76%,
+      transparent 96%
     ),
     linear-gradient(
       to bottom,
       rgb(0 0 0 / 1) 0%,
-      rgb(0 0 0 / 0.72) 52%,
-      rgb(0 0 0 / 0.16) 80%,
-      transparent 100%
+      rgb(0 0 0 / 0.78) 46%,
+      rgb(0 0 0 / 0.18) 76%,
+      transparent 95%
     );
   mask-composite: intersect;
 }
 
 .map-corner-pointer {
   position: absolute;
-  top: 34%;
+  top: 38%;
   right: 16%;
-  width: 46px;
-  height: 46px;
+  width: 44px;
+  height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3228,20 +3229,20 @@
 
 .map-corner-ring-outer {
   position: absolute;
-  width: 46px;
-  height: 46px;
+  width: 44px;
+  height: 44px;
   border-radius: 9999px;
-  border: 1.5px solid color-mix(in oklch, var(--primary) 52%, transparent);
-  background-color: color-mix(in oklch, var(--primary) 10%, transparent);
+  border: 1.5px solid color-mix(in oklch, var(--primary) 64%, transparent);
+  background-color: color-mix(in oklch, var(--primary) 12%, transparent);
   animation: map-corner-pulse 3.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
 .map-corner-ring-inner {
   position: absolute;
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   border-radius: 9999px;
-  background-color: color-mix(in oklch, var(--primary) 16%, transparent);
+  background-color: color-mix(in oklch, var(--primary) 20%, transparent);
 }
 
 .map-corner-dot {
@@ -3250,18 +3251,18 @@
   height: 10px;
   border-radius: 9999px;
   background-color: var(--primary);
-  box-shadow: 0 0 0 2.5px var(--card), 0 1px 3px rgb(0 0 0 / 0.22);
+  box-shadow: 0 0 0 3px var(--card), 0 1px 4px rgb(0 0 0 / 0.24);
 }
 
 @keyframes map-corner-pulse {
   0%,
   100% {
-    transform: scale(0.92);
-    opacity: 0.14;
+    transform: scale(0.95);
+    opacity: 0.78;
   }
   50% {
-    transform: scale(1.12);
-    opacity: 0.06;
+    transform: scale(1.08);
+    opacity: 0.45;
   }
 }
 
