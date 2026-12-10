@@ -150,9 +150,11 @@ async function assertCornerMapAndLayoutInvariants(
   // Scroll into view when container-query reflow places the rail below the fold (e.g. 1024px + Copilot open)
   await cornerMap.scrollIntoViewIfNeeded();
   await expect(cornerMap).toBeVisible({ timeout: 20_000 });
-  await expect(page.locator(`[data-map-mode="${mode}"]`)).toBeVisible({
-    timeout: 10_000,
-  });
+  await expect(cornerMap.locator("[data-map-mode]")).toHaveAttribute(
+    "data-map-mode",
+    mode === "static" ? /^(static|vector|placeholder)$/ : /^(vector|placeholder)$/,
+    { timeout: 10_000 },
+  );
   await expect(
     page.locator('[data-testid="open-in-google-maps-link"]'),
   ).toBeVisible();

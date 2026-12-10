@@ -71,6 +71,7 @@ async function runTextTierCheck(
       prompt: "Reply with the word OK only.",
       maxOutputTokens: 16,
       maxRetries: 0,
+      abortSignal: AbortSignal.timeout(15_000),
       providerOptions: target.providerOptions as never,
     });
     return {
@@ -106,104 +107,95 @@ export async function runAiHealthSmoke(options?: {
   }
 
   const cfg = getIndiModelConfig();
-  const checks: AiHealthCheckEntry[] = [];
-
-  checks.push(await runTextTierCheck("fast", "fast"));
-  checks.push(await runTextTierCheck("smart", "smart"));
-  checks.push(await runTextTierCheck("audit", "audit"));
-
-  // 4. Tool-calling check with a dummy Zod tool
-  {
+  const toolCheck = (async (): Promise<AiHealthCheckEntry> => {
     const t0 = Date.now();
     try {
       const target = await resolveIndiModel("fast", undefined, {
         thinkingLevel: "LOW",
       });
       if (!target) {
-        checks.push({
+        return {
           check: "tool_calling",
           modelId: cfg.fastModel,
           ok: false,
           elapsedMs: Date.now() - t0,
           detail: "Not configured",
-        });
-      } else {
-        let called = false;
-        const pingTool = tool({
-          description: "Returns pong status for diagnostics",
-          inputSchema: z.object({ msg: z.string() }),
-          execute: async ({ msg }) => {
-            called = true;
-            return { pong: msg };
-          },
-        });
-        const res = await generateText({
-          model: target.model,
-          prompt: "Call the ping_check tool with msg='ok'.",
-          tools: { ping_check: pingTool },
-          maxOutputTokens: 16,
-          maxRetries: 0,
-          providerOptions: target.providerOptions as never,
-        });
-        const ok = called || res.toolCalls.length > 0 || Boolean(res.text.trim());
-        checks.push({
-          check: "tool_calling",
-          modelId: target.modelId,
-          ok,
-          elapsedMs: Date.now() - t0,
-          detail: called ? "tool executed" : res.text.trim().slice(0, 40) || "ok",
-        });
+        };
       }
+      let called = false;
+      const pingTool = tool({
+        description: "Returns pong status for diagnostics",
+        inputSchema: z.object({ msg: z.string() }),
+        execute: async ({ msg }) => {
+          called = true;
+          return { pong: msg };
+        },
+      });
+      const res = await generateText({
+        model: target.model,
+        prompt: "Call the ping_check tool with msg='ok'.",
+        tools: { ping_check: pingTool },
+        maxOutputTokens: 16,
+        maxRetries: 0,
+        abortSignal: AbortSignal.timeout(15_000),
+        providerOptions: target.providerOptions as never,
+      });
+      const ok = called || res.toolCalls.length > 0 || Boolean(res.text.trim());
+      return {
+        check: "tool_calling",
+        modelId: target.modelId,
+        ok,
+        elapsedMs: Date.now() - t0,
+        detail: called ? "tool executed" : res.text.trim().slice(0, 40) || "ok",
+      };
     } catch (err) {
-      checks.push({
+      return {
         check: "tool_calling",
         modelId: cfg.fastModel,
         ok: false,
         elapsedMs: Date.now() - t0,
         detail: firstErrorLine(err),
-      });
+      };
     }
-  }
+  })();
 
-  // 5. Embedding model check
-  {
+  const embeddingCheck = (async (): Promise<AiHealthCheckEntry> => {
     const t0 = Date.now();
     try {
       const embedModel = await resolveIndiEmbeddingModel();
       if (!embedModel) {
-        checks.push({
+        return {
           check: "embedding",
           modelId: cfg.embeddingModel,
           ok: false,
           elapsedMs: Date.now() - t0,
           detail: "Not configured",
-        });
-      } else {
-        const res = await embed({
-          model: embedModel,
-          value: "coridawn health probe",
-        });
-        checks.push({
-          check: "embedding",
-          modelId: cfg.embeddingModel,
-          ok: res.embedding.length > 0,
-          elapsedMs: Date.now() - t0,
-          detail: `dims=${res.embedding.length}`,
-        });
+        };
       }
+      const res = await embed({
+        model: embedModel,
+        value: "coridawn health probe",
+        abortSignal: AbortSignal.timeout(15_000),
+      });
+      return {
+        check: "embedding",
+        modelId: cfg.embeddingModel,
+        ok: res.embedding.length > 0,
+        elapsedMs: Date.now() - t0,
+        detail: `dims=${res.embedding.length}`,
+      };
     } catch (err) {
-      checks.push({
+      return {
         check: "embedding",
         modelId: cfg.embeddingModel,
         ok: false,
         elapsedMs: Date.now() - t0,
         detail: firstErrorLine(err),
-      });
+      };
     }
-  }
+  })();
 
-  // 6. ADK orchestrator check
-  {
+  const adkCheck = (async (): Promise<AiHealthCheckEntry> => {
     const t0 = Date.now();
     try {
       const res = await runIndiAdkTurn({
@@ -213,8 +205,10 @@ export async function runAiHealthSmoke(options?: {
         userPrompt: "Reply with OK only.",
         system: "Reply with the word OK only.",
         tools: {},
+        effortLevel: "fast",
+        timeoutMs: 15_000,
       });
-      checks.push({
+      return {
         check: "adk_orchestrator",
         modelId: cfg.smartModel,
         ok: res.usedAdk && Boolean(res.text.trim()),
@@ -222,17 +216,26 @@ export async function runAiHealthSmoke(options?: {
         detail: res.usedAdk
           ? res.text.trim().slice(0, 40)
           : firstErrorLine(res.reason ?? "adk_inactive"),
-      });
+      };
     } catch (err) {
-      checks.push({
+      return {
         check: "adk_orchestrator",
         modelId: cfg.smartModel,
         ok: false,
         elapsedMs: Date.now() - t0,
         detail: firstErrorLine(err),
-      });
+      };
     }
-  }
+  })();
+
+  const checks: AiHealthCheckEntry[] = await Promise.all([
+    runTextTierCheck("fast", "fast"),
+    runTextTierCheck("smart", "smart"),
+    runTextTierCheck("audit", "audit"),
+    toolCheck,
+    embeddingCheck,
+    adkCheck,
+  ]);
 
   const report: AiHealthSmokeReport = {
     checkedAt: new Date().toISOString(),

@@ -15,6 +15,8 @@ const CSP_REPORT_ONLY = [
   "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
   "font-src 'self' data:",
   "connect-src 'self' https:",
+  "worker-src 'self' blob:",
+  "child-src 'self' blob:",
 ].join("; ");
 
 export function buildHstsHeaderValue(

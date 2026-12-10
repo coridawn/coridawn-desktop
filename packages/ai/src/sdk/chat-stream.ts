@@ -122,6 +122,7 @@ export interface StreamIndiWithFailoverOptions {
   tier: "fast" | "smart" | "audit";
   effortLevel?: IndiEffortLevel;
   requestSignal?: AbortSignal;
+  totalTimeoutMs?: number;
   chatTitle?: string;
   metadataContext: {
     sources: IndiSourceItem[];
@@ -134,120 +135,159 @@ export interface StreamIndiWithFailoverOptions {
   }) => Promise<void> | void;
 }
 
+export type IndiUiStreamWriter = Parameters<
+  Parameters<typeof createUIMessageStream>[0]["execute"]
+>[0]["writer"];
+
 /**
- * Executes a streaming AI SDK UIMessage turn with 4s TTFT failover from Vertex AI
- * to NVIDIA NIM, strict suppression of reasoning leakage, and 45s full-answer budget.
+ * Races a promise against a deadline without leaking hanging tool/DB calls.
  */
-export function createIndiFailoverUiStream(
-  options: StreamIndiWithFailoverOptions,
-) {
-  void warmVertexAuth();
-  const startedAt = Date.now();
-  const requestId = `req_${crypto.randomUUID().replace(/-/g, "").slice(0, 8)}`;
+export async function withStepTimeout<T>(
+  promise: Promise<T>,
+  timeoutMs: number,
+  timeoutMessage = "Operation timed out",
+): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(timeoutMessage)), timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 
-  return createUIMessageStream({
-    originalMessages: options.uiMessages,
-    onError: (err) => formatUserFacingAiError(err, { requestId }),
-    execute: async ({ writer }) => {
-      const modelMessages = await convertToModelMessages(options.uiMessages, {
-        tools: options.tools,
-      });
+/**
+ * Streams a model turn with Vertex->fallback failover into an already-open UIMessageStream writer.
+ * Allows `/api/assistant/chat` to flush headers immediately and recover seamlessly from ADK timeouts.
+ */
+export async function streamIndiModelFailoverToWriter(
+  writer: IndiUiStreamWriter,
+  options: StreamIndiWithFailoverOptions & {
+    requestId?: string;
+    startedAt?: number;
+    headerAlreadyStarted?: boolean;
+  },
+): Promise<{
+  text: string;
+  telemetry: IndiStreamTelemetry;
+  succeeded: boolean;
+}> {
+  const startedAt = options.startedAt ?? Date.now();
+  const requestId =
+    options.requestId ??
+    `req_${crypto.randomUUID().replace(/-/g, "").slice(0, 8)}`;
+  const streamBudgetMs = Math.max(
+    5_000,
+    options.totalTimeoutMs ?? FULL_STREAM_TIMEOUT_MS,
+  );
 
-      const enableThoughts =
-        options.effortLevel === "smart" ||
-        options.tier === "smart" ||
-        options.tier === "audit";
-      const primary = await resolveIndiModel(options.tier, undefined, {
-        enableThoughts,
+  const modelMessages = await convertToModelMessages(options.uiMessages, {
+    tools: options.tools,
+  });
+
+  const enableThoughts =
+    options.effortLevel === "smart" ||
+    options.tier === "smart" ||
+    options.tier === "audit";
+  const primary = await resolveIndiModel(options.tier, undefined, {
+    enableThoughts,
+  });
+  const fallback = await resolveIndiModel("fallback");
+  const candidates = [primary, fallback].filter(
+    (c, idx, arr): c is NonNullable<typeof c> =>
+      Boolean(c) && arr.findIndex((o) => o?.modelId === c?.modelId) === idx,
+  );
+
+  if (candidates.length === 0) {
+    console.error(
+      JSON.stringify({
+        level: "ERROR",
+        category: "not_configured",
+        requestId,
+        provider: null,
+        model: null,
+        status: null,
+      }),
+    );
+    throw new Error(
+      formatUserFacingAiError(
+        new Error("No AI provider is configured."),
+        { requestId },
+      ),
+    );
+  }
+
+  let ttftMs = -1;
+  let totalTokens = 0;
+  let fullText = "";
+  let activeModelId = candidates[0]!.modelId;
+  let activeProvider: "vertex" | "nvidia" = candidates[0]!.providerLabel;
+  let usedFallback = false;
+
+  if (!options.headerAlreadyStarted) {
+    writer.write({ type: "start" });
+
+    if (options.chatTitle) {
+      writer.write({
+        type: "data-indi-title",
+        data: { title: options.chatTitle },
       });
-      const fallback = await resolveIndiModel("fallback");
-      const candidates = [primary, fallback].filter(
-        (c, idx, arr): c is NonNullable<typeof c> =>
-          Boolean(c) && arr.findIndex((o) => o?.modelId === c?.modelId) === idx,
+    }
+
+    for (const src of options.metadataContext.sources) {
+      writer.write({
+        type: "source-url",
+        sourceId: src.id,
+        url: src.route,
+        title: `${src.title} · ${src.heading}`,
+      });
+    }
+
+    if (options.metadataContext.actionCard) {
+      writer.write({
+        type: "data-indi-action",
+        data: options.metadataContext.actionCard,
+      });
+    }
+  }
+
+  let succeeded = false;
+  let lastError: unknown = null;
+
+  for (let i = 0; i < candidates.length; i++) {
+    const candidate = candidates[i]!;
+    const isLast = i === candidates.length - 1;
+    let transientRetried = false;
+
+    attemptLoop: while (true) {
+      const attemptAbort = new AbortController();
+      const onExternalAbort = () => attemptAbort.abort();
+      options.requestSignal?.addEventListener("abort", onExternalAbort);
+
+      const attemptStartedAt = Date.now();
+      const remainingBudgetMs = Math.max(
+        2_000,
+        streamBudgetMs - (attemptStartedAt - startedAt),
+      );
+      const totalTimer = setTimeout(
+        () => attemptAbort.abort(),
+        remainingBudgetMs,
       );
 
-      if (candidates.length === 0) {
-        console.error(
-          JSON.stringify({
-            level: "ERROR",
-            category: "not_configured",
-            requestId,
-            provider: null,
-            model: null,
-            status: null,
-          }),
-        );
-        throw new Error(
-          formatUserFacingAiError(
-            new Error("No AI provider is configured."),
-            { requestId },
-          ),
-        );
-      }
-
-      let ttftMs = -1;
-      let totalTokens = 0;
-      let fullText = "";
-      let activeModelId = candidates[0]!.modelId;
-      let activeProvider: "vertex" | "nvidia" = candidates[0]!.providerLabel;
-      let usedFallback = false;
-
-      // Always open the UI message stream with `start` BEFORE emitting source or action parts
-      writer.write({ type: "start" });
-
-      if (options.chatTitle) {
-        writer.write({
-          type: "data-indi-title",
-          data: { title: options.chatTitle },
-        });
-      }
-
-      for (const src of options.metadataContext.sources) {
-        writer.write({
-          type: "source-url",
-          sourceId: src.id,
-          url: src.route,
-          title: `${src.title} · ${src.heading}`,
-        });
-      }
-
-      if (options.metadataContext.actionCard) {
-        writer.write({
-          type: "data-indi-action",
-          data: options.metadataContext.actionCard,
-        });
-      }
-
-      let succeeded = false;
-      let lastError: unknown = null;
-
-      for (let i = 0; i < candidates.length; i++) {
-        const candidate = candidates[i]!;
-        const isLast = i === candidates.length - 1;
-        let transientRetried = false;
-
-        attemptLoop: while (true) {
-          const attemptAbort = new AbortController();
-          const onExternalAbort = () => attemptAbort.abort();
-          options.requestSignal?.addEventListener("abort", onExternalAbort);
-
-          // Enforce 45s max total stream budget
-          const attemptStartedAt = Date.now();
-          const totalTimer = setTimeout(
-            () => attemptAbort.abort(),
-            FULL_STREAM_TIMEOUT_MS,
-          );
-
-          try {
-            const result = streamText({
-              model: candidate.model,
-              system: options.system,
-              messages: modelMessages,
-              tools: options.tools,
-              stopWhen: stepCountIs(6),
-              ...(candidate.omitSamplingOverrides ? {} : { temperature: 0.2 }),
-              maxOutputTokens: candidate.maxOutputTokens,
-              maxRetries: 0,
+      try {
+        const result = streamText({
+          model: candidate.model,
+          system: options.system,
+          messages: modelMessages,
+          tools: options.tools,
+          stopWhen: stepCountIs(6),
+          ...(candidate.omitSamplingOverrides ? {} : { temperature: 0.2 }),
+          maxOutputTokens: candidate.maxOutputTokens,
+          maxRetries: 0,
               abortSignal: attemptAbort.signal,
               providerOptions: candidate.providerOptions as never,
               experimental_repairToolCall: async ({
@@ -569,10 +609,13 @@ export function createIndiFailoverUiStream(
         }
       }
 
-      if (!succeeded && lastError) {
+      if (!succeeded) {
+        const finalErr =
+          lastError ??
+          new Error("AI response timed out before any content was generated.");
         writer.write({
           type: "error",
-          errorText: formatUserFacingAiError(lastError, { requestId }),
+          errorText: formatUserFacingAiError(finalErr, { requestId }),
         });
       }
 
@@ -598,6 +641,30 @@ export function createIndiFailoverUiStream(
       });
 
       await options.onComplete?.({ text: fullText, telemetry });
+
+  return { text: fullText, telemetry, succeeded };
+}
+
+/**
+ * Executes a streaming AI SDK UIMessage turn with 4s TTFT failover from Vertex AI
+ * to NVIDIA NIM, strict suppression of reasoning leakage, and 45s full-answer budget.
+ */
+export function createIndiFailoverUiStream(
+  options: StreamIndiWithFailoverOptions,
+) {
+  void warmVertexAuth();
+  const startedAt = Date.now();
+  const requestId = `req_${crypto.randomUUID().replace(/-/g, "").slice(0, 8)}`;
+
+  return createUIMessageStream({
+    originalMessages: options.uiMessages,
+    onError: (err) => formatUserFacingAiError(err, { requestId }),
+    execute: async ({ writer }) => {
+      await streamIndiModelFailoverToWriter(writer, {
+        ...options,
+        requestId,
+        startedAt,
+      });
     },
   });
 }

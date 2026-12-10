@@ -1180,9 +1180,18 @@ export function VoucherDetailClient({
                 partyMeta?.address?.trim() ||
                 null;
               const mapAddress = shipToAddress ?? billingFallback;
+              const partyAddr =
+                partyMeta?.addressLine1?.trim() ||
+                partyMeta?.address?.trim() ||
+                "";
+              const billingMatchesParty =
+                !voucher.billingAddress?.trim() ||
+                !partyAddr ||
+                voucher.billingAddress.trim().includes(partyAddr) ||
+                partyAddr.includes(voucher.billingAddress.trim());
               const usePartyEntityCoords = Boolean(
                 !shipToAddress &&
-                  !voucher.billingAddress?.trim() &&
+                  billingMatchesParty &&
                   partyMeta?.id &&
                   mapAddress,
               );
@@ -1210,6 +1219,7 @@ export function VoucherDetailClient({
                               : String(partyMeta.geoRefreshedAt)
                             : undefined
                         }
+                        canRefreshLocation={usePartyEntityCoords}
                       >
                         <div className="flex flex-col gap-2 pt-0.5">
                           <div className="flex flex-wrap items-center gap-2 pr-14">

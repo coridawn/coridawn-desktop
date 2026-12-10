@@ -4,14 +4,12 @@ import * as React from "react";
 import { cn } from "@coridawn/ui/lib/utils";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { ExternalLinkIcon, RefreshCwIcon } from "@coridawn/ui/components/ui/icons";
-import { DeterministicVectorMap } from "./vector-map-svg";
+import {
+  RealVectorCornerMap,
+  parseValidCoordinates,
+} from "./real-vector-map";
 
 const GEO_COORDS_TTL_MS = 30 * 86_400_000;
-
-function extractPinFromAddress(raw: string): string | null {
-  const match = /\b([1-9]\d{5})\b/.exec(raw);
-  return match?.[1] ?? null;
-}
 
 function hasFreshCoordinates(
   latitude?: string | null,
@@ -50,14 +48,15 @@ export function buildExternalGoogleMapsUrl(locationQuery: string): string {
 
 /**
  * Polaris 2.0-style decorative top-right rail corner map.
- * Uses Mode A (lazy authenticated proxy `/api/integrations/maps/static` at <=480x270)
- * when valid fresh coordinates + server key exist, otherwise Mode B deterministic
- * inline pincode vector SVG (zero network calls). Never renders on list pages.
+ * Plots real geocoded coordinates using a WebGL vector map (`RealVectorCornerMap`)
+ * with lazy server-proxied Google Static Maps fallback (`/api/integrations/maps/static`).
+ * When coordinates are missing or expired, displays a minimal subtle surface gradient
+ * without inventing coordinates or drawing fake SVG street grids.
  */
 export function LocationCornerMap({
   entityType,
   entityId,
-  title,
+  title: _title,
   address,
   city,
   pincode,
@@ -70,6 +69,7 @@ export function LocationCornerMap({
 }: LocationCornerMapProps) {
   const containerRef = React.useRef<HTMLDivElement | null>(null);
   const [inView, setInView] = React.useState(false);
+  const [vectorFailed, setVectorFailed] = React.useState(false);
   const [staticImgUrl, setStaticImgUrl] = React.useState<string | null>(null);
   const [refreshing, setRefreshing] = React.useState(false);
   const [localCoords, setLocalCoords] = React.useState({
@@ -84,6 +84,7 @@ export function LocationCornerMap({
       longitude: longitude ?? null,
       geoRefreshedAt: geoRefreshedAt ?? null,
     });
+    setVectorFailed(false);
   }, [latitude, longitude, geoRefreshedAt]);
 
   const locationQuery = React.useMemo(() => {
@@ -95,16 +96,17 @@ export function LocationCornerMap({
     return /\bindia\b/i.test(joined) ? joined : `${joined}, India`;
   }, [address, city, pincode]);
 
-  const vectorSeed = React.useMemo(() => {
-    const cleanPin = pincode?.trim();
-    if (cleanPin) return cleanPin;
-    return extractPinFromAddress(locationQuery) ?? (locationQuery || title);
-  }, [pincode, locationQuery, title]);
-
-  const coordsFresh = hasFreshCoordinates(
+  const parsedCoords = parseValidCoordinates(
     localCoords.latitude,
     localCoords.longitude,
-    localCoords.geoRefreshedAt,
+  );
+  const coordsFresh = Boolean(
+    parsedCoords &&
+      hasFreshCoordinates(
+        localCoords.latitude,
+        localCoords.longitude,
+        localCoords.geoRefreshedAt,
+      ),
   );
 
   React.useEffect(() => {
@@ -126,8 +128,11 @@ export function LocationCornerMap({
     return () => obs.disconnect();
   }, []);
 
+  // Only hit server-proxied Static Maps PNG if vector WebGL renderer cannot run/load
   React.useEffect(() => {
-    if (!inView || !entityType || !entityId || !coordsFresh) return;
+    if (!inView || !vectorFailed || !entityType || !entityId || !coordsFresh) {
+      return;
+    }
 
     const today = getTodayIsoDate();
     const cacheKey = `coridawn:map-static:${entityType}:${entityId}`;
@@ -148,7 +153,7 @@ export function LocationCornerMap({
 
     const dpr =
       typeof window !== "undefined" && window.devicePixelRatio >= 2 ? 2 : 1;
-    const proxyUrl = `/api/integrations/maps/static?entityType=${encodeURIComponent(entityType)}&entityId=${encodeURIComponent(entityId)}&w=360&h=200&dpr=${dpr}`;
+    const proxyUrl = `/api/integrations/maps/static?entityType=${encodeURIComponent(entityType)}&entityId=${encodeURIComponent(entityId)}&w=260&h=160&dpr=${dpr}`;
 
     let cancelled = false;
     let createdObjectUrl: string | null = null;
@@ -181,7 +186,7 @@ export function LocationCornerMap({
         }
       })
       .catch(() => {
-        // Silent fallback to deterministic vector mode
+        // Silent fallback to minimal surface placeholder
       });
 
     return () => {
@@ -190,13 +195,21 @@ export function LocationCornerMap({
         URL.revokeObjectURL(createdObjectUrl);
       }
     };
-  }, [inView, entityType, entityId, coordsFresh]);
+  }, [inView, vectorFailed, entityType, entityId, coordsFresh]);
 
   if (!locationQuery) {
     return <>{children}</>;
   }
 
   const externalMapsUrl = buildExternalGoogleMapsUrl(locationQuery);
+  const showRealVector = Boolean(
+    inView && coordsFresh && parsedCoords && !vectorFailed,
+  );
+  const mapMode = showRealVector
+    ? "vector"
+    : staticImgUrl
+      ? "static"
+      : "placeholder";
 
   const handleRefreshGeocode = async () => {
     if (!entityType || !entityId || refreshing) return;
@@ -221,6 +234,8 @@ export function LocationCornerMap({
         } catch {
           // ignore
         }
+        setVectorFailed(false);
+        setStaticImgUrl(null);
         setLocalCoords({
           latitude: json.latitude,
           longitude: json.longitude,
@@ -240,11 +255,17 @@ export function LocationCornerMap({
     >
       <div
         aria-hidden="true"
-        data-map-mode={staticImgUrl ? "static" : "vector"}
+        data-map-mode={mapMode}
         className="map-corner-layer"
       >
         <div className="map-corner-mask">
-          {staticImgUrl ? (
+          {showRealVector && parsedCoords ? (
+            <RealVectorCornerMap
+              lat={parsedCoords.lat}
+              lng={parsedCoords.lng}
+              onError={() => setVectorFailed(true)}
+            />
+          ) : staticImgUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={staticImgUrl}
@@ -252,7 +273,10 @@ export function LocationCornerMap({
               className="h-full w-full object-cover"
             />
           ) : (
-            <DeterministicVectorMap seed={vectorSeed} />
+            <div
+              data-testid="corner-map-placeholder"
+              className="map-corner-placeholder"
+            />
           )}
         </div>
         <div className="map-corner-pointer">

@@ -15,6 +15,7 @@ import {
 import { readGate } from "@/lib/tenant-gate";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const requestSchema = z.object({
   query: z.string().trim().min(2).max(200),

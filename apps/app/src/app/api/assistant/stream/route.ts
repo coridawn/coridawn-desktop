@@ -12,6 +12,7 @@ import {
 } from "@coridawn/ai";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 function sseChunk(event: string, payload: unknown): Uint8Array {
   const encoder = new TextEncoder();

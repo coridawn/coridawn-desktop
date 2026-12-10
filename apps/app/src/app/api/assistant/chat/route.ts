@@ -1,29 +1,36 @@
 import { NextResponse } from "next/server";
-import type { UIMessage } from "ai";
+import { createUIMessageStream, type UIMessage } from "ai";
 import {
   buildIndiCompactSystemPrompt,
   checkTenantQuota,
   createGeminiMemoryBankClient,
-  createIndiFailoverUiStream,
+  createSafeDeltaFilter,
   createZeroLlmIndiResponse,
   DEFAULT_MONTHLY_TOKEN_BUDGET,
+  formatUserFacingAiError,
   generateConversationTitle,
+  getIndiModelConfig,
   getStarterSuggestionsForRoute,
   isIndiAdkRuntimeActive,
   matchRouteCommandFuzzy,
   recordTenantTokenUsage,
   routeIntentZeroLlm,
-  runIndiAdkTurn,
+  sanitizeModelDisclosure,
   sanitizePageContextSnapshot,
   screenWithModelArmor,
   searchHelpDocsHybrid,
   selectIndiRouteTier,
+  streamIndiAdkTurn,
+  streamIndiModelFailoverToWriter,
+  stripUuidsFromDelta,
   toIndiUiMessageResponse,
   warmVertexAuth,
   withAgentTraceSpan,
+  withStepTimeout,
   type IndiAttachmentContext,
   type IndiEffortLevel,
   type IndiMentionContext,
+  type IndiStreamTelemetry,
 } from "@coridawn/ai/server";
 import {
   createAiChatStore,
@@ -43,6 +50,10 @@ import { scopeFor } from "@/lib/ai-context";
 import { resolveTenant } from "@/lib/tenant-context";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
+const TOTAL_CHAT_BUDGET_MS = 52_000;
+const CONTEXT_FETCH_TIMEOUT_MS = 3_500;
 
 const chats = createAiChatStore();
 const notesStore = createAiNotesStore();
@@ -65,7 +76,8 @@ function extractLastUserText(messages: UIMessage[]): {
 }
 
 export async function POST(request: Request) {
-  await warmVertexAuth();
+  const requestStartedAt = Date.now();
+  void warmVertexAuth();
 
   const resolution = await resolveTenant();
   if (!resolution.ok) {
@@ -132,13 +144,16 @@ export async function POST(request: Request) {
     );
   }
 
-  // Screen prompt via Google Cloud Model Armor (or local guardrails fallback) before invoking agents
+  // Screen prompt via Google Cloud Model Armor (bounded timeout with safe pass-through if unreachable)
   if (lastUserText) {
-    const armorCheck = await screenWithModelArmor({
-      text: lastUserText,
-      direction: "prompt",
-      companyId: tenant.companyId,
-    });
+    const armorCheck = await withStepTimeout(
+      screenWithModelArmor({
+        text: lastUserText,
+        direction: "prompt",
+        companyId: tenant.companyId,
+      }),
+      2_500,
+    ).catch(() => ({ allowed: true as const, reason: undefined }));
     if (!armorCheck.allowed) {
       return createZeroLlmIndiResponse({
         uiMessages: rawMessages,
@@ -224,226 +239,390 @@ export async function POST(request: Request) {
     );
 
   const memoryBank = createGeminiMemoryBankClient();
+  const requestId = `req_${crypto.randomUUID().replace(/-/g, "").slice(0, 8)}`;
 
-  // Parallel pre-fetch: help docs only when relevant (<20ms BM25), saved notes, workspace counts, companies, attachments, memory bank, and monthly usage
-  const [
-    helpSearch,
-    notes,
-    storedAttachments,
-    monthlyUsage,
-    workspaceSnapshot,
-    authorizedCompanies,
-    preferenceMemories,
-    memoryBankFacts,
-    adaptationProfile,
-  ] = await Promise.all([
-    lastUserText && isHowToOrHelp
-      ? searchHelpDocsHybrid(lastUserText, { limit: 3, useEmbeddings: false })
-      : Promise.resolve({ hits: [], elapsedMs: 0, usedVector: false }),
-    notesStore.list(scope).catch(() => []),
-    attachmentIds.length > 0
-      ? listAiAttachmentsByIds(scope, attachmentIds)
-      : Promise.resolve([]),
-    getMonthlyAiUsage(scope).catch(() => ({
-      monthKey: "",
-      tokensUsed: 0,
-      requestCount: 0,
-    })),
-    readWorkspaceSnapshot(scope, tenant.role).catch(() => null),
-    listUserCompanies(tenant.userId).catch(() => []),
-    listUserPreferenceMemories(scope).catch(() => []),
-    lastUserText
-      ? memoryBank.retrieveTenantMemories(tenant.companyId, lastUserText, 4).catch(() => [])
-      : Promise.resolve([]),
-    getAdaptationProfileSummary(scope).catch(() => ({
-      learningEnabled: true,
-      totalPatterns: 0,
-      suppressedCount: 0,
-      patterns: [],
-      promptLines: [] as string[],
-    })),
-  ]);
-
-  if (monthlyUsage.tokensUsed >= DEFAULT_MONTHLY_TOKEN_BUDGET) {
-    return NextResponse.json(
-      {
-        ok: false,
-        error: "This business has reached its monthly Indi AI token budget.",
-      },
-      { status: 429 },
-    );
-  }
-
-  // Attach binary image/PDF file parts onto last user message for multimodal Gemini understanding
-  const enrichedMessages: UIMessage[] = rawMessages.map((msg, idx) => {
-    if (
-      idx !== rawMessages.length - 1 ||
-      msg.role !== "user" ||
-      storedAttachments.length === 0
-    ) {
-      return msg;
-    }
-    const mediaParts = storedAttachments
-      .filter(
-        (a) =>
-          a.storageDataBase64 &&
-          (a.mimeType.startsWith("image/") || a.mimeType === "application/pdf"),
-      )
-      .map((a) => ({
-        type: "file" as const,
-        mediaType: a.mimeType,
-        url: `data:${a.mimeType};base64,${a.storageDataBase64}`,
-        filename: a.fileName,
-      }));
-    return {
-      ...msg,
-      parts: [...(msg.parts ?? []), ...mediaParts],
-    };
-  });
-
-  const attachmentContexts: IndiAttachmentContext[] = storedAttachments.map(
-    (a) => ({
-      id: a.id,
-      fileName: a.fileName,
-      mimeType: a.mimeType,
-      extractedText: a.extractedText ?? undefined,
-    }),
-  );
-
-  const system = buildIndiCompactSystemPrompt({
-    companyName: tenant.companyName,
-    gstin: tenant.gstin,
-    pageContext,
-    includePageContext,
-    workspaceSnapshot,
-    authorizedCompanies: authorizedCompanies.map((c) => ({
-      id: c.companyId,
-      name: c.name,
-      role: c.role,
-      gstin: c.gstin,
-    })),
-    userPreferences: [
-      ...preferenceMemories.map((m) => m.value),
-      ...memoryBankFacts.map((m) => m.fact),
-    ],
-    learnedPatterns: adaptationProfile.learningEnabled
-      ? adaptationProfile.promptLines
-      : undefined,
-    confirmedNotes: notes.map((n) => n.text),
-    helpHits: helpSearch.hits,
-    mentions,
-    attachments: attachmentContexts,
-    languageMode: tenant.aiLanguage,
-  });
-
-  const toolTraces: Array<{
-    tool: string;
-    input: unknown;
-    status: "ok" | "failed" | "refused";
-    output: unknown;
-  }> = [];
-
-  const tools = createIndiSdkTools(scope, {
-    role: (tenant.role as AiUserRole) || "viewer",
-    onTrace: (t) => toolTraces.push(t),
-  });
-
-  const topHelp = helpSearch.hits[0]?.chunk;
-  const matchedNav = topHelp
-    ? {
-        title: topHelp.title,
-        description: `Open ${topHelp.title} in Coridawn.`,
-        actionLabel: topHelp.actionLabel,
-        href: topHelp.route,
-      }
-    : isHowToOrHelp
-      ? (() => {
-          const fuzzy = matchRouteCommandFuzzy(lastUserText);
-          return fuzzy
-            ? {
-                title: fuzzy.title,
-                description: fuzzy.description,
-                actionLabel: `Open ${fuzzy.title}`,
-                href: fuzzy.route,
-              }
-            : undefined;
-        })()
-      : undefined;
-
-  const sources = isHowToOrHelp
-    ? helpSearch.hits
-        .filter((h) => h.score >= 2)
-        .map((h) => ({
-          id: h.chunk.chunkId,
-          title: h.chunk.title,
-          heading: h.chunk.heading,
-          route: h.chunk.route,
-        }))
-    : [];
-
-  const effortLevel: IndiEffortLevel =
-    body.effortLevel === "fast" || body.effortLevel === "smart"
-      ? body.effortLevel
-      : "auto";
-  const tier = selectIndiRouteTier(
-    lastUserText,
-    storedAttachments.length > 0,
-    effortLevel,
-  );
-  const suggestions = getStarterSuggestionsForRoute(
-    pageContext?.pathname ?? topHelp?.route ?? "/",
-    pageContext?.query ?? "",
-  ).slice(0, 3);
-
-  return withAgentTraceSpan(
-    "indi.copilot.turn",
-    {
-      companyId: tenant.companyId,
-      tier,
-      adkEnabled: isIndiAdkRuntimeActive(),
-    },
-    async () => {
-      if (
-        isIndiAdkRuntimeActive() &&
-        storedAttachments.length === 0 &&
-        lastUserText
-      ) {
-        const adkStartedAt = Date.now();
-        const adkResult = await runIndiAdkTurn({
-          companyId: tenant.companyId,
-          userId: tenant.userId,
-          sessionId: chatId ?? body.id ?? "ephemeral",
-          userPrompt: lastUserText,
-          system,
-          tools,
+  const stream = createUIMessageStream({
+    originalMessages: rawMessages,
+    onError: (err) => formatUserFacingAiError(err, { requestId }),
+    execute: async ({ writer }) => {
+      // Flush stream start + title immediately so HTTP headers & SSE flow right away (defeats 60s TTFB timeouts)
+      writer.write({ type: "start" });
+      if (chatTitle) {
+        writer.write({
+          type: "data-indi-title",
+          data: { title: chatTitle },
         });
-        if (adkResult.usedAdk && adkResult.text) {
-          for (const tr of adkResult.toolTraces) {
-            toolTraces.push({
-              tool: tr.tool,
-              input: {},
-              status: tr.status,
-              output: {},
-            });
+      }
+
+      // Parallel pre-fetch with strict 3.5s ceiling so slow external/DB calls never hang the route
+      const [
+        helpSearch,
+        notes,
+        storedAttachments,
+        monthlyUsage,
+        workspaceSnapshot,
+        authorizedCompanies,
+        preferenceMemories,
+        memoryBankFacts,
+        adaptationProfile,
+      ] = await Promise.all([
+        lastUserText && isHowToOrHelp
+          ? withStepTimeout(
+              searchHelpDocsHybrid(lastUserText, { limit: 3, useEmbeddings: false }),
+              CONTEXT_FETCH_TIMEOUT_MS,
+            ).catch(() => ({ hits: [], elapsedMs: 0, usedVector: false }))
+          : Promise.resolve({ hits: [], elapsedMs: 0, usedVector: false }),
+        withStepTimeout(notesStore.list(scope), CONTEXT_FETCH_TIMEOUT_MS).catch(
+          () => [],
+        ),
+        attachmentIds.length > 0
+          ? withStepTimeout(
+              listAiAttachmentsByIds(scope, attachmentIds),
+              CONTEXT_FETCH_TIMEOUT_MS,
+            ).catch(() => [])
+          : Promise.resolve([]),
+        withStepTimeout(
+          getMonthlyAiUsage(scope),
+          CONTEXT_FETCH_TIMEOUT_MS,
+        ).catch(() => ({
+          monthKey: "",
+          tokensUsed: 0,
+          requestCount: 0,
+        })),
+        withStepTimeout(
+          readWorkspaceSnapshot(scope, tenant.role),
+          CONTEXT_FETCH_TIMEOUT_MS,
+        ).catch(() => null),
+        withStepTimeout(
+          listUserCompanies(tenant.userId),
+          CONTEXT_FETCH_TIMEOUT_MS,
+        ).catch(() => []),
+        withStepTimeout(
+          listUserPreferenceMemories(scope),
+          CONTEXT_FETCH_TIMEOUT_MS,
+        ).catch(() => []),
+        lastUserText
+          ? withStepTimeout(
+              memoryBank.retrieveTenantMemories(tenant.companyId, lastUserText, 4),
+              2_500,
+            ).catch(() => [])
+          : Promise.resolve([]),
+        withStepTimeout(
+          getAdaptationProfileSummary(scope),
+          CONTEXT_FETCH_TIMEOUT_MS,
+        ).catch(() => ({
+          learningEnabled: true,
+          totalPatterns: 0,
+          suppressedCount: 0,
+          patterns: [],
+          promptLines: [] as string[],
+        })),
+      ]);
+
+      if (monthlyUsage.tokensUsed >= DEFAULT_MONTHLY_TOKEN_BUDGET) {
+        writer.write({
+          type: "error",
+          errorText: "This business has reached its monthly Indi AI token budget.",
+        });
+        writer.write({
+          type: "finish",
+          messageMetadata: {
+            ttftMs: Date.now() - requestStartedAt,
+            totalMs: Date.now() - requestStartedAt,
+            modelId: "budget-guard",
+            provider: "zero-llm",
+            usedFallback: false,
+            totalTokens: 0,
+            sources: [],
+            suggestions: [],
+          } satisfies IndiStreamTelemetry,
+        });
+        return;
+      }
+
+      // Attach binary image/PDF file parts onto last user message for multimodal Gemini understanding
+      const enrichedMessages: UIMessage[] = rawMessages.map((msg, idx) => {
+        if (
+          idx !== rawMessages.length - 1 ||
+          msg.role !== "user" ||
+          storedAttachments.length === 0
+        ) {
+          return msg;
+        }
+        const mediaParts = storedAttachments
+          .filter(
+            (a) =>
+              a.storageDataBase64 &&
+              (a.mimeType.startsWith("image/") || a.mimeType === "application/pdf"),
+          )
+          .map((a) => ({
+            type: "file" as const,
+            mediaType: a.mimeType,
+            url: `data:${a.mimeType};base64,${a.storageDataBase64}`,
+            filename: a.fileName,
+          }));
+        return {
+          ...msg,
+          parts: [...(msg.parts ?? []), ...mediaParts],
+        };
+      });
+
+      const attachmentContexts: IndiAttachmentContext[] = storedAttachments.map(
+        (a) => ({
+          id: a.id,
+          fileName: a.fileName,
+          mimeType: a.mimeType,
+          extractedText: a.extractedText ?? undefined,
+        }),
+      );
+
+      const system = buildIndiCompactSystemPrompt({
+        companyName: tenant.companyName,
+        gstin: tenant.gstin,
+        pageContext,
+        includePageContext,
+        workspaceSnapshot,
+        authorizedCompanies: authorizedCompanies.map((c) => ({
+          id: c.companyId,
+          name: c.name,
+          role: c.role,
+          gstin: c.gstin,
+        })),
+        userPreferences: [
+          ...preferenceMemories.map((m) => m.value),
+          ...memoryBankFacts.map((m) => m.fact),
+        ],
+        learnedPatterns: adaptationProfile.learningEnabled
+          ? adaptationProfile.promptLines
+          : undefined,
+        confirmedNotes: notes.map((n) => n.text),
+        helpHits: helpSearch.hits,
+        mentions,
+        attachments: attachmentContexts,
+        languageMode: tenant.aiLanguage,
+      });
+
+      const toolTraces: Array<{
+        tool: string;
+        input: unknown;
+        status: "ok" | "failed" | "refused";
+        output: unknown;
+      }> = [];
+
+      const tools = createIndiSdkTools(scope, {
+        role: (tenant.role as AiUserRole) || "viewer",
+        onTrace: (t) => toolTraces.push(t),
+      });
+
+      const topHelp = helpSearch.hits[0]?.chunk;
+      const matchedNav = topHelp
+        ? {
+            title: topHelp.title,
+            description: `Open ${topHelp.title} in Coridawn.`,
+            actionLabel: topHelp.actionLabel,
+            href: topHelp.route,
           }
-          return createZeroLlmIndiResponse({
-            uiMessages: enrichedMessages,
-            text: adkResult.text,
-            actionCard: isHowToOrHelp ? matchedNav : undefined,
-            suggestions,
-            elapsedMs: Date.now() - adkStartedAt,
-            chatId,
-            onComplete: async () => {
+        : isHowToOrHelp
+          ? (() => {
+              const fuzzy = matchRouteCommandFuzzy(lastUserText);
+              return fuzzy
+                ? {
+                    title: fuzzy.title,
+                    description: fuzzy.description,
+                    actionLabel: `Open ${fuzzy.title}`,
+                    href: fuzzy.route,
+                  }
+                : undefined;
+            })()
+          : undefined;
+
+      const sources = isHowToOrHelp
+        ? helpSearch.hits
+            .filter((h) => h.score >= 2)
+            .map((h) => ({
+              id: h.chunk.chunkId,
+              title: h.chunk.title,
+              heading: h.chunk.heading,
+              route: h.chunk.route,
+            }))
+        : [];
+
+      for (const src of sources) {
+        writer.write({
+          type: "source-url",
+          sourceId: src.id,
+          url: src.route,
+          title: `${src.title} · ${src.heading}`,
+        });
+      }
+      if (isHowToOrHelp && matchedNav) {
+        writer.write({
+          type: "data-indi-action",
+          data: matchedNav,
+        });
+      }
+
+      const effortLevel: IndiEffortLevel =
+        body.effortLevel === "fast" || body.effortLevel === "smart"
+          ? body.effortLevel
+          : "auto";
+      const tier = selectIndiRouteTier(
+        lastUserText,
+        storedAttachments.length > 0,
+        effortLevel,
+      );
+      const suggestions = getStarterSuggestionsForRoute(
+        pageContext?.pathname ?? topHelp?.route ?? "/",
+        pageContext?.query ?? "",
+      ).slice(0, 3);
+
+      await withAgentTraceSpan(
+        "indi.copilot.turn",
+        {
+          companyId: tenant.companyId,
+          tier,
+          adkEnabled: isIndiAdkRuntimeActive(),
+        },
+        async () => {
+          if (
+            isIndiAdkRuntimeActive() &&
+            storedAttachments.length === 0 &&
+            lastUserText
+          ) {
+            const adkStartedAt = Date.now();
+            const remainingBudgetMs = Math.max(
+              10_000,
+              TOTAL_CHAT_BUDGET_MS - (Date.now() - requestStartedAt),
+            );
+            const sanitizeDelta = createSafeDeltaFilter();
+            const adkTextPartId = "adk-text-0";
+            const adkThoughtPartId = "adk-thought-0";
+            let adkTextStarted = false;
+            let adkThoughtStarted = false;
+            let adkTtftMs = -1;
+            let adkVisibleText = "";
+
+            const adkResult = await streamIndiAdkTurn({
+              companyId: tenant.companyId,
+              userId: tenant.userId,
+              sessionId: chatId ?? body.id ?? "ephemeral",
+              userPrompt: lastUserText,
+              system,
+              tools,
+              effortLevel,
+              firstContentTimeoutMs: Math.min(12_000, remainingBudgetMs),
+              timeoutMs: Math.min(34_000, remainingBudgetMs),
+              signal: request.signal,
+              onThoughtDelta: (delta) => {
+                if (effortLevel !== "smart" && tier !== "smart") return;
+                const safeThought = stripUuidsFromDelta(
+                  sanitizeModelDisclosure(delta),
+                );
+                if (!safeThought) return;
+                if (!adkThoughtStarted) {
+                  adkThoughtStarted = true;
+                  writer.write({ type: "reasoning-start", id: adkThoughtPartId });
+                }
+                if (adkTtftMs === -1) adkTtftMs = Date.now() - requestStartedAt;
+                writer.write({
+                  type: "reasoning-delta",
+                  id: adkThoughtPartId,
+                  delta: safeThought,
+                });
+              },
+              onTextDelta: (delta) => {
+                const safe = sanitizeDelta(delta);
+                if (!safe) return;
+                if (adkThoughtStarted) {
+                  writer.write({ type: "reasoning-end", id: adkThoughtPartId });
+                  adkThoughtStarted = false;
+                }
+                if (!adkTextStarted) {
+                  adkTextStarted = true;
+                  writer.write({ type: "text-start", id: adkTextPartId });
+                }
+                if (adkTtftMs === -1) adkTtftMs = Date.now() - requestStartedAt;
+                adkVisibleText += safe;
+                writer.write({
+                  type: "text-delta",
+                  id: adkTextPartId,
+                  delta: safe,
+                });
+              },
+              onToolPayload: (payload) => {
+                if (payload.kind === "todo_plan") {
+                  writer.write({ type: "data-indi-todo", data: payload });
+                } else if (payload.kind === "clarifying_question") {
+                  writer.write({
+                    type: "data-indi-clarification",
+                    data: payload,
+                  });
+                } else if (payload.kind === "staged_workspace_change") {
+                  writer.write({
+                    type: "data-indi-staged-change",
+                    data: payload,
+                  });
+                }
+              },
+            });
+
+            if (adkThoughtStarted) {
+              writer.write({ type: "reasoning-end", id: adkThoughtPartId });
+            }
+            if (adkTextStarted) {
+              writer.write({ type: "text-end", id: adkTextPartId });
+            }
+
+            if (
+              (adkResult.usedAdk && adkResult.text) ||
+              adkVisibleText.trim().length > 0
+            ) {
+              const finalText = adkVisibleText.trim() || adkResult.text;
+              for (const tr of adkResult.toolTraces) {
+                toolTraces.push({
+                  tool: tr.tool,
+                  input: {},
+                  status: tr.status,
+                  output: {},
+                });
+              }
+              const cfg = getIndiModelConfig();
+              const adkModelId = `${cfg.smartModel}/adk`;
+              const totalMs = Date.now() - adkStartedAt;
+              const adkTokens = adkResult.totalTokens ?? 0;
+              if (adkTokens > 0) {
+                recordTenantTokenUsage(tenant.companyId, adkTokens);
+                await recordMonthlyAiUsage(scope, {
+                  tokens: adkTokens,
+                  requests: 1,
+                }).catch(() => {});
+              }
+              const telemetry: IndiStreamTelemetry = {
+                ttftMs: adkTtftMs === -1 ? totalMs : adkTtftMs,
+                totalMs: Date.now() - requestStartedAt,
+                modelId: adkModelId,
+                provider: "vertex",
+                usedFallback: false,
+                effortLevel,
+                totalTokens: adkTokens,
+                sources,
+                actionCard: isHowToOrHelp ? matchedNav : undefined,
+                suggestions,
+              };
+              writer.write({
+                type: "finish",
+                messageMetadata: telemetry,
+              });
               if (chatId) {
                 await persistAssistantChatTurn(scope, {
                   chatId,
                   question: lastUserText,
-                  assistantText: adkResult.text,
-                  parts: [{ type: "text", text: adkResult.text }],
+                  assistantText: finalText,
+                  parts: [{ type: "text", text: finalText }],
                   mode: "hosted",
-                  modelId: "gemini-4-hydrogen/adk",
-                  ttftMs: Date.now() - adkStartedAt,
-                  totalMs: Date.now() - adkStartedAt,
+                  modelId: adkModelId,
+                  ttftMs: telemetry.ttftMs,
+                  totalMs: telemetry.totalMs,
                   runs: toolTraces,
                 }).catch(() => {});
                 await memoryBank
@@ -453,57 +632,66 @@ export async function POST(request: Request) {
                   })
                   .catch(() => {});
               }
+              return;
+            }
+          }
+
+          const remainingAfterAdkMs = Math.max(
+            10_000,
+            TOTAL_CHAT_BUDGET_MS - (Date.now() - requestStartedAt),
+          );
+          await streamIndiModelFailoverToWriter(writer, {
+            uiMessages: enrichedMessages,
+            system,
+            tools,
+            tier,
+            effortLevel,
+            chatTitle,
+            requestSignal: request.signal,
+            requestId,
+            startedAt: requestStartedAt,
+            totalTimeoutMs: remainingAfterAdkMs,
+            headerAlreadyStarted: true,
+            metadataContext: {
+              sources,
+              actionCard: isHowToOrHelp ? matchedNav : undefined,
+              suggestions,
+            },
+            onComplete: async ({ text, telemetry }) => {
+              if (telemetry.totalTokens > 0) {
+                recordTenantTokenUsage(tenant.companyId, telemetry.totalTokens);
+                await recordMonthlyAiUsage(scope, {
+                  tokens: telemetry.totalTokens,
+                  requests: 1,
+                }).catch(() => {});
+              }
+              if (chatId && lastUserText) {
+                await persistAssistantChatTurn(scope, {
+                  chatId,
+                  question: lastUserText,
+                  assistantText: text,
+                  parts: [{ type: "text", text }],
+                  mode: "hosted",
+                  modelId: telemetry.modelId,
+                  ttftMs: telemetry.ttftMs,
+                  totalMs: telemetry.totalMs,
+                  runs: toolTraces,
+                }).catch(() => {});
+                await memoryBank
+                  .persistSessionState(tenant.companyId, chatId, {
+                    modelId: telemetry.modelId,
+                    lastQuestion: lastUserText.slice(0, 200),
+                  })
+                  .catch(() => {});
+              }
             },
           });
-        }
-      }
-
-      const stream = createIndiFailoverUiStream({
-        uiMessages: enrichedMessages,
-        system,
-        tools,
-        tier,
-        effortLevel,
-        chatTitle,
-        requestSignal: request.signal,
-        metadataContext: {
-          sources,
-          actionCard: isHowToOrHelp ? matchedNav : undefined,
-          suggestions,
         },
-        onComplete: async ({ text, telemetry }) => {
-          if (telemetry.totalTokens > 0) {
-            recordTenantTokenUsage(tenant.companyId, telemetry.totalTokens);
-            await recordMonthlyAiUsage(scope, {
-              tokens: telemetry.totalTokens,
-              requests: 1,
-            }).catch(() => {});
-          }
-          if (chatId && lastUserText) {
-            await persistAssistantChatTurn(scope, {
-              chatId,
-              question: lastUserText,
-              assistantText: text,
-              parts: [{ type: "text", text }],
-              mode: "hosted",
-              modelId: telemetry.modelId,
-              ttftMs: telemetry.ttftMs,
-              totalMs: telemetry.totalMs,
-              runs: toolTraces,
-            }).catch(() => {});
-            await memoryBank
-              .persistSessionState(tenant.companyId, chatId, {
-                modelId: telemetry.modelId,
-                lastQuestion: lastUserText.slice(0, 200),
-              })
-              .catch(() => {});
-          }
-        },
-      });
-
-      return toIndiUiMessageResponse(stream, { chatId, chatTitle });
+      );
     },
-  );
+  });
+
+  return toIndiUiMessageResponse(stream, { chatId, chatTitle });
 }
 
 export async function GET(request: Request) {

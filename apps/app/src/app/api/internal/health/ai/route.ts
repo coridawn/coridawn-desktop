@@ -3,6 +3,7 @@ import { runAiHealthSmoke } from "@coridawn/ai/server";
 import { verifyCronSecret } from "@coridawn/services/automation";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 export async function GET(request: Request): Promise<Response> {
   const auth = verifyCronSecret(request.headers, process.env);

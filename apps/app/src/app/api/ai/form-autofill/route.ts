@@ -19,6 +19,7 @@ import { cleanItemDescription } from "@/lib/stock/item-display";
 import { readGate } from "@/lib/tenant-gate";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const llmPatchSchema = z.object({
   fields: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])).optional(),

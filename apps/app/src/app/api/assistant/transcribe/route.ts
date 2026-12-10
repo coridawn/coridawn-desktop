@@ -6,6 +6,7 @@ import { scopeFor } from "@/lib/ai-context";
 import { resolveTenant } from "@/lib/tenant-context";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const MAX_AUDIO_BYTES = 8 * 1024 * 1024; // 8 MB
 const parties = createPartyService();

@@ -1,11 +1,13 @@
 import type { ToolSet } from "ai";
 import { sanitizeApiKey } from "../env-sanitize";
 import { withAgentTraceSpan } from "../platform/cloud-trace";
+import { withStepTimeout } from "../sdk/chat-stream";
 import {
   getIndiModelConfig,
   getMaxOutputTokensForWorkload,
   getVertexAccessToken,
   isGeminiHydrogenModel,
+  type IndiEffortLevel,
   type IndiModelConfig,
   type IndiWorkloadKind,
 } from "../sdk/provider";
@@ -13,6 +15,10 @@ import {
   toGenaiThinkingLevel,
   type IndiThinkingLevel,
 } from "../thinking-level";
+
+const ADK_TOOL_TIMEOUT_MS = 10_000;
+const ADK_TURN_DEFAULT_TIMEOUT_MS = 22_000;
+const ADK_STREAM_FIRST_CONTENT_TIMEOUT_MS = 12_000;
 
 type AdkModule = typeof import("@google/adk");
 let adkModulePromise: Promise<AdkModule> | null = null;
@@ -81,7 +87,9 @@ export interface CreateIndiAdkTreeOptions {
   tools: ToolSet;
   config?: IndiModelConfig;
   accessToken?: string;
+  effortLevel?: IndiEffortLevel;
   onToolTrace?: (item: AdkToolTraceItem) => void;
+  onToolPayload?: (payload: Record<string, unknown>) => void;
 }
 
 function buildAdkFunctionTools(
@@ -91,6 +99,7 @@ function buildAdkFunctionTools(
   tools: ToolSet,
   companyId: string,
   onToolTrace?: (item: AdkToolTraceItem) => void,
+  onToolPayload?: (payload: Record<string, unknown>) => void,
 ) {
   const result = [];
   for (const name of toolNames) {
@@ -124,19 +133,34 @@ function buildAdkFunctionTools(
             { companyId, agent: agentName, tool: name },
             async () => {
               try {
-                const output = await sdkTool.execute!(input, {
-                  toolCallId: `adk_${name}_${Date.now()}`,
-                  messages: [],
-                });
+                const output = await withStepTimeout(
+                  Promise.resolve(
+                    sdkTool.execute!(input, {
+                      toolCallId: `adk_${name}_${Date.now()}`,
+                      messages: [],
+                    }),
+                  ),
+                  ADK_TOOL_TIMEOUT_MS,
+                  `Tool ${name} timed out after ${ADK_TOOL_TIMEOUT_MS / 1000}s`,
+                );
                 onToolTrace?.({
                   tool: name,
                   agent: agentName,
                   durationMs: Math.max(0, Date.now() - startedAt),
                   status: "ok",
                 });
-                return typeof output === "object" && output !== null
-                  ? output
-                  : { result: output };
+                if (typeof output === "object" && output !== null) {
+                  const rec = output as Record<string, unknown>;
+                  if (
+                    rec.kind === "todo_plan" ||
+                    rec.kind === "clarifying_question" ||
+                    rec.kind === "staged_workspace_change"
+                  ) {
+                    onToolPayload?.(rec);
+                  }
+                  return rec;
+                }
+                return { result: output };
               } catch (err) {
                 onToolTrace?.({
                   tool: name,
@@ -252,6 +276,8 @@ export async function createIndiAdkAgentTree(options: CreateIndiAdkTreeOptions) 
   const adk = await getAdkModule();
   const cfg = options.config ?? getIndiModelConfig();
 
+  const fastEffort =
+    options.effortLevel === "fast" || options.effortLevel === "auto";
   const agentThinkingLevels: Record<
     | "orchestrator"
     | "ledgerVoucher"
@@ -259,13 +285,21 @@ export async function createIndiAdkAgentTree(options: CreateIndiAdkTreeOptions) 
     | "inventoryStock"
     | "reportStudio",
     IndiThinkingLevel
-  > = {
-    orchestrator: "HIGH",
-    ledgerVoucher: "MEDIUM",
-    gstStatutory: "HIGH",
-    inventoryStock: "MEDIUM",
-    reportStudio: "HIGH",
-  };
+  > = fastEffort
+    ? {
+        orchestrator: "MEDIUM",
+        ledgerVoucher: "LOW",
+        gstStatutory: "MEDIUM",
+        inventoryStock: "LOW",
+        reportStudio: "MEDIUM",
+      }
+    : {
+        orchestrator: "HIGH",
+        ledgerVoucher: "MEDIUM",
+        gstStatutory: "HIGH",
+        inventoryStock: "MEDIUM",
+        reportStudio: "HIGH",
+      };
 
   const agentMaxOutputTokens = {
     orchestrator: getMaxOutputTokensForWorkload("copilot"),
@@ -294,6 +328,7 @@ export async function createIndiAdkAgentTree(options: CreateIndiAdkTreeOptions) 
       options.tools,
       options.companyId,
       options.onToolTrace,
+      options.onToolPayload,
     ),
   });
 
@@ -316,6 +351,7 @@ export async function createIndiAdkAgentTree(options: CreateIndiAdkTreeOptions) 
       options.tools,
       options.companyId,
       options.onToolTrace,
+      options.onToolPayload,
     ),
   });
 
@@ -338,6 +374,7 @@ export async function createIndiAdkAgentTree(options: CreateIndiAdkTreeOptions) 
       options.tools,
       options.companyId,
       options.onToolTrace,
+      options.onToolPayload,
     ),
   });
 
@@ -360,6 +397,7 @@ export async function createIndiAdkAgentTree(options: CreateIndiAdkTreeOptions) 
       options.tools,
       options.companyId,
       options.onToolTrace,
+      options.onToolPayload,
     ),
   });
 
@@ -381,6 +419,7 @@ export async function createIndiAdkAgentTree(options: CreateIndiAdkTreeOptions) 
       options.tools,
       options.companyId,
       options.onToolTrace,
+      options.onToolPayload,
     ),
     subAgents: [
       ledgerVoucherAgent,
@@ -419,6 +458,9 @@ export interface RunIndiAdkTurnInput {
   userPrompt: string;
   system: string;
   tools: ToolSet;
+  effortLevel?: IndiEffortLevel;
+  timeoutMs?: number;
+  signal?: AbortSignal;
 }
 
 export interface RunIndiAdkTurnResult {
@@ -426,13 +468,227 @@ export interface RunIndiAdkTurnResult {
   text: string;
   agentsInvoked: string[];
   toolTraces: AdkToolTraceItem[];
+  totalTokens?: number;
+  abortedBeforeContent?: boolean;
   reason?: string;
+}
+
+export interface StreamIndiAdkTurnInput extends RunIndiAdkTurnInput {
+  firstContentTimeoutMs?: number;
+  onTextDelta: (delta: string) => void;
+  onThoughtDelta?: (delta: string) => void;
+  onToolPayload?: (payload: Record<string, unknown>) => void;
+}
+
+/**
+ * Streams an Indi Copilot turn incrementally via `@google/adk` `StreamingMode.SSE`
+ * with bounded first-token and total timeouts so bytes flush immediately without
+ * hitting 60s serverless timeouts.
+ */
+export async function streamIndiAdkTurn(
+  input: StreamIndiAdkTurnInput,
+): Promise<RunIndiAdkTurnResult> {
+  if (!isIndiAdkRuntimeActive()) {
+    return {
+      usedAdk: false,
+      text: "",
+      agentsInvoked: [],
+      toolTraces: [],
+      abortedBeforeContent: true,
+      reason: "adk_not_configured",
+    };
+  }
+
+  return withAgentTraceSpan(
+    "indi.adk.stream",
+    { companyId: input.companyId, sessionId: input.sessionId },
+    async () => {
+      const toolTraces: AdkToolTraceItem[] = [];
+      const controller = new AbortController();
+      const onExternalAbort = () => controller.abort();
+      input.signal?.addEventListener("abort", onExternalAbort);
+
+      const firstContentMs = Math.max(
+        3_000,
+        input.firstContentTimeoutMs ?? ADK_STREAM_FIRST_CONTENT_TIMEOUT_MS,
+      );
+      const totalMs = Math.max(firstContentMs, input.timeoutMs ?? ADK_TURN_DEFAULT_TIMEOUT_MS);
+
+      let hasEmittedContent = false;
+      let timedOut = false;
+      const firstTimer = setTimeout(() => {
+        if (!hasEmittedContent) {
+          timedOut = true;
+          controller.abort();
+        }
+      }, firstContentMs);
+      const totalTimer = setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, totalMs);
+
+      try {
+        const cfg = getIndiModelConfig();
+        const accessToken = cfg.vertexConfigured
+          ? await getVertexAccessToken()
+          : undefined;
+        const { orchestrator } = await createIndiAdkAgentTree({
+          companyId: input.companyId,
+          system: input.system,
+          tools: input.tools,
+          config: cfg,
+          accessToken,
+          effortLevel: input.effortLevel,
+          onToolTrace: (trace) => {
+            hasEmittedContent = true;
+            toolTraces.push(trace);
+          },
+          onToolPayload: (payload) => {
+            hasEmittedContent = true;
+            input.onToolPayload?.(payload);
+          },
+        });
+
+        const adk = await getAdkModule();
+        const runner = new adk.InMemoryRunner({
+          agent: orchestrator,
+          appName: "coridawn-indi",
+        });
+
+        const adkUserId = `${input.companyId}:${input.userId}`;
+        const adkSessionId = `${input.sessionId}_${Date.now()}`;
+        await runner.sessionService.createSession({
+          appName: "coridawn-indi",
+          userId: adkUserId,
+          sessionId: adkSessionId,
+        });
+
+        const agentsInvoked = new Set<string>(["IndiOrchestratorAgent"]);
+        let fullText = "";
+        let currentPartialText = "";
+        let currentPartialThought = "";
+        let totalTokens = 0;
+        let adkError: string | null = null;
+
+        const streamIter = runner.runAsync({
+          userId: adkUserId,
+          sessionId: adkSessionId,
+          newMessage: {
+            role: "user",
+            parts: [{ text: input.userPrompt }],
+          },
+          runConfig: { streamingMode: adk.StreamingMode.SSE },
+          abortSignal: controller.signal,
+        });
+
+        for await (const event of streamIter) {
+          if (controller.signal.aborted) break;
+          if (event.author) agentsInvoked.add(event.author);
+          if (typeof event.usageMetadata?.totalTokenCount === "number") {
+            totalTokens = Math.max(totalTokens, event.usageMetadata.totalTokenCount);
+          }
+          if (event.errorMessage || event.errorCode) {
+            adkError = `${event.errorCode ?? "ADK_ERROR"}: ${event.errorMessage ?? "Failed"}`;
+          }
+
+          if (event.content?.parts) {
+            for (const part of event.content.parts) {
+              if (typeof part.text !== "string" || !part.text) continue;
+              if (part.thought) {
+                hasEmittedContent = true;
+                if (event.partial) {
+                  const delta = part.text.startsWith(currentPartialThought)
+                    ? part.text.slice(currentPartialThought.length)
+                    : part.text;
+                  if (delta) {
+                    currentPartialThought += delta;
+                    input.onThoughtDelta?.(delta);
+                  }
+                } else {
+                  const tail = part.text.startsWith(currentPartialThought)
+                    ? part.text.slice(currentPartialThought.length)
+                    : currentPartialThought
+                      ? ""
+                      : part.text;
+                  if (tail) input.onThoughtDelta?.(tail);
+                  currentPartialThought = "";
+                }
+                continue;
+              }
+
+              hasEmittedContent = true;
+              if (event.partial) {
+                const delta = part.text.startsWith(currentPartialText)
+                  ? part.text.slice(currentPartialText.length)
+                  : part.text;
+                if (delta) {
+                  currentPartialText += delta;
+                  fullText += delta;
+                  input.onTextDelta(delta);
+                }
+              } else {
+                const tail = part.text.startsWith(currentPartialText)
+                  ? part.text.slice(currentPartialText.length)
+                  : currentPartialText
+                    ? ""
+                    : part.text;
+                if (tail) {
+                  fullText += tail;
+                  input.onTextDelta(tail);
+                }
+                currentPartialText = "";
+              }
+            }
+          }
+        }
+
+        if (!fullText.trim()) {
+          return {
+            usedAdk: false,
+            text: "",
+            agentsInvoked: Array.from(agentsInvoked),
+            toolTraces,
+            totalTokens,
+            abortedBeforeContent: !hasEmittedContent,
+            reason: timedOut
+              ? "adk_stream_timeout"
+              : (adkError ?? "adk_empty_response"),
+          };
+        }
+
+        return {
+          usedAdk: true,
+          text: fullText.trim(),
+          agentsInvoked: Array.from(agentsInvoked),
+          toolTraces,
+          totalTokens,
+        };
+      } catch (err) {
+        return {
+          usedAdk: false,
+          text: "",
+          agentsInvoked: [],
+          toolTraces,
+          abortedBeforeContent: !hasEmittedContent,
+          reason: timedOut
+            ? "adk_stream_timeout"
+            : err instanceof Error
+              ? err.message
+              : "adk_runtime_error",
+        };
+      } finally {
+        clearTimeout(firstTimer);
+        clearTimeout(totalTimer);
+        input.signal?.removeEventListener("abort", onExternalAbort);
+      }
+    },
+  );
 }
 
 /**
  * Executes a single Indi Copilot turn through Google `@google/adk` `InMemoryRunner`
- * when ADK + Vertex ADC are active. Returns `{ usedAdk: false }` on unconfigured or
- * recoverable failure so `/api/assistant/chat` cleanly falls back to `createIndiFailoverUiStream`.
+ * with a strict timeout guard. Returns `{ usedAdk: false }` on unconfigured or
+ * recoverable failure so callers can inspect diagnostics cleanly.
  */
 export async function runIndiAdkTurn(
   input: RunIndiAdkTurnInput,
@@ -452,6 +708,13 @@ export async function runIndiAdkTurn(
     { companyId: input.companyId, sessionId: input.sessionId },
     async () => {
       const toolTraces: AdkToolTraceItem[] = [];
+      const controller = new AbortController();
+      const onExternalAbort = () => controller.abort();
+      input.signal?.addEventListener("abort", onExternalAbort);
+      const timer = setTimeout(
+        () => controller.abort(),
+        Math.max(3_000, input.timeoutMs ?? ADK_TURN_DEFAULT_TIMEOUT_MS),
+      );
       try {
         const cfg = getIndiModelConfig();
         const accessToken = cfg.vertexConfigured
@@ -463,6 +726,7 @@ export async function runIndiAdkTurn(
           tools: input.tools,
           config: cfg,
           accessToken,
+          effortLevel: input.effortLevel,
           onToolTrace: (trace) => toolTraces.push(trace),
         });
 
@@ -472,18 +736,33 @@ export async function runIndiAdkTurn(
           appName: "coridawn-indi",
         });
 
+        const adkUserId = `${input.companyId}:${input.userId}`;
+        const adkSessionId = `${input.sessionId}_${Date.now()}`;
+        await runner.sessionService.createSession({
+          appName: "coridawn-indi",
+          userId: adkUserId,
+          sessionId: adkSessionId,
+        });
+
         const agentsInvoked = new Set<string>(["IndiOrchestratorAgent"]);
         let text = "";
+        let totalTokens = 0;
         let adkError: string | null = null;
 
-        for await (const event of runner.runEphemeral({
-          userId: `${input.companyId}:${input.userId}`,
+        for await (const event of runner.runAsync({
+          userId: adkUserId,
+          sessionId: adkSessionId,
           newMessage: {
             role: "user",
             parts: [{ text: input.userPrompt }],
           },
+          abortSignal: controller.signal,
         })) {
+          if (controller.signal.aborted) break;
           if (event.author) agentsInvoked.add(event.author);
+          if (typeof event.usageMetadata?.totalTokenCount === "number") {
+            totalTokens = Math.max(totalTokens, event.usageMetadata.totalTokenCount);
+          }
           if (event.errorMessage || event.errorCode) {
             adkError = `${event.errorCode ?? "ADK_ERROR"}: ${event.errorMessage ?? "Failed"}`;
           }
@@ -502,7 +781,10 @@ export async function runIndiAdkTurn(
             text: "",
             agentsInvoked: Array.from(agentsInvoked),
             toolTraces,
-            reason: adkError ?? "adk_empty_response",
+            totalTokens,
+            reason: controller.signal.aborted
+              ? "adk_turn_timeout"
+              : (adkError ?? "adk_empty_response"),
           };
         }
 
@@ -511,6 +793,7 @@ export async function runIndiAdkTurn(
           text: text.trim(),
           agentsInvoked: Array.from(agentsInvoked),
           toolTraces,
+          totalTokens,
         };
       } catch (err) {
         return {
@@ -518,8 +801,15 @@ export async function runIndiAdkTurn(
           text: "",
           agentsInvoked: [],
           toolTraces,
-          reason: err instanceof Error ? err.message : "adk_runtime_error",
+          reason: controller.signal.aborted
+            ? "adk_turn_timeout"
+            : err instanceof Error
+              ? err.message
+              : "adk_runtime_error",
         };
+      } finally {
+        clearTimeout(timer);
+        input.signal?.removeEventListener("abort", onExternalAbort);
       }
     },
   );

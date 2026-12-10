@@ -14,7 +14,9 @@ import {
   resolveIndiModel,
   screenWithModelArmor,
   selectIndiRouteTier,
+  streamIndiAdkTurn,
   withAgentTraceSpan,
+  withStepTimeout,
 } from "../server";
 
 function buildMockToolSet() {
@@ -269,5 +271,52 @@ describe("Gemini 4 model stack routing and ADK multi-agent hierarchy", () => {
     expect(spans[0]?.name).toBe("indi.adk.test_span");
     expect(spans[0]?.status).toBe("ok");
     expect(spans[0]?.attributes).toMatchObject({ companyId: "tenant_A" });
+  });
+
+  it("adapts ADK thinking levels for auto effort, bounds hung steps via withStepTimeout, and degrades cleanly on streamIndiAdkTurn", async () => {
+    const tools = buildMockToolSet();
+    const tree = await createIndiAdkAgentTree({
+      companyId: "comp_123",
+      system: "Fast turn test.",
+      tools,
+      config: getIndiModelConfig({}),
+      effortLevel: "auto",
+    });
+    expect(tree.agentThinkingLevels).toEqual({
+      orchestrator: "MEDIUM",
+      ledgerVoucher: "LOW",
+      gstStatutory: "MEDIUM",
+      inventoryStock: "LOW",
+      reportStudio: "MEDIUM",
+    });
+
+    await expect(
+      withStepTimeout(new Promise(() => {}), 25, "step_timed_out"),
+    ).rejects.toThrow("step_timed_out");
+
+    const prevVertex = process.env.GOOGLE_VERTEX_PROJECT;
+    const prevCloud = process.env.GOOGLE_CLOUD_PROJECT;
+    const prevGem = process.env.GEMINI_API_KEY;
+    delete process.env.GOOGLE_VERTEX_PROJECT;
+    delete process.env.GOOGLE_CLOUD_PROJECT;
+    delete process.env.GEMINI_API_KEY;
+    try {
+      const res = await streamIndiAdkTurn({
+        companyId: "comp_123",
+        userId: "u_1",
+        sessionId: "s_1",
+        userPrompt: "Overview",
+        system: "Test",
+        tools,
+        onTextDelta: () => {},
+      });
+      expect(res.usedAdk).toBe(false);
+      expect(res.abortedBeforeContent).toBe(true);
+      expect(res.reason).toBe("adk_not_configured");
+    } finally {
+      if (prevVertex !== undefined) process.env.GOOGLE_VERTEX_PROJECT = prevVertex;
+      if (prevCloud !== undefined) process.env.GOOGLE_CLOUD_PROJECT = prevCloud;
+      if (prevGem !== undefined) process.env.GEMINI_API_KEY = prevGem;
+    }
   });
 });

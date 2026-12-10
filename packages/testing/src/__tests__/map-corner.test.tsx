@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { buildDeterministicVectorMapSpec } from "@/components/integrations/vector-map-svg";
+import { parseValidCoordinates } from "@/components/integrations/real-vector-map";
 
 const readGateMock = vi.fn();
 const checkAndConsumeMapsBudgetMock = vi.fn();
@@ -64,16 +66,21 @@ describe("Corner Map vector determinism & /api/integrations/maps/static proxy", 
     vi.restoreAllMocks();
   });
 
-  it("generates deterministic SVG street/park/river specs per pincode", () => {
-    const a1 = buildDeterministicVectorMapSpec("400021");
-    const a2 = buildDeterministicVectorMapSpec("400021");
-    const b = buildDeterministicVectorMapSpec("110001");
+  it("validates real coordinates strictly and never uses fake SVG street rendering", () => {
+    expect(parseValidCoordinates("18.925573", "72.824222")).toEqual({
+      lat: 18.925573,
+      lng: 72.824222,
+    });
+    expect(parseValidCoordinates(null, "72.824222")).toBeNull();
+    expect(parseValidCoordinates("0", "0")).toBeNull();
+    expect(parseValidCoordinates("999", "72.8")).toBeNull();
 
-    expect(a1).toEqual(a2);
-    expect(a1.streets.length).toBeGreaterThan(0);
-    expect(a1.parkPolygon).not.toBe("");
-    expect(a1.riverPath).toContain("M ");
-    expect(a1.seedHash).not.toBe(b.seedHash);
+    const cornerMapSrc = readFileSync(
+      resolve(__dirname, "../../../../apps/app/src/components/integrations/location-mini-map-card.tsx"),
+      "utf8",
+    );
+    expect(cornerMapSrc).not.toContain("DeterministicVectorMap");
+    expect(cornerMapSrc).toContain("RealVectorCornerMap");
   });
 
   it("rejects unauthenticated requests to GET /api/integrations/maps/static with 401", async () => {
