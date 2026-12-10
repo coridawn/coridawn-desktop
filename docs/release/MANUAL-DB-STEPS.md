@@ -4,6 +4,20 @@ Because managed PostgreSQL providers (such as Supabase or restricted RDS migrati
 
 ---
 
+## 0. Mandatory DB-First Rollout Order (`release/ui-maps`)
+
+Migration `202612101000_maps_corner-geocode-budget.sql` adds `place_id`, `latitude`, `longitude`, and `geo_refreshed_at` to `account` and `godown`, plus the RLS-enforced `maps_usage_daily` table (`company_id`, `usage_date`, `operation`).
+
+**CRITICAL DEPLOY ORDER:** Always apply this migration **before** pushing/deploying `release/ui-maps` to `main`:
+1. Set `PROD_MIGRATE=YES` and `DATABASE_URL_DIRECT` (session pooler port `:5432`) and run:
+   ```powershell
+   node scripts/db-migrate-prod.mjs --confirm-host "<your-db-host>"
+   ```
+2. Verify `pnpm verify:rls`, `pnpm verify:schema-drift`, and confirm `GET /api/health` returns `schema_ok: true`.
+3. Only **after** the migration succeeds, fast-forward `main` to `release/ui-maps` and push `origin main`.
+
+---
+
 ## 1. Pre-Migration Backup & Checks
 
 1. Take a full logical/snapshot backup via your provider console or `pg_dump --format=custom`.
