@@ -3,10 +3,12 @@
 import * as React from "react";
 import { cn } from "@coridawn/ui/lib/utils";
 
+import { Surface, type SurfacePadding } from "./surface";
+
 export interface SectionHeadingProps {
   id?: string;
-  title: string;
-  description?: string;
+  title: React.ReactNode;
+  description?: React.ReactNode;
   action?: React.ReactNode;
   className?: string;
 }
@@ -35,19 +37,24 @@ export function SectionHeading({
 
 export interface SectionProps {
   id?: string;
-  title?: string;
-  description?: string;
+  title?: React.ReactNode;
+  description?: React.ReactNode;
   action?: React.ReactNode;
   children: React.ReactNode;
-  /** Whether to show a hairline divider above the section */
+  /** Whether to show a hairline divider above the section in split layout */
   divider?: boolean;
+  /** Wrap content in a single <Surface> while keeping heading & actions on the canvas */
+  surface?: boolean;
+  surfacePadding?: SurfacePadding;
+  /** Layout variant: `"split"` (settings) or `"canvas"` (Polaris detail section) */
+  layout?: "split" | "canvas";
   className?: string;
 }
 
 /**
- * Section pattern per U1:
- * Headings/descriptions sit on the left (>= 1024px) or top, content sits on the right.
- * Separated by hairlines; NO extra container wrapper around the section.
+ * Section pattern:
+ * - `"split"` (default): Left heading/description column on desktop, content on the right.
+ * - `"canvas"` or `surface`: Title + action sit cleanly on the page canvas above a single `<Surface>`.
  */
 export function Section({
   id,
@@ -56,8 +63,50 @@ export function Section({
   action,
   children,
   divider = true,
+  surface = false,
+  surfacePadding = "md",
+  layout = surface ? "canvas" : "split",
   className,
 }: SectionProps): React.ReactElement {
+  if (layout === "canvas" || surface) {
+    return (
+      <section
+        aria-labelledby={id}
+        data-slot="section"
+        data-section-layout="canvas"
+        className={cn("flex flex-col gap-2.5", className)}
+      >
+        {(title || description || action) && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 flex-col gap-0.5">
+              {title ? (
+                <h2
+                  id={id}
+                  className="text-sm font-semibold tracking-tight text-foreground"
+                >
+                  {title}
+                </h2>
+              ) : null}
+              {description ? (
+                <p className="text-xs text-muted-foreground">{description}</p>
+              ) : null}
+            </div>
+            {action ? (
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                {action}
+              </div>
+            ) : null}
+          </div>
+        )}
+        {surface ? (
+          <Surface padding={surfacePadding}>{children}</Surface>
+        ) : (
+          <div className="min-w-0">{children}</div>
+        )}
+      </section>
+    );
+  }
+
   return (
     <section
       aria-labelledby={id}

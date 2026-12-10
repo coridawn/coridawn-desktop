@@ -49,6 +49,52 @@ export function formatUnitLabel(unit?: string, expand = false): string {
   return trimmed;
 }
 
+const WHOLE_NUMBER_UNITS = new Set([
+  "NOS",
+  "NO",
+  "PCS",
+  "PC",
+  "UNIT",
+  "UNITS",
+  "BOX",
+  "BAG",
+  "PKT",
+  "DOZ",
+  "SET",
+  "PAIR",
+  "ROLL",
+  "BDL",
+  "PACK",
+]);
+
+/** Infer display decimal places from a unit symbol when item decimalPlaces isn't provided. */
+export function inferUnitDecimals(unit?: string): number {
+  const key = (unit ?? "").trim().toUpperCase();
+  if (!key) return 0;
+  return WHOLE_NUMBER_UNITS.has(key) ? 0 : 2;
+}
+
+/** Format a quantity string respecting unit precision without trailing .0000 noise. */
+export function formatQuantityValue(
+  value: string,
+  decimals?: number,
+  unit?: string,
+): string {
+  let num: Decimal;
+  try {
+    num = new Decimal(value || "0");
+  } catch {
+    num = new Decimal(0);
+  }
+  const targetDecimals = decimals ?? inferUnitDecimals(unit);
+  const abs = num.abs();
+  const rendered =
+    targetDecimals === 0 && !abs.isInteger()
+      ? abs.toDecimalPlaces(4).toString()
+      : abs.toFixed(targetDecimals);
+  return `${num.isNegative() ? "-" : ""}${formatNumber(rendered)}`;
+}
+
 export interface QuantityProps {
   /** The quantity as a decimal string (e.g., "1234.50") */
   value: string;
@@ -58,7 +104,7 @@ export interface QuantityProps {
   showUnit?: boolean;
   /** Expand unit to full name + short form e.g. "Pieces (pcs)" */
   expandUnit?: boolean;
-  /** Decimal places to show (default: 2) */
+  /** Decimal places to show (defaults to the unit's decimal precision) */
   decimals?: number;
   /** Right-align the number (for table cells) */
   alignRight?: boolean;
@@ -79,7 +125,7 @@ export function Quantity({
   unit,
   showUnit = true,
   expandUnit = false,
-  decimals = 2,
+  decimals,
   alignRight = true,
   tabular = true,
   className,
@@ -92,8 +138,7 @@ export function Quantity({
     num = new Decimal(0);
   }
   const isZero = num.isZero();
-  const isNegative = num.isNegative();
-  const formatted = `${isNegative ? "-" : ""}${formatNumber(num.abs().toFixed(decimals))}`;
+  const formatted = formatQuantityValue(value, decimals, unit);
   const unitDisplay = formatUnitLabel(unit, expandUnit);
 
   if (isZero && zeroAsDash) {

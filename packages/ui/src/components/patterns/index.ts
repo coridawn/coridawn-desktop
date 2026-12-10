@@ -18,6 +18,7 @@ export * from "./page-header";
 export * from "./filter-pill-bar";
 export * from "./table-filter-bar";
 export * from "./section";
+export * from "./surface";
 export * from "./stat-strip";
 export * from "./detail-sheet";
 export * from "./entry-layout";
@@ -38,6 +39,13 @@ export * from "./right-panel";
 export * from "../ui/multi-select";
 export * from "../ui/isp-ui";
 export { Money, MoneyInput } from "../ui/money";
-export { Quantity, QuantityInput, Qty, QtyInput } from "../ui/quantity";
+export {
+  Quantity,
+  QuantityInput,
+  Qty,
+  QtyInput,
+  formatQuantityValue,
+  inferUnitDecimals,
+} from "../ui/quantity";
 export { PercentText, PercentInput, Percent } from "../ui/percent-text";
 export * from "./entity-cell";
