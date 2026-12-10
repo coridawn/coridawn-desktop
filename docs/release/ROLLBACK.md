@@ -62,3 +62,9 @@ Do **not** run ad-hoc destructive `DROP COLUMN` / `DROP TABLE` against productio
 - **Failure logs / Error tracking**:
   - Check Vercel **Runtime Logs** filtered by HTTP `500`, `SQL_FAILED`, or `TENANT_BLOCKED`.
   - Confirm `SENTRY_DSN` / platform observability alerts remain enabled (`check:privacy` ensures zero PII/secrets leak into error payloads).
+
+## Rollback: release/ui-maps
+
+- **Maps instantly off:** set `MAPS_KILL_SWITCH=true` in Vercel (no redeploy of code needed beyond env refresh).
+- **Code:** redeploy the previous production deployment from the Vercel dashboard (Promote previous). The migration `202612101000` is additive (nullable columns + new RLS table) so older code keeps working against the new schema; do not drop the columns.
+- **AI:** `AI_PROVIDER_KILL_SWITCH=true` disables all providers; Indi shows the categorised unavailable message.

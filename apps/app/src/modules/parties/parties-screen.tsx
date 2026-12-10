@@ -2029,6 +2029,11 @@ export function EditPartyDialog({
                   setForm((prev) => ({
                     ...prev,
                     address: place.formattedAddress,
+                    addressLine1: place.addressLine1 || place.formattedAddress,
+                    placeId: place.placeId,
+                    latitude: place.latitude,
+                    longitude: place.longitude,
+                    geoRefreshedAt: place.geoRefreshedAt,
                     ...(place.gstStateCode
                       ? { stateCode: place.gstStateCode }
                       : {}),

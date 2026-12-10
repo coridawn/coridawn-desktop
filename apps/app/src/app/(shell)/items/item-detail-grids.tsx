@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { useTable, type ColumnDef } from "@tanstack/react-table";
 import type { StockLevel } from "@coridawn/contracts";
 import type {
@@ -21,6 +21,12 @@ import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/dat
 import { DataGridPagination } from "@coridawn/ui/components/reui/data-grid/data-grid-pagination";
 import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
 import { DataGridTable } from "@coridawn/ui/components/reui/data-grid/data-grid-table";
+import {
+  MiddleTruncate,
+  SurfaceTable,
+  useResponsiveColumnVisibility,
+  type ColumnPriority,
+} from "@coridawn/ui/components/patterns/surface";
 import { ArrowRightIcon } from "@coridawn/ui/components/ui/icons";
 import Link from "next/link";
 import { compareDecimalValues } from "@/lib/data-grid-state";
@@ -33,7 +39,29 @@ export const KIND_LABEL: Record<string, string> = {
   count: "Stock count",
 };
 
-export function GodownStockGrid({ levels }: { levels: StockLevel[] }) {
+const GODOWN_PRIORITIES: Record<string, ColumnPriority> = {
+  godown: "high",
+  quantity: "high",
+  valuationRate: "medium",
+  value: "high",
+};
+
+export function GodownStockGrid({
+  levels,
+  decimalPlaces,
+  unitSymbol,
+}: {
+  levels: StockLevel[];
+  decimalPlaces?: number;
+  unitSymbol?: string;
+}) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const columnVisibility = useResponsiveColumnVisibility(
+    containerRef,
+    GODOWN_PRIORITIES,
+    { hideLowBelowPx: 560, hideMediumBelowPx: 420 },
+  );
+
   const columns = useMemo<ColumnDef<DataGridFeatures, StockLevel, unknown>[]>(
     () => [
       {
@@ -42,6 +70,9 @@ export function GodownStockGrid({ levels }: { levels: StockLevel[] }) {
         header: ({ column }) => (
           <DataGridColumnHeader column={column} title="Godown" />
         ),
+        cell: ({ row }) => (
+          <MiddleTruncate text={row.original.godownName ?? "Primary"} />
+        ),
       },
       {
         accessorKey: "quantity",
@@ -49,10 +80,18 @@ export function GodownStockGrid({ levels }: { levels: StockLevel[] }) {
           <DataGridColumnHeader column={column} title="Quantity" />
         ),
         cell: ({ row }) => (
-          <Quantity decimals={4} showUnit value={row.original.quantity} />
+          <Quantity
+            decimals={decimalPlaces}
+            showUnit
+            unit={unitSymbol}
+            value={row.original.quantity}
+          />
         ),
         sortFn: compareDecimalValues,
-        meta: { headerClassName: "text-right tabular-nums" },
+        meta: {
+          headerClassName: "text-right tabular-nums whitespace-nowrap",
+          cellClassName: "text-right tabular-nums whitespace-nowrap",
+        },
       },
       {
         accessorKey: "valuationRate",
@@ -61,7 +100,10 @@ export function GodownStockGrid({ levels }: { levels: StockLevel[] }) {
         ),
         cell: ({ row }) => <Money tabular value={row.original.valuationRate} />,
         sortFn: compareDecimalValues,
-        meta: { headerClassName: "text-right tabular-nums" },
+        meta: {
+          headerClassName: "text-right tabular-nums whitespace-nowrap",
+          cellClassName: "text-right tabular-nums whitespace-nowrap",
+        },
       },
       {
         accessorKey: "value",
@@ -70,46 +112,75 @@ export function GodownStockGrid({ levels }: { levels: StockLevel[] }) {
         ),
         cell: ({ row }) => <Money tabular value={row.original.value} />,
         sortFn: compareDecimalValues,
-        meta: { headerClassName: "text-right tabular-nums" },
+        meta: {
+          headerClassName: "text-right tabular-nums whitespace-nowrap",
+          cellClassName: "text-right tabular-nums whitespace-nowrap",
+        },
       },
     ],
-    [],
+    [decimalPlaces, unitSymbol],
   );
   const table = useTable({
     features: dataGridFeatures,
     data: levels,
     columns,
     getRowId: (row) => row.godownId ?? "primary",
+    state: { columnVisibility },
   });
 
   return (
-    <DataGrid
-      table={table}
-      recordCount={levels.length}
-      emptyMessage="Nothing in stock for this item."
-      tableLayout={{
-        ...RECORD_TABLE_LAYOUT,
-        columnsVisibility: false,
-        columnsResizable: true,
-      }}
-    >
-      <DataGridContainer>
-        <DataGridScrollArea>
-          <DataGridTable />
-        </DataGridScrollArea>
-      </DataGridContainer>
-      <div className="border-t border-border px-3.5">
-        <DataGridPagination />
-      </div>
-    </DataGrid>
+    <SurfaceTable ref={containerRef}>
+      <DataGrid
+        table={table}
+        recordCount={levels.length}
+        emptyMessage="Nothing in stock for this item."
+        tableLayout={{
+          ...RECORD_TABLE_LAYOUT,
+          width: "auto",
+          cellBorder: false,
+          headerSticky: false,
+          columnsVisibility: false,
+          columnsResizable: false,
+        }}
+      >
+        <DataGridContainer>
+          <DataGridScrollArea>
+            <DataGridTable />
+          </DataGridScrollArea>
+        </DataGridContainer>
+        <DataGridPagination className="border-t border-border px-3.5" />
+      </DataGrid>
+    </SurfaceTable>
   );
 }
 
+const MOVEMENT_PRIORITIES: Record<string, ColumnPriority> = {
+  occurredOn: "high",
+  source: "high",
+  godown: "medium",
+  in: "high",
+  out: "high",
+  rate: "low",
+  runningQuantity: "low",
+  runningValue: "high",
+};
+
 export function ItemMovementGrid({
   movements,
+  decimalPlaces,
+  unitSymbol,
 }: {
   movements: ItemMovementRow[];
+  decimalPlaces?: number;
+  unitSymbol?: string;
 }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const columnVisibility = useResponsiveColumnVisibility(
+    containerRef,
+    MOVEMENT_PRIORITIES,
+    { hideLowBelowPx: 740, hideMediumBelowPx: 560 },
+  );
+
   const columns = useMemo<
     ColumnDef<DataGridFeatures, ItemMovementRow, unknown>[]
   >(
@@ -119,11 +190,21 @@ export function ItemMovementGrid({
         header: ({ column }) => (
           <DataGridColumnHeader column={column} title="Date" />
         ),
-        cell: ({ row }) => <DateText value={row.original.occurredOn} />,
+        cell: ({ row }) => (
+          <span className="whitespace-nowrap tabular-nums">
+            <DateText value={row.original.occurredOn} />
+          </span>
+        ),
       },
       {
         id: "source",
-        accessorFn: (row) => KIND_LABEL[row.kind] ?? row.kind,
+        accessorFn: (row) =>
+          row.displayLabel ||
+          row.grnNumber ||
+          row.voucherNumber ||
+          row.poNumber ||
+          KIND_LABEL[row.kind] ||
+          row.kind,
         header: ({ column }) => (
           <DataGridColumnHeader column={column} title="Source" />
         ),
@@ -136,42 +217,51 @@ export function ItemMovementGrid({
             r.poNumber ||
             KIND_LABEL[r.kind] ||
             r.kind;
+          const secondaryParts: string[] = [];
+          if (r.referenceNote) secondaryParts.push(r.referenceNote);
+
           return (
-            <div className="flex flex-wrap items-center gap-1.5 text-xs">
-              {r.grnId ? (
-                <Link
-                  className="inline-flex items-center gap-1 font-medium text-foreground hover:underline"
-                  href={`/purchases/grn/${r.grnId}`}
-                >
-                  {primaryLabel}
-                  <ArrowRightIcon aria-hidden="true" className="size-3.5" />
-                </Link>
-              ) : r.voucherId ? (
-                <Link
-                  className="inline-flex items-center gap-1 font-medium text-foreground hover:underline"
-                  href={`/vouchers/${r.voucherId}`}
-                >
-                  {primaryLabel}
-                  <ArrowRightIcon aria-hidden="true" className="size-3.5" />
-                </Link>
-              ) : (
-                <span className="font-medium text-foreground">
-                  {primaryLabel}
-                </span>
-              )}
-              {r.purchaseOrderId && r.poNumber && (
-                <Link
-                  className="font-medium text-primary hover:underline"
-                  href={`/purchases/orders/${r.purchaseOrderId}`}
-                >
-                  [{r.poNumber}]
-                </Link>
-              )}
-              {r.referenceNote && (
-                <span className="text-muted-foreground">
-                  · {r.referenceNote}
-                </span>
-              )}
+            <div className="flex flex-col gap-0.5 text-xs">
+              <div className="flex items-center gap-1.5">
+                {r.grnId ? (
+                  <Link
+                    className="inline-flex items-center gap-1 whitespace-nowrap font-medium text-foreground hover:underline"
+                    href={`/purchases/grn/${r.grnId}`}
+                  >
+                    {primaryLabel}
+                    <ArrowRightIcon aria-hidden="true" className="size-3.5 shrink-0" />
+                  </Link>
+                ) : r.voucherId ? (
+                  <Link
+                    className="inline-flex items-center gap-1 whitespace-nowrap font-medium text-foreground hover:underline"
+                    href={`/vouchers/${r.voucherId}`}
+                  >
+                    {primaryLabel}
+                    <ArrowRightIcon aria-hidden="true" className="size-3.5 shrink-0" />
+                  </Link>
+                ) : (
+                  <span className="whitespace-nowrap font-medium text-foreground">
+                    {primaryLabel}
+                  </span>
+                )}
+              </div>
+              {(r.purchaseOrderId && r.poNumber) || secondaryParts.length > 0 ? (
+                <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                  {r.purchaseOrderId && r.poNumber ? (
+                    <Link
+                      className="whitespace-nowrap font-medium text-primary hover:underline"
+                      href={`/purchases/orders/${r.purchaseOrderId}`}
+                    >
+                      PO {r.poNumber}
+                    </Link>
+                  ) : null}
+                  {secondaryParts.length > 0 ? (
+                    <span className="text-muted-foreground">
+                      {secondaryParts.join(" · ")}
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
           );
         },
@@ -181,6 +271,9 @@ export function ItemMovementGrid({
         accessorFn: (row) => row.godownName ?? "Primary",
         header: ({ column }) => (
           <DataGridColumnHeader column={column} title="Godown" />
+        ),
+        cell: ({ row }) => (
+          <MiddleTruncate text={row.original.godownName ?? "Primary"} />
         ),
       },
       {
@@ -192,12 +285,20 @@ export function ItemMovementGrid({
         ),
         cell: ({ row }) =>
           row.original.direction === "in" ? (
-            <Quantity decimals={4} value={row.original.quantity} />
+            <Quantity
+              decimals={decimalPlaces}
+              showUnit={false}
+              unit={unitSymbol}
+              value={row.original.quantity}
+            />
           ) : (
-            "—"
+            <span className="text-muted-foreground">—</span>
           ),
         sortFn: compareDecimalValues,
-        meta: { headerClassName: "text-right tabular-nums" },
+        meta: {
+          headerClassName: "text-right tabular-nums whitespace-nowrap",
+          cellClassName: "text-right tabular-nums whitespace-nowrap",
+        },
       },
       {
         id: "out",
@@ -208,12 +309,20 @@ export function ItemMovementGrid({
         ),
         cell: ({ row }) =>
           row.original.direction === "out" ? (
-            <Quantity decimals={4} value={row.original.quantity} />
+            <Quantity
+              decimals={decimalPlaces}
+              showUnit={false}
+              unit={unitSymbol}
+              value={row.original.quantity}
+            />
           ) : (
-            "—"
+            <span className="text-muted-foreground">—</span>
           ),
         sortFn: compareDecimalValues,
-        meta: { headerClassName: "text-right tabular-nums" },
+        meta: {
+          headerClassName: "text-right tabular-nums whitespace-nowrap",
+          cellClassName: "text-right tabular-nums whitespace-nowrap",
+        },
       },
       {
         accessorKey: "rate",
@@ -224,7 +333,10 @@ export function ItemMovementGrid({
           <Money decimals={4} tabular value={row.original.rate} />
         ),
         sortFn: compareDecimalValues,
-        meta: { headerClassName: "text-right tabular-nums" },
+        meta: {
+          headerClassName: "text-right tabular-nums whitespace-nowrap",
+          cellClassName: "text-right tabular-nums whitespace-nowrap",
+        },
       },
       {
         accessorKey: "runningQuantity",
@@ -232,10 +344,18 @@ export function ItemMovementGrid({
           <DataGridColumnHeader column={column} title="Balance" />
         ),
         cell: ({ row }) => (
-          <Quantity decimals={4} value={row.original.runningQuantity} />
+          <Quantity
+            decimals={decimalPlaces}
+            showUnit={false}
+            unit={unitSymbol}
+            value={row.original.runningQuantity}
+          />
         ),
         sortFn: compareDecimalValues,
-        meta: { headerClassName: "text-right tabular-nums" },
+        meta: {
+          headerClassName: "text-right tabular-nums whitespace-nowrap",
+          cellClassName: "text-right tabular-nums whitespace-nowrap",
+        },
       },
       {
         accessorKey: "runningValue",
@@ -244,42 +364,73 @@ export function ItemMovementGrid({
         ),
         cell: ({ row }) => <Money tabular value={row.original.runningValue} />,
         sortFn: compareDecimalValues,
-        meta: { headerClassName: "text-right tabular-nums" },
+        meta: {
+          headerClassName: "text-right tabular-nums whitespace-nowrap",
+          cellClassName: "text-right tabular-nums whitespace-nowrap",
+        },
       },
     ],
-    [],
+    [decimalPlaces, unitSymbol],
   );
   const table = useTable({
     features: dataGridFeatures,
     data: movements,
     columns,
     getRowId: (row) => row.id,
+    state: { columnVisibility },
   });
 
   return (
-    <DataGrid
-      table={table}
-      recordCount={movements.length}
-      emptyMessage="No movements yet. Stock appears here once an entry, a count or a transfer touches this item."
-      tableLayout={{
-        ...RECORD_TABLE_LAYOUT,
-        columnsVisibility: false,
-        columnsResizable: true,
-      }}
-    >
-      <DataGridContainer>
-        <DataGridScrollArea>
-          <DataGridTable />
-        </DataGridScrollArea>
-      </DataGridContainer>
-      <div className="border-t border-border px-3.5">
-        <DataGridPagination />
-      </div>
-    </DataGrid>
+    <SurfaceTable ref={containerRef}>
+      <DataGrid
+        table={table}
+        recordCount={movements.length}
+        emptyMessage="No movements yet. Stock appears here once an entry, a count or a transfer touches this item."
+        tableLayout={{
+          ...RECORD_TABLE_LAYOUT,
+          width: "auto",
+          cellBorder: false,
+          headerSticky: false,
+          columnsVisibility: false,
+          columnsResizable: false,
+        }}
+      >
+        <DataGridContainer>
+          <DataGridScrollArea>
+            <DataGridTable />
+          </DataGridScrollArea>
+        </DataGridContainer>
+        <DataGridPagination className="border-t border-border px-3.5" />
+      </DataGrid>
+    </SurfaceTable>
   );
 }
 
-export function ItemBatchGrid({ batches }: { batches: BatchExpiryRow[] }) {
+const BATCH_PRIORITIES: Record<string, ColumnPriority> = {
+  branch: "low",
+  godown: "medium",
+  batch: "high",
+  manufacturingDate: "low",
+  expiryDate: "medium",
+  quantity: "high",
+  value: "high",
+  status: "high",
+};
+
+export function ItemBatchGrid({
+  batches,
+  decimalPlaces,
+}: {
+  batches: BatchExpiryRow[];
+  decimalPlaces?: number;
+}) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const columnVisibility = useResponsiveColumnVisibility(
+    containerRef,
+    BATCH_PRIORITIES,
+    { hideLowBelowPx: 700, hideMediumBelowPx: 500 },
+  );
+
   const columns = useMemo<
     ColumnDef<DataGridFeatures, BatchExpiryRow, unknown>[]
   >(
@@ -290,12 +441,18 @@ export function ItemBatchGrid({ batches }: { batches: BatchExpiryRow[] }) {
         header: ({ column }) => (
           <DataGridColumnHeader column={column} title="Branch" />
         ),
+        cell: ({ row }) => (
+          <MiddleTruncate text={row.original.branchLabel ?? "Main Branch"} />
+        ),
       },
       {
         id: "godown",
         accessorFn: (row) => row.godownName ?? "Primary",
         header: ({ column }) => (
           <DataGridColumnHeader column={column} title="Godown" />
+        ),
+        cell: ({ row }) => (
+          <MiddleTruncate text={row.original.godownName ?? "Primary"} />
         ),
       },
       {
@@ -305,7 +462,7 @@ export function ItemBatchGrid({ batches }: { batches: BatchExpiryRow[] }) {
           <DataGridColumnHeader column={column} title="Batch" />
         ),
         cell: ({ row }) => (
-          <span className="tabular-nums font-medium">
+          <span className="whitespace-nowrap font-medium tabular-nums">
             {row.original.batchName ?? "Unassigned"}
           </span>
         ),
@@ -318,9 +475,11 @@ export function ItemBatchGrid({ batches }: { batches: BatchExpiryRow[] }) {
         ),
         cell: ({ row }) =>
           row.original.manufacturingDate ? (
-            <DateText value={row.original.manufacturingDate} />
+            <span className="whitespace-nowrap tabular-nums">
+              <DateText value={row.original.manufacturingDate} />
+            </span>
           ) : (
-            "—"
+            <span className="text-muted-foreground">—</span>
           ),
       },
       {
@@ -331,9 +490,11 @@ export function ItemBatchGrid({ batches }: { batches: BatchExpiryRow[] }) {
         ),
         cell: ({ row }) =>
           row.original.expiryDate ? (
-            <DateText value={row.original.expiryDate} />
+            <span className="whitespace-nowrap tabular-nums">
+              <DateText value={row.original.expiryDate} />
+            </span>
           ) : (
-            "—"
+            <span className="text-muted-foreground">—</span>
           ),
       },
       {
@@ -343,14 +504,17 @@ export function ItemBatchGrid({ batches }: { batches: BatchExpiryRow[] }) {
         ),
         cell: ({ row }) => (
           <Quantity
-            decimals={4}
+            decimals={decimalPlaces}
             showUnit
             unit={row.original.unitSymbol ?? undefined}
             value={row.original.quantity}
           />
         ),
         sortFn: compareDecimalValues,
-        meta: { headerClassName: "text-right tabular-nums" },
+        meta: {
+          headerClassName: "text-right tabular-nums whitespace-nowrap",
+          cellClassName: "text-right tabular-nums whitespace-nowrap",
+        },
       },
       {
         accessorKey: "value",
@@ -359,7 +523,10 @@ export function ItemBatchGrid({ batches }: { batches: BatchExpiryRow[] }) {
         ),
         cell: ({ row }) => <Money tabular value={row.original.value} />,
         sortFn: compareDecimalValues,
-        meta: { headerClassName: "text-right tabular-nums" },
+        meta: {
+          headerClassName: "text-right tabular-nums whitespace-nowrap",
+          cellClassName: "text-right tabular-nums whitespace-nowrap",
+        },
       },
       {
         id: "status",
@@ -386,7 +553,7 @@ export function ItemBatchGrid({ batches }: { batches: BatchExpiryRow[] }) {
         },
       },
     ],
-    [],
+    [decimalPlaces],
   );
 
   const table = useTable({
@@ -395,27 +562,31 @@ export function ItemBatchGrid({ batches }: { batches: BatchExpiryRow[] }) {
     columns,
     getRowId: (row, idx) =>
       `${row.stockItemId}-${row.godownId ?? "none"}-${row.batchName ?? "none"}-${idx}`,
+    state: { columnVisibility },
   });
 
   return (
-    <DataGrid
-      table={table}
-      recordCount={batches.length}
-      emptyMessage="No active batch or expiry balances for this item."
-      tableLayout={{
-        ...RECORD_TABLE_LAYOUT,
-        columnsVisibility: false,
-        columnsResizable: true,
-      }}
-    >
-      <DataGridContainer>
-        <DataGridScrollArea>
-          <DataGridTable />
-        </DataGridScrollArea>
-      </DataGridContainer>
-      <div className="border-t border-border px-3.5">
-        <DataGridPagination />
-      </div>
-    </DataGrid>
+    <SurfaceTable ref={containerRef}>
+      <DataGrid
+        table={table}
+        recordCount={batches.length}
+        emptyMessage="No batch balances recorded for this item."
+        tableLayout={{
+          ...RECORD_TABLE_LAYOUT,
+          width: "auto",
+          cellBorder: false,
+          headerSticky: false,
+          columnsVisibility: false,
+          columnsResizable: false,
+        }}
+      >
+        <DataGridContainer>
+          <DataGridScrollArea>
+            <DataGridTable />
+          </DataGridScrollArea>
+        </DataGridContainer>
+        <DataGridPagination className="border-t border-border px-3.5" />
+      </DataGrid>
+    </SurfaceTable>
   );
 }

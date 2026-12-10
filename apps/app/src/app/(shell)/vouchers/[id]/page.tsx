@@ -97,12 +97,19 @@ async function VoucherDetailContent({
           async (tx) => {
             const [row] = await tx
               .select({
+                id: schema.account.id,
                 email: schema.account.email,
                 phone: schema.account.phone,
                 gstin: schema.account.gstin,
                 stateCode: schema.account.stateCode,
                 gstRegistrationType: schema.account.gstRegistrationType,
                 address: schema.account.address,
+                addressLine1: schema.account.addressLine1,
+                city: schema.account.city,
+                pincode: schema.account.pincode,
+                latitude: schema.account.latitude,
+                longitude: schema.account.longitude,
+                geoRefreshedAt: schema.account.geoRefreshedAt,
               })
               .from(schema.account)
               .where(

@@ -331,6 +331,10 @@ export async function saveGodownAction(
     city?: string | null;
     stateCode?: string | null;
     pincode?: string | null;
+    placeId?: string | null;
+    latitude?: string | null;
+    longitude?: string | null;
+    geoRefreshedAt?: string | null;
     managerName?: string | null;
     contactPhone?: string | null;
     isActive?: boolean;

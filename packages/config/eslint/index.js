@@ -11,6 +11,7 @@ import noConsoleInProduct from "./no-console-in-product.js";
 import noArbitraryUiStyles from "./no-arbitrary-ui-styles.js";
 import noBorderWithShadow from "./no-border-with-shadow.js";
 import noJsNumberMoney from "./no-js-number-money.js";
+import noNestedSurface from "./no-nested-surface.js";
 
 export const coridawnPlugin = {
   meta: { name: "coridawn" },
@@ -23,6 +24,7 @@ export const coridawnPlugin = {
     "no-arbitrary-ui-styles": noArbitraryUiStyles,
     "no-border-with-shadow": noBorderWithShadow,
     "no-js-number-money": noJsNumberMoney,
+    "no-nested-surface": noNestedSurface,
   },
 };
 
@@ -58,6 +60,7 @@ export const base = tseslint.config(
       "coridawn/no-console-in-product": "error",
       "coridawn/no-arbitrary-ui-styles": "warn",
       "coridawn/no-border-with-shadow": "error",
+      "coridawn/no-nested-surface": "off",
       "coridawn/no-js-number-money": "warn",
       "no-restricted-imports": [
         "error",

@@ -16,7 +16,7 @@
   "scripts": {
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run && vitest run --config vitest.surfaces.config.ts",
     "verify:invariants": "tsx scripts/verify-invariants.ts",
     "verify:parity": "tsx scripts/verify-parity.ts"
   },

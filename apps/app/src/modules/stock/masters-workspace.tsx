@@ -1639,7 +1639,7 @@ export function MastersWorkspace({
                 : metaByTab.cta}
             </DialogTitle>
           </DialogHeader>
-          <div className="p-6 pt-2">
+          <div className="min-h-0 flex-1 overflow-y-auto p-6 pt-2">
             {activeTab === "units" && (
               <StockUnitForm
                 initial={editingUnit}
@@ -1776,6 +1776,10 @@ export function MastersWorkspace({
                         city: vals.city,
                         stateCode: vals.stateCode,
                         pincode: vals.pincode,
+                        placeId: vals.placeId,
+                        latitude: vals.latitude,
+                        longitude: vals.longitude,
+                        geoRefreshedAt: vals.geoRefreshedAt,
                         managerName: vals.managerName,
                         contactPhone: vals.contactPhone,
                         isActive: vals.isActive,

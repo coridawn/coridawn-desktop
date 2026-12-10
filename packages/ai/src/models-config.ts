@@ -135,11 +135,10 @@ export const AI_PROVIDERS_CONFIG: Record<
     supportsVision: true,
     candidates: {
       strong: [
-        "meta/llama-3.3-70b-instruct",
         "nvidia/llama-3.3-nemotron-super-49b-v1",
         "qwen/qwen2.5-72b-instruct",
       ],
-      fast: ["meta/llama-3.3-70b-instruct", "qwen/qwen2.5-72b-instruct"],
+      fast: ["openai/gpt-oss-20b", "qwen/qwen2.5-72b-instruct"],
       vision: [
         "nvidia/nemotron-3.5-super-vl-120b-a12b",
         "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",

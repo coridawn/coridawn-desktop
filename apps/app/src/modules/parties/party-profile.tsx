@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
 import { useTable, type ColumnDef } from "@tanstack/react-table";
@@ -44,8 +44,20 @@ import {
   dataGridFeatures,
   type DataGridFeatures,
 } from "@coridawn/ui/components/reui/data-grid/data-grid";
+import { DataGridPagination } from "@coridawn/ui/components/reui/data-grid/data-grid-pagination";
+import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
 import { DataGridTable } from "@coridawn/ui/components/reui/data-grid/data-grid-table";
 import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
+import { Section } from "@coridawn/ui/components/patterns/section";
+import {
+  DetailPage,
+  KeyValueList,
+  MiddleTruncate,
+  RailSection,
+  SurfaceTable,
+  useResponsiveColumnVisibility,
+  type ColumnPriority,
+} from "@coridawn/ui/components/patterns/surface";
 import {
   Select,
   SelectItem,
@@ -62,7 +74,7 @@ import {
 import { useAssistantPageContext } from "@/components/shell/ai-panel-context";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { OpeningBillBreakupEditor } from "@/components/billwise/opening-bill-breakup-editor";
-import { LocationMiniMapCard } from "@/components/integrations/location-mini-map-card";
+import { LocationCornerMap } from "@/components/integrations/location-mini-map-card";
 import { EditPartyDialog } from "./parties-screen";
 
 const CHANNELS: { value: ReminderDraft["channel"]; label: string }[] = [
@@ -73,135 +85,171 @@ const CHANNELS: { value: ReminderDraft["channel"]; label: string }[] = [
 
 type PartyEntry = PartyProfile["entries"][number];
 
+const PARTY_ENTRIES_PRIORITIES: Record<string, ColumnPriority> = {
+  date: "high",
+  document: "high",
+  narration: "low",
+  debit: "high",
+  credit: "medium",
+  balance: "high",
+};
+
 function PartyEntriesGrid({ entries }: { entries: PartyEntry[] }) {
-  const columns = [
-    {
-      id: "date",
-      accessorFn: (entry) => entry.date,
-      header: ({ column }) => (
-        <DataGridColumnHeader column={column} title="Date" visibility />
-      ),
-      cell: ({ row }) => <DateText value={row.original.date} />,
-      sortFn: "datetime",
-      meta: { headerTitle: "Date" },
-    },
-    {
-      id: "document",
-      accessorFn: (entry) => entry.voucherNumber,
-      header: ({ column }) => (
-        <DataGridColumnHeader column={column} title="Document" visibility />
-      ),
-      cell: ({ row }) => (
-        <Link
-          className="inline-flex items-center gap-1 font-medium text-foreground hover:underline"
-          href={`/vouchers/${row.original.voucherId}`}
-        >
-          {row.original.voucherNumber}
-          <ArrowRightIcon aria-hidden="true" className="size-3.5" />
-        </Link>
-      ),
-      sortFn: "alphanumeric",
-      meta: { headerTitle: "Document" },
-    },
-    {
-      id: "narration",
-      accessorFn: (entry) => entry.narration ?? "",
-      header: ({ column }) => (
-        <DataGridColumnHeader column={column} title="Note" visibility />
-      ),
-      cell: ({ row }) => (
-        <span className="text-muted-foreground">
-          {row.original.narration ?? "—"}
-        </span>
-      ),
-      sortFn: "alphanumeric",
-      meta: { headerTitle: "Note" },
-    },
-    {
-      id: "debit",
-      accessorFn: (entry) => entry.debit,
-      header: ({ column }) => (
-        <DataGridColumnHeader column={column} title="Debit" visibility />
-      ),
-      cell: ({ row }) => (
-        <Money value={row.original.debit} tabular zeroAsDash />
-      ),
-      sortFn: (rowA, rowB, columnId) =>
-        new Decimal(rowA.getValue<string>(columnId) || "0").comparedTo(
-          new Decimal(rowB.getValue<string>(columnId) || "0"),
-        ),
-      meta: {
-        headerTitle: "Debit",
-        headerClassName: "text-right tabular-nums",
-        cellClassName: "text-right tabular-nums",
-      },
-    },
-    {
-      id: "credit",
-      accessorFn: (entry) => entry.credit,
-      header: ({ column }) => (
-        <DataGridColumnHeader column={column} title="Credit" visibility />
-      ),
-      cell: ({ row }) => (
-        <Money value={row.original.credit} tabular zeroAsDash />
-      ),
-      sortFn: (rowA, rowB, columnId) =>
-        new Decimal(rowA.getValue<string>(columnId) || "0").comparedTo(
-          new Decimal(rowB.getValue<string>(columnId) || "0"),
-        ),
-      meta: {
-        headerTitle: "Credit",
-        headerClassName: "text-right tabular-nums",
-        cellClassName: "text-right tabular-nums",
-      },
-    },
-    {
-      id: "balance",
-      accessorFn: (entry) => entry.balance,
-      header: ({ column }) => (
-        <DataGridColumnHeader column={column} title="Balance" visibility />
-      ),
-      cell: ({ row }) => (
-        <Money value={row.original.balance} showDrCr tabular />
-      ),
-      sortFn: (rowA, rowB, columnId) =>
-        new Decimal(rowA.getValue<string>(columnId) || "0").comparedTo(
-          new Decimal(rowB.getValue<string>(columnId) || "0"),
-        ),
-      meta: {
-        headerTitle: "Balance",
-        headerClassName: "text-right tabular-nums",
-        cellClassName: "text-right tabular-nums",
-      },
-    },
-  ] satisfies ColumnDef<DataGridFeatures, PartyEntry, unknown>[];
+  const containerRef = useRef<HTMLDivElement>(null);
+  const columnVisibility = useResponsiveColumnVisibility(
+    containerRef,
+    PARTY_ENTRIES_PRIORITIES,
+    { hideLowBelowPx: 660, hideMediumBelowPx: 480 },
+  );
+
+  const columns = useMemo(
+    () =>
+      [
+        {
+          id: "date",
+          accessorFn: (entry) => entry.date,
+          header: ({ column }) => (
+            <DataGridColumnHeader column={column} title="Date" />
+          ),
+          cell: ({ row }) => (
+            <span className="whitespace-nowrap tabular-nums">
+              <DateText value={row.original.date} />
+            </span>
+          ),
+          sortFn: "datetime",
+          meta: { headerTitle: "Date" },
+        },
+        {
+          id: "document",
+          accessorFn: (entry) => entry.voucherNumber,
+          header: ({ column }) => (
+            <DataGridColumnHeader column={column} title="Document" />
+          ),
+          cell: ({ row }) => (
+            <Link
+              className="inline-flex items-center gap-1 whitespace-nowrap font-medium text-foreground hover:underline"
+              href={`/vouchers/${row.original.voucherId}`}
+            >
+              {row.original.voucherNumber}
+              <ArrowRightIcon aria-hidden="true" className="size-3.5 shrink-0" />
+            </Link>
+          ),
+          sortFn: "alphanumeric",
+          meta: { headerTitle: "Document" },
+        },
+        {
+          id: "narration",
+          accessorFn: (entry) => entry.narration ?? "",
+          header: ({ column }) => (
+            <DataGridColumnHeader column={column} title="Note" />
+          ),
+          cell: ({ row }) => (
+            <span className="text-muted-foreground">
+              {row.original.narration ? (
+                <MiddleTruncate text={row.original.narration} />
+              ) : (
+                "—"
+              )}
+            </span>
+          ),
+          sortFn: "alphanumeric",
+          meta: { headerTitle: "Note" },
+        },
+        {
+          id: "debit",
+          accessorFn: (entry) => entry.debit,
+          header: ({ column }) => (
+            <DataGridColumnHeader column={column} title="Debit" />
+          ),
+          cell: ({ row }) => (
+            <Money value={row.original.debit} tabular zeroAsDash />
+          ),
+          sortFn: (rowA, rowB, columnId) =>
+            new Decimal(rowA.getValue<string>(columnId) || "0").comparedTo(
+              new Decimal(rowB.getValue<string>(columnId) || "0"),
+            ),
+          meta: {
+            headerTitle: "Debit",
+            headerClassName: "text-right tabular-nums whitespace-nowrap",
+            cellClassName: "text-right tabular-nums whitespace-nowrap",
+          },
+        },
+        {
+          id: "credit",
+          accessorFn: (entry) => entry.credit,
+          header: ({ column }) => (
+            <DataGridColumnHeader column={column} title="Credit" />
+          ),
+          cell: ({ row }) => (
+            <Money value={row.original.credit} tabular zeroAsDash />
+          ),
+          sortFn: (rowA, rowB, columnId) =>
+            new Decimal(rowA.getValue<string>(columnId) || "0").comparedTo(
+              new Decimal(rowB.getValue<string>(columnId) || "0"),
+            ),
+          meta: {
+            headerTitle: "Credit",
+            headerClassName: "text-right tabular-nums whitespace-nowrap",
+            cellClassName: "text-right tabular-nums whitespace-nowrap",
+          },
+        },
+        {
+          id: "balance",
+          accessorFn: (entry) => entry.balance,
+          header: ({ column }) => (
+            <DataGridColumnHeader column={column} title="Balance" />
+          ),
+          cell: ({ row }) => (
+            <Money value={row.original.balance} showDrCr tabular />
+          ),
+          sortFn: (rowA, rowB, columnId) =>
+            new Decimal(rowA.getValue<string>(columnId) || "0").comparedTo(
+              new Decimal(rowB.getValue<string>(columnId) || "0"),
+            ),
+          meta: {
+            headerTitle: "Balance",
+            headerClassName: "text-right tabular-nums whitespace-nowrap",
+            cellClassName: "text-right tabular-nums whitespace-nowrap",
+          },
+        },
+      ] satisfies ColumnDef<DataGridFeatures, PartyEntry, unknown>[],
+    [],
+  );
+
   const table = useTable({
     features: dataGridFeatures,
     data: entries,
     columns,
     getRowId: (entry) => entry.voucherId,
     enableMultiSort: true,
+    state: { columnVisibility },
   });
 
   return (
-    <DataGridContainer>
+    <SurfaceTable ref={containerRef}>
       <DataGrid
         table={table}
         recordCount={entries.length}
         emptyMessage="Nothing has moved through this account yet."
         tableLayout={{
+          width: "auto",
           rowBorder: true,
           headerBackground: true,
           headerBorder: true,
-          headerSticky: true,
-          columnsVisibility: true,
-          columnsResizable: true,
-          columnsMovable: true,
+          headerSticky: false,
+          columnsVisibility: false,
+          columnsResizable: false,
+          columnsMovable: false,
         }}
       >
-        <DataGridTable />
+        <DataGridContainer>
+          <DataGridScrollArea>
+            <DataGridTable />
+          </DataGridScrollArea>
+        </DataGridContainer>
+        <DataGridPagination className="border-t border-border px-3.5" />
       </DataGrid>
-    </DataGridContainer>
+    </SurfaceTable>
   );
 }
 
@@ -311,627 +359,647 @@ export function PartyProfileView({
   const partyParentLabel =
     party.side === "creditor" ? "Suppliers" : "Customers";
 
+  const hasLocationMiniMap = Boolean(
+    [party.addressLine1, party.address, party.city, party.pincode].some((p) =>
+      Boolean(p && p.trim()),
+    ),
+  );
+
+  const headerChips: React.ReactNode[] = [
+    <Badge
+      key="side"
+      variant={profile.balanceCleared ? "success-light" : "secondary"}
+    >
+      {party.side === "debtor" ? "Customer" : "Supplier"}
+    </Badge>,
+    <Badge key="settlement" variant="outline">
+      {profile.balanceCleared
+        ? "Settled"
+        : hasOverdue
+          ? "Overdue balance"
+          : "Open balance"}
+    </Badge>,
+    overLimit ? (
+      <Badge key="limit" variant="warning">
+        Over limit
+      </Badge>
+    ) : (
+      <Badge key="group" variant="info-light" size="sm">
+        {party.groupPath}
+      </Badge>
+    ),
+  ];
+
+  const complianceBadges: React.ReactNode[] = [
+    ...(party.gstinStatus
+      ? [
+          <Badge
+            key="gstin-status"
+            variant={
+              ["cancelled", "canceled", "suspended", "inactive"].includes(
+                party.gstinStatus.toLowerCase(),
+              )
+                ? "destructive-light"
+                : "success-light"
+            }
+          >
+            GSTIN: {party.gstinStatus}
+          </Badge>,
+        ]
+      : []),
+    ...(party.gstRegistrationType?.toLowerCase() === "composition" ||
+    party.gstTaxpayerType?.toLowerCase().includes("composition")
+      ? [
+          <Badge key="comp" variant="warning-light">
+            Composition · No ITC
+          </Badge>,
+        ]
+      : []),
+    ...(party.gstReturnStatus?.itcRiskStatus === "itc_at_risk"
+      ? [
+          <Badge key="itc-risk" variant="destructive-light">
+            ITC at Risk (GSTR-1 Pending)
+          </Badge>,
+        ]
+      : []),
+    ...(party.gstReturnStatus?.itcRiskStatus === "itc_safe"
+      ? [
+          <Badge key="itc-safe" variant="success-light">
+            ITC Safe · GSTR-1 {party.gstReturnStatus.latestGstr1Period ?? "Filed"}
+          </Badge>,
+        ]
+      : []),
+    ...(party.aadhaarSeedingStatus === "N"
+      ? [
+          <Badge key="pan" variant="destructive-light">
+            Inoperative PAN · 20% u/s 206AA
+          </Badge>,
+        ]
+      : []),
+    ...(party.msmeCategory &&
+    (party.msmeCategory === "micro" || party.msmeCategory === "small")
+      ? [
+          <Badge key="msme" variant="info-light">
+            MSME {party.msmeCategory.toUpperCase()} · Sec. 43B(h)
+          </Badge>,
+        ]
+      : []),
+  ];
+
+  const openingDecimal = new Decimal(party.openingBalance || "0");
+  const ledgerOpeningPaise = openingDecimal.abs().times(100).round().toNumber();
+
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
-      <SceneHeader
-        variant="detail"
-        parentHref={partyParentHref}
-        parentLabel={partyParentLabel}
-        title={party.name}
-        starProps={{
-          targetKey: `record:${party.side === "creditor" ? "supplier" : "customer"}:${party.accountId}`,
-          label: party.name,
-          href: `${partyParentHref}/${party.accountId}`,
-          icon: party.side === "creditor" ? "store" : "parties",
-          parentLabel: partyParentLabel,
-        }}
-        badge={
-          <>
-            <Badge variant={profile.balanceCleared ? "success-light" : "secondary"}>
-              {party.side === "debtor" ? "Customer" : "Supplier"}
-            </Badge>
-            <Badge variant="info-light" size="sm">
-              {party.groupPath}
-            </Badge>
-            <Badge variant="outline">
-              {profile.balanceCleared
-                ? "Settled"
-                : hasOverdue
-                  ? "Overdue balance"
-                  : "Open balance"}
-            </Badge>
-            {overLimit && <Badge variant="warning">Over limit</Badge>}
-            {party.gstinStatus && (
-              <Badge
-                variant={
-                  ["cancelled", "canceled", "suspended", "inactive"].includes(
-                    party.gstinStatus.toLowerCase(),
-                  )
-                    ? "destructive-light"
-                    : "success-light"
-                }
-              >
-                GSTIN: {party.gstinStatus}
-              </Badge>
-            )}
-            {(party.gstRegistrationType?.toLowerCase() === "composition" ||
-              party.gstTaxpayerType?.toLowerCase().includes("composition")) && (
-              <Badge variant="warning-light">Composition · No ITC</Badge>
-            )}
-            {party.gstReturnStatus?.itcRiskStatus === "itc_at_risk" && (
-              <Badge variant="destructive-light">
-                ITC at Risk (GSTR-1 Pending)
-              </Badge>
-            )}
-            {party.gstReturnStatus?.itcRiskStatus === "itc_safe" && (
-              <Badge variant="success-light">
-                ITC Safe · GSTR-1{" "}
-                {party.gstReturnStatus.latestGstr1Period ?? "Filed"}
-              </Badge>
-            )}
-            {party.aadhaarSeedingStatus === "N" && (
-              <Badge variant="destructive-light">
-                Inoperative PAN · 20% u/s 206AA
-              </Badge>
-            )}
-            {party.msmeCategory &&
-              (party.msmeCategory === "micro" ||
-                party.msmeCategory === "small") && (
-                <Badge variant="info-light">
-                  MSME {party.msmeCategory.toUpperCase()} · Sec. 43B(h)
-                </Badge>
-              )}
-          </>
-        }
-        description={
-          <>
-            {party.gstin ? `GSTIN ${party.gstin} • ` : "Unregistered party • "}
-            {party.lastEntryDate ? (
+    <>
+      <DetailPage
+        header={
+          <SceneHeader
+            variant="detail"
+            parentHref={partyParentHref}
+            parentLabel={partyParentLabel}
+            title={party.name}
+            starProps={{
+              targetKey: `record:${party.side === "creditor" ? "supplier" : "customer"}:${party.accountId}`,
+              label: party.name,
+              href: `${partyParentHref}/${party.accountId}`,
+              icon: party.side === "creditor" ? "store" : "parties",
+              parentLabel: partyParentLabel,
+            }}
+            chips={headerChips}
+            description={
               <>
-                Last activity <DateText value={party.lastEntryDate} />
-              </>
-            ) : (
-              "No posted entries yet"
-            )}
-          </>
-        }
-        actions={
-          <>
-            {canWrite && (
-              <>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => setEditOpen(true)}
-                >
-                  <EditIcon aria-hidden="true" className="size-3.5" />
-                  Edit
-                </Button>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => setReminderOpen(true)}
-                >
-                  <MessageSquareIcon aria-hidden="true" className="size-3.5" />
-                  Draft reminder
-                </Button>
-                {others.length > 0 && (
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => setMergeOpen(true)}
-                  >
-                    Merge duplicate
-                  </Button>
+                {party.gstin
+                  ? `GSTIN ${party.gstin} • `
+                  : "Unregistered party • "}
+                {party.lastEntryDate ? (
+                  <>
+                    Last activity <DateText value={party.lastEntryDate} />
+                  </>
+                ) : (
+                  "No posted entries yet"
                 )}
               </>
-            )}
-            <Button
-              type="button"
-              variant="secondary"
-              size="icon"
-              aria-label="View statement"
-              title="View statement"
-              render={
-                <Link href={`/reports/ledger?account=${party.accountId}`} />
-              }
-              className="size-control-sm"
-            >
-              <PrinterIcon className="size-3.5" />
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              size="icon"
-              aria-label="More options"
-              onClick={() => setEditOpen(true)}
-              className="size-control-sm"
-            >
-              <MoreHorizontalIcon className="size-3.5" />
-            </Button>
-          </>
-        }
-        prevNext={{
-          previousHref: partyParentHref,
-          nextHref: partyParentHref,
-          previousLabel: "Previous party",
-          nextLabel: "Next party",
-        }}
-      />
-
-      {/* Two-Column Order Detail Grid (Twins 10 & 11) */}
-      <div className="grid grid-cols-1 @4xl/main:grid-cols-3 gap-6 items-start">
-        {/* Left Column (2/3 width): Entries Card + Account Summary Card + Reminder Drafts */}
-        <div className="@4xl/main:col-span-2 space-y-4">
-          {party.notes && (
-            <div className="rounded-lg border border-border bg-card p-4 space-y-1.5">
-              <span className="text-xs font-medium text-text-secondary">
-                Note on party
-              </span>
-              <p className="text-xs text-foreground">
-                <span className="rounded bg-surface-secondary border border-border px-2 py-0.5 text-foreground font-medium">
-                  {party.notes}
-                </span>
-              </p>
-            </div>
-          )}
-
-          {/* Stacked Card 1: Entries and payments */}
-          <section className="rounded-lg border border-border bg-card p-4 space-y-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-md bg-surface-secondary border border-border px-2.5 py-0.5 text-xs font-medium text-foreground">
-                  <FileTextIcon className="size-3.5" />
-                  <span>Entries and payments</span>
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2">
+            }
+            actions={
+              <>
+                {canWrite && (
+                  <>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => setEditOpen(true)}
+                    >
+                      <EditIcon aria-hidden="true" className="size-3.5" />
+                      Edit
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => setReminderOpen(true)}
+                    >
+                      <MessageSquareIcon
+                        aria-hidden="true"
+                        className="size-3.5"
+                      />
+                      Draft reminder
+                    </Button>
+                    {others.length > 0 && (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => setMergeOpen(true)}
+                      >
+                        Merge duplicate
+                      </Button>
+                    )}
+                  </>
+                )}
                 <Button
-                  size="sm"
+                  type="button"
                   variant="secondary"
-                  className="h-7 rounded-full px-3 text-xs"
-                  render={
-                    <Link href={`/reports/ledger?account=${party.accountId}`} />
-                  }
-                >
-                  View statement
-                  <ArrowRightIcon aria-hidden="true" className="size-3" />
-                </Button>
-                <Button
-                  primaryCta
-                  size="sm"
-                  className="h-9 rounded-full px-3.5 text-xs font-medium"
+                  size="icon"
+                  className="size-control-sm"
+                  aria-label="View statement"
+                  title="View statement"
                   render={
                     <Link
-                      href={
-                        party.side === "debtor"
-                          ? "/vouchers/new?type=sales"
-                          : "/vouchers/new?type=purchase"
-                      }
+                      href={`/reports/ledger?account=${party.accountId}`}
                     />
                   }
                 >
-                  {party.side === "debtor" ? "Record sale" : "Record purchase"}
+                  <PrinterIcon className="size-3.5" />
                 </Button>
-              </div>
-            </div>
-
-            <PartyEntriesGrid entries={profile.entries} />
-            {profile.balanceCleared && (
-              <p className="text-xs text-muted-foreground">
-                This account is fully settled — nothing is owed on either side.
-              </p>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="icon"
+                  className="size-control-sm"
+                  aria-label="More options"
+                  onClick={() => setEditOpen(true)}
+                >
+                  <MoreHorizontalIcon className="size-3.5" />
+                </Button>
+              </>
+            }
+            prevNext={{
+              previousHref: partyParentHref,
+              nextHref: partyParentHref,
+              previousLabel: "Previous party",
+              nextLabel: "Next party",
+            }}
+          />
+        }
+        main={
+          <>
+            {party.notes && (
+              <Section title="Note on party" surface>
+                <p className="text-sm leading-relaxed text-foreground">
+                  {party.notes}
+                </p>
+              </Section>
             )}
-          </section>
 
-          {/* Stacked Card 2: Account Summary Card with Label/Amount Rows and Bold Total (Twins 10 & 11) */}
-          <section className="rounded-lg border border-border bg-card overflow-hidden">
-            <div className="px-4 pt-4 pb-2">
-              <h2 className="text-sm font-semibold text-foreground">
-                Account summary
-              </h2>
-            </div>
-
-            <div className="mx-4 mb-4 rounded-lg border border-border bg-card overflow-hidden">
-              <div className="p-3.5 space-y-2.5 text-xs">
-                <div className="grid grid-cols-3 items-center">
-                  <span className="text-text-secondary">Total debits</span>
-                  <span className="text-center text-text-secondary">
-                    {profile.entries.length} entries
-                  </span>
-                  <span className="text-right tabular-nums text-foreground font-medium">
-                    <Money value={totalDebit} tabular />
-                  </span>
-                </div>
-                <div className="grid grid-cols-3 items-center">
-                  <span className="text-text-secondary">Total credits</span>
-                  <span className="text-center text-text-secondary">
-                    Settled
-                  </span>
-                  <span className="text-right tabular-nums text-foreground font-medium">
-                    <Money value={totalCredit} tabular />
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-3 items-center">
-                  <span className="text-text-secondary">Overdue</span>
-                  <span className="text-center text-text-secondary">
-                    {party.creditPeriodDays !== null
-                      ? `${party.creditPeriodDays}d credit`
-                      : "Standard terms"}
-                  </span>
-                  <span className="text-right tabular-nums text-foreground font-medium">
-                    <Money value={party.overdue} tabular zeroAsDash />
-                  </span>
-                </div>
-
-                <div className="border-t border-border pt-2.5 flex items-center justify-between text-sm">
-                  <span className="font-bold text-foreground">
-                    Total outstanding
-                  </span>
-                  <span className="font-bold text-foreground tabular-nums">
-                    <Money value={party.outstanding} tabular />
-                  </span>
-                </div>
-              </div>
-
-              {party.creditLimit !== null && (
-                <div className="border-t border-border bg-surface-secondary/50 px-3.5 py-2.5 flex items-center justify-between text-xs">
-                  <span className="text-text-secondary">Credit limit</span>
-                  <span className="font-medium text-foreground tabular-nums">
-                    <Money value={party.creditLimit} tabular />
-                  </span>
-                </div>
-              )}
-            </div>
-          </section>
-
-          {/* Stacked Card 3: Reminder drafts */}
-          <section className="rounded-lg border border-border bg-card p-4 space-y-2.5 print:hidden">
-            <h2 className="text-sm font-semibold text-foreground">
-              Reminder drafts
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              Reminders are saved as drafts and are never sent without your
-              approval.
-            </p>
-            {drafts.length === 0 ? (
-              <p className="text-xs text-muted-foreground">No drafts yet.</p>
-            ) : (
-              <ul className="flex flex-col gap-2">
-                {drafts.map((draft) => (
-                  <li
-                    key={draft.id}
-                    className="rounded-lg border border-border bg-surface-secondary/40 p-3"
+            <Section
+              title="Entries and payments"
+              surface
+              surfacePadding="none"
+              action={
+                <div className="flex items-center gap-2">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="rounded-full"
+                    render={
+                      <Link
+                        href={`/reports/ledger?account=${party.accountId}`}
+                      />
+                    }
                   >
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant="secondary">{draft.channel}</Badge>
-                      <span className="text-xs font-medium">
-                        {draft.subject ?? "Payment reminder"}
+                    View statement
+                    <ArrowRightIcon aria-hidden="true" className="size-3" />
+                  </Button>
+                  <Button
+                    primaryCta
+                    size="sm"
+                    className="rounded-full"
+                    render={
+                      <Link
+                        href={
+                          party.side === "debtor"
+                            ? "/vouchers/new?type=sales"
+                            : "/vouchers/new?type=purchase"
+                        }
+                      />
+                    }
+                  >
+                    {party.side === "debtor"
+                      ? "Record sale"
+                      : "Record purchase"}
+                  </Button>
+                </div>
+              }
+            >
+              <PartyEntriesGrid entries={profile.entries} />
+              {profile.balanceCleared && (
+                <p className="border-t border-border px-4 py-2.5 text-xs text-muted-foreground">
+                  This account is fully settled — nothing is owed on either side.
+                </p>
+              )}
+            </Section>
+
+            <Section title="Account summary" surface>
+              <KeyValueList
+                rows={[
+                  {
+                    key: "debits",
+                    label: "Total debits",
+                    meta: `${profile.entries.length} entries`,
+                    value: <Money value={totalDebit} tabular />,
+                  },
+                  {
+                    key: "credits",
+                    label: "Total credits",
+                    meta: "Settled",
+                    value: <Money value={totalCredit} tabular />,
+                  },
+                  {
+                    key: "overdue",
+                    label: "Overdue",
+                    meta:
+                      party.creditPeriodDays !== null
+                        ? `${party.creditPeriodDays}d credit`
+                        : "Standard terms",
+                    value: <Money value={party.overdue} tabular zeroAsDash />,
+                  },
+                ]}
+                total={{
+                  label: "Total outstanding",
+                  value: <Money value={party.outstanding} tabular />,
+                }}
+                footer={
+                  party.creditLimit !== null ? (
+                    <>
+                      <span className="text-muted-foreground">
+                        Credit limit
                       </span>
-                      {draft.amountDue && (
-                        <span className="ms-auto text-xs">
-                          <Money value={draft.amountDue} tabular />
+                      <span className="font-medium tabular-nums text-foreground">
+                        <Money value={party.creditLimit} tabular />
+                      </span>
+                    </>
+                  ) : undefined
+                }
+              />
+            </Section>
+
+            <Section
+              title="Reminder drafts"
+              description="Reminders are saved as drafts and are never sent without your approval."
+              surface
+              surfacePadding={drafts.length === 0 ? "md" : "none"}
+              className="print:hidden"
+            >
+              {drafts.length === 0 ? (
+                <p className="text-xs text-muted-foreground">No drafts yet.</p>
+              ) : (
+                <ul className="divide-y divide-border">
+                  {drafts.map((draft) => (
+                    <li key={draft.id} className="px-4 py-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge variant="secondary">{draft.channel}</Badge>
+                        <span className="text-xs font-medium text-foreground">
+                          {draft.subject ?? "Payment reminder"}
                         </span>
-                      )}
-                      <span className="text-xs text-muted-foreground">
-                        <DateText value={draft.createdAt} showTime />
+                        {draft.amountDue && (
+                          <span className="ms-auto text-xs font-medium tabular-nums">
+                            <Money value={draft.amountDue} tabular />
+                          </span>
+                        )}
+                        <span className="text-xs text-muted-foreground">
+                          <DateText value={draft.createdAt} showTime />
+                        </span>
+                      </div>
+                      <p className="mt-1.5 text-xs text-muted-foreground">
+                        {draft.body}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Section>
+
+            {canWrite && (
+              <OpeningBillBreakupEditor
+                ledgerId={party.accountId}
+                booksBeginDate="2025-04-01"
+                ledgerOpeningPaise={ledgerOpeningPaise}
+                ledgerOpeningSide={
+                  party.side === "debtor"
+                    ? openingDecimal.gte(0)
+                      ? "Dr"
+                      : "Cr"
+                    : openingDecimal.gte(0)
+                      ? "Cr"
+                      : "Dr"
+                }
+              />
+            )}
+          </>
+        }
+        rail={
+          <>
+            <RailSection className="pt-0">
+              <LocationCornerMap
+                entityType="party"
+                entityId={party.accountId}
+                title={party.name}
+                address={party.addressLine1 || party.address}
+                city={party.city}
+                pincode={party.pincode}
+                stateCode={party.stateCode}
+                latitude={party.latitude}
+                longitude={party.longitude}
+                geoRefreshedAt={party.geoRefreshedAt}
+                canRefreshLocation={canWrite && hasLocationMiniMap}
+              >
+                <div className="flex flex-col gap-2 pt-0.5">
+                  <h2 className="pr-14 text-sm font-semibold tracking-tight text-foreground">
+                    {party.contactPerson || party.name}
+                  </h2>
+                  <div className="flex flex-col gap-1.5 text-xs text-muted-foreground">
+                    <div className="flex items-center gap-2">
+                      <MailIcon className="size-3.5 shrink-0" aria-hidden="true" />
+                      <span className="truncate text-foreground">
+                        {party.email || "No email on file"}
                       </span>
                     </div>
-                    <p className="mt-1.5 text-xs text-muted-foreground">
-                      {draft.body}
-                    </p>
+                    <div className="flex items-center gap-2">
+                      <PhoneIcon className="size-3.5 shrink-0" aria-hidden="true" />
+                      <span className="text-foreground">
+                        {party.phone || "No phone on file"}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <FileTextIcon
+                        className="size-3.5 shrink-0"
+                        aria-hidden="true"
+                      />
+                      <span>{party.openBillCount} open bills</span>
+                    </div>
+                  </div>
+                </div>
+              </LocationCornerMap>
+            </RailSection>
+
+            <RailSection
+              title="Billing address & Statutory Compliance"
+              action={
+                canWrite && party.gstin ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      disabled={statutoryPending}
+                      onClick={() => {
+                        setStatutoryNote(null);
+                        startStatutoryTransition(async () => {
+                          const res = await verifyPartyGstinLiveAction({
+                            gstin: party.gstin!,
+                            accountId: party.accountId,
+                            forceRefresh: true,
+                          });
+                          if (!res.ok) setStatutoryNote(res.error);
+                          else {
+                            setStatutoryNote(
+                              `GSTN verified: ${res.data.status}${res.data.taxpayerType ? ` (${res.data.taxpayerType})` : ""}`,
+                            );
+                            router.refresh();
+                          }
+                        });
+                      }}
+                    >
+                      Refresh Live GSTIN
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      disabled={statutoryPending}
+                      onClick={() => {
+                        setStatutoryNote(null);
+                        startStatutoryTransition(async () => {
+                          const res = await trackPartyGstrComplianceAction({
+                            gstin: party.gstin!,
+                            accountId: party.accountId,
+                            forceRefresh: true,
+                          });
+                          if (!res.ok) setStatutoryNote(res.error);
+                          else {
+                            setStatutoryNote(res.data.itcRiskReason);
+                            router.refresh();
+                          }
+                        });
+                      }}
+                    >
+                      Check Filing Track
+                    </Button>
+                  </div>
+                ) : null
+              }
+            >
+              <div className="flex flex-col gap-2 text-xs">
+                <p className="font-medium text-foreground">{party.name}</p>
+                <p className="leading-relaxed text-muted-foreground">
+                  {party.address || "Registered place of business"}
+                  <br />
+                  {party.gstin
+                    ? `GSTIN: ${party.gstin}`
+                    : "Unregistered (B2C)"}
+                  {party.pan ? ` · PAN: ${party.pan}` : ""}
+                  {party.msmeNumber ? ` · Udyam: ${party.msmeNumber}` : ""}
+                </p>
+                {complianceBadges.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {complianceBadges}
+                  </div>
+                )}
+                {statutoryNote && (
+                  <p className="text-xs text-muted-foreground">
+                    {statutoryNote}
+                  </p>
+                )}
+              </div>
+            </RailSection>
+
+            <RailSection title="Credit risk">
+              <p className="text-xs text-foreground">
+                {overLimit
+                  ? "Party balance exceeds configured credit limit."
+                  : "Within normal credit terms. Ready for invoicing."}
+              </p>
+              <div className="grid grid-cols-3 gap-1.5 pt-1 text-center text-xs text-muted-foreground">
+                <div className="flex flex-col gap-1">
+                  <div
+                    className={
+                      !overLimit
+                        ? "h-1.5 rounded-full bg-success"
+                        : "h-1.5 rounded-full bg-surface-secondary"
+                    }
+                  />
+                  <span
+                    className={!overLimit ? "font-semibold text-foreground" : ""}
+                  >
+                    Low
+                  </span>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <div
+                    className={
+                      overLimit
+                        ? "h-1.5 rounded-full bg-warning"
+                        : "h-1.5 rounded-full bg-surface-secondary"
+                    }
+                  />
+                  <span
+                    className={overLimit ? "font-semibold text-foreground" : ""}
+                  >
+                    Medium
+                  </span>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <div className="h-1.5 rounded-full bg-surface-secondary" />
+                  <span>High</span>
+                </div>
+              </div>
+            </RailSection>
+
+            <RailSection title="Account classification">
+              <div className="flex flex-col gap-1.5 text-xs">
+                <div className="flex items-center gap-2 text-foreground">
+                  <StoreIcon
+                    className="size-3.5 shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {party.side === "debtor"
+                      ? "Sundry Debtors"
+                      : "Sundry Creditors"}
+                  </span>
+                </div>
+                {party.bankName && (
+                  <div className="flex items-center gap-2 text-foreground">
+                    <BuildingIcon
+                      className="size-3.5 shrink-0 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {party.bankName}
+                      {party.bankBranch ? ` (${party.bankBranch})` : ""}
+                      {party.bankAccountNumber
+                        ? ` · ${party.bankAccountNumber}`
+                        : ""}
+                      {party.bankIfsc ? ` · ${party.bankIfsc}` : ""}
+                    </span>
+                  </div>
+                )}
+                {party.bankBeneficiaryName && (
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <Badge variant="success-light">Beneficiary Verified</Badge>
+                    <span>{party.bankBeneficiaryName}</span>
+                  </div>
+                )}
+              </div>
+            </RailSection>
+
+            <RailSection
+              title="Tags"
+              action={
+                <Button
+                  type="button"
+                  variant="tertiary"
+                  size="icon"
+                  aria-label="Add tag"
+                  onClick={() => {
+                    if (!tags.includes("Priority")) {
+                      setTags((prev) => [...prev, "Priority"]);
+                    }
+                  }}
+                  className="size-5 text-muted-foreground hover:text-foreground"
+                >
+                  <PlusIcon className="size-3.5" aria-hidden="true" />
+                </Button>
+              }
+            >
+              <div className="flex flex-wrap gap-1.5">
+                {tags.map((tag) => (
+                  <Badge key={tag} variant="secondary">
+                    {tag}
+                  </Badge>
+                ))}
+              </div>
+            </RailSection>
+
+            <RailSection title="Timeline">
+              <form onSubmit={handleAddComment}>
+                <Input
+                  value={commentText}
+                  onChange={(e) => setCommentText(e.target.value)}
+                  placeholder="Leave a comment"
+                  aria-label="Leave a comment"
+                  className="text-xs"
+                />
+              </form>
+
+              <ol className="flex flex-col gap-3 pt-1">
+                {localComments.map((c, idx) => (
+                  <li
+                    key={`comment-${idx}`}
+                    className="flex items-start justify-between gap-2 text-xs"
+                  >
+                    <div className="flex items-start gap-2.5">
+                      <span className="mt-1.5 size-2 shrink-0 rounded-full bg-foreground" />
+                      <span className="text-foreground">{c.text}</span>
+                    </div>
+                    <span className="shrink-0 text-xs text-muted-foreground">
+                      {c.time}
+                    </span>
                   </li>
                 ))}
-              </ul>
-            )}
-          </section>
-
-          {canWrite && (
-            <OpeningBillBreakupEditor
-              ledgerId={party.accountId}
-              booksBeginDate="2025-04-01"
-              ledgerOpeningPaise={Math.round(
-                Math.abs(Number(party.openingBalance || 0)) * 100,
-              )}
-              ledgerOpeningSide={
-                party.side === "debtor"
-                  ? Number(party.openingBalance || 0) >= 0
-                    ? "Dr"
-                    : "Cr"
-                  : Number(party.openingBalance || 0) >= 0
-                    ? "Cr"
-                    : "Dr"
-              }
-            />
-          )}
-        </div>
-
-        {/* Right Rail Column (1/3 width — Twins 10 & 11) */}
-        <div className="rounded-lg border border-border bg-card p-4 divide-y divide-border space-y-4">
-          <LocationMiniMapCard
-            title={party.name}
-            address={party.address}
-            city={party.city}
-            pincode={party.pincode}
-            stateCode={party.stateCode}
-          />
-          {/* Contact Block */}
-          <div className="space-y-2 pb-4">
-            <h2 className="text-sm font-semibold text-foreground">
-              {party.contactPerson || party.name}
-            </h2>
-            <div className="space-y-1.5 text-xs text-text-secondary">
-              <div className="flex items-center gap-2">
-                <MailIcon className="size-3.5 shrink-0" />
-                <span className="truncate text-foreground">
-                  {party.email || "No email on file"}
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <PhoneIcon className="size-3.5 shrink-0" />
-                <span className="text-foreground">
-                  {party.phone || "No phone on file"}
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <FileTextIcon className="size-3.5 shrink-0" />
-                <span>{party.openBillCount} open bills</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Address & GSTIN Block */}
-          <div className="space-y-2 pb-4 pt-1 text-xs">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-medium text-text-secondary">
-                Billing address &amp; Statutory Compliance
-              </span>
-              {canWrite && party.gstin && (
-                <div className="flex flex-wrap gap-1.5">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    disabled={statutoryPending}
-                    onClick={() => {
-                      setStatutoryNote(null);
-                      startStatutoryTransition(async () => {
-                        const res = await verifyPartyGstinLiveAction({
-                          gstin: party.gstin!,
-                          accountId: party.accountId,
-                          forceRefresh: true,
-                        });
-                        if (!res.ok) setStatutoryNote(res.error);
-                        else {
-                          setStatutoryNote(
-                            `GSTN verified: ${res.data.status}${res.data.taxpayerType ? ` (${res.data.taxpayerType})` : ""}`,
-                          );
-                          router.refresh();
-                        }
-                      });
-                    }}
+                {profile.entries.slice(0, 3).map((entry) => (
+                  <li
+                    key={`tl-${entry.voucherId}`}
+                    className="flex items-start justify-between gap-2 text-xs"
                   >
-                    Refresh Live GSTIN
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    disabled={statutoryPending}
-                    onClick={() => {
-                      setStatutoryNote(null);
-                      startStatutoryTransition(async () => {
-                        const res = await trackPartyGstrComplianceAction({
-                          gstin: party.gstin!,
-                          accountId: party.accountId,
-                          forceRefresh: true,
-                        });
-                        if (!res.ok) setStatutoryNote(res.error);
-                        else {
-                          setStatutoryNote(res.data.itcRiskReason);
-                          router.refresh();
-                        }
-                      });
-                    }}
-                  >
-                    Check Filing Track
-                  </Button>
-                </div>
-              )}
-            </div>
-            <p className="text-foreground font-medium">{party.name}</p>
-            <p className="text-text-secondary leading-relaxed">
-              {party.address || "Registered place of business"}
-              <br />
-              {party.gstin ? `GSTIN: ${party.gstin}` : "Unregistered (B2C)"}
-              {party.pan ? ` · PAN: ${party.pan}` : ""}
-              {party.msmeNumber ? ` · Udyam: ${party.msmeNumber}` : ""}
-            </p>
-            {statutoryNote && (
-              <p className="text-xs text-muted-foreground">{statutoryNote}</p>
-            )}
-          </div>
-
-          {/* Credit Risk Bar (Twin 10 & 11) */}
-          <div className="space-y-2 pb-4 pt-1 text-xs">
-            <span className="block text-xs font-medium text-text-secondary">
-              Credit risk
-            </span>
-            <p className="text-foreground">
-              {overLimit
-                ? "Party balance exceeds configured credit limit."
-                : "Within normal credit terms. Ready for invoicing."}
-            </p>
-            <div className="grid grid-cols-3 gap-1.5 pt-1 text-center text-xs text-text-secondary">
-              <div className="space-y-1">
-                <div
-                  className={
-                    !overLimit
-                      ? "h-1.5 rounded-full bg-success"
-                      : "h-1.5 rounded-full bg-surface-secondary"
-                  }
-                />
-                <span
-                  className={!overLimit ? "font-semibold text-foreground" : ""}
-                >
-                  Low
-                </span>
-              </div>
-              <div className="space-y-1">
-                <div
-                  className={
-                    overLimit
-                      ? "h-1.5 rounded-full bg-warning"
-                      : "h-1.5 rounded-full bg-surface-secondary"
-                  }
-                />
-                <span
-                  className={overLimit ? "font-semibold text-foreground" : ""}
-                >
-                  Medium
-                </span>
-              </div>
-              <div className="space-y-1">
-                <div className="h-1.5 rounded-full bg-surface-secondary" />
-                <span>High</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Bank & Account Summary */}
-          <div className="space-y-1.5 pb-4 pt-1 text-xs">
-            <span className="block text-xs font-medium text-text-secondary">
-              Account classification
-            </span>
-            <div className="flex items-center gap-2 text-foreground">
-              <StoreIcon className="size-3.5 text-text-secondary shrink-0" />
-              <span>
-                {party.side === "debtor"
-                  ? "Sundry Debtors"
-                  : "Sundry Creditors"}
-              </span>
-            </div>
-            {party.bankName && (
-              <div className="flex items-center gap-2 text-foreground">
-                <BuildingIcon className="size-3.5 text-text-secondary shrink-0" />
-                <span>
-                  {party.bankName}
-                  {party.bankBranch ? ` (${party.bankBranch})` : ""}
-                  {party.bankAccountNumber
-                    ? ` · ${party.bankAccountNumber}`
-                    : ""}
-                  {party.bankIfsc ? ` · ${party.bankIfsc}` : ""}
-                </span>
-              </div>
-            )}
-            {party.bankBeneficiaryName && (
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Badge variant="success-light">Beneficiary Verified</Badge>
-                <span>{party.bankBeneficiaryName}</span>
-              </div>
-            )}
-          </div>
-
-          {/* Tags Block */}
-          <div className="space-y-2 pb-4 pt-1">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-text-secondary">
-                Tags
-              </span>
-              <Button
-                type="button"
-                variant="tertiary"
-                size="icon"
-                aria-label="Add tag"
-                onClick={() => {
-                  if (!tags.includes("Priority")) {
-                    setTags((prev) => [...prev, "Priority"]);
-                  }
-                }}
-                className="size-5 text-text-secondary hover:text-foreground"
-              >
-                <PlusIcon className="size-3.5" />
-              </Button>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {tags.map((tag) => (
-                <span
-                  key={tag}
-                  className="inline-flex items-center rounded-md bg-surface-secondary px-2 py-0.5 text-xs font-medium text-foreground"
-                >
-                  {tag}
-                </span>
-              ))}
-            </div>
-          </div>
-
-          {/* Timeline Block with "Leave a comment" Input (Twins 10 & 11) */}
-          <div className="space-y-3 pt-1">
-            <span className="block text-xs font-medium text-text-secondary">
-              Timeline
-            </span>
-
-            <form onSubmit={handleAddComment}>
-              <Input
-                value={commentText}
-                onChange={(e) => setCommentText(e.target.value)}
-                placeholder="Leave a comment"
-                aria-label="Leave a comment"
-                className="h-9 rounded-lg border-border bg-card text-xs"
-              />
-            </form>
-
-            <ol className="space-y-3 pt-1">
-              {localComments.map((c, idx) => (
-                <li
-                  key={`comment-${idx}`}
-                  className="flex items-start justify-between gap-2 text-xs"
-                >
-                  <div className="flex items-start gap-2.5">
-                    <span className="mt-1.5 size-2 shrink-0 rounded-full bg-foreground" />
-                    <span className="text-foreground">{c.text}</span>
-                  </div>
-                  <span className="text-xs text-text-secondary shrink-0">
-                    {c.time}
-                  </span>
-                </li>
-              ))}
-              {profile.entries.slice(0, 3).map((entry) => (
-                <li
-                  key={`tl-${entry.voucherId}`}
-                  className="flex items-start justify-between gap-2 text-xs"
-                >
-                  <div className="flex items-start gap-2.5">
-                    <span className="mt-1.5 size-2 shrink-0 rounded-full bg-text-secondary/50" />
-                    <span className="text-foreground">
-                      Entry {entry.voucherNumber} posted to {party.name}{" "}
-                      account.
+                    <div className="flex items-start gap-2.5">
+                      <span className="mt-1.5 size-2 shrink-0 rounded-full bg-muted-foreground/50" />
+                      <span className="text-foreground">
+                        Entry {entry.voucherNumber} posted to {party.name}{" "}
+                        account.
+                      </span>
+                    </div>
+                    <span className="shrink-0 text-xs text-muted-foreground">
+                      <DateText value={entry.date} />
                     </span>
-                  </div>
-                  <span className="text-xs text-text-secondary shrink-0">
-                    <DateText value={entry.date} />
-                  </span>
-                </li>
-              ))}
-              {profile.entries.length === 0 && localComments.length === 0 && (
-                <li className="flex items-start justify-between gap-2 text-xs">
-                  <div className="flex items-start gap-2.5">
-                    <span className="mt-1.5 size-2 shrink-0 rounded-full bg-text-secondary/50" />
-                    <span className="text-foreground">
-                      Party account {party.name} created in chart of accounts.
+                  </li>
+                ))}
+                {profile.entries.length === 0 && localComments.length === 0 && (
+                  <li className="flex items-start justify-between gap-2 text-xs">
+                    <div className="flex items-start gap-2.5">
+                      <span className="mt-1.5 size-2 shrink-0 rounded-full bg-muted-foreground/50" />
+                      <span className="text-foreground">
+                        Party account {party.name} created in chart of accounts.
+                      </span>
+                    </div>
+                    <span className="shrink-0 text-xs text-muted-foreground">
+                      Active
                     </span>
-                  </div>
-                  <span className="text-xs text-text-secondary shrink-0">
-                    Active
-                  </span>
-                </li>
-              )}
-            </ol>
-          </div>
-        </div>
-      </div>
+                  </li>
+                )}
+              </ol>
+            </RailSection>
+          </>
+        }
+      />
 
       <EditPartyDialog
         key={party.accountId}
@@ -955,7 +1023,7 @@ export function PartyProfileView({
           />
         </>
       )}
-    </div>
+    </>
   );
 }
 

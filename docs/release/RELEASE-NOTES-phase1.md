@@ -28,3 +28,14 @@
 
 1. **Zero silent balance mutation on deploy**: Existing tenants remain on `inventory_accounting_mode = 'periodic'` and `enforce_note_link = 'warn'`. No GL backfill or capital-ledger merge runs automatically during release.
 2. **Test / QA Harness Additions**: Non-audit DB test suites now fail instead of skipping silently when `CORIDAWN_REQUIRE_DB=1` (`assertTestDbReachable`), and explicit custom voucher numbers must set `customVoucherNumber: true`.
+
+---
+
+## Addendum: AI-FIX, Polaris Surfaces, Map Corner (release/ui-maps)
+
+| # | Area | Change | Who Is Affected |
+|---|---|---|---|
+| 12 | **Indi AI reliability** | Vertex `thinkingLevel` is now lowercase (`low|medium|high|xhigh`) via `packages/ai/src/thinking-level.ts`; EOL NVIDIA `meta/llama-3.3-70b-instruct` default removed (fallback only if listed by NVIDIA `/v1/models`); per-provider circuit breaker; categorised user errors with request id; `GET /api/internal/health/ai`. | All Copilot users |
+| 13 | **Polaris 2.0 surfaces** | One bordered `Surface` per section, flat right rail, `coridawn/no-nested-surface` lint, unit-aware quantities, human timeline copy. Toolbar buttons (icons, text pills, prev/next stepper, AI trigger) share one 28px height. | Everyone |
+| 14 | **Location corner map** | Party / voucher / godown detail show a feathered top-right map (server-proxied static image or deterministic vector fallback). Server key only: `GOOGLE_MAPS_SERVER_API_KEY`. Daily per-tenant budgets: autocomplete 100 sessions, static 200, details 100, routes 50, geocode 50; `MAPS_KILL_SWITCH`. | Everyone |
+| 15 | **DB-first migration** | `202612101000_maps_corner-geocode-budget.sql` must be applied BEFORE deploying this build. `GET /api/health` reports `schema_ok`; post-deploy smoke fails when false. | Release operator |

@@ -1,18 +1,39 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mapDocumentAiEntitiesToDraft } from "../capture/document-ai";
 import {
+  _resetMapsWarningCacheForTests,
   autocompleteIndianAddress,
+  buildStaticMapServerUrl,
   calculateEwayDistanceKm,
+  checkAndConsumeMapsBudget,
+  DEFAULT_MAPS_DAILY_BUDGETS,
+  GEO_COORDS_TTL_DAYS,
+  getGoogleMapsServerKey,
+  getMapsDailyBudgetLimit,
+  isGeoCoordinateExpired,
   resolveGstStateCodeFromName,
 } from "../integrations/google-maps";
 
 describe("Google Maps & GST State Code helpers", () => {
   const prevServerKey = process.env.GOOGLE_MAPS_SERVER_API_KEY;
-  const prevPublicKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+  const prevKillSwitch = process.env.MAPS_KILL_SWITCH;
+  const prevBudget = process.env.MAPS_DAILY_BUDGET_CALLS;
+  const prevBudgetAuto = process.env.MAPS_DAILY_BUDGET_AUTOCOMPLETE;
+  const prevBudgetStatic = process.env.MAPS_DAILY_BUDGET_STATIC;
+  const prevBudgetDetails = process.env.MAPS_DAILY_BUDGET_DETAILS;
+  const prevBudgetRoutes = process.env.MAPS_DAILY_BUDGET_ROUTES;
+  const prevBudgetGeocode = process.env.MAPS_DAILY_BUDGET_GEOCODE;
 
   beforeEach(() => {
     delete process.env.GOOGLE_MAPS_SERVER_API_KEY;
-    delete process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+    delete process.env.MAPS_KILL_SWITCH;
+    delete process.env.MAPS_DAILY_BUDGET_CALLS;
+    delete process.env.MAPS_DAILY_BUDGET_AUTOCOMPLETE;
+    delete process.env.MAPS_DAILY_BUDGET_STATIC;
+    delete process.env.MAPS_DAILY_BUDGET_DETAILS;
+    delete process.env.MAPS_DAILY_BUDGET_ROUTES;
+    delete process.env.MAPS_DAILY_BUDGET_GEOCODE;
+    _resetMapsWarningCacheForTests();
   });
 
   afterEach(() => {
@@ -22,11 +43,25 @@ describe("Google Maps & GST State Code helpers", () => {
     } else {
       delete process.env.GOOGLE_MAPS_SERVER_API_KEY;
     }
-    if (prevPublicKey !== undefined) {
-      process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY = prevPublicKey;
+    if (prevKillSwitch !== undefined) {
+      process.env.MAPS_KILL_SWITCH = prevKillSwitch;
     } else {
-      delete process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+      delete process.env.MAPS_KILL_SWITCH;
     }
+    if (prevBudget !== undefined) {
+      process.env.MAPS_DAILY_BUDGET_CALLS = prevBudget;
+    } else {
+      delete process.env.MAPS_DAILY_BUDGET_CALLS;
+    }
+    const restoreVar = (key: string, prev: string | undefined) => {
+      if (prev !== undefined) process.env[key] = prev;
+      else delete process.env[key];
+    };
+    restoreVar("MAPS_DAILY_BUDGET_AUTOCOMPLETE", prevBudgetAuto);
+    restoreVar("MAPS_DAILY_BUDGET_STATIC", prevBudgetStatic);
+    restoreVar("MAPS_DAILY_BUDGET_DETAILS", prevBudgetDetails);
+    restoreVar("MAPS_DAILY_BUDGET_ROUTES", prevBudgetRoutes);
+    restoreVar("MAPS_DAILY_BUDGET_GEOCODE", prevBudgetGeocode);
   });
 
   it("maps Indian state and UT names cleanly to official 2-digit GST codes", () => {
@@ -44,6 +79,13 @@ describe("Google Maps & GST State Code helpers", () => {
     expect(resolveGstStateCodeFromName("  Uttar   Pradesh ")).toBe("09");
     expect(resolveGstStateCodeFromName("Unknown State")).toBeNull();
     expect(resolveGstStateCodeFromName(null)).toBeNull();
+  });
+
+  it("reads only GOOGLE_MAPS_SERVER_API_KEY (never client-exposed keys)", () => {
+    expect(getGoogleMapsServerKey()).toBeNull();
+
+    process.env.GOOGLE_MAPS_SERVER_API_KEY = "AIza-server-key";
+    expect(getGoogleMapsServerKey()).toBe("AIza-server-key");
   });
 
   it("falls back safely when Google Maps API keys are absent", async () => {
@@ -65,9 +107,47 @@ describe("Google Maps & GST State Code helpers", () => {
     expect(distMissing.error).toContain("required");
   });
 
-  it("calculates rounded E-Way km via Decimal without JS float arithmetic", async () => {
+  it("requests lightweight prediction-only field masks on autocomplete (1 call, no N+1 details)", async () => {
     process.env.GOOGLE_MAPS_SERVER_API_KEY = "AIza-test-maps-key";
-    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          suggestions: [
+            {
+              placePrediction: {
+                placeId: "ChIJ-test-1",
+                text: { text: "Nariman Point, Mumbai, Maharashtra" },
+                structuredFormat: {
+                  mainText: { text: "Nariman Point" },
+                  secondaryText: { text: "Mumbai, Maharashtra" },
+                },
+              },
+            },
+          ],
+        }),
+        { status: 200 },
+      ),
+    );
+
+    const res = await autocompleteIndianAddress("Nariman Point", "sess-123");
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchSpy.mock.calls[0]!;
+    expect(String(url)).toBe("https://places.googleapis.com/v1/places:autocomplete");
+    const headers = init?.headers as Record<string, string>;
+    expect(headers["X-Goog-FieldMask"]).toContain("suggestions.placePrediction.placeId");
+    expect(res.suggestions).toEqual([
+      {
+        placeId: "ChIJ-test-1",
+        description: "Nariman Point, Mumbai, Maharashtra",
+        mainText: "Nariman Point",
+        secondaryText: "Mumbai, Maharashtra",
+      },
+    ]);
+  });
+
+  it("calculates rounded E-Way km via Decimal and requests distanceMeters only by default", async () => {
+    process.env.GOOGLE_MAPS_SERVER_API_KEY = "AIza-test-maps-key";
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
       new Response(
         JSON.stringify({
           routes: [{ distanceMeters: 1418620, duration: "79200s" }],
@@ -82,6 +162,121 @@ describe("Google Maps & GST State Code helpers", () => {
       distanceKm: "1419",
       durationText: "22h 0m",
     });
+    const headers = fetchSpy.mock.calls[0]?.[1]?.headers as Record<string, string>;
+    expect(headers["X-Goog-FieldMask"]).toBe("routes.distanceMeters");
+  });
+
+  it("builds bounded muted server-only Static Maps URLs without markers", () => {
+    const url1 = buildStaticMapServerUrl({
+      latitude: "19.076090",
+      longitude: "72.877426",
+      width: 900,
+      height: 500,
+      dpr: 1,
+      apiKey: "server-secret-key",
+    });
+    expect(url1).toContain("https://maps.googleapis.com/maps/api/staticmap");
+    expect(url1).toContain("size=480x270");
+    expect(url1).toContain("zoom=14");
+    expect(url1).toContain("scale=1");
+    expect(url1).toContain("key=server-secret-key");
+    expect(url1).toContain("style=");
+    expect(url1).not.toContain("markers=");
+
+    const url2 = buildStaticMapServerUrl({
+      latitude: "19.076090",
+      longitude: "72.877426",
+      dpr: 2,
+      apiKey: "server-secret-key",
+    });
+    expect(url2).toContain("size=360x200");
+    expect(url2).toContain("scale=2");
+
+    expect(() =>
+      buildStaticMapServerUrl({
+        latitude: "999",
+        longitude: "72.8",
+        apiKey: "k",
+      }),
+    ).toThrow("Invalid map coordinates.");
+  });
+
+  it("enforces 30-day coordinate TTL, per-type budgets, session dedup, and kill-switch", async () => {
+    expect(GEO_COORDS_TTL_DAYS).toBe(30);
+    expect(DEFAULT_MAPS_DAILY_BUDGETS).toEqual({
+      autocomplete: 100,
+      static: 200,
+      details: 100,
+      routes: 50,
+      geocode: 50,
+    });
+    expect(getMapsDailyBudgetLimit("autocomplete")).toBe(100);
+    expect(getMapsDailyBudgetLimit("static")).toBe(200);
+    expect(getMapsDailyBudgetLimit("details")).toBe(100);
+    expect(getMapsDailyBudgetLimit("routes")).toBe(50);
+    expect(getMapsDailyBudgetLimit("geocode")).toBe(50);
+
+    process.env.MAPS_DAILY_BUDGET_ROUTES = "25";
+    expect(getMapsDailyBudgetLimit("routes")).toBe(25);
+
+    const now = new Date("2026-12-10T00:00:00.000Z");
+    expect(isGeoCoordinateExpired("2026-11-25T00:00:00.000Z", now)).toBe(false);
+    expect(isGeoCoordinateExpired("2026-11-01T00:00:00.000Z", now)).toBe(true);
+    expect(isGeoCoordinateExpired(null, now)).toBe(true);
+
+    // Autocomplete deduplicates keystrokes by sessionToken -> charged once per session
+    let dbCount = 0;
+    const incrementFn = vi.fn(async () => {
+      dbCount += 1;
+      return dbCount;
+    });
+    const firstKeystroke = await checkAndConsumeMapsBudget(
+      "00000000-0000-0000-0000-000000000001",
+      {
+        operation: "autocomplete",
+        sessionToken: "sess-del-01",
+        usageDate: "2026-12-10",
+        _incrementFn: incrementFn,
+      },
+    );
+    const secondKeystroke = await checkAndConsumeMapsBudget(
+      "00000000-0000-0000-0000-000000000001",
+      {
+        operation: "autocomplete",
+        sessionToken: "sess-del-01",
+        usageDate: "2026-12-10",
+        _incrementFn: incrementFn,
+      },
+    );
+    const newSession = await checkAndConsumeMapsBudget(
+      "00000000-0000-0000-0000-000000000001",
+      {
+        operation: "autocomplete",
+        sessionToken: "sess-del-02",
+        usageDate: "2026-12-10",
+        _incrementFn: incrementFn,
+      },
+    );
+    expect(firstKeystroke).toEqual({ allowed: true, used: 1, limit: 100 });
+    expect(secondKeystroke).toEqual({ allowed: true, used: 1, limit: 100 });
+    expect(newSession).toEqual({ allowed: true, used: 2, limit: 100 });
+    expect(incrementFn).toHaveBeenCalledTimes(2);
+
+    process.env.MAPS_KILL_SWITCH = "true";
+    const killed = await checkAndConsumeMapsBudget(
+      "00000000-0000-0000-0000-000000000001",
+    );
+    expect(killed.allowed).toBe(false);
+    if (!killed.allowed) expect(killed.reason).toBe("kill_switch");
+
+    delete process.env.MAPS_KILL_SWITCH;
+    process.env.MAPS_DAILY_BUDGET_STATIC = "0";
+    const zeroBudget = await checkAndConsumeMapsBudget(
+      "00000000-0000-0000-0000-000000000001",
+      { operation: "static" },
+    );
+    expect(zeroBudget.allowed).toBe(false);
+    if (!zeroBudget.allowed) expect(zeroBudget.reason).toBe("budget_exceeded");
   });
 });
 

@@ -1,0 +1,1072 @@
+{
+  "generatedAt": "2026-12-10T05:17:27.646Z",
+  "standard": "docs/design/SURFACES.md",
+  "eslintRule": "coridawn/no-nested-surface",
+  "migratedFiles": [
+    "apps/app/src/modules/parties/party-profile.tsx",
+    "apps/app/src/app/(shell)/items/[itemId]/page.tsx",
+    "apps/app/src/app/(shell)/items/[itemId]/item-detail-view.tsx",
+    "apps/app/src/app/(shell)/items/item-detail-grids.tsx",
+    "apps/app/src/app/(shell)/vouchers/[id]/voucher-detail-client.tsx"
+  ],
+  "totalOpenFiles": 101,
+  "totalOpenNestedHits": 289,
+  "patternExample": {
+    "section": "Valuation summary (apps/app/src/app/(shell)/items/[itemId]/item-detail-view.tsx)",
+    "before": "<section className=\"rounded-lg border border-border bg-card overflow-hidden\">\n  <div className=\"px-4 pt-4 pb-2\">\n    <h2 className=\"text-sm font-semibold text-foreground\">Valuation summary</h2>\n  </div>\n  <div className=\"mx-4 mb-4 rounded-lg border border-border bg-card overflow-hidden\">\n    <div className=\"p-3.5 space-y-2.5 text-xs\">\n      <div className=\"grid grid-cols-3 items-center\">\n        <span className=\"text-text-secondary\">In hand</span>\n        <span className=\"text-center text-text-secondary\">{levels.length || 1} godown</span>\n        <span className=\"text-right tabular-nums\"><Quantity decimals={4} value={quantity} /></span>\n      </div>\n      <div className=\"border-t border-border pt-2.5 flex items-center justify-between text-sm\">\n        <span className=\"font-bold\">Total stock value</span>\n        <span className=\"font-bold tabular-nums\"><Money tabular value={value} /></span>\n      </div>\n    </div>\n  </div>\n</section>",
+    "after": "<Section title=\"Valuation summary\" surface>\n  <KeyValueList\n    rows={[\n      {\n        key: \"in-hand\",\n        label: \"In hand\",\n        meta: `${levels.length || 1} godown`,\n        value: <Quantity decimals={item.decimalPlaces} unit={unitLabel} value={quantity} />,\n      },\n    ]}\n    total={{\n      label: \"Total stock value\",\n      value: <Money tabular value={value} />,\n    }}\n  />\n</Section>"
+  },
+  "items": [
+    {
+      "file": "apps/app/src/app/(shell)/home-view.tsx",
+      "nestedHits": 27,
+      "sampleLines": [
+        332,
+        342,
+        348,
+        417,
+        444
+      ],
+      "status": "open",
+      "recipe": "Lift section heading onto canvas with <Section surface surfacePadding=\"none\"> and host DataGrid inside <SurfaceTable> so inner container borders/shadows strip cleanly."
+    },
+    {
+      "file": "apps/app/src/components/onboarding/dual-path-onboarding-wizard.tsx",
+      "nestedHits": 14,
+      "sampleLines": [
+        793,
+        840,
+        919,
+        1232,
+        1381
+      ],
+      "status": "open",
+      "recipe": "Consolidate inner CardPanel / border+rounded boxes into a single <Surface> using <KeyValueList> or hairline dividers (border-t border-border)."
+    },
+    {
+      "file": "apps/app/src/app/(shell)/reports/studio/report-studio-workspace.tsx",
+      "nestedHits": 8,
+      "sampleLines": [
+        576,
+        610,
+        771,
+        808,
+        832
+      ],
+      "status": "open",
+      "recipe": "Replace nested Frame/FramePanel with <Section title=\"...\" surface> and separate internal rows via divide-y divide-border instead of bordered sub-panels."
+    },
+    {
+      "file": "apps/app/src/modules/cpc/budgets-workspace.tsx",
+      "nestedHits": 8,
+      "sampleLines": [
+        644,
+        732,
+        762,
+        1002,
+        1010
+      ],
+      "status": "open",
+      "recipe": "Replace nested Frame/FramePanel with <Section title=\"...\" surface> and separate internal rows via divide-y divide-border instead of bordered sub-panels."
+    },
+    {
+      "file": "apps/app/src/modules/import/import-hub-screen.tsx",
+      "nestedHits": 8,
+      "sampleLines": [
+        290,
+        339,
+        349,
+        373,
+        380
+      ],
+      "status": "open",
+      "recipe": "Consolidate inner CardPanel / border+rounded boxes into a single <Surface> using <KeyValueList> or hairline dividers (border-t border-border)."
+    },
+    {
+      "file": "apps/app/src/components/masters/quick-item-service-dialog.tsx",
+      "nestedHits": 7,
+      "sampleLines": [
+        1397,
+        1555,
+        1563,
+        2032,
+        2043
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/app/src/modules/bridge/bridge-settings-client.tsx",
+      "nestedHits": 7,
+      "sampleLines": [
+        1126,
+        1261,
+        1340,
+        1467,
+        1563
+      ],
+      "status": "open",
+      "recipe": "Replace nested Frame/FramePanel with <Section title=\"...\" surface> and separate internal rows via divide-y divide-border instead of bordered sub-panels."
+    },
+    {
+      "file": "apps/app/src/components/masters/hierarchy-tree-view.tsx",
+      "nestedHits": 6,
+      "sampleLines": [
+        164,
+        194,
+        414,
+        459,
+        651
+      ],
+      "status": "open",
+      "recipe": "Consolidate inner CardPanel / border+rounded boxes into a single <Surface> using <KeyValueList> or hairline dividers (border-t border-border)."
+    },
+    {
+      "file": "apps/app/src/modules/cpc/needs-allocation-screen.tsx",
+      "nestedHits": 6,
+      "sampleLines": [
+        138,
+        281,
+        291,
+        301,
+        311
+      ],
+      "status": "open",
+      "recipe": "Replace nested Frame/FramePanel with <Section title=\"...\" surface> and separate internal rows via divide-y divide-border instead of bordered sub-panels."
+    },
+    {
+      "file": "apps/app/src/app/(shell)/billing/billing-client.tsx",
+      "nestedHits": 5,
+      "sampleLines": [
+        383,
+        421,
+        435,
+        449,
+        490
+      ],
+      "status": "open",
+      "recipe": "Lift section heading onto canvas with <Section surface surfacePadding=\"none\"> and host DataGrid inside <SurfaceTable> so inner container borders/shadows strip cleanly."
+    },
+    {
+      "file": "apps/app/src/app/dev/ui/sections/workbench-forms.tsx",
+      "nestedHits": 5,
+      "sampleLines": [
+        105,
+        129,
+        201,
+        243,
+        317
+      ],
+      "status": "open",
+      "recipe": "Replace nested Frame/FramePanel with <Section title=\"...\" surface> and separate internal rows via divide-y divide-border instead of bordered sub-panels."
+    },
+    {
+      "file": "apps/app/src/app/dev/ui/sections/workbench-grids.tsx",
+      "nestedHits": 5,
+      "sampleLines": [
+        298,
+        314,
+        342,
+        403,
+        404
+      ],
+      "status": "open",
+      "recipe": "Lift section heading onto canvas with <Section surface surfacePadding=\"none\"> and host DataGrid inside <SurfaceTable> so inner container borders/shadows strip cleanly."
+    },
+    {
+      "file": "apps/app/src/app/dev/ui/sections/workbench-primitives.tsx",
+      "nestedHits": 5,
+      "sampleLines": [
+        79,
+        108,
+        220,
+        221,
+        233
+      ],
+      "status": "open",
+      "recipe": "Replace nested Frame/FramePanel with <Section title=\"...\" surface> and separate internal rows via divide-y divide-border instead of bordered sub-panels."
+    },
+    {
+      "file": "apps/app/src/modules/cpc/cpc-settings-panel.tsx",
+      "nestedHits": 5,
+      "sampleLines": [
+        184,
+        401,
+        534,
+        548,
+        633
+      ],
+      "status": "open",
+      "recipe": "Replace nested Frame/FramePanel with <Section title=\"...\" surface> and separate internal rows via divide-y divide-border instead of bordered sub-panels."
+    },
+    {
+      "file": "apps/app/src/modules/custom-docs/custom-doc-wizard.tsx",
+      "nestedHits": 5,
+      "sampleLines": [
+        748,
+        836,
+        934,
+        963,
+        986
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/app/src/app/(shell)/settings/duplicates/resolve-duplicates-client.tsx",
+      "nestedHits": 4,
+      "sampleLines": [
+        165,
+        211,
+        231,
+        254
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/app/src/app/dev/ui/chart-palette-studio.tsx",
+      "nestedHits": 4,
+      "sampleLines": [
+        80,
+        82,
+        92,
+        97
+      ],
+      "status": "open",
+      "recipe": "Replace nested Frame/FramePanel with <Section title=\"...\" surface> and separate internal rows via divide-y divide-border instead of bordered sub-panels."
+    },
+    {
+      "file": "apps/app/src/app/dev/ui/email-preview-studio.tsx",
+      "nestedHits": 4,
+      "sampleLines": [
+        167,
+        183,
+        191,
+        204
+      ],
+      "status": "open",
+      "recipe": "Replace nested Frame/FramePanel with <Section title=\"...\" surface> and separate internal rows via divide-y divide-border instead of bordered sub-panels."
+    },
+    {
+      "file": "apps/app/src/app/dev/ui/sections/workbench-feedback.tsx",
+      "nestedHits": 4,
+      "sampleLines": [
+        36,
+        143,
+        144,
+        153
+      ],
+      "status": "open",
+      "recipe": "Replace nested Frame/FramePanel with <Section title=\"...\" surface> and separate internal rows via divide-y divide-border instead of bordered sub-panels."
+    },
+    {
+      "file": "apps/app/src/components/billwise/billwise-settings-card.tsx",
+      "nestedHits": 4,
+      "sampleLines": [
+        108,
+        185,
+        198,
+        211
+      ],
+      "status": "open",
+      "recipe": "Replace nested Frame/FramePanel with <Section title=\"...\" surface> and separate internal rows via divide-y divide-border instead of bordered sub-panels."
+    },
+    {
+      "file": "apps/app/src/components/billwise/settlement-workspace.tsx",
+      "nestedHits": 4,
+      "sampleLines": [
+        263,
+        282,
+        352,
+        371
+      ],
+      "status": "open",
+      "recipe": "Replace nested Frame/FramePanel with <Section title=\"...\" surface> and separate internal rows via divide-y divide-border instead of bordered sub-panels."
+    },
+    {
+      "file": "apps/app/src/components/home-canvas/home-canvas-workspace.tsx",
+      "nestedHits": 4,
+      "sampleLines": [
+        581,
+        629,
+        673,
+        977
+      ],
+      "status": "open",
+      "recipe": "Replace nested Frame/FramePanel with <Section title=\"...\" surface> and separate internal rows via divide-y divide-border instead of bordered sub-panels."
+    },
+    {
+      "file": "apps/app/src/components/sales-order/sales-order-detail.tsx",
+      "nestedHits": 4,
+      "sampleLines": [
+        438,
+        450,
+        499,
+        518
+      ],
+      "status": "open",
+      "recipe": "Replace nested Frame/FramePanel with <Section title=\"...\" surface> and separate internal rows via divide-y divide-border instead of bordered sub-panels."
+    },
+    {
+      "file": "apps/app/src/modules/capture/capture-review-client.tsx",
+      "nestedHits": 4,
+      "sampleLines": [
+        256,
+        261,
+        272,
+        420
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/app/src/modules/cpc/cpc-reports-suite.tsx",
+      "nestedHits": 4,
+      "sampleLines": [
+        772,
+        895,
+        1137,
+        1343
+      ],
+      "status": "open",
+      "recipe": "Replace nested Frame/FramePanel with <Section title=\"...\" surface> and separate internal rows via divide-y divide-border instead of bordered sub-panels."
+    },
+    {
+      "file": "apps/app/src/modules/cpc/cpc-wizard.tsx",
+      "nestedHits": 4,
+      "sampleLines": [
+        408,
+        479,
+        485,
+        552
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/accounts/src/app/sign-in-form.tsx",
+      "nestedHits": 3,
+      "sampleLines": [
+        405,
+        432,
+        453
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/app/src/app/(shell)/import/[jobId]/import-centre-view.tsx",
+      "nestedHits": 3,
+      "sampleLines": [
+        814,
+        856,
+        904
+      ],
+      "status": "open",
+      "recipe": "Lift section heading onto canvas with <Section surface surfacePadding=\"none\"> and host DataGrid inside <SurfaceTable> so inner container borders/shadows strip cleanly."
+    },
+    {
+      "file": "apps/app/src/app/(shell)/items/item-editor/components/assistant-panel.tsx",
+      "nestedHits": 3,
+      "sampleLines": [
+        191,
+        271,
+        279
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/app/src/app/(shell)/items/item-editor/components/tabs/sales-tab.tsx",
+      "nestedHits": 3,
+      "sampleLines": [
+        311,
+        364,
+        417
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/app/src/app/(shell)/items/item-editor/components/tabs/variants-bom-tab.tsx",
+      "nestedHits": 3,
+      "sampleLines": [
+        139,
+        188,
+        320
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/app/src/app/dev/ui/sections/workbench-modals.tsx",
+      "nestedHits": 3,
+      "sampleLines": [
+        133,
+        148,
+        237
+      ],
+      "status": "open",
+      "recipe": "Lift section heading onto canvas with <Section surface surfacePadding=\"none\"> and host DataGrid inside <SurfaceTable> so inner container borders/shadows strip cleanly."
+    },
+    {
+      "file": "apps/app/src/app/s/companion-client.tsx",
+      "nestedHits": 3,
+      "sampleLines": [
+        942,
+        1169,
+        1258
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/app/src/components/onboarding/setup-guide.tsx",
+      "nestedHits": 3,
+      "sampleLines": [
+        231,
+        252,
+        343
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/app/src/components/report-studio/sql-editor-card.tsx",
+      "nestedHits": 3,
+      "sampleLines": [
+        644,
+        646,
+        770
+      ],
+      "status": "open",
+      "recipe": "Replace nested Frame/FramePanel with <Section title=\"...\" surface> and separate internal rows via divide-y divide-border instead of bordered sub-panels."
+    },
+    {
+      "file": "apps/app/src/modules/capture/smart-scan-card.tsx",
+      "nestedHits": 3,
+      "sampleLines": [
+        319,
+        338,
+        402
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/app/src/modules/cpc/centres-workspace.tsx",
+      "nestedHits": 3,
+      "sampleLines": [
+        1189,
+        1344,
+        1413
+      ],
+      "status": "open",
+      "recipe": "Lift section heading onto canvas with <Section surface surfacePadding=\"none\"> and host DataGrid inside <SurfaceTable> so inner container borders/shadows strip cleanly."
+    },
+    {
+      "file": "apps/app/src/modules/settings/assistant-notes-settings.tsx",
+      "nestedHits": 3,
+      "sampleLines": [
+        133,
+        140,
+        240
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/app/src/modules/transactions/components/entry-flow/v3/assistant/AssistantBar.tsx",
+      "nestedHits": 3,
+      "sampleLines": [
+        526,
+        598,
+        661
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/accounts/src/app/onboarding/components/company-card-preview.tsx",
+      "nestedHits": 2,
+      "sampleLines": [
+        57,
+        101
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/app/src/app/(shell)/items/item-editor/components/overview-tab.tsx",
+      "nestedHits": 2,
+      "sampleLines": [
+        1314,
+        1336
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/app/src/app/(shell)/items/item-editor/components/tabs/inventory-tab.tsx",
+      "nestedHits": 2,
+      "sampleLines": [
+        281,
+        456
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/app/src/app/(shell)/vouchers/[id]/voucher-detail-loading.tsx",
+      "nestedHits": 2,
+      "sampleLines": [
+        20,
+        29
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/app/src/app/dev/ui/alerts-toasts-studio.tsx",
+      "nestedHits": 2,
+      "sampleLines": [
+        214,
+        511
+      ],
+      "status": "open",
+      "recipe": "Replace nested Frame/FramePanel with <Section title=\"...\" surface> and separate internal rows via divide-y divide-border instead of bordered sub-panels."
+    },
+    {
+      "file": "apps/app/src/app/dev/ui/hierarchical-combobox-studio.tsx",
+      "nestedHits": 2,
+      "sampleLines": [
+        418,
+        996
+      ],
+      "status": "open",
+      "recipe": "Replace nested Frame/FramePanel with <Section title=\"...\" surface> and separate internal rows via divide-y divide-border instead of bordered sub-panels."
+    },
+    {
+      "file": "apps/app/src/app/pay/[token]/page.tsx",
+      "nestedHits": 2,
+      "sampleLines": [
+        216,
+        220
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/app/src/components/assistant/clarification-dock.tsx",
+      "nestedHits": 2,
+      "sampleLines": [
+        138,
+        157
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/app/src/components/billwise/apply-to-bills-card.tsx",
+      "nestedHits": 2,
+      "sampleLines": [
+        199,
+        203
+      ],
+      "status": "open",
+      "recipe": "Replace nested Frame/FramePanel with <Section title=\"...\" surface> and separate internal rows via divide-y divide-border instead of bordered sub-panels."
+    },
+    {
+      "file": "apps/app/src/components/billwise/bill-reference-terms-card.tsx",
+      "nestedHits": 2,
+      "sampleLines": [
+        177,
+        205
+      ],
+      "status": "open",
+      "recipe": "Replace nested Frame/FramePanel with <Section title=\"...\" surface> and separate internal rows via divide-y divide-border instead of bordered sub-panels."
+    },
+    {
+      "file": "apps/app/src/components/billwise/billwise-reports-view.tsx",
+      "nestedHits": 2,
+      "sampleLines": [
+        232,
+        425
+      ],
+      "status": "open",
+      "recipe": "Replace nested Frame/FramePanel with <Section title=\"...\" surface> and separate internal rows via divide-y divide-border instead of bordered sub-panels."
+    },
+    {
+      "file": "apps/app/src/components/report-studio/sql-results-panel.tsx",
+      "nestedHits": 2,
+      "sampleLines": [
+        352,
+        427
+      ],
+      "status": "open",
+      "recipe": "Replace nested Frame/FramePanel with <Section title=\"...\" surface> and separate internal rows via divide-y divide-border instead of bordered sub-panels."
+    },
+    {
+      "file": "apps/app/src/modules/accounts/accounts-screen.tsx",
+      "nestedHits": 2,
+      "sampleLines": [
+        799,
+        1210
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/app/src/modules/ai/answer-card.tsx",
+      "nestedHits": 2,
+      "sampleLines": [
+        358,
+        500
+      ],
+      "status": "open",
+      "recipe": "Lift section heading onto canvas with <Section surface surfacePadding=\"none\"> and host DataGrid inside <SurfaceTable> so inner container borders/shadows strip cleanly."
+    },
+    {
+      "file": "apps/app/src/modules/automation/automation-screen.tsx",
+      "nestedHits": 2,
+      "sampleLines": [
+        568,
+        588
+      ],
+      "status": "open",
+      "recipe": "Lift section heading onto canvas with <Section surface surfacePadding=\"none\"> and host DataGrid inside <SurfaceTable> so inner container borders/shadows strip cleanly."
+    },
+    {
+      "file": "apps/app/src/modules/automation/notifications-screen.tsx",
+      "nestedHits": 2,
+      "sampleLines": [
+        446,
+        483
+      ],
+      "status": "open",
+      "recipe": "Replace nested Frame/FramePanel with <Section title=\"...\" surface> and separate internal rows via divide-y divide-border instead of bordered sub-panels."
+    },
+    {
+      "file": "apps/app/src/modules/cpc/allocations-workspace.tsx",
+      "nestedHits": 2,
+      "sampleLines": [
+        426,
+        577
+      ],
+      "status": "open",
+      "recipe": "Replace nested Frame/FramePanel with <Section title=\"...\" surface> and separate internal rows via divide-y divide-border instead of bordered sub-panels."
+    },
+    {
+      "file": "apps/app/src/modules/gst/gst-workspace.tsx",
+      "nestedHits": 2,
+      "sampleLines": [
+        346,
+        567
+      ],
+      "status": "open",
+      "recipe": "Lift section heading onto canvas with <Section surface surfacePadding=\"none\"> and host DataGrid inside <SurfaceTable> so inner container borders/shadows strip cleanly."
+    },
+    {
+      "file": "apps/app/src/modules/settings/ai-settings.tsx",
+      "nestedHits": 2,
+      "sampleLines": [
+        256,
+        441
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/app/src/modules/stock/stock-screen.tsx",
+      "nestedHits": 2,
+      "sampleLines": [
+        675,
+        680
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/app/src/modules/transactions/components/entry-flow/sections/reminders-section.tsx",
+      "nestedHits": 2,
+      "sampleLines": [
+        231,
+        359
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/app/src/modules/transactions/components/entry-flow/v3/dialogs/BusinessProfileDialog.tsx",
+      "nestedHits": 2,
+      "sampleLines": [
+        347,
+        731
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/app/src/modules/transactions/components/entry-flow/v3/paper/flows/JournalPaper.tsx",
+      "nestedHits": 2,
+      "sampleLines": [
+        159,
+        164
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/accounts/src/app/onboarding/onboarding-wizard.tsx",
+      "nestedHits": 1,
+      "sampleLines": [
+        1250
+      ],
+      "status": "open",
+      "recipe": "Consolidate inner CardPanel / border+rounded boxes into a single <Surface> using <KeyValueList> or hairline dividers (border-t border-border)."
+    },
+    {
+      "file": "apps/app/src/app/(shell)/analytics/analytics-client.tsx",
+      "nestedHits": 1,
+      "sampleLines": [
+        343
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/app/src/app/(shell)/items/item-editor/components/opening-stock-distribution-card.tsx",
+      "nestedHits": 1,
+      "sampleLines": [
+        624
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/app/src/app/(shell)/items/item-editor/components/tabs/additional-tab.tsx",
+      "nestedHits": 1,
+      "sampleLines": [
+        191
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/app/src/app/(shell)/items/item-editor/components/tabs/purchasing-tab.tsx",
+      "nestedHits": 1,
+      "sampleLines": [
+        293
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/app/src/app/(shell)/sales/deliveries/page.tsx",
+      "nestedHits": 1,
+      "sampleLines": [
+        90
+      ],
+      "status": "open",
+      "recipe": "Replace nested Frame/FramePanel with <Section title=\"...\" surface> and separate internal rows via divide-y divide-border instead of bordered sub-panels."
+    },
+    {
+      "file": "apps/app/src/app/(shell)/vouchers/vouchers-list-loading.tsx",
+      "nestedHits": 1,
+      "sampleLines": [
+        41
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/app/src/app/choose/choose-client.tsx",
+      "nestedHits": 1,
+      "sampleLines": [
+        278
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/app/src/app/dev/icons/contact-sheet.tsx",
+      "nestedHits": 1,
+      "sampleLines": [
+        84
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/app/src/app/dev/ui/sections/workbench-headers.tsx",
+      "nestedHits": 1,
+      "sampleLines": [
+        65
+      ],
+      "status": "open",
+      "recipe": "Replace nested Frame/FramePanel with <Section title=\"...\" surface> and separate internal rows via divide-y divide-border instead of bordered sub-panels."
+    },
+    {
+      "file": "apps/app/src/app/invite/[token]/invite-client.tsx",
+      "nestedHits": 1,
+      "sampleLines": [
+        150
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/app/src/components/billing/upgrade-gate.tsx",
+      "nestedHits": 1,
+      "sampleLines": [
+        46
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/app/src/components/billwise/bill-breakup-grid.tsx",
+      "nestedHits": 1,
+      "sampleLines": [
+        294
+      ],
+      "status": "open",
+      "recipe": "Replace nested Frame/FramePanel with <Section title=\"...\" surface> and separate internal rows via divide-y divide-border instead of bordered sub-panels."
+    },
+    {
+      "file": "apps/app/src/components/billwise/opening-bill-breakup-editor.tsx",
+      "nestedHits": 1,
+      "sampleLines": [
+        227
+      ],
+      "status": "open",
+      "recipe": "Replace nested Frame/FramePanel with <Section title=\"...\" surface> and separate internal rows via divide-y divide-border instead of bordered sub-panels."
+    },
+    {
+      "file": "apps/app/src/components/home-canvas/home-hero-sections.tsx",
+      "nestedHits": 1,
+      "sampleLines": [
+        442
+      ],
+      "status": "open",
+      "recipe": "Replace nested Frame/FramePanel with <Section title=\"...\" surface> and separate internal rows via divide-y divide-border instead of bordered sub-panels."
+    },
+    {
+      "file": "apps/app/src/components/report-studio/indi-refiner-bar.tsx",
+      "nestedHits": 1,
+      "sampleLines": [
+        185
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/app/src/components/report-studio/schema-explorer-panel.tsx",
+      "nestedHits": 1,
+      "sampleLines": [
+        104
+      ],
+      "status": "open",
+      "recipe": "Replace nested Frame/FramePanel with <Section title=\"...\" surface> and separate internal rows via divide-y divide-border instead of bordered sub-panels."
+    },
+    {
+      "file": "apps/app/src/components/sales-order/sales-orders-view.tsx",
+      "nestedHits": 1,
+      "sampleLines": [
+        244
+      ],
+      "status": "open",
+      "recipe": "Replace nested Frame/FramePanel with <Section title=\"...\" surface> and separate internal rows via divide-y divide-border instead of bordered sub-panels."
+    },
+    {
+      "file": "apps/app/src/modules/accounts/ledger-vouchers-sheet.tsx",
+      "nestedHits": 1,
+      "sampleLines": [
+        288
+      ],
+      "status": "open",
+      "recipe": "Lift section heading onto canvas with <Section surface surfacePadding=\"none\"> and host DataGrid inside <SurfaceTable> so inner container borders/shadows strip cleanly."
+    },
+    {
+      "file": "apps/app/src/modules/ai/company-card.tsx",
+      "nestedHits": 1,
+      "sampleLines": [
+        50
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/app/src/modules/bridge/bridge-batch-item-card.tsx",
+      "nestedHits": 1,
+      "sampleLines": [
+        235
+      ],
+      "status": "open",
+      "recipe": "Replace nested Frame/FramePanel with <Section title=\"...\" surface> and separate internal rows via divide-y divide-border instead of bordered sub-panels."
+    },
+    {
+      "file": "apps/app/src/modules/capture/companion-modal.tsx",
+      "nestedHits": 1,
+      "sampleLines": [
+        130
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/app/src/modules/custom-docs/custom-doc-entry-form.tsx",
+      "nestedHits": 1,
+      "sampleLines": [
+        325
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/app/src/modules/gst/compliance-screen.tsx",
+      "nestedHits": 1,
+      "sampleLines": [
+        547
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/app/src/modules/gst/invoice-queue.tsx",
+      "nestedHits": 1,
+      "sampleLines": [
+        311
+      ],
+      "status": "open",
+      "recipe": "Lift section heading onto canvas with <Section surface surfacePadding=\"none\"> and host DataGrid inside <SurfaceTable> so inner container borders/shadows strip cleanly."
+    },
+    {
+      "file": "apps/app/src/modules/gst/rates-screen.tsx",
+      "nestedHits": 1,
+      "sampleLines": [
+        362
+      ],
+      "status": "open",
+      "recipe": "Lift section heading onto canvas with <Section surface surfacePadding=\"none\"> and host DataGrid inside <SurfaceTable> so inner container borders/shadows strip cleanly."
+    },
+    {
+      "file": "apps/app/src/modules/procurement/po-release-strategy-builder.tsx",
+      "nestedHits": 1,
+      "sampleLines": [
+        480
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/app/src/modules/settings/company-security-settings.tsx",
+      "nestedHits": 1,
+      "sampleLines": [
+        81
+      ],
+      "status": "open",
+      "recipe": "Replace nested Frame/FramePanel with <Section title=\"...\" surface> and separate internal rows via divide-y divide-border instead of bordered sub-panels."
+    },
+    {
+      "file": "apps/app/src/modules/settings/company-settings-panels.tsx",
+      "nestedHits": 1,
+      "sampleLines": [
+        1423
+      ],
+      "status": "open",
+      "recipe": "Lift section heading onto canvas with <Section surface surfacePadding=\"none\"> and host DataGrid inside <SurfaceTable> so inner container borders/shadows strip cleanly."
+    },
+    {
+      "file": "apps/app/src/modules/settings/fiscal-year-settings.tsx",
+      "nestedHits": 1,
+      "sampleLines": [
+        235
+      ],
+      "status": "open",
+      "recipe": "Lift section heading onto canvas with <Section surface surfacePadding=\"none\"> and host DataGrid inside <SurfaceTable> so inner container borders/shadows strip cleanly."
+    },
+    {
+      "file": "apps/app/src/modules/stock/items-screen.tsx",
+      "nestedHits": 1,
+      "sampleLines": [
+        940
+      ],
+      "status": "open",
+      "recipe": "Lift section heading onto canvas with <Section surface surfacePadding=\"none\"> and host DataGrid inside <SurfaceTable> so inner container borders/shadows strip cleanly."
+    },
+    {
+      "file": "apps/app/src/modules/transactions/components/entry-flow/sections/activity-timeline-section.tsx",
+      "nestedHits": 1,
+      "sampleLines": [
+        112
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/app/src/modules/transactions/components/entry-flow/v3/dialogs/PaymentGatewayDialog.tsx",
+      "nestedHits": 1,
+      "sampleLines": [
+        411
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/app/src/modules/transactions/components/entry-flow/v3/inspector/CollectTab.tsx",
+      "nestedHits": 1,
+      "sampleLines": [
+        236
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/app/src/modules/transactions/components/entry-flow/v3/templates/TemplateGalleryDialog.tsx",
+      "nestedHits": 1,
+      "sampleLines": [
+        148
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "apps/app/src/modules/transactions/entries-grid.tsx",
+      "nestedHits": 1,
+      "sampleLines": [
+        975
+      ],
+      "status": "open",
+      "recipe": "Lift section heading onto canvas with <Section surface surfacePadding=\"none\"> and host DataGrid inside <SurfaceTable> so inner container borders/shadows strip cleanly."
+    },
+    {
+      "file": "apps/app/src/modules/work/work-hub-workspace.tsx",
+      "nestedHits": 1,
+      "sampleLines": [
+        1008
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    },
+    {
+      "file": "packages/ui/src/components/ui/form-card.tsx",
+      "nestedHits": 1,
+      "sampleLines": [
+        189
+      ],
+      "status": "open",
+      "recipe": "Consolidate inner CardPanel / border+rounded boxes into a single <Surface> using <KeyValueList> or hairline dividers (border-t border-border)."
+    },
+    {
+      "file": "packages/ui/src/components/ui/kanban.tsx",
+      "nestedHits": 1,
+      "sampleLines": [
+        46
+      ],
+      "status": "open",
+      "recipe": "Replace inner border+rounded wrapper elements inside cards with hairline separators (divide-y divide-border), plain typography, or <KeyValueList>, and enable coridawn/no-nested-surface in eslint.config.js."
+    }
+  ]
+}

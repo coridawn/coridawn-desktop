@@ -80,8 +80,130 @@ export function sanitizeApiKey(
   return { value: cleaned, warning: null };
 }
 
+export type AiErrorCategory =
+  | "provider_unavailable"
+  | "rate_limited"
+  | "budget_exceeded"
+  | "not_configured"
+  | "code_bug"
+  | "unknown";
+
+export interface CategorizedAiError {
+  category: AiErrorCategory;
+  message: string;
+  requestId?: string;
+}
+
 /**
- * Maps raw LLM / HTTP provider failures into concise, actionable user diagnostics
+ * Classifies an AI runtime or HTTP error into a safe user-facing category and message.
+ * Never returns raw generic `"An error occurred"` or exposes secrets/prompts.
+ */
+export function categorizeAiError(
+  err: unknown,
+  options?: { isAdmin?: boolean; requestId?: string },
+): CategorizedAiError {
+  const errObj =
+    err && typeof err === "object"
+      ? (err as { name?: unknown; code?: unknown; message?: unknown })
+      : null;
+  const name = typeof errObj?.name === "string" ? errObj.name : "";
+  const code = typeof errObj?.code === "string" ? errObj.code : "";
+  const raw = err instanceof Error ? err.message : String(err ?? "");
+  const safe = redactSensitiveForLogs(raw);
+  const requestId = options?.requestId;
+
+  if (
+    name === "AI_InvalidArgumentError" ||
+    name === "AI_TypeValidationError" ||
+    name === "ZodError" ||
+    /AI_InvalidArgumentError|AI_TypeValidationError/i.test(code) ||
+    /AI_InvalidArgumentError|AI_TypeValidationError|invalid .*provider options/i.test(
+      safe,
+    )
+  ) {
+    return {
+      category: "code_bug",
+      message: "Indi is temporarily unavailable. Try again in a minute.",
+      requestId,
+    };
+  }
+
+  if (/monthly AI usage budget|budget_exceeded|monthly indi ai token budget/i.test(safe)) {
+    return {
+      category: "budget_exceeded",
+      message: "This workspace has reached its monthly AI usage budget.",
+      requestId,
+    };
+  }
+
+  if (/429|rate\s*limit|resource_exhausted|quota|rpm_exceeded|Too many requests/i.test(safe)) {
+    return {
+      category: "rate_limited",
+      message: "Indi is handling high demand right now. Try again in a few seconds.",
+      requestId,
+    };
+  }
+
+  if (/not configured|No AI provider is configured|not enabled for this workspace/i.test(safe)) {
+    return {
+      category: "not_configured",
+      message: options?.isAdmin
+        ? "AI is not configured for this workspace."
+        : "Indi is not enabled for this workspace yet.",
+      requestId,
+    };
+  }
+
+  if (
+    /400|401|402|403|404|410|500|502|503|504|Gone|ByteString|billing|free trial|welcome credit|model.*not found|provider|fetch|network|timeout|abort|temporarily unavailable|An error occurred/i.test(
+      safe,
+    )
+  ) {
+    return {
+      category: "provider_unavailable",
+      message: "Indi is temporarily unavailable. Try again in a minute.",
+      requestId,
+    };
+  }
+
+  return {
+    category: "unknown",
+    message: "Indi is temporarily unavailable. Try again in a minute.",
+    requestId,
+  };
+}
+
+export function formatUserFacingAiError(
+  err: unknown,
+  options?: { isAdmin?: boolean; requestId?: string },
+): string {
+  const cat = categorizeAiError(err, options);
+  return options?.requestId ? `${cat.message} [ref: ${options.requestId}]` : cat.message;
+}
+
+export function parseUserFacingAiError(rawMessage: string | undefined | null): {
+  message: string;
+  requestId: string | null;
+} {
+  const text = (rawMessage ?? "").trim();
+  const refMatch = /\[ref:\s*([a-zA-Z0-9_-]+)\]\s*$/.exec(text);
+  const requestId = refMatch?.[1] ?? null;
+  const cleaned = refMatch
+    ? text.slice(0, refMatch.index).trim()
+    : text;
+
+  if (!cleaned || /^An error occurred\.?$/i.test(cleaned)) {
+    return {
+      message: "Indi is temporarily unavailable. Try again in a minute.",
+      requestId,
+    };
+  }
+
+  return { message: cleaned, requestId };
+}
+
+/**
+ * Maps raw LLM / HTTP provider failures into concise, actionable admin/diagnostic strings
  * without leaking secret values or stack traces.
  */
 export function classifyAiProviderError(err: unknown): string {
@@ -146,10 +268,8 @@ export function getAiProviderDiagnostics(
     "VERTEX_MODEL_ARMOR_TEMPLATE",
   );
   const mapsServer = sanitizeApiKey(
-    env.GOOGLE_MAPS_SERVER_API_KEY ?? env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY,
-    env.GOOGLE_MAPS_SERVER_API_KEY
-      ? "GOOGLE_MAPS_SERVER_API_KEY"
-      : "NEXT_PUBLIC_GOOGLE_MAPS_API_KEY",
+    env.GOOGLE_MAPS_SERVER_API_KEY,
+    "GOOGLE_MAPS_SERVER_API_KEY",
   );
 
   for (const r of [
@@ -326,7 +446,7 @@ export function getAiProviderDiagnostics(
         mapsServer.warning ??
         (mapsServer.value
           ? "Places Autocomplete, PIN -> GST State mapping, and E-Way Routes distance active."
-          : "Optional: set NEXT_PUBLIC_GOOGLE_MAPS_API_KEY / GOOGLE_MAPS_SERVER_API_KEY."),
+          : "Optional: set GOOGLE_MAPS_SERVER_API_KEY."),
     },
   ];
 

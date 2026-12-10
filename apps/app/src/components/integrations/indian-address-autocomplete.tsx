@@ -3,19 +3,29 @@
 import * as React from "react";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { Input } from "@coridawn/ui/components/ui/input";
-import { Badge } from "@coridawn/ui/components/reui/badge";
 import { BuildingIcon, SearchIcon } from "@coridawn/ui/components/ui/icons";
 import { Spinner } from "@coridawn/ui/components/ui/spinner";
+
+export interface AutocompletePrediction {
+  placeId: string;
+  description: string;
+  mainText: string;
+  secondaryText: string | null;
+}
 
 export interface ResolvedIndianPlace {
   placeId: string;
   description: string;
   formattedAddress: string;
+  addressLine1: string;
   city: string | null;
   district: string | null;
   pincode: string | null;
   stateName: string | null;
   gstStateCode: string | null;
+  latitude: string | null;
+  longitude: string | null;
+  geoRefreshedAt: string | null;
 }
 
 export function IndianAddressAutocomplete({
@@ -35,7 +45,8 @@ export function IndianAddressAutocomplete({
 }) {
   const [open, setOpen] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
-  const [suggestions, setSuggestions] = React.useState<ResolvedIndianPlace[]>(
+  const [resolving, setResolving] = React.useState(false);
+  const [suggestions, setSuggestions] = React.useState<AutocompletePrediction[]>(
     [],
   );
   const sessionTokenRef = React.useRef<string | null>(null);
@@ -51,7 +62,7 @@ export function IndianAddressAutocomplete({
     onChange(next);
     if (debounceRef.current) clearTimeout(debounceRef.current);
 
-    if (next.trim().length < 4) {
+    if (next.trim().length < 3) {
       setSuggestions([]);
       setOpen(false);
       return;
@@ -70,9 +81,13 @@ export function IndianAddressAutocomplete({
         if (!res.ok) return;
         const data = (await res.json()) as {
           configured?: boolean;
-          suggestions?: ResolvedIndianPlace[];
+          suggestions?: AutocompletePrediction[];
         };
-        if (data.configured && Array.isArray(data.suggestions) && data.suggestions.length > 0) {
+        if (
+          data.configured &&
+          Array.isArray(data.suggestions) &&
+          data.suggestions.length > 0
+        ) {
           setSuggestions(data.suggestions);
           setOpen(true);
         } else {
@@ -85,7 +100,43 @@ export function IndianAddressAutocomplete({
       } finally {
         setLoading(false);
       }
-    }, 350);
+    }, 300);
+  };
+
+  const handleSelectPrediction = async (pred: AutocompletePrediction) => {
+    const token = sessionTokenRef.current ?? undefined;
+    sessionTokenRef.current = null;
+    setSuggestions([]);
+    setOpen(false);
+    setResolving(true);
+    try {
+      const res = await fetch("/api/integrations/maps/place-details", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          placeId: pred.placeId,
+          sessionToken: token,
+        }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as {
+          place?: Omit<ResolvedIndianPlace, "description"> | null;
+        };
+        if (data.place) {
+          onChange(data.place.formattedAddress || pred.description);
+          onPlaceResolved?.({
+            ...data.place,
+            description: pred.description,
+          });
+          return;
+        }
+      }
+      onChange(pred.description);
+    } catch {
+      onChange(pred.description);
+    } finally {
+      setResolving(false);
+    }
   };
 
   return (
@@ -101,7 +152,7 @@ export function IndianAddressAutocomplete({
             setTimeout(() => setOpen(false), 180);
           }}
         />
-        {loading && (
+        {(loading || resolving) && (
           <Spinner
             className="pointer-events-none absolute right-2.5 size-3.5 text-muted-foreground"
             aria-hidden="true"
@@ -122,14 +173,8 @@ export function IndianAddressAutocomplete({
               variant="tertiary"
               size="sm"
               onMouseDown={(e) => e.preventDefault()}
-              onClick={() => {
-                onChange(s.formattedAddress);
-                onPlaceResolved?.(s);
-                setSuggestions([]);
-                setOpen(false);
-                sessionTokenRef.current = null;
-              }}
-              className="w-full justify-between text-left font-normal"
+              onClick={() => void handleSelectPrediction(s)}
+              className="w-full justify-start text-left font-normal"
             >
               <div className="flex min-w-0 items-center gap-2">
                 <SearchIcon
@@ -138,18 +183,15 @@ export function IndianAddressAutocomplete({
                 />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium text-foreground">
-                    {s.description}
+                    {s.mainText || s.description}
                   </p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {s.formattedAddress}
-                  </p>
+                  {s.secondaryText && (
+                    <p className="truncate text-xs text-muted-foreground">
+                      {s.secondaryText}
+                    </p>
+                  )}
                 </div>
               </div>
-              {s.gstStateCode && (
-                <Badge variant="info-light" className="shrink-0">
-                  GST {s.gstStateCode}
-                </Badge>
-              )}
             </Button>
           ))}
           <div className="flex items-center justify-end gap-1 px-2 py-1 text-xs text-muted-foreground">

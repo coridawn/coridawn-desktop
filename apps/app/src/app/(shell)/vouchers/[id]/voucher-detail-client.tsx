@@ -19,6 +19,16 @@ import type {
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { Input } from "@coridawn/ui/components/ui/input";
+import { Quantity } from "@coridawn/ui/components/ui/quantity";
+import { Section } from "@coridawn/ui/components/patterns/section";
+import {
+  DetailPage,
+  KeyValueList,
+  MiddleTruncate,
+  RailSection,
+  Surface,
+  SurfaceTable,
+} from "@coridawn/ui/components/patterns/surface";
 import {
   Table,
   TableBody,
@@ -52,6 +62,7 @@ import { SceneHeader } from "@/components/shell/scene-header";
 import { buildVoucherDocumentViewModel } from "@coridawn/services/transactions/document-viewmodel";
 import { VoucherEntryForm } from "@/components/vouchers/voucher-entry-form";
 import { VoucherShareDialog } from "@/components/vouchers/voucher-share-dialog";
+import { LocationCornerMap } from "@/components/integrations/location-mini-map-card";
 import {
   TaxDocumentsPanel,
   type TaxDocumentsInitial,
@@ -94,12 +105,19 @@ interface VoucherDetailClientProps extends VoucherDetail {
   taxDocuments: TaxDocumentsInitial | null;
   companyName?: string;
   partyMeta?: {
+    id?: string;
     email: string | null;
     phone: string | null;
     gstin: string | null;
     stateCode: string | null;
     gstRegistrationType: string | null;
     address: string | null;
+    addressLine1?: string | null;
+    city?: string | null;
+    pincode?: string | null;
+    latitude?: string | null;
+    longitude?: string | null;
+    geoRefreshedAt?: string | Date | null;
   } | null;
   captureAttachments?: Array<{
     id: string;
@@ -377,351 +395,338 @@ export function VoucherDetailClient({
     );
   }
 
+  const headerChips: React.ReactNode[] = [
+    <Badge
+      key="status"
+      variant={statusVariant(voucher.status)}
+      className="capitalize"
+    >
+      {lifecycleTagLabel(voucher.status, voucher.isCancelled)}
+    </Badge>,
+    <Badge key="type" variant="outline" className="capitalize">
+      {voucher.voucherType.replace(/_/g, " ")}
+    </Badge>,
+    ...(voucher.isOptional
+      ? [<Badge key="optional" variant="outline">Optional</Badge>]
+      : []),
+  ];
+
   return (
-    <main className="mx-auto w-full max-w-5xl space-y-5 px-4 py-4 sm:px-6 print:max-w-none print:p-0">
-      <SceneHeader
-        variant="detail"
-        parentHref="/vouchers"
-        parentLabel="All transactions"
-        title={voucher.voucherNumber}
-        badge={
-          <>
-            <Badge
-              variant={statusVariant(voucher.status)}
-              className="capitalize"
-            >
-              {lifecycleTagLabel(voucher.status, voucher.isCancelled)}
-            </Badge>
-            <Badge variant="outline" className="capitalize">
-              {voucher.voucherType.replace(/_/g, " ")}
-            </Badge>
-            {voucher.isOptional && <Badge variant="outline">Optional</Badge>}
-          </>
-        }
-        description={
-          <>
-            {formatDate(voucher.date)} via Coridawn Books
-            {voucher.referenceNo ? ` • Ref ${voucher.referenceNo}` : ""}
-          </>
-        }
-        actions={
-          <>
-            {(voucher.voucherType === "memorandum" ||
-              voucher.voucherType === "delivery_note" ||
-              voucher.voucherType === "receipt_note") && (
-              <Button
-                size="sm"
-                variant="secondary"
-                render={
-                  <Link
-                    href={
-                      voucher.voucherType === "receipt_note"
-                        ? "/vouchers/new?type=purchase"
-                        : "/vouchers/new?type=sale"
+    <main>
+      <DetailPage
+        header={
+          <SceneHeader
+            variant="detail"
+            parentHref="/vouchers"
+            parentLabel="All transactions"
+            title={voucher.voucherNumber}
+            chips={headerChips}
+            description={
+              <>
+                {formatDate(voucher.date)} via Coridawn Books
+                {voucher.referenceNo ? ` • Ref ${voucher.referenceNo}` : ""}
+              </>
+            }
+            actions={
+              <>
+                {(voucher.voucherType === "memorandum" ||
+                  voucher.voucherType === "delivery_note" ||
+                  voucher.voucherType === "receipt_note") && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    render={
+                      <Link
+                        href={
+                          voucher.voucherType === "receipt_note"
+                            ? "/vouchers/new?type=purchase"
+                            : "/vouchers/new?type=sale"
+                        }
+                      />
                     }
-                  />
-                }
-              >
-                {voucher.voucherType === "receipt_note"
-                  ? "Convert to Purchase Bill"
-                  : "Convert to Sales Invoice"}
-              </Button>
-            )}
-            <Button
-              type="button"
-              variant="secondary"
-              size="icon"
-              aria-label="Print"
-              title="Print voucher"
-              render={
-                <Link
-                  href={`/vouchers/${voucher.id}/print?format=${
-                    voucher.voucherType === "delivery_note"
-                      ? "challan"
-                      : voucher.voucherType === "receipt" ||
-                          voucher.voucherType === "payment" ||
-                          voucher.voucherType === "contra" ||
-                          voucher.voucherType === "journal"
-                        ? "voucher"
-                        : "tax-invoice"
-                  }`}
-                />
-              }
-              className="size-control-sm"
-            >
-              <PrinterIcon className="size-3.5" />
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              size="icon"
-              aria-label="Download PDF"
-              title="Download PDF"
-              render={
-                <a
-                  href={`/api/vouchers/${voucher.id}/pdf`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                />
-              }
-              className="size-control-sm"
-            >
-              <DownloadIcon className="size-3.5" />
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              size="icon"
-              aria-label="Share"
-              title="Share voucher"
-              onClick={() => setShareOpen(true)}
-              className="size-control-sm"
-            >
-              <ShareIcon className="size-3.5" />
-            </Button>
-            {voucher.status === "posted" && (
-              <Button
-                type="button"
-                variant="secondary"
-                size="icon"
-                aria-label="Amend entry"
-                title="Amend entry"
-                onClick={() => setIsAmending(true)}
-                className="size-control-sm"
-              >
-                <MoreHorizontalIcon className="size-3.5" />
-              </Button>
-            )}
-          </>
-        }
-        prevNext={{
-          previousHref: "/vouchers",
-          nextHref: "/vouchers",
-          previousLabel: "Previous entry",
-          nextLabel: "Next entry",
-        }}
-      />
-
-      {errorMsg && (
-        <div className="rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive flex items-center gap-2 print:hidden">
-          <AlertTriangleIcon className="size-4 shrink-0" />
-          <span>{errorMsg}</span>
-        </div>
-      )}
-
-      {/* Two-Column Order Detail Grid (Twins 10 & 11) */}
-      <div className="grid grid-cols-1 @4xl/main:grid-cols-3 gap-6 items-start">
-        {/* Left Column (2/3 width): Note + Line Items Card + Payment Summary + Ledger Postings */}
-        <div className="@4xl/main:col-span-2 space-y-4">
-          {captureAttachments.length > 0 && (
-            <div
-              data-testid="capture-source-provenance"
-              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-4 py-2.5 text-xs"
-            >
-              <div className="flex items-center gap-2">
-                <Badge variant="outline">Created from scan</Badge>
-                <span className="text-muted-foreground">
-                  {captureAttachments[0]!.fileName}
-                </span>
-              </div>
-              {captureAttachments[0]!.documentId && (
-                <div className="flex items-center gap-3">
-                  <Link
-                    href={`/capture/inbox/${captureAttachments[0]!.documentId}`}
-                    className="font-medium text-primary underline underline-offset-4"
                   >
-                    Created from scan — view source
-                  </Link>
-                  <a
-                    href={`/api/capture/documents/${captureAttachments[0]!.documentId}/blob`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-muted-foreground underline underline-offset-4"
-                  >
-                    Open file
-                  </a>
-                </div>
-              )}
-            </div>
-          )}
-
-          {voucher.narration && (
-            <div className="rounded-lg border border-border bg-card p-4 space-y-1.5">
-              <span className="text-xs font-medium text-text-secondary">
-                Entry note
-              </span>
-              <p className="text-xs text-foreground">
-                <span className="rounded bg-surface-secondary border border-border px-2 py-0.5 text-foreground font-medium">
-                  {voucher.narration}
-                </span>
-              </p>
-            </div>
-          )}
-
-          {(() => {
-            const rawCustom = (
-              voucher as typeof voucher & {
-                customFieldsJson?: {
-                  documentTypeName?: string;
-                  values?: Record<string, unknown>;
-                  fieldsMeta?: Array<{
-                    key: string;
-                    label: string;
-                    type: string;
-                  }>;
-                } | null;
-              }
-            ).customFieldsJson;
-            const entries =
-              rawCustom?.values && typeof rawCustom.values === "object"
-                ? (rawCustom.fieldsMeta ??
-                    Object.keys(rawCustom.values).map((k) => ({
-                      key: k,
-                      label: k,
-                      type: "text",
-                    }))
-                  )
-                    .map((meta) => ({
-                      key: meta.key,
-                      label: meta.label,
-                      value: rawCustom.values?.[meta.key],
-                    }))
-                    .filter(
-                      (item) =>
-                        item.value !== undefined &&
-                        item.value !== null &&
-                        String(item.value).trim() !== "",
-                    )
-                : [];
-            if (entries.length === 0) return null;
-            return (
-              <section
-                data-testid="voucher-custom-fields"
-                className="rounded-lg border border-border bg-card p-4 space-y-3"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-foreground">
-                    {rawCustom?.documentTypeName
-                      ? `${rawCustom.documentTypeName} details`
-                      : "Custom document fields"}
-                  </span>
-                  <Badge variant="outline" size="xs">
-                    Custom document
-                  </Badge>
-                </div>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {entries.map((entry) => (
-                    <div
-                      key={entry.key}
-                      className="flex flex-col gap-0.5 rounded-md border border-border bg-surface-secondary/40 px-3 py-2 text-xs"
-                    >
-                      <span className="text-muted-foreground">
-                        {entry.label}
-                      </span>
-                      <span className="font-medium text-foreground">
-                        {typeof entry.value === "boolean"
-                          ? entry.value
-                            ? "Yes"
-                            : "No"
-                          : String(entry.value)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            );
-          })()}
-
-          {/* Stacked Card 1: Items / Fulfilment (Twins 10 & 11) */}
-          <section className="rounded-lg border border-border bg-card p-4 space-y-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-md bg-surface-secondary border border-border px-2.5 py-0.5 text-xs font-medium text-foreground">
-                  <PackageIcon className="size-3.5" />
-                  <span>
-                    {stockLines.length > 0
-                      ? `${stockLines.length} item${stockLines.length > 1 ? "s" : ""} recorded`
-                      : "Account entry"}
-                  </span>
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2 print:hidden">
-                {voucher.status === "draft" && (
-                  <>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => setIsEditingDraft(true)}
-                      disabled={isPending}
-                      className="h-7 rounded-full px-3 text-xs font-medium"
-                    >
-                      Edit draft
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="primary"
-                      size="sm"
-                      primaryCta
-                      onClick={handlePostDraft}
-                      disabled={isPending}
-                      className="h-9 rounded-full px-3.5 text-xs font-medium"
-                      loading={isPending}
-                    >
-                      Post draft
-                    </Button>
-                  </>
+                    {voucher.voucherType === "receipt_note"
+                      ? "Convert to Purchase Bill"
+                      : "Convert to Sales Invoice"}
+                  </Button>
                 )}
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="icon"
+                  className="size-control-sm"
+                  aria-label="Print"
+                  title="Print voucher"
+                  render={
+                    <Link
+                      href={`/vouchers/${voucher.id}/print?format=${
+                        voucher.voucherType === "delivery_note"
+                          ? "challan"
+                          : voucher.voucherType === "receipt" ||
+                              voucher.voucherType === "payment" ||
+                              voucher.voucherType === "contra" ||
+                              voucher.voucherType === "journal"
+                            ? "voucher"
+                            : "tax-invoice"
+                      }`}
+                    />
+                  }
+                >
+                  <PrinterIcon className="size-3.5" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="icon"
+                  className="size-control-sm"
+                  aria-label="Download PDF"
+                  title="Download PDF"
+                  render={
+                    <a
+                      href={`/api/vouchers/${voucher.id}/pdf`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    />
+                  }
+                >
+                  <DownloadIcon className="size-3.5" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="icon"
+                  className="size-control-sm"
+                  aria-label="Share"
+                  title="Share voucher"
+                  onClick={() => setShareOpen(true)}
+                >
+                  <ShareIcon className="size-3.5" />
+                </Button>
                 {voucher.status === "posted" && (
-                  <>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => setReverseModalOpen(true)}
-                      className="h-7 rounded-full border-0 bg-surface-secondary px-3 text-xs font-medium text-foreground hover:bg-border"
-                    >
-                      Cancel this entry
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="primary"
-                      size="sm"
-                      primaryCta
-                      onClick={() => setIsAmending(true)}
-                      className="h-9 rounded-full px-3.5 text-xs font-medium gap-1.5"
-                    >
-                      <RefreshCwIcon className="size-3" />
-                      <span>Amend</span>
-                    </Button>
-                  </>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="icon"
+                    className="size-control-sm"
+                    aria-label="Amend entry"
+                    title="Amend entry"
+                    onClick={() => setIsAmending(true)}
+                  >
+                    <MoreHorizontalIcon className="size-3.5" />
+                  </Button>
                 )}
-              </div>
+              </>
+            }
+            prevNext={{
+              previousHref: "/vouchers",
+              nextHref: "/vouchers",
+              previousLabel: "Previous entry",
+              nextLabel: "Next entry",
+            }}
+          />
+        }
+        banner={
+          errorMsg ? (
+            <div className="flex items-center gap-2 rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive print:hidden">
+              <AlertTriangleIcon className="size-4 shrink-0" />
+              <span>{errorMsg}</span>
             </div>
+          ) : undefined
+        }
+        main={
+          <>
+            {captureAttachments.length > 0 && (
+              <Surface data-testid="capture-source-provenance" padding="sm">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline">Created from scan</Badge>
+                    <span className="text-muted-foreground">
+                      {captureAttachments[0]!.fileName}
+                    </span>
+                  </div>
+                  {captureAttachments[0]!.documentId && (
+                    <div className="flex items-center gap-3">
+                      <Link
+                        href={`/capture/inbox/${captureAttachments[0]!.documentId}`}
+                        className="font-medium text-primary underline underline-offset-4"
+                      >
+                        Created from scan — view source
+                      </Link>
+                      <a
+                        href={`/api/capture/documents/${captureAttachments[0]!.documentId}/blob`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-muted-foreground underline underline-offset-4"
+                      >
+                        Open file
+                      </a>
+                    </div>
+                  )}
+                </div>
+              </Surface>
+            )}
 
-            <div className="rounded-lg border border-border bg-card overflow-hidden">
-              <div className="flex items-center justify-between border-b border-border bg-surface-secondary/50 px-3.5 py-2 text-xs text-text-secondary">
+            {voucher.narration && (
+              <Section title="Entry note" surface>
+                <p className="text-sm leading-relaxed text-foreground">
+                  {voucher.narration}
+                </p>
+              </Section>
+            )}
+
+            {(() => {
+              const rawCustom = (
+                voucher as typeof voucher & {
+                  customFieldsJson?: {
+                    documentTypeName?: string;
+                    values?: Record<string, unknown>;
+                    fieldsMeta?: Array<{
+                      key: string;
+                      label: string;
+                      type: string;
+                    }>;
+                  } | null;
+                }
+              ).customFieldsJson;
+              const entries =
+                rawCustom?.values && typeof rawCustom.values === "object"
+                  ? (rawCustom.fieldsMeta ??
+                      Object.keys(rawCustom.values).map((k) => ({
+                        key: k,
+                        label: k,
+                        type: "text",
+                      }))
+                    )
+                      .map((meta) => ({
+                        key: meta.key,
+                        label: meta.label,
+                        value: rawCustom.values?.[meta.key],
+                      }))
+                      .filter(
+                        (item) =>
+                          item.value !== undefined &&
+                          item.value !== null &&
+                          String(item.value).trim() !== "",
+                      )
+                  : [];
+              if (entries.length === 0) return null;
+              return (
+                <div data-testid="voucher-custom-fields">
+                  <Section
+                    title={
+                      rawCustom?.documentTypeName
+                        ? `${rawCustom.documentTypeName} details`
+                        : "Custom document fields"
+                    }
+                    surface
+                    action={
+                      <Badge variant="outline" size="xs">
+                        Custom document
+                      </Badge>
+                    }
+                  >
+                    <KeyValueList
+                      rows={entries.map((entry) => ({
+                        key: entry.key,
+                        label: entry.label,
+                        value:
+                          typeof entry.value === "boolean"
+                            ? entry.value
+                              ? "Yes"
+                              : "No"
+                            : String(entry.value),
+                      }))}
+                    />
+                  </Section>
+                </div>
+              );
+            })()}
+
+            <Section
+              title={
+                stockLines.length > 0
+                  ? `${stockLines.length} item${stockLines.length > 1 ? "s" : ""} recorded`
+                  : "Account entry"
+              }
+              surface
+              surfacePadding="none"
+              action={
+                <div className="flex items-center gap-2 print:hidden">
+                  {voucher.status === "draft" && (
+                    <>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setIsEditingDraft(true)}
+                        disabled={isPending}
+                        className="rounded-full"
+                      >
+                        Edit draft
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        primaryCta
+                        onClick={handlePostDraft}
+                        disabled={isPending}
+                        className="rounded-full"
+                        loading={isPending}
+                      >
+                        Post draft
+                      </Button>
+                    </>
+                  )}
+                  {voucher.status === "posted" && (
+                    <>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setReverseModalOpen(true)}
+                        className="rounded-full"
+                      >
+                        Cancel this entry
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        primaryCta
+                        onClick={() => setIsAmending(true)}
+                        className="gap-1.5 rounded-full"
+                      >
+                        <RefreshCwIcon className="size-3" />
+                        <span>Amend</span>
+                      </Button>
+                    </>
+                  )}
+                </div>
+              }
+            >
+              <div className="flex items-center justify-between border-b border-border bg-surface-secondary/50 px-4 py-2.5 text-xs text-muted-foreground">
                 <span className="font-medium text-foreground">
                   {voucher.voucherType.replace(/_/g, " ").toUpperCase()}
                 </span>
-                {getVoucherSectionVisibility(voucher.voucherType).godown && (() => {
-                  const distinctGodowns = Array.from(
-                    new Set(
-                      stockLines
-                        .map((s) => s.godownName)
-                        .filter((g): g is string => Boolean(g)),
-                    ),
-                  );
-                  if (distinctGodowns.length === 0) return null;
-                  return (
-                    <span>
-                      {distinctGodowns.length > 1
-                        ? "Multiple godowns"
-                        : distinctGodowns[0]}
-                    </span>
-                  );
-                })()}
+                {getVoucherSectionVisibility(voucher.voucherType).godown &&
+                  (() => {
+                    const distinctGodowns = Array.from(
+                      new Set(
+                        stockLines
+                          .map((s) => s.godownName)
+                          .filter((g): g is string => Boolean(g)),
+                      ),
+                    );
+                    if (distinctGodowns.length === 0) return null;
+                    return (
+                      <span>
+                        {distinctGodowns.length > 1
+                          ? "Multiple godowns"
+                          : distinctGodowns[0]}
+                      </span>
+                    );
+                  })()}
               </div>
 
               {stockLines.length > 0 ? (
@@ -738,38 +743,42 @@ export function VoucherDetailClient({
                     return (
                       <div
                         key={s.id}
-                        className="flex items-center justify-between gap-3 px-3.5 py-3 text-xs"
+                        className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs"
                       >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-secondary border border-border text-text-secondary">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-muted-foreground">
                             <PackageIcon className="size-4" />
                           </span>
                           <div className="min-w-0">
-                            <p className="font-semibold text-foreground truncate">
-                              {s.stockItemName}
+                            <p className="font-semibold text-foreground">
+                              <MiddleTruncate
+                                text={s.stockItemName ?? "Stock item"}
+                                maxChars={42}
+                              />
                             </p>
-                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                              <span className="inline-flex items-center rounded bg-surface-secondary px-1.5 py-0.5 text-xs font-medium text-text-secondary">
-                                {s.godownName ? `${s.godownName} · ` : ""}
-                                {s.unitSymbol || "Nos"}
-                              </span>
-                              {extraDates.length > 0 && (
-                                <span className="inline-flex items-center rounded bg-surface-secondary px-1.5 py-0.5 text-xs font-medium text-text-secondary tabular-nums">
-                                  {extraDates.join(" · ")}
-                                </span>
-                              )}
-                            </div>
+                            <p className="mt-0.5 text-xs text-muted-foreground">
+                              {s.godownName ? `${s.godownName} · ` : ""}
+                              {s.unitSymbol || "Nos"}
+                              {extraDates.length > 0
+                                ? ` · ${extraDates.join(" · ")}`
+                                : ""}
+                            </p>
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-4 shrink-0 tabular-nums">
-                          <span className="text-text-secondary">
+                        <div className="ms-auto flex shrink-0 items-center gap-4 tabular-nums">
+                          <span className="whitespace-nowrap text-muted-foreground">
                             {formatINR(s.rate)} ×{" "}
-                            <span className="inline-flex items-center justify-center rounded bg-surface-secondary px-1.5 py-0.5 font-semibold text-foreground">
-                              {s.quantity}
+                            <span className="font-semibold text-foreground">
+                              <Quantity
+                                value={String(s.quantity)}
+                                unit={s.unitSymbol ?? undefined}
+                                showUnit={false}
+                                alignRight={false}
+                              />
                             </span>
                           </span>
-                          <span className="w-24 text-right font-semibold text-foreground">
+                          <span className="w-24 whitespace-nowrap text-right font-semibold text-foreground">
                             {formatINR(s.amount)}
                           </span>
                         </div>
@@ -785,22 +794,25 @@ export function VoucherDetailClient({
                     return (
                       <div
                         key={line.id}
-                        className="flex items-center justify-between gap-3 px-3.5 py-3 text-xs"
+                        className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs"
                       >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-secondary border border-border text-text-secondary">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-muted-foreground">
                             <FileTextIcon className="size-4" />
                           </span>
                           <div className="min-w-0">
-                            <p className="font-semibold text-foreground truncate">
-                              {line.ledgerName || line.accountId}
+                            <p className="font-semibold text-foreground">
+                              <MiddleTruncate
+                                text={line.ledgerName || line.accountId}
+                                maxChars={42}
+                              />
                             </p>
-                            <span className="inline-flex items-center rounded bg-surface-secondary px-1.5 py-0.5 text-xs font-medium text-text-secondary mt-0.5">
+                            <p className="mt-0.5 text-xs text-muted-foreground">
                               {isDebit ? "Debit (Dr)" : "Credit (Cr)"}
-                            </span>
+                            </p>
                           </div>
                         </div>
-                        <span className="font-semibold text-foreground tabular-nums">
+                        <span className="whitespace-nowrap font-semibold tabular-nums text-foreground">
                           {formatINR(amt)}
                         </span>
                       </div>
@@ -808,615 +820,718 @@ export function VoucherDetailClient({
                   })}
                 </div>
               )}
-            </div>
-          </section>
+            </Section>
 
-          {/* Stacked Card 2: Full Double-Entry Audit Table */}
-          <section className="rounded-lg border border-border bg-card overflow-hidden">
-            <div className="px-4 py-3 border-b border-border flex items-center justify-between">
-              <h2 className="text-xs font-semibold text-foreground">
-                Account postings
-              </h2>
-              <Link
-                href="/vouchers"
-                className="text-xs text-text-secondary hover:text-foreground"
-              >
-                All entries
-              </Link>
-            </div>
-
-            <Table className="text-xs">
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-16">Dr / Cr</TableHead>
-                  <TableHead>Account</TableHead>
-                  <TableHead className="w-32 text-right">Debit</TableHead>
-                  <TableHead className="w-32 text-right">Credit</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {lines.map((line) => {
-                  const lineBills = billAllocations.filter(
-                    (b) => b.voucherLineId === line.id,
-                  );
-                  const isDebit = new Decimal(line.debit || "0").gt(0);
-                  const lineAllocs = allocsByLineId.get(line.id) ?? [];
-                  const linePcName = line.profitCentreId
-                    ? (profitCentreNamesById[line.profitCentreId] ??
-                      cpcContext?.profitCentres.find(
-                        (p) => p.id === line.profitCentreId,
-                      )?.name ??
-                      null)
-                    : null;
-                  const accObj = accounts.find((a) => a.id === line.accountId);
-                  const isPartyOrTax =
-                    Boolean(accObj?.isParty) ||
-                    /cgst|sgst|igst|cess|tds|tcs|round\s*off|cash|bank/i.test(
-                      line.ledgerName || "",
-                    );
-                  const lineAmountPaise = Math.max(
-                    0,
-                    Math.round(
-                      Number(isDebit ? line.debit || 0 : line.credit || 0) *
-                        100,
-                    ),
-                  );
-                  return (
-                    <React.Fragment key={line.id}>
-                      <TableRow>
-                        <TableCell className="tabular-nums font-semibold">
-                          {isDebit ? (
-                            <Badge variant="success">Dr</Badge>
-                          ) : (
-                            <Badge variant="info">Cr</Badge>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="font-medium text-foreground">
-                                {line.ledgerName || line.accountId}
-                              </span>
-                              {cpcContext?.enabled && linePcName && (
-                                <Badge variant="outline">{linePcName}</Badge>
+            <Section
+              title="Account postings"
+              surface
+              surfacePadding="none"
+              action={
+                <Link
+                  href="/vouchers"
+                  className="text-xs font-medium text-muted-foreground hover:text-foreground"
+                >
+                  All entries
+                </Link>
+              }
+            >
+              <SurfaceTable>
+                <Table className="text-xs">
+                  <TableHeader className="bg-surface-secondary">
+                    <TableRow>
+                      <TableHead className="w-14">Dr / Cr</TableHead>
+                      <TableHead>Account</TableHead>
+                      <TableHead className="text-right">Debit</TableHead>
+                      <TableHead className="text-right">Credit</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {lines.map((line) => {
+                      const lineBills = billAllocations.filter(
+                        (b) => b.voucherLineId === line.id,
+                      );
+                      const isDebit = new Decimal(line.debit || "0").gt(0);
+                      const lineAllocs = allocsByLineId.get(line.id) ?? [];
+                      const linePcName = line.profitCentreId
+                        ? (profitCentreNamesById[line.profitCentreId] ??
+                          cpcContext?.profitCentres.find(
+                            (p) => p.id === line.profitCentreId,
+                          )?.name ??
+                          null)
+                        : null;
+                      const accObj = accounts.find(
+                        (a) => a.id === line.accountId,
+                      );
+                      const isPartyOrTax =
+                        Boolean(accObj?.isParty) ||
+                        /cgst|sgst|igst|cess|tds|tcs|round\s*off|cash|bank/i.test(
+                          line.ledgerName || "",
+                        );
+                      const lineAmountPaise = Math.max(
+                        0,
+                        new Decimal(isDebit ? line.debit || "0" : line.credit || "0")
+                          .times(100)
+                          .round()
+                          .toNumber(),
+                      );
+                      return (
+                        <React.Fragment key={line.id}>
+                          <TableRow>
+                            <TableCell className="tabular-nums font-semibold">
+                              {isDebit ? (
+                                <Badge variant="success">Dr</Badge>
+                              ) : (
+                                <Badge variant="info">Cr</Badge>
                               )}
-                              {cpcContext?.enabled &&
-                                !isPartyOrTax &&
-                                lineAllocs.length === 0 &&
-                                !linePcName && (
-                                  <Badge variant="warning-light">
-                                    Not allocated
-                                  </Badge>
-                                )}
-                            </div>
-                            {cpcContext?.enabled &&
-                              voucher.status === "posted" &&
-                              !voucher.isCancelled &&
-                              !isPartyOrTax &&
-                              lineAmountPaise > 0 && (
-                                <AllocationEditorPopover
-                                  reclassifyMode
-                                  triggerVariant="button"
-                                  lineAmountPaise={lineAmountPaise}
-                                  postingDate={voucher.date}
-                                  costCategories={cpcContext.costCategories}
-                                  costCentres={cpcContext.costCentres}
-                                  profitCentres={cpcContext.profitCentres}
-                                  allowMultiCentreSplits={
-                                    cpcContext.settings
-                                      ?.allowMultiCentreSplits ?? true
-                                  }
-                                  trackCostCentres={
-                                    cpcContext.settings?.trackCostCentres ??
-                                    true
-                                  }
-                                  trackProfitCentres={
-                                    cpcContext.settings?.trackProfitCentres ??
-                                    true
-                                  }
-                                  profitCentreId={line.profitCentreId ?? null}
-                                  allocations={lineAllocs
-                                    .filter((a) => a.costCentreId)
-                                    .map((a) => ({
-                                      costCategoryId: a.costCategoryId,
-                                      costCentreId: a.costCentreId!,
-                                      amountPaise: a.amountPaise,
-                                      amount: a.amount,
-                                      percent: a.sharePercent,
-                                      shareBasis:
-                                        a.shareBasis === "amount" ||
-                                        a.shareBasis === "percent" ||
-                                        a.shareBasis === "equal"
-                                          ? a.shareBasis
-                                          : "derived",
-                                    }))}
-                                  onApply={async ({
-                                    profitCentreId,
-                                    allocations,
-                                    reason,
-                                  }) => {
-                                    const res =
-                                      await reclassifyVoucherLineAction({
-                                        voucherLineId: line.id,
-                                        reason:
-                                          reason ||
-                                          "Line analysis reclassification",
-                                        profitCentreId,
-                                        allocations: allocations.map((a) => ({
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span className="font-medium text-foreground">
+                                    {line.ledgerName || line.accountId}
+                                  </span>
+                                  {cpcContext?.enabled && linePcName && (
+                                    <Badge variant="outline">
+                                      {linePcName}
+                                    </Badge>
+                                  )}
+                                  {cpcContext?.enabled &&
+                                    !isPartyOrTax &&
+                                    lineAllocs.length === 0 &&
+                                    !linePcName && (
+                                      <Badge variant="warning-light">
+                                        Not allocated
+                                      </Badge>
+                                    )}
+                                </div>
+                                {cpcContext?.enabled &&
+                                  voucher.status === "posted" &&
+                                  !voucher.isCancelled &&
+                                  !isPartyOrTax &&
+                                  lineAmountPaise > 0 && (
+                                    <AllocationEditorPopover
+                                      reclassifyMode
+                                      triggerVariant="button"
+                                      lineAmountPaise={lineAmountPaise}
+                                      postingDate={voucher.date}
+                                      costCategories={cpcContext.costCategories}
+                                      costCentres={cpcContext.costCentres}
+                                      profitCentres={cpcContext.profitCentres}
+                                      allowMultiCentreSplits={
+                                        cpcContext.settings
+                                          ?.allowMultiCentreSplits ?? true
+                                      }
+                                      trackCostCentres={
+                                        cpcContext.settings?.trackCostCentres ??
+                                        true
+                                      }
+                                      trackProfitCentres={
+                                        cpcContext.settings
+                                          ?.trackProfitCentres ?? true
+                                      }
+                                      profitCentreId={
+                                        line.profitCentreId ?? null
+                                      }
+                                      allocations={lineAllocs
+                                        .filter((a) => a.costCentreId)
+                                        .map((a) => ({
                                           costCategoryId: a.costCategoryId,
-                                          costCentreId: a.costCentreId,
+                                          costCentreId: a.costCentreId!,
                                           amountPaise: a.amountPaise,
                                           amount: a.amount,
-                                          percent: a.percent,
-                                          shareBasis: a.shareBasis,
-                                        })),
-                                      });
-                                    if (!res.ok) {
-                                      throw new Error(res.error);
-                                    }
-                                    toastManager.add({
-                                      title: "Line analysis reclassified",
-                                      description: `Saved version ${res.data.version}`,
-                                      type: "success",
-                                    });
-                                    router.refresh();
-                                  }}
-                                  onCreateCostCentre={
-                                    cpcContext.onCreateCostCentre
-                                  }
-                                  onCreateProfitCentre={
-                                    cpcContext.onCreateProfitCentre
-                                  }
-                                />
+                                          percent: a.sharePercent,
+                                          shareBasis:
+                                            a.shareBasis === "amount" ||
+                                            a.shareBasis === "percent" ||
+                                            a.shareBasis === "equal"
+                                              ? a.shareBasis
+                                              : "derived",
+                                        }))}
+                                      onApply={async ({
+                                        profitCentreId,
+                                        allocations,
+                                        reason,
+                                      }) => {
+                                        const res =
+                                          await reclassifyVoucherLineAction({
+                                            voucherLineId: line.id,
+                                            reason:
+                                              reason ||
+                                              "Line analysis reclassification",
+                                            profitCentreId,
+                                            allocations: allocations.map(
+                                              (a) => ({
+                                                costCategoryId:
+                                                  a.costCategoryId,
+                                                costCentreId: a.costCentreId,
+                                                amountPaise: a.amountPaise,
+                                                amount: a.amount,
+                                                percent: a.percent,
+                                                shareBasis: a.shareBasis,
+                                              }),
+                                            ),
+                                          });
+                                        if (!res.ok) {
+                                          throw new Error(res.error);
+                                        }
+                                        toastManager.add({
+                                          title: "Line analysis reclassified",
+                                          description: `Saved version ${res.data.version}`,
+                                          type: "success",
+                                        });
+                                        router.refresh();
+                                      }}
+                                      onCreateCostCentre={
+                                        cpcContext.onCreateCostCentre
+                                      }
+                                      onCreateProfitCentre={
+                                        cpcContext.onCreateProfitCentre
+                                      }
+                                    />
+                                  )}
+                              </div>
+                              {line.narration && (
+                                <div className="mt-0.5 text-xs text-muted-foreground">
+                                  {line.narration}
+                                </div>
                               )}
-                          </div>
-                          {line.narration && (
-                            <div className="text-xs text-muted-foreground mt-0.5">
-                              {line.narration}
-                            </div>
-                          )}
-                          {cpcContext?.enabled && lineAllocs.length > 0 && (
-                            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                              {lineAllocs.map((a) => (
-                                <Badge key={a.id} variant="secondary">
-                                  {a.costCentreName || "Cost Centre"}
-                                  {a.sharePercent
-                                    ? ` (${Number(a.sharePercent).toFixed(0)}%)`
-                                    : ""}
-                                  {a.amount ? ` · ${formatINR(a.amount)}` : ""}
-                                </Badge>
-                              ))}
-                            </div>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums font-medium">
-                          {isDebit ? formatINR(line.debit) : "—"}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums font-medium">
-                          {isDebit ? "—" : formatINR(line.credit)}
-                        </TableCell>
-                      </TableRow>
+                              {cpcContext?.enabled && lineAllocs.length > 0 && (
+                                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                  {lineAllocs.map((a) => (
+                                    <Badge key={a.id} variant="secondary">
+                                      {a.costCentreName || "Cost Centre"}
+                                      {a.sharePercent
+                                        ? ` (${new Decimal(a.sharePercent).toFixed(0)}%)`
+                                        : ""}
+                                      {a.amount
+                                        ? ` · ${formatINR(a.amount)}`
+                                        : ""}
+                                    </Badge>
+                                  ))}
+                                </div>
+                              )}
+                            </TableCell>
+                            <TableCell className="whitespace-nowrap text-right tabular-nums font-medium">
+                              {isDebit ? formatINR(line.debit) : "—"}
+                            </TableCell>
+                            <TableCell className="whitespace-nowrap text-right tabular-nums font-medium">
+                              {isDebit ? "—" : formatINR(line.credit)}
+                            </TableCell>
+                          </TableRow>
 
-                      {lineBills.length > 0 && (
-                        <TableRow className="bg-surface-secondary/30">
-                          <TableCell />
-                          <TableCell colSpan={3} className="py-2">
-                            <div className="text-text-secondary font-medium text-xs mb-1.5">
-                              Bill allocations
-                            </div>
-                            <div className="flex flex-col gap-1.5">
-                              {lineBills.map((b) => {
-                                const billDateIso = voucher.date as IsoDate;
-                                const dueDateIso = (b.dueDate ??
-                                  null) as IsoDate | null;
-                                const creditDays =
-                                  dueDateIso && billDateIso
-                                    ? Math.max(
-                                        0,
-                                        diffDaysIso(billDateIso, dueDateIso),
-                                      )
-                                    : null;
-                                const todayIso = new Date()
-                                  .toISOString()
-                                  .slice(0, 10) as IsoDate;
-                                const dueStatus = dueDateIso
-                                  ? describeDueStatus(dueDateIso, todayIso)
-                                  : null;
-                                return (
-                                  <div
-                                    key={b.id}
-                                    className="rounded border border-border bg-card px-2.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs"
-                                  >
-                                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                      <span>
-                                        <strong className="capitalize">
-                                          {(b.billType ?? "new_ref").replace(
-                                            /_/g,
-                                            " ",
+                          {lineBills.length > 0 && (
+                            <TableRow className="bg-surface-secondary/30">
+                              <TableCell />
+                              <TableCell colSpan={3} className="py-2">
+                                <div className="mb-1 text-xs font-medium text-muted-foreground">
+                                  Bill allocations
+                                </div>
+                                <div className="divide-y divide-border/70">
+                                  {lineBills.map((b) => {
+                                    const billDateIso = voucher.date as IsoDate;
+                                    const dueDateIso = (b.dueDate ??
+                                      null) as IsoDate | null;
+                                    const creditDays =
+                                      dueDateIso && billDateIso
+                                        ? Math.max(
+                                            0,
+                                            diffDaysIso(
+                                              billDateIso,
+                                              dueDateIso,
+                                            ),
+                                          )
+                                        : null;
+                                    const todayIso = new Date()
+                                      .toISOString()
+                                      .slice(0, 10) as IsoDate;
+                                    const dueStatus = dueDateIso
+                                      ? describeDueStatus(dueDateIso, todayIso)
+                                      : null;
+                                    return (
+                                      <div
+                                        key={b.id}
+                                        className="flex flex-wrap items-center justify-between gap-2 py-1.5 text-xs"
+                                      >
+                                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                          <span>
+                                            <strong className="capitalize">
+                                              {(b.billType ?? "new_ref").replace(
+                                                /_/g,
+                                                " ",
+                                              )}
+                                              :
+                                            </strong>{" "}
+                                            {(
+                                              b as {
+                                                billRefId?: string | null;
+                                              }
+                                            ).billRefId ? (
+                                              <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="tertiary"
+                                                onClick={() =>
+                                                  setDrawerBillId(
+                                                    (
+                                                      b as {
+                                                        billRefId?:
+                                                          | string
+                                                          | null;
+                                                      }
+                                                    ).billRefId ?? null,
+                                                  )
+                                                }
+                                                className="h-auto p-0 tabular-nums font-medium"
+                                              >
+                                                {b.billName}
+                                              </Button>
+                                            ) : (
+                                              <span className="tabular-nums font-medium text-foreground">
+                                                {b.billName}
+                                              </span>
+                                            )}
+                                          </span>
+                                          <span className="text-muted-foreground">
+                                            Bill date:{" "}
+                                            <span className="tabular-nums text-foreground">
+                                              {formatDate(voucher.date)}
+                                            </span>
+                                          </span>
+                                          {creditDays !== null && (
+                                            <span className="text-muted-foreground">
+                                              Credit:{" "}
+                                              <span className="tabular-nums text-foreground">
+                                                {creditDays === 0
+                                                  ? "Immediate"
+                                                  : `${creditDays} days`}
+                                              </span>
+                                            </span>
                                           )}
-                                          :
-                                        </strong>{" "}
-                                        {(b as { billRefId?: string | null })
-                                          .billRefId ? (
-                                          <Button
-                                            type="button"
-                                            size="sm"
-                                            variant="tertiary"
-                                            onClick={() =>
-                                              setDrawerBillId(
-                                                (
-                                                  b as {
-                                                    billRefId?: string | null;
-                                                  }
-                                                ).billRefId ?? null,
-                                              )
-                                            }
-                                            className="h-auto p-0 tabular-nums font-medium"
-                                          >
-                                            {b.billName}
-                                          </Button>
-                                        ) : (
-                                          <span className="tabular-nums font-medium text-foreground">
-                                            {b.billName}
-                                          </span>
-                                        )}
-                                      </span>
-                                      <span className="text-muted-foreground">
-                                        Bill date:{" "}
-                                        <span className="tabular-nums text-foreground">
-                                          {formatDate(voucher.date)}
+                                          {dueDateIso && (
+                                            <span className="text-muted-foreground">
+                                              Due:{" "}
+                                              <span className="tabular-nums text-foreground">
+                                                {formatDate(dueDateIso)}
+                                              </span>
+                                            </span>
+                                          )}
+                                          {dueStatus && (
+                                            <Badge
+                                              variant={dueStatus.variant}
+                                              size="xs"
+                                            >
+                                              {dueStatus.label}
+                                            </Badge>
+                                          )}
+                                        </div>
+                                        <span className="whitespace-nowrap tabular-nums font-semibold text-foreground">
+                                          {formatINR(b.amount)}
                                         </span>
-                                      </span>
-                                      {creditDays !== null && (
-                                        <span className="text-muted-foreground">
-                                          Credit:{" "}
-                                          <span className="tabular-nums text-foreground">
-                                            {creditDays === 0
-                                              ? "Immediate"
-                                              : `${creditDays} days`}
-                                          </span>
-                                        </span>
-                                      )}
-                                      {dueDateIso && (
-                                        <span className="text-muted-foreground">
-                                          Due:{" "}
-                                          <span className="tabular-nums text-foreground">
-                                            {formatDate(dueDateIso)}
-                                          </span>
-                                        </span>
-                                      )}
-                                      {dueStatus && (
-                                        <Badge
-                                          variant={dueStatus.variant}
-                                          size="xs"
-                                        >
-                                          {dueStatus.label}
-                                        </Badge>
-                                      )}
-                                    </div>
-                                    <span className="tabular-nums font-semibold text-foreground">
-                                      {formatINR(b.amount)}
-                                    </span>
-                                  </div>
-                                );
-                              })}
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          )}
+                        </React.Fragment>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </SurfaceTable>
+            </Section>
+
+            {voucher.voucherType === "sales" &&
+              voucher.status === "posted" &&
+              taxDocuments && (
+                <TaxDocumentsPanel
+                  voucherId={voucher.id}
+                  initial={taxDocuments}
+                />
+              )}
+          </>
+        }
+        rail={
+          <>
+            {(() => {
+              const vis = getVoucherSectionVisibility(voucher.voucherType);
+              const matchedFlowAccount = flowAccounts?.find(
+                (a) => a.name === partyName,
+              );
+              const isPartyCounterparty = Boolean(matchedFlowAccount?.isParty);
+              const counterpartyKindLabel =
+                matchedFlowAccount?.ledgerKind === "customer" ||
+                matchedFlowAccount?.partyType === "debtor"
+                  ? "Customer"
+                  : matchedFlowAccount?.ledgerKind === "supplier" ||
+                      matchedFlowAccount?.partyType === "creditor"
+                    ? "Supplier"
+                    : "Ledger";
+              const showRailCornerMap =
+                voucher.voucherType === "sales" ||
+                voucher.voucherType === "purchase" ||
+                voucher.voucherType === "delivery_note" ||
+                voucher.voucherType === "grn";
+              const shipToAddress = voucher.shippingAddress?.trim() || null;
+              const billingFallback =
+                voucher.billingAddress?.trim() ||
+                partyMeta?.addressLine1?.trim() ||
+                partyMeta?.address?.trim() ||
+                null;
+              const mapAddress = shipToAddress ?? billingFallback;
+              const usePartyEntityCoords = Boolean(
+                !shipToAddress &&
+                  !voucher.billingAddress?.trim() &&
+                  partyMeta?.id &&
+                  mapAddress,
+              );
+              return (
+                <>
+                  <RailSection className="pt-0">
+                    {showRailCornerMap ? (
+                      <LocationCornerMap
+                        entityType={usePartyEntityCoords ? "party" : undefined}
+                        entityId={usePartyEntityCoords ? partyMeta?.id : undefined}
+                        title={partyName}
+                        address={mapAddress}
+                        city={shipToAddress ? null : partyMeta?.city}
+                        pincode={shipToAddress ? null : partyMeta?.pincode}
+                        latitude={
+                          usePartyEntityCoords ? partyMeta?.latitude : undefined
+                        }
+                        longitude={
+                          usePartyEntityCoords ? partyMeta?.longitude : undefined
+                        }
+                        geoRefreshedAt={
+                          usePartyEntityCoords && partyMeta?.geoRefreshedAt
+                            ? partyMeta.geoRefreshedAt instanceof Date
+                              ? partyMeta.geoRefreshedAt.toISOString()
+                              : String(partyMeta.geoRefreshedAt)
+                            : undefined
+                        }
+                      >
+                        <div className="flex flex-col gap-2 pt-0.5">
+                          <div className="flex flex-wrap items-center gap-2 pr-14">
+                            <h2 className="text-sm font-semibold tracking-tight text-foreground">
+                              {partyName}
+                            </h2>
+                            <Badge
+                              variant={
+                                counterpartyKindLabel === "Customer"
+                                  ? "info-light"
+                                  : counterpartyKindLabel === "Supplier"
+                                    ? "warning-light"
+                                    : "neutral"
+                              }
+                              size="xs"
+                            >
+                              {counterpartyKindLabel}
+                            </Badge>
+                          </div>
+                          <div className="flex flex-col gap-1.5 text-xs text-muted-foreground">
+                            {(isPartyCounterparty || partyMeta?.email) && (
+                              <div className="flex items-center gap-2">
+                                <MailIcon
+                                  className="size-3.5 shrink-0"
+                                  aria-hidden="true"
+                                />
+                                <span className="truncate text-foreground">
+                                  {partyMeta?.email || "No email on file"}
+                                </span>
+                              </div>
+                            )}
+                            <div className="flex items-center gap-2">
+                              <FileTextIcon
+                                className="size-3.5 shrink-0"
+                                aria-hidden="true"
+                              />
+                              <span>
+                                {lines.length} account postings • {voucher.status}
+                              </span>
                             </div>
-                          </TableCell>
-                        </TableRow>
-                      )}
-                    </React.Fragment>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </section>
-
-          {voucher.voucherType === "sales" &&
-            voucher.status === "posted" &&
-            taxDocuments && (
-              <TaxDocumentsPanel
-                voucherId={voucher.id}
-                initial={taxDocuments}
-              />
-            )}
-        </div>
-
-        {/* Right Rail Column (1/3 width — Twins 10 & 11: Customer, Address, Risk/Status, Tags, Timeline with "Leave a comment") */}
-        <div className="rounded-lg border border-border bg-card p-4 divide-y divide-border space-y-4">
-          {/* Customer / Counterparty Block (v11 Phase 5 — S6, S7) */}
-          {(() => {
-            const vis = getVoucherSectionVisibility(voucher.voucherType);
-            const matchedFlowAccount = flowAccounts?.find(
-              (a) => a.name === partyName,
-            );
-            const isPartyCounterparty = Boolean(matchedFlowAccount?.isParty);
-            const counterpartyKindLabel =
-              matchedFlowAccount?.ledgerKind === "customer" ||
-              matchedFlowAccount?.partyType === "debtor"
-                ? "Customer"
-                : matchedFlowAccount?.ledgerKind === "supplier" ||
-                    matchedFlowAccount?.partyType === "creditor"
-                  ? "Supplier"
-                  : "Ledger";
-            return (
-              <>
-                <div className="space-y-2 pb-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="text-sm font-semibold text-foreground">
-                      {partyName}
-                    </h2>
-                    <Badge
-                      variant={
-                        counterpartyKindLabel === "Customer"
-                          ? "info-light"
-                          : counterpartyKindLabel === "Supplier"
-                            ? "warning-light"
-                            : "neutral"
-                      }
-                      size="xs"
-                    >
-                      {counterpartyKindLabel}
-                    </Badge>
-                  </div>
-                  <div className="space-y-1.5 text-xs text-text-secondary">
-                    {(isPartyCounterparty || partyMeta?.email) && (
-                      <div className="flex items-center gap-2">
-                        <MailIcon className="size-3.5 shrink-0" />
-                        <span className="truncate text-foreground">
-                          {partyMeta?.email || "No email on file"}
-                        </span>
+                          </div>
+                        </div>
+                      </LocationCornerMap>
+                    ) : (
+                      <div className="flex flex-col gap-2 pt-0.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h2 className="text-sm font-semibold tracking-tight text-foreground">
+                            {partyName}
+                          </h2>
+                          <Badge
+                            variant={
+                              counterpartyKindLabel === "Customer"
+                                ? "info-light"
+                                : counterpartyKindLabel === "Supplier"
+                                  ? "warning-light"
+                                  : "neutral"
+                            }
+                            size="xs"
+                          >
+                            {counterpartyKindLabel}
+                          </Badge>
+                        </div>
+                        <div className="flex flex-col gap-1.5 text-xs text-muted-foreground">
+                          {(isPartyCounterparty || partyMeta?.email) && (
+                            <div className="flex items-center gap-2">
+                              <MailIcon
+                                className="size-3.5 shrink-0"
+                                aria-hidden="true"
+                              />
+                              <span className="truncate text-foreground">
+                                {partyMeta?.email || "No email on file"}
+                              </span>
+                            </div>
+                          )}
+                          <div className="flex items-center gap-2">
+                            <FileTextIcon
+                              className="size-3.5 shrink-0"
+                              aria-hidden="true"
+                            />
+                            <span>
+                              {lines.length} account postings • {voucher.status}
+                            </span>
+                          </div>
+                        </div>
                       </div>
                     )}
-                    <div className="flex items-center gap-2">
-                      <FileTextIcon className="size-3.5 shrink-0" />
-                      <span>
-                        {lines.length} account postings • {voucher.status}
+                  </RailSection>
+
+                  {vis.placeOfSupply && (
+                    <RailSection title="Billing & Place of supply">
+                      <div className="flex flex-col gap-1 text-xs">
+                        <p className="font-medium text-foreground">
+                          {partyName}
+                        </p>
+                        <p className="leading-relaxed text-muted-foreground">
+                          {(() => {
+                            const sc =
+                              partyMeta?.stateCode ??
+                              partyMeta?.gstin?.slice(0, 2) ??
+                              null;
+                            const stateLabel = sc
+                              ? `${GST_STATE_MAP.get(sc) ?? "India"} (${sc})`
+                              : "State not set";
+                            const regLabel = partyMeta?.gstRegistrationType
+                              ? `GST ${partyMeta.gstRegistrationType}`
+                              : partyMeta?.gstin
+                                ? `GSTIN ${partyMeta.gstin}`
+                                : "Unregistered / Walk-in";
+                            return `${stateLabel} • ${regLabel}`;
+                          })()}
+                          {partyMeta?.address ? (
+                            <>
+                              <br />
+                              {partyMeta.address}
+                            </>
+                          ) : null}
+                        </p>
+                      </div>
+                    </RailSection>
+                  )}
+                </>
+              );
+            })()}
+
+            <RailSection title="Compliance & Books Check">
+              <ul
+                className="flex flex-col gap-1.5 text-xs"
+                data-testid="voucher-compliance-checks"
+              >
+                <li className="flex items-center justify-between">
+                  <span className="text-muted-foreground">
+                    Double-entry balance
+                  </span>
+                  <span
+                    className={
+                      isDoubleEntryBalanced
+                        ? "font-medium text-foreground"
+                        : "font-medium text-destructive"
+                    }
+                  >
+                    {isDoubleEntryBalanced
+                      ? "Balanced (Dr = Cr)"
+                      : "Out of balance"}
+                  </span>
+                </li>
+                <li className="flex items-center justify-between">
+                  <span className="text-muted-foreground">
+                    Voucher number format
+                  </span>
+                  <span
+                    className={
+                      isNumberValid
+                        ? "font-medium text-foreground"
+                        : "font-medium text-destructive"
+                    }
+                  >
+                    {voucher.status === "draft"
+                      ? "Draft (not numbered)"
+                      : isNumberValid
+                        ? "Valid"
+                        : "Check length/chars"}
+                  </span>
+                </li>
+                <li className="flex items-center justify-between">
+                  <span className="text-muted-foreground">
+                    Counterparty ledger
+                  </span>
+                  <span
+                    className={
+                      hasPartyAssigned
+                        ? "font-medium text-foreground"
+                        : "font-medium text-warning-foreground"
+                    }
+                  >
+                    {hasPartyAssigned ? partyName : "Unassigned"}
+                  </span>
+                </li>
+                {getVoucherSectionVisibility(voucher.voucherType).ewayBill &&
+                  exceedsEwayThreshold && (
+                    <li className="flex items-center justify-between">
+                      <span className="text-muted-foreground">E-Way Bill</span>
+                      <span className="font-medium text-warning-foreground">
+                        Required (&gt; ₹50,000)
+                      </span>
+                    </li>
+                  )}
+              </ul>
+            </RailSection>
+
+            <RailSection title="Entry summary">
+              <div className="flex flex-col gap-1.5 text-xs">
+                <div className="flex items-center gap-2 text-foreground">
+                  <StoreIcon
+                    className="size-3.5 shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  <span className="capitalize">
+                    Entry type: {voucher.voucherType.replace(/_/g, " ")}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 text-foreground">
+                  <BuildingIcon
+                    className="size-3.5 shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  <span>Source: Direct register entry</span>
+                </div>
+              </div>
+            </RailSection>
+
+            <RailSection
+              title="Tags"
+              action={
+                <Button
+                  type="button"
+                  variant="tertiary"
+                  size="icon"
+                  aria-label="Add tag"
+                  onClick={() => {
+                    if (!tags.includes("Reviewed")) {
+                      setTags((prev) => [...prev, "Reviewed"]);
+                    }
+                  }}
+                  className="size-5 text-muted-foreground hover:text-foreground"
+                >
+                  <PlusIcon className="size-3.5" aria-hidden="true" />
+                </Button>
+              }
+            >
+              <div className="flex flex-wrap gap-1.5">
+                {tags.map((tag) => (
+                  <Badge key={tag} variant="secondary" className="capitalize">
+                    {tag}
+                  </Badge>
+                ))}
+              </div>
+            </RailSection>
+
+            <RailSection title="Timeline">
+              <form onSubmit={handleAddComment}>
+                <Input
+                  value={commentText}
+                  onChange={(e) => setCommentText(e.target.value)}
+                  placeholder="Leave a comment"
+                  aria-label="Leave a comment"
+                  className="text-xs"
+                />
+              </form>
+
+              <ol className="flex flex-col gap-3 pt-1">
+                {localComments.map((c, idx) => (
+                  <li
+                    key={`comment-${idx}`}
+                    className="flex items-start justify-between gap-2 text-xs"
+                  >
+                    <div className="flex items-start gap-2.5">
+                      <span className="mt-1.5 size-2 shrink-0 rounded-full bg-foreground" />
+                      <span className="text-foreground">{c.text}</span>
+                    </div>
+                    <span className="shrink-0 text-xs text-muted-foreground">
+                      {c.time}
+                    </span>
+                  </li>
+                ))}
+
+                {timeline.map((event, index) => (
+                  <li
+                    key={`${event.at}-${index}`}
+                    className="flex items-start justify-between gap-2 text-xs"
+                  >
+                    <div className="flex items-start gap-2.5">
+                      <span
+                        className="mt-1.5 size-2 shrink-0 rounded-full bg-muted-foreground/50"
+                        aria-hidden="true"
+                      />
+                      <div className="flex flex-col gap-0.5">
+                        <span className="text-foreground">{event.label}</span>
+                        {event.amount !== null && (
+                          <span className="tabular-nums text-muted-foreground">
+                            {formatINR(event.amount)}
+                          </span>
+                        )}
+                        {event.voucherNumber &&
+                          event.voucherId !== voucher.id && (
+                            <Button
+                              variant="tertiary"
+                              size="sm"
+                              className="h-auto justify-start p-0 text-xs font-medium"
+                              render={
+                                <Link href={`/vouchers/${event.voucherId}`} />
+                              }
+                            >
+                              {event.voucherNumber}
+                            </Button>
+                          )}
+                      </div>
+                    </div>
+                    <span className="shrink-0 tabular-nums text-xs text-muted-foreground">
+                      {clockOf(event.at)}
+                    </span>
+                  </li>
+                ))}
+
+                {timeline.length === 0 && localComments.length === 0 && (
+                  <li className="flex items-start justify-between gap-2 text-xs">
+                    <div className="flex items-start gap-2.5">
+                      <span className="mt-1.5 size-2 shrink-0 rounded-full bg-muted-foreground/50" />
+                      <span className="text-foreground">
+                        Entry {voucher.voucherNumber} recorded in{" "}
+                        {voucher.voucherType.replace(/_/g, " ")} register.
                       </span>
                     </div>
-                  </div>
-                </div>
-
-                {/* Billing / Place of Supply Block (only for tax vouchers per VOUCHER_SECTION_VISIBILITY) */}
-                {vis.placeOfSupply && (
-                  <div className="space-y-1.5 pb-4 pt-1 text-xs">
-                    <span className="block text-xs font-medium text-text-secondary">
-                      Billing &amp; Place of supply
-                    </span>
-                    <p className="text-foreground font-medium">{partyName}</p>
-                    <p className="text-text-secondary leading-relaxed">
-                      {(() => {
-                        const sc =
-                          partyMeta?.stateCode ??
-                          partyMeta?.gstin?.slice(0, 2) ??
-                          null;
-                        const stateLabel = sc
-                          ? `${GST_STATE_MAP.get(sc) ?? "India"} (${sc})`
-                          : "State not set";
-                        const regLabel = partyMeta?.gstRegistrationType
-                          ? `GST ${partyMeta.gstRegistrationType}`
-                          : partyMeta?.gstin
-                            ? `GSTIN ${partyMeta.gstin}`
-                            : "Unregistered / Walk-in";
-                        return `${stateLabel} • ${regLabel}`;
-                      })()}
-                      {partyMeta?.address ? (
-                        <>
-                          <br />
-                          {partyMeta.address}
-                        </>
-                      ) : null}
-                    </p>
-                  </div>
-                )}
-              </>
-            );
-          })()}
-
-          {/* Real Computed Compliance & Books Check (S-09) */}
-          <div
-            className="space-y-2 pb-4 pt-1 text-xs"
-            data-testid="voucher-compliance-checks"
-          >
-            <span className="block text-xs font-medium text-text-secondary">
-              Compliance &amp; Books Check
-            </span>
-            <ul className="space-y-1.5 text-xs">
-              <li className="flex items-center justify-between">
-                <span className="text-text-secondary">
-                  Double-entry balance
-                </span>
-                <span
-                  className={
-                    isDoubleEntryBalanced
-                      ? "font-medium text-foreground"
-                      : "font-medium text-destructive"
-                  }
-                >
-                  {isDoubleEntryBalanced
-                    ? "Balanced (Dr = Cr)"
-                    : "Out of balance"}
-                </span>
-              </li>
-              <li className="flex items-center justify-between">
-                <span className="text-text-secondary">
-                  Voucher number format
-                </span>
-                <span
-                  className={
-                    isNumberValid
-                      ? "font-medium text-foreground"
-                      : "font-medium text-destructive"
-                  }
-                >
-                  {voucher.status === "draft"
-                    ? "Draft (not numbered)"
-                    : isNumberValid
-                      ? "Valid"
-                      : "Check length/chars"}
-                </span>
-              </li>
-              <li className="flex items-center justify-between">
-                <span className="text-text-secondary">Counterparty ledger</span>
-                <span
-                  className={
-                    hasPartyAssigned
-                      ? "font-medium text-foreground"
-                      : "font-medium text-warning-foreground"
-                  }
-                >
-                  {hasPartyAssigned ? partyName : "Unassigned"}
-                </span>
-              </li>
-              {getVoucherSectionVisibility(voucher.voucherType).ewayBill &&
-                exceedsEwayThreshold && (
-                  <li className="flex items-center justify-between">
-                    <span className="text-text-secondary">E-Way Bill</span>
-                    <span className="font-medium text-warning-foreground">
-                      Required (&gt; ₹50,000)
+                    <span className="shrink-0 text-xs text-muted-foreground">
+                      1:36pm
                     </span>
                   </li>
                 )}
-            </ul>
-          </div>
-
-          {/* Conversion / Source Summary (Twin 10 & 11) */}
-          <div className="space-y-1.5 pb-4 pt-1 text-xs">
-            <span className="block text-xs font-medium text-text-secondary">
-              Entry summary
-            </span>
-            <div className="flex items-center gap-2 text-foreground">
-              <StoreIcon className="size-3.5 text-text-secondary shrink-0" />
-              <span className="capitalize">
-                Entry type: {voucher.voucherType.replace(/_/g, " ")}
-              </span>
-            </div>
-            <div className="flex items-center gap-2 text-foreground">
-              <BuildingIcon className="size-3.5 text-text-secondary shrink-0" />
-              <span>Source: Direct register entry</span>
-            </div>
-          </div>
-
-          {/* Tags Block (Twin 10 & 11) */}
-          <div className="space-y-2 pb-4 pt-1">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-text-secondary">
-                Tags
-              </span>
-              <Button
-                type="button"
-                variant="tertiary"
-                size="icon"
-                aria-label="Add tag"
-                onClick={() => {
-                  if (!tags.includes("Reviewed")) {
-                    setTags((prev) => [...prev, "Reviewed"]);
-                  }
-                }}
-                className="size-5 text-text-secondary hover:text-foreground"
-              >
-                <PlusIcon className="size-3.5" />
-              </Button>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {tags.map((tag) => (
-                <span
-                  key={tag}
-                  className="inline-flex items-center rounded-md bg-surface-secondary px-2 py-0.5 text-xs font-medium text-foreground capitalize"
-                >
-                  {tag}
-                </span>
-              ))}
-            </div>
-          </div>
-
-          {/* Timeline Block with "Leave a comment" Input (Twins 10 & 11) */}
-          <div className="space-y-3 pt-1">
-            <span className="block text-xs font-medium text-text-secondary">
-              Timeline
-            </span>
-
-            <form onSubmit={handleAddComment}>
-              <Input
-                value={commentText}
-                onChange={(e) => setCommentText(e.target.value)}
-                placeholder="Leave a comment"
-                aria-label="Leave a comment"
-                className="h-9 rounded-lg border-border bg-card text-xs"
-              />
-            </form>
-
-            <ol className="space-y-3 pt-1">
-              {localComments.map((c, idx) => (
-                <li
-                  key={`comment-${idx}`}
-                  className="flex items-start justify-between gap-2 text-xs"
-                >
-                  <div className="flex items-start gap-2.5">
-                    <span className="mt-1.5 size-2 shrink-0 rounded-full bg-foreground" />
-                    <span className="text-foreground">{c.text}</span>
-                  </div>
-                  <span className="text-xs text-text-secondary shrink-0">
-                    {c.time}
-                  </span>
-                </li>
-              ))}
-
-              {timeline.map((event, index) => (
-                <li
-                  key={`${event.at}-${index}`}
-                  className="flex items-start justify-between gap-2 text-xs"
-                >
-                  <div className="flex items-start gap-2.5">
-                    <span
-                      className="mt-1.5 size-2 shrink-0 rounded-full bg-text-secondary/50"
-                      aria-hidden="true"
-                    />
-                    <div className="space-y-0.5">
-                      <span className="text-foreground">{event.label}</span>
-                      {event.amount !== null && (
-                        <span className="block tabular-nums text-text-secondary">
-                          {formatINR(event.amount)}
-                        </span>
-                      )}
-                      {event.voucherNumber &&
-                        event.voucherId !== voucher.id && (
-                          <Button
-                            variant="tertiary"
-                            size="sm"
-                            className="h-auto p-0 text-xs font-medium"
-                            render={
-                              <Link href={`/vouchers/${event.voucherId}`} />
-                            }
-                          >
-                            {event.voucherNumber}
-                          </Button>
-                        )}
-                    </div>
-                  </div>
-                  <span className="text-xs text-text-secondary tabular-nums shrink-0">
-                    {clockOf(event.at)}
-                  </span>
-                </li>
-              ))}
-
-              {timeline.length === 0 && localComments.length === 0 && (
-                <li className="flex items-start justify-between gap-2 text-xs">
-                  <div className="flex items-start gap-2.5">
-                    <span className="mt-1.5 size-2 shrink-0 rounded-full bg-text-secondary/50" />
-                    <span className="text-foreground">
-                      Entry {voucher.voucherNumber} recorded in{" "}
-                      {voucher.voucherType.replace(/_/g, " ")} register.
-                    </span>
-                  </div>
-                  <span className="text-xs text-text-secondary shrink-0">
-                    1:36pm
-                  </span>
-                </li>
-              )}
-            </ol>
-          </div>
-        </div>
-      </div>
+              </ol>
+            </RailSection>
+          </>
+        }
+      />
 
       <Dialog open={reverseModalOpen} onOpenChange={setReverseModalOpen}>
         <DialogPopup className="max-w-md">

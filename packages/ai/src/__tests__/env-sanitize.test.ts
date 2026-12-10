@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  categorizeAiError,
   classifyAiProviderError,
   getAiProviderDiagnostics,
   getIndiModelConfig,
+  parseUserFacingAiError,
   sanitizeApiKey,
 } from "../server";
 
@@ -44,8 +46,7 @@ describe("AI environment sanitization, fallback slugs, and diagnostics", () => {
     expect(cfg.auditModel).toBe("gemini-4-neon");
     expect(cfg.liveModel).toBe("gemini-4-live");
     expect(cfg.chatLocation).toBe("global");
-    expect(cfg.fallbackModel).toBe("meta/llama-3.3-70b-instruct");
-    expect(cfg.fallbackModel).not.toContain(":free");
+    expect(cfg.fallbackModel).toBe("");
     expect(cfg.embeddingModel).toBe("text-embedding-004");
   });
 
@@ -66,9 +67,35 @@ describe("AI environment sanitization, fallback slugs, and diagnostics", () => {
     expect(classifyAiProviderError(new Error("404 model not found"))).toContain(
       "404",
     );
-    expect(classifyAiProviderError(new Error("429 quota exceeded"))).toContain(
-      "rate limit",
-    );
+    expect(
+      classifyAiProviderError(new Error("429 quota exceeded")),
+    ).toContain("rate limit");
+
+    expect(
+      categorizeAiError(new Error("AI_InvalidArgumentError"), {
+        requestId: "req_abc12345",
+      }).category,
+    ).toBe("code_bug");
+    expect(
+      categorizeAiError(new Error("No AI provider is configured."), {
+        isAdmin: true,
+      }),
+    ).toMatchObject({
+      category: "not_configured",
+      message: "AI is not configured for this workspace.",
+    });
+    expect(parseUserFacingAiError("An error occurred")).toEqual({
+      message: "Indi is temporarily unavailable. Try again in a minute.",
+      requestId: null,
+    });
+    expect(
+      parseUserFacingAiError(
+        "Indi is temporarily unavailable. Try again in a minute. [ref: req_1a2b3c4d]",
+      ),
+    ).toEqual({
+      message: "Indi is temporarily unavailable. Try again in a minute.",
+      requestId: "req_1a2b3c4d",
+    });
   });
 
   it("reports provider diagnostics cleanly without leaking secrets", () => {
@@ -81,7 +108,7 @@ describe("AI environment sanitization, fallback slugs, and diagnostics", () => {
       INDI_AGENT_ENGINE_RESOURCE: "projects/coridawn-prod/locations/asia-south1/reasoningEngines/123",
       VERTEX_MODEL_ARMOR_TEMPLATE: "projects/coridawn-prod/locations/asia-south1/templates/strict",
       INDI_CLOUD_TRACE_ENABLED: "true",
-      NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: "AIza-maps-ok",
+      GOOGLE_MAPS_SERVER_API_KEY: "AIza-maps-ok",
     });
 
     expect(diag.anyChatProviderActive).toBe(true);

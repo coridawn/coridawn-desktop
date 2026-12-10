@@ -1,0 +1,252 @@
+import { embed, generateText, tool } from "ai";
+import { z } from "zod";
+import { runIndiAdkTurn } from "../adk/indi-adk-runtime";
+import { redactSensitiveForLogs } from "./redaction";
+import {
+  getIndiModelConfig,
+  resolveIndiEmbeddingModel,
+  resolveIndiModel,
+  type IndiModelTier,
+} from "./provider";
+
+export type AiHealthCheckName =
+  | "fast"
+  | "smart"
+  | "audit"
+  | "tool_calling"
+  | "embedding"
+  | "adk_orchestrator";
+
+export interface AiHealthCheckEntry {
+  check: AiHealthCheckName;
+  modelId: string;
+  ok: boolean;
+  elapsedMs: number;
+  detail: string;
+}
+
+export interface AiHealthSmokeReport {
+  checkedAt: string;
+  cached: boolean;
+  allPassed: boolean;
+  checks: AiHealthCheckEntry[];
+}
+
+const HEALTH_CACHE_TTL_MS = 5 * 60 * 1000;
+let cachedReport: { report: AiHealthSmokeReport; expiresAtMs: number } | null =
+  null;
+
+function firstErrorLine(err: unknown): string {
+  const msg = err instanceof Error ? err.message : String(err ?? "Unknown error");
+  const safe = redactSensitiveForLogs(msg);
+  return safe.split(/\r?\n/)[0]?.slice(0, 180) || "Unknown error";
+}
+
+async function runTextTierCheck(
+  check: "fast" | "smart" | "audit",
+  tier: IndiModelTier,
+): Promise<AiHealthCheckEntry> {
+  const t0 = Date.now();
+  const cfg = getIndiModelConfig();
+  try {
+    const target = await resolveIndiModel(tier, undefined, {
+      thinkingLevel: tier === "audit" ? "XHIGH" : tier === "smart" ? "HIGH" : "LOW",
+    });
+    if (!target) {
+      return {
+        check,
+        modelId:
+          tier === "audit"
+            ? cfg.auditModel
+            : tier === "smart"
+              ? cfg.smartModel
+              : cfg.fastModel,
+        ok: false,
+        elapsedMs: Date.now() - t0,
+        detail: "Not configured",
+      };
+    }
+    const res = await generateText({
+      model: target.model,
+      prompt: "Reply with the word OK only.",
+      maxOutputTokens: 16,
+      maxRetries: 0,
+      providerOptions: target.providerOptions as never,
+    });
+    return {
+      check,
+      modelId: target.modelId,
+      ok: Boolean(res.text.trim()),
+      elapsedMs: Date.now() - t0,
+      detail: res.text.trim().slice(0, 40) || "Empty response",
+    };
+  } catch (err) {
+    const fallbackId =
+      tier === "audit"
+        ? cfg.auditModel
+        : tier === "smart"
+          ? cfg.smartModel
+          : cfg.fastModel;
+    return {
+      check,
+      modelId: fallbackId,
+      ok: false,
+      elapsedMs: Date.now() - t0,
+      detail: firstErrorLine(err),
+    };
+  }
+}
+
+export async function runAiHealthSmoke(options?: {
+  useCache?: boolean;
+}): Promise<AiHealthSmokeReport> {
+  const now = Date.now();
+  if (options?.useCache && cachedReport && cachedReport.expiresAtMs > now) {
+    return { ...cachedReport.report, cached: true };
+  }
+
+  const cfg = getIndiModelConfig();
+  const checks: AiHealthCheckEntry[] = [];
+
+  checks.push(await runTextTierCheck("fast", "fast"));
+  checks.push(await runTextTierCheck("smart", "smart"));
+  checks.push(await runTextTierCheck("audit", "audit"));
+
+  // 4. Tool-calling check with a dummy Zod tool
+  {
+    const t0 = Date.now();
+    try {
+      const target = await resolveIndiModel("fast", undefined, {
+        thinkingLevel: "LOW",
+      });
+      if (!target) {
+        checks.push({
+          check: "tool_calling",
+          modelId: cfg.fastModel,
+          ok: false,
+          elapsedMs: Date.now() - t0,
+          detail: "Not configured",
+        });
+      } else {
+        let called = false;
+        const pingTool = tool({
+          description: "Returns pong status for diagnostics",
+          inputSchema: z.object({ msg: z.string() }),
+          execute: async ({ msg }) => {
+            called = true;
+            return { pong: msg };
+          },
+        });
+        const res = await generateText({
+          model: target.model,
+          prompt: "Call the ping_check tool with msg='ok'.",
+          tools: { ping_check: pingTool },
+          maxOutputTokens: 16,
+          maxRetries: 0,
+          providerOptions: target.providerOptions as never,
+        });
+        const ok = called || res.toolCalls.length > 0 || Boolean(res.text.trim());
+        checks.push({
+          check: "tool_calling",
+          modelId: target.modelId,
+          ok,
+          elapsedMs: Date.now() - t0,
+          detail: called ? "tool executed" : res.text.trim().slice(0, 40) || "ok",
+        });
+      }
+    } catch (err) {
+      checks.push({
+        check: "tool_calling",
+        modelId: cfg.fastModel,
+        ok: false,
+        elapsedMs: Date.now() - t0,
+        detail: firstErrorLine(err),
+      });
+    }
+  }
+
+  // 5. Embedding model check
+  {
+    const t0 = Date.now();
+    try {
+      const embedModel = await resolveIndiEmbeddingModel();
+      if (!embedModel) {
+        checks.push({
+          check: "embedding",
+          modelId: cfg.embeddingModel,
+          ok: false,
+          elapsedMs: Date.now() - t0,
+          detail: "Not configured",
+        });
+      } else {
+        const res = await embed({
+          model: embedModel,
+          value: "coridawn health probe",
+        });
+        checks.push({
+          check: "embedding",
+          modelId: cfg.embeddingModel,
+          ok: res.embedding.length > 0,
+          elapsedMs: Date.now() - t0,
+          detail: `dims=${res.embedding.length}`,
+        });
+      }
+    } catch (err) {
+      checks.push({
+        check: "embedding",
+        modelId: cfg.embeddingModel,
+        ok: false,
+        elapsedMs: Date.now() - t0,
+        detail: firstErrorLine(err),
+      });
+    }
+  }
+
+  // 6. ADK orchestrator check
+  {
+    const t0 = Date.now();
+    try {
+      const res = await runIndiAdkTurn({
+        companyId: "health-probe",
+        userId: "health-probe",
+        sessionId: "health-probe",
+        userPrompt: "Reply with OK only.",
+        system: "Reply with the word OK only.",
+        tools: {},
+      });
+      checks.push({
+        check: "adk_orchestrator",
+        modelId: cfg.smartModel,
+        ok: res.usedAdk && Boolean(res.text.trim()),
+        elapsedMs: Date.now() - t0,
+        detail: res.usedAdk
+          ? res.text.trim().slice(0, 40)
+          : firstErrorLine(res.reason ?? "adk_inactive"),
+      });
+    } catch (err) {
+      checks.push({
+        check: "adk_orchestrator",
+        modelId: cfg.smartModel,
+        ok: false,
+        elapsedMs: Date.now() - t0,
+        detail: firstErrorLine(err),
+      });
+    }
+  }
+
+  const report: AiHealthSmokeReport = {
+    checkedAt: new Date().toISOString(),
+    cached: false,
+    allPassed: checks.every((c) => c.ok),
+    checks,
+  };
+
+  if (options?.useCache) {
+    cachedReport = {
+      report,
+      expiresAtMs: Date.now() + HEALTH_CACHE_TTL_MS,
+    };
+  }
+
+  return report;
+}

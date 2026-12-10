@@ -4,6 +4,7 @@ import {
   getMaxOutputTokensForWorkload,
   isGeminiHydrogenModel,
   sanitizeApiKey,
+  toGenaiThinkingLevel,
 } from "@coridawn/ai/server";
 import { z } from "zod";
 import { getCompactManifestForAi } from "@/config/nav-manifest";
@@ -108,7 +109,7 @@ export async function POST(request: Request) {
         ? {
             maxOutputTokens: searchMaxTokens,
             responseMimeType: "application/json",
-            thinkingConfig: { thinkingLevel: "LOW" },
+            thinkingConfig: { thinkingLevel: toGenaiThinkingLevel("LOW") },
           }
         : {
             temperature: 0,

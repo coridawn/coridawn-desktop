@@ -1,6 +1,17 @@
 import { embed, streamText, type EmbeddingModel, type LanguageModel } from "ai";
 import { sanitizeApiKey } from "../env-sanitize";
+import {
+  getProviderEnvFingerprint,
+  isCircuitOpen,
+} from "./circuit-breaker";
 import { redactSensitiveForLogs } from "./redaction";
+import {
+  toAiSdkThinkingLevel,
+  type AiSdkThinkingLevel,
+  type IndiThinkingLevel,
+} from "../thinking-level";
+
+export type { IndiThinkingLevel };
 
 // Node-only dependencies are lazy-loaded so this module can be imported by
 // Client Components in the browser without bundling `google-auth-library`,
@@ -30,7 +41,6 @@ function getOpenAICompatible() {
 
 export type IndiModelTier = "fast" | "smart" | "audit" | "live" | "fallback";
 export type IndiEffortLevel = "auto" | "fast" | "smart";
-export type IndiThinkingLevel = "LOW" | "MEDIUM" | "HIGH" | "XHIGH";
 export type IndiWorkloadKind =
   | "autofill"
   | "search"
@@ -167,9 +177,8 @@ export function getIndiModelConfig(
     env.INDI_MODEL_LIVE,
     "gemini-4-live",
   );
-  const fallbackModel = (
-    env.INDI_MODEL_FALLBACK ?? "meta/llama-3.3-70b-instruct"
-  ).trim();
+  const fallbackModel =
+    sanitizeApiKey(env.INDI_MODEL_FALLBACK, "INDI_MODEL_FALLBACK").value ?? "";
   const embeddingModel = (
     env.INDI_EMBEDDING_MODEL ?? "text-embedding-004"
   ).trim();
@@ -207,21 +216,29 @@ export function getIndiModelConfig(
 /** Acquires and caches a Google Cloud Vertex RS256 OAuth2 access token (50-minute TTL). */
 export async function getVertexAccessToken(
   forceRefresh = false,
+  env: NodeJS.ProcessEnv = process.env,
+  fetchImpl: typeof fetch = fetch,
 ): Promise<string> {
+  const customEnv = env !== process.env || fetchImpl !== fetch;
   const now = Date.now();
-  if (!forceRefresh && cachedToken && cachedToken.expiresAtMs > now + 300_000) {
+  if (
+    !customEnv &&
+    !forceRefresh &&
+    cachedToken &&
+    cachedToken.expiresAtMs > now + 300_000
+  ) {
     return cachedToken.accessToken;
   }
-  if (!forceRefresh && inflightTokenPromise) {
+  if (!customEnv && !forceRefresh && inflightTokenPromise) {
     return inflightTokenPromise;
   }
 
   const clientEmail = sanitizeApiKey(
-    process.env.GOOGLE_CLIENT_EMAIL,
+    env.GOOGLE_CLIENT_EMAIL,
     "GOOGLE_CLIENT_EMAIL",
   );
   const privateKey = sanitizeApiKey(
-    process.env.GOOGLE_PRIVATE_KEY,
+    env.GOOGLE_PRIVATE_KEY,
     "GOOGLE_PRIVATE_KEY",
     { allowNewlines: true },
   );
@@ -233,7 +250,7 @@ export async function getVertexAccessToken(
     );
   }
 
-  inflightTokenPromise = (async () => {
+  const acquire = async (): Promise<string> => {
     const iat = Math.floor(Date.now() / 1000);
     const exp = iat + 3600;
     const header = base64Url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
@@ -255,7 +272,7 @@ export async function getVertexAccessToken(
     const signature = base64Url(signer.sign(privateKey.value!));
     const assertion = `${signingInput}.${signature}`;
 
-    const res = await fetch("https://oauth2.googleapis.com/token", {
+    const res = await fetchImpl("https://oauth2.googleapis.com/token", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({
@@ -279,13 +296,20 @@ export async function getVertexAccessToken(
     if (!json.access_token) {
       throw new Error("Vertex OAuth response omitted access_token.");
     }
-    cachedToken = {
-      accessToken: json.access_token,
-      expiresAtMs: Date.now() + (json.expires_in ?? 3600) * 1000,
-    };
+    if (!customEnv) {
+      cachedToken = {
+        accessToken: json.access_token,
+        expiresAtMs: Date.now() + (json.expires_in ?? 3600) * 1000,
+      };
+    }
     return json.access_token;
-  })();
+  };
 
+  if (customEnv) {
+    return acquire();
+  }
+
+  inflightTokenPromise = acquire();
   try {
     return await inflightTokenPromise;
   } finally {
@@ -323,24 +347,40 @@ let singletonEmbedVertex: VertexProvider | null = null;
 let singletonEmbedKey = "";
 let singletonNvidia: OpenAICompatProvider | null = null;
 
-function createVertexAuthClientOptions() {
+function createVertexAuthClientOptions(
+  env: NodeJS.ProcessEnv = process.env,
+  fetchImpl: typeof fetch = fetch,
+) {
   // Uses modern authClient adapter on GoogleAuthOptions instead of deprecated `credentials`
   return {
     authClient: {
       getAccessToken: async () => ({
-        token: await getVertexAccessToken(),
+        token: await getVertexAccessToken(false, env, fetchImpl),
         res: null,
       }),
       getRequestHeaders: async () => ({
-        Authorization: `Bearer ${await getVertexAccessToken()}`,
+        Authorization: `Bearer ${await getVertexAccessToken(false, env, fetchImpl)}`,
       }),
     } as never,
   };
 }
 
-async function getVertexChatProvider() {
-  const cfg = getIndiModelConfig();
+async function getVertexChatProvider(
+  env: NodeJS.ProcessEnv = process.env,
+  fetchImpl?: typeof fetch,
+) {
+  const cfg = getIndiModelConfig(env);
   if (!cfg.vertexConfigured) return null;
+  if (fetchImpl || env !== process.env) {
+    const { createVertex } = await getGoogleVertex();
+    return createVertex({
+      project: cfg.vertexProject,
+      location: cfg.chatLocation,
+      baseURL: buildVertexBaseUrl(cfg.vertexProject, cfg.chatLocation),
+      googleAuthOptions: createVertexAuthClientOptions(env, fetchImpl),
+      ...(fetchImpl ? { fetch: fetchImpl } : {}),
+    });
+  }
   const key = `${cfg.vertexProject}|${cfg.chatLocation}`;
   if (!singletonChatVertex || singletonChatKey !== key) {
     const { createVertex } = await getGoogleVertex();
@@ -348,16 +388,29 @@ async function getVertexChatProvider() {
       project: cfg.vertexProject,
       location: cfg.chatLocation,
       baseURL: buildVertexBaseUrl(cfg.vertexProject, cfg.chatLocation),
-      googleAuthOptions: createVertexAuthClientOptions(),
+      googleAuthOptions: createVertexAuthClientOptions(env, fetchImpl),
     });
     singletonChatKey = key;
   }
   return singletonChatVertex;
 }
 
-async function getVertexEmbeddingProvider() {
-  const cfg = getIndiModelConfig();
+async function getVertexEmbeddingProvider(
+  env: NodeJS.ProcessEnv = process.env,
+  fetchImpl?: typeof fetch,
+) {
+  const cfg = getIndiModelConfig(env);
   if (!cfg.vertexConfigured) return null;
+  if (fetchImpl || env !== process.env) {
+    const { createVertex } = await getGoogleVertex();
+    return createVertex({
+      project: cfg.vertexProject,
+      location: cfg.embeddingLocation,
+      baseURL: buildVertexBaseUrl(cfg.vertexProject, cfg.embeddingLocation),
+      googleAuthOptions: createVertexAuthClientOptions(env, fetchImpl),
+      ...(fetchImpl ? { fetch: fetchImpl } : {}),
+    });
+  }
   const key = `${cfg.vertexProject}|${cfg.embeddingLocation}`;
   if (!singletonEmbedVertex || singletonEmbedKey !== key) {
     const { createVertex } = await getGoogleVertex();
@@ -365,28 +418,24 @@ async function getVertexEmbeddingProvider() {
       project: cfg.vertexProject,
       location: cfg.embeddingLocation,
       baseURL: buildVertexBaseUrl(cfg.vertexProject, cfg.embeddingLocation),
-      googleAuthOptions: createVertexAuthClientOptions(),
+      googleAuthOptions: createVertexAuthClientOptions(env, fetchImpl),
     });
     singletonEmbedKey = key;
   }
   return singletonEmbedVertex;
 }
 
-async function getNvidiaProvider() {
-  const apiKey = sanitizeApiKey(process.env.NVIDIA_API_KEY, "NVIDIA_API_KEY");
-  if (!apiKey.value) {
-    if (apiKey.warning) console.warn(`[ai-config] ${apiKey.warning}`);
-    return null;
-  }
-  if (!singletonNvidia) {
-    const { createOpenAICompatible } = await getOpenAICompatible();
-    singletonNvidia = createOpenAICompatible({
-      name: "nvidia",
-      baseURL: "https://integrate.api.nvidia.com/v1",
-      apiKey: apiKey.value,
-    });
-  }
-  return singletonNvidia;
+const FALLBACK_MODELS_CACHE_TTL_MS = 60 * 60 * 1000;
+const nvidiaModelsCache = new Map<
+  string,
+  { models: Set<string>; expiresAtMs: number }
+>();
+const warnedMissingFallbackKeys = new Set<string>();
+
+export function resetFallbackCacheForTests(): void {
+  nvidiaModelsCache.clear();
+  warnedMissingFallbackKeys.clear();
+  singletonNvidia = null;
 }
 
 export interface ResolvedModelTarget {
@@ -394,26 +443,140 @@ export interface ResolvedModelTarget {
   providerLabel: "vertex" | "nvidia";
   modelId: string;
   model: LanguageModel;
-  thinkingLevel?: IndiThinkingLevel;
+  thinkingLevel?: AiSdkThinkingLevel;
   maxOutputTokens: number;
   omitSamplingOverrides: boolean;
   providerOptions?: Record<string, Record<string, unknown>>;
 }
 
 /**
- * Resolves the requested tier into an AI SDK `LanguageModel` + clean Gemini 4
- * `thinkingLevel` / token caps (without legacy `thinkingBudget` or forced sampling overrides on Hydrogen).
+ * Resolves the optional NVIDIA NIM fallback provider only when both `NVIDIA_API_KEY`
+ * and `INDI_MODEL_FALLBACK` are configured AND the model ID appears in NVIDIA's live `/v1/models` list (cached 1h).
+ */
+export async function resolveFallbackProvider(options?: {
+  env?: NodeJS.ProcessEnv;
+  fetchImpl?: typeof fetch;
+  workload?: IndiWorkloadKind;
+}): Promise<ResolvedModelTarget | null> {
+  const env = options?.env ?? process.env;
+  const maxOutputTokens = getMaxOutputTokensForWorkload(
+    options?.workload ?? "copilot",
+  );
+  const apiKeyRes = sanitizeApiKey(env.NVIDIA_API_KEY, "NVIDIA_API_KEY");
+  const fallbackModel =
+    sanitizeApiKey(env.INDI_MODEL_FALLBACK, "INDI_MODEL_FALLBACK").value ?? "";
+
+  if (!apiKeyRes.value || !fallbackModel) {
+    if (apiKeyRes.warning) console.warn(`[ai-config] ${apiKeyRes.warning}`);
+    return null;
+  }
+
+  if (isCircuitOpen("nvidia", fallbackModel, env)) {
+    return null;
+  }
+
+  const keyFp = getProviderEnvFingerprint(env);
+  const cached = nvidiaModelsCache.get(keyFp);
+  let liveModels: Set<string> | null =
+    cached && cached.expiresAtMs > Date.now() ? cached.models : null;
+
+  if (!liveModels) {
+    const fetchFn = options?.fetchImpl ?? fetch;
+    try {
+      const res = await fetchFn("https://integrate.api.nvidia.com/v1/models", {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${apiKeyRes.value}`,
+        },
+        signal: AbortSignal.timeout(4_000),
+      });
+      if (!res.ok) {
+        const warnKey = `${keyFp}|fetch_${res.status}`;
+        if (!warnedMissingFallbackKeys.has(warnKey)) {
+          warnedMissingFallbackKeys.add(warnKey);
+          console.warn(
+            `[ai-fallback] Could not verify NVIDIA NIM models (HTTP ${res.status}); fallback disabled.`,
+          );
+        }
+        return null;
+      }
+      const json = (await res.json()) as {
+        data?: Array<{ id?: string }>;
+      };
+      liveModels = new Set(
+        (json.data ?? [])
+          .map((m) => (typeof m.id === "string" ? m.id.trim() : ""))
+          .filter(Boolean),
+      );
+      nvidiaModelsCache.set(keyFp, {
+        models: liveModels,
+        expiresAtMs: Date.now() + FALLBACK_MODELS_CACHE_TTL_MS,
+      });
+    } catch {
+      const warnKey = `${keyFp}|fetch_err`;
+      if (!warnedMissingFallbackKeys.has(warnKey)) {
+        warnedMissingFallbackKeys.add(warnKey);
+        console.warn(
+          "[ai-fallback] NVIDIA NIM /v1/models lookup failed; fallback disabled.",
+        );
+      }
+      return null;
+    }
+  }
+
+  if (!liveModels.has(fallbackModel)) {
+    const warnKey = `${keyFp}|missing|${fallbackModel}`;
+    if (!warnedMissingFallbackKeys.has(warnKey)) {
+      warnedMissingFallbackKeys.add(warnKey);
+      console.warn(
+        `[ai-fallback] Configured INDI_MODEL_FALLBACK="${fallbackModel}" was not found in NVIDIA NIM /v1/models; fallback disabled.`,
+      );
+    }
+    return null;
+  }
+
+  const { createOpenAICompatible } = await getOpenAICompatible();
+  const provider =
+    options?.fetchImpl || env !== process.env
+      ? createOpenAICompatible({
+          name: "nvidia",
+          baseURL: "https://integrate.api.nvidia.com/v1",
+          apiKey: apiKeyRes.value,
+          ...(options?.fetchImpl ? { fetch: options.fetchImpl } : {}),
+        })
+      : (singletonNvidia ??= createOpenAICompatible({
+          name: "nvidia",
+          baseURL: "https://integrate.api.nvidia.com/v1",
+          apiKey: apiKeyRes.value,
+        }));
+
+  return {
+    tier: "fallback",
+    providerLabel: "nvidia",
+    modelId: fallbackModel,
+    model: provider(fallbackModel),
+    maxOutputTokens,
+    omitSamplingOverrides: false,
+  };
+}
+
+/**
+ * Resolves the requested tier into an AI SDK `LanguageModel` + schema-valid
+ * lowercase `thinkingLevel` (`low|medium|high|xhigh`) for `@ai-sdk/google-vertex`.
  */
 export async function resolveIndiModel(
   tier: IndiModelTier = "fast",
   cachedContent?: string,
   options?: {
     enableThoughts?: boolean;
-    thinkingLevel?: IndiThinkingLevel;
+    thinkingLevel?: IndiThinkingLevel | AiSdkThinkingLevel;
     workload?: IndiWorkloadKind;
+    env?: NodeJS.ProcessEnv;
+    fetchImpl?: typeof fetch;
   },
 ): Promise<ResolvedModelTarget | null> {
-  const cfg = getIndiModelConfig();
+  const env = options?.env ?? process.env;
+  const cfg = getIndiModelConfig(env);
   const maxOutputTokens = getMaxOutputTokensForWorkload(
     options?.workload ?? (tier === "audit" ? "audit" : "copilot"),
   );
@@ -424,74 +587,80 @@ export async function resolveIndiModel(
     tier === "audit" ||
     tier === "live"
   ) {
-    const vertex = await getVertexChatProvider();
-    if (vertex) {
-      const modelId =
-        tier === "audit"
-          ? cfg.auditModel
-          : tier === "smart"
-            ? cfg.smartModel
-            : tier === "live"
-              ? cfg.liveModel
-              : cfg.fastModel;
-      const isHydrogen = isGeminiHydrogenModel(modelId);
-      const thinkingLevel: IndiThinkingLevel =
-        options?.thinkingLevel ??
-        (tier === "audit" ? "XHIGH" : tier === "smart" ? "HIGH" : "MEDIUM");
-      const includeThoughts =
-        options?.enableThoughts ?? thinkingLevel !== "LOW";
-      const thinkingConfig = {
-        thinkingLevel,
-        includeThoughts,
-      };
-      // Hydrogen uses automatic implicit caching; never attach explicit cachedContents.
-      const effectiveCachedContent = isHydrogen ? undefined : cachedContent;
+    const modelId =
+      tier === "audit"
+        ? cfg.auditModel
+        : tier === "smart"
+          ? cfg.smartModel
+          : tier === "live"
+            ? cfg.liveModel
+            : cfg.fastModel;
+    if (!isCircuitOpen("vertex", modelId, env)) {
+      const vertex = await getVertexChatProvider(env, options?.fetchImpl);
+      if (vertex) {
+        const isHydrogen = isGeminiHydrogenModel(modelId);
+        const thinkingLevel = toAiSdkThinkingLevel(
+          options?.thinkingLevel ??
+            (tier === "audit"
+              ? "XHIGH"
+              : tier === "smart"
+                ? "HIGH"
+                : tier === "live"
+                  ? "LOW"
+                  : "MEDIUM"),
+        );
+        const includeThoughts =
+          options?.enableThoughts ?? thinkingLevel !== "low";
+        const thinkingConfig = {
+          thinkingLevel,
+          includeThoughts,
+        };
+        // Hydrogen uses automatic implicit caching; never attach explicit cachedContents.
+        const effectiveCachedContent = isHydrogen ? undefined : cachedContent;
 
-      return {
-        tier,
-        providerLabel: "vertex",
-        modelId,
-        model: vertex(modelId),
-        thinkingLevel,
-        maxOutputTokens,
-        omitSamplingOverrides: isHydrogen,
-        providerOptions: {
-          vertex: {
-            thinkingConfig,
-            ...(effectiveCachedContent
-              ? { cachedContent: effectiveCachedContent }
-              : {}),
+        return {
+          tier,
+          providerLabel: "vertex",
+          modelId,
+          model: vertex(modelId),
+          thinkingLevel,
+          maxOutputTokens,
+          omitSamplingOverrides: isHydrogen,
+          providerOptions: {
+            vertex: {
+              thinkingConfig,
+              ...(effectiveCachedContent
+                ? { cachedContent: effectiveCachedContent }
+                : {}),
+            },
+            google: {
+              thinkingConfig,
+              ...(effectiveCachedContent
+                ? { cachedContent: effectiveCachedContent }
+                : {}),
+            },
           },
-          google: {
-            thinkingConfig,
-            ...(effectiveCachedContent
-              ? { cachedContent: effectiveCachedContent }
-              : {}),
-          },
-        },
-      };
+        };
+      }
     }
   }
 
-  const nvidia = await getNvidiaProvider();
-  if (nvidia) {
-    return {
-      tier: "fallback",
-      providerLabel: "nvidia",
-      modelId: cfg.fallbackModel,
-      model: nvidia(cfg.fallbackModel),
-      maxOutputTokens,
-      omitSamplingOverrides: false,
-    };
-  }
-
-  return null;
+  return resolveFallbackProvider({
+    env,
+    fetchImpl: options?.fetchImpl,
+    workload: options?.workload ?? (tier === "audit" ? "audit" : "copilot"),
+  });
 }
 
 /** Resolves the Vertex AI text-embedding model in asia-south1 (Mumbai) when configured. */
-export async function resolveIndiEmbeddingModel(): Promise<EmbeddingModel | null> {
-  const cfg = getIndiModelConfig();
-  const vertex = await getVertexEmbeddingProvider();
+export async function resolveIndiEmbeddingModel(options?: {
+  env?: NodeJS.ProcessEnv;
+  fetchImpl?: typeof fetch;
+}): Promise<EmbeddingModel | null> {
+  const env = options?.env ?? process.env;
+  const cfg = getIndiModelConfig(env);
+  if (isCircuitOpen("vertex", cfg.embeddingModel, env)) return null;
+  const vertex = await getVertexEmbeddingProvider(env, options?.fetchImpl);
   if (!vertex) return null;
   return vertex.embeddingModel(cfg.embeddingModel);
 }

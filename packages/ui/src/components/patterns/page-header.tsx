@@ -30,6 +30,8 @@ export interface PageHeaderProps {
   description?: React.ReactNode;
   /** Optional status/type badge rendered inline beside the title */
   badge?: React.ReactNode;
+  /** Structured header status chips (capped at 3 per SURFACES.md) */
+  chips?: React.ReactNode[];
   /** Optional star/favorite toggle rendered beside title */
   starToggle?: React.ReactNode;
   /** Parent section link projected into Top Bar Left on form/detail archetypes */
@@ -65,6 +67,7 @@ export function PageHeader({
   title,
   description,
   badge,
+  chips,
   starToggle,
   parentHref,
   parentLabel,
@@ -83,6 +86,8 @@ export function PageHeader({
     projectActionsToTopBar ??
     (variant === "analytics" || variant === "form" || variant === "detail");
   const showPrimaryAction = !(variant === "form" && topBar?.isSaveBarActive);
+
+  const visibleChips = chips ? chips.slice(0, 3) : null;
 
   const rightCluster =
     secondaryActions || (showPrimaryAction && primaryAction) || prevNext ? (
@@ -186,7 +191,7 @@ export function PageHeader({
             <h1 className="truncate text-title font-semibold tracking-tight text-foreground">
               {title}
             </h1>
-            {badge}
+            {visibleChips ? visibleChips : badge}
             {starToggle}
           </div>
           {description ? (
