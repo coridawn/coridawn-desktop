@@ -30,3 +30,4 @@ export * from "./capture";
 export * from "./bridge";
 export * from "./ai";
 export * from "./security";
+export * from "./maps";

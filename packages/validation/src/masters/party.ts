@@ -37,6 +37,10 @@ export const partyFormSchema = z
       .optional()
       .nullable(),
     address: z.string().trim().max(500).optional().nullable(),
+    placeId: z.string().trim().max(255).optional().nullable(),
+    latitude: z.string().trim().max(32).optional().nullable(),
+    longitude: z.string().trim().max(32).optional().nullable(),
+    geoRefreshedAt: z.string().trim().max(64).optional().nullable(),
     phone: z.string().trim().max(40).optional().nullable(),
     email: z
       .string()

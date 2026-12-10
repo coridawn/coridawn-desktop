@@ -82,3 +82,6 @@ Items requiring product/CA sign-off, statutory interpretation, runtime staging d
 10. **`P1-2-02` (Reorder Level Import Validation Threshold & Review Flagging)**:
     - Status: `decided-by-default`
     - `validateImportedReorderLevel` enforces base-unit consistency (rejecting alternate/unknown unit suffixes such as `"50 BOX"` when base unit is `"PCS"` with `valid: false, needsReview: true`) and flags numeric values exceeding `100x` trailing 12-month monthly usage (`needsReview: true`) without silently dropping valid outlier data. Reversible per-tenant via import mapping rules.
+
+- **MAP-01 (decided-by-default):** Branched `coridawn/map-corner` from `coridawn/ui-surfaces` (`085af359`) because `main` did not yet contain the UI-1 prerequisites (`docs/design/SURFACES.md`, `DetailPage`, `RailSection`, `coridawn/no-nested-surface`). Reversible upon merging `coridawn/ui-surfaces` into `main`.
+- **MAP-02 (decided-by-default):** When `account`/`godown` geocode cache expires (`> 30` days per Google Maps Platform Terms §3.2.3(b)), `place_id` is retained indefinitely while coordinates expire: static proxy returns `204 No Content` and the UI falls back smoothly to the deterministic pincode SVG vector map until the next address edit or explicit `"Refresh location"` click.

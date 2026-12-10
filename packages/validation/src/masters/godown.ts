@@ -39,6 +39,10 @@ export const godownFormSchema = z.object({
     .regex(/^(\d{6})?$/, "PIN code must be 6 digits")
     .optional()
     .nullable(),
+  placeId: z.string().trim().max(255).optional().nullable(),
+  latitude: z.string().trim().max(32).optional().nullable(),
+  longitude: z.string().trim().max(32).optional().nullable(),
+  geoRefreshedAt: z.string().trim().max(64).optional().nullable(),
   managerName: z.string().trim().max(120).optional().nullable(),
   contactPhone: z.string().trim().max(24).optional().nullable(),
   isActive: z.boolean().default(true),
