@@ -11,6 +11,7 @@ import {
 import {
   APP_ROUTE_ATLAS,
   getStarterSuggestionsForRoute,
+  parseUserFacingAiError,
   type CopilotClarificationPayload,
   type CopilotTodoPlanPayload,
   type IndiEffortLevel,
@@ -272,6 +273,15 @@ export function IndiWorkspace({
       }
     },
   });
+
+  const [copiedErrorRef, setCopiedErrorRef] = React.useState(false);
+  const parsedChatError = React.useMemo(
+    () => (error ? parseUserFacingAiError(error.message) : null),
+    [error],
+  );
+  React.useEffect(() => {
+    setCopiedErrorRef(false);
+  }, [parsedChatError?.requestId]);
 
   const isBusy = status === "submitted" || status === "streaming";
 
@@ -1286,20 +1296,45 @@ export function IndiWorkspace({
             {(error || uploadError) && (
               <Alert variant="error">
                 <AlertDescription className="text-xs">
-                  {uploadError ??
-                    error?.message ??
-                    "Request failed. Please retry."}
+                  {uploadError ?? parsedChatError?.message}
+                  {!uploadError && parsedChatError?.requestId ? (
+                    <span className="ml-1.5 text-muted-foreground">
+                      Ref: {parsedChatError.requestId}
+                    </span>
+                  ) : null}
                 </AlertDescription>
-                {error && (
+                {(error || parsedChatError?.requestId) && (
                   <AlertAction>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => void regenerate()}
-                    >
-                      Retry
-                    </Button>
+                    {!uploadError && parsedChatError?.requestId && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="tertiary"
+                        onClick={() => {
+                          const rid = parsedChatError.requestId;
+                          if (
+                            rid &&
+                            typeof navigator !== "undefined" &&
+                            navigator.clipboard
+                          ) {
+                            void navigator.clipboard.writeText(rid);
+                            setCopiedErrorRef(true);
+                          }
+                        }}
+                      >
+                        {copiedErrorRef ? "Copied" : "Copy ID"}
+                      </Button>
+                    )}
+                    {error && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => void regenerate()}
+                      >
+                        Retry
+                      </Button>
+                    )}
                   </AlertAction>
                 )}
               </Alert>

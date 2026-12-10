@@ -154,6 +154,42 @@ export async function runPostDeploySmoke(): Promise<SmokeCheckResult[]> {
     });
   }
 
+  // 6. Internal AI live health check (/api/internal/health/ai)
+  {
+    const url = `${appUrl}/api/internal/health/ai`;
+    const cronSecret =
+      process.env.SMOKE_CRON_SECRET?.trim() ||
+      process.env.CRON_SECRET?.trim() ||
+      "";
+    const headers: Record<string, string> = {};
+    if (cronSecret) {
+      headers.Authorization = `Bearer ${cronSecret}`;
+    }
+    const res = await fetchWithTimeout(url, { headers });
+    const body = (await res.json().catch(() => null)) as {
+      ok?: boolean;
+      cached?: boolean;
+      checks?: Array<{ check: string; ok: boolean; detail: string }>;
+    } | null;
+    const ok = cronSecret
+      ? res.status === 200 && body?.ok === true
+      : res.status === 401 || res.status === 503;
+    results.push({
+      name: cronSecret ? "internal-ai-health-live" : "internal-ai-health-auth-guard",
+      url,
+      status: res.status,
+      ok,
+      detail: cronSecret
+        ? `allPassed=${body?.ok ?? false} cached=${body?.cached ?? false} failed=${
+            body?.checks
+              ?.filter((c) => !c.ok)
+              .map((c) => c.check)
+              .join(",") || "none"
+          }`
+        : `protected endpoint returned ${res.status}`,
+    });
+  }
+
   return results;
 }
 
