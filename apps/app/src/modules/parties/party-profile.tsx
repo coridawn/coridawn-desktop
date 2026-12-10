@@ -518,6 +518,7 @@ export function PartyProfileView({
                   type="button"
                   variant="secondary"
                   size="icon"
+                  className="size-control-sm"
                   aria-label="View statement"
                   title="View statement"
                   render={
@@ -525,7 +526,6 @@ export function PartyProfileView({
                       href={`/reports/ledger?account=${party.accountId}`}
                     />
                   }
-                  className="size-control-sm"
                 >
                   <PrinterIcon className="size-3.5" />
                 </Button>
@@ -533,9 +533,9 @@ export function PartyProfileView({
                   type="button"
                   variant="secondary"
                   size="icon"
+                  className="size-control-sm"
                   aria-label="More options"
                   onClick={() => setEditOpen(true)}
-                  className="size-control-sm"
                 >
                   <MoreHorizontalIcon className="size-3.5" />
                 </Button>
@@ -707,7 +707,7 @@ export function PartyProfileView({
         }
         rail={
           <>
-            <RailSection title={party.contactPerson || party.name}>
+            <RailSection className="pt-0">
               <LocationCornerMap
                 entityType="party"
                 entityId={party.accountId}
@@ -721,25 +721,30 @@ export function PartyProfileView({
                 geoRefreshedAt={party.geoRefreshedAt}
                 canRefreshLocation={canWrite && hasLocationMiniMap}
               >
-                <div className="flex flex-col gap-1.5 text-xs text-muted-foreground">
-                  <div className="flex items-center gap-2">
-                    <MailIcon className="size-3.5 shrink-0" aria-hidden="true" />
-                    <span className="truncate text-foreground">
-                      {party.email || "No email on file"}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <PhoneIcon className="size-3.5 shrink-0" aria-hidden="true" />
-                    <span className="text-foreground">
-                      {party.phone || "No phone on file"}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <FileTextIcon
-                      className="size-3.5 shrink-0"
-                      aria-hidden="true"
-                    />
-                    <span>{party.openBillCount} open bills</span>
+                <div className="flex flex-col gap-2 pt-0.5">
+                  <h2 className="pr-14 text-sm font-semibold tracking-tight text-foreground">
+                    {party.contactPerson || party.name}
+                  </h2>
+                  <div className="flex flex-col gap-1.5 text-xs text-muted-foreground">
+                    <div className="flex items-center gap-2">
+                      <MailIcon className="size-3.5 shrink-0" aria-hidden="true" />
+                      <span className="truncate text-foreground">
+                        {party.email || "No email on file"}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <PhoneIcon className="size-3.5 shrink-0" aria-hidden="true" />
+                      <span className="text-foreground">
+                        {party.phone || "No phone on file"}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <FileTextIcon
+                        className="size-3.5 shrink-0"
+                        aria-hidden="true"
+                      />
+                      <span>{party.openBillCount} open bills</span>
+                    </div>
                   </div>
                 </div>
               </LocationCornerMap>

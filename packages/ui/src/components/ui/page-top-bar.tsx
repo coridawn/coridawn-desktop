@@ -235,7 +235,7 @@ export function TopBarPrevNextStepper({
     <div
       data-slot="top-bar-stepper"
       className={cn(
-        "inline-flex shrink-0 items-center rounded-full border border-border bg-fill-secondary p-0.5",
+        "inline-flex h-control-sm shrink-0 items-center gap-0.5 rounded-full border border-border bg-fill-secondary px-0.5",
         className,
       )}
     >
@@ -248,7 +248,7 @@ export function TopBarPrevNextStepper({
                 size="icon"
                 aria-label={previousLabel}
                 render={<LinkComp href={previousHref} />}
-                className="size-6 rounded-full text-foreground hover:bg-card"
+                className="size-control-xs rounded-full text-foreground hover:bg-card"
               >
                 <ChevronUpIcon className="size-3.5" aria-hidden="true" />
               </Button>
@@ -260,7 +260,7 @@ export function TopBarPrevNextStepper({
                 aria-label={previousLabel}
                 disabled={previousDisabled}
                 onClick={onPrevious}
-                className="size-6 rounded-full text-foreground hover:bg-card"
+                className="size-control-xs rounded-full text-foreground hover:bg-card"
               >
                 <ChevronUpIcon className="size-3.5" aria-hidden="true" />
               </Button>
@@ -279,7 +279,7 @@ export function TopBarPrevNextStepper({
                 size="icon"
                 aria-label={nextLabel}
                 render={<LinkComp href={nextHref} />}
-                className="size-6 rounded-full text-foreground hover:bg-card"
+                className="size-control-xs rounded-full text-foreground hover:bg-card"
               >
                 <ChevronDownIcon className="size-3.5" aria-hidden="true" />
               </Button>
@@ -291,7 +291,7 @@ export function TopBarPrevNextStepper({
                 aria-label={nextLabel}
                 disabled={nextDisabled}
                 onClick={onNext}
-                className="size-6 rounded-full text-foreground hover:bg-card"
+                className="size-control-xs rounded-full text-foreground hover:bg-card"
               >
                 <ChevronDownIcon className="size-3.5" aria-hidden="true" />
               </Button>

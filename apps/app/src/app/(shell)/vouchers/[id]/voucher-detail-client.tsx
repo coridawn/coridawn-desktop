@@ -454,6 +454,7 @@ export function VoucherDetailClient({
                   type="button"
                   variant="secondary"
                   size="icon"
+                  className="size-control-sm"
                   aria-label="Print"
                   title="Print voucher"
                   render={
@@ -470,7 +471,6 @@ export function VoucherDetailClient({
                       }`}
                     />
                   }
-                  className="size-control-sm"
                 >
                   <PrinterIcon className="size-3.5" />
                 </Button>
@@ -478,6 +478,7 @@ export function VoucherDetailClient({
                   type="button"
                   variant="secondary"
                   size="icon"
+                  className="size-control-sm"
                   aria-label="Download PDF"
                   title="Download PDF"
                   render={
@@ -487,7 +488,6 @@ export function VoucherDetailClient({
                       rel="noopener noreferrer"
                     />
                   }
-                  className="size-control-sm"
                 >
                   <DownloadIcon className="size-3.5" />
                 </Button>
@@ -495,10 +495,10 @@ export function VoucherDetailClient({
                   type="button"
                   variant="secondary"
                   size="icon"
+                  className="size-control-sm"
                   aria-label="Share"
                   title="Share voucher"
                   onClick={() => setShareOpen(true)}
-                  className="size-control-sm"
                 >
                   <ShareIcon className="size-3.5" />
                 </Button>
@@ -507,10 +507,10 @@ export function VoucherDetailClient({
                     type="button"
                     variant="secondary"
                     size="icon"
+                    className="size-control-sm"
                     aria-label="Amend entry"
                     title="Amend entry"
                     onClick={() => setIsAmending(true)}
-                    className="size-control-sm"
                   >
                     <MoreHorizontalIcon className="size-3.5" />
                   </Button>
@@ -1188,23 +1188,7 @@ export function VoucherDetailClient({
               );
               return (
                 <>
-                  <RailSection
-                    title={partyName}
-                    action={
-                      <Badge
-                        variant={
-                          counterpartyKindLabel === "Customer"
-                            ? "info-light"
-                            : counterpartyKindLabel === "Supplier"
-                              ? "warning-light"
-                              : "neutral"
-                        }
-                        size="xs"
-                      >
-                        {counterpartyKindLabel}
-                      </Badge>
-                    }
-                  >
+                  <RailSection className="pt-0">
                     {showRailCornerMap ? (
                       <LocationCornerMap
                         entityType={usePartyEntityCoords ? "party" : undefined}
@@ -1227,6 +1211,67 @@ export function VoucherDetailClient({
                             : undefined
                         }
                       >
+                        <div className="flex flex-col gap-2 pt-0.5">
+                          <div className="flex flex-wrap items-center gap-2 pr-14">
+                            <h2 className="text-sm font-semibold tracking-tight text-foreground">
+                              {partyName}
+                            </h2>
+                            <Badge
+                              variant={
+                                counterpartyKindLabel === "Customer"
+                                  ? "info-light"
+                                  : counterpartyKindLabel === "Supplier"
+                                    ? "warning-light"
+                                    : "neutral"
+                              }
+                              size="xs"
+                            >
+                              {counterpartyKindLabel}
+                            </Badge>
+                          </div>
+                          <div className="flex flex-col gap-1.5 text-xs text-muted-foreground">
+                            {(isPartyCounterparty || partyMeta?.email) && (
+                              <div className="flex items-center gap-2">
+                                <MailIcon
+                                  className="size-3.5 shrink-0"
+                                  aria-hidden="true"
+                                />
+                                <span className="truncate text-foreground">
+                                  {partyMeta?.email || "No email on file"}
+                                </span>
+                              </div>
+                            )}
+                            <div className="flex items-center gap-2">
+                              <FileTextIcon
+                                className="size-3.5 shrink-0"
+                                aria-hidden="true"
+                              />
+                              <span>
+                                {lines.length} account postings • {voucher.status}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </LocationCornerMap>
+                    ) : (
+                      <div className="flex flex-col gap-2 pt-0.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h2 className="text-sm font-semibold tracking-tight text-foreground">
+                            {partyName}
+                          </h2>
+                          <Badge
+                            variant={
+                              counterpartyKindLabel === "Customer"
+                                ? "info-light"
+                                : counterpartyKindLabel === "Supplier"
+                                  ? "warning-light"
+                                  : "neutral"
+                            }
+                            size="xs"
+                          >
+                            {counterpartyKindLabel}
+                          </Badge>
+                        </div>
                         <div className="flex flex-col gap-1.5 text-xs text-muted-foreground">
                           {(isPartyCounterparty || partyMeta?.email) && (
                             <div className="flex items-center gap-2">
@@ -1248,29 +1293,6 @@ export function VoucherDetailClient({
                               {lines.length} account postings • {voucher.status}
                             </span>
                           </div>
-                        </div>
-                      </LocationCornerMap>
-                    ) : (
-                      <div className="flex flex-col gap-1.5 text-xs text-muted-foreground">
-                        {(isPartyCounterparty || partyMeta?.email) && (
-                          <div className="flex items-center gap-2">
-                            <MailIcon
-                              className="size-3.5 shrink-0"
-                              aria-hidden="true"
-                            />
-                            <span className="truncate text-foreground">
-                              {partyMeta?.email || "No email on file"}
-                            </span>
-                          </div>
-                        )}
-                        <div className="flex items-center gap-2">
-                          <FileTextIcon
-                            className="size-3.5 shrink-0"
-                            aria-hidden="true"
-                          />
-                          <span>
-                            {lines.length} account postings • {voucher.status}
-                          </span>
                         </div>
                       </div>
                     )}

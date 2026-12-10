@@ -98,7 +98,7 @@ export function DialogPopup({
       >
         <DialogPrimitive.Popup
           className={cn(
-            "relative row-start-2 flex max-h-full min-h-0 w-full min-w-0 origin-center flex-col overflow-hidden rounded-modal bg-surface text-foreground opacity-[calc(1-var(--nested-dialogs))] shadow-dialog outline-none transition-[scale,opacity,translate] duration-normal ease-standard will-change-transform data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-opacity sm:scale-[calc(1-0.1*var(--nested-dialogs))] motion-safe:sm:data-ending-style:scale-98 motion-safe:sm:data-starting-style:scale-98",
+            "relative row-start-2 flex max-h-full min-h-0 w-full min-w-0 origin-center flex-col overflow-hidden rounded-modal bg-card text-foreground opacity-100 shadow-dialog outline-none transition-[scale,opacity,translate] duration-normal ease-standard will-change-transform data-nested-dialog-open:opacity-95 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-opacity sm:scale-[calc(1-0.1*var(--nested-dialogs,0))] motion-safe:sm:data-ending-style:scale-98 motion-safe:sm:data-starting-style:scale-98",
             DIALOG_SIZE_CLASSES[size],
             bottomStickOnMobile &&
               "max-sm:max-w-none max-sm:origin-bottom max-sm:rounded-t-modal max-sm:rounded-b-none max-sm:border-t max-sm:border-border motion-safe:max-sm:data-ending-style:translate-y-4 motion-safe:max-sm:data-starting-style:translate-y-4",
@@ -132,7 +132,7 @@ export function DialogHeader({
 }: useRender.ComponentProps<"div">): React.ReactElement {
   const defaultProps = {
     className: cn(
-      "flex shrink-0 flex-col gap-1 border-b border-border-subdued bg-surface px-card-pad pt-card-pad pb-3 in-[[data-slot=dialog-popup]:has([data-slot=dialog-close])]:pe-14",
+      "flex shrink-0 flex-col gap-1 border-b border-border-subdued bg-card px-card-pad pt-card-pad pb-3 in-[[data-slot=dialog-popup]:has([data-slot=dialog-close])]:pe-14",
       className,
     ),
     "data-slot": "dialog-header",

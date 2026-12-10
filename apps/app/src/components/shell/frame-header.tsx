@@ -430,7 +430,7 @@ export function FrameHeader({
                 variant="tertiary"
                 onClick={() => setOpen(!open)}
                 className={cn(
-                  "size-7 shrink-0 rounded-full text-muted-foreground transition-colors hover:bg-fill-secondary hover:text-foreground",
+                  "size-control-sm shrink-0 rounded-full text-muted-foreground transition-colors hover:bg-fill-secondary hover:text-foreground",
                   open && "bg-ai/10 text-ai hover:bg-ai/15",
                 )}
               >

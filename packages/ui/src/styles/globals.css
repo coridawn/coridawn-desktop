@@ -3150,8 +3150,8 @@
   top: 0;
   right: 0;
   width: 100%;
-  max-width: 360px;
-  height: 200px;
+  max-width: 340px;
+  height: 215px;
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
@@ -3160,33 +3160,65 @@
 @container (max-width: 24rem) {
   .map-corner-layer {
     max-width: 240px;
-    height: 150px;
+    height: 165px;
   }
 }
 
 .map-corner-mask {
   width: 100%;
   height: 100%;
-  -webkit-mask-image: radial-gradient(
-    ellipse 95% 92% at 88% 12%,
-    rgb(0 0 0 / 1) 18%,
-    rgb(0 0 0 / 0.65) 48%,
-    transparent 86%
-  );
-  mask-image: radial-gradient(
-    ellipse 95% 92% at 88% 12%,
-    rgb(0 0 0 / 1) 18%,
-    rgb(0 0 0 / 0.65) 48%,
-    transparent 86%
-  );
+  -webkit-mask-image:
+    radial-gradient(
+      ellipse 88% 88% at 80% 24%,
+      rgb(0 0 0 / 0.96) 24%,
+      rgb(0 0 0 / 0.6) 56%,
+      transparent 96%
+    ),
+    linear-gradient(
+      to left,
+      rgb(0 0 0 / 1) 0%,
+      rgb(0 0 0 / 0.8) 46%,
+      rgb(0 0 0 / 0.2) 78%,
+      transparent 100%
+    ),
+    linear-gradient(
+      to bottom,
+      rgb(0 0 0 / 1) 0%,
+      rgb(0 0 0 / 0.72) 52%,
+      rgb(0 0 0 / 0.16) 80%,
+      transparent 100%
+    );
+  -webkit-mask-composite: source-in;
+  mask-image:
+    radial-gradient(
+      ellipse 88% 88% at 80% 24%,
+      rgb(0 0 0 / 0.96) 24%,
+      rgb(0 0 0 / 0.6) 56%,
+      transparent 96%
+    ),
+    linear-gradient(
+      to left,
+      rgb(0 0 0 / 1) 0%,
+      rgb(0 0 0 / 0.8) 46%,
+      rgb(0 0 0 / 0.2) 78%,
+      transparent 100%
+    ),
+    linear-gradient(
+      to bottom,
+      rgb(0 0 0 / 1) 0%,
+      rgb(0 0 0 / 0.72) 52%,
+      rgb(0 0 0 / 0.16) 80%,
+      transparent 100%
+    );
+  mask-composite: intersect;
 }
 
 .map-corner-pointer {
   position: absolute;
-  top: 28%;
+  top: 34%;
   right: 16%;
-  width: 44px;
-  height: 44px;
+  width: 46px;
+  height: 46px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3196,30 +3228,29 @@
 
 .map-corner-ring-outer {
   position: absolute;
-  width: 44px;
-  height: 44px;
+  width: 46px;
+  height: 46px;
   border-radius: 9999px;
-  background-color: var(--primary);
-  opacity: 0.12;
+  border: 1.5px solid color-mix(in oklch, var(--primary) 52%, transparent);
+  background-color: color-mix(in oklch, var(--primary) 10%, transparent);
   animation: map-corner-pulse 3.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
 .map-corner-ring-inner {
   position: absolute;
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   border-radius: 9999px;
-  background-color: var(--primary);
-  opacity: 0.25;
+  background-color: color-mix(in oklch, var(--primary) 16%, transparent);
 }
 
 .map-corner-dot {
   position: relative;
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
   border-radius: 9999px;
   background-color: var(--primary);
-  box-shadow: 0 0 0 2px var(--card);
+  box-shadow: 0 0 0 2.5px var(--card), 0 1px 3px rgb(0 0 0 / 0.22);
 }
 
 @keyframes map-corner-pulse {

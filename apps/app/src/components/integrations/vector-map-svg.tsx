@@ -85,7 +85,7 @@ export function DeterministicVectorMap({
   return (
     <svg
       data-testid="vector-pseudo-map"
-      viewBox="0 0 360 200"
+      viewBox="0 0 360 215"
       preserveAspectRatio="xMaxYMin slice"
       aria-hidden="true"
       className="h-full w-full"
@@ -95,33 +95,58 @@ export function DeterministicVectorMap({
         x="0"
         y="0"
         width="360"
-        height="200"
+        height="215"
         fill="var(--surface-secondary)"
+        fillOpacity="0.6"
       />
       <polygon
         points={spec.parkPolygon}
         fill="var(--success)"
-        fillOpacity="0.14"
+        fillOpacity="0.18"
       />
       <path
         d={spec.riverPath}
         fill="none"
         stroke="var(--info)"
-        strokeOpacity="0.18"
-        strokeWidth="12"
+        strokeOpacity="0.28"
+        strokeWidth="16"
         strokeLinecap="round"
       />
       {spec.streets.map((s, idx) => (
-        <line
-          key={`${spec.seedHash}-${idx}`}
-          x1={s.x1}
-          y1={s.y1}
-          x2={s.x2}
-          y2={s.y2}
-          stroke={s.major ? "var(--border)" : "var(--muted-foreground)"}
-          strokeOpacity={s.major ? "0.95" : "0.22"}
-          strokeWidth={s.major ? "2.5" : "1"}
-        />
+        <g key={`${spec.seedHash}-${idx}`}>
+          {s.major ? (
+            <>
+              <line
+                x1={s.x1}
+                y1={s.y1}
+                x2={s.x2}
+                y2={s.y2}
+                stroke="var(--border)"
+                strokeOpacity="0.85"
+                strokeWidth="4.5"
+              />
+              <line
+                x1={s.x1}
+                y1={s.y1}
+                x2={s.x2}
+                y2={s.y2}
+                stroke="var(--card)"
+                strokeOpacity="0.95"
+                strokeWidth="2.5"
+              />
+            </>
+          ) : (
+            <line
+              x1={s.x1}
+              y1={s.y1}
+              x2={s.x2}
+              y2={s.y2}
+              stroke="var(--border)"
+              strokeOpacity="0.55"
+              strokeWidth="1.25"
+            />
+          )}
+        </g>
       ))}
     </svg>
   );

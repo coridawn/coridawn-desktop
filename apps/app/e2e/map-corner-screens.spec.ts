@@ -112,11 +112,66 @@ async function addCookiesForBothOrigins(page: Page) {
   }
 }
 
+async function setCopilotOpen(page: Page, shouldBeOpen: boolean) {
+  const mainContainer = page.locator('[data-slot="app-frame-main"]');
+  await expect(mainContainer).toBeVisible({ timeout: 15_000 });
+  await page.evaluate((open) => {
+    window.localStorage.setItem("indisoftpro_ai_panel_open", String(open));
+  }, shouldBeOpen);
+  // Allow AppFrame hydration effect to settle before reading attribute
+  await page.waitForTimeout(150);
+  const currentlyOpen =
+    (await mainContainer.getAttribute("data-ai-panel-open")) === "true";
+  if (currentlyOpen !== shouldBeOpen) {
+    await page.locator("[data-ai-trigger]").first().click();
+    if (shouldBeOpen) {
+      await expect(mainContainer).toHaveAttribute(
+        "data-ai-panel-open",
+        "true",
+        { timeout: 10_000 },
+      );
+    } else {
+      await expect(mainContainer).not.toHaveAttribute(
+        "data-ai-panel-open",
+        "true",
+        { timeout: 10_000 },
+      );
+    }
+  }
+  await page.waitForTimeout(250);
+}
+
+async function assertCornerMapAndLayoutInvariants(
+  page: Page,
+  mode: "vector" | "static",
+) {
+  const cornerMap = page.locator('[data-testid="location-corner-map"]');
+  await expect(cornerMap).toBeAttached({ timeout: 20_000 });
+  // Scroll into view when container-query reflow places the rail below the fold (e.g. 1024px + Copilot open)
+  await cornerMap.scrollIntoViewIfNeeded();
+  await expect(cornerMap).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator(`[data-map-mode="${mode}"]`)).toBeVisible({
+    timeout: 10_000,
+  });
+  await expect(
+    page.locator('[data-testid="open-in-google-maps-link"]'),
+  ).toBeVisible();
+  await expect(page.locator(".map-corner-pointer").first()).toBeVisible();
+  await expect(page.locator(".map-corner-dot").first()).toBeVisible();
+  expect(await page.locator("[data-surface] [data-surface]").count()).toBe(0);
+
+  const overflow = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.clientWidth + 1);
+}
+
 test.describe("Map Corner Visual Modes & Placement Screenshots", () => {
-  test("captures party, sales invoice, and godown detail without key (vector) and with key (static proxy)", async ({
+  test("captures party, sales invoice, purchase bill, and godown detail across viewports & Copilot states", async ({
     page,
   }) => {
-    test.setTimeout(240_000);
+    test.setTimeout(300_000);
     assertQaDatabase();
     mkdirSync(screensDir, { recursive: true });
 
@@ -132,7 +187,8 @@ test.describe("Map Corner Visual Modes & Placement Screenshots", () => {
 
     const dbSql = createSql();
     let partyId = "";
-    let voucherId = "";
+    let salesVoucherId = "";
+    let purchaseVoucherId = "";
     let godownId = "";
     const godownName = "Andheri Logistics Hub";
     const freshTimestamp = new Date();
@@ -149,9 +205,15 @@ test.describe("Map Corner Visual Modes & Placement Screenshots", () => {
           const debtorGrp = grpRows.find(
             (g) => g.reserved_key === "sundry_debtors",
           )!.id;
+          const creditorGrp =
+            grpRows.find((g) => g.reserved_key === "sundry_creditors")?.id ??
+            debtorGrp;
           const salesGrp =
             grpRows.find((g) => g.reserved_key === "sales_accounts")?.id ??
             grpRows[0]!.id;
+          const purchaseGrp =
+            grpRows.find((g) => g.reserved_key === "purchase_accounts")?.id ??
+            salesGrp;
 
           const [partyRow] = await tx
             .insert(schema.account)
@@ -179,6 +241,31 @@ test.describe("Map Corner Visual Modes & Placement Screenshots", () => {
             .returning({ id: schema.account.id });
           partyId = partyRow!.id;
 
+          const [supplierRow] = await tx
+            .insert(schema.account)
+            .values({
+              companyId: company.companyId,
+              accountGroupId: creditorGrp,
+              name: "Apex Industrial Fasteners LLP",
+              code: "AIF_CRED",
+              ledgerKind: "supplier",
+              isParty: true,
+              partyType: "creditor",
+              gstin: "07SYNTH0000A1Z5",
+              stateCode: "07",
+              city: "New Delhi",
+              pincode: "110020",
+              address: "Plot 14, Okhla Industrial Estate Phase III",
+              addressLine1: "Plot 14, Okhla Industrial Estate Phase III",
+              placeId: "ChIJ-sample-okhla",
+              latitude: "28.545000",
+              longitude: "77.273200",
+              geoRefreshedAt: freshTimestamp,
+              email: "billing@apexfasteners.example.com",
+              phone: "+91 98111 00000",
+            })
+            .returning({ id: schema.account.id });
+
           const [salesAccRow] = await tx
             .insert(schema.account)
             .values({
@@ -186,6 +273,17 @@ test.describe("Map Corner Visual Modes & Placement Screenshots", () => {
               accountGroupId: salesGrp,
               name: "Local Sales GST",
               code: "LOCAL_SALES",
+              isParty: false,
+            })
+            .returning({ id: schema.account.id });
+
+          const [purchaseAccRow] = await tx
+            .insert(schema.account)
+            .values({
+              companyId: company.companyId,
+              accountGroupId: purchaseGrp,
+              name: "Raw Material Purchases GST",
+              code: "RM_PURCH",
               isParty: false,
             })
             .returning({ id: schema.account.id });
@@ -209,7 +307,7 @@ test.describe("Map Corner Visual Modes & Placement Screenshots", () => {
             .returning({ id: schema.godown.id });
           godownId = gdRow!.id;
 
-          const posted = await createAndPostVoucher(tx, {
+          const postedSales = await createAndPostVoucher(tx, {
             companyId: company.companyId,
             userId: session.userId,
             voucherType: "sales",
@@ -228,11 +326,32 @@ test.describe("Map Corner Visual Modes & Placement Screenshots", () => {
               },
             ],
           });
-          voucherId = posted.id;
+          salesVoucherId = postedSales.id;
+
+          const postedPurchase = await createAndPostVoucher(tx, {
+            companyId: company.companyId,
+            userId: session.userId,
+            voucherType: "purchase",
+            date: "2026-10-02",
+            referenceNo: "AIF/26-27/109",
+            narration: "Received at Andheri Logistics Hub",
+            lines: [
+              {
+                accountId: purchaseAccRow!.id,
+                debit: "2360.00",
+                credit: "0.00",
+              },
+              {
+                accountId: supplierRow!.id,
+                debit: "0.00",
+                credit: "2360.00",
+              },
+            ],
+          });
+          purchaseVoucherId = postedPurchase.id;
         },
       );
 
-      await page.setViewportSize({ width: 1440, height: 900 });
       const samplePng = makeSampleStaticMapPng();
 
       const captureMode = async (mode: "vector" | "static") => {
@@ -254,58 +373,85 @@ test.describe("Map Corner Visual Modes & Placement Screenshots", () => {
           });
         }
 
-        // Clear daily localStorage cache before each mode pass
+        // Desktop 1440px, Copilot closed
+        await page.setViewportSize({ width: 1440, height: 900 });
         await page.goto(`${appUrl}/parties/${partyId}`, {
-          waitUntil: "domcontentloaded",
+          waitUntil: "load",
         });
         await page.evaluate(() => {
+          window.localStorage.setItem("indisoftpro_ai_panel_open", "false");
           for (const k of Object.keys(window.localStorage)) {
             if (k.startsWith("coridawn:map-static:")) {
               window.localStorage.removeItem(k);
             }
           }
         });
-        await page.reload({ waitUntil: "domcontentloaded" });
-
-        await expect(
-          page.locator('[data-testid="location-corner-map"]'),
-        ).toBeVisible({ timeout: 20_000 });
-        await expect(
-          page.locator(`[data-map-mode="${mode}"]`),
-        ).toBeVisible({ timeout: 10_000 });
-        await expect(
-          page.locator('[data-testid="open-in-google-maps-link"]'),
-        ).toBeVisible();
-        expect(
-          await page.locator("[data-surface] [data-surface]").count(),
-        ).toBe(0);
+        await page.reload({ waitUntil: "load" });
+        await setCopilotOpen(page, false);
+        await assertCornerMapAndLayoutInvariants(page, mode);
+        const topBarHeights = await page.evaluate(() => {
+          const stepper = document.querySelector('[data-slot="top-bar-stepper"]');
+          const editBtn = Array.from(document.querySelectorAll('[data-slot="top-bar-right"] button, [data-slot="top-bar-right"] a'))
+            .find((el) => el.textContent?.includes("Edit"));
+          const aiBtn = document.querySelector('[data-ai-trigger]');
+          return {
+            stepperH: stepper ? Math.round(stepper.getBoundingClientRect().height) : 0,
+            editH: editBtn ? Math.round(editBtn.getBoundingClientRect().height) : 0,
+            aiH: aiBtn ? Math.round(aiBtn.getBoundingClientRect().height) : 0,
+          };
+        });
+        expect(topBarHeights.stepperH).toBeGreaterThan(0);
+        expect(Math.abs(topBarHeights.stepperH - topBarHeights.editH)).toBeLessThanOrEqual(2);
+        expect(Math.abs(topBarHeights.aiH - topBarHeights.editH)).toBeLessThanOrEqual(2);
         await page.screenshot({
           path: resolve(screensDir, `map-party-${mode}.png`),
           fullPage: false,
         });
 
-        // Sales invoice detail rail
-        await page.goto(`${appUrl}/vouchers/${voucherId}`, {
-          waitUntil: "domcontentloaded",
+        // Sales invoice detail (1440px, Copilot closed)
+        await page.goto(`${appUrl}/vouchers/${salesVoucherId}`, {
+          waitUntil: "load",
         });
-        await expect(
-          page.locator('[data-testid="location-corner-map"]'),
-        ).toBeVisible({ timeout: 20_000 });
-        await expect(
-          page.locator(`[data-map-mode="${mode}"]`),
-        ).toBeVisible({ timeout: 10_000 });
-        expect(
-          await page.locator("[data-surface] [data-surface]").count(),
-        ).toBe(0);
+        await setCopilotOpen(page, false);
+        await assertCornerMapAndLayoutInvariants(page, mode);
         await page.screenshot({
           path: resolve(screensDir, `map-invoice-${mode}.png`),
           fullPage: false,
         });
 
-        // Godown detail modal (must NOT appear on list row, only inside detail edit dialog)
-        await page.goto(`${appUrl}/inventory/godowns`, {
-          waitUntil: "domcontentloaded",
+        // Purchase bill detail (1440px, Copilot closed)
+        await page.goto(`${appUrl}/vouchers/${purchaseVoucherId}`, {
+          waitUntil: "load",
         });
+        await setCopilotOpen(page, false);
+        await assertCornerMapAndLayoutInvariants(page, mode);
+        await page.screenshot({
+          path: resolve(screensDir, `map-purchase-${mode}.png`),
+          fullPage: false,
+        });
+
+        // 1024px + Copilot open on Party profile
+        await page.setViewportSize({ width: 1024, height: 900 });
+        await page.goto(`${appUrl}/parties/${partyId}`, {
+          waitUntil: "load",
+        });
+        await setCopilotOpen(page, true);
+        await assertCornerMapAndLayoutInvariants(page, mode);
+        await page.screenshot({
+          path: resolve(screensDir, `map-party-1024-open-${mode}.png`),
+          fullPage: false,
+        });
+
+        // Godown detail modal at 1440px with Copilot closed (verifies opaque DialogPopup above Copilot dock)
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await page.goto(`${appUrl}/inventory/godowns`, {
+          waitUntil: "load",
+        });
+        await page.evaluate(() => {
+          window.localStorage.setItem("indisoftpro_ai_panel_open", "false");
+        });
+        await page.reload({ waitUntil: "load" });
+        await setCopilotOpen(page, false);
         await expect(page.getByText(godownName)).toBeVisible({
           timeout: 20_000,
         });
@@ -316,12 +462,22 @@ test.describe("Map Corner Visual Modes & Placement Screenshots", () => {
         await page
           .getByRole("button", { name: `Edit godown ${godownName}` })
           .click();
-        await expect(
-          page.locator('[data-testid="location-corner-map"]'),
-        ).toBeVisible({ timeout: 15_000 });
-        await expect(
-          page.locator(`[data-map-mode="${mode}"]`),
-        ).toBeVisible({ timeout: 10_000 });
+        await assertCornerMapAndLayoutInvariants(page, mode);
+        const dialogPopup = page.locator('[data-slot="dialog-popup"]');
+        await expect(dialogPopup).toBeVisible({ timeout: 10_000 });
+        await expect
+          .poll(async () =>
+            dialogPopup.evaluate((el) => getComputedStyle(el).opacity),
+          )
+          .toBe("1");
+        const stacking = await page.evaluate(() => {
+          const vp = document.querySelector('[data-slot="dialog-viewport"]');
+          const dock = document.querySelector('[data-testid="copilot-floating-dock"]');
+          const vpZ = vp ? Number(getComputedStyle(vp).zIndex || 0) : 0;
+          const dockZ = dock ? Number(getComputedStyle(dock).zIndex || 0) : 0;
+          return { vpZ, dockZ };
+        });
+        expect(stacking.vpZ).toBeGreaterThan(stacking.dockZ);
         await page.screenshot({
           path: resolve(screensDir, `map-godown-${mode}.png`),
           fullPage: false,
@@ -330,6 +486,19 @@ test.describe("Map Corner Visual Modes & Placement Screenshots", () => {
 
       await captureMode("vector");
       await captureMode("static");
+
+      // Verify prefers-reduced-motion disables pulse animation
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto(`${appUrl}/parties/${partyId}`, {
+        waitUntil: "domcontentloaded",
+      });
+      await expect(page.locator(".map-corner-ring-outer").first()).toBeAttached();
+      const animName = await page
+        .locator(".map-corner-ring-outer")
+        .first()
+        .evaluate((el) => getComputedStyle(el).animationName);
+      expect(animName).toBe("none");
+
       expect(godownId).not.toBe("");
     } finally {
       await resetCompany(company.companyId).catch(() => {});

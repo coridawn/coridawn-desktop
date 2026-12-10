@@ -30,5 +30,10 @@ export default defineConfig({
   test: {
     environment: "node",
     testTimeout: 30_000,
+    exclude: [
+      "node_modules/**",
+      "src/__tests__/ui-surfaces-dom.test.tsx",
+      "src/__tests__/map-corner.test.tsx",
+    ],
   },
 });

@@ -1639,7 +1639,7 @@ export function MastersWorkspace({
                 : metaByTab.cta}
             </DialogTitle>
           </DialogHeader>
-          <div className="p-6 pt-2">
+          <div className="min-h-0 flex-1 overflow-y-auto p-6 pt-2">
             {activeTab === "units" && (
               <StockUnitForm
                 initial={editingUnit}

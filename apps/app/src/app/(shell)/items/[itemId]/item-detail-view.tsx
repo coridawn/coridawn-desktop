@@ -177,7 +177,6 @@ export function ItemDetailView({
                 variant="secondary"
                 aria-label="More item options"
                 render={<Link href={`/items/${item.id}?edit=true`} />}
-                className="size-control-sm"
               >
                 <MoreHorizontalIcon className="size-3.5" aria-hidden="true" />
               </Button>

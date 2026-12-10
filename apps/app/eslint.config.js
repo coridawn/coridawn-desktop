@@ -11,6 +11,7 @@ export default [
       "src/app/(shell)/vouchers/[id]/voucher-detail-client.tsx",
       "src/components/integrations/location-mini-map-card.tsx",
       "src/components/masters/godown-form.tsx",
+      "src/components/billwise/opening-bill-breakup-editor.tsx",
     ],
     rules: {
       "coridawn/no-nested-surface": "error",

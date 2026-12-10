@@ -7,15 +7,9 @@ import {
   parseIndianAmountToPaise,
 } from "@coridawn/services/billwise/types";
 import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Section } from "@coridawn/ui/components/patterns/section";
+import { SurfaceTable } from "@coridawn/ui/components/patterns/surface";
 import { Button } from "@coridawn/ui/components/ui/button";
-import {
-  Frame,
-  FrameDescription,
-  FrameFooter,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@coridawn/ui/components/ui/frame";
 import {
   CheckIcon,
   PlusIcon,
@@ -179,174 +173,179 @@ export function OpeningBillBreakupEditor({
   };
 
   return (
-    <Frame data-testid="opening-bill-breakup" onPaste={handlePaste}>
-      <FrameHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-        <div>
-          <FrameTitle>Bill-wise opening breakup</FrameTitle>
-          <FrameDescription>
+    <div data-testid="opening-bill-breakup" onPaste={handlePaste}>
+      <Section
+        title="Bill-wise opening breakup"
+        description={
+          <>
             Break down opening balance (₹
             {paiseToDecimalString(ledgerOpeningPaise)} {ledgerOpeningSide}) into
             individual bills. Paste rows directly from Excel.
-          </FrameDescription>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            onClick={() =>
-              setRows((prev) => [
-                ...prev,
-                {
-                  id: crypto.randomUUID(),
-                  billName: "",
-                  dueInput: "30",
-                  amountInput: "",
-                  balanceType: ledgerOpeningSide,
-                },
-              ])
-            }
-          >
-            <PlusIcon className="size-3" aria-hidden="true" />
-            Add bill
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="primary"
-            disabled={saving || exceeds}
-            onClick={() => void handleSave()}
-            loading={saving}
-          >
-            <CheckIcon className="size-3" aria-hidden="true" />
-            Save breakup
-          </Button>
-        </div>
-      </FrameHeader>
-
-      <FramePanel className="p-0">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Bill reference</TableHead>
-              <TableHead>Due date or credit days</TableHead>
-              <TableHead className="text-right">Amount</TableHead>
-              <TableHead className="w-24">Dr/Cr</TableHead>
-              <TableHead className="w-12" />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((r) => (
-              <TableRow key={r.id}>
-                <TableCell>
-                  <Input
-                    size="sm"
-                    placeholder="e.g. AI/001"
-                    value={r.billName}
-                    onChange={(e) =>
-                      setRows((prev) =>
-                        prev.map((x) =>
-                          x.id === r.id
-                            ? { ...x, billName: e.target.value }
-                            : x,
-                        ),
-                      )
-                    }
-                  />
-                </TableCell>
-                <TableCell>
-                  <Input
-                    size="sm"
-                    placeholder="31-Mar-25 or 30d"
-                    value={r.dueInput}
-                    onChange={(e) =>
-                      setRows((prev) =>
-                        prev.map((x) =>
-                          x.id === r.id
-                            ? { ...x, dueInput: e.target.value }
-                            : x,
-                        ),
-                      )
-                    }
-                  />
-                </TableCell>
-                <TableCell>
-                  <Input
-                    size="sm"
-                    className="text-right tabular-nums"
-                    placeholder="0.00"
-                    value={r.amountInput}
-                    onChange={(e) =>
-                      setRows((prev) =>
-                        prev.map((x) =>
-                          x.id === r.id
-                            ? { ...x, amountInput: e.target.value }
-                            : x,
-                        ),
-                      )
-                    }
-                  />
-                </TableCell>
-                <TableCell>
-                  <Select
-                    value={r.balanceType}
-                    onValueChange={(v) =>
-                      v &&
-                      setRows((prev) =>
-                        prev.map((x) =>
-                          x.id === r.id
-                            ? { ...x, balanceType: v as "Dr" | "Cr" }
-                            : x,
-                        ),
-                      )
-                    }
-                  >
-                    <SelectTrigger size="sm">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Dr">Dr</SelectItem>
-                      <SelectItem value="Cr">Cr</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </TableCell>
-                <TableCell>
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="tertiary"
-                    aria-label="Remove row"
-                    onClick={() =>
-                      setRows((prev) => prev.filter((x) => x.id !== r.id))
-                    }
-                  >
-                    <TrashIcon className="size-3.5" aria-hidden="true" />
-                  </Button>
-                </TableCell>
+          </>
+        }
+        action={
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() =>
+                setRows((prev) => [
+                  ...prev,
+                  {
+                    id: crypto.randomUUID(),
+                    billName: "",
+                    dueInput: "30",
+                    amountInput: "",
+                    balanceType: ledgerOpeningSide,
+                  },
+                ])
+              }
+            >
+              <PlusIcon className="size-3" aria-hidden="true" />
+              Add bill
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="primary"
+              disabled={saving || exceeds}
+              onClick={() => void handleSave()}
+              loading={saving}
+            >
+              <CheckIcon className="size-3" aria-hidden="true" />
+              Save breakup
+            </Button>
+          </div>
+        }
+        surface
+        surfacePadding="none"
+      >
+        <SurfaceTable>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Bill reference</TableHead>
+                <TableHead>Due date or credit days</TableHead>
+                <TableHead className="text-right">Amount</TableHead>
+                <TableHead className="w-24">Dr/Cr</TableHead>
+                <TableHead className="w-12" />
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </FramePanel>
+            </TableHeader>
+            <TableBody>
+              {rows.map((r) => (
+                <TableRow key={r.id}>
+                  <TableCell>
+                    <Input
+                      size="sm"
+                      placeholder="e.g. AI/001"
+                      value={r.billName}
+                      onChange={(e) =>
+                        setRows((prev) =>
+                          prev.map((x) =>
+                            x.id === r.id
+                              ? { ...x, billName: e.target.value }
+                              : x,
+                          ),
+                        )
+                      }
+                    />
+                  </TableCell>
+                  <TableCell>
+                    <Input
+                      size="sm"
+                      placeholder="31-Mar-25 or 30d"
+                      value={r.dueInput}
+                      onChange={(e) =>
+                        setRows((prev) =>
+                          prev.map((x) =>
+                            x.id === r.id
+                              ? { ...x, dueInput: e.target.value }
+                              : x,
+                          ),
+                        )
+                      }
+                    />
+                  </TableCell>
+                  <TableCell>
+                    <Input
+                      size="sm"
+                      className="text-right tabular-nums"
+                      placeholder="0.00"
+                      value={r.amountInput}
+                      onChange={(e) =>
+                        setRows((prev) =>
+                          prev.map((x) =>
+                            x.id === r.id
+                              ? { ...x, amountInput: e.target.value }
+                              : x,
+                          ),
+                        )
+                      }
+                    />
+                  </TableCell>
+                  <TableCell>
+                    <Select
+                      value={r.balanceType}
+                      onValueChange={(v) =>
+                        v &&
+                        setRows((prev) =>
+                          prev.map((x) =>
+                            x.id === r.id
+                              ? { ...x, balanceType: v as "Dr" | "Cr" }
+                              : x,
+                          ),
+                        )
+                      }
+                    >
+                      <SelectTrigger size="sm">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Dr">Dr</SelectItem>
+                        <SelectItem value="Cr">Cr</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </TableCell>
+                  <TableCell>
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="tertiary"
+                      aria-label="Remove row"
+                      onClick={() =>
+                        setRows((prev) => prev.filter((x) => x.id !== r.id))
+                      }
+                    >
+                      <TrashIcon className="size-3.5" aria-hidden="true" />
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </SurfaceTable>
 
-      <FrameFooter className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="flex items-center gap-3">
-          <span>
-            Total bills: <Money value={paiseToDecimalString(billsTotalPaise)} />
-          </span>
-          <Badge
-            variant={onAccountPaise === 0 ? "success-light" : "warning-light"}
-          >
-            On account: ₹{paiseToDecimalString(onAccountPaise)}
-          </Badge>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subdued px-4 py-2.5 text-xs">
+          <div className="flex items-center gap-3">
+            <span>
+              Total bills:{" "}
+              <Money value={paiseToDecimalString(billsTotalPaise)} />
+            </span>
+            <Badge
+              variant={onAccountPaise === 0 ? "success-light" : "warning-light"}
+            >
+              On account: ₹{paiseToDecimalString(onAccountPaise)}
+            </Badge>
+          </div>
+          {exceeds && (
+            <Badge variant="destructive-light">
+              Exceeds opening balance by ₹
+              {paiseToDecimalString(billsTotalPaise - ledgerOpeningPaise)}
+            </Badge>
+          )}
         </div>
-        {exceeds && (
-          <Badge variant="destructive-light">
-            Exceeds opening balance by ₹
-            {paiseToDecimalString(billsTotalPaise - ledgerOpeningPaise)}
-          </Badge>
-        )}
-      </FrameFooter>
-    </Frame>
+      </Section>
+    </div>
   );
 }
