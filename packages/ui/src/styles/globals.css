@@ -1069,6 +1069,7 @@
   /* Base 4px spacing unit & containers/breakpoints */
   --spacing: 0.25rem;
   --container-page: 90rem;
+  --container-detail-split: 60rem; /* 960px container breakpoint for DetailPage rail reflow */
   --container-reading: 72ch;
   --breakpoint-3xl: 120rem;
 
@@ -1348,6 +1349,7 @@
   --spacing-shell-search: var(--shell-search-h);
   --spacing-shell-gutter: var(--shell-gutter);
   --spacing-frame-gutter: var(--frame-gutter);
+  --spacing-copilot-clearance: var(--copilot-bar-clearance);
   --spacing-field-gap: var(--space-field-gap);
   --spacing-label-gap: var(--space-label-gap);
   --spacing-card-pad: var(--space-card-pad);
@@ -1622,6 +1624,7 @@
   --nav-item-hover: var(--shell-nav-hover-bg);
   --background: var(--color-white);
   --frame-gutter: 0.5rem; /* 8px */
+  --copilot-bar-clearance: 5.5rem; /* 88px clearance above floating Copilot dock */
 
   /* Layer 1 (Polaris #ffffff Admin Page Frame Canvas) */
   --frame-bg: var(--color-white);
@@ -3127,4 +3130,16 @@
   ::view-transition-new(page-content) {
     animation: none;
   }
+}
+
+/* Edge-to-edge bleed for tables hosted inside a <Surface> */
+[data-surface-table="true"] [data-slot="data-grid"] {
+  border-width: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background-color: transparent;
+}
+
+[data-surface-table="true"] [data-slot="data-grid"] thead th {
+  background-color: var(--surface-secondary);
 }

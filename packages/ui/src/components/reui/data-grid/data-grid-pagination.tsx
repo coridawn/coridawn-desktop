@@ -134,7 +134,7 @@ function getDataGridPaginationItems(
  */
 const PAGE_BUTTON_WIDTH_CLASS = "min-w-7";
 
-function DataGridPagination(props: DataGridPaginationProps): JSX.Element {
+function DataGridPagination(props: DataGridPaginationProps): JSX.Element | null {
   const { i18n, table, recordCount, isLoading } = useDataGrid();
 
   const defaultProps: Partial<DataGridPaginationProps> = {
@@ -149,6 +149,11 @@ function DataGridPagination(props: DataGridPaginationProps): JSX.Element {
   };
 
   const mergedProps: DataGridPaginationProps = { ...defaultProps, ...props };
+  const minPageSize = Math.min(...(mergedProps.sizes ?? [5, 10, 25, 50, 100]));
+
+  if (!isLoading && recordCount <= minPageSize) {
+    return null;
+  }
 
   const btnBaseClasses = "p-0 text-sm";
   const btnArrowClasses = btnBaseClasses + " rtl:transform rtl:rotate-180";

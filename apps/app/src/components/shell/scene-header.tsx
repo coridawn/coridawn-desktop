@@ -23,6 +23,8 @@ export interface SceneHeaderProps {
   title: string;
   description?: React.ReactNode;
   badge?: React.ReactNode;
+  /** Structured header status chips (capped at 3 per SURFACES.md) */
+  chips?: React.ReactNode[];
   actions?: React.ReactNode;
   parentHref?: string;
   parentLabel?: string;
@@ -41,6 +43,7 @@ export function SceneHeader({
   title,
   description,
   badge,
+  chips,
   actions,
   parentHref,
   parentLabel,
@@ -57,9 +60,10 @@ export function SceneHeader({
     (variant === "analytics" || variant === "form" || variant === "detail");
 
   const star = hideStarToggle ? null : <StarToggle {...starProps} />;
+  const visibleChips = chips ? chips.slice(0, 3) : null;
   const rightCluster =
     actions || prevNext ? (
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-nowrap items-center gap-1.5">
         {actions}
         {prevNext ? <TopBarPrevNextStepper {...prevNext} /> : null}
       </div>
@@ -154,7 +158,7 @@ export function SceneHeader({
             <h1 className="truncate text-title font-semibold tracking-tight text-foreground">
               {title}
             </h1>
-            {badge}
+            {visibleChips ? visibleChips : badge}
             {star}
           </div>
           {description ? (

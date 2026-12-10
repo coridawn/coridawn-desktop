@@ -512,7 +512,7 @@ function AppFrameMainContainer({
         setScrolled?.(e.currentTarget.scrollTop > 4);
       }}
       className={`@container/main min-w-0 flex-1 overflow-y-auto bg-page-bg print:h-auto print:overflow-visible print:bg-print-surface ${
-        !aiOpen ? "pb-20" : ""
+        !aiOpen ? "pb-copilot-clearance" : ""
       }`}
     >
       <PageTransitionShell>{children}</PageTransitionShell>

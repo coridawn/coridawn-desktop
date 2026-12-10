@@ -15,6 +15,7 @@ import {
   missingMasterCandidateSchema,
   type FormAutofillResponse,
 } from "@/lib/ai/form-autofill-engine";
+import { cleanItemDescription } from "@/lib/stock/item-display";
 import { readGate } from "@/lib/tenant-gate";
 
 export const dynamic = "force-dynamic";
@@ -63,7 +64,7 @@ async function tryFastLlmAutofill(
             .map((g) => `${g.id}:${g.name}(${g.nature})`)
             .join(", ")}`
         : "",
-      `Return ONLY compact JSON {"fields": {...}, "reasoning": "..."} for EMPTY fields only. Never invent GST rates without CBIC basis; use IDs from the lists above when matching existing masters.`,
+      `Return ONLY compact JSON {"fields": {...}, "reasoning": "..."} for EMPTY fields only. Never invent GST rates without CBIC basis; use IDs from the lists above when matching existing masters. Never include internal reasoning or "HSN basis:" text inside fields.description.`,
     ]
       .filter(Boolean)
       .join("\n");
@@ -155,6 +156,11 @@ async function tryFastLlmAutofill(
       req.values,
       new Set(req.manuallyEdited ?? []),
     );
+    if (typeof safeFields.description === "string") {
+      const cleaned = cleanItemDescription(safeFields.description);
+      if (cleaned) safeFields.description = cleaned;
+      else delete safeFields.description;
+    }
     return {
       fields: safeFields,
       missingMasters:

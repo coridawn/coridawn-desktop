@@ -66,6 +66,7 @@ import type {
 } from "@tanstack/react-table";
 
 import { cn } from "@coridawn/ui/lib/utils";
+import { useInsideSurface } from "@coridawn/ui/components/patterns/surface";
 
 /**
  * Per-column extras the grid reads off `columnDef.meta`.
@@ -1302,13 +1303,16 @@ function DataGridContainer({
   /** Accepted for backwards compatibility; currently has no effect. */
   border?: boolean;
 }) {
+  const insideSurface = useInsideSurface();
   return (
     <div
       data-slot="data-grid"
       // relative: anchors floating chrome composed inside the container,
       // like the fill-drag preview outline.
       className={cn(
-        "relative w-full overflow-hidden rounded-card border-0 bg-card shadow-container print:overflow-visible print:shadow-none",
+        insideSurface
+          ? "relative w-full overflow-hidden border-0 bg-transparent shadow-none print:overflow-visible"
+          : "relative w-full overflow-hidden rounded-card border-0 bg-card shadow-container print:overflow-visible print:shadow-none",
         className,
       )}
     >

@@ -231,7 +231,7 @@ export function FrameHeader({
       data-print-hide
       data-slot="unified-top-bar"
       className={cn(
-        "sticky top-0 z-20 flex min-h-top-bar w-full shrink-0 items-center justify-between gap-2 border-b px-4 py-1 text-frame-text transition-[background-color,border-color] duration-fast md:h-top-bar md:gap-3 md:py-0 print:hidden",
+        "sticky top-0 z-20 flex min-h-top-bar w-full shrink-0 items-center justify-between gap-2 border-b px-4 py-1.5 text-frame-text transition-[background-color,border-color] duration-fast md:gap-3 print:hidden",
         scrolled
           ? "border-border/60 bg-page-bg/92 backdrop-blur-sm"
           : "border-transparent bg-page-bg",
@@ -410,11 +410,11 @@ export function FrameHeader({
       />
 
       {/* Right slot: page action pills + prev/next stepper + demo switcher + quiet AI trigger */}
-      <div className="flex min-w-0 items-center justify-end gap-1.5 md:flex-1">
+      <div className="flex shrink-0 items-center justify-end gap-1.5">
         <div
           ref={topBar?.setRightEl}
           data-slot="top-bar-right"
-          className="flex min-w-0 items-center justify-end gap-1.5"
+          className="flex shrink-0 flex-nowrap items-center justify-end gap-1.5"
         />
 
         <ScannerIndicator />
