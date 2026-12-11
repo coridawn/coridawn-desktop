@@ -1,4 +1,9 @@
 import { WWW_URL } from "@coridawn/config/urls";
+import {
+  createHeaderSanitizingFetch,
+  sanitizeHttpHeaders,
+  sanitizeHttpHeaderValue,
+} from "../env-sanitize";
 import type { AiProviderId } from "../models-config";
 import type {
   AiChatOptions,
@@ -71,7 +76,7 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
     this.rateLimitRpm = config.rateLimitRpm ?? 30;
     this.supportsTools = config.supportsTools ?? true;
     this.supportsVision = config.supportsVision ?? false;
-    this.fetchImpl = config.fetchImpl ?? fetch;
+    this.fetchImpl = createHeaderSanitizingFetch(config.fetchImpl);
   }
 
   getCapabilities(): AiProviderCapabilities {
@@ -94,13 +99,13 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
   private getHeaders(): Record<string, string> {
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${this.apiKey}`,
+      Authorization: sanitizeHttpHeaderValue(`Bearer ${this.apiKey}`),
     };
     if (this.id === "openrouter") {
       headers["HTTP-Referer"] = WWW_URL;
       headers["X-Title"] = "Coridawn";
     }
-    return headers;
+    return sanitizeHttpHeaders(headers);
   }
 
   private buildPayload(

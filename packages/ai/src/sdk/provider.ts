@@ -1,5 +1,10 @@
 import { embed, streamText, type EmbeddingModel, type LanguageModel } from "ai";
-import { sanitizeApiKey } from "../env-sanitize";
+import {
+  assertValidAiEnvKeys,
+  createHeaderSanitizingFetch,
+  sanitizeApiKey,
+  sanitizeHttpHeaderValue,
+} from "../env-sanitize";
 import {
   getProviderEnvFingerprint,
   isCircuitOpen,
@@ -272,7 +277,8 @@ export async function getVertexAccessToken(
     const signature = base64Url(signer.sign(privateKey.value!));
     const assertion = `${signingInput}.${signature}`;
 
-    const res = await fetchImpl("https://oauth2.googleapis.com/token", {
+    const sanitizedFetch = createHeaderSanitizingFetch(fetchImpl);
+    const res = await sanitizedFetch("https://oauth2.googleapis.com/token", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({
@@ -359,7 +365,9 @@ function createVertexAuthClientOptions(
         res: null,
       }),
       getRequestHeaders: async () => ({
-        Authorization: `Bearer ${await getVertexAccessToken(false, env, fetchImpl)}`,
+        Authorization: sanitizeHttpHeaderValue(
+          `Bearer ${await getVertexAccessToken(false, env, fetchImpl)}`,
+        ),
       }),
     } as never,
   };
@@ -371,14 +379,15 @@ async function getVertexChatProvider(
 ) {
   const cfg = getIndiModelConfig(env);
   if (!cfg.vertexConfigured) return null;
+  const sanitizedFetch = createHeaderSanitizingFetch(fetchImpl);
   if (fetchImpl || env !== process.env) {
     const { createVertex } = await getGoogleVertex();
     return createVertex({
       project: cfg.vertexProject,
       location: cfg.chatLocation,
       baseURL: buildVertexBaseUrl(cfg.vertexProject, cfg.chatLocation),
-      googleAuthOptions: createVertexAuthClientOptions(env, fetchImpl),
-      ...(fetchImpl ? { fetch: fetchImpl } : {}),
+      googleAuthOptions: createVertexAuthClientOptions(env, sanitizedFetch),
+      fetch: sanitizedFetch,
     });
   }
   const key = `${cfg.vertexProject}|${cfg.chatLocation}`;
@@ -388,7 +397,8 @@ async function getVertexChatProvider(
       project: cfg.vertexProject,
       location: cfg.chatLocation,
       baseURL: buildVertexBaseUrl(cfg.vertexProject, cfg.chatLocation),
-      googleAuthOptions: createVertexAuthClientOptions(env, fetchImpl),
+      googleAuthOptions: createVertexAuthClientOptions(env, sanitizedFetch),
+      fetch: sanitizedFetch,
     });
     singletonChatKey = key;
   }
@@ -401,14 +411,15 @@ async function getVertexEmbeddingProvider(
 ) {
   const cfg = getIndiModelConfig(env);
   if (!cfg.vertexConfigured) return null;
+  const sanitizedFetch = createHeaderSanitizingFetch(fetchImpl);
   if (fetchImpl || env !== process.env) {
     const { createVertex } = await getGoogleVertex();
     return createVertex({
       project: cfg.vertexProject,
       location: cfg.embeddingLocation,
       baseURL: buildVertexBaseUrl(cfg.vertexProject, cfg.embeddingLocation),
-      googleAuthOptions: createVertexAuthClientOptions(env, fetchImpl),
-      ...(fetchImpl ? { fetch: fetchImpl } : {}),
+      googleAuthOptions: createVertexAuthClientOptions(env, sanitizedFetch),
+      fetch: sanitizedFetch,
     });
   }
   const key = `${cfg.vertexProject}|${cfg.embeddingLocation}`;
@@ -418,7 +429,8 @@ async function getVertexEmbeddingProvider(
       project: cfg.vertexProject,
       location: cfg.embeddingLocation,
       baseURL: buildVertexBaseUrl(cfg.vertexProject, cfg.embeddingLocation),
-      googleAuthOptions: createVertexAuthClientOptions(env, fetchImpl),
+      googleAuthOptions: createVertexAuthClientOptions(env, sanitizedFetch),
+      fetch: sanitizedFetch,
     });
     singletonEmbedKey = key;
   }
@@ -466,8 +478,10 @@ export async function resolveFallbackProvider(options?: {
   const fallbackModel =
     sanitizeApiKey(env.INDI_MODEL_FALLBACK, "INDI_MODEL_FALLBACK").value ?? "";
 
+  if (apiKeyRes.warning) {
+    throw new Error(apiKeyRes.warning);
+  }
   if (!apiKeyRes.value || !fallbackModel) {
-    if (apiKeyRes.warning) console.warn(`[ai-config] ${apiKeyRes.warning}`);
     return null;
   }
 
@@ -480,13 +494,14 @@ export async function resolveFallbackProvider(options?: {
   let liveModels: Set<string> | null =
     cached && cached.expiresAtMs > Date.now() ? cached.models : null;
 
+  const sanitizedFetch = createHeaderSanitizingFetch(options?.fetchImpl);
+
   if (!liveModels) {
-    const fetchFn = options?.fetchImpl ?? fetch;
     try {
-      const res = await fetchFn("https://integrate.api.nvidia.com/v1/models", {
+      const res = await sanitizedFetch("https://integrate.api.nvidia.com/v1/models", {
         method: "GET",
         headers: {
-          Authorization: `Bearer ${apiKeyRes.value}`,
+          Authorization: sanitizeHttpHeaderValue(`Bearer ${apiKeyRes.value}`),
         },
         signal: AbortSignal.timeout(4_000),
       });
@@ -542,12 +557,13 @@ export async function resolveFallbackProvider(options?: {
           name: "nvidia",
           baseURL: "https://integrate.api.nvidia.com/v1",
           apiKey: apiKeyRes.value,
-          ...(options?.fetchImpl ? { fetch: options.fetchImpl } : {}),
+          fetch: sanitizedFetch,
         })
       : (singletonNvidia ??= createOpenAICompatible({
           name: "nvidia",
           baseURL: "https://integrate.api.nvidia.com/v1",
           apiKey: apiKeyRes.value,
+          fetch: sanitizedFetch,
         }));
 
   return {
@@ -576,6 +592,15 @@ export async function resolveIndiModel(
   },
 ): Promise<ResolvedModelTarget | null> {
   const env = options?.env ?? process.env;
+  if (tier !== "fallback") {
+    assertValidAiEnvKeys(env, [
+      "GOOGLE_VERTEX_PROJECT",
+      "GOOGLE_CLOUD_PROJECT",
+      "GOOGLE_CLIENT_EMAIL",
+      "GOOGLE_PRIVATE_KEY",
+      "GEMINI_API_KEY",
+    ]);
+  }
   const cfg = getIndiModelConfig(env);
   const maxOutputTokens = getMaxOutputTokensForWorkload(
     options?.workload ?? (tier === "audit" ? "audit" : "copilot"),
@@ -658,6 +683,12 @@ export async function resolveIndiEmbeddingModel(options?: {
   fetchImpl?: typeof fetch;
 }): Promise<EmbeddingModel | null> {
   const env = options?.env ?? process.env;
+  assertValidAiEnvKeys(env, [
+    "GOOGLE_VERTEX_PROJECT",
+    "GOOGLE_CLOUD_PROJECT",
+    "GOOGLE_CLIENT_EMAIL",
+    "GOOGLE_PRIVATE_KEY",
+  ]);
   const cfg = getIndiModelConfig(env);
   if (isCircuitOpen("vertex", cfg.embeddingModel, env)) return null;
   const vertex = await getVertexEmbeddingProvider(env, options?.fetchImpl);
@@ -698,7 +729,7 @@ export async function maybeGetVertexContextCache(
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
+        Authorization: sanitizeHttpHeaderValue(`Bearer ${token}`),
       },
       body: JSON.stringify({
         model: `projects/${cfg.vertexProject}/locations/${cfg.chatLocation}/publishers/google/models/${targetModel}`,

@@ -1,4 +1,8 @@
-import { sanitizeApiKey } from "../env-sanitize";
+import {
+  createHeaderSanitizingFetch,
+  sanitizeApiKey,
+  sanitizeHttpHeaderValue,
+} from "../env-sanitize";
 import { getIndiModelConfig, getVertexAccessToken } from "../sdk/provider";
 
 export interface TenantMemoryRecord {
@@ -90,6 +94,7 @@ export function createGeminiMemoryBankClient(
   env: NodeJS.ProcessEnv = process.env,
   fetchImpl: typeof fetch = fetch,
 ): GeminiMemoryBankClient {
+  const safeFetch = createHeaderSanitizingFetch(fetchImpl);
   const engine = resolveAgentEngineResource(env);
   const cfg = getIndiModelConfig(env);
   const useRemote = Boolean(engine.configured && cfg.vertexConfigured);
@@ -106,11 +111,11 @@ export function createGeminiMemoryBankClient(
         try {
           const token = await getVertexAccessToken();
           const url = `https://${engine.location}-aiplatform.googleapis.com/v1beta1/${engine.resourceName}/memories:retrieve`;
-          const res = await fetchImpl(url, {
+          const res = await safeFetch(url, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
-              Authorization: `Bearer ${token}`,
+              Authorization: sanitizeHttpHeaderValue(`Bearer ${token}`),
             },
             body: JSON.stringify({
               scope: { company_id: companyId },
@@ -192,11 +197,11 @@ export function createGeminiMemoryBankClient(
         try {
           const token = await getVertexAccessToken();
           const url = `https://${engine.location}-aiplatform.googleapis.com/v1beta1/${engine.resourceName}/memories`;
-          await fetchImpl(url, {
+          await safeFetch(url, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
-              Authorization: `Bearer ${token}`,
+              Authorization: sanitizeHttpHeaderValue(`Bearer ${token}`),
             },
             body: JSON.stringify({
               scope: { company_id: companyId },
@@ -233,11 +238,11 @@ export function createGeminiMemoryBankClient(
         try {
           const token = await getVertexAccessToken();
           const url = `https://${engine.location}-aiplatform.googleapis.com/v1beta1/${engine.resourceName}/sessions`;
-          await fetchImpl(url, {
+          await safeFetch(url, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
-              Authorization: `Bearer ${token}`,
+              Authorization: sanitizeHttpHeaderValue(`Bearer ${token}`),
             },
             body: JSON.stringify({
               userId: `tenant:${companyId}`,

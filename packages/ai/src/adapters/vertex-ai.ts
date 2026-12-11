@@ -15,6 +15,10 @@ import {
   readGeminiSseStream,
 } from "./gemini-wire";
 import { toGenaiThinkingLevel } from "../thinking-level";
+import {
+  createHeaderSanitizingFetch,
+  sanitizeHttpHeaderValue,
+} from "../env-sanitize";
 
 export interface VertexAiAdapterConfig {
   projectId: string;
@@ -88,7 +92,7 @@ export class VertexAiAdapter implements AiProviderAdapter {
     this.candidateLocations = Array.from(
       new Set(["global", this.location, "us-central1"].filter(Boolean)),
     );
-    this.fetchImpl = config.fetchImpl ?? fetch;
+    this.fetchImpl = createHeaderSanitizingFetch(config.fetchImpl);
   }
 
   getCapabilities(): AiProviderCapabilities {
@@ -289,7 +293,7 @@ export class VertexAiAdapter implements AiProviderAdapter {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${accessToken}`,
+            Authorization: sanitizeHttpHeaderValue(`Bearer ${accessToken}`),
           },
           body: JSON.stringify(effectivePayload),
           signal,
@@ -300,7 +304,7 @@ export class VertexAiAdapter implements AiProviderAdapter {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
-              Authorization: `Bearer ${accessToken}`,
+              Authorization: sanitizeHttpHeaderValue(`Bearer ${accessToken}`),
             },
             body: JSON.stringify(effectivePayload),
             signal,

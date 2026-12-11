@@ -247,6 +247,19 @@ export function IndiWorkspace({
     messages: initialMessages,
     transport,
     sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses,
+    onData: (part) => {
+      if (
+        part &&
+        typeof part === "object" &&
+        part.type === "data-indi-title" &&
+        part.data &&
+        typeof part.data === "object" &&
+        typeof (part.data as { title?: unknown }).title === "string"
+      ) {
+        const nextTitle = (part.data as { title: string }).title.trim();
+        if (nextTitle) setChatTitle(nextTitle);
+      }
+    },
     onFinish: ({ message }) => {
       const now = performance.now();
       const sendAt = sendClockRef.current;

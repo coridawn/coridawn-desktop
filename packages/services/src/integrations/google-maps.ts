@@ -1,6 +1,6 @@
 import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
-import { sanitizeApiKey } from "@coridawn/ai";
+import { sanitizeApiKey, sanitizeHttpHeaders } from "@coridawn/ai";
 import { ensureMoneyDecimalConfig } from "@coridawn/contracts/money";
 import { createSql, withTenantTx } from "@coridawn/db";
 import type { ReportScope } from "@coridawn/contracts";
@@ -407,12 +407,12 @@ export async function autocompleteIndianAddress(
       "https://places.googleapis.com/v1/places:autocomplete",
       {
         method: "POST",
-        headers: {
+        headers: sanitizeHttpHeaders({
           "Content-Type": "application/json",
           "X-Goog-Api-Key": apiKey,
           "X-Goog-FieldMask":
             "suggestions.placePrediction.placeId,suggestions.placePrediction.text.text,suggestions.placePrediction.structuredFormat",
-        },
+        }),
         body: JSON.stringify({
           input: cleanQuery,
           includedRegionCodes: ["in"],
@@ -533,10 +533,10 @@ export async function resolveIndianPlaceDetails(
     const detailRes = await fetch(
       `https://places.googleapis.com/v1/places/${encodeURIComponent(cleanPlaceId)}${qs}`,
       {
-        headers: {
+        headers: sanitizeHttpHeaders({
           "X-Goog-Api-Key": apiKey,
           "X-Goog-FieldMask": "id,formattedAddress,addressComponents,location",
-        },
+        }),
         signal: AbortSignal.timeout(5_000),
       },
     );
@@ -798,11 +798,11 @@ async function runPlacesTextSearchFallback(input: {
     "https://places.googleapis.com/v1/places:searchText",
     {
       method: "POST",
-      headers: {
+      headers: sanitizeHttpHeaders({
         "Content-Type": "application/json",
         "X-Goog-Api-Key": input.apiKey,
         "X-Goog-FieldMask": "places.id,places.location,places.types",
-      },
+      }),
       body: JSON.stringify({
         textQuery: input.textQuery,
         includedRegionCodes: ["in"],
@@ -1110,11 +1110,11 @@ export async function calculateEwayDistanceKm(
       "https://routes.googleapis.com/directions/v2:computeRoutes",
       {
         method: "POST",
-        headers: {
+        headers: sanitizeHttpHeaders({
           "Content-Type": "application/json",
           "X-Goog-Api-Key": apiKey,
           "X-Goog-FieldMask": fieldMask,
-        },
+        }),
         body: JSON.stringify({
           origin: {
             address: /\bindia\b/i.test(origin) ? origin : `${origin}, India`,

@@ -3,13 +3,16 @@ import { createAiChatStore } from "@coridawn/services/ai";
 import { askForTenant, scopeFor } from "@/lib/ai-context";
 import { resolveTenant } from "@/lib/tenant-context";
 import {
+  assertValidAiEnvKeys,
   generateConversationTitle,
   sanitizeErrorForClient,
+  sanitizeHttpHeaders,
   sanitizePageContextSnapshot,
   stripUuidsFromText,
+  withStepTimeout,
   type AiMessage,
   type InsightBlock,
-} from "@coridawn/ai";
+} from "@coridawn/ai/server";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -127,9 +130,12 @@ export async function POST(request: Request) {
           }),
         );
 
+        assertValidAiEnvKeys(process.env);
+
         let accumulatedProse = "";
 
-        const answer = await askForTenant(tenant, {
+        const answer = await withStepTimeout(
+          askForTenant(tenant, {
           question,
           scopeMode,
           history: historyMessages,
@@ -185,7 +191,10 @@ export async function POST(request: Request) {
               // Ignore
             }
           },
-        });
+          }),
+          48_000,
+          "Assistant request timed out after 48s",
+        );
 
         // If prose was returned all at once (e.g. from local/fallback) and wasn't streamed via onTextDelta
         const fullText = answer.envelope.skeleton || "";
@@ -273,10 +282,10 @@ export async function POST(request: Request) {
   });
 
   return new Response(stream, {
-    headers: {
+    headers: sanitizeHttpHeaders({
       "Content-Type": "text/event-stream; charset=utf-8",
       "Cache-Control": "no-cache, no-transform",
       Connection: "keep-alive",
-    },
+    }),
   });
 }

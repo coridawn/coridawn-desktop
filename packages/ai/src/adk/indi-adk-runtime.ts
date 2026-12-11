@@ -1,5 +1,10 @@
 import type { ToolSet } from "ai";
-import { sanitizeApiKey } from "../env-sanitize";
+import {
+  assertValidAiEnvKeys,
+  sanitizeApiKey,
+  sanitizeHttpHeaders,
+  sanitizeHttpHeaderValue,
+} from "../env-sanitize";
 import { withAgentTraceSpan } from "../platform/cloud-trace";
 import { withStepTimeout } from "../sdk/chat-stream";
 import {
@@ -17,8 +22,8 @@ import {
 } from "../thinking-level";
 
 const ADK_TOOL_TIMEOUT_MS = 10_000;
-const ADK_TURN_DEFAULT_TIMEOUT_MS = 22_000;
-const ADK_STREAM_FIRST_CONTENT_TIMEOUT_MS = 12_000;
+const ADK_TURN_DEFAULT_TIMEOUT_MS = 28_000;
+const ADK_STREAM_FIRST_CONTENT_TIMEOUT_MS = 10_000;
 
 type AdkModule = typeof import("@google/adk");
 let adkModulePromise: Promise<AdkModule> | null = null;
@@ -189,22 +194,27 @@ function resolveAgentModel(
   accessToken?: string,
 ) {
   if (accessToken && cfg.vertexProject) {
+    const safeToken = sanitizeHttpHeaderValue(accessToken);
     const authClient = {
       getAccessToken: async () => ({
-        token: await getVertexAccessToken().catch(() => accessToken),
+        token: sanitizeHttpHeaderValue(
+          await getVertexAccessToken().catch(() => safeToken),
+        ),
         res: null,
       }),
       getRequestHeaders: async () =>
-        new Headers({
-          Authorization: `Bearer ${await getVertexAccessToken().catch(() => accessToken)}`,
-        }),
+        new Headers(
+          sanitizeHttpHeaders({
+            Authorization: `Bearer ${await getVertexAccessToken().catch(() => safeToken)}`,
+          }),
+        ),
     };
     const gemini = new adk.Gemini({
       model: modelId,
       vertexai: true,
       project: cfg.vertexProject,
       location: cfg.chatLocation,
-      headers: { Authorization: `Bearer ${accessToken}` },
+      headers: sanitizeHttpHeaders({ Authorization: `Bearer ${safeToken}` }),
     });
     try {
       const seedClient = gemini.apiClient as unknown as {
@@ -225,6 +235,14 @@ function resolveAgentModel(
       // Fall back safely to default header-configured ADK Gemini client
     }
     return gemini;
+  }
+
+  const geminiKeyRes = sanitizeApiKey(process.env.GEMINI_API_KEY, "GEMINI_API_KEY");
+  if (geminiKeyRes.value) {
+    return new adk.Gemini({
+      model: modelId,
+      apiKey: geminiKeyRes.value,
+    });
   }
   return modelId;
 }
@@ -528,6 +546,13 @@ export async function streamIndiAdkTurn(
       }, totalMs);
 
       try {
+        assertValidAiEnvKeys(process.env, [
+          "GOOGLE_VERTEX_PROJECT",
+          "GOOGLE_CLOUD_PROJECT",
+          "GOOGLE_CLIENT_EMAIL",
+          "GOOGLE_PRIVATE_KEY",
+          "GEMINI_API_KEY",
+        ]);
         const cfg = getIndiModelConfig();
         const accessToken = cfg.vertexConfigured
           ? await getVertexAccessToken()
@@ -716,6 +741,13 @@ export async function runIndiAdkTurn(
         Math.max(3_000, input.timeoutMs ?? ADK_TURN_DEFAULT_TIMEOUT_MS),
       );
       try {
+        assertValidAiEnvKeys(process.env, [
+          "GOOGLE_VERTEX_PROJECT",
+          "GOOGLE_CLOUD_PROJECT",
+          "GOOGLE_CLIENT_EMAIL",
+          "GOOGLE_PRIVATE_KEY",
+          "GEMINI_API_KEY",
+        ]);
         const cfg = getIndiModelConfig();
         const accessToken = cfg.vertexConfigured
           ? await getVertexAccessToken()

@@ -1,3 +1,4 @@
+import { createHeaderSanitizingFetch } from "../env-sanitize";
 import type {
   AiChatOptions,
   AiCompletionResult,
@@ -70,7 +71,7 @@ export class GeminiAdapter implements AiProviderAdapter {
     }
     this.baseUrl =
       config.baseUrl ?? "https://generativelanguage.googleapis.com/v1beta";
-    this.fetchImpl = config.fetchImpl ?? fetch;
+    this.fetchImpl = createHeaderSanitizingFetch(config.fetchImpl);
   }
 
   getCapabilities(): AiProviderCapabilities {

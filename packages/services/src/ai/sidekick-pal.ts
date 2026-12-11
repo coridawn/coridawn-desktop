@@ -6,6 +6,7 @@ import {
   isFieldDenylisted,
   redactPiiForAssist,
   sanitizeApiKey,
+  sanitizeHttpHeaderValue,
 } from "@coridawn/ai";
 import {
   HSN_DIRECTORY,
@@ -98,7 +99,7 @@ async function defaultHostedCaller(params: {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`,
+          Authorization: sanitizeHttpHeaderValue(`Bearer ${apiKey}`),
         },
         signal: controller.signal,
         body: JSON.stringify({

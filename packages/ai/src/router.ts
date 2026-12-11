@@ -3,7 +3,11 @@ import {
   DEFAULT_PROVIDER_ORDER,
   type AiProviderId,
 } from "./models-config";
-import { sanitizeApiKey } from "./env-sanitize";
+import {
+  createHeaderSanitizingFetch,
+  sanitizeApiKey,
+  sanitizeHttpHeaderValue,
+} from "./env-sanitize";
 import { GeminiAdapter } from "./adapters/gemini";
 import { LocalFallbackAdapter } from "./adapters/local-fallback";
 import { OpenAiCompatibleAdapter } from "./adapters/openai-compatible";
@@ -49,7 +53,7 @@ export class AiProviderRouter {
 
   constructor(options?: ProviderRouterOptions) {
     this.env = options?.env ?? process.env;
-    this.fetchImpl = options?.fetchImpl ?? fetch;
+    this.fetchImpl = createHeaderSanitizingFetch(options?.fetchImpl);
     this.requirePaidForProduction =
       options?.requirePaidForProduction ??
       this.env.AI_REQUIRE_PAID_FOR_PRODUCTION === "true";
@@ -355,8 +359,16 @@ export class AiProviderRouter {
         AI_PROVIDERS_CONFIG[id as Exclude<AiProviderId, "local">];
       if (!staticConfig) continue;
 
-      const key = this.env[staticConfig.envKeyName];
-      if (!key) continue;
+      const rawKey = this.env[staticConfig.envKeyName];
+      const keyRes = sanitizeApiKey(rawKey, staticConfig.envKeyName);
+      const key = keyRes.value;
+      if (!key) {
+        if (keyRes.warning) {
+          health.status = "degraded";
+          health.lastError = keyRes.warning;
+        }
+        continue;
+      }
 
       try {
         const timeoutCtrl = new AbortController();
@@ -368,7 +380,9 @@ export class AiProviderRouter {
             : staticConfig.listModelsUrl;
 
         const headers: Record<string, string> =
-          id === "gemini" ? {} : { Authorization: `Bearer ${key}` };
+          id === "gemini"
+            ? {}
+            : { Authorization: sanitizeHttpHeaderValue(`Bearer ${key}`) };
 
         const res = await this.fetchImpl(listUrl, {
           method: "GET",

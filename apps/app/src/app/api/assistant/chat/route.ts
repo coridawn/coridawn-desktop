@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createUIMessageStream, type UIMessage } from "ai";
 import {
+  assertValidAiEnvKeys,
   buildIndiCompactSystemPrompt,
   checkTenantQuota,
   createGeminiMemoryBankClient,
@@ -52,7 +53,7 @@ import { resolveTenant } from "@/lib/tenant-context";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const TOTAL_CHAT_BUDGET_MS = 52_000;
+const TOTAL_CHAT_BUDGET_MS = 50_000;
 const CONTEXT_FETCH_TIMEOUT_MS = 3_500;
 
 const chats = createAiChatStore();
@@ -170,7 +171,10 @@ export async function POST(request: Request) {
   let chatId = body.chatId;
   let chatTitle: string | undefined;
   if (chatId && /^[0-9a-f-]{36}$/i.test(chatId)) {
-    const existing = await chats.get(scope, chatId);
+    const existing = await withStepTimeout(
+      chats.get(scope, chatId),
+      CONTEXT_FETCH_TIMEOUT_MS,
+    ).catch(() => null);
     if (!existing) chatId = undefined;
     else chatTitle = existing.chat.title;
   } else {
@@ -178,11 +182,16 @@ export async function POST(request: Request) {
   }
   if (!chatId && lastUserText) {
     const generatedTitle = generateConversationTitle(lastUserText);
-    const created = await chats.create(scope, {
-      scope: "company",
-      title: generatedTitle,
-    });
-    chatId = created.id;
+    const created = await withStepTimeout(
+      chats.create(scope, {
+        scope: "company",
+        title: generatedTitle,
+      }),
+      CONTEXT_FETCH_TIMEOUT_MS,
+    ).catch(() => null);
+    if (created) {
+      chatId = created.id;
+    }
     chatTitle = generatedTitle;
   }
 
@@ -216,6 +225,7 @@ export async function POST(request: Request) {
         suggestions: zeroHit.suggestions,
         elapsedMs: zeroHit.elapsedMs,
         chatId,
+        chatTitle,
         onComplete: async () => {
           if (!chatId) return;
           await persistAssistantChatTurn(scope, {
@@ -241,9 +251,14 @@ export async function POST(request: Request) {
   const memoryBank = createGeminiMemoryBankClient();
   const requestId = `req_${crypto.randomUUID().replace(/-/g, "").slice(0, 8)}`;
 
+  const isAdmin =
+    tenant.role === "owner" ||
+    tenant.role === "admin" ||
+    tenant.role === "accountant";
+
   const stream = createUIMessageStream({
     originalMessages: rawMessages,
-    onError: (err) => formatUserFacingAiError(err, { requestId }),
+    onError: (err) => formatUserFacingAiError(err, { isAdmin, requestId }),
     execute: async ({ writer }) => {
       // Flush stream start + title immediately so HTTP headers & SSE flow right away (defeats 60s TTFB timeouts)
       writer.write({ type: "start" });
@@ -253,6 +268,10 @@ export async function POST(request: Request) {
           data: { title: chatTitle },
         });
       }
+
+      // Guard AI/Vertex env vars before any provider call so copied ellipsis ('…')
+      // or non-ASCII chars fail with a clear configuration message rather than ByteString crash.
+      assertValidAiEnvKeys(process.env);
 
       // Parallel pre-fetch with strict 3.5s ceiling so slow external/DB calls never hang the route
       const [
@@ -510,8 +529,8 @@ export async function POST(request: Request) {
               system,
               tools,
               effortLevel,
-              firstContentTimeoutMs: Math.min(12_000, remainingBudgetMs),
-              timeoutMs: Math.min(34_000, remainingBudgetMs),
+              firstContentTimeoutMs: Math.min(10_000, remainingBudgetMs),
+              timeoutMs: Math.min(28_000, remainingBudgetMs),
               signal: request.signal,
               onThoughtDelta: (delta) => {
                 if (effortLevel !== "smart" && tier !== "smart") return;
@@ -636,10 +655,33 @@ export async function POST(request: Request) {
             }
           }
 
-          const remainingAfterAdkMs = Math.max(
-            10_000,
-            TOTAL_CHAT_BUDGET_MS - (Date.now() - requestStartedAt),
-          );
+          const remainingAfterAdkMs =
+            TOTAL_CHAT_BUDGET_MS - (Date.now() - requestStartedAt);
+          if (remainingAfterAdkMs < 3_000) {
+            writer.write({
+              type: "error",
+              errorText: formatUserFacingAiError(
+                new Error("AI request timed out before completion."),
+                { isAdmin, requestId },
+              ),
+            });
+            writer.write({
+              type: "finish",
+              messageMetadata: {
+                ttftMs: Date.now() - requestStartedAt,
+                totalMs: Date.now() - requestStartedAt,
+                modelId: getIndiModelConfig().smartModel,
+                provider: "vertex",
+                usedFallback: false,
+                effortLevel,
+                totalTokens: 0,
+                sources,
+                actionCard: isHowToOrHelp ? matchedNav : undefined,
+                suggestions,
+              } satisfies IndiStreamTelemetry,
+            });
+            return;
+          }
           await streamIndiModelFailoverToWriter(writer, {
             uiMessages: enrichedMessages,
             system,

@@ -1,4 +1,8 @@
-import { sanitizeApiKey } from "../env-sanitize";
+import {
+  createHeaderSanitizingFetch,
+  sanitizeApiKey,
+  sanitizeHttpHeaderValue,
+} from "../env-sanitize";
 import { getIndiModelConfig, getVertexAccessToken } from "../sdk/provider";
 
 export interface ModelArmorScreenInput {
@@ -92,13 +96,13 @@ export async function screenWithModelArmor(
 
   try {
     const token = await getVertexAccessToken();
-    const fetchFn = input.fetchImpl ?? fetch;
+    const fetchFn = createHeaderSanitizingFetch(input.fetchImpl);
     const endpoint = `https://modelarmor.${location}.rep.googleapis.com/v1/${templateRes.value}:${action}`;
     const res = await fetchFn(endpoint, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
+        Authorization: sanitizeHttpHeaderValue(`Bearer ${token}`),
       },
       body: JSON.stringify({
         [bodyKey]: { text: cleanText.slice(0, 8_000) },

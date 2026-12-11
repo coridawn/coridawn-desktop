@@ -1,11 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
+  assertValidAiEnvKeys,
   categorizeAiError,
   classifyAiProviderError,
+  createHeaderSanitizingFetch,
+  createZeroLlmIndiResponse,
+  generateConversationTitle,
   getAiProviderDiagnostics,
   getIndiModelConfig,
   parseUserFacingAiError,
   sanitizeApiKey,
+  sanitizeHttpHeaderValue,
+  toIndiUiMessageResponse,
 } from "../server";
 
 describe("AI environment sanitization, fallback slugs, and diagnostics", () => {
@@ -138,5 +144,97 @@ describe("AI environment sanitization, fallback slugs, and diagnostics", () => {
     expect(
       diag.providers.find((p) => p.id === "googleMaps")?.status,
     ).toBe("active");
+  });
+
+  it("sanitizes U+2026 at index 37 and >255 chars so Headers() never throws ByteString TypeError", () => {
+    const exactCrashInput = "Give me a complete business overviews\u2026";
+    expect(exactCrashInput.charCodeAt(37)).toBe(8230);
+
+    const safeHeader = sanitizeHttpHeaderValue(exactCrashInput);
+    expect(safeHeader).toBe("Give me a complete business overviews...");
+    expect(() => new Headers({ "X-Indi-Chat-Title": safeHeader })).not.toThrow();
+
+    const noisyUnicode =
+      "Tax summary \u201C₹1,25,000\u201D \u2014 हिंदी 📊\r\nNext line\u2026";
+    const cleanedNoisy = sanitizeHttpHeaderValue(noisyUnicode);
+    for (const ch of cleanedNoisy) {
+      const cp = ch.codePointAt(0)!;
+      expect(cp).toBeGreaterThanOrEqual(32);
+      expect(cp).toBeLessThanOrEqual(255);
+      expect(cp).not.toBe(127);
+    }
+    expect(cleanedNoisy).toContain('Tax summary "1,25,000" -');
+    expect(cleanedNoisy.endsWith("...")).toBe(true);
+    expect(() =>
+      new Headers({ "X-Indi-Chat-Title": cleanedNoisy }),
+    ).not.toThrow();
+  });
+
+  it("generates ASCII-safe titles and builds Response headers safely even for legacy DB titles", () => {
+    const longPrompt =
+      "Provide a full multi-month business overview across branches";
+    const generated = generateConversationTitle(longPrompt);
+    expect(generated.includes("\u2026")).toBe(false);
+    expect(generated.endsWith("...")).toBe(true);
+
+    const legacyTitleWithEllipsisAt37 = `${"A".repeat(37)}\u2026`;
+    expect(legacyTitleWithEllipsisAt37.charCodeAt(37)).toBe(8230);
+
+    const dummyStream = new ReadableStream({
+      start(controller) {
+        controller.close();
+      },
+    });
+    const sseRes = toIndiUiMessageResponse(dummyStream, {
+      chatId: "chat-123",
+      chatTitle: legacyTitleWithEllipsisAt37,
+    });
+    expect(sseRes.headers.get("X-Indi-Chat-Title")).toBe(
+      `${"A".repeat(37)}...`,
+    );
+
+    const zeroRes = createZeroLlmIndiResponse({
+      uiMessages: [],
+      text: "Opening dashboard",
+      suggestions: [],
+      elapsedMs: 2,
+      chatId: "chat-123",
+      chatTitle: legacyTitleWithEllipsisAt37,
+    });
+    expect(zeroRes.headers.get("X-Indi-Chat-Title")).toBe(
+      `${"A".repeat(37)}...`,
+    );
+  });
+
+  it("sanitizes outgoing fetch headers via createHeaderSanitizingFetch and rejects broken env keys", async () => {
+    let seenHeaders: Headers | null = null;
+    const wrappedFetch = createHeaderSanitizingFetch(async (_input, init) => {
+      seenHeaders = new Headers(init?.headers);
+      return new Response("ok", { status: 200 });
+    });
+
+    await wrappedFetch("https://example.test", {
+      headers: {
+        Authorization: `Bearer ${"x".repeat(30)}\u2026`,
+        "X-Custom": "hello ₹ world 🚀",
+      },
+    });
+    expect(seenHeaders!.get("Authorization")).toBe(`Bearer ${"x".repeat(30)}...`);
+    expect(seenHeaders!.get("X-Custom")).toBe("hello  world");
+
+    expect(() =>
+      assertValidAiEnvKeys({
+        GEMINI_API_KEY: "AIzaSy-truncated\u2026key",
+      }),
+    ).toThrow(/GEMINI_API_KEY.*non-ASCII/i);
+
+    expect(() =>
+      assertValidAiEnvKeys({
+        GOOGLE_VERTEX_PROJECT: "my-project",
+        GOOGLE_CLIENT_EMAIL: "indi@my-project.iam.gserviceaccount.com",
+        GOOGLE_PRIVATE_KEY: "-----BEGIN PRIVATE KEY-----\\nabc\\n-----END PRIVATE KEY-----",
+        GEMINI_API_KEY: "AIzaSyValidAsciiKey123",
+      }),
+    ).not.toThrow();
   });
 });

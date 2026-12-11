@@ -29,6 +29,130 @@ export interface AiProviderDiagnostics {
 }
 
 /**
+ * Normalizes a string so it is safe for HTTP headers (`ByteString` / ISO-8859-1).
+ * Converts Unicode ellipsis (`…`), smart quotes, dashes, and NBSP to ASCII equivalents,
+ * collapses control whitespace (`\r`, `\n`, `\t`), and strips any remaining characters
+ * whose code point exceeds 255 or control bytes (`< 32`, `127`).
+ */
+export function sanitizeHttpHeaderValue(value: string): string {
+  if (typeof value !== "string") return "";
+  const normalized = value
+    .replace(/\u2026/g, "...")
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/[\u2013\u2014]/g, "-")
+    .replace(/\u00A0/g, " ")
+    .replace(/[\r\n\t]+/g, " ");
+
+  let out = "";
+  for (const ch of normalized) {
+    const cp = ch.codePointAt(0);
+    if (cp === undefined) continue;
+    if (cp < 32 || cp === 127 || cp > 255) continue;
+    out += ch;
+  }
+  return out.trim();
+}
+
+/**
+ * Normalizes any `HeadersInit` or header record into a clean header dictionary
+ * with ByteString-safe header names and values so `new Headers(...)` / `fetch()` never throws.
+ */
+export function sanitizeHttpHeaders(
+  headers?: HeadersInit | Record<string, string | undefined>,
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!headers) return out;
+
+  const setEntry = (rawKey: string, rawVal: string | undefined) => {
+    if (rawVal === undefined) return;
+    const key = sanitizeHttpHeaderValue(rawKey);
+    if (!key) return;
+    out[key] = sanitizeHttpHeaderValue(rawVal);
+  };
+
+  if (typeof Headers !== "undefined" && headers instanceof Headers) {
+    headers.forEach((v, k) => setEntry(k, v));
+    return out;
+  }
+  if (Array.isArray(headers)) {
+    for (const [k, v] of headers) {
+      setEntry(k, v);
+    }
+    return out;
+  }
+  for (const [k, v] of Object.entries(headers)) {
+    setEntry(k, v);
+  }
+  return out;
+}
+
+/**
+ * Wraps `fetch` so all outgoing request header values are sanitized for ByteString safety
+ * before Undici / Web Fetch `new Headers()` validates them.
+ */
+export function createHeaderSanitizingFetch(
+  baseFetch: typeof fetch = fetch,
+): typeof fetch {
+  return (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const mergedHeaders =
+      init?.headers !== undefined
+        ? sanitizeHttpHeaders(init.headers)
+        : typeof Request !== "undefined" && input instanceof Request
+          ? sanitizeHttpHeaders(input.headers)
+          : undefined;
+
+    if (mergedHeaders === undefined) {
+      return baseFetch(input, init);
+    }
+    return baseFetch(input, {
+      ...init,
+      headers: mergedHeaders,
+    });
+  }) as typeof fetch;
+}
+
+export const AI_SENSITIVE_HEADER_ENV_KEYS = [
+  "GOOGLE_VERTEX_PROJECT",
+  "GOOGLE_CLOUD_PROJECT",
+  "GOOGLE_CLIENT_EMAIL",
+  "GOOGLE_PRIVATE_KEY",
+  "GEMINI_API_KEY",
+  "NVIDIA_API_KEY",
+  "OPENROUTER_API_KEY",
+  "GROQ_API_KEY",
+  "CEREBRAS_API_KEY",
+  "MISTRAL_API_KEY",
+  "INDI_MODEL_FALLBACK",
+  "INDI_AGENT_ENGINE_RESOURCE",
+  "VERTEX_MODEL_ARMOR_TEMPLATE",
+  "GOOGLE_DOCUMENT_AI_PROCESSOR_ID",
+] as const;
+
+/**
+ * Request/startup guard that checks AI & Vertex env vars for Unicode ellipsis (`…`)
+ * or other non-ASCII / ByteString-incompatible characters and throws a clear error
+ * instead of allowing an opaque `ByteString` `TypeError` inside downstream `fetch()`.
+ */
+export function assertValidAiEnvKeys(
+  env: Record<string, string | undefined> = process.env,
+  keys: readonly string[] = AI_SENSITIVE_HEADER_ENV_KEYS,
+): void {
+  const warnings: string[] = [];
+  for (const key of keys) {
+    const res = sanitizeApiKey(env[key], key, {
+      allowNewlines: key === "GOOGLE_PRIVATE_KEY",
+    });
+    if (res.warning) {
+      warnings.push(res.warning);
+    }
+  }
+  if (warnings.length > 0) {
+    throw new Error(`Invalid AI environment configuration: ${warnings.join(" ")}`);
+  }
+}
+
+/**
  * Sanitizes API keys / service-account fields read from environment variables.
  * Rejects non-ASCII / ByteString-incompatible characters (e.g. Unicode ellipsis `…`)
  * so `fetch()` header serialization never throws `TypeError: Cannot convert argument to a ByteString`.
@@ -144,6 +268,16 @@ export function categorizeAiError(
     };
   }
 
+  if (/contains invalid non-ASCII character|unexpected control characters|Invalid AI environment configuration/i.test(safe)) {
+    return {
+      category: "not_configured",
+      message: options?.isAdmin
+        ? "An AI provider API key contains invalid/non-ASCII characters (for example a copied '...'). Re-paste the full ASCII key in Vercel Environment Variables."
+        : "Indi AI configuration error: an API key contains invalid characters. Ask a workspace admin to re-save the AI provider keys.",
+      requestId,
+    };
+  }
+
   if (/not configured|No AI provider is configured|not enabled for this workspace/i.test(safe)) {
     return {
       category: "not_configured",
@@ -210,7 +344,7 @@ export function classifyAiProviderError(err: unknown): string {
   const raw = err instanceof Error ? err.message : String(err ?? "");
   const safe = redactSensitiveForLogs(raw);
 
-  if (/ByteString|non-ASCII|invalid character.*header/i.test(safe)) {
+  if (/ByteString|non-ASCII|invalid character.*header|unexpected control characters|Invalid AI environment configuration/i.test(safe)) {
     return "An AI provider API key contains invalid/non-ASCII characters (for example a copied '…'). Re-paste the full key in Vercel Environment Variables.";
   }
   if (

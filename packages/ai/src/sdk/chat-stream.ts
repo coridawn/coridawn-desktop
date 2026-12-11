@@ -24,6 +24,8 @@ import {
 import {
   categorizeAiError,
   formatUserFacingAiError,
+  sanitizeHttpHeaders,
+  sanitizeHttpHeaderValue,
 } from "../env-sanitize";
 import {
   extractHttpStatusFromError,
@@ -742,6 +744,7 @@ export function createZeroLlmIndiResponse(input: {
   suggestions: string[];
   elapsedMs: number;
   chatId?: string;
+  chatTitle?: string;
   onComplete?: () => Promise<void> | void;
 }): Response {
   const t0 = Date.now();
@@ -779,12 +782,18 @@ export function createZeroLlmIndiResponse(input: {
     },
   });
 
+  const safeChatId = input.chatId ? sanitizeHttpHeaderValue(input.chatId) : "";
+  const safeChatTitle = input.chatTitle
+    ? sanitizeHttpHeaderValue(input.chatTitle)
+    : "";
+
   return createUIMessageStreamResponse({
     stream,
-    headers: {
+    headers: sanitizeHttpHeaders({
       "Cache-Control": "no-cache, no-transform",
-      ...(input.chatId ? { "X-Indi-Chat-Id": input.chatId } : {}),
-    },
+      ...(safeChatId ? { "X-Indi-Chat-Id": safeChatId } : {}),
+      ...(safeChatTitle ? { "X-Indi-Chat-Title": safeChatTitle } : {}),
+    }),
   });
 }
 
@@ -792,12 +801,19 @@ export function toIndiUiMessageResponse(
   stream: ReadableStream<UIMessageChunk>,
   options?: { chatId?: string; chatTitle?: string },
 ): Response {
+  const safeChatId = options?.chatId
+    ? sanitizeHttpHeaderValue(options.chatId)
+    : "";
+  const safeChatTitle = options?.chatTitle
+    ? sanitizeHttpHeaderValue(options.chatTitle)
+    : "";
+
   return createUIMessageStreamResponse({
     stream,
-    headers: {
+    headers: sanitizeHttpHeaders({
       "Cache-Control": "no-cache, no-transform",
-      ...(options?.chatId ? { "X-Indi-Chat-Id": options.chatId } : {}),
-      ...(options?.chatTitle ? { "X-Indi-Chat-Title": options.chatTitle } : {}),
-    },
+      ...(safeChatId ? { "X-Indi-Chat-Id": safeChatId } : {}),
+      ...(safeChatTitle ? { "X-Indi-Chat-Title": safeChatTitle } : {}),
+    }),
   });
 }

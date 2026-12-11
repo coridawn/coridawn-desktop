@@ -3,6 +3,7 @@ import {
   getIndiModelConfig,
   getVertexAccessToken,
   sanitizeApiKey,
+  sanitizeHttpHeaderValue,
 } from "@coridawn/ai/server";
 import { formatMoney } from "@coridawn/contracts/money";
 
@@ -180,7 +181,7 @@ export async function parseInvoiceWithDocumentAi(
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
+      Authorization: sanitizeHttpHeaderValue(`Bearer ${token}`),
     },
     body: JSON.stringify({
       rawDocument: {

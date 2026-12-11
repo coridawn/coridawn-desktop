@@ -121,5 +121,5 @@ export function generateConversationTitle(input: string): string {
     if ((result + " " + w).trim().length > 42) break;
     result = (result + " " + w).trim();
   }
-  return (result || clean.slice(0, 42)) + "…";
+  return (result || clean.slice(0, 42)) + "...";
 }

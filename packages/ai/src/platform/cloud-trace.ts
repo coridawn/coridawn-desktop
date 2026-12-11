@@ -1,3 +1,7 @@
+import {
+  createHeaderSanitizingFetch,
+  sanitizeHttpHeaderValue,
+} from "../env-sanitize";
 import { getIndiModelConfig, getVertexAccessToken } from "../sdk/provider";
 
 export interface AgentTraceSpanRecord {
@@ -53,12 +57,13 @@ async function flushSpanToCloudTrace(
       }
     }
 
+    const safeFetch = createHeaderSanitizingFetch(fetchImpl);
     const endpoint = `https://cloudtrace.googleapis.com/v2/projects/${encodeURIComponent(cfg.vertexProject)}/traces:batchWrite`;
-    const res = await fetchImpl(endpoint, {
+    const res = await safeFetch(endpoint, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
+        Authorization: sanitizeHttpHeaderValue(`Bearer ${token}`),
       },
       body: JSON.stringify({
         spans: [

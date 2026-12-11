@@ -4,6 +4,7 @@ import {
   getMaxOutputTokensForWorkload,
   isGeminiHydrogenModel,
   sanitizeApiKey,
+  sanitizeHttpHeaderValue,
   toGenaiThinkingLevel,
 } from "@coridawn/ai/server";
 import { z } from "zod";
@@ -170,7 +171,7 @@ export async function POST(request: Request) {
           signal: controller.signal,
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${apiKey}`,
+            Authorization: sanitizeHttpHeaderValue(`Bearer ${apiKey}`),
           },
           body: JSON.stringify({
             model,

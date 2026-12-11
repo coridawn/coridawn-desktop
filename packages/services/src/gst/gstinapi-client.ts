@@ -1,3 +1,4 @@
+import { sanitizeHttpHeaders } from "@coridawn/ai";
 import { validateGstin } from "@coridawn/tax";
 
 export const GSTINAPI_DEFAULT_BASE_URL = "https://www.gstinapi.in";
@@ -385,11 +386,11 @@ export class GstinApiClient {
     try {
       res = await this.fetchFn(`${this.baseUrl}${path}`, {
         method: init.method,
-        headers: {
+        headers: sanitizeHttpHeaders({
           "x-api-key": this.apiKey,
           Accept: "application/json",
           ...(init.body ? { "Content-Type": "application/json" } : {}),
-        },
+        }),
         body: init.body ? JSON.stringify(init.body) : undefined,
         signal: AbortSignal.timeout(this.timeoutMs),
       });

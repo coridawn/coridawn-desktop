@@ -5,6 +5,7 @@ import {
   getMaxOutputTokensForWorkload,
   isGeminiHydrogenModel,
   sanitizeApiKey,
+  sanitizeHttpHeaderValue,
   toGenaiThinkingLevel,
 } from "@coridawn/ai/server";
 import { getLearnedQuickFixOverrides } from "@coridawn/services/ai";
@@ -116,7 +117,7 @@ async function tryFastLlmAutofill(
           signal: controller.signal,
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${nvidiaKey}`,
+            Authorization: sanitizeHttpHeaderValue(`Bearer ${nvidiaKey}`),
           },
           body: JSON.stringify({
             model,
