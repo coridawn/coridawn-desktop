@@ -175,6 +175,8 @@ export function ProfileSettingsPanel({
   const [phone, setPhone] = React.useState(bundle.company.phone ?? "");
   const [email, setEmail] = React.useState(bundle.company.email ?? "");
   const [address, setAddress] = React.useState(bundle.company.address ?? "");
+  const [addressSearch, setAddressSearch] = React.useState("");
+  const [placesFillActive, setPlacesFillActive] = React.useState(false);
   const [city, setCity] = React.useState(bundle.company.city ?? "");
   const [pincode, setPincode] = React.useState(bundle.company.pincode ?? "");
   const [aiFields, setAiFields] = React.useState<Set<string>>(() => new Set());
@@ -550,20 +552,57 @@ export function ProfileSettingsPanel({
             />
           </div>
           <div className="flex flex-col gap-1.5 sm:col-span-2">
-            <Label htmlFor="company-address">Registered address</Label>
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="company-address-search">
+                Address search (optional)
+              </Label>
+              {placesFillActive && (
+                <div className="flex items-center gap-1.5">
+                  <Badge variant="success-light" size="xs">
+                    Filled from Google Maps
+                  </Badge>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="tertiary"
+                    onClick={() => {
+                      setAddressSearch("");
+                      setPlacesFillActive(false);
+                    }}
+                  >
+                    Clear
+                  </Button>
+                </div>
+              )}
+            </div>
             <IndianAddressAutocomplete
-              id="company-address"
-              value={address}
-              ai={aiFields.has("address")}
-              placeholder="Search Indian address, building, street, industrial area"
-              onChange={(next) => {
-                markEdited("address");
-                setAddress(next);
-              }}
+              id="company-address-search"
+              value={addressSearch}
+              stateCode={bundle.company.stateCode}
+              pincode={pincode}
+              clearOnSelect
+              placeholder="Search building, street, or business on Google Maps..."
+              onChange={setAddressSearch}
               onPlaceResolved={(place) => {
+                setAddressSearch("");
+                setPlacesFillActive(true);
                 setAddress(place.formattedAddress || place.addressLine1);
                 if (place.city) setCity(place.city);
                 if (place.pincode) setPincode(place.pincode);
+              }}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5 sm:col-span-2">
+            <Label htmlFor="company-address">Registered address</Label>
+            <Input
+              id="company-address"
+              value={address}
+              ai={aiFields.has("address")}
+              placeholder="Building, street, industrial area"
+              onChange={(e) => {
+                markEdited("address");
+                setPlacesFillActive(false);
+                setAddress(e.target.value);
               }}
             />
           </div>

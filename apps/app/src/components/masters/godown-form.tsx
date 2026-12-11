@@ -17,6 +17,7 @@ import { IndianStateCombobox } from "@/components/patterns/indian-state-combobox
 import { IndianAddressAutocomplete } from "@/components/integrations/indian-address-autocomplete";
 import { LocationCornerMap } from "@/components/integrations/location-mini-map-card";
 import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
 import {
   FormCard,
@@ -99,6 +100,8 @@ export function GodownForm({
         )
       : defaultGodownValues({ stateCode: companyStateCode }),
   );
+  const [addressSearch, setAddressSearch] = React.useState("");
+  const [placesFillActive, setPlacesFillActive] = React.useState(false);
   const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>(
     {},
   );
@@ -572,28 +575,84 @@ export function GodownForm({
         </div>
       </div>
 
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="godown-address">Warehouse street address</Label>
-        <IndianAddressAutocomplete
-          id="godown-address"
-          value={values.address ?? ""}
-          placeholder="Plot, industrial estate, landmark"
-          onChange={(next) => setValues({ ...values, address: next })}
-          onPlaceResolved={(place) =>
-            setValues({
-              ...values,
-              address: place.formattedAddress,
-              placeId: place.placeId,
-              latitude: place.latitude,
-              longitude: place.longitude,
-              geoRefreshedAt: place.geoRefreshedAt,
-              geocodePrecision: place.geocodePrecision ?? "PLACE_ID",
-              ...(place.city ? { city: place.city } : {}),
-              ...(place.pincode ? { pincode: place.pincode } : {}),
-              ...(place.gstStateCode ? { stateCode: place.gstStateCode } : {}),
-            })
-          }
-        />
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <Label htmlFor="godown-address-search">Address search (optional)</Label>
+            {placesFillActive && (
+              <div className="flex items-center gap-1.5">
+                <Badge variant="success-light" size="xs">
+                  Filled from Google Maps
+                </Badge>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="tertiary"
+                  onClick={() => {
+                    setAddressSearch("");
+                    setPlacesFillActive(false);
+                    setValues({
+                      ...values,
+                      placeId: null,
+                      latitude: null,
+                      longitude: null,
+                      geoRefreshedAt: null,
+                      geocodePrecision: null,
+                    });
+                  }}
+                >
+                  Clear
+                </Button>
+              </div>
+            )}
+          </div>
+          <IndianAddressAutocomplete
+            id="godown-address-search"
+            value={addressSearch}
+            stateCode={values.stateCode}
+            pincode={values.pincode}
+            clearOnSelect
+            placeholder="Search building, street, or business on Google Maps..."
+            onChange={setAddressSearch}
+            onPlaceResolved={(place) => {
+              setAddressSearch("");
+              setPlacesFillActive(true);
+              setValues({
+                ...values,
+                address: place.formattedAddress || place.addressLine1,
+                placeId: place.placeId,
+                latitude: place.latitude,
+                longitude: place.longitude,
+                geoRefreshedAt: place.geoRefreshedAt,
+                geocodePrecision: place.geocodePrecision ?? "PLACE_ID",
+                ...(place.city ? { city: place.city } : {}),
+                ...(place.pincode ? { pincode: place.pincode } : {}),
+                ...(place.gstStateCode ? { stateCode: place.gstStateCode } : {}),
+              });
+            }}
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="godown-address">Warehouse street address</Label>
+          <Input
+            id="godown-address"
+            disabled={saving}
+            value={values.address ?? ""}
+            onChange={(e) => {
+              setPlacesFillActive(false);
+              setValues({
+                ...values,
+                address: e.target.value,
+                placeId: null,
+                latitude: null,
+                longitude: null,
+                geoRefreshedAt: null,
+                geocodePrecision: null,
+              });
+            }}
+            placeholder="Plot, industrial estate, landmark"
+          />
+        </div>
       </div>
       </FormCardCollapsible>
 

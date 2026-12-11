@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseValidCoordinates } from "@/components/integrations/real-vector-map";
+import { IndianAddressAutocomplete } from "@/components/integrations/indian-address-autocomplete";
 import { LocationCornerMap } from "@/components/integrations/location-mini-map-card";
 
 const readGateMock = vi.fn();
@@ -187,5 +188,47 @@ describe("Corner Map vector determinism & /api/integrations/maps/static proxy", 
     expect(res.headers.get("Content-Type")).toBe("image/png");
     expect(res.headers.get("Cache-Control")).toBe("private, max-age=86400");
     expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders ephemeral IndianAddressAutocomplete without state-code footer, resets session tokens, and isolates Address search in EditPartyDialog", () => {
+    const html = renderToStaticMarkup(
+      React.createElement(IndianAddressAutocomplete, {
+        value: "",
+        onChange: () => {},
+      }),
+    );
+    expect(html).toContain(
+      "Search building, street, or business on Google Maps...",
+    );
+    expect(html).not.toContain("Auto-fills Indian GST State Code");
+
+    const autocompleteSrc = readFileSync(
+      resolve(
+        __dirname,
+        "../../../../apps/app/src/components/integrations/indian-address-autocomplete.tsx",
+      ),
+      "utf8",
+    );
+    expect(autocompleteSrc).toContain(
+      'fields: ["addressComponents", "formattedAddress", "location"]',
+    );
+    expect(autocompleteSrc).toContain("resetSessionTokens()");
+    expect(autocompleteSrc).not.toContain("Auto-fills Indian GST State Code");
+
+    const partiesSrc = readFileSync(
+      resolve(
+        __dirname,
+        "../../../../apps/app/src/modules/parties/parties-screen.tsx",
+      ),
+      "utf8",
+    );
+    expect(partiesSrc).toContain('title="Identity & tax"');
+    expect(partiesSrc).toContain('title="Billing address"');
+    expect(partiesSrc).toContain('title="Commercial terms"');
+    expect(partiesSrc).toContain("extractGstinAddressLines");
+    expect(partiesSrc).toContain('fetch("/api/integrations/maps/geocode"');
+    expect(partiesSrc).toContain("Location pinned");
+    expect(partiesSrc).toContain("Filled from Google Maps");
+    expect(partiesSrc).not.toContain('aiSuggested={aiAutofill.isAiField("stateCode")}');
   });
 });

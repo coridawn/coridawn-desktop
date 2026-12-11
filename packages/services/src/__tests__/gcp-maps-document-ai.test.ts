@@ -1,4 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  extractGstinAddressLines,
+  extractIndianPlaceAddress,
+  isGooglePlusCode,
+  stripPlusCodesFromText,
+} from "@coridawn/contracts";
 import { mapDocumentAiEntitiesToDraft } from "../capture/document-ai";
 import {
   _resetMapsWarningCacheForTests,
@@ -15,6 +21,7 @@ import {
   isHighPrecisionGeocode,
   normalizeIndianAddressForGeocode,
   resolveGstStateCodeFromName,
+  resolveIndianPlaceDetails,
 } from "../integrations/google-maps";
 
 describe("Google Maps & GST State Code helpers", () => {
@@ -346,6 +353,116 @@ describe("Google Maps & GST State Code helpers", () => {
     expect(res.geocodePrecision).toBe("ROOFTOP");
     expect(res.placeId).toBe("street-2");
     expect(res.latitude).toBe("28.631500");
+  });
+
+  it("strips Google Plus Codes and extracts clean Indian Places Essentials & GSTIN address lines", async () => {
+    expect(isGooglePlusCode("G7QR+83X")).toBe(true);
+    expect(isGooglePlusCode("7JWVG7QR+83")).toBe(true);
+    expect(isGooglePlusCode("Plot 42")).toBe(false);
+    expect(
+      stripPlusCodesFromText("G7QR+83X, Shakarpur, New Delhi, Delhi 110092, India"),
+    ).toBe("Shakarpur, New Delhi, Delhi 110092, India");
+
+    const extracted = extractIndianPlaceAddress({
+      placeId: "place-xyz",
+      formattedAddress:
+        "G7QR+83X, WA 52, Main Market Road, Shakarpur, New Delhi, Delhi 110092, India",
+      fallbackMainText: "G7QR+83X",
+      addressComponents: [
+        { longText: "G7QR+83X", types: ["plus_code"] },
+        { longText: "Ground Floor", types: ["subpremise"] },
+        { longText: "WA 52", types: ["premise"] },
+        { longText: "Main Market Road", types: ["route"] },
+        { longText: "Shakarpur", types: ["sublocality_level_1", "sublocality"] },
+        { longText: "New Delhi", types: ["locality"] },
+        { longText: "East Delhi", types: ["administrative_area_level_2"] },
+        { longText: "Delhi", types: ["administrative_area_level_1"] },
+        { longText: "110092", types: ["postal_code"] },
+      ],
+    });
+    expect(extracted.addressLine1).toBe("Ground Floor, WA 52, Main Market Road");
+    expect(extracted.addressLine1).not.toContain("G7QR+83X");
+    expect(extracted.addressLine2).toBe("Shakarpur");
+    expect(extracted.city).toBe("New Delhi");
+    expect(extracted.gstStateCode).toBe("07");
+    expect(extracted.pincode).toBe("110092");
+    expect(extracted.formattedAddress).not.toContain("G7QR+83X");
+
+    process.env.GOOGLE_MAPS_SERVER_API_KEY = "AIza-test-places-details";
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            suggestions: [
+              {
+                placePrediction: {
+                  placeId: "p-1",
+                  text: { text: "G7QR+83X, Nariman Point, Mumbai 400021" },
+                  structuredFormat: {
+                    mainText: { text: "G7QR+83X, Maker Chambers" },
+                    secondaryText: { text: "Nariman Point, Mumbai" },
+                  },
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            id: "p-1",
+            formattedAddress: "G7QR+83X, Maker Chambers, Nariman Point, Mumbai, Maharashtra 400021",
+            location: { latitude: 18.925573, longitude: 72.824222 },
+            addressComponents: [
+              { longText: "G7QR+83X", types: ["plus_code"] },
+              { longText: "Maker Chambers", types: ["premise"] },
+              { longText: "Nariman Point", types: ["sublocality_level_1"] },
+              { longText: "Mumbai", types: ["locality"] },
+              { longText: "Maharashtra", types: ["administrative_area_level_1"] },
+              { longText: "400021", types: ["postal_code"] },
+            ],
+          }),
+          { status: 200 },
+        ),
+      );
+
+    const autoRes = await autocompleteIndianAddress("Maker Chambers", "tok-1", {
+      stateCode: "27",
+      pincode: "400021",
+    });
+    expect(autoRes.suggestions[0]?.mainText).toBe("Maker Chambers");
+    expect(autoRes.suggestions[0]?.description).not.toContain("G7QR+83X");
+    const autoBody = JSON.parse(
+      String(fetchSpy.mock.calls[0]?.[1]?.body ?? "{}"),
+    ) as { locationBias?: { circle?: { center?: unknown } } };
+    expect(autoBody.locationBias?.circle?.center).toBeDefined();
+
+    const detailsRes = await resolveIndianPlaceDetails("p-1", "tok-1");
+    expect(detailsRes.place?.addressLine1).toBe("Maker Chambers");
+    expect(detailsRes.place?.addressLine2).toBe("Nariman Point");
+    expect(detailsRes.place?.gstStateCode).toBe("27");
+    const detailHeaders = fetchSpy.mock.calls[1]?.[1]?.headers as Record<
+      string,
+      string
+    >;
+    expect(detailHeaders["X-Goog-FieldMask"]).toBe(
+      "id,formattedAddress,addressComponents,location",
+    );
+
+    const gstinAddr = extractGstinAddressLines({
+      address:
+        "GROUND FLOOR, WA 52, MAIN MARKET, SHAKARPUR, East Delhi, Delhi, 110092",
+      city: "East Delhi",
+      stateName: "Delhi",
+      pincode: "110092",
+    });
+    expect(gstinAddr.addressLine1).toBe("GROUND FLOOR, WA 52, MAIN MARKET");
+    expect(gstinAddr.addressLine2).toBe("SHAKARPUR");
+    expect(gstinAddr.city).toBe("East Delhi");
+    expect(gstinAddr.pincode).toBe("110092");
   });
 });
 

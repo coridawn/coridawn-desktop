@@ -3,7 +3,12 @@ import { sql } from "drizzle-orm";
 import { sanitizeApiKey, sanitizeHttpHeaders } from "@coridawn/ai";
 import { ensureMoneyDecimalConfig } from "@coridawn/contracts/money";
 import { createSql, withTenantTx } from "@coridawn/db";
-import type { ReportScope } from "@coridawn/contracts";
+import {
+  extractIndianPlaceAddress,
+  INDIAN_STATE_CENTERS,
+  stripPlusCodesFromText,
+  type ReportScope,
+} from "@coridawn/contracts";
 import { GST_STATE_MAP } from "@coridawn/tax";
 
 ensureMoneyDecimalConfig();
@@ -372,7 +377,11 @@ export interface ResolvedIndianPlaceDetails {
 export async function autocompleteIndianAddress(
   query: string,
   sessionToken?: string,
-  options?: { companyId?: string },
+  options?: {
+    companyId?: string;
+    stateCode?: string | null;
+    pincode?: string | null;
+  },
 ): Promise<{
   configured: boolean;
   degraded?: boolean;
@@ -402,6 +411,9 @@ export async function autocompleteIndianAddress(
     }
   }
 
+  const trimmedState = (options?.stateCode ?? "").trim().padStart(2, "0");
+  const stateCenter = trimmedState ? INDIAN_STATE_CENTERS[trimmedState] : undefined;
+
   try {
     const autoRes = await fetch(
       "https://places.googleapis.com/v1/places:autocomplete",
@@ -414,8 +426,21 @@ export async function autocompleteIndianAddress(
             "suggestions.placePrediction.placeId,suggestions.placePrediction.text.text,suggestions.placePrediction.structuredFormat",
         }),
         body: JSON.stringify({
-          input: cleanQuery,
+          input:
+            options?.pincode && /^\d{6}$/.test(options.pincode.trim()) && !cleanQuery.includes(options.pincode.trim())
+              ? `${cleanQuery} ${options.pincode.trim()}`
+              : cleanQuery,
           includedRegionCodes: ["in"],
+          ...(stateCenter
+            ? {
+                locationBias: {
+                  circle: {
+                    center: stateCenter,
+                    radius: 50000.0,
+                  },
+                },
+              }
+            : {}),
           ...(sessionToken ? { sessionToken } : {}),
         }),
         signal: AbortSignal.timeout(5_000),
@@ -459,11 +484,12 @@ export async function autocompleteIndianAddress(
       )
       .slice(0, 5)
       .map((pred): IndianAutocompletePrediction => {
-        const description = pred.text?.text?.trim() || cleanQuery;
-        const mainText =
-          pred.structuredFormat?.mainText?.text?.trim() || description;
-        const secondaryText =
-          pred.structuredFormat?.secondaryText?.text?.trim() || null;
+        const rawDescription = pred.text?.text?.trim() || cleanQuery;
+        const description = stripPlusCodesFromText(rawDescription) || rawDescription;
+        const rawMain = pred.structuredFormat?.mainText?.text?.trim() || description;
+        const mainText = stripPlusCodesFromText(rawMain) || description;
+        const rawSecondary = pred.structuredFormat?.secondaryText?.text?.trim() || null;
+        const secondaryText = rawSecondary ? stripPlusCodesFromText(rawSecondary) || null : null;
         return {
           placeId: pred.placeId,
           description,
@@ -499,7 +525,7 @@ function formatCoordString(raw: unknown): string | null {
 export async function resolveIndianPlaceDetails(
   placeId: string,
   sessionToken?: string,
-  options?: { companyId?: string },
+  options?: { companyId?: string; mainText?: string | null },
 ): Promise<{
   configured: boolean;
   degraded?: boolean;
@@ -558,54 +584,29 @@ export async function resolveIndianPlaceDetails(
       }>;
     };
 
-    const comps = detail.addressComponents ?? [];
-    const pick = (type: string) =>
-      comps.find((c) => c.types?.includes(type))?.longText?.trim() ?? null;
-
-    const subpremise = pick("subpremise");
-    const premise = pick("premise");
-    const streetNo = pick("street_number");
-    const route = pick("route");
-    const sublocality2 = pick("sublocality_level_2");
-    const sublocality1 =
-      pick("sublocality_level_1") ?? pick("neighborhood") ?? pick("sublocality");
-    const city = pick("locality") ?? sublocality1;
-    const district = pick("administrative_area_level_2");
-    const stateName = pick("administrative_area_level_1");
-    const pincode = pick("postal_code");
-    const gstStateCode = resolveGstStateCodeFromName(stateName);
-    const formatted = detail.formattedAddress?.trim() || "";
-    const line1Parts = [
-      subpremise,
-      premise,
-      [streetNo, route].filter(Boolean).join(" ").trim() || null,
-      sublocality2,
-    ].filter((s): s is string => Boolean(s));
-    const addressLine1 =
-      line1Parts.join(", ") ||
-      formatted.split(",")[0]?.trim() ||
-      formatted;
-    const addressLine2 =
-      sublocality1 &&
-      sublocality1.toLowerCase() !== (city ?? "").toLowerCase() &&
-      !addressLine1.toLowerCase().includes(sublocality1.toLowerCase())
-        ? sublocality1
-        : null;
+    const extracted = extractIndianPlaceAddress({
+      placeId: detail.id || cleanPlaceId,
+      formattedAddress: detail.formattedAddress,
+      fallbackMainText: options?.mainText ?? null,
+      addressComponents: detail.addressComponents,
+    });
     const latitude = formatCoordString(detail.location?.latitude);
     const longitude = formatCoordString(detail.location?.longitude);
 
     return {
       configured: true,
       place: {
-        placeId: detail.id || cleanPlaceId,
-        formattedAddress: formatted,
-        addressLine1,
-        addressLine2,
-        city,
-        district,
-        pincode,
-        stateName,
-        gstStateCode,
+        placeId: extracted.placeId,
+        formattedAddress: extracted.formattedAddress,
+        addressLine1: extracted.addressLine1,
+        addressLine2: extracted.addressLine2,
+        city: extracted.city,
+        district: extracted.district,
+        pincode: extracted.pincode,
+        stateName: extracted.stateName,
+        gstStateCode:
+          extracted.gstStateCode ??
+          resolveGstStateCodeFromName(extracted.stateName),
         latitude,
         longitude,
         geoRefreshedAt:

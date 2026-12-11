@@ -8,6 +8,8 @@ export const dynamic = "force-dynamic";
 const querySchema = z.object({
   query: z.string().trim().min(3).max(200),
   sessionToken: z.string().max(128).optional(),
+  stateCode: z.string().max(8).optional(),
+  pincode: z.string().max(10).optional(),
 });
 
 export async function GET(request: Request) {
@@ -19,6 +21,8 @@ export async function GET(request: Request) {
   const parsed = querySchema.safeParse({
     query: searchParams.get("query") ?? "",
     sessionToken: searchParams.get("sessionToken") ?? undefined,
+    stateCode: searchParams.get("stateCode") ?? undefined,
+    pincode: searchParams.get("pincode") ?? undefined,
   });
   if (!parsed.success) {
     return NextResponse.json({
@@ -31,7 +35,11 @@ export async function GET(request: Request) {
   const res = await autocompleteIndianAddress(
     parsed.data.query,
     parsed.data.sessionToken,
-    { companyId: gate.tenant.companyId },
+    {
+      companyId: gate.tenant.companyId,
+      stateCode: parsed.data.stateCode,
+      pincode: parsed.data.pincode,
+    },
   );
   return NextResponse.json({ ok: true, ...res });
 }
@@ -46,7 +54,11 @@ export async function POST(request: Request) {
     const res = await autocompleteIndianAddress(
       body.query,
       body.sessionToken,
-      { companyId: gate.tenant.companyId },
+      {
+        companyId: gate.tenant.companyId,
+        stateCode: body.stateCode,
+        pincode: body.pincode,
+      },
     );
     return NextResponse.json({ ok: true, ...res });
   } catch {

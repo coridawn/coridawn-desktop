@@ -7,6 +7,7 @@ import {
   withTenantTx,
 } from "@coridawn/db";
 import {
+  extractGstinAddressLines,
   mapGstinConstitutionToCanonical,
   type BusinessConstitution,
   type ReportScope,
@@ -65,6 +66,8 @@ export interface GstinLookupResult {
   constitutionOther?: string | null;
   registrationDate: string | null;
   address: string | null;
+  addressLine1?: string | null;
+  addressLine2?: string | null;
   city?: string | null;
   pincode?: string | null;
   natureOfBusiness?: string[];
@@ -113,6 +116,8 @@ export interface MockGstinFixture {
   constitution: string | null;
   registrationDate: string | null;
   address: string | null;
+  addressLine1?: string | null;
+  addressLine2?: string | null;
   city?: string | null;
   pincode?: string | null;
   notFound?: boolean;
@@ -441,6 +446,8 @@ export async function lookupPublicGstinForOnboarding(
           taxpayerType: live.taxpayerType,
           registrationDate: live.registrationDate,
           address: live.address || null,
+          addressLine1: live.addressLine1 ?? null,
+          addressLine2: live.addressLine2 ?? null,
           city: live.city,
           pincode: live.pincode,
           natureOfBusiness: live.natureOfBusiness,
@@ -491,6 +498,10 @@ export async function lookupPublicGstinForOnboarding(
           entityType,
         });
         const nowIso = new Date().toISOString();
+        const gspLines = extractGstinAddressLines({
+          address: live.address,
+          stateName,
+        });
         const result: GstinLookupResult = {
           gstin: clean,
           valid: true,
@@ -504,9 +515,11 @@ export async function lookupPublicGstinForOnboarding(
           status: live.status,
           taxpayerType: live.taxpayerType,
           registrationDate: live.registrationDate,
-          address: live.address,
-          city: null,
-          pincode: null,
+          address: gspLines.formattedAddress ?? live.address,
+          addressLine1: gspLines.addressLine1,
+          addressLine2: gspLines.addressLine2,
+          city: gspLines.city,
+          pincode: gspLines.pincode,
           natureOfBusiness: [],
           ...flags,
           provider: "sandbox_gsp",
@@ -599,6 +612,18 @@ export async function lookupPublicGstinForOnboarding(
     });
     const isDeterministic = mode !== "mock";
 
+    const fallbackRawAddress =
+      fixture?.address ??
+      (mode === "mock" && stateName
+        ? `${stateName} (${stateCode}), India`
+        : null);
+    const fallbackLines = extractGstinAddressLines({
+      address: fallbackRawAddress,
+      city: fixture?.city ?? null,
+      stateName,
+      pincode: fixture?.pincode ?? null,
+    });
+
     return {
       gstin: clean,
       valid: true,
@@ -614,13 +639,11 @@ export async function lookupPublicGstinForOnboarding(
         (mode === "mock" ? "Active" : "Format Verified"),
       taxpayerType: fixture?.taxpayerType ?? "Regular",
       registrationDate: fixture?.registrationDate ?? null,
-      address:
-        fixture?.address ??
-        (mode === "mock" && stateName
-          ? `${stateName} (${stateCode}), India`
-          : null),
-      city: fixture?.city ?? null,
-      pincode: fixture?.pincode ?? null,
+      address: fallbackRawAddress,
+      addressLine1: fallbackLines.addressLine1,
+      addressLine2: fallbackLines.addressLine2,
+      city: fixture?.city ?? fallbackLines.city ?? null,
+      pincode: fixture?.pincode ?? fallbackLines.pincode ?? null,
       natureOfBusiness: [],
       isComposition: false,
       isInactive: false,

@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 const detailsSchema = z.object({
   placeId: z.string().trim().min(1).max(255),
   sessionToken: z.string().max(128).optional(),
+  mainText: z.string().max(200).optional(),
 });
 
 export async function POST(request: Request) {
@@ -20,7 +21,7 @@ export async function POST(request: Request) {
     const res = await resolveIndianPlaceDetails(
       body.placeId,
       body.sessionToken,
-      { companyId: gate.tenant.companyId },
+      { companyId: gate.tenant.companyId, mainText: body.mainText },
     );
     return NextResponse.json({ ok: true, ...res });
   } catch {

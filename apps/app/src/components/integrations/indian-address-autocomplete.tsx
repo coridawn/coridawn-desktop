@@ -1,9 +1,15 @@
 "use client";
 
 import * as React from "react";
+import {
+  extractIndianPlaceAddress,
+  INDIAN_STATE_CENTERS,
+  isGooglePlusCode,
+  stripPlusCodesFromText,
+} from "@coridawn/contracts";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { Input } from "@coridawn/ui/components/ui/input";
-import { BuildingIcon, SearchIcon } from "@coridawn/ui/components/ui/icons";
+import { SearchIcon } from "@coridawn/ui/components/ui/icons";
 import { Spinner } from "@coridawn/ui/components/ui/spinner";
 
 export interface AutocompletePrediction {
@@ -30,45 +36,6 @@ export interface ResolvedIndianPlace {
   geocodePrecision?: string | null;
 }
 
-const STATE_NAME_TO_GST_CODE: Record<string, string> = {
-  "jammu and kashmir": "01",
-  "himachal pradesh": "02",
-  punjab: "03",
-  chandigarh: "04",
-  uttarakhand: "05",
-  haryana: "06",
-  delhi: "07",
-  rajasthan: "08",
-  "uttar pradesh": "09",
-  bihar: "10",
-  sikkim: "11",
-  "arunachal pradesh": "12",
-  nagaland: "13",
-  manipur: "14",
-  mizoram: "15",
-  tripura: "16",
-  meghalaya: "17",
-  assam: "18",
-  "west bengal": "19",
-  jharkhand: "20",
-  odisha: "21",
-  chhattisgarh: "22",
-  "madhya pradesh": "23",
-  gujarat: "24",
-  "dadra and nagar haveli and daman and diu": "26",
-  maharashtra: "27",
-  karnataka: "29",
-  goa: "30",
-  lakshadweep: "31",
-  kerala: "32",
-  "tamil nadu": "33",
-  puducherry: "34",
-  "andaman and nicobar islands": "35",
-  telangana: "36",
-  "andhra pradesh": "37",
-  ladakh: "38",
-};
-
 interface BrowserPlacesSuggestion {
   placePrediction?: {
     placeId?: string;
@@ -76,6 +43,7 @@ interface BrowserPlacesSuggestion {
     mainText?: { text?: string };
     secondaryText?: { text?: string };
     toPlace?: () => {
+      id?: string;
       fetchFields: (opts: { fields: string[] }) => Promise<{
         place: {
           id?: string;
@@ -92,17 +60,25 @@ interface BrowserPlacesSuggestion {
   };
 }
 
-let browserPlacesPromise: Promise<unknown> | null = null;
-async function ensureBrowserPlacesLib(): Promise<{
+interface BrowserPlacesLibrary {
   AutocompleteSuggestion?: {
     fetchAutocompleteSuggestions: (req: {
       input: string;
       includedRegionCodes: string[];
       sessionToken?: unknown;
+      locationBias?: {
+        circle: {
+          center: { latitude: number; longitude: number };
+          radius: number;
+        };
+      };
     }) => Promise<{ suggestions?: BrowserPlacesSuggestion[] }>;
   };
   AutocompleteSessionToken?: new () => unknown;
-} | null> {
+}
+
+let browserPlacesPromise: Promise<BrowserPlacesLibrary | null> | null = null;
+async function ensureBrowserPlacesLib(): Promise<BrowserPlacesLibrary | null> {
   const browserKey = (
     process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? ""
   ).trim();
@@ -112,16 +88,7 @@ async function ensureBrowserPlacesLib(): Promise<{
     google?: {
       maps?: {
         importLibrary?: (name: string) => Promise<unknown>;
-        places?: {
-          AutocompleteSuggestion?: {
-            fetchAutocompleteSuggestions: (req: {
-              input: string;
-              includedRegionCodes: string[];
-              sessionToken?: unknown;
-            }) => Promise<{ suggestions?: BrowserPlacesSuggestion[] }>;
-          };
-          AutocompleteSessionToken?: new () => unknown;
-        };
+        places?: BrowserPlacesLibrary;
       };
     };
   };
@@ -147,32 +114,34 @@ async function ensureBrowserPlacesLib(): Promise<{
     })
       .then(async () => {
         if (win.google?.maps?.importLibrary) {
-          return win.google.maps.importLibrary("places");
+          return (await win.google.maps.importLibrary("places")) as BrowserPlacesLibrary;
         }
         return win.google?.maps?.places ?? null;
       })
       .catch(() => null);
   }
 
-  return (await browserPlacesPromise) as ReturnType<
-    typeof ensureBrowserPlacesLib
-  > extends Promise<infer T>
-    ? T
-    : never;
+  return browserPlacesPromise;
 }
 
 export function IndianAddressAutocomplete({
-  id = "party-address",
+  id = "party-address-search",
   value,
   onChange,
   onPlaceResolved,
+  stateCode,
+  pincode,
+  clearOnSelect = false,
   ai,
-  placeholder = "Street, area, city, PIN code",
+  placeholder = "Search building, street, or business on Google Maps...",
 }: {
   id?: string;
   value: string;
   onChange: (next: string) => void;
   onPlaceResolved?: (place: ResolvedIndianPlace) => void;
+  stateCode?: string | null;
+  pincode?: string | null;
+  clearOnSelect?: boolean;
   ai?: boolean;
   placeholder?: string;
 }) {
@@ -183,10 +152,12 @@ export function IndianAddressAutocomplete({
     [],
   );
   const sessionTokenRef = React.useRef<string | null>(null);
+  const browserSessionTokenRef = React.useRef<unknown>(null);
   const browserPredictionsRef = React.useRef<
     Map<string, NonNullable<BrowserPlacesSuggestion["placePrediction"]>>
   >(new Map());
   const debounceRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastQueriedRef = React.useRef<string>("");
 
   React.useEffect(() => {
     return () => {
@@ -194,13 +165,24 @@ export function IndianAddressAutocomplete({
     };
   }, []);
 
+  const resetSessionTokens = () => {
+    sessionTokenRef.current = null;
+    browserSessionTokenRef.current = null;
+  };
+
   const handleInputChange = (next: string) => {
     onChange(next);
     if (debounceRef.current) clearTimeout(debounceRef.current);
 
-    if (next.trim().length < 3) {
+    const trimmed = next.trim();
+    if (trimmed.length < 3) {
+      lastQueriedRef.current = "";
       setSuggestions([]);
       setOpen(false);
+      return;
+    }
+
+    if (trimmed === lastQueriedRef.current) {
       return;
     }
 
@@ -209,10 +191,24 @@ export function IndianAddressAutocomplete({
     }
 
     debounceRef.current = setTimeout(async () => {
+      lastQueriedRef.current = trimmed;
       setLoading(true);
       try {
+        const params = new URLSearchParams({
+          query: trimmed,
+          sessionToken: sessionTokenRef.current ?? "",
+        });
+        const normalizedState = (stateCode ?? "").trim().padStart(2, "0");
+        if (normalizedState && INDIAN_STATE_CENTERS[normalizedState]) {
+          params.set("stateCode", normalizedState);
+        }
+        const cleanPin = (pincode ?? "").trim();
+        if (/^[1-9]\d{5}$/.test(cleanPin)) {
+          params.set("pincode", cleanPin);
+        }
+
         const res = await fetch(
-          `/api/integrations/maps/autocomplete?query=${encodeURIComponent(next.trim())}&sessionToken=${encodeURIComponent(sessionTokenRef.current ?? "")}`,
+          `/api/integrations/maps/autocomplete?${params.toString()}`,
         );
         if (!res.ok) return;
         const data = (await res.json()) as {
@@ -224,17 +220,54 @@ export function IndianAddressAutocomplete({
           Array.isArray(data.suggestions) &&
           data.suggestions.length > 0
         ) {
-          setSuggestions(data.suggestions);
+          setSuggestions(
+            data.suggestions.map((s) => ({
+              ...s,
+              description: stripPlusCodesFromText(s.description) || s.description,
+              mainText: stripPlusCodesFromText(s.mainText) || s.description,
+              secondaryText: s.secondaryText
+                ? stripPlusCodesFromText(s.secondaryText) || null
+                : null,
+            })),
+          );
           setOpen(true);
         } else {
-          // Optional fallback to client Google Places Autocomplete (New) if browser key is set
           const placesLib = await ensureBrowserPlacesLib();
           if (placesLib?.AutocompleteSuggestion) {
+            if (
+              !browserSessionTokenRef.current &&
+              placesLib.AutocompleteSessionToken
+            ) {
+              browserSessionTokenRef.current =
+                new placesLib.AutocompleteSessionToken();
+            }
+            const biasCenter =
+              normalizedState && INDIAN_STATE_CENTERS[normalizedState]
+                ? INDIAN_STATE_CENTERS[normalizedState]
+                : undefined;
+            const biasedInput =
+              /^[1-9]\d{5}$/.test(cleanPin) && !trimmed.includes(cleanPin)
+                ? `${trimmed} ${cleanPin}`
+                : trimmed;
+
             const resp =
               await placesLib.AutocompleteSuggestion.fetchAutocompleteSuggestions(
                 {
-                  input: next.trim(),
+                  input: biasedInput,
                   includedRegionCodes: ["in"],
+                  ...(browserSessionTokenRef.current
+                    ? { sessionToken: browserSessionTokenRef.current }
+                    : {}),
+                  ...(biasCenter
+                    ? {
+                        locationBias: {
+                          circle: {
+                            center: biasCenter,
+                            radius: 50000.0,
+                          },
+                        },
+                      }
+                    : {}),
                 },
               );
             const raw = resp.suggestions ?? [];
@@ -245,14 +278,19 @@ export function IndianAddressAutocomplete({
               const pid = pred?.placeId;
               if (!pid) continue;
               browserPredictionsRef.current.set(pid, pred);
+              const rawDesc = pred.text?.text?.trim() || trimmed;
+              const rawMain = pred.mainText?.text?.trim() || rawDesc;
+              const rawSec = pred.secondaryText?.text?.trim() || null;
+              const cleanDesc = stripPlusCodesFromText(rawDesc) || rawDesc;
+              const cleanMain =
+                (!isGooglePlusCode(rawMain)
+                  ? stripPlusCodesFromText(rawMain)
+                  : "") || cleanDesc;
               mapped.push({
                 placeId: pid,
-                description: pred.text?.text?.trim() || next.trim(),
-                mainText:
-                  pred.mainText?.text?.trim() ||
-                  pred.text?.text?.trim() ||
-                  next.trim(),
-                secondaryText: pred.secondaryText?.text?.trim() || null,
+                description: cleanDesc,
+                mainText: cleanMain,
+                secondaryText: rawSec ? stripPlusCodesFromText(rawSec) || null : null,
               });
             }
             setSuggestions(mapped);
@@ -273,54 +311,26 @@ export function IndianAddressAutocomplete({
 
   const handleSelectPrediction = async (pred: AutocompletePrediction) => {
     const token = sessionTokenRef.current ?? undefined;
-    sessionTokenRef.current = null;
+    const browserPred = browserPredictionsRef.current.get(pred.placeId);
+    browserPredictionsRef.current.clear();
+    lastQueriedRef.current = "";
     setSuggestions([]);
     setOpen(false);
     setResolving(true);
     try {
-      const browserPred = browserPredictionsRef.current.get(pred.placeId);
       if (browserPred?.toPlace) {
         const placeObj = browserPred.toPlace();
+        // Essentials SKU only: addressComponents, formattedAddress, location
         const { place } = await placeObj.fetchFields({
-          fields: ["id", "formattedAddress", "addressComponents", "location"],
+          fields: ["addressComponents", "formattedAddress", "location"],
         });
-        const comps = place.addressComponents ?? [];
-        const pick = (type: string) =>
-          comps.find((c) => c.types?.includes(type))?.longText?.trim() ?? null;
-        const subpremise = pick("subpremise");
-        const premise = pick("premise");
-        const streetNo = pick("street_number");
-        const route = pick("route");
-        const sublocality2 = pick("sublocality_level_2");
-        const sublocality1 =
-          pick("sublocality_level_1") ??
-          pick("neighborhood") ??
-          pick("sublocality");
-        const city = pick("locality") ?? sublocality1;
-        const district = pick("administrative_area_level_2");
-        const stateName = pick("administrative_area_level_1");
-        const pincode = pick("postal_code");
-        const gstStateCode = stateName
-          ? (STATE_NAME_TO_GST_CODE[stateName.toLowerCase()] ?? null)
-          : null;
-        const formatted = place.formattedAddress?.trim() || pred.description;
-        const line1 =
-          [
-            subpremise,
-            premise,
-            [streetNo, route].filter(Boolean).join(" ").trim() || null,
-            sublocality2,
-          ]
-            .filter(Boolean)
-            .join(", ") ||
-          formatted.split(",")[0]?.trim() ||
-          formatted;
-        const line2 =
-          sublocality1 &&
-          sublocality1.toLowerCase() !== (city ?? "").toLowerCase() &&
-          !line1.toLowerCase().includes(sublocality1.toLowerCase())
-            ? sublocality1
-            : null;
+        resetSessionTokens();
+        const extracted = extractIndianPlaceAddress({
+          placeId: place.id || pred.placeId,
+          formattedAddress: place.formattedAddress || pred.description,
+          fallbackMainText: pred.mainText,
+          addressComponents: place.addressComponents,
+        });
         const latNum = place.location?.lat();
         const lngNum = place.location?.lng();
         const latitude =
@@ -331,18 +341,10 @@ export function IndianAddressAutocomplete({
           typeof lngNum === "number" && Number.isFinite(lngNum)
             ? lngNum.toFixed(6)
             : null;
-        onChange(formatted);
+        onChange(clearOnSelect ? "" : extracted.formattedAddress);
         onPlaceResolved?.({
-          placeId: place.id || pred.placeId,
+          ...extracted,
           description: pred.description,
-          formattedAddress: formatted,
-          addressLine1: line1,
-          addressLine2: line2,
-          city,
-          district,
-          pincode,
-          stateName,
-          gstStateCode,
           latitude,
           longitude,
           geoRefreshedAt:
@@ -358,14 +360,20 @@ export function IndianAddressAutocomplete({
         body: JSON.stringify({
           placeId: pred.placeId,
           sessionToken: token,
+          mainText: pred.mainText,
         }),
       });
+      resetSessionTokens();
       if (res.ok) {
         const data = (await res.json()) as {
           place?: Omit<ResolvedIndianPlace, "description"> | null;
         };
         if (data.place) {
-          onChange(data.place.formattedAddress || pred.description);
+          onChange(
+            clearOnSelect
+              ? ""
+              : data.place.formattedAddress || pred.description,
+          );
           onPlaceResolved?.({
             ...data.place,
             description: pred.description,
@@ -373,10 +381,11 @@ export function IndianAddressAutocomplete({
           return;
         }
       }
-      onChange(pred.description);
+      onChange(clearOnSelect ? "" : pred.description);
     } catch {
-      onChange(pred.description);
+      onChange(clearOnSelect ? "" : pred.description);
     } finally {
+      resetSessionTokens();
       setResolving(false);
     }
   };
@@ -416,15 +425,15 @@ export function IndianAddressAutocomplete({
               size="sm"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => void handleSelectPrediction(s)}
-              className="w-full justify-start text-left font-normal"
+              className="h-auto w-full justify-start px-2.5 py-2 text-left font-normal"
             >
-              <div className="flex min-w-0 items-center gap-2">
+              <div className="flex min-w-0 items-start gap-2">
                 <SearchIcon
-                  className="size-3.5 shrink-0 text-muted-foreground"
+                  className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
                   aria-hidden="true"
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium text-foreground">
+                  <p className="truncate text-sm font-medium text-foreground">
                     {s.mainText || s.description}
                   </p>
                   {s.secondaryText && (
@@ -436,10 +445,6 @@ export function IndianAddressAutocomplete({
               </div>
             </Button>
           ))}
-          <div className="flex items-center justify-end gap-1 px-2 py-1 text-xs text-muted-foreground">
-            <BuildingIcon className="size-3" aria-hidden="true" />
-            <span>Auto-fills Indian GST State Code</span>
-          </div>
         </div>
       )}
     </div>

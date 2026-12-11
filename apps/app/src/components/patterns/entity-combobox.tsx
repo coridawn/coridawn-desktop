@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
-import { Input } from "@coridawn/ui/components/ui/input";
+import { Input, inputControlVariants } from "@coridawn/ui/components/ui/input";
 import {
   Popover,
   PopoverPopup,
@@ -298,50 +298,44 @@ export function EntityCombobox<TMeta = unknown>({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
-        render={
-          <Button
-            id={id}
-            type="button"
-            variant="secondary"
-            size="sm"
-            aria-label={ariaLabel ?? placeholder}
-            aria-invalid={invalid || undefined}
-            data-ai={aiSuggested ? "true" : undefined}
-            disabled={disabled}
-            className={cn(
-              "w-full justify-between gap-2 font-normal text-left shadow-input hover:shadow-input-strong aria-invalid:shadow-input-critical",
-              aiSuggested && "bg-ai-field-bg shadow-input-ai",
-              className,
-            )}
-          >
-            <span className="flex min-w-0 items-center gap-2 truncate">
-              {selectedOption ? (
-                <span className="truncate text-foreground">
-                  {selectedOption.label}
-                </span>
-              ) : (
-                <span className="truncate text-muted-foreground">
-                  {placeholder}
-                </span>
-              )}
+        id={id}
+        type="button"
+        aria-label={ariaLabel ?? placeholder}
+        aria-invalid={invalid || undefined}
+        data-ai={aiSuggested ? "true" : undefined}
+        disabled={disabled}
+        className={cn(
+          inputControlVariants({ variant: "default", size: "md" }),
+          "justify-between gap-2 px-3 font-normal text-left cursor-pointer",
+          className,
+        )}
+      >
+        <span className="flex min-w-0 items-center gap-2 truncate">
+          {selectedOption ? (
+            <span className="truncate text-foreground">
+              {selectedOption.label}
             </span>
-            <span className="flex shrink-0 items-center gap-1.5">
-              {selectedOption?.badge && (
-                <Badge
-                  variant={selectedOption.badgeVariant ?? "neutral"}
-                  size="xs"
-                >
-                  {selectedOption.badge}
-                </Badge>
-              )}
-              <ArrowUpDownIcon
-                aria-hidden="true"
-                className="size-3.5 text-muted-foreground"
-              />
+          ) : (
+            <span className="truncate text-muted-foreground">
+              {placeholder}
             </span>
-          </Button>
-        }
-      />
+          )}
+        </span>
+        <span className="flex shrink-0 items-center gap-1.5">
+          {selectedOption?.badge && (
+            <Badge
+              variant={selectedOption.badgeVariant ?? "neutral"}
+              size="xs"
+            >
+              {selectedOption.badge}
+            </Badge>
+          )}
+          <ArrowUpDownIcon
+            aria-hidden="true"
+            className="size-3.5 text-muted-foreground"
+          />
+        </span>
+      </PopoverTrigger>
 
       <PopoverPopup
         align="start"

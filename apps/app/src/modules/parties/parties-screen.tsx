@@ -2,8 +2,9 @@
 "use no memo";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { extractGstinAddressLines } from "@coridawn/contracts";
 import { IndianAddressAutocomplete } from "@/components/integrations/indian-address-autocomplete";
 import Decimal from "decimal.js";
 import { TDS_TCS_RULES } from "@coridawn/tax";
@@ -1407,6 +1408,9 @@ export function EditPartyDialog({
     text: string;
     ok: boolean;
   } | null>(null);
+  const [addressSearch, setAddressSearch] = useState("");
+  const [placesFillActive, setPlacesFillActive] = useState(false);
+  const lastGstinGeocodeRef = useRef("");
 
   const aiAutofill = useAiFormAutofill({
     formType: "party",
@@ -1449,6 +1453,21 @@ export function EditPartyDialog({
     },
     onResolved: (res) => {
       const appliedKeys: string[] = [];
+      const extractedAddr = extractGstinAddressLines({
+        address: res.address,
+        city: res.city,
+        pincode: res.pincode,
+        stateName: res.stateName,
+      });
+      const resolvedLine1 =
+        res.addressLine1 || extractedAddr.addressLine1 || res.address || null;
+      const resolvedLine2 =
+        res.addressLine2 || extractedAddr.addressLine2 || null;
+      const resolvedCity = res.city || extractedAddr.city || null;
+      const resolvedPin = res.pincode || extractedAddr.pincode || null;
+      const resolvedFormatted =
+        extractedAddr.formattedAddress || res.address || null;
+
       setForm((prev) => {
         const next = { ...prev, gstin: res.gstin };
         const fillEmpty = (
@@ -1472,14 +1491,68 @@ export function EditPartyDialog({
         fillEmpty("pan", res.pan);
         fillEmpty("stateCode", res.stateCode);
         fillEmpty("name", res.displayTradeName || res.tradeName || res.displayLegalName || res.legalName);
-        fillEmpty("address", res.address);
-        fillEmpty("addressLine1", res.address);
-        fillEmpty("city", res.city);
-        fillEmpty("pincode", res.pincode);
+        fillEmpty("address", resolvedFormatted);
+        fillEmpty("addressLine1", resolvedLine1);
+        fillEmpty("addressLine2", resolvedLine2);
+        fillEmpty("city", resolvedCity);
+        fillEmpty("pincode", resolvedPin);
         return next;
       });
       if (appliedKeys.length > 0) {
         aiAutofill.markAiApplied(appliedKeys);
+      }
+
+      const geoKey = `${res.gstin}|${resolvedFormatted ?? ""}`;
+      if (
+        resolvedFormatted &&
+        lastGstinGeocodeRef.current !== geoKey &&
+        !placesFillActive
+      ) {
+        lastGstinGeocodeRef.current = geoKey;
+        void fetch("/api/integrations/maps/geocode", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            address: resolvedFormatted,
+            entityName:
+              res.displayTradeName ||
+              res.tradeName ||
+              res.displayLegalName ||
+              res.legalName ||
+              undefined,
+            locality: resolvedLine2 ?? undefined,
+            city: resolvedCity ?? undefined,
+            stateCode: res.stateCode ?? undefined,
+            pincode: resolvedPin ?? undefined,
+          }),
+        })
+          .then((r) => (r.ok ? r.json() : null))
+          .then(
+            (
+              geo: {
+                placeId?: string | null;
+                latitude?: string | null;
+                longitude?: string | null;
+                geoRefreshedAt?: string | null;
+                geocodePrecision?: string | null;
+              } | null,
+            ) => {
+              if (!geo || !geo.latitude || !geo.longitude) return;
+              setForm((prev) => {
+                if (prev.geocodePrecision === "PLACE_ID") return prev;
+                return {
+                  ...prev,
+                  placeId: geo.placeId ?? prev.placeId,
+                  latitude: geo.latitude ?? null,
+                  longitude: geo.longitude ?? null,
+                  geoRefreshedAt:
+                    geo.geoRefreshedAt ?? new Date().toISOString(),
+                  geocodePrecision: geo.geocodePrecision ?? null,
+                };
+              });
+            },
+          )
+          .catch(() => {});
       }
       setGstinCheck({
         valid: true,
@@ -1528,6 +1601,16 @@ export function EditPartyDialog({
       }
     },
   });
+
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) {
+      setAddressSearch("");
+      setPlacesFillActive(false);
+      lastGstinGeocodeRef.current = "";
+    }
+  }
 
   const [prevParty, setPrevParty] = useState(party);
   if (party !== prevParty) {
@@ -1578,6 +1661,9 @@ export function EditPartyDialog({
     setPanVerifyNote(null);
     setUdyamNote(null);
     setBankVerifyNote(null);
+    setAddressSearch("");
+    setPlacesFillActive(false);
+    lastGstinGeocodeRef.current = "";
   }
 
   const set = (patch: Partial<PartyInput>) => {
@@ -1780,8 +1866,8 @@ export function EditPartyDialog({
 
           <FormCard>
             <FormCardHeader
-              title="Identity & classification"
-              description="Party legal/trade name, ledger group, GSTIN, and state."
+              title="Identity & tax"
+              description="Party type, ledger classification, GSTIN, and primary contact."
             />
             <FormCardBody>
 
@@ -1838,7 +1924,7 @@ export function EditPartyDialog({
                         ? "sundry_creditors"
                         : "sundry_debtors"
                     }
-                    placeholder="Choose group…"
+                    placeholder="Choose group..."
                     onValueChange={(id) => {
                       setTypeMismatchNote(null);
                       set({ groupId: id });
@@ -1860,7 +1946,7 @@ export function EditPartyDialog({
                     ? "sundry_creditors"
                     : "sundry_debtors"
                 }
-                placeholder="Choose group…"
+                placeholder="Choose group..."
                 onValueChange={(id) => set({ groupId: id })}
               />
             </Row>
@@ -1871,43 +1957,6 @@ export function EditPartyDialog({
               <AlertDescription>{typeMismatchNote}</AlertDescription>
             </Alert>
           )}
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Row label="Opening balance (₹)" id="party-opening-balance">
-              <Input
-                id="party-opening-balance"
-                inputMode="decimal"
-                placeholder="0.00"
-                value={form.openingBalance ?? ""}
-                onChange={(e) => set({ openingBalance: e.target.value })}
-              />
-            </Row>
-            <Row label="Opening Dr / Cr" id="party-opening-drcr">
-              <Select
-                items={[
-                  { value: "Dr", label: "Dr (Receivable)" },
-                  { value: "Cr", label: "Cr (Payable)" },
-                ]}
-                value={
-                  form.openingBalanceType ??
-                  (formSide === "creditor" ? "Cr" : "Dr")
-                }
-                onValueChange={(val) => {
-                  if (val === "Dr" || val === "Cr") {
-                    set({ openingBalanceType: val });
-                  }
-                }}
-              >
-                <SelectTrigger aria-label="Opening Dr or Cr" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectPopup>
-                  <SelectItem value="Dr">Dr (Receivable)</SelectItem>
-                  <SelectItem value="Cr">Cr (Payable)</SelectItem>
-                </SelectPopup>
-              </Select>
-            </Row>
-          </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Row label="Name" id="party-name">
@@ -2017,15 +2066,6 @@ export function EditPartyDialog({
                 )}
               </div>
             </Row>
-            <Row label="State / UT" id="party-state-code">
-              <IndianStateCombobox
-                id="party-state-code"
-                value={form.stateCode ?? ""}
-                allowClear
-                aiSuggested={aiAutofill.isAiField("stateCode")}
-                onValueChange={(code) => set({ stateCode: code })}
-              />
-            </Row>
             <Row label="Email" id="party-email">
               <Input
                 id="party-email"
@@ -2040,160 +2080,258 @@ export function EditPartyDialog({
                 onChange={(e) => set({ phone: e.target.value })}
               />
             </Row>
-            <Row label="Address search" id="party-address">
-              <IndianAddressAutocomplete
-                id="party-address"
-                ai={aiAutofill.isAiField("address")}
-                value={form.address ?? ""}
-                placeholder="Search Indian address via Google Places"
-                onChange={(val) =>
-                  set({
-                    address: val,
-                    placeId: null,
-                    latitude: null,
-                    longitude: null,
-                    geoRefreshedAt: null,
-                    geocodePrecision: null,
-                  })
-                }
-                onPlaceResolved={(place) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    address: place.formattedAddress,
-                    addressLine1: place.addressLine1 || place.formattedAddress,
-                    addressLine2: place.addressLine2 ?? "",
-                    placeId: place.placeId,
-                    latitude: place.latitude,
-                    longitude: place.longitude,
-                    geoRefreshedAt: place.geoRefreshedAt,
-                    geocodePrecision: place.geocodePrecision ?? "PLACE_ID",
-                    ...(place.gstStateCode
-                      ? { stateCode: place.gstStateCode }
-                      : {}),
-                    ...(place.city ? { city: place.city } : {}),
-                    ...(place.pincode ? { pincode: place.pincode } : {}),
-                  }))
-                }
-              />
-            </Row>
-            <Row label="Address line 1" id="party-address-line1">
-              <Input
-                id="party-address-line1"
-                ai={aiAutofill.isAiField("addressLine1")}
-                placeholder="Building, plot, street"
-                value={form.addressLine1 ?? ""}
-                onChange={(e) => {
-                  const nextLine1 = e.target.value;
-                  set({
-                    addressLine1: nextLine1,
-                    address: [nextLine1, form.addressLine2, form.city, form.pincode]
-                      .filter((p) => Boolean(p && p.trim()))
-                      .join(", "),
-                    placeId: null,
-                    latitude: null,
-                    longitude: null,
-                    geoRefreshedAt: null,
-                    geocodePrecision: null,
-                  });
-                }}
-              />
-            </Row>
-            <Row label="Locality / area" id="party-address-line2">
-              <Input
-                id="party-address-line2"
-                placeholder="Locality, area, landmark"
-                value={form.addressLine2 ?? ""}
-                onChange={(e) => {
-                  const nextLine2 = e.target.value;
-                  set({
-                    addressLine2: nextLine2,
-                    address: [form.addressLine1, nextLine2, form.city, form.pincode]
-                      .filter((p) => Boolean(p && p.trim()))
-                      .join(", "),
-                    placeId: null,
-                    latitude: null,
-                    longitude: null,
-                    geoRefreshedAt: null,
-                    geocodePrecision: null,
-                  });
-                }}
-              />
-            </Row>
-            <Row label="City / district" id="party-city">
-              <Input
-                id="party-city"
-                ai={aiAutofill.isAiField("city")}
-                placeholder="City or district"
-                value={form.city ?? ""}
-                onChange={(e) => {
-                  const nextCity = e.target.value;
-                  set({
-                    city: nextCity,
-                    address: [form.addressLine1, form.addressLine2, nextCity, form.pincode]
-                      .filter((p) => Boolean(p && p.trim()))
-                      .join(", "),
-                    placeId: null,
-                    latitude: null,
-                    longitude: null,
-                    geoRefreshedAt: null,
-                    geocodePrecision: null,
-                  });
-                }}
-              />
-            </Row>
-            <Row label="PIN code" id="party-pincode">
-              <Input
-                id="party-pincode"
-                ai={aiAutofill.isAiField("pincode")}
-                inputMode="numeric"
-                maxLength={6}
-                placeholder="6-digit PIN"
-                className="tabular-nums"
-                value={form.pincode ?? ""}
-                onChange={(e) => {
-                  const nextPin = e.target.value.replace(/\D/g, "").slice(0, 6);
-                  set({
-                    pincode: nextPin,
-                    address: [form.addressLine1, form.addressLine2, form.city, nextPin]
-                      .filter((p) => Boolean(p && p.trim()))
-                      .join(", "),
-                    placeId: null,
-                    latitude: null,
-                    longitude: null,
-                    geoRefreshedAt: null,
-                    geocodePrecision: null,
-                  });
-                }}
-              />
-            </Row>
-            <Row label="Credit limit" id="party-credit-limit">
-              <Input
-                id="party-credit-limit"
-                inputMode="decimal"
-                value={form.creditLimit ?? ""}
-                onChange={(e) => set({ creditLimit: e.target.value })}
-              />
-            </Row>
-            <Row label="Credit days" id="party-credit-days">
-              <Input
-                id="party-credit-days"
-                inputMode="numeric"
-                ai={aiAutofill.isAiField("creditPeriodDays")}
-                value={
-                  form.creditPeriodDays === null
-                    ? ""
-                    : String(form.creditPeriodDays ?? "")
-                }
-                onChange={(e) =>
-                  set({
-                    creditPeriodDays: e.target.value.trim()
-                      ? Number(e.target.value)
-                      : null,
-                  })
-                }
-              />
-            </Row>
           </div>
+            </FormCardBody>
+          </FormCard>
+
+          <FormCard>
+            <FormCardHeader
+              title="Billing address"
+              description="Appears on invoices and bills. Optionally look up exact coordinates."
+              action={
+                placesFillActive ? (
+                  <div className="flex items-center gap-1.5">
+                    <Badge variant="success-light" size="xs">
+                      Filled from Google Maps
+                    </Badge>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="tertiary"
+                      onClick={() => {
+                        setAddressSearch("");
+                        setPlacesFillActive(false);
+                        set({
+                          placeId: null,
+                          latitude: null,
+                          longitude: null,
+                          geoRefreshedAt: null,
+                          geocodePrecision: null,
+                        });
+                      }}
+                    >
+                      Clear
+                    </Button>
+                  </div>
+                ) : form.geocodePrecision === "ROOFTOP" ||
+                  form.geocodePrecision === "RANGE_INTERPOLATED" ||
+                  form.geocodePrecision === "PLACE_ID" ? (
+                  <Badge variant="success-light" size="xs">
+                    Location pinned
+                  </Badge>
+                ) : undefined
+              }
+            />
+            <FormCardBody>
+              <Row label="Address search (optional)" id="party-address">
+                <IndianAddressAutocomplete
+                  id="party-address"
+                  value={addressSearch}
+                  stateCode={form.stateCode}
+                  pincode={form.pincode}
+                  clearOnSelect
+                  placeholder="Search building, street, or business on Google Maps..."
+                  onChange={setAddressSearch}
+                  onPlaceResolved={(place) => {
+                    setAddressSearch("");
+                    setPlacesFillActive(true);
+                    setForm((prev) => ({
+                      ...prev,
+                      address: place.formattedAddress,
+                      addressLine1: place.addressLine1 || place.formattedAddress,
+                      addressLine2: place.addressLine2 ?? "",
+                      placeId: place.placeId,
+                      latitude: place.latitude,
+                      longitude: place.longitude,
+                      geoRefreshedAt: place.geoRefreshedAt,
+                      geocodePrecision: place.geocodePrecision ?? "PLACE_ID",
+                      ...(place.gstStateCode
+                        ? { stateCode: place.gstStateCode }
+                        : {}),
+                      ...(place.city ? { city: place.city } : {}),
+                      ...(place.pincode ? { pincode: place.pincode } : {}),
+                    }));
+                  }}
+                />
+              </Row>
+
+              <Row label="Address line 1" id="party-address-line1">
+                <Input
+                  id="party-address-line1"
+                  ai={aiAutofill.isAiField("addressLine1")}
+                  placeholder="Building, floor, plot, street"
+                  value={form.addressLine1 ?? ""}
+                  onChange={(e) => {
+                    const nextLine1 = e.target.value;
+                    setPlacesFillActive(false);
+                    set({
+                      addressLine1: nextLine1,
+                      address: [nextLine1, form.addressLine2, form.city, form.pincode]
+                        .filter((p) => Boolean(p && p.trim()))
+                        .join(", "),
+                      placeId: null,
+                      latitude: null,
+                      longitude: null,
+                      geoRefreshedAt: null,
+                      geocodePrecision: null,
+                    });
+                  }}
+                />
+              </Row>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Row label="Locality / area" id="party-address-line2">
+                  <Input
+                    id="party-address-line2"
+                    placeholder="Locality, area, landmark"
+                    value={form.addressLine2 ?? ""}
+                    onChange={(e) => {
+                      const nextLine2 = e.target.value;
+                      setPlacesFillActive(false);
+                      set({
+                        addressLine2: nextLine2,
+                        address: [form.addressLine1, nextLine2, form.city, form.pincode]
+                          .filter((p) => Boolean(p && p.trim()))
+                          .join(", "),
+                        placeId: null,
+                        latitude: null,
+                        longitude: null,
+                        geoRefreshedAt: null,
+                        geocodePrecision: null,
+                      });
+                    }}
+                  />
+                </Row>
+                <Row label="City / district" id="party-city">
+                  <Input
+                    id="party-city"
+                    ai={aiAutofill.isAiField("city")}
+                    placeholder="City or district"
+                    value={form.city ?? ""}
+                    onChange={(e) => {
+                      const nextCity = e.target.value;
+                      setPlacesFillActive(false);
+                      set({
+                        city: nextCity,
+                        address: [form.addressLine1, form.addressLine2, nextCity, form.pincode]
+                          .filter((p) => Boolean(p && p.trim()))
+                          .join(", "),
+                        placeId: null,
+                        latitude: null,
+                        longitude: null,
+                        geoRefreshedAt: null,
+                        geocodePrecision: null,
+                      });
+                    }}
+                  />
+                </Row>
+                <Row label="State / UT" id="party-state-code">
+                  <IndianStateCombobox
+                    id="party-state-code"
+                    value={form.stateCode ?? ""}
+                    allowClear
+                    onValueChange={(code) => set({ stateCode: code })}
+                  />
+                </Row>
+                <Row label="PIN code" id="party-pincode">
+                  <Input
+                    id="party-pincode"
+                    ai={aiAutofill.isAiField("pincode")}
+                    inputMode="numeric"
+                    maxLength={6}
+                    placeholder="6-digit PIN"
+                    className="tabular-nums"
+                    value={form.pincode ?? ""}
+                    onChange={(e) => {
+                      const nextPin = e.target.value.replace(/\D/g, "").slice(0, 6);
+                      setPlacesFillActive(false);
+                      set({
+                        pincode: nextPin,
+                        address: [form.addressLine1, form.addressLine2, form.city, nextPin]
+                          .filter((p) => Boolean(p && p.trim()))
+                          .join(", "),
+                        placeId: null,
+                        latitude: null,
+                        longitude: null,
+                        geoRefreshedAt: null,
+                        geocodePrecision: null,
+                      });
+                    }}
+                  />
+                </Row>
+              </div>
+            </FormCardBody>
+          </FormCard>
+
+          <FormCard>
+            <FormCardHeader
+              title="Commercial terms"
+              description="Opening balance, credit limit, and payment due window."
+            />
+            <FormCardBody>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Row label="Opening balance (₹)" id="party-opening-balance">
+                  <Input
+                    id="party-opening-balance"
+                    inputMode="decimal"
+                    placeholder="0.00"
+                    value={form.openingBalance ?? ""}
+                    onChange={(e) => set({ openingBalance: e.target.value })}
+                  />
+                </Row>
+                <Row label="Opening Dr / Cr" id="party-opening-drcr">
+                  <Select
+                    items={[
+                      { value: "Dr", label: "Dr (Receivable)" },
+                      { value: "Cr", label: "Cr (Payable)" },
+                    ]}
+                    value={
+                      form.openingBalanceType ??
+                      (formSide === "creditor" ? "Cr" : "Dr")
+                    }
+                    onValueChange={(val) => {
+                      if (val === "Dr" || val === "Cr") {
+                        set({ openingBalanceType: val });
+                      }
+                    }}
+                  >
+                    <SelectTrigger aria-label="Opening Dr or Cr" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectPopup>
+                      <SelectItem value="Dr">Dr (Receivable)</SelectItem>
+                      <SelectItem value="Cr">Cr (Payable)</SelectItem>
+                    </SelectPopup>
+                  </Select>
+                </Row>
+                <Row label="Credit limit" id="party-credit-limit">
+                  <Input
+                    id="party-credit-limit"
+                    inputMode="decimal"
+                    value={form.creditLimit ?? ""}
+                    onChange={(e) => set({ creditLimit: e.target.value })}
+                  />
+                </Row>
+                <Row label="Credit days" id="party-credit-days">
+                  <Input
+                    id="party-credit-days"
+                    inputMode="numeric"
+                    ai={aiAutofill.isAiField("creditPeriodDays")}
+                    value={
+                      form.creditPeriodDays === null
+                        ? ""
+                        : String(form.creditPeriodDays ?? "")
+                    }
+                    onChange={(e) =>
+                      set({
+                        creditPeriodDays: e.target.value.trim()
+                          ? Number(e.target.value)
+                          : null,
+                      })
+                    }
+                  />
+                </Row>
+              </div>
             </FormCardBody>
           </FormCard>
 

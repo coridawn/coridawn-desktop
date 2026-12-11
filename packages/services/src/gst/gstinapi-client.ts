@@ -1,3 +1,4 @@
+import { extractGstinAddressLines } from "@coridawn/contracts";
 import { sanitizeHttpHeaders } from "@coridawn/ai";
 import { validateGstin } from "@coridawn/tax";
 
@@ -87,6 +88,8 @@ export interface GstinSearchResult {
   centreJurisdiction: string | null;
   stateCode: string;
   address: string;
+  addressLine1: string | null;
+  addressLine2: string | null;
   pincode: string | null;
   city: string | null;
   addressDetails?: Record<string, unknown> | null;
@@ -225,6 +228,8 @@ function dedupeAddressSegments(segments: string[]): string {
 
 function formatGstinApiAddress(data: Record<string, unknown>): {
   address: string;
+  addressLine1: string | null;
+  addressLine2: string | null;
   city: string | null;
   pincode: string | null;
   addressDetails: Record<string, unknown> | null;
@@ -248,6 +253,7 @@ function formatGstinApiAddress(data: Record<string, unknown>): {
   const address =
     dedupeAddressSegments(directAddr.split(",")) ||
     dedupeAddressSegments([
+      asString(details.floor_no ?? details.flno),
       asString(details.building_no ?? details.bno),
       asString(details.building_name ?? details.bnm),
       asString(details.street ?? details.st),
@@ -257,10 +263,19 @@ function formatGstinApiAddress(data: Record<string, unknown>): {
       pincode ?? "",
     ]);
 
-  return {
+  const extracted = extractGstinAddressLines({
     address,
+    addressDetails: details,
     city,
     pincode,
+  });
+
+  return {
+    address: extracted.formattedAddress || address,
+    addressLine1: extracted.addressLine1,
+    addressLine2: extracted.addressLine2,
+    city: extracted.city ?? city,
+    pincode: extracted.pincode ?? pincode,
     addressDetails: Object.keys(details).length > 0 ? details : null,
   };
 }
@@ -472,6 +487,8 @@ export class GstinApiClient {
       centreJurisdiction: asString(data.centre_jurisdiction) || null,
       stateCode: asString(data.state_code) || gstin.slice(0, 2),
       address: addr.address,
+      addressLine1: addr.addressLine1,
+      addressLine2: addr.addressLine2,
       pincode: addr.pincode,
       city: addr.city,
       addressDetails: addr.addressDetails,
