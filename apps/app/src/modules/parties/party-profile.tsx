@@ -719,6 +719,7 @@ export function PartyProfileView({
                 latitude={party.latitude}
                 longitude={party.longitude}
                 geoRefreshedAt={party.geoRefreshedAt}
+                geocodePrecision={party.geocodePrecision}
                 canRefreshLocation={canWrite && hasLocationMiniMap}
               >
                 <div className="flex flex-col gap-2 pt-0.5">

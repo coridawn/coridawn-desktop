@@ -4,6 +4,7 @@ import { sanitizeApiKey } from "@coridawn/ai";
 import { ensureMoneyDecimalConfig } from "@coridawn/contracts/money";
 import { createSql, withTenantTx } from "@coridawn/db";
 import type { ReportScope } from "@coridawn/contracts";
+import { GST_STATE_MAP } from "@coridawn/tax";
 
 ensureMoneyDecimalConfig();
 
@@ -303,6 +304,44 @@ export async function checkAndConsumeMapsBudget(
   }
 }
 
+export type GeocodePrecision =
+  | "ROOFTOP"
+  | "RANGE_INTERPOLATED"
+  | "GEOMETRIC_CENTER"
+  | "APPROXIMATE"
+  | "PLACE_ID";
+
+export const HIGH_PRECISION_GEOCODE_TIERS = new Set<GeocodePrecision>([
+  "ROOFTOP",
+  "RANGE_INTERPOLATED",
+  "PLACE_ID",
+]);
+
+export function isHighPrecisionGeocode(
+  precision?: string | null,
+): boolean {
+  if (!precision) return false;
+  return HIGH_PRECISION_GEOCODE_TIERS.has(
+    precision.trim().toUpperCase() as GeocodePrecision,
+  );
+}
+
+function geocodePrecisionScore(precision?: string | null): number {
+  switch ((precision ?? "").trim().toUpperCase()) {
+    case "PLACE_ID":
+    case "ROOFTOP":
+      return 4;
+    case "RANGE_INTERPOLATED":
+      return 3;
+    case "GEOMETRIC_CENTER":
+      return 2;
+    case "APPROXIMATE":
+      return 1;
+    default:
+      return 0;
+  }
+}
+
 export interface IndianAutocompletePrediction {
   placeId: string;
   description: string;
@@ -314,6 +353,7 @@ export interface ResolvedIndianPlaceDetails {
   placeId: string;
   formattedAddress: string;
   addressLine1: string;
+  addressLine2: string | null;
   city: string | null;
   district: string | null;
   pincode: string | null;
@@ -322,6 +362,7 @@ export interface ResolvedIndianPlaceDetails {
   latitude: string | null;
   longitude: string | null;
   geoRefreshedAt: string | null;
+  geocodePrecision: "PLACE_ID";
 }
 
 /**
@@ -521,12 +562,35 @@ export async function resolveIndianPlaceDetails(
     const pick = (type: string) =>
       comps.find((c) => c.types?.includes(type))?.longText?.trim() ?? null;
 
-    const city = pick("locality") ?? pick("sublocality_level_1");
+    const subpremise = pick("subpremise");
+    const premise = pick("premise");
+    const streetNo = pick("street_number");
+    const route = pick("route");
+    const sublocality2 = pick("sublocality_level_2");
+    const sublocality1 =
+      pick("sublocality_level_1") ?? pick("neighborhood") ?? pick("sublocality");
+    const city = pick("locality") ?? sublocality1;
     const district = pick("administrative_area_level_2");
     const stateName = pick("administrative_area_level_1");
     const pincode = pick("postal_code");
     const gstStateCode = resolveGstStateCodeFromName(stateName);
     const formatted = detail.formattedAddress?.trim() || "";
+    const line1Parts = [
+      subpremise,
+      premise,
+      [streetNo, route].filter(Boolean).join(" ").trim() || null,
+      sublocality2,
+    ].filter((s): s is string => Boolean(s));
+    const addressLine1 =
+      line1Parts.join(", ") ||
+      formatted.split(",")[0]?.trim() ||
+      formatted;
+    const addressLine2 =
+      sublocality1 &&
+      sublocality1.toLowerCase() !== (city ?? "").toLowerCase() &&
+      !addressLine1.toLowerCase().includes(sublocality1.toLowerCase())
+        ? sublocality1
+        : null;
     const latitude = formatCoordString(detail.location?.latitude);
     const longitude = formatCoordString(detail.location?.longitude);
 
@@ -535,7 +599,8 @@ export async function resolveIndianPlaceDetails(
       place: {
         placeId: detail.id || cleanPlaceId,
         formattedAddress: formatted,
-        addressLine1: formatted,
+        addressLine1,
+        addressLine2,
         city,
         district,
         pincode,
@@ -545,6 +610,7 @@ export async function resolveIndianPlaceDetails(
         longitude,
         geoRefreshedAt:
           latitude && longitude ? new Date().toISOString() : null,
+        geocodePrecision: "PLACE_ID",
       },
     };
   } catch (err) {
@@ -563,15 +629,236 @@ export interface GeocodeResult {
   latitude: string | null;
   longitude: string | null;
   geoRefreshedAt: string | null;
+  geocodePrecision?: GeocodePrecision | null;
   error?: string;
 }
 
+const NOISY_UNIT_PREFIX_RE =
+  /^(?:(?:ground|first|second|third|fourth|fifth|upper\s+ground|lower\s+ground|\d+(?:st|nd|rd|th))\s+floor|g\.?\s*f\.?|f\.?\s*f\.?|s\.?\s*f\.?|basement|mezzanine|shop\s*(?:no\.?|#)?\s*[a-z0-9/-]*|office\s*(?:no\.?|#)?\s*[a-z0-9/-]*|flat\s*(?:no\.?|#)?\s*[a-z0-9/-]*|room\s*(?:no\.?|#)?\s*[a-z0-9/-]*|cabin\s*(?:no\.?|#)?\s*[a-z0-9/-]*|suite\s*(?:no\.?|#)?\s*[a-z0-9/-]*|stall\s*(?:no\.?|#)?\s*[a-z0-9/-]*|godown\s*(?:no\.?|#)?\s*[a-z0-9/-]*|plot\s*(?:no\.?|#)\s*|door\s*(?:no\.?|#)\s*|h\.?\s*no\.?\s*)\s*/i;
+
+const PIN_TOKEN_RE = /\b([1-9]\d{5})\b/g;
+
 /**
- * Server-side one-shot Geocoding for save/edit and backfill workflows. Never call during render.
+ * Normalizes messy GSTIN/manual Indian addresses: collapses extra commas/whitespace,
+ * deduplicates repeated PIN codes, repeated state/city tokens, and generates a
+ * cleaner fallback variant with noisy floor/unit prefixes stripped.
+ */
+export function normalizeIndianAddressForGeocode(
+  rawAddress: string,
+  hints?: { city?: string | null; stateName?: string | null; pincode?: string | null },
+): {
+  normalized: string;
+  strippedForRetry: string;
+  pincode: string | null;
+} {
+  let detectedPin: string | null =
+    hints?.pincode && /^[1-9]\d{5}$/.test(hints.pincode.trim())
+      ? hints.pincode.trim()
+      : null;
+
+  const pinMatches = rawAddress.match(PIN_TOKEN_RE);
+  if (!detectedPin && pinMatches && pinMatches.length > 0) {
+    detectedPin = pinMatches[pinMatches.length - 1] ?? null;
+  }
+
+  const rawSegments = rawAddress
+    .replace(/\r?\n/g, ",")
+    .split(/[;,]+/)
+    .map((s) => s.replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+
+  const seen = new Set<string>();
+  const cleanSegments: string[] = [];
+
+  for (const seg of rawSegments) {
+    const withoutPin = seg
+      .replace(PIN_TOKEN_RE, (m) => {
+        if (!detectedPin) detectedPin = m;
+        return "";
+      })
+      .replace(/[-–,\s]+$/g, "")
+      .replace(/^[-–,\s]+/g, "")
+      .replace(/\s{2,}/g, " ")
+      .trim();
+
+    if (!withoutPin || /^india$/i.test(withoutPin)) continue;
+    const key = withoutPin.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    cleanSegments.push(withoutPin);
+  }
+
+  if (hints?.city?.trim()) {
+    const cityClean = hints.city.trim();
+    if (!seen.has(cityClean.toLowerCase())) {
+      seen.add(cityClean.toLowerCase());
+      cleanSegments.push(cityClean);
+    }
+  }
+  if (hints?.stateName?.trim()) {
+    const stClean = hints.stateName.trim();
+    if (!seen.has(stClean.toLowerCase())) {
+      seen.add(stClean.toLowerCase());
+      cleanSegments.push(stClean);
+    }
+  }
+
+  const tail = [
+    ...(detectedPin ? [detectedPin] : []),
+    "India",
+  ];
+  const normalized = [...cleanSegments, ...tail].join(", ");
+
+  const strippedSegments = cleanSegments
+    .map((seg, idx) => {
+      const next = seg.replace(NOISY_UNIT_PREFIX_RE, "").trim();
+      // Drop pure unit-only leading segment if at least 2 meaningful segments follow
+      if (!next && idx === 0 && cleanSegments.length > 2) return "";
+      if (idx === 0 && /^(?:wa|wz|plot|unit|sec|bldg)\s*-?\s*\d+[a-z]?$/i.test(next) && cleanSegments.length > 3) {
+        return "";
+      }
+      return next;
+    })
+    .filter(Boolean);
+
+  const strippedForRetry =
+    strippedSegments.length > 0
+      ? [...strippedSegments, ...tail].join(", ")
+      : normalized;
+
+  return {
+    normalized,
+    strippedForRetry,
+    pincode: detectedPin,
+  };
+}
+
+function normalizeLocationType(raw: unknown): GeocodePrecision {
+  switch (String(raw ?? "").trim().toUpperCase()) {
+    case "ROOFTOP":
+      return "ROOFTOP";
+    case "RANGE_INTERPOLATED":
+      return "RANGE_INTERPOLATED";
+    case "GEOMETRIC_CENTER":
+      return "GEOMETRIC_CENTER";
+    default:
+      return "APPROXIMATE";
+  }
+}
+
+async function runSingleGoogleGeocode(input: {
+  address: string;
+  pincode: string | null;
+  apiKey: string;
+}): Promise<{
+  placeId: string | null;
+  latitude: string | null;
+  longitude: string | null;
+  geocodePrecision: GeocodePrecision;
+} | null> {
+  const components = input.pincode
+    ? `country:IN|postal_code:${input.pincode}`
+    : "country:IN";
+  const url = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(input.address)}&components=${encodeURIComponent(components)}&key=${encodeURIComponent(input.apiKey)}`;
+  const res = await fetch(url, { signal: AbortSignal.timeout(5_000) });
+  if (!res.ok) return null;
+  const json = (await res.json()) as {
+    status?: string;
+    results?: Array<{
+      place_id?: string;
+      geometry?: {
+        location?: { lat?: number; lng?: number };
+        location_type?: string;
+      };
+    }>;
+  };
+  const first = json.results?.[0];
+  if (!first) return null;
+  const latitude = formatCoordString(first.geometry?.location?.lat);
+  const longitude = formatCoordString(first.geometry?.location?.lng);
+  if (!latitude || !longitude) return null;
+  return {
+    placeId: first.place_id ?? null,
+    latitude,
+    longitude,
+    geocodePrecision: normalizeLocationType(first.geometry?.location_type),
+  };
+}
+
+async function runPlacesTextSearchFallback(input: {
+  textQuery: string;
+  apiKey: string;
+}): Promise<{
+  placeId: string | null;
+  latitude: string | null;
+  longitude: string | null;
+  geocodePrecision: GeocodePrecision;
+} | null> {
+  const res = await fetch(
+    "https://places.googleapis.com/v1/places:searchText",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Goog-Api-Key": input.apiKey,
+        "X-Goog-FieldMask": "places.id,places.location,places.types",
+      },
+      body: JSON.stringify({
+        textQuery: input.textQuery,
+        includedRegionCodes: ["in"],
+        maxResultCount: 1,
+      }),
+      signal: AbortSignal.timeout(5_000),
+    },
+  );
+  if (!res.ok) return null;
+  const json = (await res.json()) as {
+    places?: Array<{
+      id?: string;
+      location?: { latitude?: number; longitude?: number };
+      types?: string[];
+    }>;
+  };
+  const first = json.places?.[0];
+  if (!first?.location) return null;
+  const latitude = formatCoordString(first.location.latitude);
+  const longitude = formatCoordString(first.location.longitude);
+  if (!latitude || !longitude) return null;
+
+  const types = new Set(first.types ?? []);
+  const streetOrPremiseLevel =
+    types.has("street_address") ||
+    types.has("premise") ||
+    types.has("subpremise") ||
+    types.has("establishment") ||
+    types.has("point_of_interest") ||
+    types.has("store");
+  return {
+    placeId: first.id ?? null,
+    latitude,
+    longitude,
+    geocodePrecision: streetOrPremiseLevel
+      ? "RANGE_INTERPOLATED"
+      : "APPROXIMATE",
+  };
+}
+
+/**
+ * Server-side one-shot Geocoding with progressive Indian address normalization.
+ * Uses direct Place Details when `placeId` is provided, otherwise up to 3 fallback
+ * queries while enforcing `202612101000` daily budget limits. Never call during render.
  */
 export async function geocodeIndianAddress(
   addressText: string,
-  options?: { companyId?: string },
+  options?: {
+    companyId?: string;
+    placeId?: string | null;
+    entityName?: string | null;
+    locality?: string | null;
+    city?: string | null;
+    stateName?: string | null;
+    pincode?: string | null;
+  },
 ): Promise<GeocodeResult> {
   if (isMapsKillSwitched()) {
     return {
@@ -581,8 +868,29 @@ export async function geocodeIndianAddress(
       latitude: null,
       longitude: null,
       geoRefreshedAt: null,
+      geocodePrecision: null,
     };
   }
+
+  // Exact Places selection skips text geocoding cleanly
+  const cleanPlaceId = options?.placeId?.trim();
+  if (cleanPlaceId) {
+    const resolved = await resolveIndianPlaceDetails(cleanPlaceId, undefined, {
+      companyId: options?.companyId,
+    });
+    if (resolved.place?.latitude && resolved.place?.longitude) {
+      return {
+        configured: resolved.configured,
+        degraded: resolved.degraded,
+        placeId: resolved.place.placeId,
+        latitude: resolved.place.latitude,
+        longitude: resolved.place.longitude,
+        geoRefreshedAt: resolved.place.geoRefreshedAt,
+        geocodePrecision: "PLACE_ID",
+      };
+    }
+  }
+
   const clean = addressText.trim();
   const apiKey = getGoogleMapsServerKey();
   if (!apiKey) {
@@ -592,6 +900,7 @@ export async function geocodeIndianAddress(
       latitude: null,
       longitude: null,
       geoRefreshedAt: null,
+      geocodePrecision: null,
     };
   }
   if (!clean) {
@@ -601,6 +910,7 @@ export async function geocodeIndianAddress(
       latitude: null,
       longitude: null,
       geoRefreshedAt: null,
+      geocodePrecision: null,
     };
   }
   if (options?.companyId) {
@@ -615,49 +925,113 @@ export async function geocodeIndianAddress(
         latitude: null,
         longitude: null,
         geoRefreshedAt: null,
+        geocodePrecision: null,
       };
     }
   }
 
   try {
-    const queryAddr = /\bindia\b/i.test(clean) ? clean : `${clean}, India`;
-    const url = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(queryAddr)}&components=country:IN&key=${encodeURIComponent(apiKey)}`;
-    const res = await fetch(url, { signal: AbortSignal.timeout(5_000) });
-    if (!res.ok) {
+    const { normalized, strippedForRetry, pincode } =
+      normalizeIndianAddressForGeocode(clean, {
+        city: options?.city,
+        stateName: options?.stateName,
+        pincode: options?.pincode,
+      });
+
+    // Attempt 1: Full normalized Indian address + country:IN (+ postal_code when valid)
+    let best = await runSingleGoogleGeocode({
+      address: normalized,
+      pincode,
+      apiKey,
+    });
+
+    if (best && isHighPrecisionGeocode(best.geocodePrecision)) {
+      return {
+        configured: true,
+        placeId: best.placeId,
+        latitude: best.latitude,
+        longitude: best.longitude,
+        geoRefreshedAt: new Date().toISOString(),
+        geocodePrecision: best.geocodePrecision,
+      };
+    }
+
+    // Attempt 2: Strip noisy unit/floor prefixes (GROUND FLOOR, SHOP NO, etc.)
+    const retryQuery =
+      strippedForRetry !== normalized
+        ? strippedForRetry
+        : [options?.locality, options?.city, options?.stateName, pincode]
+            .filter((p) => Boolean(p && p.trim()))
+            .join(", ");
+
+    if (retryQuery && retryQuery !== normalized) {
+      const attempt2 = await runSingleGoogleGeocode({
+        address: retryQuery,
+        pincode,
+        apiKey,
+      });
+      if (
+        attempt2 &&
+        geocodePrecisionScore(attempt2.geocodePrecision) >
+          geocodePrecisionScore(best?.geocodePrecision)
+      ) {
+        best = attempt2;
+      }
+      if (best && isHighPrecisionGeocode(best.geocodePrecision)) {
+        return {
+          configured: true,
+          placeId: best.placeId,
+          latitude: best.latitude,
+          longitude: best.longitude,
+          geoRefreshedAt: new Date().toISOString(),
+          geocodePrecision: best.geocodePrecision,
+        };
+      }
+    }
+
+    // Attempt 3: Places Text Search fallback for commercial establishments/markets
+    if (options?.entityName?.trim()) {
+      const placeQuery = [
+        options.entityName.trim(),
+        options.locality?.trim() ||
+          strippedForRetry.split(",")[0]?.trim() ||
+          null,
+        options.city?.trim(),
+        pincode,
+      ]
+        .filter((p): p is string => Boolean(p && p.trim()))
+        .join(", ");
+      const attempt3 = await runPlacesTextSearchFallback({
+        textQuery: placeQuery,
+        apiKey,
+      });
+      if (
+        attempt3 &&
+        geocodePrecisionScore(attempt3.geocodePrecision) >
+          geocodePrecisionScore(best?.geocodePrecision)
+      ) {
+        best = attempt3;
+      }
+    }
+
+    if (!best) {
       return {
         configured: true,
         placeId: null,
         latitude: null,
         longitude: null,
         geoRefreshedAt: null,
-        error: `Google Geocoding returned HTTP ${res.status}`,
+        geocodePrecision: null,
       };
     }
-    const json = (await res.json()) as {
-      status?: string;
-      results?: Array<{
-        place_id?: string;
-        geometry?: { location?: { lat?: number; lng?: number } };
-      }>;
-    };
-    const first = json.results?.[0];
-    if (!first) {
-      return {
-        configured: true,
-        placeId: null,
-        latitude: null,
-        longitude: null,
-        geoRefreshedAt: null,
-      };
-    }
-    const latitude = formatCoordString(first.geometry?.location?.lat);
-    const longitude = formatCoordString(first.geometry?.location?.lng);
+
     return {
       configured: true,
-      placeId: first.place_id ?? null,
-      latitude,
-      longitude,
-      geoRefreshedAt: latitude && longitude ? new Date().toISOString() : null,
+      placeId: best.placeId,
+      latitude: best.latitude,
+      longitude: best.longitude,
+      geoRefreshedAt: new Date().toISOString(),
+      geocodePrecision: best.geocodePrecision,
     };
   } catch (err) {
     return {
@@ -666,6 +1040,7 @@ export async function geocodeIndianAddress(
       latitude: null,
       longitude: null,
       geoRefreshedAt: null,
+      geocodePrecision: null,
       error: err instanceof Error ? err.message : "Geocoding request failed",
     };
   }
@@ -880,11 +1255,17 @@ export function buildStaticMapServerUrl(input: StaticMapUrlInput): string {
 
 export interface EntityGeocodeTarget {
   id: string;
+  name: string;
   addressText: string;
+  locality: string | null;
+  city: string | null;
+  stateName: string | null;
+  pincode: string | null;
   placeId: string | null;
   latitude: string | null;
   longitude: string | null;
   geoRefreshedAt: string | null;
+  geocodePrecision: string | null;
 }
 
 export async function getEntityGeocodeTarget(
@@ -896,17 +1277,21 @@ export async function getEntityGeocodeTarget(
     if (entityType === "party") {
       const rows = await tx.execute<{
         id: string;
+        name: string;
         address: string | null;
         address_line1: string | null;
+        address_line2: string | null;
         city: string | null;
+        state_code: string | null;
         pincode: string | null;
         place_id: string | null;
         latitude: string | null;
         longitude: string | null;
         geo_refreshed_at: string | null;
+        geocode_precision: string | null;
       }>(sql`
-        SELECT id::text, address, address_line1, city, pincode,
-               place_id, latitude::text, longitude::text, geo_refreshed_at::text
+        SELECT id::text, name, address, address_line1, address_line2, city, state_code, pincode,
+               place_id, latitude::text, longitude::text, geo_refreshed_at::text, geocode_precision
         FROM account
         WHERE company_id = ${scope.companyId}::uuid
           AND id = ${entityId}::uuid
@@ -915,35 +1300,48 @@ export async function getEntityGeocodeTarget(
       `);
       const r = rows[0];
       if (!r) return null;
+      const stateName =
+        r.state_code ? (GST_STATE_MAP.get(r.state_code) ?? null) : null;
       const addressText = [
         r.address_line1 || r.address,
+        r.address_line2,
         r.city,
+        stateName,
         r.pincode,
       ]
         .filter((p) => Boolean(p && p.trim()))
         .join(", ");
       return {
         id: r.id,
+        name: r.name,
         addressText,
+        locality: r.address_line2 ?? null,
+        city: r.city ?? null,
+        stateName,
+        pincode: r.pincode ?? null,
         placeId: r.place_id,
         latitude: r.latitude,
         longitude: r.longitude,
         geoRefreshedAt: r.geo_refreshed_at,
+        geocodePrecision: r.geocode_precision ?? null,
       };
     }
 
     const rows = await tx.execute<{
       id: string;
+      name: string;
       address: string | null;
       city: string | null;
+      state_code: string | null;
       pincode: string | null;
       place_id: string | null;
       latitude: string | null;
       longitude: string | null;
       geo_refreshed_at: string | null;
+      geocode_precision: string | null;
     }>(sql`
-      SELECT id::text, address, city, pincode,
-             place_id, latitude::text, longitude::text, geo_refreshed_at::text
+      SELECT id::text, name, address, city, state_code, pincode,
+             place_id, latitude::text, longitude::text, geo_refreshed_at::text, geocode_precision
       FROM godown
       WHERE company_id = ${scope.companyId}::uuid
         AND id = ${entityId}::uuid
@@ -951,16 +1349,24 @@ export async function getEntityGeocodeTarget(
     `);
     const r = rows[0];
     if (!r) return null;
-    const addressText = [r.address, r.city, r.pincode]
+    const stateName =
+      r.state_code ? (GST_STATE_MAP.get(r.state_code) ?? null) : null;
+    const addressText = [r.address, r.city, stateName, r.pincode]
       .filter((p) => Boolean(p && p.trim()))
       .join(", ");
     return {
       id: r.id,
+      name: r.name,
       addressText,
+      locality: null,
+      city: r.city ?? null,
+      stateName,
+      pincode: r.pincode ?? null,
       placeId: r.place_id,
       latitude: r.latitude,
       longitude: r.longitude,
       geoRefreshedAt: r.geo_refreshed_at,
+      geocodePrecision: r.geocode_precision ?? null,
     };
   });
 }
@@ -979,12 +1385,19 @@ export async function refreshEntityGeocode(
       latitude: null,
       longitude: null,
       geoRefreshedAt: null,
+      geocodePrecision: null,
       error: "Address is empty.",
     };
   }
 
   const geo = await geocodeIndianAddress(target.addressText, {
     companyId: scope.companyId,
+    placeId: target.placeId,
+    entityName: target.name,
+    locality: target.locality,
+    city: target.city,
+    stateName: target.stateName,
+    pincode: target.pincode,
   });
   if (!geo.latitude || !geo.longitude) {
     return geo;
@@ -992,6 +1405,7 @@ export async function refreshEntityGeocode(
 
   await withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
     const nextPlaceId = geo.placeId ?? target.placeId;
+    const nextPrecision = geo.geocodePrecision ?? null;
     if (entityType === "party") {
       await tx.execute(sql`
         UPDATE account
@@ -999,6 +1413,7 @@ export async function refreshEntityGeocode(
             latitude = ${geo.latitude}::numeric,
             longitude = ${geo.longitude}::numeric,
             geo_refreshed_at = ${geo.geoRefreshedAt}::timestamptz,
+            geocode_precision = ${nextPrecision},
             updated_at = NOW()
         WHERE company_id = ${scope.companyId}::uuid AND id = ${entityId}::uuid
       `);
@@ -1009,6 +1424,7 @@ export async function refreshEntityGeocode(
             latitude = ${geo.latitude}::numeric,
             longitude = ${geo.longitude}::numeric,
             geo_refreshed_at = ${geo.geoRefreshedAt}::timestamptz,
+            geocode_precision = ${nextPrecision},
             updated_at = NOW()
         WHERE company_id = ${scope.companyId}::uuid AND id = ${entityId}::uuid
       `);

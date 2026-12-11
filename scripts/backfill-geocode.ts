@@ -92,12 +92,20 @@ export async function runBackfillGeocode(options: BackfillGeocodeOptions) {
       async (tx) => {
         const partyRows = await tx.execute<{
           id: string;
+          name: string | null;
+          locality: string | null;
+          city: string | null;
+          pincode: string | null;
           address_text: string;
           is_stale: boolean;
         }>(sql`
           SELECT
             id::text,
-            CONCAT_WS(', ', NULLIF(TRIM(COALESCE(address_line1, address, '')), ''), NULLIF(TRIM(COALESCE(city, '')), ''), NULLIF(TRIM(COALESCE(pincode, '')), '')) AS address_text,
+            name,
+            address_line2 AS locality,
+            city,
+            pincode,
+            CONCAT_WS(', ', NULLIF(TRIM(COALESCE(address_line1, address, '')), ''), NULLIF(TRIM(COALESCE(address_line2, '')), ''), NULLIF(TRIM(COALESCE(city, '')), ''), NULLIF(TRIM(COALESCE(pincode, '')), '')) AS address_text,
             (
               latitude IS NULL
               OR longitude IS NULL
@@ -112,11 +120,17 @@ export async function runBackfillGeocode(options: BackfillGeocodeOptions) {
 
         const godownRows = await tx.execute<{
           id: string;
+          name: string | null;
+          city: string | null;
+          pincode: string | null;
           address_text: string;
           is_stale: boolean;
         }>(sql`
           SELECT
             id::text,
+            name,
+            city,
+            pincode,
             CONCAT_WS(', ', NULLIF(TRIM(COALESCE(address, '')), ''), NULLIF(TRIM(COALESCE(city, '')), ''), NULLIF(TRIM(COALESCE(pincode, '')), '')) AS address_text,
             (
               latitude IS NULL
@@ -157,6 +171,10 @@ export async function runBackfillGeocode(options: BackfillGeocodeOptions) {
       callsMade += 1;
       const geo = await geocodeIndianAddress(p.address_text, {
         companyId: company.id,
+        entityName: p.name,
+        locality: p.locality,
+        city: p.city,
+        pincode: p.pincode,
       });
       if (geo.latitude && geo.longitude) {
         await withTenantTx(dbSql, company.id, "system", async (tx) => {
@@ -166,6 +184,7 @@ export async function runBackfillGeocode(options: BackfillGeocodeOptions) {
                 latitude = ${geo.latitude}::numeric,
                 longitude = ${geo.longitude}::numeric,
                 geo_refreshed_at = ${geo.geoRefreshedAt}::timestamptz,
+                geocode_precision = ${geo.geocodePrecision ?? null},
                 updated_at = NOW()
             WHERE company_id = ${company.id}::uuid AND id = ${p.id}::uuid
           `);
@@ -180,6 +199,9 @@ export async function runBackfillGeocode(options: BackfillGeocodeOptions) {
       callsMade += 1;
       const geo = await geocodeIndianAddress(g.address_text, {
         companyId: company.id,
+        entityName: g.name,
+        city: g.city,
+        pincode: g.pincode,
       });
       if (geo.latitude && geo.longitude) {
         await withTenantTx(dbSql, company.id, "system", async (tx) => {
@@ -189,6 +211,7 @@ export async function runBackfillGeocode(options: BackfillGeocodeOptions) {
                 latitude = ${geo.latitude}::numeric,
                 longitude = ${geo.longitude}::numeric,
                 geo_refreshed_at = ${geo.geoRefreshedAt}::timestamptz,
+                geocode_precision = ${geo.geocodePrecision ?? null},
                 updated_at = NOW()
             WHERE company_id = ${company.id}::uuid AND id = ${g.id}::uuid
           `);

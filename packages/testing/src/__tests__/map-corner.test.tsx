@@ -1,7 +1,10 @@
+import * as React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseValidCoordinates } from "@/components/integrations/real-vector-map";
+import { LocationCornerMap } from "@/components/integrations/location-mini-map-card";
 
 const readGateMock = vi.fn();
 const checkAndConsumeMapsBudgetMock = vi.fn();
@@ -81,6 +84,53 @@ describe("Corner Map vector determinism & /api/integrations/maps/static proxy", 
     );
     expect(cornerMapSrc).not.toContain("DeterministicVectorMap");
     expect(cornerMapSrc).toContain("RealVectorCornerMap");
+  });
+
+  it("hides corner map artwork on missing/coarse precision and renders vector map on ROOFTOP/PLACE_ID", () => {
+    const freshDate = new Date().toISOString();
+
+    const coarseHtml = renderToStaticMarkup(
+      React.createElement(
+        LocationCornerMap,
+        {
+          title: "Coarse Vendor",
+          address: "Main Market, Shakarpur",
+          city: "Delhi",
+          pincode: "110092",
+          latitude: "28.6279",
+          longitude: "77.2786",
+          geoRefreshedAt: freshDate,
+          geocodePrecision: "APPROXIMATE",
+        },
+        React.createElement("div", null, "Coarse Vendor"),
+      ),
+    );
+    expect(coarseHtml).toContain('data-map-mode="hidden"');
+    expect(coarseHtml).not.toContain("map-corner-layer");
+    expect(coarseHtml).not.toContain("map-corner-dot");
+    expect(coarseHtml).toContain("Open in Google Maps");
+
+    const rooftopHtml = renderToStaticMarkup(
+      React.createElement(
+        LocationCornerMap,
+        {
+          title: "Exact Vendor",
+          address: "42 Nariman Point",
+          city: "Mumbai",
+          pincode: "400021",
+          latitude: "18.925573",
+          longitude: "72.824222",
+          geoRefreshedAt: freshDate,
+          geocodePrecision: "ROOFTOP",
+        },
+        React.createElement("div", null, "Exact Vendor"),
+      ),
+    );
+    expect(rooftopHtml).toContain('data-map-mode="vector"');
+    expect(rooftopHtml).toContain("map-corner-layer");
+    expect(rooftopHtml).toContain("map-corner-dot");
+    expect(rooftopHtml).toContain("map-corner-ring-outer");
+    expect(rooftopHtml).toContain('data-testid="real-vector-map"');
   });
 
   it("rejects unauthenticated requests to GET /api/integrations/maps/static with 401", async () => {

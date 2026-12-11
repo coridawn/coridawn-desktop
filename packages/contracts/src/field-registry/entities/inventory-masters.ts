@@ -413,6 +413,17 @@ export const INVENTORY_MASTERS_FIELDS: readonly FieldSpec[] = [
   },
   {
     entity: "godown",
+    key: "geocodePrecision",
+    label: "Geocode Precision",
+    kind: "text",
+    ui: { formPath: "geocodePrecision", component: "Hidden" },
+    api: { zodPath: "godownFormSchema.geocodePrecision" },
+    db: { table: "godown", column: "geocode_precision" },
+    persistence: "stored",
+    roundTrip: "exact",
+  },
+  {
+    entity: "godown",
     key: "managerName",
     label: "Godown Manager Name",
     kind: "text",

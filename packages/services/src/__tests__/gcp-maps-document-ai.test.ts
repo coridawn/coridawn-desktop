@@ -8,9 +8,12 @@ import {
   checkAndConsumeMapsBudget,
   DEFAULT_MAPS_DAILY_BUDGETS,
   GEO_COORDS_TTL_DAYS,
+  geocodeIndianAddress,
   getGoogleMapsServerKey,
   getMapsDailyBudgetLimit,
   isGeoCoordinateExpired,
+  isHighPrecisionGeocode,
+  normalizeIndianAddressForGeocode,
   resolveGstStateCodeFromName,
 } from "../integrations/google-maps";
 
@@ -277,6 +280,72 @@ describe("Google Maps & GST State Code helpers", () => {
     );
     expect(zeroBudget.allowed).toBe(false);
     if (!zeroBudget.allowed) expect(zeroBudget.reason).toBe("budget_exceeded");
+  });
+
+  it("normalizes noisy Indian GSTIN addresses and escalates progressive fallback queries cleanly", async () => {
+    const norm = normalizeIndianAddressForGeocode(
+      "GROUND FLOOR, WA 52, MAIN MARKET, SHAKARPUR, East Delhi, Delhi, Delhi, 110092, 110092",
+    );
+    expect(norm.pincode).toBe("110092");
+    expect(norm.normalized).toBe(
+      "GROUND FLOOR, WA 52, MAIN MARKET, SHAKARPUR, East Delhi, Delhi, 110092, India",
+    );
+    expect(norm.strippedForRetry).toBe(
+      "WA 52, MAIN MARKET, SHAKARPUR, East Delhi, Delhi, 110092, India",
+    );
+
+    expect(isHighPrecisionGeocode("ROOFTOP")).toBe(true);
+    expect(isHighPrecisionGeocode("RANGE_INTERPOLATED")).toBe(true);
+    expect(isHighPrecisionGeocode("PLACE_ID")).toBe(true);
+    expect(isHighPrecisionGeocode("GEOMETRIC_CENTER")).toBe(false);
+    expect(isHighPrecisionGeocode("APPROXIMATE")).toBe(false);
+    expect(isHighPrecisionGeocode(null)).toBe(false);
+
+    process.env.GOOGLE_MAPS_SERVER_API_KEY = "AIza-test-geocode";
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            status: "OK",
+            results: [
+              {
+                place_id: "coarse-1",
+                geometry: {
+                  location: { lat: 28.6279, lng: 77.2786 },
+                  location_type: "APPROXIMATE",
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            status: "OK",
+            results: [
+              {
+                place_id: "street-2",
+                geometry: {
+                  location: { lat: 28.6315, lng: 77.2772 },
+                  location_type: "ROOFTOP",
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+      );
+
+    const res = await geocodeIndianAddress(
+      "GROUND FLOOR, WA 52, MAIN MARKET, SHAKARPUR, East Delhi, Delhi, 110092, 110092",
+    );
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    expect(res.geocodePrecision).toBe("ROOFTOP");
+    expect(res.placeId).toBe("street-2");
+    expect(res.latitude).toBe("28.631500");
   });
 });
 

@@ -123,6 +123,7 @@ export const account = pgTable("account", {
   latitude: numeric("latitude", { precision: 9, scale: 6 }),
   longitude: numeric("longitude", { precision: 9, scale: 6 }),
   geoRefreshedAt: timestamp("geo_refreshed_at", { withTimezone: true }),
+  geocodePrecision: text("geocode_precision"),
   phoneExtractedReview: boolean("phone_extracted_review")
     .notNull()
     .default(false),

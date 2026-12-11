@@ -237,6 +237,7 @@ test.describe("Map Corner Visual Modes & Placement Screenshots", () => {
               latitude: "18.925573",
               longitude: "72.824222",
               geoRefreshedAt: freshTimestamp,
+              geocodePrecision: "ROOFTOP",
               email: "accounts@example.com",
               phone: "+91 90000 00000",
             })
@@ -263,6 +264,7 @@ test.describe("Map Corner Visual Modes & Placement Screenshots", () => {
               latitude: "28.545000",
               longitude: "77.273200",
               geoRefreshedAt: freshTimestamp,
+              geocodePrecision: "ROOFTOP",
               email: "billing@apexfasteners.example.com",
               phone: "+91 98111 00000",
             })
@@ -304,6 +306,7 @@ test.describe("Map Corner Visual Modes & Placement Screenshots", () => {
               latitude: "19.119677",
               longitude: "72.869148",
               geoRefreshedAt: freshTimestamp,
+              geocodePrecision: "ROOFTOP",
               isActive: true,
             })
             .returning({ id: schema.godown.id });

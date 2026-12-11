@@ -7,10 +7,12 @@ const REQUIRED_COLUMNS = [
   "account.latitude",
   "account.longitude",
   "account.geo_refreshed_at",
+  "account.geocode_precision",
   "godown.place_id",
   "godown.latitude",
   "godown.longitude",
   "godown.geo_refreshed_at",
+  "godown.geocode_precision",
 ] as const;
 
 const REQUIRED_TABLES = ["maps_usage_daily"] as const;
@@ -41,7 +43,7 @@ export async function GET(): Promise<Response> {
         FROM information_schema.columns
         WHERE table_schema = 'public'
           AND table_name IN ('account', 'godown')
-          AND column_name IN ('place_id', 'latitude', 'longitude', 'geo_refreshed_at')
+          AND column_name IN ('place_id', 'latitude', 'longitude', 'geo_refreshed_at', 'geocode_precision')
       `;
       const foundCols = new Set(
         colRows.map((r) => `${r.table_name}.${r.column_name}`),

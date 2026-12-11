@@ -12,6 +12,7 @@ import {
   useGstinAutofill,
 } from "@/hooks/use-gstin-autofill";
 import { usePincodeAutofill } from "@/hooks/use-pincode-autofill";
+import { IndianAddressAutocomplete } from "@/components/integrations/indian-address-autocomplete";
 import { useTable, type ColumnDef } from "@tanstack/react-table";
 import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
 import { Badge } from "@coridawn/ui/components/reui/badge";
@@ -550,16 +551,20 @@ export function ProfileSettingsPanel({
           </div>
           <div className="flex flex-col gap-1.5 sm:col-span-2">
             <Label htmlFor="company-address">Registered address</Label>
-            <Textarea
+            <IndianAddressAutocomplete
               id="company-address"
               value={address}
               ai={aiFields.has("address")}
-              onChange={(e) => {
+              placeholder="Search Indian address, building, street, industrial area"
+              onChange={(next) => {
                 markEdited("address");
-                setAddress(e.target.value);
+                setAddress(next);
               }}
-              rows={2}
-              placeholder="Building, street, industrial area"
+              onPlaceResolved={(place) => {
+                setAddress(place.formattedAddress || place.addressLine1);
+                if (place.city) setCity(place.city);
+                if (place.pincode) setPincode(place.pincode);
+              }}
             />
           </div>
           <div className="flex flex-col gap-1.5">

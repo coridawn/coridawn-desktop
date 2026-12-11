@@ -127,6 +127,7 @@ export const godown = pgTable("godown", {
   latitude: numeric("latitude", { precision: 9, scale: 6 }),
   longitude: numeric("longitude", { precision: 9, scale: 6 }),
   geoRefreshedAt: timestamp("geo_refreshed_at", { withTimezone: true }),
+  geocodePrecision: text("geocode_precision"),
   managerName: text("manager_name"),
   contactPhone: text("contact_phone"),
   isActive: boolean("is_active").notNull().default(true),

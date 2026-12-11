@@ -26,8 +26,8 @@ import {
 } from "./import";
 import {
   geocodeIndianAddress,
-  isGeoCoordinateExpired,
 } from "../integrations/google-maps";
+import { GST_STATE_MAP } from "@coridawn/tax";
 import { parseAndMigratePartyAddressContact } from "./address-parser";
 
 export {
@@ -110,6 +110,7 @@ export type PartyRow = {
   latitude?: string | null;
   longitude?: string | null;
   geoRefreshedAt?: string | null;
+  geocodePrecision?: string | null;
   phoneExtractedReview?: boolean;
   contactPerson: string | null;
   bankName: string | null;
@@ -174,6 +175,7 @@ export interface PartyInput {
   latitude?: string | null;
   longitude?: string | null;
   geoRefreshedAt?: string | null;
+  geocodePrecision?: string | null;
   contactPerson?: string | null;
   bankName?: string | null;
   bankAccountNumber?: string | null;
@@ -253,6 +255,7 @@ type PartySqlRow = {
   latitude: string | null;
   longitude: string | null;
   geo_refreshed_at: string | null;
+  geocode_precision: string | null;
   phone_extracted_review: boolean | null;
   contact_person: string | null;
   bank_name: string | null;
@@ -473,7 +476,7 @@ export function createPartyService(): PartyService {
                a.state_code, a.email,
                a.phone, a.address,
                a.address_line1, a.address_line2, a.city, a.pincode, a.phone_extracted_review,
-               a.place_id, a.latitude::text, a.longitude::text, a.geo_refreshed_at::text,
+               a.place_id, a.latitude::text, a.longitude::text, a.geo_refreshed_at::text, a.geocode_precision,
                a.contact_person, a.bank_name,
                a.bank_account_number, a.bank_ifsc, a.bank_branch,
                a.bank_account_verified_at::text, a.bank_beneficiary_name,
@@ -587,6 +590,7 @@ export function createPartyService(): PartyService {
       latitude: row.latitude ?? null,
       longitude: row.longitude ?? null,
       geoRefreshedAt: row.geo_refreshed_at ?? null,
+      geocodePrecision: row.geocode_precision ?? null,
       phoneExtractedReview: Boolean(row.phone_extracted_review),
       contactPerson: row.contact_person,
       bankName: row.bank_name,
@@ -840,6 +844,7 @@ export function createPartyService(): PartyService {
       });
       const partyGeoQuery = [
         structuredPreview.addressLine1 || structuredPreview.cleanAddress,
+        structuredPreview.addressLine2,
         structuredPreview.city,
         structuredPreview.pincode,
       ]
@@ -853,15 +858,31 @@ export function createPartyService(): PartyService {
         nextLatitude && nextLongitude
           ? input.geoRefreshedAt ?? new Date().toISOString()
           : null;
+      let nextGeocodePrecision =
+        input.geocodePrecision?.trim() ||
+        (nextPlaceId && nextLatitude && nextLongitude ? "PLACE_ID" : null);
 
-      if ((!nextLatitude || !nextLongitude) && partyGeoQuery) {
+      const stateCodeForGeo =
+        input.stateCode?.trim() || (gstin ? gstin.slice(0, 2) : null);
+      const stateNameForGeo = stateCodeForGeo
+        ? (GST_STATE_MAP.get(stateCodeForGeo) ?? null)
+        : null;
+
+      if ((!nextLatitude || !nextLongitude) && (partyGeoQuery || nextPlaceId)) {
         const geo = await geocodeIndianAddress(partyGeoQuery, {
           companyId: scope.companyId,
+          placeId: nextPlaceId,
+          entityName: name,
+          locality: structuredPreview.addressLine2,
+          city: structuredPreview.city,
+          stateName: stateNameForGeo,
+          pincode: structuredPreview.pincode,
         });
         nextPlaceId = geo.placeId ?? nextPlaceId;
         nextLatitude = geo.latitude ?? nextLatitude;
         nextLongitude = geo.longitude ?? nextLongitude;
         nextGeoRefreshedAt = geo.geoRefreshedAt ?? nextGeoRefreshedAt;
+        nextGeocodePrecision = geo.geocodePrecision ?? nextGeocodePrecision;
       }
 
       const accountId = await withTenantTx(
@@ -917,7 +938,7 @@ export function createPartyService(): PartyService {
               default_tds_section, default_tcs_section, entity_status,
               state_code, email, phone, address,
               address_line1, address_line2, city, pincode, phone_extracted_review,
-              place_id, latitude, longitude, geo_refreshed_at,
+              place_id, latitude, longitude, geo_refreshed_at, geocode_precision,
               contact_person,
               bank_name, bank_account_number, bank_ifsc, bank_branch,
               credit_limit, credit_period_days,
@@ -946,6 +967,7 @@ export function createPartyService(): PartyService {
               ${nextLatitude ? sql`${nextLatitude}::numeric` : sql`NULL`},
               ${nextLongitude ? sql`${nextLongitude}::numeric` : sql`NULL`},
               ${nextGeoRefreshedAt ? sql`${nextGeoRefreshedAt}::timestamptz` : sql`NULL`},
+              ${nextGeocodePrecision},
               ${input.contactPerson?.trim() || null},
               ${input.bankName?.trim() || null},
               ${input.bankAccountNumber?.trim() || null},
@@ -1072,13 +1094,25 @@ export function createPartyService(): PartyService {
         .map((s) => (s ?? "").trim().toLowerCase())
         .join("|");
       const addressChanged = nextAddressNorm !== prevAddressNorm;
-      const partyGeoQuery = [
-        (input.addressLine1 === undefined
+      const nextLine1Val =
+        input.addressLine1 === undefined
           ? row.address_line1
-          : input.addressLine1) ||
-          (input.address === undefined ? row.address : input.address),
-        input.city === undefined ? row.city : input.city,
-        input.pincode === undefined ? row.pincode : input.pincode,
+          : input.addressLine1?.trim() || null;
+      const nextLine2Val =
+        input.addressLine2 === undefined
+          ? row.address_line2
+          : input.addressLine2?.trim() || null;
+      const nextCityVal =
+        input.city === undefined ? row.city : input.city?.trim() || null;
+      const nextPincodeVal =
+        input.pincode === undefined ? row.pincode : input.pincode?.trim() || null;
+      const nextAddrVal =
+        input.address === undefined ? row.address : input.address?.trim() || null;
+      const partyGeoQuery = [
+        nextLine1Val || nextAddrVal,
+        nextLine2Val,
+        nextCityVal,
+        nextPincodeVal,
       ]
         .filter((p) => Boolean(p && p.trim()))
         .join(", ");
@@ -1100,33 +1134,48 @@ export function createPartyService(): PartyService {
         input.longitude
           ? input.geoRefreshedAt ?? new Date().toISOString()
           : row.geo_refreshed_at;
+      let nextGeocodePrecision =
+        input.geocodePrecision !== undefined
+          ? input.geocodePrecision?.trim() || null
+          : row.geocode_precision;
+
+      const updateStateCode = input.stateCode ?? row.state_code;
+      const updateStateName = updateStateCode
+        ? (GST_STATE_MAP.get(updateStateCode) ?? null)
+        : null;
 
       if (addressChanged) {
         const callerSuppliedNewCoords = Boolean(
           input.latitude && input.longitude,
         );
-        if (!callerSuppliedNewCoords) {
-          if (partyGeoQuery) {
+        if (callerSuppliedNewCoords) {
+          nextGeocodePrecision =
+            input.geocodePrecision?.trim() ||
+            (nextPlaceId ? "PLACE_ID" : nextGeocodePrecision);
+        } else {
+          if (partyGeoQuery || input.placeId?.trim()) {
             const geo = await geocodeIndianAddress(partyGeoQuery, {
               companyId: scope.companyId,
+              placeId: input.placeId?.trim() || null,
+              entityName: name,
+              locality: nextLine2Val,
+              city: nextCityVal,
+              stateName: updateStateName,
+              pincode: nextPincodeVal,
             });
             nextPlaceId = geo.placeId ?? nextPlaceId;
             nextLatitude = geo.latitude ?? null;
             nextLongitude = geo.longitude ?? null;
             nextGeoRefreshedAt = geo.geoRefreshedAt ?? null;
+            nextGeocodePrecision = geo.geocodePrecision ?? null;
           } else {
             nextPlaceId = null;
             nextLatitude = null;
             nextLongitude = null;
             nextGeoRefreshedAt = null;
+            nextGeocodePrecision = null;
           }
         }
-      } else if (
-        partyGeoQuery &&
-        isGeoCoordinateExpired(row.geo_refreshed_at) &&
-        !input.latitude
-      ) {
-        // Coordinates remain unchanged unless address changed or explicit Refresh location is invoked.
       }
 
       await withTenantTx(
@@ -1193,6 +1242,7 @@ export function createPartyService(): PartyService {
             latitude = ${nextLatitude ? sql`${nextLatitude}::numeric` : sql`NULL`},
             longitude = ${nextLongitude ? sql`${nextLongitude}::numeric` : sql`NULL`},
             geo_refreshed_at = ${nextGeoRefreshedAt ? sql`${nextGeoRefreshedAt}::timestamptz` : sql`NULL`},
+            geocode_precision = ${nextGeocodePrecision},
             contact_person = ${input.contactPerson ?? row.contact_person},
             bank_name = ${input.bankName ?? row.bank_name},
             bank_account_number = ${input.bankAccountNumber ?? row.bank_account_number},

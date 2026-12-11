@@ -78,6 +78,7 @@ function loadGoogleMapsVectorScript(apiKey: string): Promise<void> {
 export interface RealVectorCornerMapProps {
   lat: number;
   lng: number;
+  active?: boolean;
   onReady?: () => void;
   onError?: () => void;
 }
@@ -91,6 +92,7 @@ export interface RealVectorCornerMapProps {
 export function RealVectorCornerMap({
   lat,
   lng,
+  active = true,
   onReady,
   onError,
 }: RealVectorCornerMapProps) {
@@ -102,7 +104,7 @@ export function RealVectorCornerMap({
 
   React.useEffect(() => {
     const el = containerRef.current;
-    if (!el) return;
+    if (!el || !active) return;
 
     let cancelled = false;
     let maplibreInstance: { remove: () => void } | null = null;
@@ -258,7 +260,7 @@ export function RealVectorCornerMap({
         // ignore cleanup errors
       }
     };
-  }, [lat, lng]);
+  }, [lat, lng, active]);
 
   return (
     <div

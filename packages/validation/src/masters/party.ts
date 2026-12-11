@@ -37,10 +37,20 @@ export const partyFormSchema = z
       .optional()
       .nullable(),
     address: z.string().trim().max(500).optional().nullable(),
+    addressLine1: z.string().trim().max(300).optional().nullable(),
+    addressLine2: z.string().trim().max(200).optional().nullable(),
+    city: z.string().trim().max(120).optional().nullable(),
+    pincode: z
+      .string()
+      .trim()
+      .regex(/^$|^[1-9]\d{5}$/, "PIN code must be 6 digits")
+      .optional()
+      .nullable(),
     placeId: z.string().trim().max(255).optional().nullable(),
     latitude: z.string().trim().max(32).optional().nullable(),
     longitude: z.string().trim().max(32).optional().nullable(),
     geoRefreshedAt: z.string().trim().max(64).optional().nullable(),
+    geocodePrecision: z.string().trim().max(32).optional().nullable(),
     phone: z.string().trim().max(40).optional().nullable(),
     email: z
       .string()
@@ -83,6 +93,11 @@ export function defaultPartyValues(
     msmeNumber: null,
     msmeCategory: null,
     address: null,
+    addressLine1: null,
+    addressLine2: null,
+    city: null,
+    pincode: null,
+    geocodePrecision: null,
     phone: null,
     email: null,
     ...overrides,

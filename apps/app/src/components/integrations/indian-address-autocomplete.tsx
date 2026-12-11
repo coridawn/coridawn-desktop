@@ -18,6 +18,7 @@ export interface ResolvedIndianPlace {
   description: string;
   formattedAddress: string;
   addressLine1: string;
+  addressLine2: string | null;
   city: string | null;
   district: string | null;
   pincode: string | null;
@@ -26,6 +27,138 @@ export interface ResolvedIndianPlace {
   latitude: string | null;
   longitude: string | null;
   geoRefreshedAt: string | null;
+  geocodePrecision?: string | null;
+}
+
+const STATE_NAME_TO_GST_CODE: Record<string, string> = {
+  "jammu and kashmir": "01",
+  "himachal pradesh": "02",
+  punjab: "03",
+  chandigarh: "04",
+  uttarakhand: "05",
+  haryana: "06",
+  delhi: "07",
+  rajasthan: "08",
+  "uttar pradesh": "09",
+  bihar: "10",
+  sikkim: "11",
+  "arunachal pradesh": "12",
+  nagaland: "13",
+  manipur: "14",
+  mizoram: "15",
+  tripura: "16",
+  meghalaya: "17",
+  assam: "18",
+  "west bengal": "19",
+  jharkhand: "20",
+  odisha: "21",
+  chhattisgarh: "22",
+  "madhya pradesh": "23",
+  gujarat: "24",
+  "dadra and nagar haveli and daman and diu": "26",
+  maharashtra: "27",
+  karnataka: "29",
+  goa: "30",
+  lakshadweep: "31",
+  kerala: "32",
+  "tamil nadu": "33",
+  puducherry: "34",
+  "andaman and nicobar islands": "35",
+  telangana: "36",
+  "andhra pradesh": "37",
+  ladakh: "38",
+};
+
+interface BrowserPlacesSuggestion {
+  placePrediction?: {
+    placeId?: string;
+    text?: { text?: string };
+    mainText?: { text?: string };
+    secondaryText?: { text?: string };
+    toPlace?: () => {
+      fetchFields: (opts: { fields: string[] }) => Promise<{
+        place: {
+          id?: string;
+          formattedAddress?: string;
+          location?: { lat: () => number; lng: () => number };
+          addressComponents?: Array<{
+            longText?: string;
+            shortText?: string;
+            types?: string[];
+          }>;
+        };
+      }>;
+    };
+  };
+}
+
+let browserPlacesPromise: Promise<unknown> | null = null;
+async function ensureBrowserPlacesLib(): Promise<{
+  AutocompleteSuggestion?: {
+    fetchAutocompleteSuggestions: (req: {
+      input: string;
+      includedRegionCodes: string[];
+      sessionToken?: unknown;
+    }) => Promise<{ suggestions?: BrowserPlacesSuggestion[] }>;
+  };
+  AutocompleteSessionToken?: new () => unknown;
+} | null> {
+  const browserKey = (
+    process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? ""
+  ).trim();
+  if (!browserKey || typeof window === "undefined") return null;
+
+  const win = window as unknown as {
+    google?: {
+      maps?: {
+        importLibrary?: (name: string) => Promise<unknown>;
+        places?: {
+          AutocompleteSuggestion?: {
+            fetchAutocompleteSuggestions: (req: {
+              input: string;
+              includedRegionCodes: string[];
+              sessionToken?: unknown;
+            }) => Promise<{ suggestions?: BrowserPlacesSuggestion[] }>;
+          };
+          AutocompleteSessionToken?: new () => unknown;
+        };
+      };
+    };
+  };
+
+  if (win.google?.maps?.places?.AutocompleteSuggestion) {
+    return win.google.maps.places;
+  }
+
+  if (!browserPlacesPromise) {
+    browserPlacesPromise = new Promise<void>((resolve, reject) => {
+      const existing = win.google?.maps?.importLibrary;
+      if (existing) {
+        resolve();
+        return;
+      }
+      const script = document.createElement("script");
+      script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(browserKey)}&libraries=places&v=weekly&loading=async`;
+      script.async = true;
+      script.defer = true;
+      script.onload = () => resolve();
+      script.onerror = () => reject(new Error("Places JS load failed"));
+      document.head.appendChild(script);
+    })
+      .then(async () => {
+        if (win.google?.maps?.importLibrary) {
+          return win.google.maps.importLibrary("places");
+        }
+        return win.google?.maps?.places ?? null;
+      })
+      .catch(() => null);
+  }
+
+  return (await browserPlacesPromise) as ReturnType<
+    typeof ensureBrowserPlacesLib
+  > extends Promise<infer T>
+    ? T
+    : never;
 }
 
 export function IndianAddressAutocomplete({
@@ -50,6 +183,9 @@ export function IndianAddressAutocomplete({
     [],
   );
   const sessionTokenRef = React.useRef<string | null>(null);
+  const browserPredictionsRef = React.useRef<
+    Map<string, NonNullable<BrowserPlacesSuggestion["placePrediction"]>>
+  >(new Map());
   const debounceRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
   React.useEffect(() => {
@@ -91,8 +227,40 @@ export function IndianAddressAutocomplete({
           setSuggestions(data.suggestions);
           setOpen(true);
         } else {
-          setSuggestions([]);
-          setOpen(false);
+          // Optional fallback to client Google Places Autocomplete (New) if browser key is set
+          const placesLib = await ensureBrowserPlacesLib();
+          if (placesLib?.AutocompleteSuggestion) {
+            const resp =
+              await placesLib.AutocompleteSuggestion.fetchAutocompleteSuggestions(
+                {
+                  input: next.trim(),
+                  includedRegionCodes: ["in"],
+                },
+              );
+            const raw = resp.suggestions ?? [];
+            const mapped: AutocompletePrediction[] = [];
+            browserPredictionsRef.current.clear();
+            for (const item of raw.slice(0, 5)) {
+              const pred = item.placePrediction;
+              const pid = pred?.placeId;
+              if (!pid) continue;
+              browserPredictionsRef.current.set(pid, pred);
+              mapped.push({
+                placeId: pid,
+                description: pred.text?.text?.trim() || next.trim(),
+                mainText:
+                  pred.mainText?.text?.trim() ||
+                  pred.text?.text?.trim() ||
+                  next.trim(),
+                secondaryText: pred.secondaryText?.text?.trim() || null,
+              });
+            }
+            setSuggestions(mapped);
+            setOpen(mapped.length > 0);
+          } else {
+            setSuggestions([]);
+            setOpen(false);
+          }
         }
       } catch {
         setSuggestions([]);
@@ -110,6 +278,80 @@ export function IndianAddressAutocomplete({
     setOpen(false);
     setResolving(true);
     try {
+      const browserPred = browserPredictionsRef.current.get(pred.placeId);
+      if (browserPred?.toPlace) {
+        const placeObj = browserPred.toPlace();
+        const { place } = await placeObj.fetchFields({
+          fields: ["id", "formattedAddress", "addressComponents", "location"],
+        });
+        const comps = place.addressComponents ?? [];
+        const pick = (type: string) =>
+          comps.find((c) => c.types?.includes(type))?.longText?.trim() ?? null;
+        const subpremise = pick("subpremise");
+        const premise = pick("premise");
+        const streetNo = pick("street_number");
+        const route = pick("route");
+        const sublocality2 = pick("sublocality_level_2");
+        const sublocality1 =
+          pick("sublocality_level_1") ??
+          pick("neighborhood") ??
+          pick("sublocality");
+        const city = pick("locality") ?? sublocality1;
+        const district = pick("administrative_area_level_2");
+        const stateName = pick("administrative_area_level_1");
+        const pincode = pick("postal_code");
+        const gstStateCode = stateName
+          ? (STATE_NAME_TO_GST_CODE[stateName.toLowerCase()] ?? null)
+          : null;
+        const formatted = place.formattedAddress?.trim() || pred.description;
+        const line1 =
+          [
+            subpremise,
+            premise,
+            [streetNo, route].filter(Boolean).join(" ").trim() || null,
+            sublocality2,
+          ]
+            .filter(Boolean)
+            .join(", ") ||
+          formatted.split(",")[0]?.trim() ||
+          formatted;
+        const line2 =
+          sublocality1 &&
+          sublocality1.toLowerCase() !== (city ?? "").toLowerCase() &&
+          !line1.toLowerCase().includes(sublocality1.toLowerCase())
+            ? sublocality1
+            : null;
+        const latNum = place.location?.lat();
+        const lngNum = place.location?.lng();
+        const latitude =
+          typeof latNum === "number" && Number.isFinite(latNum)
+            ? latNum.toFixed(6)
+            : null;
+        const longitude =
+          typeof lngNum === "number" && Number.isFinite(lngNum)
+            ? lngNum.toFixed(6)
+            : null;
+        onChange(formatted);
+        onPlaceResolved?.({
+          placeId: place.id || pred.placeId,
+          description: pred.description,
+          formattedAddress: formatted,
+          addressLine1: line1,
+          addressLine2: line2,
+          city,
+          district,
+          pincode,
+          stateName,
+          gstStateCode,
+          latitude,
+          longitude,
+          geoRefreshedAt:
+            latitude && longitude ? new Date().toISOString() : null,
+          geocodePrecision: "PLACE_ID",
+        });
+        return;
+      }
+
       const res = await fetch("/api/integrations/maps/place-details", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

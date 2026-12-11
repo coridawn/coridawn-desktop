@@ -110,6 +110,7 @@ async function VoucherDetailContent({
                 latitude: schema.account.latitude,
                 longitude: schema.account.longitude,
                 geoRefreshedAt: schema.account.geoRefreshedAt,
+                geocodePrecision: schema.account.geocodePrecision,
               })
               .from(schema.account)
               .where(

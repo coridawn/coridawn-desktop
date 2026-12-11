@@ -91,6 +91,7 @@ export function GodownForm({
             latitude: initial.latitude ?? null,
             longitude: initial.longitude ?? null,
             geoRefreshedAt: initial.geoRefreshedAt ?? null,
+            geocodePrecision: initial.geocodePrecision ?? null,
             managerName: initial.managerName,
             contactPhone: initial.contactPhone,
             isActive: initial.isActive,
@@ -232,6 +233,7 @@ export function GodownForm({
             latitude={initial.latitude}
             longitude={initial.longitude}
             geoRefreshedAt={initial.geoRefreshedAt}
+            geocodePrecision={initial.geocodePrecision}
             canRefreshLocation={!saving}
             className="pb-2"
           >
@@ -585,6 +587,7 @@ export function GodownForm({
               latitude: place.latitude,
               longitude: place.longitude,
               geoRefreshedAt: place.geoRefreshedAt,
+              geocodePrecision: place.geocodePrecision ?? "PLACE_ID",
               ...(place.city ? { city: place.city } : {}),
               ...(place.pincode ? { pincode: place.pincode } : {}),
               ...(place.gstStateCode ? { stateCode: place.gstStateCode } : {}),

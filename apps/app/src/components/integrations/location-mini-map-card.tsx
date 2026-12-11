@@ -10,6 +10,16 @@ import {
 } from "./real-vector-map";
 
 const GEO_COORDS_TTL_MS = 30 * 86_400_000;
+const HIGH_PRECISION_TIERS = new Set([
+  "ROOFTOP",
+  "RANGE_INTERPOLATED",
+  "PLACE_ID",
+]);
+
+function isHighPrecisionGeocodeClient(precision?: string | null): boolean {
+  if (!precision) return false;
+  return HIGH_PRECISION_TIERS.has(precision.trim().toUpperCase());
+}
 
 function hasFreshCoordinates(
   latitude?: string | null,
@@ -37,6 +47,7 @@ export interface LocationCornerMapProps {
   latitude?: string | null;
   longitude?: string | null;
   geoRefreshedAt?: string | null;
+  geocodePrecision?: string | null;
   canRefreshLocation?: boolean;
   className?: string;
   children?: React.ReactNode;
@@ -48,10 +59,11 @@ export function buildExternalGoogleMapsUrl(locationQuery: string): string {
 
 /**
  * Polaris 2.0-style decorative top-right rail corner map.
- * Plots real geocoded coordinates using a WebGL vector map (`RealVectorCornerMap`)
- * with lazy server-proxied Google Static Maps fallback (`/api/integrations/maps/static`).
- * When coordinates are missing or expired, displays a minimal subtle surface gradient
- * without inventing coordinates or drawing fake SVG street grids.
+ * Strict precision gate: renders the corner-faded real vector/static map + central
+ * location dot and radius ring ONLY when high-confidence street/building-level coordinates
+ * exist (`ROOFTOP`, `RANGE_INTERPOLATED`, or `PLACE_ID`). When coordinates are missing,
+ * coarse (`APPROXIMATE` / `GEOMETRIC_CENTER`), or unrenderable, omits all map artwork
+ * cleanly so the contact header sits on an uncluttered surface.
  */
 export function LocationCornerMap({
   entityType,
@@ -63,6 +75,7 @@ export function LocationCornerMap({
   latitude,
   longitude,
   geoRefreshedAt,
+  geocodePrecision,
   canRefreshLocation = false,
   className,
   children,
@@ -71,11 +84,13 @@ export function LocationCornerMap({
   const [inView, setInView] = React.useState(false);
   const [vectorFailed, setVectorFailed] = React.useState(false);
   const [staticImgUrl, setStaticImgUrl] = React.useState<string | null>(null);
+  const [staticExhausted, setStaticExhausted] = React.useState(false);
   const [refreshing, setRefreshing] = React.useState(false);
   const [localCoords, setLocalCoords] = React.useState({
     latitude: latitude ?? null,
     longitude: longitude ?? null,
     geoRefreshedAt: geoRefreshedAt ?? null,
+    geocodePrecision: geocodePrecision ?? null,
   });
 
   React.useEffect(() => {
@@ -83,9 +98,12 @@ export function LocationCornerMap({
       latitude: latitude ?? null,
       longitude: longitude ?? null,
       geoRefreshedAt: geoRefreshedAt ?? null,
+      geocodePrecision: geocodePrecision ?? null,
     });
     setVectorFailed(false);
-  }, [latitude, longitude, geoRefreshedAt]);
+    setStaticExhausted(false);
+    setStaticImgUrl(null);
+  }, [latitude, longitude, geoRefreshedAt, geocodePrecision]);
 
   const locationQuery = React.useMemo(() => {
     const parts = [address, city, pincode].filter((p) =>
@@ -108,6 +126,9 @@ export function LocationCornerMap({
         localCoords.geoRefreshedAt,
       ),
   );
+  const highConfidence = Boolean(
+    coordsFresh && isHighPrecisionGeocodeClient(localCoords.geocodePrecision),
+  );
 
   React.useEffect(() => {
     const el = containerRef.current;
@@ -128,9 +149,15 @@ export function LocationCornerMap({
     return () => obs.disconnect();
   }, []);
 
-  // Only hit server-proxied Static Maps PNG if vector WebGL renderer cannot run/load
+  // Only attempt server-proxied Static Maps PNG if high-confidence coords exist AND WebGL vector renderer failed
   React.useEffect(() => {
-    if (!inView || !vectorFailed || !entityType || !entityId || !coordsFresh) {
+    if (
+      !inView ||
+      !vectorFailed ||
+      !entityType ||
+      !entityId ||
+      !highConfidence
+    ) {
       return;
     }
 
@@ -144,6 +171,7 @@ export function LocationCornerMap({
           degraded?: boolean;
         };
         if (parsed.date === today && parsed.degraded) {
+          setStaticExhausted(true);
           return;
         }
       }
@@ -163,7 +191,10 @@ export function LocationCornerMap({
         if (cancelled) return;
         if (res.status === 200) {
           const blob = await res.blob();
-          if (cancelled || blob.size === 0) return;
+          if (cancelled || blob.size === 0) {
+            setStaticExhausted(true);
+            return;
+          }
           createdObjectUrl = URL.createObjectURL(blob);
           setStaticImgUrl(createdObjectUrl);
           try {
@@ -176,6 +207,7 @@ export function LocationCornerMap({
           }
           return;
         }
+        setStaticExhausted(true);
         try {
           window.localStorage.setItem(
             cacheKey,
@@ -186,7 +218,7 @@ export function LocationCornerMap({
         }
       })
       .catch(() => {
-        // Silent fallback to minimal surface placeholder
+        if (!cancelled) setStaticExhausted(true);
       });
 
     return () => {
@@ -195,7 +227,7 @@ export function LocationCornerMap({
         URL.revokeObjectURL(createdObjectUrl);
       }
     };
-  }, [inView, vectorFailed, entityType, entityId, coordsFresh]);
+  }, [inView, vectorFailed, entityType, entityId, highConfidence]);
 
   if (!locationQuery) {
     return <>{children}</>;
@@ -203,13 +235,17 @@ export function LocationCornerMap({
 
   const externalMapsUrl = buildExternalGoogleMapsUrl(locationQuery);
   const showRealVector = Boolean(
-    inView && coordsFresh && parsedCoords && !vectorFailed,
+    highConfidence && parsedCoords && !vectorFailed,
+  );
+  const showStaticMap = Boolean(highConfidence && staticImgUrl);
+  const showCornerArtwork = Boolean(
+    highConfidence && (showRealVector || showStaticMap) && !(vectorFailed && staticExhausted && !staticImgUrl),
   );
   const mapMode = showRealVector
     ? "vector"
-    : staticImgUrl
+    : showStaticMap
       ? "static"
-      : "placeholder";
+      : "hidden";
 
   const handleRefreshGeocode = async () => {
     if (!entityType || !entityId || refreshing) return;
@@ -225,6 +261,7 @@ export function LocationCornerMap({
         latitude?: string | null;
         longitude?: string | null;
         geoRefreshedAt?: string | null;
+        geocodePrecision?: string | null;
       };
       if (json.latitude && json.longitude) {
         try {
@@ -235,11 +272,13 @@ export function LocationCornerMap({
           // ignore
         }
         setVectorFailed(false);
+        setStaticExhausted(false);
         setStaticImgUrl(null);
         setLocalCoords({
           latitude: json.latitude,
           longitude: json.longitude,
           geoRefreshedAt: json.geoRefreshedAt ?? new Date().toISOString(),
+          geocodePrecision: json.geocodePrecision ?? null,
         });
       }
     } finally {
@@ -251,40 +290,38 @@ export function LocationCornerMap({
     <div
       ref={containerRef}
       data-testid="location-corner-map"
+      data-map-mode={mapMode}
       className={cn("relative overflow-hidden", className)}
     >
-      <div
-        aria-hidden="true"
-        data-map-mode={mapMode}
-        className="map-corner-layer"
-      >
-        <div className="map-corner-mask">
-          {showRealVector && parsedCoords ? (
-            <RealVectorCornerMap
-              lat={parsedCoords.lat}
-              lng={parsedCoords.lng}
-              onError={() => setVectorFailed(true)}
-            />
-          ) : staticImgUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={staticImgUrl}
-              alt=""
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            <div
-              data-testid="corner-map-placeholder"
-              className="map-corner-placeholder"
-            />
-          )}
+      {showCornerArtwork && (
+        <div
+          aria-hidden="true"
+          className="map-corner-layer"
+        >
+          <div className="map-corner-mask">
+            {showRealVector && parsedCoords ? (
+              <RealVectorCornerMap
+                lat={parsedCoords.lat}
+                lng={parsedCoords.lng}
+                active={inView}
+                onError={() => setVectorFailed(true)}
+              />
+            ) : staticImgUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={staticImgUrl}
+                alt=""
+                className="h-full w-full object-cover"
+              />
+            ) : null}
+          </div>
+          <div className="map-corner-pointer">
+            <span className="map-corner-ring-outer" />
+            <span className="map-corner-ring-inner" />
+            <span className="map-corner-dot" />
+          </div>
         </div>
-        <div className="map-corner-pointer">
-          <span className="map-corner-ring-outer" />
-          <span className="map-corner-ring-inner" />
-          <span className="map-corner-dot" />
-        </div>
-      </div>
+      )}
 
       <div className="relative z-10 flex flex-col gap-2">
         {children}
@@ -299,21 +336,30 @@ export function LocationCornerMap({
             <span>Open in Google Maps</span>
             <ExternalLinkIcon className="size-3" aria-hidden="true" />
           </a>
-          {canRefreshLocation && entityType && entityId && !coordsFresh && (
-            <Button
-              type="button"
-              size="sm"
-              variant="tertiary"
-              disabled={refreshing}
-              onClick={() => void handleRefreshGeocode()}
-            >
-              <RefreshCwIcon
-                className={cn("size-3", refreshing && "animate-spin")}
-                aria-hidden="true"
-              />
-              <span>{refreshing ? "Refreshing…" : "Refresh location"}</span>
-            </Button>
-          )}
+          {!highConfidence &&
+            canRefreshLocation &&
+            entityType &&
+            entityId && (
+              <Button
+                type="button"
+                size="sm"
+                variant="tertiary"
+                disabled={refreshing}
+                onClick={() => void handleRefreshGeocode()}
+              >
+                <RefreshCwIcon
+                  className={cn("size-3", refreshing && "animate-spin")}
+                  aria-hidden="true"
+                />
+                <span>
+                  {refreshing
+                    ? "Locating…"
+                    : localCoords.geocodePrecision
+                      ? "Add exact address for map"
+                      : "Locate on map"}
+                </span>
+              </Button>
+            )}
         </div>
       </div>
     </div>

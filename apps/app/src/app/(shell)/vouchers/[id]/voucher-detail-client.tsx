@@ -118,6 +118,7 @@ interface VoucherDetailClientProps extends VoucherDetail {
     latitude?: string | null;
     longitude?: string | null;
     geoRefreshedAt?: string | Date | null;
+    geocodePrecision?: string | null;
   } | null;
   captureAttachments?: Array<{
     id: string;
@@ -1217,6 +1218,11 @@ export function VoucherDetailClient({
                             ? partyMeta.geoRefreshedAt instanceof Date
                               ? partyMeta.geoRefreshedAt.toISOString()
                               : String(partyMeta.geoRefreshedAt)
+                            : undefined
+                        }
+                        geocodePrecision={
+                          usePartyEntityCoords
+                            ? partyMeta?.geocodePrecision
                             : undefined
                         }
                         canRefreshLocation={usePartyEntityCoords}

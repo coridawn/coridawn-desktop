@@ -1206,6 +1206,17 @@ export const ACCOUNTS_AND_PARTIES_FIELDS: readonly FieldSpec[] = [
   },
   {
     entity: "party",
+    key: "geocodePrecision",
+    label: "Geocode Precision",
+    kind: "text",
+    ui: { formPath: "geocodePrecision", component: "Hidden" },
+    api: { zodPath: "partyFormSchema.geocodePrecision" },
+    db: { table: "account", column: "geocode_precision" },
+    persistence: "stored",
+    roundTrip: "exact",
+  },
+  {
+    entity: "party",
     key: "phoneExtractedReview",
     label: "Phone Extracted Review Flag",
     kind: "bool",

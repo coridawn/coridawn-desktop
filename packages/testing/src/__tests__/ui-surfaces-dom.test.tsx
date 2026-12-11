@@ -298,7 +298,8 @@ describe("Polaris 2.0 Surface & Detail Page DOM Invariants", () => {
     expect(html).toContain("PUR/26-27/0012");
     expect(html).toContain('data-testid="location-corner-map"');
     expect(html).not.toContain('data-testid="vector-pseudo-map"');
-    expect(html).toContain('data-testid="corner-map-placeholder"');
+    expect(html).toContain('data-map-mode="hidden"');
+    expect(html).not.toContain('class="map-corner-layer"');
     expect(html).toContain("Open in Google Maps");
   });
 
