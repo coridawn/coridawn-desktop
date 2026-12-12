@@ -1040,7 +1040,7 @@ export function CommandPalette({
       <DialogPopup
         showCloseButton={false}
         bottomStickOnMobile={false}
-        className="fixed top-[12vh] left-1/2 flex max-h-palette w-palette-mobile max-w-160 -translate-x-1/2 translate-y-0 flex-col overflow-hidden rounded-2xl bg-surface p-0 text-foreground shadow-dialog"
+        className="fixed top-[12vh] left-1/2 flex max-h-palette w-palette-mobile max-w-160 -translate-x-1/2 translate-y-0 flex-col overflow-hidden rounded-card bg-surface p-0 text-foreground shadow-dialog"
       >
         {/* Header search input */}
         <div className="flex min-h-11 shrink-0 items-center gap-2.5 border-b border-border px-3.5 py-2">
@@ -1216,7 +1216,7 @@ export function CommandPalette({
                       onMouseEnter={() => setActiveIndex(idx)}
                       onClick={(e) => executeItem(item, e.ctrlKey || e.metaKey)}
                       className={cn(
-                        "h-12! justify-between rounded-xl text-left [&>span]:w-full [&>span]:justify-between",
+                        "h-14! justify-between rounded-control text-left [&>span]:w-full [&>span]:justify-between",
                         isActive ? "bg-muted" : "hover:bg-muted/60",
                       )}
                     >

@@ -6,7 +6,6 @@ import { Button } from "@coridawn/ui/components/ui/button";
 import { Code } from "@coridawn/ui/components/ui/code";
 import { Input } from "@coridawn/ui/components/ui/input";
 import {
-  InputGroup,
   InputGroupAddon,
   InputGroupTextarea,
 } from "@coridawn/ui/components/ui/input-group";
@@ -390,7 +389,7 @@ export function PromptInput({
         </div>
       )}
 
-      <InputGroup className="w-full min-w-0 flex-col items-stretch overflow-hidden rounded-card bg-card shadow-sm">
+      <div className="w-full min-w-0 flex-col items-stretch overflow-hidden rounded-frame bg-page-bg shadow-100">
         {(attachmentSlot || mentions.length > 0 || interimVoice) && (
           <div className="flex flex-wrap items-center gap-1.5 px-2.5 py-1.5">
             {attachmentSlot}
@@ -428,7 +427,7 @@ export function PromptInput({
           placeholder={placeholder}
           rows={1}
           value={value}
-          className="min-h-11 max-h-30 resize-none text-sm"
+          className="min-h-11 max-h-30 resize-none text-sm resize-none"
         />
 
         <InputGroupAddon
@@ -718,7 +717,7 @@ export function PromptInput({
                 disabled={pending}
                 aria-label="Attach PDF, image, CSV, or Excel"
                 data-testid="ai-attach-btn"
-                className="rounded-full text-muted-foreground hover:text-foreground"
+                className="rounded-full"
               >
                 <PlusIcon className="size-4" aria-hidden="true" />
               </Button>
@@ -748,11 +747,12 @@ export function PromptInput({
                 variant="secondary"
                 size="icon"
                 onClick={onStop}
+                disabled={!onStop}
                 aria-label="Stop generating"
                 data-testid="ai-stop-btn"
-                className="rounded-full"
+                className="size-control-sm rounded-full"
               >
-                <Spinner className="size-4" aria-hidden="true" />
+                <Spinner className="size-4" />
               </Button>
             ) : (
               <Button
@@ -762,14 +762,14 @@ export function PromptInput({
                 disabled={!hasContent || disabled}
                 aria-label="Send message"
                 data-testid="ai-send-btn"
-                className="rounded-full"
+                className="size-control-sm"
               >
                 <ArrowRightIcon className="size-4" aria-hidden="true" />
               </Button>
             )}
           </div>
         </InputGroupAddon>
-      </InputGroup>
+      </div>
     </form>
   );
 }

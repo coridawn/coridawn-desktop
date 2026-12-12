@@ -60,6 +60,7 @@ import {
 } from "@coridawn/ui/components/ui/icons";
 
 export interface IndiMessageMetadata {
+  createdAt?: number;
   ttftMs?: number;
   totalMs?: number;
   modelId?: string;
@@ -77,6 +78,14 @@ interface DataActionPart {
     actionLabel: string;
     href: string;
   };
+}
+
+function formatMessageTimestamp(createdAt?: number): string {
+  if (!createdAt) return "";
+  return new Intl.DateTimeFormat("en-IN", {
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(createdAt));
 }
 
 interface RawInsightBlock {
@@ -957,7 +966,9 @@ export function IndiMessageItem({
                   label="Mark not helpful"
                   data-testid="copilot-thumbs-down-btn"
                   onClick={() => void sendFeedback("down")}
-                  className={feedback === "down" ? "text-destructive" : undefined}
+                  className={
+                    feedback === "down" ? "text-destructive" : undefined
+                  }
                 >
                   <ThumbsDownIcon className="size-3.5" aria-hidden="true" />
                 </MessageAction>
@@ -977,7 +988,10 @@ export function IndiMessageItem({
                   <div className="flex flex-wrap gap-1.5">
                     {(
                       [
-                        { code: "inaccurate_numbers", label: "Inaccurate numbers" },
+                        {
+                          code: "inaccurate_numbers",
+                          label: "Inaccurate numbers",
+                        },
                         { code: "wrong_action", label: "Wrong action" },
                         { code: "misunderstood", label: "Misunderstood" },
                         { code: "too_wordy", label: "Too wordy" },
@@ -1051,6 +1065,11 @@ export function IndiMessageItem({
             </div>
           )}
       </MessageContent>
+      {message.metadata?.createdAt ? (
+        <span className="mt-1 self-end text-xs text-muted-foreground">
+          {formatMessageTimestamp(message.metadata.createdAt)}
+        </span>
+      ) : null}
     </Message>
   );
 }

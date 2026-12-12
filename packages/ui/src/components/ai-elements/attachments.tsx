@@ -87,9 +87,9 @@ export const Attachment = ({
       <div
         data-slot="ai-attachment"
         className={cn(
-          "group relative flex items-center border border-border bg-card text-foreground",
+          "group relative flex items-center bg-badge-info/75 text-badge-info-foreground [&>svg]:text-badge-info-foreground",
           variant === "inline" &&
-            "h-7 gap-1.5 rounded-control px-2 text-xs font-medium",
+            "h-7 gap-1.5 rounded-control pl-2 pr-0.5 text-xs font-medium",
           variant === "list" &&
             "w-full justify-between gap-2.5 rounded-card p-2 text-xs",
           variant === "grid" &&
@@ -173,11 +173,11 @@ export const AttachmentInfo = ({
 
   return (
     <div className={cn("min-w-0 flex-1", className)}>
-      <span className="block max-w-44 truncate text-xs text-foreground">
+      <span className="block max-w-44 truncate text-xs text-badge-info-foreground">
         {label}
       </span>
       {showMediaType && data.type === "file" && data.mediaType && (
-        <span className="block truncate text-xs text-muted-foreground">
+        <span className="block truncate text-xs text-badge-info-foreground/70">
           {data.mediaType}
         </span>
       )}
@@ -208,10 +208,7 @@ export const AttachmentRemove = ({
       variant="tertiary"
       size="icon"
       onClick={handleClick}
-      className={cn(
-        "size-5 shrink-0 rounded-full text-muted-foreground hover:text-foreground",
-        className,
-      )}
+      className={cn("size-control-xs shrink-0", className)}
       {...props}
     >
       <XIcon className="size-3" aria-hidden="true" />

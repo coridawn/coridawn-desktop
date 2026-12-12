@@ -4,7 +4,7 @@ import * as React from "react";
 import { cn } from "@coridawn/ui/lib/utils";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { Input } from "@coridawn/ui/components/ui/input";
-import { PaperclipIcon, XIcon } from "@coridawn/ui/components/ui/icons";
+import { UploadIcon, XIcon } from "@coridawn/ui/components/ui/icons";
 
 export interface FileUploadProps {
   accept?: string;
@@ -30,6 +30,7 @@ export function FileUpload({
   const inputRef = React.useRef<HTMLInputElement | null>(null);
   const [files, setFiles] = React.useState<File[]>([]);
   const [error, setError] = React.useState<string | null>(null);
+  const [dragging, setDragging] = React.useState(false);
 
   const handleSelect = (incoming: FileList | null) => {
     if (!incoming || incoming.length === 0) return;
@@ -57,32 +58,46 @@ export function FileUpload({
       className={cn("w-full flex flex-col gap-2", className)}
     >
       <div
+        role="button"
+        tabIndex={disabled ? -1 : 0}
+        aria-label={label}
+        onKeyDown={(e) => {
+          if (!disabled && (e.key === "Enter" || e.key === " ")) {
+            e.preventDefault();
+            inputRef.current?.click();
+          }
+        }}
         onClick={() => !disabled && inputRef.current?.click()}
+        onDragEnter={(e) => {
+          e.preventDefault();
+          if (!disabled) setDragging(true);
+        }}
         onDragOver={(e) => {
           e.preventDefault();
+          if (!disabled) setDragging(true);
         }}
+        onDragLeave={() => setDragging(false)}
         onDrop={(e) => {
           e.preventDefault();
+          setDragging(false);
           if (!disabled) handleSelect(e.dataTransfer.files);
         }}
         className={cn(
-          "w-full flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-3 py-2.5 text-sm transition-colors hover:bg-muted/40 cursor-pointer",
+          "w-full min-h-36 flex flex-col items-center justify-center gap-2 rounded-card border border-dashed border-border bg-card px-4 py-5 text-center text-sm cursor-pointer transition-colors",
+          dragging ? "bg-muted/70 border-primary" : "hover:bg-muted/40",
           disabled && "pointer-events-none opacity-50",
         )}
       >
-        <div className="flex items-center gap-2">
-          <PaperclipIcon
-            className="size-4 shrink-0 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <div className="flex flex-col">
-            <span className="font-medium text-foreground">{label}</span>
-            {helperText ? (
-              <span className="text-xs text-muted-foreground">
-                {helperText}
-              </span>
-            ) : null}
-          </div>
+        <div className="flex size-11 items-center justify-center rounded-full bg-surface-secondary text-foreground">
+          <UploadIcon className="size-5" aria-hidden="true" />
+        </div>
+        <div className="flex flex-col gap-0.5">
+          <span className="font-semibold text-foreground">
+            {dragging ? "Drop file to upload" : label}
+          </span>
+          {helperText ? (
+            <span className="text-xs text-muted-foreground">{helperText}</span>
+          ) : null}
         </div>
         <Button
           type="button"
@@ -94,8 +109,9 @@ export function FileUpload({
             e.stopPropagation();
             if (!disabled) inputRef.current?.click();
           }}
+          className="mt-1"
         >
-          Browse
+          Choose file
         </Button>
         <Input
           ref={inputRef}
@@ -121,9 +137,11 @@ export function FileUpload({
           {files.map((file, idx) => (
             <li
               key={`${file.name}-${idx}`}
-              className="flex items-center justify-between rounded-md border border-border bg-card px-2.5 py-1 text-xs"
+              className="flex items-center justify-between rounded-control border border-border bg-card px-3 py-2 text-xs"
             >
-              <span className="truncate text-foreground">{file.name}</span>
+              <span className="truncate font-medium text-foreground">
+                {file.name}
+              </span>
               <Button
                 type="button"
                 variant="tertiary"

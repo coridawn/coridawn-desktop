@@ -76,6 +76,7 @@ import { EmptyState } from "@coridawn/ui/components/patterns/states";
 import { HsnSacCombobox } from "@/components/patterns/hsn-sac-combobox";
 import { CpcAnalysisDefaultsSection } from "@/components/patterns/cpc-defaults-fields";
 import { UniversalImportDialog } from "@/components/import/universal-import-dialog";
+import { ExportDialog } from "@/components/export/export-dialog";
 import { QuickItemServiceDialog } from "@/components/masters/quick-item-service-dialog";
 import { ItemChooserDialog } from "./item-chooser-dialog";
 import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
@@ -223,6 +224,7 @@ export function ItemsScreen({
   const [bulkHsn, setBulkHsn] = useState("");
   const [bulkGstRate, setBulkGstRate] = useState("");
   const [bulkTaxError, setBulkTaxError] = useState<string | null>(null);
+  const [exportOpen, setExportOpen] = useState(false);
 
   const openNew = useCallback(() => {
     setEditing(null);
@@ -727,6 +729,15 @@ export function ItemsScreen({
           </Button>
         ) : undefined
       }
+      secondaryAction={
+        canWrite ? (
+          <UniversalImportDialog
+            entityType="items"
+            triggerLabel="Import items"
+            onSuccess={() => router.refresh()}
+          />
+        ) : undefined
+      }
     />
   );
 
@@ -745,39 +756,10 @@ export function ItemsScreen({
                 type="button"
                 variant="secondary"
                 size="md"
-                onClick={async () => {
-                  const res = await downloadCatalogWorkbookAction({
-                    mode: "advanced",
-                    populated: true,
-                  });
-                  if (!res.ok) {
-                    setError(res.error);
-                    return;
-                  }
-                  const bin = atob(res.data.base64);
-                  const arr = new Uint8Array(bin.length);
-                  for (let i = 0; i < bin.length; i += 1)
-                    arr[i] = bin.charCodeAt(i);
-                  const blob = new Blob([arr], {
-                    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                  });
-                  const url = URL.createObjectURL(blob);
-                  const a = document.createElement("a");
-                  a.href = url;
-                  a.download = res.data.filename;
-                  document.body.appendChild(a);
-                  a.click();
-                  a.remove();
-                  URL.revokeObjectURL(url);
-                  toastManager.add({
-                    type: "success",
-                    title: "Catalog exported",
-                    description: `Downloaded ${res.data.filename} (Advanced 39-col workbook).`,
-                  });
-                }}
+                onClick={() => setExportOpen(true)}
               >
                 <DownloadIcon aria-hidden="true" />
-                Export catalog
+                Export
               </Button>
               <UniversalImportDialog
                 entityType="items"
@@ -1205,6 +1187,71 @@ export function ItemsScreen({
           </DialogFooter>
         </DialogPopup>
       </Dialog>
+
+      <ExportDialog
+        open={exportOpen}
+        onOpenChange={setExportOpen}
+        title="Export items"
+        description="Choose which records and file format to export."
+        scopeOptions={[
+          { value: "all", label: `All items (${bundle.items.length})` },
+          { value: "current", label: `Current view (${filteredItems.length})` },
+          ...(activeSelectedIds.length > 0
+            ? [
+                {
+                  value: "selected" as const,
+                  label: `Selected items (${activeSelectedIds.length})`,
+                },
+              ]
+            : []),
+        ]}
+        onExport={async ({ scope, format }) => {
+          const selectedItems = activeSelectedIds
+            .map((id) => bundle.items.find((item) => item.id === id))
+            .filter((item): item is StockItemRow => Boolean(item));
+          const targets =
+            scope === "selected"
+              ? selectedItems
+              : scope === "current"
+                ? filteredItems
+                : bundle.items;
+
+          if (format === "csv") {
+            exportCsv(targets);
+            return;
+          }
+
+          const res = await downloadCatalogWorkbookAction({
+            mode: "advanced",
+            populated: true,
+          });
+          if (!res.ok) {
+            setError(res.error);
+            return;
+          }
+          const bin = atob(res.data.base64);
+          const arr = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i += 1) {
+            arr[i] = bin.charCodeAt(i);
+          }
+          const blob = new Blob([arr], {
+            type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          });
+          const url = URL.createObjectURL(blob);
+          const anchor = document.createElement("a");
+          anchor.href = url;
+          anchor.download = res.data.filename;
+          document.body.appendChild(anchor);
+          anchor.click();
+          anchor.remove();
+          URL.revokeObjectURL(url);
+          toastManager.add({
+            type: "success",
+            title: "Items exported",
+            description: `Downloaded ${targets.length} item${targets.length === 1 ? "" : "s"}.`,
+          });
+        }}
+      />
 
       <Dialog
         open={bulkDeleteOpen}

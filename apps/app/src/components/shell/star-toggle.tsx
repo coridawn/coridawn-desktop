@@ -96,7 +96,7 @@ export function StarToggle({
               }
             }}
             className={cn(
-              "size-6 shrink-0 rounded-md transition-[transform,color,background-color,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+              "size-control-sm",
               popping && "scale-110 motion-reduce:scale-100",
               surface === "dark"
                 ? starred
