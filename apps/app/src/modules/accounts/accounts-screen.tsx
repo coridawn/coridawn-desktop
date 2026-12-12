@@ -46,6 +46,7 @@ import {
   DownloadIcon,
   EditIcon,
   ListTreeIcon,
+  LockIcon,
   MoreHorizontalIcon,
   PlusIcon,
   SearchIcon,
@@ -262,6 +263,16 @@ export function AccountsScreen({
         0,
       ),
     [groups],
+  );
+
+  const totalLedgerCount = useMemo(
+    () =>
+      activeGroups.reduce(
+        (sum, g) =>
+          sum + g.ledgers.filter((l) => showArchived || !l.isArchived).length,
+        0,
+      ),
+    [activeGroups, showArchived],
   );
 
   // Rolled-up stats per group (count & signed Dr-Cr balance including subtree)
@@ -757,11 +768,13 @@ export function AccountsScreen({
   return (
     <div className="flex flex-col gap-6">
       <SceneHeader
+        variant="index"
         title="Chart of accounts"
         description="Manage account groups, ledgers and opening balances."
         icon={
           <BookOpenIcon aria-hidden="true" className="size-5 text-chart-1" />
         }
+        projectActionsToTopBar
         actions={
           <>
             {canWrite && (
@@ -777,8 +790,8 @@ export function AccountsScreen({
               variant="secondary"
               onClick={handleExportCsv}
             >
-              <DownloadIcon aria-hidden="true" className="size-3.5" />
-              Export CSV
+              <DownloadIcon aria-hidden="true" />
+              Export
             </Button>
             {canWrite && (
               <Button
@@ -791,7 +804,7 @@ export function AccountsScreen({
                   );
                 }}
               >
-                <PlusIcon aria-hidden="true" className="size-3.5" />
+                <PlusIcon aria-hidden="true" />
                 Add group
               </Button>
             )}
@@ -804,7 +817,7 @@ export function AccountsScreen({
                   setAddChooserOpen(true);
                 }}
               >
-                <PlusIcon aria-hidden="true" className="size-3.5" />
+                <PlusIcon aria-hidden="true" />
                 Add account
               </Button>
             )}
@@ -815,7 +828,7 @@ export function AccountsScreen({
       {/* Opening Balance Trial Parity Card */}
       <FramePanel
         aria-labelledby="opening-balance-heading"
-        className="flex flex-col gap-3"
+        className="flex flex-col gap-3 p-4"
         data-testid="opening-balance-summary"
       >
         <div className="flex flex-wrap items-start justify-between gap-2">
@@ -873,6 +886,31 @@ export function AccountsScreen({
         activeNature={natureFilter}
         onSelectNature={setNatureFilter}
       />
+
+      {/* Accurate account totals */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p
+          className="text-sm font-medium text-foreground tabular-nums"
+          data-testid="account-group-count"
+        >
+          {activeGroups.length} {activeGroups.length === 1 ? "group" : "groups"}{" "}
+          · {totalLedgerCount} {totalLedgerCount === 1 ? "ledger" : "ledgers"}
+        </p>
+        {canWrite && (
+          <Button
+            disabled={isPending}
+            size="sm"
+            variant="secondary"
+            onClick={() => {
+              setError(null);
+              setClosingFyOpen(true);
+            }}
+          >
+            <LockIcon aria-hidden="true" />
+            Close FY
+          </Button>
+        )}
+      </div>
 
       {closingFyBanner && (
         <Alert variant="success">
@@ -1134,16 +1172,13 @@ export function AccountsScreen({
         {/* Right Pane: Breadcrumb Header, Filters, Grouped / Flat Ledger Grid */}
         <div className="flex flex-col gap-4 min-w-0">
           {/* Breadcrumb & Rolled-up Group Summary */}
-          <FramePanel className="flex flex-col gap-3">
+          <FramePanel className="flex flex-col gap-3 p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-col gap-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="text-sm font-semibold text-foreground truncate">
                     {selectedGroup ? selectedGroup.path : "All account groups"}
                   </h3>
-                  <Badge variant="outline" className="tabular-nums">
-                    {activeGroups.length} groups
-                  </Badge>
                   {selectedGroup && (
                     <Badge
                       variant={natureBadgeVariant(selectedGroup.nature)}
