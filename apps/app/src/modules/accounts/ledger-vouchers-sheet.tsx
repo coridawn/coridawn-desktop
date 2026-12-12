@@ -40,6 +40,8 @@ import { FramePanel } from "@coridawn/ui/components/ui/frame";
 import {
   ArrowRightIcon,
   BookOpenIcon,
+  EditIcon,
+  ExternalLinkIcon,
   RefreshCwIcon,
 } from "@coridawn/ui/components/ui/icons";
 import { Money } from "@coridawn/ui/components/ui/money";
@@ -59,12 +61,35 @@ export type LedgerDrillTarget = {
   groupName: string;
 };
 
+function Fact({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <span className="text-xs text-muted-foreground">{label}</span>
+      <span className="truncate text-sm font-medium text-foreground tabular-nums">
+        {children}
+      </span>
+    </div>
+  );
+}
+
 export function LedgerVouchersSheet({
   target,
   onOpenChange,
+  canWrite = false,
+  onEditLedger,
+  onEditOpeningBalance,
 }: {
   target: LedgerDrillTarget | null;
   onOpenChange: (open: boolean) => void;
+  canWrite?: boolean;
+  onEditLedger?: (ledger: LedgerRow, groupId: string) => void;
+  onEditOpeningBalance?: (ledger: LedgerRow) => void;
 }) {
   const [entries, setEntries] = useState<LedgerVoucherEntryRow[]>([]);
   const [loading, setLoading] = useState(false);
@@ -233,6 +258,110 @@ export function LedgerVouchersSheet({
           </SheetDescription>
         </SheetHeader>
         <SheetPanel className="flex flex-col gap-4">
+          {target && (
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Badge variant="outline">
+                  {target.ledger.ledgerKind === "customer"
+                    ? "Customer"
+                    : target.ledger.ledgerKind === "supplier"
+                      ? "Supplier"
+                      : "Ledger"}
+                </Badge>
+                {target.ledger.isArchived && (
+                  <Badge variant="warning-light">Archived</Badge>
+                )}
+                {(target.ledger.isSystem ||
+                  target.ledger.isPredefined) && (
+                  <Badge variant="outline">Built in</Badge>
+                )}
+                {target.ledger.billWiseEnabled && (
+                  <Badge variant="info-light">Bill-wise</Badge>
+                )}
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <Fact label="Opening balance">
+                  <Money
+                    value={target.ledger.openingBalance}
+                    alignRight={false}
+                  />{" "}
+                  {target.ledger.openingBalanceType}
+                </Fact>
+                <Fact label="Net balance">
+                  <Money
+                    value={
+                      target.ledger.netBalance ??
+                      target.ledger.openingBalance
+                    }
+                    alignRight={false}
+                  />{" "}
+                  {target.ledger.netBalanceType ??
+                    target.ledger.openingBalanceType}
+                </Fact>
+                <Fact label="Account group">
+                  {target.groupName || target.ledger.groupName || "—"}
+                </Fact>
+                <Fact label="Last entry">
+                  {target.ledger.lastEntryDate ?? "—"}
+                </Fact>
+                {target.ledger.code && (
+                  <Fact label="Code">{target.ledger.code}</Fact>
+                )}
+                {target.ledger.scheduleIiiHead && (
+                  <Fact label="Schedule III">
+                    {target.ledger.scheduleIiiHead}
+                  </Fact>
+                )}
+                {target.ledger.gstType && (
+                  <Fact label="GST type">{target.ledger.gstType}</Fact>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  render={
+                    <Link
+                      href={`/reports/ledger?account=${target.ledger.id}`}
+                    />
+                  }
+                >
+                  <ExternalLinkIcon aria-hidden="true" className="size-3.5" />
+                  Ledger report
+                </Button>
+                {canWrite &&
+                  !target.ledger.isSystem &&
+                  !target.ledger.isPredefined &&
+                  onEditLedger && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() =>
+                        onEditLedger(target.ledger, target.ledger.groupId)
+                      }
+                    >
+                      <EditIcon aria-hidden="true" className="size-3.5" />
+                      Edit account
+                    </Button>
+                  )}
+                {canWrite &&
+                  !target.ledger.isParty &&
+                  onEditOpeningBalance && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="tertiary"
+                      onClick={() => onEditOpeningBalance(target.ledger)}
+                    >
+                      Opening balance
+                    </Button>
+                  )}
+              </div>
+              <div aria-hidden="true" className="h-px bg-border" />
+            </div>
+          )}
           {error && (
             <Alert variant="error">
               <AlertTitle>Could not load ledger vouchers</AlertTitle>
