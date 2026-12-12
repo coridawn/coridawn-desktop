@@ -23,6 +23,11 @@ import {
   SegmentedControl,
   SegmentedControlItem,
 } from "@coridawn/ui/components/ui/segmented-control";
+import {
+  Tooltip,
+  TooltipPopup,
+  TooltipTrigger,
+} from "@coridawn/ui/components/ui/tooltip";
 import { useItemEditor } from "../context/item-context";
 
 export function EditorHeader() {
@@ -38,11 +43,15 @@ export function EditorHeader() {
     duplicateCheck,
   } = useItemEditor();
 
-  const handleBackClick = (e: React.MouseEvent) => {
+  const handleBackClick = (
+    e: React.MouseEvent<HTMLButtonElement | HTMLAnchorElement>,
+  ) => {
     if (state.dirty) {
       e.preventDefault();
       setDiscardOpen(true);
+      return;
     }
+    router.push("/items");
   };
 
   return (
@@ -53,15 +62,22 @@ export function EditorHeader() {
       >
         {/* Frame-header-derived left chrome: back, breadcrumb, status, item type */}
         <div className="flex min-w-0 flex-wrap items-center gap-2 md:flex-1">
-          <Button
-            aria-label="Back to items list"
-            size="icon"
-            variant="tertiary"
-            render={<Link href="/items" onClick={handleBackClick} />}
-            className="size-control-sm shrink-0 rounded-full text-muted-foreground shadow-100 hover:bg-fill-secondary hover:text-foreground"
-          >
-            <ChevronLeftIcon className="size-5" aria-hidden="true" />
-          </Button>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  aria-label="Back to items list"
+                  size="icon"
+                  variant="tertiary"
+                  onClick={handleBackClick}
+                  className="size-control-sm shadow-100"
+                />
+              }
+            >
+              <ChevronLeftIcon className="size-5" aria-hidden="true" />
+            </TooltipTrigger>
+            <TooltipPopup>Back to Items</TooltipPopup>
+          </Tooltip>
 
           <nav
             aria-label="Breadcrumb"
