@@ -703,44 +703,49 @@ export function FlatLedgerGrid({
             })}
         </div>
       ) : (
-        <DataGrid
-          table={table}
-          recordCount={rows.length}
-          tableLayout={{
-            headerSticky: true,
-            columnsResizable: true,
-            columnsPinnable: true,
-            columnsVisibility: true,
-            rowBorder: true,
-          }}
-        >
-          <DataGridContainer>
-            <DataGridScrollArea>
-              <DataGridTable
-                footerContent={
-                  <DataGridTableFootRow>
-                    <DataGridTableFootRowCell
-                      colSpan={2}
-                      className="font-medium"
-                    >
-                      Total ({rows.length}{" "}
-                      {rows.length === 1 ? "ledger" : "ledgers"})
-                    </DataGridTableFootRowCell>
-                    <DataGridTableFootRowCell
-                      colSpan={Math.max(
-                        1,
-                        colMgr.state.visibleColumns.length - 2,
-                      )}
-                      className="text-end font-medium tabular-nums"
-                    >
-                      Dr ₹{totals.debitTotal} · Cr ₹{totals.creditTotal}
-                    </DataGridTableFootRowCell>
-                  </DataGridTableFootRow>
-                }
-              />
-            </DataGridScrollArea>
-          </DataGridContainer>
-        </DataGrid>
+        <FramePanel className="overflow-hidden p-0">
+          <DataGrid
+            table={table}
+            recordCount={rows.length}
+            tableLayout={{
+              dense: true,
+              headerSticky: true,
+              columnsResizable: true,
+              columnsPinnable: true,
+              columnsVisibility: true,
+              rowBorder: true,
+              headerBackground: true,
+            }}
+            emptyMessage="No ledgers in this view"
+          >
+            <DataGridContainer border={false}>
+              <DataGridScrollArea>
+                <DataGridTable
+                  footerContent={
+                    <DataGridTableFootRow>
+                      <DataGridTableFootRowCell
+                        colSpan={2}
+                        className="font-medium"
+                      >
+                        Total ({rows.length}{" "}
+                        {rows.length === 1 ? "ledger" : "ledgers"})
+                      </DataGridTableFootRowCell>
+                      <DataGridTableFootRowCell
+                        colSpan={Math.max(
+                          1,
+                          colMgr.state.visibleColumns.length - 2,
+                        )}
+                        className="text-end font-medium tabular-nums"
+                      >
+                        Dr ₹{totals.debitTotal} · Cr ₹{totals.creditTotal}
+                      </DataGridTableFootRowCell>
+                    </DataGridTableFootRow>
+                  }
+                />
+              </DataGridScrollArea>
+            </DataGridContainer>
+          </DataGrid>
+        </FramePanel>
       )}
     </div>
   );

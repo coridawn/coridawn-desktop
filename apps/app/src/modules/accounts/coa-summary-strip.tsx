@@ -10,8 +10,8 @@ import {
   type CoaRootBucket,
   type CoaRootSummary,
 } from "@coridawn/services/reports/coa-tree";
+import { Button } from "@coridawn/ui/components/ui/button";
 import { FramePanel } from "@coridawn/ui/components/ui/frame";
-import { Money } from "@coridawn/ui/components/ui/money";
 import {
   BookOpenIcon,
   ExternalLinkIcon,
@@ -20,6 +20,8 @@ import {
   TrendingUpIcon,
   WalletIcon,
 } from "@coridawn/ui/components/ui/icons";
+import { Money } from "@coridawn/ui/components/ui/money";
+import { cn } from "@coridawn/ui/lib/utils";
 
 const BUCKETS: readonly {
   key: CoaRootBucket;
@@ -28,6 +30,7 @@ const BUCKETS: readonly {
   icon: typeof WalletIcon;
   href: string;
   statementLabel: string;
+  barClass: string;
 }[] = [
   {
     key: "assets",
@@ -36,6 +39,7 @@ const BUCKETS: readonly {
     icon: WalletIcon,
     href: "/reports/balance-sheet",
     statementLabel: "Balance Sheet",
+    barClass: "bg-chart-1",
   },
   {
     key: "liabilities",
@@ -44,6 +48,7 @@ const BUCKETS: readonly {
     icon: FileTextIcon,
     href: "/reports/balance-sheet",
     statementLabel: "Balance Sheet",
+    barClass: "bg-chart-4",
   },
   {
     key: "equity",
@@ -52,6 +57,7 @@ const BUCKETS: readonly {
     icon: ScaleIcon,
     href: "/reports/balance-sheet",
     statementLabel: "Balance Sheet",
+    barClass: "bg-primary",
   },
   {
     key: "income",
@@ -60,6 +66,7 @@ const BUCKETS: readonly {
     icon: TrendingUpIcon,
     href: "/reports/profit-loss",
     statementLabel: "Profit & Loss",
+    barClass: "bg-chart-2",
   },
   {
     key: "expenses",
@@ -68,6 +75,7 @@ const BUCKETS: readonly {
     icon: BookOpenIcon,
     href: "/reports/profit-loss",
     statementLabel: "Profit & Loss",
+    barClass: "bg-chart-5",
   },
 ];
 
@@ -75,12 +83,17 @@ export function CoaSummaryStrip({
   groups,
   trialBalanceRows,
   summaries: summariesProp,
-  activeNature = "all",
+  selectedBuckets = [],
+  onToggleBucket,
+  /** Legacy single-bucket selection (reports page). */
+  activeNature,
   onSelectNature,
 }: {
   groups: AccountGroupRow[];
   trialBalanceRows?: TrialBalanceRow[];
   summaries?: Record<CoaRootBucket, CoaRootSummary>;
+  selectedBuckets?: CoaRootBucket[];
+  onToggleBucket?: (bucket: CoaRootBucket) => void;
   activeNature?: "all" | CoaRootBucket;
   onSelectNature?: (bucket: "all" | CoaRootBucket) => void;
 }) {
@@ -88,6 +101,32 @@ export function CoaSummaryStrip({
     if (summariesProp) return summariesProp;
     return buildCoaTreeWithRollups(groups, { trialBalanceRows }).summaries;
   }, [groups, trialBalanceRows, summariesProp]);
+
+  const effectiveSelected: CoaRootBucket[] =
+    selectedBuckets.length > 0
+      ? selectedBuckets
+      : activeNature && activeNature !== "all"
+        ? [activeNature]
+        : [];
+
+  const totalAbs = useMemo(() => {
+    let sum = new Decimal(0);
+    for (const bucket of BUCKETS) {
+      sum = sum.plus(
+        new Decimal(summaries[bucket.key].normalSignedAmount || "0").abs(),
+      );
+    }
+    return sum;
+  }, [summaries]);
+
+  const toggle = (bucket: CoaRootBucket) => {
+    if (onToggleBucket) {
+      onToggleBucket(bucket);
+      return;
+    }
+    const isSelected = effectiveSelected.includes(bucket);
+    onSelectNature?.(isSelected ? "all" : bucket);
+  };
 
   return (
     <section
@@ -98,28 +137,27 @@ export function CoaSummaryStrip({
         const Icon = bucket.icon;
         const summary = summaries[bucket.key];
         const normalSigned = new Decimal(summary.normalSignedAmount || "0");
-        const count = summary.ledgerCount;
-        const isSelected = activeNature === bucket.key;
+        const absAmount = normalSigned.abs();
+        const share = totalAbs.isZero()
+          ? new Decimal(0)
+          : absAmount.dividedBy(totalAbs).times(100);
+        const isSelected = effectiveSelected.includes(bucket.key);
         return (
           <FramePanel
             key={bucket.key}
-            className={`flex flex-col gap-2 p-4 transition-colors ${
-              isSelected ? "ring-2 ring-primary/60 bg-primary/5" : ""
-            }`}
+            className={cn(
+              "flex flex-col gap-2.5 p-4 transition-colors",
+              isSelected && "bg-primary/5 ring-2 ring-primary/60",
+            )}
           >
-            <div
-              role="button"
-              tabIndex={0}
-              onClick={() => onSelectNature?.(isSelected ? "all" : bucket.key)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  onSelectNature?.(isSelected ? "all" : bucket.key);
-                }
-              }}
-              className="flex w-full cursor-pointer flex-col items-stretch gap-2 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            <Button
+              type="button"
+              variant="tertiary"
+              aria-pressed={isSelected}
+              onClick={() => toggle(bucket.key)}
+              className="h-auto w-full flex-col items-stretch gap-2.5 rounded-md px-0 text-left hover:bg-transparent focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <div className="flex items-center justify-between gap-2">
+              <span className="flex items-center justify-between gap-2">
                 <span className="text-xs font-medium text-muted-foreground">
                   {bucket.label}
                 </span>
@@ -127,21 +165,35 @@ export function CoaSummaryStrip({
                   aria-hidden="true"
                   className="size-4 text-muted-foreground"
                 />
-              </div>
-              <div className="flex items-baseline justify-between gap-2">
+              </span>
+              <span className="flex items-baseline justify-between gap-2">
                 <Money
-                  value={normalSigned.abs().toFixed(2)}
+                  value={absAmount.toFixed(2)}
                   alignRight={false}
-                  className="text-base font-semibold text-foreground tabular-nums"
+                  className="truncate text-xl font-semibold tracking-tight text-foreground tabular-nums"
                 />
-                <span className="shrink-0 whitespace-nowrap text-xs text-muted-foreground tabular-nums">
-                  {summary.displaySide} · {count}
+                <span className="shrink-0 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+                  {summary.displaySide} · {summary.ledgerCount}{" "}
+                  {summary.ledgerCount === 1 ? "ledger" : "ledgers"}
                 </span>
-              </div>
-            </div>
+              </span>
+              <span
+                aria-hidden="true"
+                className="flex h-1.5 w-full overflow-hidden rounded-full bg-muted"
+              >
+                <span
+                  className={cn("h-full rounded-full transition-colors", bucket.barClass)}
+                  style={{ width: `${share.toFixed(2)}%` }}
+                />
+              </span>
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {share.toFixed(1)}% of balances · {summary.groupCount}{" "}
+                {summary.groupCount === 1 ? "group" : "groups"}
+              </span>
+            </Button>
             <Link
               href={bucket.href}
-              className="inline-flex w-fit items-center gap-1 text-xs font-medium text-primary hover:underline"
+              className="inline-flex w-fit items-center gap-1 text-xs font-medium text-primary transition-colors hover:underline"
             >
               <span>{bucket.statementLabel}</span>
               <ExternalLinkIcon aria-hidden="true" className="size-3" />

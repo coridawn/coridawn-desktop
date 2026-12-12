@@ -1,10 +1,19 @@
 "use client";
+"use no memo";
 
 import * as React from "react";
 import Link from "next/link";
 import Decimal from "decimal.js";
+import {
+  useTable,
+  type ColumnDef,
+  type ExpandedState,
+} from "@tanstack/react-table";
 import type { TrialBalanceRow } from "@coridawn/contracts";
-import type { AccountGroupRow } from "@coridawn/services/accounts";
+import type {
+  AccountGroupRow,
+  LedgerRow,
+} from "@coridawn/services/accounts";
 import {
   buildCoaTreeWithRollups,
   type CoaGroupNode,
@@ -13,78 +22,309 @@ import {
 } from "@coridawn/services/reports/coa-tree";
 import { getMessages, isLocale } from "@coridawn/i18n";
 import { Badge } from "@coridawn/ui/components/reui/badge";
+import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
+import {
+  DataGrid,
+  DataGridContainer,
+  dataGridFeatures,
+  type DataGridFeatures,
+} from "@coridawn/ui/components/reui/data-grid/data-grid";
+import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
+import {
+  DataGridTable,
+  DataGridTableFootRow,
+  DataGridTableFootRowCell,
+  DataGridTableRowExpand,
+} from "@coridawn/ui/components/reui/data-grid/data-grid-table";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { FramePanel } from "@coridawn/ui/components/ui/frame";
-import { Money } from "@coridawn/ui/components/ui/money";
-import { Switch } from "@coridawn/ui/components/ui/switch";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@coridawn/ui/components/ui/table";
+  EditIcon,
+  ExternalLinkIcon,
+  ListTreeIcon,
+  LockIcon,
+  MoreHorizontalIcon,
+  PlusIcon,
+  TrashIcon,
+} from "@coridawn/ui/components/ui/icons";
+import {
+  Menu,
+  MenuItem,
+  MenuPopup,
+  MenuSeparator,
+  MenuTrigger,
+} from "@coridawn/ui/components/ui/menu";
+import { Money } from "@coridawn/ui/components/ui/money";
+import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
 import {
   FilterPill,
   TableFilterBar,
 } from "@coridawn/ui/components/patterns/table-filter-bar";
 import {
-  ChevronDownIcon,
-  ChevronRightIcon,
-  ExternalLinkIcon,
-  ListTreeIcon,
-} from "@coridawn/ui/components/ui/icons";
-import {
   natureBadgeVariant,
   natureLabel,
 } from "@/components/patterns/account-group-combobox";
-import { cn } from "@coridawn/ui/lib/utils";
 
-type FlatTreeRow =
-  | {
-      kind: "group";
-      key: string;
-      depth: number;
-      parentId: string | null;
-      hasChildren: boolean;
-      isExpanded: boolean;
-      node: CoaGroupNode;
+export type CoaBalanceFilter = "all" | "nonzero" | "zero";
+export type CoaKindFilter = "all" | "general" | "customer" | "supplier";
+export type CoaSortId =
+  | "name-asc"
+  | "name-desc"
+  | "balance-desc"
+  | "ledgers-desc";
+
+export const COA_SORT_OPTIONS = [
+  { id: "name-asc", label: "Name A–Z" },
+  { id: "name-desc", label: "Name Z–A" },
+  { id: "balance-desc", label: "Largest balance" },
+  { id: "ledgers-desc", label: "Most ledgers" },
+] as const;
+
+type CoaGridRow = {
+  id: string;
+  kind: "group" | "ledger";
+  name: string;
+  code: string | null;
+  nature: string;
+  rootBucket: CoaRootBucket;
+  openingSignedDr: string;
+  periodDr: string;
+  periodCr: string;
+  closingSignedDr: string;
+  displayAmount: string;
+  displaySide: "Dr" | "Cr";
+  subtreeLedgerCount: number;
+  directLedgerCount: number;
+  isNonZero: boolean;
+  groupNode?: CoaGroupNode;
+  ledgerNode?: CoaLedgerNode;
+  subRows?: CoaGridRow[];
+};
+
+type PruneContext = {
+  query: string;
+  natureSet: Set<CoaRootBucket> | null;
+  kindFilter: CoaKindFilter;
+  balanceFilter: CoaBalanceFilter;
+};
+
+function ledgerMatches(
+  ledger: CoaLedgerNode,
+  groupName: string,
+  path: string,
+  ctx: PruneContext,
+): boolean {
+  if (ctx.kindFilter !== "all") {
+    if ((ledger.ledger.ledgerKind ?? "general") !== ctx.kindFilter) {
+      return false;
     }
-  | {
-      kind: "ledger";
-      key: string;
-      depth: number;
-      parentId: string;
-      node: CoaLedgerNode;
-    };
-
-const DEPTH_PAD = ["pl-2", "pl-6", "pl-10", "pl-14", "pl-16", "pl-20"] as const;
-
-function padForDepth(depth: number): string {
-  return DEPTH_PAD[Math.min(depth, DEPTH_PAD.length - 1)] ?? "pl-20";
+  }
+  if (ctx.balanceFilter === "nonzero" && !ledger.isNonZero) return false;
+  if (ctx.balanceFilter === "zero" && ledger.isNonZero) return false;
+  if (!ctx.query) return true;
+  const q = ctx.query;
+  return (
+    ledger.name.toLowerCase().includes(q) ||
+    (ledger.code ?? "").toLowerCase().includes(q) ||
+    groupName.toLowerCase().includes(q) ||
+    path.toLowerCase().includes(q)
+  );
 }
 
-function formatBal(amountStr: string, _side: "Dr" | "Cr"): string {
-  const dec = new Decimal(amountStr || "0");
-  if (dec.isZero()) return "—";
-  return `${dec.toFixed(2)}`;
+function sortRows(rows: CoaGridRow[], sortId: CoaSortId): CoaGridRow[] {
+  const sorted = [...rows];
+  switch (sortId) {
+    case "name-desc":
+      sorted.sort((a, b) => b.name.localeCompare(a.name));
+      break;
+    case "balance-desc":
+      sorted.sort((a, b) =>
+        new Decimal(b.displayAmount).minus(a.displayAmount).toNumber(),
+      );
+      break;
+    case "ledgers-desc":
+      sorted.sort(
+        (a, b) =>
+          b.subtreeLedgerCount - a.subtreeLedgerCount ||
+          a.name.localeCompare(b.name),
+      );
+      break;
+    default:
+      sorted.sort((a, b) => a.name.localeCompare(b.name));
+  }
+  return sorted;
+}
+
+function pruneGroup(
+  node: CoaGroupNode,
+  ctx: PruneContext,
+  sortId: CoaSortId,
+): CoaGridRow | null {
+  if (ctx.natureSet && !ctx.natureSet.has(node.rootBucket)) return null;
+
+  const childRows = node.children
+    .map((child) => pruneGroup(child, ctx, sortId))
+    .filter((row): row is CoaGridRow => row !== null);
+
+  const ledgerRows: CoaGridRow[] = node.ledgers
+    .filter((ledger) =>
+      ledgerMatches(ledger, node.name, node.path, ctx),
+    )
+    .map((ledger) => ({
+      id: ledger.id,
+      kind: "ledger" as const,
+      name: ledger.name,
+      code: ledger.code,
+      nature: ledger.nature,
+      rootBucket: ledger.rootBucket,
+      openingSignedDr: ledger.openingSignedDr,
+      periodDr: ledger.periodDr,
+      periodCr: ledger.periodCr,
+      closingSignedDr: ledger.closingSignedDr,
+      displayAmount: ledger.displayAmount,
+      displaySide: ledger.displaySide,
+      subtreeLedgerCount: 1,
+      directLedgerCount: 1,
+      isNonZero: ledger.isNonZero,
+      ledgerNode: ledger,
+    }));
+
+  const selfQuery =
+    !ctx.query ||
+    node.name.toLowerCase().includes(ctx.query) ||
+    node.path.toLowerCase().includes(ctx.query) ||
+    (node.code ?? "").toLowerCase().includes(ctx.query);
+
+  const balanceOk =
+    ctx.balanceFilter === "all" ||
+    (ctx.balanceFilter === "nonzero" ? node.isNonZero : !node.isNonZero);
+
+  const hasDescendants = childRows.length > 0 || ledgerRows.length > 0;
+  if (!hasDescendants && !(selfQuery && balanceOk)) return null;
+  if (ctx.query && !selfQuery && !hasDescendants) return null;
+
+  const subRows = [...sortRows(childRows, sortId), ...sortRows(ledgerRows, sortId)];
+
+  return {
+    id: node.id,
+    kind: "group",
+    name: node.name,
+    code: node.code,
+    nature: node.nature,
+    rootBucket: node.rootBucket,
+    openingSignedDr: node.openingSignedDr,
+    periodDr: node.periodDr,
+    periodCr: node.periodCr,
+    closingSignedDr: node.closingSignedDr,
+    displayAmount: node.displayAmount,
+    displaySide: node.displaySide,
+    subtreeLedgerCount: node.subtreeLedgerCount,
+    directLedgerCount: node.directLedgerCount,
+    isNonZero: node.isNonZero,
+    groupNode: node,
+    subRows: subRows.length > 0 ? subRows : undefined,
+  };
+}
+
+function flattenLedgers(rows: CoaGridRow[]): CoaLedgerNode[] {
+  const out: CoaLedgerNode[] = [];
+  const walk = (list: CoaGridRow[]) => {
+    for (const row of list) {
+      if (row.kind === "ledger" && row.ledgerNode) out.push(row.ledgerNode);
+      if (row.subRows) walk(row.subRows);
+    }
+  };
+  walk(rows);
+  return out;
+}
+
+function BalanceCell({
+  signedDr,
+  displaySide,
+  strong = false,
+}: {
+  signedDr: string;
+  displaySide: "Dr" | "Cr";
+  strong?: boolean;
+}) {
+  const amount = new Decimal(signedDr || "0");
+  if (amount.isZero()) {
+    return <span className="text-muted-foreground">—</span>;
+  }
+  return (
+    <span
+      className={
+        strong ? "inline-flex items-center gap-1.5 font-medium" : "inline-flex items-center gap-1.5"
+      }
+    >
+      <Money value={amount.abs().toFixed(2)} alignRight={false} />
+      <span className="text-xs text-muted-foreground">{displaySide}</span>
+    </span>
+  );
+}
+
+export interface CoaManagementHandlers {
+  onViewVouchers: (target: { ledger: LedgerRow; groupName: string }) => void;
+  onEditLedger: (ledger: LedgerRow, groupId: string) => void;
+  onMoveLedger: (ledger: LedgerRow, groupId: string) => void;
+  onEditOpeningBalance: (ledger: LedgerRow) => void;
+  onMergeLedger: (ledger: LedgerRow, groupId: string) => void;
+  onToggleArchiveLedger?: (ledger: LedgerRow) => void;
+  onDeleteLedger: (ledger: LedgerRow) => void;
+  onAddLedgerInGroup: (group: AccountGroupRow) => void;
+  onAddSubGroup: (group: AccountGroupRow) => void;
+  onEditGroup: (group: AccountGroupRow) => void;
+  onMoveGroup: (group: AccountGroupRow) => void;
+  onArchiveGroup: (group: AccountGroupRow) => void;
 }
 
 export function CoaTreeTable({
   groups,
   trialBalanceRows,
-  activeNature = "all",
+  activeNature,
   onSelectNature,
-  showPeriodColumns = true,
+  showPeriodColumns = false,
   emptyCtaHref = "/accounts",
+  includeArchived = false,
+  canWrite = false,
+  management,
+  hideFilterBar = false,
+  search,
+  onSearchChange,
+  natureBuckets,
+  onNatureBucketsChange,
+  kindFilter = "all",
+  onKindFilterChange,
+  balanceFilter = "all",
+  onBalanceFilterChange,
+  sortId = "name-asc",
+  onSortIdChange,
+  expanded,
+  onExpandedChange,
 }: {
   groups: AccountGroupRow[];
   trialBalanceRows?: TrialBalanceRow[];
+  /** Legacy single-bucket nature (reports page). Ignored when natureBuckets is set. */
   activeNature?: "all" | CoaRootBucket;
   onSelectNature?: (bucket: "all" | CoaRootBucket) => void;
   showPeriodColumns?: boolean;
   emptyCtaHref?: string;
+  includeArchived?: boolean;
+  canWrite?: boolean;
+  management?: CoaManagementHandlers;
+  hideFilterBar?: boolean;
+  search?: string;
+  onSearchChange?: (value: string) => void;
+  natureBuckets?: CoaRootBucket[];
+  onNatureBucketsChange?: (buckets: CoaRootBucket[]) => void;
+  kindFilter?: CoaKindFilter;
+  onKindFilterChange?: (value: CoaKindFilter) => void;
+  balanceFilter?: CoaBalanceFilter;
+  onBalanceFilterChange?: (value: CoaBalanceFilter) => void;
+  sortId?: CoaSortId;
+  onSortIdChange?: (value: CoaSortId) => void;
+  expanded?: ExpandedState;
+  onExpandedChange?: (value: ExpandedState) => void;
 }) {
   const locale =
     typeof document !== "undefined" && isLocale(document.documentElement.lang)
@@ -92,267 +332,670 @@ export function CoaTreeTable({
       : "en";
   const m = getMessages(locale).workhubReports;
 
-  const [search, setSearch] = React.useState("");
-  const [naturePills, setNaturePills] = React.useState<CoaRootBucket[]>([]);
-  const [showZeroBalances, setShowZeroBalances] = React.useState(true);
-  const [collapsedIds, setCollapsedIds] = React.useState<Set<string>>(
-    () => new Set(),
+  const [internalSearch, setInternalSearch] = React.useState("");
+  const [internalBuckets, setInternalBuckets] = React.useState<
+    CoaRootBucket[]
+  >([]);
+  const [internalKind, setInternalKind] = React.useState<CoaKindFilter>("all");
+  const [internalBalance, setInternalBalance] =
+    React.useState<CoaBalanceFilter>("all");
+  const [internalSort, setInternalSort] = React.useState<CoaSortId>("name-asc");
+  const [internalExpanded, setInternalExpanded] =
+    React.useState<ExpandedState>(() =>
+      Object.fromEntries(
+        groups.filter((g) => !g.parentId).map((g) => [`group:${g.id}`, true]),
+      ),
+    );
+
+  const controlled = search !== undefined;
+  const effectiveSearch = controlled ? search : internalSearch;
+  const effectiveBuckets = React.useMemo<CoaRootBucket[]>(
+    () =>
+      natureBuckets !== undefined
+        ? natureBuckets
+        : internalBuckets.length > 0
+          ? internalBuckets
+          : activeNature && activeNature !== "all"
+            ? [activeNature]
+            : [],
+    [natureBuckets, internalBuckets, activeNature],
   );
-  const [focusedIndex, setFocusedIndex] = React.useState(0);
-  const rowRefs = React.useRef<Array<HTMLTableRowElement | null>>([]);
+  const effectiveKind = controlled ? kindFilter : internalKind;
+  const effectiveBalance = controlled ? balanceFilter : internalBalance;
+  const effectiveSort = controlled ? sortId : internalSort;
+  const effectiveExpanded = expanded ?? internalExpanded;
 
-  const tree = React.useMemo(
-    () => buildCoaTreeWithRollups(groups, { trialBalanceRows }),
-    [groups, trialBalanceRows],
-  );
-
-  const effectiveNatureSet = React.useMemo(() => {
-    if (naturePills.length > 0) return new Set<CoaRootBucket>(naturePills);
-    if (activeNature !== "all") return new Set<CoaRootBucket>([activeNature]);
-    return null;
-  }, [naturePills, activeNature]);
-
-  const query = search.trim().toLowerCase();
-
-  const matchingGroupIds = React.useMemo(() => {
-    const matched = new Set<string>();
-    const ancestors = new Set<string>();
-    const visit = (node: CoaGroupNode, chain: string[]): boolean => {
-      if (effectiveNatureSet && !effectiveNatureSet.has(node.rootBucket)) {
-        return false;
-      }
-      if (!showZeroBalances && !node.isNonZero) {
-        return false;
-      }
-      const selfMatches =
-        !query ||
-        node.name.toLowerCase().includes(query) ||
-        (node.code ?? "").toLowerCase().includes(query) ||
-        node.path.toLowerCase().includes(query);
-
-      let childMatched = false;
-      for (const l of node.ledgers) {
-        if (!showZeroBalances && !l.isNonZero) continue;
-        const lm =
-          !query ||
-          l.name.toLowerCase().includes(query) ||
-          (l.code ?? "").toLowerCase().includes(query);
-        if (lm) childMatched = true;
-      }
-      for (const ch of node.children) {
-        if (visit(ch, [...chain, node.id])) childMatched = true;
-      }
-      if (selfMatches || childMatched) {
-        matched.add(node.id);
-        for (const a of chain) ancestors.add(a);
-        if (query && childMatched) ancestors.add(node.id);
-        return true;
-      }
-      return false;
-    };
-    for (const root of tree.roots) visit(root, []);
-    return { matched, ancestors };
-  }, [tree.roots, effectiveNatureSet, showZeroBalances, query]);
-
-  const rows = React.useMemo<FlatTreeRow[]>(() => {
-    const out: FlatTreeRow[] = [];
-    const walk = (node: CoaGroupNode) => {
-      if (!matchingGroupIds.matched.has(node.id)) return;
-      const visibleChildren = node.children.filter((ch) =>
-        matchingGroupIds.matched.has(ch.id),
-      );
-      const visibleLedgers = node.ledgers.filter((l) => {
-        if (!showZeroBalances && !l.isNonZero) return false;
-        if (!query) return true;
-        return (
-          l.name.toLowerCase().includes(query) ||
-          (l.code ?? "").toLowerCase().includes(query) ||
-          node.name.toLowerCase().includes(query)
-        );
-      });
-      const hasChildren =
-        visibleChildren.length > 0 || visibleLedgers.length > 0;
-      const forceExpanded =
-        Boolean(query) && matchingGroupIds.ancestors.has(node.id);
-      const isExpanded = forceExpanded || !collapsedIds.has(node.id);
-
-      out.push({
-        kind: "group",
-        key: `grp:${node.id}`,
-        depth: node.depth,
-        parentId: node.parentId,
-        hasChildren,
-        isExpanded,
-        node,
-      });
-
-      if (isExpanded) {
-        for (const ch of visibleChildren) walk(ch);
-        for (const l of visibleLedgers) {
-          out.push({
-            kind: "ledger",
-            key: `ldg:${l.id}`,
-            depth: node.depth + 1,
-            parentId: node.id,
-            node: l,
-          });
-        }
-      }
-    };
-    for (const r of tree.roots) walk(r);
-    return out;
-  }, [tree.roots, matchingGroupIds, showZeroBalances, query, collapsedIds]);
-
-  const expandAll = () => setCollapsedIds(new Set());
-  const collapseAll = () => {
-    const allIds = Object.keys(tree.groupById);
-    setCollapsedIds(new Set(allIds));
+  const setSearch = (value: string) => {
+    if (onSearchChange) onSearchChange(value);
+    else setInternalSearch(value);
   };
-
-  const toggleGroup = (id: string) => {
-    setCollapsedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent, idx: number, row: FlatTreeRow) => {
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      const next = Math.min(rows.length - 1, idx + 1);
-      setFocusedIndex(next);
-      rowRefs.current[next]?.focus();
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      const prev = Math.max(0, idx - 1);
-      setFocusedIndex(prev);
-      rowRefs.current[prev]?.focus();
-    } else if (e.key === "ArrowRight") {
-      if (row.kind === "group" && row.hasChildren && !row.isExpanded) {
-        e.preventDefault();
-        toggleGroup(row.node.id);
-      }
-    } else if (e.key === "ArrowLeft") {
-      if (row.kind === "group" && row.hasChildren && row.isExpanded) {
-        e.preventDefault();
-        toggleGroup(row.node.id);
-      } else if (row.parentId) {
-        const pIdx = rows.findIndex(
-          (r) => r.kind === "group" && r.node.id === row.parentId,
-        );
-        if (pIdx !== -1) {
-          e.preventDefault();
-          setFocusedIndex(pIdx);
-          rowRefs.current[pIdx]?.focus();
-        }
-      }
-    } else if (e.key === "Enter" && row.kind === "group" && row.hasChildren) {
-      e.preventDefault();
-      toggleGroup(row.node.id);
+  const setBuckets = (buckets: CoaRootBucket[]) => {
+    if (onNatureBucketsChange) {
+      onNatureBucketsChange(buckets);
+    } else {
+      setInternalBuckets(buckets);
+      if (buckets.length === 1) onSelectNature?.(buckets[0]!);
+      else if (buckets.length === 0) onSelectNature?.("all");
     }
   };
+  const setKind = (value: CoaKindFilter) => {
+    if (onKindFilterChange) onKindFilterChange(value);
+    else setInternalKind(value);
+  };
+  const setBalance = (value: CoaBalanceFilter) => {
+    if (onBalanceFilterChange) onBalanceFilterChange(value);
+    else setInternalBalance(value);
+  };
+  const setSort = (value: CoaSortId) => {
+    if (onSortIdChange) onSortIdChange(value);
+    else setInternalSort(value);
+  };
+  const setExpandedAll = (value: boolean) => {
+    const next: ExpandedState = value ? true : {};
+    if (onExpandedChange) onExpandedChange(next);
+    else setInternalExpanded(next);
+  };
+
+  const tree = React.useMemo(
+    () =>
+      buildCoaTreeWithRollups(groups, { trialBalanceRows, includeArchived }),
+    [groups, trialBalanceRows, includeArchived],
+  );
+
+  const ctx = React.useMemo<PruneContext>(
+    () => ({
+      query: effectiveSearch.trim().toLowerCase(),
+      natureSet: effectiveBuckets.length > 0 ? new Set(effectiveBuckets) : null,
+      kindFilter: effectiveKind,
+      balanceFilter: effectiveBalance,
+    }),
+    [effectiveSearch, effectiveBuckets, effectiveKind, effectiveBalance],
+  );
+
+  const data = React.useMemo<CoaGridRow[]>(
+    () =>
+      tree.roots
+        .map((root) => pruneGroup(root, ctx, effectiveSort))
+        .filter((row): row is CoaGridRow => row !== null),
+    [tree.roots, ctx, effectiveSort],
+  );
+
+  const visibleLedgers = React.useMemo(() => flattenLedgers(data), [data]);
+
+  const totals = React.useMemo(() => {
+    let debit = new Decimal(0);
+    let credit = new Decimal(0);
+    for (const ledger of visibleLedgers) {
+      debit = debit.plus(ledger.closingDr || "0");
+      credit = credit.plus(ledger.closingCr || "0");
+    }
+    return { debit: debit.toFixed(2), credit: credit.toFixed(2) };
+  }, [visibleLedgers]);
+
+  const hasActiveFilters =
+    effectiveSearch.trim().length > 0 ||
+    effectiveBuckets.length > 0 ||
+    effectiveKind !== "all" ||
+    effectiveBalance !== "all";
 
   const clearAll = () => {
     setSearch("");
-    setNaturePills([]);
-    setShowZeroBalances(true);
+    setBuckets([]);
     onSelectNature?.("all");
+    setKind("all");
+    setBalance("all");
   };
 
-  return (
-    <div className="flex flex-col gap-3">
-      <TableFilterBar
-        search={search}
-        onSearchChange={setSearch}
-        searchPlaceholder="Search groups, ledgers, or codes…"
-        hasActiveFilters={
-          naturePills.length > 0 ||
-          !showZeroBalances ||
-          search.trim().length > 0
-        }
-        onClearAll={clearAll}
-        pills={
-          <div className="flex flex-wrap items-center gap-1.5">
-            <FilterPill
-              label="Nature"
-              options={[
-                { value: "assets", label: m.assets },
-                { value: "liabilities", label: m.liabilities },
-                { value: "equity", label: m.equity },
-                { value: "income", label: m.income },
-                { value: "expenses", label: m.expenses },
-              ]}
-              selectedValues={naturePills}
-              onSelectedValuesChange={(vals: string[]) => {
-                setNaturePills(vals as CoaRootBucket[]);
-                if (vals.length === 1) {
-                  onSelectNature?.(vals[0] as CoaRootBucket);
-                } else {
-                  onSelectNature?.("all");
-                }
-              }}
-            />
-            <label className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-full border border-border bg-surface-secondary px-3 text-xs font-medium text-foreground">
-              <Switch
-                aria-label={m.showZeroBalances}
-                checked={showZeroBalances}
-                onCheckedChange={(v) => setShowZeroBalances(Boolean(v))}
-              />
-              <span>{m.showZeroBalances}</span>
-            </label>
-          </div>
-        }
-        rightControls={
-          <div className="flex flex-wrap items-center gap-2">
-            {(trialBalanceRows?.length ?? 0) > 0 && (
-              <Badge variant="success-light" size="sm">
-                {m.varianceLabel}: ₹{tree.varianceDr}
-              </Badge>
-            )}
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              onClick={expandAll}
-            >
-              {m.expandAll}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              onClick={collapseAll}
-            >
-              {m.collapseAll}
-            </Button>
-          </div>
-        }
-      />
+  const columns = React.useMemo<
+    ColumnDef<DataGridFeatures, CoaGridRow, unknown>[]
+  >(() => {
+    const cols: ColumnDef<DataGridFeatures, CoaGridRow, unknown>[] = [
+      {
+        id: "account",
+        accessorFn: (row) => row.name,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Account / Group" />
+        ),
+        meta: { skeleton: <Skeleton className="h-4 w-40" /> },
+        cell: ({ row }) => {
+          const dataRow = row.original;
+          const isGroup = dataRow.kind === "group";
+          const locked =
+            !isGroup &&
+            dataRow.ledgerNode &&
+            (dataRow.ledgerNode.ledger.isSystem ||
+              dataRow.ledgerNode.ledger.isPredefined);
+          return (
+            <div className="flex min-w-0 items-center gap-1.5 py-0.5">
+              <DataGridTableRowExpand row={row} />
+              {isGroup ? (
+                <Button
+                  type="button"
+                  variant="tertiary"
+                  size="sm"
+                  onClick={() => row.toggleExpanded()}
+                  className="h-auto min-w-0 truncate px-0 text-left text-sm font-semibold text-foreground hover:bg-transparent hover:text-primary"
+                  title={dataRow.name}
+                >
+                  {dataRow.name}
+                </Button>
+              ) : management ? (
+                <Button
+                  type="button"
+                  variant="tertiary"
+                  size="sm"
+                  onClick={() =>
+                    dataRow.ledgerNode &&
+                    management.onViewVouchers({
+                      ledger: dataRow.ledgerNode.ledger,
+                      groupName: dataRow.ledgerNode.ledger.groupName ?? "",
+                    })
+                  }
+                  className="h-auto min-w-0 truncate px-0 text-left text-sm font-medium text-foreground hover:bg-transparent hover:text-primary hover:underline"
+                  title={dataRow.name}
+                >
+                  {dataRow.name}
+                </Button>
+              ) : (
+                <Link
+                  href={`/reports/ledger?account=${dataRow.id}`}
+                  className="min-w-0 truncate text-sm font-medium text-foreground transition-colors hover:text-primary hover:underline"
+                  title={dataRow.name}
+                >
+                  {dataRow.name}
+                </Link>
+              )}
+              {dataRow.code && (
+                <Badge variant="outline" size="xs" className="shrink-0">
+                  {dataRow.code}
+                </Badge>
+              )}
+              {isGroup ? (
+                <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                  {dataRow.subtreeLedgerCount}{" "}
+                  {dataRow.subtreeLedgerCount === 1 ? "ledger" : "ledgers"}
+                </span>
+              ) : (
+                <>
+                  {dataRow.ledgerNode?.ledger.isParty && (
+                    <Badge variant="info-light" size="xs" className="shrink-0">
+                      Party
+                    </Badge>
+                  )}
+                  {dataRow.ledgerNode?.ledger.isArchived && (
+                    <Badge
+                      variant="warning-light"
+                      size="xs"
+                      className="shrink-0"
+                    >
+                      Archived
+                    </Badge>
+                  )}
+                  {locked && (
+                    <span className="inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+                      <LockIcon aria-hidden="true" className="size-3" />
+                      Built in
+                    </span>
+                  )}
+                </>
+              )}
+            </div>
+          );
+        },
+        enableSorting: false,
+        size: 360,
+        minSize: 220,
+      },
+      {
+        id: "nature",
+        accessorFn: (row) => row.nature,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Nature" />
+        ),
+        meta: { skeleton: <Skeleton className="h-5 w-16 rounded-full" /> },
+        cell: ({ row }) => (
+          <Badge variant={natureBadgeVariant(row.original.nature)} size="xs">
+            {natureLabel(row.original.nature)}
+          </Badge>
+        ),
+        enableSorting: false,
+        size: 110,
+      },
+    ];
 
-      <FramePanel className="overflow-hidden">
-        {rows.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 px-6 py-12 text-center">
-            <ListTreeIcon
-              aria-hidden="true"
-              className="size-8 text-muted-foreground"
-            />
-            <p className="text-sm font-medium text-foreground">
-              No matching account groups or ledgers
-            </p>
-            <p className="text-xs text-muted-foreground">
-              Adjust your filters or toggle zero-balance accounts to inspect the full tree.
-            </p>
-            <div className="flex items-center gap-2 pt-1">
+    if (management) {
+      cols.push({
+        id: "type",
+        accessorFn: (row) =>
+          row.kind === "group"
+            ? "Group"
+            : (row.ledgerNode?.ledger.ledgerKind ?? "general"),
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Type" />
+        ),
+        meta: { skeleton: <Skeleton className="h-5 w-16 rounded-full" /> },
+        cell: ({ row }) => {
+          if (row.original.kind === "group") {
+            return (
+              <span className="text-xs text-muted-foreground">
+                Group · {row.original.directLedgerCount} direct
+              </span>
+            );
+          }
+          const kind = row.original.ledgerNode?.ledger.ledgerKind ?? "general";
+          return (
+            <Badge
+              variant={
+                kind === "customer"
+                  ? "info-light"
+                  : kind === "supplier"
+                    ? "warning-light"
+                    : "neutral"
+              }
+              size="xs"
+            >
+              {kind === "customer"
+                ? "Customer"
+                : kind === "supplier"
+                  ? "Supplier"
+                  : "Ledger"}
+            </Badge>
+          );
+        },
+        size: 140,
+      });
+    }
+
+    cols.push(
+      {
+        id: "opening",
+        accessorFn: (row) => row.openingSignedDr,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title={m.openingCol} />
+        ),
+        meta: {
+          headerClassName: "text-end [&>div]:justify-end",
+          cellClassName: "text-end tabular-nums",
+          skeleton: <Skeleton className="ml-auto h-4 w-24" />,
+        },
+        cell: ({ row }) => (
+          <BalanceCell
+            signedDr={row.original.openingSignedDr}
+            displaySide={
+              new Decimal(row.original.openingSignedDr).lt(0) ? "Cr" : "Dr"
+            }
+          />
+        ),
+        size: 150,
+      },
+    );
+
+    if (showPeriodColumns) {
+      cols.push(
+        {
+          id: "periodDr",
+          accessorFn: (row) => row.periodDr,
+          header: ({ column }) => (
+            <DataGridColumnHeader column={column} title={m.periodDrCol} />
+          ),
+          meta: {
+            headerClassName: "text-end [&>div]:justify-end",
+            cellClassName: "text-end tabular-nums",
+            skeleton: <Skeleton className="ml-auto h-4 w-24" />,
+          },
+          cell: ({ row }) => {
+            const value = new Decimal(row.original.periodDr || "0");
+            return value.isZero() ? (
+              <span className="text-muted-foreground">—</span>
+            ) : (
+              <Money value={value.abs().toFixed(2)} alignRight={false} />
+            );
+          },
+          size: 140,
+        },
+        {
+          id: "periodCr",
+          accessorFn: (row) => row.periodCr,
+          header: ({ column }) => (
+            <DataGridColumnHeader column={column} title={m.periodCrCol} />
+          ),
+          meta: {
+            headerClassName: "text-end [&>div]:justify-end",
+            cellClassName: "text-end tabular-nums",
+            skeleton: <Skeleton className="ml-auto h-4 w-24" />,
+          },
+          cell: ({ row }) => {
+            const value = new Decimal(row.original.periodCr || "0");
+            return value.isZero() ? (
+              <span className="text-muted-foreground">—</span>
+            ) : (
+              <Money value={value.abs().toFixed(2)} alignRight={false} />
+            );
+          },
+          size: 140,
+        },
+      );
+    }
+
+    cols.push(
+      {
+        id: "closing",
+        accessorFn: (row) => row.closingSignedDr,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title={m.closingCol} />
+        ),
+        meta: {
+          headerClassName: "text-end [&>div]:justify-end",
+          cellClassName: "text-end tabular-nums",
+          skeleton: <Skeleton className="ml-auto h-4 w-28" />,
+        },
+        cell: ({ row }) => (
+          <BalanceCell
+            signedDr={row.original.closingSignedDr}
+            displaySide={row.original.displaySide}
+            strong={row.original.kind === "group"}
+          />
+        ),
+        size: 160,
+      },
+      {
+        id: "actions",
+        accessorFn: () => "",
+        header: "",
+        enableSorting: false,
+        meta: {
+          headerClassName: "text-end [&>div]:justify-end",
+          cellClassName: "text-end",
+          skeleton: <Skeleton className="ml-auto h-8 w-20" />,
+        },
+        cell: ({ row }) => {
+          const dataRow = row.original;
+          if (management && canWrite) {
+            if (dataRow.kind === "group" && dataRow.groupNode) {
+              const group = dataRow.groupNode.group;
+              return (
+                <div className="flex items-center justify-end gap-1">
+                  <Menu>
+                    <MenuTrigger
+                      render={
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="tertiary"
+                          aria-label={`Actions for ${group.name}`}
+                        >
+                          <MoreHorizontalIcon
+                            aria-hidden="true"
+                            className="size-3.5"
+                          />
+                        </Button>
+                      }
+                    />
+                    <MenuPopup align="end" className="w-48">
+                      <MenuItem
+                        onClick={() => management.onAddLedgerInGroup(group)}
+                      >
+                        <PlusIcon aria-hidden="true" className="size-3.5" />
+                        Add ledger here
+                      </MenuItem>
+                      <MenuItem
+                        onClick={() => management.onAddSubGroup(group)}
+                      >
+                        <PlusIcon aria-hidden="true" className="size-3.5" />
+                        Add sub-group
+                      </MenuItem>
+                      {!group.isPredefined && (
+                        <>
+                          <MenuSeparator />
+                          <MenuItem
+                            onClick={() => management.onEditGroup(group)}
+                          >
+                            <EditIcon
+                              aria-hidden="true"
+                              className="size-3.5"
+                            />
+                            Edit group
+                          </MenuItem>
+                          <MenuItem
+                            onClick={() => management.onMoveGroup(group)}
+                          >
+                            <ListTreeIcon
+                              aria-hidden="true"
+                              className="size-3.5"
+                            />
+                            Move group
+                          </MenuItem>
+                          <MenuItem
+                            onClick={() => management.onArchiveGroup(group)}
+                          >
+                            {group.archivedAt
+                              ? "Restore group"
+                              : "Archive group"}
+                          </MenuItem>
+                        </>
+                      )}
+                    </MenuPopup>
+                  </Menu>
+                </div>
+              );
+            }
+            if (dataRow.kind === "ledger" && dataRow.ledgerNode) {
+              const ledger = dataRow.ledgerNode.ledger;
+              const groupId = dataRow.ledgerNode.groupId;
+              const locked = ledger.isSystem || ledger.isPredefined;
+              const grpObj = groups.find((g) => g.id === groupId);
+              const canMerge = Boolean(
+                grpObj?.ledgers.some(
+                  (candidate) =>
+                    candidate.id !== ledger.id &&
+                    !candidate.isSystem &&
+                    !candidate.isPredefined,
+                ),
+              );
+              return (
+                <div className="flex items-center justify-end gap-1">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="tertiary"
+                    aria-label={`View vouchers for ${ledger.name}`}
+                    onClick={() =>
+                      management.onViewVouchers({
+                        ledger,
+                        groupName: ledger.groupName ?? "",
+                      })
+                    }
+                  >
+                    Vouchers
+                  </Button>
+                  {!locked && (
+                    <Menu>
+                      <MenuTrigger
+                        render={
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="tertiary"
+                            aria-label={`More actions for ${ledger.name}`}
+                          >
+                            <MoreHorizontalIcon
+                              aria-hidden="true"
+                              className="size-3.5"
+                            />
+                          </Button>
+                        }
+                      />
+                      <MenuPopup align="end" className="w-52">
+                        <MenuItem
+                          onClick={() =>
+                            management.onEditLedger(ledger, groupId)
+                          }
+                        >
+                          <EditIcon
+                            aria-hidden="true"
+                            className="size-3.5"
+                          />
+                          Edit account
+                        </MenuItem>
+                        <MenuItem
+                          onClick={() =>
+                            management.onMoveLedger(ledger, groupId)
+                          }
+                        >
+                          <ListTreeIcon
+                            aria-hidden="true"
+                            className="size-3.5"
+                          />
+                          Move to group
+                        </MenuItem>
+                        {!ledger.isParty && (
+                          <MenuItem
+                            onClick={() =>
+                              management.onEditOpeningBalance(ledger)
+                            }
+                          >
+                            <EditIcon
+                              aria-hidden="true"
+                              className="size-3.5"
+                            />
+                            Opening balance
+                          </MenuItem>
+                        )}
+                        <MenuItem
+                          disabled={!canMerge}
+                          onClick={() =>
+                            management.onMergeLedger(ledger, groupId)
+                          }
+                        >
+                          Merge into another
+                        </MenuItem>
+                        {management.onToggleArchiveLedger &&
+                          !ledger.isParty && (
+                            <MenuItem
+                              onClick={() =>
+                                management.onToggleArchiveLedger?.(ledger)
+                              }
+                            >
+                              {ledger.isArchived
+                                ? "Restore account"
+                                : "Archive account"}
+                            </MenuItem>
+                          )}
+                        <MenuSeparator />
+                        <MenuItem
+                          className="text-destructive"
+                          onClick={() =>
+                            management.onDeleteLedger(ledger)
+                          }
+                        >
+                          <TrashIcon
+                            aria-hidden="true"
+                            className="size-3.5"
+                          />
+                          Delete account
+                        </MenuItem>
+                      </MenuPopup>
+                    </Menu>
+                  )}
+                  {locked && (
+                    <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                      <LockIcon aria-hidden="true" className="size-3" />
+                      Built in
+                    </span>
+                  )}
+                </div>
+              );
+            }
+            return null;
+          }
+          if (dataRow.kind === "ledger") {
+            return (
               <Button
                 type="button"
                 size="sm"
-                variant="secondary"
-                onClick={clearAll}
+                variant="tertiary"
+                render={<Link href={`/reports/ledger?account=${dataRow.id}`} />}
               >
-                Reset filters
+                <span>{m.viewLedger}</span>
+                <ExternalLinkIcon aria-hidden="true" className="size-3" />
               </Button>
+            );
+          }
+          return null;
+        },
+        size: 170,
+        minSize: 120,
+      },
+    );
+
+    return cols;
+  }, [management, canWrite, groups, showPeriodColumns, m]);
+
+  const table = useTable({
+    features: dataGridFeatures,
+    data,
+    columns,
+    getRowId: (row) => `${row.kind}:${row.id}`,
+    getSubRows: (row) => row.subRows,
+    getRowCanExpand: (row) => row.original.kind === "group",
+    manualPagination: true,
+    rowCount: data.length,
+    state: {
+      expanded: ctx.query ? true : effectiveExpanded,
+    },
+    onExpandedChange: (updater) => {
+      const next =
+        typeof updater === "function"
+          ? updater(effectiveExpanded)
+          : updater;
+      if (onExpandedChange) onExpandedChange(next);
+      else setInternalExpanded(next);
+    },
+  });
+
+  const recordCount = data.length;
+
+  if (!hideFilterBar) {
+    // Standalone (report) mode keeps its own Polaris filter bar.
+  }
+
+  const grid = (
+    <FramePanel className="overflow-hidden p-0">
+      {data.length === 0 ? (
+        <div className="flex flex-col items-center justify-center gap-2 px-6 py-14 text-center">
+          <ListTreeIcon
+            aria-hidden="true"
+            className="size-8 text-muted-foreground"
+          />
+          <p className="text-sm font-medium text-foreground">
+            No matching account groups or ledgers
+          </p>
+          <p className="max-w-sm text-xs text-muted-foreground">
+            Adjust your search or filters, try a different nature, or toggle
+            zero-balance accounts to inspect the full tree.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={clearAll}
+            >
+              Reset filters
+            </Button>
+            {management && canWrite ? (
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => {
+                  const first = groups[0];
+                  if (first) management.onAddSubGroup(first);
+                }}
+              >
+                <PlusIcon aria-hidden="true" />
+                Add group
+              </Button>
+            ) : (
               <Button
                 type="button"
                 size="sm"
@@ -360,198 +1003,191 @@ export function CoaTreeTable({
               >
                 Manage Chart of Accounts
               </Button>
-            </div>
+            )}
           </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <Table role="treegrid" aria-label="Chart of Accounts Tree">
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="min-w-64">Account / Group</TableHead>
-                  <TableHead className="w-28">Nature</TableHead>
-                  <TableHead className="w-32 text-right">{m.openingCol}</TableHead>
-                  {showPeriodColumns && (
-                    <>
-                      <TableHead className="w-32 text-right">
-                        {m.periodDrCol}
-                      </TableHead>
-                      <TableHead className="w-32 text-right">
-                        {m.periodCrCol}
-                      </TableHead>
-                    </>
-                  )}
-                  <TableHead className="w-36 text-right">{m.closingCol}</TableHead>
-                  <TableHead className="w-24 text-right">Action</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map((row, idx) => {
-                  const isGroup = row.kind === "group";
-                  const node = row.node;
-                  const openAmt = new Decimal(node.openingSignedDr);
-                  const closeAmt = new Decimal(node.closingSignedDr);
-
-                  return (
-                    <TableRow
-                      key={row.key}
-                      ref={(el) => {
-                        rowRefs.current[idx] = el;
-                      }}
-                      role="row"
-                      tabIndex={idx === focusedIndex ? 0 : -1}
-                      aria-level={row.depth + 1}
-                      aria-expanded={
-                        isGroup && row.hasChildren ? row.isExpanded : undefined
-                      }
-                      onFocus={() => setFocusedIndex(idx)}
-                      onKeyDown={(e) => handleKeyDown(e, idx, row)}
-                      className={cn(
-                        "outline-none focus-visible:bg-surface-hover",
-                        isGroup ? "bg-surface-secondary/30 font-medium" : "",
-                      )}
-                    >
-                      <TableCell>
-                        <div
-                          className={cn(
-                            "flex items-center gap-1.5 min-w-0",
-                            padForDepth(row.depth),
-                          )}
-                        >
-                          {isGroup && row.hasChildren ? (
-                            <Button
-                              type="button"
-                              variant="tertiary"
-                              size="icon"
-                              aria-label={
-                                row.isExpanded
-                                  ? `Collapse ${node.name}`
-                                  : `Expand ${node.name}`
-                              }
-                              onClick={() => toggleGroup(node.id)}
-                              className="size-6 shrink-0"
-                            >
-                              {row.isExpanded ? (
-                                <ChevronDownIcon className="size-3.5" />
-                              ) : (
-                                <ChevronRightIcon className="size-3.5" />
-                              )}
-                            </Button>
-                          ) : (
-                            <span className="inline-block size-6 shrink-0" />
-                          )}
-                          {isGroup ? (
-                            <span className="truncate font-semibold text-foreground">
-                              {node.name}
-                            </span>
-                          ) : (
-                            <Link
-                              href={`/reports/ledger?account=${node.id}`}
-                              className="truncate text-foreground hover:text-primary hover:underline"
-                            >
-                              {node.name}
-                            </Link>
-                          )}
-                          {node.code && (
-                            <Badge variant="outline" size="xs">
-                              {node.code}
-                            </Badge>
-                          )}
-                          {node.kind === "group" && (
-                            <span className="text-xs text-muted-foreground tabular-nums">
-                              ({node.subtreeLedgerCount})
-                            </span>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge
-                          variant={natureBadgeVariant(node.nature)}
-                          size="xs"
-                        >
-                          {natureLabel(node.nature)}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums text-xs">
-                        {openAmt.isZero() ? (
-                          <span className="text-muted-foreground">—</span>
-                        ) : (
-                          <span>
-                            <Money
-                              value={openAmt.abs().toFixed(2)}
-                              alignRight={false}
-                            />{" "}
-                            <span className="text-muted-foreground">
-                              {openAmt.lt(0) ? "Cr" : "Dr"}
-                            </span>
-                          </span>
-                        )}
-                      </TableCell>
-                      {showPeriodColumns && (
-                        <>
-                          <TableCell className="text-right tabular-nums text-xs">
-                            {new Decimal(node.periodDr).isZero() ? (
-                              <span className="text-muted-foreground">—</span>
-                            ) : (
-                              <Money
-                                value={formatBal(node.periodDr, "Dr")}
-                                alignRight={false}
-                              />
-                            )}
-                          </TableCell>
-                          <TableCell className="text-right tabular-nums text-xs">
-                            {new Decimal(node.periodCr).isZero() ? (
-                              <span className="text-muted-foreground">—</span>
-                            ) : (
-                              <Money
-                                value={formatBal(node.periodCr, "Cr")}
-                                alignRight={false}
-                              />
-                            )}
-                          </TableCell>
-                        </>
-                      )}
-                      <TableCell className="text-right tabular-nums text-xs font-medium">
-                        {closeAmt.isZero() ? (
-                          <span className="text-muted-foreground">—</span>
-                        ) : (
-                          <span>
-                            <Money
-                              value={closeAmt.abs().toFixed(2)}
-                              alignRight={false}
-                            />{" "}
-                            <span className="text-muted-foreground">
-                              {node.displaySide}
-                            </span>
-                          </span>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {!isGroup && (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="tertiary"
-                            render={
-                              <Link href={`/reports/ledger?account=${node.id}`} />
-                            }
-                            className="text-xs"
+        </div>
+      ) : (
+        <DataGrid
+          table={table}
+          recordCount={recordCount}
+          onRowClick={(row) => {
+            if (row.kind === "ledger" && management && row.ledgerNode) {
+              management.onViewVouchers({
+                ledger: row.ledgerNode.ledger,
+                groupName: row.ledgerNode.ledger.groupName ?? "",
+              });
+            }
+          }}
+          tableLayout={{
+            dense: true,
+            headerSticky: true,
+            columnsResizable: true,
+            columnsVisibility: true,
+            rowBorder: true,
+            headerBackground: true,
+          }}
+          emptyMessage="No matching account groups or ledgers"
+        >
+          <DataGridContainer border={false}>
+            <DataGridScrollArea>
+              <DataGridTable
+                footerContent={
+                  <DataGridTableFootRow>
+                    {table.getVisibleLeafColumns().map((column) => {
+                      if (column.id === "account") {
+                        return (
+                          <DataGridTableFootRowCell
+                            key={column.id}
+                            column={column}
+                            className="font-medium"
                           >
-                            <span>{m.viewLedger}</span>
-                            <ExternalLinkIcon
-                              aria-hidden="true"
-                              className="size-3"
-                            />
-                          </Button>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
+                            Total ({visibleLedgers.length}{" "}
+                            {visibleLedgers.length === 1
+                              ? "ledger"
+                              : "ledgers"})
+                          </DataGridTableFootRowCell>
+                        );
+                      }
+                      if (column.id === "closing") {
+                        return (
+                          <DataGridTableFootRowCell
+                            key={column.id}
+                            column={column}
+                            className="text-end font-medium tabular-nums"
+                          >
+                            Dr ₹{totals.debit} · Cr ₹{totals.credit}
+                          </DataGridTableFootRowCell>
+                        );
+                      }
+                      return (
+                        <DataGridTableFootRowCell
+                          key={column.id}
+                          column={column}
+                        />
+                      );
+                    })}
+                  </DataGridTableFootRow>
+                }
+              />
+            </DataGridScrollArea>
+          </DataGridContainer>
+        </DataGrid>
+      )}
+    </FramePanel>
+  );
+
+  if (hideFilterBar) return grid;
+
+  return (
+    <div className="flex flex-col gap-3">
+      <TableFilterBar
+        search={effectiveSearch}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search groups, ledgers, or codes…"
+        searchAriaLabel="Search account groups and ledgers"
+        sortOptions={COA_SORT_OPTIONS.map((opt) => ({
+          id: opt.id,
+          label: opt.label,
+          columnId: "account",
+          direction:
+            opt.id === "name-desc"
+              ? ("desc" as const)
+              : ("asc" as const),
+        }))}
+        sortValue={effectiveSort}
+        onSortChange={(nextId) => setSort(nextId as CoaSortId)}
+        hasActiveFilters={hasActiveFilters}
+        onClearAll={clearAll}
+        pills={
+          <div className="flex flex-wrap items-center gap-1.5">
+            <FilterPill
+              label="Nature"
+              options={[
+                {
+                  value: "assets",
+                  label: m.assets,
+                  count: tree.summaries.assets.ledgerCount,
+                },
+                {
+                  value: "liabilities",
+                  label: m.liabilities,
+                  count: tree.summaries.liabilities.ledgerCount,
+                },
+                {
+                  value: "equity",
+                  label: m.equity,
+                  count: tree.summaries.equity.ledgerCount,
+                },
+                {
+                  value: "income",
+                  label: m.income,
+                  count: tree.summaries.income.ledgerCount,
+                },
+                {
+                  value: "expenses",
+                  label: m.expenses,
+                  count: tree.summaries.expenses.ledgerCount,
+                },
+              ]}
+              selectedValues={effectiveBuckets}
+              onSelectedValuesChange={(vals) =>
+                setBuckets(vals as CoaRootBucket[])
+              }
+            />
+            <FilterPill
+              label="Type"
+              mode="single"
+              value={effectiveKind}
+              onValueChange={(value) => setKind(value as CoaKindFilter)}
+              options={[
+                { value: "all", label: "All types" },
+                { value: "general", label: "Ledger" },
+                { value: "customer", label: "Customer" },
+                { value: "supplier", label: "Supplier" },
+              ]}
+            />
+            <FilterPill
+              label="Balance"
+              mode="single"
+              value={effectiveBalance}
+              onValueChange={(value) =>
+                setBalance(value as CoaBalanceFilter)
+              }
+              options={[
+                { value: "all", label: "All balances" },
+                { value: "nonzero", label: "Non-zero only" },
+                { value: "zero", label: "Zero only" },
+              ]}
+            />
           </div>
-        )}
-      </FramePanel>
+        }
+        rightControls={
+          <div className="flex flex-wrap items-center gap-2">
+            {(trialBalanceRows?.length ?? 0) > 0 && (
+              <Badge variant="success-light">
+                {m.varianceLabel}: ₹{tree.varianceDr}
+              </Badge>
+            )}
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => setExpandedAll(true)}
+            >
+              {m.expandAll}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => setExpandedAll(false)}
+            >
+              {m.collapseAll}
+            </Button>
+          </div>
+        }
+      />
+      {grid}
     </div>
   );
 }
