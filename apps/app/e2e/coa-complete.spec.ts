@@ -53,24 +53,36 @@ test.describe("Step 4 E2E: Chart of Accounts Complete", () => {
       },
     ]) {
       await page.getByRole("button", { name: "Add account" }).click();
+      const chooser = page.getByRole("dialog");
+      await expect(chooser).toBeVisible();
+      await chooser
+        .getByRole("button", { name: /Ledger account/ })
+        .click();
       const dlg = page.getByRole("dialog");
       await expect(dlg).toBeVisible();
       await dlg.locator("#account-name").fill(acc.name);
       await dlg.locator("#account-code").fill(acc.code);
       await dlg.locator("#account-schedule-iii").fill(acc.head);
+      await dlg
+        .getByPlaceholder("Choose account group…")
+        .click();
+      await page.getByRole("option", { name: /Expenses/i }).first().click();
       await dlg.getByRole("button", { name: "Save account" }).click();
       await expect(dlg).toBeHidden({ timeout: 10_000 });
     }
 
     // Search filter finds new account & code
-    await page.getByPlaceholder("Search ledgers or codes...").fill("EXP-TRV");
+    await page.getByPlaceholder(/Search groups, ledgers, or codes/).fill("EXP-TRV");
     await expect(page.getByText("Travel Conveyance")).toBeVisible();
-    await page.getByPlaceholder("Search ledgers or codes...").fill("");
+    await page.getByPlaceholder(/Search groups, ledgers, or codes/).fill("");
 
-    // Archive zero-balance account and verify Show archived toggle
+    // Archive zero-balance account via the row menu and verify Show archived toggle
     await page
-      .getByRole("button", { name: "Archive account Local Taxi Reimbursement" })
+      .getByRole("button", {
+        name: "More actions for Local Taxi Reimbursement",
+      })
       .click();
+    await page.getByRole("menuitem", { name: "Archive account" }).click();
     await expect(page.getByText("Local Taxi Reimbursement")).toBeHidden({
       timeout: 10_000,
     });
@@ -80,22 +92,28 @@ test.describe("Step 4 E2E: Chart of Accounts Complete", () => {
 
     // Create a second active account in same group and open Merge dialog -> verify Merge preview renders
     await page.getByRole("button", { name: "Add account" }).click();
+    await page
+      .getByRole("button", { name: /Ledger account/ })
+      .click();
     const dlg2 = page.getByRole("dialog");
     await dlg2.locator("#account-name").fill("Domestic Travel");
+    await dlg2.getByPlaceholder("Choose account group…").click();
+    await page.getByRole("option", { name: /Expenses/i }).first().click();
     await dlg2.getByRole("button", { name: "Save account" }).click();
     await expect(dlg2).toBeHidden({ timeout: 10_000 });
 
     await page
-      .getByRole("button", { name: "Merge account Domestic Travel" })
+      .getByRole("button", { name: "More actions for Domestic Travel" })
       .click();
+    await page.getByRole("menuitem", { name: "Merge into another" }).click();
     const mergeDialog = page.getByRole("dialog");
     await expect(mergeDialog.getByText("Merge preview")).toBeVisible({
       timeout: 10_000,
     });
     await mergeDialog.getByRole("button", { name: "Cancel" }).click();
 
-    // Switch to Register view
-    await page.getByRole("button", { name: "Register" }).click();
-    await expect(page.getByText(/Register total/i)).toBeVisible();
+    // Switch to Flat ledgers view
+    await page.getByRole("button", { name: "Flat ledgers" }).click();
+    await expect(page.getByText(/Total \(\d+ ledgers?\)/i)).toBeVisible();
   });
 });
