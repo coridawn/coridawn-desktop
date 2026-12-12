@@ -18,7 +18,6 @@ import {
   ChevronLeftIcon,
   CheckIcon,
   ClockIcon,
-  SparklesIcon,
 } from "@coridawn/ui/components/ui/icons";
 import {
   SegmentedControl,
@@ -48,37 +47,56 @@ export function EditorHeader() {
 
   return (
     <>
-      <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-border bg-background/95 px-4 py-2.5 backdrop-blur">
-        {/* Left section: Back, breadcrumb, type toggle, status */}
-        <div className="flex flex-wrap items-center gap-3">
-          <Link
-            href="/items"
-            onClick={handleBackClick}
-            className="inline-flex size-8 items-center justify-center rounded-md border border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
+      <header
+        data-slot="editor-header"
+        className="sticky top-0 z-20 flex min-h-top-bar w-full shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-page-bg/92 px-4 py-1.5 text-frame-text backdrop-blur-sm md:gap-3"
+      >
+        {/* Frame-header-derived left chrome: back, breadcrumb, status, item type */}
+        <div className="flex min-w-0 flex-wrap items-center gap-2 md:flex-1">
+          <Button
             aria-label="Back to items list"
+            size="icon"
+            variant="tertiary"
+            render={<Link href="/items" onClick={handleBackClick} />}
+            className="size-control-sm shrink-0 rounded-full text-muted-foreground shadow-100 hover:bg-fill-secondary hover:text-foreground"
           >
-            <ChevronLeftIcon className="size-4" />
-          </Link>
+            <ChevronLeftIcon className="size-5" aria-hidden="true" />
+          </Button>
 
-          <div className="flex items-center gap-2">
-            <span className="text-muted-foreground text-xs font-medium">
+          <nav
+            aria-label="Breadcrumb"
+            className="flex min-w-0 items-center gap-1.5"
+          >
+            <Link
+              href="/items"
+              onClick={handleBackClick}
+              className="truncate text-label font-medium text-muted-foreground transition-colors hover:text-foreground max-sm:hidden"
+            >
               Items
+            </Link>
+            <span
+              aria-hidden="true"
+              className="text-xs text-muted-foreground/60 select-none"
+            >
+              /
             </span>
-            <span className="text-muted-foreground text-xs">/</span>
-            <span className="max-w-45 truncate font-semibold text-sm text-foreground sm:max-w-70">
+            <span
+              data-breadcrumb-current=""
+              className="truncate text-sm font-semibold leading-none text-foreground"
+            >
               {state.data.name || (isNew ? "New item" : "Edit item")}
             </span>
-          </div>
+          </nav>
 
           <Badge
             variant={
               state.data.status === "active"
                 ? "success-light"
                 : state.data.status === "draft"
-                  ? "secondary"
+                  ? "warning-light"
                   : "outline"
             }
-            className="capitalize text-xs font-normal"
+            className="capitalize"
           >
             {state.data.status}
           </Badge>
@@ -117,8 +135,8 @@ export function EditorHeader() {
           </div>
         </div>
 
-        {/* Right section: Autosave indicator, assistant toggle, primary actions */}
-        <div className="flex items-center gap-2">
+        {/* Additive right controls: autosave, page actions */}
+        <div className="flex shrink-0 items-center justify-end gap-1.5">
           {/* Autosave status indicator */}
           <div className="hidden items-center gap-1.5 text-muted-foreground text-xs md:flex">
             {autosaveStatus === "saving" ? (
@@ -135,19 +153,6 @@ export function EditorHeader() {
               <span className="text-muted-foreground">Unsaved edits</span>
             ) : null}
           </div>
-
-          {/* Toggle Assistant Sidebar */}
-          <Button
-            type="button"
-            variant={state.assistantOpen ? "secondary" : "tertiary"}
-            size="sm"
-            onClick={() => dispatch({ type: "TOGGLE_ASSISTANT" })}
-            className="h-8 gap-1.5 px-2.5 text-xs"
-            title="Toggle Assistant Panel"
-          >
-            <SparklesIcon className="size-3.5 text-ai" />
-            <span className="hidden lg:inline">Assistant</span>
-          </Button>
 
           {isNew && (
             <Button
@@ -189,7 +194,8 @@ export function EditorHeader() {
               Keep editing
             </AlertDialogClose>
             <Button
-              variant="primary" tone="critical"
+              variant="primary"
+              tone="critical"
               size="sm"
               onClick={() => {
                 setDiscardOpen(false);
