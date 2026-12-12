@@ -30,6 +30,55 @@ interface SpeechRecognitionEventLike {
   resultIndex: number;
   results: ArrayLike<SpeechRecognitionResultLike>;
 }
+function normalizeWhitespace(text: string): string {
+  return text.replace(/\s+/g, " ").trim();
+}
+
+function _mergeRecognitionSegment(previous: string, candidate: string): string {
+  const left = normalizeWhitespace(previous);
+  const right = normalizeWhitespace(candidate);
+  if (!left) return right;
+  if (!right) return left;
+  if (right === left || left.endsWith(right) || right.startsWith(left)) {
+    return right.startsWith(left) ? right : left;
+  }
+  const maxOverlap = Math.min(left.length, right.length);
+  for (let size = maxOverlap; size > 0; size--) {
+    if (left.slice(-size).toLowerCase() === right.slice(0, size).toLowerCase()) {
+      return `${left}${right.slice(size)}`;
+    }
+  }
+  return normalizeWhitespace(`${left} ${right}`);
+}
+
+function playSynthesizedChime(kind: "start" | "end"): void {
+  if (typeof window === "undefined") return;
+  const AudioCtx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+  if (!AudioCtx) return;
+  const context = new AudioCtx();
+  const now = context.currentTime;
+  const gain = context.createGain();
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.08, now + 0.012);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+  gain.connect(context.destination);
+
+  const frequencies = kind === "start" ? [520, 780] : [660, 440];
+  frequencies.forEach((frequency, index) => {
+    const oscillator = context.createOscillator();
+    oscillator.type = "sine";
+    oscillator.frequency.setValueAtTime(frequency, now + index * 0.11);
+    oscillator.connect(gain);
+    oscillator.start(now + index * 0.11);
+    oscillator.stop(now + index * 0.11 + 0.13);
+  });
+  window.setTimeout(() => {
+    if (context.state !== "closed") void context.close().catch(() => {});
+  }, 320);
+}
+
 interface SpeechRecognitionInstance {
   continuous: boolean;
   interimResults: boolean;
@@ -96,6 +145,11 @@ export async function startNoiseResilientVoiceCapture(options: {
   compressor.attack.value = 0.005;
   compressor.release.value = 0.15;
 
+  void fetch("/api/ai/speech/session", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+  }).catch(() => {});
+
   const analyser = audioCtx.createAnalyser();
   analyser.fftSize = 256;
   analyser.smoothingTimeConstant = 0.75;
@@ -113,13 +167,15 @@ export async function startNoiseResilientVoiceCapture(options: {
   const chunks: Blob[] = [];
   let speechDetected = false;
   let lastSpeechAt = Date.now();
+  const sessionStartedAt = Date.now();
   let stopped = false;
 
   recorder.ondataavailable = (ev) => {
     if (ev.data.size > 0) chunks.push(ev.data);
   };
 
-  let webSpeechText = "";
+  const committedSegments: string[] = [];
+  let activeInterim = "";
   let recognition: SpeechRecognitionInstance | null = null;
   const SpeechCtor =
     (
@@ -150,9 +206,30 @@ export async function startNoiseResilientVoiceCapture(options: {
           else interim += ` ${text}`;
         }
         if (finalized.trim()) {
-          webSpeechText = `${webSpeechText} ${finalized}`.trim();
+          const segment = normalizeWhitespace(finalized);
+          const previous = committedSegments.at(-1) ?? "";
+          const previousText = normalizeWhitespace(committedSegments.join(" "));
+          if (previousText && previousText.toLowerCase().includes(segment.toLowerCase())) {
+            // Ignore a repeated cumulative result that is already contained.
+          } else if (previous && segment.toLowerCase().startsWith(previous.toLowerCase())) {
+            committedSegments[committedSegments.length - 1] = segment;
+          } else if (previous) {
+            let appended = false;
+            const maxOverlap = Math.min(previous.length, segment.length);
+            for (let size = maxOverlap; size > 0; size--) {
+              if (previous.slice(-size).toLowerCase() === segment.slice(0, size).toLowerCase()) {
+                committedSegments[committedSegments.length - 1] = `${previous}${segment.slice(size)}`;
+                appended = true;
+                break;
+              }
+            }
+            if (!appended) committedSegments.push(segment);
+          } else {
+            committedSegments.push(segment);
+          }
         }
-        const combined = `${webSpeechText} ${interim}`.trim();
+        activeInterim = normalizeWhitespace(interim);
+        const combined = normalizeWhitespace(`${committedSegments.join(" ")} ${activeInterim}`);
         if (combined) callbacks.onInterimText?.(combined);
       };
       recognition.onerror = () => {};
@@ -163,6 +240,7 @@ export async function startNoiseResilientVoiceCapture(options: {
   }
 
   recorder.start(250);
+  playSynthesizedChime("start");
 
   const timeDomain = new Float32Array(analyser.fftSize);
   let rafId = 0;
@@ -188,6 +266,7 @@ export async function startNoiseResilientVoiceCapture(options: {
   const stopAndTranscribe = async () => {
     if (stopped) return;
     stopped = true;
+    playSynthesizedChime("end");
     callbacks.onStateChange?.("processing");
 
     await new Promise<void>((resolve) => {
@@ -210,7 +289,8 @@ export async function startNoiseResilientVoiceCapture(options: {
         transcript = "";
       }
     }
-    const finalText = transcript || webSpeechText.trim();
+    const liveText = normalizeWhitespace(committedSegments.join(" "));
+    const finalText = liveText || transcript;
     callbacks.onLevel?.(0);
     callbacks.onStateChange?.("idle");
     if (finalText) {
@@ -233,14 +313,14 @@ export async function startNoiseResilientVoiceCapture(options: {
     callbacks.onLevel?.(normalizedLevel);
 
     // Energy-band VAD threshold ignores constant low-level shop noise
+    const now = Date.now();
     if (rms > 0.025) {
       speechDetected = true;
-      lastSpeechAt = Date.now();
-    } else if (
-      options.autoSendOnSilence &&
-      speechDetected &&
-      Date.now() - lastSpeechAt > 1800
-    ) {
+      lastSpeechAt = now;
+    }
+    const silenceExceeded = now - lastSpeechAt >= 8_000;
+    const maxDurationExceeded = now - sessionStartedAt >= 60_000;
+    if (silenceExceeded || maxDurationExceeded) {
       void stopAndTranscribe();
       return;
     }
@@ -254,6 +334,7 @@ export async function startNoiseResilientVoiceCapture(options: {
     cancel: () => {
       if (stopped) return;
       stopped = true;
+      playSynthesizedChime("end");
       if (recorder.state !== "inactive") {
         recorder.stop();
       }

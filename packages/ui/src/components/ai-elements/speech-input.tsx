@@ -235,7 +235,7 @@ export const SpeechInput = ({
       aria-pressed={isListening}
       disabled={isProcessing}
       onClick={toggleListening}
-      className={cn("rounded-full transition-colors", className)}
+      className={cn("rounded-full", className)}
       {...props}
     >
       {isProcessing ? (

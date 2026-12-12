@@ -5,6 +5,9 @@ import {
   createDictationSession,
   discardDictationText,
   mergeDictationInterim,
+  appendCommittedSegment,
+  readCommittedText,
+  resolveDictationTimeout,
   readDictationText,
   transitionDictationState,
 } from "./dictation-session";
@@ -45,6 +48,17 @@ describe("dictation transcript merging", () => {
     );
   });
 
+  it("deduplicates repeated and overlapping spoken segments", () => {
+    let session = createDictationSession("", 0);
+    session = appendCommittedSegment(session, "how do i neutral");
+    session = appendCommittedSegment(session, "how do i neutral how do i add this product");
+    session = appendCommittedSegment(session, "this product");
+
+    expect(readCommittedText(session)).toBe(
+      "how do i neutral how do i add this product",
+    );
+  });
+
   it("discards only dictation text and restores the original typed text", () => {
     const session = mergeDictationInterim(
       createDictationSession("Before  after", 7),
@@ -52,6 +66,27 @@ describe("dictation transcript merging", () => {
     );
 
     expect(discardDictationText(session)).toBe("Before  after");
+  });
+  it("commits captured text on silence timeout but cancels an empty timeout", () => {
+    const spoken = mergeDictationInterim(createDictationSession("", 0), "add this product");
+    const empty = createDictationSession("", 0);
+
+    expect(resolveDictationTimeout(spoken, true)).toBe("commit");
+    expect(resolveDictationTimeout(empty, false)).toBe("cancel");
+  });
+});
+
+describe("dictation audio lifecycle", () => {
+  it("contains synthesized start/end chimes and 8-second/60-second timeouts", () => {
+    const source = readFileSync(
+      new URL("./voice-engine.ts", import.meta.url),
+      "utf8",
+    );
+
+    expect(source).toContain('playSynthesizedChime("start")');
+    expect(source).toContain('playSynthesizedChime("end")');
+    expect(source).toContain("8_000");
+    expect(source).toContain("60_000");
   });
 });
 

@@ -104,7 +104,11 @@ function resolveBreadcrumbs(
       isNested: true,
     };
   }
-  if (norm === "/import" || norm.startsWith("/import/") || norm === "/imports") {
+  if (
+    norm === "/import" ||
+    norm.startsWith("/import/") ||
+    norm === "/imports"
+  ) {
     return {
       parent: { label: "All transactions", href: "/vouchers" },
       title: "Import data",
@@ -273,38 +277,34 @@ export function FrameHeader({
 
         {!hasProjectedLeft && (
           <>
-            {isFocusLayout && parent ? (
-              <Button
-                size="sm"
-                variant="secondary"
-                render={<Link href={hrefFor(parent.href)} />}
-                className="shrink-0 gap-1.5"
-              >
-                <ChevronLeftIcon className="size-3.5" aria-hidden="true" />
-                <span>
-                  Back
-                  <span className="max-sm:hidden"> to {parent.label}</span>
-                </span>
-              </Button>
-            ) : (
-              isNested && (
-                <Tooltip>
-                  <TooltipTrigger
-                    render={
-                      <Button
-                        aria-label="Go back"
-                        size="icon"
-                        variant="tertiary"
-                        onClick={() => router.back()}
-                        className="size-7 rounded-full text-muted-foreground hover:bg-fill-secondary hover:text-foreground"
-                      >
-                        <ChevronLeftIcon className="size-4" />
-                      </Button>
-                    }
-                  />
-                  <TooltipPopup>Go back</TooltipPopup>
-                </Tooltip>
-              )
+            {(isNested || parent) && (
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      aria-label={
+                        parent ? `Back to ${parent.label}` : "Go back"
+                      }
+                      size="icon"
+                      variant="tertiary"
+                      onClick={() => {
+                        if (parent) {
+                          notifyNavigationStart(hrefFor(parent.href));
+                          router.push(hrefFor(parent.href));
+                        } else {
+                          router.back();
+                        }
+                      }}
+                      className="size-control-sm shadow-100"
+                    />
+                  }
+                >
+                  <ChevronLeftIcon className="size-5" aria-hidden="true" />
+                </TooltipTrigger>
+                <TooltipPopup>
+                  {parent ? `Back to ${parent.label}` : "Go back"}
+                </TooltipPopup>
+              </Tooltip>
             )}
 
             <nav
@@ -312,7 +312,7 @@ export function FrameHeader({
               className="flex min-w-0 items-center gap-1.5"
             >
               {icon && (
-                <div className="size-4 shrink-0 text-muted-foreground">
+                <div className="flex items-center justify-center size-5 shrink-0 text-muted-foreground">
                   {icon}
                 </div>
               )}
@@ -327,15 +327,15 @@ export function FrameHeader({
                             type="button"
                             variant="tertiary"
                             size="sm"
+                            className="pr-1.5"
                             aria-label={`${parent.label} section menu`}
                             data-breadcrumb-switcher={parent.id}
-                            className="h-7 gap-1 rounded-full px-2 text-label font-medium text-muted-foreground hover:bg-fill-secondary hover:text-foreground"
                           />
                         }
                       >
                         <span className="truncate">{parent.label}</span>
                         <ChevronDownIcon
-                          className="size-3 shrink-0 opacity-70"
+                          className="shrink-0 text-muted-foreground"
                           aria-hidden="true"
                         />
                       </MenuTrigger>
@@ -382,7 +382,7 @@ export function FrameHeader({
 
                   <span
                     aria-hidden="true"
-                    className="text-xs text-muted-foreground/60"
+                    className="text-xs text-muted-foreground/60 select-none"
                   >
                     /
                   </span>
@@ -391,7 +391,7 @@ export function FrameHeader({
 
               <span
                 data-breadcrumb-current=""
-                className="truncate text-label font-medium leading-none text-foreground"
+                className="truncate text-sm font-semibold leading-none text-foreground"
               >
                 {title}
               </span>
