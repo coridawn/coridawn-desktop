@@ -22,6 +22,7 @@ import {
   ArrowLeft02Icon as ArrowLeft2,
   ArrowLeftDoubleIcon as ArrowLeftDoubleData,
   ArrowRight02Icon as ArrowRight2,
+  ArrowExpand01Icon as ArrowExpandIconData,
   ArrowUp01Icon as ArrowUpData,
   ArrowUpDownIcon as ArrowUpDownData,
   AttachmentIcon as PaperclipData,
@@ -61,7 +62,7 @@ import {
   DiscountTag01Icon as TagData,
   Download01Icon as DownloadData,
   DragDropVerticalIcon as GripVerticalData,
-  Edit01Icon as EditData,
+  PencilEdit02Icon as EditData,
   EyeIcon as EyeData,
   FileText,
   Filter,
@@ -435,6 +436,9 @@ export const ArrowLeftIcon = (props: React.SVGAttributes<SVGElement>) => (
 );
 export const ArrowRightIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={ArrowRight2} {...props} />
+);
+export const ArrowExpandIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={ArrowExpandIconData} {...props} />
 );
 export const AddCircleIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={AddCircleData} {...props} />

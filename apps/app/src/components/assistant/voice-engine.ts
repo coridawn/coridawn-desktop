@@ -8,7 +8,9 @@ export interface VoiceEngineCallbacks {
   onLevel?: (rmsLevel: number) => void;
   onInterimText?: (text: string) => void;
   onFinalText?: (text: string) => void;
-  onStateChange?: (state: "idle" | "listening" | "processing") => void;
+  onStateChange?: (
+    state: "idle" | "connecting" | "listening" | "processing",
+  ) => void;
   onError?: (message: string) => void;
 }
 
@@ -52,22 +54,32 @@ export async function startNoiseResilientVoiceCapture(options: {
     throw new Error("Microphone capture is not supported in this browser.");
   }
 
-  callbacks.onStateChange?.("listening");
+  callbacks.onStateChange?.("connecting");
 
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: {
-      echoCancellation: true,
-      noiseSuppression: true,
-      autoGainControl: true,
-      channelCount: 1,
-    },
-  });
+  let stream: MediaStream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+        channelCount: 1,
+      },
+    });
+  } catch (error) {
+    callbacks.onStateChange?.("idle");
+    if (error instanceof DOMException && error.name === "NotAllowedError") {
+      throw new Error("Microphone permission was denied. Allow microphone access and try again.", { cause: error });
+    }
+    throw error;
+  }
 
   const AudioCtx =
     window.AudioContext ||
     (window as unknown as { webkitAudioContext: typeof AudioContext })
       .webkitAudioContext;
   const audioCtx = new AudioCtx();
+  callbacks.onStateChange?.("listening");
   const source = audioCtx.createMediaStreamSource(stream);
 
   // 90 Hz high-pass kills ceiling fan, AC hum & shop traffic rumble
@@ -85,7 +97,8 @@ export async function startNoiseResilientVoiceCapture(options: {
   compressor.release.value = 0.15;
 
   const analyser = audioCtx.createAnalyser();
-  analyser.fftSize = 512;
+  analyser.fftSize = 256;
+  analyser.smoothingTimeConstant = 0.75;
 
   const dest = audioCtx.createMediaStreamDestination();
   source.connect(highPass);
@@ -154,7 +167,10 @@ export async function startNoiseResilientVoiceCapture(options: {
   const timeDomain = new Float32Array(analyser.fftSize);
   let rafId = 0;
 
+  let cleanedUp = false;
   const cleanupMedia = () => {
+    if (cleanedUp) return;
+    cleanedUp = true;
     cancelAnimationFrame(rafId);
     try {
       recognition?.stop();
@@ -164,7 +180,9 @@ export async function startNoiseResilientVoiceCapture(options: {
     for (const track of stream.getTracks()) {
       track.stop();
     }
-    void audioCtx.close().catch(() => {});
+    if (audioCtx.state !== "closed") {
+      void audioCtx.close().catch(() => {});
+    }
   };
 
   const stopAndTranscribe = async () => {

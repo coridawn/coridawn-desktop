@@ -12,6 +12,117 @@ const MAX_AUDIO_BYTES = 8 * 1024 * 1024; // 8 MB
 const parties = createPartyService();
 const stockMasters = createStockMasters();
 
+const ACCOUNTING_PHRASES = [
+  "GSTIN",
+  "CGST",
+  "SGST",
+  "IGST",
+  "HSN",
+  "SAC",
+  "e-Way Bill",
+  "IRN",
+  "ledger",
+  "godown",
+  "sundry creditors",
+  "sundry debtors",
+];
+
+async function transcribeWithGcpV2(
+  bytes: Uint8Array,
+  vocabularyHints: string[],
+): Promise<string> {
+  const projectId =
+    process.env.GOOGLE_CLOUD_PROJECT?.trim() ||
+    process.env.GCP_PROJECT_ID?.trim() ||
+    process.env.GOOGLE_PROJECT_ID?.trim();
+  if (!projectId) throw new Error("GCP project is not configured.");
+
+  const { v2 } = await import("@google-cloud/speech");
+  const clientEmail = process.env.GOOGLE_CLIENT_EMAIL?.trim();
+  const privateKey = process.env.GOOGLE_PRIVATE_KEY?.replace(/\\n/g, "\n").trim();
+  const client = new v2.SpeechClient(
+    clientEmail && privateKey
+      ? { credentials: { client_email: clientEmail, private_key: privateKey } }
+      : {},
+  );
+
+  const location = process.env.GOOGLE_CLOUD_LOCATION?.trim() || "global";
+  const recognizer = `projects/${projectId}/locations/${location}/recognizers/_`;
+  const stream = (
+    client as unknown as {
+      _streamingRecognize: (options?: unknown) => {
+        on: (event: string, listener: (value: unknown) => void) => unknown;
+        write: (value: unknown) => void;
+        end: () => void;
+        destroy: () => void;
+      };
+    }
+  )._streamingRecognize();
+
+  const phrases = [...ACCOUNTING_PHRASES, ...vocabularyHints]
+    .slice(0, 35)
+    .map((value) => ({ value, boost: 10 }));
+
+  return await new Promise<string>((resolve, reject) => {
+    const interim: string[] = [];
+    const final: string[] = [];
+    const timeout = setTimeout(() => {
+      stream.destroy();
+      reject(new Error("GCP Speech streaming recognition timed out."));
+    }, 20_000);
+    const finish = (value: string) => {
+      clearTimeout(timeout);
+      resolve(value);
+    };
+    stream.on("data", (response: unknown) => {
+      const results = (
+        response as {
+          results?: Array<{
+            isFinal?: boolean;
+            alternatives?: Array<{ transcript?: string }>;
+          }>;
+        }
+      ).results;
+      for (const result of results ?? []) {
+        const text = result.alternatives?.[0]?.transcript?.trim();
+        if (!text) continue;
+        if (result.isFinal) final.push(text);
+        else interim.push(text);
+      }
+    });
+    stream.on("error", (error) => {
+      clearTimeout(timeout);
+      reject(error instanceof Error ? error : new Error(String(error)));
+    });
+    stream.on("end", () => finish([...final, ...interim].join(" ").trim()));
+
+    stream.write({
+      recognizer,
+      streamingConfig: {
+        config: {
+          model: "chirp_3",
+          languageCodes: ["en-IN", "hi-IN"],
+          autoDecodingConfig: {},
+          features: { enableAutomaticPunctuation: true },
+          adaptation: {
+            phraseSets: [
+              {
+                inlinePhraseSet: {
+                  phrases,
+                  boost: 10,
+                },
+              },
+            ],
+          },
+        },
+        streamingFeatures: { interimResults: true },
+      },
+    });
+    stream.write({ audio: bytes });
+    stream.end();
+  });
+}
+
 export async function POST(request: Request) {
   const resolution = await resolveTenant();
   if (!resolution.ok) {
@@ -71,16 +182,32 @@ export async function POST(request: Request) {
     ];
 
     const bytes = new Uint8Array(await audio.arrayBuffer());
-    const result = await transcribeAudioWithIndi({
-      audioBytes: bytes,
-      mimeType: audio.type || "audio/webm",
-      language,
-      vocabularyHints,
-    });
+    let transcript = "";
+    let modelId = "gcp-chirp-3";
+
+    try {
+      transcript = await transcribeWithGcpV2(bytes, vocabularyHints);
+    } catch {
+      const result = await transcribeAudioWithIndi({
+        audioBytes: bytes,
+        mimeType: audio.type || "audio/webm",
+        language,
+        vocabularyHints,
+      });
+      transcript = result.transcript;
+      modelId = result.modelId;
+    }
+
+    if (!transcript.trim()) {
+      return NextResponse.json({
+        ok: false,
+        error: "No speech could be recognized.",
+      }, { status: 422 });
+    }
     return NextResponse.json({
       ok: true,
-      transcript: result.transcript,
-      modelId: result.modelId,
+      transcript,
+      modelId,
     });
   } catch (err) {
     return NextResponse.json(

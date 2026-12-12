@@ -1613,8 +1613,8 @@
   --shell-border: var(--color-black-alpha-200);
   --shell-border-subtle: var(--color-black-alpha-200);
   --shell-ring: var(--color-black-alpha-700);
-  --shell-glow-olive: var(--color-sky-alpha-400);
-  --shell-glow-lime: var(--color-sky-alpha-600);
+  --shell-glow-olive: var(--color-sky-alpha-200);
+  --shell-glow-lime: var(--color-sky-alpha-400);
 
   --nav-bg: var(--shell-bg);
   --nav-fg: var(--shell-text);

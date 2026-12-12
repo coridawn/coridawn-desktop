@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import { useChat } from "@ai-sdk/react";
 import {
   DefaultChatTransport,
@@ -30,6 +29,16 @@ import {
   type VoiceCaptureHandle,
 } from "./voice-engine";
 import { useWorkspaceReview } from "./workspace-review-context";
+import {
+  commitDictationText,
+  createDictationSession,
+  discardDictationText,
+  mergeDictationInterim,
+  readDictationText,
+  transitionDictationState,
+  type DictationSession,
+  type DictationState,
+} from "./dictation-session";
 import {
   Attachment,
   AttachmentInfo,
@@ -69,15 +78,12 @@ import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
 import { Spinner } from "@coridawn/ui/components/ui/spinner";
 import {
   ArrowDownIcon,
+  ArrowExpandIcon,
   CheckIcon,
   ChevronDownIcon,
   ChevronLeftIcon,
-  ChevronsLeftIcon,
-  ClockIcon,
   EditIcon,
-  ExternalLinkIcon,
   MicIcon,
-  SlidersIcon,
   SparklesIcon,
   TrashIcon,
   UploadIcon,
@@ -190,12 +196,14 @@ export function IndiWorkspace({
 
   // Realtime Noise-Resilient Voice Mode state
   const [voiceState, setVoiceState] = React.useState<
-    "idle" | "listening" | "processing"
+    DictationState | "processing"
   >("idle");
   const [voiceLevel, setVoiceLevel] = React.useState(0);
   const [voiceInterim, setVoiceInterim] = React.useState("");
   const [voiceError, setVoiceError] = React.useState<string | null>(null);
   const voiceHandleRef = React.useRef<VoiceCaptureHandle | null>(null);
+  const dictationSessionRef = React.useRef<DictationSession | null>(null);
+  const dictationActionRef = React.useRef<"commit" | "send" | null>(null);
 
   requestBodyRef.current = {
     chatId,
@@ -576,38 +584,107 @@ export function IndiWorkspace({
   );
 
   const toggleLiveVoice = React.useCallback(async () => {
-    if (voiceState !== "idle") {
-      if (voiceHandleRef.current) {
-        await voiceHandleRef.current.stop();
-        voiceHandleRef.current = null;
-      }
-      return;
-    }
+    if (voiceState !== "idle") return;
     setVoiceError(null);
     setVoiceInterim("");
+    dictationActionRef.current = null;
+
+    const el = textareaRef.current;
+    const cursor = el?.selectionStart ?? input.length;
+    dictationSessionRef.current = createDictationSession(input, cursor);
+
+    setVoiceState(transitionDictationState("idle", "start"));
     try {
       voiceHandleRef.current = await startNoiseResilientVoiceCapture({
         language: "en-IN",
-        autoSendOnSilence: true,
+        autoSendOnSilence: false,
         onTranscribeAudio: handleAudioTranscribe,
         callbacks: {
           onLevel: setVoiceLevel,
-          onInterimText: setVoiceInterim,
-          onStateChange: setVoiceState,
-          onError: setVoiceError,
+          onInterimText: (text) => {
+            setVoiceInterim(text);
+            const session = dictationSessionRef.current;
+            if (!session) return;
+            const next = mergeDictationInterim(session, text);
+            dictationSessionRef.current = next;
+            setInput(readDictationText(next));
+          },
+          onStateChange: (state) => {
+            setVoiceState(state);
+          },
+          onError: (message) => {
+            setVoiceError(message);
+          },
           onFinalText: (text) => {
+            const session = dictationSessionRef.current;
             setVoiceInterim("");
-            void handleSubmitText(text);
+            const committed = session
+              ? commitDictationText(session, text)
+              : text;
+            setInput(committed);
+            voiceHandleRef.current = null;
+            setVoiceState("idle");
+            dictationSessionRef.current = null;
+            if (dictationActionRef.current === "send") {
+              dictationActionRef.current = null;
+              void handleSubmitText(committed);
+            } else {
+              dictationActionRef.current = null;
+            }
           },
         },
       });
     } catch (err) {
-      setVoiceState("idle");
+      setVoiceState(transitionDictationState("idle", "error"));
       setVoiceError(
-        err instanceof Error ? err.message : "Microphone access unavailable.",
+        err instanceof DOMException && err.name === "NotAllowedError"
+          ? "Microphone permission denied. Allow access and try again."
+          : err instanceof Error
+            ? err.message
+            : "Microphone access unavailable.",
       );
     }
-  }, [handleAudioTranscribe, handleSubmitText, voiceState]);
+  }, [handleAudioTranscribe, handleSubmitText, input, voiceState]);
+
+  const discardLiveVoice = React.useCallback(() => {
+    const session = dictationSessionRef.current;
+    if (session) setInput(discardDictationText(session));
+    dictationSessionRef.current = null;
+    dictationActionRef.current = null;
+    setVoiceInterim("");
+    setVoiceError(null);
+    setVoiceLevel(0);
+    voiceHandleRef.current?.cancel();
+    voiceHandleRef.current = null;
+    setVoiceState("idle");
+  }, []);
+
+  const confirmLiveVoice = React.useCallback(async () => {
+    dictationActionRef.current = "commit";
+    setVoiceState("processing");
+    if (voiceHandleRef.current) {
+      await voiceHandleRef.current.stop();
+      voiceHandleRef.current = null;
+    } else {
+      setVoiceState("idle");
+    }
+  }, []);
+
+  const sendLiveVoice = React.useCallback(async () => {
+    dictationActionRef.current = "send";
+    setVoiceState("processing");
+    if (voiceHandleRef.current) {
+      await voiceHandleRef.current.stop();
+      voiceHandleRef.current = null;
+    }
+  }, []);
+
+  React.useEffect(() => {
+    return () => {
+      voiceHandleRef.current?.cancel();
+      voiceHandleRef.current = null;
+    };
+  }, []);
 
   const loadHistoryList = async () => {
     setLoadingHistory(true);
@@ -979,34 +1056,6 @@ export function IndiWorkspace({
           </div>
 
           <div className="flex shrink-0 items-center gap-1">
-            {!showHistory && (
-              <Button
-                type="button"
-                size="icon"
-                variant="tertiary"
-                aria-label="AI Memory & Preferences"
-                data-testid="ai-memory-btn"
-                onClick={() => setMemoryOpen(true)}
-              >
-                <SlidersIcon className="size-4" aria-hidden="true" />
-              </Button>
-            )}
-
-            {!showHistory && (
-              <Button
-                type="button"
-                size="icon"
-                variant="tertiary"
-                aria-label="View conversation history"
-                onClick={() => {
-                  setShowHistory(true);
-                  void loadHistoryList();
-                }}
-              >
-                <ClockIcon className="size-4" aria-hidden="true" />
-              </Button>
-            )}
-
             <Button
               type="button"
               size="icon"
@@ -1026,6 +1075,7 @@ export function IndiWorkspace({
                 clearError();
                 setShowHistory(false);
               }}
+              className="shadow-100"
             >
               <EditIcon className="size-4" aria-hidden="true" />
             </Button>
@@ -1035,27 +1085,12 @@ export function IndiWorkspace({
                 type="button"
                 size="icon"
                 variant="tertiary"
-                aria-label={isExpanded ? "Compact width" : "Expand width"}
-                data-testid="ai-expand-width-btn"
+                aria-label={isExpanded ? "Collapse panel width" : "Expand panel width"}
+                data-testid="ai-panel-width-toggle"
                 onClick={onToggleExpand}
+                className="shadow-100"
               >
-                <ChevronsLeftIcon
-                  className={isExpanded ? "size-4 rotate-180" : "size-4"}
-                  aria-hidden="true"
-                />
-              </Button>
-            )}
-
-            {variant === "panel" && (
-              <Button
-                size="icon"
-                variant="tertiary"
-                aria-label="Open full assistant page"
-                render={
-                  <Link href={chatId ? `/assistant/${chatId}` : "/assistant"} />
-                }
-              >
-                <ExternalLinkIcon className="size-4" aria-hidden="true" />
+                <ArrowExpandIcon className="size-4" aria-hidden="true" />
               </Button>
             )}
 
@@ -1066,6 +1101,7 @@ export function IndiWorkspace({
                 variant="tertiary"
                 aria-label="Close assistant"
                 onClick={onClosePanel}
+                className="shadow-100"
               >
                 <XIcon className="size-4" aria-hidden="true" />
               </Button>
@@ -1417,48 +1453,118 @@ export function IndiWorkspace({
             </Suggestions>
           )}
 
-          {(voiceState !== "idle" || voiceError) && (
+          {voiceState === "idle" && voiceError && (
             <div
-              data-testid="copilot-voice-bar"
-              className="flex items-center justify-between gap-2 rounded-control border border-ai/30 bg-ai/8 px-2.5 py-1.5 text-xs"
+              role="alert"
+              data-testid="copilot-voice-error"
+              className="text-xs text-danger"
             >
-              <div className="flex min-w-0 flex-1 items-center gap-2">
-                <span className="flex items-center gap-0.5" aria-hidden="true">
-                  {[0.5, 0.9, 0.7, 1].map((mult, idx) => (
-                    <span
-                      key={idx}
-                      className="inline-block h-3 w-0.5 rounded-full bg-ai transition-transform motion-reduce:transition-none"
-                      style={{
-                        transform: `scaleY(${Math.max(0.25, Math.min(1, voiceLevel * mult + 0.2))})`,
-                      }}
-                    />
-                  ))}
-                </span>
-                <span className="truncate font-medium text-foreground">
-                  {voiceError
-                    ? voiceError
-                    : voiceState === "processing"
-                      ? "Refining noisy audio…"
-                      : voiceInterim || "Listening (noise filter active)…"}
-                </span>
-              </div>
-              <Button
-                type="button"
-                size="sm"
-                variant="tertiary"
-                onClick={() => {
-                  setVoiceError(null);
-                  if (voiceHandleRef.current) {
-                    voiceHandleRef.current.cancel();
-                    voiceHandleRef.current = null;
-                  }
-                }}
-              >
-                Mute / Stop
-              </Button>
+              {voiceError}
             </div>
           )}
 
+          {voiceState !== "idle" && (
+            <div
+              data-testid="copilot-voice-bar"
+              className="flex min-h-12 items-center gap-2 rounded-control bg-card px-2.5 py-1.5 shadow-sm"
+            >
+              <Button
+                type="button"
+                size="icon"
+                variant="tertiary"
+                aria-label="Discard dictation"
+                data-testid="copilot-dictation-discard"
+                onClick={discardLiveVoice}
+                className="shrink-0 rounded-full"
+              >
+                <XIcon className="size-4" aria-hidden="true" />
+              </Button>
+
+              <div className="flex min-w-0 flex-1 items-center justify-center gap-1" aria-live="polite">
+                {voiceState === "connecting" || voiceState === "processing" ? (
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span
+                      className="h-px flex-1 border-t border-dotted border-muted-foreground/50"
+                      aria-hidden="true"
+                    />
+                    {voiceState === "processing" ? (
+                      <Spinner className="size-4" />
+                    ) : (
+                      <Spinner className="size-4" />
+                    )}
+                    <span className="shrink-0 text-xs text-muted-foreground">
+                      {voiceState === "processing" ? "Finalizing transcript…" : "Connecting…"}
+                    </span>
+                  </div>
+                ) : (
+                  <>
+                    {voiceInterim && (
+                      <span className="max-w-44 truncate text-xs text-muted-foreground underline decoration-dotted">
+                        {voiceInterim}
+                      </span>
+                    )}
+                    <span className="flex h-6 flex-1 items-center justify-center gap-0.5" aria-hidden="true">
+                      {Array.from({ length: 24 }, (_, idx) => {
+                        const mult = 0.35 + ((idx * 37) % 100) / 145;
+                        const height = 2 + Math.round(Math.max(0.05, voiceLevel * mult) * 20);
+                        return (
+                          <span
+                            key={idx}
+                            className="h-6 w-0.5 origin-bottom rounded-full bg-ai transition-transform duration-100 motion-reduce:transition-none"
+                            style={{
+                              transform: `scaleY(${Math.max(0.08, Math.min(1, height / 24))})`,
+                            }}
+                          />
+                        );
+                      })}
+                    </span>
+                  </>
+                )}
+              </div>
+
+              <div className="flex shrink-0 items-center gap-1">
+                {voiceState === "listening" && (
+                  <>
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="tertiary"
+                      aria-label="Confirm dictation"
+                      data-testid="copilot-dictation-confirm"
+                      onClick={() => void confirmLiveVoice()}
+                      className="rounded-full"
+                    >
+                      <CheckIcon className="size-4" aria-hidden="true" />
+                    </Button>
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="primary"
+                      aria-label="Send dictation"
+                      data-testid="copilot-dictation-send"
+                      onClick={() => void sendLiveVoice()}
+                      className="rounded-full"
+                    >
+                      <ArrowDownIcon className="size-4 -rotate-90" aria-hidden="true" />
+                    </Button>
+                  </>
+                )}
+                {voiceState !== "listening" && (
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="secondary"
+                    disabled
+                    aria-label="Send unavailable while dictation is connecting"
+                  >
+                    <Spinner className="size-4" />
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {voiceState === "idle" && (
           <PromptInput
             value={input}
             onChange={setInput}
@@ -1551,6 +1657,7 @@ export function IndiWorkspace({
             pending={isBusy || uploading}
             textareaRef={textareaRef}
           />
+          )}
         </div>
       )}
 

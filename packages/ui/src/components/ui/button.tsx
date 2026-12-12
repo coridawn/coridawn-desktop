@@ -73,7 +73,7 @@ export const buttonVariants = cva(
         tone: ["auto", "neutral"],
         variant: "tertiary",
         className:
-          "bg-transparent text-foreground font-medium shadow-none hover:bg-fill-tertiary active:bg-fill-tertiary-active data-pressed:bg-fill-tertiary-active",
+          "bg-transparent text-foreground font-medium hover:bg-fill-tertiary active:bg-fill-tertiary-active data-pressed:bg-fill-tertiary-active",
       },
       // Tertiary + Critical: transparent crimson text, hover soft critical fill
       {
