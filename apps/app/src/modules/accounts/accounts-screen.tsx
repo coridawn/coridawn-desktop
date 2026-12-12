@@ -46,7 +46,6 @@ import {
   DownloadIcon,
   EditIcon,
   ListTreeIcon,
-  LockIcon,
   MoreHorizontalIcon,
   PlusIcon,
   SearchIcon,
@@ -108,6 +107,7 @@ import {
   LedgerVouchersSheet,
   type LedgerDrillTarget,
 } from "./ledger-vouchers-sheet";
+import { SceneHeader } from "@/components/shell/scene-header";
 
 type EditingLedger = LedgerRow & { groupId: string };
 type NatureFilter = "all" | CoaRootBucket;
@@ -262,16 +262,6 @@ export function AccountsScreen({
         0,
       ),
     [groups],
-  );
-
-  const totalLedgerCount = useMemo(
-    () =>
-      activeGroups.reduce(
-        (sum, g) =>
-          sum + g.ledgers.filter((l) => showArchived || !l.isArchived).length,
-        0,
-      ),
-    [activeGroups, showArchived],
   );
 
   // Rolled-up stats per group (count & signed Dr-Cr balance including subtree)
@@ -766,10 +756,66 @@ export function AccountsScreen({
 
   return (
     <div className="flex flex-col gap-6">
+      <SceneHeader
+        title="Chart of accounts"
+        description="Manage account groups, ledgers and opening balances."
+        icon={
+          <BookOpenIcon aria-hidden="true" className="size-5 text-chart-1" />
+        }
+        actions={
+          <>
+            {canWrite && (
+              <UniversalImportDialog
+                entityType="ledgers"
+                triggerLabel="Import"
+                onSuccess={() => router.refresh()}
+              />
+            )}
+            <Button
+              disabled={isPending}
+              size="sm"
+              variant="secondary"
+              onClick={handleExportCsv}
+            >
+              <DownloadIcon aria-hidden="true" className="size-3.5" />
+              Export CSV
+            </Button>
+            {canWrite && (
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  setError(null);
+                  setAddingGroupParentId(
+                    selectedGroupId ?? activeGroups[0]?.id ?? "",
+                  );
+                }}
+              >
+                <PlusIcon aria-hidden="true" className="size-3.5" />
+                Add group
+              </Button>
+            )}
+            {canWrite && (
+              <Button
+                size="sm"
+                data-testid="add-account-btn"
+                onClick={() => {
+                  setError(null);
+                  setAddChooserOpen(true);
+                }}
+              >
+                <PlusIcon aria-hidden="true" className="size-3.5" />
+                Add account
+              </Button>
+            )}
+          </>
+        }
+      />
+
       {/* Opening Balance Trial Parity Card */}
-      <section
+      <FramePanel
         aria-labelledby="opening-balance-heading"
-        className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4"
+        className="flex flex-col gap-3"
         data-testid="opening-balance-summary"
       >
         <div className="flex flex-wrap items-start justify-between gap-2">
@@ -818,7 +864,7 @@ export function AccountsScreen({
             )}
           </div>
         )}
-      </section>
+      </FramePanel>
 
       {/* Clickable 4-Bucket Summary Strip */}
       <CoaSummaryStrip
@@ -827,90 +873,6 @@ export function AccountsScreen({
         activeNature={natureFilter}
         onSelectNature={setNatureFilter}
       />
-
-      {/* Global Action Header & Accurate Separate Counts */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p
-          className="text-sm font-medium text-foreground tabular-nums"
-          data-testid="account-group-count"
-        >
-          {activeGroups.length} {activeGroups.length === 1 ? "group" : "groups"}{" "}
-          · {totalLedgerCount} {totalLedgerCount === 1 ? "ledger" : "ledgers"}
-        </p>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {canWrite && (
-            <>
-              <UniversalImportDialog
-                entityType="account_groups"
-                triggerLabel="Import groups"
-                onSuccess={() => router.refresh()}
-              />
-              <UniversalImportDialog
-                entityType="ledgers"
-                triggerLabel="Import ledgers"
-                onSuccess={() => router.refresh()}
-              />
-              <UniversalImportDialog
-                entityType="opening_balances"
-                triggerLabel="Import balances"
-                onSuccess={() => router.refresh()}
-              />
-            </>
-          )}
-          <Button
-            disabled={isPending}
-            size="sm"
-            variant="secondary"
-            onClick={handleExportCsv}
-          >
-            <DownloadIcon aria-hidden="true" className="size-3.5" />
-            Export CSV
-          </Button>
-          {canWrite && (
-            <Button
-              disabled={isPending}
-              size="sm"
-              variant="secondary"
-              onClick={() => {
-                setError(null);
-                setClosingFyOpen(true);
-              }}
-            >
-              <LockIcon aria-hidden="true" className="size-3.5" />
-              Close FY
-            </Button>
-          )}
-          {canWrite && (
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => {
-                setError(null);
-                setAddingGroupParentId(
-                  selectedGroupId ?? activeGroups[0]?.id ?? "",
-                );
-              }}
-            >
-              <PlusIcon aria-hidden="true" className="size-3.5" />
-              Add group
-            </Button>
-          )}
-          {canWrite && (
-            <Button
-              size="sm"
-              data-testid="add-account-btn"
-              onClick={() => {
-                setError(null);
-                setAddChooserOpen(true);
-              }}
-            >
-              <PlusIcon aria-hidden="true" className="size-3.5" />
-              Add account
-            </Button>
-          )}
-        </div>
-      </div>
 
       {closingFyBanner && (
         <Alert variant="success">
@@ -1172,13 +1134,16 @@ export function AccountsScreen({
         {/* Right Pane: Breadcrumb Header, Filters, Grouped / Flat Ledger Grid */}
         <div className="flex flex-col gap-4 min-w-0">
           {/* Breadcrumb & Rolled-up Group Summary */}
-          <FramePanel className="flex flex-col gap-3 p-4">
+          <FramePanel className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-col gap-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="text-sm font-semibold text-foreground truncate">
                     {selectedGroup ? selectedGroup.path : "All account groups"}
                   </h3>
+                  <Badge variant="outline" className="tabular-nums">
+                    {activeGroups.length} groups
+                  </Badge>
                   {selectedGroup && (
                     <Badge
                       variant={natureBadgeVariant(selectedGroup.nature)}
@@ -1694,7 +1659,8 @@ export function AccountsScreen({
             <Button
               disabled={isPending}
               size="sm"
-              variant="primary" tone="critical"
+              variant="primary"
+              tone="critical"
               onClick={deleteAccount}
             >
               Delete account
@@ -1772,7 +1738,8 @@ export function AccountsScreen({
               disabled={isPending || !mergeTargetId}
               onClick={mergeAccounts}
               size="sm"
-              variant="primary" tone="critical"
+              variant="primary"
+              tone="critical"
               loading={isPending}
             >
               Merge accounts
