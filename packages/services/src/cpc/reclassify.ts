@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import {
@@ -380,15 +381,31 @@ export async function reclassifyVoucherLineAnalysisInTx(
       }
     }
 
-    const insertedIds: string[] = [];
-    for (const row of builtRows) {
-      const ins = await tx.execute<{ id: string }>(sql`
+    const newIds = builtRows.map(() => randomUUID());
+    const firstNewId = newIds[0]!;
+    if (existingAllocs.length > 0) {
+      await tx.execute(sql`
+        UPDATE cost_centre_allocation
+        SET superseded_by = ${firstNewId}::uuid
+        WHERE company_id = ${scope.companyId}::uuid
+          AND id IN (${sql.join(
+            existingAllocs.map((a) => sql`${a.id}::uuid`),
+            sql`, `,
+          )})
+      `);
+    }
+
+    for (let idx = 0; idx < builtRows.length; idx++) {
+      const row = builtRows[idx]!;
+      const rowId = newIds[idx]!;
+      await tx.execute(sql`
         INSERT INTO cost_centre_allocation (
-          company_id, voucher_id, voucher_line_id,
+          id, company_id, voucher_id, voucher_line_id,
           cost_category_id, cost_centre_id, cost_centre_name,
           amount, amount_paise, share_percent, share_basis,
           source, version, reclassify_reason, created_by
         ) VALUES (
+          ${rowId}::uuid,
           ${scope.companyId}::uuid,
           ${line.voucher_id}::uuid,
           ${line.line_id}::uuid,
@@ -404,21 +421,6 @@ export async function reclassifyVoucherLineAnalysisInTx(
           ${input.reason},
           ${scope.userId}
         )
-        RETURNING id::text
-      `);
-      insertedIds.push(ins[0]!.id);
-    }
-
-    const firstNewId = insertedIds[0]!;
-    if (existingAllocs.length > 0) {
-      await tx.execute(sql`
-        UPDATE cost_centre_allocation
-        SET superseded_by = ${firstNewId}::uuid
-        WHERE company_id = ${scope.companyId}::uuid
-          AND id IN (${sql.join(
-            existingAllocs.map((a) => sql`${a.id}::uuid`),
-            sql`, `,
-          )})
       `);
     }
 

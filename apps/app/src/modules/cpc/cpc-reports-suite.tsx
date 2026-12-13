@@ -97,11 +97,18 @@ import {
   generateGroundedCfoInsightsAction,
   getCostCentreDrilldownAction,
   getCpcReportsSuiteAction,
+  getIndAs108SegmentReportAction,
+  getProfitCentreBalanceSheetAction,
   saveTranslatedCpcRuleAction,
   translateNlControllingPromptAction,
   type CpcReportsSuitePayload,
 } from "@/app/(shell)/accounting/cpc-actions";
-import type { CpcTier, GroundedCfoInsight } from "@coridawn/services/cpc";
+import type {
+  CpcTier,
+  GroundedCfoInsight,
+  IndAs108SegmentReport,
+  ProfitCentreBalanceSheetReport,
+} from "@coridawn/services/cpc";
 import { Input } from "@coridawn/ui/components/ui/input";
 
 interface CpcReportsSuiteProps {
@@ -113,7 +120,13 @@ interface CpcReportsSuiteProps {
   canReclassify: boolean;
 }
 
-type ActiveTab = "pc-pnl" | "cc-summary" | "matrix" | "audit";
+type ActiveTab =
+  | "pc-pnl"
+  | "cc-summary"
+  | "matrix"
+  | "audit"
+  | "pc-bs"
+  | "segments";
 
 function formatCellText(
   cell: { text: string; value?: string } | undefined,
@@ -307,6 +320,11 @@ export function CpcReportsSuite({
     aiUsed: boolean;
   } | null>(null);
   const [translatingNl, setTranslatingNl] = React.useState(false);
+  const [pcBsReport, setPcBsReport] =
+    React.useState<ProfitCentreBalanceSheetReport | null>(null);
+  const [segmentReport, setSegmentReport] =
+    React.useState<IndAs108SegmentReport | null>(null);
+  const [loadingEnterpriseTab, setLoadingEnterpriseTab] = React.useState(false);
   const [postingType, setPostingType] = React.useState<
     "REAL" | "STATISTICAL" | "ALL"
   >("REAL");
@@ -1032,15 +1050,42 @@ export function CpcReportsSuite({
         </Card>
       </div>
 
-      {/* 4-Tab Financial Suite */}
+      {/* Multi-Tab Financial Suite */}
       <Tabs
         value={activeTab}
-        onValueChange={(v) => setActiveTab((v as ActiveTab) ?? "pc-pnl")}
+        onValueChange={(v) => {
+          const next = (v as ActiveTab) ?? "pc-pnl";
+          setActiveTab(next);
+          if (next === "pc-bs" && !pcBsReport) {
+            setLoadingEnterpriseTab(true);
+            void getProfitCentreBalanceSheetAction(toDate as IsoDate).then(
+              (r) => {
+                if (r.ok) setPcBsReport(r.data);
+                setLoadingEnterpriseTab(false);
+              },
+            );
+          } else if (next === "segments" && !segmentReport) {
+            setLoadingEnterpriseTab(true);
+            void getIndAs108SegmentReportAction({
+              fromDate: fromDate as IsoDate,
+              toDate: toDate as IsoDate,
+            }).then((r) => {
+              if (r.ok) setSegmentReport(r.data);
+              setLoadingEnterpriseTab(false);
+            });
+          }
+        }}
       >
         <TabsList className="print:hidden voucher-no-print">
           <TabsTrigger value="pc-pnl">Profit Centre P&amp;L</TabsTrigger>
           <TabsTrigger value="cc-summary">Cost Centre Summary</TabsTrigger>
           <TabsTrigger value="matrix">Allocation Matrix</TabsTrigger>
+          {proMode && (
+            <>
+              <TabsTrigger value="pc-bs">PC Balance Sheet &amp; ROCE</TabsTrigger>
+              <TabsTrigger value="segments">Ind AS 108 Segments</TabsTrigger>
+            </>
+          )}
           <TabsTrigger value="audit">
             Data Purity &amp; Audit
             {suite.audit.summary.totalActionableCount > 0 && (
@@ -1874,6 +1919,144 @@ export function CpcReportsSuite({
                           </TableRow>
                         );
                       })}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </FramePanel>
+          </Frame>
+        </TabsContent>
+
+        <TabsContent value="pc-bs" className="mt-4">
+          <Frame>
+            <FramePanel>
+              <FrameHeader>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <FrameTitle>Profit Centre Balance Sheet &amp; ROCE</FrameTitle>
+                    <FrameDescription>
+                      Per-PC Assets, Liabilities, Capital Employed, and ROCE %
+                    </FrameDescription>
+                  </div>
+                  {pcBsReport && (
+                    <Badge
+                      variant={
+                        pcBsReport.reconciled
+                          ? "success-light"
+                          : "destructive-light"
+                      }
+                    >
+                      {pcBsReport.reconciled
+                        ? "Balanced: ₹0.00 Variance"
+                        : "Unbalanced"}
+                    </Badge>
+                  )}
+                </div>
+              </FrameHeader>
+              {loadingEnterpriseTab || !pcBsReport ? (
+                <div className="flex flex-col gap-2 p-4">
+                  <Skeleton className="h-8 w-full" />
+                  <Skeleton className="h-8 w-full" />
+                </div>
+              ) : (
+                <div className="p-4 pt-0">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Profit Centre</TableHead>
+                        <TableHead className="text-right">Assets</TableHead>
+                        <TableHead className="text-right">Liabilities</TableHead>
+                        <TableHead className="text-right">Capital Employed</TableHead>
+                        <TableHead className="text-right">EBIT</TableHead>
+                        <TableHead className="text-right">ROCE %</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {pcBsReport.rows.map((r) => (
+                        <TableRow key={r.profitCentreId}>
+                          <TableCell className="text-xs font-medium">
+                            {r.profitCentreName}
+                          </TableCell>
+                          <TableCell className="text-right text-xs tabular-nums">
+                            {formatINR(r.assets)}
+                          </TableCell>
+                          <TableCell className="text-right text-xs tabular-nums">
+                            {formatINR(r.liabilities)}
+                          </TableCell>
+                          <TableCell className="text-right text-xs tabular-nums">
+                            {formatINR(r.capitalEmployed)}
+                          </TableCell>
+                          <TableCell className="text-right text-xs tabular-nums">
+                            {formatINR(r.ebit)}
+                          </TableCell>
+                          <TableCell className="text-right text-xs tabular-nums">
+                            {r.rocePercent}%
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </FramePanel>
+          </Frame>
+        </TabsContent>
+
+        <TabsContent value="segments" className="mt-4">
+          <Frame>
+            <FramePanel>
+              <FrameHeader>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <FrameTitle>Ind AS 108 Operating Segments</FrameTitle>
+                    <FrameDescription>
+                      External vs. Inter-Segment Revenue &amp; Consolidated Eliminations
+                    </FrameDescription>
+                  </div>
+                  {segmentReport && (
+                    <Badge variant="secondary">
+                      Eliminations: {formatINR(segmentReport.eliminationsInterSegment)}
+                    </Badge>
+                  )}
+                </div>
+              </FrameHeader>
+              {loadingEnterpriseTab || !segmentReport ? (
+                <div className="flex flex-col gap-2 p-4">
+                  <Skeleton className="h-8 w-full" />
+                  <Skeleton className="h-8 w-full" />
+                </div>
+              ) : (
+                <div className="p-4 pt-0">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Segment</TableHead>
+                        <TableHead className="text-right">External Revenue</TableHead>
+                        <TableHead className="text-right">Inter-Segment</TableHead>
+                        <TableHead className="text-right">Segment EBIT</TableHead>
+                        <TableHead className="text-right">Segment Assets</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {segmentReport.segments.map((s) => (
+                        <TableRow key={s.segmentId}>
+                          <TableCell className="text-xs font-medium">
+                            {s.segmentName}
+                          </TableCell>
+                          <TableCell className="text-right text-xs tabular-nums">
+                            {formatINR(s.externalRevenue)}
+                          </TableCell>
+                          <TableCell className="text-right text-xs tabular-nums">
+                            {formatINR(s.interSegmentRevenue)}
+                          </TableCell>
+                          <TableCell className="text-right text-xs tabular-nums">
+                            {formatINR(s.segmentEbit)}
+                          </TableCell>
+                          <TableCell className="text-right text-xs tabular-nums">
+                            {formatINR(s.segmentAssets)}
+                          </TableCell>
+                        </TableRow>
+                      ))}
                     </TableBody>
                   </Table>
                 </div>

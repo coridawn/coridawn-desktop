@@ -36,7 +36,7 @@ SET cc_applicability = 'excluded',
     pc_applicability = 'excluded',
     cost_centre_mode = 'none',
     profit_centre_mode = 'none'
-WHERE nature IN ('assets', 'liabilities', 'equity')
+WHERE nature IN ('asset', 'assets', 'liability', 'liabilities', 'equity')
    OR lower(coalesce(code, name)) ~ '(duties|tax|gst|cgst|sgst|igst|cess|tds|tcs|round.?off|grn|clearing|accrual|receivable|payable|bank|cash)';
 
 -- Purchase of Stock-in-Trade / Inventory -> Cost Centre NOT_APPLICABLE, Profit Centre REQUIRED
@@ -277,8 +277,8 @@ ALTER TABLE cpc_derivation_rule FORCE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS cpc_derivation_rule_tenant_isolation ON cpc_derivation_rule;
 CREATE POLICY cpc_derivation_rule_tenant_isolation ON cpc_derivation_rule
-  USING (company_id = current_setting('app.current_company_id', true)::uuid)
-  WITH CHECK (company_id = current_setting('app.current_company_id', true)::uuid);
+  USING (company_id = NULLIF(current_setting('app.company_id', true), '')::uuid)
+  WITH CHECK (company_id = NULLIF(current_setting('app.company_id', true), '')::uuid);
 
 CREATE TABLE IF NOT EXISTS cpc_ai_rule_cache (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -310,5 +310,5 @@ ALTER TABLE cpc_ai_rule_cache FORCE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS cpc_ai_rule_cache_tenant_isolation ON cpc_ai_rule_cache;
 CREATE POLICY cpc_ai_rule_cache_tenant_isolation ON cpc_ai_rule_cache
-  USING (company_id = current_setting('app.current_company_id', true)::uuid)
-  WITH CHECK (company_id = current_setting('app.current_company_id', true)::uuid);
+  USING (company_id = NULLIF(current_setting('app.company_id', true), '')::uuid)
+  WITH CHECK (company_id = NULLIF(current_setting('app.company_id', true), '')::uuid);

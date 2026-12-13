@@ -365,6 +365,10 @@ describe("Wave 2 Enterprise Controlling Regression Suite", () => {
   });
 
   it("Test 5: Open PO commitment triggers 80% warn & 100% block availability control", async () => {
+    await updateCpcTierSettings(scope, {
+      cpcTier: "enterprise",
+      cpcBudgetWarnPct: "80.00",
+    });
     const b = await createBudget(scope, {
       fiscalYearName: "FY 2026-27",
       name: `Beta Budget ${stamp}`,

@@ -47,8 +47,8 @@ ALTER TABLE cc_pc_master_version FORCE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS cc_pc_master_version_tenant_isolation ON cc_pc_master_version;
 CREATE POLICY cc_pc_master_version_tenant_isolation ON cc_pc_master_version
-  USING (company_id = current_setting('app.current_company_id', true)::uuid)
-  WITH CHECK (company_id = current_setting('app.current_company_id', true)::uuid);
+  USING (company_id = NULLIF(current_setting('app.company_id', true), '')::uuid)
+  WITH CHECK (company_id = NULLIF(current_setting('app.company_id', true), '')::uuid);
 
 CREATE TABLE IF NOT EXISTS cc_pc_master_audit_log (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -71,8 +71,8 @@ ALTER TABLE cc_pc_master_audit_log FORCE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS cc_pc_master_audit_log_tenant_isolation ON cc_pc_master_audit_log;
 CREATE POLICY cc_pc_master_audit_log_tenant_isolation ON cc_pc_master_audit_log
-  USING (company_id = current_setting('app.current_company_id', true)::uuid)
-  WITH CHECK (company_id = current_setting('app.current_company_id', true)::uuid);
+  USING (company_id = NULLIF(current_setting('app.company_id', true), '')::uuid)
+  WITH CHECK (company_id = NULLIF(current_setting('app.company_id', true), '')::uuid);
 
 -- 2. Module 2: Alternative Hierarchies, Flexible Hierarchies, Cost Category Rules & Custom Attributes
 CREATE TABLE IF NOT EXISTS cpc_alt_hierarchy (
@@ -96,8 +96,8 @@ ALTER TABLE cpc_alt_hierarchy FORCE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS cpc_alt_hierarchy_tenant_isolation ON cpc_alt_hierarchy;
 CREATE POLICY cpc_alt_hierarchy_tenant_isolation ON cpc_alt_hierarchy
-  USING (company_id = current_setting('app.current_company_id', true)::uuid)
-  WITH CHECK (company_id = current_setting('app.current_company_id', true)::uuid);
+  USING (company_id = NULLIF(current_setting('app.company_id', true), '')::uuid)
+  WITH CHECK (company_id = NULLIF(current_setting('app.company_id', true), '')::uuid);
 
 CREATE TABLE IF NOT EXISTS cpc_alt_hierarchy_node (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -118,8 +118,8 @@ ALTER TABLE cpc_alt_hierarchy_node FORCE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS cpc_alt_hierarchy_node_tenant_isolation ON cpc_alt_hierarchy_node;
 CREATE POLICY cpc_alt_hierarchy_node_tenant_isolation ON cpc_alt_hierarchy_node
-  USING (company_id = current_setting('app.current_company_id', true)::uuid)
-  WITH CHECK (company_id = current_setting('app.current_company_id', true)::uuid);
+  USING (company_id = NULLIF(current_setting('app.company_id', true), '')::uuid)
+  WITH CHECK (company_id = NULLIF(current_setting('app.company_id', true), '')::uuid);
 
 CREATE TABLE IF NOT EXISTS cpc_custom_attribute_def (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -141,8 +141,8 @@ ALTER TABLE cpc_custom_attribute_def FORCE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS cpc_custom_attribute_def_tenant_isolation ON cpc_custom_attribute_def;
 CREATE POLICY cpc_custom_attribute_def_tenant_isolation ON cpc_custom_attribute_def
-  USING (company_id = current_setting('app.current_company_id', true)::uuid)
-  WITH CHECK (company_id = current_setting('app.current_company_id', true)::uuid);
+  USING (company_id = NULLIF(current_setting('app.company_id', true), '')::uuid)
+  WITH CHECK (company_id = NULLIF(current_setting('app.company_id', true), '')::uuid);
 
 CREATE TABLE IF NOT EXISTS cost_category_group_rule (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -161,8 +161,8 @@ ALTER TABLE cost_category_group_rule FORCE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS cost_category_group_rule_tenant_isolation ON cost_category_group_rule;
 CREATE POLICY cost_category_group_rule_tenant_isolation ON cost_category_group_rule
-  USING (company_id = current_setting('app.current_company_id', true)::uuid)
-  WITH CHECK (company_id = current_setting('app.current_company_id', true)::uuid);
+  USING (company_id = NULLIF(current_setting('app.company_id', true), '')::uuid)
+  WITH CHECK (company_id = NULLIF(current_setting('app.company_id', true), '')::uuid);
 
 -- 3. Module 3 & 4: Document Splitting, Zero-Balance Clearing & Inter-PC Transfer Pricing
 ALTER TABLE voucher_line
@@ -195,8 +195,8 @@ ALTER TABLE inter_pc_transfer_rule FORCE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS inter_pc_transfer_rule_tenant_isolation ON inter_pc_transfer_rule;
 CREATE POLICY inter_pc_transfer_rule_tenant_isolation ON inter_pc_transfer_rule
-  USING (company_id = current_setting('app.current_company_id', true)::uuid)
-  WITH CHECK (company_id = current_setting('app.current_company_id', true)::uuid);
+  USING (company_id = NULLIF(current_setting('app.company_id', true), '')::uuid)
+  WITH CHECK (company_id = NULLIF(current_setting('app.company_id', true), '')::uuid);
 
 -- 4. Module 5: SKF fixed/total, Activity Types & Internal Orders / Temporary Cost Collectors
 ALTER TABLE statistical_key_figure
@@ -226,8 +226,8 @@ ALTER TABLE cpc_activity_type FORCE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS cpc_activity_type_tenant_isolation ON cpc_activity_type;
 CREATE POLICY cpc_activity_type_tenant_isolation ON cpc_activity_type
-  USING (company_id = current_setting('app.current_company_id', true)::uuid)
-  WITH CHECK (company_id = current_setting('app.current_company_id', true)::uuid);
+  USING (company_id = NULLIF(current_setting('app.company_id', true), '')::uuid)
+  WITH CHECK (company_id = NULLIF(current_setting('app.company_id', true), '')::uuid);
 
 CREATE TABLE IF NOT EXISTS cpc_activity_output (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -247,8 +247,8 @@ ALTER TABLE cpc_activity_output FORCE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS cpc_activity_output_tenant_isolation ON cpc_activity_output;
 CREATE POLICY cpc_activity_output_tenant_isolation ON cpc_activity_output
-  USING (company_id = current_setting('app.current_company_id', true)::uuid)
-  WITH CHECK (company_id = current_setting('app.current_company_id', true)::uuid);
+  USING (company_id = NULLIF(current_setting('app.company_id', true), '')::uuid)
+  WITH CHECK (company_id = NULLIF(current_setting('app.company_id', true), '')::uuid);
 
 CREATE TABLE IF NOT EXISTS cpc_internal_order (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -274,8 +274,8 @@ ALTER TABLE cpc_internal_order FORCE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS cpc_internal_order_tenant_isolation ON cpc_internal_order;
 CREATE POLICY cpc_internal_order_tenant_isolation ON cpc_internal_order
-  USING (company_id = current_setting('app.current_company_id', true)::uuid)
-  WITH CHECK (company_id = current_setting('app.current_company_id', true)::uuid);
+  USING (company_id = NULLIF(current_setting('app.company_id', true), '')::uuid)
+  WITH CHECK (company_id = NULLIF(current_setting('app.company_id', true), '')::uuid);
 
 CREATE TABLE IF NOT EXISTS cpc_internal_order_settlement (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -298,8 +298,8 @@ ALTER TABLE cpc_internal_order_settlement FORCE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS cpc_internal_order_settlement_tenant_isolation ON cpc_internal_order_settlement;
 CREATE POLICY cpc_internal_order_settlement_tenant_isolation ON cpc_internal_order_settlement
-  USING (company_id = current_setting('app.current_company_id', true)::uuid)
-  WITH CHECK (company_id = current_setting('app.current_company_id', true)::uuid);
+  USING (company_id = NULLIF(current_setting('app.company_id', true), '')::uuid)
+  WITH CHECK (company_id = NULLIF(current_setting('app.company_id', true), '')::uuid);
 
 -- 5. Module 6 & 7: No-Code Validation/Substitution Rules & 3-Tier Progressive Activation
 CREATE TABLE IF NOT EXISTS cpc_rule (
@@ -324,8 +324,8 @@ ALTER TABLE cpc_rule FORCE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS cpc_rule_tenant_isolation ON cpc_rule;
 CREATE POLICY cpc_rule_tenant_isolation ON cpc_rule
-  USING (company_id = current_setting('app.current_company_id', true)::uuid)
-  WITH CHECK (company_id = current_setting('app.current_company_id', true)::uuid);
+  USING (company_id = NULLIF(current_setting('app.company_id', true), '')::uuid)
+  WITH CHECK (company_id = NULLIF(current_setting('app.company_id', true), '')::uuid);
 
 ALTER TABLE company
   ADD COLUMN IF NOT EXISTS cpc_tier text NOT NULL DEFAULT 'essentials',

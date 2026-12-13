@@ -1718,6 +1718,20 @@ export async function evaluateBudgetControlInTx(
   }
 
   const companyMode = settings.budgetControlMode ?? "off";
+  const tierRows = await tx.execute<{
+    cpc_tier: string;
+    cpc_budget_warn_pct: string;
+  }>(sql`
+    SELECT COALESCE(cpc_tier, 'essentials') AS cpc_tier,
+           COALESCE(cpc_budget_warn_pct, 80.00)::text AS cpc_budget_warn_pct
+    FROM company
+    WHERE id = ${scope.companyId}::uuid
+    LIMIT 1
+  `);
+  const earlyWarnEnabled =
+    tierRows[0]?.cpc_tier === "controller" ||
+    tierRows[0]?.cpc_tier === "enterprise";
+  const warnThresholdPct = D(tierRows[0]?.cpc_budget_warn_pct ?? "80");
   const centreMeta = new Map<
     string,
     { dimension: BudgetDimension; name: string; mode: BudgetControlMode }
@@ -2013,25 +2027,26 @@ export async function evaluateBudgetControlInTx(
 
     const projectedPaise = actualBeforePaise + incomingPaise;
     if (projectedPaise <= chk.budgetPaise) {
-      // Check early warning threshold (default 80%)
-      const warnPct = D(80);
-      const utilPct = chk.budgetPaise > 0 ? D(projectedPaise).div(chk.budgetPaise).times(100) : D(0);
-      if (utilPct.gte(warnPct)) {
-        const warnMsg = `Budget threshold (${formatFixed(utilPct, 1)}%) reached for ${meta.name} (${fyWin.fiscalYearName}): Budget ₹${paiseToMoney(chk.budgetPaise)}, Actual + Committed + Current ₹${paiseToMoney(projectedPaise)}.`;
-        warnings.push(warnMsg);
-        details.push({
-          dimension: chk.dimension,
-          centreId: chk.centreId,
-          centreName: meta.name,
-          mode: "warn",
-          budgetPaise: chk.budgetPaise,
-          actualBeforePaise,
-          incomingPaise,
-          projectedPaise,
-          overagePaise: 0,
-          overridden: false,
-          message: warnMsg,
-        });
+      // Check early warning threshold (default 80%) when Controller or Enterprise tier is enabled
+      if (earlyWarnEnabled && chk.budgetPaise > 0) {
+        const utilPct = D(projectedPaise).div(chk.budgetPaise).times(100);
+        if (utilPct.gte(warnThresholdPct)) {
+          const warnMsg = `Budget threshold (${formatFixed(utilPct, 1)}%) reached for ${meta.name} (${fyWin.fiscalYearName}): Budget ₹${paiseToMoney(chk.budgetPaise)}, Actual + Committed + Current ₹${paiseToMoney(projectedPaise)}.`;
+          warnings.push(warnMsg);
+          details.push({
+            dimension: chk.dimension,
+            centreId: chk.centreId,
+            centreName: meta.name,
+            mode: "warn",
+            budgetPaise: chk.budgetPaise,
+            actualBeforePaise,
+            incomingPaise,
+            projectedPaise,
+            overagePaise: 0,
+            overridden: false,
+            message: warnMsg,
+          });
+        }
       }
       continue;
     }
