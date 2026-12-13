@@ -85,6 +85,7 @@ import type { DataGridFeatures } from "@coridawn/ui/components/reui/data-grid/da
 import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
 import { toastManager } from "@coridawn/ui/components/ui/toast";
 import { RecordDataGrid } from "@/components/patterns/record-data-grid";
+import { SceneHeader } from "@/components/shell/scene-header";
 import { formatInr } from "@/modules/transactions/components/entry-flow/indian-states";
 import {
   approveBudgetAction,
@@ -554,55 +555,50 @@ export function BudgetsWorkspace({
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 p-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-2">
-            <h1 className="text-lg font-semibold text-foreground">
-              Cost &amp; Profit Centre Budgets
-            </h1>
-            <Badge variant="secondary">
-              Control:{" "}
-              {settings.budgetControlMode === "block"
-                ? "Block Overrun"
-                : settings.budgetControlMode === "warn"
-                  ? "Warn Only"
-                  : "Tracking Only"}
-            </Badge>
+    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6">
+      <SceneHeader
+        variant="index"
+        title="Budgets"
+        description="Plan Apr–Mar monthly budgets per centre and monitor Budget vs Actual expenditure and PO commitments."
+        badge={
+          <Badge variant="secondary">
+            Control:{" "}
+            {settings.budgetControlMode === "block"
+              ? "Block Overrun"
+              : settings.budgetControlMode === "warn"
+                ? "Warn Only"
+                : "Tracking Only"}
+          </Badge>
+        }
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            {budgets.length > 0 && (
+              <Select
+                value={selectedBudgetId}
+                onValueChange={(v) => setSelectedBudgetId(v ?? "")}
+              >
+                <SelectTrigger size="sm" className="w-64" aria-label="Select budget">
+                  <SelectValue placeholder="Choose budget version" />
+                </SelectTrigger>
+                <SelectContent>
+                  {budgets.map((b) => (
+                    <SelectItem key={b.id} value={b.id}>
+                      {b.name} ({b.fiscalYearName} · v{b.version} {b.versionLabel}
+                      )
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+            {canManageBudgets && (
+              <Button size="sm" variant="primary" onClick={() => setCreateOpen(true)}>
+                <PlusIcon className="size-4" aria-hidden="true" />
+                New budget
+              </Button>
+            )}
           </div>
-          <p className="text-sm text-muted-foreground">
-            Plan Apr–Mar monthly budgets per centre, phase evenly or seasonally,
-            and monitor Budget vs Actual expenditure &amp; open PO commitments.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {budgets.length > 0 && (
-            <Select
-              value={selectedBudgetId}
-              onValueChange={(v) => setSelectedBudgetId(v ?? "")}
-            >
-              <SelectTrigger className="w-72" aria-label="Select budget">
-                <SelectValue placeholder="Choose budget version" />
-              </SelectTrigger>
-              <SelectContent>
-                {budgets.map((b) => (
-                  <SelectItem key={b.id} value={b.id}>
-                    {b.name} ({b.fiscalYearName} · v{b.version} {b.versionLabel}
-                    )
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-          {canManageBudgets && (
-            <Button onClick={() => setCreateOpen(true)}>
-              <PlusIcon className="size-4" />
-              New Budget
-            </Button>
-          )}
-        </div>
-      </div>
+        }
+      />
 
       {loadError && (
         <Alert variant="error">
@@ -621,22 +617,30 @@ export function BudgetsWorkspace({
       )}
 
       {budgets.length === 0 && !loadingDetail ? (
-        <Empty className="border bg-card">
-          <EmptyHeader>
-            <EmptyTitle>No budgets created yet</EmptyTitle>
-            <EmptyDescription>
-              Create an Apr–Mar operating budget for your Cost Centres or Profit
-              Centres with optional ledger/group targets and automated control
-              rules.
-            </EmptyDescription>
-          </EmptyHeader>
-          {canManageBudgets && (
-            <Button onClick={() => setCreateOpen(true)}>
-              <PlusIcon className="size-4" />
-              Create First Budget
-            </Button>
-          )}
-        </Empty>
+        <Frame>
+          <FramePanel>
+            <Empty className="py-12">
+              <EmptyHeader>
+                <EmptyTitle>No budgets created yet</EmptyTitle>
+                <EmptyDescription>
+                  Create an Apr–Mar operating budget for your Cost Centres or
+                  Profit Centres with optional ledger/group targets and
+                  automated control rules.
+                </EmptyDescription>
+              </EmptyHeader>
+              {canManageBudgets && (
+                <Button
+                  size="sm"
+                  variant="primary"
+                  onClick={() => setCreateOpen(true)}
+                >
+                  <PlusIcon className="size-4" aria-hidden="true" />
+                  Create first budget
+                </Button>
+              )}
+            </Empty>
+          </FramePanel>
+        </Frame>
       ) : loadingDetail ? (
         <Frame>
           <FrameHeader>
@@ -1421,6 +1425,6 @@ export function BudgetsWorkspace({
           </DialogFooter>
         </DialogPopup>
       </Dialog>
-    </div>
+    </main>
   );
 }

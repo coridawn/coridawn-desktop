@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { IsoDate } from "@coridawn/contracts";
 import type {
   AllocationViewMode,
@@ -45,6 +46,7 @@ import {
 } from "@coridawn/ui/components/ui/frame";
 import {
   BarChart3Icon,
+  BuildingIcon,
   ChevronDownIcon,
   ChevronRightIcon,
   DownloadIcon,
@@ -53,12 +55,15 @@ import {
   PrinterIcon,
   RefreshCwIcon,
   SparklesIcon,
+  StoreIcon,
 } from "@coridawn/ui/components/ui/icons";
+import { StatStrip } from "@coridawn/ui/components/patterns/stat-strip";
 import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Menu,
   MenuItem,
   MenuPopup,
+  MenuSeparator,
   MenuTrigger,
 } from "@coridawn/ui/components/ui/menu";
 import {
@@ -104,7 +109,6 @@ import {
   type CpcReportsSuitePayload,
 } from "@/app/(shell)/accounting/cpc-actions";
 import type {
-  CpcTier,
   GroundedCfoInsight,
   IndAs108SegmentReport,
   ProfitCentreBalanceSheetReport,
@@ -308,10 +312,10 @@ export function CpcReportsSuite({
   const [activeTab, setActiveTab] = React.useState<ActiveTab>("pc-pnl");
   const [fromDate, setFromDate] = React.useState<string>(initialSuite.fromDate);
   const [toDate, setToDate] = React.useState<string>(initialSuite.toDate);
+  const router = useRouter();
   const [allocationMode, setAllocationMode] =
     React.useState<AllocationViewMode>(initialSuite.allocationMode);
   const [proMode, setProMode] = React.useState(false);
-  const [cpcTier, setCpcTier] = React.useState<CpcTier>("essentials");
   const [nlPrompt, setNlPrompt] = React.useState("");
   const [nlPreview, setNlPreview] = React.useState<{
     summary: string;
@@ -608,73 +612,98 @@ export function CpcReportsSuite({
 
       <div className="print:hidden voucher-no-print">
         <SceneHeader
-          variant="analytics"
+          variant="index"
           title="Cost & profit centre reports"
           description={`${rangeLabel} · Reconciled directly to company GL`}
           icon={
             <BarChart3Icon className="size-4 text-chart-1" aria-hidden="true" />
           }
+          badge={
+            <Badge
+              variant={
+                suite.reconciliation.reconciled
+                  ? "success-light"
+                  : "destructive-light"
+              }
+            >
+              {suite.reconciliation.reconciled
+                ? `Reconciled to GL · ₹${suite.reconciliation.variance} diff`
+                : `GL Variance · ₹${suite.reconciliation.variance}`}
+            </Badge>
+          }
           actions={
             <div className="flex flex-wrap items-center gap-2">
-              <Badge
-                variant={
-                  suite.reconciliation.reconciled
-                    ? "success-light"
-                    : "destructive-light"
-                }
+              <div
+                className="flex items-center gap-0.5 rounded-full bg-muted p-0.5"
+                role="group"
+                aria-label="Experience mode"
               >
-                {suite.reconciliation.reconciled
-                  ? `Reconciled to GL: ₹${suite.reconciliation.variance} diff`
-                  : `GL Variance: ₹${suite.reconciliation.variance}`}
-              </Badge>
-              <Button
-                size="sm"
-                variant={proMode ? "primary" : "secondary"}
-                onClick={() => {
-                  const next = !proMode;
-                  setProMode(next);
-                  setCpcTier(next ? "enterprise" : "essentials");
-                }}
-              >
-                {cpcTier === "enterprise"
-                  ? "Enterprise CA/CMA Pro"
-                  : cpcTier === "controller"
-                    ? "Controller Mode"
-                    : "Essentials Mode"}
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={loadingInsights}
-                onClick={() => void handleLoadCfoInsights()}
-              >
-                <SparklesIcon className="size-3.5" aria-hidden="true" />
-                {loadingInsights ? "Analyzing…" : "AI CFO Insights"}
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                render={<Link href="/accounting/cost-centres" />}
-              >
-                Cost centres
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                render={<Link href="/accounting/profit-centres" />}
-              >
-                Profit centres
-              </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={!proMode ? "secondary" : "tertiary"}
+                  aria-pressed={!proMode}
+                  onClick={() => {
+                    setProMode(false);
+                  }}
+                  className="rounded-full whitespace-nowrap"
+                >
+                  Standard
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={proMode ? "secondary" : "tertiary"}
+                  aria-pressed={proMode}
+                  onClick={() => {
+                    setProMode(true);
+                  }}
+                  className="rounded-full whitespace-nowrap"
+                >
+                  CA Pro
+                </Button>
+              </div>
+
               <Menu>
                 <MenuTrigger
                   render={
                     <Button size="sm" variant="secondary">
-                      <DownloadIcon className="size-3.5" aria-hidden="true" />
-                      Export
+                      More actions
+                      <ChevronDownIcon className="size-3.5" aria-hidden="true" />
                     </Button>
                   }
                 />
-                <MenuPopup align="end" className="w-52">
+                <MenuPopup align="end" className="w-56">
+                  <MenuItem
+                    disabled={loadingInsights}
+                    onClick={() => void handleLoadCfoInsights()}
+                  >
+                    <SparklesIcon
+                      className="size-4 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                    {loadingInsights ? "Analyzing insights…" : "AI CFO Insights"}
+                  </MenuItem>
+                  <MenuSeparator />
+                  <MenuItem
+                    onClick={() => router.push("/accounting/cost-centres")}
+                  >
+                    <BuildingIcon
+                      className="size-4 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                    Cost centres
+                  </MenuItem>
+                  <MenuItem
+                    onClick={() => router.push("/accounting/profit-centres")}
+                  >
+                    <StoreIcon
+                      className="size-4 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                    Profit centres
+                  </MenuItem>
+                  <MenuSeparator />
                   <MenuItem onClick={() => handleExport("csv")}>
                     <DownloadIcon
                       className="size-4 text-muted-foreground"
@@ -700,9 +729,10 @@ export function CpcReportsSuite({
                   </MenuItem>
                 </MenuPopup>
               </Menu>
+
               <Button
                 size="sm"
-                variant="secondary"
+                variant="primary"
                 disabled={loading}
                 onClick={() => void refreshSuite()}
               >
@@ -992,63 +1022,56 @@ export function CpcReportsSuite({
         </Card>
       )}
 
-      {/* KPI Reconciliation Strip */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="pb-1">
-            <CardTitle className="text-xs font-medium text-muted-foreground">
-              Company GL revenue
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-lg font-semibold tabular-nums">
-            {formatINR(suite.reconciliation.glIncome)}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-1">
-            <CardTitle className="text-xs font-medium text-muted-foreground">
-              Company GL expense
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-lg font-semibold tabular-nums">
-            {formatINR(suite.reconciliation.glExpense)}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-1">
-            <CardTitle className="text-xs font-medium text-muted-foreground">
-              Company net profit
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-lg font-semibold tabular-nums">
-            {formatINR(suite.reconciliation.glNetProfit)}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-1">
-            <CardTitle className="text-xs font-medium text-muted-foreground">
-              Data purity &amp; unallocated
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="flex items-baseline justify-between gap-2">
-            <span className="text-lg font-semibold tabular-nums">
-              {suite.audit.summary.unallocatedCount} unallocated
-            </span>
-            <Badge
-              variant={
-                suite.audit.healthy &&
-                suite.audit.summary.totalActionableCount === 0
-                  ? "success-light"
-                  : "warning-light"
-              }
-            >
-              {suite.audit.summary.mismatchedCount > 0
-                ? `${suite.audit.summary.mismatchedCount} flagged`
-                : formatINR(suite.audit.summary.unallocatedVolume)}
-            </Badge>
-          </CardContent>
-        </Card>
-      </div>
+      {/* Unified Polaris KPI Reconciliation Strip */}
+      <StatStrip
+        aria-label="Company GL reconciliation summary"
+        columns={4}
+        density="sm"
+        variant="surface"
+        items={[
+          {
+            id: "gl-revenue",
+            label: "Company GL revenue",
+            dottedLabel: true,
+            value: formatINR(suite.reconciliation.glIncome),
+          },
+          {
+            id: "gl-expense",
+            label: "Company GL expense",
+            dottedLabel: true,
+            value: formatINR(suite.reconciliation.glExpense),
+          },
+          {
+            id: "gl-net-profit",
+            label: "Company net profit",
+            dottedLabel: true,
+            value: formatINR(suite.reconciliation.glNetProfit),
+          },
+          {
+            id: "purity-audit",
+            label: "Data purity & unallocated",
+            dottedLabel: true,
+            value: `${suite.audit.summary.unallocatedCount} unallocated`,
+            badge: (
+              <Badge
+                variant={
+                  suite.audit.healthy &&
+                  suite.audit.summary.totalActionableCount === 0
+                    ? "success-light"
+                    : "warning-light"
+                }
+              >
+                {suite.audit.summary.mismatchedCount > 0
+                  ? `${suite.audit.summary.mismatchedCount} flagged`
+                  : suite.audit.summary.unallocatedCount > 0
+                    ? formatINR(suite.audit.summary.unallocatedVolume)
+                    : "All mapped"}
+              </Badge>
+            ),
+            onClick: () => setActiveTab("audit"),
+          },
+        ]}
+      />
 
       {/* Multi-Tab Financial Suite */}
       <Tabs
