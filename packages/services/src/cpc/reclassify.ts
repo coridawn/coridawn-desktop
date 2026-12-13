@@ -38,6 +38,7 @@ import {
 } from "./types";
 import { evaluateBudgetControlInTx } from "./budgets";
 import { moneyToPaise } from "./split-rounding";
+import { getCpcSchemaCapsInTx } from "./schema-compat";
 
 type Sql = ReturnType<typeof createSql>;
 const pgClient = createSql();
@@ -1441,6 +1442,7 @@ export async function validateDraftCpcBeforePostInTx(
     settings.cpcApplyFromDate && postingDate < settings.cpcApplyFromDate,
   );
 
+  const caps = await getCpcSchemaCapsInTx(tx);
   const [
     unassignedPcId,
     groupRows,
@@ -1528,12 +1530,12 @@ export async function validateDraftCpcBeforePostInTx(
       lock_po_commitments: boolean;
     }>(sql`
       SELECT id::text, name, status, valid_from::text, valid_to::text,
-             COALESCE(lifecycle_state, 'ACTIVE') AS lifecycle_state,
-             COALESCE(lock_actual_primary_costs, false) AS lock_actual_primary_costs,
-             COALESCE(lock_actual_secondary_allocations, false) AS lock_actual_secondary_allocations,
-             COALESCE(lock_actual_revenues, false) AS lock_actual_revenues,
-             COALESCE(lock_plan_budgets, false) AS lock_plan_budgets,
-             COALESCE(lock_po_commitments, false) AS lock_po_commitments
+             ${caps.costCentreLifecycle ? sql`COALESCE(lifecycle_state, 'ACTIVE')` : sql`'ACTIVE'`} AS lifecycle_state,
+             ${caps.costCentreLifecycle ? sql`COALESCE(lock_actual_primary_costs, false)` : sql`false`} AS lock_actual_primary_costs,
+             ${caps.costCentreLifecycle ? sql`COALESCE(lock_actual_secondary_allocations, false)` : sql`false`} AS lock_actual_secondary_allocations,
+             ${caps.costCentreLifecycle ? sql`COALESCE(lock_actual_revenues, false)` : sql`false`} AS lock_actual_revenues,
+             ${caps.costCentreLifecycle ? sql`COALESCE(lock_plan_budgets, false)` : sql`false`} AS lock_plan_budgets,
+             ${caps.costCentreLifecycle ? sql`COALESCE(lock_po_commitments, false)` : sql`false`} AS lock_po_commitments
       FROM cost_centre
       WHERE company_id = ${scope.companyId}::uuid
     `),
@@ -1552,12 +1554,12 @@ export async function validateDraftCpcBeforePostInTx(
       lock_po_commitments: boolean;
     }>(sql`
       SELECT id::text, name, status, valid_from::text, valid_to::text, is_system,
-             COALESCE(lifecycle_state, 'ACTIVE') AS lifecycle_state,
-             COALESCE(lock_actual_primary_costs, false) AS lock_actual_primary_costs,
-             COALESCE(lock_actual_secondary_allocations, false) AS lock_actual_secondary_allocations,
-             COALESCE(lock_actual_revenues, false) AS lock_actual_revenues,
-             COALESCE(lock_plan_budgets, false) AS lock_plan_budgets,
-             COALESCE(lock_po_commitments, false) AS lock_po_commitments
+             ${caps.costCentreLifecycle ? sql`COALESCE(lifecycle_state, 'ACTIVE')` : sql`'ACTIVE'`} AS lifecycle_state,
+             ${caps.costCentreLifecycle ? sql`COALESCE(lock_actual_primary_costs, false)` : sql`false`} AS lock_actual_primary_costs,
+             ${caps.costCentreLifecycle ? sql`COALESCE(lock_actual_secondary_allocations, false)` : sql`false`} AS lock_actual_secondary_allocations,
+             ${caps.costCentreLifecycle ? sql`COALESCE(lock_actual_revenues, false)` : sql`false`} AS lock_actual_revenues,
+             ${caps.costCentreLifecycle ? sql`COALESCE(lock_plan_budgets, false)` : sql`false`} AS lock_plan_budgets,
+             ${caps.costCentreLifecycle ? sql`COALESCE(lock_po_commitments, false)` : sql`false`} AS lock_po_commitments
       FROM profit_centre
       WHERE company_id = ${scope.companyId}::uuid
     `),
@@ -1797,6 +1799,7 @@ export async function auditAndRepairCpcAllocations(
 ): Promise<CpcRepairReport> {
   const client = customClient ?? pgClient;
   return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
+    const caps = await getCpcSchemaCapsInTx(tx);
     // 1. Duplicate active allocations on same (voucher_line_id, category, centre, posting_type)
     const dupRows = await tx.execute<{ id: string }>(sql`
       WITH ranked AS (
@@ -1807,7 +1810,7 @@ export async function auditAndRepairCpcAllocations(
               voucher_line_id,
               COALESCE(cost_category_id, '00000000-0000-0000-0000-000000000000'::uuid),
               COALESCE(cost_centre_id, '00000000-0000-0000-0000-000000000000'::uuid),
-              COALESCE(posting_type, 'REAL')
+              ${caps.allocPostingType ? sql`COALESCE(posting_type, 'REAL')` : sql`'REAL'`}
             ORDER BY created_at ASC, id ASC
           ) AS rn
         FROM cost_centre_allocation
@@ -1838,10 +1841,10 @@ export async function auditAndRepairCpcAllocations(
       JOIN account_group g ON g.id = a.account_group_id
       WHERE cca.company_id = ${scope.companyId}::uuid
         AND cca.superseded_by IS NULL
-        AND COALESCE(cca.posting_type, 'REAL') = 'REAL'
+        ${caps.allocPostingType ? sql`AND COALESCE(cca.posting_type, 'REAL') = 'REAL'` : sql``}
         AND (
-          g.cc_applicability = 'not_applicable'
-          OR g.reserved_key = 'purchase_accounts'
+          ${caps.accountGroupApplicability ? sql`g.cc_applicability = 'not_applicable' OR` : sql``}
+          g.reserved_key = 'purchase_accounts'
         )
     `);
 
@@ -1866,8 +1869,8 @@ export async function auditAndRepairCpcAllocations(
       WHERE cca.company_id = ${scope.companyId}::uuid
         AND cca.superseded_by IS NULL
         AND (
-          g.cc_applicability = 'excluded'
-          OR g.nature NOT IN ('income', 'expense')
+          ${caps.accountGroupApplicability ? sql`g.cc_applicability = 'excluded' OR` : sql``}
+          g.nature NOT IN ('income', 'expense')
           OR g.reserved_key = 'duties_taxes'
         )
     `);

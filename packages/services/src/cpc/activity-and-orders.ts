@@ -5,6 +5,7 @@ import { createSql, withTenantTx } from "@coridawn/db";
 import type { IsoDate, Money, ReportScope } from "@coridawn/contracts";
 import { paiseToMoney, splitAmountPaise } from "./split-rounding";
 import { assertCpcPermission } from "./masters";
+import { getCpcSchemaCapsInTx } from "./schema-compat";
 import { CpcValidationError } from "./types";
 
 ensureMoneyDecimalConfig();
@@ -115,6 +116,10 @@ export async function calculateActivityRatesAndVariance(
   const endDate = `${yrStr}-${moStr}-${String(lastDay).padStart(2, "0")}`;
 
   return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
+    const caps = await getCpcSchemaCapsInTx(tx);
+    if (!caps.hasActivityTypeTable) {
+      return [];
+    }
     const rows = await tx.execute<{
       activity_type_id: string;
       cost_centre_id: string;
@@ -145,7 +150,7 @@ export async function calculateActivityRatesAndVariance(
           WHERE cca.company_id = at.company_id
             AND cca.cost_centre_id = at.cost_centre_id
             AND cca.superseded_by IS NULL
-            AND COALESCE(cca.posting_type, 'REAL') = 'REAL'
+            ${caps.allocPostingType ? sql`AND COALESCE(cca.posting_type, 'REAL') = 'REAL'` : sql``}
             AND g.nature = 'expense'
             AND v.status IN ('posted', 'reversed', 'amended')
             AND v.date >= ${startDate}::date

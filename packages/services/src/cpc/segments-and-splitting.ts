@@ -9,6 +9,7 @@ import { createAndPostVoucher } from "@coridawn/kernel";
 import type { IsoDate, Money, ReportScope } from "@coridawn/contracts";
 import { paiseToMoney, splitAmountPaise } from "./split-rounding";
 import { assertCpcPermission } from "./masters";
+import { getCpcSchemaCapsInTx } from "./schema-compat";
 
 ensureMoneyDecimalConfig();
 
@@ -331,6 +332,10 @@ export async function getIndAs108SegmentReport(
   const toDate = opts?.toDate ?? scope.period.to;
 
   return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
+    const caps = await getCpcSchemaCapsInTx(tx);
+    const interPcExpr = caps.voucherLineTransferCols
+      ? sql`COALESCE(vl.is_inter_pc_transfer, false)`
+      : sql`false`;
     const rows = await tx.execute<{
       segment_id: string | null;
       segment_code: string | null;
@@ -345,7 +350,7 @@ export async function getIndAs108SegmentReport(
         rs.code AS segment_code,
         rs.name AS segment_name,
         g.nature,
-        COALESCE(vl.is_inter_pc_transfer, false) AS is_inter_pc_transfer,
+        ${interPcExpr} AS is_inter_pc_transfer,
         COALESCE(SUM(CASE WHEN v.date >= ${fromDate}::date AND v.date <= ${toDate}::date THEN ROUND((vl.credit - vl.debit) * 100) ELSE 0 END), 0)::bigint::text AS net_cr_paise,
         COALESCE(SUM(CASE WHEN v.date <= ${toDate}::date THEN ROUND((vl.debit - vl.credit) * 100) ELSE 0 END), 0)::bigint::text AS net_dr_paise
       FROM voucher_line vl
@@ -357,7 +362,7 @@ export async function getIndAs108SegmentReport(
       WHERE vl.company_id = ${scope.companyId}::uuid
         AND v.status IN ('posted', 'reversed', 'amended')
         AND (v.is_cancelled = false OR v.status = 'reversed')
-      GROUP BY rs.id, rs.code, rs.name, g.nature, COALESCE(vl.is_inter_pc_transfer, false)
+      GROUP BY rs.id, rs.code, rs.name, g.nature, ${interPcExpr}
     `);
 
     const bySeg = new Map<string, IndAs108SegmentRow>();

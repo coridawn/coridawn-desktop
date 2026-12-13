@@ -24,6 +24,7 @@ type Sql = ReturnType<typeof createSql>;
 import type { IsoDate, ReportScope } from "@coridawn/contracts";
 import { authorize, type Permission } from "../security/rbac";
 import { paiseToMoney } from "./split-rounding";
+import { getCpcSchemaCapsInTx } from "./schema-compat";
 import {
   CpcValidationError,
   DEFAULT_DERIVATION_ORDER,
@@ -1278,6 +1279,7 @@ export async function listCostCentresInTx(
   const monthStart = `${scope.period.to.slice(0, 7)}-01`;
   const mtdEnd = scope.period.to || now.toISOString().slice(0, 10);
 
+  const caps = await getCpcSchemaCapsInTx(tx);
   const mtdRows = await tx.execute<{
     cost_centre_id: string;
     mtd_paise: string;
@@ -1304,7 +1306,7 @@ export async function listCostCentresInTx(
     WHERE cca.company_id = ${scope.companyId}::uuid
       AND cca.cost_centre_id IS NOT NULL
       AND cca.superseded_by IS NULL
-      AND COALESCE(cca.posting_type, 'REAL') = 'REAL'
+      ${caps.allocPostingType ? sql`AND COALESCE(cca.posting_type, 'REAL') = 'REAL'` : sql``}
       AND v.status IN ('posted', 'reversed', 'amended')
       AND v.date >= ${scope.period.from}::date
       AND v.date <= ${mtdEnd}::date

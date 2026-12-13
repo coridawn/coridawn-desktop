@@ -21,6 +21,7 @@ import {
 } from "./derivation";
 import type { AnalysisMode } from "./types";
 import { paiseToMoney } from "./split-rounding";
+import { getCpcSchemaCapsInTx } from "./schema-compat";
 import {
   ensurePrimaryCategoryInTx,
   ensureUnassignedPcInTx,
@@ -260,6 +261,7 @@ async function loadCpcReportSnapshotInTx(
       ),
     ]);
 
+  const caps = await getCpcSchemaCapsInTx(tx);
   const [
     ccMasterRows,
     pcMasterRows,
@@ -413,7 +415,7 @@ async function loadCpcReportSnapshotInTx(
         AND v.date >= ${fromDate}::date
         AND v.date <= ${toDate}::date
         ${
-          opts.postingType === "ALL"
+          !caps.allocPostingType || opts.postingType === "ALL"
             ? sql``
             : opts.postingType === "STATISTICAL"
               ? sql`AND COALESCE(cca.posting_type, 'REAL') = 'STATISTICAL'`
