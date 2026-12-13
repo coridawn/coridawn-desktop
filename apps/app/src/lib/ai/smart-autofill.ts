@@ -370,20 +370,43 @@ export function suggestCpcForContext(input: SuggestCpcInput): SuggestCpcResult {
 
   // Flow / ledger functional type inference (only if unambiguous single match of that type)
   if (!costCentre && validCc.length > 0) {
-    const preferredType = inferPreferredCostCentreType(
-      input.flowType,
-      input.stockItem?.itemType,
-      input.ledger?.name ?? input.lineDescription,
-    );
-    if (preferredType) {
-      const typedMatches = validCc.filter((c) => c.type === preferredType);
-      if (typedMatches.length === 1) {
-        costCentre = buildSuggestion(
-          typedMatches[0],
-          0.76,
-          `Matches ${preferredType} department for this ${input.flowType ?? "entry"}`,
-          "flow_type",
-        );
+    const isPurchaseFlow =
+      input.flowType === "purchase" ||
+      input.flowType === "purchase-order" ||
+      input.flowType === "grn";
+    const isSalesFlow =
+      input.flowType === "sale" ||
+      input.flowType === "sales" ||
+      input.flowType === "sale-order";
+    const isInventoryPurchase =
+      isPurchaseFlow &&
+      (!input.stockItem?.itemType || input.stockItem.itemType !== "service");
+
+    if (!isInventoryPurchase) {
+      const preferredType = inferPreferredCostCentreType(
+        input.flowType,
+        input.stockItem?.itemType,
+        input.ledger?.name ?? input.lineDescription,
+      );
+      if (preferredType) {
+        const typedMatches = validCc.filter((c) => {
+          if (c.type !== preferredType) return false;
+          if (
+            isSalesFlow &&
+            /\b(marketing|brand|advertising|demand\s*gen)\b/i.test(c.name)
+          ) {
+            return false;
+          }
+          return true;
+        });
+        if (typedMatches.length === 1) {
+          costCentre = buildSuggestion(
+            typedMatches[0],
+            0.76,
+            `Matches ${preferredType} department for this ${input.flowType ?? "entry"}`,
+            "flow_type",
+          );
+        }
       }
     }
   }
@@ -403,19 +426,6 @@ export function suggestCpcForContext(input: SuggestCpcInput): SuggestCpcResult {
       profitCentre = buildSuggestion(hit, confidence, reason, source);
     }
   };
-
-  // Explicit selected cost centre's linked profit centre has top priority when user picked a CC
-  if (input.selectedCostCentreId) {
-    const chosenCc = ccById.get(input.selectedCostCentreId);
-    if (chosenCc?.defaultProfitCentreId) {
-      tryPc(
-        chosenCc.defaultProfitCentreId,
-        0.95,
-        `Linked to cost centre "${chosenCc.name}"`,
-        "cost_centre_cascade",
-      );
-    }
-  }
 
   tryPc(
     input.stockItem?.defaultProfitCentreId,

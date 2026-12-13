@@ -159,8 +159,30 @@ export const costCentreAllocationSchema = z.object({
     .enum(["user", "rule", "default", "suggestion"])
     .optional()
     .default("user"),
+  postingType: z.enum(["REAL", "STATISTICAL"]).optional().default("REAL"),
+  profitCentreId: z.string().uuid().optional().nullable(),
   createdBy: z.string().optional().nullable(),
 });
+
+function deduplicateCostCentreAllocations<
+  T extends {
+    voucherLineId?: string | null;
+    costCategoryId?: string | null;
+    costCentreId?: string | null;
+    costCentreName?: string | null;
+    postingType?: string | null;
+  },
+>(allocs: ReadonlyArray<T>): T[] {
+  const seen = new Set<string>();
+  const out: T[] = [];
+  for (const cc of allocs) {
+    const key = `${cc.voucherLineId ?? ""}::${cc.costCategoryId ?? ""}::${cc.costCentreId ?? cc.costCentreName ?? ""}::${cc.postingType ?? "REAL"}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(cc);
+  }
+  return out;
+}
 
 export type CostCentreAllocationInput = z.input<
   typeof costCentreAllocationSchema
@@ -217,6 +239,8 @@ export const voucherLineSchema = z.object({
     .array(costCentreAllocationSchema)
     .optional()
     .default([]),
+  isInterPcTransfer: z.boolean().optional().default(false),
+  transferPricingMode: z.string().optional().nullable(),
 });
 
 export type VoucherLineInput = z.input<typeof voucherLineSchema>;
@@ -1048,6 +1072,8 @@ export async function createDraftVoucher(tx: any, input: CreateVoucherInput) {
         costCentreName: line.costCentreName,
         profitCentreId: line.profitCentreId ?? null,
         profitCentreSource: line.profitCentreSource ?? null,
+        isInterPcTransfer: line.isInterPcTransfer ?? false,
+        transferPricingMode: line.transferPricingMode ?? null,
       })
       .returning();
 
@@ -1068,9 +1094,12 @@ export async function createDraftVoucher(tx: any, input: CreateVoucherInput) {
       }
     }
 
-    // Cost centre allocations
+    // Cost centre allocations (deduplicated by category + centre + postingType)
     if (line.costCentreAllocations && line.costCentreAllocations.length > 0) {
-      for (const cc of line.costCentreAllocations) {
+      const uniqueAllocs = deduplicateCostCentreAllocations(
+        line.costCentreAllocations,
+      );
+      for (const cc of uniqueAllocs) {
         const computedPaise =
           cc.amountPaise ??
           parseInt(roundTo(D(cc.amount || "0").times(100), 0).toString(), 10);
@@ -1086,6 +1115,8 @@ export async function createDraftVoucher(tx: any, input: CreateVoucherInput) {
           sharePercent: cc.sharePercent ?? null,
           shareBasis: cc.shareBasis ?? "amount",
           source: cc.source ?? "user",
+          postingType: cc.postingType ?? "REAL",
+          profitCentreId: cc.profitCentreId ?? null,
           createdBy: cc.createdBy ?? parsed.userId,
         });
       }
@@ -1246,6 +1277,8 @@ export async function updateDraftVoucher(
         costCentreName: line.costCentreName,
         profitCentreId: line.profitCentreId ?? null,
         profitCentreSource: line.profitCentreSource ?? null,
+        isInterPcTransfer: line.isInterPcTransfer ?? false,
+        transferPricingMode: line.transferPricingMode ?? null,
       })
       .returning();
 
@@ -1266,7 +1299,10 @@ export async function updateDraftVoucher(
     }
 
     if (line.costCentreAllocations && line.costCentreAllocations.length > 0) {
-      for (const cc of line.costCentreAllocations) {
+      const uniqueAllocs = deduplicateCostCentreAllocations(
+        line.costCentreAllocations,
+      );
+      for (const cc of uniqueAllocs) {
         const computedPaise =
           cc.amountPaise ??
           parseInt(roundTo(D(cc.amount || "0").times(100), 0).toString(), 10);
@@ -1282,6 +1318,8 @@ export async function updateDraftVoucher(
           sharePercent: cc.sharePercent ?? null,
           shareBasis: cc.shareBasis ?? "amount",
           source: cc.source ?? "user",
+          postingType: cc.postingType ?? "REAL",
+          profitCentreId: cc.profitCentreId ?? null,
           createdBy: cc.createdBy ?? parsed.userId,
         });
       }
@@ -1795,7 +1833,10 @@ export async function reverseVoucher(
         revLineIdByOrigId.set(origLine.id, revLine.id);
       }
     }
-    for (const alloc of origAllocs) {
+    const uniqueOrigAllocs: Array<
+      typeof schema.costCentreAllocation.$inferSelect
+    > = deduplicateCostCentreAllocations(origAllocs);
+    for (const alloc of uniqueOrigAllocs) {
       const revLineId = alloc.voucherLineId
         ? (revLineIdByOrigId.get(alloc.voucherLineId) ?? null)
         : null;
@@ -1811,6 +1852,11 @@ export async function reverseVoucher(
         sharePercent: alloc.sharePercent ?? null,
         shareBasis: alloc.shareBasis ?? "amount",
         source: alloc.source ?? "default",
+        postingType: alloc.postingType ?? "REAL",
+        reversedFromAllocationId: alloc.id,
+        reversedFromVoucherId: voucherId,
+        isReversal: true,
+        profitCentreId: alloc.profitCentreId ?? null,
         createdBy: userId,
       });
     }

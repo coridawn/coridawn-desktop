@@ -68,6 +68,8 @@ export interface AllocationCycleDto {
   validTo: IsoDate | null;
   displayAs: "by_original_ledger" | "single_allocated_line";
   schedule: "manual" | "monthly";
+  allocationMethod?: "direct" | "step_down";
+  targetDimension?: "cost_centre" | "profit_centre";
   isActive: boolean;
 }
 
@@ -541,6 +543,8 @@ async function listAllocationCyclesInTx(
     valid_to: string | null;
     display_as: string;
     schedule: string;
+    allocation_method?: string | null;
+    target_dimension?: string | null;
     is_active: boolean;
   }>(sql`
     SELECT
@@ -554,6 +558,8 @@ async function listAllocationCyclesInTx(
       valid_to::text,
       display_as,
       schedule,
+      COALESCE(allocation_method, 'direct') AS allocation_method,
+      COALESCE(target_dimension, 'cost_centre') AS target_dimension,
       is_active
     FROM allocation_cycle
     WHERE company_id = ${companyId}::uuid
@@ -578,6 +584,10 @@ async function listAllocationCyclesInTx(
         ? "by_original_ledger"
         : "single_allocated_line",
     schedule: r.schedule === "manual" ? "manual" : "monthly",
+    allocationMethod:
+      r.allocation_method === "step_down" ? "step_down" : "direct",
+    targetDimension:
+      r.target_dimension === "profit_centre" ? "profit_centre" : "cost_centre",
     isActive: Boolean(r.is_active),
   }));
 }
@@ -603,6 +613,8 @@ export async function createAllocationCycle(
     validTo?: IsoDate | null;
     displayAs?: "by_original_ledger" | "single_allocated_line";
     schedule?: "manual" | "monthly";
+    allocationMethod?: "direct" | "step_down";
+    targetDimension?: "cost_centre" | "profit_centre";
   },
   customClient?: Sql,
 ): Promise<AllocationCycleDto> {
@@ -653,7 +665,7 @@ export async function createAllocationCycle(
     const [created] = await tx.execute<{ id: string }>(sql`
       INSERT INTO allocation_cycle (
         company_id, name, version, sender_cost_centre_ids, sender_account_group_ids,
-        receivers, valid_from, valid_to, display_as, schedule, is_active, created_by
+        receivers, valid_from, valid_to, display_as, schedule, allocation_method, target_dimension, is_active, created_by
       ) VALUES (
         ${scope.companyId}::uuid,
         ${name},
@@ -665,6 +677,8 @@ export async function createAllocationCycle(
         ${input.validTo ? sql`${input.validTo}::date` : sql`NULL`},
         ${input.displayAs ?? "single_allocated_line"},
         ${input.schedule ?? "monthly"},
+        ${input.allocationMethod ?? "direct"},
+        ${input.targetDimension ?? "cost_centre"},
         true,
         ${scope.userId}
       )
@@ -1009,12 +1023,33 @@ async function computeAllocationPreviewInTx(
 
   const runningBeforeByReceiver = new Map(receiverBeforeCostMap);
   const transfers: AllocationPreviewReceiverLine[] = [];
+  const isStepDown = cycle.allocationMethod === "step_down";
+  const senderById = new Map(senders.map((s) => [s.costCentreId, s]));
+  const processedSenders = new Set<string>();
 
   for (const s of senders) {
+    processedSenders.add(s.costCentreId);
     if (s.poolAvailablePaise <= 0 || weightSum.lte(0)) continue;
+
+    // In step-down mode, exclude already-processed upstream senders from receiving back-allocations
+    const eligibleWeights = isStepDown
+      ? receiverWeights.filter(
+          (rw) =>
+            rw.config.costCentreId !== s.costCentreId &&
+            !processedSenders.has(rw.config.costCentreId),
+        )
+      : receiverWeights;
+    const activeWeights =
+      eligibleWeights.length > 0 ? eligibleWeights : receiverWeights;
+    const activeSum = activeWeights.reduce(
+      (acc, w) => acc.plus(w.weight),
+      D(0),
+    );
+    if (activeSum.lte(0)) continue;
+
     const split = splitAmountPaise(
       s.poolAvailablePaise,
-      receiverWeights.map((rw, idx) => ({
+      activeWeights.map((rw, idx) => ({
         costCentreId: rw.config.costCentreId,
         costCentreName: rw.name,
         weight: rw.weight.toString(),
@@ -1024,10 +1059,22 @@ async function computeAllocationPreviewInTx(
     for (let i = 0; i < split.length; i++) {
       const sh = split[i]!;
       if (sh.amountPaise === 0) continue;
-      const rw = receiverWeights[i]!;
+      const rw = activeWeights[i]!;
       const beforePaise = runningBeforeByReceiver.get(sh.costCentreId) ?? 0;
       const afterPaise = beforePaise + sh.amountPaise;
       runningBeforeByReceiver.set(sh.costCentreId, afterPaise);
+
+      // In step-down mode, if receiver is a downstream sender, cascade into its available pool
+      if (isStepDown) {
+        const downstreamSender = senderById.get(sh.costCentreId);
+        if (downstreamSender && !processedSenders.has(sh.costCentreId)) {
+          downstreamSender.inboundPaise += sh.amountPaise;
+          downstreamSender.poolAvailablePaise += sh.amountPaise;
+          downstreamSender.poolAvailable = paiseToMoney(
+            downstreamSender.poolAvailablePaise,
+          );
+        }
+      }
 
       transfers.push({
         fromCostCentreId: s.costCentreId,

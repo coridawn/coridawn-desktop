@@ -1287,7 +1287,12 @@ export async function listCostCentresInTx(
   }>(sql`
     SELECT
       cca.cost_centre_id::text,
-      COALESCE(SUM(CASE WHEN v.date >= ${monthStart}::date THEN cca.amount_paise ELSE 0 END), 0)::text AS mtd_paise,
+      COALESCE(SUM(CASE WHEN v.date >= ${monthStart}::date THEN
+        CASE
+          WHEN g.nature = 'income' THEN CASE WHEN vl.credit >= vl.debit THEN cca.amount_paise ELSE -cca.amount_paise END
+          ELSE CASE WHEN vl.debit >= vl.credit THEN cca.amount_paise ELSE -cca.amount_paise END
+        END
+      ELSE 0 END), 0)::text AS mtd_paise,
       COUNT(DISTINCT v.id)::int AS txn_count,
       COALESCE(SUM(CASE WHEN g.nature = 'income' THEN CASE WHEN vl.credit >= vl.debit THEN cca.amount_paise ELSE -cca.amount_paise END ELSE 0 END), 0)::text AS rev_paise,
       COALESCE(SUM(CASE WHEN g.nature = 'expense' THEN CASE WHEN vl.debit >= vl.credit THEN cca.amount_paise ELSE -cca.amount_paise END ELSE 0 END), 0)::text AS exp_paise
@@ -1299,8 +1304,8 @@ export async function listCostCentresInTx(
     WHERE cca.company_id = ${scope.companyId}::uuid
       AND cca.cost_centre_id IS NOT NULL
       AND cca.superseded_by IS NULL
-      AND v.status = 'posted'
-      AND v.is_cancelled = false
+      AND COALESCE(cca.posting_type, 'REAL') = 'REAL'
+      AND v.status IN ('posted', 'reversed', 'amended')
       AND v.date >= ${scope.period.from}::date
       AND v.date <= ${mtdEnd}::date
     GROUP BY cca.cost_centre_id
@@ -2231,8 +2236,7 @@ export async function listProfitCentresInTx(
     JOIN account_group g ON g.id = a.account_group_id
     WHERE vl.company_id = ${scope.companyId}::uuid
       AND vl.profit_centre_id IS NOT NULL
-      AND v.status = 'posted'
-      AND v.is_cancelled = false
+      AND v.status IN ('posted', 'reversed', 'amended')
       AND g.nature IN ('income', 'expense')
       AND v.date >= ${scope.period.from}::date
       AND v.date <= ${mtdEnd}::date

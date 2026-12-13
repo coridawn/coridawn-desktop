@@ -94,10 +94,22 @@ import {
 import { SceneHeader } from "@/components/shell/scene-header";
 import {
   bulkReclassifyAuditItemsAction,
+  generateGroundedCfoInsightsAction,
   getCostCentreDrilldownAction,
   getCpcReportsSuiteAction,
+  getIndAs108SegmentReportAction,
+  getProfitCentreBalanceSheetAction,
+  saveTranslatedCpcRuleAction,
+  translateNlControllingPromptAction,
   type CpcReportsSuitePayload,
 } from "@/app/(shell)/accounting/cpc-actions";
+import type {
+  CpcTier,
+  GroundedCfoInsight,
+  IndAs108SegmentReport,
+  ProfitCentreBalanceSheetReport,
+} from "@coridawn/services/cpc";
+import { Input } from "@coridawn/ui/components/ui/input";
 
 interface CpcReportsSuiteProps {
   initialSuite: CpcReportsSuitePayload;
@@ -108,7 +120,13 @@ interface CpcReportsSuiteProps {
   canReclassify: boolean;
 }
 
-type ActiveTab = "pc-pnl" | "cc-summary" | "matrix" | "audit";
+type ActiveTab =
+  | "pc-pnl"
+  | "cc-summary"
+  | "matrix"
+  | "audit"
+  | "pc-bs"
+  | "segments";
 
 function formatCellText(
   cell: { text: string; value?: string } | undefined,
@@ -292,6 +310,28 @@ export function CpcReportsSuite({
   const [toDate, setToDate] = React.useState<string>(initialSuite.toDate);
   const [allocationMode, setAllocationMode] =
     React.useState<AllocationViewMode>(initialSuite.allocationMode);
+  const [proMode, setProMode] = React.useState(false);
+  const [cpcTier, setCpcTier] = React.useState<CpcTier>("essentials");
+  const [nlPrompt, setNlPrompt] = React.useState("");
+  const [nlPreview, setNlPreview] = React.useState<{
+    summary: string;
+    previewDiff: string[];
+    ruleDraft?: Parameters<typeof saveTranslatedCpcRuleAction>[0];
+    aiUsed: boolean;
+  } | null>(null);
+  const [translatingNl, setTranslatingNl] = React.useState(false);
+  const [pcBsReport, setPcBsReport] =
+    React.useState<ProfitCentreBalanceSheetReport | null>(null);
+  const [segmentReport, setSegmentReport] =
+    React.useState<IndAs108SegmentReport | null>(null);
+  const [loadingEnterpriseTab, setLoadingEnterpriseTab] = React.useState(false);
+  const [postingType, setPostingType] = React.useState<
+    "REAL" | "STATISTICAL" | "ALL"
+  >("REAL");
+  const [includeNetZeroPairs, setIncludeNetZeroPairs] = React.useState(true);
+  const [cfoInsights, setCfoInsights] =
+    React.useState<GroundedCfoInsight | null>(null);
+  const [loadingInsights, setLoadingInsights] = React.useState(false);
   const [categoryId, setCategoryId] = React.useState<string>(
     categories.find((c) => c.isPrimary)?.id ?? categories[0]?.id ?? "",
   );
@@ -330,11 +370,15 @@ export function CpcReportsSuite({
       to?: string;
       mode?: AllocationViewMode;
       catId?: string;
+      pType?: "REAL" | "STATISTICAL" | "ALL";
+      netZero?: boolean;
     }) => {
       const nextFrom = (override?.from ?? fromDate) as IsoDate;
       const nextTo = (override?.to ?? toDate) as IsoDate;
       const nextMode = override?.mode ?? allocationMode;
       const nextCat = override?.catId ?? categoryId;
+      const nextPType = override?.pType ?? postingType;
+      const nextNetZero = override?.netZero ?? includeNetZeroPairs;
       if (nextFrom > nextTo) {
         setLoadError("From date cannot be later than To date.");
         return;
@@ -347,6 +391,8 @@ export function CpcReportsSuite({
           toDate: nextTo,
           allocationMode: nextMode,
           costCategoryId: nextCat || null,
+          postingType: nextPType,
+          includeNetZeroPairs: nextNetZero,
         });
         if (!res.ok) {
           setLoadError(res.error);
@@ -361,8 +407,60 @@ export function CpcReportsSuite({
         setLoading(false);
       }
     },
-    [allocationMode, categoryId, fromDate, toDate],
+    [
+      allocationMode,
+      categoryId,
+      fromDate,
+      includeNetZeroPairs,
+      postingType,
+      toDate,
+    ],
   );
+
+  const handleLoadCfoInsights = async () => {
+    setLoadingInsights(true);
+    try {
+      const res = await generateGroundedCfoInsightsAction({
+        fromDate: fromDate as IsoDate,
+        toDate: toDate as IsoDate,
+      });
+      if (res.ok) {
+        setCfoInsights(res.data);
+      } else {
+        toastManager.add({
+          title: "Could not load CFO insights",
+          description: res.error,
+          type: "error",
+        });
+      }
+    } finally {
+      setLoadingInsights(false);
+    }
+  };
+
+  const handleTranslateNl = async () => {
+    if (!nlPrompt.trim()) return;
+    setTranslatingNl(true);
+    try {
+      const res = await translateNlControllingPromptAction(nlPrompt);
+      if (res.ok) {
+        setNlPreview({
+          summary: res.data.parsed.summary,
+          previewDiff: res.data.parsed.previewDiff,
+          ruleDraft: res.data.parsed.ruleDraft,
+          aiUsed: res.data.aiUsed,
+        });
+      } else {
+        toastManager.add({
+          title: "Could not translate rule",
+          description: res.error,
+          type: "error",
+        });
+      }
+    } finally {
+      setTranslatingNl(false);
+    }
+  };
 
   const toggleDrilldown = async (ccId: string) => {
     const next = new Set(expandedCcIds);
@@ -518,6 +616,41 @@ export function CpcReportsSuite({
           }
           actions={
             <div className="flex flex-wrap items-center gap-2">
+              <Badge
+                variant={
+                  suite.reconciliation.reconciled
+                    ? "success-light"
+                    : "destructive-light"
+                }
+              >
+                {suite.reconciliation.reconciled
+                  ? `Reconciled to GL: ₹${suite.reconciliation.variance} diff`
+                  : `GL Variance: ₹${suite.reconciliation.variance}`}
+              </Badge>
+              <Button
+                size="sm"
+                variant={proMode ? "primary" : "secondary"}
+                onClick={() => {
+                  const next = !proMode;
+                  setProMode(next);
+                  setCpcTier(next ? "enterprise" : "essentials");
+                }}
+              >
+                {cpcTier === "enterprise"
+                  ? "Enterprise CA/CMA Pro"
+                  : cpcTier === "controller"
+                    ? "Controller Mode"
+                    : "Essentials Mode"}
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={loadingInsights}
+                onClick={() => void handleLoadCfoInsights()}
+              >
+                <SparklesIcon className="size-3.5" aria-hidden="true" />
+                {loadingInsights ? "Analyzing…" : "AI CFO Insights"}
+              </Button>
               <Button
                 size="sm"
                 variant="secondary"
@@ -640,6 +773,40 @@ export function CpcReportsSuite({
               Post-allocation
             </Label>
           </div>
+          {proMode && (
+            <>
+              <div className="flex flex-col gap-1">
+                <Label className="text-xs">Posting scope</Label>
+                <Select
+                  value={postingType}
+                  onValueChange={(v) =>
+                    setPostingType(
+                      (v as "REAL" | "STATISTICAL" | "ALL") ?? "REAL",
+                    )
+                  }
+                >
+                  <SelectTrigger size="sm" className="w-36">
+                    <SelectValue placeholder="Posting scope" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="REAL">Real postings</SelectItem>
+                    <SelectItem value="STATISTICAL">Statistical</SelectItem>
+                    <SelectItem value="ALL">All scopes</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex items-center gap-2 pb-1">
+                <Switch
+                  aria-label="Full audit trail including net-zero reversals"
+                  checked={includeNetZeroPairs}
+                  onCheckedChange={(checked) => setIncludeNetZeroPairs(checked)}
+                />
+                <Label className="text-xs text-muted-foreground">
+                  Full audit trail
+                </Label>
+              </div>
+            </>
+          )}
           <Button
             size="sm"
             disabled={loading}
@@ -687,6 +854,142 @@ export function CpcReportsSuite({
             </Button>
           </AlertAction>
         </Alert>
+      )}
+
+      {proMode && (
+        <Card className="print:hidden voucher-no-print">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm">
+              Gemini 4 Hydrogen — Describe Your Rule or Setup
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <Input
+                value={nlPrompt}
+                onChange={(e) => setNlPrompt(e.target.value)}
+                placeholder="e.g. Block expenses above ₹50,000 without a Cost Centre..."
+                className="flex-1"
+              />
+              <Button
+                size="sm"
+                disabled={translatingNl || !nlPrompt.trim()}
+                onClick={() => void handleTranslateNl()}
+              >
+                <SparklesIcon className="size-3.5" aria-hidden="true" />
+                {translatingNl ? "Translating…" : "Preview rule"}
+              </Button>
+            </div>
+            {nlPreview && (
+              <div className="flex flex-col gap-2 rounded-md border border-border p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-foreground">
+                    {nlPreview.summary}
+                  </span>
+                  <Badge variant="secondary">
+                    {nlPreview.aiUsed ? "Gemini 4 Hydrogen" : "Structured Draft"}
+                  </Badge>
+                </div>
+                <ul className="list-disc pl-4 text-xs text-muted-foreground">
+                  {nlPreview.previewDiff.map((line, i) => (
+                    <li key={i}>{line}</li>
+                  ))}
+                </ul>
+                {nlPreview.ruleDraft && (
+                  <div className="flex items-center gap-2">
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      onClick={async () => {
+                        const saved = await saveTranslatedCpcRuleAction(
+                          nlPreview.ruleDraft!,
+                        );
+                        if (saved.ok) {
+                          toastManager.add({
+                            title: "Controlling rule saved",
+                            type: "success",
+                          });
+                          setNlPreview(null);
+                          setNlPrompt("");
+                        } else {
+                          toastManager.add({
+                            title: "Could not save rule",
+                            description: saved.error,
+                            type: "error",
+                          });
+                        }
+                      }}
+                    >
+                      Approve &amp; save rule
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => setNlPreview(null)}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {cfoInsights && (
+        <Card className="print:hidden voucher-no-print">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
+            <div className="flex items-center gap-2">
+              <SparklesIcon className="size-4 text-primary" aria-hidden="true" />
+              <CardTitle className="text-sm">{cfoInsights.headline}</CardTitle>
+              <Badge
+                variant={
+                  cfoInsights.reconciledToGl
+                    ? "success-light"
+                    : "destructive-light"
+                }
+              >
+                {cfoInsights.aiUsed
+                  ? "Gemini 4 Hydrogen · Grounded"
+                  : "SQL Verified"}
+              </Badge>
+            </div>
+            <Button
+              size="sm"
+              variant="tertiary"
+              onClick={() => setCfoInsights(null)}
+            >
+              Dismiss
+            </Button>
+          </CardHeader>
+          <CardContent className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            {cfoInsights.insights.map((ins, idx) => (
+              <div
+                key={`${ins.title}-${idx}`}
+                className="flex flex-col gap-1 rounded-md border border-border p-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-foreground">
+                    {ins.title}
+                  </span>
+                  <Badge
+                    variant={
+                      ins.severity === "positive"
+                        ? "success-light"
+                        : ins.severity === "warning"
+                          ? "warning-light"
+                          : "secondary"
+                    }
+                  >
+                    {ins.severity}
+                  </Badge>
+                </div>
+                <p className="text-xs text-muted-foreground">{ins.detail}</p>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
       )}
 
       {/* KPI Reconciliation Strip */}
@@ -747,15 +1050,42 @@ export function CpcReportsSuite({
         </Card>
       </div>
 
-      {/* 4-Tab Financial Suite */}
+      {/* Multi-Tab Financial Suite */}
       <Tabs
         value={activeTab}
-        onValueChange={(v) => setActiveTab((v as ActiveTab) ?? "pc-pnl")}
+        onValueChange={(v) => {
+          const next = (v as ActiveTab) ?? "pc-pnl";
+          setActiveTab(next);
+          if (next === "pc-bs" && !pcBsReport) {
+            setLoadingEnterpriseTab(true);
+            void getProfitCentreBalanceSheetAction(toDate as IsoDate).then(
+              (r) => {
+                if (r.ok) setPcBsReport(r.data);
+                setLoadingEnterpriseTab(false);
+              },
+            );
+          } else if (next === "segments" && !segmentReport) {
+            setLoadingEnterpriseTab(true);
+            void getIndAs108SegmentReportAction({
+              fromDate: fromDate as IsoDate,
+              toDate: toDate as IsoDate,
+            }).then((r) => {
+              if (r.ok) setSegmentReport(r.data);
+              setLoadingEnterpriseTab(false);
+            });
+          }
+        }}
       >
         <TabsList className="print:hidden voucher-no-print">
           <TabsTrigger value="pc-pnl">Profit Centre P&amp;L</TabsTrigger>
           <TabsTrigger value="cc-summary">Cost Centre Summary</TabsTrigger>
           <TabsTrigger value="matrix">Allocation Matrix</TabsTrigger>
+          {proMode && (
+            <>
+              <TabsTrigger value="pc-bs">PC Balance Sheet &amp; ROCE</TabsTrigger>
+              <TabsTrigger value="segments">Ind AS 108 Segments</TabsTrigger>
+            </>
+          )}
           <TabsTrigger value="audit">
             Data Purity &amp; Audit
             {suite.audit.summary.totalActionableCount > 0 && (
@@ -1589,6 +1919,144 @@ export function CpcReportsSuite({
                           </TableRow>
                         );
                       })}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </FramePanel>
+          </Frame>
+        </TabsContent>
+
+        <TabsContent value="pc-bs" className="mt-4">
+          <Frame>
+            <FramePanel>
+              <FrameHeader>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <FrameTitle>Profit Centre Balance Sheet &amp; ROCE</FrameTitle>
+                    <FrameDescription>
+                      Per-PC Assets, Liabilities, Capital Employed, and ROCE %
+                    </FrameDescription>
+                  </div>
+                  {pcBsReport && (
+                    <Badge
+                      variant={
+                        pcBsReport.reconciled
+                          ? "success-light"
+                          : "destructive-light"
+                      }
+                    >
+                      {pcBsReport.reconciled
+                        ? "Balanced: ₹0.00 Variance"
+                        : "Unbalanced"}
+                    </Badge>
+                  )}
+                </div>
+              </FrameHeader>
+              {loadingEnterpriseTab || !pcBsReport ? (
+                <div className="flex flex-col gap-2 p-4">
+                  <Skeleton className="h-8 w-full" />
+                  <Skeleton className="h-8 w-full" />
+                </div>
+              ) : (
+                <div className="p-4 pt-0">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Profit Centre</TableHead>
+                        <TableHead className="text-right">Assets</TableHead>
+                        <TableHead className="text-right">Liabilities</TableHead>
+                        <TableHead className="text-right">Capital Employed</TableHead>
+                        <TableHead className="text-right">EBIT</TableHead>
+                        <TableHead className="text-right">ROCE %</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {pcBsReport.rows.map((r) => (
+                        <TableRow key={r.profitCentreId}>
+                          <TableCell className="text-xs font-medium">
+                            {r.profitCentreName}
+                          </TableCell>
+                          <TableCell className="text-right text-xs tabular-nums">
+                            {formatINR(r.assets)}
+                          </TableCell>
+                          <TableCell className="text-right text-xs tabular-nums">
+                            {formatINR(r.liabilities)}
+                          </TableCell>
+                          <TableCell className="text-right text-xs tabular-nums">
+                            {formatINR(r.capitalEmployed)}
+                          </TableCell>
+                          <TableCell className="text-right text-xs tabular-nums">
+                            {formatINR(r.ebit)}
+                          </TableCell>
+                          <TableCell className="text-right text-xs tabular-nums">
+                            {r.rocePercent}%
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </FramePanel>
+          </Frame>
+        </TabsContent>
+
+        <TabsContent value="segments" className="mt-4">
+          <Frame>
+            <FramePanel>
+              <FrameHeader>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <FrameTitle>Ind AS 108 Operating Segments</FrameTitle>
+                    <FrameDescription>
+                      External vs. Inter-Segment Revenue &amp; Consolidated Eliminations
+                    </FrameDescription>
+                  </div>
+                  {segmentReport && (
+                    <Badge variant="secondary">
+                      Eliminations: {formatINR(segmentReport.eliminationsInterSegment)}
+                    </Badge>
+                  )}
+                </div>
+              </FrameHeader>
+              {loadingEnterpriseTab || !segmentReport ? (
+                <div className="flex flex-col gap-2 p-4">
+                  <Skeleton className="h-8 w-full" />
+                  <Skeleton className="h-8 w-full" />
+                </div>
+              ) : (
+                <div className="p-4 pt-0">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Segment</TableHead>
+                        <TableHead className="text-right">External Revenue</TableHead>
+                        <TableHead className="text-right">Inter-Segment</TableHead>
+                        <TableHead className="text-right">Segment EBIT</TableHead>
+                        <TableHead className="text-right">Segment Assets</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {segmentReport.segments.map((s) => (
+                        <TableRow key={s.segmentId}>
+                          <TableCell className="text-xs font-medium">
+                            {s.segmentName}
+                          </TableCell>
+                          <TableCell className="text-right text-xs tabular-nums">
+                            {formatINR(s.externalRevenue)}
+                          </TableCell>
+                          <TableCell className="text-right text-xs tabular-nums">
+                            {formatINR(s.interSegmentRevenue)}
+                          </TableCell>
+                          <TableCell className="text-right text-xs tabular-nums">
+                            {formatINR(s.segmentEbit)}
+                          </TableCell>
+                          <TableCell className="text-right text-xs tabular-nums">
+                            {formatINR(s.segmentAssets)}
+                          </TableCell>
+                        </TableRow>
+                      ))}
                     </TableBody>
                   </Table>
                 </div>

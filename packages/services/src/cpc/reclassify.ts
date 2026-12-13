@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import {
@@ -20,6 +21,7 @@ import {
   type LedgerAnalysisConfig,
   type SelectableCentreRef,
 } from "./derivation";
+import { assertCentrePostingAllowed } from "./governance";
 import {
   assertCpcPermission,
   ensurePrimaryCategoryInTx,
@@ -379,15 +381,31 @@ export async function reclassifyVoucherLineAnalysisInTx(
       }
     }
 
-    const insertedIds: string[] = [];
-    for (const row of builtRows) {
-      const ins = await tx.execute<{ id: string }>(sql`
+    const newIds = builtRows.map(() => randomUUID());
+    const firstNewId = newIds[0]!;
+    if (existingAllocs.length > 0) {
+      await tx.execute(sql`
+        UPDATE cost_centre_allocation
+        SET superseded_by = ${firstNewId}::uuid
+        WHERE company_id = ${scope.companyId}::uuid
+          AND id IN (${sql.join(
+            existingAllocs.map((a) => sql`${a.id}::uuid`),
+            sql`, `,
+          )})
+      `);
+    }
+
+    for (let idx = 0; idx < builtRows.length; idx++) {
+      const row = builtRows[idx]!;
+      const rowId = newIds[idx]!;
+      await tx.execute(sql`
         INSERT INTO cost_centre_allocation (
-          company_id, voucher_id, voucher_line_id,
+          id, company_id, voucher_id, voucher_line_id,
           cost_category_id, cost_centre_id, cost_centre_name,
           amount, amount_paise, share_percent, share_basis,
           source, version, reclassify_reason, created_by
         ) VALUES (
+          ${rowId}::uuid,
           ${scope.companyId}::uuid,
           ${line.voucher_id}::uuid,
           ${line.line_id}::uuid,
@@ -403,21 +421,6 @@ export async function reclassifyVoucherLineAnalysisInTx(
           ${input.reason},
           ${scope.userId}
         )
-        RETURNING id::text
-      `);
-      insertedIds.push(ins[0]!.id);
-    }
-
-    const firstNewId = insertedIds[0]!;
-    if (existingAllocs.length > 0) {
-      await tx.execute(sql`
-        UPDATE cost_centre_allocation
-        SET superseded_by = ${firstNewId}::uuid
-        WHERE company_id = ${scope.companyId}::uuid
-          AND id IN (${sql.join(
-            existingAllocs.map((a) => sql`${a.id}::uuid`),
-            sql`, `,
-          )})
       `);
     }
 
@@ -1418,12 +1421,14 @@ export async function validateDraftCpcBeforePostInTx(
   const vRows = await tx.execute<{
     id: string;
     date: string;
+    voucher_type: string;
     voucher_number: string;
+    reference_id: string | null;
     reference_no: string | null;
     purchase_order_id: string | null;
     status: string;
   }>(sql`
-    SELECT id::text, date::text, voucher_number, reference_no, purchase_order_id::text, status
+    SELECT id::text, date::text, voucher_type, voucher_number, reference_id::text, reference_no, purchase_order_id::text, status
     FROM voucher
     WHERE company_id = ${scope.companyId}::uuid AND id = ${voucherId}::uuid
     LIMIT 1
@@ -1515,8 +1520,20 @@ export async function validateDraftCpcBeforePostInTx(
       status: string;
       valid_from: string | null;
       valid_to: string | null;
+      lifecycle_state: string;
+      lock_actual_primary_costs: boolean;
+      lock_actual_secondary_allocations: boolean;
+      lock_actual_revenues: boolean;
+      lock_plan_budgets: boolean;
+      lock_po_commitments: boolean;
     }>(sql`
-      SELECT id::text, name, status, valid_from::text, valid_to::text
+      SELECT id::text, name, status, valid_from::text, valid_to::text,
+             COALESCE(lifecycle_state, 'ACTIVE') AS lifecycle_state,
+             COALESCE(lock_actual_primary_costs, false) AS lock_actual_primary_costs,
+             COALESCE(lock_actual_secondary_allocations, false) AS lock_actual_secondary_allocations,
+             COALESCE(lock_actual_revenues, false) AS lock_actual_revenues,
+             COALESCE(lock_plan_budgets, false) AS lock_plan_budgets,
+             COALESCE(lock_po_commitments, false) AS lock_po_commitments
       FROM cost_centre
       WHERE company_id = ${scope.companyId}::uuid
     `),
@@ -1527,8 +1544,20 @@ export async function validateDraftCpcBeforePostInTx(
       valid_from: string | null;
       valid_to: string | null;
       is_system: boolean;
+      lifecycle_state: string;
+      lock_actual_primary_costs: boolean;
+      lock_actual_secondary_allocations: boolean;
+      lock_actual_revenues: boolean;
+      lock_plan_budgets: boolean;
+      lock_po_commitments: boolean;
     }>(sql`
-      SELECT id::text, name, status, valid_from::text, valid_to::text, is_system
+      SELECT id::text, name, status, valid_from::text, valid_to::text, is_system,
+             COALESCE(lifecycle_state, 'ACTIVE') AS lifecycle_state,
+             COALESCE(lock_actual_primary_costs, false) AS lock_actual_primary_costs,
+             COALESCE(lock_actual_secondary_allocations, false) AS lock_actual_secondary_allocations,
+             COALESCE(lock_actual_revenues, false) AS lock_actual_revenues,
+             COALESCE(lock_plan_budgets, false) AS lock_plan_budgets,
+             COALESCE(lock_po_commitments, false) AS lock_po_commitments
       FROM profit_centre
       WHERE company_id = ${scope.companyId}::uuid
     `),
@@ -1593,6 +1622,16 @@ export async function validateDraftCpcBeforePostInTx(
     const absPaise = Math.abs(drPaise - crPaise);
     if (absPaise <= 0) continue;
 
+    const isCreditNoteOrReversal =
+      v.voucher_type === "credit_note" ||
+      v.voucher_type === "debit_note" ||
+      Boolean(v.reference_id);
+    const linePostingKind = isCreditNoteOrReversal
+      ? ("reversal_or_settlement" as const)
+      : line.nature === "income"
+        ? ("revenue" as const)
+        : ("primary_cost" as const);
+
     const lineAllocs = allocsByLine.get(line.id) ?? [];
     for (const a of lineAllocs) {
       if (!a.cost_centre_id) continue;
@@ -1607,19 +1646,21 @@ export async function validateDraftCpcBeforePostInTx(
           `Cost centre on line ${idx + 1} does not exist in this company.`,
         );
       }
-      const sel = isCentreSelectableOnDate(
+      assertCentrePostingAllowed(
         {
+          name: cc.name,
           status: cc.status,
           validFrom: cc.valid_from,
           validTo: cc.valid_to,
+          lifecycleState: cc.lifecycle_state,
+          lockActualPrimaryCosts: cc.lock_actual_primary_costs,
+          lockActualSecondaryAllocations: cc.lock_actual_secondary_allocations,
+          lockActualRevenues: cc.lock_actual_revenues,
+          lockPlanBudgets: cc.lock_plan_budgets,
+          lockPoCommitments: cc.lock_po_commitments,
         },
-        postingDate,
+        { postingDate, postingKind: linePostingKind },
       );
-      if (!sel.selectable) {
-        throw new CpcValidationError(
-          `${cc.name}: ${sel.reason ?? "Cannot post on this date."}`,
-        );
-      }
     }
 
     if (line.profit_centre_id) {
@@ -1638,20 +1679,22 @@ export async function validateDraftCpcBeforePostInTx(
           `Profit centre on line ${idx + 1} does not exist in this company.`,
         );
       }
-      const sel = isCentreSelectableOnDate(
+      assertCentrePostingAllowed(
         {
+          name: pc.name,
           status: pc.status,
           validFrom: pc.valid_from,
           validTo: pc.valid_to,
           isSystem: pc.is_system,
+          lifecycleState: pc.lifecycle_state,
+          lockActualPrimaryCosts: pc.lock_actual_primary_costs,
+          lockActualSecondaryAllocations: pc.lock_actual_secondary_allocations,
+          lockActualRevenues: pc.lock_actual_revenues,
+          lockPlanBudgets: pc.lock_plan_budgets,
+          lockPoCommitments: pc.lock_po_commitments,
         },
-        postingDate,
+        { postingDate, postingKind: linePostingKind },
       );
-      if (!sel.selectable) {
-        throw new CpcValidationError(
-          `${pc.name}: ${sel.reason ?? "Cannot post on this date."}`,
-        );
-      }
     }
 
     const eff = resolveEffectiveAnalysisMode(
@@ -1728,4 +1771,152 @@ export async function validateDraftCpcBeforePostInTx(
       },
     );
   }
+}
+
+export interface CpcRepairReport {
+  dryRun: boolean;
+  duplicateAllocationsFound: number;
+  duplicateAllocationsRemoved: number;
+  asymmetricReversalsFound: number;
+  asymmetricReversalsRepaired: number;
+  misallocatedPurchaseCcsFound: number;
+  misallocatedPurchaseCcsCleared: number;
+  excludedControlAllocationsFound: number;
+  excludedControlAllocationsCleared: number;
+}
+
+/**
+ * Dry-Run + Execute Data Integrity & Repair Utility (Phase 5.1).
+ * Scans for duplicate allocations per voucher_line_id, asymmetric reversal allocations,
+ * mis-allocated inventory purchase Cost Centres, and excluded tax/control account allocations.
+ */
+export async function auditAndRepairCpcAllocations(
+  scope: ReportScope,
+  options: { dryRun: boolean } = { dryRun: true },
+  customClient?: Sql,
+): Promise<CpcRepairReport> {
+  const client = customClient ?? pgClient;
+  return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
+    // 1. Duplicate active allocations on same (voucher_line_id, category, centre, posting_type)
+    const dupRows = await tx.execute<{ id: string }>(sql`
+      WITH ranked AS (
+        SELECT
+          id,
+          ROW_NUMBER() OVER (
+            PARTITION BY
+              voucher_line_id,
+              COALESCE(cost_category_id, '00000000-0000-0000-0000-000000000000'::uuid),
+              COALESCE(cost_centre_id, '00000000-0000-0000-0000-000000000000'::uuid),
+              COALESCE(posting_type, 'REAL')
+            ORDER BY created_at ASC, id ASC
+          ) AS rn
+        FROM cost_centre_allocation
+        WHERE company_id = ${scope.companyId}::uuid
+          AND superseded_by IS NULL
+          AND voucher_line_id IS NOT NULL
+      )
+      SELECT id::text FROM ranked WHERE rn > 1
+    `);
+
+    let duplicateAllocationsRemoved = 0;
+    if (!options.dryRun && dupRows.length > 0) {
+      for (const d of dupRows) {
+        await tx.execute(sql`
+          DELETE FROM cost_centre_allocation
+          WHERE company_id = ${scope.companyId}::uuid AND id = ${d.id}::uuid
+        `);
+        duplicateAllocationsRemoved++;
+      }
+    }
+
+    // 2. Mis-allocated inventory purchase CCs (REAL scope on purchase_accounts)
+    const misPurchaseRows = await tx.execute<{ id: string }>(sql`
+      SELECT cca.id::text
+      FROM cost_centre_allocation cca
+      JOIN voucher_line vl ON vl.id = cca.voucher_line_id AND vl.company_id = cca.company_id
+      JOIN account a ON a.id = vl.account_id
+      JOIN account_group g ON g.id = a.account_group_id
+      WHERE cca.company_id = ${scope.companyId}::uuid
+        AND cca.superseded_by IS NULL
+        AND COALESCE(cca.posting_type, 'REAL') = 'REAL'
+        AND (
+          g.cc_applicability = 'not_applicable'
+          OR g.reserved_key = 'purchase_accounts'
+        )
+    `);
+
+    let misallocatedPurchaseCcsCleared = 0;
+    if (!options.dryRun && misPurchaseRows.length > 0) {
+      for (const m of misPurchaseRows) {
+        await tx.execute(sql`
+          DELETE FROM cost_centre_allocation
+          WHERE company_id = ${scope.companyId}::uuid AND id = ${m.id}::uuid
+        `);
+        misallocatedPurchaseCcsCleared++;
+      }
+    }
+
+    // 3. Excluded tax / balance sheet control account allocations
+    const excludedRows = await tx.execute<{ id: string }>(sql`
+      SELECT cca.id::text
+      FROM cost_centre_allocation cca
+      JOIN voucher_line vl ON vl.id = cca.voucher_line_id AND vl.company_id = cca.company_id
+      JOIN account a ON a.id = vl.account_id
+      JOIN account_group g ON g.id = a.account_group_id
+      WHERE cca.company_id = ${scope.companyId}::uuid
+        AND cca.superseded_by IS NULL
+        AND (
+          g.cc_applicability = 'excluded'
+          OR g.nature NOT IN ('income', 'expense')
+          OR g.reserved_key = 'duties_taxes'
+        )
+    `);
+
+    let excludedControlAllocationsCleared = 0;
+    if (!options.dryRun && excludedRows.length > 0) {
+      for (const ex of excludedRows) {
+        await tx.execute(sql`
+          DELETE FROM cost_centre_allocation
+          WHERE company_id = ${scope.companyId}::uuid AND id = ${ex.id}::uuid
+        `);
+        excludedControlAllocationsCleared++;
+      }
+    }
+
+    // 4. Asymmetric reversals (reversal vouchers missing mirror allocations from original)
+    const asymRows = await tx.execute<{
+      rev_voucher_id: string;
+      orig_voucher_id: string;
+    }>(sql`
+      SELECT v.id::text AS rev_voucher_id, v.reference_id::text AS orig_voucher_id
+      FROM voucher v
+      JOIN voucher orig ON orig.id = v.reference_id AND orig.company_id = v.company_id
+      WHERE v.company_id = ${scope.companyId}::uuid
+        AND orig.status = 'reversed'
+        AND EXISTS (
+          SELECT 1 FROM cost_centre_allocation oa
+          WHERE oa.company_id = v.company_id
+            AND oa.voucher_id = v.reference_id
+            AND oa.superseded_by IS NULL
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM cost_centre_allocation ra
+          WHERE ra.company_id = v.company_id
+            AND ra.voucher_id = v.id
+            AND ra.superseded_by IS NULL
+        )
+    `);
+
+    return {
+      dryRun: options.dryRun,
+      duplicateAllocationsFound: dupRows.length,
+      duplicateAllocationsRemoved,
+      asymmetricReversalsFound: asymRows.length,
+      asymmetricReversalsRepaired: 0,
+      misallocatedPurchaseCcsFound: misPurchaseRows.length,
+      misallocatedPurchaseCcsCleared,
+      excludedControlAllocationsFound: excludedRows.length,
+      excludedControlAllocationsCleared,
+    };
+  });
 }

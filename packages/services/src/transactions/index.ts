@@ -2444,6 +2444,18 @@ export function createTransactionService(deps?: {
       let cogsProfitCentreSource:
         "user" | "rule" | "default" | "suggestion" | null =
         itemLine?.profitCentreSource ?? null;
+      let cogsCostCentreAllocations = (itemLine?.costCentreAllocations ?? [])
+        .filter((cc): cc is typeof cc & { costCentreId: string } =>
+          Boolean(cc.costCentreId),
+        )
+        .map((cc) => ({
+          costCategoryId: cc.costCategoryId ?? null,
+          costCentreId: cc.costCentreId,
+          costCentreName: cc.costCentreName || "Cost Centre",
+          sharePercent: cc.percent != null ? String(cc.percent) : null,
+          amount: cc.amount ?? null,
+          source: cc.source,
+        }));
       if (derivedLines && itemLine) {
         const dIdx = derivedLines.findIndex(
           (dl, di) =>
@@ -2457,6 +2469,24 @@ export function createTransactionService(deps?: {
           cogsProfitCentreId = matchedDl.profitCentreId ?? cogsProfitCentreId;
           cogsProfitCentreSource =
             matchedDl.profitCentreSource ?? cogsProfitCentreSource;
+          if (
+            matchedDl.costCentreAllocations &&
+            matchedDl.costCentreAllocations.length > 0
+          ) {
+            cogsCostCentreAllocations = matchedDl.costCentreAllocations
+              .filter((cc): cc is typeof cc & { costCentreId: string } =>
+                Boolean(cc.costCentreId),
+              )
+              .map((cc) => ({
+                costCategoryId: cc.costCategoryId ?? null,
+                costCentreId: cc.costCentreId,
+                costCentreName: cc.costCentreName || "Cost Centre",
+                sharePercent:
+                  cc.sharePercent != null ? String(cc.sharePercent) : null,
+                amount: cc.amount ?? null,
+                source: cc.source,
+              }));
+          }
         }
       }
 
@@ -2623,10 +2653,12 @@ export function createTransactionService(deps?: {
         confirmNegativeStock: submission.confirmNegativeStock,
         overrideCostRate: purchaseReturnOrigRate,
         cogsAnalysis:
-          movement.direction === "out" && cogsProfitCentreId
+          movement.direction === "out" &&
+          (cogsProfitCentreId || cogsCostCentreAllocations.length > 0)
             ? {
                 profitCentreId: cogsProfitCentreId,
                 profitCentreSource: cogsProfitCentreSource ?? "default",
+                costCentreAllocations: cogsCostCentreAllocations,
               }
             : undefined,
       });

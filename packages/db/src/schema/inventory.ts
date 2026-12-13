@@ -4,6 +4,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   numeric,
   pgTable,
   text,
@@ -371,11 +372,29 @@ export const costCentre = pgTable("cost_centre", {
   parentName: text("parent_name"),
   alias: text("alias"),
   type: text("type").notNull().default("other"), // 'production' | 'service' | 'administration' | 'selling' | 'project' | 'other'
+  ccCategoryClass: text("cc_category_class").notNull().default("operating"), // 'operating' | 'sales_distribution' | 'production_service' | 'support_shared' | 'admin_overhead'
   ownerUserId: text("owner_user_id"),
   defaultProfitCentreId: uuid("default_profit_centre_id"),
   validFrom: date("valid_from"),
   validTo: date("valid_to"),
   status: text("status").notNull().default("active"), // 'active' | 'blocked' | 'closed'
+  lifecycleState: text("lifecycle_state").notNull().default("ACTIVE"), // 'DRAFT' | 'ACTIVE' | 'LOCKED' | 'RETIRED'
+  lockActualPrimaryCosts: boolean("lock_actual_primary_costs")
+    .notNull()
+    .default(false),
+  lockActualSecondaryAllocations: boolean("lock_actual_secondary_allocations")
+    .notNull()
+    .default(false),
+  lockActualRevenues: boolean("lock_actual_revenues")
+    .notNull()
+    .default(false),
+  lockPlanBudgets: boolean("lock_plan_budgets").notNull().default(false),
+  lockPoCommitments: boolean("lock_po_commitments").notNull().default(false),
+  branchScope: text("branch_scope"),
+  customAttributesJson: jsonb("custom_attributes_json")
+    .$type<Record<string, string | number | null>>()
+    .notNull()
+    .default({}),
   path: text("path").notNull().default(""),
   depth: integer("depth").notNull().default(1),
   sortOrder: integer("sort_order").notNull().default(0),
@@ -499,6 +518,11 @@ export const costCentreAllocation = pgTable("cost_centre_allocation", {
   sharePercent: numeric("share_percent", { precision: 9, scale: 4 }),
   shareBasis: text("share_basis").notNull().default("amount"), // 'amount' | 'percent' | 'equal' | 'derived'
   source: text("source").notNull().default("user"), // 'user' | 'rule' | 'default' | 'suggestion'
+  postingType: text("posting_type").notNull().default("REAL"), // 'REAL' | 'STATISTICAL'
+  reversedFromAllocationId: uuid("reversed_from_allocation_id"),
+  reversedFromVoucherId: uuid("reversed_from_voucher_id"),
+  isReversal: boolean("is_reversal").notNull().default(false),
+  profitCentreId: uuid("profit_centre_id"),
   version: integer("version").notNull().default(1),
   supersededBy: uuid("superseded_by"),
   reclassifyReason: text("reclassify_reason"),

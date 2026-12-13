@@ -14,7 +14,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { company } from "./company";
 import { account, accountGroup } from "./kernel";
-import { godown, costCentre } from "./inventory";
+import { godown, costCentre, stockItem, stockGroup } from "./inventory";
 
 export const costCategory = pgTable(
   "cost_category",
@@ -79,6 +79,28 @@ export const profitCentre = pgTable(
     validFrom: date("valid_from"),
     validTo: date("valid_to"),
     status: text("status").notNull().default("active"), // 'active' | 'blocked' | 'closed'
+    lifecycleState: text("lifecycle_state").notNull().default("ACTIVE"),
+    lockActualPrimaryCosts: boolean("lock_actual_primary_costs")
+      .notNull()
+      .default(false),
+    lockActualSecondaryAllocations: boolean(
+      "lock_actual_secondary_allocations",
+    )
+      .notNull()
+      .default(false),
+    lockActualRevenues: boolean("lock_actual_revenues")
+      .notNull()
+      .default(false),
+    lockPlanBudgets: boolean("lock_plan_budgets").notNull().default(false),
+    lockPoCommitments: boolean("lock_po_commitments")
+      .notNull()
+      .default(false),
+    branchScope: text("branch_scope"),
+    customAttributesJson: jsonb("custom_attributes_json")
+      .$type<Record<string, string | number | null>>()
+      .notNull()
+      .default({}),
+    pcType: text("pc_type").notNull().default("vertical"), // 'vertical' | 'branch' | 'project' | 'channel'
     isSystem: boolean("is_system").notNull().default(false),
     path: text("path").notNull().default(""),
     depth: integer("depth").notNull().default(1),
@@ -133,6 +155,7 @@ export const statisticalKeyFigure = pgTable(
     code: text("code").notNull(),
     name: text("name").notNull(),
     unit: text("unit").notNull(), // sq ft | headcount | machine_hours | units | custom
+    skfType: text("skf_type").notNull().default("fixed"), // 'fixed' | 'total'
     isActive: boolean("is_active").notNull().default(true),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
@@ -155,6 +178,7 @@ export const statisticalKeyValue = pgTable(
     costCentreId: uuid("cost_centre_id")
       .notNull()
       .references(() => costCentre.id, { onDelete: "cascade" }),
+    profitCentreId: uuid("profit_centre_id"),
     periodMonth: text("period_month").notNull(), // YYYY-MM
     value: numeric("value", { precision: 18, scale: 4 }).notNull(),
     createdBy: text("created_by"),
@@ -209,6 +233,8 @@ export const allocationCycle = pgTable(
     validTo: date("valid_to"),
     displayAs: text("display_as").notNull().default("single_allocated_line"), // 'by_original_ledger' | 'single_allocated_line'
     schedule: text("schedule").notNull().default("monthly"), // 'manual' | 'monthly'
+    allocationMethod: text("allocation_method").notNull().default("direct"), // 'direct' | 'step_down'
+    targetDimension: text("target_dimension").notNull().default("cost_centre"), // 'cost_centre' | 'profit_centre'
     isActive: boolean("is_active").notNull().default(true),
     createdBy: text("created_by"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
@@ -401,5 +427,430 @@ export const userAnalysisAccess = pgTable(
       t.centreId,
     ),
     index("idx_user_analysis_access_user").on(t.companyId, t.userId),
+  ],
+);
+
+export const cpcDerivationRule = pgTable(
+  "cpc_derivation_rule",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    ruleName: text("rule_name").notNull(),
+    priority: integer("priority").notNull().default(100),
+    voucherType: text("voucher_type"),
+    accountId: uuid("account_id").references(() => account.id, {
+      onDelete: "cascade",
+    }),
+    partyAccountId: uuid("party_account_id").references(() => account.id, {
+      onDelete: "cascade",
+    }),
+    stockItemId: uuid("stock_item_id").references(() => stockItem.id, {
+      onDelete: "cascade",
+    }),
+    stockGroupId: uuid("stock_group_id").references(() => stockGroup.id, {
+      onDelete: "cascade",
+    }),
+    costCentreId: uuid("cost_centre_id").references(() => costCentre.id, {
+      onDelete: "set null",
+    }),
+    profitCentreId: uuid("profit_centre_id").references(() => profitCentre.id, {
+      onDelete: "set null",
+    }),
+    postingType: text("posting_type").notNull().default("REAL"),
+    source: text("source").notNull().default("learned"),
+    isActive: boolean("is_active").notNull().default(true),
+    hitCount: integer("hit_count").notNull().default(0),
+    createdBy: text("created_by"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("idx_cpc_derivation_rule_lookup").on(
+      t.companyId,
+      t.isActive,
+      t.priority,
+    ),
+  ],
+);
+
+export const cpcAiRuleCache = pgTable(
+  "cpc_ai_rule_cache",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    signatureHash: text("signature_hash").notNull(),
+    voucherType: text("voucher_type"),
+    accountId: uuid("account_id"),
+    partyAccountId: uuid("party_account_id"),
+    stockItemId: uuid("stock_item_id"),
+    suggestedCostCentreId: uuid("suggested_cost_centre_id"),
+    suggestedProfitCentreId: uuid("suggested_profit_centre_id"),
+    recommendedCostCentreNa: boolean("recommended_cost_centre_na")
+      .notNull()
+      .default(false),
+    confidence: numeric("confidence", { precision: 5, scale: 4 })
+      .notNull()
+      .default("0.0000"),
+    rationale: text("rationale").notNull(),
+    modelId: text("model_id").notNull().default("gemini-4-hydrogen"),
+    payloadJson: jsonb("payload_json")
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .default({}),
+    expiresAt: timestamp("expires_at").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("uq_cpc_ai_cache_company_sig").on(t.companyId, t.signatureHash),
+    index("idx_cpc_ai_cache_expires").on(t.companyId, t.expiresAt),
+  ],
+);
+
+export const ccPcMasterVersion = pgTable(
+  "cc_pc_master_version",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    dimension: text("dimension").notNull(),
+    centreId: uuid("centre_id").notNull(),
+    effectiveFrom: date("effective_from").notNull(),
+    effectiveTo: date("effective_to"),
+    parentId: uuid("parent_id"),
+    categoryId: uuid("category_id"),
+    defaultProfitCentreId: uuid("default_profit_centre_id"),
+    segmentId: uuid("segment_id"),
+    responsiblePersonId: text("responsible_person_id"),
+    snapshotJson: jsonb("snapshot_json")
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .default({}),
+    createdBy: text("created_by"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("idx_cc_pc_master_version_lookup").on(
+      t.companyId,
+      t.dimension,
+      t.centreId,
+      t.effectiveFrom,
+    ),
+  ],
+);
+
+export const ccPcMasterAuditLog = pgTable(
+  "cc_pc_master_audit_log",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    dimension: text("dimension").notNull(),
+    centreId: uuid("centre_id").notNull(),
+    fieldName: text("field_name").notNull(),
+    oldValue: text("old_value"),
+    newValue: text("new_value"),
+    effectiveDate: date("effective_date"),
+    changedBy: text("changed_by").notNull(),
+    changedAt: timestamp("changed_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("idx_cc_pc_master_audit_lookup").on(
+      t.companyId,
+      t.dimension,
+      t.centreId,
+      t.changedAt,
+    ),
+  ],
+);
+
+export const cpcAltHierarchy = pgTable(
+  "cpc_alt_hierarchy",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    dimension: text("dimension").notNull(),
+    name: text("name").notNull(),
+    hierarchyType: text("hierarchy_type").notNull().default("manual"),
+    groupByAttribute: text("group_by_attribute"),
+    description: text("description"),
+    isActive: boolean("is_active").notNull().default(true),
+    createdBy: text("created_by"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("uq_cpc_alt_hierarchy_name").on(
+      t.companyId,
+      t.dimension,
+      t.name,
+    ),
+  ],
+);
+
+export const cpcAltHierarchyNode = pgTable(
+  "cpc_alt_hierarchy_node",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    hierarchyId: uuid("hierarchy_id")
+      .notNull()
+      .references(() => cpcAltHierarchy.id, { onDelete: "cascade" }),
+    parentNodeId: uuid("parent_node_id"),
+    name: text("name").notNull(),
+    centreId: uuid("centre_id"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("idx_cpc_alt_hierarchy_node_lookup").on(
+      t.companyId,
+      t.hierarchyId,
+      t.parentNodeId,
+    ),
+  ],
+);
+
+export const cpcCustomAttributeDef = pgTable(
+  "cpc_custom_attribute_def",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    dimension: text("dimension").notNull(),
+    attrKey: text("attr_key").notNull(),
+    label: text("label").notNull(),
+    fieldType: text("field_type").notNull().default("text"),
+    optionsJson: jsonb("options_json")
+      .$type<string[]>()
+      .notNull()
+      .default([]),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("uq_cpc_custom_attr_key").on(
+      t.companyId,
+      t.dimension,
+      t.attrKey,
+    ),
+  ],
+);
+
+export const costCategoryGroupRule = pgTable(
+  "cost_category_group_rule",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    costCategoryId: uuid("cost_category_id")
+      .notNull()
+      .references(() => costCategory.id, { onDelete: "cascade" }),
+    accountGroupId: uuid("account_group_id")
+      .notNull()
+      .references(() => accountGroup.id, { onDelete: "cascade" }),
+    validationMode: text("validation_mode").notNull().default("optional"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("uq_cost_cat_group_rule").on(
+      t.companyId,
+      t.costCategoryId,
+      t.accountGroupId,
+    ),
+  ],
+);
+
+export const interPcTransferRule = pgTable(
+  "inter_pc_transfer_rule",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    fromProfitCentreId: uuid("from_profit_centre_id")
+      .notNull()
+      .references(() => profitCentre.id, { onDelete: "cascade" }),
+    toProfitCentreId: uuid("to_profit_centre_id")
+      .notNull()
+      .references(() => profitCentre.id, { onDelete: "cascade" }),
+    pricingMode: text("pricing_mode").notNull().default("actual_cost"),
+    markupPercent: numeric("markup_percent", { precision: 9, scale: 4 })
+      .notNull()
+      .default("0.0000"),
+    standardRate: numeric("standard_rate", { precision: 18, scale: 2 }),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("idx_inter_pc_transfer_rule_lookup").on(
+      t.companyId,
+      t.fromProfitCentreId,
+      t.toProfitCentreId,
+    ),
+  ],
+);
+
+export const cpcActivityType = pgTable(
+  "cpc_activity_type",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    costCentreId: uuid("cost_centre_id")
+      .notNull()
+      .references(() => costCentre.id, { onDelete: "cascade" }),
+    code: text("code").notNull(),
+    name: text("name").notNull(),
+    uom: text("uom").notNull().default("Hours"),
+    plannedRatePaise: bigint("planned_rate_paise", { mode: "number" })
+      .notNull()
+      .default(0),
+    actualRatePaise: bigint("actual_rate_paise", { mode: "number" }),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("uq_cpc_activity_type_code").on(
+      t.companyId,
+      t.costCentreId,
+      t.code,
+    ),
+  ],
+);
+
+export const cpcActivityOutput = pgTable(
+  "cpc_activity_output",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    activityTypeId: uuid("activity_type_id")
+      .notNull()
+      .references(() => cpcActivityType.id, { onDelete: "cascade" }),
+    periodMonth: text("period_month").notNull(),
+    plannedQty: numeric("planned_qty", { precision: 18, scale: 4 })
+      .notNull()
+      .default("0"),
+    actualQty: numeric("actual_qty", { precision: 18, scale: 4 })
+      .notNull()
+      .default("0"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("uq_cpc_activity_output_period").on(
+      t.companyId,
+      t.activityTypeId,
+      t.periodMonth,
+    ),
+  ],
+);
+
+export const cpcInternalOrder = pgTable(
+  "cpc_internal_order",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    code: text("code").notNull(),
+    name: text("name").notNull(),
+    orderType: text("order_type").notNull().default("project"),
+    validFrom: date("valid_from"),
+    validTo: date("valid_to"),
+    status: text("status").notNull().default("ACTIVE"),
+    budgetPaise: bigint("budget_paise", { mode: "number" })
+      .notNull()
+      .default(0),
+    accumulatedCostPaise: bigint("accumulated_cost_paise", { mode: "number" })
+      .notNull()
+      .default(0),
+    settlementRulesJson: jsonb("settlement_rules_json")
+      .$type<
+        Array<{
+          targetType: "cost_centre" | "profit_centre" | "asset_account";
+          targetId: string;
+          percent?: string;
+          amountPaise?: number;
+        }>
+      >()
+      .notNull()
+      .default([]),
+    createdBy: text("created_by"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("uq_cpc_internal_order_code").on(t.companyId, t.code)],
+);
+
+export const cpcInternalOrderSettlement = pgTable(
+  "cpc_internal_order_settlement",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => cpcInternalOrder.id, { onDelete: "cascade" }),
+    periodMonth: text("period_month").notNull(),
+    totalSettledPaise: bigint("total_settled_paise", { mode: "number" })
+      .notNull()
+      .default(0),
+    status: text("status").notNull().default("posted"),
+    settlementLinesJson: jsonb("settlement_lines_json")
+      .$type<Array<Record<string, unknown>>>()
+      .notNull()
+      .default([]),
+    reversedAt: timestamp("reversed_at"),
+    createdBy: text("created_by"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("idx_cpc_io_settlement_order").on(t.companyId, t.orderId, t.status),
+  ],
+);
+
+export const cpcRule = pgTable(
+  "cpc_rule",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    ruleKind: text("rule_kind").notNull(), // 'substitution' | 'validation'
+    name: text("name").notNull(),
+    priority: integer("priority").notNull().default(100),
+    conditionsJson: jsonb("conditions_json")
+      .$type<Array<{ field: string; op: string; value: unknown }>>()
+      .notNull()
+      .default([]),
+    actionsJson: jsonb("actions_json")
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .default({}),
+    severity: text("severity").notNull().default("warn"), // 'warn' | 'require_reason' | 'block'
+    isActive: boolean("is_active").notNull().default(true),
+    createdBy: text("created_by"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("idx_cpc_rule_lookup").on(
+      t.companyId,
+      t.ruleKind,
+      t.isActive,
+      t.priority,
+    ),
   ],
 );

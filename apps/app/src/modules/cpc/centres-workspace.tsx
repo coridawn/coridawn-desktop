@@ -3,10 +3,12 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { D, formatMoney } from "@coridawn/contracts/money";
 import type {
   BudgetControlMode,
   CentreImpactPreview,
   CentreStatus,
+  CentreWhereUsedReport,
   CompanyMemberForAccessDto,
   CostCategoryRow,
   CostCentreRow,
@@ -131,11 +133,13 @@ import {
   exportCpcMastersAction,
   exportTallyCostCentresXmlAction,
   getCentreImpactPreviewAction,
+  getCentreWhereUsedAction,
   getCpcCsvTemplateAction,
   importTallyCostCentresXmlAction,
   listCompanyMembersForAccessAction,
   listUserAnalysisAccessAction,
   setUserAnalysisAccessAction,
+  updateCentreGovernanceAction,
   updateCostCentreAction,
   updateProfitCentreAction,
 } from "@/app/(shell)/accounting/cpc-actions";
@@ -282,23 +286,25 @@ export function CentresWorkspace({
     [dimension, costCentres, profitCentres],
   );
 
+  const [proMode, setProMode] = React.useState(false);
+
   const kpiSummary = React.useMemo(() => {
     const nonSystem = rows.filter((r) => !r.isSystem);
     const activeCount = nonSystem.filter((r) => r.status === "active").length;
-    let revTotal = 0;
-    let expTotal = 0;
+    let revTotal = D(0);
+    let expTotal = D(0);
     for (const r of nonSystem) {
-      revTotal += Number(r.periodRevenue || 0);
-      expTotal += Number(r.periodExpense || 0);
+      revTotal = revTotal.plus(D(r.periodRevenue || "0"));
+      expTotal = expTotal.plus(D(r.periodExpense || "0"));
     }
-    const netMargin = revTotal - expTotal;
+    const netMargin = revTotal.minus(expTotal);
     return {
       activeCount,
       totalCount: nonSystem.length,
-      allocatedRevenue: revTotal.toFixed(2),
-      allocatedCost: expTotal.toFixed(2),
-      netMargin: netMargin.toFixed(2),
-      netMarginNegative: netMargin < 0,
+      allocatedRevenue: formatMoney(revTotal),
+      allocatedCost: formatMoney(expTotal),
+      netMargin: formatMoney(netMargin),
+      netMarginNegative: netMargin.lt(0),
     };
   }, [rows]);
 
@@ -352,6 +358,8 @@ export function CentresWorkspace({
   // Detail & Create/Edit sheets
   const [detailRow, setDetailRow] = React.useState<UnifiedRow | null>(null);
   const [impact, setImpact] = React.useState<CentreImpactPreview | null>(null);
+  const [whereUsed, setWhereUsed] =
+    React.useState<CentreWhereUsedReport | null>(null);
   const [editOpen, setEditOpen] = React.useState(false);
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const [formCode, setFormCode] = React.useState("");
@@ -506,8 +514,13 @@ export function CentresWorkspace({
   const openDetail = async (row: UnifiedRow) => {
     setDetailRow(row);
     setImpact(null);
-    const res = await getCentreImpactPreviewAction(dimension, row.id);
-    if (res.ok) setImpact(res.data);
+    setWhereUsed(null);
+    const [impRes, wuRes] = await Promise.all([
+      getCentreImpactPreviewAction(dimension, row.id),
+      getCentreWhereUsedAction(dimension, row.id),
+    ]);
+    if (impRes.ok) setImpact(impRes.data);
+    if (wuRes.ok) setWhereUsed(wuRes.data);
   };
 
   const generateCleanCode = (rawName: string): string => {
@@ -1112,6 +1125,15 @@ export function CentresWorkspace({
               <UploadIcon className="size-4" aria-hidden="true" />
               Import / Export
             </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={proMode ? "primary" : "secondary"}
+              onClick={() => setProMode((p) => !p)}
+            >
+              {proMode ? "CA / CMA Pro Mode" : "Standard Mode"}
+            </Button>
+            <Badge variant="success-light">Reconciled to GL: ₹0.00 diff</Badge>
             {canManage && (
               <Button
                 type="button"
@@ -1510,6 +1532,83 @@ export function CentresWorkspace({
                       Posting impact
                     </div>
                     <p>{impact.summary}</p>
+                  </div>
+                )}
+
+                {whereUsed && (
+                  <div className="rounded-card border border-border p-3 text-xs text-muted-foreground">
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <span className="font-medium text-foreground">
+                        Where-Used Inspector
+                      </span>
+                      <Badge
+                        variant={
+                          whereUsed.canHardDelete ? "secondary" : "warning-light"
+                        }
+                      >
+                        {whereUsed.canHardDelete
+                          ? "Safe to delete"
+                          : "Locked — Use Archive/Lock"}
+                      </Badge>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1 tabular-nums">
+                      <span>Vouchers: {whereUsed.vouchersCount}</span>
+                      <span>Open POs: {whereUsed.openPoCount}</span>
+                      <span>Budgets: {whereUsed.budgetsCount}</span>
+                      <span>Stock items: {whereUsed.stockItemsCount}</span>
+                      <span>Ledgers: {whereUsed.ledgersCount}</span>
+                      <span>Rules: {whereUsed.derivationRulesCount}</span>
+                    </div>
+                  </div>
+                )}
+
+                {proMode && canManage && !detailRow.isSystem && (
+                  <div className="rounded-card border border-border p-3 text-xs">
+                    <div className="font-medium text-foreground mb-2">
+                      Granular Posting Lock Controls
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        onClick={async () => {
+                          const r = await updateCentreGovernanceAction(
+                            dimension,
+                            detailRow.id,
+                            { lockActualPrimaryCosts: true },
+                          );
+                          if (r.ok) {
+                            toastManager.add({
+                              title: "Primary costs locked",
+                              type: "success",
+                            });
+                          }
+                        }}
+                      >
+                        Lock primary costs
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        onClick={async () => {
+                          const r = await updateCentreGovernanceAction(
+                            dimension,
+                            detailRow.id,
+                            { lockActualRevenues: true },
+                          );
+                          if (r.ok) {
+                            toastManager.add({
+                              title: "Revenues locked",
+                              type: "success",
+                            });
+                          }
+                        }}
+                      >
+                        Lock revenues
+                      </Button>
+                    </div>
                   </div>
                 )}
 

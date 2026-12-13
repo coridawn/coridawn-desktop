@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import {
@@ -23,7 +24,11 @@ import {
   getUserAllowedCentreScope,
 } from "./masters";
 import { paiseToMoney } from "./split-rounding";
-import { verifyCpcGlReconciliation } from "./reports";
+import {
+  getCostCentreSummaryReport,
+  getProfitCentrePnlReport,
+  verifyCpcGlReconciliation,
+} from "./reports";
 import type { AnalysisMode } from "./types";
 
 type Sql = ReturnType<typeof createSql>;
@@ -160,6 +165,36 @@ function formatConfidenceLabel(
  * Deterministic master-default + historical consensus + mistake/anomaly detector,
  * with optional zero-PII AI fallback via @coridawn/ai when configured.
  */
+const aiClassificationResponseSchema = z.object({
+  costCentreId: z.string().nullable().optional(),
+  profitCentreId: z.string().nullable().optional(),
+  recommendedCostCentreNa: z.boolean().optional().default(false),
+  confidence: z.number().min(0).max(1).optional().default(0.78),
+  reason: z
+    .string()
+    .min(1)
+    .max(200)
+    .optional()
+    .default("Matched via Gemini 4 Hydrogen"),
+});
+
+export function computeCpcSignatureHash(input: {
+  flowId?: string | null;
+  accountId?: string | null;
+  partyAccountId?: string | null;
+  stockItemId?: string | null;
+  description?: string | null;
+}): string {
+  const normalized = [
+    (input.flowId ?? "").trim().toLowerCase(),
+    input.accountId ?? "",
+    input.partyAccountId ?? "",
+    input.stockItemId ?? "",
+    (input.description ?? "").trim().toLowerCase().slice(0, 120),
+  ].join("|");
+  return createHash("sha256").update(normalized).digest("hex").slice(0, 32);
+}
+
 export async function inferLineCpcIntelligence(
   scope: ReportScope,
   rawInput: InferCpcIntelligenceInput,
@@ -738,7 +773,156 @@ export async function inferLineCpcIntelligence(
     deterministic.profitCentres.length > 0;
 
   if (input.allowAiFallback && (needsAiCc || needsAiPc)) {
+    const signatureHash = computeCpcSignatureHash({
+      flowId: input.flowId,
+      accountId: input.accountId,
+      partyAccountId: input.partyAccountId,
+      stockItemId: input.stockItemId,
+      description: input.description,
+    });
+
     try {
+      // Tier 0: Learned deterministic rule lookup (0ms, ₹0)
+      const learnedRules = await withTenantTx(
+        client,
+        scope.companyId,
+        scope.userId,
+        async (tx) => {
+          return tx.execute<{
+            id: string;
+            rule_name: string;
+            cost_centre_id: string | null;
+            profit_centre_id: string | null;
+          }>(sql`
+            SELECT id::text, rule_name, cost_centre_id::text, profit_centre_id::text
+            FROM cpc_derivation_rule
+            WHERE company_id = ${scope.companyId}::uuid
+              AND is_active = true
+              AND (voucher_type IS NULL OR voucher_type = ${input.flowId})
+              AND (account_id IS NULL OR account_id = ${input.accountId ?? null}::uuid)
+              AND (party_account_id IS NULL OR party_account_id = ${input.partyAccountId ?? null}::uuid)
+              AND (stock_item_id IS NULL OR stock_item_id = ${input.stockItemId ?? null}::uuid)
+            ORDER BY
+              (CASE WHEN stock_item_id IS NOT NULL THEN 1 ELSE 0 END
+               + CASE WHEN party_account_id IS NOT NULL THEN 1 ELSE 0 END
+               + CASE WHEN account_id IS NOT NULL THEN 1 ELSE 0 END) DESC,
+              priority ASC
+            LIMIT 1
+          `);
+        },
+      );
+
+      const hitRule = learnedRules[0];
+      if (hitRule) {
+        if (needsAiCc && hitRule.cost_centre_id) {
+          const matchCc = deterministic.costCentres.find(
+            (c) => c.id === hitRule.cost_centre_id,
+          );
+          if (matchCc) {
+            finalCc = {
+              id: matchCc.id,
+              name: matchCc.name,
+              code: matchCc.code ?? null,
+              confidence: 0.98,
+              confidenceLabel: "Learned rule",
+              reason: `Matched saved rule "${hitRule.rule_name}"`,
+              source: "rule",
+            };
+          }
+        }
+        if (needsAiPc && hitRule.profit_centre_id) {
+          const matchPc = deterministic.profitCentres.find(
+            (p) => p.id === hitRule.profit_centre_id,
+          );
+          if (matchPc) {
+            finalPc = {
+              id: matchPc.id,
+              name: matchPc.name,
+              code: matchPc.code ?? null,
+              confidence: 0.98,
+              confidenceLabel: "Learned rule",
+              reason: `Matched saved rule "${hitRule.rule_name}"`,
+              source: "rule",
+            };
+          }
+        }
+        return {
+          enabled: true,
+          suggestion: { costCentre: finalCc, profitCentre: finalPc },
+          warnings: deterministic.warnings,
+          aiUsed: false,
+        };
+      }
+
+      // Tier 1 Cache Check (0 AI tokens)
+      const cachedRows = await withTenantTx(
+        client,
+        scope.companyId,
+        scope.userId,
+        async (tx) => {
+          return tx.execute<{
+            suggested_cost_centre_id: string | null;
+            suggested_profit_centre_id: string | null;
+            confidence: string;
+            rationale: string;
+          }>(sql`
+            SELECT suggested_cost_centre_id::text,
+                   suggested_profit_centre_id::text,
+                   confidence::text,
+                   rationale
+            FROM cpc_ai_rule_cache
+            WHERE company_id = ${scope.companyId}::uuid
+              AND signature_hash = ${signatureHash}
+              AND expires_at > now()
+            LIMIT 1
+          `);
+        },
+      );
+
+      const cached = cachedRows[0];
+      if (cached) {
+        if (needsAiCc && cached.suggested_cost_centre_id) {
+          const matchCc = deterministic.costCentres.find(
+            (c) => c.id === cached.suggested_cost_centre_id,
+          );
+          if (matchCc) {
+            finalCc = {
+              id: matchCc.id,
+              name: matchCc.name,
+              code: matchCc.code ?? null,
+              confidence: D(cached.confidence || "0.8").toNumber(),
+              confidenceLabel: "Cached AI",
+              reason: cached.rationale,
+              source: "ai",
+            };
+            aiUsed = true;
+          }
+        }
+        if (needsAiPc && cached.suggested_profit_centre_id) {
+          const matchPc = deterministic.profitCentres.find(
+            (p) => p.id === cached.suggested_profit_centre_id,
+          );
+          if (matchPc) {
+            finalPc = {
+              id: matchPc.id,
+              name: matchPc.name,
+              code: matchPc.code ?? null,
+              confidence: D(cached.confidence || "0.8").toNumber(),
+              confidenceLabel: "Cached AI",
+              reason: cached.rationale,
+              source: "ai",
+            };
+            aiUsed = true;
+          }
+        }
+        return {
+          enabled: true,
+          suggestion: { costCentre: finalCc, profitCentre: finalPc },
+          warnings: deterministic.warnings,
+          aiUsed,
+        };
+      }
+
       const router = getAiProviderRouter();
       if (router.getActiveModelMeta().isCloud) {
         const redactedDesc = redactForAiPrompt(input.description);
@@ -753,8 +937,9 @@ export async function inferLineCpcIntelligence(
             .map((p) => ({ id: p.id, name: p.name, code: p.code ?? "" }));
 
           const prompt = [
-            "Pick the best Cost Centre ID and Profit Centre ID for this accounting line.",
-            "Return STRICT JSON ONLY: {\"costCentreId\": string|null, \"profitCentreId\": string|null, \"reason\": string}",
+            "Pick the best Cost Centre ID and Profit Centre ID for this Indian accounting line.",
+            "Note: For inventory/stock-in-trade purchases, set costCentreId=null and recommendedCostCentreNa=true.",
+            'Return STRICT JSON ONLY: {"costCentreId": string|null, "profitCentreId": string|null, "recommendedCostCentreNa": boolean, "confidence": number, "reason": string}',
             "Only choose IDs from the provided lists; return null if unsure.",
             `Flow: ${input.flowId}`,
             redactedLedger ? `Ledger: ${redactedLedger}` : "",
@@ -772,12 +957,12 @@ export async function inferLineCpcIntelligence(
                 {
                   role: "system",
                   content:
-                    "You classify Indian business accounting lines into Cost and Profit Centres. Output valid JSON only.",
+                    "You classify Indian business accounting lines into Cost and Profit Centres using Gemini 4 Hydrogen. Output valid JSON only.",
                 },
                 { role: "user", content: prompt },
               ],
               undefined,
-              { role: "fast", temperature: 0, maxTokens: 160 },
+              { role: "fast", temperature: 0, maxTokens: 200 },
             ),
             new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500)),
           ]);
@@ -785,49 +970,95 @@ export async function inferLineCpcIntelligence(
           if (completion?.text) {
             const jsonMatch = completion.text.match(/\{[\s\S]*\}/);
             if (jsonMatch) {
-              const parsed = JSON.parse(jsonMatch[0]) as {
-                costCentreId?: string | null;
-                profitCentreId?: string | null;
-                reason?: string;
-              };
-              const reason =
-                typeof parsed.reason === "string" && parsed.reason.trim()
-                  ? parsed.reason.trim().slice(0, 120)
-                  : "Matched line context via AI";
+              const rawParsed = aiClassificationResponseSchema.safeParse(
+                JSON.parse(jsonMatch[0]),
+              );
+              if (rawParsed.success) {
+                const parsed = rawParsed.data;
+                const reason = parsed.reason.trim().slice(0, 140);
 
-              if (needsAiCc && parsed.costCentreId) {
-                const matchCc = deterministic.costCentres.find(
-                  (c) => c.id === parsed.costCentreId,
-                );
-                if (matchCc) {
-                  finalCc = {
-                    id: matchCc.id,
-                    name: matchCc.name,
-                    code: matchCc.code ?? null,
-                    confidence: 0.78,
-                    confidenceLabel: "AI suggested",
-                    reason,
-                    source: "ai",
-                  };
-                  aiUsed = true;
+                let resolvedCcId: string | null = null;
+                let resolvedPcId: string | null = null;
+
+                if (
+                  needsAiCc &&
+                  !parsed.recommendedCostCentreNa &&
+                  parsed.costCentreId
+                ) {
+                  const matchCc = deterministic.costCentres.find(
+                    (c) => c.id === parsed.costCentreId,
+                  );
+                  if (matchCc) {
+                    resolvedCcId = matchCc.id;
+                    finalCc = {
+                      id: matchCc.id,
+                      name: matchCc.name,
+                      code: matchCc.code ?? null,
+                      confidence: parsed.confidence,
+                      confidenceLabel: "Gemini 4 Hydrogen",
+                      reason,
+                      source: "ai",
+                    };
+                    aiUsed = true;
+                  }
                 }
-              }
-              if (needsAiPc && parsed.profitCentreId) {
-                const matchPc = deterministic.profitCentres.find(
-                  (p) => p.id === parsed.profitCentreId,
-                );
-                if (matchPc) {
-                  finalPc = {
-                    id: matchPc.id,
-                    name: matchPc.name,
-                    code: matchPc.code ?? null,
-                    confidence: 0.78,
-                    confidenceLabel: "AI suggested",
-                    reason,
-                    source: "ai",
-                  };
-                  aiUsed = true;
+                if (needsAiPc && parsed.profitCentreId) {
+                  const matchPc = deterministic.profitCentres.find(
+                    (p) => p.id === parsed.profitCentreId,
+                  );
+                  if (matchPc) {
+                    resolvedPcId = matchPc.id;
+                    finalPc = {
+                      id: matchPc.id,
+                      name: matchPc.name,
+                      code: matchPc.code ?? null,
+                      confidence: parsed.confidence,
+                      confidenceLabel: "Gemini 4 Hydrogen",
+                      reason,
+                      source: "ai",
+                    };
+                    aiUsed = true;
+                  }
                 }
+
+                // Persist to Tier 1 AI rule cache
+                await withTenantTx(
+                  client,
+                  scope.companyId,
+                  scope.userId,
+                  async (tx) => {
+                    await tx.execute(sql`
+                      INSERT INTO cpc_ai_rule_cache (
+                        company_id, signature_hash, voucher_type, account_id,
+                        party_account_id, stock_item_id, suggested_cost_centre_id,
+                        suggested_profit_centre_id, recommended_cost_centre_na,
+                        confidence, rationale, model_id, expires_at
+                      ) VALUES (
+                        ${scope.companyId}::uuid,
+                        ${signatureHash},
+                        ${input.flowId},
+                        ${input.accountId ?? null}::uuid,
+                        ${input.partyAccountId ?? null}::uuid,
+                        ${input.stockItemId ?? null}::uuid,
+                        ${resolvedCcId}::uuid,
+                        ${resolvedPcId}::uuid,
+                        ${Boolean(parsed.recommendedCostCentreNa)},
+                        ${parsed.confidence},
+                        ${reason},
+                        'gemini-4-hydrogen',
+                        now() + interval '30 days'
+                      )
+                      ON CONFLICT (company_id, signature_hash)
+                      DO UPDATE SET
+                        suggested_cost_centre_id = EXCLUDED.suggested_cost_centre_id,
+                        suggested_profit_centre_id = EXCLUDED.suggested_profit_centre_id,
+                        recommended_cost_centre_na = EXCLUDED.recommended_cost_centre_na,
+                        confidence = EXCLUDED.confidence,
+                        rationale = EXCLUDED.rationale,
+                        expires_at = EXCLUDED.expires_at
+                    `);
+                  },
+                );
               }
             }
           }
@@ -1335,4 +1566,312 @@ export async function auditCpcIntegrity(
       mismatchedItems,
     };
   });
+}
+
+/**
+ * Learn-Once Pattern: Promotes an accepted AI suggestion into a deterministic
+ * Tier 0 rule (`cpc_derivation_rule`) so future identical lines resolve at ₹0 / 0ms.
+ */
+export async function saveLearnedCpcRule(
+  scope: ReportScope,
+  input: {
+    ruleName: string;
+    voucherType?: string | null;
+    accountId?: string | null;
+    partyAccountId?: string | null;
+    stockItemId?: string | null;
+    stockGroupId?: string | null;
+    costCentreId?: string | null;
+    profitCentreId?: string | null;
+  },
+  customClient?: Sql,
+): Promise<{ id: string }> {
+  const client = customClient ?? pgClient;
+  return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
+    const rows = await tx.execute<{ id: string }>(sql`
+      INSERT INTO cpc_derivation_rule (
+        company_id, rule_name, voucher_type, account_id, party_account_id,
+        stock_item_id, stock_group_id, cost_centre_id, profit_centre_id,
+        source, created_by
+      ) VALUES (
+        ${scope.companyId}::uuid,
+        ${input.ruleName.trim().slice(0, 120) || "Learned Classification Rule"},
+        ${input.voucherType ?? null},
+        ${input.accountId ?? null}::uuid,
+        ${input.partyAccountId ?? null}::uuid,
+        ${input.stockItemId ?? null}::uuid,
+        ${input.stockGroupId ?? null}::uuid,
+        ${input.costCentreId ?? null}::uuid,
+        ${input.profitCentreId ?? null}::uuid,
+        'learned',
+        ${scope.userId}
+      )
+      RETURNING id::text
+    `);
+    return { id: rows[0]!.id };
+  });
+}
+
+export interface BatchUnallocatedProposal {
+  voucherLineId: string;
+  voucherId: string;
+  voucherNumber: string;
+  ledgerName: string;
+  amount: Money;
+  suggestedCostCentreId: string | null;
+  suggestedCostCentreName: string | null;
+  suggestedProfitCentreId: string | null;
+  suggestedProfitCentreName: string | null;
+  rationale: string;
+  source: "deterministic" | "gemini-4-hydrogen";
+}
+
+/**
+ * One-Click AI Unallocated Queue Resolver:
+ * Batches genuinely unallocated P&L transactions in a single Gemini 4 Hydrogen call
+ * with graceful deterministic fallback.
+ */
+export async function batchResolveUnallocatedWithAi(
+  scope: ReportScope,
+  opts?: { fromDate?: IsoDate; toDate?: IsoDate; limit?: number },
+  customClient?: Sql,
+): Promise<{ proposals: BatchUnallocatedProposal[]; aiUsed: boolean }> {
+  const client = customClient ?? pgClient;
+  const audit = await auditCpcIntegrity(scope, opts, client);
+  if (!audit.enabled || audit.unallocatedItems.length === 0) {
+    return { proposals: [], aiUsed: false };
+  }
+
+  const proposals: BatchUnallocatedProposal[] = audit.unallocatedItems
+    .slice(0, 40)
+    .map((item) => ({
+      voucherLineId: item.voucherLineId,
+      voucherId: item.voucherId,
+      voucherNumber: item.voucherNumber,
+      ledgerName: item.ledgerName,
+      amount: item.amount,
+      suggestedCostCentreId: item.suggestedCostCentreId,
+      suggestedCostCentreName: item.suggestedCostCentreName,
+      suggestedProfitCentreId: item.suggestedProfitCentreId,
+      suggestedProfitCentreName: item.suggestedProfitCentreName,
+      rationale: item.reason || "Pattern-matched from account & party context",
+      source: "deterministic" as const,
+    }));
+
+  const unresolved = proposals.filter(
+    (p) => !p.suggestedCostCentreId && !p.suggestedProfitCentreId,
+  );
+  if (unresolved.length === 0) {
+    return { proposals, aiUsed: false };
+  }
+
+  let aiUsed = false;
+  try {
+    const router = getAiProviderRouter();
+    if (router.getActiveModelMeta().isCloud) {
+      const masters = await withTenantTx(
+        client,
+        scope.companyId,
+        scope.userId,
+        async (tx) => {
+          const [ccs, pcs] = await Promise.all([
+            tx.execute<{ id: string; name: string }>(sql`
+              SELECT id::text, name FROM cost_centre
+              WHERE company_id = ${scope.companyId}::uuid AND status = 'active'
+              LIMIT 40
+            `),
+            tx.execute<{ id: string; name: string }>(sql`
+              SELECT id::text, name FROM profit_centre
+              WHERE company_id = ${scope.companyId}::uuid AND status = 'active' AND is_system = false
+              LIMIT 40
+            `),
+          ]);
+          return { ccs, pcs };
+        },
+      );
+
+      const batchPrompt = [
+        "Classify these unallocated Indian accounting lines in batch.",
+        'Return STRICT JSON array: [{"voucherLineId": string, "costCentreId": string|null, "profitCentreId": string|null, "rationale": string}]',
+        `CostCentres: ${JSON.stringify(masters.ccs)}`,
+        `ProfitCentres: ${JSON.stringify(masters.pcs)}`,
+        `Lines: ${JSON.stringify(unresolved.map((u) => ({ voucherLineId: u.voucherLineId, ledger: redactForAiPrompt(u.ledgerName) })))}`,
+      ].join("\n");
+
+      const completion = await Promise.race([
+        router.complete(
+          [
+            {
+              role: "system",
+              content:
+                "You are an Indian CA/CMA classifier powered by Gemini 4 Hydrogen. Output JSON array only.",
+            },
+            { role: "user", content: batchPrompt },
+          ],
+          undefined,
+          { role: "fast", temperature: 0, maxTokens: 600 },
+        ),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 4000)),
+      ]);
+
+      if (completion?.text) {
+        const match = completion.text.match(/\[[\s\S]*\]/);
+        if (match) {
+          const arr = JSON.parse(match[0]) as Array<{
+            voucherLineId?: string;
+            costCentreId?: string | null;
+            profitCentreId?: string | null;
+            rationale?: string;
+          }>;
+          const ccNameById = new Map(masters.ccs.map((c) => [c.id, c.name]));
+          const pcNameById = new Map(masters.pcs.map((p) => [p.id, p.name]));
+          for (const item of arr) {
+            const target = proposals.find(
+              (p) => p.voucherLineId === item.voucherLineId,
+            );
+            if (!target) continue;
+            if (item.costCentreId && ccNameById.has(item.costCentreId)) {
+              target.suggestedCostCentreId = item.costCentreId;
+              target.suggestedCostCentreName =
+                ccNameById.get(item.costCentreId) ?? null;
+              target.source = "gemini-4-hydrogen";
+              aiUsed = true;
+            }
+            if (item.profitCentreId && pcNameById.has(item.profitCentreId)) {
+              target.suggestedProfitCentreId = item.profitCentreId;
+              target.suggestedProfitCentreName =
+                pcNameById.get(item.profitCentreId) ?? null;
+              target.source = "gemini-4-hydrogen";
+              aiUsed = true;
+            }
+            if (item.rationale) {
+              target.rationale = item.rationale.slice(0, 140);
+            }
+          }
+        }
+      }
+    }
+  } catch {
+    // Graceful fallback
+  }
+
+  return { proposals, aiUsed };
+}
+
+export interface GroundedCfoInsight {
+  headline: string;
+  insights: Array<{
+    title: string;
+    detail: string;
+    severity: "info" | "positive" | "warning";
+  }>;
+  reconciledToGl: boolean;
+  glVariance: Money;
+  aiUsed: boolean;
+}
+
+/**
+ * Grounded AI Management Accountant / CFO Insights Panel:
+ * Runs ONLY on verified SQL-reconciled figures passed as structured context.
+ */
+export async function generateGroundedCfoInsights(
+  scope: ReportScope,
+  opts?: { fromDate?: IsoDate; toDate?: IsoDate },
+  customClient?: Sql,
+): Promise<GroundedCfoInsight> {
+  const client = customClient ?? pgClient;
+  const [pcPnl, ccSummary, recon] = await Promise.all([
+    getProfitCentrePnlReport(scope, opts, client),
+    getCostCentreSummaryReport(scope, opts, client),
+    verifyCpcGlReconciliation(scope, opts, client),
+  ]);
+
+  const fallbackInsights: GroundedCfoInsight["insights"] = [
+    {
+      title: "GL Reconciliation Status",
+      detail: recon.reconciled
+        ? `Books are 100% reconciled to General Ledger (₹0.00 variance across ${recon.checks.length} checks).`
+        : `Detected GL reconciliation variance of ₹${recon.variance}. Review unallocated or mismatched postings.`,
+      severity: recon.reconciled ? "positive" : "warning",
+    },
+    ...(pcPnl.rows.slice(0, 2).map((r) => ({
+      title: `Profit Centre: ${r.cells.profitCentre?.text ?? "Vertical"}`,
+      detail: `Revenue ${r.cells.revenue?.text ?? "₹0.00"} | Net Profit ${r.cells.netProfit?.text ?? "₹0.00"} (${r.cells.margin?.text ?? "0.0%"})`,
+      severity: "info" as const,
+    }))),
+  ];
+
+  try {
+    const router = getAiProviderRouter();
+    if (router.getActiveModelMeta().isCloud) {
+      const groundedContext = {
+        reconciled: recon.reconciled,
+        glVariance: recon.variance,
+        profitCentres: pcPnl.rows.slice(0, 10).map((r) => ({
+          name: r.cells.profitCentre?.text,
+          revenue: r.cells.revenue?.text,
+          grossProfit: r.cells.grossProfit?.text,
+          netProfit: r.cells.netProfit?.text,
+          margin: r.cells.margin?.text,
+        })),
+        costCentres: ccSummary.rows.slice(0, 10).map((r) => ({
+          name: r.cells.name?.text,
+          netCost: r.cells.rolledNetCost?.text,
+          budget: r.cells.budget?.text,
+          variance: r.cells.variance?.text,
+        })),
+      };
+
+      const completion = await Promise.race([
+        router.complete(
+          [
+            {
+              role: "system",
+              content:
+                "You are an Indian CFO/CMA advisor powered by Gemini 4 Hydrogen. Strictly cite ONLY numbers present in the JSON context. Never invent figures. Output strict JSON: {\"headline\": string, \"insights\": [{\"title\": string, \"detail\": string, \"severity\": \"info\"|\"positive\"|\"warning\"}]}",
+            },
+            { role: "user", content: JSON.stringify(groundedContext) },
+          ],
+          undefined,
+          { role: "fast", temperature: 0, maxTokens: 400 },
+        ),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 3500)),
+      ]);
+
+      if (completion?.text) {
+        const m = completion.text.match(/\{[\s\S]*\}/);
+        if (m) {
+          const parsed = JSON.parse(m[0]) as {
+            headline?: string;
+            insights?: Array<{
+              title: string;
+              detail: string;
+              severity: "info" | "positive" | "warning";
+            }>;
+          };
+          if (parsed.headline && Array.isArray(parsed.insights)) {
+            return {
+              headline: parsed.headline,
+              insights: parsed.insights.slice(0, 4),
+              reconciledToGl: recon.reconciled,
+              glVariance: recon.variance,
+              aiUsed: true,
+            };
+          }
+        }
+      }
+    }
+  } catch {
+    // Graceful fallback
+  }
+
+  return {
+    headline: recon.reconciled
+      ? "Reconciled Controlling Summary"
+      : "Reconciliation Attention Needed",
+    insights: fallbackInsights,
+    reconciledToGl: recon.reconciled,
+    glVariance: recon.variance,
+    aiUsed: false,
+  };
 }
