@@ -22,6 +22,7 @@ import {
   AlertTitle,
 } from "@coridawn/ui/components/ui/alert";
 import { Badge } from "@coridawn/ui/components/reui/badge";
+import { StatStrip } from "@coridawn/ui/components/patterns/stat-strip";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
 import {
@@ -998,48 +999,44 @@ export function BudgetsWorkspace({
                   </Empty>
                 ) : (
                   <div className="space-y-4">
-                    <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-                      <div className="rounded-md border bg-card p-3">
-                        <div className="text-xs text-muted-foreground">
-                          Annual Budget
-                        </div>
-                        <div className="text-sm font-semibold tabular-nums">
-                          {formatInr(variance.totalAnnualBudget)}
-                        </div>
-                      </div>
-                      <div className="rounded-md border bg-card p-3">
-                        <div className="text-xs text-muted-foreground">
-                          Posted Actuals
-                        </div>
-                        <div className="text-sm font-semibold tabular-nums">
-                          {formatInr(variance.totalActual)}
-                        </div>
-                      </div>
-                      <div className="rounded-md border bg-card p-3">
-                        <div className="text-xs text-muted-foreground">
-                          Open PO Commitments
-                        </div>
-                        <div className="text-sm font-semibold tabular-nums">
-                          {formatInr(variance.totalCommitted)}
-                        </div>
-                      </div>
-                      <div className="rounded-md border bg-card p-3">
-                        <div className="text-xs text-muted-foreground">
-                          Remaining Variance
-                        </div>
-                        <div className="text-sm font-semibold tabular-nums">
-                          {formatInr(variance.totalVariance)}
-                        </div>
-                      </div>
-                      <div className="rounded-md border bg-card p-3">
-                        <div className="text-xs text-muted-foreground">
-                          Overall Utilization
-                        </div>
-                        <div className="text-sm font-semibold tabular-nums">
-                          {variance.overallUtilizationPercent}%
-                        </div>
-                      </div>
-                    </div>
+                    <StatStrip
+                      aria-label="Budget variance summary"
+                      columns={5}
+                      variant="embedded"
+                      density="sm"
+                      items={[
+                        {
+                          id: "annual-budget",
+                          label: "Annual Budget",
+                          dottedLabel: true,
+                          value: formatInr(variance.totalAnnualBudget),
+                        },
+                        {
+                          id: "posted-actuals",
+                          label: "Posted Actuals",
+                          dottedLabel: true,
+                          value: formatInr(variance.totalActual),
+                        },
+                        {
+                          id: "open-commitments",
+                          label: "Open PO Commitments",
+                          dottedLabel: true,
+                          value: formatInr(variance.totalCommitted),
+                        },
+                        {
+                          id: "remaining-variance",
+                          label: "Remaining Variance",
+                          dottedLabel: true,
+                          value: formatInr(variance.totalVariance),
+                        },
+                        {
+                          id: "overall-utilization",
+                          label: "Overall Utilization",
+                          dottedLabel: true,
+                          value: `${variance.overallUtilizationPercent}%`,
+                        },
+                      ]}
+                    />
 
                     <RecordDataGrid
                       data={variance.rows}

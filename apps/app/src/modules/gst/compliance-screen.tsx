@@ -19,6 +19,7 @@ import {
 import { DataGridTable } from "@coridawn/ui/components/reui/data-grid/data-grid-table";
 import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
 import { EmptyState } from "@coridawn/ui/components/patterns/states";
+import { StatStrip } from "@coridawn/ui/components/patterns/stat-strip";
 import {
   Alert,
   AlertDescription,
@@ -303,38 +304,52 @@ export function ComplianceScreen({
 
       {activeTab === "msme" && (
         <section className="flex flex-col gap-4">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <FramePanel className="flex flex-col gap-1 p-4">
-              <span className="text-xs font-medium text-muted-foreground">
-                Total Tracked MSME Payables
-              </span>
-              <Money
-                value={initialMsme.totalTrackedPayables}
-                alignRight={false}
-                className="text-base font-semibold text-foreground"
-              />
-            </FramePanel>
-            <FramePanel className="flex flex-col gap-1 p-4">
-              <span className="text-xs font-medium text-muted-foreground">
-                Overdue Sec. 43B(h) Risk ({initialMsme.overdueCount})
-              </span>
-              <Money
-                value={initialMsme.overdueDisallowedAmount}
-                alignRight={false}
-                className="text-base font-semibold text-destructive"
-              />
-            </FramePanel>
-            <FramePanel className="flex flex-col gap-1 p-4">
-              <span className="text-xs font-medium text-muted-foreground">
-                Due Within 10 Days ({initialMsme.dueSoonCount})
-              </span>
-              <Money
-                value={initialMsme.dueSoonAmount}
-                alignRight={false}
-                className="text-base font-semibold text-foreground"
-              />
-            </FramePanel>
-          </div>
+          <StatStrip
+            aria-label="MSME Sec. 43B(h) payables summary"
+            columns={3}
+            items={[
+              {
+                id: "msme-total",
+                label: "Total Tracked MSME Payables",
+                dottedLabel: true,
+                value: (
+                  <Money
+                    value={initialMsme.totalTrackedPayables}
+                    alignRight={false}
+                  />
+                ),
+              },
+              {
+                id: "msme-overdue",
+                label: `Overdue Sec. 43B(h) Risk (${initialMsme.overdueCount})`,
+                dottedLabel: true,
+                value: (
+                  <Money
+                    value={initialMsme.overdueDisallowedAmount}
+                    alignRight={false}
+                    className="text-destructive"
+                  />
+                ),
+                badge:
+                  initialMsme.overdueCount > 0 ? (
+                    <Badge variant="destructive-light">At risk</Badge>
+                  ) : (
+                    <Badge variant="success-light">Compliant</Badge>
+                  ),
+              },
+              {
+                id: "msme-due-soon",
+                label: `Due Within 10 Days (${initialMsme.dueSoonCount})`,
+                dottedLabel: true,
+                value: (
+                  <Money
+                    value={initialMsme.dueSoonAmount}
+                    alignRight={false}
+                  />
+                ),
+              },
+            ]}
+          />
 
           <Alert variant="info">
             <AlertTitle>

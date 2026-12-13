@@ -40,6 +40,7 @@ import {
 } from "@coridawn/ui/components/ui/icons";
 import { Input } from "@coridawn/ui/components/ui/input";
 import { DateField } from "@coridawn/ui/components/patterns/date-field";
+import { StatStrip } from "@coridawn/ui/components/patterns/stat-strip";
 import {
   Select,
   SelectContent,
@@ -276,48 +277,36 @@ export function NeedsAllocationScreen({
       </div>
 
       {/* Summary strip */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Frame>
-          <FramePanel className="flex flex-col gap-1">
-            <span className="text-xs text-muted-foreground">
-              Unallocated lines
-            </span>
-            <span className="text-lg font-semibold tabular-nums text-foreground">
-              {queue.summary.totalCount}
-            </span>
-          </FramePanel>
-        </Frame>
-        <Frame>
-          <FramePanel className="flex flex-col gap-1">
-            <span className="text-xs text-muted-foreground">
-              Missing cost centre
-            </span>
-            <span className="text-lg font-semibold tabular-nums text-foreground">
-              {queue.summary.missingCostCentreCount}
-            </span>
-          </FramePanel>
-        </Frame>
-        <Frame>
-          <FramePanel className="flex flex-col gap-1">
-            <span className="text-xs text-muted-foreground">
-              Missing profit centre
-            </span>
-            <span className="text-lg font-semibold tabular-nums text-foreground">
-              {queue.summary.missingProfitCentreCount}
-            </span>
-          </FramePanel>
-        </Frame>
-        <Frame>
-          <FramePanel className="flex flex-col gap-1">
-            <span className="text-xs text-muted-foreground">
-              Unallocated value
-            </span>
-            <span className="text-lg font-semibold tabular-nums text-foreground">
-              {formatInr(queue.summary.totalAmount)}
-            </span>
-          </FramePanel>
-        </Frame>
-      </div>
+      <StatStrip
+        aria-label="Allocation queue summary"
+        columns={4}
+        items={[
+          {
+            id: "unallocated-lines",
+            label: "Unallocated lines",
+            dottedLabel: true,
+            value: queue.summary.totalCount,
+          },
+          {
+            id: "missing-cost-centre",
+            label: "Missing cost centre",
+            dottedLabel: true,
+            value: queue.summary.missingCostCentreCount,
+          },
+          {
+            id: "missing-profit-centre",
+            label: "Missing profit centre",
+            dottedLabel: true,
+            value: queue.summary.missingProfitCentreCount,
+          },
+          {
+            id: "unallocated-value",
+            label: "Unallocated value",
+            dottedLabel: true,
+            value: formatInr(queue.summary.totalAmount),
+          },
+        ]}
+      />
 
       <Frame>
         <FrameHeader className="flex flex-col gap-3">

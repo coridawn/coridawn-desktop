@@ -6,12 +6,12 @@ import { useRouter } from "next/navigation";
 import type { AnalyticsOverview } from "@coridawn/services";
 import {
   AnalyticsChartCard,
+  AnalyticsMetricStrip,
   CohortHeatmapGrid,
   ComparisonTrendChart,
   DistributionDonutChart,
   DualBarComparisonChart,
   HorizontalRankList,
-  KpiSparklineCard,
   formatIndianMetric,
 } from "@coridawn/ui/components/analytics";
 import { Badge } from "@coridawn/ui/components/reui/badge";
@@ -382,26 +382,23 @@ export function AnalyticsClient({
         </div>
       )}
 
-      {/* 10 KPI Sparkline Cards */}
-      <section
+      {/* 10 KPI Shopify Metric Strip */}
+      <AnalyticsMetricStrip
         aria-label="Key metrics"
-        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5"
-      >
-        {data.kpis.map((kpi) => (
-          <KpiSparklineCard
-            key={kpi.key}
-            title={kpi.label}
-            value={kpi.value}
-            previousValue={kpi.previousValue}
-            changePercent={kpi.changePercent}
-            kind={kpi.kind}
-            compact={compactFormat}
-            invertDeltaColor={kpi.invertDeltaColor}
-            sparkline={kpi.sparkline}
-            href={hrefFor(kpi.href)}
-          />
-        ))}
-      </section>
+        columns={5}
+        compact={compactFormat}
+        items={data.kpis.map((kpi) => ({
+          id: kpi.key,
+          title: kpi.label,
+          value: kpi.value,
+          previousValue: kpi.previousValue,
+          changePercent: kpi.changePercent,
+          kind: kpi.kind,
+          invertDeltaColor: kpi.invertDeltaColor,
+          sparkline: kpi.sparkline,
+          href: hrefFor(kpi.href),
+        }))}
+      />
 
       {/* Reorderable Bento Analytics Sections */}
       {sectionOrder.map((secId) => {
@@ -416,6 +413,7 @@ export function AnalyticsClient({
                 primaryStat={formatIndianMetric(data.kpis[0]?.value ?? "0", {
                   compact: compactFormat,
                 })}
+                deltaPercent={data.kpis[0]?.changePercent}
                 isEmpty={data.revenueTrend.length === 0}
                 exportFilename="revenue-trend.csv"
                 exportHeaders={["Period", "Current Revenue", "Previous Period"]}
@@ -438,6 +436,8 @@ export function AnalyticsClient({
                 primaryStat={formatIndianMetric(data.kpis[2]?.value ?? "0", {
                   compact: compactFormat,
                 })}
+                deltaPercent={data.kpis[2]?.changePercent}
+                invertDeltaColor
                 isEmpty={data.expenseTrend.length === 0}
                 exportFilename="expense-trend.csv"
                 exportHeaders={[

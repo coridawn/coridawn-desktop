@@ -5,8 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
 import {
+  AnalyticsMetricStrip,
   formatIndianMetric,
-  KpiSparklineCard,
   type SparklinePoint,
 } from "@coridawn/ui/components/analytics";
 import { Button } from "@coridawn/ui/components/ui/button";
@@ -300,21 +300,21 @@ export function LiveBusinessOverviewStrip({
         </Tabs>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 @md/main:grid-cols-2 @2xl/main:grid-cols-3 @5xl/main:grid-cols-5">
-        {cards.map((card) => (
-          <KpiSparklineCard
-            key={card.title}
-            title={card.title}
-            value={card.value}
-            previousValue={card.previousValue}
-            changePercent={card.changePercent}
-            compact
-            subtitle={card.subtitle}
-            sparkline={card.sparkline}
-            href={hrefFor(card.href)}
-          />
-        ))}
-      </div>
+      <AnalyticsMetricStrip
+        aria-label="Business pulse metrics"
+        columns={5}
+        compact
+        items={cards.map((card) => ({
+          id: card.title,
+          title: card.title,
+          value: card.value,
+          previousValue: card.previousValue,
+          changePercent: card.changePercent,
+          subtitle: card.subtitle,
+          sparkline: card.sparkline,
+          href: hrefFor(card.href),
+        }))}
+      />
     </section>
   );
 }

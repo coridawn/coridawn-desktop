@@ -31,9 +31,9 @@ import { cn } from "@coridawn/ui/lib/utils";
 import Decimal from "decimal.js";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { StatStrip } from "@coridawn/ui/components/patterns/stat-strip";
 import { ChartCard } from "@/components/patterns/chart-card";
 import { FilterBar } from "@/components/patterns/filter-bar";
-import { KpiTile } from "@/components/patterns/kpi-tile";
 import { RightRail } from "@/components/patterns/right-rail";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { useAiPanel } from "@/components/shell/ai-panel-context";
@@ -251,11 +251,39 @@ export function DashboardView({
         </div>
       )}
 
-      <div className="grid gap-3 grid-cols-1 @md/main:grid-cols-2 @4xl/main:grid-cols-3 @7xl/main:grid-cols-6">
-        {data.kpis.map((kpi) => (
-          <KpiTile key={kpi.key} kpi={kpi} onExplain={ask} />
-        ))}
-      </div>
+      <StatStrip
+        aria-label="Key metrics"
+        columns={6}
+        items={data.kpis.map((kpi) => {
+          const change = kpi.previousValue === null ? null : kpi.changePercent;
+          let deltaDec: Decimal | null = null;
+          if (change !== null && change !== undefined && change !== "") {
+            try {
+              const parsed = new Decimal(change);
+              if (parsed.isFinite()) deltaDec = parsed;
+            } catch {
+              deltaDec = null;
+            }
+          }
+          return {
+            id: kpi.key,
+            label: kpi.label,
+            dottedLabel: true,
+            value: <Money compact value={kpi.value} alignRight={false} />,
+            delta:
+              deltaDec !== null
+                ? {
+                    value: `${deltaDec.abs().toDecimalPlaces(1).toFixed(1)}%`,
+                    isPositive: deltaDec.gt(0),
+                  }
+                : undefined,
+            sub: deltaDec === null ? "No previous period" : "vs previous period",
+            href: kpi.href,
+            hrefLabel: "Open report",
+            onExplain: () => ask(kpi.explainQuestion),
+          };
+        })}
+      />
 
       <div className="flex flex-col gap-6 @5xl/main:flex-row">
         <div className="flex min-w-0 flex-1 flex-col gap-6">

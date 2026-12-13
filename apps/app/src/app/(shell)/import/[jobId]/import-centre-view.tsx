@@ -47,6 +47,7 @@ import { DataGridPagination } from "@coridawn/ui/components/reui/data-grid/data-
 import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
 import { DataGridTable } from "@coridawn/ui/components/reui/data-grid/data-grid-table";
 import type { EntityKind, ImportSummary } from "@coridawn/kernel";
+import { StatStrip } from "@coridawn/ui/components/patterns/stat-strip";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { compareDecimalValues } from "@/lib/data-grid-state";
 import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
@@ -94,26 +95,6 @@ function statusVariant(
     default:
       return "outline";
   }
-}
-
-function Stat({
-  label,
-  value,
-  hint,
-}: {
-  label: string;
-  value: string;
-  hint?: string;
-}) {
-  return (
-    <div className="flex flex-col gap-1 rounded-lg border bg-card p-4">
-      <span className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
-        {label}
-      </span>
-      <span className="font-semibold text-2xl tabular-nums">{value}</span>
-      {hint && <span className="text-muted-foreground text-xs">{hint}</span>}
-    </div>
-  );
 }
 
 export function ImportCentreView({
@@ -725,44 +706,52 @@ export function ImportCentreView({
         </Alert>
       )}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat
-          hint={`${totals.percent}% committed`}
-          label="Records received"
-          value={String(totals.staged)}
-        />
-        <Stat
-          hint={
-            totals.staged > 0
-              ? `${totals.staged - totals.committed} left`
-              : "nothing staged yet"
-          }
-          label="Committed"
-          value={String(totals.committed)}
-        />
-        <Stat
-          hint={
-            totals.quarantined > 0
-              ? "needs review before go-live"
-              : "nothing dropped"
-          }
-          label="Quarantined"
-          value={String(totals.quarantined)}
-        />
-        <Stat
-          hint={
-            summary.controls.length === 0
-              ? "run the import to tie out"
-              : `${totals.controlsMatched} matched · ${totals.controlsMismatched} mismatched`
-          }
-          label="Control checks"
-          value={
-            summary.controls.length === 0
-              ? "—"
-              : `${totals.controlsMatched}/${summary.controls.length}`
-          }
-        />
-      </div>
+      <StatStrip
+        aria-label="Import job summary"
+        columns={4}
+        items={[
+          {
+            id: "staged",
+            label: "Records received",
+            dottedLabel: true,
+            value: String(totals.staged),
+            sub: `${totals.percent}% committed`,
+          },
+          {
+            id: "committed",
+            label: "Committed",
+            dottedLabel: true,
+            value: String(totals.committed),
+            sub:
+              totals.staged > 0
+                ? `${totals.staged - totals.committed} left`
+                : "nothing staged yet",
+          },
+          {
+            id: "quarantined",
+            label: "Quarantined",
+            dottedLabel: true,
+            value: String(totals.quarantined),
+            sub:
+              totals.quarantined > 0
+                ? "needs review before go-live"
+                : "nothing dropped",
+          },
+          {
+            id: "controls",
+            label: "Control checks",
+            dottedLabel: true,
+            value:
+              summary.controls.length === 0
+                ? "—"
+                : `${totals.controlsMatched}/${summary.controls.length}`,
+            sub:
+              summary.controls.length === 0
+                ? "run the import to tie out"
+                : `${totals.controlsMatched} matched · ${totals.controlsMismatched} mismatched`,
+          },
+        ]}
+      />
 
       <div className="flex flex-col gap-2 rounded-lg border bg-card p-4">
         <div className="flex items-center justify-between gap-3">
