@@ -351,6 +351,7 @@ export function CatchUpRecommendedActions({
         "Review and post pending drafts so they reflect in ledger and GST returns.",
       ctaLabel: "Review drafts",
       href: "/vouchers?status=draft",
+      prompt: `Review my ${metrics.draftVouchersCount} unposted draft vouchers, check GST/HSN completeness, and prepare any needed fixes for review.`,
     });
   }
 
@@ -425,6 +426,7 @@ export function CatchUpRecommendedActions({
       detail: "Assign cost or profit centres for accurate branch margins.",
       ctaLabel: "Auto-allocate",
       href: "/reports/needs-allocation",
+      prompt: `Inspect my ${cpcWidgets.unallocatedCount} unallocated P&L entries and stage recommended Cost/Profit Centre allocations for review.`,
     });
   }
 
@@ -459,12 +461,31 @@ export function CatchUpRecommendedActions({
                 className="flex flex-wrap items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
               >
                 <div className="min-w-0 space-y-0.5">
-                  <p className="text-xs font-semibold text-foreground">
-                    {item.title}
-                  </p>
+                  {item.href ? (
+                    <Link
+                      href={hrefFor(item.href)}
+                      className="text-xs font-semibold text-foreground underline-offset-4 hover:underline"
+                    >
+                      {item.title}
+                    </Link>
+                  ) : (
+                    <p className="text-xs font-semibold text-foreground">
+                      {item.title}
+                    </p>
+                  )}
                   <p className="text-xs text-muted-foreground">{item.detail}</p>
                 </div>
-                {item.href ? (
+                {item.prompt ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => onAskIndi(item.prompt!)}
+                  >
+                    <span>{item.ctaLabel}</span>
+                    <ArrowRightIcon className="size-3.5" aria-hidden="true" />
+                  </Button>
+                ) : item.href ? (
                   <Button
                     variant="secondary"
                     size="sm"
@@ -473,16 +494,7 @@ export function CatchUpRecommendedActions({
                     <span>{item.ctaLabel}</span>
                     <ArrowRightIcon className="size-3.5" aria-hidden="true" />
                   </Button>
-                ) : (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => item.prompt && onAskIndi(item.prompt)}
-                  >
-                    <span>{item.ctaLabel}</span>
-                    <ArrowRightIcon className="size-3.5" aria-hidden="true" />
-                  </Button>
-                )}
+                ) : null}
               </div>
             ))}
           </div>

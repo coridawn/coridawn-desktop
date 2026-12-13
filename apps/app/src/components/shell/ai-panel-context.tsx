@@ -16,6 +16,9 @@ export interface AiPanelContextValue {
   preset: string | null;
   /** Opens the panel with `question` ready to send. */
   ask: (question: string) => void;
+  /** Unsent composer draft preserved when transitioning between Floating Pill and Docked Sidekick. */
+  draftInput?: string;
+  setDraftInput?: (draft: string) => void;
   /** Current live page context (screen-supplied merged with route fallback). */
   pageContext: PageContextSnapshot;
   /** Internal registration helper used by `useAssistantPageContext`. */
@@ -37,12 +40,13 @@ export const AiPanelContext = createContext<AiPanelContextValue>({
   clearPreset: () => {},
   preset: null,
   ask: () => {},
+  draftInput: "",
+  setDraftInput: () => {},
   pageContext: DEFAULT_SNAPSHOT,
   registerScreenContext: () => {},
 });
 
 import { WorkspaceReviewProvider } from "@/components/assistant/workspace-review-context";
-import { WorkspaceReviewFrame } from "@/components/assistant/workspace-review-frame";
 
 export function AssistantContextProvider({
   children,
@@ -53,10 +57,7 @@ export function AssistantContextProvider({
 }) {
   return (
     <AiPanelContext.Provider value={value}>
-      <WorkspaceReviewProvider>
-        {children}
-        <WorkspaceReviewFrame />
-      </WorkspaceReviewProvider>
+      <WorkspaceReviewProvider>{children}</WorkspaceReviewProvider>
     </AiPanelContext.Provider>
   );
 }

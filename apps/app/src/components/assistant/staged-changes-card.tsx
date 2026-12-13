@@ -12,14 +12,26 @@ import { Card } from "@coridawn/ui/components/ui/card";
 import {
   CheckCircle2Icon,
   ExternalLinkIcon,
+  LandmarkIcon,
+  ListTreeIcon,
+  PackageIcon,
+  ReceiptIcon,
   SparklesIcon,
+  UsersIcon,
 } from "@coridawn/ui/components/ui/icons";
 
-const ENTITY_PLURAL: Record<StagedWorkspaceEntityType, string> = {
-  stock_item: "Stock Items",
-  stock_group: "Stock Groups",
-  party: "Parties",
-  draft_invoice: "Draft Vouchers",
+const ENTITY_META: Record<
+  StagedWorkspaceEntityType,
+  {
+    plural: string;
+    Icon: React.ComponentType<React.SVGAttributes<SVGElement>>;
+  }
+> = {
+  stock_item: { plural: "Stock items", Icon: PackageIcon },
+  stock_group: { plural: "Stock groups", Icon: ListTreeIcon },
+  party: { plural: "Parties", Icon: UsersIcon },
+  draft_invoice: { plural: "Draft vouchers", Icon: ReceiptIcon },
+  ledger_allocation: { plural: "Ledger allocations", Icon: LandmarkIcon },
 };
 
 export interface StagedChangesCardProps {
@@ -43,63 +55,99 @@ export function StagedChangesCard({
   const inProgress = changes.some((c) => c.status === "in_review");
   const allDiscarded = changes.every((c) => c.status === "discarded");
 
-  const counts = changes.reduce<Record<string, number>>((acc, item) => {
-    const label = ENTITY_PLURAL[item.entityType];
-    acc[label] = (acc[label] ?? 0) + 1;
+  const breakdown = changes.reduce<
+    Partial<Record<StagedWorkspaceEntityType, number>>
+  >((acc, item) => {
+    acc[item.entityType] = (acc[item.entityType] ?? 0) + 1;
     return acc;
   }, {});
 
   const statusBadge = allSaved ? (
-    <Badge variant="success-light">Saved ✓</Badge>
+    <Badge variant="success-light">Published</Badge>
   ) : allDiscarded ? (
     <Badge variant="outline">Discarded</Badge>
   ) : inProgress ? (
-    <Badge variant="warning-light">Review in progress</Badge>
+    <Badge className="bg-badge-ai text-badge-ai-foreground border-badge-ai-border">
+      Review in progress
+    </Badge>
   ) : (
-    <Badge variant="info-light">Ready to review</Badge>
+    <Badge className="bg-badge-ai text-badge-ai-foreground border-badge-ai-border">
+      Ready to review
+    </Badge>
   );
 
   return (
     <Card
       data-testid="copilot-staged-changes-card"
-      className="gap-2.5 bg-card p-3"
+      className="gap-3 bg-card p-3"
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
-          <SparklesIcon className="size-4 shrink-0 text-ai" aria-hidden="true" />
+          <SparklesIcon
+            className="size-4 shrink-0 text-ai"
+            weight="fill"
+            aria-hidden="true"
+          />
           <span className="text-sm font-semibold text-foreground">
-            Workspace changes ({changes.length})
+            Books changes
           </span>
         </div>
-        {statusBadge}
-      </div>
-
-      <div className="flex flex-wrap gap-1.5">
-        {Object.entries(counts).map(([label, n]) => (
-          <Badge key={label} variant="secondary" className="tabular-nums text-xs">
-            {label}: {n}
-          </Badge>
-        ))}
+        <div className="flex shrink-0 items-center gap-2">
+          {statusBadge}
+          <span className="text-sm font-semibold tabular-nums text-foreground">
+            {changes.length}
+          </span>
+        </div>
       </div>
 
       <div className="flex flex-col gap-1.5 border-t border-border/60 pt-2">
-        {changes.map((chg) => (
-          <div
-            key={chg.stagedId}
-            className="flex items-center justify-between gap-2 text-xs"
-          >
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-medium text-foreground">{chg.label}</p>
-              <p className="truncate text-muted-foreground">{chg.summary}</p>
-            </div>
-            {chg.status === "saved" ? (
-              <div className="flex shrink-0 items-center gap-1">
-                <CheckCircle2Icon
-                  className="size-3.5 text-success"
+        {(
+          Object.entries(breakdown) as Array<[StagedWorkspaceEntityType, number]>
+        ).map(([entityType, count]) => {
+          const meta = ENTITY_META[entityType];
+          const EntityIcon = meta.Icon;
+          return (
+            <div
+              key={entityType}
+              className="flex items-center justify-between gap-2 text-xs text-foreground"
+            >
+              <div className="flex min-w-0 items-center gap-2">
+                <EntityIcon
+                  className="size-3.5 shrink-0 text-muted-foreground"
                   aria-hidden="true"
                 />
+                <span className="truncate font-medium">{meta.plural}</span>
+              </div>
+              <span className="shrink-0 font-semibold tabular-nums text-muted-foreground">
+                {count}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
+      {changes.some((c) => c.status === "saved") && (
+        <div className="flex flex-col gap-1.5 border-t border-border/60 pt-2">
+          {changes
+            .filter((c) => c.status === "saved")
+            .slice(0, 3)
+            .map((chg) => (
+              <div
+                key={chg.stagedId}
+                className="flex items-center justify-between gap-2 text-xs"
+              >
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <CheckCircle2Icon
+                    className="size-3.5 shrink-0 text-success"
+                    aria-hidden="true"
+                  />
+                  <span className="truncate font-medium text-foreground">
+                    {chg.label}
+                  </span>
+                </div>
                 {chg.savedHref && (
                   <Button
+                    type="button"
                     size="sm"
                     variant="tertiary"
                     render={<Link href={chg.savedHref} />}
@@ -109,12 +157,9 @@ export function StagedChangesCard({
                   </Button>
                 )}
               </div>
-            ) : chg.status === "discarded" ? (
-              <span className="shrink-0 text-muted-foreground">Discarded</span>
-            ) : null}
-          </div>
-        ))}
-      </div>
+            ))}
+        </div>
+      )}
 
       {readyOrReview.length > 0 && (
         <div className="flex flex-wrap items-center justify-end gap-2 pt-1">

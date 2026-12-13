@@ -16,18 +16,32 @@ import { useAiPanel } from "./ai-panel-context";
  * Visible whenever the right-hand Copilot side-panel is collapsed or closed.
  */
 export function CopilotFloatingDock() {
-  const { open, setOpen, ask } = useAiPanel();
-  const [draft, setDraft] = React.useState("");
+  const { open, setOpen, ask, draftInput, setDraftInput } = useAiPanel();
+  const [draft, setDraft] = React.useState(draftInput ?? "");
+
+  React.useEffect(() => {
+    if (!open && draftInput && !draft) {
+      setDraft(draftInput);
+    }
+  }, [draft, draftInput, open]);
 
   if (open) return null;
+
+  const dockToPanel = () => {
+    if (draft.trim()) {
+      setDraftInput?.(draft);
+    }
+    setOpen(true);
+  };
 
   const submitDraft = () => {
     const clean = draft.trim();
     if (!clean) {
-      setOpen(true);
+      dockToPanel();
       return;
     }
     setDraft("");
+    setDraftInput?.("");
     ask(clean);
   };
 
@@ -41,14 +55,14 @@ export function CopilotFloatingDock() {
           e.preventDefault();
           submitDraft();
         }}
-        className="pointer-events-auto flex w-full max-w-md items-center gap-1.5 rounded-full bg-card px-2 py-1.5 shadow-popover transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+        className="pointer-events-auto flex w-full max-w-md items-center gap-1.5 rounded-full bg-card px-2 py-1.5 shadow-floating-pill transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
       >
         <Button
           type="button"
           size="icon"
           variant="tertiary"
           aria-label="Open Coridawn Copilot"
-          onClick={() => setOpen(true)}
+          onClick={dockToPanel}
           className="shrink-0 rounded-full bg-ai/10 text-ai hover:bg-ai/15"
         >
           <SparklesIcon className="size-4" weight="fill" aria-hidden="true" />
@@ -56,7 +70,10 @@ export function CopilotFloatingDock() {
 
         <Input
           value={draft}
-          onChange={(e) => setDraft(e.target.value)}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            setDraftInput?.(e.target.value);
+          }}
           placeholder="Work with Coridawn Copilot"
           aria-label="Work with Coridawn Copilot"
           data-testid="copilot-floating-dock-input"
@@ -69,7 +86,7 @@ export function CopilotFloatingDock() {
             size="icon"
             variant="tertiary"
             aria-label="New Copilot task or attach"
-            onClick={() => setOpen(true)}
+            onClick={dockToPanel}
             className="rounded-full text-muted-foreground hover:text-foreground"
           >
             <PlusIcon className="size-4" aria-hidden="true" />
@@ -80,7 +97,7 @@ export function CopilotFloatingDock() {
             size="icon"
             variant="tertiary"
             aria-label="Open Copilot voice mode"
-            onClick={() => setOpen(true)}
+            onClick={dockToPanel}
             className="rounded-full text-muted-foreground hover:text-foreground"
           >
             <MicIcon className="size-4" aria-hidden="true" />
@@ -92,7 +109,7 @@ export function CopilotFloatingDock() {
             variant="tertiary"
             aria-label="Dock Copilot side panel"
             data-testid="copilot-dock-open-btn"
-            onClick={() => setOpen(true)}
+            onClick={dockToPanel}
             className="rounded-full text-muted-foreground hover:text-foreground"
           >
             <PanelLeftIcon className="size-4" aria-hidden="true" />

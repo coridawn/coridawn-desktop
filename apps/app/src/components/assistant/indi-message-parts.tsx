@@ -80,6 +80,16 @@ interface DataActionPart {
   };
 }
 
+interface DataAckPart {
+  type: "data-indi-ack";
+  data: { text: string };
+}
+
+interface DataProgressPart {
+  type: "data-indi-progress";
+  data: { label: string };
+}
+
 function formatMessageTimestamp(createdAt?: number): string {
   if (!createdAt) return "";
   return new Intl.DateTimeFormat("en-IN", {
@@ -485,6 +495,18 @@ export function IndiMessageItem({
     (p): p is DataActionPart =>
       (p as { type: string }).type === "data-indi-action",
   );
+  const ackParts = parts.filter(
+    (p): p is DataAckPart =>
+      (p as { type: string }).type === "data-indi-ack",
+  );
+  const progressParts = parts.filter(
+    (p): p is DataProgressPart =>
+      (p as { type: string }).type === "data-indi-progress",
+  );
+  const latestProgressLabel =
+    progressParts.length > 0
+      ? progressParts[progressParts.length - 1]?.data?.label
+      : null;
   const textContent = parts
     .filter((p): p is { type: "text"; text: string } => p.type === "text")
     .map((p) => p.text)
@@ -543,6 +565,26 @@ export function IndiMessageItem({
               </Attachment>
             ))}
           </Attachments>
+        )}
+
+        {message.role === "assistant" && ackParts.length > 0 && (
+          <div
+            data-testid="indi-part1-ack"
+            className="flex flex-col gap-1.5 rounded-card bg-surface-secondary px-3 py-2 text-sm text-foreground"
+          >
+            {ackParts.map((ack, aIdx) => (
+              <p key={`${message.id}-ack-${aIdx}`} className="leading-relaxed">
+                {ack.data.text}
+              </p>
+            ))}
+            {isStreaming && !textContent.trim() && latestProgressLabel && (
+              <div className="flex items-center gap-2 rounded-control px-2 py-1 text-xs indi-working-glow">
+                <span className="indi-shimmer-text font-medium">
+                  {latestProgressLabel}
+                </span>
+              </div>
+            )}
+          </div>
         )}
 
         {message.role === "assistant" &&
@@ -731,7 +773,9 @@ export function IndiMessageItem({
 
               if (
                 toolName === "manage_todo_plan" ||
-                toolName.startsWith("stage_draft_")
+                toolName.startsWith("stage_draft_") ||
+                toolName === "stage_ledger_allocation" ||
+                toolName === "update_staged_change"
               ) {
                 return null;
               }

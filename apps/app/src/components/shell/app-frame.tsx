@@ -30,6 +30,7 @@ import { CommandPalette } from "./command-palette";
 import { CopilotFloatingDock } from "./copilot-floating-dock";
 import { StaleActionRecovery } from "./stale-action-recovery";
 import { SidekickPal } from "@/components/assistant/sidekick-pal";
+import { WorkspaceReviewFrame } from "@/components/assistant/workspace-review-frame";
 import { FavoritesProvider, useFavorites } from "./favorites-context";
 import { KeyboardShortcutsModal } from "./modals/keyboard-shortcuts-modal";
 import { StarredManagerModal } from "./modals/starred-manager-modal";
@@ -178,6 +179,7 @@ function AppFrameContent({
     }
   }, []);
   const [preset, setPreset] = useState<string | null>(null);
+  const [draftInput, setDraftInput] = useState("");
   const [screenOverrides, setScreenOverrides] = useState<
     Record<string, Partial<PageContextSnapshot>>
   >({});
@@ -307,6 +309,8 @@ function AppFrameContent({
       clearPreset,
       open,
       preset,
+      draftInput,
+      setDraftInput,
       setOpen: handleSetOpen,
       pageContext,
       registerScreenContext,
@@ -314,6 +318,7 @@ function AppFrameContent({
     [
       ask,
       clearPreset,
+      draftInput,
       handleSetOpen,
       open,
       pageContext,
@@ -391,7 +396,8 @@ function AppFrameContent({
                   data-drawer-open={dashboardDrawerOpen ? "true" : undefined}
                   className="z-10 flex h-full min-w-0 flex-1 flex-col overflow-hidden rounded-shell-card bg-page-bg text-frame-text transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] origin-[50%_100%] max-lg:rounded-none data-[drawer-open=true]:-translate-y-1 data-[drawer-open=true]:scale-[0.98] motion-reduce:transition-opacity motion-reduce:duration-100 motion-reduce:data-[drawer-open=true]:translate-y-0 motion-reduce:data-[drawer-open=true]:scale-100 motion-reduce:data-[drawer-open=true]:opacity-95 print:block print:h-auto print:overflow-visible print:rounded-none print:bg-print-surface"
                 >
-                  <div className="flex min-w-0 flex-1 flex-col overflow-hidden print:block print:h-auto print:overflow-visible">
+                  <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden print:block print:h-auto print:overflow-visible">
+                    <WorkspaceReviewFrame />
                     <Suspense fallback={<div className="h-12 shrink-0" />}>
                       <FrameHeader
                         isDemo={Boolean(initialTenant?.isDemo)}
