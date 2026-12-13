@@ -143,15 +143,10 @@ test.describe("V10 Root-Cause Fixes E2E (Phases 1-6)", () => {
       "Bharat Steel Suppliers",
     );
 
-    // Verify DateField: Expected delivery date is empty -> open calendar -> click Today -> sets today
+    // Verify DateField: Expected delivery date is empty -> click field to open calendar -> click Today -> sets today
     const expectedInput = page.locator("#po-expected-date");
     await expectedInput.fill("");
-    const expectedDateField = page.locator('[data-slot="date-field"]', {
-      has: expectedInput,
-    });
-    await expectedDateField
-      .getByRole("button", { name: "Open calendar" })
-      .click();
+    await expectedInput.click();
     await page.getByRole("button", { name: "Today", exact: true }).click();
     await expect(expectedInput).toHaveValue(/^\d{2}\/\d{2}\/\d{4}$/);
 
