@@ -145,6 +145,10 @@ export interface StreamIndiWithFailoverOptions {
     actionCard?: IndiActionCardData;
     suggestions: string[];
   };
+  onBeforeFinish?: (summary: {
+    text: string;
+    telemetry: IndiStreamTelemetry;
+  }) => Promise<void> | void;
   onComplete?: (summary: {
     text: string;
     telemetry: IndiStreamTelemetry;
@@ -787,6 +791,8 @@ export async function streamIndiModelFailoverToWriter(
     actionCard: options.metadataContext.actionCard,
     suggestions: options.metadataContext.suggestions,
   };
+
+  await options.onBeforeFinish?.({ text: fullText, telemetry });
 
   writer.write({
     type: "finish",
