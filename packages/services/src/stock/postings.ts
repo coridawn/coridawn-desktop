@@ -30,6 +30,7 @@ import type {
 import { levelAtInTx } from "./valuation";
 import { createStockValuation } from "./valuation";
 import { splitAmountPaise } from "../cpc/split-rounding";
+import { getCpcSchemaCapsInTx } from "../cpc/schema-compat";
 
 export interface StockJournalCostAllocInput {
   costCategoryId?: string | null;
@@ -3250,6 +3251,7 @@ export async function reverseVoucherStockMovementsInTx(
         LIMIT 1
       `);
       const origCogs = origCogsLines[0];
+      const stockCaps = origCogs ? await getCpcSchemaCapsInTx(tx) : null;
       const origCcAllocs = origCogs
         ? await tx.execute<{
             cost_category_id: string | null;
@@ -3264,7 +3266,7 @@ export async function reverseVoucherStockMovementsInTx(
                    cost_centre_name,
                    share_percent::text,
                    amount::text,
-                   posting_type
+                   ${stockCaps?.allocPostingType ? sql`posting_type` : sql`'REAL'`} AS posting_type
             FROM cost_centre_allocation
             WHERE company_id = ${scope.companyId}::uuid
               AND voucher_line_id = ${origCogs.voucher_line_id}::uuid

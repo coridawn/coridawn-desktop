@@ -79,28 +79,6 @@ export const profitCentre = pgTable(
     validFrom: date("valid_from"),
     validTo: date("valid_to"),
     status: text("status").notNull().default("active"), // 'active' | 'blocked' | 'closed'
-    lifecycleState: text("lifecycle_state").notNull().default("ACTIVE"),
-    lockActualPrimaryCosts: boolean("lock_actual_primary_costs")
-      .notNull()
-      .default(false),
-    lockActualSecondaryAllocations: boolean(
-      "lock_actual_secondary_allocations",
-    )
-      .notNull()
-      .default(false),
-    lockActualRevenues: boolean("lock_actual_revenues")
-      .notNull()
-      .default(false),
-    lockPlanBudgets: boolean("lock_plan_budgets").notNull().default(false),
-    lockPoCommitments: boolean("lock_po_commitments")
-      .notNull()
-      .default(false),
-    branchScope: text("branch_scope"),
-    customAttributesJson: jsonb("custom_attributes_json")
-      .$type<Record<string, string | number | null>>()
-      .notNull()
-      .default({}),
-    pcType: text("pc_type").notNull().default("vertical"), // 'vertical' | 'branch' | 'project' | 'channel'
     isSystem: boolean("is_system").notNull().default(false),
     path: text("path").notNull().default(""),
     depth: integer("depth").notNull().default(1),
@@ -155,7 +133,6 @@ export const statisticalKeyFigure = pgTable(
     code: text("code").notNull(),
     name: text("name").notNull(),
     unit: text("unit").notNull(), // sq ft | headcount | machine_hours | units | custom
-    skfType: text("skf_type").notNull().default("fixed"), // 'fixed' | 'total'
     isActive: boolean("is_active").notNull().default(true),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
@@ -178,7 +155,6 @@ export const statisticalKeyValue = pgTable(
     costCentreId: uuid("cost_centre_id")
       .notNull()
       .references(() => costCentre.id, { onDelete: "cascade" }),
-    profitCentreId: uuid("profit_centre_id"),
     periodMonth: text("period_month").notNull(), // YYYY-MM
     value: numeric("value", { precision: 18, scale: 4 }).notNull(),
     createdBy: text("created_by"),
@@ -233,8 +209,6 @@ export const allocationCycle = pgTable(
     validTo: date("valid_to"),
     displayAs: text("display_as").notNull().default("single_allocated_line"), // 'by_original_ledger' | 'single_allocated_line'
     schedule: text("schedule").notNull().default("monthly"), // 'manual' | 'monthly'
-    allocationMethod: text("allocation_method").notNull().default("direct"), // 'direct' | 'step_down'
-    targetDimension: text("target_dimension").notNull().default("cost_centre"), // 'cost_centre' | 'profit_centre'
     isActive: boolean("is_active").notNull().default(true),
     createdBy: text("created_by"),
     createdAt: timestamp("created_at").notNull().defaultNow(),

@@ -3,6 +3,7 @@ import { createSql, withTenantTx } from "@coridawn/db";
 import type { IsoDate, ReportScope } from "@coridawn/contracts";
 import { isCentreSelectableOnDate } from "./derivation";
 import { assertCpcPermission } from "./masters";
+import { getCpcSchemaCapsInTx } from "./schema-compat";
 import { CpcValidationError } from "./types";
 
 type Sql = ReturnType<typeof createSql>;
@@ -157,6 +158,13 @@ export async function updateCentreGovernance(
   const client = customClient ?? pgClient;
   return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
     await assertCpcPermission(tx, scope, "cc.manage");
+    const caps = await getCpcSchemaCapsInTx(tx);
+    if (!caps.costCentreLifecycle) {
+      throw new CpcValidationError(
+        "Database migration for Lifecycle & Governance controls is pending. Run production migrations first.",
+        "CPC_MIGRATION_PENDING",
+      );
+    }
     const tbl =
       dimension === "cost_centre" ? sql`cost_centre` : sql`profit_centre`;
 
@@ -320,31 +328,45 @@ export async function getCentreHierarchyAsOfDate(
 ): Promise<Array<{ centreId: string; parentId: string | null; ownerUserId: string | null }>> {
   const client = customClient ?? pgClient;
   return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
+    const caps = await getCpcSchemaCapsInTx(tx);
     const tbl =
       dimension === "cost_centre" ? sql`cost_centre` : sql`profit_centre`;
-    const rows = await tx.execute<{
-      centre_id: string;
-      parent_id: string | null;
-      owner_user_id: string | null;
-    }>(sql`
-      SELECT
-        c.id::text AS centre_id,
-        COALESCE(v.parent_id, c.parent_id)::text AS parent_id,
-        COALESCE(v.responsible_person_id, c.owner_user_id) AS owner_user_id
-      FROM ${tbl} c
-      LEFT JOIN LATERAL (
-        SELECT mv.parent_id, mv.responsible_person_id
-        FROM cc_pc_master_version mv
-        WHERE mv.company_id = c.company_id
-          AND mv.dimension = ${dimension}
-          AND mv.centre_id = c.id
-          AND mv.effective_from <= ${asOfDate}::date
-          AND (mv.effective_to IS NULL OR mv.effective_to >= ${asOfDate}::date)
-        ORDER BY mv.effective_from DESC
-        LIMIT 1
-      ) v ON true
-      WHERE c.company_id = ${scope.companyId}::uuid
-    `);
+    const rows = caps.hasMasterVersionTable
+      ? await tx.execute<{
+          centre_id: string;
+          parent_id: string | null;
+          owner_user_id: string | null;
+        }>(sql`
+          SELECT
+            c.id::text AS centre_id,
+            COALESCE(v.parent_id, c.parent_id)::text AS parent_id,
+            COALESCE(v.responsible_person_id, c.owner_user_id) AS owner_user_id
+          FROM ${tbl} c
+          LEFT JOIN LATERAL (
+            SELECT mv.parent_id, mv.responsible_person_id
+            FROM cc_pc_master_version mv
+            WHERE mv.company_id = c.company_id
+              AND mv.dimension = ${dimension}
+              AND mv.centre_id = c.id
+              AND mv.effective_from <= ${asOfDate}::date
+              AND (mv.effective_to IS NULL OR mv.effective_to >= ${asOfDate}::date)
+            ORDER BY mv.effective_from DESC
+            LIMIT 1
+          ) v ON true
+          WHERE c.company_id = ${scope.companyId}::uuid
+        `)
+      : await tx.execute<{
+          centre_id: string;
+          parent_id: string | null;
+          owner_user_id: string | null;
+        }>(sql`
+          SELECT
+            c.id::text AS centre_id,
+            c.parent_id::text AS parent_id,
+            c.owner_user_id AS owner_user_id
+          FROM ${tbl} c
+          WHERE c.company_id = ${scope.companyId}::uuid
+        `);
     return rows.map((r) => ({
       centreId: r.centre_id,
       parentId: r.parent_id,
@@ -361,6 +383,8 @@ export async function listCentreAuditLog(
 ) {
   const client = customClient ?? pgClient;
   return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
+    const caps = await getCpcSchemaCapsInTx(tx);
+    if (!caps.hasMasterAuditLogTable) return [];
     return tx.execute<{
       id: string;
       field_name: string;
@@ -403,6 +427,7 @@ export async function getCentreWhereUsed(
 ): Promise<CentreWhereUsedReport> {
   const client = customClient ?? pgClient;
   return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
+    const caps = await getCpcSchemaCapsInTx(tx);
     const [vRows, poRows, bRows, sRows, lRows, rRows, cRows] = await Promise.all([
       dimension === "cost_centre"
         ? tx.execute<{ cnt: number }>(sql`
@@ -443,15 +468,17 @@ export async function getCentreWhereUsed(
             SELECT COUNT(*)::int AS cnt FROM account
             WHERE company_id = ${scope.companyId}::uuid AND default_profit_centre_id = ${centreId}::uuid
           `),
-      dimension === "cost_centre"
-        ? tx.execute<{ cnt: number }>(sql`
-            SELECT COUNT(*)::int AS cnt FROM cpc_derivation_rule
-            WHERE company_id = ${scope.companyId}::uuid AND cost_centre_id = ${centreId}::uuid
-          `)
-        : tx.execute<{ cnt: number }>(sql`
-            SELECT COUNT(*)::int AS cnt FROM cpc_derivation_rule
-            WHERE company_id = ${scope.companyId}::uuid AND profit_centre_id = ${centreId}::uuid
-          `),
+      !caps.hasDerivationRuleTable
+        ? Promise.resolve([{ cnt: 0 }])
+        : dimension === "cost_centre"
+          ? tx.execute<{ cnt: number }>(sql`
+              SELECT COUNT(*)::int AS cnt FROM cpc_derivation_rule
+              WHERE company_id = ${scope.companyId}::uuid AND cost_centre_id = ${centreId}::uuid
+            `)
+          : tx.execute<{ cnt: number }>(sql`
+              SELECT COUNT(*)::int AS cnt FROM cpc_derivation_rule
+              WHERE company_id = ${scope.companyId}::uuid AND profit_centre_id = ${centreId}::uuid
+            `),
       dimension === "cost_centre"
         ? tx.execute<{ cnt: number }>(sql`
             SELECT COUNT(*)::int AS cnt FROM cost_centre
@@ -561,6 +588,7 @@ export async function buildFlexibleHierarchyTree(
 ): Promise<Array<{ groupValue: string; centres: Array<{ id: string; name: string; code: string | null }> }>> {
   const client = customClient ?? pgClient;
   return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
+    const caps = await getCpcSchemaCapsInTx(tx);
     const tbl =
       dimension === "cost_centre" ? sql`cost_centre` : sql`profit_centre`;
     const rows = await tx.execute<{
@@ -571,10 +599,13 @@ export async function buildFlexibleHierarchyTree(
       owner_user_id: string | null;
       custom_attributes_json: Record<string, string | number | null>;
     }>(sql`
-      SELECT id::text, name, code, branch_scope, owner_user_id, custom_attributes_json
+      SELECT id::text, name, code,
+             ${caps.costCentreLifecycle ? sql`branch_scope` : sql`NULL::text`} AS branch_scope,
+             owner_user_id,
+             ${caps.costCentreLifecycle ? sql`custom_attributes_json` : sql`'{}'::jsonb`} AS custom_attributes_json
       FROM ${tbl}
       WHERE company_id = ${scope.companyId}::uuid
-        AND lifecycle_state <> 'RETIRED'
+        ${caps.costCentreLifecycle ? sql`AND lifecycle_state <> 'RETIRED'` : sql`AND status <> 'closed'`}
       ORDER BY name ASC
     `);
     const groups = new Map<

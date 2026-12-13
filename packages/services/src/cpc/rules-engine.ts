@@ -5,6 +5,7 @@ import { createSql, withTenantTx } from "@coridawn/db";
 import { getAiProviderRouter } from "@coridawn/ai";
 import type { ReportScope } from "@coridawn/contracts";
 import { assertCpcPermission } from "./masters";
+import { getCpcSchemaCapsInTx } from "./schema-compat";
 import { CpcValidationError } from "./types";
 
 ensureMoneyDecimalConfig();
@@ -115,6 +116,13 @@ export async function createCpcRule(
   const client = customClient ?? pgClient;
   return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
     await assertCpcPermission(tx, scope, "cc.manage");
+    const caps = await getCpcSchemaCapsInTx(tx);
+    if (!caps.hasRuleTable) {
+      throw new CpcValidationError(
+        "Database migration for No-Code Controlling Rules is pending. Run production migrations first.",
+        "CPC_MIGRATION_PENDING",
+      );
+    }
     const [row] = await tx.execute<{ id: string }>(sql`
       INSERT INTO cpc_rule (
         company_id, rule_kind, name, priority, conditions_json, actions_json, severity, created_by
@@ -136,6 +144,10 @@ export async function listCpcRules(
 ): Promise<CpcRuleDto[]> {
   const client = customClient ?? pgClient;
   return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
+    const caps = await getCpcSchemaCapsInTx(tx);
+    if (!caps.hasRuleTable) {
+      return [];
+    }
     const rows = await tx.execute<{
       id: string;
       rule_kind: string;
@@ -265,6 +277,15 @@ export async function getCpcTierSettings(
 }> {
   const client = customClient ?? pgClient;
   return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
+    const caps = await getCpcSchemaCapsInTx(tx);
+    if (!caps.companyCpcSettings) {
+      return {
+        cpcTier: "essentials",
+        cpcBudgetWarnPct: "80.00",
+        cpcDocSplitEnabled: false,
+        cpcEnabledModules: {},
+      };
+    }
     const [row] = await tx.execute<{
       cpc_tier: string;
       cpc_budget_warn_pct: string;
@@ -308,6 +329,13 @@ export async function updateCpcTierSettings(
   const client = customClient ?? pgClient;
   return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
     await assertCpcPermission(tx, scope, "cc.manage");
+    const caps = await getCpcSchemaCapsInTx(tx);
+    if (!caps.companyCpcSettings) {
+      throw new CpcValidationError(
+        "Database migration for Controlling Tier Settings is pending. Run production migrations first.",
+        "CPC_MIGRATION_PENDING",
+      );
+    }
     await tx.execute(sql`
       UPDATE company
       SET

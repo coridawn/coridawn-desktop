@@ -11,6 +11,7 @@ import { createSql, withTenantTx } from "@coridawn/db";
 ensureMoneyDecimalConfig();
 import type { IsoDate, Money, ReportScope } from "@coridawn/contracts";
 import { paiseToMoney, splitAmountPaise } from "./split-rounding";
+import { getCpcSchemaCapsInTx } from "./schema-compat";
 import {
   assertCpcPermission,
   ensurePrimaryCategoryInTx,
@@ -532,6 +533,7 @@ async function listAllocationCyclesInTx(
   tx: Tx,
   companyId: string,
 ): Promise<AllocationCycleDto[]> {
+  const caps = await getCpcSchemaCapsInTx(tx);
   const rows = await tx.execute<{
     id: string;
     name: string;
@@ -558,8 +560,8 @@ async function listAllocationCyclesInTx(
       valid_to::text,
       display_as,
       schedule,
-      COALESCE(allocation_method, 'direct') AS allocation_method,
-      COALESCE(target_dimension, 'cost_centre') AS target_dimension,
+      ${caps.cycleMethodCols ? sql`COALESCE(allocation_method, 'direct')` : sql`'direct'`} AS allocation_method,
+      ${caps.cycleMethodCols ? sql`COALESCE(target_dimension, 'cost_centre')` : sql`'cost_centre'`} AS target_dimension,
       is_active
     FROM allocation_cycle
     WHERE company_id = ${companyId}::uuid
@@ -662,28 +664,50 @@ export async function createAllocationCycle(
     `);
     const nextVersion = toInt(verRows[0]?.max_ver) + 1;
 
-    const [created] = await tx.execute<{ id: string }>(sql`
-      INSERT INTO allocation_cycle (
-        company_id, name, version, sender_cost_centre_ids, sender_account_group_ids,
-        receivers, valid_from, valid_to, display_as, schedule, allocation_method, target_dimension, is_active, created_by
-      ) VALUES (
-        ${scope.companyId}::uuid,
-        ${name},
-        ${nextVersion},
-        ${JSON.stringify(input.senderCostCentreIds)}::jsonb,
-        ${JSON.stringify(input.senderAccountGroupIds ?? [])}::jsonb,
-        ${JSON.stringify(input.receivers)}::jsonb,
-        ${input.validFrom ? sql`${input.validFrom}::date` : sql`NULL`},
-        ${input.validTo ? sql`${input.validTo}::date` : sql`NULL`},
-        ${input.displayAs ?? "single_allocated_line"},
-        ${input.schedule ?? "monthly"},
-        ${input.allocationMethod ?? "direct"},
-        ${input.targetDimension ?? "cost_centre"},
-        true,
-        ${scope.userId}
-      )
-      RETURNING id::text
-    `);
+    const caps = await getCpcSchemaCapsInTx(tx);
+    const [created] = caps.cycleMethodCols
+      ? await tx.execute<{ id: string }>(sql`
+          INSERT INTO allocation_cycle (
+            company_id, name, version, sender_cost_centre_ids, sender_account_group_ids,
+            receivers, valid_from, valid_to, display_as, schedule, allocation_method, target_dimension, is_active, created_by
+          ) VALUES (
+            ${scope.companyId}::uuid,
+            ${name},
+            ${nextVersion},
+            ${JSON.stringify(input.senderCostCentreIds)}::jsonb,
+            ${JSON.stringify(input.senderAccountGroupIds ?? [])}::jsonb,
+            ${JSON.stringify(input.receivers)}::jsonb,
+            ${input.validFrom ? sql`${input.validFrom}::date` : sql`NULL`},
+            ${input.validTo ? sql`${input.validTo}::date` : sql`NULL`},
+            ${input.displayAs ?? "single_allocated_line"},
+            ${input.schedule ?? "monthly"},
+            ${input.allocationMethod ?? "direct"},
+            ${input.targetDimension ?? "cost_centre"},
+            true,
+            ${scope.userId}
+          )
+          RETURNING id::text
+        `)
+      : await tx.execute<{ id: string }>(sql`
+          INSERT INTO allocation_cycle (
+            company_id, name, version, sender_cost_centre_ids, sender_account_group_ids,
+            receivers, valid_from, valid_to, display_as, schedule, is_active, created_by
+          ) VALUES (
+            ${scope.companyId}::uuid,
+            ${name},
+            ${nextVersion},
+            ${JSON.stringify(input.senderCostCentreIds)}::jsonb,
+            ${JSON.stringify(input.senderAccountGroupIds ?? [])}::jsonb,
+            ${JSON.stringify(input.receivers)}::jsonb,
+            ${input.validFrom ? sql`${input.validFrom}::date` : sql`NULL`},
+            ${input.validTo ? sql`${input.validTo}::date` : sql`NULL`},
+            ${input.displayAs ?? "single_allocated_line"},
+            ${input.schedule ?? "monthly"},
+            true,
+            ${scope.userId}
+          )
+          RETURNING id::text
+        `);
 
     await writeCpcAudit(tx, scope, {
       action: "CREATE_ALLOCATION_CYCLE",

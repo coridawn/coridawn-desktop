@@ -4,6 +4,11 @@ import {
   CreditCardIcon,
 } from "@coridawn/ui/components/ui/icons";
 import { Badge } from "@coridawn/ui/components/reui/badge";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@coridawn/ui/components/ui/alert";
 import { notFound, redirect } from "next/navigation";
 import { isBillingEnabled } from "@/lib/billing-flag";
 import { TenantBlocked } from "@/components/patterns/tenant-blocked";
@@ -425,14 +430,22 @@ export default async function SettingsPage({
           </div>
         )}
 
-        {item.id === "cpc" && cpcRes?.ok && (
-          <CpcSettingsPanel
-            initialSettings={cpcRes.data.settings}
-            profitCentres={cpcRes.data.profitCentres}
-            groups={cpcRes.data.groups}
-            canManage={cpcRes.data.canManageCostCentres}
-          />
-        )}
+        {item.id === "cpc" &&
+          (cpcRes?.ok ? (
+            <CpcSettingsPanel
+              initialSettings={cpcRes.data.settings}
+              profitCentres={cpcRes.data.profitCentres}
+              groups={cpcRes.data.groups}
+              canManage={cpcRes.data.canManageCostCentres}
+            />
+          ) : (
+            <Alert variant="error">
+              <AlertTitle>Unable to load Cost &amp; profit centre settings</AlertTitle>
+              <AlertDescription>
+                {cpcRes?.error ?? "Please refresh the page or check database migrations."}
+              </AlertDescription>
+            </Alert>
+          ))}
       </div>
     </main>
   );
