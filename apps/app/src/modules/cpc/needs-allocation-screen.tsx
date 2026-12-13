@@ -54,6 +54,7 @@ import type { DataGridFeatures } from "@coridawn/ui/components/reui/data-grid/da
 import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
 import { toastManager } from "@coridawn/ui/components/ui/toast";
 import { RecordDataGrid } from "@/components/patterns/record-data-grid";
+import { SceneHeader } from "@/components/shell/scene-header";
 import {
   bulkAssignNeedsAllocationAction,
   getNeedsAllocationQueueAction,
@@ -244,37 +245,44 @@ export function NeedsAllocationScreen({
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex flex-col gap-0.5">
-          <h1 className="text-lg font-semibold tracking-tight text-foreground">
-            Needs allocation
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            P&amp;L entries posted on or after your CPC start date that still
-            need a cost centre or profit centre.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            onClick={loadQueue}
-            disabled={loading}
+      <SceneHeader
+        variant="index"
+        title="Needs allocation"
+        description="P&L entries posted on or after your CPC start date that still need a cost centre or profit centre."
+        badge={
+          <Badge
+            variant={
+              queue.summary.totalCount > 0 ? "warning-light" : "success-light"
+            }
           >
-            <RefreshCwIcon className="size-3.5" />
-            Refresh
-          </Button>
-          <Button
-            size="sm"
-            variant="secondary"
-            render={<Link href="/accounting/cost-centres" />}
-          >
-            Cost centres
-            <ArrowRightIcon className="size-3.5" />
-          </Button>
-        </div>
-      </div>
+            {queue.summary.totalCount > 0
+              ? `${queue.summary.totalCount} pending`
+              : "Queue clear"}
+          </Badge>
+        }
+        actions={
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={loadQueue}
+              disabled={loading}
+            >
+              <RefreshCwIcon className="size-3.5" aria-hidden="true" />
+              Refresh
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              render={<Link href="/accounting/cost-centres" />}
+            >
+              Cost centres
+              <ArrowRightIcon className="size-3.5" aria-hidden="true" />
+            </Button>
+          </div>
+        }
+      />
 
       {/* Summary strip */}
       <StatStrip
