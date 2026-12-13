@@ -166,7 +166,7 @@ function MetricLabel({
         className={cn(
           "truncate text-xs font-medium text-foreground/85",
           showDotted &&
-            "border-b border-dotted border-muted-foreground/45 pb-px",
+            "border-b-2 border-dotted border-muted-foreground/45 pb-px",
         )}
       >
         {item.label}
@@ -311,7 +311,12 @@ export function StatStrip({
           className,
         )}
       >
-        <div className={cn("-ml-px -mt-px grid", resolveGridCols(items.length, columns))}>
+        <div
+          className={cn(
+            "-ml-px -mt-px grid",
+            resolveGridCols(items.length, columns),
+          )}
+        >
           {items.map((item) => {
             const hasOnClick = Boolean(item.onClick);
             const hasHref = Boolean(item.href);
@@ -343,9 +348,18 @@ export function StatStrip({
                       splitTopPad,
                     )}
                   >
-                    <MetricBody item={item} insideInteractiveButton dense={dense} />
+                    <MetricBody
+                      item={item}
+                      insideInteractiveButton
+                      dense={dense}
+                    />
                   </button>
-                  <div className={cn("flex items-center justify-between gap-2", splitFooterPad)}>
+                  <div
+                    className={cn(
+                      "flex items-center justify-between gap-2",
+                      splitFooterPad,
+                    )}
+                  >
                     <a
                       href={item.href}
                       className="inline-flex items-center gap-1 text-xs font-medium text-primary transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
@@ -362,7 +376,10 @@ export function StatStrip({
                         className="size-6 text-muted-foreground"
                         title="Explain this figure"
                       >
-                        <HelpCircleIcon className="size-3.5" aria-hidden="true" />
+                        <HelpCircleIcon
+                          className="size-3.5"
+                          aria-hidden="true"
+                        />
                       </Button>
                     )}
                   </div>
@@ -396,7 +413,11 @@ export function StatStrip({
                       cellPad,
                     )}
                   >
-                    <MetricBody item={item} insideInteractiveButton dense={dense} />
+                    <MetricBody
+                      item={item}
+                      insideInteractiveButton
+                      dense={dense}
+                    />
                   </button>
                 </div>
               );
@@ -433,7 +454,11 @@ export function StatStrip({
                 )}
               >
                 <div className="flex min-w-0 flex-1 items-start justify-between gap-2">
-                  <MetricBody item={item} insideInteractiveButton={false} dense={dense} />
+                  <MetricBody
+                    item={item}
+                    insideInteractiveButton={false}
+                    dense={dense}
+                  />
                   {item.onExplain && (
                     <Button
                       aria-label={`Explain ${item.label}`}

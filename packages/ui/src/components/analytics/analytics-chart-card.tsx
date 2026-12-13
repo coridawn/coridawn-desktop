@@ -114,7 +114,7 @@ export function AnalyticsChartCard({
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1 min-w-0">
-            <h3 className="w-fit max-w-full truncate border-b border-dotted border-muted-foreground/45 pb-px text-sm font-semibold text-foreground">
+            <h3 className="w-fit max-w-full truncate border-b-2 border-dotted border-muted-foreground/45 pb-px text-sm font-semibold text-foreground">
               {title}
             </h3>
             {description && (
@@ -135,13 +135,17 @@ export function AnalyticsChartCard({
                     )}
                   >
                     {isUp ? (
-                      <ArrowUpRightIcon aria-hidden="true" className="size-3.5" />
+                      <ArrowUpRightIcon
+                        aria-hidden="true"
+                        className="size-3.5"
+                      />
                     ) : isDown ? (
-                      <ArrowDownRightIcon aria-hidden="true" className="size-3.5" />
+                      <ArrowDownRightIcon
+                        aria-hidden="true"
+                        className="size-3.5"
+                      />
                     ) : null}
-                    <span>
-                      {deltaDec.abs().toDecimalPlaces(1).toFixed(1)}%
-                    </span>
+                    <span>{deltaDec.abs().toDecimalPlaces(1).toFixed(1)}%</span>
                   </span>
                 )}
               </div>

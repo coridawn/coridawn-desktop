@@ -39,7 +39,7 @@ export function KpiTile({
   return (
     <div className="rounded-card bg-card p-card-pad-sm shadow-container flex flex-col gap-2 justify-between">
       <div className="flex items-start justify-between gap-2">
-        <span className="w-fit border-b border-dotted border-muted-foreground/45 pb-px text-xs font-medium text-foreground/85">
+        <span className="w-fit border-b-2 border-dotted border-muted-foreground/45 pb-px text-xs font-medium text-foreground/85">
           {kpi.label}
         </span>
         <Button
@@ -53,7 +53,12 @@ export function KpiTile({
         </Button>
       </div>
       <div className="flex flex-wrap items-baseline gap-2">
-        <Money className="text-xl font-semibold tracking-tight" compact value={kpi.value} alignRight={false} />
+        <Money
+          className="text-xl font-semibold tracking-tight"
+          compact
+          value={kpi.value}
+          alignRight={false}
+        />
         {changeDec !== null && (
           <span
             className={cn(

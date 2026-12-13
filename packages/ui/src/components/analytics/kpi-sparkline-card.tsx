@@ -7,7 +7,10 @@ import {
   ArrowDownRightIcon,
   ArrowUpRightIcon,
 } from "@coridawn/ui/components/ui/icons";
-import { StatStrip, type StatItem } from "@coridawn/ui/components/patterns/stat-strip";
+import {
+  StatStrip,
+  type StatItem,
+} from "@coridawn/ui/components/patterns/stat-strip";
 import { cn } from "@coridawn/ui/lib/utils";
 import { formatIndianMetric, type MetricFormatKind } from "./format-metric";
 
@@ -32,7 +35,11 @@ export interface KpiSparklineCardProps {
 }
 
 function parseDelta(changePercent: string | null | undefined): Decimal | null {
-  if (changePercent === null || changePercent === undefined || changePercent === "") {
+  if (
+    changePercent === null ||
+    changePercent === undefined ||
+    changePercent === ""
+  ) {
     return null;
   }
   try {
@@ -78,7 +85,7 @@ export function KpiSparklineCard({
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex flex-col gap-1">
-          <span className="w-fit max-w-full truncate border-b border-dotted border-muted-foreground/45 pb-px text-xs font-medium text-foreground/85">
+          <span className="w-fit max-w-full truncate border-b-2 border-dotted border-muted-foreground/45 pb-px text-xs font-medium text-foreground/85">
             {title}
           </span>
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
@@ -232,7 +239,8 @@ export function AnalyticsMetricStrip({
               isGood: deltaDec.isZero() ? undefined : isGood,
             }
           : undefined,
-      sub: item.subtitle ?? (formattedPrev ? `Prev: ${formattedPrev}` : undefined),
+      sub:
+        item.subtitle ?? (formattedPrev ? `Prev: ${formattedPrev}` : undefined),
       sparkline: item.sparkline,
       href: item.href,
     };
