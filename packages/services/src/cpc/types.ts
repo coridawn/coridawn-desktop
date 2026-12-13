@@ -50,11 +50,20 @@ export const DERIVATION_STEPS = [
 ] as const;
 export type DerivationStep = (typeof DERIVATION_STEPS)[number];
 
+export const CC_PC_APPLICABILITY = [
+  "required",
+  "optional",
+  "not_applicable",
+  "excluded",
+  "inherited_strict",
+] as const;
+export type CcPcApplicability = (typeof CC_PC_APPLICABILITY)[number];
+
 export const DEFAULT_DERIVATION_ORDER: readonly DerivationStep[] = [
   "user",
   "template",
-  "cost_centre_default_pc",
   "item",
+  "cost_centre_default_pc",
   "party",
   "document",
   "ledger",

@@ -454,8 +454,8 @@ describe("CPC Phase 2: Defaults Derivation Engine, Mandatory Enforcement & Sugge
     expect(l1.profitCentreId).toBe(pcNorthId);
     expect(l1.profitCentreSource).toBe("user");
 
-    // Level 2/3: CostCentre's defaultProfitCentreId wins when user didn't pick PC explicitly
-    const l2 = deriveAnalysis(
+    // Level 2: Item's defaultProfitCentreId wins over CostCentre's defaultProfitCentreId
+    const l2ItemWins = deriveAnalysis(
       {
         lineNo: 1,
         ledgerName: "Security Charges",
@@ -471,6 +471,31 @@ describe("CPC Phase 2: Defaults Derivation Engine, Mandatory Enforcement & Sugge
         costCentresById,
         profitCentresById,
         itemDefaultProfitCentreId: pcNorthId,
+        partyDefaultProfitCentreId: pcCompanyDefaultId,
+        documentDefaultProfitCentreId: pcCompanyDefaultId,
+        companyDefaultProfitCentreId: pcCompanyDefaultId,
+        unassignedProfitCentreId: unassignedPcId,
+      },
+    );
+    expect(l2ItemWins.profitCentreId).toBe(pcNorthId);
+    expect(l2ItemWins.profitCentreSource).toBe("default");
+
+    // Level 3: CostCentre's defaultProfitCentreId wins when no item PC is present
+    const l2 = deriveAnalysis(
+      {
+        lineNo: 1,
+        ledgerName: "Security Charges",
+        amountPaise: 10000,
+        explicitCostAllocations: [{ costCentreId: ccWithPcId }],
+      },
+      {
+        postingDate: "2026-04-20",
+        trackCostCentres: true,
+        trackProfitCentres: true,
+        primaryCategoryId: primaryCatId,
+        effectiveMode: effective,
+        costCentresById,
+        profitCentresById,
         partyDefaultProfitCentreId: pcCompanyDefaultId,
         documentDefaultProfitCentreId: pcCompanyDefaultId,
         companyDefaultProfitCentreId: pcCompanyDefaultId,

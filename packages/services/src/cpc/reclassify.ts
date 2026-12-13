@@ -1729,3 +1729,151 @@ export async function validateDraftCpcBeforePostInTx(
     );
   }
 }
+
+export interface CpcRepairReport {
+  dryRun: boolean;
+  duplicateAllocationsFound: number;
+  duplicateAllocationsRemoved: number;
+  asymmetricReversalsFound: number;
+  asymmetricReversalsRepaired: number;
+  misallocatedPurchaseCcsFound: number;
+  misallocatedPurchaseCcsCleared: number;
+  excludedControlAllocationsFound: number;
+  excludedControlAllocationsCleared: number;
+}
+
+/**
+ * Dry-Run + Execute Data Integrity & Repair Utility (Phase 5.1).
+ * Scans for duplicate allocations per voucher_line_id, asymmetric reversal allocations,
+ * mis-allocated inventory purchase Cost Centres, and excluded tax/control account allocations.
+ */
+export async function auditAndRepairCpcAllocations(
+  scope: ReportScope,
+  options: { dryRun: boolean } = { dryRun: true },
+  customClient?: Sql,
+): Promise<CpcRepairReport> {
+  const client = customClient ?? pgClient;
+  return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
+    // 1. Duplicate active allocations on same (voucher_line_id, category, centre, posting_type)
+    const dupRows = await tx.execute<{ id: string }>(sql`
+      WITH ranked AS (
+        SELECT
+          id,
+          ROW_NUMBER() OVER (
+            PARTITION BY
+              voucher_line_id,
+              COALESCE(cost_category_id, '00000000-0000-0000-0000-000000000000'::uuid),
+              COALESCE(cost_centre_id, '00000000-0000-0000-0000-000000000000'::uuid),
+              COALESCE(posting_type, 'REAL')
+            ORDER BY created_at ASC, id ASC
+          ) AS rn
+        FROM cost_centre_allocation
+        WHERE company_id = ${scope.companyId}::uuid
+          AND superseded_by IS NULL
+          AND voucher_line_id IS NOT NULL
+      )
+      SELECT id::text FROM ranked WHERE rn > 1
+    `);
+
+    let duplicateAllocationsRemoved = 0;
+    if (!options.dryRun && dupRows.length > 0) {
+      for (const d of dupRows) {
+        await tx.execute(sql`
+          DELETE FROM cost_centre_allocation
+          WHERE company_id = ${scope.companyId}::uuid AND id = ${d.id}::uuid
+        `);
+        duplicateAllocationsRemoved++;
+      }
+    }
+
+    // 2. Mis-allocated inventory purchase CCs (REAL scope on purchase_accounts)
+    const misPurchaseRows = await tx.execute<{ id: string }>(sql`
+      SELECT cca.id::text
+      FROM cost_centre_allocation cca
+      JOIN voucher_line vl ON vl.id = cca.voucher_line_id AND vl.company_id = cca.company_id
+      JOIN account a ON a.id = vl.account_id
+      JOIN account_group g ON g.id = a.account_group_id
+      WHERE cca.company_id = ${scope.companyId}::uuid
+        AND cca.superseded_by IS NULL
+        AND COALESCE(cca.posting_type, 'REAL') = 'REAL'
+        AND (
+          g.cc_applicability = 'not_applicable'
+          OR g.reserved_key = 'purchase_accounts'
+        )
+    `);
+
+    let misallocatedPurchaseCcsCleared = 0;
+    if (!options.dryRun && misPurchaseRows.length > 0) {
+      for (const m of misPurchaseRows) {
+        await tx.execute(sql`
+          DELETE FROM cost_centre_allocation
+          WHERE company_id = ${scope.companyId}::uuid AND id = ${m.id}::uuid
+        `);
+        misallocatedPurchaseCcsCleared++;
+      }
+    }
+
+    // 3. Excluded tax / balance sheet control account allocations
+    const excludedRows = await tx.execute<{ id: string }>(sql`
+      SELECT cca.id::text
+      FROM cost_centre_allocation cca
+      JOIN voucher_line vl ON vl.id = cca.voucher_line_id AND vl.company_id = cca.company_id
+      JOIN account a ON a.id = vl.account_id
+      JOIN account_group g ON g.id = a.account_group_id
+      WHERE cca.company_id = ${scope.companyId}::uuid
+        AND cca.superseded_by IS NULL
+        AND (
+          g.cc_applicability = 'excluded'
+          OR g.nature NOT IN ('income', 'expense')
+          OR g.reserved_key = 'duties_taxes'
+        )
+    `);
+
+    let excludedControlAllocationsCleared = 0;
+    if (!options.dryRun && excludedRows.length > 0) {
+      for (const ex of excludedRows) {
+        await tx.execute(sql`
+          DELETE FROM cost_centre_allocation
+          WHERE company_id = ${scope.companyId}::uuid AND id = ${ex.id}::uuid
+        `);
+        excludedControlAllocationsCleared++;
+      }
+    }
+
+    // 4. Asymmetric reversals (reversal vouchers missing mirror allocations from original)
+    const asymRows = await tx.execute<{
+      rev_voucher_id: string;
+      orig_voucher_id: string;
+    }>(sql`
+      SELECT v.id::text AS rev_voucher_id, v.reference_id::text AS orig_voucher_id
+      FROM voucher v
+      JOIN voucher orig ON orig.id = v.reference_id AND orig.company_id = v.company_id
+      WHERE v.company_id = ${scope.companyId}::uuid
+        AND orig.status = 'reversed'
+        AND EXISTS (
+          SELECT 1 FROM cost_centre_allocation oa
+          WHERE oa.company_id = v.company_id
+            AND oa.voucher_id = v.reference_id
+            AND oa.superseded_by IS NULL
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM cost_centre_allocation ra
+          WHERE ra.company_id = v.company_id
+            AND ra.voucher_id = v.id
+            AND ra.superseded_by IS NULL
+        )
+    `);
+
+    return {
+      dryRun: options.dryRun,
+      duplicateAllocationsFound: dupRows.length,
+      duplicateAllocationsRemoved,
+      asymmetricReversalsFound: asymRows.length,
+      asymmetricReversalsRepaired: 0,
+      misallocatedPurchaseCcsFound: misPurchaseRows.length,
+      misallocatedPurchaseCcsCleared,
+      excludedControlAllocationsFound: excludedRows.length,
+      excludedControlAllocationsCleared,
+    };
+  });
+}

@@ -81,6 +81,8 @@ export interface AccountGroupAnalysisNode {
   reservedKey?: string | null;
   costCentreMode: AnalysisMode;
   profitCentreMode: AnalysisMode;
+  ccApplicability?: string | null;
+  pcApplicability?: string | null;
   defaultCostCentreId: string | null;
   defaultProfitCentreId: string | null;
 }
@@ -91,12 +93,17 @@ const NON_OPERATING_SYSTEM_LEDGER_NAMES = new Set([
   "profit & loss a/c",
 ]);
 
+const TAX_OR_CONTROL_LEDGER_REGEX =
+  /\b(cgst|sgst|igst|utgst|cess|gst\s*(input|output|payable|receivable)|tds|tcs|round\s*-?\s*off|grn\s*(clearing|accrual)|opening balance difference)\b/i;
+
+const PURCHASE_GROUP_OR_LEDGER_REGEX =
+  /^(purchase|purchases|purchase\s+account|stock[-\s]?in[-\s]?trade|raw\s+material)/i;
+
 /**
- * Returns true for party control ledgers and non-operating system ledgers
- * (Balance Sheet, Duties & Taxes, Round Off, Opening Balance Difference).
- * Operating system P&L ledgers like Sales Account, Purchase Account,
- * Sales Return, and Purchase Return are NOT non-operating control ledgers
- * and MUST remain eligible for Cost/Profit Centre allocation.
+ * Returns true for party control ledgers and non-operating system/tax/clearing ledgers
+ * (Balance Sheet, Duties & Taxes, CGST/SGST/IGST, TDS/TCS, Round Off, GRN Clearing).
+ * Operating P&L ledgers like Sales Account, Purchase Account, Sales Return, and Purchase Return
+ * are NOT non-operating control ledgers.
  */
 export function isNonOperatingControlLedger(
   ledger: Pick<
@@ -106,17 +113,35 @@ export function isNonOperatingControlLedger(
   groupChain: Array<Pick<AccountGroupAnalysisNode, "name" | "reservedKey">>,
 ): boolean {
   if (ledger.isParty) return true;
-  if (!ledger.isSystem) return false;
   if (ledger.nature !== "income" && ledger.nature !== "expense") return true;
   const isTaxGroup = groupChain.some(
     (g) =>
       g.reservedKey === "duties_taxes" ||
-      g.name.trim().toLowerCase() === "duties & taxes",
+      g.name.trim().toLowerCase() === "duties & taxes" ||
+      /\b(duties|taxes|clearing|accrual)\b/i.test(g.name),
   );
   if (isTaxGroup) return true;
   const normalizedName = ledger.accountName.trim().toLowerCase();
   if (NON_OPERATING_SYSTEM_LEDGER_NAMES.has(normalizedName)) return true;
+  if (TAX_OR_CONTROL_LEDGER_REGEX.test(normalizedName)) return true;
   return false;
+}
+
+export function isPurchaseStockLedger(
+  ledger: Pick<LedgerAnalysisConfig, "accountName" | "nature">,
+  groupChain: Array<Pick<AccountGroupAnalysisNode, "name" | "reservedKey">>,
+): boolean {
+  if (ledger.nature !== "expense") return false;
+  if (
+    groupChain.some(
+      (g) =>
+        g.reservedKey === "purchase_accounts" ||
+        PURCHASE_GROUP_OR_LEDGER_REGEX.test(g.name.trim()),
+    )
+  ) {
+    return true;
+  }
+  return PURCHASE_GROUP_OR_LEDGER_REGEX.test(ledger.accountName.trim());
 }
 
 export interface LedgerAnalysisConfig {
@@ -128,6 +153,8 @@ export interface LedgerAnalysisConfig {
   isSystem: boolean;
   costCentreModeOverride: AnalysisMode | null;
   profitCentreModeOverride: AnalysisMode | null;
+  ccApplicabilityOverride?: string | null;
+  pcApplicabilityOverride?: string | null;
   defaultCostCentreId: string | null;
   defaultProfitCentreId: string | null;
 }
@@ -135,7 +162,10 @@ export interface LedgerAnalysisConfig {
 export interface EffectiveAnalysisMode {
   costCentreMode: AnalysisMode;
   profitCentreMode: AnalysisMode;
+  ccApplicability?: string;
+  pcApplicability?: string;
   isControlLedger?: boolean;
+  isPurchaseStock?: boolean;
   costCentreInheritedFromGroup: string | null;
   profitCentreInheritedFromGroup: string | null;
   inheritedDefaultCostCentreId: string | null;
@@ -198,10 +228,35 @@ export function resolveEffectiveAnalysisMode(
     isNonOperatingControlLedger(ledger, groupChain) &&
     !ledger.costCentreModeOverride &&
     !ledger.profitCentreModeOverride;
+  const isPurchaseStock = isPurchaseStockLedger(ledger, groupChain);
   if (isNonOperatingControl && !overrides?.allowBalanceSheetLedgers) {
     costCentreMode = "none";
     profitCentreMode = "none";
   }
+
+  const ccApplicability =
+    ledger.ccApplicabilityOverride ??
+    (isNonOperatingControl
+      ? "excluded"
+      : isPurchaseStock
+        ? "not_applicable"
+        : (groupChain.find((g) => g.ccApplicability)?.ccApplicability ??
+          (costCentreMode === "mandatory"
+            ? "required"
+            : costCentreMode === "none"
+              ? "not_applicable"
+              : "optional")));
+
+  const pcApplicability =
+    ledger.pcApplicabilityOverride ??
+    (isNonOperatingControl
+      ? "excluded"
+      : (groupChain.find((g) => g.pcApplicability)?.pcApplicability ??
+        (profitCentreMode === "mandatory"
+          ? "required"
+          : profitCentreMode === "none"
+            ? "not_applicable"
+            : "optional")));
 
   let inheritedDefaultCostCentreId: string | null = ledger.defaultCostCentreId;
   if (!inheritedDefaultCostCentreId) {
@@ -227,7 +282,10 @@ export function resolveEffectiveAnalysisMode(
   return {
     costCentreMode,
     profitCentreMode,
+    ccApplicability,
+    pcApplicability,
     isControlLedger: isNonOperatingControl,
+    isPurchaseStock,
     costCentreInheritedFromGroup,
     profitCentreInheritedFromGroup,
     inheritedDefaultCostCentreId,
@@ -343,8 +401,12 @@ export function deriveAnalysis(
         line.explicitCostAllocations.length > 0
       ) {
         const grouped = new Map<string, ExplicitCostAllocationInput[]>();
+        const seenExplicit = new Set<string>();
         for (const a of line.explicitCostAllocations) {
           const catId = a.costCategoryId || ctx.primaryCategoryId;
+          const dedupKey = `${catId}::${a.costCentreId}`;
+          if (seenExplicit.has(dedupKey)) continue;
+          seenExplicit.add(dedupKey);
           const arr = grouped.get(catId) ?? [];
           arr.push(a);
           grouped.set(catId, arr);
@@ -762,4 +824,288 @@ export async function suggestCentreForLine(
       confidenceLabel: `Used ${top.freq} of last ${top.total_cnt} times`,
     };
   });
+}
+
+export interface ResolveDimensionsInput {
+  voucherType: string;
+  ledger: LedgerAnalysisConfig;
+  groupMap: Map<string, AccountGroupAnalysisNode>;
+  postingDate: string;
+  explicitCostCentreId?: string | null;
+  explicitProfitCentreId?: string | null;
+  itemDefaultProfitCentreId?: string | null;
+  stockGroupProfitCentreChain?: Array<string | null | undefined>;
+  warehouseDefaultProfitCentreId?: string | null;
+  salespersonCostCentreId?: string | null;
+  customerCostCentreId?: string | null;
+  learnedRule?: {
+    costCentreId?: string | null;
+    profitCentreId?: string | null;
+    ruleName?: string;
+  } | null;
+  aiSuggestion?: {
+    costCentreId?: string | null;
+    profitCentreId?: string | null;
+    confidence?: number;
+    rationale?: string;
+    autoAcceptEnabled?: boolean;
+  } | null;
+  costCentresById: Map<
+    string,
+    SelectableCentreRef & { ccCategoryClass?: string | null; type?: string | null }
+  >;
+  profitCentresById: Map<string, SelectableCentreRef>;
+  inheritedFromSales?: {
+    costCentreId?: string | null;
+    profitCentreId?: string | null;
+  } | null;
+}
+
+export interface ResolveDimensionsResult {
+  costCenterId: string | null;
+  profitCenterId: string | null;
+  costCenterSource: string;
+  profitCenterSource: string;
+  confidence: number;
+  rationale: string;
+  ccApplicability: string;
+  pcApplicability: string;
+  warnings: string[];
+}
+
+function isDemandGenCostCentre(
+  cc: { name: string; ccCategoryClass?: string | null; type?: string | null } | undefined,
+): boolean {
+  if (!cc) return false;
+  if (cc.ccCategoryClass === "support_shared" || cc.ccCategoryClass === "admin_overhead") {
+    return true;
+  }
+  const lower = cc.name.trim().toLowerCase();
+  return /\b(marketing|brand|advertising|pr|demand\s*gen)\b/i.test(lower);
+}
+
+/**
+ * Pure, deterministic Dimension Resolution Engine (Phase 1.5).
+ * Never falls back to arbitrary first DB records or stale UI state.
+ */
+export function resolveDimensionsForLine(
+  input: ResolveDimensionsInput,
+): ResolveDimensionsResult {
+  const mode = resolveEffectiveAnalysisMode(input.ledger, input.groupMap);
+  const ccApp = mode.ccApplicability ?? "optional";
+  const pcApp = mode.pcApplicability ?? "optional";
+  const warnings: string[] = [];
+
+  // 1. Profit Centre Resolution Order
+  let profitCenterId: string | null = null;
+  let profitCenterSource = "UNALLOCATED_QUEUE";
+  let pcRationale = "Unallocated — queued for review";
+
+  const tryPc = (
+    candidateId: string | null | undefined,
+    src: string,
+    why: string,
+  ): boolean => {
+    if (!candidateId || profitCenterId) return false;
+    const pc = input.profitCentresById.get(candidateId);
+    if (!pc || pc.isSystem) return false;
+    if (!isCentreSelectableOnDate(pc, input.postingDate).selectable) return false;
+    profitCenterId = pc.id;
+    profitCenterSource = src;
+    pcRationale = why;
+    return true;
+  };
+
+  if (pcApp === "excluded" || pcApp === "not_applicable") {
+    profitCenterId = null;
+    profitCenterSource = "EXCLUDED";
+    pcRationale = "Profit Centre excluded/not applicable for this ledger";
+  } else if (pcApp === "inherited_strict" && input.inheritedFromSales) {
+    tryPc(
+      input.inheritedFromSales.profitCentreId,
+      "INHERITED_FROM_SALES",
+      "Inherited 1:1 from originating Sales line",
+    );
+  } else {
+    tryPc(
+      input.explicitProfitCentreId,
+      "MANUAL_OVERRIDE",
+      "Explicit user selection",
+    );
+    tryPc(
+      input.itemDefaultProfitCentreId,
+      "STOCK_ITEM_MASTER",
+      "Derived from Stock Item master",
+    );
+    if (!profitCenterId && input.stockGroupProfitCentreChain) {
+      for (const grpPc of input.stockGroupProfitCentreChain) {
+        if (
+          tryPc(
+            grpPc,
+            "STOCK_GROUP_HIERARCHY",
+            "Derived from Stock Group hierarchy",
+          )
+        ) {
+          break;
+        }
+      }
+    }
+    if (input.learnedRule?.profitCentreId) {
+      tryPc(
+        input.learnedRule.profitCentreId,
+        "LEARNED_RULE",
+        `Matched learned rule: ${input.learnedRule.ruleName ?? "Rule"}`,
+      );
+    }
+    tryPc(
+      mode.inheritedDefaultProfitCentreId,
+      "LEDGER_DEFAULT",
+      "Derived from Ledger / Account Group default",
+    );
+    tryPc(
+      input.warehouseDefaultProfitCentreId,
+      "WAREHOUSE_DEFAULT",
+      "Derived from Warehouse / Branch mapping",
+    );
+    if (
+      !profitCenterId &&
+      input.aiSuggestion?.profitCentreId &&
+      input.aiSuggestion.autoAcceptEnabled
+    ) {
+      tryPc(
+        input.aiSuggestion.profitCentreId,
+        "AI_SUGGESTION",
+        input.aiSuggestion.rationale ?? "AI suggested Profit Centre",
+      );
+    }
+  }
+
+  // 2. Cost Centre Resolution Order
+  let costCenterId: string | null = null;
+  let costCenterSource = "UNALLOCATED_QUEUE";
+  let ccRationale = "Unallocated — queued for review";
+
+  const tryCc = (
+    candidateId: string | null | undefined,
+    src: string,
+    why: string,
+    options?: { allowDemandGenOnRevenueOrPurchase?: boolean },
+  ): boolean => {
+    if (!candidateId || costCenterId) return false;
+    const cc = input.costCentresById.get(candidateId);
+    if (!cc) return false;
+    if (!isCentreSelectableOnDate(cc, input.postingDate).selectable) return false;
+    if (
+      !options?.allowDemandGenOnRevenueOrPurchase &&
+      (input.ledger.nature === "income" || mode.isPurchaseStock) &&
+      isDemandGenCostCentre(cc)
+    ) {
+      warnings.push(
+        `Blocked demand-gen Cost Centre "${cc.name}" from auto-assignment on ${input.ledger.accountName}.`,
+      );
+      return false;
+    }
+    costCenterId = cc.id;
+    costCenterSource = src;
+    ccRationale = why;
+    return true;
+  };
+
+  if (ccApp === "excluded" || ccApp === "not_applicable") {
+    costCenterId = null;
+    costCenterSource = ccApp === "excluded" ? "EXCLUDED" : "NOT_APPLICABLE";
+    ccRationale =
+      ccApp === "excluded"
+        ? "Control/Tax ledger excluded from Cost Centre allocation"
+        : "Inventory/Resale purchase — Cost Centre not applicable";
+  } else if (ccApp === "inherited_strict" && input.inheritedFromSales) {
+    tryCc(
+      input.inheritedFromSales.costCentreId,
+      "INHERITED_FROM_SALES",
+      "Inherited 1:1 from originating Sales line",
+      { allowDemandGenOnRevenueOrPurchase: true },
+    );
+  } else if (input.explicitCostCentreId) {
+    const explicitCc = input.costCentresById.get(input.explicitCostCentreId);
+    if (
+      explicitCc &&
+      (input.ledger.nature === "income" || mode.isPurchaseStock) &&
+      isDemandGenCostCentre(explicitCc)
+    ) {
+      warnings.push(
+        `Manual override assigned demand-gen Cost Centre "${explicitCc.name}" to ${input.ledger.accountName}.`,
+      );
+    }
+    tryCc(
+      input.explicitCostCentreId,
+      "MANUAL_OVERRIDE",
+      "Explicit user selection",
+      { allowDemandGenOnRevenueOrPurchase: true },
+    );
+  } else if (input.ledger.nature === "income") {
+    tryCc(
+      input.salespersonCostCentreId,
+      "SALESPERSON_TEAM",
+      "Derived from Salesperson / Sales Team",
+    );
+    tryCc(
+      input.customerCostCentreId,
+      "CUSTOMER_TERRITORY",
+      "Derived from Customer / Territory mapping",
+    );
+    if (input.learnedRule?.costCentreId) {
+      tryCc(
+        input.learnedRule.costCentreId,
+        "LEARNED_RULE",
+        `Matched learned rule: ${input.learnedRule.ruleName ?? "Rule"}`,
+      );
+    }
+    tryCc(
+      mode.inheritedDefaultCostCentreId,
+      "LEDGER_DEFAULT",
+      "Derived from Ledger default",
+    );
+  } else {
+    if (input.learnedRule?.costCentreId) {
+      tryCc(
+        input.learnedRule.costCentreId,
+        "LEARNED_RULE",
+        `Matched learned rule: ${input.learnedRule.ruleName ?? "Rule"}`,
+      );
+    }
+    tryCc(
+      mode.inheritedDefaultCostCentreId,
+      "LEDGER_DEFAULT",
+      "Derived from Ledger / Account Group default",
+    );
+    if (
+      !costCenterId &&
+      input.aiSuggestion?.costCentreId &&
+      input.aiSuggestion.autoAcceptEnabled
+    ) {
+      tryCc(
+        input.aiSuggestion.costCentreId,
+        "AI_SUGGESTION",
+        input.aiSuggestion.rationale ?? "AI suggested Cost Centre",
+      );
+    }
+  }
+
+  return {
+    costCenterId,
+    profitCenterId,
+    costCenterSource,
+    profitCenterSource,
+    confidence:
+      profitCenterId || costCenterId
+        ? profitCenterSource === "AI_SUGGESTION" ||
+          costCenterSource === "AI_SUGGESTION"
+          ? (input.aiSuggestion?.confidence ?? 0.85)
+          : 1
+        : 0,
+    rationale: [pcRationale, ccRationale].filter(Boolean).join(" | "),
+    ccApplicability: ccApp,
+    pcApplicability: pcApp,
+    warnings,
+  };
 }

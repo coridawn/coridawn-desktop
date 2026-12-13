@@ -55,6 +55,8 @@ export interface CpcReportOptions {
   accountGroupId?: string | null;
   allocationMode?: AllocationViewMode;
   includeUnassigned?: boolean;
+  postingType?: "REAL" | "STATISTICAL" | "ALL";
+  includeNetZeroPairs?: boolean;
 }
 
 export interface CpcGridColumn {
@@ -113,6 +115,8 @@ export interface GlReconciliationResult {
   glNetProfitPaise: number;
   glNetProfit: Money;
   cycleReclassNetPaise: number;
+  variancePaise: number;
+  variance: Money;
   reconciled: boolean;
   restrictedScope: boolean;
   checks: GlReconciliationCheck[];
@@ -124,6 +128,11 @@ export interface CpcDashboardWidgets {
   toDate: IsoDate;
   unallocatedCount: number;
   unallocatedAmount: Money;
+  glReconciliation?: {
+    reconciled: boolean;
+    variance: Money;
+    variancePaise: number;
+  };
   topProfitCentres: Array<{
     id: string;
     name: string;
@@ -376,7 +385,7 @@ async function loadCpcReportSnapshotInTx(
       JOIN voucher v ON v.id = vl.voucher_id AND v.company_id = vl.company_id
       WHERE vl.company_id = ${scope.companyId}::uuid
         AND v.status IN ('posted', 'reversed', 'amended')
-        AND v.is_cancelled = false
+        AND (v.is_cancelled = false OR v.status = 'reversed')
         AND v.date >= ${fromDate}::date
         AND v.date <= ${toDate}::date
       ORDER BY v.date DESC, v.voucher_number DESC, vl.created_at ASC
@@ -400,9 +409,16 @@ async function loadCpcReportSnapshotInTx(
         AND cca.superseded_by IS NULL
         AND cca.cost_centre_id IS NOT NULL
         AND v.status IN ('posted', 'reversed', 'amended')
-        AND v.is_cancelled = false
+        AND (v.is_cancelled = false OR v.status = 'reversed')
         AND v.date >= ${fromDate}::date
         AND v.date <= ${toDate}::date
+        ${
+          opts.postingType === "ALL"
+            ? sql``
+            : opts.postingType === "STATISTICAL"
+              ? sql`AND COALESCE(cca.posting_type, 'REAL') = 'STATISTICAL'`
+              : sql`AND COALESCE(cca.posting_type, 'REAL') = 'REAL'`
+        }
     `),
     tx.execute<{ dimension_id: string; total_paise: string }>(sql`
       SELECT
@@ -1164,7 +1180,7 @@ export async function getCostCentreVoucherRegisterReport(
     const pcMap = new Map(snap.profitCentres.map((p) => [p.id, p]));
     const postingMap = new Map(snap.postings.map((p) => [p.lineId, p]));
 
-    const filteredAllocs = snap.allocs.filter((a) => {
+    let filteredAllocs = snap.allocs.filter((a) => {
       if (
         snap.ccScope.restricted &&
         !snap.ccScope.allowedIds.has(a.costCentreId)
@@ -1177,6 +1193,24 @@ export async function getCostCentreVoucherRegisterReport(
         return false;
       return true;
     });
+
+    if (opts.includeNetZeroPairs === false) {
+      // Group by (costCentreId, accountId, amountPaise) and cancel matching Dr/Cr pairs
+      const netBalanceByKey = new Map<string, number>();
+      for (const a of filteredAllocs) {
+        const p = postingMap.get(a.voucherLineId);
+        if (!p) continue;
+        const signed = p.signedPaise >= 0 ? a.amountPaise : -a.amountPaise;
+        const k = `${a.costCentreId}::${p.accountId}`;
+        netBalanceByKey.set(k, (netBalanceByKey.get(k) ?? 0) + signed);
+      }
+      filteredAllocs = filteredAllocs.filter((a) => {
+        const p = postingMap.get(a.voucherLineId);
+        if (!p) return false;
+        const k = `${a.costCentreId}::${p.accountId}`;
+        return (netBalanceByKey.get(k) ?? 0) !== 0;
+      });
+    }
 
     let totalDr = 0;
     let totalCr = 0;
@@ -2014,6 +2048,10 @@ export async function verifyCpcGlReconciliation(
     }
 
     const reconciled = checks.every((c) => c.reconciled) && cycleNetPaise === 0;
+    const variancePaise = checks.reduce(
+      (max, c) => (Math.abs(c.diffPaise) > Math.abs(max) ? c.diffPaise : max),
+      cycleNetPaise,
+    );
 
     return {
       fromDate: snap.fromDate,
@@ -2025,6 +2063,8 @@ export async function verifyCpcGlReconciliation(
       glNetProfitPaise,
       glNetProfit: paiseToMoney(glNetProfitPaise),
       cycleReclassNetPaise: cycleNetPaise,
+      variancePaise,
+      variance: paiseToMoney(Math.abs(variancePaise)),
       reconciled,
       restrictedScope: snap.ccScope.restricted || snap.pcScope.restricted,
       checks,
@@ -2200,15 +2240,53 @@ export async function getCpcDashboardWidgets(
     let unallocPaise = 0;
     for (const p of snap.postings) {
       if (applyFrom && p.date < applyFrom) continue;
+      const acct = snap.pnlAccountMap.get(p.accountId);
+      if (!acct) continue;
+      const eff = resolveEffectiveAnalysisMode(
+        {
+          accountId: acct.account_id,
+          accountName: acct.account_name,
+          accountGroupId: acct.account_group_id,
+          nature: acct.nature,
+          isParty: acct.is_party,
+          isSystem: acct.is_system,
+          costCentreModeOverride:
+            (acct.cost_centre_mode_override as AnalysisMode | null) ?? null,
+          profitCentreModeOverride:
+            (acct.profit_centre_mode_override as AnalysisMode | null) ?? null,
+          defaultCostCentreId: acct.default_cost_centre_id,
+          defaultProfitCentreId: acct.default_profit_centre_id,
+        },
+        snap.groupMap,
+      );
+      if (eff.isControlLedger) continue;
+      const ccApplicable =
+        eff.costCentreMode !== "none" &&
+        eff.ccApplicability !== "not_applicable" &&
+        eff.ccApplicability !== "excluded";
+      const pcApplicable =
+        eff.profitCentreMode !== "none" &&
+        eff.pcApplicability !== "not_applicable" &&
+        eff.pcApplicability !== "excluded";
       const missingCc =
-        snap.settings.trackCostCentres && !allocatedLines.has(p.lineId);
+        snap.settings.trackCostCentres &&
+        ccApplicable &&
+        !allocatedLines.has(p.lineId);
       const missingPc =
-        snap.settings.trackProfitCentres && (!p.profitCentreId || p.isSystemPc);
+        snap.settings.trackProfitCentres &&
+        pcApplicable &&
+        (!p.profitCentreId || p.isSystemPc);
       if (missingCc || missingPc) {
         unallocCount++;
         unallocPaise += Math.abs(p.signedPaise);
       }
     }
+
+    const glRecon = await verifyCpcGlReconciliation(
+      scope,
+      { fromDate: snap.fromDate, toDate: snap.toDate },
+      client,
+    );
 
     const latestRunRows = await tx.execute<{
       name: string;
@@ -2234,6 +2312,11 @@ export async function getCpcDashboardWidgets(
       toDate: snap.toDate,
       unallocatedCount: unallocCount,
       unallocatedAmount: paiseToMoney(unallocPaise),
+      glReconciliation: {
+        reconciled: glRecon.reconciled,
+        variance: glRecon.variance,
+        variancePaise: glRecon.variancePaise,
+      },
       topProfitCentres: pcStats,
       topCostCentres,
       latestCycleRun: lr

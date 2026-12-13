@@ -29,6 +29,64 @@ import type {
 } from "@coridawn/contracts";
 import { levelAtInTx } from "./valuation";
 import { createStockValuation } from "./valuation";
+import { splitAmountPaise } from "../cpc/split-rounding";
+
+export interface StockJournalCostAllocInput {
+  costCategoryId?: string | null;
+  costCentreId: string;
+  costCentreName: string;
+  sharePercent?: string | null;
+  amount?: string | null;
+  postingType?: "REAL" | "STATISTICAL";
+  source?: "user" | "rule" | "default" | "suggestion";
+}
+
+function scaleCostAllocationsToAmount(
+  allocs: ReadonlyArray<StockJournalCostAllocInput> | undefined,
+  targetAmount: string,
+  profitCentreId?: string | null,
+) {
+  if (!allocs || allocs.length === 0) return [];
+  const targetPaise = parseInt(
+    D(targetAmount || "0")
+      .times(100)
+      .toDecimalPlaces(0, Decimal.ROUND_HALF_UP)
+      .toString(),
+    10,
+  );
+  if (targetPaise <= 0) return [];
+
+  const weights = allocs.map((a, idx) => {
+    const w =
+      a.sharePercent && D(a.sharePercent).gt(0)
+        ? D(a.sharePercent)
+        : a.amount && D(a.amount).gt(0)
+          ? D(a.amount)
+          : D(1);
+    return {
+      costCentreId: a.costCentreId,
+      costCentreName: a.costCentreName,
+      weight: w.toString(),
+      sortOrder: idx,
+    };
+  });
+  const splitResults = splitAmountPaise(targetPaise, weights);
+  return allocs.map((a, idx) => {
+    const res = splitResults[idx]!;
+    return {
+      costCategoryId: a.costCategoryId ?? null,
+      costCentreId: a.costCentreId,
+      costCentreName: a.costCentreName,
+      amount: res.amount,
+      amountPaise: res.amountPaise,
+      sharePercent: res.sharePercent,
+      shareBasis: "derived" as const,
+      source: a.source ?? ("rule" as const),
+      postingType: a.postingType ?? ("REAL" as const),
+      profitCentreId: profitCentreId ?? null,
+    };
+  });
+}
 
 ensureMoneyDecimalConfig();
 
@@ -461,11 +519,18 @@ export async function postStockJournal(
   options?: {
     profitCentreId?: string | null;
     profitCentreSource?: "user" | "rule" | "default" | "suggestion" | null;
+    costCentreAllocations?: StockJournalCostAllocInput[];
+    assignCreditLineAnalysis?: boolean;
     referenceId?: string | null;
     voucherSubtype?: string | null;
   },
 ): Promise<string> {
   if (new Decimal(amount).isZero()) return "";
+  const scaledAllocs = scaleCostAllocationsToAmount(
+    options?.costCentreAllocations,
+    amount,
+    options?.profitCentreId ?? null,
+  );
   const voucher = await createAndPostVoucher(tx, {
     companyId: scope.companyId,
     userId: scope.userId,
@@ -482,10 +547,31 @@ export async function postStockJournal(
         debit: amount,
         credit: "0.00",
         narration,
-        profitCentreId: options?.profitCentreId ?? null,
-        profitCentreSource: options?.profitCentreSource ?? null,
+        profitCentreId: options?.assignCreditLineAnalysis
+          ? null
+          : (options?.profitCentreId ?? null),
+        profitCentreSource: options?.assignCreditLineAnalysis
+          ? null
+          : (options?.profitCentreSource ?? null),
+        costCentreAllocations: options?.assignCreditLineAnalysis
+          ? []
+          : scaledAllocs,
       },
-      { accountId: creditAccountId, debit: "0.00", credit: amount, narration },
+      {
+        accountId: creditAccountId,
+        debit: "0.00",
+        credit: amount,
+        narration,
+        profitCentreId: options?.assignCreditLineAnalysis
+          ? (options?.profitCentreId ?? null)
+          : null,
+        profitCentreSource: options?.assignCreditLineAnalysis
+          ? (options?.profitCentreSource ?? null)
+          : null,
+        costCentreAllocations: options?.assignCreditLineAnalysis
+          ? scaledAllocs
+          : [],
+      },
     ],
   });
   if (options?.referenceId || options?.voucherSubtype) {
@@ -1612,6 +1698,7 @@ export async function recordStockMovementInTx(
     cogsAnalysis?: {
       profitCentreId?: string | null;
       profitCentreSource?: "user" | "rule" | "default" | "suggestion" | null;
+      costCentreAllocations?: StockJournalCostAllocInput[];
     };
   },
 ): Promise<void> {
@@ -3141,6 +3228,49 @@ export async function reverseVoucherStockMovementsInTx(
 
     const label = row.stock_item_name ?? "item";
     if (row.direction === "out") {
+      // Look up original COGS journal for this voucher so reversal mirrors exact PC & CC splits
+      const origCogsLines = await tx.execute<{
+        voucher_id: string;
+        voucher_line_id: string;
+        profit_centre_id: string | null;
+        profit_centre_source: string | null;
+      }>(sql`
+        SELECT v.id::text AS voucher_id,
+               vl.id::text AS voucher_line_id,
+               vl.profit_centre_id::text AS profit_centre_id,
+               vl.profit_centre_source
+        FROM voucher v
+        JOIN voucher_line vl ON vl.voucher_id = v.id AND vl.company_id = v.company_id
+        WHERE v.company_id = ${scope.companyId}::uuid
+          AND v.reference_id = ${originalVoucherId}::uuid
+          AND v.voucher_subtype = 'stock_perpetual_journal'
+          AND vl.account_id = ${config.cogsAccountId}::uuid
+          AND vl.debit > 0
+        ORDER BY v.created_at ASC
+        LIMIT 1
+      `);
+      const origCogs = origCogsLines[0];
+      const origCcAllocs = origCogs
+        ? await tx.execute<{
+            cost_category_id: string | null;
+            cost_centre_id: string;
+            cost_centre_name: string | null;
+            share_percent: string | null;
+            amount: string;
+            posting_type: string | null;
+          }>(sql`
+            SELECT cost_category_id::text,
+                   cost_centre_id::text,
+                   cost_centre_name,
+                   share_percent::text,
+                   amount::text,
+                   posting_type
+            FROM cost_centre_allocation
+            WHERE company_id = ${scope.companyId}::uuid
+              AND voucher_line_id = ${origCogs.voucher_line_id}::uuid
+              AND superseded_by IS NULL
+          `)
+        : [];
       await postStockJournal(
         tx,
         scope,
@@ -3149,6 +3279,29 @@ export async function reverseVoucherStockMovementsInTx(
         config.cogsAccountId,
         row.value as Money,
         `Reversal COGS for amended entry — ${label}`,
+        {
+          profitCentreId: origCogs?.profit_centre_id ?? null,
+          profitCentreSource:
+            (origCogs?.profit_centre_source as
+              | "user"
+              | "rule"
+              | "default"
+              | "suggestion"
+              | null) ?? null,
+          costCentreAllocations: origCcAllocs.map((a) => ({
+            costCategoryId: a.cost_category_id,
+            costCentreId: a.cost_centre_id,
+            costCentreName: a.cost_centre_name ?? "Cost Centre",
+            sharePercent: a.share_percent,
+            amount: a.amount,
+            postingType:
+              a.posting_type === "STATISTICAL" ? "STATISTICAL" : "REAL",
+            source: "rule",
+          })),
+          assignCreditLineAnalysis: true,
+          referenceId: reversalVoucherId,
+          voucherSubtype: "stock_perpetual_journal_reversal",
+        },
       );
     } else {
       const contra = purchaseContra ?? config.cogsAccountId;

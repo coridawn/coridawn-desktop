@@ -183,6 +183,8 @@ export const costCentreAllocationSchema = z.object({
     .enum(["user", "rule", "default", "suggestion"])
     .optional()
     .default("user"),
+  postingType: z.enum(["REAL", "STATISTICAL"]).optional().default("REAL"),
+  profitCentreId: z.string().uuid().optional().nullable(),
   createdBy: z.string().optional().nullable(),
 });
 
