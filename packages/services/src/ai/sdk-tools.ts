@@ -557,6 +557,16 @@ export function createIndiSdkTools(
         "Create or update a collapsible To-dos checklist (tasks + sub-tasks) pinned inside the Copilot panel for multi-step goals.",
       inputSchema: z.object({
         title: z.string().min(1).max(120).default("To-dos"),
+        awaitingConfirmation: z.boolean().optional(),
+        confirmActions: z
+          .array(
+            z.object({
+              label: z.string().min(1).max(40),
+              promptValue: z.string().min(1).max(200),
+            }),
+          )
+          .max(3)
+          .optional(),
         items: z
           .array(
             z.object({
@@ -587,6 +597,8 @@ export function createIndiSdkTools(
         const out = sanitizeForAssistant({
           kind: "todo_plan" as const,
           title: input.title,
+          awaitingConfirmation: input.awaitingConfirmation,
+          confirmActions: input.confirmActions,
           items: input.items,
         });
         options.onTrace?.({

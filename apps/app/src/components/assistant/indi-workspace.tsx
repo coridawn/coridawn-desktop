@@ -1176,7 +1176,11 @@ export function IndiWorkspace({
 
         {!showHistory && activeTodoPlan && (
           <div className="px-3 pb-2.5 pt-1">
-            <TodoPlanCard plan={activeTodoPlan} />
+            <TodoPlanCard
+              plan={activeTodoPlan}
+              disabled={isBusy}
+              onQuickConfirm={(promptVal) => void handleSubmitText(promptVal)}
+            />
           </div>
         )}
       </div>

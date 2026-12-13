@@ -15,30 +15,48 @@ import { cn } from "@coridawn/ui/lib/utils";
 
 export interface TodoPlanCardProps {
   plan: CopilotTodoPlanPayload;
+  disabled?: boolean;
+  onQuickConfirm?: (promptValue: string) => void;
   className?: string;
 }
 
-export function TodoPlanCard({ plan, className }: TodoPlanCardProps) {
+const DEFAULT_CONFIRM_ACTIONS = [
+  { label: "Sounds good!", promptValue: "Sounds good, proceed with this plan." },
+  { label: "Adjust plan", promptValue: "I'd like to adjust this plan before proceeding." },
+];
+
+export function TodoPlanCard({
+  plan,
+  disabled = false,
+  onQuickConfirm,
+  className,
+}: TodoPlanCardProps) {
   const [expanded, setExpanded] = React.useState(true);
   const doneCount = plan.items.filter((item) => item.status === "done").length;
   const totalCount = plan.items.length;
+  const confirmActions =
+    plan.confirmActions && plan.confirmActions.length > 0
+      ? plan.confirmActions
+      : plan.awaitingConfirmation
+        ? DEFAULT_CONFIRM_ACTIONS
+        : [];
 
   return (
     <div
       data-testid="copilot-todo-plan-card"
       className={cn(
-        "shrink-0 overflow-hidden rounded-card bg-card shadow-sm transition-colors",
+        "shrink-0 overflow-hidden rounded-card bg-card transition-colors",
         className,
       )}
     >
-      <div className="flex items-center justify-between gap-2 bg-ai/10 px-3 py-2 border-b border-ai/15">
+      <div className="flex items-center justify-between gap-2 border-b border-ai-field-border bg-ai-surface px-3 py-2">
         <div className="flex min-w-0 items-center gap-2">
           <ListTreeIcon className="size-3.5 shrink-0 text-ai" aria-hidden="true" />
           <span className="truncate text-xs font-semibold text-foreground">
             {plan.title || "To-dos"}
           </span>
-          <Badge variant="outline" className="tabular-nums text-xs">
-            {doneCount} / {totalCount}
+          <Badge className="bg-badge-ai text-badge-ai-foreground border-badge-ai-border tabular-nums">
+            {doneCount}/{totalCount}
           </Badge>
         </div>
 
@@ -59,7 +77,7 @@ export function TodoPlanCard({ plan, className }: TodoPlanCardProps) {
       </div>
 
       {expanded && (
-        <div className="flex flex-col gap-2 px-3 py-2.5 max-h-48 overflow-y-auto">
+        <div className="flex max-h-48 flex-col gap-2 overflow-y-auto px-3 py-2.5">
           {plan.items.map((item) => {
             const isDone = item.status === "done";
             const isRunning = item.status === "in_progress";
@@ -105,7 +123,7 @@ export function TodoPlanCard({ plan, className }: TodoPlanCardProps) {
                   </div>
 
                   {item.subagent && (
-                    <Badge variant="secondary" className="shrink-0 text-xs">
+                    <Badge variant="secondary" className="shrink-0">
                       {item.subagent}
                     </Badge>
                   )}
@@ -140,6 +158,24 @@ export function TodoPlanCard({ plan, className }: TodoPlanCardProps) {
               </div>
             );
           })}
+
+          {confirmActions.length > 0 && onQuickConfirm && (
+            <div className="flex flex-wrap items-center justify-end gap-1.5 border-t border-border/60 pt-2">
+              {confirmActions.map((act, idx) => (
+                <Button
+                  key={act.label}
+                  type="button"
+                  size="sm"
+                  variant={idx === 0 ? "primary" : "secondary"}
+                  disabled={disabled}
+                  data-testid={`copilot-todo-confirm-${idx}`}
+                  onClick={() => onQuickConfirm(act.promptValue)}
+                >
+                  {act.label}
+                </Button>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>
