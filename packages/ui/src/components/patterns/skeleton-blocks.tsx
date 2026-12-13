@@ -58,30 +58,45 @@ export function SkeletonTable({
 }
 
 export function SkeletonStatStrip({
-  count = 3,
+  count = 4,
   className,
 }: {
   count?: number;
   className?: string;
 }): React.ReactElement {
+  const colsClass =
+    count <= 2
+      ? "grid-cols-1 sm:grid-cols-2"
+      : count === 3
+        ? "grid-cols-1 sm:grid-cols-3"
+        : count === 5 || count === 10
+          ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-5"
+          : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4";
   return (
     <div
       data-slot="skeleton-stat-strip"
-      className={cn("grid gap-4 sm:grid-cols-2 md:grid-cols-3", className)}
+      className={cn(
+        "overflow-hidden rounded-card bg-card shadow-container",
+        className,
+      )}
     >
-      {Array.from({ length: count }).map((_, i) => (
-        <div
-          key={i}
-          className="flex flex-col gap-2 rounded-md border border-border bg-card p-4"
-        >
-          <div className="flex items-center justify-between">
+      <div className={cn("-ml-px -mt-px grid", colsClass)}>
+        {Array.from({ length: count }).map((_, i) => (
+          <div
+            key={i}
+            className="flex flex-col justify-between gap-2.5 border-l border-t border-border bg-card p-4"
+          >
             <Skeleton className="h-3.5 w-24" />
-            <Skeleton className="size-4 rounded-full" />
+            <div className="flex items-end justify-between gap-3">
+              <div className="flex flex-col gap-1">
+                <Skeleton className="h-6 w-28" />
+                <Skeleton className="h-3 w-20" />
+              </div>
+              <Skeleton className="h-7 w-16" />
+            </div>
           </div>
-          <Skeleton className="h-7 w-32" />
-          <Skeleton className="h-3 w-20" />
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   );
 }

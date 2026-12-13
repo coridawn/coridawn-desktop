@@ -128,14 +128,14 @@ test.describe("Wave 3 (wh-u3): Ledger Report & Chart of Accounts Report Redesign
       await expect(page.getByText("Equity").first()).toBeVisible({ timeout: 15_000 });
     }
     await page.getByRole("button", { name: "Tree report" }).click();
-    await expect(page.getByRole("treegrid")).toBeVisible();
+    await expect(page.locator("table").first()).toBeVisible();
 
     // 4. Tablet 1024px & Mobile 390px screenshots
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.goto(`${app}/reports/chart-of-accounts?period=this_fy`, {
       waitUntil: "domcontentloaded",
     });
-    await expect(page.getByRole("treegrid")).toBeVisible();
+    await expect(page.locator("table").first()).toBeVisible();
     await page.screenshot({
       path: "../../docs/workhub/screens/u3/coa-report-tablet-1024.png",
     });

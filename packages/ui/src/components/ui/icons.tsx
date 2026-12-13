@@ -19,11 +19,13 @@ import {
   AlarmClockIcon as AlarmClockData,
   Analytics01Icon as BarChartData,
   ArrowDown01Icon as ArrowDownData,
+  ArrowDownRight01Icon as ArrowDownRightData,
   ArrowLeft02Icon as ArrowLeft2,
   ArrowLeftDoubleIcon as ArrowLeftDoubleData,
   ArrowRight02Icon as ArrowRight2,
   ArrowExpand01Icon as ArrowExpandIconData,
   ArrowUp01Icon as ArrowUpData,
+  ArrowUpRight01Icon as ArrowUpRightData,
   ArrowUpDownIcon as ArrowUpDownData,
   AttachmentIcon as PaperclipData,
   BankIcon as BankData,
@@ -95,6 +97,7 @@ import {
   Package01Icon as PackageData,
   LayoutAlignLeftIcon,
   Pdf01Icon as PdfData,
+  PieChart02Icon as PieChartData,
   Pin02Icon as Pin,
   PinOffIcon as PinOffData,
   Plus,
@@ -397,6 +400,9 @@ export const ClockIcon = (props: React.SVGAttributes<SVGElement>) => (
 export const StarIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Star} data-icon-name="Star" {...props} />
 );
+export const PieChartIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={PieChartData} data-icon-name="PieChart01Icon" {...props} />
+);
 export const PinIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Pin} data-icon-name="Pin" {...props} />
 );
@@ -436,6 +442,20 @@ export const ArrowLeftIcon = (props: React.SVGAttributes<SVGElement>) => (
 );
 export const ArrowRightIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={ArrowRight2} {...props} />
+);
+export const ArrowUpRightIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon
+    icon={ArrowUpRightData}
+    data-icon-name="ArrowUpRight01Icon"
+    {...props}
+  />
+);
+export const ArrowDownRightIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon
+    icon={ArrowDownRightData}
+    data-icon-name="ArrowDownRight01Icon"
+    {...props}
+  />
 );
 export const ArrowExpandIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={ArrowExpandIconData} {...props} />

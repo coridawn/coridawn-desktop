@@ -15,6 +15,7 @@ import {
   AlertTitle,
 } from "@coridawn/ui/components/ui/alert";
 import { EmptyScene } from "@/components/patterns/empty-scene";
+import { StatStrip } from "@coridawn/ui/components/patterns/stat-strip";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
@@ -146,38 +147,36 @@ export function TdsTcsScreen({
       )}
 
       {/* Summary metrics */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-lg border bg-card p-4">
-          <p className="text-xs text-muted-foreground">
-            TDS Payable (Purchases)
-          </p>
-          <p className="mt-1 text-lg font-semibold tabular-nums">
-            {formatINR(register.totals.tdsPayable)}
-          </p>
-        </div>
-        <div className="rounded-lg border bg-card p-4">
-          <p className="text-xs text-muted-foreground">
-            TDS Receivable (Sales)
-          </p>
-          <p className="mt-1 text-lg font-semibold tabular-nums">
-            {formatINR(register.totals.tdsReceivable)}
-          </p>
-        </div>
-        <div className="rounded-lg border bg-card p-4">
-          <p className="text-xs text-muted-foreground">TCS Payable (Sales)</p>
-          <p className="mt-1 text-lg font-semibold tabular-nums">
-            {formatINR(register.totals.tcsPayable)}
-          </p>
-        </div>
-        <div className="rounded-lg border bg-card p-4">
-          <p className="text-xs text-muted-foreground">
-            TCS Receivable (Purchases)
-          </p>
-          <p className="mt-1 text-lg font-semibold tabular-nums">
-            {formatINR(register.totals.tcsReceivable)}
-          </p>
-        </div>
-      </div>
+      <StatStrip
+        aria-label="TDS and TCS totals"
+        columns={4}
+        items={[
+          {
+            id: "tds-payable",
+            label: "TDS Payable (Purchases)",
+            dottedLabel: true,
+            value: formatINR(register.totals.tdsPayable),
+          },
+          {
+            id: "tds-receivable",
+            label: "TDS Receivable (Sales)",
+            dottedLabel: true,
+            value: formatINR(register.totals.tdsReceivable),
+          },
+          {
+            id: "tcs-payable",
+            label: "TCS Payable (Sales)",
+            dottedLabel: true,
+            value: formatINR(register.totals.tcsPayable),
+          },
+          {
+            id: "tcs-receivable",
+            label: "TCS Receivable (Purchases)",
+            dottedLabel: true,
+            value: formatINR(register.totals.tcsReceivable),
+          },
+        ]}
+      />
 
       {/* TDS / TCS Register */}
       <section className="rounded-lg border bg-card overflow-hidden">

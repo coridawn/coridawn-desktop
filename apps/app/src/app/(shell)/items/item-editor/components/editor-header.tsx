@@ -18,12 +18,21 @@ import {
   ChevronLeftIcon,
   CheckIcon,
   ClockIcon,
-  SparklesIcon,
 } from "@coridawn/ui/components/ui/icons";
 import {
   SegmentedControl,
   SegmentedControlItem,
 } from "@coridawn/ui/components/ui/segmented-control";
+import {
+  Tooltip,
+  TooltipPopup,
+  TooltipTrigger,
+} from "@coridawn/ui/components/ui/tooltip";
+import {
+  PageTopBarLeft,
+  PageTopBarRight,
+  useOptionalPageTopBar,
+} from "@coridawn/ui/components/ui/page-top-bar";
 import { useItemEditor } from "../context/item-context";
 
 export function EditorHeader() {
@@ -38,142 +47,181 @@ export function EditorHeader() {
     lastSavedAt,
     duplicateCheck,
   } = useItemEditor();
+  const topBar = useOptionalPageTopBar();
 
-  const handleBackClick = (e: React.MouseEvent) => {
+  const handleBackClick = (
+    e: React.MouseEvent<HTMLButtonElement | HTMLAnchorElement>,
+  ) => {
     if (state.dirty) {
       e.preventDefault();
       setDiscardOpen(true);
+      return;
     }
+    router.push("/items");
   };
 
   return (
     <>
-      <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-border bg-background/95 px-4 py-2.5 backdrop-blur">
-        {/* Left section: Back, breadcrumb, type toggle, status */}
-        <div className="flex flex-wrap items-center gap-3">
-          <Link
-            href="/items"
-            onClick={handleBackClick}
-            className="inline-flex size-8 items-center justify-center rounded-md border border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
-            aria-label="Back to items list"
-          >
-            <ChevronLeftIcon className="size-4" />
-          </Link>
-
-          <div className="flex items-center gap-2">
-            <span className="text-muted-foreground text-xs font-medium">
+      <PageTopBarLeft
+        fallback={
+          <div className="flex min-w-0 items-center gap-1.5">
+            <Button
+              aria-label="Back to items list"
+              size="icon"
+              variant="tertiary"
+              onClick={handleBackClick}
+              className="size-control-sm shadow-100"
+            >
+              <ChevronLeftIcon className="size-5" aria-hidden="true" />
+            </Button>
+            <Link
+              href="/items"
+              onClick={handleBackClick}
+              className="truncate text-label font-medium text-muted-foreground transition-colors hover:text-foreground max-sm:hidden"
+            >
               Items
+            </Link>
+            <span
+              aria-hidden="true"
+              className="text-xs text-muted-foreground/60 select-none"
+            >
+              /
             </span>
-            <span className="text-muted-foreground text-xs">/</span>
-            <span className="max-w-45 truncate font-semibold text-sm text-foreground sm:max-w-70">
+            <span className="truncate text-sm font-semibold leading-none text-foreground">
               {state.data.name || (isNew ? "New item" : "Edit item")}
             </span>
           </div>
+        }
+      >
+        <nav
+          aria-label="Breadcrumb"
+          className="flex min-w-0 items-center gap-1.5"
+        >
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  aria-label="Back to items list"
+                  size="icon"
+                  variant="tertiary"
+                  onClick={handleBackClick}
+                  className="size-control-sm shadow-100"
+                />
+              }
+            >
+              <ChevronLeftIcon className="size-5" aria-hidden="true" />
+            </TooltipTrigger>
+            <TooltipPopup>Back to Items</TooltipPopup>
+          </Tooltip>
+
+          <Link
+            href="/items"
+            onClick={handleBackClick}
+            className="truncate text-label font-medium text-muted-foreground transition-colors hover:text-foreground max-sm:hidden"
+          >
+            Items
+          </Link>
+          <span
+            aria-hidden="true"
+            className="text-xs text-muted-foreground/60 select-none"
+          >
+            /
+          </span>
+          <span
+            data-breadcrumb-current=""
+            className="truncate text-sm font-semibold leading-none text-foreground"
+          >
+            {state.data.name || (isNew ? "New item" : "Edit item")}
+          </span>
 
           <Badge
             variant={
               state.data.status === "active"
                 ? "success-light"
                 : state.data.status === "draft"
-                  ? "secondary"
+                  ? "warning-light"
                   : "outline"
             }
-            className="capitalize text-xs font-normal"
+            className="capitalize"
           >
             {state.data.status}
           </Badge>
+        </nav>
+      </PageTopBarLeft>
 
-          <div className="hidden sm:block">
-            <SegmentedControl size="sm" className="h-7 text-xs">
-              <SegmentedControlItem
-                data-checked={state.data.itemType === "stock" ? "" : undefined}
-                onClick={() =>
-                  dispatch({ type: "SET_ITEM_TYPE", itemType: "stock" })
-                }
-              >
-                Stock item
-              </SegmentedControlItem>
-              <SegmentedControlItem
-                data-checked={
-                  state.data.itemType === "service" ? "" : undefined
-                }
-                onClick={() =>
-                  dispatch({ type: "SET_ITEM_TYPE", itemType: "service" })
-                }
-              >
-                Service
-              </SegmentedControlItem>
-              <SegmentedControlItem
-                data-checked={
-                  state.data.itemType === "non-stock" ? "" : undefined
-                }
-                onClick={() =>
-                  dispatch({ type: "SET_ITEM_TYPE", itemType: "non-stock" })
-                }
-              >
-                Non-stock
-              </SegmentedControlItem>
-            </SegmentedControl>
-          </div>
-        </div>
-
-        {/* Right section: Autosave indicator, assistant toggle, primary actions */}
-        <div className="flex items-center gap-2">
+      <PageTopBarRight renderFallback={!topBar}>
+        <div className="hidden items-center gap-1.5 text-muted-foreground text-xs md:flex">
           {/* Autosave status indicator */}
-          <div className="hidden items-center gap-1.5 text-muted-foreground text-xs md:flex">
-            {autosaveStatus === "saving" ? (
-              <>
-                <ClockIcon className="size-3.5 animate-spin text-chart-1" />
-                <span>Saving draft...</span>
-              </>
-            ) : autosaveStatus === "saved" && lastSavedAt ? (
-              <>
-                <CheckIcon className="size-3.5 text-chart-2" />
-                <span>Draft saved {lastSavedAt}</span>
-              </>
-            ) : state.dirty ? (
-              <span className="text-muted-foreground">Unsaved edits</span>
-            ) : null}
-          </div>
-
-          {/* Toggle Assistant Sidebar */}
-          <Button
-            type="button"
-            variant={state.assistantOpen ? "secondary" : "tertiary"}
-            size="sm"
-            onClick={() => dispatch({ type: "TOGGLE_ASSISTANT" })}
-            className="h-8 gap-1.5 px-2.5 text-xs"
-            title="Toggle Assistant Panel"
-          >
-            <SparklesIcon className="size-3.5 text-ai" />
-            <span className="hidden lg:inline">Assistant</span>
-          </Button>
-
-          {isNew && (
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => saveForm({ addAnother: true })}
-              disabled={state.isSaving || !duplicateCheck.canSubmit}
-              className="hidden h-8 text-xs sm:inline-flex"
-            >
-              Save & add another
-            </Button>
-          )}
-
-          <Button
-            type="button"
-            onClick={() => saveForm()}
-            disabled={state.isSaving || !duplicateCheck.canSubmit}
-            loading={state.isSaving}
-            size="sm"
-            className="h-8 gap-1.5 px-4 text-xs font-medium"
-          >
-            Save item
-          </Button>
+          {autosaveStatus === "saving" ? (
+            <>
+              <ClockIcon className="size-3.5 animate-spin text-chart-1" />
+              <span>Saving draft...</span>
+            </>
+          ) : autosaveStatus === "saved" && lastSavedAt ? (
+            <>
+              <CheckIcon className="size-3.5 text-chart-2" />
+              <span>Draft saved {lastSavedAt}</span>
+            </>
+          ) : state.dirty ? (
+            <span className="text-muted-foreground">Unsaved edits</span>
+          ) : null}
         </div>
-      </header>
+
+        <div className="hidden sm:block">
+          <SegmentedControl size="sm" className="h-7 text-xs">
+            <SegmentedControlItem
+              data-checked={state.data.itemType === "stock" ? "" : undefined}
+              onClick={() =>
+                dispatch({ type: "SET_ITEM_TYPE", itemType: "stock" })
+              }
+            >
+              Stock item
+            </SegmentedControlItem>
+            <SegmentedControlItem
+              data-checked={state.data.itemType === "service" ? "" : undefined}
+              onClick={() =>
+                dispatch({ type: "SET_ITEM_TYPE", itemType: "service" })
+              }
+            >
+              Service
+            </SegmentedControlItem>
+            <SegmentedControlItem
+              data-checked={
+                state.data.itemType === "non-stock" ? "" : undefined
+              }
+              onClick={() =>
+                dispatch({ type: "SET_ITEM_TYPE", itemType: "non-stock" })
+              }
+            >
+              Non-stock
+            </SegmentedControlItem>
+          </SegmentedControl>
+        </div>
+
+        {isNew && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => saveForm({ addAnother: true })}
+            disabled={state.isSaving || !duplicateCheck.canSubmit}
+            className="hidden h-8 text-xs sm:inline-flex"
+          >
+            Save &amp; add another
+          </Button>
+        )}
+
+        <Button
+          type="button"
+          onClick={() => saveForm()}
+          disabled={state.isSaving || !duplicateCheck.canSubmit}
+          loading={state.isSaving}
+          size="sm"
+          className="h-8 gap-1.5 px-4 text-xs font-medium"
+        >
+          Save item
+        </Button>
+      </PageTopBarRight>
 
       <AlertDialog open={discardOpen} onOpenChange={setDiscardOpen}>
         <AlertDialogPopup>
@@ -189,7 +237,8 @@ export function EditorHeader() {
               Keep editing
             </AlertDialogClose>
             <Button
-              variant="primary" tone="critical"
+              variant="primary"
+              tone="critical"
               size="sm"
               onClick={() => {
                 setDiscardOpen(false);

@@ -68,6 +68,7 @@ import {
   TabsList,
   TabsTrigger,
 } from "@coridawn/ui/components/ui/tabs";
+import { StatStrip } from "@coridawn/ui/components/patterns/stat-strip";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { TallyXmlDownloadButton } from "@/modules/gst/tally-xml-button";
 import { ComplianceScreen } from "@/modules/gst/compliance-screen";
@@ -869,130 +870,69 @@ export function GstWorkspace({
         </span>
       </FramePanel>
 
-      {/* Top 4 summary KPI cards */}
-      <section
+      {/* Top 4 summary KPI strip */}
+      <StatStrip
         aria-label="GST period totals"
-        className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
-      >
-        <FramePanel className="p-4 transition-colors hover:bg-surface-hover">
-          <div
-            role="button"
-            tabIndex={0}
-            onClick={() => setActiveTab("sales")}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                setActiveTab("sales");
-              }
-            }}
-            className="flex w-full cursor-pointer flex-col items-start gap-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md"
-          >
-            <span className="text-xs font-medium text-muted-foreground">
-              Output tax
-            </span>
-            <span className="text-xl font-semibold tabular-nums text-foreground">
-              {formatINR(outputTax.toFixed(2))}
-            </span>
-            <span className="text-xs text-muted-foreground tabular-nums">
-              {summary.b2b.count} B2B · {summary.b2c.count} B2C invoices
-            </span>
-          </div>
-        </FramePanel>
-
-        <FramePanel className="p-4 transition-colors hover:bg-surface-hover">
-          <div
-            role="button"
-            tabIndex={0}
-            onClick={() => setActiveTab("itc")}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                setActiveTab("itc");
-              }
-            }}
-            className="flex w-full cursor-pointer flex-col items-start gap-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md"
-          >
-            <span className="text-xs font-medium text-muted-foreground">
-              Input tax credit
-            </span>
-            <span className="text-xl font-semibold tabular-nums text-foreground">
-              {formatINR(inputCredit.toFixed(2))}
-            </span>
-            <span className="text-xs text-muted-foreground tabular-nums">
-              From {summary.inward.length} purchase rate slabs
-            </span>
-          </div>
-        </FramePanel>
-
-        <FramePanel className="p-4 transition-colors hover:bg-surface-hover">
-          <div
-            role="button"
-            tabIndex={0}
-            onClick={() => setActiveTab("summary")}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                setActiveTab("summary");
-              }
-            }}
-            className="flex w-full cursor-pointer flex-col items-start gap-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md"
-          >
-            <span className="text-xs font-medium text-muted-foreground">
-              Net payable
-            </span>
-            <span className="text-xl font-semibold tabular-nums text-foreground">
-              {formatINR(summary.net.payable)}
-            </span>
-            <span className="text-xs text-muted-foreground tabular-nums">
-              CGST {formatINR(summary.net.cgst, { symbol: false })} · SGST{" "}
-              {formatINR(summary.net.sgst, { symbol: false })} · IGST{" "}
-              {formatINR(summary.net.igst, { symbol: false })}
-            </span>
-          </div>
-        </FramePanel>
-
-        <FramePanel className="p-4 transition-colors hover:bg-surface-hover">
-          <div
-            role="button"
-            tabIndex={0}
-            onClick={() => setActiveTab("itc")}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                setActiveTab("itc");
-              }
-            }}
-            className="flex w-full cursor-pointer flex-col items-stretch gap-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md"
-          >
-            <span className="flex w-full items-center justify-between gap-2 text-xs font-medium text-muted-foreground">
-              <span>ITC mismatch (2B)</span>
-              {latestRun ? (
-                <Badge
-                  variant={
-                    latestRun.mismatch_count > 0
-                      ? "warning-light"
-                      : "success-light"
-                  }
-                >
-                  {latestRun.mismatch_count > 0
-                    ? `${latestRun.mismatch_count} issues`
-                    : "Matched"}
-                </Badge>
-              ) : (
-                <Badge variant="outline">Not checked</Badge>
-              )}
-            </span>
-            <span className="text-xl font-semibold tabular-nums text-foreground">
-              {formatINR(itcMismatch.toFixed(2))}
-            </span>
-            <span className="text-xs text-muted-foreground">
-              {latestRun
-                ? `Period ${latestRun.return_period} · ${latestRun.matched_count} matched`
-                : "Upload GSTR-2B JSON in Purchases / ITC"}
-            </span>
-          </div>
-        </FramePanel>
-      </section>
+        columns={4}
+        items={[
+          {
+            id: "output-tax",
+            label: "Output tax",
+            dottedLabel: true,
+            tooltip: "Total GST output tax across B2B and B2C supplies",
+            value: formatINR(outputTax.toFixed(2)),
+            sub: `${summary.b2b.count} B2B · ${summary.b2c.count} B2C invoices`,
+            active: activeTab === "sales",
+            onClick: () => setActiveTab("sales"),
+          },
+          {
+            id: "input-credit",
+            label: "Input tax credit",
+            dottedLabel: true,
+            tooltip: "Eligible input tax credit from purchase invoices",
+            value: formatINR(inputCredit.toFixed(2)),
+            sub: `From ${summary.inward.length} purchase rate slabs`,
+            active: activeTab === "itc",
+            onClick: () => setActiveTab("itc"),
+          },
+          {
+            id: "net-payable",
+            label: "Net payable",
+            dottedLabel: true,
+            tooltip: "Output tax minus eligible input tax credit",
+            value: formatINR(summary.net.payable),
+            sub: `CGST ${formatINR(summary.net.cgst, { symbol: false })} · SGST ${formatINR(summary.net.sgst, { symbol: false })} · IGST ${formatINR(summary.net.igst, { symbol: false })}`,
+            active: activeTab === "summary",
+            onClick: () => setActiveTab("summary"),
+          },
+          {
+            id: "itc-mismatch",
+            label: "ITC mismatch (2B)",
+            dottedLabel: true,
+            tooltip: "Latest GSTR-2B reconciliation discrepancy",
+            value: formatINR(itcMismatch.toFixed(2)),
+            badge: latestRun ? (
+              <Badge
+                variant={
+                  latestRun.mismatch_count > 0
+                    ? "warning-light"
+                    : "success-light"
+                }
+              >
+                {latestRun.mismatch_count > 0
+                  ? `${latestRun.mismatch_count} issues`
+                  : "Matched"}
+              </Badge>
+            ) : (
+              <Badge variant="outline">Not checked</Badge>
+            ),
+            sub: latestRun
+              ? `Period ${latestRun.return_period} · ${latestRun.matched_count} matched`
+              : "Upload GSTR-2B JSON in Purchases / ITC",
+            onClick: () => setActiveTab("itc"),
+          },
+        ]}
+      />
 
       {/* Return filing stepper */}
       <FramePanel className="flex flex-col gap-3 p-4">

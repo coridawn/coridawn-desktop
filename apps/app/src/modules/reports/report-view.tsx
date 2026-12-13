@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 import { Avatar, AvatarImage } from "@coridawn/ui/components/ui/avatar";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { DateField } from "@coridawn/ui/components/patterns/date-field";
+import { StatStrip } from "@coridawn/ui/components/patterns/stat-strip";
 import { sanitizeCsvCell } from "@coridawn/ui/components/data-grid";
 import {
   DownloadIcon,
@@ -1043,20 +1044,25 @@ export function ReportView({
       ) : (
         <div className="flex flex-col gap-4">
           {model.stats.length > 0 && (
-            <div data-print-keep className="flex flex-wrap gap-2">
-              {model.stats.map((stat) => (
-                <div
-                  key={stat.label}
-                  className="rounded-lg border border-border bg-card flex flex-col gap-1 px-4 py-3"
-                >
-                  <span className="text-muted-foreground text-xs">
-                    {stat.label}
-                  </span>
-                  <span className="font-semibold tabular-nums text-foreground">
-                    {stat.value}
-                  </span>
-                </div>
-              ))}
+            <div data-print-keep>
+              <StatStrip
+                aria-label={`${model.name} summary`}
+                columns={
+                  model.stats.length <= 2
+                    ? 2
+                    : model.stats.length === 3
+                      ? 3
+                      : model.stats.length === 5
+                        ? 5
+                        : 4
+                }
+                items={model.stats.map((stat) => ({
+                  id: stat.label,
+                  label: stat.label,
+                  dottedLabel: true,
+                  value: stat.value,
+                }))}
+              />
             </div>
           )}
           {model.grids.map((grid) => (

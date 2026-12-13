@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo } from "react";
-import Link from "next/link";
 import Decimal from "decimal.js";
 import type { TrialBalanceRow } from "@coridawn/contracts";
 import type { AccountGroupRow } from "@coridawn/services/accounts";
@@ -10,64 +9,62 @@ import {
   type CoaRootBucket,
   type CoaRootSummary,
 } from "@coridawn/services/reports/coa-tree";
-import { FramePanel } from "@coridawn/ui/components/ui/frame";
+import { StatStrip, type StatItem } from "@coridawn/ui/components/patterns/stat-strip";
 import { Money } from "@coridawn/ui/components/ui/money";
-import {
-  BookOpenIcon,
-  ExternalLinkIcon,
-  FileTextIcon,
-  ScaleIcon,
-  TrendingUpIcon,
-  WalletIcon,
-} from "@coridawn/ui/components/ui/icons";
 
 const BUCKETS: readonly {
   key: CoaRootBucket;
   label: string;
   normalSide: "Dr" | "Cr";
-  icon: typeof WalletIcon;
   href: string;
   statementLabel: string;
+  dotClass: string;
+  barClass: string;
 }[] = [
   {
     key: "assets",
     label: "Assets",
     normalSide: "Dr",
-    icon: WalletIcon,
     href: "/reports/balance-sheet",
     statementLabel: "Balance Sheet",
+    dotClass: "bg-chart-1",
+    barClass: "bg-chart-1",
   },
   {
     key: "liabilities",
     label: "Liabilities",
     normalSide: "Cr",
-    icon: FileTextIcon,
     href: "/reports/balance-sheet",
     statementLabel: "Balance Sheet",
+    dotClass: "bg-chart-4",
+    barClass: "bg-chart-4",
   },
   {
     key: "equity",
     label: "Equity",
     normalSide: "Cr",
-    icon: ScaleIcon,
     href: "/reports/balance-sheet",
     statementLabel: "Balance Sheet",
+    dotClass: "bg-primary",
+    barClass: "bg-primary",
   },
   {
     key: "income",
     label: "Income",
     normalSide: "Cr",
-    icon: TrendingUpIcon,
     href: "/reports/profit-loss",
     statementLabel: "Profit & Loss",
+    dotClass: "bg-chart-2",
+    barClass: "bg-chart-2",
   },
   {
     key: "expenses",
     label: "Expenses",
     normalSide: "Dr",
-    icon: BookOpenIcon,
     href: "/reports/profit-loss",
     statementLabel: "Profit & Loss",
+    dotClass: "bg-chart-5",
+    barClass: "bg-chart-5",
   },
 ];
 
@@ -75,12 +72,17 @@ export function CoaSummaryStrip({
   groups,
   trialBalanceRows,
   summaries: summariesProp,
-  activeNature = "all",
+  selectedBuckets = [],
+  onToggleBucket,
+  /** Legacy single-bucket selection (reports page). */
+  activeNature,
   onSelectNature,
 }: {
   groups: AccountGroupRow[];
   trialBalanceRows?: TrialBalanceRow[];
   summaries?: Record<CoaRootBucket, CoaRootSummary>;
+  selectedBuckets?: CoaRootBucket[];
+  onToggleBucket?: (bucket: CoaRootBucket) => void;
   activeNature?: "all" | CoaRootBucket;
   onSelectNature?: (bucket: "all" | CoaRootBucket) => void;
 }) {
@@ -89,66 +91,67 @@ export function CoaSummaryStrip({
     return buildCoaTreeWithRollups(groups, { trialBalanceRows }).summaries;
   }, [groups, trialBalanceRows, summariesProp]);
 
+  const effectiveSelected: CoaRootBucket[] =
+    selectedBuckets.length > 0
+      ? selectedBuckets
+      : activeNature && activeNature !== "all"
+        ? [activeNature]
+        : [];
+
+  const totalAbs = useMemo(() => {
+    let sum = new Decimal(0);
+    for (const bucket of BUCKETS) {
+      sum = sum.plus(
+        new Decimal(summaries[bucket.key].normalSignedAmount || "0").abs(),
+      );
+    }
+    return sum;
+  }, [summaries]);
+
+  const items: StatItem[] = BUCKETS.map((bucket) => {
+    const summary = summaries[bucket.key];
+    const normalSigned = new Decimal(summary.normalSignedAmount || "0");
+    const absAmount = normalSigned.abs();
+    const share = totalAbs.isZero()
+      ? new Decimal(0)
+      : absAmount.dividedBy(totalAbs).times(100);
+    const isSelected = effectiveSelected.includes(bucket.key);
+
+    const handleToggle = () => {
+      if (onToggleBucket) {
+        onToggleBucket(bucket.key);
+        return;
+      }
+      onSelectNature?.(isSelected ? "all" : bucket.key);
+    };
+
+    return {
+      id: bucket.key,
+      label: bucket.label,
+      dotClassName: bucket.dotClass,
+      dottedLabel: true,
+      tooltip: `${bucket.label} (normal ${bucket.normalSide}) — click to filter`,
+      value: <Money value={absAmount.toFixed(2)} alignRight={false} />,
+      badge: (
+        <span className="text-xs font-medium text-muted-foreground tabular-nums">
+          {summary.displaySide} · {share.toFixed(1)}%
+        </span>
+      ),
+      sub: `${summary.ledgerCount} ${summary.ledgerCount === 1 ? "ledger" : "ledgers"} · ${summary.groupCount} ${summary.groupCount === 1 ? "group" : "groups"}`,
+      progressPercent: share.toDecimalPlaces(2).toNumber(),
+      progressClassName: bucket.barClass,
+      onClick: handleToggle,
+      active: isSelected,
+      href: bucket.href,
+      hrefLabel: bucket.statementLabel,
+    };
+  });
+
   return (
-    <section
+    <StatStrip
       aria-label="Chart of Accounts summary"
-      className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
-    >
-      {BUCKETS.map((bucket) => {
-        const Icon = bucket.icon;
-        const summary = summaries[bucket.key];
-        const normalSigned = new Decimal(summary.normalSignedAmount || "0");
-        const count = summary.ledgerCount;
-        const isSelected = activeNature === bucket.key;
-        return (
-          <FramePanel
-            key={bucket.key}
-            className={`flex flex-col gap-2 p-4 transition-colors ${
-              isSelected ? "ring-2 ring-primary/60 bg-primary/5" : ""
-            }`}
-          >
-            <div
-              role="button"
-              tabIndex={0}
-              onClick={() => onSelectNature?.(isSelected ? "all" : bucket.key)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  onSelectNature?.(isSelected ? "all" : bucket.key);
-                }
-              }}
-              className="flex w-full cursor-pointer flex-col items-stretch gap-2 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-medium text-muted-foreground">
-                  {bucket.label}
-                </span>
-                <Icon
-                  aria-hidden="true"
-                  className="size-4 text-muted-foreground"
-                />
-              </div>
-              <div className="flex items-baseline justify-between gap-2">
-                <Money
-                  value={normalSigned.abs().toFixed(2)}
-                  alignRight={false}
-                  className="text-base font-semibold text-foreground tabular-nums"
-                />
-                <span className="shrink-0 whitespace-nowrap text-xs text-muted-foreground tabular-nums">
-                  {summary.displaySide} · {count}
-                </span>
-              </div>
-            </div>
-            <Link
-              href={bucket.href}
-              className="inline-flex w-fit items-center gap-1 text-xs font-medium text-primary hover:underline"
-            >
-              <span>{bucket.statementLabel}</span>
-              <ExternalLinkIcon aria-hidden="true" className="size-3" />
-            </Link>
-          </FramePanel>
-        );
-      })}
-    </section>
+      columns={5}
+      items={items}
+    />
   );
 }

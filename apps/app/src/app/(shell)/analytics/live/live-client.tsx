@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import type { LiveAnalyticsPulse } from "@coridawn/services";
 import {
   HorizontalRankList,
-  KpiSparklineCard,
+  AnalyticsMetricStrip,
   AnalyticsChartCard,
   formatIndianMetric,
 } from "@coridawn/ui/components/analytics";
@@ -99,47 +99,53 @@ export function LiveViewClient({
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <KpiSparklineCard
-          title="Sales posted today"
-          value={pulse.todaySalesTotal}
-          kind="money"
-          compact={compactFormat}
-          subtitle={pulse.todayDate}
-          href={hrefFor("/sales/invoices")}
-        />
-        <KpiSparklineCard
-          title="Receipts collected today"
-          value={pulse.todayReceiptsTotal}
-          kind="money"
-          compact={compactFormat}
-          subtitle="Customer payments"
-          href={hrefFor("/sales/payments-received")}
-        />
-        <KpiSparklineCard
-          title="Vouchers today"
-          value={pulse.todayVouchersCount}
-          kind="count"
-          compact={compactFormat}
-          subtitle="Posted entries"
-          href={hrefFor("/vouchers")}
-        />
-        <KpiSparklineCard
-          title="Open drafts"
-          value={pulse.openDraftsCount}
-          kind="count"
-          subtitle="Awaiting post/approval"
-          href={hrefFor("/vouchers?status=draft")}
-        />
-        <KpiSparklineCard
-          title="Live cash & bank"
-          value={pulse.cashAndBankTotal}
-          kind="money"
-          compact={compactFormat}
-          subtitle="Closing balance"
-          href={hrefFor("/reports/cash-bank")}
-        />
-      </div>
+      <AnalyticsMetricStrip
+        aria-label="Live business pulse"
+        columns={5}
+        compact={compactFormat}
+        items={[
+          {
+            id: "today-sales",
+            title: "Sales posted today",
+            value: pulse.todaySalesTotal,
+            kind: "money",
+            subtitle: pulse.todayDate,
+            href: hrefFor("/sales/invoices"),
+          },
+          {
+            id: "today-receipts",
+            title: "Receipts collected today",
+            value: pulse.todayReceiptsTotal,
+            kind: "money",
+            subtitle: "Customer payments",
+            href: hrefFor("/sales/payments-received"),
+          },
+          {
+            id: "today-vouchers",
+            title: "Vouchers today",
+            value: pulse.todayVouchersCount,
+            kind: "count",
+            subtitle: "Posted entries",
+            href: hrefFor("/vouchers"),
+          },
+          {
+            id: "open-drafts",
+            title: "Open drafts",
+            value: pulse.openDraftsCount,
+            kind: "count",
+            subtitle: "Awaiting post/approval",
+            href: hrefFor("/vouchers?status=draft"),
+          },
+          {
+            id: "live-cash",
+            title: "Live cash & bank",
+            value: pulse.cashAndBankTotal,
+            kind: "money",
+            subtitle: "Closing balance",
+            href: hrefFor("/reports/cash-bank"),
+          },
+        ]}
+      />
 
       <div className="grid gap-5 lg:grid-cols-12">
         <div className="lg:col-span-7">
