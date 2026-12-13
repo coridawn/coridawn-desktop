@@ -63,7 +63,7 @@ export function SceneHeader({
   const visibleChips = chips ? chips.slice(0, 3) : null;
   const rightCluster =
     actions || prevNext ? (
-      <div className="flex flex-nowrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
         {actions}
         {prevNext ? <TopBarPrevNextStepper {...prevNext} /> : null}
       </div>
@@ -71,7 +71,7 @@ export function SceneHeader({
 
   if (variant === "analytics") {
     const analyticsTopLeft = (
-      <div className="flex min-w-0 items-center gap-2">
+      <div className="hidden min-w-0 items-center gap-2 sm:flex">
         {icon ? <span className="shrink-0">{icon}</span> : null}
         <h1 className="truncate text-sm font-semibold tracking-tight text-foreground">
           {title}
@@ -79,7 +79,7 @@ export function SceneHeader({
         {badge}
         {star}
         {description ? (
-          <span className="hidden truncate text-xs text-muted-foreground sm:inline">
+          <span className="hidden truncate text-xs text-muted-foreground md:inline">
             {description}
           </span>
         ) : null}
@@ -100,11 +100,19 @@ export function SceneHeader({
             {rightCluster}
           </PageTopBarRight>
         ) : null}
-        {description ? (
-          <p className="text-xs text-muted-foreground sm:hidden">
-            {description}
-          </p>
-        ) : null}
+        <div className="flex flex-col gap-0.5 sm:hidden">
+          <div className="flex flex-wrap items-center gap-2">
+            {icon ? <span className="shrink-0">{icon}</span> : null}
+            <h1 className="text-title font-semibold tracking-tight text-foreground">
+              {title}
+            </h1>
+            {star}
+            {visibleChips ? visibleChips : badge}
+          </div>
+          {description ? (
+            <p className="text-xs text-muted-foreground">{description}</p>
+          ) : null}
+        </div>
         {filterBar}
       </div>
     );
@@ -150,7 +158,7 @@ export function SceneHeader({
       ) : null}
 
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <div className="flex min-w-60 flex-1 flex-col gap-0.5 sm:min-w-72">
           <div className="flex flex-wrap items-center gap-2 min-w-0">
             {variant === "index" && icon ? (
               <span className="shrink-0">{icon}</span>
@@ -158,11 +166,11 @@ export function SceneHeader({
             <h1 className="truncate text-title font-semibold tracking-tight text-foreground">
               {title}
             </h1>
-            {visibleChips ? visibleChips : badge}
             {star}
+            {visibleChips ? visibleChips : badge}
           </div>
           {description ? (
-            <p className="text-xs text-muted-foreground">{description}</p>
+            <p className="max-w-2xl text-xs text-muted-foreground">{description}</p>
           ) : null}
         </div>
 

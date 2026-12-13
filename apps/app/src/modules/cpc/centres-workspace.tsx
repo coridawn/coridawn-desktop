@@ -27,8 +27,15 @@ import {
   AlertDialogTitle,
 } from "@coridawn/ui/components/ui/alert-dialog";
 import { Badge } from "@coridawn/ui/components/reui/badge";
+import { StatStrip } from "@coridawn/ui/components/patterns/stat-strip";
 import { Button } from "@coridawn/ui/components/ui/button";
-import { Card } from "@coridawn/ui/components/ui/card";
+import {
+  Menu,
+  MenuItem,
+  MenuPopup,
+  MenuSeparator,
+  MenuTrigger,
+} from "@coridawn/ui/components/ui/menu";
 import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
 import {
   Dialog,
@@ -58,8 +65,10 @@ import {
   DownloadIcon,
   EditIcon,
   ExternalLinkIcon,
+  FileTextIcon,
   PlusIcon,
   SearchIcon,
+  SettingsIcon,
   SlidersIcon,
   StoreIcon,
   TrashIcon,
@@ -287,6 +296,7 @@ export function CentresWorkspace({
   );
 
   const [proMode, setProMode] = React.useState(false);
+  const [excelImportOpen, setExcelImportOpen] = React.useState(false);
 
   const kpiSummary = React.useMemo(() => {
     const nonSystem = rows.filter((r) => !r.isSystem);
@@ -1079,6 +1089,12 @@ export function CentresWorkspace({
     getRowId: (row) => row.id,
   });
 
+  const hasFilters =
+    Boolean(search.trim()) ||
+    statusFilter !== "all" ||
+    typeFilter !== "all" ||
+    categoryIdFilter !== "all";
+
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6">
       <SceneHeader
@@ -1089,67 +1105,140 @@ export function CentresWorkspace({
             ? "Where did the money go? Track spending across departments, projects, or assets."
             : "Which part of the business makes money? Compare stores, branches, or product lines."
         }
+        badge={
+          <Link
+            href="/reports/cost-profit-centres"
+            className="inline-flex shrink-0 items-center transition-opacity hover:opacity-85"
+          >
+            <Badge variant="success-light">Reconciled to GL · ₹0.00 diff</Badge>
+          </Link>
+        }
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              className="whitespace-nowrap"
-              render={<Link href="/reports/cost-profit-centres" />}
+            <div
+              className="flex items-center gap-0.5 rounded-full bg-muted p-0.5"
+              role="group"
+              aria-label="Experience mode"
             >
-              <BarChart3Icon className="size-4" aria-hidden="true" />
-              Financial reports
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              className="whitespace-nowrap"
-              render={<Link href="/accounting/cost-centres/wizard" />}
-            >
-              Setup wizard
-            </Button>
-            <UniversalImportDialog
-              entityType={
-                dimension === "cost_centre" ? "cost_centres" : "profit_centres"
-              }
-              triggerLabel="Import (.xlsx)"
-              onSuccess={() => router.refresh()}
-            />
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              className="whitespace-nowrap"
-              onClick={() => setImportOpen(true)}
-            >
-              <UploadIcon className="size-4" aria-hidden="true" />
-              Import / Export
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant={proMode ? "primary" : "secondary"}
-              onClick={() => setProMode((p) => !p)}
-            >
-              {proMode ? "CA / CMA Pro Mode" : "Standard Mode"}
-            </Button>
-            <Badge variant="success-light">Reconciled to GL: ₹0.00 diff</Badge>
-            {canManage && (
               <Button
                 type="button"
-                variant="secondary"
                 size="sm"
-                className="whitespace-nowrap"
-                onClick={() => void openAccessControl()}
+                variant={!proMode ? "secondary" : "tertiary"}
+                aria-pressed={!proMode}
+                onClick={() => setProMode(false)}
+                className="rounded-full whitespace-nowrap"
               >
-                Access control
+                Standard
               </Button>
-            )}
+              <Button
+                type="button"
+                size="sm"
+                variant={proMode ? "secondary" : "tertiary"}
+                aria-pressed={proMode}
+                onClick={() => setProMode(true)}
+                className="rounded-full whitespace-nowrap"
+              >
+                CA Pro
+              </Button>
+            </div>
+
+            <Menu>
+              <MenuTrigger
+                render={
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    className="whitespace-nowrap shrink-0"
+                  >
+                    More actions
+                    <ChevronDownIcon className="size-3.5" aria-hidden="true" />
+                  </Button>
+                }
+              />
+              <MenuPopup align="end" className="w-56">
+                <MenuItem
+                  onClick={() => router.push("/accounting/cost-centres/wizard")}
+                >
+                  <SettingsIcon
+                    className="size-4 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  Setup wizard
+                </MenuItem>
+                <MenuItem
+                  onClick={() => router.push("/reports/cost-profit-centres")}
+                >
+                  <BarChart3Icon
+                    className="size-4 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  Financial reports
+                </MenuItem>
+                <MenuSeparator />
+                <MenuItem
+                  disabled={!canManage}
+                  onClick={() => setExcelImportOpen(true)}
+                >
+                  <UploadIcon
+                    className="size-4 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  Import (.xlsx)
+                </MenuItem>
+                <MenuItem onClick={() => setImportOpen(true)}>
+                  <FileTextIcon
+                    className="size-4 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  Import CSV / Tally XML
+                </MenuItem>
+                <MenuItem onClick={() => void handleDownloadTemplate()}>
+                  <DownloadIcon
+                    className="size-4 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  Download template (.csv)
+                </MenuItem>
+                <MenuItem onClick={() => void handleExportCsv()}>
+                  <DownloadIcon
+                    className="size-4 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  Export register (.csv)
+                </MenuItem>
+                {canManage && proMode && (
+                  <>
+                    <MenuSeparator />
+                    <MenuItem onClick={() => void openAccessControl()}>
+                      <SlidersIcon
+                        className="size-4 text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                      Access control &amp; governance
+                    </MenuItem>
+                    {dimension === "cost_centre" &&
+                      settings.trackCostCategories &&
+                      !hideAdvanced && (
+                        <MenuItem onClick={() => setNewCatOpen(true)}>
+                          <PlusIcon
+                            className="size-4 text-muted-foreground"
+                            aria-hidden="true"
+                          />
+                          New cost category
+                        </MenuItem>
+                      )}
+                  </>
+                )}
+              </MenuPopup>
+            </Menu>
+
             {canManage && (
               <Button
                 type="button"
                 size="sm"
-                className="whitespace-nowrap"
+                variant="primary"
+                className="shrink-0 whitespace-nowrap"
                 onClick={() => openCreate("")}
               >
                 <PlusIcon className="size-4" aria-hidden="true" />
@@ -1162,107 +1251,126 @@ export function CentresWorkspace({
         }
       />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        <Card className="gap-1 p-4">
-          <span className="text-xs text-muted-foreground">Active centres</span>
-          <div className="text-lg font-semibold text-foreground tabular-nums">
-            {kpiSummary.activeCount} / {kpiSummary.totalCount}
-          </div>
-        </Card>
-        <Card className="gap-1 p-4">
-          <span className="text-xs text-muted-foreground">
-            Allocated revenue
-          </span>
-          <div className="text-lg font-semibold text-foreground tabular-nums">
-            {formatInr(kpiSummary.allocatedRevenue)}
-          </div>
-        </Card>
-        <Card className="gap-1 p-4">
-          <span className="text-xs text-muted-foreground">Allocated cost</span>
-          <div className="text-lg font-semibold text-foreground tabular-nums">
-            {formatInr(kpiSummary.allocatedCost)}
-          </div>
-        </Card>
-        <Card className="gap-1 p-4">
-          <span className="text-xs text-muted-foreground">Net margin</span>
-          <div className="text-lg font-semibold text-foreground tabular-nums">
-            {formatInr(kpiSummary.netMargin)}
-          </div>
-        </Card>
-        <Card className="gap-1 p-4">
-          <span className="text-xs text-muted-foreground">
-            Unallocated transactions
-          </span>
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-lg font-semibold text-foreground tabular-nums">
-              {unallocatedCount}
-            </span>
-            <Link
-              href="/reports/cost-profit-centres?tab=audit"
-              className="text-xs font-medium text-primary hover:underline whitespace-nowrap"
-            >
-              Review audit
-            </Link>
-          </div>
-        </Card>
-      </div>
+      <StatStrip
+        aria-label={
+          dimension === "cost_centre"
+            ? "Cost centre summary metrics"
+            : "Profit centre summary metrics"
+        }
+        columns={5}
+        density="sm"
+        variant="surface"
+        items={[
+          {
+            id: "active-centres",
+            label: "Active centres",
+            dottedLabel: true,
+            value: `${kpiSummary.activeCount} / ${kpiSummary.totalCount}`,
+          },
+          {
+            id: "allocated-revenue",
+            label: "Allocated revenue",
+            dottedLabel: true,
+            value: formatInr(kpiSummary.allocatedRevenue),
+          },
+          {
+            id: "allocated-cost",
+            label: "Allocated cost",
+            dottedLabel: true,
+            value: formatInr(kpiSummary.allocatedCost),
+          },
+          {
+            id: "net-margin",
+            label: "Net margin",
+            dottedLabel: true,
+            value: formatInr(kpiSummary.netMargin),
+          },
+          {
+            id: "unallocated",
+            label: "Unallocated",
+            dottedLabel: true,
+            value: unallocatedCount,
+            ...(unallocatedCount > 0
+              ? {
+                  href: "/reports/cost-profit-centres?tab=audit",
+                  sub: "Review audit",
+                }
+              : {
+                  sub: "All mapped",
+                }),
+          },
+        ]}
+      />
 
       <Frame>
         <FramePanel>
-          <FrameHeader className="px-0 pt-0">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="relative w-64">
-                  <SearchIcon
-                    className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                  <Input
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Search name or code…"
-                    className="pl-8"
-                  />
-                </div>
-                <Select
-                  value={statusFilter}
-                  onValueChange={(v) => setStatusFilter(v ?? "all")}
-                >
-                  <SelectTrigger size="sm" className="w-32">
-                    <SelectValue placeholder="Status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All statuses</SelectItem>
-                    <SelectItem value="active">Active</SelectItem>
-                    <SelectItem value="blocked">Blocked</SelectItem>
-                    <SelectItem value="closed">Closed</SelectItem>
-                  </SelectContent>
-                </Select>
-                {dimension === "cost_centre" && (
-                  <Select
-                    value={typeFilter}
-                    onValueChange={(v) => setTypeFilter(v ?? "all")}
+          {(rows.length > 0 || hasFilters) && (
+            <FrameHeader className="px-0 pt-0">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <div
+                    className="flex items-center gap-0.5 rounded-full bg-muted p-0.5"
+                    role="group"
+                    aria-label="Filter by status"
                   >
-                    <SelectTrigger size="sm" className="w-36">
-                      <SelectValue placeholder="Type" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All types</SelectItem>
-                      <SelectItem value="production">Production</SelectItem>
-                      <SelectItem value="service">Service</SelectItem>
-                      <SelectItem value="administration">
-                        Administration
-                      </SelectItem>
-                      <SelectItem value="selling">Selling</SelectItem>
-                      <SelectItem value="project">Project</SelectItem>
-                      <SelectItem value="other">Other</SelectItem>
-                    </SelectContent>
-                  </Select>
-                )}
-                {dimension === "cost_centre" &&
-                  settings.trackCostCategories &&
-                  !hideAdvanced && (
-                    <>
+                    {(
+                      [
+                        ["all", "All"],
+                        ["active", "Active"],
+                        ["blocked", "Locked"],
+                        ["closed", "Archived"],
+                      ] as const
+                    ).map(([val, label]) => (
+                      <Button
+                        key={val}
+                        type="button"
+                        size="sm"
+                        variant={statusFilter === val ? "secondary" : "tertiary"}
+                        aria-pressed={statusFilter === val}
+                        onClick={() => setStatusFilter(val)}
+                        className="rounded-full"
+                      >
+                        {label}
+                      </Button>
+                    ))}
+                  </div>
+                  <div className="relative w-60">
+                    <SearchIcon
+                      className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                    <Input
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder="Search name or code…"
+                      className="pl-8"
+                    />
+                  </div>
+                  {dimension === "cost_centre" && (
+                    <Select
+                      value={typeFilter}
+                      onValueChange={(v) => setTypeFilter(v ?? "all")}
+                    >
+                      <SelectTrigger size="sm" className="w-36">
+                        <SelectValue placeholder="Type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All types</SelectItem>
+                        <SelectItem value="production">Production</SelectItem>
+                        <SelectItem value="service">Service</SelectItem>
+                        <SelectItem value="administration">
+                          Administration
+                        </SelectItem>
+                        <SelectItem value="selling">Selling</SelectItem>
+                        <SelectItem value="project">Project</SelectItem>
+                        <SelectItem value="other">Other</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
+                  {dimension === "cost_centre" &&
+                    proMode &&
+                    settings.trackCostCategories &&
+                    !hideAdvanced && (
                       <Select
                         value={categoryIdFilter}
                         onValueChange={(v) => setCategoryIdFilter(v ?? "all")}
@@ -1279,146 +1387,196 @@ export function CentresWorkspace({
                           ))}
                         </SelectContent>
                       </Select>
-                      {canManage && (
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => setNewCatOpen(true)}
-                        >
-                          <PlusIcon className="size-3.5" aria-hidden="true" />
-                          Category
-                        </Button>
-                      )}
-                    </>
-                  )}
-              </div>
+                    )}
+                </div>
 
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  variant="tertiary"
-                  size="sm"
-                  onClick={() => setExpandedIds(new Set(rows.map((r) => r.id)))}
-                >
-                  Expand all
-                </Button>
-                <Button
-                  type="button"
-                  variant="tertiary"
-                  size="sm"
-                  onClick={() => setExpandedIds(new Set())}
-                >
-                  Collapse all
-                </Button>
-                <Popover>
-                  <PopoverTrigger
-                    render={
-                      <Button type="button" variant="secondary" size="sm" />
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    type="button"
+                    variant="tertiary"
+                    size="sm"
+                    onClick={() =>
+                      setExpandedIds(new Set(rows.map((r) => r.id)))
                     }
                   >
-                    <SlidersIcon className="size-3.5" aria-hidden="true" />
-                    Columns
-                  </PopoverTrigger>
-                  <PopoverContent align="end" className="w-48 p-2">
-                    <div className="flex flex-col gap-1.5 text-sm">
-                      {(
-                        [
-                          ["code", "Code"],
-                          ...(dimension === "cost_centre"
-                            ? ([
-                                ["type", "Type"],
-                                ["profitCentre", "Profit centre"],
-                              ] as Array<[ColumnKey, string]>)
-                            : []),
-                          ["owner", "Owner"],
+                    Expand all
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="tertiary"
+                    size="sm"
+                    onClick={() => setExpandedIds(new Set())}
+                  >
+                    Collapse all
+                  </Button>
+                  <Popover>
+                    <PopoverTrigger
+                      render={
+                        <Button type="button" variant="secondary" size="sm" />
+                      }
+                    >
+                      <SlidersIcon className="size-3.5" aria-hidden="true" />
+                      Columns
+                    </PopoverTrigger>
+                    <PopoverContent align="end" className="w-48 p-2">
+                      <div className="flex flex-col gap-1.5 text-sm">
+                        {(
                           [
-                            "mtd",
-                            dimension === "cost_centre"
-                              ? "Period spend"
-                              : "Net margin",
-                          ],
-                          ["budgetUsed", "Budget used"],
-                          ["txns", "Txns"],
-                          ["status", "Status"],
-                        ] as Array<[ColumnKey, string]>
-                      ).map(([key, label]) => (
-                        <label
-                          key={key}
-                          className="flex cursor-pointer items-center gap-2 px-1 py-0.5"
-                        >
-                          <Checkbox
-                            checked={visibleCols[key]}
-                            onCheckedChange={() => toggleCol(key)}
-                          />
-                          <span>{label}</span>
-                        </label>
-                      ))}
-                    </div>
-                  </PopoverContent>
-                </Popover>
-              </div>
-            </div>
-
-            {selectedIds.size > 0 &&
-              dimension === "cost_centre" &&
-              canManage && (
-                <div className="mt-3 flex flex-wrap items-center gap-2 rounded-control border border-border bg-muted/40 px-3 py-2 text-sm">
-                  <span className="font-medium">
-                    {selectedIds.size} selected
-                  </span>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => handleBulkAction("block")}
-                  >
-                    Block
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => handleBulkAction("close")}
-                  >
-                    Close
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => setMoveOpen(true)}
-                  >
-                    Move under parent…
-                  </Button>
+                            ["code", "Code"],
+                            ...(dimension === "cost_centre"
+                              ? ([
+                                  ["type", "Type"],
+                                  ["profitCentre", "Profit centre"],
+                                ] as Array<[ColumnKey, string]>)
+                              : []),
+                            ["owner", "Owner"],
+                            [
+                              "mtd",
+                              dimension === "cost_centre"
+                                ? "Period spend"
+                                : "Net margin",
+                            ],
+                            ["budgetUsed", "Budget used"],
+                            ["txns", "Txns"],
+                            ["status", "Status"],
+                          ] as Array<[ColumnKey, string]>
+                        ).map(([key, label]) => (
+                          <label
+                            key={key}
+                            className="flex cursor-pointer items-center gap-2 px-1 py-0.5"
+                          >
+                            <Checkbox
+                              checked={visibleCols[key]}
+                              onCheckedChange={() => toggleCol(key)}
+                            />
+                            <span>{label}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </PopoverContent>
+                  </Popover>
                 </div>
-              )}
-          </FrameHeader>
+              </div>
 
-          {orderedTreeRows.length === 0 ? (
-            <Empty>
+              {selectedIds.size > 0 &&
+                dimension === "cost_centre" &&
+                canManage && (
+                  <div className="mt-3 flex flex-wrap items-center gap-2 rounded-control border border-border bg-muted/40 px-3 py-2 text-sm">
+                    <span className="font-medium">
+                      {selectedIds.size} selected
+                    </span>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => handleBulkAction("block")}
+                    >
+                      Block
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => handleBulkAction("close")}
+                    >
+                      Close
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => setMoveOpen(true)}
+                    >
+                      Move under parent…
+                    </Button>
+                  </div>
+                )}
+            </FrameHeader>
+          )}
+
+          {rows.length === 0 && !hasFilters ? (
+            <Empty className="py-12">
               <EmptyHeader>
+                <div className="mb-2 flex size-10 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                  {dimension === "cost_centre" ? (
+                    <BuildingIcon className="size-5" aria-hidden="true" />
+                  ) : (
+                    <StoreIcon className="size-5" aria-hidden="true" />
+                  )}
+                </div>
                 <EmptyTitle>
-                  No{" "}
+                  Set up your{" "}
                   {dimension === "cost_centre"
                     ? "cost centres"
-                    : "profit centres"}{" "}
-                  yet
+                    : "profit centres"}
                 </EmptyTitle>
                 <EmptyDescription>
-                  Create your first centre or run the 3-step setup wizard to
-                  start with an industry template.
+                  {dimension === "cost_centre"
+                    ? "Track where money goes across departments, branches, or projects—start from an industry template or add your first centre manually."
+                    : "Compare business verticals, branches, or sales channels—start from an industry template or add your first profit centre manually."}
                 </EmptyDescription>
               </EmptyHeader>
-              {canManage && (
-                <Button type="button" size="sm" onClick={() => openCreate("")}>
-                  <PlusIcon className="size-4" aria-hidden="true" />
-                  Create{" "}
+              <div className="flex flex-col items-center gap-3">
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  {canManage && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="primary"
+                      onClick={() => openCreate("")}
+                    >
+                      <PlusIcon className="size-4" aria-hidden="true" />
+                      Create{" "}
+                      {dimension === "cost_centre"
+                        ? "cost centre"
+                        : "profit centre"}
+                    </Button>
+                  )}
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    render={<Link href="/accounting/cost-centres/wizard" />}
+                  >
+                    Run 3-step setup wizard
+                  </Button>
+                </div>
+                {canManage && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="tertiary"
+                    onClick={() => setExcelImportOpen(true)}
+                  >
+                    or import from Excel (.xlsx)
+                  </Button>
+                )}
+              </div>
+            </Empty>
+          ) : orderedTreeRows.length === 0 ? (
+            <Empty>
+              <EmptyHeader>
+                <EmptyTitle>No matching centres</EmptyTitle>
+                <EmptyDescription>
+                  Try adjusting your search or status filter to view all{" "}
                   {dimension === "cost_centre"
-                    ? "cost centre"
-                    : "profit centre"}
-                </Button>
-              )}
+                    ? "cost centres"
+                    : "profit centres"}
+                  .
+                </EmptyDescription>
+              </EmptyHeader>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  setSearch("");
+                  setStatusFilter("all");
+                  setTypeFilter("all");
+                  setCategoryIdFilter("all");
+                }}
+              >
+                Clear filters
+              </Button>
             </Empty>
           ) : (
             <DataGrid
@@ -1441,6 +1599,17 @@ export function CentresWorkspace({
           )}
         </FramePanel>
       </Frame>
+
+      <UniversalImportDialog
+        hideTrigger
+        open={excelImportOpen}
+        onOpenChange={setExcelImportOpen}
+        disabled={!canManage}
+        entityType={
+          dimension === "cost_centre" ? "cost_centres" : "profit_centres"
+        }
+        onSuccess={() => router.refresh()}
+      />
 
       {/* Detail Sheet */}
       <Sheet

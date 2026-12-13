@@ -65,6 +65,8 @@ import type { DataGridFeatures } from "@coridawn/ui/components/reui/data-grid/da
 import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
 import { sanitizeEntityDisplayLabel } from "@coridawn/ui/components/patterns/entity-cell";
 import { RecordDataGrid } from "@/components/patterns/record-data-grid";
+import { SceneHeader } from "@/components/shell/scene-header";
+import { StatStrip } from "@coridawn/ui/components/patterns/stat-strip";
 import {
   Tabs,
   TabsContent,
@@ -374,46 +376,73 @@ export function AllocationsWorkspace({
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 p-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-2">
-            <h1 className="text-lg font-semibold text-foreground">
-              Overhead Cost Allocation
-            </h1>
-            <Badge variant="info-light">GL-Invariant</Badge>
+    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6">
+      <SceneHeader
+        variant="index"
+        title="Cost allocation"
+        description="Distribute shared overhead across departments using Statistical Key Figures or weights without modifying GL vouchers."
+        badge={<Badge variant="info-light">GL-Invariant</Badge>}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-2">
+              <Label
+                htmlFor="alloc-period"
+                className="text-xs text-muted-foreground"
+              >
+                Period
+              </Label>
+              <Input
+                id="alloc-period"
+                type="month"
+                className="w-36 tabular-nums"
+                value={periodMonth}
+                onChange={(e) => setPeriodMonth(e.target.value)}
+              />
+            </div>
+            {canRunAllocations && (
+              <Button size="sm" variant="primary" onClick={() => setCycleOpen(true)}>
+                <PlusIcon className="size-4" aria-hidden="true" />
+                New cycle
+              </Button>
+            )}
           </div>
-          <p className="text-sm text-muted-foreground">
-            Allocate shared overhead (Admin, Rent, Utilities) across departments
-            using Statistical Key Figures or weights without modifying statutory
-            GL vouchers.
-          </p>
-        </div>
+        }
+      />
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-2">
-            <Label
-              htmlFor="alloc-period"
-              className="text-xs text-muted-foreground"
-            >
-              Period
-            </Label>
-            <Input
-              id="alloc-period"
-              type="month"
-              className="h-9 w-40 tabular-nums"
-              value={periodMonth}
-              onChange={(e) => setPeriodMonth(e.target.value)}
-            />
-          </div>
-          {canRunAllocations && (
-            <Button onClick={() => setCycleOpen(true)}>
-              <PlusIcon className="size-4" />
-              New Cycle
-            </Button>
-          )}
-        </div>
-      </div>
+      <StatStrip
+        aria-label="Allocation engine summary"
+        columns={4}
+        density="sm"
+        variant="surface"
+        items={[
+          {
+            id: "active-cycles",
+            label: "Allocation cycles",
+            dottedLabel: true,
+            value: cycles.filter((c) => c.isActive).length,
+            sub: `${cycles.length} total configured`,
+          },
+          {
+            id: "stat-key-figures",
+            label: "Statistical key figures",
+            dottedLabel: true,
+            value: keyFigures.length,
+          },
+          {
+            id: "posted-runs",
+            label: "Posted runs",
+            dottedLabel: true,
+            value: runs.filter((r) => r.status === "posted").length,
+            sub: `${runs.length} total runs`,
+          },
+          {
+            id: "selected-period",
+            label: "Active period",
+            dottedLabel: true,
+            value: periodMonth,
+          },
+        ]}
+      />
 
       <Frame>
         <FrameHeader>
@@ -444,7 +473,7 @@ export function AllocationsWorkspace({
 
             <TabsContent value="cycles" className="space-y-4 pt-4">
               {cycles.length === 0 ? (
-                <Empty className="border bg-muted/20">
+                <Empty className="py-10">
                   <EmptyHeader>
                     <EmptyTitle>No allocation cycles configured</EmptyTitle>
                     <EmptyDescription>
@@ -454,9 +483,13 @@ export function AllocationsWorkspace({
                     </EmptyDescription>
                   </EmptyHeader>
                   {canRunAllocations && (
-                    <Button onClick={() => setCycleOpen(true)}>
-                      <PlusIcon className="size-4" />
-                      Create First Cycle
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      onClick={() => setCycleOpen(true)}
+                    >
+                      <PlusIcon className="size-4" aria-hidden="true" />
+                      Create first cycle
                     </Button>
                   )}
                 </Empty>
@@ -762,7 +795,7 @@ export function AllocationsWorkspace({
               {loadingSkf ? (
                 <Skeleton className="h-24 w-full" />
               ) : skfValues.length === 0 ? (
-                <Empty className="border bg-muted/20">
+                <Empty className="py-10">
                   <EmptyHeader>
                     <EmptyTitle>
                       No driver values recorded for {periodMonth}
@@ -856,7 +889,7 @@ export function AllocationsWorkspace({
 
             <TabsContent value="runs" className="space-y-4 pt-4">
               {runs.length === 0 ? (
-                <Empty className="border bg-muted/20">
+                <Empty className="py-10">
                   <EmptyHeader>
                     <EmptyTitle>No allocation runs posted yet</EmptyTitle>
                     <EmptyDescription>
@@ -1383,6 +1416,6 @@ export function AllocationsWorkspace({
           </DialogFooter>
         </DialogPopup>
       </Dialog>
-    </div>
+    </main>
   );
 }

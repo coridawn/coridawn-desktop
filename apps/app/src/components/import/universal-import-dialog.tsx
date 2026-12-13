@@ -18,6 +18,9 @@ export interface UniversalImportDialogProps {
   entityType: MappableEntityType;
   triggerLabel?: string;
   disabled?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  hideTrigger?: boolean;
   onSuccess?: () => void;
 }
 
@@ -45,22 +48,37 @@ export function UniversalImportDialog({
   entityType,
   triggerLabel = "Import",
   disabled = false,
+  open: controlledOpen,
+  onOpenChange,
+  hideTrigger = false,
   onSuccess,
 }: UniversalImportDialogProps) {
   const router = useRouter();
-  const [open, setOpen] = React.useState(false);
+  const [uncontrolledOpen, setUncontrolledOpen] = React.useState(false);
+  const open = controlledOpen ?? uncontrolledOpen;
+  const setOpen = React.useCallback(
+    (next: boolean) => {
+      onOpenChange?.(next);
+      if (controlledOpen === undefined) {
+        setUncontrolledOpen(next);
+      }
+    },
+    [controlledOpen, onOpenChange],
+  );
 
   return (
     <>
-      <Button
-        type="button"
-        variant="secondary"
-        disabled={disabled}
-        onClick={() => setOpen(true)}
-      >
-        <UploadIcon aria-hidden="true" />
-        <span>{triggerLabel}</span>
-      </Button>
+      {!hideTrigger && (
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={disabled}
+          onClick={() => setOpen(true)}
+        >
+          <UploadIcon aria-hidden="true" />
+          <span>{triggerLabel}</span>
+        </Button>
+      )}
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogPopup className="max-w-4xl max-h-dvh flex flex-col">
