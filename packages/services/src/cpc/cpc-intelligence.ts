@@ -24,12 +24,13 @@ import {
   getUserAllowedCentreScope,
 } from "./masters";
 import { paiseToMoney } from "./split-rounding";
+import { getCpcSchemaCapsInTx } from "./schema-compat";
 import {
   getCostCentreSummaryReport,
   getProfitCentrePnlReport,
   verifyCpcGlReconciliation,
 } from "./reports";
-import type { AnalysisMode } from "./types";
+import { CpcValidationError, type AnalysisMode } from "./types";
 
 type Sql = ReturnType<typeof createSql>;
 const pgClient = createSql();
@@ -788,6 +789,8 @@ export async function inferLineCpcIntelligence(
         scope.companyId,
         scope.userId,
         async (tx) => {
+          const caps = await getCpcSchemaCapsInTx(tx);
+          if (!caps.hasDerivationRuleTable) return [];
           return tx.execute<{
             id: string;
             rule_name: string;
@@ -860,6 +863,8 @@ export async function inferLineCpcIntelligence(
         scope.companyId,
         scope.userId,
         async (tx) => {
+          const caps = await getCpcSchemaCapsInTx(tx);
+          if (!caps.hasAiCacheTable) return [];
           return tx.execute<{
             suggested_cost_centre_id: string | null;
             suggested_profit_centre_id: string | null;
@@ -1027,6 +1032,8 @@ export async function inferLineCpcIntelligence(
                   scope.companyId,
                   scope.userId,
                   async (tx) => {
+                    const caps = await getCpcSchemaCapsInTx(tx);
+                    if (!caps.hasAiCacheTable) return;
                     await tx.execute(sql`
                       INSERT INTO cpc_ai_rule_cache (
                         company_id, signature_hash, voucher_type, account_id,
@@ -1588,6 +1595,13 @@ export async function saveLearnedCpcRule(
 ): Promise<{ id: string }> {
   const client = customClient ?? pgClient;
   return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
+    const caps = await getCpcSchemaCapsInTx(tx);
+    if (!caps.hasDerivationRuleTable) {
+      throw new CpcValidationError(
+        "Database migration for Learned Derivation Rules is pending. Run production migrations first.",
+        "CPC_MIGRATION_PENDING",
+      );
+    }
     const rows = await tx.execute<{ id: string }>(sql`
       INSERT INTO cpc_derivation_rule (
         company_id, rule_name, voucher_type, account_id, party_account_id,

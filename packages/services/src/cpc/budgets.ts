@@ -36,6 +36,7 @@ import {
   type BudgetControlMode,
 } from "./types";
 import { emitNotificationEventInTx } from "../notifications/events";
+import { getCpcSchemaCapsInTx } from "./schema-compat";
 
 type Sql = ReturnType<typeof createSql>;
 const pgClient = createSql();
@@ -1718,16 +1719,19 @@ export async function evaluateBudgetControlInTx(
   }
 
   const companyMode = settings.budgetControlMode ?? "off";
-  const tierRows = await tx.execute<{
-    cpc_tier: string;
-    cpc_budget_warn_pct: string;
-  }>(sql`
-    SELECT COALESCE(cpc_tier, 'essentials') AS cpc_tier,
-           COALESCE(cpc_budget_warn_pct, 80.00)::text AS cpc_budget_warn_pct
-    FROM company
-    WHERE id = ${scope.companyId}::uuid
-    LIMIT 1
-  `);
+  const caps = await getCpcSchemaCapsInTx(tx);
+  const tierRows = caps.companyCpcSettings
+    ? await tx.execute<{
+        cpc_tier: string;
+        cpc_budget_warn_pct: string;
+      }>(sql`
+        SELECT COALESCE(cpc_tier, 'essentials') AS cpc_tier,
+               COALESCE(cpc_budget_warn_pct, 80.00)::text AS cpc_budget_warn_pct
+        FROM company
+        WHERE id = ${scope.companyId}::uuid
+        LIMIT 1
+      `)
+    : [];
   const earlyWarnEnabled =
     tierRows[0]?.cpc_tier === "controller" ||
     tierRows[0]?.cpc_tier === "enterprise";

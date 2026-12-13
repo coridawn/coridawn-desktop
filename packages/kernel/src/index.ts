@@ -12,6 +12,80 @@ import { getActiveClockNow, recordAuditLogInTx, schema } from "@coridawn/db";
 
 ensureMoneyDecimalConfig();
 
+type KernelCpcCaps = {
+  voucherLineTransferCols: boolean;
+  allocWave1Cols: boolean;
+};
+
+let cachedKernelCpcCaps: KernelCpcCaps | null = null;
+let cachedKernelCpcCapsAt = 0;
+const KERNEL_CAPS_FALSE_TTL_MS = 30_000;
+
+async function getKernelCpcCapsInTx(tx: unknown): Promise<KernelCpcCaps> {
+  const now = Date.now();
+  if (
+    cachedKernelCpcCaps &&
+    ((cachedKernelCpcCaps.voucherLineTransferCols &&
+      cachedKernelCpcCaps.allocWave1Cols) ||
+      now - cachedKernelCpcCapsAt < KERNEL_CAPS_FALSE_TTL_MS)
+  ) {
+    return cachedKernelCpcCaps;
+  }
+  const exec = (
+    tx as { execute?: (query: ReturnType<typeof sql>) => Promise<unknown> } | null
+  )?.execute;
+  if (typeof exec !== "function") {
+    return { voucherLineTransferCols: false, allocWave1Cols: false };
+  }
+  const rows = await (
+    tx as { execute: (query: ReturnType<typeof sql>) => Promise<unknown> }
+  ).execute(sql`
+    SELECT table_name, column_name
+    FROM information_schema.columns
+    WHERE table_schema = current_schema()
+      AND (
+        (table_name = 'voucher_line' AND column_name = 'is_inter_pc_transfer')
+        OR (
+          table_name = 'cost_centre_allocation'
+          AND column_name IN ('posting_type', 'profit_centre_id', 'is_reversal')
+        )
+      )
+  `);
+  const list = Array.isArray(rows)
+    ? rows
+    : Array.isArray((rows as { rows?: unknown[] }).rows)
+      ? (rows as { rows: unknown[] }).rows
+      : [];
+  let hasVlTransfer = false;
+  let allocColCount = 0;
+  for (const r of list as Array<{
+    table_name?: string;
+    column_name?: string;
+  }>) {
+    if (
+      r.table_name === "voucher_line" &&
+      r.column_name === "is_inter_pc_transfer"
+    ) {
+      hasVlTransfer = true;
+    }
+    if (
+      r.table_name === "cost_centre_allocation" &&
+      (r.column_name === "posting_type" ||
+        r.column_name === "profit_centre_id" ||
+        r.column_name === "is_reversal")
+    ) {
+      allocColCount += 1;
+    }
+  }
+  const caps: KernelCpcCaps = {
+    voucherLineTransferCols: hasVlTransfer,
+    allocWave1Cols: allocColCount >= 3,
+  };
+  cachedKernelCpcCaps = caps;
+  cachedKernelCpcCapsAt = now;
+  return caps;
+}
+
 export const VOUCHER_TYPES = [
   "sales",
   "purchase",
@@ -1056,6 +1130,7 @@ export async function createDraftVoucher(tx: any, input: CreateVoucherInput) {
     })
     .returning();
 
+  const kernelCpcCaps = await getKernelCpcCapsInTx(tx);
   const insertedLines: any[] = [];
   for (const line of parsed.lines) {
     const [insertedLine] = await tx
@@ -1072,10 +1147,22 @@ export async function createDraftVoucher(tx: any, input: CreateVoucherInput) {
         costCentreName: line.costCentreName,
         profitCentreId: line.profitCentreId ?? null,
         profitCentreSource: line.profitCentreSource ?? null,
-        isInterPcTransfer: line.isInterPcTransfer ?? false,
-        transferPricingMode: line.transferPricingMode ?? null,
       })
       .returning();
+
+    if (
+      kernelCpcCaps.voucherLineTransferCols &&
+      (line.isInterPcTransfer || line.transferPricingMode)
+    ) {
+      await tx.execute(sql`
+        UPDATE voucher_line
+        SET
+          is_inter_pc_transfer = ${Boolean(line.isInterPcTransfer)},
+          transfer_pricing_mode = ${line.transferPricingMode ?? null}
+        WHERE id = ${insertedLine.id}::uuid
+          AND company_id = ${parsed.companyId}::uuid
+      `);
+    }
 
     // Bill allocations
     if (line.billAllocations && line.billAllocations.length > 0) {
@@ -1103,22 +1190,38 @@ export async function createDraftVoucher(tx: any, input: CreateVoucherInput) {
         const computedPaise =
           cc.amountPaise ??
           parseInt(roundTo(D(cc.amount || "0").times(100), 0).toString(), 10);
-        await tx.insert(schema.costCentreAllocation).values({
-          companyId: parsed.companyId,
-          voucherId: newVoucher.id,
-          voucherLineId: insertedLine.id,
-          costCategoryId: cc.costCategoryId ?? null,
-          costCentreId: cc.costCentreId,
-          costCentreName: cc.costCentreName,
-          amount: cc.amount,
-          amountPaise: computedPaise,
-          sharePercent: cc.sharePercent ?? null,
-          shareBasis: cc.shareBasis ?? "amount",
-          source: cc.source ?? "user",
-          postingType: cc.postingType ?? "REAL",
-          profitCentreId: cc.profitCentreId ?? null,
-          createdBy: cc.createdBy ?? parsed.userId,
-        });
+        const [insertedAlloc] = await tx
+          .insert(schema.costCentreAllocation)
+          .values({
+            companyId: parsed.companyId,
+            voucherId: newVoucher.id,
+            voucherLineId: insertedLine.id,
+            costCategoryId: cc.costCategoryId ?? null,
+            costCentreId: cc.costCentreId,
+            costCentreName: cc.costCentreName,
+            amount: cc.amount,
+            amountPaise: computedPaise,
+            sharePercent: cc.sharePercent ?? null,
+            shareBasis: cc.shareBasis ?? "amount",
+            source: cc.source ?? "user",
+            createdBy: cc.createdBy ?? parsed.userId,
+          })
+          .returning({ id: schema.costCentreAllocation.id });
+
+        if (
+          kernelCpcCaps.allocWave1Cols &&
+          insertedAlloc?.id &&
+          ((cc.postingType && cc.postingType !== "REAL") || cc.profitCentreId)
+        ) {
+          await tx.execute(sql`
+            UPDATE cost_centre_allocation
+            SET
+              posting_type = ${cc.postingType ?? "REAL"},
+              profit_centre_id = ${cc.profitCentreId ?? null}::uuid
+            WHERE id = ${insertedAlloc.id}::uuid
+              AND company_id = ${parsed.companyId}::uuid
+          `);
+        }
       }
     }
 
@@ -1260,6 +1363,7 @@ export async function updateDraftVoucher(
     .delete(schema.voucherStockLine)
     .where(eq(schema.voucherStockLine.voucherId, voucherId));
 
+  const kernelCpcCaps = await getKernelCpcCapsInTx(tx);
   // Insert new lines
   const insertedLines: any[] = [];
   for (const line of parsed.lines) {
@@ -1277,10 +1381,22 @@ export async function updateDraftVoucher(
         costCentreName: line.costCentreName,
         profitCentreId: line.profitCentreId ?? null,
         profitCentreSource: line.profitCentreSource ?? null,
-        isInterPcTransfer: line.isInterPcTransfer ?? false,
-        transferPricingMode: line.transferPricingMode ?? null,
       })
       .returning();
+
+    if (
+      kernelCpcCaps.voucherLineTransferCols &&
+      (line.isInterPcTransfer || line.transferPricingMode)
+    ) {
+      await tx.execute(sql`
+        UPDATE voucher_line
+        SET
+          is_inter_pc_transfer = ${Boolean(line.isInterPcTransfer)},
+          transfer_pricing_mode = ${line.transferPricingMode ?? null}
+        WHERE id = ${insertedLine.id}::uuid
+          AND company_id = ${parsed.companyId}::uuid
+      `);
+    }
 
     if (line.billAllocations && line.billAllocations.length > 0) {
       for (const bill of line.billAllocations) {
@@ -1306,22 +1422,38 @@ export async function updateDraftVoucher(
         const computedPaise =
           cc.amountPaise ??
           parseInt(roundTo(D(cc.amount || "0").times(100), 0).toString(), 10);
-        await tx.insert(schema.costCentreAllocation).values({
-          companyId: parsed.companyId,
-          voucherId: voucherId,
-          voucherLineId: insertedLine.id,
-          costCategoryId: cc.costCategoryId ?? null,
-          costCentreId: cc.costCentreId,
-          costCentreName: cc.costCentreName,
-          amount: cc.amount,
-          amountPaise: computedPaise,
-          sharePercent: cc.sharePercent ?? null,
-          shareBasis: cc.shareBasis ?? "amount",
-          source: cc.source ?? "user",
-          postingType: cc.postingType ?? "REAL",
-          profitCentreId: cc.profitCentreId ?? null,
-          createdBy: cc.createdBy ?? parsed.userId,
-        });
+        const [insertedAlloc] = await tx
+          .insert(schema.costCentreAllocation)
+          .values({
+            companyId: parsed.companyId,
+            voucherId: voucherId,
+            voucherLineId: insertedLine.id,
+            costCategoryId: cc.costCategoryId ?? null,
+            costCentreId: cc.costCentreId,
+            costCentreName: cc.costCentreName,
+            amount: cc.amount,
+            amountPaise: computedPaise,
+            sharePercent: cc.sharePercent ?? null,
+            shareBasis: cc.shareBasis ?? "amount",
+            source: cc.source ?? "user",
+            createdBy: cc.createdBy ?? parsed.userId,
+          })
+          .returning({ id: schema.costCentreAllocation.id });
+
+        if (
+          kernelCpcCaps.allocWave1Cols &&
+          insertedAlloc?.id &&
+          ((cc.postingType && cc.postingType !== "REAL") || cc.profitCentreId)
+        ) {
+          await tx.execute(sql`
+            UPDATE cost_centre_allocation
+            SET
+              posting_type = ${cc.postingType ?? "REAL"},
+              profit_centre_id = ${cc.profitCentreId ?? null}::uuid
+            WHERE id = ${insertedAlloc.id}::uuid
+              AND company_id = ${parsed.companyId}::uuid
+          `);
+        }
       }
     }
 
@@ -1813,6 +1945,7 @@ export async function reverseVoucher(
       ? await tx.insert(schema.voucherLine).values(revLinesData).returning()
       : [];
 
+  const revCpcCaps = await getKernelCpcCapsInTx(tx);
   // Carry cost centre allocations onto reversal lines so centre totals stay balanced
   const origAllocs = await tx
     .select()
@@ -1825,6 +1958,40 @@ export async function reverseVoucher(
       ),
     );
   if (origAllocs.length > 0) {
+    const allocMetaById = new Map<
+      string,
+      { postingType: string; profitCentreId: string | null }
+    >();
+    if (revCpcCaps.allocWave1Cols) {
+      const metaRows = await tx.execute(sql`
+        SELECT
+          id::text AS id,
+          COALESCE(posting_type, 'REAL') AS posting_type,
+          profit_centre_id::text AS profit_centre_id
+        FROM cost_centre_allocation
+        WHERE company_id = ${companyId}::uuid
+          AND voucher_id = ${voucherId}::uuid
+          AND superseded_by IS NULL
+      `);
+      const metaList = Array.isArray(metaRows)
+        ? metaRows
+        : Array.isArray((metaRows as { rows?: unknown[] }).rows)
+          ? (metaRows as { rows: unknown[] }).rows
+          : [];
+      for (const m of metaList as Array<{
+        id?: string;
+        posting_type?: string;
+        profit_centre_id?: string | null;
+      }>) {
+        if (m.id) {
+          allocMetaById.set(m.id, {
+            postingType: m.posting_type ?? "REAL",
+            profitCentreId: m.profit_centre_id ?? null,
+          });
+        }
+      }
+    }
+
     const revLineIdByOrigId = new Map<string, string>();
     for (let idx = 0; idx < lines.length; idx++) {
       const origLine = lines[idx];
@@ -1833,32 +2000,54 @@ export async function reverseVoucher(
         revLineIdByOrigId.set(origLine.id, revLine.id);
       }
     }
-    const uniqueOrigAllocs: Array<
-      typeof schema.costCentreAllocation.$inferSelect
-    > = deduplicateCostCentreAllocations(origAllocs);
+    type OrigAllocWithMeta = typeof schema.costCentreAllocation.$inferSelect & {
+      postingType: string;
+      profitCentreId: string | null;
+    };
+    const enrichedOrigAllocs: OrigAllocWithMeta[] = origAllocs.map(
+      (alloc: typeof schema.costCentreAllocation.$inferSelect) => ({
+        ...alloc,
+        postingType: allocMetaById.get(alloc.id)?.postingType ?? "REAL",
+        profitCentreId: allocMetaById.get(alloc.id)?.profitCentreId ?? null,
+      }),
+    );
+    const uniqueOrigAllocs =
+      deduplicateCostCentreAllocations<OrigAllocWithMeta>(enrichedOrigAllocs);
     for (const alloc of uniqueOrigAllocs) {
       const revLineId = alloc.voucherLineId
         ? (revLineIdByOrigId.get(alloc.voucherLineId) ?? null)
         : null;
-      await tx.insert(schema.costCentreAllocation).values({
-        companyId,
-        voucherId: revDraft.id,
-        voucherLineId: revLineId,
-        costCategoryId: alloc.costCategoryId ?? null,
-        costCentreId: alloc.costCentreId ?? null,
-        costCentreName: alloc.costCentreName ?? null,
-        amount: alloc.amount,
-        amountPaise: alloc.amountPaise ?? 0,
-        sharePercent: alloc.sharePercent ?? null,
-        shareBasis: alloc.shareBasis ?? "amount",
-        source: alloc.source ?? "default",
-        postingType: alloc.postingType ?? "REAL",
-        reversedFromAllocationId: alloc.id,
-        reversedFromVoucherId: voucherId,
-        isReversal: true,
-        profitCentreId: alloc.profitCentreId ?? null,
-        createdBy: userId,
-      });
+      const [insertedRevAlloc] = await tx
+        .insert(schema.costCentreAllocation)
+        .values({
+          companyId,
+          voucherId: revDraft.id,
+          voucherLineId: revLineId,
+          costCategoryId: alloc.costCategoryId ?? null,
+          costCentreId: alloc.costCentreId ?? null,
+          costCentreName: alloc.costCentreName ?? null,
+          amount: alloc.amount,
+          amountPaise: alloc.amountPaise ?? 0,
+          sharePercent: alloc.sharePercent ?? null,
+          shareBasis: alloc.shareBasis ?? "amount",
+          source: alloc.source ?? "default",
+          createdBy: userId,
+        })
+        .returning({ id: schema.costCentreAllocation.id });
+
+      if (revCpcCaps.allocWave1Cols && insertedRevAlloc?.id) {
+        await tx.execute(sql`
+          UPDATE cost_centre_allocation
+          SET
+            posting_type = ${alloc.postingType ?? "REAL"},
+            reversed_from_allocation_id = ${alloc.id}::uuid,
+            reversed_from_voucher_id = ${voucherId}::uuid,
+            is_reversal = true,
+            profit_centre_id = ${alloc.profitCentreId ?? null}::uuid
+          WHERE id = ${insertedRevAlloc.id}::uuid
+            AND company_id = ${companyId}::uuid
+        `);
+      }
     }
   }
 
