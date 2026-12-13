@@ -314,6 +314,10 @@ export const voucherLine = pgTable("voucher_line", {
   costCentreName: text("cost_centre_name"),
   profitCentreId: uuid("profit_centre_id"),
   profitCentreSource: text("profit_centre_source"), // 'user' | 'rule' | 'default' | 'suggestion'
+  isSplitGenerated: boolean("is_split_generated").notNull().default(false),
+  splitSourceLineId: uuid("split_source_line_id"),
+  isInterPcTransfer: boolean("is_inter_pc_transfer").notNull().default(false),
+  transferPricingMode: text("transfer_pricing_mode"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

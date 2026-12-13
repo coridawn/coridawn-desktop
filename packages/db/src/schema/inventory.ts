@@ -4,6 +4,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   numeric,
   pgTable,
   text,
@@ -377,6 +378,23 @@ export const costCentre = pgTable("cost_centre", {
   validFrom: date("valid_from"),
   validTo: date("valid_to"),
   status: text("status").notNull().default("active"), // 'active' | 'blocked' | 'closed'
+  lifecycleState: text("lifecycle_state").notNull().default("ACTIVE"), // 'DRAFT' | 'ACTIVE' | 'LOCKED' | 'RETIRED'
+  lockActualPrimaryCosts: boolean("lock_actual_primary_costs")
+    .notNull()
+    .default(false),
+  lockActualSecondaryAllocations: boolean("lock_actual_secondary_allocations")
+    .notNull()
+    .default(false),
+  lockActualRevenues: boolean("lock_actual_revenues")
+    .notNull()
+    .default(false),
+  lockPlanBudgets: boolean("lock_plan_budgets").notNull().default(false),
+  lockPoCommitments: boolean("lock_po_commitments").notNull().default(false),
+  branchScope: text("branch_scope"),
+  customAttributesJson: jsonb("custom_attributes_json")
+    .$type<Record<string, string | number | null>>()
+    .notNull()
+    .default({}),
   path: text("path").notNull().default(""),
   depth: integer("depth").notNull().default(1),
   sortOrder: integer("sort_order").notNull().default(0),

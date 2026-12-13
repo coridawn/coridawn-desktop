@@ -112,6 +112,17 @@ export const company = pgTable("company", {
     .notNull()
     .default("largest_remainder"),
   enforceNoteLink: text("enforce_note_link").notNull().default("warn"),
+  cpcTier: text("cpc_tier").notNull().default("essentials"),
+  cpcBudgetWarnPct: numeric("cpc_budget_warn_pct", { precision: 5, scale: 2 })
+    .notNull()
+    .default("80.00"),
+  cpcDocSplitEnabled: boolean("cpc_doc_split_enabled")
+    .notNull()
+    .default(false),
+  cpcEnabledModulesJson: jsonb("cpc_enabled_modules_json")
+    .$type<Record<string, boolean>>()
+    .notNull()
+    .default({}),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
