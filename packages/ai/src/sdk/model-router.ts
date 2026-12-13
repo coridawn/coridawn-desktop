@@ -248,3 +248,10 @@ export function estimateTurnCostUsd(
 
   return Math.round(cost * 1_000_000) / 1_000_000;
 }
+
+const USD_TO_INR_RATE = 86;
+
+/** Converts estimated USD turn cost to INR for dev/observability reporting. */
+export function estimateTurnCostInr(costUsd: number): number {
+  return Math.round(Math.max(0, costUsd) * USD_TO_INR_RATE * 10_000) / 10_000;
+}

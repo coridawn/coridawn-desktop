@@ -31,7 +31,7 @@ export async function generateAiConversationTitle(
     try {
       const lite = await resolveIndiModel("lite", undefined, {
         workload: "search",
-        thinkingLevel: "LOW",
+        thinkingLevel: "MINIMAL",
         enableThoughts: false,
         env: options.env,
         fetchImpl: options.fetchImpl,
@@ -41,7 +41,8 @@ export async function generateAiConversationTitle(
       const res = await generateText({
         model: lite.model,
         maxOutputTokens: 24,
-        abortSignal: AbortSignal.timeout(1_800),
+        providerOptions: lite.providerOptions as never,
+        abortSignal: AbortSignal.timeout(2_800),
         system:
           "Return ONLY a concise 3-6 word title in Title Case for this Indian accounting chat. No quotes, no trailing punctuation, no markdown.",
         prompt: `User: ${cleanQuestion.slice(0, 240)}\nAssistant: ${assistantPreview.slice(0, 240)}`,

@@ -37,7 +37,178 @@ const partyService = createPartyService();
 const transactionService = createTransactionService();
 
 const READ_CACHE_TTL_MS = 5_000;
+const MAX_TOOL_LIST_ROWS = 15;
+const MAX_TOOL_REPORT_ROWS = 20;
 const readToolCache = new Map<string, { value: unknown; expiresAt: number }>();
+
+/**
+ * Projects any Coridawn tool output into a tight, LLM-optimized payload:
+ * - Capping list rows at 15 (20 for financial reports)
+ * - Stripping UI-only `blocks` wrapper objects (`{key, label, value, kind}`),
+ *   `hrefs`, `reportHref`, `sources`, and raw UUID noise
+ * - Preserving full accounting figures and staged IDs
+ */
+export function compactToolOutputForLlm(
+  raw: unknown,
+  maxRows: number = MAX_TOOL_LIST_ROWS,
+): unknown {
+  if (raw === null || raw === undefined || typeof raw !== "object") {
+    return raw;
+  }
+  const obj = raw as Record<string, unknown>;
+
+  if (obj.kind === "staged_workspace_change") {
+    return {
+      kind: obj.kind,
+      stagedId: obj.stagedId,
+      entityType: obj.entityType,
+      label: obj.label,
+      summary: obj.summary,
+      status: obj.status,
+      ...(Array.isArray(obj.validationWarnings) &&
+      obj.validationWarnings.length > 0
+        ? { validationWarnings: obj.validationWarnings }
+        : {}),
+    };
+  }
+  if (obj.kind === "staged_workspace_update") {
+    return {
+      kind: obj.kind,
+      stagedId: obj.stagedId,
+      summary: obj.summary,
+      updatedFields:
+        obj.fields && typeof obj.fields === "object"
+          ? Object.keys(obj.fields as Record<string, unknown>)
+          : [],
+      ...(Array.isArray(obj.validationWarnings) &&
+      obj.validationWarnings.length > 0
+        ? { validationWarnings: obj.validationWarnings }
+        : {}),
+    };
+  }
+  if (obj.kind === "todo_plan") {
+    const items = Array.isArray(obj.items) ? obj.items : [];
+    return {
+      kind: obj.kind,
+      title: obj.title,
+      count: items.length,
+      items: items.slice(0, 10).map((it) => {
+        const rec = it as Record<string, unknown>;
+        return { id: rec.id, label: rec.label, status: rec.status };
+      }),
+    };
+  }
+  if (obj.kind === "clarifying_question") {
+    return {
+      kind: obj.kind,
+      question: obj.question,
+      options: Array.isArray(obj.options)
+        ? obj.options.map((o) => (o as { label?: string }).label)
+        : [],
+    };
+  }
+  if (obj.kind === "interactive_chart") {
+    return {
+      kind: obj.kind,
+      title: obj.title,
+      pointsCount: Array.isArray(obj.points) ? obj.points.length : 0,
+      summaryMetrics: obj.summaryMetrics,
+    };
+  }
+
+  const out: Record<string, unknown> = {};
+  if (typeof obj.error === "string") out.error = obj.error;
+  if (typeof obj.refusal === "string") out.refusal = obj.refusal;
+  if (typeof obj.kind === "string") out.kind = obj.kind;
+  if (typeof obj.agentName === "string") out.agent = obj.agentName;
+  if (typeof obj.task === "string") out.task = obj.task;
+  if (obj.draft && typeof obj.draft === "object") out.draft = obj.draft;
+
+  if (obj.entity && typeof obj.entity === "object") {
+    const ent = obj.entity as Record<string, unknown>;
+    out.entity = { kind: ent.kind, name: ent.name };
+  }
+
+  if (Array.isArray(obj.findings)) {
+    out.findings = obj.findings.slice(0, maxRows);
+  }
+
+  if (Array.isArray(obj.facts)) {
+    out.facts = obj.facts.slice(0, 12).map((f) => {
+      const rec = f as { label?: string; value?: unknown };
+      return rec.label ? { [rec.label]: rec.value } : rec;
+    });
+  }
+
+  if (Array.isArray(obj.blocks)) {
+    const tables: unknown[] = [];
+    const charts: unknown[] = [];
+    for (const blk of obj.blocks) {
+      if (!blk || typeof blk !== "object") continue;
+      const b = blk as Record<string, unknown>;
+      if (b.kind === "table" && Array.isArray(b.rows)) {
+        const slicedRows = b.rows.slice(0, maxRows).map((r) =>
+          Array.isArray(r)
+            ? r.map((cell) =>
+                cell && typeof cell === "object" && "value" in cell
+                  ? (cell as { value: unknown }).value
+                  : cell,
+              )
+            : r,
+        );
+        tables.push({
+          title: b.title,
+          columns: b.columns,
+          rows: slicedRows,
+          ...(b.rows.length > maxRows
+            ? { truncatedFrom: b.rows.length }
+            : {}),
+        });
+      } else if (b.kind === "chart" && Array.isArray(b.points)) {
+        charts.push({
+          title: b.title,
+          points: b.points.slice(0, 10).map((p) => {
+            const pt = p as { label?: unknown; value?: unknown };
+            return [pt.label, pt.value];
+          }),
+        });
+      }
+    }
+    if (tables.length > 0) out.tables = tables;
+    if (charts.length > 0) out.charts = charts;
+  }
+
+  // Fallback for direct list tools (search_stock_groups, list_my_companies, suggest_hsn_sac, etc.)
+  if (Object.keys(out).length === 0 || (!out.facts && !out.tables && !out.findings)) {
+    for (const [k, v] of Object.entries(obj)) {
+      if (
+        k === "sources" ||
+        k === "blocks" ||
+        k === "persistedId" ||
+        k === "idempotencyKey"
+      ) {
+        continue;
+      }
+      if (Array.isArray(v)) {
+        out[k] = v.slice(0, maxRows);
+        if (v.length > maxRows) out[`${k}TruncatedFrom`] = v.length;
+      } else if (!(k in out)) {
+        out[k] = v;
+      }
+    }
+  }
+
+  return out;
+}
+
+const toCompactModelOutput = (maxRows: number = MAX_TOOL_LIST_ROWS) => ({
+  output,
+}: {
+  output: unknown;
+}) => ({
+  type: "json" as const,
+  value: compactToolOutputForLlm(output, maxRows) as never,
+});
 
 function cacheKey(
   scope: ReportScope,
@@ -116,6 +287,8 @@ export function createIndiSdkTools(
     chatId?: string;
     aiRequestId?: string;
     companyStateCode?: string | null;
+    /** Use `"interactive"` in live chat to exclude redundant legacy draft/plan aliases and shrink schema tokens. */
+    mode?: "interactive" | "full";
     onTrace?: (trace: {
       tool: string;
       input: unknown;
@@ -186,12 +359,14 @@ export function createIndiSdkTools(
   });
 
   const canDraft = options.role !== "viewer";
+  const isInteractive = options.mode === "interactive";
 
-  return {
+  const coreTools = {
     get_business_snapshot: tool({
       description:
-        "Get a live KPI snapshot of sales, expenses, net profit, receivables, payables, GST payable, and low stock.",
+        "Live KPI snapshot of sales, expenses, net profit, receivables, payables, GST payable, and low stock.",
       inputSchema: periodSchema,
+      toModelOutput: toCompactModelOutput(),
       execute: async (input) =>
         runCachedReadTool(
           scope,
@@ -203,69 +378,77 @@ export function createIndiSdkTools(
 
     get_sales: tool({
       description:
-        "Get sales revenue, gross total (incl. GST), invoice count, and recent sales register.",
+        "Sales revenue, gross total (incl. GST), invoice count, and recent sales register.",
       inputSchema: periodSchema,
+      toModelOutput: toCompactModelOutput(),
       execute: async (input) =>
         runCachedReadTool(scope, "get_sales", input, options.onTrace),
     }),
 
     get_expenses: tool({
-      description: "Get purchases and expenses breakdown for a period.",
+      description: "Purchases and expenses breakdown for a period.",
       inputSchema: periodSchema,
+      toModelOutput: toCompactModelOutput(),
       execute: async (input) =>
         runCachedReadTool(scope, "get_expenses", input, options.onTrace),
     }),
 
     get_receivables: tool({
       description:
-        "List customers who owe money, unpaid invoices, and overdue balances.",
+        "Customers who owe money, unpaid invoices, and overdue balances.",
       inputSchema: z.object({}),
+      toModelOutput: toCompactModelOutput(),
       execute: async () =>
         runCachedReadTool(scope, "get_receivables", {}, options.onTrace),
     }),
 
     get_payables: tool({
-      description: "List suppliers owed money and unpaid purchase bills.",
+      description: "Suppliers owed money and unpaid purchase bills.",
       inputSchema: z.object({}),
+      toModelOutput: toCompactModelOutput(),
       execute: async () =>
         runCachedReadTool(scope, "get_payables", {}, options.onTrace),
     }),
 
     get_gst_summary: tool({
       description:
-        "Get outward GST liability, inward ITC, CGST/SGST/IGST breakup, and net GST payable.",
+        "Outward GST liability, inward ITC, CGST/SGST/IGST split, and net GST payable.",
       inputSchema: periodSchema,
+      toModelOutput: toCompactModelOutput(),
       execute: async (input) =>
         runCachedReadTool(scope, "get_gst_summary", input, options.onTrace),
     }),
 
     get_stock_position: tool({
       description:
-        "Get stock valuation, inventory quantities on hand, and low-stock reorder items.",
+        "Stock valuation, quantities on hand, and low-stock reorder items.",
       inputSchema: z.object({ search: z.string().optional() }),
+      toModelOutput: toCompactModelOutput(),
       execute: async (input) =>
         runCachedReadTool(scope, "get_stock_position", input, options.onTrace),
     }),
 
     get_party_statement: tool({
       description:
-        "Look up a customer or supplier ledger statement and closing balance by name.",
+        "Customer or supplier ledger statement and closing balance by name.",
       inputSchema: z.object({
         party: z.string().describe("Customer or supplier name"),
         from: z.string().optional(),
         to: z.string().optional(),
       }),
+      toModelOutput: toCompactModelOutput(),
       execute: async (input) =>
         runCachedReadTool(scope, "get_party_statement", input, options.onTrace),
     }),
 
     search_accounting_records: tool({
       description:
-        "Search vouchers, customers, suppliers, or stock items by name, invoice number, HSN, or GSTIN.",
+        "Search vouchers, parties, or stock items by name, invoice number, HSN, or GSTIN.",
       inputSchema: z.object({
-        query: z.string().describe("Name, number, HSN, or GSTIN to search"),
+        query: z.string().describe("Name, number, HSN, or GSTIN"),
         limit: z.number().int().min(1).max(20).optional(),
       }),
+      toModelOutput: toCompactModelOutput(),
       execute: async (input) =>
         runCachedReadTool(
           scope,
@@ -277,7 +460,7 @@ export function createIndiSdkTools(
 
     generate_financial_report: tool({
       description:
-        "Generate a structured financial report (pnl, balance_sheet, trial_balance, receivables_aging, payables_aging, gst_summary, top_items_and_parties).",
+        "Generate structured financial reports (pnl, balance_sheet, trial_balance, receivables_aging, payables_aging, gst_summary, top_items_and_parties).",
       inputSchema: z.object({
         reportType: z.enum([
           "pnl",
@@ -292,6 +475,7 @@ export function createIndiSdkTools(
         from: z.string().optional(),
         to: z.string().optional(),
       }),
+      toModelOutput: toCompactModelOutput(MAX_TOOL_REPORT_ROWS),
       execute: async (input) =>
         runCachedReadTool(
           scope,
@@ -302,38 +486,29 @@ export function createIndiSdkTools(
     }),
 
     navigate_to_page: tool({
-      description:
-        "Return an interactive navigation card to open any Coridawn workspace screen.",
+      description: "Return an action card to open a Coridawn screen.",
       inputSchema: z.object({
         targetRoute: z.string().describe("Screen name or route path"),
         label: z.string().optional(),
         reason: z.string().optional(),
       }),
+      toModelOutput: toCompactModelOutput(),
       execute: async (input) =>
         runCachedReadTool(scope, "navigate_to_page", input, options.onTrace),
     }),
 
     suggest_hsn_sac: tool({
       description:
-        "Suggest the top verified Indian CBIC HSN (goods) or SAC (services) code and GST rate for an item or service name using company history and surrounding hints (category, group, unit).",
+        "Suggest top Indian CBIC HSN/SAC code and GST rate from item name and hints.",
       inputSchema: z.object({
-        title: z
-          .string()
-          .min(1)
-          .max(200)
-          .describe("Item or service name, e.g. 'A4 Copier Paper 75 GSM'"),
-        description: z
-          .string()
-          .optional()
-          .describe("Optional extra description"),
-        categoryHint: z.string().optional().describe("Item category on screen"),
-        groupHint: z.string().optional().describe("Stock group on screen"),
-        unitHint: z
-          .string()
-          .optional()
-          .describe("Base unit on screen, e.g. Nos, Kgs, Hrs"),
+        title: z.string().min(1).max(200),
+        description: z.string().optional(),
+        categoryHint: z.string().optional(),
+        groupHint: z.string().optional(),
+        unitHint: z.string().optional(),
         supplyTypeHint: z.enum(["goods", "services"]).optional(),
       }),
+      toModelOutput: toCompactModelOutput(5),
       execute: async (input) => {
         try {
           const res = await suggestHsnAndTax(
@@ -349,7 +524,7 @@ export function createIndiSdkTools(
           );
           const out = sanitizeForAssistant({
             query: input.title,
-            suggestions: res.suggestions.map((s) => ({
+            suggestions: res.suggestions.slice(0, 5).map((s) => ({
               code: s.code,
               type: s.isService ? "SAC" : "HSN",
               gstRate: `${s.gstRate}%`,
@@ -357,7 +532,6 @@ export function createIndiSdkTools(
               category: s.category,
               recommendedUnit: s.unit,
               confidence: s.confidence,
-              reason: s.reason,
               source: s.source,
             })),
           });
@@ -386,14 +560,10 @@ export function createIndiSdkTools(
 
     render_chart: tool({
       description:
-        "Render an interactive chart card (bar, line, area, or data table view with CSV export) in the chat UI. ALWAYS call this instead of outputting raw JSON code blocks whenever the user asks for a bar graph, line chart, area chart, or pastes CSV/tabular data to visualize.",
+        "Render an interactive chart card (bar, line, area) with summary metrics in chat. Use this instead of raw JSON.",
       inputSchema: z.object({
-        title: z.string().min(1).max(120).describe("Chart card title"),
-        subtitle: z
-          .string()
-          .max(160)
-          .optional()
-          .describe("Optional chart subtitle"),
+        title: z.string().min(1).max(120),
+        subtitle: z.string().max(160).optional(),
         chartType: z.enum(["bar", "line", "area"]).default("bar"),
         unit: z
           .enum(["money", "quantity", "count", "percent"])
@@ -501,11 +671,12 @@ export function createIndiSdkTools(
         });
         return out;
       },
+      toModelOutput: toCompactModelOutput(),
     }),
 
     ask_clarifying_question: tool({
       description:
-        "Ask the user a structured clarifying question with 2 to 5 clickable option pills when details are missing or ambiguous. Option prompt values must be plain natural English/Hinglish phrases, never internal snake_case tool names.",
+        "Ask a clarifying question with 2-5 clickable options (plain English/Hinglish prompt values, never tool slugs).",
       inputSchema: z.object({
         question: z.string().min(1).max(240),
         contextHint: z.string().max(240).optional(),
@@ -550,11 +721,12 @@ export function createIndiSdkTools(
         });
         return out;
       },
+      toModelOutput: toCompactModelOutput(),
     }),
 
     manage_todo_plan: tool({
       description:
-        "Create or update a collapsible To-dos checklist (tasks + sub-tasks) pinned inside the Copilot panel for multi-step goals.",
+        "Create or update a collapsible To-dos checklist pinned inside the Copilot panel for multi-step goals.",
       inputSchema: z.object({
         title: z.string().min(1).max(120).default("To-dos"),
         awaitingConfirmation: z.boolean().optional(),
@@ -609,48 +781,16 @@ export function createIndiSdkTools(
         });
         return out;
       },
-    }),
-
-    create_plan: tool({
-      description:
-        "Create a visible step-by-step chain-of-thought execution plan for multi-step financial, GST, or workflow tasks.",
-      inputSchema: z.object({
-        title: z.string().min(1).max(120),
-        steps: z
-          .array(
-            z.object({
-              label: z.string().min(1).max(160),
-              detail: z.string().max(240).optional(),
-              status: z
-                .enum(["done", "in_progress", "pending"])
-                .default("done"),
-            }),
-          )
-          .min(2)
-          .max(8),
-      }),
-      execute: async (input) => {
-        const out = sanitizeForAssistant({
-          kind: "execution_plan",
-          title: input.title,
-          steps: input.steps,
-        });
-        options.onTrace?.({
-          tool: "create_plan",
-          input,
-          status: "ok",
-          output: out,
-        });
-        return out;
-      },
+      toModelOutput: toCompactModelOutput(),
     }),
 
     search_stock_groups: tool({
       description:
-        "Search or list Stock Groups with parent hierarchy, quantity-summation flags, and default GST/HSN inheritance.",
+        "Search or list Stock Groups (max 15 rows) with parent group and default GST/HSN.",
       inputSchema: z.object({
         search: z.string().max(120).optional(),
       }),
+      toModelOutput: toCompactModelOutput(),
       execute: async (input) => {
         const rows = await stockMasters.listStockGroups(scope);
         const q = (input.search ?? "").trim().toLowerCase();
@@ -664,15 +804,12 @@ export function createIndiSdkTools(
           : rows;
         const out = sanitizeForAssistant({
           totalCount: filtered.length,
-          groups: filtered.slice(0, 50).map((g) => ({
+          groups: filtered.slice(0, MAX_TOOL_LIST_ROWS).map((g) => ({
             name: g.name,
             parentName: g.parentName ?? "Primary",
-            depth: g.depth,
-            shouldQuantitiesBeAdded: g.shouldQuantitiesBeAdded,
             defaultGstRate: g.defaultGstRate,
             defaultHsnSac: g.defaultHsnSac,
             itemCount: g.itemCount,
-            isActive: g.isActive,
           })),
         });
         options.onTrace?.({
@@ -687,8 +824,9 @@ export function createIndiSdkTools(
 
     read_company_settings: tool({
       description:
-        "Read the active business profile, GSTIN, state code, base currency, negative stock policy, and financial year dates/locks.",
+        "Read active business profile, GSTIN, state code, base currency, and FY dates.",
       inputSchema: z.object({}),
+      toModelOutput: toCompactModelOutput(),
       execute: async () => {
         const raw = await readCompanySettingsSummary(scope);
         const out = sanitizeForAssistant(raw);
@@ -725,17 +863,19 @@ export function createIndiSdkTools(
         });
         return out;
       },
+      toModelOutput: toCompactModelOutput(),
     }),
 
     get_cross_company_summary: tool({
       description:
-        "Summarize sales, net profit, receivables, and payables across all authorized companies (or filtered by exact company names/IDs belonging to this user). Strictly tenant-isolated per membership.",
+        "Summarize sales, net profit, receivables, and payables across authorized companies.",
       inputSchema: z.object({
         companyIds: z.array(z.string().uuid()).max(20).optional(),
         period: z.string().optional(),
         from: z.string().optional(),
         to: z.string().optional(),
       }),
+      toModelOutput: toCompactModelOutput(),
       execute: async (input) => {
         const today = getCurrentIstDate();
         const resolved = input.period
@@ -819,11 +959,12 @@ export function createIndiSdkTools(
         });
         return out;
       },
+      toModelOutput: toCompactModelOutput(),
     }),
 
     stage_draft_item: tool({
       description:
-        "Stage a proposed new Stock Item or Service (with optional opening quantity, opening rate, HSN/SAC, and GST slab) for highlighted Workspace Change Review without immediately mutating the database.",
+        "Stage a proposed Stock Item or Service for Workspace Change Review without mutating the database.",
       inputSchema: z.object({
         name: z.string().min(1).max(160),
         itemType: z.enum(["stock", "service"]).default("stock"),
@@ -900,11 +1041,12 @@ export function createIndiSdkTools(
         });
         return out;
       },
+      toModelOutput: toCompactModelOutput(),
     }),
 
     stage_draft_stock_group: tool({
       description:
-        "Stage a proposed Stock Group for highlighted Workspace Change Review before saving.",
+        "Stage a proposed Stock Group for Workspace Change Review.",
       inputSchema: z.object({
         name: z.string().min(1).max(120),
         parentName: z.string().max(120).optional(),
@@ -941,11 +1083,12 @@ export function createIndiSdkTools(
         });
         return out;
       },
+      toModelOutput: toCompactModelOutput(),
     }),
 
     stage_draft_party: tool({
       description:
-        "Stage a proposed Customer or Supplier for highlighted Workspace Change Review before saving.",
+        "Stage a proposed Customer or Supplier for Workspace Change Review.",
       inputSchema: z.object({
         name: z.string().min(1).max(160),
         role: z.enum(["customer", "supplier", "both"]).default("customer"),
@@ -984,11 +1127,12 @@ export function createIndiSdkTools(
         });
         return out;
       },
+      toModelOutput: toCompactModelOutput(),
     }),
 
     stage_draft_invoice: tool({
       description:
-        "Stage a proposed Draft Sales Invoice or Purchase Bill for Workspace Change Review (never posts directly to books).",
+        "Stage a Draft Sales Invoice or Purchase Bill for Workspace Change Review.",
       inputSchema: z.object({
         kind: z.enum(["sale", "purchase"]).default("sale"),
         partyName: z.string().max(160).default(""),
@@ -1040,11 +1184,12 @@ export function createIndiSdkTools(
         });
         return out;
       },
+      toModelOutput: toCompactModelOutput(),
     }),
 
     stage_ledger_allocation: tool({
       description:
-        "Stage a proposed Cost/Profit Centre allocation for an unallocated P&L voucher line for Workspace Change Review.",
+        "Stage a proposed Cost/Profit Centre allocation for an unallocated P&L voucher line.",
       inputSchema: z.object({
         voucherLineId: z.string().uuid(),
         voucherNumber: z.string().max(64).optional(),
@@ -1099,11 +1244,12 @@ export function createIndiSdkTools(
         });
         return out;
       },
+      toModelOutput: toCompactModelOutput(),
     }),
 
     update_staged_change: tool({
       description:
-        "Live-update fields on an existing staged Workspace Change while the user is reviewing it in Review Mode.",
+        "Live-update fields on an existing staged Workspace Change in Review Mode.",
       inputSchema: z.object({
         stagedId: z.string().min(1).max(80),
         entityType: z.enum([
@@ -1168,15 +1314,17 @@ export function createIndiSdkTools(
         });
         return out;
       },
+      toModelOutput: toCompactModelOutput(),
     }),
 
     verify_committed_changes: tool({
       description:
-        "Verify a saved entity in the tenant database right after Workspace Change Review confirmation.",
+        "Verify a saved entity in the database after Review confirmation.",
       inputSchema: z.object({
         entityType: z.enum(["stock_item", "stock_group", "party", "draft_invoice"]),
         entityName: z.string().min(1).max(160),
       }),
+      toModelOutput: toCompactModelOutput(),
       execute: async (input) => {
         const res = await verifyCommittedWorkspaceEntity(scope, input);
         const out = sanitizeForAssistant(res);
@@ -1192,7 +1340,7 @@ export function createIndiSdkTools(
 
     delegate_subagent: tool({
       description:
-        "Delegate a specialized domain analysis task to a read-only sub-agent (gst_analyst, inventory_auditor, receivables_scout, cross_company_aggregator, financial_analyst) to inspect live books and return structured findings.",
+        "Run a specialized read-only sub-agent check (gst_analyst, inventory_auditor, receivables_scout, cross_company_aggregator, financial_analyst).",
       inputSchema: z.object({
         agent: z.enum([
           "gst_analyst",
@@ -1206,6 +1354,7 @@ export function createIndiSdkTools(
         task: z.string().min(1).max(200),
         period: z.string().optional(),
       }),
+      toModelOutput: toCompactModelOutput(),
       execute: async (input) => {
         if (input.agent === "cross_company_aggregator") {
           const overview = await portfolioOverview(
@@ -1304,6 +1453,120 @@ export function createIndiSdkTools(
     }),
 
     // WRITE TOOLS — STRICTLY DRAFT ONLY & ALWAYS APPROVAL-GATED VIA AI ELEMENTS <Confirmation>
+  };
+
+  const cpcTools = {
+    cpc_summary: tool({
+      description:
+        "Summarize spend, revenue, and net profit/cost across Cost Centres or Profit Centres.",
+      inputSchema: z.object({
+        dimension: z
+          .enum(["cost_centre", "profit_centre"])
+          .default("cost_centre"),
+        allocationMode: z
+          .enum(["post_allocation", "pre_allocation"])
+          .default("post_allocation"),
+        period: z.string().optional(),
+        from: z.string().optional(),
+        to: z.string().optional(),
+      }),
+      toModelOutput: toCompactModelOutput(),
+      execute: async (input) =>
+        runCachedReadTool(scope, "cpc_summary", input, options.onTrace),
+    }),
+
+    cpc_pnl_comparison: tool({
+      description:
+        "Compare Profit Centres side-by-side by Revenue, Direct Costs, Overhead, and Net Profit.",
+      inputSchema: z.object({
+        allocationMode: z
+          .enum(["post_allocation", "pre_allocation"])
+          .default("post_allocation"),
+        period: z.string().optional(),
+        from: z.string().optional(),
+        to: z.string().optional(),
+      }),
+      toModelOutput: toCompactModelOutput(),
+      execute: async (input) =>
+        runCachedReadTool(scope, "cpc_pnl_comparison", input, options.onTrace),
+    }),
+
+    cpc_budget_variance: tool({
+      description:
+        "Inspect Budget vs Actual utilization and PO commitments across Cost/Profit Centres.",
+      inputSchema: z.object({
+        dimension: z
+          .enum(["cost_centre", "profit_centre"])
+          .default("cost_centre"),
+        fiscalYearName: z.string().optional(),
+      }),
+      toModelOutput: toCompactModelOutput(),
+      execute: async (input) =>
+        runCachedReadTool(scope, "cpc_budget_variance", input, options.onTrace),
+    }),
+
+    cpc_needs_allocation: tool({
+      description:
+        "List P&L entries missing Cost/Profit Centre assignment (capped at 15 rows) and total unallocated INR.",
+      inputSchema: z.object({
+        fromDate: z.string().optional(),
+        toDate: z.string().optional(),
+      }),
+      toModelOutput: toCompactModelOutput(),
+      execute: async (input) =>
+        runCachedReadTool(
+          scope,
+          "cpc_needs_allocation",
+          input,
+          options.onTrace,
+        ),
+    }),
+
+    cpc_suggest_reclass: tool({
+      description:
+        "Suggest draft Cost/Profit Centre assignments for unallocated entries from historical patterns.",
+      inputSchema: z.object({}),
+      toModelOutput: toCompactModelOutput(),
+      execute: async (input) =>
+        runCachedReadTool(scope, "cpc_suggest_reclass", input, options.onTrace),
+    }),
+  };
+
+  const legacyAliasTools = {
+    create_plan: tool({
+      description:
+        "Create a visible step-by-step execution plan for multi-step workflows.",
+      inputSchema: z.object({
+        title: z.string().min(1).max(120),
+        steps: z
+          .array(
+            z.object({
+              label: z.string().min(1).max(160),
+              detail: z.string().max(240).optional(),
+              status: z
+                .enum(["done", "in_progress", "pending"])
+                .default("done"),
+            }),
+          )
+          .min(2)
+          .max(8),
+      }),
+      toModelOutput: toCompactModelOutput(),
+      execute: async (input) => {
+        const out = sanitizeForAssistant({
+          kind: "execution_plan",
+          title: input.title,
+          steps: input.steps,
+        });
+        options.onTrace?.({
+          tool: "create_plan",
+          input,
+          status: "ok",
+          output: out,
+        });
+        return out;
+      },
+    }),
     create_item_draft: tool({
       description:
         "Prepare a NEW DRAFT stock item or service (saved inactive/draft until reviewed). Always requires user confirmation first.",
@@ -1484,75 +1747,20 @@ export function createIndiSdkTools(
         return out;
       },
     }),
-
-    cpc_summary: tool({
-      description:
-        "Summarize spend, revenue, and net profit/cost across Cost Centres or Profit Centres for a period (respects user access controls and shows Pre/Post allocation).",
-      inputSchema: z.object({
-        dimension: z
-          .enum(["cost_centre", "profit_centre"])
-          .default("cost_centre"),
-        allocationMode: z
-          .enum(["post_allocation", "pre_allocation"])
-          .default("post_allocation"),
-        period: z.string().optional(),
-        from: z.string().optional(),
-        to: z.string().optional(),
-      }),
-      execute: async (input) =>
-        runCachedReadTool(scope, "cpc_summary", input, options.onTrace),
-    }),
-
-    cpc_pnl_comparison: tool({
-      description:
-        "Compare Profit Centres (branches, stores, segments) side-by-side by Revenue, Direct Costs, Overhead, and Net Profit.",
-      inputSchema: z.object({
-        allocationMode: z
-          .enum(["post_allocation", "pre_allocation"])
-          .default("post_allocation"),
-        period: z.string().optional(),
-        from: z.string().optional(),
-        to: z.string().optional(),
-      }),
-      execute: async (input) =>
-        runCachedReadTool(scope, "cpc_pnl_comparison", input, options.onTrace),
-    }),
-
-    cpc_budget_variance: tool({
-      description:
-        "Inspect Budget vs Actual utilization, open Purchase Order commitments, and remaining variance across Cost Centres or Profit Centres.",
-      inputSchema: z.object({
-        dimension: z
-          .enum(["cost_centre", "profit_centre"])
-          .default("cost_centre"),
-        fiscalYearName: z.string().optional(),
-      }),
-      execute: async (input) =>
-        runCachedReadTool(scope, "cpc_budget_variance", input, options.onTrace),
-    }),
-
-    cpc_needs_allocation: tool({
-      description:
-        "List P&L entries that are still missing a Cost Centre or Profit Centre assignment and compute their total unallocated INR amount.",
-      inputSchema: z.object({
-        fromDate: z.string().optional(),
-        toDate: z.string().optional(),
-      }),
-      execute: async (input) =>
-        runCachedReadTool(
-          scope,
-          "cpc_needs_allocation",
-          input,
-          options.onTrace,
-        ),
-    }),
-
-    cpc_suggest_reclass: tool({
-      description:
-        "Suggest draft Cost Centre and Profit Centre assignments for unallocated entries based on historical ledger/party patterns. Read-only suggestion; never modifies or posts vouchers.",
-      inputSchema: z.object({}),
-      execute: async (input) =>
-        runCachedReadTool(scope, "cpc_suggest_reclass", input, options.onTrace),
-    }),
   };
+
+  const allTools = {
+    ...coreTools,
+    ...cpcTools,
+    ...legacyAliasTools,
+  };
+
+  if (isInteractive) {
+    return {
+      ...coreTools,
+      ...cpcTools,
+    } as unknown as typeof allTools;
+  }
+
+  return allTools;
 }

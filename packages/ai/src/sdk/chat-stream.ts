@@ -39,8 +39,10 @@ import {
 import {
   buildFailoverChain,
   computeJitteredBackoffMs,
+  estimateTurnCostInr,
   estimateTurnCostUsd,
 } from "./model-router";
+import { pruneCompletedToolPayloads } from "./turn-summarizer";
 
 export interface IndiSourceItem {
   id: string;
@@ -68,10 +70,15 @@ export interface IndiStreamTelemetry {
   thinkingLevel?: AiSdkThinkingLevel;
   thinkingTokens?: number;
   totalTokens: number;
+  totalSteps?: number;
   inputTokens?: number;
   cachedInputTokens?: number;
+  cacheHitPct?: number;
   outputTokens?: number;
+  toolPayloadChars?: number;
+  backgroundCallsFired?: number;
   estimatedCostUsd?: number;
+  estimatedCostInr?: number;
   sources: IndiSourceItem[];
   actionCard?: IndiActionCardData;
   suggestions: string[];
@@ -145,6 +152,9 @@ export interface StreamIndiWithFailoverOptions {
   chatTitle?: string;
   env?: NodeJS.ProcessEnv;
   fetchImpl?: typeof fetch;
+  /** Initial count of background LLM calls already triggered for this turn (e.g. summarizer). */
+  initialBackgroundCallsFired?: number;
+  getBackgroundCallsFired?: () => number;
   metadataContext: {
     sources: IndiSourceItem[];
     actionCard?: IndiActionCardData;
@@ -189,6 +199,9 @@ export async function withStepTimeout<T>(
  * Streams a model turn with Vertex->fallback failover into an already-open UIMessageStream writer.
  * Allows `/api/assistant/chat` to flush headers immediately and recover seamlessly from ADK timeouts.
  */
+const MAX_INDI_TOOL_STEPS = 6;
+const MAX_INDI_INPUT_TOKENS_PER_TURN = 30_000;
+
 export async function streamIndiModelFailoverToWriter(
   writer: IndiUiStreamWriter,
   options: StreamIndiWithFailoverOptions & {
@@ -210,7 +223,8 @@ export async function streamIndiModelFailoverToWriter(
     options.totalTimeoutMs ?? FULL_STREAM_TIMEOUT_MS,
   );
 
-  const modelMessages = await convertToModelMessages(options.uiMessages, {
+  const prunedUiMessages = pruneCompletedToolPayloads(options.uiMessages);
+  const modelMessages = await convertToModelMessages(prunedUiMessages, {
     tools: options.tools,
   });
 
@@ -246,10 +260,15 @@ export async function streamIndiModelFailoverToWriter(
 
   let ttftMs = -1;
   let totalTokens = 0;
+  let totalSteps = 0;
   let inputTokens = 0;
   let cachedInputTokens = 0;
   let outputTokens = 0;
   let thinkingTokens = 0;
+  let toolPayloadChars = 0;
+  let repairCallsFired = 0;
+  let cumulativeStepInputTokens = 0;
+  let inputBudgetWarned = false;
   let fullText = "";
   const requestedModelId = candidates[0]!.modelId;
   let activeModelId = requestedModelId;
@@ -329,12 +348,56 @@ export async function streamIndiModelFailoverToWriter(
           system: options.system,
           messages: modelMessages,
           tools: options.tools,
-          stopWhen: stepCountIs(8),
+          stopWhen: [
+            stepCountIs(MAX_INDI_TOOL_STEPS),
+            ({ steps }) => {
+              const cumIn = steps.reduce(
+                (acc, s) => acc + (s.usage?.inputTokens ?? 0),
+                0,
+              );
+              return cumIn > MAX_INDI_INPUT_TOKENS_PER_TURN;
+            },
+          ],
           ...(candidate.omitSamplingOverrides ? {} : { temperature: 0.2 }),
           maxOutputTokens: candidate.maxOutputTokens,
           maxRetries: 0,
           abortSignal: attemptAbort.signal,
           providerOptions: candidate.providerOptions as never,
+          onStepFinish: ({ usage: stepUsage, toolResults }) => {
+            totalSteps++;
+            if (Array.isArray(toolResults)) {
+              for (const tr of toolResults) {
+                try {
+                  toolPayloadChars += JSON.stringify(
+                    (tr as { output?: unknown }).output ?? "",
+                  ).length;
+                } catch {
+                  // Ignore circular payloads
+                }
+              }
+            }
+            const stepIn = stepUsage?.inputTokens ?? 0;
+            cumulativeStepInputTokens += stepIn;
+            if (
+              !inputBudgetWarned &&
+              (cumulativeStepInputTokens > MAX_INDI_INPUT_TOKENS_PER_TURN ||
+                totalSteps >= MAX_INDI_TOOL_STEPS)
+            ) {
+              inputBudgetWarned = true;
+              console.warn(
+                JSON.stringify({
+                  level: "WARN",
+                  event: "input_token_circuit_breaker",
+                  requestId,
+                  resolvedModel: candidate.modelId,
+                  totalSteps,
+                  cumulativeInputTokens: cumulativeStepInputTokens,
+                  thresholdTokens: MAX_INDI_INPUT_TOKENS_PER_TURN,
+                  maxSteps: MAX_INDI_TOOL_STEPS,
+                }),
+              );
+            }
+          },
           onError: ({ error }) => {
             capturedStreamError = error;
           },
@@ -349,9 +412,11 @@ export async function streamIndiModelFailoverToWriter(
               if (candidate.providerLabel === "vertex") {
                 assertAllowedModel(candidate.modelId);
               }
+              repairCallsFired++;
               const repaired = await generateText({
                 model: candidate.model,
-                maxOutputTokens: 1024,
+                maxOutputTokens: 512,
+                providerOptions: candidate.providerOptions as never,
                 system:
                   "Fix the JSON arguments for the tool call so it strictly satisfies the schema and validation error. Return ONLY valid JSON matching the schema.",
                 prompt: `Tool: ${toolCall.toolName}\nInvalid input: ${toolCall.input}\nError: ${error.message}\nJSON Schema: ${JSON.stringify(inputSchema({ toolName: toolCall.toolName }))}`,
@@ -788,31 +853,16 @@ export async function streamIndiModelFailoverToWriter(
 
   const totalMs = Date.now() - startedAt;
   if (ttftMs === -1) ttftMs = totalMs;
+  const cacheHitPct =
+    inputTokens > 0
+      ? Math.round((cachedInputTokens / inputTokens) * 1000) / 10
+      : 0;
   const estimatedCostUsd = estimateTurnCostUsd(activeModelId, {
     inputTokens,
     cachedInputTokens,
     outputTokens,
   });
-
-  console.info(
-    JSON.stringify({
-      level: "INFO",
-      event: "indi_turn_complete",
-      requestId,
-      requestedModel: requestedModelId,
-      resolvedModel: activeModelId,
-      thinkingLevel: activeThinkingLevel ?? null,
-      fallbackAttempts,
-      statusCode: lastStatusCode,
-      ttftMs,
-      totalMs,
-      inputTokens,
-      cachedInputTokens,
-      outputTokens,
-      thinkingTokens,
-      estimatedCostUsd,
-    }),
-  );
+  const estimatedCostInr = estimateTurnCostInr(estimatedCostUsd);
 
   const telemetry: IndiStreamTelemetry = {
     ttftMs,
@@ -826,16 +876,73 @@ export async function streamIndiModelFailoverToWriter(
     thinkingLevel: activeThinkingLevel,
     thinkingTokens,
     totalTokens,
+    totalSteps,
     inputTokens,
     cachedInputTokens,
+    cacheHitPct,
     outputTokens,
+    toolPayloadChars,
+    backgroundCallsFired:
+      (options.initialBackgroundCallsFired ?? 0) + repairCallsFired,
     estimatedCostUsd,
+    estimatedCostInr,
     sources: options.metadataContext.sources,
     actionCard: options.metadataContext.actionCard,
     suggestions: options.metadataContext.suggestions,
   };
 
   await options.onBeforeFinish?.({ text: fullText, telemetry });
+
+  const backgroundCallsFired =
+    (options.getBackgroundCallsFired?.() ??
+      options.initialBackgroundCallsFired ??
+      0) + repairCallsFired;
+  telemetry.backgroundCallsFired = backgroundCallsFired;
+
+  console.info(
+    JSON.stringify({
+      level: "INFO",
+      event: "indi_turn_complete",
+      requestId,
+      totalSteps,
+      model: activeModelId,
+      requestedModel: requestedModelId,
+      resolvedModel: activeModelId,
+      thinkingLevel: activeThinkingLevel ?? null,
+      fallbackAttempts,
+      statusCode: lastStatusCode,
+      ttftMs,
+      totalMs,
+      inputTokens,
+      cachedInputTokens,
+      cacheHitPct,
+      outputTokens,
+      thinkingTokens,
+      toolPayloadChars,
+      backgroundCallsFired,
+      estimatedCostUsd,
+      estimatedCostInr,
+    }),
+  );
+
+  if (process.env.NODE_ENV === "development") {
+    console.table([
+      {
+        requestId,
+        totalSteps,
+        model: activeModelId,
+        thinkingLevel: activeThinkingLevel ?? "default",
+        inputTokens,
+        cachedInputTokens,
+        cacheHitPct,
+        outputTokens,
+        thinkingTokens,
+        toolPayloadChars,
+        backgroundCallsFired,
+        estimatedCostInr,
+      },
+    ]);
+  }
 
   writer.write({
     type: "finish",

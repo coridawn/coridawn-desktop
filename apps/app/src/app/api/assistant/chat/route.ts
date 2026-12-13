@@ -62,6 +62,7 @@ const CONTEXT_FETCH_TIMEOUT_MS = 3_500;
 
 const chats = createAiChatStore();
 const notesStore = createAiNotesStore();
+const aiTitledChatIds = new Set<string>();
 
 function extractLastUserText(messages: UIMessage[]): {
   text: string;
@@ -99,8 +100,11 @@ function buildInstantPartOneAck(question: string): string | null {
   if (/\b(party|customer|supplier|vendor)\b/i.test(lower) && /\b(create|add|new|stage)\b/i.test(lower)) {
     return "I'll prepare the party details and GST classification for you to review.";
   }
-  if (/\b(gstr|gst|reconcil|sales\s*graph|profit|loss|balance\s*sheet|receivable|payable|snapshot)\b/i.test(lower)) {
+  if (/\b(gstr|gst|reconcil|sales\s*graph|profit|loss|balance\s*sheet|trial\s*balance|receivable|payable|snapshot|budget|cash\s*flow)\b/i.test(lower)) {
     return "I'll check your live Coridawn books and put together the exact figures now.";
+  }
+  if (/\b(how\s*(do\s*i|to|can\s*i)|steps?|where\s*(do\s*i|is)|guide|setup)\b/i.test(lower)) {
+    return "I'll check the exact steps and screen flow in Coridawn for you.";
   }
   return null;
 }
@@ -486,6 +490,7 @@ export async function POST(request: Request) {
         chatId,
         aiRequestId: requestId,
         companyStateCode: tenant.stateCode,
+        mode: "interactive",
         onTrace: (t) => toolTraces.push(t),
       });
 
@@ -559,7 +564,11 @@ export async function POST(request: Request) {
           adkEnabled: isIndiAdkRuntimeActive(),
         },
         async () => {
+          // Use ADK multi-agent orchestration only when explicitly opted in via INDI_ADK_PRIMARY=true;
+          // unified AI SDK routing preserves Vertex implicit prefix caching and avoids double-spend fallback turns.
+          const adkPrimary = process.env.INDI_ADK_PRIMARY === "true";
           if (
+            adkPrimary &&
             isIndiAdkRuntimeActive() &&
             storedAttachments.length === 0 &&
             lastUserText
@@ -766,9 +775,15 @@ export async function POST(request: Request) {
             });
             return;
           }
+          let backgroundCallsFired = 0;
           const compactedMessages = await summarizeOlderTurnsIfNeeded(
             enrichedMessages,
-            { companyId: tenant.companyId },
+            {
+              companyId: tenant.companyId,
+              onBackgroundCall: () => {
+                backgroundCallsFired++;
+              },
+            },
           );
           const thinkingLevel = selectThinkingLevelForTask(
             lastUserText,
@@ -789,19 +804,29 @@ export async function POST(request: Request) {
             startedAt: requestStartedAt,
             totalTimeoutMs: remainingAfterAdkMs,
             headerAlreadyStarted: true,
+            initialBackgroundCallsFired: backgroundCallsFired,
+            getBackgroundCallsFired: () => backgroundCallsFired,
             metadataContext: {
               sources,
               actionCard: isHowToOrHelp ? matchedNav : undefined,
               suggestions,
             },
             onBeforeFinish: async ({ text }) => {
-              if (chatId && lastUserText) {
-                const shouldRetitle =
-                  rawMessages.length <= 3 ||
+              const userTurnsCount = rawMessages.filter(
+                (m) => m.role === "user",
+              ).length;
+              if (chatId && lastUserText && !aiTitledChatIds.has(chatId)) {
+                const isPlaceholderTitle =
                   !chatTitle ||
                   chatTitle === "New conversation" ||
-                  chatTitle === "Greeting with no topic raised";
+                  chatTitle === "Greeting with no topic raised" ||
+                  /^sure\b/i.test(chatTitle.trim());
+                const shouldRetitle =
+                  userTurnsCount <= 1 || isPlaceholderTitle;
                 if (shouldRetitle) {
+                  if (aiTitledChatIds.size > 500) aiTitledChatIds.clear();
+                  aiTitledChatIds.add(chatId);
+                  backgroundCallsFired++;
                   const aiTitle = await generateAiConversationTitle(
                     lastUserText,
                     text,

@@ -13,6 +13,11 @@ import {
 } from "../sdk/provider";
 import { buildFailoverChain } from "../sdk/model-router";
 import {
+  STATIC_INDI_SYSTEM_PREFIX,
+  splitPromptPrefixAndSuffix,
+} from "../sdk/prompt";
+import { pruneCompletedToolPayloads } from "../sdk/turn-summarizer";
+import {
   normalizeGenaiThinkingLevel,
   normalizeThinkingLevel,
 } from "../thinking-level";
@@ -186,5 +191,67 @@ describe("Model Ceiling & Thinking-Level Guardrails", () => {
     }
 
     expect(violations).toEqual([]);
+  });
+
+  it("keeps STATIC_INDI_SYSTEM_PREFIX byte-identical across consecutive turns and prunes completed tool JSON", () => {
+    const turn1 = splitPromptPrefixAndSuffix({
+      companyName: "Synthetic Demo Traders",
+      gstin: "27SYNTH0000A1Z5",
+      todayIso: "2026-12-13",
+      pageContext: { pathname: "/items", pageTitle: "Items" },
+    });
+    const turn2 = splitPromptPrefixAndSuffix({
+      companyName: "Synthetic Demo Traders",
+      gstin: "27SYNTH0000A1Z5",
+      todayIso: "2026-12-14",
+      pageContext: { pathname: "/vouchers/new", pageTitle: "New Voucher" },
+    });
+
+    expect(turn1.staticPrefix).toBe(STATIC_INDI_SYSTEM_PREFIX);
+    expect(turn2.staticPrefix).toBe(turn1.staticPrefix);
+    expect(turn2.tenantContext).toBe(turn1.tenantContext);
+    expect(turn2.dynamicSuffix).not.toBe(turn1.dynamicSuffix);
+
+    const history = [
+      {
+        id: "u1",
+        role: "user" as const,
+        parts: [{ type: "text" as const, text: "Stage MacBook Air" }],
+      },
+      {
+        id: "a1",
+        role: "assistant" as const,
+        parts: [
+          { type: "reasoning" as const, text: "Internal reasoning steps..." },
+          {
+            type: "tool-stage_draft_item" as const,
+            toolCallId: "tc-1",
+            state: "output-available" as const,
+            input: { name: "MacBook Air", gstRate: "18" },
+            output: {
+              kind: "staged_workspace_change",
+              stagedId: "chg-123",
+              entityType: "stock_item",
+              label: "MacBook Air",
+              status: "ready",
+              fields: { description: "x".repeat(600) },
+            },
+          },
+          { type: "text" as const, text: "Staged MacBook Air for review." },
+        ],
+      },
+      {
+        id: "u2",
+        role: "user" as const,
+        parts: [{ type: "text" as const, text: "Change price to 92900" }],
+      },
+    ];
+
+    const pruned = pruneCompletedToolPayloads(history as never);
+    const a1Text = JSON.stringify(pruned[1]);
+    expect(a1Text).not.toContain("x".repeat(50));
+    expect(a1Text).not.toContain("Internal reasoning");
+    expect(a1Text).toContain("chg-123");
+    expect(a1Text).toContain("MacBook Air");
   });
 });
