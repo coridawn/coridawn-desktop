@@ -226,3 +226,52 @@ export const aiFeedback = pgTable(
     index("ai_feedback_company").on(table.companyId, table.createdAt),
   ],
 );
+
+export const aiStagedChanges = pgTable(
+  "ai_staged_changes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull(),
+    chatId: uuid("chat_id").references(() => aiChat.id, {
+      onDelete: "set null",
+    }),
+    aiRequestId: text("ai_request_id"),
+    idempotencyKey: text("idempotency_key").notNull(),
+    entityType: text("entity_type").notNull(),
+    status: text("status").notNull().default("pending_review"),
+    label: text("label").notNull(),
+    summary: text("summary").notNull(),
+    routeHint: text("route_hint").notNull().default("/"),
+    stagedPayload: jsonb("staged_payload").notNull().default({}),
+    userEditedPayload: jsonb("user_edited_payload"),
+    userEditedDiff: jsonb("user_edited_diff"),
+    validationWarnings: jsonb("validation_warnings").notNull().default([]),
+    publishedEntityId: text("published_entity_id"),
+    publishedHref: text("published_href"),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("ai_staged_changes_company_idemp_uidx").on(
+      table.companyId,
+      table.idempotencyKey,
+    ),
+    index("ai_staged_changes_company_status_idx").on(
+      table.companyId,
+      table.status,
+      table.createdAt,
+    ),
+    index("ai_staged_changes_company_chat_idx").on(
+      table.companyId,
+      table.chatId,
+    ),
+  ],
+);

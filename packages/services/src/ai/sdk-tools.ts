@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { tool } from "ai";
 import { z } from "zod";
 import Decimal from "decimal.js";
@@ -7,8 +8,15 @@ import {
   resolveIndianPeriod,
   sanitizeForAssistant,
   sanitizeToolSlugLeakage,
+  type StagedWorkspaceEntityType,
   type ToolName,
 } from "@coridawn/ai";
+import {
+  createStagedChange,
+  getStagedChange,
+  updateStagedChange,
+} from "./staged-changes";
+import { validateStagedProposal } from "./staged-validator";
 import { listUserCompanies } from "./companies";
 import { createAiExecutor } from "./executor";
 import { portfolioOverview } from "./portfolio";
@@ -105,6 +113,9 @@ export function createIndiSdkTools(
   scope: ReportScope,
   options: {
     role: AiUserRole;
+    chatId?: string;
+    aiRequestId?: string;
+    companyStateCode?: string | null;
     onTrace?: (trace: {
       tool: string;
       input: unknown;
@@ -113,6 +124,56 @@ export function createIndiSdkTools(
     }) => void;
   },
 ) {
+  const persistStagedProposal = async (params: {
+    entityType: StagedWorkspaceEntityType;
+    label: string;
+    summary: string;
+    routeHint: string;
+    fields: Record<string, unknown>;
+    aiSuggestedFields?: string[];
+    inferredDefaults?: Record<string, string>;
+    batchGroupId?: string;
+  }) => {
+    const validation = validateStagedProposal(params.entityType, params.fields, {
+      companyId: scope.companyId,
+      companyStateCode: options.companyStateCode,
+    });
+    if (!validation.valid) {
+      throw new Error(
+        `Accounting validation failed: ${validation.hardErrors.join(" ")}`,
+      );
+    }
+    const idempotencyKey = `stg_${randomUUID().replace(/-/g, "").slice(0, 16)}`;
+    const persisted = await createStagedChange(scope, {
+      chatId: options.chatId ?? null,
+      aiRequestId: options.aiRequestId ?? null,
+      idempotencyKey,
+      entityType: params.entityType,
+      label: params.label,
+      summary: params.summary,
+      routeHint: params.routeHint,
+      stagedPayload: params.fields,
+      validationWarnings: validation.warnings,
+    }).catch(() => null);
+
+    const stagedId = persisted?.id ?? `chg-${Date.now().toString(36)}-${randomUUID().slice(0, 4)}`;
+    return sanitizeForAssistant({
+      kind: "staged_workspace_change" as const,
+      stagedId,
+      persistedId: persisted?.id,
+      idempotencyKey,
+      batchGroupId: params.batchGroupId,
+      entityType: params.entityType,
+      label: params.label,
+      summary: params.summary,
+      routeHint: params.routeHint,
+      status: "ready" as const,
+      fields: params.fields,
+      aiSuggestedFields: params.aiSuggestedFields,
+      inferredDefaults: params.inferredDefaults,
+      validationWarnings: validation.warnings,
+    });
+  };
   const periodSchema = z.object({
     period: z
       .string()
@@ -750,16 +811,21 @@ export function createIndiSdkTools(
 
     stage_draft_item: tool({
       description:
-        "Stage a proposed new Stock Item or Service for highlighted Workspace Change Review without immediately mutating the database.",
+        "Stage a proposed new Stock Item or Service (with optional opening quantity, opening rate, HSN/SAC, and GST slab) for highlighted Workspace Change Review without immediately mutating the database.",
       inputSchema: z.object({
         name: z.string().min(1).max(160),
         itemType: z.enum(["stock", "service"]).default("stock"),
+        description: z.string().max(500).optional(),
+        sku: z.string().max(64).optional(),
         hsnSac: z.string().max(16).optional(),
         gstRate: z.enum(["0", "5", "12", "18", "28", "40"]).default("18"),
         unitSymbol: z.string().max(24).optional(),
         sellingPrice: z.string().optional(),
         buyingPrice: z.string().optional(),
+        openingQuantity: z.string().optional(),
+        openingRate: z.string().optional(),
         stockGroupName: z.string().max(120).optional(),
+        inferredDefaults: z.record(z.string(), z.string()).optional(),
       }),
       execute: async (input) => {
         if (!canDraft) {
@@ -767,28 +833,52 @@ export function createIndiSdkTools(
             "Viewers have read-only access and cannot stage item changes.",
           );
         }
-        const out = sanitizeForAssistant({
-          kind: "staged_workspace_change" as const,
-          stagedId: `chg-${Date.now().toString(36)}`,
-          entityType: "stock_item" as const,
+        const openQtyStr = input.openingQuantity?.trim()
+          ? new Decimal(input.openingQuantity.trim()).toString()
+          : "";
+        const openRateStr = input.openingRate?.trim()
+          ? new Decimal(input.openingRate.trim()).toFixed(2)
+          : input.buyingPrice?.trim()
+            ? new Decimal(input.buyingPrice.trim()).toFixed(2)
+            : "";
+        const unitLabel =
+          input.unitSymbol?.trim() || (input.itemType === "service" ? "Hrs" : "Nos");
+        const fields: Record<string, unknown> = {
+          name: input.name.trim(),
+          itemType: input.itemType,
+          description: input.description?.trim() || "",
+          sku: input.sku?.trim() || "",
+          hsnSac: input.hsnSac?.trim() || "",
+          gstRate: input.gstRate,
+          unitSymbol: unitLabel,
+          sellingPrice: input.sellingPrice
+            ? new Decimal(input.sellingPrice).toFixed(2)
+            : "",
+          buyingPrice: input.buyingPrice
+            ? new Decimal(input.buyingPrice).toFixed(2)
+            : "",
+          openingQuantity: openQtyStr,
+          openingRate: openRateStr,
+          stockGroupName: input.stockGroupName?.trim() || "",
+        };
+        const aiSuggestedFields = Object.entries(fields)
+          .filter(([, v]) => String(v ?? "").trim() !== "")
+          .map(([k]) => k);
+        const summaryParts = [
+          input.itemType === "service" ? "Service" : "Stock item",
+          `GST ${input.gstRate}%`,
+          openQtyStr ? `Opening ${openQtyStr} ${unitLabel}` : "",
+          input.sellingPrice ? `₹${new Decimal(input.sellingPrice).toFixed(2)}` : "",
+        ].filter(Boolean);
+
+        const out = await persistStagedProposal({
+          entityType: "stock_item",
           label: input.name.trim(),
-          summary: `${input.itemType === "service" ? "Service" : "Stock item"} · GST ${input.gstRate}%${input.sellingPrice ? ` · ₹${new Decimal(input.sellingPrice).toFixed(2)}` : ""}`,
+          summary: summaryParts.join(" · "),
           routeHint: "/items",
-          status: "ready" as const,
-          fields: {
-            name: input.name.trim(),
-            itemType: input.itemType,
-            hsnSac: input.hsnSac?.trim() || "",
-            gstRate: input.gstRate,
-            unitSymbol: input.unitSymbol?.trim() || (input.itemType === "service" ? "Hrs" : "Nos"),
-            sellingPrice: input.sellingPrice
-              ? new Decimal(input.sellingPrice).toFixed(2)
-              : "",
-            buyingPrice: input.buyingPrice
-              ? new Decimal(input.buyingPrice).toFixed(2)
-              : "",
-            stockGroupName: input.stockGroupName?.trim() || "",
-          },
+          fields,
+          aiSuggestedFields,
+          inferredDefaults: input.inferredDefaults,
         });
         options.onTrace?.({
           tool: "stage_draft_item",
@@ -816,21 +906,20 @@ export function createIndiSdkTools(
             "Viewers have read-only access and cannot stage stock group changes.",
           );
         }
-        const out = sanitizeForAssistant({
-          kind: "staged_workspace_change" as const,
-          stagedId: `chg-${Date.now().toString(36)}`,
-          entityType: "stock_group" as const,
+        const fields: Record<string, unknown> = {
+          name: input.name.trim(),
+          parentName: input.parentName?.trim() || "",
+          shouldQuantitiesBeAdded: input.shouldQuantitiesBeAdded,
+          defaultHsnSac: input.defaultHsnSac?.trim() || "",
+          defaultGstRate: input.defaultGstRate ?? "",
+        };
+        const out = await persistStagedProposal({
+          entityType: "stock_group",
           label: input.name.trim(),
           summary: `Stock Group${input.parentName ? ` under ${input.parentName}` : " (Primary)"}${input.defaultGstRate ? ` · GST ${input.defaultGstRate}%` : ""}`,
           routeHint: "/inventory/groups",
-          status: "ready" as const,
-          fields: {
-            name: input.name.trim(),
-            parentName: input.parentName?.trim() || "",
-            shouldQuantitiesBeAdded: input.shouldQuantitiesBeAdded,
-            defaultHsnSac: input.defaultHsnSac?.trim() || "",
-            defaultGstRate: input.defaultGstRate ?? "",
-          },
+          fields,
+          aiSuggestedFields: Object.keys(fields),
         });
         options.onTrace?.({
           tool: "stage_draft_stock_group",
@@ -859,22 +948,21 @@ export function createIndiSdkTools(
             "Viewers have read-only access and cannot stage party changes.",
           );
         }
-        const out = sanitizeForAssistant({
-          kind: "staged_workspace_change" as const,
-          stagedId: `chg-${Date.now().toString(36)}`,
-          entityType: "party" as const,
+        const fields: Record<string, unknown> = {
+          name: input.name.trim(),
+          role: input.role,
+          gstin: input.gstin?.trim().toUpperCase() || "",
+          stateCode: input.stateCode?.trim() || "",
+          phone: input.phone?.trim() || "",
+          email: input.email?.trim() || "",
+        };
+        const out = await persistStagedProposal({
+          entityType: "party",
           label: input.name.trim(),
           summary: `${input.role} · ${input.gstin?.trim() || "Unregistered"}`,
           routeHint: "/parties",
-          status: "ready" as const,
-          fields: {
-            name: input.name.trim(),
-            role: input.role,
-            gstin: input.gstin?.trim().toUpperCase() || "",
-            stateCode: input.stateCode?.trim() || "",
-            phone: input.phone?.trim() || "",
-            email: input.email?.trim() || "",
-          },
+          fields,
+          aiSuggestedFields: Object.keys(fields),
         });
         options.onTrace?.({
           tool: "stage_draft_party",
@@ -891,12 +979,14 @@ export function createIndiSdkTools(
         "Stage a proposed Draft Sales Invoice or Purchase Bill for Workspace Change Review (never posts directly to books).",
       inputSchema: z.object({
         kind: z.enum(["sale", "purchase"]).default("sale"),
-        partyName: z.string().min(1).max(160),
+        partyName: z.string().max(160).default(""),
         itemName: z.string().min(1).max(160),
         quantity: z.string().default("1"),
         rate: z.string().default("0.00"),
-        gstRate: z.enum(["0", "5", "12", "18", "28"]).default("18"),
+        gstRate: z.enum(["0", "5", "12", "18", "28", "40"]).default("18"),
         date: z.string().optional(),
+        notes: z.string().max(500).optional(),
+        batchGroupId: z.string().max(64).optional(),
       }),
       execute: async (input) => {
         if (!canDraft) {
@@ -909,27 +999,157 @@ export function createIndiSdkTools(
         const taxable = qty.times(rate);
         const gst = taxable.times(new Decimal(input.gstRate)).div(100);
         const gross = taxable.plus(gst).toFixed(2);
-        const out = sanitizeForAssistant({
-          kind: "staged_workspace_change" as const,
-          stagedId: `chg-${Date.now().toString(36)}`,
-          entityType: "draft_invoice" as const,
-          label: `${input.kind === "sale" ? "Draft Invoice" : "Draft Bill"} — ${input.partyName.trim()}`,
+        const partyLabel = input.partyName.trim() || "Unassigned customer";
+        const fields: Record<string, unknown> = {
+          kind: input.kind,
+          partyName: input.partyName.trim(),
+          itemName: input.itemName.trim(),
+          quantity: qty.toString(),
+          rate: rate.toFixed(2),
+          gstRate: input.gstRate,
+          estimatedGross: gross,
+          date: input.date ?? getCurrentIstDate(),
+          notes: input.notes?.trim() || "",
+        };
+        const out = await persistStagedProposal({
+          entityType: "draft_invoice",
+          label: `${input.kind === "sale" ? "Draft Invoice" : "Draft Bill"} — ${partyLabel}`,
           summary: `${input.itemName.trim()} × ${qty.toString()} · Total ₹${gross} (Draft)`,
           routeHint: "/vouchers",
-          status: "ready" as const,
-          fields: {
-            kind: input.kind,
-            partyName: input.partyName.trim(),
-            itemName: input.itemName.trim(),
-            quantity: qty.toString(),
-            rate: rate.toFixed(2),
-            gstRate: input.gstRate,
-            estimatedGross: gross,
-            date: input.date ?? getCurrentIstDate(),
-          },
+          fields,
+          aiSuggestedFields: Object.keys(fields),
+          batchGroupId: input.batchGroupId,
         });
         options.onTrace?.({
           tool: "stage_draft_invoice",
+          input,
+          status: "ok",
+          output: out,
+        });
+        return out;
+      },
+    }),
+
+    stage_ledger_allocation: tool({
+      description:
+        "Stage a proposed Cost/Profit Centre allocation for an unallocated P&L voucher line for Workspace Change Review.",
+      inputSchema: z.object({
+        voucherLineId: z.string().uuid(),
+        voucherNumber: z.string().max(64).optional(),
+        ledgerName: z.string().min(1).max(160),
+        lineAmount: z.string(),
+        profitCentreId: z.string().uuid().optional(),
+        profitCentreName: z.string().max(120).optional(),
+        reason: z.string().min(3).max(300),
+        allocations: z
+          .array(
+            z.object({
+              costCentreId: z.string().uuid(),
+              costCentreName: z.string().optional(),
+              percent: z.string().optional(),
+              amount: z.string().optional(),
+            }),
+          )
+          .default([]),
+        batchGroupId: z.string().max(64).optional(),
+      }),
+      execute: async (input) => {
+        if (!canDraft) {
+          throw new Error(
+            "Viewers have read-only access and cannot stage ledger allocations.",
+          );
+        }
+        const amt = new Decimal(input.lineAmount || "0").toFixed(2);
+        const fields: Record<string, unknown> = {
+          voucherLineId: input.voucherLineId,
+          voucherNumber: input.voucherNumber?.trim() || "",
+          ledgerName: input.ledgerName.trim(),
+          lineAmount: amt,
+          profitCentreId: input.profitCentreId ?? "",
+          profitCentreName: input.profitCentreName?.trim() || "",
+          reason: input.reason.trim(),
+          allocations: input.allocations,
+        };
+        const out = await persistStagedProposal({
+          entityType: "ledger_allocation",
+          label: `Allocate ${input.ledgerName.trim()}`,
+          summary: `${input.voucherNumber ? `${input.voucherNumber} · ` : ""}₹${amt}${input.profitCentreName ? ` → ${input.profitCentreName}` : ""}`,
+          routeHint: "/reports/needs-allocation",
+          fields,
+          aiSuggestedFields: ["profitCentreId", "allocations", "reason"],
+          batchGroupId: input.batchGroupId,
+        });
+        options.onTrace?.({
+          tool: "stage_ledger_allocation",
+          input,
+          status: "ok",
+          output: out,
+        });
+        return out;
+      },
+    }),
+
+    update_staged_change: tool({
+      description:
+        "Live-update fields on an existing staged Workspace Change while the user is reviewing it in Review Mode.",
+      inputSchema: z.object({
+        stagedId: z.string().min(1).max(80),
+        entityType: z.enum([
+          "stock_item",
+          "stock_group",
+          "party",
+          "draft_invoice",
+          "ledger_allocation",
+        ]),
+        fields: z.record(z.string(), z.unknown()),
+        summary: z.string().max(240).optional(),
+      }),
+      execute: async (input) => {
+        if (!canDraft) {
+          throw new Error(
+            "Viewers have read-only access and cannot edit staged changes.",
+          );
+        }
+        const isUuid = /^[0-9a-f-]{36}$/i.test(input.stagedId);
+        const existing = isUuid
+          ? await getStagedChange(scope, input.stagedId).catch(() => null)
+          : null;
+        const fieldsToValidate = existing
+          ? {
+              ...(existing.userEditedPayload ?? existing.stagedPayload),
+              ...input.fields,
+            }
+          : input.fields;
+        const validation = validateStagedProposal(
+          input.entityType,
+          fieldsToValidate,
+          {
+            companyId: scope.companyId,
+            companyStateCode: options.companyStateCode,
+            partial: !existing,
+          },
+        );
+        if (!validation.valid) {
+          throw new Error(
+            `Updated values failed accounting validation: ${validation.hardErrors.join(" ")}`,
+          );
+        }
+        if (existing) {
+          await updateStagedChange(scope, existing.id, {
+            fields: input.fields,
+            summary: input.summary,
+            validationWarnings: validation.warnings,
+          }).catch(() => null);
+        }
+        const out = sanitizeForAssistant({
+          kind: "staged_workspace_update" as const,
+          stagedId: input.stagedId,
+          fields: input.fields,
+          summary: input.summary,
+          validationWarnings: validation.warnings,
+        });
+        options.onTrace?.({
+          tool: "update_staged_change",
           input,
           status: "ok",
           output: out,
