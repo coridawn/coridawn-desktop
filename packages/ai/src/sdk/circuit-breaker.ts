@@ -1,7 +1,11 @@
 import { createHash } from "node:crypto";
+export { extractHttpStatusFromError, extractRetryAfterMs } from "../env-sanitize";
 
 const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
-const TWO_MINUTES_MS = 2 * 60 * 1000;
+const SHORT_CIRCUIT_OPEN_MS = 45 * 1000;
+const LONG_CIRCUIT_OPEN_MS = 2 * 60 * 1000;
+const TRANSIENT_WINDOW_MS = 30 * 1000;
+const MAX_TRANSIENT_RETRIES_IN_WINDOW = 2;
 
 export interface ProviderCircuitState {
   key: string;
@@ -9,6 +13,8 @@ export interface ProviderCircuitState {
   openUntilEnvChange: boolean;
   envFingerprint: string | null;
   transientCount: number;
+  transientTimestamps: number[];
+  tripCount: number;
   lastStatus: number | null;
 }
 
@@ -31,10 +37,12 @@ export function getProviderEnvFingerprint(
 /**
  * Identifies code/schema validation bugs that must fail fast without retrying or falling back.
  */
-export function isCodeBugError(err: unknown): boolean {
+export function isCodeBugError(err: unknown, visited = new Set<unknown>()): boolean {
   if (!err || typeof err !== "object") {
     return typeof err === "string" && /invalid .*provider options/i.test(err);
   }
+  if (visited.has(err)) return false;
+  visited.add(err);
   const e = err as {
     name?: unknown;
     code?: unknown;
@@ -53,31 +61,7 @@ export function isCodeBugError(err: unknown): boolean {
   ) {
     return true;
   }
-  return e.cause ? isCodeBugError(e.cause) : false;
-}
-
-export function extractHttpStatusFromError(err: unknown): number | null {
-  if (!err || typeof err !== "object") {
-    const s = String(err ?? "");
-    const m = /\b(400|401|402|403|404|410|429|500|502|503|504)\b/.exec(s);
-    return m ? Number(m[1]) : null;
-  }
-  const e = err as {
-    statusCode?: unknown;
-    status?: unknown;
-    message?: unknown;
-    cause?: unknown;
-  };
-  if (typeof e.statusCode === "number") return e.statusCode;
-  if (typeof e.status === "number") return e.status;
-  if (typeof e.message === "string") {
-    const m = /\b(400|401|402|403|404|410|429|500|502|503|504)\b/.exec(
-      e.message,
-    );
-    if (m) return Number(m[1]);
-    if (/\bGone\b/i.test(e.message)) return 410;
-  }
-  return e.cause ? extractHttpStatusFromError(e.cause) : null;
+  return e.cause ? isCodeBugError(e.cause, visited) : false;
 }
 
 function circuitKey(provider: string, modelId: string): string {
@@ -105,7 +89,12 @@ export function isCircuitOpen(
 
   if (state.openUntilMs !== null) {
     if (now >= state.openUntilMs) {
-      circuits.delete(key);
+      circuits.set(key, {
+        ...state,
+        openUntilMs: null,
+        transientTimestamps: [],
+        transientCount: 0,
+      });
       return false;
     }
     return true;
@@ -135,6 +124,8 @@ export function recordProviderFailure(
       openUntilEnvChange: false,
       envFingerprint: null,
       transientCount: 0,
+      transientTimestamps: [],
+      tripCount: 1,
       lastStatus: status,
     });
     return { opened: true, retryableOnce: false };
@@ -148,32 +139,46 @@ export function recordProviderFailure(
       openUntilEnvChange: true,
       envFingerprint: getProviderEnvFingerprint(env),
       transientCount: 0,
+      transientTimestamps: [],
+      tripCount: 1,
       lastStatus: status,
     });
     return { opened: true, retryableOnce: false };
   }
 
-  // Transient rate-limit / server error: allow 1 retry, then open for 2 minutes
+  // Transient rate-limit / overload / server error: 30s sliding window, allow up to 2 retries then trip
   if (status === 429 || (status !== null && status >= 500)) {
     const prev = circuits.get(key);
-    const nextCount = (prev?.transientCount ?? 0) + 1;
-    if (nextCount === 1) {
+    const windowHits = (prev?.transientTimestamps ?? []).filter(
+      (ts) => now - ts <= TRANSIENT_WINDOW_MS,
+    );
+    windowHits.push(now);
+
+    if (windowHits.length <= MAX_TRANSIENT_RETRIES_IN_WINDOW) {
       circuits.set(key, {
         key,
         openUntilMs: null,
         openUntilEnvChange: false,
         envFingerprint: null,
-        transientCount: 1,
+        transientCount: windowHits.length,
+        transientTimestamps: windowHits,
+        tripCount: prev?.tripCount ?? 0,
         lastStatus: status,
       });
       return { opened: false, retryableOnce: true };
     }
+
+    const nextTripCount = (prev?.tripCount ?? 0) + 1;
+    const openDurationMs =
+      nextTripCount > 1 ? LONG_CIRCUIT_OPEN_MS : SHORT_CIRCUIT_OPEN_MS;
     circuits.set(key, {
       key,
-      openUntilMs: now + TWO_MINUTES_MS,
+      openUntilMs: now + openDurationMs,
       openUntilEnvChange: false,
       envFingerprint: null,
-      transientCount: nextCount,
+      transientCount: windowHits.length,
+      transientTimestamps: windowHits,
+      tripCount: nextTripCount,
       lastStatus: status,
     });
     return { opened: true, retryableOnce: false };

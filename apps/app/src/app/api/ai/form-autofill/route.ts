@@ -73,7 +73,7 @@ async function tryFastLlmAutofill(
 
     let rawText = "";
     if (geminiKey) {
-      const model = cfg.fastModel || "gemini-4-hydrogen";
+      const model = cfg.liteModel || cfg.fastModel || "gemini-3.5-flash-lite";
       const isHydrogen = isGeminiHydrogenModel(model);
       const generationConfig = isHydrogen
         ? {

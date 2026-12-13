@@ -79,14 +79,16 @@ export class VertexAiAdapter implements AiProviderAdapter {
           this.defaultModel,
           ...(config.candidateModels ?? [
             "gemini-4-hydrogen",
-            "gemini-4-neon",
-            "gemini-4-carbon",
+            "gemini-3.8-flash",
             "gemini-3.5-flash-lite",
-            "gemini-2.5-flash",
           ]),
         ]
           .filter(Boolean)
-          .filter((m) => !/gemini-4-argon/i.test(m)),
+          .filter((m) =>
+            ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.5-flash-lite"].includes(
+              m.trim().toLowerCase(),
+            ),
+          ),
       ),
     );
     this.candidateLocations = Array.from(

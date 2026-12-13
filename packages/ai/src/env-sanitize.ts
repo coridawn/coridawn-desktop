@@ -207,6 +207,7 @@ export function sanitizeApiKey(
 export type AiErrorCategory =
   | "provider_unavailable"
   | "rate_limited"
+  | "transient_overload"
   | "budget_exceeded"
   | "not_configured"
   | "code_bug"
@@ -216,6 +217,156 @@ export interface CategorizedAiError {
   category: AiErrorCategory;
   message: string;
   requestId?: string;
+}
+
+function parseNumericStatus(val: unknown): number | null {
+  if (typeof val === "number" && Number.isFinite(val) && val >= 100 && val <= 599) {
+    return Math.trunc(val);
+  }
+  if (typeof val === "string") {
+    const trimmed = val.trim();
+    if (/^\d{3}$/.test(trimmed)) {
+      const n = Number(trimmed);
+      if (n >= 100 && n <= 599) return n;
+    }
+    if (/RESOURCE_EXHAUSTED|TOO_MANY_REQUESTS|RATE_LIMIT/i.test(trimmed)) {
+      return 429;
+    }
+    if (/UNAVAILABLE|OVERLOADED/i.test(trimmed)) {
+      return 503;
+    }
+    if (/NOT_FOUND/i.test(trimmed)) {
+      return 404;
+    }
+  }
+  return null;
+}
+
+/**
+ * Extracts HTTP status codes across AI SDK `AI_APICallError`, Fetch `Response`,
+ * Google Vertex/GenAI JSON error payloads, and nested `cause` chains.
+ */
+export function extractHttpStatusFromError(
+  err: unknown,
+  visited = new Set<unknown>(),
+): number | null {
+  if (!err || typeof err !== "object") {
+    const s = String(err ?? "");
+    const m = /\b(400|401|402|403|404|410|429|500|502|503|504)\b/.exec(s);
+    if (m) return Number(m[1]);
+    if (/RESOURCE_EXHAUSTED|resource\s+exhausted|too\s+many\s+requests|rate\s*limit/i.test(s)) {
+      return 429;
+    }
+    if (/UNAVAILABLE|service\s+unavailable|temporarily\s+overloaded/i.test(s)) {
+      return 503;
+    }
+    return null;
+  }
+  if (visited.has(err)) return null;
+  visited.add(err);
+
+  const e = err as {
+    statusCode?: unknown;
+    status?: unknown;
+    code?: unknown;
+    message?: unknown;
+    responseBody?: unknown;
+    response?: { status?: unknown; statusCode?: unknown };
+    data?: { error?: { code?: unknown; status?: unknown } };
+    error?: { code?: unknown; status?: unknown };
+    cause?: unknown;
+  };
+
+  const direct =
+    parseNumericStatus(e.statusCode) ??
+    parseNumericStatus(e.status) ??
+    parseNumericStatus(e.response?.status) ??
+    parseNumericStatus(e.response?.statusCode) ??
+    parseNumericStatus(e.data?.error?.code) ??
+    parseNumericStatus(e.data?.error?.status) ??
+    parseNumericStatus(e.error?.code) ??
+    parseNumericStatus(e.error?.status) ??
+    parseNumericStatus(e.code);
+  if (direct !== null) return direct;
+
+  if (typeof e.responseBody === "string") {
+    const bodyStatus = extractHttpStatusFromError(e.responseBody, visited);
+    if (bodyStatus !== null) return bodyStatus;
+  }
+
+  if (typeof e.message === "string") {
+    const m = /\b(400|401|402|403|404|410|429|500|502|503|504)\b/.exec(
+      e.message,
+    );
+    if (m) return Number(m[1]);
+    if (
+      /RESOURCE_EXHAUSTED|resource\s+exhausted|too\s+many\s+requests|rate\s*limit/i.test(
+        e.message,
+      )
+    ) {
+      return 429;
+    }
+    if (/UNAVAILABLE|service\s+unavailable|temporarily\s+overloaded/i.test(e.message)) {
+      return 503;
+    }
+    if (/NOT_FOUND|model.*not\s+found|is\s+not\s+found\s+for/i.test(e.message)) {
+      return 404;
+    }
+    if (/\bGone\b/i.test(e.message)) return 410;
+  }
+  return e.cause ? extractHttpStatusFromError(e.cause, visited) : null;
+}
+
+export function extractRetryAfterMs(
+  err: unknown,
+  now = Date.now(),
+  visited = new Set<unknown>(),
+): number | null {
+  if (!err || typeof err !== "object") return null;
+  if (visited.has(err)) return null;
+  visited.add(err);
+
+  const e = err as {
+    responseHeaders?: Record<string, string | undefined>;
+    headers?: Record<string, string | undefined> | Headers;
+    response?: { headers?: Record<string, string | undefined> | Headers };
+    cause?: unknown;
+  };
+
+  const readHeader = (
+    bag: Record<string, string | undefined> | Headers | undefined,
+  ): string | null => {
+    if (!bag) return null;
+    if (typeof (bag as Headers).get === "function") {
+      return (bag as Headers).get("retry-after");
+    }
+    for (const [k, v] of Object.entries(bag)) {
+      if (k.toLowerCase() === "retry-after" && typeof v === "string") {
+        return v;
+      }
+    }
+    return null;
+  };
+
+  const raw =
+    readHeader(e.responseHeaders) ??
+    readHeader(e.headers) ??
+    readHeader(e.response?.headers);
+
+  if (raw) {
+    const trimmed = raw.trim();
+    if (/^\d+(?:\.\d+)?$/.test(trimmed)) {
+      const ms = Math.round(Number(trimmed) * 1000);
+      return Math.min(10_000, Math.max(100, ms));
+    }
+    const targetMs = Date.parse(trimmed);
+    if (Number.isFinite(targetMs)) {
+      const delta = targetMs - now;
+      if (delta > 0) return Math.min(10_000, Math.max(100, delta));
+    }
+  }
+
+  return e.cause ? extractRetryAfterMs(e.cause, now, visited) : null;
 }
 
 /**
@@ -235,6 +386,7 @@ export function categorizeAiError(
   const raw = err instanceof Error ? err.message : String(err ?? "");
   const safe = redactSensitiveForLogs(raw);
   const requestId = options?.requestId;
+  const status = extractHttpStatusFromError(err);
 
   if (
     name === "AI_InvalidArgumentError" ||
@@ -260,10 +412,26 @@ export function categorizeAiError(
     };
   }
 
-  if (/429|rate\s*limit|resource_exhausted|quota|rpm_exceeded|Too many requests/i.test(safe)) {
+  if (
+    status === 429 ||
+    /429|rate\s*limit|resource[_\s]+exhausted|quota|rpm_exceeded|Too many requests/i.test(
+      safe,
+    )
+  ) {
     return {
       category: "rate_limited",
       message: "Indi is handling high demand right now. Try again in a few seconds.",
+      requestId,
+    };
+  }
+
+  if (
+    status === 503 ||
+    /503|service\s+unavailable|temporarily\s+overloaded/i.test(safe)
+  ) {
+    return {
+      category: "transient_overload",
+      message: "Indi is experiencing temporary peak load. Please try again in a few seconds.",
       requestId,
     };
   }
@@ -289,6 +457,7 @@ export function categorizeAiError(
   }
 
   if (
+    status !== null ||
     /400|401|402|403|404|410|500|502|503|504|Gone|ByteString|billing|free trial|welcome credit|model.*not found|provider|fetch|network|timeout|abort|temporarily unavailable|An error occurred/i.test(
       safe,
     )
@@ -447,7 +616,7 @@ export function getAiProviderDiagnostics(
       detail: vertexWarning
         ? vertexWarning
         : vertexActive
-          ? `Project ${vertexProject.value} · Endpoint ${env.INDI_VERTEX_CHAT_LOCATION?.trim() || "global"} · Primary ${env.INDI_MODEL_SMART?.trim() || "gemini-4-hydrogen"} (audit ${env.INDI_MODEL_AUDIT?.trim() || "gemini-4-neon"}) · Implicit prefix caching`
+          ? `Project ${vertexProject.value} · Endpoint ${env.INDI_VERTEX_CHAT_LOCATION?.trim() || "global"} · Primary ${env.INDI_MODEL_SMART?.trim() || "gemini-4-hydrogen"} (audit ${env.INDI_MODEL_AUDIT?.trim() || "gemini-4-hydrogen"}) · Implicit prefix caching`
           : vertexPartial
             ? "Incomplete Gemini Platform ADC config: set GOOGLE_CLOUD_PROJECT (or GOOGLE_VERTEX_PROJECT), GOOGLE_CLIENT_EMAIL, and GOOGLE_PRIVATE_KEY."
             : "Set GOOGLE_CLOUD_PROJECT, GOOGLE_CLIENT_EMAIL, and GOOGLE_PRIVATE_KEY (paid GCP billing required; org policies may disallow API keys).",

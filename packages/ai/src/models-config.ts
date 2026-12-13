@@ -78,20 +78,17 @@ export const AI_PROVIDERS_CONFIG: Record<
     candidates: {
       strong: [
         "gemini-4-hydrogen",
-        "gemini-4-neon",
-        "gemini-4-carbon",
+        "gemini-3.8-flash",
         "gemini-3.5-flash-lite",
-        "gemini-2.5-pro",
       ],
       fast: [
-        "gemini-4-hydrogen",
+        "gemini-3.8-flash",
         "gemini-3.5-flash-lite",
-        "gemini-flash-latest",
-        "gemini-2.5-flash",
+        "gemini-4-hydrogen",
       ],
       vision: [
         "gemini-4-hydrogen",
-        "gemini-4-neon",
+        "gemini-3.8-flash",
         "gemini-3.5-flash-lite",
       ],
       embedding: ["text-embedding-004", "text-embedding-005"],

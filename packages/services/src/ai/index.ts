@@ -14,3 +14,5 @@ export * from "./workspace-vision";
 export * from "./feedback-memory";
 export * from "./sidekick-pal";
 export * from "./adaptation";
+export * from "./staged-validator";
+export * from "./staged-changes";

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createUIMessageStream, type UIMessage } from "ai";
 import {
+  acquireAiLane,
   assertValidAiEnvKeys,
   buildIndiCompactSystemPrompt,
   checkTenantQuota,
@@ -9,6 +10,7 @@ import {
   createZeroLlmIndiResponse,
   DEFAULT_MONTHLY_TOKEN_BUDGET,
   formatUserFacingAiError,
+  generateAiConversationTitle,
   generateConversationTitle,
   getIndiModelConfig,
   getStarterSuggestionsForRoute,
@@ -21,9 +23,11 @@ import {
   screenWithModelArmor,
   searchHelpDocsHybrid,
   selectIndiRouteTier,
+  selectThinkingLevelForTask,
   streamIndiAdkTurn,
   streamIndiModelFailoverToWriter,
   stripUuidsFromDelta,
+  summarizeOlderTurnsIfNeeded,
   toIndiUiMessageResponse,
   warmVertexAuth,
   withAgentTraceSpan,
@@ -74,6 +78,31 @@ function extractLastUserText(messages: UIMessage[]): {
     )
     .map((p) => p.text);
   return { text: textParts.join("\n").trim(), isNewUserTurn: true };
+}
+
+function buildInstantPartOneAck(question: string): string | null {
+  const q = question.trim();
+  if (!q || q.length < 8) return null;
+  const lower = q.toLowerCase();
+
+  if (/\b(stock\s*item|product|item)\b/i.test(lower) && /\b(create|add|new|prepare|stage|be\s+a|make)\b/i.test(lower)) {
+    const qtyMatch = /\b(\d+(?:\.\d+)?)\s*(?:opening\s*(?:quantit(?:y|ies)|qty|stock)|pcs|pieces|units?|nos)\b/i.exec(q);
+    const qtyText = qtyMatch ? ` with ${qtyMatch[1]} in stock` : "";
+    return `I'll prepare that item${qtyText} and pick recommended HSN, GST, and draft values for you to review.`;
+  }
+  if (/\b(allocat|cost\s*cent|profit\s*cent|unallocated\s*p&l)\b/i.test(lower)) {
+    return "I'll inspect your unallocated P&L entries and stage recommended Cost/Profit Centre allocations for you to review.";
+  }
+  if (/\b(draft|invoice|bill|voucher)\b/i.test(lower) && /\b(create|prepare|stage|make|record|historical|10)\b/i.test(lower)) {
+    return "I'll check your party and item masters and prepare those draft entries safely for your review.";
+  }
+  if (/\b(party|customer|supplier|vendor)\b/i.test(lower) && /\b(create|add|new|stage)\b/i.test(lower)) {
+    return "I'll prepare the party details and GST classification for you to review.";
+  }
+  if (/\b(gstr|gst|reconcil|sales\s*graph|profit|loss|balance\s*sheet|receivable|payable|snapshot)\b/i.test(lower)) {
+    return "I'll check your live Coridawn books and put together the exact figures now.";
+  }
+  return null;
 }
 
 export async function POST(request: Request) {
@@ -251,6 +280,18 @@ export async function POST(request: Request) {
   const memoryBank = createGeminiMemoryBankClient();
   const requestId = `req_${crypto.randomUUID().replace(/-/g, "").slice(0, 8)}`;
 
+  const laneLease = acquireAiLane(tenant.companyId, "interactive");
+  if (!laneLease.acquired) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error:
+          "Too many concurrent Indi requests are running for this business. Wait a moment for the active response to finish.",
+      },
+      { status: 429 },
+    );
+  }
+
   const isAdmin =
     tenant.role === "owner" ||
     tenant.role === "admin" ||
@@ -260,18 +301,30 @@ export async function POST(request: Request) {
     originalMessages: rawMessages,
     onError: (err) => formatUserFacingAiError(err, { isAdmin, requestId }),
     execute: async ({ writer }) => {
-      // Flush stream start + title immediately so HTTP headers & SSE flow right away (defeats 60s TTFB timeouts)
-      writer.write({ type: "start" });
-      if (chatTitle) {
-        writer.write({
-          type: "data-indi-title",
-          data: { title: chatTitle },
-        });
-      }
+      try {
+        // Flush stream start + title + Part 1 instant ack immediately (<500ms TTFT)
+        writer.write({ type: "start" });
+        if (chatTitle) {
+          writer.write({
+            type: "data-indi-title",
+            data: { title: chatTitle },
+          });
+        }
+        const instantAck = isNewUserTurn ? buildInstantPartOneAck(lastUserText) : null;
+        if (instantAck) {
+          writer.write({
+            type: "data-indi-ack",
+            data: { text: instantAck },
+          });
+          writer.write({
+            type: "data-indi-progress",
+            data: { label: "Checking live masters & books…" },
+          });
+        }
 
-      // Guard AI/Vertex env vars before any provider call so copied ellipsis ('…')
-      // or non-ASCII chars fail with a clear configuration message rather than ByteString crash.
-      assertValidAiEnvKeys(process.env);
+        // Guard AI/Vertex env vars before any provider call so copied ellipsis ('…')
+        // or non-ASCII chars fail with a clear configuration message rather than ByteString crash.
+        assertValidAiEnvKeys(process.env);
 
       // Parallel pre-fetch with strict 3.5s ceiling so slow external/DB calls never hang the route
       const [
@@ -430,6 +483,9 @@ export async function POST(request: Request) {
 
       const tools = createIndiSdkTools(scope, {
         role: (tenant.role as AiUserRole) || "viewer",
+        chatId,
+        aiRequestId: requestId,
+        companyStateCode: tenant.stateCode,
         onTrace: (t) => toolTraces.push(t),
       });
 
@@ -525,6 +581,7 @@ export async function POST(request: Request) {
               companyId: tenant.companyId,
               userId: tenant.userId,
               sessionId: chatId ?? body.id ?? "ephemeral",
+              requestId,
               userPrompt: lastUserText,
               system,
               tools,
@@ -581,6 +638,11 @@ export async function POST(request: Request) {
                     type: "data-indi-staged-change",
                     data: payload,
                   });
+                } else if (payload.kind === "staged_workspace_update") {
+                  writer.write({
+                    type: "data-indi-staged-update",
+                    data: payload,
+                  });
                 }
               },
             });
@@ -628,6 +690,28 @@ export async function POST(request: Request) {
                 actionCard: isHowToOrHelp ? matchedNav : undefined,
                 suggestions,
               };
+              if (chatId) {
+                const shouldRetitle =
+                  rawMessages.length <= 3 ||
+                  !chatTitle ||
+                  chatTitle === "New conversation" ||
+                  chatTitle === "Greeting with no topic raised";
+                if (shouldRetitle && lastUserText) {
+                  const aiTitle = await generateAiConversationTitle(
+                    lastUserText,
+                    finalText,
+                    { companyId: tenant.companyId, chatId },
+                  ).catch(() => chatTitle);
+                  if (aiTitle && aiTitle !== chatTitle) {
+                    chatTitle = aiTitle;
+                    writer.write({
+                      type: "data-indi-title",
+                      data: { title: aiTitle },
+                    });
+                    await chats.rename(scope, chatId, aiTitle).catch(() => {});
+                  }
+                }
+              }
               writer.write({
                 type: "finish",
                 messageMetadata: telemetry,
@@ -682,12 +766,23 @@ export async function POST(request: Request) {
             });
             return;
           }
+          const compactedMessages = await summarizeOlderTurnsIfNeeded(
+            enrichedMessages,
+            { companyId: tenant.companyId },
+          );
+          const thinkingLevel = selectThinkingLevelForTask(
+            lastUserText,
+            tier,
+            effortLevel,
+            { deepForensicOptIn: tier === "audit" },
+          );
           await streamIndiModelFailoverToWriter(writer, {
-            uiMessages: enrichedMessages,
+            uiMessages: compactedMessages,
             system,
             tools,
             tier,
             effortLevel,
+            thinkingLevel,
             chatTitle,
             requestSignal: request.signal,
             requestId,
@@ -698,6 +793,30 @@ export async function POST(request: Request) {
               sources,
               actionCard: isHowToOrHelp ? matchedNav : undefined,
               suggestions,
+            },
+            onBeforeFinish: async ({ text }) => {
+              if (chatId && lastUserText) {
+                const shouldRetitle =
+                  rawMessages.length <= 3 ||
+                  !chatTitle ||
+                  chatTitle === "New conversation" ||
+                  chatTitle === "Greeting with no topic raised";
+                if (shouldRetitle) {
+                  const aiTitle = await generateAiConversationTitle(
+                    lastUserText,
+                    text,
+                    { companyId: tenant.companyId, chatId },
+                  ).catch(() => chatTitle);
+                  if (aiTitle && aiTitle !== chatTitle) {
+                    chatTitle = aiTitle;
+                    writer.write({
+                      type: "data-indi-title",
+                      data: { title: aiTitle },
+                    });
+                    await chats.rename(scope, chatId, aiTitle).catch(() => {});
+                  }
+                }
+              }
             },
             onComplete: async ({ text, telemetry }) => {
               if (telemetry.totalTokens > 0) {
@@ -730,6 +849,9 @@ export async function POST(request: Request) {
           });
         },
       );
+      } finally {
+        laneLease.release();
+      }
     },
   });
 

@@ -18,10 +18,17 @@ export interface CopilotTodoItem {
   subtasks?: CopilotTodoSubtask[];
 }
 
+export interface CopilotTodoConfirmAction {
+  label: string;
+  promptValue: string;
+}
+
 export interface CopilotTodoPlanPayload {
   kind: "todo_plan";
   title: string;
   items: CopilotTodoItem[];
+  awaitingConfirmation?: boolean;
+  confirmActions?: CopilotTodoConfirmAction[];
 }
 
 export interface CopilotClarificationOption {
@@ -44,7 +51,8 @@ export type StagedWorkspaceEntityType =
   | "stock_item"
   | "stock_group"
   | "party"
-  | "draft_invoice";
+  | "draft_invoice"
+  | "ledger_allocation";
 
 export type StagedWorkspaceChangeStatus =
   | "ready"
@@ -55,14 +63,28 @@ export type StagedWorkspaceChangeStatus =
 export interface StagedWorkspaceChange {
   kind: "staged_workspace_change";
   stagedId: string;
+  persistedId?: string;
+  idempotencyKey?: string;
+  batchGroupId?: string;
   entityType: StagedWorkspaceEntityType;
   label: string;
   summary: string;
   routeHint: string;
   status: StagedWorkspaceChangeStatus;
   fields: Record<string, unknown>;
+  aiSuggestedFields?: string[];
+  inferredDefaults?: Record<string, string>;
+  validationWarnings?: string[];
   savedEntityId?: string;
   savedHref?: string;
+}
+
+export interface StagedWorkspaceUpdatePayload {
+  kind: "staged_workspace_update";
+  stagedId: string;
+  fields: Record<string, unknown>;
+  summary?: string;
+  validationWarnings?: string[];
 }
 
 export interface CopilotWorkspaceSnapshot {

@@ -128,13 +128,16 @@ export function IndiWorkspace({
   onToggleExpand,
   onClosePanel,
 }: IndiWorkspaceProps) {
-  const { pageContext, preset, clearPreset } = useAiPanel();
+  const { pageContext, preset, clearPreset, draftInput, setDraftInput } =
+    useAiPanel();
   const {
     stagedChanges,
     pendingVerificationPrompt,
     registerStagedChanges,
+    updateStagedFields,
     startReview,
     discardAll,
+    clearFinishedChanges,
     clearVerificationPrompt,
   } = useWorkspaceReview();
 
@@ -266,6 +269,26 @@ export function IndiWorkspace({
       ) {
         const nextTitle = (part.data as { title: string }).title.trim();
         if (nextTitle) setChatTitle(nextTitle);
+      }
+      if (
+        part &&
+        typeof part === "object" &&
+        part.type === "data-indi-staged-update" &&
+        part.data &&
+        typeof part.data === "object"
+      ) {
+        const upd = part.data as {
+          stagedId?: string;
+          fields?: Record<string, unknown>;
+          summary?: string;
+          validationWarnings?: string[];
+        };
+        if (upd.stagedId && upd.fields) {
+          updateStagedFields(upd.stagedId, upd.fields, {
+            summary: upd.summary,
+            validationWarnings: upd.validationWarnings,
+          });
+        }
       }
     },
     onFinish: ({ message }) => {
@@ -494,7 +517,15 @@ export function IndiWorkspace({
     }
   }, [clearPreset, handleSubmitText, isBusy, preset]);
 
-  // Extract staged Workspace Changes emitted by stage_draft_* tool calls or stream parts
+  // Hydrate composer draft carried over when docking from CopilotFloatingDock
+  React.useEffect(() => {
+    if (draftInput && !input && !isBusy) {
+      setInput(draftInput);
+      setDraftInput?.("");
+    }
+  }, [draftInput, input, isBusy, setDraftInput]);
+
+  // Extract staged Workspace Changes emitted by stage_draft_* or stage_ledger_allocation tool calls or stream parts
   React.useEffect(() => {
     const collected: StagedWorkspaceChange[] = [];
     for (const msg of messages) {
@@ -515,7 +546,8 @@ export function IndiWorkspace({
               ? part.toolName
               : part.type?.replace(/^tool-/, "");
           if (
-            tName?.startsWith("stage_draft_") &&
+            (tName?.startsWith("stage_draft_") ||
+              tName === "stage_ledger_allocation") &&
             part.state === "output-available" &&
             part.output &&
             typeof part.output === "object" &&
@@ -870,10 +902,17 @@ export function IndiWorkspace({
           }
           const labels: Record<string, string> = {
             get_stock_position: "Checking inventory & stock…",
+            search_stock_groups: "Checking stock groups & units…",
             get_party_statement: "Reading party ledger…",
             search_accounting_records: "Searching accounting records…",
-            suggest_hsn_sac: "Looking up CBIC HSN / SAC rates…",
+            suggest_hsn_sac: "Validating GST/HSN…",
             navigate_to_page: "Finding screen…",
+            stage_draft_item: "Staging item proposal…",
+            stage_draft_stock_group: "Staging stock group…",
+            stage_draft_party: "Staging party proposal…",
+            stage_draft_invoice: "Staging draft voucher…",
+            stage_ledger_allocation: "Staging P&L allocation…",
+            update_staged_change: "Updating staged proposal…",
             create_item_draft: "Preparing draft item…",
             create_invoice_draft: "Preparing draft voucher…",
             record_receipt_draft: "Preparing draft receipt…",
@@ -888,6 +927,12 @@ export function IndiWorkspace({
         }
       }
       if (lastMessage.parts?.some((p) => p.type === "text" && p.text.trim())) {
+        return { label: "", showBottomShimmer: false };
+      }
+      if (
+        lastMessage.parts?.some((p) => p.type === "data-indi-ack") &&
+        lastMessage.parts?.some((p) => p.type === "data-indi-progress")
+      ) {
         return { label: "", showBottomShimmer: false };
       }
     }
@@ -1079,7 +1124,7 @@ export function IndiWorkspace({
               variant="tertiary"
               aria-label="New chat"
               data-testid="ai-new-chat-btn"
-              onClick={() => {
+            onClick={() => {
                 setChatId(null);
                 setChatSessionId(crypto.randomUUID());
                 setChatTitle(null);
@@ -1089,6 +1134,7 @@ export function IndiWorkspace({
                 setMentions([]);
                 setTopSpacerPx(0);
                 lastScrolledUserIdRef.current = null;
+                clearFinishedChanges();
                 clearError();
                 setShowHistory(false);
               }}
@@ -1130,7 +1176,11 @@ export function IndiWorkspace({
 
         {!showHistory && activeTodoPlan && (
           <div className="px-3 pb-2.5 pt-1">
-            <TodoPlanCard plan={activeTodoPlan} />
+            <TodoPlanCard
+              plan={activeTodoPlan}
+              disabled={isBusy}
+              onQuickConfirm={(promptVal) => void handleSubmitText(promptVal)}
+            />
           </div>
         )}
       </div>
