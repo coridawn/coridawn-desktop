@@ -10,7 +10,8 @@ import {
   PopoverPopup,
   PopoverTrigger,
 } from "@coridawn/ui/components/ui/popover";
-import { DateField } from "@coridawn/ui/components/patterns/date-field";
+import { DateRangePicker } from "@coridawn/ui/components/patterns/date-range-picker";
+import { formatDateRangeString, parseCalendarDate } from "@coridawn/ui/lib/date-rules";
 import {
   ArrowUpDownIcon,
   ChevronDownIcon,
@@ -179,7 +180,12 @@ export function FilterPill({
             </Button>
           }
         />
-        <PopoverPopup align="start" className="w-64 p-2.5">
+        <PopoverPopup
+          align="start"
+          className={cn(
+            mode === "date-range" ? "w-auto max-w-none p-3" : "w-64 p-2.5",
+          )}
+        >
           {mode === "custom" ? (
             <div className="flex flex-col gap-2">
               {children}
@@ -198,38 +204,21 @@ export function FilterPill({
               )}
             </div>
           ) : mode === "date-range" ? (
-            <div className="flex flex-col gap-2.5">
-              <div className="flex flex-col gap-1">
-                <span className="text-xs font-medium text-muted-foreground">
-                  From date
-                </span>
-                <DateField
-                  size="sm"
-                  ariaLabel={`${label} from date`}
-                  placeholder="dd/mm/yyyy"
-                  value={dateFrom}
-                  onChange={(nextFrom) =>
-                    onDateRangeChange?.(nextFrom, dateTo)
-                  }
-                />
-              </div>
-              <div className="flex flex-col gap-1">
-                <span className="text-xs font-medium text-muted-foreground">
-                  To date
-                </span>
-                <DateField
-                  size="sm"
-                  ariaLabel={`${label} to date`}
-                  placeholder="dd/mm/yyyy"
-                  value={dateTo}
-                  min={dateFrom || undefined}
-                  onChange={(nextTo) =>
-                    onDateRangeChange?.(dateFrom, nextTo)
-                  }
-                />
-              </div>
+            <div className="flex flex-col gap-2">
+              <DateRangePicker
+                mode="inline"
+                visibleMonths={2}
+                value={formatDateRangeString(
+                  parseCalendarDate(dateFrom),
+                  parseCalendarDate(dateTo),
+                )}
+                onRangeChange={(nextFrom, nextTo) =>
+                  onDateRangeChange?.(nextFrom, nextTo)
+                }
+                className="p-0 shadow-none"
+              />
               {(dateFrom || dateTo) && (
-                <div className="pt-0.5">
+                <div className="flex justify-end border-t border-border pt-2">
                   <Button
                     type="button"
                     size="sm"
@@ -238,9 +227,8 @@ export function FilterPill({
                       onDateRangeChange?.("", "");
                       setOpen(false);
                     }}
-                    className="h-auto px-1 py-0.5 text-xs font-medium text-primary"
                   >
-                    Clear
+                    Clear range
                   </Button>
                 </div>
               )}
