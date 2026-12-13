@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Decimal from "decimal.js";
 import {
   Area,
   AreaChart,
@@ -28,6 +29,8 @@ import {
   DialogTitle,
 } from "@coridawn/ui/components/ui/dialog";
 import {
+  ArrowDownRightIcon,
+  ArrowUpRightIcon,
   BarChart3Icon,
   DownloadIcon,
   ExternalLinkIcon,
@@ -40,6 +43,8 @@ export interface AnalyticsChartCardProps {
   title: string;
   description?: string;
   primaryStat?: string;
+  deltaPercent?: string | null;
+  invertDeltaColor?: boolean;
   exportFilename?: string;
   exportHeaders?: string[];
   exportRows?: Array<Array<string | number>>;
@@ -56,6 +61,8 @@ export function AnalyticsChartCard({
   title,
   description,
   primaryStat,
+  deltaPercent,
+  invertDeltaColor = false,
   exportFilename,
   exportHeaders,
   exportRows,
@@ -68,6 +75,20 @@ export function AnalyticsChartCard({
   className,
 }: AnalyticsChartCardProps): React.ReactElement {
   const [expanded, setExpanded] = React.useState(false);
+
+  const deltaDec = React.useMemo(() => {
+    if (!deltaPercent) return null;
+    try {
+      const d = new Decimal(deltaPercent);
+      return d.isFinite() ? d : null;
+    } catch {
+      return null;
+    }
+  }, [deltaPercent]);
+  const isUp = deltaDec !== null && deltaDec.gt(0);
+  const isDown = deltaDec !== null && deltaDec.lt(0);
+  const isGood = invertDeltaColor ? isDown : isUp;
+  const isBad = invertDeltaColor ? isUp : isDown;
 
   function handleExportCsv() {
     if (!exportHeaders || !exportRows) return;
@@ -92,15 +113,38 @@ export function AnalyticsChartCard({
         )}
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-0.5 min-w-0">
-            <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+          <div className="space-y-1 min-w-0">
+            <h3 className="w-fit max-w-full truncate border-b border-dotted border-muted-foreground/45 pb-px text-sm font-semibold text-foreground">
+              {title}
+            </h3>
             {description && (
               <p className="text-xs text-muted-foreground">{description}</p>
             )}
             {primaryStat && (
-              <p className="text-xl font-semibold tracking-tight tabular-nums text-foreground pt-1">
-                {primaryStat}
-              </p>
+              <div className="flex flex-wrap items-baseline gap-2 pt-0.5">
+                <span className="text-2xl font-semibold tracking-tight tabular-nums text-foreground">
+                  {primaryStat}
+                </span>
+                {deltaDec !== null && (
+                  <span
+                    className={cn(
+                      "inline-flex items-center gap-0.5 text-xs font-medium tabular-nums",
+                      isGood && "text-success-foreground dark:text-success",
+                      isBad && "text-destructive",
+                      !isGood && !isBad && "text-muted-foreground",
+                    )}
+                  >
+                    {isUp ? (
+                      <ArrowUpRightIcon aria-hidden="true" className="size-3.5" />
+                    ) : isDown ? (
+                      <ArrowDownRightIcon aria-hidden="true" className="size-3.5" />
+                    ) : null}
+                    <span>
+                      {deltaDec.abs().toDecimalPlaces(1).toFixed(1)}%
+                    </span>
+                  </span>
+                )}
+              </div>
             )}
           </div>
 
@@ -232,6 +276,7 @@ export function ComparisonTrendChart({
             type="monotone"
             dataKey="previous"
             stroke="var(--chart-compare)"
+            strokeOpacity={0.45}
             fill="transparent"
             strokeWidth={1.75}
             strokeDasharray="4 4"
@@ -242,7 +287,7 @@ export function ComparisonTrendChart({
           type="monotone"
           dataKey="current"
           stroke={color}
-          fill={`color-mix(in oklch, ${color} 10%, transparent)`}
+          fill="transparent"
           strokeWidth={2}
           dot={false}
         />
