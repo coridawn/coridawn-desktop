@@ -10,10 +10,7 @@ import {
   type ExpandedState,
 } from "@tanstack/react-table";
 import type { TrialBalanceRow } from "@coridawn/contracts";
-import type {
-  AccountGroupRow,
-  LedgerRow,
-} from "@coridawn/services/accounts";
+import type { AccountGroupRow, LedgerRow } from "@coridawn/services/accounts";
 import {
   buildCoaTreeWithRollups,
   type CoaGroupNode,
@@ -37,7 +34,6 @@ import {
   DataGridTableRowExpand,
 } from "@coridawn/ui/components/reui/data-grid/data-grid-table";
 import { Button } from "@coridawn/ui/components/ui/button";
-import { FramePanel } from "@coridawn/ui/components/ui/frame";
 import {
   EditIcon,
   ExternalLinkIcon,
@@ -66,12 +62,14 @@ import {
 } from "@/components/patterns/account-group-combobox";
 
 export type CoaBalanceFilter = "all" | "nonzero" | "zero";
-export type CoaKindFilter = "all" | "general" | "customer" | "supplier";
+export type CoaKindFilter =
+  | "all"
+  | "general"
+  | "customer"
+  | "supplier"
+  | "party";
 export type CoaSortId =
-  | "name-asc"
-  | "name-desc"
-  | "balance-desc"
-  | "ledgers-desc";
+  "name-asc" | "name-desc" | "balance-desc" | "ledgers-desc";
 
 export const COA_SORT_OPTIONS = [
   { id: "name-asc", label: "Name A–Z" },
@@ -114,7 +112,12 @@ function ledgerMatches(
   path: string,
   ctx: PruneContext,
 ): boolean {
-  if (ctx.kindFilter !== "all") {
+  if (ctx.kindFilter === "party") {
+    const k = ledger.ledger.ledgerKind ?? "general";
+    if (!ledger.ledger.isParty && k !== "customer" && k !== "supplier") {
+      return false;
+    }
+  } else if (ctx.kindFilter !== "all") {
     if ((ledger.ledger.ledgerKind ?? "general") !== ctx.kindFilter) {
       return false;
     }
@@ -167,9 +170,7 @@ function pruneGroup(
     .filter((row): row is CoaGridRow => row !== null);
 
   const ledgerRows: CoaGridRow[] = node.ledgers
-    .filter((ledger) =>
-      ledgerMatches(ledger, node.name, node.path, ctx),
-    )
+    .filter((ledger) => ledgerMatches(ledger, node.name, node.path, ctx))
     .map((ledger) => ({
       id: ledger.id,
       kind: "ledger" as const,
@@ -203,7 +204,10 @@ function pruneGroup(
   if (!hasDescendants && !(selfQuery && balanceOk)) return null;
   if (ctx.query && !selfQuery && !hasDescendants) return null;
 
-  const subRows = [...sortRows(childRows, sortId), ...sortRows(ledgerRows, sortId)];
+  const subRows = [
+    ...sortRows(childRows, sortId),
+    ...sortRows(ledgerRows, sortId),
+  ];
 
   return {
     id: node.id,
@@ -254,7 +258,9 @@ function BalanceCell({
   return (
     <span
       className={
-        strong ? "inline-flex items-center gap-1.5 font-medium" : "inline-flex items-center gap-1.5"
+        strong
+          ? "inline-flex items-center gap-1.5 font-medium"
+          : "inline-flex items-center gap-1.5"
       }
     >
       <Money value={amount.abs().toFixed(2)} alignRight={false} />
@@ -333,19 +339,19 @@ export function CoaTreeTable({
   const m = getMessages(locale).workhubReports;
 
   const [internalSearch, setInternalSearch] = React.useState("");
-  const [internalBuckets, setInternalBuckets] = React.useState<
-    CoaRootBucket[]
-  >([]);
+  const [internalBuckets, setInternalBuckets] = React.useState<CoaRootBucket[]>(
+    [],
+  );
   const [internalKind, setInternalKind] = React.useState<CoaKindFilter>("all");
   const [internalBalance, setInternalBalance] =
     React.useState<CoaBalanceFilter>("all");
   const [internalSort, setInternalSort] = React.useState<CoaSortId>("name-asc");
-  const [internalExpanded, setInternalExpanded] =
-    React.useState<ExpandedState>(() =>
+  const [internalExpanded, setInternalExpanded] = React.useState<ExpandedState>(
+    () =>
       Object.fromEntries(
         groups.filter((g) => !g.parentId).map((g) => [`group:${g.id}`, true]),
       ),
-    );
+  );
 
   const controlled = search !== undefined;
   const effectiveSearch = controlled ? search : internalSearch;
@@ -606,29 +612,27 @@ export function CoaTreeTable({
       });
     }
 
-    cols.push(
-      {
-        id: "opening",
-        accessorFn: (row) => row.openingSignedDr,
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title={m.openingCol} />
-        ),
-        meta: {
-          headerClassName: "text-end [&>div]:justify-end",
-          cellClassName: "text-end tabular-nums",
-          skeleton: <Skeleton className="ml-auto h-4 w-24" />,
-        },
-        cell: ({ row }) => (
-          <BalanceCell
-            signedDr={row.original.openingSignedDr}
-            displaySide={
-              new Decimal(row.original.openingSignedDr).lt(0) ? "Cr" : "Dr"
-            }
-          />
-        ),
-        size: 150,
+    cols.push({
+      id: "opening",
+      accessorFn: (row) => row.openingSignedDr,
+      header: ({ column }) => (
+        <DataGridColumnHeader column={column} title={m.openingCol} />
+      ),
+      meta: {
+        headerClassName: "text-end [&>div]:justify-end",
+        cellClassName: "text-end tabular-nums",
+        skeleton: <Skeleton className="ml-auto h-4 w-24" />,
       },
-    );
+      cell: ({ row }) => (
+        <BalanceCell
+          signedDr={row.original.openingSignedDr}
+          displaySide={
+            new Decimal(row.original.openingSignedDr).lt(0) ? "Cr" : "Dr"
+          }
+        />
+      ),
+      size: 150,
+    });
 
     if (showPeriodColumns) {
       cols.push(
@@ -738,9 +742,7 @@ export function CoaTreeTable({
                         <PlusIcon aria-hidden="true" className="size-3.5" />
                         Add ledger here
                       </MenuItem>
-                      <MenuItem
-                        onClick={() => management.onAddSubGroup(group)}
-                      >
+                      <MenuItem onClick={() => management.onAddSubGroup(group)}>
                         <PlusIcon aria-hidden="true" className="size-3.5" />
                         Add sub-group
                       </MenuItem>
@@ -750,10 +752,7 @@ export function CoaTreeTable({
                           <MenuItem
                             onClick={() => management.onEditGroup(group)}
                           >
-                            <EditIcon
-                              aria-hidden="true"
-                              className="size-3.5"
-                            />
+                            <EditIcon aria-hidden="true" className="size-3.5" />
                             Edit group
                           </MenuItem>
                           <MenuItem
@@ -831,10 +830,7 @@ export function CoaTreeTable({
                             management.onEditLedger(ledger, groupId)
                           }
                         >
-                          <EditIcon
-                            aria-hidden="true"
-                            className="size-3.5"
-                          />
+                          <EditIcon aria-hidden="true" className="size-3.5" />
                           Edit account
                         </MenuItem>
                         <MenuItem
@@ -854,10 +850,7 @@ export function CoaTreeTable({
                               management.onEditOpeningBalance(ledger)
                             }
                           >
-                            <EditIcon
-                              aria-hidden="true"
-                              className="size-3.5"
-                            />
+                            <EditIcon aria-hidden="true" className="size-3.5" />
                             Opening balance
                           </MenuItem>
                         )}
@@ -884,14 +877,9 @@ export function CoaTreeTable({
                         <MenuSeparator />
                         <MenuItem
                           className="text-destructive"
-                          onClick={() =>
-                            management.onDeleteLedger(ledger)
-                          }
+                          onClick={() => management.onDeleteLedger(ledger)}
                         >
-                          <TrashIcon
-                            aria-hidden="true"
-                            className="size-3.5"
-                          />
+                          <TrashIcon aria-hidden="true" className="size-3.5" />
                           Delete account
                         </MenuItem>
                       </MenuPopup>
@@ -945,9 +933,7 @@ export function CoaTreeTable({
     },
     onExpandedChange: (updater) => {
       const next =
-        typeof updater === "function"
-          ? updater(effectiveExpanded)
-          : updater;
+        typeof updater === "function" ? updater(effectiveExpanded) : updater;
       if (onExpandedChange) onExpandedChange(next);
       else setInternalExpanded(next);
     },
@@ -960,7 +946,7 @@ export function CoaTreeTable({
   }
 
   const grid = (
-    <FramePanel className="overflow-hidden p-0">
+    <div className="p-0">
       {data.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 px-6 py-14 text-center">
           <ListTreeIcon
@@ -1042,9 +1028,8 @@ export function CoaTreeTable({
                             className="font-medium"
                           >
                             Total ({visibleLedgers.length}{" "}
-                            {visibleLedgers.length === 1
-                              ? "ledger"
-                              : "ledgers"})
+                            {visibleLedgers.length === 1 ? "ledger" : "ledgers"}
+                            )
                           </DataGridTableFootRowCell>
                         );
                       }
@@ -1073,7 +1058,7 @@ export function CoaTreeTable({
           </DataGridContainer>
         </DataGrid>
       )}
-    </FramePanel>
+    </div>
   );
 
   if (hideFilterBar) return grid;
@@ -1090,9 +1075,7 @@ export function CoaTreeTable({
           label: opt.label,
           columnId: "account",
           direction:
-            opt.id === "name-desc"
-              ? ("desc" as const)
-              : ("asc" as const),
+            opt.id === "name-desc" ? ("desc" as const) : ("asc" as const),
         }))}
         sortValue={effectiveSort}
         onSortChange={(nextId) => setSort(nextId as CoaSortId)}
@@ -1150,9 +1133,7 @@ export function CoaTreeTable({
               label="Balance"
               mode="single"
               value={effectiveBalance}
-              onValueChange={(value) =>
-                setBalance(value as CoaBalanceFilter)
-              }
+              onValueChange={(value) => setBalance(value as CoaBalanceFilter)}
               options={[
                 { value: "all", label: "All balances" },
                 { value: "nonzero", label: "Non-zero only" },

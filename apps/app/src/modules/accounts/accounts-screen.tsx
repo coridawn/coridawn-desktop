@@ -314,7 +314,12 @@ export function AccountsScreen({
       .map((g) => {
         const visibleLedgers = g.ledgers.filter((l) => {
           if (!showArchived && l.isArchived) return false;
-          if (
+          if (kindFilter === "party") {
+            const k = l.ledgerKind ?? "general";
+            if (!l.isParty && k !== "customer" && k !== "supplier") {
+              return false;
+            }
+          } else if (
             kindFilter !== "all" &&
             (l.ledgerKind ?? "general") !== kindFilter
           ) {
@@ -777,6 +782,20 @@ export function AccountsScreen({
         openingBalanceSummary={openingBalanceSummary}
         canAdjustSuspense={canAdjustSuspense}
         onReviewSuspense={() => setConfirmingSuspense(true)}
+        selectedBuckets={natureBuckets}
+        onToggleBucket={toggleNatureBucket}
+        onClearBuckets={() => setNatureBuckets([])}
+        kindFilter={kindFilter}
+        onSelectKindFilter={setKindFilter}
+        balanceFilter={balanceFilter}
+        onSelectBalanceFilter={setBalanceFilter}
+        showArchived={showArchived}
+        onToggleShowArchived={() => setShowArchived((prev) => !prev)}
+        onResetLedgerFilters={() => {
+          setKindFilter("all");
+          setBalanceFilter("all");
+          setShowArchived(false);
+        }}
       />
 
       {closingFyBanner && (
@@ -834,12 +853,11 @@ export function AccountsScreen({
                 label="Type"
                 mode="single"
                 value={kindFilter}
-                onValueChange={(value) =>
-                  setKindFilter(value as CoaKindFilter)
-                }
+                onValueChange={(value) => setKindFilter(value as CoaKindFilter)}
                 options={[
                   { value: "all", label: "All types" },
                   { value: "general", label: "Ledger" },
+                  { value: "party", label: "All parties" },
                   { value: "customer", label: "Customer" },
                   { value: "supplier", label: "Supplier" },
                 ]}
@@ -979,8 +997,7 @@ export function AccountsScreen({
             onViewVouchers={({ ledger, groupName }) =>
               setDrillTarget({
                 ledger,
-                groupName:
-                  groupName || ledger.groupName || "",
+                groupName: groupName || ledger.groupName || "",
               })
             }
             onEditOpeningBalance={(ledger) => {
@@ -1195,7 +1212,9 @@ export function AccountsScreen({
         key={
           editing?.id ??
           movingLedger?.id ??
-          (adding ? `new-${addLedgerGroupId || "none"}` : "ledger-dialog-closed")
+          (adding
+            ? `new-${addLedgerGroupId || "none"}`
+            : "ledger-dialog-closed")
         }
         groups={activeGroups}
         isPending={isPending}
