@@ -14,7 +14,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { company } from "./company";
 import { account, accountGroup } from "./kernel";
-import { godown, costCentre } from "./inventory";
+import { godown, costCentre, stockItem, stockGroup } from "./inventory";
 
 export const costCategory = pgTable(
   "cost_category",
@@ -79,6 +79,7 @@ export const profitCentre = pgTable(
     validFrom: date("valid_from"),
     validTo: date("valid_to"),
     status: text("status").notNull().default("active"), // 'active' | 'blocked' | 'closed'
+    pcType: text("pc_type").notNull().default("vertical"), // 'vertical' | 'branch' | 'project' | 'channel'
     isSystem: boolean("is_system").notNull().default(false),
     path: text("path").notNull().default(""),
     depth: integer("depth").notNull().default(1),
@@ -209,6 +210,8 @@ export const allocationCycle = pgTable(
     validTo: date("valid_to"),
     displayAs: text("display_as").notNull().default("single_allocated_line"), // 'by_original_ledger' | 'single_allocated_line'
     schedule: text("schedule").notNull().default("monthly"), // 'manual' | 'monthly'
+    allocationMethod: text("allocation_method").notNull().default("direct"), // 'direct' | 'step_down'
+    targetDimension: text("target_dimension").notNull().default("cost_centre"), // 'cost_centre' | 'profit_centre'
     isActive: boolean("is_active").notNull().default(true),
     createdBy: text("created_by"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
@@ -401,5 +404,85 @@ export const userAnalysisAccess = pgTable(
       t.centreId,
     ),
     index("idx_user_analysis_access_user").on(t.companyId, t.userId),
+  ],
+);
+
+export const cpcDerivationRule = pgTable(
+  "cpc_derivation_rule",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    ruleName: text("rule_name").notNull(),
+    priority: integer("priority").notNull().default(100),
+    voucherType: text("voucher_type"),
+    accountId: uuid("account_id").references(() => account.id, {
+      onDelete: "cascade",
+    }),
+    partyAccountId: uuid("party_account_id").references(() => account.id, {
+      onDelete: "cascade",
+    }),
+    stockItemId: uuid("stock_item_id").references(() => stockItem.id, {
+      onDelete: "cascade",
+    }),
+    stockGroupId: uuid("stock_group_id").references(() => stockGroup.id, {
+      onDelete: "cascade",
+    }),
+    costCentreId: uuid("cost_centre_id").references(() => costCentre.id, {
+      onDelete: "set null",
+    }),
+    profitCentreId: uuid("profit_centre_id").references(() => profitCentre.id, {
+      onDelete: "set null",
+    }),
+    postingType: text("posting_type").notNull().default("REAL"),
+    source: text("source").notNull().default("learned"),
+    isActive: boolean("is_active").notNull().default(true),
+    hitCount: integer("hit_count").notNull().default(0),
+    createdBy: text("created_by"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("idx_cpc_derivation_rule_lookup").on(
+      t.companyId,
+      t.isActive,
+      t.priority,
+    ),
+  ],
+);
+
+export const cpcAiRuleCache = pgTable(
+  "cpc_ai_rule_cache",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    signatureHash: text("signature_hash").notNull(),
+    voucherType: text("voucher_type"),
+    accountId: uuid("account_id"),
+    partyAccountId: uuid("party_account_id"),
+    stockItemId: uuid("stock_item_id"),
+    suggestedCostCentreId: uuid("suggested_cost_centre_id"),
+    suggestedProfitCentreId: uuid("suggested_profit_centre_id"),
+    recommendedCostCentreNa: boolean("recommended_cost_centre_na")
+      .notNull()
+      .default(false),
+    confidence: numeric("confidence", { precision: 5, scale: 4 })
+      .notNull()
+      .default("0.0000"),
+    rationale: text("rationale").notNull(),
+    modelId: text("model_id").notNull().default("gemini-4-hydrogen"),
+    payloadJson: jsonb("payload_json")
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .default({}),
+    expiresAt: timestamp("expires_at").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("uq_cpc_ai_cache_company_sig").on(t.companyId, t.signatureHash),
+    index("idx_cpc_ai_cache_expires").on(t.companyId, t.expiresAt),
   ],
 );

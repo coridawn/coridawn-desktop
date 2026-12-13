@@ -371,6 +371,7 @@ export const costCentre = pgTable("cost_centre", {
   parentName: text("parent_name"),
   alias: text("alias"),
   type: text("type").notNull().default("other"), // 'production' | 'service' | 'administration' | 'selling' | 'project' | 'other'
+  ccCategoryClass: text("cc_category_class").notNull().default("operating"), // 'operating' | 'sales_distribution' | 'production_service' | 'support_shared' | 'admin_overhead'
   ownerUserId: text("owner_user_id"),
   defaultProfitCentreId: uuid("default_profit_centre_id"),
   validFrom: date("valid_from"),
@@ -499,6 +500,11 @@ export const costCentreAllocation = pgTable("cost_centre_allocation", {
   sharePercent: numeric("share_percent", { precision: 9, scale: 4 }),
   shareBasis: text("share_basis").notNull().default("amount"), // 'amount' | 'percent' | 'equal' | 'derived'
   source: text("source").notNull().default("user"), // 'user' | 'rule' | 'default' | 'suggestion'
+  postingType: text("posting_type").notNull().default("REAL"), // 'REAL' | 'STATISTICAL'
+  reversedFromAllocationId: uuid("reversed_from_allocation_id"),
+  reversedFromVoucherId: uuid("reversed_from_voucher_id"),
+  isReversal: boolean("is_reversal").notNull().default(false),
+  profitCentreId: uuid("profit_centre_id"),
   version: integer("version").notNull().default(1),
   supersededBy: uuid("superseded_by"),
   reclassifyReason: text("reclassify_reason"),

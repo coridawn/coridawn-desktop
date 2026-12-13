@@ -39,6 +39,8 @@ export const accountGroup = pgTable("account_group", {
   reservedKey: text("reserved_key"), // stable immutable key for predefined groups; null for user groups
   costCentreMode: text("cost_centre_mode").notNull().default("none"), // 'none' | 'optional' | 'mandatory'
   profitCentreMode: text("profit_centre_mode").notNull().default("none"), // 'none' | 'optional' | 'mandatory'
+  ccApplicability: text("cc_applicability").notNull().default("optional"), // 'required' | 'optional' | 'not_applicable' | 'excluded' | 'inherited_strict'
+  pcApplicability: text("pc_applicability").notNull().default("optional"), // 'required' | 'optional' | 'not_applicable' | 'excluded' | 'inherited_strict'
   defaultCostCentreId: uuid("default_cost_centre_id"),
   defaultProfitCentreId: uuid("default_profit_centre_id"),
   importJobId: uuid("import_job_id"),
@@ -146,6 +148,8 @@ export const account = pgTable("account", {
   scheduleIiiHead: text("schedule_iii_head"),
   costCentreModeOverride: text("cost_centre_mode_override"), // null = inherit | 'none' | 'optional' | 'mandatory'
   profitCentreModeOverride: text("profit_centre_mode_override"), // null = inherit | 'none' | 'optional' | 'mandatory'
+  ccApplicabilityOverride: text("cc_applicability_override"), // null = inherit | 'required' | 'optional' | 'not_applicable' | 'excluded' | 'inherited_strict'
+  pcApplicabilityOverride: text("pc_applicability_override"), // null = inherit | 'required' | 'optional' | 'not_applicable' | 'excluded' | 'inherited_strict'
   defaultCostCentreId: uuid("default_cost_centre_id"),
   defaultProfitCentreId: uuid("default_profit_centre_id"),
   importJobId: uuid("import_job_id"),
