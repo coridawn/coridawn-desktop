@@ -1,4 +1,5 @@
 import {
+  assertAllowedModel,
   resolveIndiModel,
   type IndiModelTier,
   type IndiWorkloadKind,
@@ -156,26 +157,45 @@ export async function buildFailoverChain(
 ): Promise<ResolvedModelTarget[]> {
   const ladder = TIER_FAILOVER_LADDER[tier] ?? TIER_FAILOVER_LADDER.fast;
   const resolved = await Promise.all(
-    ladder.map((t, index) =>
-      resolveIndiModel(t, undefined, {
+    ladder.map((t, index) => {
+      const explicitLevel =
+        index === 0
+          ? options?.thinkingLevel ??
+            (t === "smart" ? "medium" : t === "audit" ? "high" : undefined)
+          : t === "smart"
+            ? "medium"
+            : t === "audit"
+              ? "high"
+              : t === "fast"
+                ? "low"
+                : t === "lite"
+                  ? "minimal"
+                  : undefined;
+      return resolveIndiModel(t, undefined, {
         enableThoughts:
           index === 0 ? options?.enableThoughts : t === "smart" || t === "audit",
-        thinkingLevel: index === 0 ? options?.thinkingLevel : undefined,
+        thinkingLevel: explicitLevel,
         workload: options?.workload,
         env: options?.env,
         fetchImpl: options?.fetchImpl,
-      }).catch(() => null),
-    ),
+      }).catch(() => null);
+    }),
   );
 
   const deduped: ResolvedModelTarget[] = [];
   const seen = new Set<string>();
   for (const item of resolved) {
     if (!item) continue;
-    const key = `${item.providerLabel}:${item.modelId}`;
+    const safeModelId =
+      item.providerLabel.startsWith("vertex")
+        ? assertAllowedModel(item.modelId)
+        : item.modelId;
+    const normalizedItem =
+      safeModelId === item.modelId ? item : { ...item, modelId: safeModelId };
+    const key = `${normalizedItem.providerLabel}:${normalizedItem.modelId}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    deduped.push(item);
+    deduped.push(normalizedItem);
   }
   return deduped;
 }
@@ -201,11 +221,6 @@ const MODEL_PRICING_PER_1M: Record<string, ModelPricingPer1M> = {
     inputUsd: 0.5,
     cachedInputUsd: 0.025,
     outputUsd: 2.0,
-  },
-  "gemini-4-neon": {
-    inputUsd: 1.25,
-    cachedInputUsd: 0.0625,
-    outputUsd: 5.0,
   },
 };
 

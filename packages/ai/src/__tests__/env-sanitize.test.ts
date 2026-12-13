@@ -50,7 +50,7 @@ describe("AI environment sanitization, fallback slugs, and diagnostics", () => {
     expect(cfg.liteModel).toBe("gemini-3.5-flash-lite");
     expect(cfg.fastModel).toBe("gemini-3.8-flash");
     expect(cfg.smartModel).toBe("gemini-4-hydrogen");
-    expect(cfg.auditModel).toBe("gemini-4-neon");
+    expect(cfg.auditModel).toBe("gemini-4-hydrogen");
     expect(cfg.liveModel).toBe("gemini-4-live");
     expect(cfg.chatLocation).toBe("global");
     expect(cfg.fallbackModel).toBe("");

@@ -23,6 +23,7 @@ import {
   screenWithModelArmor,
   searchHelpDocsHybrid,
   selectIndiRouteTier,
+  selectThinkingLevelForTask,
   streamIndiAdkTurn,
   streamIndiModelFailoverToWriter,
   stripUuidsFromDelta,
@@ -769,12 +770,19 @@ export async function POST(request: Request) {
             enrichedMessages,
             { companyId: tenant.companyId },
           );
+          const thinkingLevel = selectThinkingLevelForTask(
+            lastUserText,
+            tier,
+            effortLevel,
+            { deepForensicOptIn: tier === "audit" },
+          );
           await streamIndiModelFailoverToWriter(writer, {
             uiMessages: compactedMessages,
             system,
             tools,
             tier,
             effortLevel,
+            thinkingLevel,
             chatTitle,
             requestSignal: request.signal,
             requestId,

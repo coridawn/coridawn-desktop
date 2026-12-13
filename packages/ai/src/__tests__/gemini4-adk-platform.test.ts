@@ -57,7 +57,7 @@ describe("Gemini 4 model stack routing and ADK multi-agent hierarchy", () => {
     expect(cfg.liteModel).toBe("gemini-3.5-flash-lite");
     expect(cfg.fastModel).toBe("gemini-3.8-flash");
     expect(cfg.smartModel).toBe("gemini-4-hydrogen");
-    expect(cfg.auditModel).toBe("gemini-4-neon");
+    expect(cfg.auditModel).toBe("gemini-4-hydrogen");
     expect(cfg.liveModel).toBe("gemini-4-live");
     expect(cfg.chatLocation).toBe("global");
     expect(cfg.embeddingModel).toBe("text-embedding-004");
@@ -113,8 +113,8 @@ describe("Gemini 4 model stack routing and ADK multi-agent hierarchy", () => {
       expect(smartTarget?.providerOptions?.vertex).not.toHaveProperty("cachedContent");
 
       const auditTarget = await resolveIndiModel("audit");
-      expect(auditTarget?.modelId).toBe("gemini-4-neon");
-      expect(auditTarget?.thinkingLevel).toBe("xhigh");
+      expect(auditTarget?.modelId).toBe("gemini-4-hydrogen");
+      expect(auditTarget?.thinkingLevel).toBe("high");
       expect(auditTarget?.maxOutputTokens).toBe(32768);
 
       const cacheName = await maybeGetVertexContextCache(
@@ -154,7 +154,7 @@ describe("Gemini 4 model stack routing and ADK multi-agent hierarchy", () => {
         gstStatutory: "gemini-4-hydrogen",
         inventoryStock: "gemini-3.8-flash",
         reportStudio: "gemini-4-hydrogen",
-        audit: "gemini-4-neon",
+        audit: "gemini-4-hydrogen",
         live: "gemini-4-live",
       });
 

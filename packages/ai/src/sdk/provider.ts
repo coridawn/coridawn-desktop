@@ -11,7 +11,7 @@ import {
 } from "./circuit-breaker";
 import { redactSensitiveForLogs } from "./redaction";
 import {
-  toAiSdkThinkingLevel,
+  normalizeThinkingLevel,
   type AiSdkThinkingLevel,
   type IndiThinkingLevel,
 } from "../thinking-level";
@@ -126,20 +126,66 @@ function getMonthKey(now = new Date()): string {
   return `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 
-/** Ensures deprecated models such as `gemini-4-argon` are never selected at runtime. */
+export const MAX_VERTEX_MODEL = "gemini-4-hydrogen" as const;
+
+export const ALLOWED_CHAT_VERTEX_MODELS: ReadonlySet<string> = new Set([
+  "gemini-3.5-flash-lite",
+  "gemini-3.8-flash",
+  "gemini-4-hydrogen",
+]);
+
+const DISALLOWED_HIGHER_TIER_PATTERN =
+  /^gemini-4-(?:neon|carbon|argon)\b|^gemini-[0-9.]*-pro\b|^gemini-ultra\b/i;
+
+/**
+ * Enforces Coridawn's hard Vertex AI model ceiling (`gemini-4-hydrogen`).
+ * Any disallowed or higher-tier model ID is deterministically clamped to
+ * `gemini-4-hydrogen` with a structured `model_ceiling_clamped` warning log.
+ */
+export function resolveCappedModel(
+  requestedId: string | undefined,
+  fallback: string = MAX_VERTEX_MODEL,
+): string {
+  const safeFallback =
+    fallback === "gemini-4-live"
+      ? "gemini-4-live"
+      : ALLOWED_CHAT_VERTEX_MODELS.has(fallback)
+        ? fallback
+        : MAX_VERTEX_MODEL;
+  const cleaned = requestedId?.trim();
+  if (!cleaned) return safeFallback;
+
+  const lower = cleaned.toLowerCase();
+  if (lower === "gemini-4-live") return "gemini-4-live";
+
+  if (
+    DISALLOWED_HIGHER_TIER_PATTERN.test(lower) ||
+    !ALLOWED_CHAT_VERTEX_MODELS.has(lower)
+  ) {
+    console.warn(
+      JSON.stringify({
+        level: "WARN",
+        event: "model_ceiling_clamped",
+        requestedModel: cleaned,
+        clampedTo: safeFallback,
+      }),
+    );
+    return safeFallback;
+  }
+  return lower;
+}
+
+/** Gatekeeper invoked before every streamText / generateText / ADK call. */
+export function assertAllowedModel(modelId: string): string {
+  return resolveCappedModel(modelId, MAX_VERTEX_MODEL);
+}
+
+/** Ensures disallowed or deprecated models are never selected at runtime. */
 export function sanitizeGeminiModelId(
   raw: string | undefined,
   fallback: string,
 ): string {
-  const cleaned = raw?.trim();
-  if (!cleaned) return fallback;
-  if (/gemini-4-argon/i.test(cleaned)) {
-    console.warn(
-      `[ai-config] Deprecated model "${cleaned}" ignored; using "${fallback}".`,
-    );
-    return fallback;
-  }
-  return cleaned;
+  return resolveCappedModel(raw, fallback);
 }
 
 export function getIndiModelConfig(
@@ -181,7 +227,7 @@ export function getIndiModelConfig(
   );
   const auditModel = sanitizeGeminiModelId(
     env.INDI_MODEL_AUDIT,
-    "gemini-4-neon",
+    "gemini-4-hydrogen",
   );
   const liveModel = sanitizeGeminiModelId(
     env.INDI_MODEL_LIVE,
@@ -619,7 +665,7 @@ export async function resolveIndiModel(
     tier === "audit" ||
     tier === "live"
   ) {
-    const modelId =
+    const rawModelId =
       tier === "audit"
         ? cfg.auditModel
         : tier === "smart"
@@ -629,21 +675,27 @@ export async function resolveIndiModel(
             : tier === "lite"
               ? cfg.liteModel
               : cfg.fastModel;
+    const modelId =
+      tier === "live" ? rawModelId : assertAllowedModel(rawModelId);
     if (!isCircuitOpen("vertex", modelId, env)) {
       const vertex = await getVertexChatProvider(env, options?.fetchImpl);
       if (vertex) {
         const isHydrogen = isGeminiHydrogenModel(modelId);
-        const thinkingLevel = toAiSdkThinkingLevel(
+        const requestedLevel =
           options?.thinkingLevel ??
-            (tier === "audit"
-              ? "XHIGH"
-              : tier === "smart"
-                ? "MEDIUM"
-                : "LOW"),
-        );
+          (tier === "audit"
+            ? "HIGH"
+            : tier === "smart"
+              ? "MEDIUM"
+              : tier === "lite"
+                ? "MINIMAL"
+                : "LOW");
+        const thinkingLevel = normalizeThinkingLevel(modelId, requestedLevel);
         const includeThoughts =
           options?.enableThoughts ??
-          (thinkingLevel !== "low" && tier !== "lite");
+          (thinkingLevel !== "low" &&
+            thinkingLevel !== "minimal" &&
+            tier !== "lite");
         const thinkingConfig = {
           thinkingLevel,
           includeThoughts,
@@ -825,10 +877,10 @@ export function getTenantMonthlyUsage(companyId: string): {
 }
 
 /**
- * Cost- and latency-optimal multi-tier router:
+ * Cost- and latency-optimal multi-tier router (strictly capped at `gemini-4-hydrogen`):
  * - `fast` (`gemini-3.8-flash`): standard CRUD staging, stock items, parties, simple invoices, fast ledger/report lookups.
- * - `smart` (`gemini-4-hydrogen`): multi-step accounting workflows, GST/GSTR-3B/2B reconciliation, Tally/BUSY/Vyapar migrations, CPC allocations, multi-voucher staging.
- * - `audit` (`gemini-4-neon`): deep forensic reconciliation or multi-period anomaly investigations.
+ * - `smart` (`gemini-4-hydrogen` @ `medium` thinking): multi-step accounting workflows, GST/GSTR-3B/2B reconciliation, Tally/BUSY/Vyapar migrations, CPC allocations, multi-voucher staging.
+ * - `audit` (`gemini-4-hydrogen` @ `high` / gated `xhigh` thinking): deep forensic reconciliation or multi-period anomaly investigations.
  */
 export function selectIndiRouteTier(
   question: string,
@@ -854,6 +906,39 @@ export function selectIndiRouteTier(
     return "smart";
   }
   return "fast";
+}
+
+/**
+ * Granular Task-to-Thinking Escalation Policy:
+ * 1. Background / Scaffolding (`lite`): `minimal`
+ * 2. Simple Read / Single-Entity Staging (`fast`): `low`
+ * 3. Standard Agentic Co-Pilot (`smart` / `Auto`): `medium` (explicit, never unset)
+ * 4. Complex Accounting & Validator Self-Repair (`audit` or repair): `high`
+ * 5. Deep Forensic Opt-In (capped 1 `xhigh` turn per request): `xhigh`
+ */
+export function selectThinkingLevelForTask(
+  question: string,
+  tier: "lite" | "fast" | "smart" | "audit",
+  effortLevel: IndiEffortLevel = "auto",
+  options?: { isValidatorRepair?: boolean; deepForensicOptIn?: boolean },
+): AiSdkThinkingLevel {
+  if (tier === "lite") return "minimal";
+  if (tier === "fast") return "low";
+  if (options?.deepForensicOptIn && tier === "audit") {
+    return "xhigh";
+  }
+  if (options?.isValidatorRepair || tier === "audit") {
+    return "high";
+  }
+  if (
+    effortLevel === "smart" ||
+    /\b(gstr[- ]?(?:2b|3b)\s*(?:mismatch|reconcil)|tally\s+(?:xml|migration|audit)|busy\s+migration|vyapar\s+migration)\b/i.test(
+      question.toLowerCase(),
+    )
+  ) {
+    return "high";
+  }
+  return "medium";
 }
 
 /**

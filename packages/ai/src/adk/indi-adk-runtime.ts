@@ -15,6 +15,7 @@ import {
   recordProviderSuccess,
 } from "../sdk/circuit-breaker";
 import {
+  assertAllowedModel,
   getIndiModelConfig,
   getMaxOutputTokensForWorkload,
   getVertexAccessToken,
@@ -24,7 +25,7 @@ import {
   type IndiWorkloadKind,
 } from "../sdk/provider";
 import {
-  toGenaiThinkingLevel,
+  normalizeGenaiThinkingLevel,
   type IndiThinkingLevel,
 } from "../thinking-level";
 
@@ -203,6 +204,7 @@ function resolveAgentModel(
   cfg: IndiModelConfig,
   accessToken?: string,
 ) {
+  const safeModelId = assertAllowedModel(modelId);
   if (accessToken && cfg.vertexProject) {
     const safeToken = sanitizeHttpHeaderValue(accessToken);
     const authClient = {
@@ -220,7 +222,7 @@ function resolveAgentModel(
         ),
     };
     const gemini = new adk.Gemini({
-      model: modelId,
+      model: safeModelId,
       vertexai: true,
       project: cfg.vertexProject,
       location: cfg.chatLocation,
@@ -250,11 +252,11 @@ function resolveAgentModel(
   const geminiKeyRes = sanitizeApiKey(process.env.GEMINI_API_KEY, "GEMINI_API_KEY");
   if (geminiKeyRes.value) {
     return new adk.Gemini({
-      model: modelId,
+      model: safeModelId,
       apiKey: geminiKeyRes.value,
     });
   }
-  return modelId;
+  return safeModelId;
 }
 
 export function isIndiAdkRuntimeActive(
@@ -272,14 +274,15 @@ function buildAgentGenerateConfig(
   thinkingLevel: IndiThinkingLevel,
   workload: IndiWorkloadKind,
 ) {
+  const safeModelId = assertAllowedModel(modelId);
   const maxOutputTokens = getMaxOutputTokensForWorkload(workload);
-  const genaiLevel = toGenaiThinkingLevel(thinkingLevel);
+  const genaiLevel = normalizeGenaiThinkingLevel(safeModelId, thinkingLevel);
   const thinkingConfig = {
     thinkingLevel: genaiLevel,
-    includeThoughts: genaiLevel !== "LOW",
+    includeThoughts: genaiLevel !== "LOW" && genaiLevel !== "MINIMAL",
   };
   // Gemini 4 Hydrogen rejects legacy thinkingBudget and forced temperature/topP/topK sampling overrides
-  if (isGeminiHydrogenModel(modelId)) {
+  if (isGeminiHydrogenModel(safeModelId)) {
     return {
       maxOutputTokens,
       thinkingConfig,

@@ -213,6 +213,109 @@ describe("Vertex 429 Error Classification, Resilient Failover & Prefix Caching",
     expect(isCircuitOpen("vertex", "gemini-4-hydrogen", env)).toBe(true);
   }, 20_000);
 
+  it("treats 404 NOT_FOUND on a fallback model as permanent tier-skip and immediately tries the next valid model (429 -> 404 -> healthy)", async () => {
+    const env: NodeJS.ProcessEnv = {
+      GOOGLE_CLOUD_PROJECT: "triple-skein-516314-m3",
+      GOOGLE_CLIENT_EMAIL: "indi@demo.iam.gserviceaccount.com",
+      GOOGLE_PRIVATE_KEY: TEST_RSA_PEM,
+      INDI_VERTEX_CHAT_LOCATION: "global",
+    };
+
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "info").mockImplementation(() => {});
+
+    let hydrogenCalls = 0;
+    let flash38Calls = 0;
+    let lite35Calls = 0;
+
+    const stubFetch = vi.fn<typeof fetch>(async (input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.includes("oauth2.googleapis.com/token")) {
+        return new Response(
+          JSON.stringify({ access_token: "test-tok", expires_in: 3600 }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (url.includes("gemini-4-hydrogen")) {
+        hydrogenCalls++;
+        return new Response(
+          JSON.stringify({
+            error: { code: 429, message: "Resource exhausted", status: "RESOURCE_EXHAUSTED" },
+          }),
+          { status: 429, headers: { "Content-Type": "application/json", "Retry-After": "0.1" } },
+        );
+      }
+      if (url.includes("gemini-3.8-flash")) {
+        flash38Calls++;
+        return new Response(
+          JSON.stringify({
+            error: { code: 404, message: "Model gemini-3.8-flash not found", status: "NOT_FOUND" },
+          }),
+          { status: 404, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (url.includes("gemini-3.5-flash-lite")) {
+        lite35Calls++;
+        const chunk = {
+          candidates: [
+            {
+              content: { role: "model", parts: [{ text: "Recovered via lite fallback." }] },
+              finishReason: "STOP",
+              index: 0,
+            },
+          ],
+          usageMetadata: { promptTokenCount: 100, candidatesTokenCount: 5, totalTokenCount: 105 },
+        };
+        return new Response(`data: ${JSON.stringify(chunk)}\n\n`, {
+          status: 200,
+          headers: { "Content-Type": "text/event-stream" },
+        });
+      }
+      return new Response("not found", { status: 404 });
+    });
+
+    const chunks: UIMessageChunk[] = [];
+    const stream = createUIMessageStream({
+      execute: async ({ writer }) => {
+        await streamIndiModelFailoverToWriter(writer, {
+          uiMessages: [
+            { id: "u1", role: "user", parts: [{ type: "text", text: "Test 429 -> 404" }] },
+          ],
+          system: STATIC_INDI_SYSTEM_PREFIX,
+          tools: {},
+          tier: "smart",
+          effortLevel: "auto",
+          env,
+          fetchImpl: stubFetch,
+          metadataContext: { sources: [], suggestions: [] },
+        });
+      },
+    });
+
+    const reader = stream.getReader();
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      if (value) chunks.push(value);
+    }
+
+    expect(hydrogenCalls).toBe(3); // 1 initial + 2 jittered retries
+    expect(flash38Calls).toBe(1); // 404 skips retries immediately!
+    expect(lite35Calls).toBe(1);
+    expect(isCircuitOpen("vertex", "gemini-3.8-flash", env)).toBe(true);
+    expect(chunks.some((c) => c.type === "error")).toBe(false);
+
+    const finishChunk = chunks.find(
+      (c): c is Extract<UIMessageChunk, { type: "finish" }> => c.type === "finish",
+    );
+    expect(finishChunk?.messageMetadata).toMatchObject({
+      requestedModel: "gemini-4-hydrogen",
+      modelId: "gemini-3.5-flash-lite",
+      usedFallback: true,
+      fallbackAttempts: 2,
+    });
+  }, 20_000);
+
   it("opens 30s sliding-window circuit breaker on 3rd transient 429 within 30s", () => {
     const t0 = 1_700_000_000_000;
     expect(recordProviderFailure("vertex", "gemini-4-hydrogen", 429, {}, t0).opened).toBe(false);

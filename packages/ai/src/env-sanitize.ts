@@ -235,6 +235,9 @@ function parseNumericStatus(val: unknown): number | null {
     if (/UNAVAILABLE|OVERLOADED/i.test(trimmed)) {
       return 503;
     }
+    if (/NOT_FOUND/i.test(trimmed)) {
+      return 404;
+    }
   }
   return null;
 }
@@ -305,6 +308,9 @@ export function extractHttpStatusFromError(
     }
     if (/UNAVAILABLE|service\s+unavailable|temporarily\s+overloaded/i.test(e.message)) {
       return 503;
+    }
+    if (/NOT_FOUND|model.*not\s+found|is\s+not\s+found\s+for/i.test(e.message)) {
+      return 404;
     }
     if (/\bGone\b/i.test(e.message)) return 410;
   }
@@ -610,7 +616,7 @@ export function getAiProviderDiagnostics(
       detail: vertexWarning
         ? vertexWarning
         : vertexActive
-          ? `Project ${vertexProject.value} · Endpoint ${env.INDI_VERTEX_CHAT_LOCATION?.trim() || "global"} · Primary ${env.INDI_MODEL_SMART?.trim() || "gemini-4-hydrogen"} (audit ${env.INDI_MODEL_AUDIT?.trim() || "gemini-4-neon"}) · Implicit prefix caching`
+          ? `Project ${vertexProject.value} · Endpoint ${env.INDI_VERTEX_CHAT_LOCATION?.trim() || "global"} · Primary ${env.INDI_MODEL_SMART?.trim() || "gemini-4-hydrogen"} (audit ${env.INDI_MODEL_AUDIT?.trim() || "gemini-4-hydrogen"}) · Implicit prefix caching`
           : vertexPartial
             ? "Incomplete Gemini Platform ADC config: set GOOGLE_CLOUD_PROJECT (or GOOGLE_VERTEX_PROJECT), GOOGLE_CLIENT_EMAIL, and GOOGLE_PRIVATE_KEY."
             : "Set GOOGLE_CLOUD_PROJECT, GOOGLE_CLIENT_EMAIL, and GOOGLE_PRIVATE_KEY (paid GCP billing required; org policies may disallow API keys).",

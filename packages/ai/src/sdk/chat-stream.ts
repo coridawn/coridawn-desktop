@@ -15,12 +15,14 @@ import {
   stripUuidsFromDelta,
 } from "../sanitizer";
 import {
+  assertAllowedModel,
   FULL_STREAM_TIMEOUT_MS,
   resolveIndiModel,
   TTFT_FAILOVER_MS,
   warmVertexAuth,
   type IndiEffortLevel,
 } from "./provider";
+import type { AiSdkThinkingLevel } from "../thinking-level";
 import {
   categorizeAiError,
   extractRetryAfterMs,
@@ -63,6 +65,8 @@ export interface IndiStreamTelemetry {
   usedFallback: boolean;
   fallbackAttempts?: number;
   effortLevel?: IndiEffortLevel;
+  thinkingLevel?: AiSdkThinkingLevel;
+  thinkingTokens?: number;
   totalTokens: number;
   inputTokens?: number;
   cachedInputTokens?: number;
@@ -135,6 +139,7 @@ export interface StreamIndiWithFailoverOptions {
   tools: ToolSet;
   tier: "lite" | "fast" | "smart" | "audit";
   effortLevel?: IndiEffortLevel;
+  thinkingLevel?: AiSdkThinkingLevel;
   requestSignal?: AbortSignal;
   totalTimeoutMs?: number;
   chatTitle?: string;
@@ -215,6 +220,7 @@ export async function streamIndiModelFailoverToWriter(
     options.tier === "audit";
   const candidates = await buildFailoverChain(options.tier, {
     enableThoughts,
+    thinkingLevel: options.thinkingLevel,
     env: options.env,
     fetchImpl: options.fetchImpl,
   });
@@ -243,10 +249,13 @@ export async function streamIndiModelFailoverToWriter(
   let inputTokens = 0;
   let cachedInputTokens = 0;
   let outputTokens = 0;
+  let thinkingTokens = 0;
   let fullText = "";
   const requestedModelId = candidates[0]!.modelId;
   let activeModelId = requestedModelId;
   let activeProvider: "vertex" | "nvidia" = candidates[0]!.providerLabel;
+  let activeThinkingLevel: AiSdkThinkingLevel | undefined =
+    candidates[0]?.thinkingLevel;
   let usedFallback = false;
   let fallbackAttempts = 0;
   let lastStatusCode: number | null = 200;
@@ -312,6 +321,9 @@ export async function streamIndiModelFailoverToWriter(
       let capturedStreamError: unknown = null;
 
       try {
+        if (candidate.providerLabel === "vertex") {
+          assertAllowedModel(candidate.modelId);
+        }
         const result = streamText({
           model: candidate.model,
           system: options.system,
@@ -334,6 +346,9 @@ export async function streamIndiModelFailoverToWriter(
             const targetTool = options.tools[toolCall.toolName];
             if (!targetTool) return null;
             try {
+              if (candidate.providerLabel === "vertex") {
+                assertAllowedModel(candidate.modelId);
+              }
               const repaired = await generateText({
                 model: candidate.model,
                 maxOutputTokens: 1024,
@@ -395,6 +410,7 @@ export async function streamIndiModelFailoverToWriter(
               hasEmittedModelContent = true;
               activeModelId = candidate.modelId;
               activeProvider = candidate.providerLabel;
+              activeThinkingLevel = candidate.thinkingLevel;
               usedFallback = i > 0;
               flushHeaders();
             }
@@ -490,6 +506,7 @@ export async function streamIndiModelFailoverToWriter(
               hasEmittedModelContent = true;
               activeModelId = candidate.modelId;
               activeProvider = candidate.providerLabel;
+              activeThinkingLevel = candidate.thinkingLevel;
               usedFallback = i > 0;
               flushHeaders();
             }
@@ -504,6 +521,7 @@ export async function streamIndiModelFailoverToWriter(
               hasEmittedModelContent = true;
               activeModelId = candidate.modelId;
               activeProvider = candidate.providerLabel;
+              activeThinkingLevel = candidate.thinkingLevel;
               usedFallback = i > 0;
               flushHeaders();
             }
@@ -625,7 +643,9 @@ export async function streamIndiModelFailoverToWriter(
                 outputTokens?: number;
                 totalTokens?: number;
                 cachedInputTokens?: number;
+                reasoningTokens?: number;
                 inputTokenDetails?: { cacheReadTokens?: number };
+                outputTokenDetails?: { reasoningTokens?: number };
               }
             | undefined;
           inputTokens = usage?.inputTokens ?? 0;
@@ -635,28 +655,46 @@ export async function streamIndiModelFailoverToWriter(
             usage?.inputTokenDetails?.cacheReadTokens ??
             usage?.cachedInputTokens ??
             0;
-          if (cachedInputTokens === 0) {
+          thinkingTokens =
+            usage?.outputTokenDetails?.reasoningTokens ??
+            usage?.reasoningTokens ??
+            0;
+          if (cachedInputTokens === 0 || thinkingTokens === 0) {
             try {
               const meta = (await result.providerMetadata) as
                 | {
                     vertex?: {
                       cachedContentTokenCount?: number;
-                      usageMetadata?: { cachedContentTokenCount?: number };
+                      usageMetadata?: {
+                        cachedContentTokenCount?: number;
+                        thoughtsTokenCount?: number;
+                      };
                     };
                     google?: {
                       cachedContentTokenCount?: number;
-                      usageMetadata?: { cachedContentTokenCount?: number };
+                      usageMetadata?: {
+                        cachedContentTokenCount?: number;
+                        thoughtsTokenCount?: number;
+                      };
                     };
                   }
                 | undefined;
-              cachedInputTokens =
-                meta?.vertex?.usageMetadata?.cachedContentTokenCount ??
-                meta?.vertex?.cachedContentTokenCount ??
-                meta?.google?.usageMetadata?.cachedContentTokenCount ??
-                meta?.google?.cachedContentTokenCount ??
-                0;
+              if (cachedInputTokens === 0) {
+                cachedInputTokens =
+                  meta?.vertex?.usageMetadata?.cachedContentTokenCount ??
+                  meta?.vertex?.cachedContentTokenCount ??
+                  meta?.google?.usageMetadata?.cachedContentTokenCount ??
+                  meta?.google?.cachedContentTokenCount ??
+                  0;
+              }
+              if (thinkingTokens === 0) {
+                thinkingTokens =
+                  meta?.vertex?.usageMetadata?.thoughtsTokenCount ??
+                  meta?.google?.usageMetadata?.thoughtsTokenCount ??
+                  0;
+              }
             } catch {
-              cachedInputTokens = 0;
+              // Ignore metadata extraction failures
             }
           }
         } catch {
@@ -666,6 +704,7 @@ export async function streamIndiModelFailoverToWriter(
         succeeded = hasEmittedModelContent;
         if (succeeded) {
           lastStatusCode = 200;
+          activeThinkingLevel = candidate.thinkingLevel;
           recordProviderSuccess(candidate.providerLabel, candidate.modelId);
         }
         break;
@@ -762,6 +801,7 @@ export async function streamIndiModelFailoverToWriter(
       requestId,
       requestedModel: requestedModelId,
       resolvedModel: activeModelId,
+      thinkingLevel: activeThinkingLevel ?? null,
       fallbackAttempts,
       statusCode: lastStatusCode,
       ttftMs,
@@ -769,6 +809,7 @@ export async function streamIndiModelFailoverToWriter(
       inputTokens,
       cachedInputTokens,
       outputTokens,
+      thinkingTokens,
       estimatedCostUsd,
     }),
   );
@@ -782,6 +823,8 @@ export async function streamIndiModelFailoverToWriter(
     usedFallback,
     fallbackAttempts,
     effortLevel: options.effortLevel,
+    thinkingLevel: activeThinkingLevel,
+    thinkingTokens,
     totalTokens,
     inputTokens,
     cachedInputTokens,

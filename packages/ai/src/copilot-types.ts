@@ -18,10 +18,17 @@ export interface CopilotTodoItem {
   subtasks?: CopilotTodoSubtask[];
 }
 
+export interface CopilotTodoConfirmAction {
+  label: string;
+  promptValue: string;
+}
+
 export interface CopilotTodoPlanPayload {
   kind: "todo_plan";
   title: string;
   items: CopilotTodoItem[];
+  awaitingConfirmation?: boolean;
+  confirmActions?: CopilotTodoConfirmAction[];
 }
 
 export interface CopilotClarificationOption {

@@ -6,6 +6,7 @@ import {
   getCircuitState,
   isCircuitOpen,
   isCodeBugError,
+  normalizeThinkingLevel,
   recordProviderFailure,
   resetCircuitBreakersForTests,
   resetFallbackCacheForTests,
@@ -131,7 +132,9 @@ describe("@ai-sdk/google-vertex contract tests (AI_PROVIDER_KILL_SWITCH unset)",
           fetchImpl: stubFetch,
         });
         expect(target?.providerLabel).toBe("vertex");
-        expect(target?.thinkingLevel).toBe(toAiSdkThinkingLevel(level));
+        expect(target?.thinkingLevel).toBe(
+          normalizeThinkingLevel(target!.modelId, toAiSdkThinkingLevel(level)),
+        );
 
         const gen = await generateText({
           model: target!.model,
@@ -239,14 +242,14 @@ describe("@ai-sdk/google-vertex contract tests (AI_PROVIDER_KILL_SWITCH unset)",
     expect(isCircuitOpen("vertex", "gemini-4-hydrogen", env1, now)).toBe(true);
     expect(isCircuitOpen("vertex", "gemini-4-hydrogen", env2, now)).toBe(false);
 
-    const first429 = recordProviderFailure("vertex", "gemini-4-neon", 429, {}, now);
+    const first429 = recordProviderFailure("vertex", "gemini-4-hydrogen", 429, {}, now);
     expect(first429).toEqual({ opened: false, retryableOnce: true });
-    const second429 = recordProviderFailure("vertex", "gemini-4-neon", 429, {}, now + 500);
+    const second429 = recordProviderFailure("vertex", "gemini-4-hydrogen", 429, {}, now + 500);
     expect(second429).toEqual({ opened: false, retryableOnce: true });
-    const third429 = recordProviderFailure("vertex", "gemini-4-neon", 429, {}, now + 1_000);
+    const third429 = recordProviderFailure("vertex", "gemini-4-hydrogen", 429, {}, now + 1_000);
     expect(third429).toEqual({ opened: true, retryableOnce: false });
-    expect(isCircuitOpen("vertex", "gemini-4-neon", {}, now + 10_000)).toBe(true);
-    expect(isCircuitOpen("vertex", "gemini-4-neon", {}, now + 50_000)).toBe(false);
+    expect(isCircuitOpen("vertex", "gemini-4-hydrogen", {}, now + 10_000)).toBe(true);
+    expect(isCircuitOpen("vertex", "gemini-4-hydrogen", {}, now + 50_000)).toBe(false);
 
     const argErr = new Error("invalid vertex provider options");
     argErr.name = "AI_InvalidArgumentError";
