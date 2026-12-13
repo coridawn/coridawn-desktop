@@ -9,6 +9,7 @@ import {
   approveBudget,
   applyDefaultBackfill,
   auditCpcIntegrity,
+  batchResolveUnallocatedWithAi,
   bulkAssignNeedsAllocation,
   bulkUpdateCostCentres,
   carryForwardSkfValues,
@@ -27,6 +28,7 @@ import {
   exportCpcMastersCsv,
   exportTallyCostCentresXml,
   fiscalYearInfoForDate,
+  generateGroundedCfoInsights,
   getBudget,
   getBudgetVsActualReport,
   getCentreImpactPreview,
@@ -57,6 +59,7 @@ import {
   runCpcSetupWizard,
   saveAllocationTemplate,
   saveBudgetLines,
+  saveLearnedCpcRule,
   setUserAnalysisAccess,
   updateAccountGroupAnalysisModes,
   updateAllocationCycle,
@@ -65,6 +68,7 @@ import {
   updateProfitCentre,
   upsertStatisticalKeyValues,
   type AllocationCycleDto,
+  type BatchUnallocatedProposal,
   type AllocationCyclePreview,
   type AllocationCycleReceiverConfig,
   type AllocationCycleRunDto,
@@ -93,6 +97,7 @@ import {
   type CreateCostCentreInput,
   type CreateProfitCentreInput,
   type GlReconciliationResult,
+  type GroundedCfoInsight,
   type MastersDryRunResult,
   type NeedsAllocationQueueResult,
   type ProfitCentreRow,
@@ -937,6 +942,8 @@ export async function getCpcReportsSuiteAction(opts?: {
   toDate?: IsoDate;
   allocationMode?: AllocationViewMode;
   costCategoryId?: string | null;
+  postingType?: "REAL" | "STATISTICAL" | "ALL";
+  includeNetZeroPairs?: boolean;
 }): Promise<GateResult<CpcReportsSuitePayload>> {
   const gate = await readGate();
   return attempt(
@@ -952,6 +959,8 @@ export async function getCpcReportsSuiteAction(opts?: {
         toDate,
         allocationMode,
         costCategoryId: opts?.costCategoryId ?? null,
+        postingType: opts?.postingType ?? "REAL",
+        includeNetZeroPairs: opts?.includeNetZeroPairs ?? true,
       };
       const [
         profitCentrePnl,
@@ -1023,4 +1032,42 @@ export async function bulkReclassifyAuditItemsAction(input: {
     revalidatePath("/accounting/profit-centres");
     return { updated };
   });
+}
+
+export async function saveLearnedCpcRuleAction(input: {
+  ruleName: string;
+  voucherType?: string | null;
+  accountId?: string | null;
+  partyAccountId?: string | null;
+  stockItemId?: string | null;
+  stockGroupId?: string | null;
+  costCentreId?: string | null;
+  profitCentreId?: string | null;
+}): Promise<GateResult<{ id: string }>> {
+  const gate = await writeGate("cc.manage");
+  return attempt(gate, "save learned CPC classification rule", (scope) =>
+    saveLearnedCpcRule(scope, input),
+  );
+}
+
+export async function batchResolveUnallocatedWithAiAction(opts?: {
+  fromDate?: IsoDate;
+  toDate?: IsoDate;
+}): Promise<
+  GateResult<{ proposals: BatchUnallocatedProposal[]; aiUsed: boolean }>
+> {
+  const gate = await readGate();
+  return attempt(gate, "resolve unallocated transactions with AI", (scope) =>
+    batchResolveUnallocatedWithAi(scope, opts),
+  );
+}
+
+export async function generateGroundedCfoInsightsAction(opts?: {
+  fromDate?: IsoDate;
+  toDate?: IsoDate;
+}): Promise<GateResult<GroundedCfoInsight>> {
+  const gate = await readGate();
+  return attempt(gate, "generate grounded CFO insights", (scope) =>
+    generateGroundedCfoInsights(scope, opts),
+  );
 }

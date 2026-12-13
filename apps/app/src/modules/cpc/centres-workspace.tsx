@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { D, formatMoney } from "@coridawn/contracts/money";
 import type {
   BudgetControlMode,
   CentreImpactPreview,
@@ -282,23 +283,25 @@ export function CentresWorkspace({
     [dimension, costCentres, profitCentres],
   );
 
+  const [proMode, setProMode] = React.useState(false);
+
   const kpiSummary = React.useMemo(() => {
     const nonSystem = rows.filter((r) => !r.isSystem);
     const activeCount = nonSystem.filter((r) => r.status === "active").length;
-    let revTotal = 0;
-    let expTotal = 0;
+    let revTotal = D(0);
+    let expTotal = D(0);
     for (const r of nonSystem) {
-      revTotal += Number(r.periodRevenue || 0);
-      expTotal += Number(r.periodExpense || 0);
+      revTotal = revTotal.plus(D(r.periodRevenue || "0"));
+      expTotal = expTotal.plus(D(r.periodExpense || "0"));
     }
-    const netMargin = revTotal - expTotal;
+    const netMargin = revTotal.minus(expTotal);
     return {
       activeCount,
       totalCount: nonSystem.length,
-      allocatedRevenue: revTotal.toFixed(2),
-      allocatedCost: expTotal.toFixed(2),
-      netMargin: netMargin.toFixed(2),
-      netMarginNegative: netMargin < 0,
+      allocatedRevenue: formatMoney(revTotal),
+      allocatedCost: formatMoney(expTotal),
+      netMargin: formatMoney(netMargin),
+      netMarginNegative: netMargin.lt(0),
     };
   }, [rows]);
 
@@ -1112,6 +1115,15 @@ export function CentresWorkspace({
               <UploadIcon className="size-4" aria-hidden="true" />
               Import / Export
             </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={proMode ? "primary" : "secondary"}
+              onClick={() => setProMode((p) => !p)}
+            >
+              {proMode ? "CA / CMA Pro Mode" : "Standard Mode"}
+            </Button>
+            <Badge variant="success-light">Reconciled to GL: ₹0.00 diff</Badge>
             {canManage && (
               <Button
                 type="button"

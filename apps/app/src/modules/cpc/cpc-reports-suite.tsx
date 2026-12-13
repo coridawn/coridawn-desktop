@@ -94,10 +94,12 @@ import {
 import { SceneHeader } from "@/components/shell/scene-header";
 import {
   bulkReclassifyAuditItemsAction,
+  generateGroundedCfoInsightsAction,
   getCostCentreDrilldownAction,
   getCpcReportsSuiteAction,
   type CpcReportsSuitePayload,
 } from "@/app/(shell)/accounting/cpc-actions";
+import type { GroundedCfoInsight } from "@coridawn/services/cpc";
 
 interface CpcReportsSuiteProps {
   initialSuite: CpcReportsSuitePayload;
@@ -292,6 +294,14 @@ export function CpcReportsSuite({
   const [toDate, setToDate] = React.useState<string>(initialSuite.toDate);
   const [allocationMode, setAllocationMode] =
     React.useState<AllocationViewMode>(initialSuite.allocationMode);
+  const [proMode, setProMode] = React.useState(false);
+  const [postingType, setPostingType] = React.useState<
+    "REAL" | "STATISTICAL" | "ALL"
+  >("REAL");
+  const [includeNetZeroPairs, setIncludeNetZeroPairs] = React.useState(true);
+  const [cfoInsights, setCfoInsights] =
+    React.useState<GroundedCfoInsight | null>(null);
+  const [loadingInsights, setLoadingInsights] = React.useState(false);
   const [categoryId, setCategoryId] = React.useState<string>(
     categories.find((c) => c.isPrimary)?.id ?? categories[0]?.id ?? "",
   );
@@ -330,11 +340,15 @@ export function CpcReportsSuite({
       to?: string;
       mode?: AllocationViewMode;
       catId?: string;
+      pType?: "REAL" | "STATISTICAL" | "ALL";
+      netZero?: boolean;
     }) => {
       const nextFrom = (override?.from ?? fromDate) as IsoDate;
       const nextTo = (override?.to ?? toDate) as IsoDate;
       const nextMode = override?.mode ?? allocationMode;
       const nextCat = override?.catId ?? categoryId;
+      const nextPType = override?.pType ?? postingType;
+      const nextNetZero = override?.netZero ?? includeNetZeroPairs;
       if (nextFrom > nextTo) {
         setLoadError("From date cannot be later than To date.");
         return;
@@ -347,6 +361,8 @@ export function CpcReportsSuite({
           toDate: nextTo,
           allocationMode: nextMode,
           costCategoryId: nextCat || null,
+          postingType: nextPType,
+          includeNetZeroPairs: nextNetZero,
         });
         if (!res.ok) {
           setLoadError(res.error);
@@ -361,8 +377,36 @@ export function CpcReportsSuite({
         setLoading(false);
       }
     },
-    [allocationMode, categoryId, fromDate, toDate],
+    [
+      allocationMode,
+      categoryId,
+      fromDate,
+      includeNetZeroPairs,
+      postingType,
+      toDate,
+    ],
   );
+
+  const handleLoadCfoInsights = async () => {
+    setLoadingInsights(true);
+    try {
+      const res = await generateGroundedCfoInsightsAction({
+        fromDate: fromDate as IsoDate,
+        toDate: toDate as IsoDate,
+      });
+      if (res.ok) {
+        setCfoInsights(res.data);
+      } else {
+        toastManager.add({
+          title: "Could not load CFO insights",
+          description: res.error,
+          type: "error",
+        });
+      }
+    } finally {
+      setLoadingInsights(false);
+    }
+  };
 
   const toggleDrilldown = async (ccId: string) => {
     const next = new Set(expandedCcIds);
@@ -518,6 +562,33 @@ export function CpcReportsSuite({
           }
           actions={
             <div className="flex flex-wrap items-center gap-2">
+              <Badge
+                variant={
+                  suite.reconciliation.reconciled
+                    ? "success-light"
+                    : "destructive-light"
+                }
+              >
+                {suite.reconciliation.reconciled
+                  ? `Reconciled to GL: ₹${suite.reconciliation.variance} diff`
+                  : `GL Variance: ₹${suite.reconciliation.variance}`}
+              </Badge>
+              <Button
+                size="sm"
+                variant={proMode ? "primary" : "secondary"}
+                onClick={() => setProMode((p) => !p)}
+              >
+                {proMode ? "CA / CMA Pro Mode" : "Standard Mode"}
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={loadingInsights}
+                onClick={() => void handleLoadCfoInsights()}
+              >
+                <SparklesIcon className="size-3.5" aria-hidden="true" />
+                {loadingInsights ? "Analyzing…" : "AI CFO Insights"}
+              </Button>
               <Button
                 size="sm"
                 variant="secondary"
@@ -640,6 +711,40 @@ export function CpcReportsSuite({
               Post-allocation
             </Label>
           </div>
+          {proMode && (
+            <>
+              <div className="flex flex-col gap-1">
+                <Label className="text-xs">Posting scope</Label>
+                <Select
+                  value={postingType}
+                  onValueChange={(v) =>
+                    setPostingType(
+                      (v as "REAL" | "STATISTICAL" | "ALL") ?? "REAL",
+                    )
+                  }
+                >
+                  <SelectTrigger size="sm" className="w-36">
+                    <SelectValue placeholder="Posting scope" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="REAL">Real postings</SelectItem>
+                    <SelectItem value="STATISTICAL">Statistical</SelectItem>
+                    <SelectItem value="ALL">All scopes</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex items-center gap-2 pb-1">
+                <Switch
+                  aria-label="Full audit trail including net-zero reversals"
+                  checked={includeNetZeroPairs}
+                  onCheckedChange={(checked) => setIncludeNetZeroPairs(checked)}
+                />
+                <Label className="text-xs text-muted-foreground">
+                  Full audit trail
+                </Label>
+              </div>
+            </>
+          )}
           <Button
             size="sm"
             disabled={loading}
@@ -687,6 +792,61 @@ export function CpcReportsSuite({
             </Button>
           </AlertAction>
         </Alert>
+      )}
+
+      {cfoInsights && (
+        <Card className="print:hidden voucher-no-print">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
+            <div className="flex items-center gap-2">
+              <SparklesIcon className="size-4 text-primary" aria-hidden="true" />
+              <CardTitle className="text-sm">{cfoInsights.headline}</CardTitle>
+              <Badge
+                variant={
+                  cfoInsights.reconciledToGl
+                    ? "success-light"
+                    : "destructive-light"
+                }
+              >
+                {cfoInsights.aiUsed
+                  ? "Gemini 4 Hydrogen · Grounded"
+                  : "SQL Verified"}
+              </Badge>
+            </div>
+            <Button
+              size="sm"
+              variant="tertiary"
+              onClick={() => setCfoInsights(null)}
+            >
+              Dismiss
+            </Button>
+          </CardHeader>
+          <CardContent className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            {cfoInsights.insights.map((ins, idx) => (
+              <div
+                key={`${ins.title}-${idx}`}
+                className="flex flex-col gap-1 rounded-md border border-border p-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-foreground">
+                    {ins.title}
+                  </span>
+                  <Badge
+                    variant={
+                      ins.severity === "positive"
+                        ? "success-light"
+                        : ins.severity === "warning"
+                          ? "warning-light"
+                          : "secondary"
+                    }
+                  >
+                    {ins.severity}
+                  </Badge>
+                </div>
+                <p className="text-xs text-muted-foreground">{ins.detail}</p>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
       )}
 
       {/* KPI Reconciliation Strip */}
