@@ -243,6 +243,8 @@ export const voucherLineSchema = z.object({
     .array(costCentreAllocationSchema)
     .optional()
     .default([]),
+  isInterPcTransfer: z.boolean().optional().default(false),
+  transferPricingMode: z.string().optional().nullable(),
 });
 
 export type VoucherLineInput = z.input<typeof voucherLineSchema>;

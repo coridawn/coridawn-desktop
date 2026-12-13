@@ -20,6 +20,7 @@ import {
   type LedgerAnalysisConfig,
   type SelectableCentreRef,
 } from "./derivation";
+import { assertCentrePostingAllowed } from "./governance";
 import {
   assertCpcPermission,
   ensurePrimaryCategoryInTx,
@@ -1418,12 +1419,14 @@ export async function validateDraftCpcBeforePostInTx(
   const vRows = await tx.execute<{
     id: string;
     date: string;
+    voucher_type: string;
     voucher_number: string;
+    reference_id: string | null;
     reference_no: string | null;
     purchase_order_id: string | null;
     status: string;
   }>(sql`
-    SELECT id::text, date::text, voucher_number, reference_no, purchase_order_id::text, status
+    SELECT id::text, date::text, voucher_type, voucher_number, reference_id::text, reference_no, purchase_order_id::text, status
     FROM voucher
     WHERE company_id = ${scope.companyId}::uuid AND id = ${voucherId}::uuid
     LIMIT 1
@@ -1515,8 +1518,20 @@ export async function validateDraftCpcBeforePostInTx(
       status: string;
       valid_from: string | null;
       valid_to: string | null;
+      lifecycle_state: string;
+      lock_actual_primary_costs: boolean;
+      lock_actual_secondary_allocations: boolean;
+      lock_actual_revenues: boolean;
+      lock_plan_budgets: boolean;
+      lock_po_commitments: boolean;
     }>(sql`
-      SELECT id::text, name, status, valid_from::text, valid_to::text
+      SELECT id::text, name, status, valid_from::text, valid_to::text,
+             COALESCE(lifecycle_state, 'ACTIVE') AS lifecycle_state,
+             COALESCE(lock_actual_primary_costs, false) AS lock_actual_primary_costs,
+             COALESCE(lock_actual_secondary_allocations, false) AS lock_actual_secondary_allocations,
+             COALESCE(lock_actual_revenues, false) AS lock_actual_revenues,
+             COALESCE(lock_plan_budgets, false) AS lock_plan_budgets,
+             COALESCE(lock_po_commitments, false) AS lock_po_commitments
       FROM cost_centre
       WHERE company_id = ${scope.companyId}::uuid
     `),
@@ -1527,8 +1542,20 @@ export async function validateDraftCpcBeforePostInTx(
       valid_from: string | null;
       valid_to: string | null;
       is_system: boolean;
+      lifecycle_state: string;
+      lock_actual_primary_costs: boolean;
+      lock_actual_secondary_allocations: boolean;
+      lock_actual_revenues: boolean;
+      lock_plan_budgets: boolean;
+      lock_po_commitments: boolean;
     }>(sql`
-      SELECT id::text, name, status, valid_from::text, valid_to::text, is_system
+      SELECT id::text, name, status, valid_from::text, valid_to::text, is_system,
+             COALESCE(lifecycle_state, 'ACTIVE') AS lifecycle_state,
+             COALESCE(lock_actual_primary_costs, false) AS lock_actual_primary_costs,
+             COALESCE(lock_actual_secondary_allocations, false) AS lock_actual_secondary_allocations,
+             COALESCE(lock_actual_revenues, false) AS lock_actual_revenues,
+             COALESCE(lock_plan_budgets, false) AS lock_plan_budgets,
+             COALESCE(lock_po_commitments, false) AS lock_po_commitments
       FROM profit_centre
       WHERE company_id = ${scope.companyId}::uuid
     `),
@@ -1593,6 +1620,16 @@ export async function validateDraftCpcBeforePostInTx(
     const absPaise = Math.abs(drPaise - crPaise);
     if (absPaise <= 0) continue;
 
+    const isCreditNoteOrReversal =
+      v.voucher_type === "credit_note" ||
+      v.voucher_type === "debit_note" ||
+      Boolean(v.reference_id);
+    const linePostingKind = isCreditNoteOrReversal
+      ? ("reversal_or_settlement" as const)
+      : line.nature === "income"
+        ? ("revenue" as const)
+        : ("primary_cost" as const);
+
     const lineAllocs = allocsByLine.get(line.id) ?? [];
     for (const a of lineAllocs) {
       if (!a.cost_centre_id) continue;
@@ -1607,19 +1644,21 @@ export async function validateDraftCpcBeforePostInTx(
           `Cost centre on line ${idx + 1} does not exist in this company.`,
         );
       }
-      const sel = isCentreSelectableOnDate(
+      assertCentrePostingAllowed(
         {
+          name: cc.name,
           status: cc.status,
           validFrom: cc.valid_from,
           validTo: cc.valid_to,
+          lifecycleState: cc.lifecycle_state,
+          lockActualPrimaryCosts: cc.lock_actual_primary_costs,
+          lockActualSecondaryAllocations: cc.lock_actual_secondary_allocations,
+          lockActualRevenues: cc.lock_actual_revenues,
+          lockPlanBudgets: cc.lock_plan_budgets,
+          lockPoCommitments: cc.lock_po_commitments,
         },
-        postingDate,
+        { postingDate, postingKind: linePostingKind },
       );
-      if (!sel.selectable) {
-        throw new CpcValidationError(
-          `${cc.name}: ${sel.reason ?? "Cannot post on this date."}`,
-        );
-      }
     }
 
     if (line.profit_centre_id) {
@@ -1638,20 +1677,22 @@ export async function validateDraftCpcBeforePostInTx(
           `Profit centre on line ${idx + 1} does not exist in this company.`,
         );
       }
-      const sel = isCentreSelectableOnDate(
+      assertCentrePostingAllowed(
         {
+          name: pc.name,
           status: pc.status,
           validFrom: pc.valid_from,
           validTo: pc.valid_to,
           isSystem: pc.is_system,
+          lifecycleState: pc.lifecycle_state,
+          lockActualPrimaryCosts: pc.lock_actual_primary_costs,
+          lockActualSecondaryAllocations: pc.lock_actual_secondary_allocations,
+          lockActualRevenues: pc.lock_actual_revenues,
+          lockPlanBudgets: pc.lock_plan_budgets,
+          lockPoCommitments: pc.lock_po_commitments,
         },
-        postingDate,
+        { postingDate, postingKind: linePostingKind },
       );
-      if (!sel.selectable) {
-        throw new CpcValidationError(
-          `${pc.name}: ${sel.reason ?? "Cannot post on this date."}`,
-        );
-      }
     }
 
     const eff = resolveEffectiveAnalysisMode(

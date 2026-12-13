@@ -239,6 +239,8 @@ export const voucherLineSchema = z.object({
     .array(costCentreAllocationSchema)
     .optional()
     .default([]),
+  isInterPcTransfer: z.boolean().optional().default(false),
+  transferPricingMode: z.string().optional().nullable(),
 });
 
 export type VoucherLineInput = z.input<typeof voucherLineSchema>;
@@ -1070,6 +1072,8 @@ export async function createDraftVoucher(tx: any, input: CreateVoucherInput) {
         costCentreName: line.costCentreName,
         profitCentreId: line.profitCentreId ?? null,
         profitCentreSource: line.profitCentreSource ?? null,
+        isInterPcTransfer: line.isInterPcTransfer ?? false,
+        transferPricingMode: line.transferPricingMode ?? null,
       })
       .returning();
 
@@ -1273,6 +1277,8 @@ export async function updateDraftVoucher(
         costCentreName: line.costCentreName,
         profitCentreId: line.profitCentreId ?? null,
         profitCentreSource: line.profitCentreSource ?? null,
+        isInterPcTransfer: line.isInterPcTransfer ?? false,
+        transferPricingMode: line.transferPricingMode ?? null,
       })
       .returning();
 

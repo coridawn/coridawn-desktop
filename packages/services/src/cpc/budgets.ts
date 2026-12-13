@@ -2012,7 +2012,29 @@ export async function evaluateBudgetControlInTx(
     }
 
     const projectedPaise = actualBeforePaise + incomingPaise;
-    if (projectedPaise <= chk.budgetPaise) continue;
+    if (projectedPaise <= chk.budgetPaise) {
+      // Check early warning threshold (default 80%)
+      const warnPct = D(80);
+      const utilPct = chk.budgetPaise > 0 ? D(projectedPaise).div(chk.budgetPaise).times(100) : D(0);
+      if (utilPct.gte(warnPct)) {
+        const warnMsg = `Budget threshold (${formatFixed(utilPct, 1)}%) reached for ${meta.name} (${fyWin.fiscalYearName}): Budget ₹${paiseToMoney(chk.budgetPaise)}, Actual + Committed + Current ₹${paiseToMoney(projectedPaise)}.`;
+        warnings.push(warnMsg);
+        details.push({
+          dimension: chk.dimension,
+          centreId: chk.centreId,
+          centreName: meta.name,
+          mode: "warn",
+          budgetPaise: chk.budgetPaise,
+          actualBeforePaise,
+          incomingPaise,
+          projectedPaise,
+          overagePaise: 0,
+          overridden: false,
+          message: warnMsg,
+        });
+      }
+      continue;
+    }
 
     const overagePaise = projectedPaise - chk.budgetPaise;
     const baseMsg = `Budget exceeded for ${meta.name} (${fyWin.fiscalYearName}): Budget ₹${paiseToMoney(chk.budgetPaise)}, Actual + Committed ₹${paiseToMoney(actualBeforePaise)}, Current ₹${paiseToMoney(incomingPaise)}, Total ₹${paiseToMoney(projectedPaise)} (over by ₹${paiseToMoney(overagePaise)}).`;
