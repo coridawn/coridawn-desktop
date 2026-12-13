@@ -97,9 +97,12 @@ import {
   generateGroundedCfoInsightsAction,
   getCostCentreDrilldownAction,
   getCpcReportsSuiteAction,
+  saveTranslatedCpcRuleAction,
+  translateNlControllingPromptAction,
   type CpcReportsSuitePayload,
 } from "@/app/(shell)/accounting/cpc-actions";
-import type { GroundedCfoInsight } from "@coridawn/services/cpc";
+import type { CpcTier, GroundedCfoInsight } from "@coridawn/services/cpc";
+import { Input } from "@coridawn/ui/components/ui/input";
 
 interface CpcReportsSuiteProps {
   initialSuite: CpcReportsSuitePayload;
@@ -295,6 +298,15 @@ export function CpcReportsSuite({
   const [allocationMode, setAllocationMode] =
     React.useState<AllocationViewMode>(initialSuite.allocationMode);
   const [proMode, setProMode] = React.useState(false);
+  const [cpcTier, setCpcTier] = React.useState<CpcTier>("essentials");
+  const [nlPrompt, setNlPrompt] = React.useState("");
+  const [nlPreview, setNlPreview] = React.useState<{
+    summary: string;
+    previewDiff: string[];
+    ruleDraft?: Parameters<typeof saveTranslatedCpcRuleAction>[0];
+    aiUsed: boolean;
+  } | null>(null);
+  const [translatingNl, setTranslatingNl] = React.useState(false);
   const [postingType, setPostingType] = React.useState<
     "REAL" | "STATISTICAL" | "ALL"
   >("REAL");
@@ -405,6 +417,30 @@ export function CpcReportsSuite({
       }
     } finally {
       setLoadingInsights(false);
+    }
+  };
+
+  const handleTranslateNl = async () => {
+    if (!nlPrompt.trim()) return;
+    setTranslatingNl(true);
+    try {
+      const res = await translateNlControllingPromptAction(nlPrompt);
+      if (res.ok) {
+        setNlPreview({
+          summary: res.data.parsed.summary,
+          previewDiff: res.data.parsed.previewDiff,
+          ruleDraft: res.data.parsed.ruleDraft,
+          aiUsed: res.data.aiUsed,
+        });
+      } else {
+        toastManager.add({
+          title: "Could not translate rule",
+          description: res.error,
+          type: "error",
+        });
+      }
+    } finally {
+      setTranslatingNl(false);
     }
   };
 
@@ -576,9 +612,17 @@ export function CpcReportsSuite({
               <Button
                 size="sm"
                 variant={proMode ? "primary" : "secondary"}
-                onClick={() => setProMode((p) => !p)}
+                onClick={() => {
+                  const next = !proMode;
+                  setProMode(next);
+                  setCpcTier(next ? "enterprise" : "essentials");
+                }}
               >
-                {proMode ? "CA / CMA Pro Mode" : "Standard Mode"}
+                {cpcTier === "enterprise"
+                  ? "Enterprise CA/CMA Pro"
+                  : cpcTier === "controller"
+                    ? "Controller Mode"
+                    : "Essentials Mode"}
               </Button>
               <Button
                 size="sm"
@@ -792,6 +836,87 @@ export function CpcReportsSuite({
             </Button>
           </AlertAction>
         </Alert>
+      )}
+
+      {proMode && (
+        <Card className="print:hidden voucher-no-print">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm">
+              Gemini 4 Hydrogen — Describe Your Rule or Setup
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <Input
+                value={nlPrompt}
+                onChange={(e) => setNlPrompt(e.target.value)}
+                placeholder="e.g. Block expenses above ₹50,000 without a Cost Centre..."
+                className="flex-1"
+              />
+              <Button
+                size="sm"
+                disabled={translatingNl || !nlPrompt.trim()}
+                onClick={() => void handleTranslateNl()}
+              >
+                <SparklesIcon className="size-3.5" aria-hidden="true" />
+                {translatingNl ? "Translating…" : "Preview rule"}
+              </Button>
+            </div>
+            {nlPreview && (
+              <div className="flex flex-col gap-2 rounded-md border border-border p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-foreground">
+                    {nlPreview.summary}
+                  </span>
+                  <Badge variant="secondary">
+                    {nlPreview.aiUsed ? "Gemini 4 Hydrogen" : "Structured Draft"}
+                  </Badge>
+                </div>
+                <ul className="list-disc pl-4 text-xs text-muted-foreground">
+                  {nlPreview.previewDiff.map((line, i) => (
+                    <li key={i}>{line}</li>
+                  ))}
+                </ul>
+                {nlPreview.ruleDraft && (
+                  <div className="flex items-center gap-2">
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      onClick={async () => {
+                        const saved = await saveTranslatedCpcRuleAction(
+                          nlPreview.ruleDraft!,
+                        );
+                        if (saved.ok) {
+                          toastManager.add({
+                            title: "Controlling rule saved",
+                            type: "success",
+                          });
+                          setNlPreview(null);
+                          setNlPrompt("");
+                        } else {
+                          toastManager.add({
+                            title: "Could not save rule",
+                            description: saved.error,
+                            type: "error",
+                          });
+                        }
+                      }}
+                    >
+                      Approve &amp; save rule
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => setNlPreview(null)}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
+          </CardContent>
+        </Card>
       )}
 
       {cfoInsights && (
