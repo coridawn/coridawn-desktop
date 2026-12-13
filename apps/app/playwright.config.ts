@@ -54,6 +54,9 @@ export default defineConfig({
         DATABASE_URL: process.env.DATABASE_URL ?? "",
         JOB_RUNNER_SECRET: jobRunnerSecret,
         QA_MODE: "1",
+        AI_PROVIDER_KILL_SWITCH: process.env.E2E_LIVE_AI
+          ? (process.env.AI_PROVIDER_KILL_SWITCH ?? "")
+          : "1",
         QA_PORT: process.env.QA_PORT ?? "54340",
         QA_SESSION_SECRET: process.env.QA_SESSION_SECRET ?? "",
         ...(process.env.NEXT_DIST_DIR
@@ -87,6 +90,9 @@ export default defineConfig({
         BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET ?? "",
         DATABASE_URL: process.env.DATABASE_URL ?? "",
         QA_MODE: "1",
+        AI_PROVIDER_KILL_SWITCH: process.env.E2E_LIVE_AI
+          ? (process.env.AI_PROVIDER_KILL_SWITCH ?? "")
+          : "1",
         QA_PORT: process.env.QA_PORT ?? "54340",
         QA_SESSION_SECRET: process.env.QA_SESSION_SECRET ?? "",
         ...(process.env.NEXT_DIST_DIR

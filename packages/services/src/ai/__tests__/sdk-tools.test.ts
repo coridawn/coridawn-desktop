@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createIndiSdkTools } from "../sdk-tools";
+import { compactToolOutputForLlm, createIndiSdkTools } from "../sdk-tools";
 
 describe("Indi v2 SDK Tool Schemas & Draft Approval Gate", () => {
   const scope = {
@@ -143,5 +143,56 @@ describe("Indi v2 SDK Tool Schemas & Draft Approval Gate", () => {
         { toolCallId: "tc-3", messages: [], context: {} },
       ),
     ).rejects.toThrow(/read-only/i);
+  });
+
+  it("caps and projects tool outputs via compactToolOutputForLlm and trims interactive toolset", () => {
+    const verboseRows = Array.from({ length: 40 }, (_, i) => [
+      { key: "item", label: "Item", value: `Product ${i + 1}`, kind: "text" },
+      { key: "hsn", label: "HSN/SAC", value: "8471", kind: "text" },
+      { key: "qty", label: "In stock", value: `${i + 1}.00`, kind: "quantity" },
+    ]);
+    const rawExecutorOutput = {
+      entity: { kind: "item", id: "11111111-2222-3333-4444-555555555555", name: "Product 1" },
+      facts: [{ key: "f_count", label: "Items", value: "40", kind: "count" }],
+      blocks: [
+        {
+          kind: "table",
+          title: "Items register",
+          columns: ["Item", "HSN/SAC", "In stock"],
+          rows: verboseRows,
+          hrefs: verboseRows.map((_, i) => `/items/id-${i}`),
+          reportHref: "/items",
+        },
+      ],
+      sources: [{ title: "Items register", from: "2026-04-01", to: "2027-03-31" }],
+    };
+
+    const compacted = compactToolOutputForLlm(rawExecutorOutput) as {
+      entity?: { kind: string; name: string; id?: string };
+      facts?: Array<Record<string, unknown>>;
+      tables?: Array<{ rows: unknown[][]; truncatedFrom?: number }>;
+      sources?: unknown;
+    };
+
+    expect(compacted.sources).toBeUndefined();
+    expect(compacted.entity).toEqual({ kind: "item", name: "Product 1" });
+    expect(compacted.facts).toEqual([{ Items: "40" }]);
+    expect(compacted.tables?.[0]?.rows).toHaveLength(15);
+    expect(compacted.tables?.[0]?.truncatedFrom).toBe(40);
+    expect(compacted.tables?.[0]?.rows[0]).toEqual(["Product 1", "8471", "1.00"]);
+    expect(JSON.stringify(compacted).length).toBeLessThan(
+      JSON.stringify(rawExecutorOutput).length * 0.35,
+    );
+
+    const interactiveTools = createIndiSdkTools(scope, {
+      role: "owner",
+      mode: "interactive",
+    }) as Record<string, unknown>;
+    expect(interactiveTools.stage_draft_item).toBeDefined();
+    expect(interactiveTools.manage_todo_plan).toBeDefined();
+    expect(interactiveTools.create_item_draft).toBeUndefined();
+    expect(interactiveTools.create_invoice_draft).toBeUndefined();
+    expect(interactiveTools.record_receipt_draft).toBeUndefined();
+    expect(interactiveTools.create_plan).toBeUndefined();
   });
 });

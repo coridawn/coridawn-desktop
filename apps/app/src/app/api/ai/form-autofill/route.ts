@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
+  assertAllowedModel,
   getIndiModelConfig,
   getMaxOutputTokensForWorkload,
   isGeminiHydrogenModel,
+  normalizeGenaiThinkingLevel,
   sanitizeApiKey,
   sanitizeHttpHeaderValue,
-  toGenaiThinkingLevel,
 } from "@coridawn/ai/server";
 import { getLearnedQuickFixOverrides } from "@coridawn/services/ai";
 import {
@@ -73,19 +74,24 @@ async function tryFastLlmAutofill(
 
     let rawText = "";
     if (geminiKey) {
-      const model = cfg.liteModel || cfg.fastModel || "gemini-3.5-flash-lite";
+      const model = assertAllowedModel(
+        cfg.liteModel || cfg.fastModel || "gemini-3.5-flash-lite",
+      );
       const isHydrogen = isGeminiHydrogenModel(model);
+      const thinkingConfig = {
+        thinkingLevel: normalizeGenaiThinkingLevel(model, "MINIMAL"),
+      };
       const generationConfig = isHydrogen
         ? {
             maxOutputTokens: getMaxOutputTokensForWorkload("autofill"),
             responseMimeType: "application/json",
-            thinkingConfig: { thinkingLevel: toGenaiThinkingLevel("LOW") },
+            thinkingConfig,
           }
         : {
             temperature: 0,
             maxOutputTokens: getMaxOutputTokensForWorkload("autofill"),
             responseMimeType: "application/json",
-            thinkingConfig: { thinkingBudget: 0 },
+            thinkingConfig,
           };
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey)}`,

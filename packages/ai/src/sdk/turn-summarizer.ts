@@ -5,6 +5,115 @@ import { acquireAiLane } from "./model-router";
 const MAX_RECENT_TURNS_KEPT = 6;
 const SUMMARIZE_THRESHOLD_MESSAGES = 10;
 
+function summarizeToolOutputCompactly(toolName: string, output: unknown): string {
+  if (!output || typeof output !== "object") {
+    return `[Tool ${toolName}: ${String(output ?? "ok").slice(0, 80)}]`;
+  }
+  const rec = output as Record<string, unknown>;
+  if (rec.kind === "staged_workspace_change") {
+    return `[Staged ${String(rec.entityType ?? "item")} ${String(rec.stagedId ?? "")}: "${String(rec.label ?? "")}" (${String(rec.status ?? "ready")})]`;
+  }
+  if (rec.kind === "staged_workspace_update") {
+    return `[Updated staged ${String(rec.stagedId ?? "")}: ${String(rec.summary ?? "fields updated")}]`;
+  }
+  if (rec.kind === "todo_plan") {
+    const count = Array.isArray(rec.items) ? rec.items.length : 0;
+    return `[To-dos "${String(rec.title ?? "Plan")}": ${count} items]`;
+  }
+  if (typeof rec.error === "string") {
+    return `[Tool ${toolName} error: ${rec.error.slice(0, 100)}]`;
+  }
+  if (Array.isArray(rec.facts) && rec.facts.length > 0) {
+    const topFacts = rec.facts
+      .slice(0, 3)
+      .map((f) => {
+        const fact = f as { label?: string; value?: unknown };
+        return fact.label ? `${fact.label}=${String(fact.value ?? "")}` : "";
+      })
+      .filter(Boolean)
+      .join(", ");
+    return `[Tool ${toolName}: ${topFacts || "ok"}]`;
+  }
+  if (Array.isArray(rec.groups)) {
+    return `[Tool ${toolName}: ${rec.groups.length} groups]`;
+  }
+  if (Array.isArray(rec.suggestions)) {
+    const top = rec.suggestions[0] as { code?: string; gstRate?: string } | undefined;
+    return `[Tool ${toolName}: ${top ? `${top.code ?? ""} @ ${top.gstRate ?? ""}` : "ok"}]`;
+  }
+  return `[Tool ${toolName}: completed]`;
+}
+
+/**
+ * Strips raw tool-call JSON payloads and old reasoning parts from completed earlier turns
+ * before `convertToModelMessages`, preventing multi-kilobyte tool outputs from re-multiplying
+ * across follow-up turns while preserving concise staged IDs and outcomes.
+ */
+export function pruneCompletedToolPayloads(uiMessages: UIMessage[]): UIMessage[] {
+  if (uiMessages.length <= 1) return uiMessages;
+
+  // Keep only the very last message untouched if it's an active assistant approval/continuation turn
+  const lastIdx = uiMessages.length - 1;
+  return uiMessages.map((msg, idx) => {
+    if (msg.role !== "assistant") return msg;
+    const isLastAssistantContinuation = idx === lastIdx;
+    const parts = msg.parts ?? [];
+    let mutated = false;
+    const nextParts: NonNullable<UIMessage["parts"]> = [];
+
+    for (const part of parts) {
+      const p = part as Record<string, unknown>;
+      const typeStr = typeof p.type === "string" ? p.type : "";
+      const isToolPart =
+        typeStr.startsWith("tool-") || typeStr === "dynamic-tool";
+
+      if (isToolPart) {
+        const state = typeof p.state === "string" ? p.state : "";
+        // Never strip in-flight tool approvals on the active trailing message
+        if (
+          isLastAssistantContinuation &&
+          (state === "approval-requested" || state === "approval-responded")
+        ) {
+          nextParts.push(part);
+          continue;
+        }
+        mutated = true;
+        const toolName =
+          typeof p.toolName === "string"
+            ? p.toolName
+            : typeStr.startsWith("tool-")
+              ? typeStr.slice(5)
+              : "tool";
+        if (state === "output-available") {
+          nextParts.push({
+            type: "text",
+            text: summarizeToolOutputCompactly(toolName, p.output),
+          });
+        } else if (state === "output-error") {
+          nextParts.push({
+            type: "text",
+            text: `[Tool ${toolName} failed: ${String(p.errorText ?? "error").slice(0, 80)}]`,
+          });
+        }
+        continue;
+      }
+
+      if (typeStr === "reasoning" && !isLastAssistantContinuation) {
+        mutated = true;
+        continue;
+      }
+
+      nextParts.push(part);
+    }
+
+    if (!mutated) return msg;
+    if (nextParts.length === 0) {
+      nextParts.push({ type: "text", text: "[Completed previous step]" });
+    }
+    return { ...msg, parts: nextParts };
+  });
+}
+
 function extractTextFromUiMessage(msg: UIMessage): string {
   const parts = msg.parts ?? [];
   const chunks: string[] = [];
@@ -62,15 +171,17 @@ export async function summarizeOlderTurnsIfNeeded(
     env?: NodeJS.ProcessEnv;
     fetchImpl?: typeof fetch;
     useLlm?: boolean;
+    onBackgroundCall?: () => void;
   },
 ): Promise<UIMessage[]> {
-  if (uiMessages.length <= SUMMARIZE_THRESHOLD_MESSAGES) {
-    return uiMessages;
+  const prunedAll = pruneCompletedToolPayloads(uiMessages);
+  if (prunedAll.length <= SUMMARIZE_THRESHOLD_MESSAGES) {
+    return prunedAll;
   }
 
-  const splitIndex = Math.max(0, uiMessages.length - MAX_RECENT_TURNS_KEPT);
-  const older = uiMessages.slice(0, splitIndex);
-  const recent = uiMessages.slice(splitIndex);
+  const splitIndex = Math.max(0, prunedAll.length - MAX_RECENT_TURNS_KEPT);
+  const older = prunedAll.slice(0, splitIndex);
+  const recent = prunedAll.slice(splitIndex);
 
   const transcript = older
     .map((m) => {
@@ -89,15 +200,17 @@ export async function summarizeOlderTurnsIfNeeded(
       try {
         const lite = await resolveIndiModel("lite", undefined, {
           workload: "search",
-          thinkingLevel: "LOW",
+          thinkingLevel: "MINIMAL",
           enableThoughts: false,
           env: options.env,
           fetchImpl: options.fetchImpl,
         });
         if (lite) {
+          options.onBackgroundCall?.();
           const res = await generateText({
             model: lite.model,
             maxOutputTokens: 256,
+            providerOptions: lite.providerOptions as never,
             abortSignal: AbortSignal.timeout(2_200),
             system:
               "Summarize earlier accounting chat turns into <=5 crisp bullet points. Preserve any staged change IDs, entity names, confirmed defaults/assumptions, and To-do plan progress. Return plain bullets only.",

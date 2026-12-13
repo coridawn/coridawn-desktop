@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import {
+  assertAllowedModel,
   getIndiModelConfig,
   getMaxOutputTokensForWorkload,
   isGeminiHydrogenModel,
+  normalizeGenaiThinkingLevel,
   sanitizeApiKey,
   sanitizeHttpHeaderValue,
-  toGenaiThinkingLevel,
 } from "@coridawn/ai/server";
 import { z } from "zod";
 import { getCompactManifestForAi } from "@/config/nav-manifest";
@@ -105,19 +106,24 @@ export async function POST(request: Request) {
     let content = "";
     if (geminiKey) {
       const cfg = getIndiModelConfig();
-      const gemModel = cfg.fastModel || "gemini-4-hydrogen";
+      const gemModel = assertAllowedModel(
+        cfg.liteModel || cfg.fastModel || "gemini-3.5-flash-lite",
+      );
       const isHydrogen = isGeminiHydrogenModel(gemModel);
+      const thinkingConfig = {
+        thinkingLevel: normalizeGenaiThinkingLevel(gemModel, "MINIMAL"),
+      };
       const generationConfig = isHydrogen
         ? {
             maxOutputTokens: searchMaxTokens,
             responseMimeType: "application/json",
-            thinkingConfig: { thinkingLevel: toGenaiThinkingLevel("LOW") },
+            thinkingConfig,
           }
         : {
             temperature: 0,
             maxOutputTokens: searchMaxTokens,
             responseMimeType: "application/json",
-            thinkingConfig: { thinkingBudget: 0 },
+            thinkingConfig,
           };
       const gemRes = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(gemModel)}:generateContent?key=${encodeURIComponent(geminiKey)}`,

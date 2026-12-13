@@ -19,6 +19,11 @@ if (!process.env.DATABASE_URL) {
     "postgres://indisoftpro:indisoftpro@localhost:54330/indisoftpro_test";
 }
 
+// Guarantee unit/integration tests never bill live GCP Vertex AI unless explicitly opted in.
+if (!process.env.VITEST_LIVE_AI) {
+  process.env.AI_PROVIDER_KILL_SWITCH = "1";
+}
+
 export default defineConfig({
   test: {
     include: ["src/**/*.test.ts"],

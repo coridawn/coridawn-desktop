@@ -25,12 +25,24 @@ export interface ProactiveSuggestionItem {
   severity: "info" | "warning" | "high";
 }
 
-const suggestionCache = new Map<
-  string,
-  { stateHash: string; items: ProactiveSuggestionItem[]; expiresAt: number }
->();
+type SuggestionCacheEntry = {
+  stateHash: string;
+  items: ProactiveSuggestionItem[];
+  expiresAt: number;
+};
 
-export async function GET() {
+const globalForSuggestions = globalThis as unknown as {
+  __coridawnSuggestionCache?: Map<string, SuggestionCacheEntry>;
+};
+
+const suggestionCache =
+  globalForSuggestions.__coridawnSuggestionCache ??
+  (globalForSuggestions.__coridawnSuggestionCache = new Map<
+    string,
+    SuggestionCacheEntry
+  >());
+
+export async function GET(request?: Request) {
   const resolution = await resolveTenant();
   if (!resolution.ok) {
     return NextResponse.json(
@@ -132,20 +144,33 @@ export async function GET() {
     .update(`${companyId}:${JSON.stringify(signals)}`)
     .digest("hex")
     .slice(0, 16);
+  const etag = `"sug-${stateHash}"`;
+  const responseHeaders = {
+    ETag: etag,
+    "Cache-Control": "private, max-age=300, stale-while-revalidate=300",
+  };
+
+  if (request?.headers.get("if-none-match") === etag) {
+    return new NextResponse(null, { status: 304, headers: responseHeaders });
+  }
 
   const cached = suggestionCache.get(companyId);
   if (cached && cached.stateHash === stateHash && cached.expiresAt > Date.now()) {
-    return NextResponse.json({
-      ok: true,
-      cached: true,
-      signals,
-      items: cached.items,
-    });
+    return NextResponse.json(
+      {
+        ok: true,
+        cached: true,
+        stateHash,
+        signals,
+        items: cached.items,
+      },
+      { headers: responseHeaders },
+    );
   }
 
-  // Optional Tier-0 enrichment strictly on background lane, cached by company state hash
+  // Optional Tier-0 enrichment strictly on background lane, persisted on globalThis across HMR/StrictMode reloads
   let enriched = deterministic;
-  if (deterministic.length > 0) {
+  if (deterministic.length > 0 && process.env.AI_PROVIDER_KILL_SWITCH !== "1") {
     enriched = await coalesceBackgroundTask(
       `suggest:${companyId}:${stateHash}`,
       async () => {
@@ -154,13 +179,14 @@ export async function GET() {
         try {
           const lite = await resolveIndiModel("lite", undefined, {
             workload: "search",
-            thinkingLevel: "LOW",
+            thinkingLevel: "MINIMAL",
             enableThoughts: false,
           });
           if (!lite) return deterministic;
           const res = await generateText({
             model: lite.model,
-            maxOutputTokens: 200,
+            maxOutputTokens: 120,
+            providerOptions: lite.providerOptions as never,
             abortSignal: AbortSignal.timeout(1_500),
             system:
               "Rewrite each accounting priority detail into <=14 crisp action-oriented words for an Indian SMB owner. Return a JSON array of strings matching the input order.",
@@ -199,10 +225,14 @@ export async function GET() {
     expiresAt: Date.now() + CACHE_TTL_MS,
   });
 
-  return NextResponse.json({
-    ok: true,
-    cached: false,
-    signals,
-    items: enriched,
-  });
+  return NextResponse.json(
+    {
+      ok: true,
+      cached: false,
+      stateHash,
+      signals,
+      items: enriched,
+    },
+    { headers: responseHeaders },
+  );
 }
