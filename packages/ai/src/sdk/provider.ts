@@ -44,7 +44,7 @@ function getOpenAICompatible() {
   return openaiCompatibleModule;
 }
 
-export type IndiModelTier = "fast" | "smart" | "audit" | "live" | "fallback";
+export type IndiModelTier = "lite" | "fast" | "smart" | "audit" | "live" | "fallback";
 export type IndiEffortLevel = "auto" | "fast" | "smart";
 export type IndiWorkloadKind =
   | "autofill"
@@ -54,6 +54,7 @@ export type IndiWorkloadKind =
   | "audit";
 
 export interface IndiModelConfig {
+  liteModel: string;
   fastModel: string;
   smartModel: string;
   auditModel: string;
@@ -166,9 +167,13 @@ export function getIndiModelConfig(
     }
   }
 
+  const liteModel = sanitizeGeminiModelId(
+    env.INDI_MODEL_LITE,
+    "gemini-3.5-flash-lite",
+  );
   const fastModel = sanitizeGeminiModelId(
     env.INDI_MODEL_FAST,
-    "gemini-4-hydrogen",
+    "gemini-3.8-flash",
   );
   const smartModel = sanitizeGeminiModelId(
     env.INDI_MODEL_SMART,
@@ -200,6 +205,7 @@ export function getIndiModelConfig(
     env.INDI_VERTEX_EMBEDDING_LOCATION?.trim() || "asia-south1";
 
   return {
+    liteModel,
     fastModel,
     smartModel,
     auditModel,
@@ -607,6 +613,7 @@ export async function resolveIndiModel(
   );
 
   if (
+    tier === "lite" ||
     tier === "fast" ||
     tier === "smart" ||
     tier === "audit" ||
@@ -619,7 +626,9 @@ export async function resolveIndiModel(
           ? cfg.smartModel
           : tier === "live"
             ? cfg.liveModel
-            : cfg.fastModel;
+            : tier === "lite"
+              ? cfg.liteModel
+              : cfg.fastModel;
     if (!isCircuitOpen("vertex", modelId, env)) {
       const vertex = await getVertexChatProvider(env, options?.fetchImpl);
       if (vertex) {
@@ -629,13 +638,12 @@ export async function resolveIndiModel(
             (tier === "audit"
               ? "XHIGH"
               : tier === "smart"
-                ? "HIGH"
-                : tier === "live"
-                  ? "LOW"
-                  : "MEDIUM"),
+                ? "MEDIUM"
+                : "LOW"),
         );
         const includeThoughts =
-          options?.enableThoughts ?? thinkingLevel !== "low";
+          options?.enableThoughts ??
+          (thinkingLevel !== "low" && tier !== "lite");
         const thinkingConfig = {
           thinkingLevel,
           includeThoughts,
@@ -817,8 +825,10 @@ export function getTenantMonthlyUsage(companyId: string): {
 }
 
 /**
- * Routes queries to Gemini 4 Hydrogen (`fast`), Gemini 4 Neon (`smart`),
- * or Gemini 4 Carbon (`audit`) for deep multi-document forensic reconciliation.
+ * Cost- and latency-optimal multi-tier router:
+ * - `fast` (`gemini-3.8-flash`): standard CRUD staging, stock items, parties, simple invoices, fast ledger/report lookups.
+ * - `smart` (`gemini-4-hydrogen`): multi-step accounting workflows, GST/GSTR-3B/2B reconciliation, Tally/BUSY/Vyapar migrations, CPC allocations, multi-voucher staging.
+ * - `audit` (`gemini-4-neon`): deep forensic reconciliation or multi-period anomaly investigations.
  */
 export function selectIndiRouteTier(
   question: string,
@@ -827,9 +837,8 @@ export function selectIndiRouteTier(
 ): "fast" | "smart" | "audit" {
   if (effortLevel === "fast") return "fast";
   const q = question.toLowerCase();
-  // Restrict escalation to gemini-4-neon strictly to explicit deep multi-document forensic reconciliation
   if (
-    /\b(forensic\s+reconcil|multi[- ]?document\s+(?:forensic|audit|reconcil)|statutory\s+forensic|hash\s+chain\s+tamper)\b/i.test(
+    /\b(forensic\s+reconcil|multi[- ]?document\s+(?:forensic|audit|reconcil)|statutory\s+forensic|hash\s+chain\s+tamper|multi[- ]?period\s+anomal)/i.test(
       q,
     )
   ) {
@@ -838,7 +847,7 @@ export function selectIndiRouteTier(
   if (effortLevel === "smart") return "smart";
   if (hasAttachments) return "smart";
   if (
-    /\b(reconcil|anomaly|anomalies|audit|discrepancy|why\s+did\s+profit|deep\s+dive|multi[- ]?month|tax\s+audit|gstr[- ]?2b\s+mismatch|compare|forecast|breakdown|strategy|sub[- ]?agent|tds|rcm|gst)\b/i.test(
+    /\b(reconcil|anomaly|anomalies|audit|discrepancy|why\s+did\s+profit|deep\s+dive|multi[- ]?month|tax\s+audit|gstr[- ]?(?:2b|3b)|compare|forecast|breakdown|strategy|sub[- ]?agent|tds|rcm|tally\s+(?:xml|migration|import)|busy\s+(?:migration|import)|vyapar|cost\s+cent(?:er|re)|profit\s+cent(?:er|re)|unallocated\s+p&l|close\s+(?:november|month|books)|multi[- ]?voucher|\b10\s+(?:historical|draft|sales|invoices?))\b/i.test(
       q,
     )
   ) {

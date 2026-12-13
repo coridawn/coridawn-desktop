@@ -241,9 +241,12 @@ describe("@ai-sdk/google-vertex contract tests (AI_PROVIDER_KILL_SWITCH unset)",
 
     const first429 = recordProviderFailure("vertex", "gemini-4-neon", 429, {}, now);
     expect(first429).toEqual({ opened: false, retryableOnce: true });
-    const second429 = recordProviderFailure("vertex", "gemini-4-neon", 429, {}, now);
-    expect(second429).toEqual({ opened: true, retryableOnce: false });
-    expect(isCircuitOpen("vertex", "gemini-4-neon", {}, now + 60_000)).toBe(true);
+    const second429 = recordProviderFailure("vertex", "gemini-4-neon", 429, {}, now + 500);
+    expect(second429).toEqual({ opened: false, retryableOnce: true });
+    const third429 = recordProviderFailure("vertex", "gemini-4-neon", 429, {}, now + 1_000);
+    expect(third429).toEqual({ opened: true, retryableOnce: false });
+    expect(isCircuitOpen("vertex", "gemini-4-neon", {}, now + 10_000)).toBe(true);
+    expect(isCircuitOpen("vertex", "gemini-4-neon", {}, now + 50_000)).toBe(false);
 
     const argErr = new Error("invalid vertex provider options");
     argErr.name = "AI_InvalidArgumentError";

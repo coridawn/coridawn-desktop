@@ -23,6 +23,7 @@ import {
 } from "./provider";
 import {
   categorizeAiError,
+  extractRetryAfterMs,
   formatUserFacingAiError,
   sanitizeHttpHeaders,
   sanitizeHttpHeaderValue,
@@ -33,6 +34,11 @@ import {
   recordProviderFailure,
   recordProviderSuccess,
 } from "./circuit-breaker";
+import {
+  buildFailoverChain,
+  computeJitteredBackoffMs,
+  estimateTurnCostUsd,
+} from "./model-router";
 
 export interface IndiSourceItem {
   id: string;
@@ -52,10 +58,16 @@ export interface IndiStreamTelemetry {
   ttftMs: number;
   totalMs: number;
   modelId: string;
+  requestedModel?: string;
   provider: "vertex" | "nvidia" | "zero-llm";
   usedFallback: boolean;
+  fallbackAttempts?: number;
   effortLevel?: IndiEffortLevel;
   totalTokens: number;
+  inputTokens?: number;
+  cachedInputTokens?: number;
+  outputTokens?: number;
+  estimatedCostUsd?: number;
   sources: IndiSourceItem[];
   actionCard?: IndiActionCardData;
   suggestions: string[];
@@ -121,11 +133,13 @@ export interface StreamIndiWithFailoverOptions {
   uiMessages: UIMessage[];
   system: string;
   tools: ToolSet;
-  tier: "fast" | "smart" | "audit";
+  tier: "lite" | "fast" | "smart" | "audit";
   effortLevel?: IndiEffortLevel;
   requestSignal?: AbortSignal;
   totalTimeoutMs?: number;
   chatTitle?: string;
+  env?: NodeJS.ProcessEnv;
+  fetchImpl?: typeof fetch;
   metadataContext: {
     sources: IndiSourceItem[];
     actionCard?: IndiActionCardData;
@@ -195,14 +209,11 @@ export async function streamIndiModelFailoverToWriter(
     options.effortLevel === "smart" ||
     options.tier === "smart" ||
     options.tier === "audit";
-  const primary = await resolveIndiModel(options.tier, undefined, {
+  const candidates = await buildFailoverChain(options.tier, {
     enableThoughts,
+    env: options.env,
+    fetchImpl: options.fetchImpl,
   });
-  const fallback = await resolveIndiModel("fallback");
-  const candidates = [primary, fallback].filter(
-    (c, idx, arr): c is NonNullable<typeof c> =>
-      Boolean(c) && arr.findIndex((o) => o?.modelId === c?.modelId) === idx,
-  );
 
   if (candidates.length === 0) {
     console.error(
@@ -225,10 +236,16 @@ export async function streamIndiModelFailoverToWriter(
 
   let ttftMs = -1;
   let totalTokens = 0;
+  let inputTokens = 0;
+  let cachedInputTokens = 0;
+  let outputTokens = 0;
   let fullText = "";
-  let activeModelId = candidates[0]!.modelId;
+  const requestedModelId = candidates[0]!.modelId;
+  let activeModelId = requestedModelId;
   let activeProvider: "vertex" | "nvidia" = candidates[0]!.providerLabel;
   let usedFallback = false;
+  let fallbackAttempts = 0;
+  let lastStatusCode: number | null = 200;
 
   if (!options.headerAlreadyStarted) {
     writer.write({ type: "start" });
@@ -263,7 +280,15 @@ export async function streamIndiModelFailoverToWriter(
   for (let i = 0; i < candidates.length; i++) {
     const candidate = candidates[i]!;
     const isLast = i === candidates.length - 1;
-    let transientRetried = false;
+    let transientRetryAttempt = 0;
+
+    if (i > 0) {
+      fallbackAttempts++;
+      writer.write({
+        type: "data-indi-progress",
+        data: { label: "Switching to available AI capacity…" },
+      });
+    }
 
     attemptLoop: while (true) {
       const attemptAbort = new AbortController();
@@ -280,286 +305,120 @@ export async function streamIndiModelFailoverToWriter(
         remainingBudgetMs,
       );
 
+      let capturedStreamError: unknown = null;
+
       try {
         const result = streamText({
           model: candidate.model,
           system: options.system,
           messages: modelMessages,
           tools: options.tools,
-          stopWhen: stepCountIs(6),
+          stopWhen: stepCountIs(8),
           ...(candidate.omitSamplingOverrides ? {} : { temperature: 0.2 }),
           maxOutputTokens: candidate.maxOutputTokens,
           maxRetries: 0,
-              abortSignal: attemptAbort.signal,
-              providerOptions: candidate.providerOptions as never,
-              experimental_repairToolCall: async ({
-                toolCall,
-                inputSchema,
-                error,
-              }) => {
-                const targetTool = options.tools[toolCall.toolName];
-                if (!targetTool) return null;
-                try {
-                  const repaired = await generateText({
-                    model: candidate.model,
-                    maxOutputTokens: 1024,
-                    system:
-                      "Fix the JSON arguments for the tool call so it strictly satisfies the schema and validation error. Return ONLY valid JSON matching the schema.",
-                    prompt: `Tool: ${toolCall.toolName}\nInvalid input: ${toolCall.input}\nError: ${error.message}\nJSON Schema: ${JSON.stringify(inputSchema({ toolName: toolCall.toolName }))}`,
-                  });
-                  const cleanedJson = repaired.text
-                    .trim()
-                    .replace(/^```(?:json)?\s*/i, "")
-                    .replace(/\s*```$/i, "");
-                  JSON.parse(cleanedJson);
-                  return {
-                    type: "tool-call" as const,
-                    toolCallId: toolCall.toolCallId,
-                    toolName: toolCall.toolName,
-                    input: cleanedJson,
-                  };
-                } catch {
-                  return null;
-                }
-              },
-            });
-
-            const rawStream = result.toUIMessageStream({
-              sendReasoning: enableThoughts,
-              sendSources: false,
-            });
-            const reader = rawStream.getReader();
-            const sanitizeDelta = createSafeDeltaFilter();
-
-            let hasEmittedModelContent = false;
-            let failedBeforeContent = false;
-            let abortFallbackOnCodeBug = false;
-            const bufferedHeaderChunks: UIMessageChunk[] = [];
-
-            const flushHeaders = () => {
-              for (const header of bufferedHeaderChunks) {
-                if (header.type === "start") {
-                  continue;
-                }
-                writer.write(header);
-              }
-              bufferedHeaderChunks.length = 0;
-            };
-
-            const handleChunk = (chunk: UIMessageChunk) => {
-              if (chunk.type === "start") {
-                return;
-              }
-              if (
-                chunk.type === "reasoning-start" ||
-                chunk.type === "reasoning-delta" ||
-                chunk.type === "reasoning-end"
-              ) {
-                if (!enableThoughts) return;
-                if (!hasEmittedModelContent) {
-                  hasEmittedModelContent = true;
-                  activeModelId = candidate.modelId;
-                  activeProvider = candidate.providerLabel;
-                  usedFallback = i > 0;
-                  flushHeaders();
-                }
-                if (ttftMs === -1) ttftMs = Date.now() - startedAt;
-                if (chunk.type === "reasoning-delta") {
-                  const safeThought = stripUuidsFromDelta(
-                    sanitizeModelDisclosure(chunk.delta),
-                  );
-                  if (!safeThought) return;
-                  writer.write({ ...chunk, delta: safeThought });
-                } else {
-                  writer.write(chunk);
-                }
-                return;
-              }
-              if (chunk.type === "finish") {
-                return;
-              }
-              if (chunk.type === "error") {
-                const rawErr =
-                  typeof (chunk as { errorText?: unknown }).errorText === "string"
-                    ? (chunk as { errorText: string }).errorText
-                    : "Model stream error";
-                const chunkErr = new Error(rawErr);
-                lastError = chunkErr;
-                const status = extractHttpStatusFromError(chunkErr);
-                if (isCodeBugError(chunkErr)) {
-                  console.error(
-                    JSON.stringify({
-                      level: "ERROR",
-                      category: "code_bug",
-                      requestId,
-                      provider: candidate.providerLabel,
-                      model: candidate.modelId,
-                      status,
-                    }),
-                  );
-                  abortFallbackOnCodeBug = true;
-                  failedBeforeContent = true;
-                  return;
-                }
-                const cat = categorizeAiError(chunkErr, { requestId });
-                console.error(
-                  JSON.stringify({
-                    level: "ERROR",
-                    category: cat.category,
-                    requestId,
-                    provider: candidate.providerLabel,
-                    model: candidate.modelId,
-                    status,
-                  }),
-                );
-                recordProviderFailure(candidate.providerLabel, candidate.modelId, status);
-                if (!hasEmittedModelContent && !isLast) {
-                  failedBeforeContent = true;
-                  return;
-                }
-                flushHeaders();
-                writer.write({
-                  type: "error",
-                  errorText: formatUserFacingAiError(chunkErr, { requestId }),
-                });
-                return;
-              }
-
-              const isRealContent =
-                chunk.type === "text-delta" ||
-                chunk.type === "tool-input-start" ||
-                chunk.type === "tool-input-available" ||
-                chunk.type === "tool-output-available";
-
-              if (chunk.type === "text-delta") {
-                const safe = sanitizeDelta(chunk.delta);
-                if (!safe) return;
-                if (!hasEmittedModelContent) {
-                  hasEmittedModelContent = true;
-                  activeModelId = candidate.modelId;
-                  activeProvider = candidate.providerLabel;
-                  usedFallback = i > 0;
-                  flushHeaders();
-                }
-                if (ttftMs === -1) ttftMs = Date.now() - startedAt;
-                fullText += safe;
-                writer.write({ ...chunk, delta: safe });
-                return;
-              }
-
-              if (isRealContent) {
-                if (!hasEmittedModelContent) {
-                  hasEmittedModelContent = true;
-                  activeModelId = candidate.modelId;
-                  activeProvider = candidate.providerLabel;
-                  usedFallback = i > 0;
-                  flushHeaders();
-                }
-                if (ttftMs === -1) ttftMs = Date.now() - startedAt;
-                writer.write(chunk);
-
-                if (chunk.type === "tool-output-available") {
-                  const payload = chunk.output as
-                    | Record<string, unknown>
-                    | undefined;
-                  if (payload && typeof payload === "object") {
-                    if (payload.kind === "todo_plan") {
-                      writer.write({ type: "data-indi-todo", data: payload });
-                    } else if (payload.kind === "clarifying_question") {
-                      writer.write({
-                        type: "data-indi-clarification",
-                        data: payload,
-                      });
-                    } else if (payload.kind === "staged_workspace_change") {
-                      writer.write({
-                        type: "data-indi-staged-change",
-                        data: payload,
-                      });
-                    }
-                  }
-                }
-                return;
-              }
-
-              if (!hasEmittedModelContent) {
-                bufferedHeaderChunks.push(chunk);
-                return;
-              }
-              writer.write(chunk);
-            };
-
-            while (true) {
-              const readNext =
-                !hasEmittedModelContent && !isLast
-                  ? (() => {
-                      const remainingFailoverMs = Math.max(
-                        1,
-                        TTFT_FAILOVER_MS - (Date.now() - attemptStartedAt),
-                      );
-                      return Promise.race([
-                        reader.read(),
-                        new Promise<{
-                          value: undefined;
-                          done: true;
-                          timedOut: true;
-                        }>((resolve) =>
-                          setTimeout(
-                            () =>
-                              resolve({
-                                value: undefined,
-                                done: true,
-                                timedOut: true,
-                              }),
-                            remainingFailoverMs,
-                          ),
-                        ),
-                      ]);
-                    })()
-                  : reader.read();
-
-              const next = await readNext;
-              if ((next as { timedOut?: boolean }).timedOut) {
-                failedBeforeContent = true;
-                attemptAbort.abort();
-                reader.releaseLock();
-                break;
-              }
-              if (next.done) break;
-              if (next.value) {
-                handleChunk(next.value);
-                if (failedBeforeContent) {
-                  attemptAbort.abort();
-                  reader.releaseLock();
-                  break;
-                }
-              }
-            }
-
-            if (abortFallbackOnCodeBug) {
-              succeeded = false;
-              break;
-            }
-
-            if ((failedBeforeContent || !hasEmittedModelContent) && !isLast) {
-              break attemptLoop;
-            }
-
+          abortSignal: attemptAbort.signal,
+          providerOptions: candidate.providerOptions as never,
+          onError: ({ error }) => {
+            capturedStreamError = error;
+          },
+          experimental_repairToolCall: async ({
+            toolCall,
+            inputSchema,
+            error,
+          }) => {
+            const targetTool = options.tools[toolCall.toolName];
+            if (!targetTool) return null;
             try {
-              const usage = await result.totalUsage;
-              totalTokens = usage?.totalTokens ?? 0;
+              const repaired = await generateText({
+                model: candidate.model,
+                maxOutputTokens: 1024,
+                system:
+                  "Fix the JSON arguments for the tool call so it strictly satisfies the schema and validation error. Return ONLY valid JSON matching the schema.",
+                prompt: `Tool: ${toolCall.toolName}\nInvalid input: ${toolCall.input}\nError: ${error.message}\nJSON Schema: ${JSON.stringify(inputSchema({ toolName: toolCall.toolName }))}`,
+              });
+              const cleanedJson = repaired.text
+                .trim()
+                .replace(/^```(?:json)?\s*/i, "")
+                .replace(/\s*```$/i, "");
+              JSON.parse(cleanedJson);
+              return {
+                type: "tool-call" as const,
+                toolCallId: toolCall.toolCallId,
+                toolName: toolCall.toolName,
+                input: cleanedJson,
+              };
             } catch {
-              totalTokens = 0;
+              return null;
             }
+          },
+        });
 
-            succeeded = hasEmittedModelContent;
-            if (succeeded) {
-              recordProviderSuccess(candidate.providerLabel, candidate.modelId);
+        const rawStream = result.toUIMessageStream({
+          sendReasoning: enableThoughts,
+          sendSources: false,
+        });
+        const reader = rawStream.getReader();
+        const sanitizeDelta = createSafeDeltaFilter();
+
+        let hasEmittedModelContent = false;
+        let failedBeforeContent = false;
+        let shouldRetrySameCandidate = false;
+        let abortFallbackOnCodeBug = false;
+        const bufferedHeaderChunks: UIMessageChunk[] = [];
+
+        const flushHeaders = () => {
+          for (const header of bufferedHeaderChunks) {
+            if (header.type === "start") {
+              continue;
             }
-            break;
-          } catch (err) {
-            lastError = err;
-            const status = extractHttpStatusFromError(err);
-            if (isCodeBugError(err)) {
+            writer.write(header);
+          }
+          bufferedHeaderChunks.length = 0;
+        };
+
+        const handleChunk = (chunk: UIMessageChunk) => {
+          if (chunk.type === "start") {
+            return;
+          }
+          if (
+            chunk.type === "reasoning-start" ||
+            chunk.type === "reasoning-delta" ||
+            chunk.type === "reasoning-end"
+          ) {
+            if (!enableThoughts) return;
+            if (!hasEmittedModelContent) {
+              hasEmittedModelContent = true;
+              activeModelId = candidate.modelId;
+              activeProvider = candidate.providerLabel;
+              usedFallback = i > 0;
+              flushHeaders();
+            }
+            if (ttftMs === -1) ttftMs = Date.now() - startedAt;
+            if (chunk.type === "reasoning-delta") {
+              const safeThought = stripUuidsFromDelta(
+                sanitizeModelDisclosure(chunk.delta),
+              );
+              if (!safeThought) return;
+              writer.write({ ...chunk, delta: safeThought });
+            } else {
+              writer.write(chunk);
+            }
+            return;
+          }
+          if (chunk.type === "finish") {
+            return;
+          }
+          if (chunk.type === "error") {
+            const rawErr =
+              typeof (chunk as { errorText?: unknown }).errorText === "string"
+                ? (chunk as { errorText: string }).errorText
+                : "Model stream error";
+            const actualErr = capturedStreamError ?? new Error(rawErr);
+            lastError = actualErr;
+            const status = extractHttpStatusFromError(actualErr);
+            lastStatusCode = status;
+            if (isCodeBugError(actualErr)) {
               console.error(
                 JSON.stringify({
                   level: "ERROR",
@@ -570,14 +429,11 @@ export async function streamIndiModelFailoverToWriter(
                   status,
                 }),
               );
-              throw err;
+              abortFallbackOnCodeBug = true;
+              failedBeforeContent = true;
+              return;
             }
-            const cb = recordProviderFailure(
-              candidate.providerLabel,
-              candidate.modelId,
-              status,
-            );
-            const cat = categorizeAiError(err, { requestId });
+            const cat = categorizeAiError(actualErr, { requestId });
             console.error(
               JSON.stringify({
                 level: "ERROR",
@@ -588,61 +444,356 @@ export async function streamIndiModelFailoverToWriter(
                 status,
               }),
             );
-            if (
-              cb.retryableOnce &&
-              !transientRetried &&
-              !options.requestSignal?.aborted
-            ) {
-              transientRetried = true;
-              await new Promise((resolve) => setTimeout(resolve, 250));
-              continue attemptLoop;
+            const cb = recordProviderFailure(
+              candidate.providerLabel,
+              candidate.modelId,
+              status,
+              options.env,
+            );
+            if (!hasEmittedModelContent) {
+              if (
+                cb.retryableOnce &&
+                transientRetryAttempt < 2 &&
+                !options.requestSignal?.aborted
+              ) {
+                shouldRetrySameCandidate = true;
+                failedBeforeContent = true;
+                return;
+              }
+              if (!isLast) {
+                failedBeforeContent = true;
+                return;
+              }
             }
-            if (options.requestSignal?.aborted || isLast) {
-              throw err;
+            flushHeaders();
+            writer.write({
+              type: "error",
+              errorText: formatUserFacingAiError(actualErr, { requestId }),
+            });
+            return;
+          }
+
+          const isRealContent =
+            chunk.type === "text-delta" ||
+            chunk.type === "tool-input-start" ||
+            chunk.type === "tool-input-available" ||
+            chunk.type === "tool-output-available";
+
+          if (chunk.type === "text-delta") {
+            const safe = sanitizeDelta(chunk.delta);
+            if (!safe) return;
+            if (!hasEmittedModelContent) {
+              hasEmittedModelContent = true;
+              activeModelId = candidate.modelId;
+              activeProvider = candidate.providerLabel;
+              usedFallback = i > 0;
+              flushHeaders();
             }
-            break attemptLoop;
-          } finally {
-            clearTimeout(totalTimer);
-            options.requestSignal?.removeEventListener("abort", onExternalAbort);
+            if (ttftMs === -1) ttftMs = Date.now() - startedAt;
+            fullText += safe;
+            writer.write({ ...chunk, delta: safe });
+            return;
+          }
+
+          if (isRealContent) {
+            if (!hasEmittedModelContent) {
+              hasEmittedModelContent = true;
+              activeModelId = candidate.modelId;
+              activeProvider = candidate.providerLabel;
+              usedFallback = i > 0;
+              flushHeaders();
+            }
+            if (ttftMs === -1) ttftMs = Date.now() - startedAt;
+            writer.write(chunk);
+
+            if (chunk.type === "tool-output-available") {
+              const payload = chunk.output as
+                | Record<string, unknown>
+                | undefined;
+              if (payload && typeof payload === "object") {
+                if (payload.kind === "todo_plan") {
+                  writer.write({ type: "data-indi-todo", data: payload });
+                } else if (payload.kind === "clarifying_question") {
+                  writer.write({
+                    type: "data-indi-clarification",
+                    data: payload,
+                  });
+                } else if (payload.kind === "staged_workspace_change") {
+                  writer.write({
+                    type: "data-indi-staged-change",
+                    data: payload,
+                  });
+                } else if (payload.kind === "staged_workspace_update") {
+                  writer.write({
+                    type: "data-indi-staged-update",
+                    data: payload,
+                  });
+                }
+              }
+            }
+            return;
+          }
+
+          if (!hasEmittedModelContent) {
+            bufferedHeaderChunks.push(chunk);
+            return;
+          }
+          writer.write(chunk);
+        };
+
+        while (true) {
+          const readNext =
+            !hasEmittedModelContent && !isLast
+              ? (() => {
+                  const remainingFailoverMs = Math.max(
+                    1,
+                    TTFT_FAILOVER_MS - (Date.now() - attemptStartedAt),
+                  );
+                  return Promise.race([
+                    reader.read(),
+                    new Promise<{
+                      value: undefined;
+                      done: true;
+                      timedOut: true;
+                    }>((resolve) =>
+                      setTimeout(
+                        () =>
+                          resolve({
+                            value: undefined,
+                            done: true,
+                            timedOut: true,
+                          }),
+                        remainingFailoverMs,
+                      ),
+                    ),
+                  ]);
+                })()
+              : reader.read();
+
+          const next = await readNext;
+          if ((next as { timedOut?: boolean }).timedOut) {
+            failedBeforeContent = true;
+            attemptAbort.abort();
+            reader.releaseLock();
+            break;
+          }
+          if (next.done) break;
+          if (next.value) {
+            handleChunk(next.value);
+            if (failedBeforeContent) {
+              attemptAbort.abort();
+              reader.releaseLock();
+              break;
+            }
           }
         }
-        if (succeeded || (lastError !== null && isCodeBugError(lastError))) {
+
+        if (abortFallbackOnCodeBug) {
+          succeeded = false;
           break;
         }
+
+        if (shouldRetrySameCandidate && !options.requestSignal?.aborted) {
+          const delayMs = computeJitteredBackoffMs(
+            transientRetryAttempt,
+            extractRetryAfterMs(lastError),
+            streamBudgetMs - (Date.now() - startedAt),
+          );
+          if (delayMs !== null) {
+            transientRetryAttempt++;
+            writer.write({
+              type: "data-indi-progress",
+              data: { label: "High demand — retrying seamlessly…" },
+            });
+            await new Promise((resolve) => setTimeout(resolve, delayMs));
+            continue attemptLoop;
+          }
+        }
+
+        if ((failedBeforeContent || !hasEmittedModelContent) && !isLast) {
+          break attemptLoop;
+        }
+
+        try {
+          const usage = (await result.totalUsage) as
+            | {
+                inputTokens?: number;
+                outputTokens?: number;
+                totalTokens?: number;
+                cachedInputTokens?: number;
+                inputTokenDetails?: { cacheReadTokens?: number };
+              }
+            | undefined;
+          inputTokens = usage?.inputTokens ?? 0;
+          outputTokens = usage?.outputTokens ?? 0;
+          totalTokens = usage?.totalTokens ?? inputTokens + outputTokens;
+          cachedInputTokens =
+            usage?.inputTokenDetails?.cacheReadTokens ??
+            usage?.cachedInputTokens ??
+            0;
+          if (cachedInputTokens === 0) {
+            try {
+              const meta = (await result.providerMetadata) as
+                | {
+                    vertex?: {
+                      cachedContentTokenCount?: number;
+                      usageMetadata?: { cachedContentTokenCount?: number };
+                    };
+                    google?: {
+                      cachedContentTokenCount?: number;
+                      usageMetadata?: { cachedContentTokenCount?: number };
+                    };
+                  }
+                | undefined;
+              cachedInputTokens =
+                meta?.vertex?.usageMetadata?.cachedContentTokenCount ??
+                meta?.vertex?.cachedContentTokenCount ??
+                meta?.google?.usageMetadata?.cachedContentTokenCount ??
+                meta?.google?.cachedContentTokenCount ??
+                0;
+            } catch {
+              cachedInputTokens = 0;
+            }
+          }
+        } catch {
+          totalTokens = 0;
+        }
+
+        succeeded = hasEmittedModelContent;
+        if (succeeded) {
+          lastStatusCode = 200;
+          recordProviderSuccess(candidate.providerLabel, candidate.modelId);
+        }
+        break;
+      } catch (err) {
+        lastError = err;
+        const status = extractHttpStatusFromError(err);
+        lastStatusCode = status;
+        if (isCodeBugError(err)) {
+          console.error(
+            JSON.stringify({
+              level: "ERROR",
+              category: "code_bug",
+              requestId,
+              provider: candidate.providerLabel,
+              model: candidate.modelId,
+              status,
+            }),
+          );
+          throw err;
+        }
+        const cb = recordProviderFailure(
+          candidate.providerLabel,
+          candidate.modelId,
+          status,
+          options.env,
+        );
+        const cat = categorizeAiError(err, { requestId });
+        console.error(
+          JSON.stringify({
+            level: "ERROR",
+            category: cat.category,
+            requestId,
+            provider: candidate.providerLabel,
+            model: candidate.modelId,
+            status,
+          }),
+        );
+        if (
+          cb.retryableOnce &&
+          transientRetryAttempt < 2 &&
+          !options.requestSignal?.aborted
+        ) {
+          const delayMs = computeJitteredBackoffMs(
+            transientRetryAttempt,
+            extractRetryAfterMs(err),
+            streamBudgetMs - (Date.now() - startedAt),
+          );
+          if (delayMs !== null) {
+            transientRetryAttempt++;
+            writer.write({
+              type: "data-indi-progress",
+              data: { label: "High demand — retrying seamlessly…" },
+            });
+            await new Promise((resolve) => setTimeout(resolve, delayMs));
+            continue attemptLoop;
+          }
+        }
+        if (options.requestSignal?.aborted || isLast) {
+          throw err;
+        }
+        break attemptLoop;
+      } finally {
+        clearTimeout(totalTimer);
+        options.requestSignal?.removeEventListener("abort", onExternalAbort);
       }
+    }
+    if (succeeded || (lastError !== null && isCodeBugError(lastError))) {
+      break;
+    }
+  }
 
-      if (!succeeded) {
-        const finalErr =
-          lastError ??
-          new Error("AI response timed out before any content was generated.");
-        writer.write({
-          type: "error",
-          errorText: formatUserFacingAiError(finalErr, { requestId }),
-        });
-      }
+  if (!succeeded) {
+    const finalErr =
+      lastError ??
+      new Error("AI response timed out before any content was generated.");
+    writer.write({
+      type: "error",
+      errorText: formatUserFacingAiError(finalErr, { requestId }),
+    });
+  }
 
-      const totalMs = Date.now() - startedAt;
-      if (ttftMs === -1) ttftMs = totalMs;
+  const totalMs = Date.now() - startedAt;
+  if (ttftMs === -1) ttftMs = totalMs;
+  const estimatedCostUsd = estimateTurnCostUsd(activeModelId, {
+    inputTokens,
+    cachedInputTokens,
+    outputTokens,
+  });
 
-      const telemetry: IndiStreamTelemetry = {
-        ttftMs,
-        totalMs,
-        modelId: activeModelId,
-        provider: activeProvider,
-        usedFallback,
-        effortLevel: options.effortLevel,
-        totalTokens,
-        sources: options.metadataContext.sources,
-        actionCard: options.metadataContext.actionCard,
-        suggestions: options.metadataContext.suggestions,
-      };
+  console.info(
+    JSON.stringify({
+      level: "INFO",
+      event: "indi_turn_complete",
+      requestId,
+      requestedModel: requestedModelId,
+      resolvedModel: activeModelId,
+      fallbackAttempts,
+      statusCode: lastStatusCode,
+      ttftMs,
+      totalMs,
+      inputTokens,
+      cachedInputTokens,
+      outputTokens,
+      estimatedCostUsd,
+    }),
+  );
 
-      writer.write({
-        type: "finish",
-        messageMetadata: telemetry,
-      });
+  const telemetry: IndiStreamTelemetry = {
+    ttftMs,
+    totalMs,
+    modelId: activeModelId,
+    requestedModel: requestedModelId,
+    provider: activeProvider,
+    usedFallback,
+    fallbackAttempts,
+    effortLevel: options.effortLevel,
+    totalTokens,
+    inputTokens,
+    cachedInputTokens,
+    outputTokens,
+    estimatedCostUsd,
+    sources: options.metadataContext.sources,
+    actionCard: options.metadataContext.actionCard,
+    suggestions: options.metadataContext.suggestions,
+  };
 
-      await options.onComplete?.({ text: fullText, telemetry });
+  writer.write({
+    type: "finish",
+    messageMetadata: telemetry,
+  });
+
+  await options.onComplete?.({ text: fullText, telemetry });
 
   return { text: fullText, telemetry, succeeded };
 }

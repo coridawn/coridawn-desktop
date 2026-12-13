@@ -1,12 +1,19 @@
 import type { ToolSet } from "ai";
 import {
   assertValidAiEnvKeys,
+  categorizeAiError,
+  extractHttpStatusFromError,
   sanitizeApiKey,
   sanitizeHttpHeaders,
   sanitizeHttpHeaderValue,
 } from "../env-sanitize";
 import { withAgentTraceSpan } from "../platform/cloud-trace";
 import { withStepTimeout } from "../sdk/chat-stream";
+import {
+  isCircuitOpen,
+  recordProviderFailure,
+  recordProviderSuccess,
+} from "../sdk/circuit-breaker";
 import {
   getIndiModelConfig,
   getMaxOutputTokensForWorkload,
@@ -46,6 +53,8 @@ export const INDI_ADK_TOOL_PARTITIONS = {
     "get_cross_company_summary",
     "compare_my_companies",
     "verify_committed_changes",
+    "update_staged_change",
+    "stage_ledger_allocation",
   ],
   ledgerVoucher: [
     "get_sales",
@@ -159,7 +168,8 @@ function buildAdkFunctionTools(
                   if (
                     rec.kind === "todo_plan" ||
                     rec.kind === "clarifying_question" ||
-                    rec.kind === "staged_workspace_change"
+                    rec.kind === "staged_workspace_change" ||
+                    rec.kind === "staged_workspace_update"
                   ) {
                     onToolPayload?.(rec);
                   }
@@ -473,6 +483,7 @@ export interface RunIndiAdkTurnInput {
   companyId: string;
   userId: string;
   sessionId: string;
+  requestId?: string;
   userPrompt: string;
   system: string;
   tools: ToolSet;
@@ -487,6 +498,7 @@ export interface RunIndiAdkTurnResult {
   agentsInvoked: string[];
   toolTraces: AdkToolTraceItem[];
   totalTokens?: number;
+  statusCode?: number | null;
   abortedBeforeContent?: boolean;
   reason?: string;
 }
@@ -514,6 +526,19 @@ export async function streamIndiAdkTurn(
       toolTraces: [],
       abortedBeforeContent: true,
       reason: "adk_not_configured",
+    };
+  }
+
+  const preCfg = getIndiModelConfig();
+  if (isCircuitOpen("vertex", preCfg.smartModel)) {
+    return {
+      usedAdk: false,
+      text: "",
+      agentsInvoked: [],
+      toolTraces: [],
+      statusCode: 429,
+      abortedBeforeContent: true,
+      reason: "adk_circuit_open",
     };
   }
 
@@ -668,12 +693,28 @@ export async function streamIndiAdkTurn(
         }
 
         if (!fullText.trim()) {
+          const status = adkError ? extractHttpStatusFromError(adkError) : null;
+          if (status !== null) {
+            recordProviderFailure("vertex", cfg.smartModel, status);
+            const cat = categorizeAiError(adkError, { requestId: input.requestId });
+            console.error(
+              JSON.stringify({
+                level: "ERROR",
+                category: cat.category,
+                requestId: input.requestId ?? null,
+                provider: "vertex",
+                model: cfg.smartModel,
+                status,
+              }),
+            );
+          }
           return {
             usedAdk: false,
             text: "",
             agentsInvoked: Array.from(agentsInvoked),
             toolTraces,
             totalTokens,
+            statusCode: status,
             abortedBeforeContent: !hasEmittedContent,
             reason: timedOut
               ? "adk_stream_timeout"
@@ -681,19 +722,37 @@ export async function streamIndiAdkTurn(
           };
         }
 
+        recordProviderSuccess("vertex", cfg.smartModel);
         return {
           usedAdk: true,
           text: fullText.trim(),
           agentsInvoked: Array.from(agentsInvoked),
           toolTraces,
           totalTokens,
+          statusCode: 200,
         };
       } catch (err) {
+        const status = extractHttpStatusFromError(err);
+        if (status !== null) {
+          recordProviderFailure("vertex", preCfg.smartModel, status);
+        }
+        const cat = categorizeAiError(err, { requestId: input.requestId });
+        console.error(
+          JSON.stringify({
+            level: "ERROR",
+            category: cat.category,
+            requestId: input.requestId ?? null,
+            provider: "vertex",
+            model: preCfg.smartModel,
+            status,
+          }),
+        );
         return {
           usedAdk: false,
           text: "",
           agentsInvoked: [],
           toolTraces,
+          statusCode: status,
           abortedBeforeContent: !hasEmittedContent,
           reason: timedOut
             ? "adk_stream_timeout"
