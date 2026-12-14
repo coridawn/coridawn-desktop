@@ -15,9 +15,13 @@ import {
   submitSalesOrder,
   type SalesLineInput,
 } from "@coridawn/services/sales-order";
+import {
+  listBillableSalesSources,
+  type BillableSalesSource,
+} from "@coridawn/services/cpc";
 import { type Permission } from "@coridawn/services/security";
 import { reportScope } from "@/lib/tenant-context";
-import { writeGate } from "@/lib/tenant-gate";
+import { readGate, writeGate } from "@/lib/tenant-gate";
 
 function scopeFrom(tenant: Parameters<typeof reportScope>[0]) {
   return reportScope(tenant, resolvePeriod(systemClock, "this_fy"));
@@ -210,6 +214,33 @@ export async function createInvoiceFromSoAction(input: {
     return {
       ok: false as const,
       error: err instanceof Error ? err.message : "Invoice creation failed.",
+    };
+  }
+}
+
+export async function listBillableSalesSourcesAction(
+  customerAccountId?: string,
+): Promise<
+  | { ok: true; data: BillableSalesSource[] }
+  | { ok: false; error: string }
+> {
+  const gate = await readGate();
+  if (!gate.ok) {
+    return { ok: false, error: gate.error };
+  }
+  try {
+    const data = await listBillableSalesSources(
+      gate.scope,
+      customerAccountId,
+    );
+    return { ok: true, data };
+  } catch (err) {
+    return {
+      ok: false,
+      error:
+        err instanceof Error
+          ? err.message
+          : "Failed to load open sales orders and delivery notes.",
     };
   }
 }

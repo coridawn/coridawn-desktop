@@ -15,6 +15,7 @@ import {
   carryForwardSkfValues,
   commitImportCpcMastersCsv,
   computeBudgetPhasing,
+  computeWeightedSettlementAnalysisRatios,
   createAllocationCycle,
   createBudget,
   createCostCategory,
@@ -85,6 +86,7 @@ import {
   updateCpcTierSettings,
   updateProfitCentre,
   upsertStatisticalKeyValues,
+  validateCentresForDateInTx,
   type AllocationCycleDto,
   type BatchUnallocatedProposal,
   type AllocationCyclePreview,
@@ -102,6 +104,7 @@ import {
   type BudgetVsActualReport,
   type CentreAuditLogEntry,
   type CentreImpactPreview,
+  type ClonedCentreValidationWarning,
   type CompanyMemberForAccessDto,
   type ComputePhasingInput,
   type ComputePhasingResult,
@@ -1397,4 +1400,69 @@ export async function suggestStockItemDefaultsAction(
   return attempt(gate, "suggest stock item defaults", (scope) =>
     suggestStockItemDefaults(scope, input),
   );
+}
+
+export async function computeSettlementRatiosAction(
+  settledBills: ReadonlyArray<{
+    voucherId: string | null;
+    voucherNumber?: string | null;
+    allocatedAmount: string;
+  }>,
+) {
+  const gate = await readGate();
+  return attempt(gate, "compute settlement cost and profit centre ratios", (scope) =>
+    computeWeightedSettlementAnalysisRatios(scope, settledBills),
+  );
+}
+
+export async function validateClonedCentresAction(opts: {
+  targetDate: IsoDate;
+  refs: ReadonlyArray<{
+    dimension: "cost_centre" | "profit_centre";
+    id: string;
+  }>;
+  postingKind?: "expense" | "revenue" | "allocation";
+}): Promise<
+  GateResult<{
+    validCostCentreIds: string[];
+    validProfitCentreIds: string[];
+    warnings: ClonedCentreValidationWarning[];
+  }>
+> {
+  const gate = await readGate();
+  if (!gate.ok) return { ok: false, error: gate.error, code: gate.code };
+  try {
+    const { createSql, withTenantTx } = await import("@coridawn/db");
+    const dbSql = createSql();
+    const res = await withTenantTx(
+      dbSql,
+      gate.scope.companyId,
+      gate.scope.userId,
+      (tx) =>
+        validateCentresForDateInTx(
+          tx,
+          gate.scope.companyId,
+          opts.targetDate,
+          opts.refs,
+          opts.postingKind ?? "expense",
+        ),
+    );
+    return {
+      ok: true,
+      data: {
+        validCostCentreIds: Array.from(res.validCostCentreIds),
+        validProfitCentreIds: Array.from(res.validProfitCentreIds),
+        warnings: res.warnings,
+      },
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error:
+        err instanceof Error
+          ? err.message
+          : "Failed to validate centres for target date.",
+      code: "VALIDATE_CLONED_CENTRES_FAILED",
+    };
+  }
 }

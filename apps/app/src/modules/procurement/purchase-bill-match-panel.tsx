@@ -45,6 +45,9 @@ export interface ImportedProcurementPayload {
   lines: Array<{
     itemName: string;
     stockItemId: string | null;
+    itemType?: string | null;
+    expenseAccountId?: string | null;
+    ccApplicability?: string | null;
     hsnSac: string | null;
     unitSymbol: string | null;
     gstRate: string;
@@ -59,8 +62,11 @@ export interface ImportedProcurementPayload {
     expiryDate?: string | null;
     costCentreId?: string | null;
     profitCentreId?: string | null;
+    internalOrderId?: string | null;
     allocationsJson?: unknown;
   }>;
+  internalOrderId?: string | null;
+  sourceLabel?: string | null;
 }
 
 export function PurchaseBillMatchPanel({
@@ -142,18 +148,25 @@ export function PurchaseBillMatchPanel({
         .map((s) => s.id);
       const poId =
         sameSupplier.find((s) => s.purchaseOrderId)?.purchaseOrderId ?? null;
+      const sourceLabel = sameSupplier.map((s) => s.number).join(", ");
 
       onApplyImported({
         supplierAccountId: firstSupplierId,
         purchaseOrderId: poId,
         grnIds,
+        sourceLabel,
         costCentreId:
           allLines.find((l) => l.costCentreId)?.costCentreId ?? null,
         profitCentreId:
           allLines.find((l) => l.profitCentreId)?.profitCentreId ?? null,
+        internalOrderId:
+          allLines.find((l) => l.internalOrderId)?.internalOrderId ?? null,
         lines: allLines.map((l) => ({
           itemName: l.itemName,
           stockItemId: l.stockItemId,
+          itemType: l.itemType ?? null,
+          expenseAccountId: l.expenseAccountId ?? null,
+          ccApplicability: l.ccApplicability ?? null,
           hsnSac: l.hsnSac ?? null,
           unitSymbol: l.unitSymbol ?? null,
           gstRate: l.gstRate,
@@ -168,6 +181,7 @@ export function PurchaseBillMatchPanel({
           expiryDate: l.expiryDate ?? null,
           costCentreId: l.costCentreId ?? null,
           profitCentreId: l.profitCentreId ?? null,
+          internalOrderId: l.internalOrderId ?? null,
           allocationsJson: l.allocationsJson ?? null,
         })),
       });
