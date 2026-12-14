@@ -29,7 +29,7 @@ const GLOBAL_SHORTCUTS: ReadonlyArray<{
     label: "Add or remove current page from Starred",
   },
   { keys: ["Alt", "↑ / ↓"], label: "Move focused Starred item up or down" },
-  { keys: ["Ctrl", "J"], label: "Toggle Indi AI assistant panel" },
+  { keys: ["Ctrl", "J"], label: "Toggle Scout AI assistant panel" },
   { keys: ["?"], label: "Open this keyboard shortcuts guide" },
 ];
 

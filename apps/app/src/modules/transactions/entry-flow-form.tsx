@@ -4905,9 +4905,9 @@ export function EntryFlowForm({
       <Dialog open={fixDialogOpen} onOpenChange={setFixDialogOpen}>
         <DialogPopup className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>Fix with Indi — Draft Review</DialogTitle>
+            <DialogTitle>Fix with Scout — Draft Review</DialogTitle>
             <DialogDescription>
-              Review Indi&apos;s proposed fixes before applying them to your
+              Review Scout&apos;s proposed fixes before applying them to your
               draft. Nothing is posted automatically.
             </DialogDescription>
           </DialogHeader>

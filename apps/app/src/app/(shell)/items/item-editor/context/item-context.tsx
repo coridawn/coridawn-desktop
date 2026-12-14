@@ -314,7 +314,7 @@ export function ItemContextProvider({
       ? "services"
       : "goods";
 
-  // Expose structured live Item Detail context synchronously to Indi AI
+  // Expose structured live Item Detail context synchronously to Scout AI
   const itemAlerts: string[] = [];
   if (
     state.data.taxability === "taxable" &&
@@ -631,7 +631,7 @@ export function ItemContextProvider({
               typeof patch.hsnSac === "string"
                 ? patch.hsnSac
                 : state.data.hsnSac || "AUTO",
-            description: res.reasoning || "Auto-filled from Indi Autopilot",
+            description: res.reasoning || "Auto-filled from Scout Autopilot",
             unit: null,
             isService: patch.gstSupplyType === "services",
             gstRate:
@@ -643,7 +643,7 @@ export function ItemContextProvider({
             igstRate: "18.00",
             cessRate: "0.00",
             category: "Autopilot",
-            reason: res.reasoning || "Indi Autopilot",
+            reason: res.reasoning || "Scout Autopilot",
             confidence: res.confidence || 0.8,
             source: res.tierUsed === "tier1_fast" ? "ai" : "retrieval",
           },

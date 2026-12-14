@@ -57,7 +57,7 @@ interface ComparisonGroup {
 
 const SHORT_SUBTITLES: Record<PlanId, string> = {
   starter: "Solo GST books, zero limits",
-  growth: "E-invoicing, banking & Indi AI",
+  growth: "E-invoicing, banking & Scout AI",
   pro: "Cost centres, budgets & approvals",
   scale: "Multi-entity audit & SQL studio",
 };
@@ -125,8 +125,8 @@ const COMPARISON_GROUPS: ComparisonGroup[] = [
     group: "Automation & Controls",
     rows: [
       {
-        id: "indi_ai",
-        capability: "Indi AI assistant & draft parser",
+        id: "scout_ai",
+        capability: "Scout AI assistant & draft parser",
         starter: false,
         growth: true,
         pro: true,

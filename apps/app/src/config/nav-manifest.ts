@@ -1179,11 +1179,11 @@ const RAW_MANIFEST: NavEntry[] = [
   {
     id: "assistant",
     kind: "page",
-    title: "Indi AI Assistant",
-    description: "Chat with Indi to draft entries, query books, and check GST.",
+    title: "Scout AI Assistant",
+    description: "Chat with Scout to draft entries, query books, and check GST.",
     href: "/assistant",
     icon: "sparkles",
-    keywords: ["indi", "ai", "assistant", "copilot", "chat"],
+    keywords: ["scout", "ai", "assistant", "copilot", "chat"],
     sidebarHidden: true,
   },
   {
@@ -1193,7 +1193,7 @@ const RAW_MANIFEST: NavEntry[] = [
     description: "AI-generated narrative insights and anomaly summaries.",
     href: "/reports/ai",
     icon: "sparkles",
-    keywords: ["ai reports", "insights", "indi reports"],
+    keywords: ["ai reports", "insights", "scout reports"],
     sidebarHidden: true,
   },
   {
@@ -1568,7 +1568,7 @@ const RAW_MANIFEST: NavEntry[] = [
     icon: "sparkles",
     section: "settings",
     group: "Data & connections",
-    keywords: ["ai assistant", "indi", "consent", "notes", "memory"],
+    keywords: ["ai assistant", "scout", "consent", "notes", "memory"],
     aliases: ["ai", "what-the-assistant-knows"],
   },
 
@@ -1763,11 +1763,11 @@ const RAW_MANIFEST: NavEntry[] = [
   {
     id: "action.ai.ask",
     kind: "action",
-    title: "Ask Indi AI assistant",
-    description: "Open the Indi side panel to ask accounting or GST questions.",
+    title: "Ask Scout AI assistant",
+    description: "Open the Scout side panel to ask accounting or GST questions.",
     actionId: "ai.ask",
     icon: "sparkles",
-    keywords: ["indi", "ai", "assistant", "ask", "help"],
+    keywords: ["scout", "ai", "assistant", "ask", "help"],
     shortcut: "Ctrl J",
   },
   {

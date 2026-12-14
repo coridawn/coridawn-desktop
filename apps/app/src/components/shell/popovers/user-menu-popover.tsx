@@ -41,7 +41,7 @@ const SHORTCUTS = [
   { keys: ["Ctrl", "K"], label: "Open command search" },
   { keys: ["/"], label: "Quick focus search" },
   { keys: ["["], label: "Toggle sidebar rail" },
-  { keys: ["Ctrl", "J"], label: "Toggle Indi AI side panel" },
+  { keys: ["Ctrl", "J"], label: "Toggle Scout AI side panel" },
   { keys: ["G", "H"], label: "Go to Home" },
   { keys: ["G", "S"], label: "Go to Sales" },
   { keys: ["G", "P"], label: "Go to Purchases" },

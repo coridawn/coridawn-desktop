@@ -3,7 +3,7 @@
 import * as React from "react";
 import { SparklesIcon } from "@coridawn/ui/components/ui/icons";
 
-export function IndiSparkleBadge() {
+export function ScoutSparkleBadge() {
   return (
     <span
       aria-hidden="true"
@@ -14,6 +14,6 @@ export function IndiSparkleBadge() {
   );
 }
 
-export function IndiInlineSparkle() {
+export function ScoutInlineSparkle() {
   return <SparklesIcon className="size-3.5 text-primary" aria-hidden="true" />;
 }

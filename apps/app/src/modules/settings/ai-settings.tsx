@@ -427,7 +427,7 @@ export function AiSettings({
 
         {!adaptation.learningEnabled ? (
           <p className="text-xs text-muted-foreground">
-            Background learning is paused. Indi and Quick-Fix will not record or
+            Background learning is paused. Scout and Quick-Fix will not record or
             apply learned habits until you turn it back on.
           </p>
         ) : adaptation.patterns.length === 0 ? (

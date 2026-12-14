@@ -290,7 +290,7 @@ export function ReportsIndex() {
               variant="secondary"
               render={<Link href={hrefFor("/reports/studio")} />}
             >
-              Indi Query Explorer
+              Scout Query Explorer
             </Button>
             <Button
               variant="primary"

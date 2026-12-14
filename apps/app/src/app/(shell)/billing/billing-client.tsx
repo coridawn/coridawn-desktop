@@ -366,7 +366,7 @@ export function BillingClient({
                 },
                 {
                   key: "ai_assistant",
-                  label: "Indi AI & E-Invoicing",
+                  label: "Scout AI & E-Invoicing",
                 },
                 {
                   key: "cost_centres",

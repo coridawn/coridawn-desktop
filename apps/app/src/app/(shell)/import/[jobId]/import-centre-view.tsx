@@ -213,7 +213,7 @@ export function ImportCentreView({
     }
   }, [jobId, router]);
 
-  const handleFixWithIndi = useCallback(() => {
+  const handleFixWithScout = useCallback(() => {
     const sample = summary.quarantine
       .slice(0, 5)
       .map(
@@ -595,12 +595,12 @@ export function ImportCentreView({
                 </Button>
                 <Button
                   disabled={busy !== null}
-                  onClick={handleFixWithIndi}
+                  onClick={handleFixWithScout}
                   size="sm"
                   variant="secondary"
                 >
                   <SparklesIcon aria-hidden="true" />
-                  Fix with Indi
+                  Fix with Scout
                 </Button>
                 <Button
                   loading={busy === "retry"}

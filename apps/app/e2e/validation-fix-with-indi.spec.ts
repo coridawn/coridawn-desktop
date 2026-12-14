@@ -21,8 +21,8 @@ async function addCookiesForBothOrigins(page: import("@playwright/test").Page) {
   }
 }
 
-test.describe("Step 3 E2E: Shared Validation Rules, Pre-Post Checklist & Fix with Indi", () => {
-  test("surfaces inline validation issues in Party & Voucher, toggles EN/HI checklist, and applies Fix with Indi draft patches with confirmation", async ({
+test.describe("Step 3 E2E: Shared Validation Rules, Pre-Post Checklist & Fix with Scout", () => {
+  test("surfaces inline validation issues in Party & Voucher, toggles EN/HI checklist, and applies Fix with Scout draft patches with confirmation", async ({
     page,
   }) => {
     test.setTimeout(180_000);
@@ -52,7 +52,7 @@ test.describe("Step 3 E2E: Shared Validation Rules, Pre-Post Checklist & Fix wit
     await expect(partyDialog.locator("#party-state-code")).toHaveValue("27");
     await partyDialog.getByRole("button", { name: "Cancel" }).click();
 
-    // 2. Voucher Pre-Post Checklist + Fix with Indi Draft Review Dialog
+    // 2. Voucher Pre-Post Checklist + Fix with Scout Draft Review Dialog
     await page.goto(`${app}/vouchers/new?flow=sale`, {
       waitUntil: "networkidle",
     });

@@ -250,7 +250,7 @@ export function ReviewPopover({
                 onFixWithIndi();
               }}
             >
-              Fix with Indi
+              Fix with Scout
             </Button>
           </div>
         )}

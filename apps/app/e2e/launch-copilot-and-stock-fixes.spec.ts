@@ -104,11 +104,11 @@ test.describe("Stock Group Unfiltered Table Fix & Copilot Overhaul", () => {
             ? encodeUiSse([
                 { type: "start" },
                 {
-                  type: "data-indi-title",
+                  type: "data-scout-title",
                   data: { title: "Create Solar Panel Item" },
                 },
                 {
-                  type: "data-indi-todo",
+                  type: "data-scout-todo",
                   data: {
                     kind: "todo_plan",
                     title: "To-dos",
@@ -134,7 +134,7 @@ test.describe("Stock Group Unfiltered Table Fix & Copilot Overhaul", () => {
                   },
                 },
                 {
-                  type: "data-indi-staged-change",
+                  type: "data-scout-staged-change",
                   data: {
                     kind: "staged_workspace_change",
                     stagedId: "chg-e2e-item-1",
@@ -154,7 +154,7 @@ test.describe("Stock Group Unfiltered Table Fix & Copilot Overhaul", () => {
                   },
                 },
                 {
-                  type: "data-indi-clarification",
+                  type: "data-scout-clarification",
                   data: {
                     kind: "clarifying_question",
                     question: "Should I apply regular taxable GST or Exempt?",
@@ -227,7 +227,7 @@ test.describe("Stock Group Unfiltered Table Fix & Copilot Overhaul", () => {
           headers: {
             "Content-Type": "text/event-stream; charset=utf-8",
             "x-vercel-ai-ui-message-stream": "v1",
-            "X-Indi-Chat-Title": "Create Solar Panel Item",
+            "X-Scout-Chat-Title": "Create Solar Panel Item",
           },
           body,
         });

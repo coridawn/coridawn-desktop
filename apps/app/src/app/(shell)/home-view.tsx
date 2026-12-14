@@ -2002,7 +2002,7 @@ export function HomeView({
         className="w-full max-w-2xl rounded-3xl border-0 bg-card px-2.5 pt-2 pb-2 shadow-100 transition-colors focus-within:shadow-input-focus"
       >
         <Input
-          aria-label="Work with Indi"
+          aria-label="Work with Scout"
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
           onFocus={() => setIsFocused(true)}

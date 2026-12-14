@@ -163,7 +163,7 @@ export function WorkbenchHeadersSection() {
                 </Button>
                 <Button size="sm" variant="primary">
                   <SparklesIcon className="size-3.5" aria-hidden="true" />
-                  Indi Query
+                  Scout Query
                 </Button>
               </div>
             </div>

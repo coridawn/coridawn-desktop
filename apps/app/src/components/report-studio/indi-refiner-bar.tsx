@@ -12,7 +12,7 @@ import {
 } from "@coridawn/ui/components/ui/icons";
 import { Input } from "@coridawn/ui/components/ui/input";
 import { cn } from "@coridawn/ui/lib/utils";
-import { IndiInlineSparkle, IndiSparkleBadge } from "./indi-sparkle-badge";
+import { ScoutInlineSparkle, ScoutSparkleBadge } from "./indi-sparkle-badge";
 
 const SUGGESTION_CHIPS = [
   "Sort by highest total",
@@ -52,7 +52,7 @@ function computeLineDiff(before: string, after: string): DiffLine[] {
   return out;
 }
 
-export interface IndiRefinerBarProps {
+export interface ScoutRefinerBarProps {
   inputRef?: React.RefObject<HTMLInputElement | null>;
   disabled?: boolean;
   loading?: boolean;
@@ -68,7 +68,7 @@ export interface IndiRefinerBarProps {
   onClearHistory: () => void;
 }
 
-export function IndiRefinerBar({
+export function ScoutRefinerBar({
   inputRef,
   disabled = false,
   loading = false,
@@ -79,7 +79,7 @@ export function IndiRefinerBar({
   onRejectProposal,
   onRetryProposal,
   onClearHistory,
-}: IndiRefinerBarProps) {
+}: ScoutRefinerBarProps) {
   const [instruction, setInstruction] = React.useState("");
   const [focused, setFocused] = React.useState(false);
 
@@ -104,13 +104,13 @@ export function IndiRefinerBar({
     <div className="flex flex-col gap-2 border-t border-border/60 bg-muted/20 px-3 py-2.5">
       {proposal && proposal.mode === "explain" && proposal.explanation && (
         <div
-          data-testid="indi-explain-panel"
+          data-testid="scout-explain-panel"
           className="flex flex-col gap-2 rounded-lg border border-border bg-background p-3 text-sm"
         >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 font-medium">
-              <IndiInlineSparkle />
-              <span>Indi explanation</span>
+              <ScoutInlineSparkle />
+              <span>Scout explanation</span>
             </div>
             <Button
               type="button"
@@ -130,14 +130,14 @@ export function IndiRefinerBar({
 
       {proposal && proposal.proposedSql && proposal.mode !== "explain" && (
         <div
-          data-testid="indi-diff-banner"
+          data-testid="scout-diff-banner"
           className="flex flex-col gap-2 rounded-lg border border-border bg-background p-3"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <IndiInlineSparkle />
+              <ScoutInlineSparkle />
               <span className="text-xs font-medium">
-                Indi suggested query update
+                Scout suggested query update
               </span>
               <Badge variant="info-light">
                 {proposal.attempts > 1
@@ -150,7 +150,7 @@ export function IndiRefinerBar({
                 type="button"
                 size="sm"
                 variant="secondary"
-                data-testid="indi-diff-retry"
+                data-testid="scout-diff-retry"
                 disabled={loading}
                 onClick={onRetryProposal}
               >
@@ -161,7 +161,7 @@ export function IndiRefinerBar({
                 type="button"
                 size="sm"
                 variant="secondary"
-                data-testid="indi-diff-reject"
+                data-testid="scout-diff-reject"
                 disabled={loading}
                 onClick={onRejectProposal}
               >
@@ -172,7 +172,7 @@ export function IndiRefinerBar({
                 type="button"
                 size="sm"
                 variant="primary"
-                data-testid="indi-diff-accept"
+                data-testid="scout-diff-accept"
                 disabled={loading}
                 onClick={onAcceptProposal}
               >
@@ -208,13 +208,13 @@ export function IndiRefinerBar({
       )}
 
       <div className="flex items-center gap-2">
-        <IndiSparkleBadge />
+        <ScoutSparkleBadge />
 
         <Input
           ref={inputRef}
           size="sm"
-          data-testid="indi-refine-input"
-          aria-label="Refine query with Indi"
+          data-testid="scout-refine-input"
+          aria-label="Refine query with Scout"
           placeholder="Refine query (Ctrl+I)"
           disabled={disabled || loading}
           value={instruction}
@@ -236,8 +236,8 @@ export function IndiRefinerBar({
           type="button"
           size="icon"
           variant={instruction.trim() ? "primary" : "secondary"}
-          data-testid="indi-refine-submit"
-          aria-label="Send refinement to Indi"
+          data-testid="scout-refine-submit"
+          aria-label="Send refinement to Scout"
           disabled={disabled || loading || !instruction.trim()}
           onClick={() => handleSend()}
           className="rounded-full"
