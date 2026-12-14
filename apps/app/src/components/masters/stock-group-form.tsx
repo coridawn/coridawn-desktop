@@ -5,7 +5,15 @@ import {
   resolveInheritedGroupDefaults,
   VALUATION_METHODS,
 } from "@coridawn/contracts";
-import type { StockGroupRow } from "@coridawn/services/stock";
+import type { GodownRow, StockGroupRow } from "@coridawn/services/stock";
+import type { SelectableCentreItem } from "@/components/patterns/centre-picker";
+import {
+  CostCentrePicker,
+  ProfitCentrePicker,
+} from "@/components/patterns/centre-picker";
+import { EntityCombobox } from "@/components/patterns/entity-combobox";
+import { getCpcBootstrapAction } from "@/app/(shell)/accounting/cpc-actions";
+import { getPartyDefaultOptionsAction } from "@/app/(shell)/items/actions";
 import {
   defaultStockGroupValues,
   stockGroupFormSchema,
@@ -37,14 +45,21 @@ import { Switch } from "@coridawn/ui/components/ui/switch";
 import { DuplicateHint } from "@/components/duplicates/duplicate-hint";
 import { useDuplicateCheck } from "@/components/duplicates/use-duplicate-check";
 
+export type StockGroupSubmitValues = StockGroupFormParsed & {
+  defaultCostCentreId?: string | null;
+  defaultProfitCentreId?: string | null;
+  defaultGodownId?: string | null;
+};
+
 export interface StockGroupFormProps {
   initial?: StockGroupRow | null;
   groups: StockGroupRow[];
+  godowns?: GodownRow[];
   saving?: boolean;
   serverError?: string | null;
   submitLabel?: string;
   onSubmit: (
-    values: StockGroupFormParsed,
+    values: StockGroupSubmitValues,
     dupAck?: { acknowledgeSimilar: boolean; acknowledgedMatchIds: string[] },
   ) => Promise<void> | void;
   onCancel?: () => void;
@@ -55,12 +70,31 @@ const INHERIT_VALUE = "__inherit__";
 export function StockGroupForm({
   initial,
   groups,
+  godowns: godownsProp,
   saving = false,
   serverError,
   submitLabel,
   onSubmit,
   onCancel,
 }: StockGroupFormProps) {
+  const [defaultCostCentreId, setDefaultCostCentreId] = React.useState<
+    string | null
+  >(initial?.defaultCostCentreId ?? null);
+  const [defaultProfitCentreId, setDefaultProfitCentreId] = React.useState<
+    string | null
+  >(initial?.defaultProfitCentreId ?? null);
+  const [defaultGodownId, setDefaultGodownId] = React.useState<string | null>(
+    initial?.defaultGodownId ?? null,
+  );
+  const [costCentres, setCostCentres] = React.useState<SelectableCentreItem[]>(
+    [],
+  );
+  const [profitCentres, setProfitCentres] = React.useState<
+    SelectableCentreItem[]
+  >([]);
+  const [loadedGodowns, setLoadedGodowns] = React.useState<
+    Array<{ id: string; name: string }>
+  >([]);
   const [values, setValues] = React.useState<StockGroupFormValues>(() =>
     initial
       ? defaultStockGroupValues({
@@ -117,7 +151,78 @@ export function StockGroupForm({
         : defaultStockGroupValues(),
     );
     setFieldErrors({});
+    setDefaultCostCentreId(initial?.defaultCostCentreId ?? null);
+    setDefaultProfitCentreId(initial?.defaultProfitCentreId ?? null);
+    setDefaultGodownId(initial?.defaultGodownId ?? null);
   }, [initial]);
+
+  React.useEffect(() => {
+    let active = true;
+    void getCpcBootstrapAction().then((res) => {
+      if (!active || !res.ok) return;
+      setCostCentres(res.data.costCentres);
+      setProfitCentres(res.data.profitCentres.filter((p) => !p.isSystem));
+    });
+    if (!godownsProp || godownsProp.length === 0) {
+      void getPartyDefaultOptionsAction().then((res) => {
+        if (active && res.ok) {
+          setLoadedGodowns(res.data.godowns);
+        }
+      });
+    }
+    return () => {
+      active = false;
+    };
+  }, [godownsProp]);
+
+  const godownOptions = React.useMemo(() => {
+    if (godownsProp && godownsProp.length > 0) {
+      return godownsProp
+        .filter((g) => g.isActive && g.allowDirectStock !== false)
+        .map((g) => ({ id: g.id, name: g.name }));
+    }
+    return loadedGodowns;
+  }, [godownsProp, loadedGodowns]);
+
+  const inheritedControlling = React.useMemo(() => {
+    const byId = new Map(groups.map((g) => [g.id, g]));
+    const visited = new Set<string>();
+    let curId = values.parentId ?? null;
+    let profitCentreId: string | null = null;
+    let profitCentreSource: string | null = null;
+    let costCentreId: string | null = null;
+    let costCentreSource: string | null = null;
+    let godownId: string | null = null;
+    let godownSource: string | null = null;
+
+    while (curId && !visited.has(curId) && visited.size < 16) {
+      visited.add(curId);
+      const grp = byId.get(curId);
+      if (!grp) break;
+      if (!profitCentreId && grp.defaultProfitCentreId) {
+        profitCentreId = grp.defaultProfitCentreId;
+        profitCentreSource = grp.name;
+      }
+      if (!costCentreId && grp.defaultCostCentreId) {
+        costCentreId = grp.defaultCostCentreId;
+        costCentreSource = grp.name;
+      }
+      if (!godownId && grp.defaultGodownId) {
+        godownId = grp.defaultGodownId;
+        godownSource = grp.name;
+      }
+      curId = grp.parentId ?? null;
+    }
+
+    return {
+      profitCentreId,
+      profitCentreSource,
+      costCentreId,
+      costCentreSource,
+      godownId,
+      godownSource,
+    };
+  }, [groups, values.parentId]);
 
   // Exclude self & descendants to prevent cycles
   const parentCandidates = React.useMemo(
@@ -160,10 +265,18 @@ export function StockGroupForm({
     }
     setFieldErrors({});
     if (!duplicateCheck.canSubmit) return;
-    await onSubmit(parsed.data, {
-      acknowledgeSimilar: duplicateCheck.acknowledged,
-      acknowledgedMatchIds: duplicateCheck.acknowledgedMatchIds,
-    });
+    await onSubmit(
+      {
+        ...parsed.data,
+        defaultCostCentreId,
+        defaultProfitCentreId,
+        defaultGodownId,
+      },
+      {
+        acknowledgeSimilar: duplicateCheck.acknowledged,
+        acknowledgedMatchIds: duplicateCheck.acknowledgedMatchIds,
+      },
+    );
   };
 
   const effectiveHsn = values.defaultHsnSac?.trim() || inherited.hsnSac;
@@ -413,6 +526,167 @@ export function StockGroupForm({
               )}
             </div>
           )}
+        </FormCardBody>
+      </FormCard>
+
+      <FormCard>
+        <FormCardHeader
+          title="Controlling & warehouse defaults"
+          description="Inherited automatically by child groups and items unless overridden."
+          badge={
+            inheritedControlling.profitCentreSource ||
+            inheritedControlling.godownSource ? (
+              <Badge variant="info-light">
+                Inherits from{" "}
+                {inheritedControlling.profitCentreSource ??
+                  inheritedControlling.godownSource}
+              </Badge>
+            ) : undefined
+          }
+        />
+        <FormCardBody>
+          {(() => {
+            const effectivePcId =
+              defaultProfitCentreId ?? inheritedControlling.profitCentreId;
+            const effectivePcName = effectivePcId
+              ? (profitCentres.find((p) => p.id === effectivePcId)?.name ||
+                (effectivePcId === initial?.defaultProfitCentreId
+                  ? initial?.defaultProfitCentreName
+                  : null) ||
+                "Configured Profit Centre")
+              : null;
+            const inheritedPcName = inheritedControlling.profitCentreId
+              ? (profitCentres.find(
+                  (p) => p.id === inheritedControlling.profitCentreId,
+                )?.name ?? "Parent Profit Centre")
+              : null;
+            const inheritedCcName = inheritedControlling.costCentreId
+              ? (costCentres.find(
+                  (c) => c.id === inheritedControlling.costCentreId,
+                )?.name ?? "Parent Cost Centre")
+              : null;
+            const effectiveGodownId =
+              defaultGodownId ?? inheritedControlling.godownId;
+            const effectiveGodownName = effectiveGodownId
+              ? (godownOptions.find((g) => g.id === effectiveGodownId)?.name ||
+                (effectiveGodownId === initial?.defaultGodownId
+                  ? initial?.defaultGodownName
+                  : null) ||
+                "Configured Warehouse")
+              : null;
+            const inheritedGodownName = inheritedControlling.godownId
+              ? (godownOptions.find(
+                  (g) => g.id === inheritedControlling.godownId,
+                )?.name ?? "Parent Warehouse")
+              : null;
+
+            return (
+              <>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="flex flex-col gap-1.5">
+                    <Label>Default Profit Centre (Product Vertical)</Label>
+                    <ProfitCentrePicker
+                      allowClear
+                      ariaLabel="Group default profit centre"
+                      disabled={saving}
+                      fallbackLabel={
+                        initial?.defaultProfitCentreName ??
+                        "Selected Profit Centre"
+                      }
+                      onChange={(id) => setDefaultProfitCentreId(id)}
+                      placeholder={
+                        inheritedPcName
+                          ? `Inherit (${inheritedPcName})`
+                          : "None (derive on item/entry)"
+                      }
+                      profitCentres={profitCentres}
+                      value={defaultProfitCentreId}
+                    />
+                    <span className="text-xs text-muted-foreground">
+                      Child items in this group inherit this product vertical for
+                      revenue and COGS reporting.
+                    </span>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <Label>Default Receiving Warehouse / Godown</Label>
+                    <EntityCombobox
+                      allowClear
+                      ariaLabel="Group default receiving warehouse"
+                      clearLabel={
+                        inheritedGodownName
+                          ? `Inherit (${inheritedGodownName})`
+                          : "Company default"
+                      }
+                      disabled={saving}
+                      entityNoun="warehouse"
+                      entityPlural="warehouses"
+                      options={godownOptions.map((g) => ({
+                        id: g.id,
+                        label: g.name,
+                        keywords: g.name,
+                      }))}
+                      placeholder={
+                        inheritedGodownName
+                          ? `Inherit (${inheritedGodownName})`
+                          : "Company default"
+                      }
+                      searchPlaceholder="Search warehouse / godown..."
+                      value={defaultGodownId ?? ""}
+                      onValueChange={(val) => setDefaultGodownId(val || null)}
+                    />
+                    <span className="text-xs text-muted-foreground">
+                      Default storage location for incoming purchase and opening
+                      stock of items in this group.
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <Label>
+                    Default Cost Centre (optional — mainly for service groups)
+                  </Label>
+                  <CostCentrePicker
+                    allowClear
+                    ariaLabel="Group default cost centre"
+                    costCentres={costCentres}
+                    disabled={saving}
+                    fallbackLabel={
+                      initial?.defaultCostCentreName ?? "Selected Cost Centre"
+                    }
+                    onChange={(id) => setDefaultCostCentreId(id)}
+                    placeholder={
+                      inheritedCcName
+                        ? `Inherit (${inheritedCcName})`
+                        : "None (derive from team / invoice)"
+                    }
+                    value={defaultCostCentreId}
+                  />
+                  <span className="text-xs text-muted-foreground">
+                    Leave empty for goods/resale groups (cost centre comes from
+                    salesperson or department per invoice). Set only for service
+                    or direct expense groups.
+                  </span>
+                </div>
+
+                {(effectivePcName || effectiveGodownName) && (
+                  <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-muted-foreground">
+                    <span>Child items inherit:</span>
+                    {effectivePcName && (
+                      <Badge variant="info-light">
+                        Profit Centre: {effectivePcName}
+                      </Badge>
+                    )}
+                    {effectiveGodownName && (
+                      <Badge variant="outline">
+                        Warehouse: {effectiveGodownName}
+                      </Badge>
+                    )}
+                  </div>
+                )}
+              </>
+            );
+          })()}
         </FormCardBody>
       </FormCard>
 

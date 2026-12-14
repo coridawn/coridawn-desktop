@@ -1682,6 +1682,7 @@ export function MastersWorkspace({
               <StockGroupForm
                 initial={editingGroup}
                 groups={groups}
+                godowns={godowns}
                 saving={pending}
                 serverError={error}
                 onCancel={() => setFormOpen(false)}
@@ -1699,6 +1700,9 @@ export function MastersWorkspace({
                         defaultGstRate: vals.defaultGstRate,
                         defaultValuationMethod: vals.defaultValuationMethod,
                         isActive: vals.isActive,
+                        defaultCostCentreId: vals.defaultCostCentreId,
+                        defaultProfitCentreId: vals.defaultProfitCentreId,
+                        defaultGodownId: vals.defaultGodownId,
                         ...dupAck,
                       },
                       editingGroup?.id,
@@ -1771,6 +1775,7 @@ export function MastersWorkspace({
                         includeInStockReports: vals.includeInStockReports,
                         includeInAvailableStock: vals.includeInAvailableStock,
                         rollupToParentReports: vals.rollupToParentReports,
+                        branchGstinId: vals.branchGstinId,
                         branchGstin: vals.branchGstin,
                         address: vals.address,
                         city: vals.city,
@@ -1783,6 +1788,8 @@ export function MastersWorkspace({
                         managerName: vals.managerName,
                         contactPhone: vals.contactPhone,
                         isActive: vals.isActive,
+                        defaultCostCentreId: vals.defaultCostCentreId,
+                        defaultProfitCentreId: vals.defaultProfitCentreId,
                         ...dupAck,
                       },
                       editingGodown?.id,

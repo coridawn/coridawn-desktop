@@ -23,6 +23,14 @@ import {
   type HsnContextHints,
   type HsnSuggestion,
 } from "@coridawn/services/stock";
+import {
+  getCpcSettings,
+  listCostCentres,
+  listProfitCentres,
+  type CostCentreRow,
+  type ProfitCentreRow,
+} from "@coridawn/services/cpc";
+import { TDS_TCS_RULES } from "@coridawn/tax";
 import type { GodownType } from "@coridawn/contracts";
 import {
   listGrns,
@@ -73,6 +81,12 @@ export type MastersBundle = {
     asset: Array<{ id: string; name: string; code: string | null }>;
   };
   salespersons: Array<{ id: string; name: string }>;
+  cpc?: {
+    enabled: boolean;
+    costCentres: CostCentreRow[];
+    profitCentres: ProfitCentreRow[];
+  };
+  tdsSections?: Array<{ code: string; label: string }>;
   purchaseOrders?: Array<{ id: string; name: string }>;
   grns?: Array<{ id: string; name: string }>;
   booksBeginDate?: string;
@@ -112,6 +126,9 @@ export async function getMastersAction(
       draft,
       poList,
       grnList,
+      cpcSettings,
+      costCentres,
+      profitCentres,
     ] = await Promise.all([
       masters.listItems(scope, search),
       masters.listUnits(scope),
@@ -128,6 +145,9 @@ export async function getMastersAction(
       draftKey ? masters.getDraft(scope, draftKey) : Promise.resolve(null),
       listPurchaseOrders(scope, { limit: 100 }),
       listGrns(scope, { limit: 100 }),
+      getCpcSettings(scope),
+      listCostCentres(scope),
+      listProfitCentres(scope),
     ]);
 
     return {
@@ -144,6 +164,14 @@ export async function getMastersAction(
         asset: assetLedgers,
       },
       salespersons,
+      cpc: {
+        enabled: cpcSettings.effectiveEnabled,
+        costCentres,
+        profitCentres,
+      },
+      tdsSections: TDS_TCS_RULES.filter(
+        (r) => r.kind === "tds" && !r.isRepealed,
+      ).map((r) => ({ code: r.code, label: r.label })),
       purchaseOrders: poList.map((p) => ({
         id: p.id,
         name: `${p.poNumber} · ${p.supplierName}`,
@@ -326,6 +354,7 @@ export async function saveGodownAction(
     includeInStockReports?: boolean;
     includeInAvailableStock?: boolean;
     rollupToParentReports?: boolean;
+    branchGstinId?: string | null;
     branchGstin?: string | null;
     address?: string | null;
     city?: string | null;
@@ -338,6 +367,8 @@ export async function saveGodownAction(
     managerName?: string | null;
     contactPhone?: string | null;
     isActive?: boolean;
+    defaultCostCentreId?: string | null;
+    defaultProfitCentreId?: string | null;
     acknowledgeSimilar?: boolean;
     acknowledgedMatchIds?: string[];
   },
@@ -378,6 +409,7 @@ export async function saveStockGroupAction(
     isActive?: boolean;
     defaultCostCentreId?: string | null;
     defaultProfitCentreId?: string | null;
+    defaultGodownId?: string | null;
     acknowledgeSimilar?: boolean;
     acknowledgedMatchIds?: string[];
   },
@@ -625,6 +657,8 @@ export async function duplicateItemAction(
       incomeAccountId: original.incomeAccountId,
       expenseAccountId: original.expenseAccountId,
       assetAccountId: original.assetAccountId,
+      cogsAccountId: original.cogsAccountId,
+      defaultTdsSection: original.defaultTdsSection,
       defaultCostCentreId: original.defaultCostCentreId,
       defaultProfitCentreId: original.defaultProfitCentreId,
       allowNegativeStock: original.allowNegativeStock,
@@ -694,4 +728,58 @@ export async function getGodownStockSummaryAction(): Promise<
     }
     return out;
   });
+}
+
+export async function getPartyDefaultOptionsAction(): Promise<
+  GateResult<{
+    godowns: Array<{ id: string; name: string }>;
+    branches: BranchOption[];
+    expenseLedgers: Array<{ id: string; name: string; code: string | null }>;
+    salespersons: Array<{ id: string; name: string }>;
+  }>
+> {
+  const gate = await readGate();
+  return attempt(gate, "load party default options", async (scope) => {
+    const [godowns, branches, expenseLedgers, salespersons] = await Promise.all([
+      masters.listGodowns(scope),
+      masters.listBranches(scope),
+      masters.listAccountsByNature(scope, "expense"),
+      masters.listSalespersons(scope),
+    ]);
+    return {
+      godowns: godowns
+        .filter((g) => g.isActive && g.allowDirectStock)
+        .map((g) => ({ id: g.id, name: g.name })),
+      branches,
+      expenseLedgers,
+      salespersons,
+    };
+  });
+}
+
+export async function patchQuickItemControllingAction(
+  itemId: string,
+  input: {
+    defaultCostCentreId?: string | null;
+    defaultProfitCentreId?: string | null;
+    cogsAccountId?: string | null;
+    defaultTdsSection?: string | null;
+    itcEligibility?: string | null;
+  },
+): Promise<GateResult<StockItemRow>> {
+  const gate = await writeGate();
+  const res = await attempt(gate, "update item controlling defaults", async (scope) => {
+    const existing = await masters.getItem(scope, itemId);
+    if (!existing) throw new Error("Item not found.");
+    return masters.updateItem(scope, itemId, {
+      name: existing.name,
+      defaultCostCentreId: input.defaultCostCentreId,
+      defaultProfitCentreId: input.defaultProfitCentreId,
+      cogsAccountId: input.cogsAccountId,
+      defaultTdsSection: input.defaultTdsSection,
+      itcEligibility: input.itcEligibility ?? undefined,
+    });
+  });
+  if (res.ok) revalidateInventoryPaths();
+  return res;
 }

@@ -54,6 +54,7 @@ import { Switch } from "@coridawn/ui/components/ui/switch";
 import { CurrencyInput } from "@coridawn/ui/components/patterns/currency-input";
 import { NumericInput } from "@coridawn/ui/components/patterns/numeric-input";
 import { MasterPickerCombobox } from "./master-picker-combobox";
+import { ItemControllingCard } from "./item-controlling-card";
 import { OpeningStockDistributionCard } from "./opening-stock-distribution-card";
 import {
   saveStockGroupAction,
@@ -124,12 +125,6 @@ export function OverviewTab() {
   // Check if HSN or GST was auto-filled by AI
   const isHsnAi = provenance.hsnSac?.source === "ai_suggested";
   const isGstAi = provenance.gstRate?.source === "ai_suggested";
-
-  const activeDirectGodowns = React.useMemo(
-    () =>
-      bundle.godowns.filter((g) => g.isActive && g.allowDirectStock !== false),
-    [bundle.godowns],
-  );
 
   // Selected base unit
   const baseUnit = bundle.units.find((u) => u.id === data.unitId);
@@ -987,33 +982,12 @@ export function OverviewTab() {
               />
             </div>
           </div>
-
-          {!isService && (
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="item-default-godown" className="text-foreground">
-                Default godown / warehouse
-              </Label>
-              <MasterPickerCombobox
-                id="item-default-godown"
-                label="Default Godown"
-                value={data.defaultGodownId ?? null}
-                options={activeDirectGodowns}
-                placeholder="Select default storage godown..."
-                searchPlaceholder="Search godowns..."
-                onSelect={(id) =>
-                  dispatch({
-                    type: "SET_FIELD",
-                    field: "defaultGodownId",
-                    value: id,
-                  })
-                }
-              />
-            </div>
-          )}
         </FormCardBody>
       </FormCard>
 
       <OpeningStockDistributionCard />
+
+      <ItemControllingCard variant="overview" />
 
       {/* ------------------------------------------------------------------ */}
       {/* Card 4: Indian GST Intelligence                                    */}
@@ -1370,38 +1344,6 @@ export function OverviewTab() {
                   }
                   suffix="%"
                 />
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="overview-itc">ITC eligibility</Label>
-                <Select
-                  value={data.itcEligibility}
-                  items={[
-                    { value: "eligible", label: "Eligible for ITC" },
-                    { value: "ineligible", label: "Ineligible (Sec 17(5))" },
-                    { value: "blocked", label: "Blocked credit" },
-                  ]}
-                  onValueChange={(next) => {
-                    if (next) {
-                      dispatch({
-                        type: "SET_FIELD",
-                        field: "itcEligibility",
-                        value: next as "eligible" | "ineligible" | "blocked",
-                      });
-                    }
-                  }}
-                >
-                  <SelectTrigger id="overview-itc">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectPopup>
-                    <SelectItem value="eligible">Eligible for ITC</SelectItem>
-                    <SelectItem value="ineligible">
-                      Ineligible (Sec 17(5))
-                    </SelectItem>
-                    <SelectItem value="blocked">Blocked credit</SelectItem>
-                  </SelectPopup>
-                </Select>
               </div>
             </div>
           </FormCardCollapsible>

@@ -21,6 +21,7 @@ import {
   updateAccountGroup,
   updateLedger,
   type AccountGroupRow,
+  type LedgerCcApplicability,
   type LedgerReclassifyPreview,
   type LedgerVoucherEntryRow,
   type MergePreview,
@@ -102,8 +103,11 @@ export async function createLedgerAction(input: {
   asOfDate?: string | null;
   costCentreModeOverride?: "none" | "optional" | "mandatory" | null;
   profitCentreModeOverride?: "none" | "optional" | "mandatory" | null;
+  ccApplicabilityOverride?: LedgerCcApplicability | null;
+  pcApplicabilityOverride?: LedgerCcApplicability | null;
   defaultCostCentreId?: string | null;
   defaultProfitCentreId?: string | null;
+  defaultSplitTemplateId?: string | null;
   acknowledgeSimilar?: boolean;
   acknowledgedMatchIds?: string[];
 }): Promise<GateResult<{ id: string }>> {
@@ -123,8 +127,11 @@ export async function updateLedgerAction(input: {
   confirmReclassify?: boolean;
   costCentreModeOverride?: "none" | "optional" | "mandatory" | null;
   profitCentreModeOverride?: "none" | "optional" | "mandatory" | null;
+  ccApplicabilityOverride?: LedgerCcApplicability | null;
+  pcApplicabilityOverride?: LedgerCcApplicability | null;
   defaultCostCentreId?: string | null;
   defaultProfitCentreId?: string | null;
+  defaultSplitTemplateId?: string | null;
   acknowledgeSimilar?: boolean;
   acknowledgedMatchIds?: string[];
 }): Promise<GateResult<void>> {

@@ -30,6 +30,8 @@ import type {
   HsnSuggestion,
   StockItemRow,
 } from "@coridawn/services/stock";
+import type { StockItemDefaultsSuggestion } from "@coridawn/services/cpc";
+import { suggestStockItemDefaultsAction } from "@/app/(shell)/accounting/cpc-actions";
 import {
   useDuplicateCheck,
   type DuplicateCheckState,
@@ -46,10 +48,22 @@ import {
 } from "../../actions";
 import { itemEditorReducer } from "../state/item-reducer";
 import type {
+  ExtendedItemItcEligibility,
   ItemEditorAction,
   ItemEditorBundle,
   ItemEditorState,
 } from "../state/types";
+
+function normalizeExtendedItc(
+  raw: string | null | undefined,
+): ExtendedItemItcEligibility {
+  if (raw === "ineligible_17_5" || raw === "ineligible" || raw === "blocked") {
+    return "ineligible_17_5";
+  }
+  if (raw === "capital_goods") return "capital_goods";
+  if (raw === "input_services") return "input_services";
+  return "eligible";
+}
 
 interface ItemContextValue {
   state: ItemEditorState;
@@ -63,6 +77,7 @@ interface ItemContextValue {
   skippedMissingKeys: Set<string>;
   toggleMissingMaster: (key: string) => void;
   aiAutofillLoading: boolean;
+  smartDefaultsSuggestion: StockItemDefaultsSuggestion | null;
   saveForm: (options?: {
     stayOnPage?: boolean;
     addAnother?: boolean;
@@ -193,6 +208,10 @@ export function ItemContextProvider({
 
   const [state, dispatch] = useReducer(itemEditorReducer, {
     data: initialData,
+    extendedControlling: {
+      itcEligibility: normalizeExtendedItc(liveItem?.itcEligibility),
+      defaultTdsSection: liveItem?.defaultTdsSection ?? null,
+    },
     provenance: initialProvenance,
     activeTab: "overview",
     activeGuideStepId: "basic-details",
@@ -216,6 +235,33 @@ export function ItemContextProvider({
     "idle" | "saving" | "saved"
   >("idle");
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
+  const [smartDefaultsSuggestion, setSmartDefaultsSuggestion] =
+    useState<StockItemDefaultsSuggestion | null>(null);
+
+  useEffect(() => {
+    const title = state.data.name?.trim();
+    if (!isNew || !title || title.length < 3) {
+      setSmartDefaultsSuggestion(null);
+      return;
+    }
+    let active = true;
+    const timer = setTimeout(() => {
+      void suggestStockItemDefaultsAction({
+        itemName: title,
+        itemType: state.data.itemType === "service" ? "service" : "stock",
+      })
+        .then((res) => {
+          if (active && res.ok) {
+            setSmartDefaultsSuggestion(res.data);
+          }
+        })
+        .catch(() => {});
+    }, 350);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [isNew, state.data.itemType, state.data.name]);
 
   useEffect(() => {
     return () => {
@@ -834,12 +880,17 @@ export function ItemContextProvider({
         }
 
         // 3. Prepare Canonical Save Payload via bidirectional mapper
-        const payload = mapFormDataToItemSavePayload(validData, {
+        const basePayload = mapFormDataToItemSavePayload(validData, {
           units: bundle.units,
           openingLocked,
           acknowledgeSimilar: duplicateCheck.acknowledged,
           acknowledgedMatchIds: duplicateCheck.acknowledgedMatchIds,
         });
+        const payload = {
+          ...basePayload,
+          itcEligibility: state.extendedControlling.itcEligibility,
+          defaultTdsSection: state.extendedControlling.defaultTdsSection,
+        };
 
         const stockMissingMasters = activeMissingMasters.filter(
           (
@@ -972,6 +1023,7 @@ export function ItemContextProvider({
     },
     [
       state.data,
+      state.extendedControlling,
       bundle.units,
       bundle.godowns,
       bundle.booksBeginDate,
@@ -1001,6 +1053,7 @@ export function ItemContextProvider({
         skippedMissingKeys,
         toggleMissingMaster,
         aiAutofillLoading: itemAi.loading,
+        smartDefaultsSuggestion,
         saveForm,
         resetForm,
         justSaved,

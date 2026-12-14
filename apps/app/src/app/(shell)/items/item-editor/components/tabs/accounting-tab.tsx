@@ -16,6 +16,7 @@ import {
   SelectValue,
 } from "@coridawn/ui/components/ui/select";
 import { useItemEditor } from "../../context/item-context";
+import { ItemControllingCard } from "../item-controlling-card";
 import {
   Alert,
   AlertDescription,
@@ -36,6 +37,13 @@ export function AccountingTab() {
     })),
   ];
   const expenseItems = [
+    { value: DEFAULT_INCOME_VALUE, label: "(Default: Purchase / Expense)" },
+    ...bundle.ledgers.expense.map((acc) => ({
+      value: acc.id,
+      label: `${acc.name}${acc.code ? ` [${acc.code}]` : ""}`,
+    })),
+  ];
+  const cogsItems = [
     { value: DEFAULT_INCOME_VALUE, label: "(Default: Cost of Goods Sold)" },
     ...bundle.ledgers.expense.map((acc) => ({
       value: acc.id,
@@ -61,7 +69,7 @@ export function AccountingTab() {
         </AlertDescription>
       </Alert>
 
-      <div className="grid grid-cols-1 gap-4 @4xl/main:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 @4xl/main:grid-cols-2">
         {/* Income / Sales Account */}
         <Card className="shadow-100">
           <CardHeader className="p-3.5 pb-2">
@@ -150,6 +158,50 @@ export function AccountingTab() {
           </CardContent>
         </Card>
 
+        {/* COGS Account */}
+        <Card className="shadow-100">
+          <CardHeader className="p-3.5 pb-2">
+            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Cost of Goods Sold (COGS) Ledger
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3 p-3.5 pt-0">
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="item-cogs-acc" className="text-xs font-medium">
+                COGS account
+              </Label>
+              <Select
+                value={data.cogsAccountId || DEFAULT_INCOME_VALUE}
+                items={cogsItems}
+                onValueChange={(next) =>
+                  dispatch({
+                    type: "SET_FIELD",
+                    field: "cogsAccountId",
+                    value:
+                      !next || next === DEFAULT_INCOME_VALUE
+                        ? null
+                        : String(next),
+                  })
+                }
+              >
+                <SelectTrigger id="item-cogs-acc" size="sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectPopup>
+                  {cogsItems.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectPopup>
+              </Select>
+              <span className="text-xs text-muted-foreground">
+                Debited for product cost of sales under perpetual inventory.
+              </span>
+            </div>
+          </CardContent>
+        </Card>
+
         {/* Inventory / Asset Account */}
         <Card className="shadow-100">
           <CardHeader className="p-3.5 pb-2">
@@ -194,6 +246,8 @@ export function AccountingTab() {
           </CardContent>
         </Card>
       </div>
+
+      <ItemControllingCard variant="accounting" />
     </div>
   );
 }

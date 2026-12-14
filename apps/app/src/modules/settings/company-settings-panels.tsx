@@ -6,6 +6,12 @@ import { useRouter } from "next/navigation";
 import { useMemo, useTransition } from "react";
 import { validateSettingsCandidate } from "@coridawn/validation";
 import { FormIssue } from "@/components/patterns/form-issue";
+import {
+  CostCentrePicker,
+  ProfitCentrePicker,
+  type SelectableCentreItem,
+} from "@/components/patterns/centre-picker";
+import { getCpcBootstrapAction } from "@/app/(shell)/accounting/cpc-actions";
 import { RecommendedFieldsNudge } from "@/components/patterns/recommended-fields-nudge";
 import {
   normalizeGstinInput,
@@ -54,6 +60,7 @@ import {
   saveSecurityPolicyAction,
   scheduleCompanyDeletionAction,
   updateBusinessProfileAction,
+  updateMemberCentreDefaultsAction,
   updateMemberRoleAction,
   updateNumberingRulesAction,
   updateTemplateSettingsAction,
@@ -1185,6 +1192,13 @@ export function TeamSettingsPanel({
 }) {
   const [isPending, startTransition] = useTransition();
   const [members, setMembers] = React.useState(bundle.members);
+  const [costCentres, setCostCentres] = React.useState<SelectableCentreItem[]>(
+    [],
+  );
+  const [profitCentres, setProfitCentres] = React.useState<
+    SelectableCentreItem[]
+  >([]);
+  const [cpcTrackingEnabled, setCpcTrackingEnabled] = React.useState(false);
   const [teamStatus, setTeamStatus] = React.useState<{
     type: "ok" | "err";
     text: string;
@@ -1215,6 +1229,20 @@ export function TeamSettingsPanel({
         if (active && json?.ok && Array.isArray(json.invitations)) {
           setInviteList(json.invitations);
         }
+      })
+      .catch(() => {});
+    getCpcBootstrapAction()
+      .then((res) => {
+        if (!active || !res.ok) return;
+        setCpcTrackingEnabled(
+          Boolean(
+            res.data.settings.effectiveEnabled ||
+              res.data.costCentres.length > 0 ||
+              res.data.profitCentres.length > 0,
+          ),
+        );
+        setCostCentres(res.data.costCentres);
+        setProfitCentres(res.data.profitCentres);
       })
       .catch(() => {});
     return () => {
@@ -1318,6 +1346,40 @@ export function TeamSettingsPanel({
     });
   };
 
+  const handleMemberCentresChange = (
+    membershipId: string,
+    defaultCostCentreId: string | null,
+    defaultProfitCentreId: string | null,
+  ) => {
+    setTeamStatus(null);
+    startTransition(async () => {
+      const res = await updateMemberCentreDefaultsAction({
+        membershipId,
+        defaultCostCentreId,
+        defaultProfitCentreId,
+      });
+      if (!res.ok) {
+        setTeamStatus({ type: "err", text: res.error });
+        return;
+      }
+      setMembers((prev) =>
+        prev.map((m) =>
+          m.id === membershipId
+            ? {
+                ...m,
+                defaultCostCentreId: res.data.defaultCostCentreId,
+                defaultProfitCentreId: res.data.defaultProfitCentreId,
+              }
+            : m,
+        ),
+      );
+      setTeamStatus({
+        type: "ok",
+        text: "Salesperson default centres updated and recorded in audit log.",
+      });
+    });
+  };
+
   const handleSavePolicy = (e: React.FormEvent) => {
     e.preventDefault();
     setPolicyStatus(null);
@@ -1413,6 +1475,104 @@ export function TeamSettingsPanel({
         },
       },
       {
+        accessorKey: "defaultCostCentreId",
+        header: ({ column }) => (
+          <DataGridColumnHeader
+            column={column}
+            title="Default Sales Cost Centre"
+          />
+        ),
+        cell: ({ row }) => {
+          const member = row.original;
+          const ccName =
+            costCentres.find((c) => c.id === member.defaultCostCentreId)
+              ?.name ?? null;
+          if (!canManageTeam || !member.isActive) {
+            return (
+              <span className="text-xs text-muted-foreground">
+                {ccName ?? "Not assigned"}
+              </span>
+            );
+          }
+          if (!cpcTrackingEnabled && costCentres.length === 0) {
+            return (
+              <span className="text-xs text-muted-foreground">
+                Enable Cost Centres to assign
+              </span>
+            );
+          }
+          return (
+            <CostCentrePicker
+              allowClear
+              ariaLabel={`Default sales cost centre for ${member.name || member.email}`}
+              costCentres={costCentres}
+              disabled={isPending}
+              fallbackLabel={ccName ?? "Assigned centre"}
+              onChange={(id) =>
+                handleMemberCentresChange(
+                  member.id,
+                  id,
+                  member.defaultProfitCentreId,
+                )
+              }
+              placeholder="Assign sales CC..."
+              showPathInTrigger={false}
+              size="sm"
+              value={member.defaultCostCentreId}
+            />
+          );
+        },
+      },
+      {
+        accessorKey: "defaultProfitCentreId",
+        header: ({ column }) => (
+          <DataGridColumnHeader
+            column={column}
+            title="Default Profit Centre"
+          />
+        ),
+        cell: ({ row }) => {
+          const member = row.original;
+          const pcName =
+            profitCentres.find((p) => p.id === member.defaultProfitCentreId)
+              ?.name ?? null;
+          if (!canManageTeam || !member.isActive) {
+            return (
+              <span className="text-xs text-muted-foreground">
+                {pcName ?? "Not assigned"}
+              </span>
+            );
+          }
+          if (!cpcTrackingEnabled && profitCentres.length === 0) {
+            return (
+              <span className="text-xs text-muted-foreground">
+                None
+              </span>
+            );
+          }
+          return (
+            <ProfitCentrePicker
+              allowClear
+              ariaLabel={`Default profit centre for ${member.name || member.email}`}
+              disabled={isPending}
+              fallbackLabel={pcName ?? "Assigned profit centre"}
+              onChange={(id) =>
+                handleMemberCentresChange(
+                  member.id,
+                  member.defaultCostCentreId,
+                  id,
+                )
+              }
+              placeholder="Optional vertical..."
+              profitCentres={profitCentres}
+              showPathInTrigger={false}
+              size="sm"
+              value={member.defaultProfitCentreId}
+            />
+          );
+        },
+      },
+      {
         accessorKey: "isActive",
         header: ({ column }) => (
           <DataGridColumnHeader column={column} title="Status" />
@@ -1424,7 +1584,7 @@ export function TeamSettingsPanel({
         ),
       },
     ],
-    [canManageTeam, isPending],
+    [canManageTeam, costCentres, cpcTrackingEnabled, isPending, profitCentres],
   );
   const table = useTable({
     features: dataGridFeatures,

@@ -8,6 +8,10 @@ import type {
   ItemVariantRow,
 } from "@coridawn/contracts";
 import type {
+  CostCentreRow,
+  ProfitCentreRow,
+} from "@coridawn/services/cpc";
+import type {
   GodownRow,
   HsnSuggestion,
   StockCategoryRow,
@@ -36,6 +40,12 @@ export interface ItemEditorBundle {
     asset: Array<{ id: string; name: string; code: string | null }>;
   };
   salespersons: Array<{ id: string; name: string }>;
+  cpc?: {
+    enabled: boolean;
+    costCentres: CostCentreRow[];
+    profitCentres: ProfitCentreRow[];
+  };
+  tdsSections?: Array<{ code: string; label: string }>;
   purchaseOrders?: Array<{ id: string; name: string }>;
   grns?: Array<{ id: string; name: string }>;
   booksBeginDate?: string;
@@ -43,8 +53,18 @@ export interface ItemEditorBundle {
   draft?: string | null;
 }
 
+export type ExtendedItemItcEligibility =
+  | "eligible"
+  | "ineligible_17_5"
+  | "capital_goods"
+  | "input_services";
+
 export interface ItemEditorState {
   data: ItemFormData;
+  extendedControlling: {
+    itcEligibility: ExtendedItemItcEligibility;
+    defaultTdsSection: string | null;
+  };
   provenance: Record<string, FieldProvenance>;
   activeTab: ItemTabId;
   activeGuideStepId: string;
@@ -64,6 +84,10 @@ export interface ItemEditorState {
 
 export type ItemEditorAction =
   | { type: "SET_FIELD"; field: keyof ItemFormData; value: unknown }
+  | {
+      type: "SET_EXTENDED_CONTROLLING";
+      patch: Partial<ItemEditorState["extendedControlling"]>;
+    }
   | { type: "SET_PROVENANCE"; field: string; provenance: FieldProvenance }
   | {
       type: "APPLY_SUGGESTION";
