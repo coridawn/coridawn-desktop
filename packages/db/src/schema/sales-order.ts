@@ -3,6 +3,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   numeric,
   pgTable,
   text,
@@ -31,6 +32,11 @@ export const salesQuotation = pgTable(
     version: integer("version").notNull().default(1),
     status: text("status").notNull().default("draft"), // draft | sent | accepted | declined | expired | converted
     placeOfSupply: text("place_of_supply"),
+    salesperson: text("salesperson"),
+    deliveryGodownId: uuid("delivery_godown_id").references(() => godown.id),
+    costCentreId: uuid("cost_centre_id"),
+    profitCentreId: uuid("profit_centre_id"),
+    internalOrderId: uuid("internal_order_id"),
     notes: text("notes"),
     totalAmount: numeric("total_amount", { precision: 18, scale: 2 })
       .notNull()
@@ -75,6 +81,10 @@ export const salesQuotationLine = pgTable(
       .default("0.00"),
     lineTotal: numeric("line_total", { precision: 18, scale: 2 }).notNull(),
     godownId: uuid("godown_id").references(() => godown.id),
+    costCentreId: uuid("cost_centre_id"),
+    profitCentreId: uuid("profit_centre_id"),
+    allocationsJson: jsonb("allocations_json"),
+    internalOrderId: uuid("internal_order_id"),
   },
   (t) => [index("idx_sales_quotation_line_qid").on(t.quotationId, t.lineNo)],
 );
@@ -105,6 +115,7 @@ export const salesOrder = pgTable(
     deliveryGodownId: uuid("delivery_godown_id").references(() => godown.id),
     profitCentreId: uuid("profit_centre_id"),
     costCentreId: uuid("cost_centre_id"),
+    internalOrderId: uuid("internal_order_id"),
     status: text("status").notNull().default("draft"), // draft | pending_approval | confirmed | partially_delivered | partially_invoiced | fulfilled | closed | cancelled
     approvalRequired: boolean("approval_required").notNull().default(false),
     currentApprovalStep: integer("current_approval_step").notNull().default(0),
@@ -168,6 +179,8 @@ export const salesOrderLine = pgTable(
     godownId: uuid("godown_id").references(() => godown.id),
     profitCentreId: uuid("profit_centre_id"),
     costCentreId: uuid("cost_centre_id"),
+    allocationsJson: jsonb("allocations_json"),
+    internalOrderId: uuid("internal_order_id"),
   },
   (t) => [index("idx_sales_order_line_oid").on(t.orderId, t.lineNo)],
 );
@@ -240,6 +253,10 @@ export const deliveryNote = pgTable(
       .references(() => account.id),
     deliveryDate: date("delivery_date").notNull(),
     godownId: uuid("godown_id").references(() => godown.id),
+    salesperson: text("salesperson"),
+    costCentreId: uuid("cost_centre_id"),
+    profitCentreId: uuid("profit_centre_id"),
+    internalOrderId: uuid("internal_order_id"),
     transporterName: text("transporter_name"),
     vehicleNo: text("vehicle_no"),
     ewayBillNo: text("eway_bill_no"),
@@ -277,6 +294,10 @@ export const deliveryNoteLine = pgTable(
       .notNull()
       .references(() => stockItem.id),
     godownId: uuid("godown_id").references(() => godown.id),
+    costCentreId: uuid("cost_centre_id"),
+    profitCentreId: uuid("profit_centre_id"),
+    allocationsJson: jsonb("allocations_json"),
+    internalOrderId: uuid("internal_order_id"),
     quantity: numeric("quantity", { precision: 18, scale: 6 }).notNull(),
     invoicedQty: numeric("invoiced_qty", { precision: 18, scale: 6 })
       .notNull()

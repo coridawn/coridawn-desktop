@@ -34,6 +34,7 @@ export type CpcSchemaCapabilities = {
   hasBehaviorPatternTable: boolean;
   hasAiUsageDailyTable: boolean;
   hasTimelineEventTable: boolean;
+  hasPickupHydrationCols: boolean;
 };
 
 const FULL_CAPS_TTL_MS = 30_000;
@@ -62,7 +63,8 @@ function allCapabilitiesPresent(caps: CpcSchemaCapabilities): boolean {
     caps.aiCacheSchemaVersionCol &&
     caps.hasBehaviorPatternTable &&
     caps.hasAiUsageDailyTable &&
-    caps.hasTimelineEventTable
+    caps.hasTimelineEventTable &&
+    caps.hasPickupHydrationCols
   );
 }
 
@@ -96,6 +98,9 @@ export async function getCpcSchemaCapsInTx(
         OR (table_name = 'voucher_line' AND column_name = 'transaction_class')
         OR (table_name = 'statistical_key_figure' AND column_name = 'skf_type')
         OR (table_name = 'cpc_ai_rule_cache' AND column_name = 'master_schema_version')
+        OR (table_name = 'delivery_note_line' AND column_name = 'allocations_json')
+        OR (table_name = 'account' AND column_name = 'default_split_template_id')
+        OR (table_name = 'voucher_line' AND column_name = 'internal_order_id')
       )
   `);
 
@@ -147,6 +152,10 @@ export async function getCpcSchemaCapsInTx(
     hasBehaviorPatternTable: tblSet.has("cpc_behavior_pattern"),
     hasAiUsageDailyTable: tblSet.has("cpc_ai_usage_daily"),
     hasTimelineEventTable: tblSet.has("cpc_timeline_event"),
+    hasPickupHydrationCols:
+      colSet.has("delivery_note_line.allocations_json") &&
+      colSet.has("account.default_split_template_id") &&
+      colSet.has("voucher_line.internal_order_id"),
   };
 
   cachedCaps = caps;
