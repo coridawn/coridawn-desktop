@@ -17,6 +17,7 @@ export * from "./schema-compat";
 export * from "./unit-economics";
 export * from "./display-resolver";
 export * from "./timeline";
+export * from "./reference-pickup";
 export {
   computeSanitizedSuggestionHash,
   type BehaviorField,

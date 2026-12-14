@@ -10,6 +10,7 @@ import {
   createDraftVoucher,
   postVoucher,
   type CreateVoucherInput,
+  type VoucherLineInput,
 } from "@coridawn/kernel";
 import type { ReportScope } from "@coridawn/contracts";
 import {
@@ -24,6 +25,8 @@ import {
   systemClock,
 } from "./contracts";
 import { type JobSchedule, nextRunAfter, runDedupeKey } from "./schedule";
+import type { IsoDate } from "@coridawn/contracts";
+import { validateCentresForDateInTx } from "../cpc/reference-pickup";
 
 export * from "./schedule";
 export * from "./contracts";
@@ -41,6 +44,18 @@ export interface RecurringTemplate {
   partyAccountId?: string;
   partyName?: string;
   narration?: string;
+  costCentreId?: string | null;
+  profitCentreId?: string | null;
+  internalOrderId?: string | null;
+  costCentreAllocations?: Array<{
+    costCategoryId: string;
+    costCentreId: string;
+    costCentreName: string;
+    amount?: string;
+    sharePercent?: string;
+    shareBasis?: "amount" | "percent" | "equal" | "derived";
+  }> | null;
+  costCategoryValues?: Record<string, string> | null;
 }
 
 export interface ScheduledJobRow {
@@ -297,6 +312,63 @@ export function createAutomationService(deps?: {
         const amount = new Decimal(template.amount || "0");
         if (!amount.isPositive())
           throw new Error("The recurring amount must be above zero.");
+        const candidateCentres: Array<{
+          dimension: "cost_centre" | "profit_centre";
+          id: string;
+        }> = [];
+        if (template.costCentreId) {
+          candidateCentres.push({
+            dimension: "cost_centre",
+            id: template.costCentreId,
+          });
+        }
+        if (template.profitCentreId) {
+          candidateCentres.push({
+            dimension: "profit_centre",
+            id: template.profitCentreId,
+          });
+        }
+        for (const alloc of template.costCentreAllocations ?? []) {
+          if (alloc.costCentreId) {
+            candidateCentres.push({
+              dimension: "cost_centre",
+              id: alloc.costCentreId,
+            });
+          }
+        }
+        const validity =
+          candidateCentres.length > 0
+            ? await validateCentresForDateInTx(
+                tx,
+                scope.companyId,
+                dueOn as IsoDate,
+                candidateCentres,
+                template.voucherType === "sales" ? "revenue" : "expense",
+              )
+            : {
+                validCostCentreIds: new Set<string>(),
+                validProfitCentreIds: new Set<string>(),
+                warnings: [],
+              };
+
+        const safePcId =
+          template.profitCentreId &&
+          validity.validProfitCentreIds.has(template.profitCentreId)
+            ? template.profitCentreId
+            : null;
+        const safeAllocs: VoucherLineInput["costCentreAllocations"] =
+          template.costCentreAllocations
+            ?.filter((a) => validity.validCostCentreIds.has(a.costCentreId))
+            .map((a) => ({
+              costCategoryId: a.costCategoryId,
+              costCentreId: a.costCentreId,
+              costCentreName: a.costCentreName ?? "",
+              amount: a.amount ?? amount.toFixed(2),
+              sharePercent: a.sharePercent ?? "100.0000",
+              shareBasis: a.shareBasis ?? "derived",
+              source: "default" as const,
+            }));
+
         const input: CreateVoucherInput = {
           companyId: scope.companyId,
           userId: scope.userId,
@@ -310,12 +382,29 @@ export function createAutomationService(deps?: {
               debit: amount.toFixed(2),
               credit: "0.00",
               isParty: template.partyAccountId === template.debitAccountId,
+              ...(template.partyAccountId !== template.debitAccountId
+                ? {
+                    profitCentreId: safePcId,
+                    ...(safeAllocs && safeAllocs.length > 0
+                      ? { costCentreAllocations: safeAllocs }
+                      : {}),
+                  }
+                : {}),
             },
             {
               accountId: template.creditAccountId,
               debit: "0.00",
               credit: amount.toFixed(2),
               isParty: template.partyAccountId === template.creditAccountId,
+              ...(template.partyAccountId !== template.creditAccountId &&
+              template.voucherType === "sales"
+                ? {
+                    profitCentreId: safePcId,
+                    ...(safeAllocs && safeAllocs.length > 0
+                      ? { costCentreAllocations: safeAllocs }
+                      : {}),
+                  }
+                : {}),
             },
           ],
         };
