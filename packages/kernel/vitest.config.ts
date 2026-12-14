@@ -1,7 +1,18 @@
 import { defineConfig } from "vitest/config";
-import { existsSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { applyQaTestTarget } from "../../scripts/qa-target.mjs";
+
+const drizzleDir = realpathSync(
+  resolve(import.meta.dirname, "node_modules/drizzle-orm"),
+);
+const decimalDir = realpathSync(
+  resolve(import.meta.dirname, "node_modules/decimal.js"),
+);
+const zodDir = realpathSync(resolve(import.meta.dirname, "node_modules/zod"));
+const postgresDir = realpathSync(
+  resolve(import.meta.dirname, "../db/node_modules/postgres"),
+);
 
 if (process.env.QA_MODE === "1") {
   applyQaTestTarget();
@@ -36,35 +47,23 @@ export default defineConfig({
       },
       {
         find: /^drizzle-orm\/(.*)$/,
-        replacement: `${resolve(
-          import.meta.dirname,
-          "../../node_modules/.pnpm/drizzle-orm@0.45.4_gel@2.2.1_kysely@0.29.7_postgres@3.4.9/node_modules/drizzle-orm",
-        )}/$1`,
+        replacement: `${drizzleDir}/$1`,
       },
       {
         find: "drizzle-orm",
-        replacement: resolve(
-          import.meta.dirname,
-          "../../node_modules/.pnpm/drizzle-orm@0.45.4_gel@2.2.1_kysely@0.29.7_postgres@3.4.9/node_modules/drizzle-orm",
-        ),
+        replacement: drizzleDir,
       },
       {
         find: "decimal.js",
-        replacement: resolve(
-          import.meta.dirname,
-          "../../node_modules/.pnpm/decimal.js@10.6.0/node_modules/decimal.js",
-        ),
+        replacement: decimalDir,
       },
       {
         find: "zod",
-        replacement: resolve(import.meta.dirname, "node_modules/zod"),
+        replacement: zodDir,
       },
       {
         find: "postgres",
-        replacement: resolve(
-          import.meta.dirname,
-          "../../node_modules/.pnpm/postgres@3.4.9/node_modules/postgres",
-        ),
+        replacement: postgresDir,
       },
     ],
   },

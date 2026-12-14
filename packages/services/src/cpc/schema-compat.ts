@@ -35,6 +35,7 @@ export type CpcSchemaCapabilities = {
   hasAiUsageDailyTable: boolean;
   hasTimelineEventTable: boolean;
   hasPickupHydrationCols: boolean;
+  hasLineGranularityCols: boolean;
 };
 
 const FULL_CAPS_TTL_MS = 30_000;
@@ -64,7 +65,8 @@ function allCapabilitiesPresent(caps: CpcSchemaCapabilities): boolean {
     caps.hasBehaviorPatternTable &&
     caps.hasAiUsageDailyTable &&
     caps.hasTimelineEventTable &&
-    caps.hasPickupHydrationCols
+    caps.hasPickupHydrationCols &&
+    caps.hasLineGranularityCols
   );
 }
 
@@ -101,6 +103,9 @@ export async function getCpcSchemaCapsInTx(
         OR (table_name = 'delivery_note_line' AND column_name = 'allocations_json')
         OR (table_name = 'account' AND column_name = 'default_split_template_id')
         OR (table_name = 'voucher_line' AND column_name = 'internal_order_id')
+        OR (table_name = 'voucher_line' AND column_name = 'itc_eligibility')
+        OR (table_name = 'voucher_stock_line' AND column_name = 'account_id')
+        OR (table_name = 'membership' AND column_name = 'default_cost_centre_id')
       )
   `);
 
@@ -158,6 +163,10 @@ export async function getCpcSchemaCapsInTx(
       colSet.has("delivery_note_line.allocations_json") &&
       colSet.has("account.default_split_template_id") &&
       colSet.has("voucher_line.internal_order_id"),
+    hasLineGranularityCols:
+      colSet.has("voucher_line.itc_eligibility") &&
+      colSet.has("voucher_stock_line.account_id") &&
+      colSet.has("membership.default_cost_centre_id"),
   };
 
   cachedCaps = caps;

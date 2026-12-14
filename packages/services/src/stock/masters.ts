@@ -55,6 +55,7 @@ import {
 import { enforceDuplicatesInTx } from "../duplicates/guard";
 import { geocodeIndianAddress } from "../integrations/google-maps";
 import { GST_STATE_MAP } from "@coridawn/tax";
+import { getCpcSchemaCapsInTx } from "../cpc/schema-compat";
 
 const pgClient = createSql();
 
@@ -141,6 +142,8 @@ export type StockItemRow = {
   incomeAccountId?: string | null;
   expenseAccountId?: string | null;
   assetAccountId?: string | null;
+  cogsAccountId?: string | null;
+  defaultTdsSection?: string | null;
   allowNegativeStock?: boolean;
   sellOutOfStock?: boolean;
   minSalesQty?: string | null;
@@ -258,6 +261,10 @@ export type StockGroupRow = {
   isActive: boolean;
   defaultCostCentreId?: string | null;
   defaultProfitCentreId?: string | null;
+  defaultProfitCentreName?: string | null;
+  defaultCostCentreName?: string | null;
+  defaultGodownId?: string | null;
+  defaultGodownName?: string | null;
   itemCount: number;
 };
 
@@ -342,6 +349,8 @@ export type ItemInput = {
   incomeAccountId?: string | null;
   expenseAccountId?: string | null;
   assetAccountId?: string | null;
+  cogsAccountId?: string | null;
+  defaultTdsSection?: string | null;
   allowNegativeStock?: boolean;
   sellOutOfStock?: boolean;
   isBatchWise?: boolean;
@@ -568,12 +577,15 @@ type ItemSqlRow = {
   income_account_id: string | null;
   expense_account_id: string | null;
   asset_account_id: string | null;
+  cogs_account_id: string | null;
   default_cost_centre_id: string | null;
   default_profit_centre_id: string | null;
+  default_tds_section: string | null;
   usage_count: number;
 };
 
-const ITEM_SELECT = sql`
+function buildItemSelect(includeLineGranularityCols: boolean) {
+  return sql`
   WITH sm_agg AS (
     SELECT m.company_id,
            m.stock_item_id,
@@ -663,7 +675,7 @@ const ITEM_SELECT = sql`
          COALESCE(i.attachments, '{}') AS attachments,
          i.invoice_template, i.tags, i.media, i.barcode, i.mpn, i.brand,
          i.country_of_origin, i.valuation_method,
-         i.income_account_id, i.expense_account_id, i.asset_account_id,
+         i.income_account_id, i.expense_account_id, i.asset_account_id, i.cogs_account_id::text,
          i.allow_negative_stock, i.sell_out_of_stock,
          i.min_sales_qty::text, i.max_sales_qty::text,
          i.sales_description, i.purchase_description, i.lead_time_days,
@@ -672,6 +684,11 @@ const ITEM_SELECT = sql`
          i.custom_fields, i.notes,
          i.opening_po_id::text, i.opening_grn_id::text,
          i.default_cost_centre_id::text, i.default_profit_centre_id::text,
+         ${
+           includeLineGranularityCols
+             ? sql`i.default_tds_section`
+             : sql`NULL::text AS default_tds_section`
+         },
          (COALESCE(vsl.line_count, 0) + COALESCE(sm.non_opening_movements, 0))::int AS usage_count
   FROM stock_item i
     LEFT JOIN unit u ON u.id = i.unit_id
@@ -680,6 +697,7 @@ const ITEM_SELECT = sql`
     LEFT JOIN sm_agg sm ON sm.company_id = i.company_id AND sm.stock_item_id = i.id
     LEFT JOIN vsl_agg vsl ON vsl.company_id = i.company_id AND vsl.stock_item_id = i.id
 `;
+}
 
 function mapItem(row: ItemSqlRow): StockItemRow {
   return {
@@ -787,6 +805,8 @@ function mapItem(row: ItemSqlRow): StockItemRow {
     openingGrnId: row.opening_grn_id,
     defaultCostCentreId: row.default_cost_centre_id,
     defaultProfitCentreId: row.default_profit_centre_id,
+    cogsAccountId: row.cogs_account_id,
+    defaultTdsSection: row.default_tds_section,
     usageCount: parseInt(String(row.usage_count ?? 0), 10) || 0,
   };
 }
@@ -1021,6 +1041,7 @@ export interface StockMasters {
       isActive?: boolean;
       defaultCostCentreId?: string | null;
       defaultProfitCentreId?: string | null;
+      defaultGodownId?: string | null;
       acknowledgeSimilar?: boolean;
       acknowledgedMatchIds?: string[];
       enforceSoftAck?: boolean;
@@ -1041,6 +1062,7 @@ export interface StockMasters {
       isActive?: boolean;
       defaultCostCentreId?: string | null;
       defaultProfitCentreId?: string | null;
+      defaultGodownId?: string | null;
       acknowledgeSimilar?: boolean;
       acknowledgedMatchIds?: string[];
       enforceSoftAck?: boolean;
@@ -1374,7 +1396,8 @@ export function createStockMasters(): StockMasters {
     companyId: string,
     stockItemId: string,
   ): Promise<StockItemRow | null> {
-    const rows = await tx.execute<ItemSqlRow>(sql`${ITEM_SELECT}
+    const caps = await getCpcSchemaCapsInTx(tx);
+    const rows = await tx.execute<ItemSqlRow>(sql`${buildItemSelect(caps.hasLineGranularityCols)}
       WHERE i.company_id = ${companyId}::uuid AND i.id = ${stockItemId}::uuid
       LIMIT 1
     `);
@@ -1580,6 +1603,7 @@ export function createStockMasters(): StockMasters {
       null;
     const effectiveDefaultGodownId =
       input.defaultGodownId ?? firstOpeningGodownId ?? null;
+    const caps = await getCpcSchemaCapsInTx(tx);
     const alias = await reserveItemAlias(tx, scope.companyId, input.alias);
     const rows = await tx.execute<{ id: string }>(sql`
       INSERT INTO stock_item (
@@ -1601,7 +1625,7 @@ export function createStockMasters(): StockMasters {
         salesperson_id, sales_group_id, purchasing_group_id,
         version, attachments,
         invoice_template, tags, media, barcode, mpn, brand, country_of_origin,
-        valuation_method, income_account_id, expense_account_id, asset_account_id,
+        valuation_method, income_account_id, expense_account_id, asset_account_id, cogs_account_id,
         allow_negative_stock, sell_out_of_stock,
         is_batch_wise, track_expiry, shelf_life_days, expiry_alert_days, is_serial_wise,
         min_sales_qty, max_sales_qty,
@@ -1610,6 +1634,7 @@ export function createStockMasters(): StockMasters {
         default_sales_unit_id, default_purchase_unit_id,
         custom_fields, notes, opening_po_id, opening_grn_id,
         default_cost_centre_id, default_profit_centre_id
+        ${caps.hasLineGranularityCols ? sql`, default_tds_section` : sql``}
       )
       VALUES (
         ${scope.companyId}::uuid, ${name}, ${input.sku ?? null}, ${alias}, ${input.description ?? null},
@@ -1681,6 +1706,7 @@ export function createStockMasters(): StockMasters {
         ${input.incomeAccountId ? sql`${input.incomeAccountId}::uuid` : sql`NULL`},
         ${input.expenseAccountId ? sql`${input.expenseAccountId}::uuid` : sql`NULL`},
         ${input.assetAccountId ? sql`${input.assetAccountId}::uuid` : sql`NULL`},
+        ${input.cogsAccountId ? sql`${input.cogsAccountId}::uuid` : sql`NULL`},
         ${input.allowNegativeStock ?? false},
         ${input.sellOutOfStock ?? false},
         ${effectiveBatchWise},
@@ -1703,6 +1729,7 @@ export function createStockMasters(): StockMasters {
         ${input.openingGrnId ? sql`${input.openingGrnId}::uuid` : sql`NULL`},
         ${input.defaultCostCentreId ? sql`${input.defaultCostCentreId}::uuid` : sql`NULL`},
         ${input.defaultProfitCentreId ? sql`${input.defaultProfitCentreId}::uuid` : sql`NULL`}
+        ${caps.hasLineGranularityCols ? sql`, ${input.defaultTdsSection?.trim() || null}` : sql``}
       )
       RETURNING id
     `);
@@ -1845,8 +1872,9 @@ export function createStockMasters(): StockMasters {
         pgClient,
         scope.companyId,
         scope.userId,
-        (tx) =>
-          tx.execute<ItemSqlRow>(sql`${ITEM_SELECT}
+        async (tx) => {
+          const caps = await getCpcSchemaCapsInTx(tx);
+          return tx.execute<ItemSqlRow>(sql`${buildItemSelect(caps.hasLineGranularityCols)}
             WHERE i.company_id = ${scope.companyId}::uuid
               ${
                 search
@@ -1856,7 +1884,8 @@ export function createStockMasters(): StockMasters {
             ORDER BY i.name
             ${limitClause}
             ${offsetClause}
-          `),
+          `);
+        },
       );
       return rows.map(mapItem);
     },
@@ -2318,6 +2347,7 @@ export function createStockMasters(): StockMasters {
         scope.companyId,
         scope.userId,
         async (tx) => {
+          const caps = await getCpcSchemaCapsInTx(tx);
           await enforceDuplicatesInTx(
             tx,
             scope,
@@ -2586,6 +2616,13 @@ export function createStockMasters(): StockMasters {
                   : sql`NULL`
                 : sql`asset_account_id`
             },
+            cogs_account_id = ${
+              input.cogsAccountId !== undefined
+                ? input.cogsAccountId
+                  ? sql`${input.cogsAccountId}::uuid`
+                  : sql`NULL`
+                : sql`cogs_account_id`
+            },
             allow_negative_stock = ${
               input.allowNegativeStock !== undefined
                 ? input.allowNegativeStock
@@ -2697,6 +2734,11 @@ export function createStockMasters(): StockMasters {
                   : sql`NULL`
                 : sql`default_profit_centre_id`
             },
+            ${
+              caps.hasLineGranularityCols && input.defaultTdsSection !== undefined
+                ? sql`default_tds_section = ${input.defaultTdsSection ? input.defaultTdsSection.trim() : null},`
+                : sql``
+            }
             updated_at = NOW()
           WHERE company_id = ${scope.companyId}::uuid
             AND id = ${stockItemId}::uuid
@@ -4491,8 +4533,9 @@ export function createStockMasters(): StockMasters {
         pgClient,
         scope.companyId,
         scope.userId,
-        (tx) =>
-          tx.execute<StockGroupRow>(sql`
+        async (tx) => {
+          const caps = await getCpcSchemaCapsInTx(tx);
+          return tx.execute<StockGroupRow>(sql`
             SELECT gr.id, gr.name, gr.parent_id AS "parentId",
                    gr.parent_name AS "parentName",
                    gr.hierarchy_path AS "hierarchyPath",
@@ -4507,13 +4550,30 @@ export function createStockMasters(): StockMasters {
                    COALESCE(gr.is_active, true) AS "isActive",
                    gr.default_cost_centre_id::text AS "defaultCostCentreId",
                    gr.default_profit_centre_id::text AS "defaultProfitCentreId",
+                   pc.name AS "defaultProfitCentreName",
+                   cc.name AS "defaultCostCentreName",
+                   ${
+                     caps.hasLineGranularityCols
+                       ? sql`gr.default_godown_id::text AS "defaultGodownId", dg.name AS "defaultGodownName",`
+                       : sql`NULL::text AS "defaultGodownId", NULL::text AS "defaultGodownName",`
+                   }
                    (SELECT COUNT(*) FROM stock_item i
                      WHERE i.company_id = gr.company_id
                        AND i.stock_group_id = gr.id)::int AS "itemCount"
             FROM stock_group gr
+              LEFT JOIN profit_centre pc
+                ON pc.company_id = gr.company_id AND pc.id = gr.default_profit_centre_id
+              LEFT JOIN cost_centre cc
+                ON cc.company_id = gr.company_id AND cc.id = gr.default_cost_centre_id
+              ${
+                caps.hasLineGranularityCols
+                  ? sql`LEFT JOIN godown dg ON dg.company_id = gr.company_id AND dg.id = gr.default_godown_id`
+                  : sql``
+              }
             WHERE gr.company_id = ${scope.companyId}::uuid
             ORDER BY COALESCE(gr.depth, 1) ASC, gr.parent_name NULLS FIRST, gr.name ASC
-          `),
+          `);
+        },
       );
       const pathMap = buildFullPathMap(rows);
       return rows.map((r) => ({
@@ -4569,12 +4629,14 @@ export function createStockMasters(): StockMasters {
             },
           );
 
+          const caps = await getCpcSchemaCapsInTx(tx);
           const created = await tx.execute<StockGroupRow>(sql`
             INSERT INTO stock_group (
               company_id, name, parent_id, parent_name, depth, alias,
               should_quantities_be_added, default_hsn_sac, default_gst_taxability,
               default_gst_rate, default_valuation_method, is_active,
               default_cost_centre_id, default_profit_centre_id
+              ${caps.hasLineGranularityCols ? sql`, default_godown_id` : sql``}
             )
             VALUES (${scope.companyId}::uuid, ${name},
                     ${input.parentId ? sql`${input.parentId}::uuid` : sql`NULL`},
@@ -4588,7 +4650,12 @@ export function createStockMasters(): StockMasters {
                     ${input.defaultValuationMethod ?? null},
                     ${input.isActive ?? true},
                     ${input.defaultCostCentreId ? sql`${input.defaultCostCentreId}::uuid` : sql`NULL`},
-                    ${input.defaultProfitCentreId ? sql`${input.defaultProfitCentreId}::uuid` : sql`NULL`})
+                    ${input.defaultProfitCentreId ? sql`${input.defaultProfitCentreId}::uuid` : sql`NULL`}
+                    ${
+                      caps.hasLineGranularityCols
+                        ? sql`, ${input.defaultGodownId ? sql`${input.defaultGodownId}::uuid` : sql`NULL`}`
+                        : sql``
+                    })
             RETURNING id, name, parent_id AS "parentId",
                       parent_name AS "parentName",
                       hierarchy_path AS "hierarchyPath", depth,
@@ -4601,6 +4668,11 @@ export function createStockMasters(): StockMasters {
                       is_active AS "isActive",
                       default_cost_centre_id::text AS "defaultCostCentreId",
                       default_profit_centre_id::text AS "defaultProfitCentreId",
+                      ${
+                        caps.hasLineGranularityCols
+                          ? sql`default_godown_id::text AS "defaultGodownId",`
+                          : sql`NULL::text AS "defaultGodownId",`
+                      }
                       0 AS "itemCount"
           `);
           const createdRow = one(created, "Stock group");
@@ -4689,6 +4761,7 @@ export function createStockMasters(): StockMasters {
             },
           );
 
+          const caps = await getCpcSchemaCapsInTx(tx);
           const updated = await tx.execute<StockGroupRow>(sql`
             UPDATE stock_group
             SET
@@ -4756,6 +4829,11 @@ export function createStockMasters(): StockMasters {
                     : sql`NULL`
                   : sql`default_profit_centre_id`
               },
+              ${
+                caps.hasLineGranularityCols && input.defaultGodownId !== undefined
+                  ? sql`default_godown_id = ${input.defaultGodownId ? sql`${input.defaultGodownId}::uuid` : sql`NULL`},`
+                  : sql``
+              }
               updated_at = NOW()
             WHERE company_id = ${scope.companyId}::uuid
               AND id = ${groupId}::uuid
@@ -4771,6 +4849,11 @@ export function createStockMasters(): StockMasters {
                       is_active AS "isActive",
                       default_cost_centre_id::text AS "defaultCostCentreId",
                       default_profit_centre_id::text AS "defaultProfitCentreId",
+                      ${
+                        caps.hasLineGranularityCols
+                          ? sql`default_godown_id::text AS "defaultGodownId",`
+                          : sql`NULL::text AS "defaultGodownId",`
+                      }
                       (SELECT COUNT(*) FROM stock_item i
                        WHERE i.company_id = stock_group.company_id
                          AND i.stock_group_id = stock_group.id)::int AS "itemCount"

@@ -37,6 +37,7 @@ export type GstDocumentInput = {
     stockItemId: string | null;
     quantity: string;
     hsnSac?: string | null;
+    itcEligibility?: string | null;
   }>;
   tax: TaxResult;
 };
@@ -134,13 +135,16 @@ export async function recordGstDocument(
     const item = input.items.find((entry) => entry.key === line.lineId);
     const meta = item?.stockItemId ? itemMetaById.get(item.stockItemId) : null;
     const hsn = meta?.hsnSac ?? item?.hsnSac ?? null;
-    const rawItc = meta?.itcEligibility ?? "eligible";
+    const rawItc = item?.itcEligibility ?? meta?.itcEligibility ?? "eligible";
     const itcEligibility = isInward
       ? rawItc === "ineligible" || rawItc === "blocked" || rawItc === "none"
         ? "ineligible"
         : rawItc
       : "eligible";
-    if (isInward && itcEligibility === "ineligible") {
+    if (
+      isInward &&
+      (itcEligibility === "ineligible" || itcEligibility === "ineligible_17_5")
+    ) {
       blockedCgst = blockedCgst.plus(line.cgst || "0");
       blockedSgst = blockedSgst.plus(line.sgst || "0");
       blockedIgst = blockedIgst.plus(line.igst || "0");

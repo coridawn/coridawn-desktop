@@ -20,6 +20,8 @@ import { Switch } from "@coridawn/ui/components/ui/switch";
 import { HsnSacCombobox } from "@/components/patterns/hsn-sac-combobox";
 import { NumericInput } from "@coridawn/ui/components/patterns/numeric-input";
 import { useItemEditor } from "../../context/item-context";
+import type { ExtendedItemItcEligibility } from "../../state/types";
+import { ITEM_ITC_OPTIONS } from "../item-controlling-card";
 
 const TAXABILITY_OPTIONS = [
   { value: "taxable", label: "Taxable (Standard GST applied)" },
@@ -36,14 +38,11 @@ const SUPPLY_TYPE_OPTIONS = [
   { value: "services", label: "Services (SAC Code)" },
 ];
 
-const ITC_OPTIONS = [
-  { value: "eligible", label: "Eligible for full Input Tax Credit" },
-  { value: "ineligible", label: "Ineligible (Blocked credit under Sec 17(5))" },
-];
+const ITC_OPTIONS = ITEM_ITC_OPTIONS;
 
 export function TaxTab() {
   const { state, dispatch, bundle } = useItemEditor();
-  const { data } = state;
+  const { data, extendedControlling } = state;
   const unitHint =
     bundle.units.find((u) => u.id === data.unitId)?.symbol ??
     bundle.units.find((u) => u.id === data.unitId)?.name ??
@@ -283,21 +282,28 @@ export function TaxTab() {
               </span>
             </div>
             <Select
-              value={data.itcEligibility}
+              value={extendedControlling.itcEligibility}
               items={ITC_OPTIONS}
               onValueChange={(next) => {
                 if (next) {
                   dispatch({
-                    type: "SET_FIELD",
-                    field: "itcEligibility",
-                    value: next as "eligible" | "ineligible",
+                    type: "SET_EXTENDED_CONTROLLING",
+                    patch: {
+                      itcEligibility: next as ExtendedItemItcEligibility,
+                    },
                   });
                 }
               }}
             >
               <SelectTrigger
                 id="item-itc"
-                dot={data.itcEligibility === "eligible" ? "success" : "danger"}
+                dot={
+                  extendedControlling.itcEligibility === "eligible" ||
+                  extendedControlling.itcEligibility === "capital_goods" ||
+                  extendedControlling.itcEligibility === "input_services"
+                    ? "success"
+                    : "danger"
+                }
               >
                 <SelectValue />
               </SelectTrigger>

@@ -14,6 +14,33 @@ import {
 } from "@coridawn/contracts";
 import { createAndPostVoucher } from "@coridawn/kernel";
 import { enforceDuplicatesInTx } from "../duplicates/guard";
+import { getCpcSchemaCapsInTx } from "../cpc/schema-compat";
+
+export type LedgerCcApplicability =
+  | "required"
+  | "optional"
+  | "not_applicable"
+  | "excluded";
+
+function applicabilityToLegacyMode(
+  app: LedgerCcApplicability | null | undefined,
+): "none" | "optional" | "mandatory" | null | undefined {
+  if (app === undefined) return undefined;
+  if (app === null) return null;
+  if (app === "required") return "mandatory";
+  if (app === "optional") return "optional";
+  return "none";
+}
+
+function legacyModeToApplicability(
+  mode: "none" | "optional" | "mandatory" | null | undefined,
+): LedgerCcApplicability | null | undefined {
+  if (mode === undefined) return undefined;
+  if (mode === null) return null;
+  if (mode === "mandatory") return "required";
+  if (mode === "optional") return "optional";
+  return "not_applicable";
+}
 
 const pgClient = createSql();
 
@@ -44,8 +71,11 @@ export type LedgerRow = {
   scheduleIiiHead?: string | null;
   costCentreModeOverride?: "none" | "optional" | "mandatory" | null;
   profitCentreModeOverride?: "none" | "optional" | "mandatory" | null;
+  ccApplicabilityOverride?: LedgerCcApplicability | null;
+  pcApplicabilityOverride?: LedgerCcApplicability | null;
   defaultCostCentreId?: string | null;
   defaultProfitCentreId?: string | null;
+  defaultSplitTemplateId?: string | null;
 };
 
 export type LedgerVoucherEntryRow = {
@@ -165,8 +195,17 @@ export const createLedgerInputSchema = z.object({
     .enum(["none", "optional", "mandatory"])
     .optional()
     .nullable(),
+  ccApplicabilityOverride: z
+    .enum(["required", "optional", "not_applicable", "excluded"])
+    .optional()
+    .nullable(),
+  pcApplicabilityOverride: z
+    .enum(["required", "optional", "not_applicable", "excluded"])
+    .optional()
+    .nullable(),
   defaultCostCentreId: z.string().uuid().optional().nullable(),
   defaultProfitCentreId: z.string().uuid().optional().nullable(),
+  defaultSplitTemplateId: z.string().uuid().optional().nullable(),
 });
 
 type AccountMasterSqlRow = {
@@ -207,8 +246,11 @@ type AccountMasterSqlRow = {
   schedule_iii_head: string | null;
   cost_centre_mode_override: "none" | "optional" | "mandatory" | null;
   profit_centre_mode_override: "none" | "optional" | "mandatory" | null;
+  cc_applicability_override: LedgerCcApplicability | null;
+  pc_applicability_override: LedgerCcApplicability | null;
   default_cost_centre_id: string | null;
   default_profit_centre_id: string | null;
+  default_split_template_id: string | null;
   is_used: boolean | null;
   has_posted_entries: boolean | null;
 };
@@ -353,8 +395,9 @@ export async function listAccountMasters(
     pgClient,
     scope.companyId,
     scope.userId,
-    (tx) =>
-      tx.execute<AccountMasterSqlRow>(sql`
+    async (tx) => {
+      const caps = await getCpcSchemaCapsInTx(tx);
+      return tx.execute<AccountMasterSqlRow>(sql`
         SELECT g.id::text AS group_id, g.name AS group_name, g.code AS group_code,
                g.reserved_key, g.nature, g.normal_balance,
                g.is_predefined AS group_is_predefined, g.is_primary,
@@ -376,7 +419,17 @@ export async function listAccountMasters(
                a.ledger_kind, a.is_party, a.party_type, a.bill_wise_enabled, a.is_system, a.is_predefined,
                a.is_archived, a.schedule_iii_head,
                a.cost_centre_mode_override, a.profit_centre_mode_override,
+               ${
+                 caps.accountGroupApplicability
+                   ? sql`a.cc_applicability_override, a.pc_applicability_override,`
+                   : sql`NULL::text AS cc_applicability_override, NULL::text AS pc_applicability_override,`
+               }
                a.default_cost_centre_id::text, a.default_profit_centre_id::text,
+               ${
+                 caps.hasPickupHydrationCols
+                   ? sql`a.default_split_template_id::text,`
+                   : sql`NULL::text AS default_split_template_id,`
+               }
                CASE WHEN a.id IS NULL THEN NULL ELSE (
                  EXISTS (
                    SELECT 1 FROM voucher_line vl
@@ -422,7 +475,8 @@ export async function listAccountMasters(
         ) le ON a.id IS NOT NULL
         WHERE g.company_id = ${scope.companyId}::uuid
         ORDER BY g.sort_order, g.name, a.name
-      `),
+      `);
+    },
   );
 
   const groups = new Map<string, AccountGroupRow>();
@@ -488,8 +542,11 @@ export async function listAccountMasters(
         scheduleIiiHead: row.schedule_iii_head ?? null,
         costCentreModeOverride: row.cost_centre_mode_override ?? null,
         profitCentreModeOverride: row.profit_centre_mode_override ?? null,
+        ccApplicabilityOverride: row.cc_applicability_override ?? null,
+        pcApplicabilityOverride: row.pc_applicability_override ?? null,
         defaultCostCentreId: row.default_cost_centre_id ?? null,
         defaultProfitCentreId: row.default_profit_centre_id ?? null,
+        defaultSplitTemplateId: row.default_split_template_id ?? null,
       });
     }
   }
@@ -1387,22 +1444,43 @@ export async function createLedger(
           enforceSoftAck: rawInput.enforceSoftAck,
         },
       );
+      const caps = await getCpcSchemaCapsInTx(tx);
+      const effectiveCcMode =
+        input.costCentreModeOverride !== undefined
+          ? input.costCentreModeOverride
+          : (applicabilityToLegacyMode(input.ccApplicabilityOverride) ?? null);
+      const effectivePcMode =
+        input.profitCentreModeOverride !== undefined
+          ? input.profitCentreModeOverride
+          : (applicabilityToLegacyMode(input.pcApplicabilityOverride) ?? null);
+      const effectiveCcApp =
+        input.ccApplicabilityOverride !== undefined
+          ? input.ccApplicabilityOverride
+          : (legacyModeToApplicability(input.costCentreModeOverride) ?? null);
+      const effectivePcApp =
+        input.pcApplicabilityOverride !== undefined
+          ? input.pcApplicabilityOverride
+          : (legacyModeToApplicability(input.profitCentreModeOverride) ?? null);
       const rows = await tx.execute<{ id: string }>(sql`
         INSERT INTO account
           (company_id, account_group_id, name, code, schedule_iii_head, opening_balance,
            opening_balance_type, is_system, is_predefined, ledger_kind, is_party, party_type,
            bill_wise_enabled,
            cost_centre_mode_override, profit_centre_mode_override,
-           default_cost_centre_id, default_profit_centre_id)
+           default_cost_centre_id, default_profit_centre_id
+           ${caps.accountGroupApplicability ? sql`, cc_applicability_override, pc_applicability_override` : sql``}
+           ${caps.hasPickupHydrationCols ? sql`, default_split_template_id` : sql``})
         VALUES
           (${scope.companyId}::uuid, ${input.groupId}::uuid, ${name},
            ${code}, ${scheduleIiiHead}, ${openingAmount}::numeric, ${openingType},
            false, false, ${derivedKind}, ${subtreePartyType !== null}, ${subtreePartyType},
            ${input.billWiseEnabled ?? subtreePartyType !== null},
-           ${input.costCentreModeOverride ?? null},
-           ${input.profitCentreModeOverride ?? null},
+           ${effectiveCcMode},
+           ${effectivePcMode},
            ${input.defaultCostCentreId ? sql`${input.defaultCostCentreId}::uuid` : sql`NULL`},
-           ${input.defaultProfitCentreId ? sql`${input.defaultProfitCentreId}::uuid` : sql`NULL`})
+           ${input.defaultProfitCentreId ? sql`${input.defaultProfitCentreId}::uuid` : sql`NULL`}
+           ${caps.accountGroupApplicability ? sql`, ${effectiveCcApp}, ${effectivePcApp}` : sql``}
+           ${caps.hasPickupHydrationCols ? sql`, ${input.defaultSplitTemplateId ? sql`${input.defaultSplitTemplateId}::uuid` : sql`NULL`}` : sql``})
         RETURNING id
       `);
       const created = rows[0];
@@ -1445,8 +1523,11 @@ export async function updateLedger(
     confirmReclassify?: boolean;
     costCentreModeOverride?: "none" | "optional" | "mandatory" | null;
     profitCentreModeOverride?: "none" | "optional" | "mandatory" | null;
+    ccApplicabilityOverride?: LedgerCcApplicability | null;
+    pcApplicabilityOverride?: LedgerCcApplicability | null;
     defaultCostCentreId?: string | null;
     defaultProfitCentreId?: string | null;
+    defaultSplitTemplateId?: string | null;
     acknowledgeSimilar?: boolean;
     acknowledgedMatchIds?: string[];
     enforceSoftAck?: boolean;
@@ -1521,6 +1602,23 @@ export async function updateLedger(
         enforceSoftAck: input.enforceSoftAck,
       },
     );
+    const caps = await getCpcSchemaCapsInTx(tx);
+    const nextCcMode =
+      input.costCentreModeOverride !== undefined
+        ? input.costCentreModeOverride
+        : applicabilityToLegacyMode(input.ccApplicabilityOverride);
+    const nextPcMode =
+      input.profitCentreModeOverride !== undefined
+        ? input.profitCentreModeOverride
+        : applicabilityToLegacyMode(input.pcApplicabilityOverride);
+    const nextCcApp =
+      input.ccApplicabilityOverride !== undefined
+        ? input.ccApplicabilityOverride
+        : legacyModeToApplicability(input.costCentreModeOverride);
+    const nextPcApp =
+      input.pcApplicabilityOverride !== undefined
+        ? input.pcApplicabilityOverride
+        : legacyModeToApplicability(input.profitCentreModeOverride);
     await tx.execute(sql`
       UPDATE account
       SET name = ${name},
@@ -1528,8 +1626,18 @@ export async function updateLedger(
           ${code !== undefined ? sql`code = ${code},` : sql``}
           ${scheduleIiiHead !== undefined ? sql`schedule_iii_head = ${scheduleIiiHead},` : sql``}
           ${input.billWiseEnabled !== undefined ? sql`bill_wise_enabled = ${input.billWiseEnabled},` : sql``}
-          ${input.costCentreModeOverride !== undefined ? sql`cost_centre_mode_override = ${input.costCentreModeOverride},` : sql``}
-          ${input.profitCentreModeOverride !== undefined ? sql`profit_centre_mode_override = ${input.profitCentreModeOverride},` : sql``}
+          ${nextCcMode !== undefined ? sql`cost_centre_mode_override = ${nextCcMode},` : sql``}
+          ${nextPcMode !== undefined ? sql`profit_centre_mode_override = ${nextPcMode},` : sql``}
+          ${
+            caps.accountGroupApplicability && nextCcApp !== undefined
+              ? sql`cc_applicability_override = ${nextCcApp},`
+              : sql``
+          }
+          ${
+            caps.accountGroupApplicability && nextPcApp !== undefined
+              ? sql`pc_applicability_override = ${nextPcApp},`
+              : sql``
+          }
           ${
             input.defaultCostCentreId !== undefined
               ? sql`default_cost_centre_id = ${input.defaultCostCentreId ? sql`${input.defaultCostCentreId}::uuid` : sql`NULL`},`
@@ -1538,6 +1646,12 @@ export async function updateLedger(
           ${
             input.defaultProfitCentreId !== undefined
               ? sql`default_profit_centre_id = ${input.defaultProfitCentreId ? sql`${input.defaultProfitCentreId}::uuid` : sql`NULL`},`
+              : sql``
+          }
+          ${
+            caps.hasPickupHydrationCols &&
+            input.defaultSplitTemplateId !== undefined
+              ? sql`default_split_template_id = ${input.defaultSplitTemplateId ? sql`${input.defaultSplitTemplateId}::uuid` : sql`NULL`},`
               : sql``
           }
           updated_at = NOW()
@@ -1574,32 +1688,78 @@ export async function updateLedgerAnalysisDefaults(
     id: string;
     costCentreModeOverride?: "none" | "optional" | "mandatory" | null;
     profitCentreModeOverride?: "none" | "optional" | "mandatory" | null;
+    ccApplicabilityOverride?: LedgerCcApplicability | null;
+    pcApplicabilityOverride?: LedgerCcApplicability | null;
     defaultCostCentreId?: string | null;
     defaultProfitCentreId?: string | null;
+    defaultSplitTemplateId?: string | null;
   },
 ): Promise<void> {
   assertUuid(input.id, "account");
   await withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+    const caps = await getCpcSchemaCapsInTx(tx);
     const rows = await tx.execute<{
       id: string;
       cost_centre_mode_override: string | null;
       profit_centre_mode_override: string | null;
+      cc_applicability_override: string | null;
+      pc_applicability_override: string | null;
       default_cost_centre_id: string | null;
       default_profit_centre_id: string | null;
+      default_split_template_id: string | null;
     }>(sql`
       SELECT id::text, cost_centre_mode_override, profit_centre_mode_override,
-        default_cost_centre_id::text, default_profit_centre_id::text
+        ${
+          caps.accountGroupApplicability
+            ? sql`cc_applicability_override, pc_applicability_override,`
+            : sql`NULL::text AS cc_applicability_override, NULL::text AS pc_applicability_override,`
+        }
+        default_cost_centre_id::text, default_profit_centre_id::text,
+        ${
+          caps.hasPickupHydrationCols
+            ? sql`default_split_template_id::text`
+            : sql`NULL::text AS default_split_template_id`
+        }
       FROM account
       WHERE company_id = ${scope.companyId}::uuid AND id = ${input.id}::uuid
       LIMIT 1
     `);
     const cur = rows[0];
     if (!cur) throw new Error("This account no longer exists.");
+    const nextCcMode =
+      input.costCentreModeOverride !== undefined
+        ? input.costCentreModeOverride
+        : input.ccApplicabilityOverride !== undefined
+          ? (applicabilityToLegacyMode(input.ccApplicabilityOverride) ?? null)
+          : cur.cost_centre_mode_override;
+    const nextPcMode =
+      input.profitCentreModeOverride !== undefined
+        ? input.profitCentreModeOverride
+        : input.pcApplicabilityOverride !== undefined
+          ? (applicabilityToLegacyMode(input.pcApplicabilityOverride) ?? null)
+          : cur.profit_centre_mode_override;
+    const nextCcApp =
+      input.ccApplicabilityOverride !== undefined
+        ? input.ccApplicabilityOverride
+        : input.costCentreModeOverride !== undefined
+          ? (legacyModeToApplicability(input.costCentreModeOverride) ?? null)
+          : cur.cc_applicability_override;
+    const nextPcApp =
+      input.pcApplicabilityOverride !== undefined
+        ? input.pcApplicabilityOverride
+        : input.profitCentreModeOverride !== undefined
+          ? (legacyModeToApplicability(input.profitCentreModeOverride) ?? null)
+          : cur.pc_applicability_override;
     await tx.execute(sql`
       UPDATE account
       SET
-        cost_centre_mode_override = ${input.costCentreModeOverride !== undefined ? input.costCentreModeOverride : cur.cost_centre_mode_override},
-        profit_centre_mode_override = ${input.profitCentreModeOverride !== undefined ? input.profitCentreModeOverride : cur.profit_centre_mode_override},
+        cost_centre_mode_override = ${nextCcMode},
+        profit_centre_mode_override = ${nextPcMode},
+        ${
+          caps.accountGroupApplicability
+            ? sql`cc_applicability_override = ${nextCcApp}, pc_applicability_override = ${nextPcApp},`
+            : sql``
+        }
         default_cost_centre_id = ${
           (
             input.defaultCostCentreId !== undefined
@@ -1618,6 +1778,12 @@ export async function updateLedgerAnalysisDefaults(
             ? sql`${input.defaultProfitCentreId !== undefined ? input.defaultProfitCentreId : cur.default_profit_centre_id}::uuid`
             : sql`NULL`
         },
+        ${
+          caps.hasPickupHydrationCols &&
+          input.defaultSplitTemplateId !== undefined
+            ? sql`default_split_template_id = ${input.defaultSplitTemplateId ? sql`${input.defaultSplitTemplateId}::uuid` : sql`NULL`},`
+            : sql``
+        }
         updated_at = NOW()
       WHERE company_id = ${scope.companyId}::uuid AND id = ${input.id}::uuid
     `);

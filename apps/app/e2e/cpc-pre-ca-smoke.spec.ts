@@ -570,11 +570,41 @@ test.describe("CPC Pre-CA Handover Browser Smoke Check", () => {
     await expect(page.getByText("Cost Centre: N/A (Inventory Stock)")).toBeVisible({
       timeout: 15_000,
     });
+    await expect(page.getByText("Dimension Summary").first()).toBeVisible({
+      timeout: 10_000,
+    });
     await assertNoVisibleRawUuids(page, currentStep);
 
+    // Check Line Columns customizer + 1280px layout cleanly
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const colsBtn = page.getByRole("button", { name: /Customize line columns/i });
+    await expect(colsBtn).toBeVisible({ timeout: 10_000 });
+    await colsBtn.click();
+    await expect(page.getByText("Profit Centre").first()).toBeVisible();
+    await page.keyboard.press("Escape");
+    const overflow1280 = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 2,
+    );
+    expect(overflow1280, "voucher-entry 1280px horizontal overflow").toBe(false);
+    await page.setViewportSize({ width: 1440, height: 900 });
+
     // =========================================================================
-    // 4. Stock Items (/items) — Debounced Profit Centre / Group Smart Defaults
+    // 4. Stock Items (/items) & /items/new — Accounting & Controlling Section
     // =========================================================================
+    currentStep = "stock-items-new-controlling";
+    await page.goto(`${app}/items/new`, { waitUntil: "networkidle" });
+    await expect(
+      page.getByText("Accounting & Controlling (Cost & Profit Centres)").first(),
+    ).toBeVisible({ timeout: 15_000 });
+    await expect(
+      page.getByText("Default Cost Centre (Optional — usually empty for Stock Items)"),
+    ).toBeVisible();
+    const newItemName = page.locator("input[name='name'], #item-name").first();
+    if (await newItemName.isVisible()) {
+      await newItemName.fill("A4 Copier Paper 80 GSM Ream");
+    }
+    await assertNoVisibleRawUuids(page, currentStep);
+
     currentStep = "stock-items-smart-defaults";
     await page.goto(`${app}/items`, { waitUntil: "networkidle" });
     await page.getByRole("button", { name: "New item" }).first().click();

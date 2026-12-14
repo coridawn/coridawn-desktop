@@ -156,13 +156,21 @@ export function PageTopBarLeft({
 }): React.ReactElement | null {
   const topBar = useOptionalPageTopBar();
   const register = topBar?.registerLeft;
+  // Defer portaling until this component's own hydration pass completes so
+  // streamed Suspense routes (loading.tsx -> page) match SSR HTML even when
+  // FrameHeader has already populated topBar.leftEl on the client.
+  const [hydrated, setHydrated] = React.useState(false);
+
+  React.useEffect(() => {
+    setHydrated(true);
+  }, []);
 
   React.useEffect(() => {
     if (!register) return;
     return register();
   }, [register]);
 
-  if (topBar?.leftEl) {
+  if (hydrated && topBar?.leftEl) {
     return createPortal(children, topBar.leftEl);
   }
   return fallback !== undefined ? <>{fallback}</> : null;
@@ -183,6 +191,11 @@ export function PageTopBarRight({
 }): React.ReactElement | null {
   const topBar = useOptionalPageTopBar();
   const register = topBar?.registerRight;
+  const [hydrated, setHydrated] = React.useState(false);
+
+  React.useEffect(() => {
+    setHydrated(true);
+  }, []);
 
   React.useEffect(() => {
     if (!register) return;
@@ -191,7 +204,7 @@ export function PageTopBarRight({
 
   if (!children) return null;
 
-  if (topBar?.rightEl) {
+  if (hydrated && topBar?.rightEl) {
     return createPortal(children, topBar.rightEl);
   }
   if (!renderFallback) return null;

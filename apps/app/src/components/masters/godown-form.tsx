@@ -7,6 +7,17 @@ import {
   type GodownType,
 } from "@coridawn/contracts";
 import type { GodownRow } from "@coridawn/services/stock";
+import type { SelectableCentreItem } from "@/components/patterns/centre-picker";
+import {
+  CostCentrePicker,
+  ProfitCentrePicker,
+} from "@/components/patterns/centre-picker";
+import { EntityCombobox } from "@/components/patterns/entity-combobox";
+import { getCpcBootstrapAction } from "@/app/(shell)/accounting/cpc-actions";
+import {
+  getPartyDefaultOptionsAction,
+  type BranchOption,
+} from "@/app/(shell)/items/actions";
 import {
   defaultGodownValues,
   godownFormSchema,
@@ -42,15 +53,22 @@ import { Switch } from "@coridawn/ui/components/ui/switch";
 import { DuplicateHint } from "@/components/duplicates/duplicate-hint";
 import { useDuplicateCheck } from "@/components/duplicates/use-duplicate-check";
 
+export type GodownSubmitValues = GodownFormParsed & {
+  branchGstinId?: string | null;
+  defaultCostCentreId?: string | null;
+  defaultProfitCentreId?: string | null;
+};
+
 export interface GodownFormProps {
   initial?: GodownRow | null;
   godowns?: GodownRow[];
+  branches?: BranchOption[];
   companyStateCode?: string | null;
   saving?: boolean;
   serverError?: string | null;
   submitLabel?: string;
   onSubmit: (
-    values: GodownFormParsed,
+    values: GodownSubmitValues,
     dupAck?: { acknowledgeSimilar: boolean; acknowledgedMatchIds: string[] },
   ) => Promise<void> | void;
   onCancel?: () => void;
@@ -59,6 +77,7 @@ export interface GodownFormProps {
 export function GodownForm({
   initial,
   godowns = [],
+  branches: branchesProp,
   companyStateCode,
   saving = false,
   serverError,
@@ -66,6 +85,24 @@ export function GodownForm({
   onSubmit,
   onCancel,
 }: GodownFormProps) {
+  const [branchGstinId, setBranchGstinId] = React.useState<string | null>(
+    initial?.branchGstinId ?? null,
+  );
+  const [defaultCostCentreId, setDefaultCostCentreId] = React.useState<
+    string | null
+  >(initial?.defaultCostCentreId ?? null);
+  const [defaultProfitCentreId, setDefaultProfitCentreId] = React.useState<
+    string | null
+  >(initial?.defaultProfitCentreId ?? null);
+  const [costCentres, setCostCentres] = React.useState<SelectableCentreItem[]>(
+    [],
+  );
+  const [profitCentres, setProfitCentres] = React.useState<
+    SelectableCentreItem[]
+  >([]);
+  const [loadedBranches, setLoadedBranches] = React.useState<BranchOption[]>(
+    [],
+  );
   const [values, setValues] = React.useState<GodownFormValues>(() =>
     initial
       ? defaultGodownValues(
@@ -146,7 +183,34 @@ export function GodownForm({
         : defaultGodownValues({ stateCode: companyStateCode }),
     );
     setFieldErrors({});
+    setBranchGstinId(initial?.branchGstinId ?? null);
+    setDefaultCostCentreId(initial?.defaultCostCentreId ?? null);
+    setDefaultProfitCentreId(initial?.defaultProfitCentreId ?? null);
   }, [initial, companyStateCode]);
+
+  React.useEffect(() => {
+    let active = true;
+    void getCpcBootstrapAction().then((res) => {
+      if (!active || !res.ok) return;
+      setCostCentres(res.data.costCentres);
+      setProfitCentres(res.data.profitCentres.filter((p) => !p.isSystem));
+    });
+    if (!branchesProp || branchesProp.length === 0) {
+      void getPartyDefaultOptionsAction().then((res) => {
+        if (active && res.ok) {
+          setLoadedBranches(res.data.branches);
+        }
+      });
+    }
+    return () => {
+      active = false;
+    };
+  }, [branchesProp]);
+
+  const branchOptions = React.useMemo(
+    () => (branchesProp && branchesProp.length > 0 ? branchesProp : loadedBranches),
+    [branchesProp, loadedBranches],
+  );
 
   // Cycle-safe parent options: exclude self & any descendant whose hierarchyPath contains initial.id
   const parentCandidates = React.useMemo(
@@ -207,10 +271,18 @@ export function GodownForm({
     }
     setFieldErrors({});
     if (!duplicateCheck.canSubmit) return;
-    await onSubmit(parsed.data, {
-      acknowledgeSimilar: duplicateCheck.acknowledged,
-      acknowledgedMatchIds: duplicateCheck.acknowledgedMatchIds,
-    });
+    await onSubmit(
+      {
+        ...parsed.data,
+        branchGstinId,
+        defaultCostCentreId,
+        defaultProfitCentreId,
+      },
+      {
+        acknowledgeSimilar: duplicateCheck.acknowledged,
+        acknowledgedMatchIds: duplicateCheck.acknowledgedMatchIds,
+      },
+    );
   };
 
   return (
@@ -467,6 +539,85 @@ export function GodownForm({
                 onCheckedChange={(checked) =>
                   setValues({ ...values, isActive: checked })
                 }
+              />
+            </div>
+          </div>
+        </FormCardBody>
+      </FormCard>
+
+      <FormCard>
+        <FormCardHeader
+          title="Branch GSTIN & controlling defaults"
+          description="Link this warehouse to a state/branch GSTIN and default Cost & Profit Centres."
+        />
+        <FormCardBody>
+          <div className="flex flex-col gap-1.5">
+            <Label>Linked Branch / GSTIN registration</Label>
+            <EntityCombobox
+              allowClear
+              ariaLabel="Linked branch or GSTIN"
+              clearLabel="Company primary GSTIN"
+              disabled={saving}
+              entityNoun="branch"
+              entityPlural="branches"
+              options={branchOptions.map((b) => ({
+                id: b.id,
+                label: b.branchGstin ? `${b.name} (${b.branchGstin})` : b.name,
+                keywords: `${b.name} ${b.branchGstin ?? ""}`,
+              }))}
+              placeholder="Company primary GSTIN"
+              searchPlaceholder="Search branch or GSTIN..."
+              value={branchGstinId ?? ""}
+              onValueChange={(val) => {
+                const nextId = val || null;
+                setBranchGstinId(nextId);
+                const selected = branchOptions.find((b) => b.id === nextId);
+                if (selected) {
+                  setValues((prev) => ({
+                    ...prev,
+                    branchGstin: selected.branchGstin ?? prev.branchGstin,
+                    stateCode: selected.stateCode ?? prev.stateCode,
+                  }));
+                }
+              }}
+            />
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <Label>Default Profit Centre</Label>
+              <ProfitCentrePicker
+                allowClear
+                ariaLabel="Warehouse default profit centre"
+                disabled={saving}
+                onChange={(id) => setDefaultProfitCentreId(id)}
+                placeholder="None (derive from item / company)"
+                profitCentres={profitCentres}
+                value={defaultProfitCentreId}
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <Label>Default Cost Centre</Label>
+              <CostCentrePicker
+                allowClear
+                ariaLabel="Warehouse default cost centre"
+                costCentres={costCentres}
+                disabled={saving}
+                onChange={(id, item) => {
+                  setDefaultCostCentreId(id);
+                  if (
+                    item?.defaultProfitCentreId &&
+                    !defaultProfitCentreId &&
+                    profitCentres.some(
+                      (p) => p.id === item.defaultProfitCentreId,
+                    )
+                  ) {
+                    setDefaultProfitCentreId(item.defaultProfitCentreId);
+                  }
+                }}
+                placeholder="None (derive from team / dept)"
+                value={defaultCostCentreId}
               />
             </div>
           </div>

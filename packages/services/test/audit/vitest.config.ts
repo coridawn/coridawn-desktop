@@ -1,5 +1,10 @@
+import { realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { defineConfig } from "vitest/config";
+
+const decimalDir = realpathSync(
+  resolve(import.meta.dirname, "../../node_modules/decimal.js"),
+);
 
 if (!process.env.DATABASE_URL) {
   process.env.DATABASE_URL =
@@ -58,10 +63,7 @@ export default defineConfig({
       },
       {
         find: "decimal.js",
-        replacement: resolve(
-          import.meta.dirname,
-          "../../../../node_modules/.pnpm/decimal.js@10.6.0/node_modules/decimal.js",
-        ),
+        replacement: decimalDir,
       },
     ],
   },

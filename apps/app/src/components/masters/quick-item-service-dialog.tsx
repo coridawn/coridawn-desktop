@@ -4,7 +4,6 @@ import * as React from "react";
 import Decimal from "decimal.js";
 import {
   ITEM_GST_APPLICABILITY,
-  ITEM_ITC_ELIGIBILITY,
   ITEM_UNIT_ROLES,
   ITEM_UNIT_ROLE_LABELS,
   VALUATION_METHODS,
@@ -19,10 +18,16 @@ import {
   type ItemUnitRole,
   type TaxCalculationType,
 } from "@coridawn/contracts";
+import type { StockItemDefaultsSuggestion } from "@coridawn/services/cpc";
+import { TDS_TCS_RULES } from "@coridawn/tax";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
 import { Button } from "@coridawn/ui/components/ui/button";
-import { FormCard, FormCardBody } from "@coridawn/ui/components/ui/form-card";
+import {
+  FormCard,
+  FormCardBody,
+  FormCardHeader,
+} from "@coridawn/ui/components/ui/form-card";
 import { DateField } from "@coridawn/ui/components/patterns/date-field";
 import {
   Dialog,
@@ -62,9 +67,22 @@ import {
 } from "@/components/patterns/godown-opening-stock-grid";
 import { HsnSacCombobox } from "@/components/patterns/hsn-sac-combobox";
 import {
+  CostCentrePicker,
+  ProfitCentrePicker,
+  type SelectableCentreItem,
+} from "@/components/patterns/centre-picker";
+import { EntityCombobox } from "@/components/patterns/entity-combobox";
+import {
+  getCpcBootstrapAction,
+  suggestStockItemDefaultsAction,
+} from "@/app/(shell)/accounting/cpc-actions";
+import {
+  patchQuickItemControllingAction,
   saveStockGroupAction,
   saveUnitAction,
 } from "@/app/(shell)/items/actions";
+import { ITEM_ITC_OPTIONS } from "@/app/(shell)/items/item-editor/components/item-controlling-card";
+import type { ExtendedItemItcEligibility } from "@/app/(shell)/items/item-editor/state/types";
 import {
   getInventoryMastersAction,
   quickCreateItemAction,
@@ -125,11 +143,9 @@ const APPLICABILITY_LABELS: Record<ItemGstApplicability, string> = {
   not_applicable: "Not applicable",
 };
 
-const ITC_LABELS: Record<ItemItcEligibility, string> = {
-  eligible: "Eligible for Input Tax Credit",
-  ineligible_17_5: "Blocked Credit u/s 17(5)",
-  exempt_supply: "Exempt Supply (No ITC)",
-};
+const QUICK_TDS_SECTIONS = TDS_TCS_RULES.filter(
+  (r) => r.kind === "tds" && !r.isRepealed,
+).map((r) => ({ code: r.code, label: r.label }));
 
 const NONE_VALUE = "__none__";
 
@@ -191,6 +207,25 @@ export function QuickItemServiceDialog({
   const [localGroups, setLocalGroups] = React.useState<QuickStockGroupOption[]>(
     [],
   );
+  const [cpcCentres, setCpcCentres] = React.useState<{
+    costCentres: SelectableCentreItem[];
+    profitCentres: SelectableCentreItem[];
+  }>({ costCentres: [], profitCentres: [] });
+
+  React.useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    void getCpcBootstrapAction().then((res) => {
+      if (cancelled || !res.ok) return;
+      setCpcCentres({
+        costCentres: res.data.costCentres,
+        profitCentres: res.data.profitCentres.filter((p) => !p.isSystem),
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
 
   React.useEffect(() => {
     if (!open) return;
@@ -299,7 +334,19 @@ export function QuickItemServiceDialog({
   const [cessPerUnitRupees, setCessPerUnitRupees] = React.useState("");
   const [reverseCharge, setReverseCharge] = React.useState(false);
   const [itcEligibility, setItcEligibility] =
-    React.useState<ItemItcEligibility>("eligible");
+    React.useState<ExtendedItemItcEligibility>("eligible");
+  const [defaultCostCentreId, setDefaultCostCentreId] = React.useState<
+    string | null
+  >(null);
+  const [defaultProfitCentreId, setDefaultProfitCentreId] = React.useState<
+    string | null
+  >(null);
+  const [cogsAccountId, setCogsAccountId] = React.useState<string>(NONE_VALUE);
+  const [defaultTdsSection, setDefaultTdsSection] = React.useState<string | null>(
+    null,
+  );
+  const [smartDefaultsSuggestion, setSmartDefaultsSuggestion] =
+    React.useState<StockItemDefaultsSuggestion | null>(null);
   const [taxEffectiveFrom, setTaxEffectiveFrom] = React.useState("");
   const [slabs, setSlabs] = React.useState<SlabDraftRow[]>([
     {
@@ -408,6 +455,60 @@ export function QuickItemServiceDialog({
     );
   }, [stockGroupId, groups]);
 
+  React.useEffect(() => {
+    if (!open) return;
+    const title = name.trim();
+    if (title.length < 3) {
+      setSmartDefaultsSuggestion(null);
+      return;
+    }
+    let active = true;
+    const timer = setTimeout(() => {
+      void suggestStockItemDefaultsAction({
+        itemName: title,
+        itemType,
+      })
+        .then((res) => {
+          if (active && res.ok) setSmartDefaultsSuggestion(res.data);
+        })
+        .catch(() => {});
+    }, 350);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [open, name, itemType]);
+
+  const inheritedGroupProfitCentre = React.useMemo(() => {
+    if (stockGroupId === NONE_VALUE || groups.length === 0) return null;
+    const byId = new Map(groups.map((g) => [g.id, g]));
+    const visited = new Set<string>();
+    let curId: string | null = stockGroupId;
+    while (curId && !visited.has(curId) && visited.size < 16) {
+      visited.add(curId);
+      const g = byId.get(curId);
+      if (!g) break;
+      if (g.defaultProfitCentreId) {
+        const pcName =
+          cpcCentres.profitCentres.find((p) => p.id === g.defaultProfitCentreId)
+            ?.name ?? "Group Profit Centre";
+        return {
+          id: g.defaultProfitCentreId,
+          name: pcName,
+          sourceGroupName: g.name,
+        };
+      }
+      curId = g.parentId;
+    }
+    return null;
+  }, [stockGroupId, groups, cpcCentres.profitCentres]);
+
+  const smartPc =
+    smartDefaultsSuggestion?.defaultProfitCentre &&
+    smartDefaultsSuggestion.defaultProfitCentre.id !== defaultProfitCentreId
+      ? smartDefaultsSuggestion.defaultProfitCentre
+      : null;
+
   const resetForm = React.useCallback(
     (keepType: "stock" | "service", nextInitialName = "") => {
       setItemType(keepType);
@@ -434,6 +535,11 @@ export function QuickItemServiceDialog({
       setCessPerUnitRupees("");
       setReverseCharge(false);
       setItcEligibility("eligible");
+      setDefaultCostCentreId(null);
+      setDefaultProfitCentreId(null);
+      setCogsAccountId(NONE_VALUE);
+      setDefaultTdsSection(null);
+      setSmartDefaultsSuggestion(null);
       setTaxEffectiveFrom("");
       setAlternateUnitId(NONE_VALUE);
       setAlternateUnitRole("both");
@@ -770,7 +876,9 @@ export function QuickItemServiceDialog({
         cessRate: cessRate.trim() || null,
         cessPerUnitPaise: parseRupeesToPaise(cessPerUnitRupees),
         reverseCharge,
-        itcEligibility,
+        itcEligibility: (itcEligibility === "ineligible_17_5"
+          ? "ineligible_17_5"
+          : "eligible") as ItemItcEligibility,
         taxEffectiveFrom: taxEffectiveFrom || null,
         taxSlabs: parsedSlabs,
         valuationMethod,
@@ -821,7 +929,31 @@ export function QuickItemServiceDialog({
         return;
       }
 
-      onItemCreated(res.data);
+      const needsControllingPatch =
+        Boolean(defaultCostCentreId) ||
+        Boolean(defaultProfitCentreId) ||
+        cogsAccountId !== NONE_VALUE ||
+        Boolean(defaultTdsSection) ||
+        itcEligibility === "capital_goods" ||
+        itcEligibility === "input_services";
+
+      if (needsControllingPatch) {
+        await patchQuickItemControllingAction(res.data.id, {
+          defaultCostCentreId,
+          defaultProfitCentreId,
+          cogsAccountId: cogsAccountId === NONE_VALUE ? null : cogsAccountId,
+          defaultTdsSection,
+          itcEligibility,
+        });
+      }
+
+      onItemCreated({
+        ...res.data,
+        defaultCostCentreId:
+          defaultCostCentreId ?? res.data.defaultCostCentreId ?? null,
+        defaultProfitCentreId:
+          defaultProfitCentreId ?? res.data.defaultProfitCentreId ?? null,
+      });
       if (createAnother) {
         const createdName = res.data.name;
         resetForm(itemType, "");
@@ -1402,31 +1534,6 @@ export function QuickItemServiceDialog({
                           </SelectPopup>
                         </Select>
                       </div>
-
-                      <div className="flex flex-col gap-1.5">
-                        <Label htmlFor="quick-item-itc">ITC eligibility</Label>
-                        <Select
-                          value={itcEligibility}
-                          onValueChange={(v) =>
-                            setItcEligibility(
-                              (v ?? "eligible") as ItemItcEligibility,
-                            )
-                          }
-                        >
-                          <SelectTrigger id="quick-item-itc" size="sm">
-                            <SelectValue>
-                              {ITC_LABELS[itcEligibility]}
-                            </SelectValue>
-                          </SelectTrigger>
-                          <SelectPopup>
-                            {ITEM_ITC_ELIGIBILITY.map((itc) => (
-                              <SelectItem key={itc} value={itc}>
-                                {ITC_LABELS[itc]}
-                              </SelectItem>
-                            ))}
-                          </SelectPopup>
-                        </Select>
-                      </div>
                     </div>
 
                     {taxCalculationType === "on_item_rate_slab" && (
@@ -1633,7 +1740,276 @@ export function QuickItemServiceDialog({
               </FormCard>
             )}
 
-            {/* 5. Collapsible More Details */}
+            {/* 5. Accounting & Controlling (Cost & Profit Centres) */}
+            <FormCard>
+              <FormCardHeader
+                title="Accounting & Controlling (Cost & Profit Centres)"
+                description="Product vertical profit centre, cost allocation, default warehouse, nominal ledgers, and GST/TDS defaults."
+                badge={
+                  !defaultProfitCentreId && inheritedGroupProfitCentre ? (
+                    <Badge variant="info-light">
+                      Inheriting: {inheritedGroupProfitCentre.name} (from{" "}
+                      {inheritedGroupProfitCentre.sourceGroupName})
+                    </Badge>
+                  ) : undefined
+                }
+              />
+              <FormCardBody className="gap-3">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="flex flex-col gap-1.5">
+                    <Label>Default Profit Centre (Product Vertical)</Label>
+                    <ProfitCentrePicker
+                      allowClear
+                      ariaLabel="Default Profit Centre (Product Vertical)"
+                      onChange={(id) => setDefaultProfitCentreId(id)}
+                      placeholder={
+                        inheritedGroupProfitCentre
+                          ? `Inheriting: ${inheritedGroupProfitCentre.name}`
+                          : "None (derive from Stock Group)"
+                      }
+                      profitCentres={cpcCentres.profitCentres}
+                      suggested={
+                        smartPc
+                          ? {
+                              id: smartPc.id,
+                              confidenceLabel: smartPc.confidenceLabel,
+                              reason: smartPc.reason,
+                            }
+                          : null
+                      }
+                      value={defaultProfitCentreId}
+                    />
+                    {smartPc && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge variant="ai-light">
+                          <SparklesIcon className="size-3" />
+                          <span>Suggested: {smartPc.name}</span>
+                        </Badge>
+                        <Button
+                          size="sm"
+                          type="button"
+                          variant="secondary"
+                          onClick={() => {
+                            setDefaultProfitCentreId(smartPc.id);
+                            if (
+                              smartDefaultsSuggestion?.stockGroup &&
+                              stockGroupId === NONE_VALUE
+                            ) {
+                              setStockGroupId(
+                                smartDefaultsSuggestion.stockGroup.id,
+                              );
+                            }
+                          }}
+                        >
+                          Apply suggestion
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <Label>
+                      Default Cost Centre (Optional — usually empty for Stock Items)
+                    </Label>
+                    <CostCentrePicker
+                      allowClear
+                      ariaLabel="Default Cost Centre"
+                      costCentres={cpcCentres.costCentres}
+                      onChange={(id) => setDefaultCostCentreId(id)}
+                      placeholder={
+                        itemType === "service"
+                          ? "Select delivery / department cost centre..."
+                          : "Leave empty (derive per invoice team)"
+                      }
+                      value={defaultCostCentreId}
+                    />
+                    <span className="text-xs text-muted-foreground">
+                      Goods inherit Cost Centre per invoice (Sales Team / Dept).
+                      Set only for Service or Direct Expense items.
+                    </span>
+                  </div>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-3">
+                  {itemType === "stock" && (
+                    <div className="flex flex-col gap-1.5">
+                      <Label htmlFor="quick-item-def-godown">
+                        Default Warehouse / Godown
+                      </Label>
+                      <Select
+                        value={defaultGodownId}
+                        onValueChange={(v) =>
+                          setDefaultGodownId(v ?? NONE_VALUE)
+                        }
+                      >
+                        <SelectTrigger id="quick-item-def-godown" size="sm">
+                          <SelectValue>
+                            {defaultGodownId === NONE_VALUE
+                              ? "Company default"
+                              : directGodowns.find(
+                                  (g) => g.id === defaultGodownId,
+                                )?.name ?? "Company default"}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectPopup>
+                          <SelectItem value={NONE_VALUE}>
+                            Company default
+                          </SelectItem>
+                          {directGodowns.map((g) => (
+                            <SelectItem key={g.id} value={g.id}>
+                              {g.name}
+                            </SelectItem>
+                          ))}
+                        </SelectPopup>
+                      </Select>
+                    </div>
+                  )}
+
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="quick-item-itc">
+                      Default GST ITC Eligibility
+                    </Label>
+                    <Select
+                      items={ITEM_ITC_OPTIONS}
+                      value={itcEligibility}
+                      onValueChange={(v) => {
+                        if (v) {
+                          setItcEligibility(v as ExtendedItemItcEligibility);
+                        }
+                      }}
+                    >
+                      <SelectTrigger id="quick-item-itc" size="sm">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectPopup>
+                        {ITEM_ITC_OPTIONS.map((opt) => (
+                          <SelectItem key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </SelectItem>
+                        ))}
+                      </SelectPopup>
+                    </Select>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <Label>Default TDS Section (optional)</Label>
+                    <EntityCombobox
+                      allowClear
+                      ariaLabel="Default TDS section"
+                      clearLabel="None (no default TDS)"
+                      entityNoun="TDS section"
+                      entityPlural="TDS sections"
+                      options={QUICK_TDS_SECTIONS.map((r) => ({
+                        id: r.code,
+                        label: r.label,
+                        keywords: `${r.code} ${r.label}`,
+                      }))}
+                      placeholder="None (no default TDS)"
+                      searchPlaceholder="Search TDS section..."
+                      value={defaultTdsSection ?? ""}
+                      onValueChange={(val) =>
+                        setDefaultTdsSection(val || null)
+                      }
+                    />
+                  </div>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="quick-income-ledger">
+                      Default Sales Ledger
+                    </Label>
+                    <Select
+                      value={incomeAccountId}
+                      onValueChange={(v) => setIncomeAccountId(v ?? NONE_VALUE)}
+                    >
+                      <SelectTrigger id="quick-income-ledger" size="sm">
+                        <SelectValue>
+                          {incomeAccountId === NONE_VALUE
+                            ? "Default Sales account"
+                            : incomeLedgers.find(
+                                (l) => l.id === incomeAccountId,
+                              )?.name ?? "Default Sales account"}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectPopup>
+                        <SelectItem value={NONE_VALUE}>
+                          Default Sales account
+                        </SelectItem>
+                        {incomeLedgers.map((l) => (
+                          <SelectItem key={l.id} value={l.id}>
+                            {l.name}
+                          </SelectItem>
+                        ))}
+                      </SelectPopup>
+                    </Select>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="quick-expense-ledger">
+                      Default Purchase Ledger
+                    </Label>
+                    <Select
+                      value={expenseAccountId}
+                      onValueChange={(v) =>
+                        setExpenseAccountId(v ?? NONE_VALUE)
+                      }
+                    >
+                      <SelectTrigger id="quick-expense-ledger" size="sm">
+                        <SelectValue>
+                          {expenseAccountId === NONE_VALUE
+                            ? "Default Purchase account"
+                            : expenseLedgers.find(
+                                (l) => l.id === expenseAccountId,
+                              )?.name ?? "Default Purchase account"}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectPopup>
+                        <SelectItem value={NONE_VALUE}>
+                          Default Purchase account
+                        </SelectItem>
+                        {expenseLedgers.map((l) => (
+                          <SelectItem key={l.id} value={l.id}>
+                            {l.name}
+                          </SelectItem>
+                        ))}
+                      </SelectPopup>
+                    </Select>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="quick-cogs-ledger">
+                      Default COGS Ledger
+                    </Label>
+                    <Select
+                      value={cogsAccountId}
+                      onValueChange={(v) => setCogsAccountId(v ?? NONE_VALUE)}
+                    >
+                      <SelectTrigger id="quick-cogs-ledger" size="sm">
+                        <SelectValue>
+                          {cogsAccountId === NONE_VALUE
+                            ? "Default COGS account"
+                            : expenseLedgers.find((l) => l.id === cogsAccountId)
+                                ?.name ?? "Default COGS account"}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectPopup>
+                        <SelectItem value={NONE_VALUE}>
+                          Default COGS account
+                        </SelectItem>
+                        {expenseLedgers.map((l) => (
+                          <SelectItem key={l.id} value={l.id}>
+                            {l.name}
+                          </SelectItem>
+                        ))}
+                      </SelectPopup>
+                    </Select>
+                  </div>
+                </div>
+              </FormCardBody>
+            </FormCard>
+
+            {/* 6. Collapsible More Details */}
             <div className="flex flex-col gap-2 rounded-lg border border-border px-3 py-2">
               <Button
                 type="button"
@@ -1976,38 +2352,6 @@ export function QuickItemServiceDialog({
                     <div className="flex flex-col gap-3">
                       <div className="grid gap-3 sm:grid-cols-2">
                         <div className="flex flex-col gap-1.5">
-                          <Label htmlFor="quick-item-def-godown">
-                            Default dispatch godown
-                          </Label>
-                          <Select
-                            value={defaultGodownId}
-                            onValueChange={(v) =>
-                              setDefaultGodownId(v ?? NONE_VALUE)
-                            }
-                          >
-                            <SelectTrigger id="quick-item-def-godown" size="sm">
-                              <SelectValue>
-                                {defaultGodownId === NONE_VALUE
-                                  ? "Company default"
-                                  : (directGodowns.find(
-                                      (g) => g.id === defaultGodownId,
-                                    )?.name ?? "Company default")}
-                              </SelectValue>
-                            </SelectTrigger>
-                            <SelectPopup>
-                              <SelectItem value={NONE_VALUE}>
-                                Company default
-                              </SelectItem>
-                              {directGodowns.map((g) => (
-                                <SelectItem key={g.id} value={g.id}>
-                                  {g.name}
-                                </SelectItem>
-                              ))}
-                            </SelectPopup>
-                          </Select>
-                        </div>
-
-                        <div className="flex flex-col gap-1.5">
                           <Label htmlFor="quick-item-val">
                             Valuation method
                           </Label>
@@ -2167,72 +2511,6 @@ export function QuickItemServiceDialog({
 
                   {moreTab === "accounting" && (
                     <div className="flex flex-col gap-3">
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        <div className="flex flex-col gap-1.5">
-                          <Label htmlFor="quick-income-ledger">
-                            Sales / Income ledger
-                          </Label>
-                          <Select
-                            value={incomeAccountId}
-                            onValueChange={(v) =>
-                              setIncomeAccountId(v ?? NONE_VALUE)
-                            }
-                          >
-                            <SelectTrigger id="quick-income-ledger" size="sm">
-                              <SelectValue>
-                                {incomeAccountId === NONE_VALUE
-                                  ? "Default Sales account"
-                                  : (incomeLedgers.find(
-                                      (l) => l.id === incomeAccountId,
-                                    )?.name ?? "Default Sales account")}
-                              </SelectValue>
-                            </SelectTrigger>
-                            <SelectPopup>
-                              <SelectItem value={NONE_VALUE}>
-                                Default Sales account
-                              </SelectItem>
-                              {incomeLedgers.map((l) => (
-                                <SelectItem key={l.id} value={l.id}>
-                                  {l.name}
-                                </SelectItem>
-                              ))}
-                            </SelectPopup>
-                          </Select>
-                        </div>
-
-                        <div className="flex flex-col gap-1.5">
-                          <Label htmlFor="quick-expense-ledger">
-                            Purchase / Expense ledger
-                          </Label>
-                          <Select
-                            value={expenseAccountId}
-                            onValueChange={(v) =>
-                              setExpenseAccountId(v ?? NONE_VALUE)
-                            }
-                          >
-                            <SelectTrigger id="quick-expense-ledger" size="sm">
-                              <SelectValue>
-                                {expenseAccountId === NONE_VALUE
-                                  ? "Default Purchase account"
-                                  : (expenseLedgers.find(
-                                      (l) => l.id === expenseAccountId,
-                                    )?.name ?? "Default Purchase account")}
-                              </SelectValue>
-                            </SelectTrigger>
-                            <SelectPopup>
-                              <SelectItem value={NONE_VALUE}>
-                                Default Purchase account
-                              </SelectItem>
-                              {expenseLedgers.map((l) => (
-                                <SelectItem key={l.id} value={l.id}>
-                                  {l.name}
-                                </SelectItem>
-                              ))}
-                            </SelectPopup>
-                          </Select>
-                        </div>
-                      </div>
-
                       <div className="flex flex-col gap-1.5">
                         <Label htmlFor="quick-item-desc">Description</Label>
                         <Textarea

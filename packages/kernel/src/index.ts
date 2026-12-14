@@ -15,6 +15,7 @@ ensureMoneyDecimalConfig();
 type KernelCpcCaps = {
   voucherLineTransferCols: boolean;
   allocWave1Cols: boolean;
+  lineGranularityCols: boolean;
 };
 
 let cachedKernelCpcCaps: KernelCpcCaps | null = null;
@@ -26,7 +27,8 @@ async function getKernelCpcCapsInTx(tx: unknown): Promise<KernelCpcCaps> {
   if (
     cachedKernelCpcCaps &&
     ((cachedKernelCpcCaps.voucherLineTransferCols &&
-      cachedKernelCpcCaps.allocWave1Cols) ||
+      cachedKernelCpcCaps.allocWave1Cols &&
+      cachedKernelCpcCaps.lineGranularityCols) ||
       now - cachedKernelCpcCapsAt < KERNEL_CAPS_FALSE_TTL_MS)
   ) {
     return cachedKernelCpcCaps;
@@ -35,7 +37,11 @@ async function getKernelCpcCapsInTx(tx: unknown): Promise<KernelCpcCaps> {
     tx as { execute?: (query: ReturnType<typeof sql>) => Promise<unknown> } | null
   )?.execute;
   if (typeof exec !== "function") {
-    return { voucherLineTransferCols: false, allocWave1Cols: false };
+    return {
+      voucherLineTransferCols: false,
+      allocWave1Cols: false,
+      lineGranularityCols: false,
+    };
   }
   const rows = await (
     tx as { execute: (query: ReturnType<typeof sql>) => Promise<unknown> }
@@ -44,7 +50,14 @@ async function getKernelCpcCapsInTx(tx: unknown): Promise<KernelCpcCaps> {
     FROM information_schema.columns
     WHERE table_schema = current_schema()
       AND (
-        (table_name = 'voucher_line' AND column_name = 'is_inter_pc_transfer')
+        (
+          table_name = 'voucher_line'
+          AND column_name IN ('is_inter_pc_transfer', 'internal_order_id', 'itc_eligibility')
+        )
+        OR (
+          table_name = 'voucher_stock_line'
+          AND column_name = 'account_id'
+        )
         OR (
           table_name = 'cost_centre_allocation'
           AND column_name IN ('posting_type', 'profit_centre_id', 'is_reversal')
@@ -57,6 +70,9 @@ async function getKernelCpcCapsInTx(tx: unknown): Promise<KernelCpcCaps> {
       ? (rows as { rows: unknown[] }).rows
       : [];
   let hasVlTransfer = false;
+  let hasVlInternalOrder = false;
+  let hasVlItc = false;
+  let hasVslAccount = false;
   let allocColCount = 0;
   for (const r of list as Array<{
     table_name?: string;
@@ -67,6 +83,24 @@ async function getKernelCpcCapsInTx(tx: unknown): Promise<KernelCpcCaps> {
       r.column_name === "is_inter_pc_transfer"
     ) {
       hasVlTransfer = true;
+    }
+    if (
+      r.table_name === "voucher_line" &&
+      r.column_name === "internal_order_id"
+    ) {
+      hasVlInternalOrder = true;
+    }
+    if (
+      r.table_name === "voucher_line" &&
+      r.column_name === "itc_eligibility"
+    ) {
+      hasVlItc = true;
+    }
+    if (
+      r.table_name === "voucher_stock_line" &&
+      r.column_name === "account_id"
+    ) {
+      hasVslAccount = true;
     }
     if (
       r.table_name === "cost_centre_allocation" &&
@@ -80,6 +114,7 @@ async function getKernelCpcCapsInTx(tx: unknown): Promise<KernelCpcCaps> {
   const caps: KernelCpcCaps = {
     voucherLineTransferCols: hasVlTransfer,
     allocWave1Cols: allocColCount >= 3,
+    lineGranularityCols: hasVlInternalOrder && hasVlItc && hasVslAccount,
   };
   cachedKernelCpcCaps = caps;
   cachedKernelCpcCapsAt = now;
@@ -286,6 +321,20 @@ export const voucherStockLineSchema = z.object({
   gstRate: z.string().optional().nullable(),
   isDeemedPositive: z.boolean().optional(),
   narration: z.string().optional().nullable(),
+  accountId: z.string().uuid().optional().nullable(),
+  profitCentreId: z.string().uuid().optional().nullable(),
+  costCentreId: z.string().uuid().optional().nullable(),
+  internalOrderId: z.string().uuid().optional().nullable(),
+  itcEligibility: z
+    .enum(["eligible", "ineligible_17_5", "capital_goods", "input_services"])
+    .optional()
+    .nullable(),
+  tdsSection: z.string().max(32).optional().nullable(),
+  tdsRate: z.string().optional().nullable(),
+  discountPercent: z.string().optional().nullable(),
+  sourceOrderLineId: z.string().uuid().optional().nullable(),
+  sourceGrnLineId: z.string().uuid().optional().nullable(),
+  sourceChallanLineId: z.string().uuid().optional().nullable(),
 });
 
 export type VoucherStockLineInput = z.input<typeof voucherStockLineSchema>;
@@ -315,6 +364,18 @@ export const voucherLineSchema = z.object({
     .default([]),
   isInterPcTransfer: z.boolean().optional().default(false),
   transferPricingMode: z.string().optional().nullable(),
+  internalOrderId: z.string().uuid().optional().nullable(),
+  costCategoryValues: z.record(z.string(), z.string()).optional().nullable(),
+  godownId: z.string().uuid().optional().nullable(),
+  itcEligibility: z
+    .enum(["eligible", "ineligible_17_5", "capital_goods", "input_services"])
+    .optional()
+    .nullable(),
+  tdsSection: z.string().max(32).optional().nullable(),
+  tdsRate: z.string().optional().nullable(),
+  discountAmount: z.string().optional().nullable(),
+  discountPercent: z.string().optional().nullable(),
+  postingType: z.enum(["REAL", "STATISTICAL"]).optional().nullable(),
 });
 
 export type VoucherLineInput = z.input<typeof voucherLineSchema>;
@@ -1011,6 +1072,239 @@ async function assertNotPeriodLocked(tx: any, companyId: string, date: string) {
   }
 }
 
+const CORE_VOUCHER_LINE_COLS = {
+  id: schema.voucherLine.id,
+  companyId: schema.voucherLine.companyId,
+  voucherId: schema.voucherLine.voucherId,
+  accountId: schema.voucherLine.accountId,
+  debit: schema.voucherLine.debit,
+  credit: schema.voucherLine.credit,
+  narration: schema.voucherLine.narration,
+  ledgerName: schema.voucherLine.ledgerName,
+  isParty: schema.voucherLine.isParty,
+  isDeemedPositive: schema.voucherLine.isDeemedPositive,
+  gstRate: schema.voucherLine.gstRate,
+  taxAmount: schema.voucherLine.taxAmount,
+  costCentreName: schema.voucherLine.costCentreName,
+  profitCentreId: schema.voucherLine.profitCentreId,
+  profitCentreSource: schema.voucherLine.profitCentreSource,
+  createdAt: schema.voucherLine.createdAt,
+};
+
+const CORE_VOUCHER_STOCK_LINE_COLS = {
+  id: schema.voucherStockLine.id,
+  companyId: schema.voucherStockLine.companyId,
+  voucherId: schema.voucherStockLine.voucherId,
+  stockItemId: schema.voucherStockLine.stockItemId,
+  stockItemName: schema.voucherStockLine.stockItemName,
+  godownId: schema.voucherStockLine.godownId,
+  godownName: schema.voucherStockLine.godownName,
+  batchName: schema.voucherStockLine.batchName,
+  serialNumber: schema.voucherStockLine.serialNumber,
+  manufacturingDate: schema.voucherStockLine.manufacturingDate,
+  expiryDate: schema.voucherStockLine.expiryDate,
+  quantity: schema.voucherStockLine.quantity,
+  billedQuantity: schema.voucherStockLine.billedQuantity,
+  unitSymbol: schema.voucherStockLine.unitSymbol,
+  rate: schema.voucherStockLine.rate,
+  amount: schema.voucherStockLine.amount,
+  discount: schema.voucherStockLine.discount,
+  hsnSac: schema.voucherStockLine.hsnSac,
+  gstRate: schema.voucherStockLine.gstRate,
+  isDeemedPositive: schema.voucherStockLine.isDeemedPositive,
+  isFreeOfCost: schema.voucherStockLine.isFreeOfCost,
+  narration: schema.voucherStockLine.narration,
+  importJobId: schema.voucherStockLine.importJobId,
+  createdAt: schema.voucherStockLine.createdAt,
+};
+
+async function persistVoucherLineCpcAndGranularityInTx(
+  tx: any,
+  caps: KernelCpcCaps,
+  companyId: string,
+  lineId: string,
+  line: z.output<typeof voucherLineSchema>,
+): Promise<void> {
+  if (
+    caps.voucherLineTransferCols &&
+    (line.isInterPcTransfer || line.transferPricingMode)
+  ) {
+    await tx.execute(sql`
+      UPDATE voucher_line
+      SET
+        is_inter_pc_transfer = ${Boolean(line.isInterPcTransfer)},
+        transfer_pricing_mode = ${line.transferPricingMode ?? null}
+      WHERE id = ${lineId}::uuid
+        AND company_id = ${companyId}::uuid
+    `);
+  }
+  if (
+    caps.lineGranularityCols &&
+    (line.internalOrderId ||
+      line.costCategoryValues ||
+      line.godownId ||
+      line.itcEligibility ||
+      line.tdsSection ||
+      line.tdsRate != null ||
+      line.discountAmount != null ||
+      line.discountPercent != null)
+  ) {
+    await tx.execute(sql`
+      UPDATE voucher_line
+      SET
+        internal_order_id = ${line.internalOrderId ?? null}::uuid,
+        cost_category_values_json = ${line.costCategoryValues ? JSON.stringify(line.costCategoryValues) : null}::jsonb,
+        godown_id = ${line.godownId ?? null}::uuid,
+        itc_eligibility = ${line.itcEligibility ?? null},
+        tds_section = ${line.tdsSection ?? null},
+        tds_rate = ${line.tdsRate ?? null}::numeric,
+        discount_amount = ${line.discountAmount ?? null}::numeric,
+        discount_percent = ${line.discountPercent ?? null}::numeric
+      WHERE id = ${lineId}::uuid
+        AND company_id = ${companyId}::uuid
+    `);
+  }
+}
+
+async function persistVoucherStockLineGranularityInTx(
+  tx: any,
+  caps: KernelCpcCaps,
+  companyId: string,
+  stockLineId: string,
+  stock: z.output<typeof voucherStockLineSchema>,
+): Promise<void> {
+  if (
+    !caps.lineGranularityCols ||
+    !(
+      stock.accountId ||
+      stock.profitCentreId ||
+      stock.costCentreId ||
+      stock.internalOrderId ||
+      stock.itcEligibility ||
+      stock.tdsSection ||
+      stock.tdsRate != null ||
+      stock.discountPercent != null ||
+      stock.sourceOrderLineId ||
+      stock.sourceGrnLineId ||
+      stock.sourceChallanLineId
+    )
+  ) {
+    return;
+  }
+  await tx.execute(sql`
+    UPDATE voucher_stock_line
+    SET
+      account_id = ${stock.accountId ?? null}::uuid,
+      profit_centre_id = ${stock.profitCentreId ?? null}::uuid,
+      cost_centre_id = ${stock.costCentreId ?? null}::uuid,
+      internal_order_id = ${stock.internalOrderId ?? null}::uuid,
+      itc_eligibility = ${stock.itcEligibility ?? null},
+      tds_section = ${stock.tdsSection ?? null},
+      tds_rate = ${stock.tdsRate ?? null}::numeric,
+      discount_percent = ${stock.discountPercent ?? null}::numeric,
+      source_order_line_id = ${stock.sourceOrderLineId ?? null}::uuid,
+      source_grn_line_id = ${stock.sourceGrnLineId ?? null}::uuid,
+      source_challan_line_id = ${stock.sourceChallanLineId ?? null}::uuid
+    WHERE id = ${stockLineId}::uuid
+      AND company_id = ${companyId}::uuid
+  `);
+}
+
+async function cloneVoucherLineGranularityInTx(
+  tx: any,
+  caps: KernelCpcCaps,
+  companyId: string,
+  origLines: Array<{ id: string }>,
+  clonedLines: Array<{ id: string }>,
+): Promise<void> {
+  if (!caps.lineGranularityCols || origLines.length === 0 || clonedLines.length === 0) {
+    return;
+  }
+  const origIds = origLines.map((l) => l.id).filter(Boolean);
+  if (origIds.length === 0) return;
+
+  const rows = await tx.execute(sql`
+    SELECT
+      id::text AS id,
+      internal_order_id::text AS internal_order_id,
+      cost_category_values_json,
+      godown_id::text AS godown_id,
+      itc_eligibility,
+      tds_section,
+      tds_rate::text AS tds_rate,
+      discount_amount::text AS discount_amount,
+      discount_percent::text AS discount_percent
+    FROM voucher_line
+    WHERE company_id = ${companyId}::uuid
+      AND id IN (${sql.join(origIds.map((id) => sql`${id}::uuid`), sql`, `)})
+  `);
+  const list = Array.isArray(rows)
+    ? rows
+    : Array.isArray((rows as { rows?: unknown[] }).rows)
+      ? (rows as { rows: unknown[] }).rows
+      : [];
+  const byOrigId = new Map<
+    string,
+    {
+      internal_order_id: string | null;
+      cost_category_values_json: unknown;
+      godown_id: string | null;
+      itc_eligibility: string | null;
+      tds_section: string | null;
+      tds_rate: string | null;
+      discount_amount: string | null;
+      discount_percent: string | null;
+    }
+  >();
+  for (const r of list as Array<{
+    id: string;
+    internal_order_id: string | null;
+    cost_category_values_json: unknown;
+    godown_id: string | null;
+    itc_eligibility: string | null;
+    tds_section: string | null;
+    tds_rate: string | null;
+    discount_amount: string | null;
+    discount_percent: string | null;
+  }>) {
+    byOrigId.set(r.id, r);
+  }
+
+  for (let i = 0; i < origLines.length; i++) {
+    const orig = origLines[i];
+    const cloned = clonedLines[i];
+    if (!orig?.id || !cloned?.id) continue;
+    const meta = byOrigId.get(orig.id);
+    if (!meta) continue;
+    if (
+      !meta.internal_order_id &&
+      !meta.cost_category_values_json &&
+      !meta.godown_id &&
+      !meta.itc_eligibility &&
+      !meta.tds_section &&
+      meta.tds_rate == null &&
+      meta.discount_amount == null &&
+      meta.discount_percent == null
+    ) {
+      continue;
+    }
+    await tx.execute(sql`
+      UPDATE voucher_line
+      SET
+        internal_order_id = ${meta.internal_order_id ?? null}::uuid,
+        cost_category_values_json = ${meta.cost_category_values_json ? JSON.stringify(meta.cost_category_values_json) : null}::jsonb,
+        godown_id = ${meta.godown_id ?? null}::uuid,
+        itc_eligibility = ${meta.itc_eligibility ?? null},
+        tds_section = ${meta.tds_section ?? null},
+        tds_rate = ${meta.tds_rate ?? null}::numeric,
+        discount_amount = ${meta.discount_amount ?? null}::numeric,
+        discount_percent = ${meta.discount_percent ?? null}::numeric
+      WHERE id = ${cloned.id}::uuid
+        AND company_id = ${companyId}::uuid
+    `);
+  }
+}
+
 async function lockVoucherAccounts(
   tx: any,
   companyId: string,
@@ -1018,7 +1312,7 @@ async function lockVoucherAccounts(
 ) {
   for (;;) {
     const lines = await tx
-      .select()
+      .select(CORE_VOUCHER_LINE_COLS)
       .from(schema.voucherLine)
       .where(eq(schema.voucherLine.voucherId, voucherId));
     const accountIds: string[] = [
@@ -1035,7 +1329,7 @@ async function lockVoucherAccounts(
     }
 
     const currentLines = await tx
-      .select()
+      .select(CORE_VOUCHER_LINE_COLS)
       .from(schema.voucherLine)
       .where(eq(schema.voucherLine.voucherId, voucherId));
     const currentAccountIds: string[] = [
@@ -1148,21 +1442,15 @@ export async function createDraftVoucher(tx: any, input: CreateVoucherInput) {
         profitCentreId: line.profitCentreId ?? null,
         profitCentreSource: line.profitCentreSource ?? null,
       })
-      .returning();
+      .returning(CORE_VOUCHER_LINE_COLS);
 
-    if (
-      kernelCpcCaps.voucherLineTransferCols &&
-      (line.isInterPcTransfer || line.transferPricingMode)
-    ) {
-      await tx.execute(sql`
-        UPDATE voucher_line
-        SET
-          is_inter_pc_transfer = ${Boolean(line.isInterPcTransfer)},
-          transfer_pricing_mode = ${line.transferPricingMode ?? null}
-        WHERE id = ${insertedLine.id}::uuid
-          AND company_id = ${parsed.companyId}::uuid
-      `);
-    }
+    await persistVoucherLineCpcAndGranularityInTx(
+      tx,
+      kernelCpcCaps,
+      parsed.companyId,
+      insertedLine.id,
+      line,
+    );
 
     // Bill allocations
     if (line.billAllocations && line.billAllocations.length > 0) {
@@ -1254,7 +1542,14 @@ export async function createDraftVoucher(tx: any, input: CreateVoucherInput) {
           isDeemedPositive: stock.isDeemedPositive,
           narration: stock.narration,
         })
-        .returning();
+        .returning(CORE_VOUCHER_STOCK_LINE_COLS);
+      await persistVoucherStockLineGranularityInTx(
+        tx,
+        kernelCpcCaps,
+        parsed.companyId,
+        insertedStock.id,
+        stock,
+      );
       insertedStockLines.push(insertedStock);
     }
   }
@@ -1382,21 +1677,15 @@ export async function updateDraftVoucher(
         profitCentreId: line.profitCentreId ?? null,
         profitCentreSource: line.profitCentreSource ?? null,
       })
-      .returning();
+      .returning(CORE_VOUCHER_LINE_COLS);
 
-    if (
-      kernelCpcCaps.voucherLineTransferCols &&
-      (line.isInterPcTransfer || line.transferPricingMode)
-    ) {
-      await tx.execute(sql`
-        UPDATE voucher_line
-        SET
-          is_inter_pc_transfer = ${Boolean(line.isInterPcTransfer)},
-          transfer_pricing_mode = ${line.transferPricingMode ?? null}
-        WHERE id = ${insertedLine.id}::uuid
-          AND company_id = ${parsed.companyId}::uuid
-      `);
-    }
+    await persistVoucherLineCpcAndGranularityInTx(
+      tx,
+      kernelCpcCaps,
+      parsed.companyId,
+      insertedLine.id,
+      line,
+    );
 
     if (line.billAllocations && line.billAllocations.length > 0) {
       for (const bill of line.billAllocations) {
@@ -1486,7 +1775,14 @@ export async function updateDraftVoucher(
           isDeemedPositive: stock.isDeemedPositive,
           narration: stock.narration,
         })
-        .returning();
+        .returning(CORE_VOUCHER_STOCK_LINE_COLS);
+      await persistVoucherStockLineGranularityInTx(
+        tx,
+        kernelCpcCaps,
+        parsed.companyId,
+        insertedStock.id,
+        stock,
+      );
       insertedStockLines.push(insertedStock);
     }
   }
@@ -1942,10 +2238,20 @@ export async function reverseVoucher(
 
   const revLines =
     revLinesData.length > 0
-      ? await tx.insert(schema.voucherLine).values(revLinesData).returning()
+      ? await tx
+          .insert(schema.voucherLine)
+          .values(revLinesData)
+          .returning(CORE_VOUCHER_LINE_COLS)
       : [];
 
   const revCpcCaps = await getKernelCpcCapsInTx(tx);
+  await cloneVoucherLineGranularityInTx(
+    tx,
+    revCpcCaps,
+    companyId,
+    lines,
+    revLines,
+  );
   // Carry cost centre allocations onto reversal lines so centre totals stay balanced
   const origAllocs = await tx
     .select()
@@ -2254,8 +2560,19 @@ export async function cancelVoucher(
     profitCentreSource: line.profitCentreSource ?? null,
   }));
   const insertedCounterLines = counterLinesData.length
-    ? await tx.insert(schema.voucherLine).values(counterLinesData).returning()
+    ? await tx
+        .insert(schema.voucherLine)
+        .values(counterLinesData)
+        .returning(CORE_VOUCHER_LINE_COLS)
     : [];
+  const cancelCpcCaps = await getKernelCpcCapsInTx(tx);
+  await cloneVoucherLineGranularityInTx(
+    tx,
+    cancelCpcCaps,
+    companyId,
+    lines,
+    insertedCounterLines,
+  );
 
   const [counterVoucher] = await tx
     .update(schema.voucher)

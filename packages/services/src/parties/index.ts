@@ -26,6 +26,7 @@ import {
 } from "./import";
 import { geocodeIndianAddress } from "../integrations/google-maps";
 import { GST_STATE_MAP } from "@coridawn/tax";
+import { getCpcSchemaCapsInTx } from "../cpc/schema-compat";
 import { parseAndMigratePartyAddressContact } from "./address-parser";
 
 export {
@@ -121,6 +122,9 @@ export type PartyRow = {
   creditPeriodDays: number | null;
   defaultCostCentreId?: string | null;
   defaultProfitCentreId?: string | null;
+  defaultGodownId?: string | null;
+  defaultSalesperson?: string | null;
+  defaultExpenseLedgerId?: string | null;
   billWiseEnabled: boolean;
   notes: string | null;
   /** What is still owed (debtor) or owing (creditor) at the query date. */
@@ -183,6 +187,9 @@ export interface PartyInput {
   creditPeriodDays?: number | null;
   defaultCostCentreId?: string | null;
   defaultProfitCentreId?: string | null;
+  defaultGodownId?: string | null;
+  defaultSalesperson?: string | null;
+  defaultExpenseLedgerId?: string | null;
   billWiseEnabled?: boolean;
   notes?: string | null;
   code?: string | null;
@@ -266,6 +273,9 @@ type PartySqlRow = {
   credit_period_days: number | null;
   default_cost_centre_id: string | null;
   default_profit_centre_id: string | null;
+  default_godown_id: string | null;
+  default_salesperson: string | null;
+  default_expense_ledger_id: string | null;
   bill_wise_enabled: boolean | null;
   description: string | null;
 };
@@ -455,6 +465,7 @@ export function createPartyService(): PartyService {
     const filterGroupId = options?.groupId?.trim() || null;
 
     return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+      const caps = await getCpcSchemaCapsInTx(tx);
       const paths = await groupPathsForCompany(tx, scope.companyId);
       const rows = await tx.execute<PartySqlRow>(sql`
         SELECT a.id::text, a.name, a.party_type,
@@ -480,6 +491,11 @@ export function createPartyService(): PartyService {
                a.credit_period_days,
                a.default_cost_centre_id::text,
                a.default_profit_centre_id::text,
+               ${
+                 caps.hasPickupHydrationCols
+                   ? sql`a.default_godown_id::text, a.default_salesperson, a.default_expense_ledger_id::text,`
+                   : sql`NULL::text AS default_godown_id, NULL::text AS default_salesperson, NULL::text AS default_expense_ledger_id,`
+               }
                a.bill_wise_enabled,
                a.description
         FROM account a
@@ -599,6 +615,9 @@ export function createPartyService(): PartyService {
       creditPeriodDays: row.credit_period_days,
       defaultCostCentreId: row.default_cost_centre_id ?? null,
       defaultProfitCentreId: row.default_profit_centre_id ?? null,
+      defaultGodownId: row.default_godown_id ?? null,
+      defaultSalesperson: row.default_salesperson ?? null,
+      defaultExpenseLedgerId: row.default_expense_ledger_id ?? null,
       billWiseEnabled: row.bill_wise_enabled ?? true,
       notes: row.description,
       outstanding: seen?.totalDue ?? ("0.00" as Money),
@@ -925,6 +944,7 @@ export function createPartyService(): PartyService {
             phone: input.phone,
             email: input.email,
           });
+          const caps = await getCpcSchemaCapsInTx(tx);
           const ledgerKind = side === "creditor" ? "supplier" : "customer";
           const created = await tx.execute<{ id: string }>(sql`
             INSERT INTO account (
@@ -939,6 +959,7 @@ export function createPartyService(): PartyService {
               bank_name, bank_account_number, bank_ifsc, bank_branch,
               credit_limit, credit_period_days,
               default_cost_centre_id, default_profit_centre_id,
+              ${caps.hasPickupHydrationCols ? sql`default_godown_id, default_salesperson, default_expense_ledger_id,` : sql``}
               description, bill_wise_enabled
             ) VALUES (
               ${scope.companyId}::uuid, ${groupId}::uuid, ${name},
@@ -973,6 +994,11 @@ export function createPartyService(): PartyService {
               ${creditPeriodDays === null ? sql`NULL` : sql`${creditPeriodDays}`},
               ${input.defaultCostCentreId ? sql`${input.defaultCostCentreId}::uuid` : sql`NULL`},
               ${input.defaultProfitCentreId ? sql`${input.defaultProfitCentreId}::uuid` : sql`NULL`},
+              ${
+                caps.hasPickupHydrationCols
+                  ? sql`${input.defaultGodownId ? sql`${input.defaultGodownId}::uuid` : sql`NULL`}, ${input.defaultSalesperson?.trim() || null}, ${input.defaultExpenseLedgerId ? sql`${input.defaultExpenseLedgerId}::uuid` : sql`NULL`},`
+                  : sql``
+              }
               ${input.notes?.trim() || null},
               ${input.billWiseEnabled ?? true}
             )
@@ -1220,6 +1246,7 @@ export function createPartyService(): PartyService {
             },
           );
 
+          const caps = await getCpcSchemaCapsInTx(tx);
           await tx.execute(sql`
           UPDATE account SET
             name = ${name},
@@ -1275,6 +1302,35 @@ export function createPartyService(): PartyService {
                   ? sql`${input.defaultProfitCentreId}::uuid`
                   : sql`NULL`
             },
+            ${
+              caps.hasPickupHydrationCols
+                ? sql`
+                    default_godown_id = ${
+                      input.defaultGodownId === undefined
+                        ? row.default_godown_id
+                          ? sql`${row.default_godown_id}::uuid`
+                          : sql`NULL`
+                        : input.defaultGodownId
+                          ? sql`${input.defaultGodownId}::uuid`
+                          : sql`NULL`
+                    },
+                    default_salesperson = ${
+                      input.defaultSalesperson === undefined
+                        ? row.default_salesperson
+                        : input.defaultSalesperson?.trim() || null
+                    },
+                    default_expense_ledger_id = ${
+                      input.defaultExpenseLedgerId === undefined
+                        ? row.default_expense_ledger_id
+                          ? sql`${row.default_expense_ledger_id}::uuid`
+                          : sql`NULL`
+                        : input.defaultExpenseLedgerId
+                          ? sql`${input.defaultExpenseLedgerId}::uuid`
+                          : sql`NULL`
+                    },
+                  `
+                : sql``
+            }
             description = ${input.notes ?? row.description},
             bill_wise_enabled = ${input.billWiseEnabled ?? row.bill_wise_enabled ?? true},
             updated_at = NOW()

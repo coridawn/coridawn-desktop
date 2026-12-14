@@ -15,6 +15,7 @@ import {
   type BooksHealthReport,
 } from "@coridawn/kernel";
 import { getOpeningBalanceSummary } from "@coridawn/services/accounts";
+import { getCpcSchemaCapsInTx } from "@coridawn/services/cpc";
 import { authorize } from "@coridawn/services/security";
 import {
   getAiProviderDiagnostics,
@@ -349,6 +350,8 @@ export type SettingsMemberRow = {
   email: string;
   role: string;
   isActive: boolean;
+  defaultCostCentreId: string | null;
+  defaultProfitCentreId: string | null;
 };
 
 export type SettingsBundleData = {
@@ -424,18 +427,43 @@ export async function getSettingsBundleAction(): Promise<
       const prefixOf = (vType: string, fallback: string) =>
         sequences.find((s) => s.voucherType === vType)?.prefix ?? fallback;
 
-      const memberRows = await tx
-        .select({
-          id: schema.membership.id,
-          userId: schema.membership.userId,
-          name: schema.user.name,
-          email: schema.user.email,
-          role: schema.membership.role,
-          isActive: schema.membership.isActive,
-        })
-        .from(schema.membership)
-        .leftJoin(schema.user, eq(schema.membership.userId, schema.user.id))
-        .where(eq(schema.membership.companyId, scope.companyId));
+      const caps = await getCpcSchemaCapsInTx(tx);
+      const memberRows = caps.hasLineGranularityCols
+        ? await tx
+            .select({
+              id: schema.membership.id,
+              userId: schema.membership.userId,
+              name: schema.user.name,
+              email: schema.user.email,
+              role: schema.membership.role,
+              isActive: schema.membership.isActive,
+              defaultCostCentreId: schema.membership.defaultCostCentreId,
+              defaultProfitCentreId: schema.membership.defaultProfitCentreId,
+            })
+            .from(schema.membership)
+            .leftJoin(schema.user, eq(schema.membership.userId, schema.user.id))
+            .where(eq(schema.membership.companyId, scope.companyId))
+        : (
+            await tx
+              .select({
+                id: schema.membership.id,
+                userId: schema.membership.userId,
+                name: schema.user.name,
+                email: schema.user.email,
+                role: schema.membership.role,
+                isActive: schema.membership.isActive,
+              })
+              .from(schema.membership)
+              .leftJoin(
+                schema.user,
+                eq(schema.membership.userId, schema.user.id),
+              )
+              .where(eq(schema.membership.companyId, scope.companyId))
+          ).map((m) => ({
+            ...m,
+            defaultCostCentreId: null as string | null,
+            defaultProfitCentreId: null as string | null,
+          }));
 
       return {
         company: {
@@ -462,6 +490,8 @@ export async function getSettingsBundleAction(): Promise<
           email: m.email ?? m.userId,
           role: m.role,
           isActive: m.isActive,
+          defaultCostCentreId: m.defaultCostCentreId ?? null,
+          defaultProfitCentreId: m.defaultProfitCentreId ?? null,
         })),
         canManage: authorize(tenant.role, "settings:manage").allowed,
       };
@@ -972,6 +1002,85 @@ export async function updateMemberRoleAction(input: {
     });
     revalidatePath("/settings/team");
     return { membershipId: input.membershipId, role: input.role };
+  });
+}
+
+export async function updateMemberCentreDefaultsAction(input: {
+  membershipId: string;
+  defaultCostCentreId: string | null;
+  defaultProfitCentreId: string | null;
+}): Promise<
+  GateResult<{
+    membershipId: string;
+    defaultCostCentreId: string | null;
+    defaultProfitCentreId: string | null;
+  }>
+> {
+  const gate = await writeGate("team:manage");
+  return attempt(gate, "update member default centres", async (scope, tenant) => {
+    const nextCcId = input.defaultCostCentreId?.trim() || null;
+    const nextPcId = input.defaultProfitCentreId?.trim() || null;
+    await withTenantTx(dbSql, scope.companyId, scope.userId, async (tx) => {
+      const caps = await getCpcSchemaCapsInTx(tx);
+      if (!caps.hasLineGranularityCols) {
+        throw new Error(
+          "Salesperson cost centre mapping requires the latest database migration.",
+        );
+      }
+      const [before] = await tx
+        .select({
+          id: schema.membership.id,
+          defaultCostCentreId: schema.membership.defaultCostCentreId,
+          defaultProfitCentreId: schema.membership.defaultProfitCentreId,
+        })
+        .from(schema.membership)
+        .where(
+          and(
+            eq(schema.membership.id, input.membershipId),
+            eq(schema.membership.companyId, scope.companyId),
+          ),
+        )
+        .limit(1);
+      if (!before) throw new Error("Team member not found.");
+
+      await tx
+        .update(schema.membership)
+        .set({
+          defaultCostCentreId: nextCcId,
+          defaultProfitCentreId: nextPcId,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(schema.membership.id, input.membershipId),
+            eq(schema.membership.companyId, scope.companyId),
+          ),
+        );
+
+      await tx.insert(schema.auditLog).values({
+        companyId: scope.companyId,
+        userId: tenant.userId,
+        action: "update",
+        entityType: "membership",
+        entityId: input.membershipId,
+        changes: {
+          before: {
+            defaultCostCentreId: before.defaultCostCentreId,
+            defaultProfitCentreId: before.defaultProfitCentreId,
+          },
+          after: {
+            defaultCostCentreId: nextCcId,
+            defaultProfitCentreId: nextPcId,
+          },
+        },
+      });
+    });
+    revalidatePath("/settings/team");
+    return {
+      membershipId: input.membershipId,
+      defaultCostCentreId: nextCcId,
+      defaultProfitCentreId: nextPcId,
+    };
   });
 }
 

@@ -14,6 +14,7 @@ import { useDuplicateCheck } from "@/components/duplicates/use-duplicate-check";
 import { FormIssue } from "@/components/patterns/form-issue";
 import { RecommendedFieldsNudge } from "@/components/patterns/recommended-fields-nudge";
 import { CpcAnalysisDefaultsSection } from "@/components/patterns/cpc-defaults-fields";
+import { getPartyDefaultOptionsAction } from "@/app/(shell)/items/actions";
 import {
   useTable,
   type ColumnDef,
@@ -1431,9 +1432,30 @@ export function EditPartyDialog({
     creditPeriodDays: party?.creditPeriodDays ?? null,
     defaultCostCentreId: party?.defaultCostCentreId ?? null,
     defaultProfitCentreId: party?.defaultProfitCentreId ?? null,
+    defaultGodownId: party?.defaultGodownId ?? null,
+    defaultSalesperson: party?.defaultSalesperson ?? null,
+    defaultExpenseLedgerId: party?.defaultExpenseLedgerId ?? null,
     billWiseEnabled: party?.billWiseEnabled ?? true,
     notes: party?.notes ?? "",
   }));
+  const [partyDefaultOpts, setPartyDefaultOpts] = useState<{
+    godowns: Array<{ id: string; name: string }>;
+    expenseLedgers: Array<{ id: string; name: string; code: string | null }>;
+    salespersons: Array<{ id: string; name: string }>;
+  }>({ godowns: [], expenseLedgers: [], salespersons: [] });
+
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    void getPartyDefaultOptionsAction().then((res) => {
+      if (active && res.ok) {
+        setPartyDefaultOpts(res.data);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [open]);
   const [error, setError] = useState<string | null>(null);
   const [gstinCheck, setGstinCheck] = useState<GstinCheck | null>(null);
   const [gstinLookupNote, setGstinLookupNote] = useState<string | null>(null);
@@ -1693,6 +1715,9 @@ export function EditPartyDialog({
       creditPeriodDays: party?.creditPeriodDays ?? null,
       defaultCostCentreId: party?.defaultCostCentreId ?? null,
       defaultProfitCentreId: party?.defaultProfitCentreId ?? null,
+      defaultGodownId: party?.defaultGodownId ?? null,
+      defaultSalesperson: party?.defaultSalesperson ?? null,
+      defaultExpenseLedgerId: party?.defaultExpenseLedgerId ?? null,
       billWiseEnabled: party?.billWiseEnabled ?? true,
       notes: party?.notes ?? "",
     });
@@ -2701,17 +2726,82 @@ export function EditPartyDialog({
                 onCheckedChange={(checked) => set({ billWiseEnabled: checked })}
               />
             </div>
-            <CpcAnalysisDefaultsSection
-              defaultCostCentreId={form.defaultCostCentreId ?? null}
-              defaultProfitCentreId={form.defaultProfitCentreId ?? null}
-              onDefaultCostCentreChange={(id) =>
-                set({ defaultCostCentreId: id })
-              }
-              onDefaultProfitCentreChange={(id) =>
-                set({ defaultProfitCentreId: id })
-              }
-              helperText="Pre-fills bills and payments for this party when item or line selection is not specified."
-            />
+          <div className="grid gap-4 sm:grid-cols-2">
+            {formSide === "debtor" ? (
+              <Row label="Default salesperson / rep">
+                <EntityCombobox
+                  allowClear
+                  ariaLabel="Default salesperson"
+                  clearLabel="None"
+                  entityNoun="salesperson"
+                  entityPlural="salespersons"
+                  options={partyDefaultOpts.salespersons.map((s) => ({
+                    id: s.name,
+                    label: s.name,
+                    keywords: s.name,
+                  }))}
+                  placeholder="None (choose on invoice)"
+                  searchPlaceholder="Search team member / salesperson…"
+                  value={form.defaultSalesperson ?? ""}
+                  onValueChange={(val) =>
+                    set({ defaultSalesperson: val || null })
+                  }
+                />
+              </Row>
+            ) : (
+              <Row label="Default expense ledger">
+                <EntityCombobox
+                  allowClear
+                  ariaLabel="Default expense ledger"
+                  clearLabel="None"
+                  entityNoun="expense ledger"
+                  entityPlural="expense ledgers"
+                  options={partyDefaultOpts.expenseLedgers.map((l) => ({
+                    id: l.id,
+                    label: l.code ? `${l.name} (${l.code})` : l.name,
+                    keywords: `${l.name} ${l.code ?? ""}`,
+                  }))}
+                  placeholder="None (choose per bill)"
+                  searchPlaceholder="Search expense ledger…"
+                  value={form.defaultExpenseLedgerId ?? ""}
+                  onValueChange={(val) =>
+                    set({ defaultExpenseLedgerId: val || null })
+                  }
+                />
+              </Row>
+            )}
+            <Row label="Default warehouse / godown">
+              <EntityCombobox
+                allowClear
+                ariaLabel="Default warehouse"
+                clearLabel="Company default"
+                entityNoun="warehouse"
+                entityPlural="warehouses"
+                options={partyDefaultOpts.godowns.map((g) => ({
+                  id: g.id,
+                  label: g.name,
+                  keywords: g.name,
+                }))}
+                placeholder="Company default"
+                searchPlaceholder="Search warehouse / godown…"
+                value={form.defaultGodownId ?? ""}
+                onValueChange={(val) => set({ defaultGodownId: val || null })}
+              />
+            </Row>
+          </div>
+          <CpcAnalysisDefaultsSection
+            defaultCostCentreId={form.defaultCostCentreId ?? null}
+            defaultProfitCentreId={form.defaultProfitCentreId ?? null}
+            onDefaultCostCentreChange={(id) => set({ defaultCostCentreId: id })}
+            onDefaultProfitCentreChange={(id) =>
+              set({ defaultProfitCentreId: id })
+            }
+            helperText={
+              formSide === "debtor"
+                ? "Pre-fills territory / sales cost centre and profit centre on invoices when line or salesperson selection is not specified."
+                : "Pre-fills departmental cost centre and profit centre on service bills and purchases when item selection is not specified."
+            }
+          />
           </FormCardCollapsible>
         </div>
         <DialogFooter>

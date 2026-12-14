@@ -7,6 +7,7 @@ import Decimal from "decimal.js";
 import type { TrialBalanceRow } from "@coridawn/contracts";
 import type {
   AccountGroupRow,
+  LedgerCcApplicability,
   LedgerReclassifyPreview,
   LedgerRow,
   MergePreview,
@@ -204,8 +205,10 @@ export function AccountsScreen({
       scheduleIiiHead?: string | null;
       costCentreModeOverride?: AnalysisMode | null;
       profitCentreModeOverride?: AnalysisMode | null;
+      ccApplicabilityOverride?: LedgerCcApplicability | null;
       defaultCostCentreId?: string | null;
       defaultProfitCentreId?: string | null;
+      defaultSplitTemplateId?: string | null;
     };
   } | null>(null);
 
@@ -452,8 +455,10 @@ export function AccountsScreen({
     asOfDate?: string | null;
     costCentreModeOverride?: AnalysisMode | null;
     profitCentreModeOverride?: AnalysisMode | null;
+    ccApplicabilityOverride?: LedgerCcApplicability | null;
     defaultCostCentreId?: string | null;
     defaultProfitCentreId?: string | null;
+    defaultSplitTemplateId?: string | null;
     acknowledgeSimilar?: boolean;
     acknowledgedMatchIds?: string[];
   }) {
@@ -1883,8 +1888,10 @@ function LedgerDialog({
     asOfDate?: string | null;
     costCentreModeOverride?: AnalysisMode | null;
     profitCentreModeOverride?: AnalysisMode | null;
+    ccApplicabilityOverride?: LedgerCcApplicability | null;
     defaultCostCentreId?: string | null;
     defaultProfitCentreId?: string | null;
+    defaultSplitTemplateId?: string | null;
     acknowledgeSimilar?: boolean;
     acknowledgedMatchIds?: string[];
   }) => void;
@@ -1904,6 +1911,10 @@ function LedgerDialog({
   );
   const [costCentreModeOverride, setCostCentreModeOverride] =
     useState<AnalysisMode | null>(ledger?.costCentreModeOverride ?? null);
+  const [ccApplicabilityOverride, setCcApplicabilityOverride] =
+    useState<LedgerCcApplicability | null>(
+      ledger?.ccApplicabilityOverride ?? null,
+    );
   const [profitCentreModeOverride, setProfitCentreModeOverride] =
     useState<AnalysisMode | null>(ledger?.profitCentreModeOverride ?? null);
   const [defaultCostCentreId, setDefaultCostCentreId] = useState<string | null>(
@@ -1912,6 +1923,9 @@ function LedgerDialog({
   const [defaultProfitCentreId, setDefaultProfitCentreId] = useState<
     string | null
   >(ledger?.defaultProfitCentreId ?? null);
+  const [defaultSplitTemplateId, setDefaultSplitTemplateId] = useState<
+    string | null
+  >(ledger?.defaultSplitTemplateId ?? null);
   const selectedGroup = useMemo(
     () => groups.find((g) => g.id === groupId) ?? null,
     [groups, groupId],
@@ -2179,6 +2193,12 @@ function LedgerDialog({
             <CpcAnalysisDefaultsSection
               showModes
               allowInheritMode
+              showCcApplicability
+              ccApplicabilityOverride={ccApplicabilityOverride}
+              onCcApplicabilityChange={setCcApplicabilityOverride}
+              showSplitTemplate
+              defaultSplitTemplateId={defaultSplitTemplateId}
+              onDefaultSplitTemplateChange={setDefaultSplitTemplateId}
               costCentreMode={costCentreModeOverride}
               profitCentreMode={profitCentreModeOverride}
               onCostCentreModeChange={setCostCentreModeOverride}
@@ -2187,7 +2207,7 @@ function LedgerDialog({
               defaultProfitCentreId={defaultProfitCentreId}
               onDefaultCostCentreChange={setDefaultCostCentreId}
               onDefaultProfitCentreChange={setDefaultProfitCentreId}
-              helperText="Overrides this group's cost/profit centre rule and pre-fills lines for this ledger."
+              helperText="Overrides this group's cost/profit centre rule and pre-fills lines (or auto-splits shared expenses) for this ledger."
             />
           )}
         </div>
@@ -2232,8 +2252,10 @@ function LedgerDialog({
                   : {
                       costCentreModeOverride,
                       profitCentreModeOverride,
+                      ccApplicabilityOverride,
                       defaultCostCentreId,
                       defaultProfitCentreId,
+                      defaultSplitTemplateId,
                     }),
               })
             }

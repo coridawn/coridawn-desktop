@@ -89,6 +89,28 @@ export function itemEditorReducer(
       };
     }
 
+    case "SET_EXTENDED_CONTROLLING": {
+      const nextExt = {
+        ...state.extendedControlling,
+        ...action.patch,
+      };
+      const nextItcForSchema =
+        action.patch.itcEligibility !== undefined
+          ? action.patch.itcEligibility === "ineligible_17_5"
+            ? ("ineligible" as const)
+            : ("eligible" as const)
+          : state.data.itcEligibility;
+      return {
+        ...state,
+        dirty: true,
+        extendedControlling: nextExt,
+        data:
+          action.patch.itcEligibility !== undefined
+            ? { ...state.data, itcEligibility: nextItcForSchema }
+            : state.data,
+      };
+    }
+
     case "SET_PROVENANCE": {
       return {
         ...state,

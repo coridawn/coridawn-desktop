@@ -1383,6 +1383,17 @@ export const STOCK_ITEM_FIELDS: readonly FieldSpec[] = [
       section: "Accounting & Ledger Mappings",
     },
   },
+  {
+    entity: "stock_item",
+    key: "defaultTdsSection",
+    label: "Default TDS Section",
+    kind: "text",
+    ui: { formPath: "defaultTdsSection", component: "Select" },
+    api: { zodPath: "itemFormSchema.defaultTdsSection" },
+    db: { table: "stock_item", column: "default_tds_section" },
+    persistence: "stored",
+    roundTrip: "exact",
+  },
 
   // ======================== PHYSICAL, COMPLIANCE, SALES, PURCHASING & TAGS ========================
   {

@@ -9,6 +9,8 @@ export const membership = pgTable("membership", {
   userId: text("user_id").notNull(),
   role: text("role").notNull(), // e.g., "owner", "admin", "accountant", "staff", "viewer"
   isActive: boolean("is_active").notNull().default(true),
+  defaultCostCentreId: uuid("default_cost_centre_id"),
+  defaultProfitCentreId: uuid("default_profit_centre_id"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });

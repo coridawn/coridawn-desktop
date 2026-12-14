@@ -78,6 +78,7 @@ import {
 import { EmptyState } from "@coridawn/ui/components/patterns/states";
 import { HsnSacCombobox } from "@/components/patterns/hsn-sac-combobox";
 import { CpcAnalysisDefaultsSection } from "@/components/patterns/cpc-defaults-fields";
+import { resolveStockGroupControllingInheritance } from "@/app/(shell)/items/item-editor/components/item-controlling-card";
 import { UniversalImportDialog } from "@/components/import/universal-import-dialog";
 import { ExportDialog } from "@/components/export/export-dialog";
 import { QuickItemServiceDialog } from "@/components/masters/quick-item-service-dialog";
@@ -187,6 +188,7 @@ function toInput(form: ItemForm): ItemInput {
     openingRate: blank(form.openingRate) ?? "0",
     openingDate: form.openingDate ? (form.openingDate as IsoDate) : undefined,
     godownId: form.godownId || null,
+    defaultGodownId: form.godownId || null,
     defaultCostCentreId: form.defaultCostCentreId ?? null,
     defaultProfitCentreId: form.defaultProfitCentreId ?? null,
   };
@@ -1253,17 +1255,46 @@ export function ItemsScreen({
             </fieldset>
           )}
 
-          <CpcAnalysisDefaultsSection
-            defaultCostCentreId={form.defaultCostCentreId}
-            defaultProfitCentreId={form.defaultProfitCentreId}
-            onDefaultCostCentreChange={(id) =>
-              setForm({ ...form, defaultCostCentreId: id })
-            }
-            onDefaultProfitCentreChange={(id) =>
-              setForm({ ...form, defaultProfitCentreId: id })
-            }
-            helperText="Pre-fills item line analysis in sales and purchase bills when explicit line selection is left blank."
-          />
+          {(() => {
+            const inheritedGroup = form.stockGroupId
+              ? resolveStockGroupControllingInheritance(
+                  bundle.groups,
+                  form.stockGroupId,
+                )
+              : null;
+            const inheritedPcName = inheritedGroup?.profitCentreId
+              ? (bundle.cpc?.profitCentres.find(
+                  (p) => p.id === inheritedGroup.profitCentreId,
+                )?.name ??
+                inheritedGroup.profitCentreName ??
+                "Group Profit Centre")
+              : null;
+            return (
+              <div className="flex flex-col gap-2">
+                {!form.defaultProfitCentreId &&
+                  inheritedPcName &&
+                  inheritedGroup?.profitCentreSourceGroup && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant="info-light">
+                        Inheriting: {inheritedPcName} (from{" "}
+                        {inheritedGroup.profitCentreSourceGroup})
+                      </Badge>
+                    </div>
+                  )}
+                <CpcAnalysisDefaultsSection
+                  defaultCostCentreId={form.defaultCostCentreId}
+                  defaultProfitCentreId={form.defaultProfitCentreId}
+                  onDefaultCostCentreChange={(id) =>
+                    setForm({ ...form, defaultCostCentreId: id })
+                  }
+                  onDefaultProfitCentreChange={(id) =>
+                    setForm({ ...form, defaultProfitCentreId: id })
+                  }
+                  helperText="Goods/resale items usually leave Default Cost Centre blank (derived per invoice from Sales Team/Dept). Profit Centre inherits from the selected Stock Group when blank."
+                />
+              </div>
+            );
+          })()}
 
           <Field id="item-description" label="Description">
             <Input
