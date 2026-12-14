@@ -379,10 +379,7 @@ export function MastersWorkspace({
         categories: () => deleteStockCategoryAction(deleteTarget.id),
         godowns: () => deleteGodownAction(deleteTarget.id),
       };
-      const fn =
-        activeTab === "batches"
-          ? null
-          : actionMap[activeTab];
+      const fn = activeTab === "batches" ? null : actionMap[activeTab];
       if (!fn) return;
       const res = await fn();
       if (!res.ok) {
@@ -402,23 +399,20 @@ export function MastersWorkspace({
 
   const query = search.trim().toLowerCase();
 
-  const filteredUnits = useMemo(
-    () => {
-      const tabRows = units.filter((u) => {
-        if (unitFilter === "simple" && !u.isSimple) return false;
-        if (unitFilter === "compound" && u.isSimple) return false;
-        return true;
-      });
-      return filterRowsByQuery(
-        tabRows,
-        search,
-        MASTER_FILTER_FIELDS.units,
-        [],
-        getUnitFieldValue,
-      );
-    },
-    [units, search, unitFilter],
-  );
+  const filteredUnits = useMemo(() => {
+    const tabRows = units.filter((u) => {
+      if (unitFilter === "simple" && !u.isSimple) return false;
+      if (unitFilter === "compound" && u.isSimple) return false;
+      return true;
+    });
+    return filterRowsByQuery(
+      tabRows,
+      search,
+      MASTER_FILTER_FIELDS.units,
+      [],
+      getUnitFieldValue,
+    );
+  }, [units, search, unitFilter]);
 
   const filteredGroups = useMemo(
     () =>
@@ -456,24 +450,21 @@ export function MastersWorkspace({
     [godowns, search],
   );
 
-  const filteredBatches = useMemo(
-    () => {
-      const tabRows = batches.filter((b) => {
-        if (batchFilter === "expired" && b.status !== "expired") return false;
-        if (batchFilter === "expiring" && b.status !== "expiring_soon")
-          return false;
-        return true;
-      });
-      return filterRowsByQuery(
-        tabRows,
-        search,
-        MASTER_FILTER_FIELDS.batches,
-        [],
-        getBatchFieldValue,
-      );
-    },
-    [batches, batchFilter, search],
-  );
+  const filteredBatches = useMemo(() => {
+    const tabRows = batches.filter((b) => {
+      if (batchFilter === "expired" && b.status !== "expired") return false;
+      if (batchFilter === "expiring" && b.status !== "expiring_soon")
+        return false;
+      return true;
+    });
+    return filterRowsByQuery(
+      tabRows,
+      search,
+      MASTER_FILTER_FIELDS.batches,
+      [],
+      getBatchFieldValue,
+    );
+  }, [batches, batchFilter, search]);
 
   const unitColumns = useMemo<ColumnDef<DataGridFeatures, UnitRow, unknown>[]>(
     () => [
@@ -534,7 +525,10 @@ export function MastersWorkspace({
         header: "Decimals",
         size: 96,
         minSize: 80,
-        meta: { headerClassName: "text-right", cellClassName: "text-right tabular-nums" },
+        meta: {
+          headerClassName: "text-right",
+          cellClassName: "text-right tabular-nums",
+        },
         cell: ({ row }) => <span>{row.original.decimalPlaces}</span>,
       },
       {
@@ -543,7 +537,10 @@ export function MastersWorkspace({
         header: "Used by",
         size: 96,
         minSize: 80,
-        meta: { headerClassName: "text-right", cellClassName: "text-right tabular-nums" },
+        meta: {
+          headerClassName: "text-right",
+          cellClassName: "text-right tabular-nums",
+        },
         cell: ({ row }) => <span>{row.original.usageCount}</span>,
       },
       {
@@ -576,7 +573,10 @@ export function MastersWorkspace({
                 aria-label={`Delete unit ${row.original.name}`}
                 disabled={pending}
                 onClick={() =>
-                  setDeleteTarget({ id: row.original.id, name: row.original.name })
+                  setDeleteTarget({
+                    id: row.original.id,
+                    name: row.original.name,
+                  })
                 }
               >
                 <TrashIcon aria-hidden="true" className="size-3.5" />
@@ -623,7 +623,9 @@ export function MastersWorkspace({
         cell: ({ row }) => (
           <span
             className="block truncate text-muted-foreground"
-            title={row.original.fullPath ?? row.original.parentName ?? "Primary"}
+            title={
+              row.original.fullPath ?? row.original.parentName ?? "Primary"
+            }
           >
             {row.original.fullPath || row.original.parentName || "Primary"}
           </span>
@@ -660,7 +662,10 @@ export function MastersWorkspace({
         size: 165,
         minSize: 130,
         cell: ({ row }) => {
-          const resolved = resolveInheritedGroupDefaults(groups, row.original.id);
+          const resolved = resolveInheritedGroupDefaults(
+            groups,
+            row.original.id,
+          );
           if (!resolved.gstRate && !resolved.hsnSac) {
             return <span className="text-muted-foreground">—</span>;
           }
@@ -686,7 +691,10 @@ export function MastersWorkspace({
         header: "Items",
         size: 96,
         minSize: 80,
-        meta: { headerClassName: "text-right", cellClassName: "text-right tabular-nums" },
+        meta: {
+          headerClassName: "text-right",
+          cellClassName: "text-right tabular-nums",
+        },
         cell: ({ row }) => <span>{row.original.itemCount}</span>,
       },
       {
@@ -764,7 +772,9 @@ export function MastersWorkspace({
         cell: ({ row }) => (
           <span
             className="block truncate text-muted-foreground"
-            title={row.original.fullPath ?? row.original.parentName ?? "Primary"}
+            title={
+              row.original.fullPath ?? row.original.parentName ?? "Primary"
+            }
           >
             {row.original.fullPath || row.original.parentName || "Primary"}
           </span>
@@ -786,7 +796,10 @@ export function MastersWorkspace({
         header: "Items",
         size: 96,
         minSize: 80,
-        meta: { headerClassName: "text-right", cellClassName: "text-right tabular-nums" },
+        meta: {
+          headerClassName: "text-right",
+          cellClassName: "text-right tabular-nums",
+        },
         cell: ({ row }) => <span>{row.original.itemCount}</span>,
       },
       {
@@ -819,7 +832,10 @@ export function MastersWorkspace({
                 aria-label={`Delete category ${row.original.name}`}
                 disabled={pending}
                 onClick={() =>
-                  setDeleteTarget({ id: row.original.id, name: row.original.name })
+                  setDeleteTarget({
+                    id: row.original.id,
+                    name: row.original.name,
+                  })
                 }
               >
                 <TrashIcon aria-hidden="true" className="size-3.5" />
@@ -871,7 +887,9 @@ export function MastersWorkspace({
         cell: ({ row }) => (
           <span
             className="block truncate text-muted-foreground"
-            title={row.original.fullPath ?? row.original.parentName ?? "Primary"}
+            title={
+              row.original.fullPath ?? row.original.parentName ?? "Primary"
+            }
           >
             {row.original.fullPath || row.original.parentName || "Primary"}
           </span>
@@ -887,7 +905,9 @@ export function MastersWorkspace({
           const g = row.original;
           return (
             <div className="flex flex-wrap items-center gap-1">
-              <Badge variant="outline">{g.godownType.replaceAll("_", " ")}</Badge>
+              <Badge variant="outline">
+                {g.godownType.replaceAll("_", " ")}
+              </Badge>
               {!g.includeInStockReports && (
                 <Badge variant="warning-light">Excluded</Badge>
               )}
@@ -921,7 +941,10 @@ export function MastersWorkspace({
         header: "Movements",
         size: 110,
         minSize: 90,
-        meta: { headerClassName: "text-right", cellClassName: "text-right tabular-nums" },
+        meta: {
+          headerClassName: "text-right",
+          cellClassName: "text-right tabular-nums",
+        },
         cell: ({ row }) => <span>{row.original.usageCount}</span>,
       },
       {
@@ -954,7 +977,10 @@ export function MastersWorkspace({
                 aria-label={`Delete godown ${row.original.name}`}
                 disabled={pending}
                 onClick={() =>
-                  setDeleteTarget({ id: row.original.id, name: row.original.name })
+                  setDeleteTarget({
+                    id: row.original.id,
+                    name: row.original.name,
+                  })
                 }
               >
                 <TrashIcon aria-hidden="true" className="size-3.5" />
@@ -1053,7 +1079,9 @@ export function MastersWorkspace({
         minSize: 115,
         cell: ({ row }) => (
           <span className="tabular-nums">
-            {row.original.expiryDate ? formatDate(row.original.expiryDate) : "—"}
+            {row.original.expiryDate
+              ? formatDate(row.original.expiryDate)
+              : "—"}
           </span>
         ),
       },
@@ -1087,7 +1115,10 @@ export function MastersWorkspace({
         header: "Quantity",
         size: 130,
         minSize: 110,
-        meta: { headerClassName: "text-right", cellClassName: "text-right tabular-nums" },
+        meta: {
+          headerClassName: "text-right",
+          cellClassName: "text-right tabular-nums",
+        },
         cell: ({ row }) => (
           <Quantity
             decimals={4}
@@ -1103,7 +1134,10 @@ export function MastersWorkspace({
         header: "Value",
         size: 130,
         minSize: 110,
-        meta: { headerClassName: "text-right", cellClassName: "text-right tabular-nums" },
+        meta: {
+          headerClassName: "text-right",
+          cellClassName: "text-right tabular-nums",
+        },
         cell: ({ row }) => <Money value={row.original.value} tabular />,
       },
     ],
@@ -1251,7 +1285,9 @@ export function MastersWorkspace({
       <SceneHeader
         title={metaByTab.title}
         description={metaByTab.description}
-        icon={<WarehouseIcon aria-hidden="true" className="size-5 text-chart-1" />}
+        icon={
+          <WarehouseIcon aria-hidden="true" className="size-5 text-chart-1" />
+        }
         actions={
           canWrite && activeTab !== "batches" ? (
             <div className="flex flex-wrap items-center gap-2">
@@ -1268,7 +1304,12 @@ export function MastersWorkspace({
                 triggerLabel="Import"
                 onSuccess={() => router.refresh()}
               />
-              <Button type="button" variant="primary" size="md" onClick={openCreate}>
+              <Button
+                type="button"
+                variant="primary"
+                size="md"
+                onClick={openCreate}
+              >
                 <PlusIcon aria-hidden="true" className="size-3.5" />
                 {metaByTab.cta}
               </Button>
@@ -1382,7 +1423,11 @@ export function MastersWorkspace({
         {(activeTab === "godowns" ||
           activeTab === "groups" ||
           activeTab === "categories") && (
-          <div className="flex items-center gap-1" role="group" aria-label="View mode">
+          <div
+            className="flex items-center gap-1"
+            role="group"
+            aria-label="View mode"
+          >
             <Button
               type="button"
               size="sm"
@@ -1413,11 +1458,21 @@ export function MastersWorkspace({
             description={metaByTab.empty}
             primaryAction={
               query ? (
-                <Button type="button" size="sm" variant="secondary" onClick={() => setSearch("")}>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => setSearch("")}
+                >
                   Clear search
                 </Button>
               ) : canWrite ? (
-                <Button type="button" variant="primary" size="md" onClick={openCreate}>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="md"
+                  onClick={openCreate}
+                >
                   <PlusIcon aria-hidden="true" className="size-3.5" />
                   {metaByTab.cta}
                 </Button>
@@ -1464,11 +1519,21 @@ export function MastersWorkspace({
             description={metaByTab.empty}
             primaryAction={
               query ? (
-                <Button type="button" size="sm" variant="secondary" onClick={() => setSearch("")}>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => setSearch("")}
+                >
                   Clear search
                 </Button>
               ) : canWrite ? (
-                <Button type="button" variant="primary" size="md" onClick={openCreate}>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="md"
+                  onClick={openCreate}
+                >
                   <PlusIcon aria-hidden="true" className="size-3.5" />
                   {metaByTab.cta}
                 </Button>
@@ -1515,11 +1580,21 @@ export function MastersWorkspace({
             description={metaByTab.empty}
             primaryAction={
               query ? (
-                <Button type="button" size="sm" variant="secondary" onClick={() => setSearch("")}>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => setSearch("")}
+                >
                   Clear search
                 </Button>
               ) : canWrite ? (
-                <Button type="button" variant="primary" size="md" onClick={openCreate}>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="md"
+                  onClick={openCreate}
+                >
                   <PlusIcon aria-hidden="true" className="size-3.5" />
                   {metaByTab.cta}
                 </Button>
@@ -1567,11 +1642,21 @@ export function MastersWorkspace({
             description={metaByTab.empty}
             primaryAction={
               query ? (
-                <Button type="button" size="sm" variant="secondary" onClick={() => setSearch("")}>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => setSearch("")}
+                >
                   Clear search
                 </Button>
               ) : canWrite ? (
-                <Button type="button" variant="primary" size="md" onClick={openCreate}>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="md"
+                  onClick={openCreate}
+                >
                   <PlusIcon aria-hidden="true" className="size-3.5" />
                   {metaByTab.cta}
                 </Button>
@@ -1602,7 +1687,11 @@ export function MastersWorkspace({
             title="No batch stock recorded"
             description={metaByTab.empty}
             primaryAction={
-              <Button variant="primary" size="md" render={<Link href={hrefFor("/items")} />}>
+              <Button
+                variant="primary"
+                size="md"
+                render={<Link href={hrefFor("/items")} />}
+              >
                 Configure batch items
               </Button>
             }
@@ -1828,7 +1917,8 @@ export function MastersWorkspace({
             </Button>
             <Button
               type="button"
-              variant="primary" tone="critical"
+              variant="primary"
+              tone="critical"
               size="sm"
               disabled={pending}
               loading={pending}

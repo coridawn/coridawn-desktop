@@ -112,7 +112,7 @@ export function ScoutReportReader({
             data-testid="scout-report-back-btn"
             onClick={onBackToChat}
           >
-            <ChevronLeftIcon className="size-4" aria-hidden="true" />
+            <ChevronLeftIcon aria-hidden="true" />
             <span>Back to chat</span>
           </Button>
           <span
@@ -291,10 +291,7 @@ export function ScoutReportReader({
                     {rows.map((row, rIdx) => (
                       <TableRow key={rIdx}>
                         {columns.map((col) => (
-                          <TableCell
-                            key={col}
-                            className="text-sm tabular-nums"
-                          >
+                          <TableCell key={col} className="text-sm tabular-nums">
                             {row[col] ?? "—"}
                           </TableCell>
                         ))}

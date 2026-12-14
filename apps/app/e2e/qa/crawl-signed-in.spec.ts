@@ -220,8 +220,7 @@ test("signed-in filesystem route baseline at desktop, tablet, and mobile sizes",
     });
 
     for (const route of routes) {
-      const isLogout =
-        route.source === "apps/accounts/src/app/logout/page.tsx";
+      const isLogout = route.source === "apps/accounts/src/app/logout/page.tsx";
       const targetPage = isLogout ? await page.context().newPage() : page;
       if (isLogout) {
         await targetPage.setViewportSize({
@@ -300,7 +299,9 @@ test("signed-in filesystem route baseline at desktop, tablet, and mobile sizes",
         await targetPage.evaluate(
           () =>
             new Promise<void>((resolveFrame) =>
-              requestAnimationFrame(() => requestAnimationFrame(() => resolveFrame())),
+              requestAnimationFrame(() =>
+                requestAnimationFrame(() => resolveFrame()),
+              ),
             ),
         );
 

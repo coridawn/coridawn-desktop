@@ -37,7 +37,8 @@ export function DemoBanner() {
               disabled={busy}
               onClick={remove}
               size="sm"
-              variant="primary" tone="critical"
+              variant="primary"
+              tone="critical"
               loading={busy}
             >
               Confirm delete

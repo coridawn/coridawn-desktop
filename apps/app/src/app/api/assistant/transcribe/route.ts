@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
-import { checkTenantQuota, transcribeAudioWithScout } from "@coridawn/ai/server";
+import {
+  checkTenantQuota,
+  transcribeAudioWithScout,
+  type VoiceScriptPreference,
+} from "@coridawn/ai/server";
 import { createPartyService } from "@coridawn/services/parties";
 import { createStockMasters } from "@coridawn/services/stock";
 import { scopeFor } from "@/lib/ai-context";
@@ -12,117 +16,16 @@ const MAX_AUDIO_BYTES = 8 * 1024 * 1024; // 8 MB
 const parties = createPartyService();
 const stockMasters = createStockMasters();
 
-const ACCOUNTING_PHRASES = [
-  "GSTIN",
-  "CGST",
-  "SGST",
-  "IGST",
-  "HSN",
-  "SAC",
-  "e-Way Bill",
-  "IRN",
-  "ledger",
-  "godown",
-  "sundry creditors",
-  "sundry debtors",
-];
-
-async function transcribeWithGcpV2(
-  bytes: Uint8Array,
-  vocabularyHints: string[],
-): Promise<string> {
-  const projectId =
-    process.env.GOOGLE_CLOUD_PROJECT?.trim() ||
-    process.env.GCP_PROJECT_ID?.trim() ||
-    process.env.GOOGLE_PROJECT_ID?.trim();
-  if (!projectId) throw new Error("GCP project is not configured.");
-
-  const { v2 } = await import("@google-cloud/speech");
-  const clientEmail = process.env.GOOGLE_CLIENT_EMAIL?.trim();
-  const privateKey = process.env.GOOGLE_PRIVATE_KEY?.replace(/\\n/g, "\n").trim();
-  const client = new v2.SpeechClient(
-    clientEmail && privateKey
-      ? { credentials: { client_email: clientEmail, private_key: privateKey } }
-      : {},
-  );
-
-  const location = process.env.GOOGLE_CLOUD_LOCATION?.trim() || "global";
-  const recognizer = `projects/${projectId}/locations/${location}/recognizers/_`;
-  const stream = (
-    client as unknown as {
-      _streamingRecognize: (options?: unknown) => {
-        on: (event: string, listener: (value: unknown) => void) => unknown;
-        write: (value: unknown) => void;
-        end: () => void;
-        destroy: () => void;
-      };
-    }
-  )._streamingRecognize();
-
-  const phrases = [...ACCOUNTING_PHRASES, ...vocabularyHints]
-    .slice(0, 35)
-    .map((value) => ({ value, boost: 10 }));
-
-  return await new Promise<string>((resolve, reject) => {
-    const interim: string[] = [];
-    const final: string[] = [];
-    const timeout = setTimeout(() => {
-      stream.destroy();
-      reject(new Error("GCP Speech streaming recognition timed out."));
-    }, 20_000);
-    const finish = (value: string) => {
-      clearTimeout(timeout);
-      resolve(value);
-    };
-    stream.on("data", (response: unknown) => {
-      const results = (
-        response as {
-          results?: Array<{
-            isFinal?: boolean;
-            alternatives?: Array<{ transcript?: string }>;
-          }>;
-        }
-      ).results;
-      for (const result of results ?? []) {
-        const text = result.alternatives?.[0]?.transcript?.trim();
-        if (!text) continue;
-        if (result.isFinal) final.push(text);
-        else interim.push(text);
-      }
-    });
-    stream.on("error", (error) => {
-      clearTimeout(timeout);
-      reject(error instanceof Error ? error : new Error(String(error)));
-    });
-    stream.on("end", () => finish([...final, ...interim].join(" ").trim()));
-
-    stream.write({
-      recognizer,
-      streamingConfig: {
-        config: {
-          model: "chirp_3",
-          languageCodes: ["en-IN", "hi-IN"],
-          autoDecodingConfig: {},
-          features: { enableAutomaticPunctuation: true },
-          adaptation: {
-            phraseSets: [
-              {
-                inlinePhraseSet: {
-                  phrases,
-                  boost: 10,
-                },
-              },
-            ],
-          },
-        },
-        streamingFeatures: { interimResults: true },
-      },
-    });
-    stream.write({ audio: bytes });
-    stream.end();
-  });
+function normalizeScriptPreference(raw: unknown): VoiceScriptPreference {
+  if (raw === "devanagari" || raw === "auto") return raw;
+  return "hinglish";
 }
 
+/**
+ * Speech-to-text transcription + Hinglish/accounting prompt structuring endpoint.
+ * Intentionally un-paywalled across all plans (accessibility priority), cost-optimized
+ * on `lite`/`fast` Gemini tiers with live browser interim hint support.
+ */
 export async function POST(request: Request) {
   const resolution = await resolveTenant();
   if (!resolution.ok) {
@@ -137,7 +40,8 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         ok: false,
-        error: "Voice transcription rate limit reached. Please wait a few seconds.",
+        error:
+          "Voice transcription rate limit reached. Please wait a few seconds.",
       },
       { status: 429 },
     );
@@ -152,18 +56,30 @@ export async function POST(request: Request) {
   }
 
   const audio = form.get("audio");
+  const interimHint =
+    typeof form.get("interimHint") === "string"
+      ? String(form.get("interimHint")).trim()
+      : "";
   const language =
     typeof form.get("language") === "string"
       ? String(form.get("language"))
       : "en-IN";
-  if (!(audio instanceof File)) {
+  const scriptPreference = normalizeScriptPreference(
+    form.get("scriptPreference"),
+  );
+  const pageContextTitle =
+    typeof form.get("pageContextTitle") === "string"
+      ? String(form.get("pageContextTitle")).slice(0, 80)
+      : undefined;
+
+  if (!(audio instanceof File) && !interimHint) {
     return NextResponse.json(
-      { ok: false, error: "Audio recording is required." },
+      { ok: false, error: "Audio recording or interim text is required." },
       { status: 400 },
     );
   }
 
-  if (audio.size === 0 || audio.size > MAX_AUDIO_BYTES) {
+  if (audio instanceof File && audio.size > MAX_AUDIO_BYTES) {
     return NextResponse.json(
       { ok: false, error: "Audio must be under 8 MB." },
       { status: 400 },
@@ -181,33 +97,38 @@ export async function POST(request: Request) {
       ...itemRows.slice(0, 12).map((i) => i.name),
     ];
 
-    const bytes = new Uint8Array(await audio.arrayBuffer());
-    let transcript = "";
-    let modelId = "gcp-chirp-3";
+    const audioBytes =
+      audio instanceof File && audio.size > 0
+        ? new Uint8Array(await audio.arrayBuffer())
+        : null;
 
-    try {
-      transcript = await transcribeWithGcpV2(bytes, vocabularyHints);
-    } catch {
-      const result = await transcribeAudioWithScout({
-        audioBytes: bytes,
-        mimeType: audio.type || "audio/webm",
-        language,
-        vocabularyHints,
-      });
-      transcript = result.transcript;
-      modelId = result.modelId;
+    const result = await transcribeAudioWithScout({
+      audioBytes,
+      mimeType: audio instanceof File ? audio.type || "audio/webm" : undefined,
+      language,
+      vocabularyHints,
+      interimHint,
+      scriptPreference,
+      pageContextTitle,
+    });
+
+    if (!result.transcript.trim()) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: "No speech could be recognized.",
+        },
+        { status: 422 },
+      );
     }
 
-    if (!transcript.trim()) {
-      return NextResponse.json({
-        ok: false,
-        error: "No speech could be recognized.",
-      }, { status: 422 });
-    }
     return NextResponse.json({
       ok: true,
-      transcript,
-      modelId,
+      transcript: result.transcript,
+      detectedLanguage: result.detectedLanguage,
+      confidence: result.confidence,
+      hadDevanagariConverted: result.hadDevanagariConverted,
+      modelId: result.modelId,
     });
   } catch (err) {
     return NextResponse.json(

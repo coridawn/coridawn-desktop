@@ -144,7 +144,7 @@ export function PostSuccessModal({
               size="md"
               className="w-full"
             >
-              <MessageSquareIcon className="size-4" />
+              <MessageSquareIcon />
               <span>Share via WhatsApp</span>
             </Button>
           </a>
@@ -164,7 +164,7 @@ export function PostSuccessModal({
               </>
             ) : (
               <>
-                <CopyIcon className="size-4" />
+                <CopyIcon />
                 <span>Copy Link</span>
               </>
             )}
@@ -179,7 +179,7 @@ export function PostSuccessModal({
               className="w-full"
               onClick={onSendEmail}
             >
-              <MailIcon className="size-4" />
+              <MailIcon />
               <span>Send Invoice via Email</span>
             </Button>
           )}
@@ -194,7 +194,7 @@ export function PostSuccessModal({
               window.open(`/vouchers/${voucherId}/print`, "_blank");
             }}
           >
-            <PrinterIcon className="size-4" />
+            <PrinterIcon />
             <span>Download or Print PDF</span>
           </Button>
 
@@ -211,7 +211,7 @@ export function PostSuccessModal({
               );
             }}
           >
-            <PrinterIcon className="size-4" />
+            <PrinterIcon />
             <span>Print Thermal 80mm</span>
           </Button>
 
@@ -226,7 +226,7 @@ export function PostSuccessModal({
               router.push(`/vouchers/${voucherId}`);
             }}
           >
-            <FileTextIcon className="size-4" />
+            <FileTextIcon />
             <span>View Entry Details</span>
           </Button>
 
@@ -239,7 +239,7 @@ export function PostSuccessModal({
               className="w-full"
               onClick={onRecordPayment}
             >
-              <CreditCardIcon className="size-4" />
+              <CreditCardIcon />
               <span>Record Payment Received</span>
             </Button>
           )}
@@ -253,7 +253,7 @@ export function PostSuccessModal({
               className="w-full"
               onClick={onViewLedger}
             >
-              <BookOpenIcon className="size-4" />
+              <BookOpenIcon />
               <span>View Customer Ledger</span>
             </Button>
           )}

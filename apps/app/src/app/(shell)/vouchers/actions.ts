@@ -1113,11 +1113,10 @@ export async function quickCreateItemAction(
       const itemSourceRef = input.sourceRef?.trim() || null;
       const itemVerified = isCaptureCreate ? false : (input.verified ?? true);
 
-      const taxability: ItemGstApplicability =
-        input.taxability ?? "applicable";
+      const taxability: ItemGstApplicability = input.taxability ?? "applicable";
       const isTaxable = taxability === "applicable";
       const effectiveGstRate = isTaxable
-        ? (input.gstRate?.trim() || "0.00")
+        ? input.gstRate?.trim() || "0.00"
         : "0.00";
       const taxCalculationType: TaxCalculationType =
         input.taxCalculationType ?? "on_value";
@@ -1190,9 +1189,7 @@ export async function quickCreateItemAction(
           ? (input.defaultPurchaseUnitId ?? null)
           : null;
       const resolvedDefaultSalesUnitId =
-        input.itemType === "stock"
-          ? (input.defaultSalesUnitId ?? null)
-          : null;
+        input.itemType === "stock" ? (input.defaultSalesUnitId ?? null) : null;
       const resolveUnitSymbolById = async (targetUnitId: string | null) => {
         if (!targetUnitId) return null;
         if (targetUnitId === unitId) return unitSymbol;
@@ -1620,7 +1617,11 @@ export async function postVoucherAction(
 
   try {
     const posted = await withTenantTx(dbSql, companyId, userId, async (tx) => {
-      await validateDraftCpcBeforePostInTx(tx, { companyId, userId }, voucherId);
+      await validateDraftCpcBeforePostInTx(
+        tx,
+        { companyId, userId },
+        voucherId,
+      );
       return postVoucher(tx, companyId, userId, voucherId);
     });
 

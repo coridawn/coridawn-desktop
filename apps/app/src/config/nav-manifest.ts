@@ -1180,7 +1180,8 @@ const RAW_MANIFEST: NavEntry[] = [
     id: "assistant",
     kind: "page",
     title: "Scout AI Assistant",
-    description: "Chat with Scout to draft entries, query books, and check GST.",
+    description:
+      "Chat with Scout to draft entries, query books, and check GST.",
     href: "/assistant",
     icon: "sparkles",
     keywords: ["scout", "ai", "assistant", "copilot", "chat"],
@@ -1764,7 +1765,8 @@ const RAW_MANIFEST: NavEntry[] = [
     id: "action.ai.ask",
     kind: "action",
     title: "Ask Scout AI assistant",
-    description: "Open the Scout side panel to ask accounting or GST questions.",
+    description:
+      "Open the Scout side panel to ask accounting or GST questions.",
     actionId: "ai.ask",
     icon: "sparkles",
     keywords: ["scout", "ai", "assistant", "ask", "help"],

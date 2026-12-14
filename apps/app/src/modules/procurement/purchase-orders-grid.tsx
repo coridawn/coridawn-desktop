@@ -372,7 +372,7 @@ export function PurchaseOrdersGrid({
           data-primary-cta=""
           render={<Link href="/purchases/orders/new" />}
         >
-          <PlusIcon className="size-4" aria-hidden="true" />
+          <PlusIcon aria-hidden="true" />
           New purchase order
         </Button>
       </div>
@@ -416,7 +416,7 @@ export function PurchaseOrdersGrid({
           description="Issue a purchase order to approve quantities, rates, and expected delivery before goods arrive."
           primaryAction={
             <Button size="sm" render={<Link href="/purchases/orders/new" />}>
-              <PlusIcon className="size-4" aria-hidden="true" />
+              <PlusIcon aria-hidden="true" />
               Create purchase order
             </Button>
           }

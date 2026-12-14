@@ -408,7 +408,11 @@ export function VoucherDetailClient({
       {voucher.voucherType.replace(/_/g, " ")}
     </Badge>,
     ...(voucher.isOptional
-      ? [<Badge key="optional" variant="outline">Optional</Badge>]
+      ? [
+          <Badge key="optional" variant="outline">
+            Optional
+          </Badge>,
+        ]
       : []),
   ];
 
@@ -591,7 +595,8 @@ export function VoucherDetailClient({
               ).customFieldsJson;
               const entries =
                 rawCustom?.values && typeof rawCustom.values === "object"
-                  ? (rawCustom.fieldsMeta ??
+                  ? (
+                      rawCustom.fieldsMeta ??
                       Object.keys(rawCustom.values).map((k) => ({
                         key: k,
                         label: k,
@@ -733,9 +738,8 @@ export function VoucherDetailClient({
               {stockLines.length > 0 ? (
                 <div className="divide-y divide-border">
                   {stockLines.map((s) => {
-                    const mfgDate = (
-                      s as { manufacturingDate?: string | null }
-                    ).manufacturingDate;
+                    const mfgDate = (s as { manufacturingDate?: string | null })
+                      .manufacturingDate;
                     const extraDates = [
                       s.batchName ? `Batch: ${s.batchName}` : null,
                       mfgDate ? `Mfg: ${formatDate(mfgDate)}` : null,
@@ -748,7 +752,7 @@ export function VoucherDetailClient({
                       >
                         <div className="flex min-w-0 items-center gap-3">
                           <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-muted-foreground">
-                            <PackageIcon className="size-4" />
+                            <PackageIcon />
                           </span>
                           <div className="min-w-0">
                             <p className="font-semibold text-foreground">
@@ -799,7 +803,7 @@ export function VoucherDetailClient({
                       >
                         <div className="flex min-w-0 items-center gap-3">
                           <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-muted-foreground">
-                            <FileTextIcon className="size-4" />
+                            <FileTextIcon />
                           </span>
                           <div className="min-w-0">
                             <p className="font-semibold text-foreground">
@@ -870,7 +874,9 @@ export function VoucherDetailClient({
                         );
                       const lineAmountPaise = Math.max(
                         0,
-                        new Decimal(isDebit ? line.debit || "0" : line.credit || "0")
+                        new Decimal(
+                          isDebit ? line.debit || "0" : line.credit || "0",
+                        )
                           .times(100)
                           .round()
                           .toNumber(),
@@ -1056,10 +1062,9 @@ export function VoucherDetailClient({
                                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                                           <span>
                                             <strong className="capitalize">
-                                              {(b.billType ?? "new_ref").replace(
-                                                /_/g,
-                                                " ",
-                                              )}
+                                              {(
+                                                b.billType ?? "new_ref"
+                                              ).replace(/_/g, " ")}
                                               :
                                             </strong>{" "}
                                             {(
@@ -1076,8 +1081,7 @@ export function VoucherDetailClient({
                                                     (
                                                       b as {
                                                         billRefId?:
-                                                          | string
-                                                          | null;
+                                                          string | null;
                                                       }
                                                     ).billRefId ?? null,
                                                   )
@@ -1192,9 +1196,9 @@ export function VoucherDetailClient({
                 partyAddr.includes(voucher.billingAddress.trim());
               const usePartyEntityCoords = Boolean(
                 !shipToAddress &&
-                  billingMatchesParty &&
-                  partyMeta?.id &&
-                  mapAddress,
+                billingMatchesParty &&
+                partyMeta?.id &&
+                mapAddress,
               );
               return (
                 <>
@@ -1202,7 +1206,9 @@ export function VoucherDetailClient({
                     {showRailCornerMap ? (
                       <LocationCornerMap
                         entityType={usePartyEntityCoords ? "party" : undefined}
-                        entityId={usePartyEntityCoords ? partyMeta?.id : undefined}
+                        entityId={
+                          usePartyEntityCoords ? partyMeta?.id : undefined
+                        }
                         title={partyName}
                         address={mapAddress}
                         city={shipToAddress ? null : partyMeta?.city}
@@ -1211,7 +1217,9 @@ export function VoucherDetailClient({
                           usePartyEntityCoords ? partyMeta?.latitude : undefined
                         }
                         longitude={
-                          usePartyEntityCoords ? partyMeta?.longitude : undefined
+                          usePartyEntityCoords
+                            ? partyMeta?.longitude
+                            : undefined
                         }
                         geoRefreshedAt={
                           usePartyEntityCoords && partyMeta?.geoRefreshedAt
@@ -1263,7 +1271,8 @@ export function VoucherDetailClient({
                                 aria-hidden="true"
                               />
                               <span>
-                                {lines.length} account postings • {voucher.status}
+                                {lines.length} account postings •{" "}
+                                {voucher.status}
                               </span>
                             </div>
                           </div>
@@ -1588,7 +1597,8 @@ export function VoucherDetailClient({
             <Button
               type="button"
               size="sm"
-              variant="primary" tone="critical"
+              variant="primary"
+              tone="critical"
               onClick={handleReverse}
               disabled={isPending}
               loading={isPending}

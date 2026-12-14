@@ -67,7 +67,7 @@ export function CopilotFloatingDock() {
           onClick={dockToPanel}
           className="shrink-0 rounded-full bg-ai/10 text-ai hover:bg-ai/15"
         >
-          <SparklesIcon className="size-4" weight="fill" aria-hidden="true" />
+          <SparklesIcon weight="fill" aria-hidden="true" />
         </Button>
 
         <Input
@@ -89,9 +89,8 @@ export function CopilotFloatingDock() {
             variant="tertiary"
             aria-label="New Scout task or attach"
             onClick={dockToPanel}
-            className="rounded-full text-muted-foreground hover:text-foreground"
           >
-            <PlusIcon className="size-4" aria-hidden="true" />
+            <PlusIcon aria-hidden="true" />
           </Button>
           <span className="h-4 w-px bg-border" aria-hidden="true" />
           <Button
@@ -100,9 +99,8 @@ export function CopilotFloatingDock() {
             variant="tertiary"
             aria-label="Open Scout voice mode"
             onClick={dockToPanel}
-            className="rounded-full text-muted-foreground hover:text-foreground"
           >
-            <MicIcon className="size-4" aria-hidden="true" />
+            <MicIcon aria-hidden="true" />
           </Button>
           <span className="h-4 w-px bg-border" aria-hidden="true" />
           <Button
@@ -112,9 +110,8 @@ export function CopilotFloatingDock() {
             aria-label="Dock Scout side panel"
             data-testid="copilot-dock-open-btn"
             onClick={dockToPanel}
-            className="rounded-full text-muted-foreground hover:text-foreground"
           >
-            <PanelLeftIcon className="size-4" aria-hidden="true" />
+            <PanelLeftIcon aria-hidden="true" />
           </Button>
         </div>
       </form>

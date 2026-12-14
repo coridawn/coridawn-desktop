@@ -693,7 +693,8 @@ export function ItemContextProvider({
     }
   }, [state.draftAvailable]);
 
-  const initialProvenanceRef = useRef<Record<string, FieldProvenance>>(initialProvenance);
+  const initialProvenanceRef =
+    useRef<Record<string, FieldProvenance>>(initialProvenance);
 
   const resetForm = useCallback(() => {
     dispatch({
@@ -766,7 +767,10 @@ export function ItemContextProvider({
         const domainErrors: Record<string, string> = {};
         if (validData.unitConversions.length > 0) {
           try {
-            validateItemUnitConversions(validData.unitId, validData.unitConversions);
+            validateItemUnitConversions(
+              validData.unitId,
+              validData.unitConversions,
+            );
           } catch (err) {
             domainErrors.unitConversions =
               err instanceof Error
@@ -799,7 +803,10 @@ export function ItemContextProvider({
                 "Select a godown for every opening stock row with quantity > 0.";
               break;
             }
-            if ((validData.isBatchWise || validData.trackExpiry) && !row.batchName?.trim()) {
+            if (
+              (validData.isBatchWise || validData.trackExpiry) &&
+              !row.batchName?.trim()
+            ) {
               domainErrors.openingBalances =
                 "Enter a batch number for every opening stock row when batch tracking is enabled.";
               break;
@@ -913,7 +920,8 @@ export function ItemContextProvider({
                 quantity: r.quantity,
                 rate: r.rate ?? "0.00",
                 value: r.quantity,
-                occurredOn: payload.openingDate ?? validData.openingDate ?? "2026-04-01",
+                occurredOn:
+                  payload.openingDate ?? validData.openingDate ?? "2026-04-01",
               })),
             );
           }
@@ -930,7 +938,9 @@ export function ItemContextProvider({
                     quantity: r.quantity,
                     rate: r.rate ?? "0.00",
                     occurredOn:
-                      payload.openingDate ?? validData.openingDate ?? "2026-04-01",
+                      payload.openingDate ??
+                      validData.openingDate ??
+                      "2026-04-01",
                   }))
                 : liveOpeningBalances,
             booksBeginDate: bundle.booksBeginDate ?? "2026-04-01",

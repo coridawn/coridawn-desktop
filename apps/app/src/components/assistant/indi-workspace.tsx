@@ -26,19 +26,24 @@ import { ClarificationDock } from "./clarification-dock";
 import { StagedChangesCard } from "./staged-changes-card";
 import { TodoPlanCard } from "./todo-plan-card";
 import {
+  getSavedVoiceScriptPreference,
+  saveVoiceScriptPreference,
   startNoiseResilientVoiceCapture,
   type VoiceCaptureHandle,
 } from "./voice-engine";
 import { useWorkspaceReview } from "./workspace-review-context";
 import {
+  ROLLING_WAVEFORM_BAR_COUNT,
   commitDictationText,
   createDictationSession,
+  createEmptyWaveform,
   discardDictationText,
   mergeDictationInterim,
   readDictationText,
   transitionDictationState,
   type DictationSession,
   type DictationState,
+  type VoiceScriptPreference,
 } from "./dictation-session";
 import {
   Attachment,
@@ -87,6 +92,7 @@ import {
 import {
   ArrowDownIcon,
   ArrowExpandIcon,
+  AudioWaveIcon,
   BarChart3Icon,
   BookOpenIcon,
   CheckIcon,
@@ -123,6 +129,10 @@ import {
   type ScoutMessageMetadata,
 } from "./indi-message-parts";
 import { ScoutReportReader } from "./scout-report-reader";
+import {
+  ScoutVoiceCall,
+  type ScoutVoiceCallResult,
+} from "./scout-voice-call";
 
 interface PendingAttachment {
   id: string;
@@ -460,11 +470,18 @@ export function ScoutWorkspace({
   const [topSpacerPx, setTopSpacerPx] = React.useState(0);
   const [userScrolledUp, setUserScrolledUp] = React.useState(false);
 
-  // Realtime Noise-Resilient Voice Mode state
+  // Realtime Noise-Resilient Voice Mode & Voice Call state
+  const [voiceCallOpen, setVoiceCallOpen] = React.useState(false);
   const [voiceState, setVoiceState] = React.useState<
     DictationState | "processing"
   >("idle");
-  const [voiceLevel, setVoiceLevel] = React.useState(0);
+  const [voiceWaveform, setVoiceWaveform] = React.useState<number[]>(() =>
+    createEmptyWaveform(ROLLING_WAVEFORM_BAR_COUNT),
+  );
+  const [voiceScriptPref, setVoiceScriptPref] =
+    React.useState<VoiceScriptPreference>(() =>
+      getSavedVoiceScriptPreference(),
+    );
   const [voiceInterim, setVoiceInterim] = React.useState("");
   const [voiceError, setVoiceError] = React.useState<string | null>(null);
   const voiceHandleRef = React.useRef<VoiceCaptureHandle | null>(null);
@@ -883,9 +900,22 @@ export function ScoutWorkspace({
   };
 
   const handleAudioTranscribe = React.useCallback(
-    async (blob: Blob): Promise<string> => {
+    async (blob: Blob, interimHint?: string): Promise<string> => {
       const form = new FormData();
-      form.append("audio", blob, "recording.webm");
+      if (blob.size > 0) {
+        form.append("audio", blob, "recording.webm");
+      }
+      if (interimHint?.trim()) {
+        form.append("interimHint", interimHint.trim());
+      }
+      form.append("scriptPreference", voiceScriptPref);
+      form.append(
+        "language",
+        voiceScriptPref === "devanagari" ? "hi-IN" : "en-IN",
+      );
+      if (pageContext.pageTitle) {
+        form.append("pageContextTitle", pageContext.pageTitle);
+      }
       const res = await fetch("/api/assistant/transcribe", {
         method: "POST",
         body: form,
@@ -893,13 +923,14 @@ export function ScoutWorkspace({
       const json = (await res.json()) as { ok?: boolean; transcript?: string };
       return json.ok && json.transcript ? json.transcript : "";
     },
-    [],
+    [pageContext.pageTitle, voiceScriptPref],
   );
 
   const toggleLiveVoice = React.useCallback(async () => {
     if (voiceState !== "idle") return;
     setVoiceError(null);
     setVoiceInterim("");
+    setVoiceWaveform(createEmptyWaveform(ROLLING_WAVEFORM_BAR_COUNT));
     dictationActionRef.current = null;
 
     const el = textareaRef.current;
@@ -909,16 +940,17 @@ export function ScoutWorkspace({
     setVoiceState(transitionDictationState("idle", "start"));
     try {
       voiceHandleRef.current = await startNoiseResilientVoiceCapture({
-        language: "en-IN",
+        language: voiceScriptPref === "devanagari" ? "hi-IN" : "en-IN",
+        scriptPreference: voiceScriptPref,
         autoSendOnSilence: false,
         onTranscribeAudio: handleAudioTranscribe,
         callbacks: {
-          onLevel: setVoiceLevel,
+          onWaveform: setVoiceWaveform,
           onInterimText: (text) => {
             setVoiceInterim(text);
             const session = dictationSessionRef.current;
             if (!session) return;
-            const next = mergeDictationInterim(session, text);
+            const next = mergeDictationInterim(session, text, voiceScriptPref);
             dictationSessionRef.current = next;
             setInput(readDictationText(next));
           },
@@ -931,8 +963,9 @@ export function ScoutWorkspace({
           onFinalText: (text) => {
             const session = dictationSessionRef.current;
             setVoiceInterim("");
+            setVoiceWaveform(createEmptyWaveform(ROLLING_WAVEFORM_BAR_COUNT));
             const committed = session
-              ? commitDictationText(session, text)
+              ? commitDictationText(session, text, voiceScriptPref)
               : text;
             setInput(committed);
             voiceHandleRef.current = null;
@@ -957,7 +990,7 @@ export function ScoutWorkspace({
             : "Microphone access unavailable.",
       );
     }
-  }, [handleAudioTranscribe, handleSubmitText, input, voiceState]);
+  }, [handleAudioTranscribe, handleSubmitText, input, voiceScriptPref, voiceState]);
 
   const discardLiveVoice = React.useCallback(() => {
     const session = dictationSessionRef.current;
@@ -966,7 +999,7 @@ export function ScoutWorkspace({
     dictationActionRef.current = null;
     setVoiceInterim("");
     setVoiceError(null);
-    setVoiceLevel(0);
+    setVoiceWaveform(createEmptyWaveform(ROLLING_WAVEFORM_BAR_COUNT));
     voiceHandleRef.current?.cancel();
     voiceHandleRef.current = null;
     setVoiceState("idle");
@@ -1556,7 +1589,32 @@ export function ScoutWorkspace({
                 {!dictationSessionRef.current?.prefix &&
                   !dictationSessionRef.current?.committedSegments.length &&
                   !voiceInterim && (
-                    <span className="text-muted-foreground">Listening…</span>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-muted-foreground">Listening…</span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="tertiary"
+                        data-testid="copilot-dictation-script-toggle"
+                        onClick={() => {
+                          const nextPref: VoiceScriptPreference =
+                            voiceScriptPref === "hinglish"
+                              ? "auto"
+                              : voiceScriptPref === "auto"
+                                ? "devanagari"
+                                : "hinglish";
+                          setVoiceScriptPref(nextPref);
+                          saveVoiceScriptPreference(nextPref);
+                        }}
+                        className="h-auto px-1.5 py-0.5 text-xs text-muted-foreground hover:text-foreground"
+                      >
+                        {voiceScriptPref === "hinglish"
+                          ? "Auto · Hinglish"
+                          : voiceScriptPref === "devanagari"
+                            ? "Hindi (Devanagari)"
+                            : "English (India)"}
+                      </Button>
+                    </div>
                   )}
               </>
             )}
@@ -1576,19 +1634,21 @@ export function ScoutWorkspace({
             </Button>
 
             <div
+              data-testid="copilot-dictation-waveform"
               className="flex h-7 flex-1 items-center gap-0.5 overflow-hidden"
               aria-hidden="true"
             >
-              {Array.from({ length: 56 }, (_, idx) => {
-                const mult = 0.35 + ((idx * 37) % 100) / 145;
-                const height =
-                  2 + Math.round(Math.max(0.05, voiceLevel * mult) * 22);
+              {voiceWaveform.map((level, idx) => {
+                const isSilent = level < 0.04;
+                const scaleY = isSilent
+                  ? 0.1
+                  : Math.max(0.16, Math.min(1, level * 1.15));
                 return (
                   <span
                     key={idx}
-                    className="h-6 w-0.5 origin-bottom rounded-full bg-muted-foreground/60 transition-transform duration-100 motion-reduce:transition-none"
+                    className="h-6 w-0.5 origin-center rounded-full bg-muted-foreground/70 transition-transform duration-100 motion-reduce:transition-none"
                     style={{
-                      transform: `scaleY(${Math.max(0.08, Math.min(1, height / 24))})`,
+                      transform: `scaleY(${scaleY.toFixed(3)})`,
                     }}
                   />
                 );
@@ -1716,21 +1776,56 @@ export function ScoutWorkspace({
             ) : null
           }
           voiceSlot={
-            <Button
-              type="button"
-              size="icon"
-              variant={voiceState !== "idle" ? "primary" : "tertiary"}
-              aria-label={
-                voiceState !== "idle"
-                  ? "Stop Live Voice Mode"
-                  : "Start Live Voice Mode"
-              }
-              data-testid="copilot-live-voice-btn"
-              onClick={() => void toggleLiveVoice()}
-              className="size-control-sm"
-            >
-              <MicIcon aria-hidden="true" />
-            </Button>
+            <div className="flex items-center gap-0.5">
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant={voiceState !== "idle" ? "primary" : "tertiary"}
+                      aria-label={
+                        voiceState !== "idle"
+                          ? "Stop Live Voice Mode"
+                          : "Start Live Voice Mode"
+                      }
+                      data-testid="copilot-live-voice-btn"
+                      onClick={() => void toggleLiveVoice()}
+                      className="size-control-sm"
+                    />
+                  }
+                >
+                  <MicIcon aria-hidden="true" />
+                </TooltipTrigger>
+                <TooltipContent side="top">
+                  Dictate prompt (Hinglish &amp; English)
+                </TooltipContent>
+              </Tooltip>
+
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant={voiceCallOpen ? "primary" : "tertiary"}
+                      aria-label="Start Scout Voice Call"
+                      data-testid="copilot-voice-call-btn"
+                      onClick={() => {
+                        if (voiceState !== "idle") discardLiveVoice();
+                        setVoiceCallOpen(true);
+                      }}
+                      className="size-control-sm"
+                    />
+                  }
+                >
+                  <AudioWaveIcon aria-hidden="true" />
+                </TooltipTrigger>
+                <TooltipContent side="top">
+                  Start Scout Voice Call
+                </TooltipContent>
+              </Tooltip>
+            </div>
           }
           lastUserMessage={lastUserMessageText}
           pending={isBusy || uploading}
@@ -1820,7 +1915,7 @@ export function ScoutWorkspace({
         {/* Main Workspace Column */}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           {/* Header Bar (Panel vs Page) */}
-          {!reportReader && (
+          {!reportReader && !voiceCallOpen && (
             <div className="flex shrink-0 flex-col">
               <div className="flex h-12 items-center justify-between gap-2 px-2">
                 {variant === "panel" ? (
@@ -2220,8 +2315,44 @@ export function ScoutWorkspace({
             </div>
           )}
 
-          {/* Report / Artifact Full-Canvas Reader */}
-          {reportReader ? (
+          {/* Voice Call Mode or Report Reader or History or Chat */}
+          {voiceCallOpen ? (
+            <ScoutVoiceCall
+              chatId={chatId}
+              pageContext={pageContext}
+              billingHref={buildCompanyHref("/billing")}
+              onNavigate={(href) => router.push(buildCompanyHref(href))}
+              onExpandToFullScreen={
+                variant === "panel" ? handleExpandToFullScreen : undefined
+              }
+              onClose={() => setVoiceCallOpen(false)}
+              onFallbackToDictation={() => {
+                setVoiceCallOpen(false);
+                void toggleLiveVoice();
+              }}
+              onCallEnded={(result: ScoutVoiceCallResult) => {
+                setVoiceCallOpen(false);
+                if (result.chatId) {
+                  setChatId(result.chatId);
+                }
+                if (result.title) {
+                  setChatTitle(result.title);
+                }
+                setMessages((prev) => [
+                  ...prev,
+                  {
+                    id: crypto.randomUUID(),
+                    role: "assistant",
+                    parts: [
+                      result.summaryPart as unknown as UIMessage["parts"][number],
+                    ],
+                    metadata: { createdAt: Date.now() },
+                  },
+                ]);
+                void loadHistoryList();
+              }}
+            />
+          ) : reportReader ? (
             <ScoutReportReader
               artifact={reportReader}
               onBackToChat={() => setReportReader(null)}

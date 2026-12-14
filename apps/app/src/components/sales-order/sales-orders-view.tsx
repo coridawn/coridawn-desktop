@@ -28,10 +28,7 @@ import {
   FramePanel,
   FrameTitle,
 } from "@coridawn/ui/components/ui/frame";
-import {
-  PlusIcon,
-  ShoppingCartIcon,
-} from "@coridawn/ui/components/ui/icons";
+import { PlusIcon, ShoppingCartIcon } from "@coridawn/ui/components/ui/icons";
 import { Input } from "@coridawn/ui/components/ui/input";
 import { Label } from "@coridawn/ui/components/ui/label";
 import { Money } from "@coridawn/ui/components/ui/money";
@@ -50,11 +47,7 @@ import {
   TableHeader,
   TableRow,
 } from "@coridawn/ui/components/ui/table";
-import {
-  Tabs,
-  TabsList,
-  TabsTrigger,
-} from "@coridawn/ui/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@coridawn/ui/components/ui/tabs";
 import { toastManager } from "@coridawn/ui/components/ui/toast";
 import {
   convertQuotationToOrderAction,

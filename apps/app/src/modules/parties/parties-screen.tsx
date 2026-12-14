@@ -107,10 +107,7 @@ import {
   normalizeGstinInput,
   useGstinAutofill,
 } from "@/hooks/use-gstin-autofill";
-import {
-  normalizeIfscInput,
-  useIfscAutofill,
-} from "@/hooks/use-ifsc-autofill";
+import { normalizeIfscInput, useIfscAutofill } from "@/hooks/use-ifsc-autofill";
 import { bulkVerifyPartyGstinsAction } from "@/app/(shell)/gst/actions";
 import {
   Alert,
@@ -172,12 +169,48 @@ const PARTIES_TABLE_COLUMNS: ManagedColumnMeta[] = [
     defaultWidth: 175,
     minWidth: 145,
   },
-  { id: "side", label: "Type", defaultVisible: false, defaultWidth: 110, minWidth: 96 },
-  { id: "gstin", label: "GSTIN", defaultVisible: false, defaultWidth: 170, minWidth: 155 },
-  { id: "stateCode", label: "State", defaultVisible: false, defaultWidth: 90, minWidth: 76 },
-  { id: "pan", label: "PAN", defaultVisible: false, defaultWidth: 125, minWidth: 115 },
-  { id: "phone", label: "Phone", defaultVisible: true, defaultWidth: 120, minWidth: 105 },
-  { id: "email", label: "Email", defaultVisible: false, defaultWidth: 190, minWidth: 140 },
+  {
+    id: "side",
+    label: "Type",
+    defaultVisible: false,
+    defaultWidth: 110,
+    minWidth: 96,
+  },
+  {
+    id: "gstin",
+    label: "GSTIN",
+    defaultVisible: false,
+    defaultWidth: 170,
+    minWidth: 155,
+  },
+  {
+    id: "stateCode",
+    label: "State",
+    defaultVisible: false,
+    defaultWidth: 90,
+    minWidth: 76,
+  },
+  {
+    id: "pan",
+    label: "PAN",
+    defaultVisible: false,
+    defaultWidth: 125,
+    minWidth: 115,
+  },
+  {
+    id: "phone",
+    label: "Phone",
+    defaultVisible: true,
+    defaultWidth: 120,
+    minWidth: 105,
+  },
+  {
+    id: "email",
+    label: "Email",
+    defaultVisible: false,
+    defaultWidth: 190,
+    minWidth: 140,
+  },
   {
     id: "creditLimit",
     label: "Credit limit",
@@ -220,7 +253,13 @@ const PARTIES_TABLE_COLUMNS: ManagedColumnMeta[] = [
     defaultWidth: 125,
     minWidth: 115,
   },
-  { id: "overdue", label: "Overdue", defaultVisible: true, defaultWidth: 105, minWidth: 95 },
+  {
+    id: "overdue",
+    label: "Overdue",
+    defaultVisible: true,
+    defaultWidth: 105,
+    minWidth: 95,
+  },
   {
     id: "lastEntryDate",
     label: "Last entry",
@@ -884,7 +923,8 @@ export function PartiesScreen({
   }, [filteredRowIds]);
 
   const sorting = toSortingState(sorts);
-  const rowSelection: RowSelectionState = toRowSelectionState(activeSelectedIds);
+  const rowSelection: RowSelectionState =
+    toRowSelectionState(activeSelectedIds);
   const table = useTable({
     features: dataGridFeatures,
     data: filteredRows,
@@ -1117,11 +1157,7 @@ export function PartiesScreen({
               >
                 Import CSV/Excel
               </Button>
-              <Button
-                primaryCta
-                size="md"
-                onClick={() => setCreateOpen(true)}
-              >
+              <Button primaryCta size="md" onClick={() => setCreateOpen(true)}>
                 New party
               </Button>
             </>
@@ -1345,7 +1381,8 @@ export function EditPartyDialog({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const resolvedDefaultSide = party?.side ?? defaultSide;
-  const cleanInitialGstin = !party && initialGstin ? initialGstin.trim().toUpperCase() : "";
+  const cleanInitialGstin =
+    !party && initialGstin ? initialGstin.trim().toUpperCase() : "";
   const [formSide, setFormSide] = useState<PartySide>(resolvedDefaultSide);
   const [typeMismatchNote, setTypeMismatchNote] = useState<string | null>(null);
   const defaultGroupForSide = (s: PartySide) =>
@@ -1362,13 +1399,17 @@ export function EditPartyDialog({
       party?.openingBalanceType ??
       (resolvedDefaultSide === "creditor" ? "Cr" : "Dr"),
     gstin: party?.gstin ?? cleanInitialGstin,
-    pan: party?.pan ?? (cleanInitialGstin.length === 15 ? cleanInitialGstin.slice(2, 12) : ""),
+    pan:
+      party?.pan ??
+      (cleanInitialGstin.length === 15 ? cleanInitialGstin.slice(2, 12) : ""),
     msmeNumber: party?.msmeNumber ?? "",
     msmeCategory: party?.msmeCategory ?? null,
     entityStatus: party?.entityStatus ?? null,
     defaultTdsSection: party?.defaultTdsSection ?? "",
     defaultTcsSection: party?.defaultTcsSection ?? "",
-    stateCode: party?.stateCode ?? (cleanInitialGstin.length >= 2 ? cleanInitialGstin.slice(0, 2) : ""),
+    stateCode:
+      party?.stateCode ??
+      (cleanInitialGstin.length >= 2 ? cleanInitialGstin.slice(0, 2) : ""),
     email: party?.email ?? "",
     phone: party?.phone ?? "",
     address: party?.address ?? "",
@@ -1447,9 +1488,7 @@ export function EditPartyDialog({
           p.accountId !== party?.accountId &&
           (p.gstin ?? "").trim().toUpperCase() === clean,
       );
-      return hit
-        ? { id: hit.accountId, name: hit.name, side: hit.side }
-        : null;
+      return hit ? { id: hit.accountId, name: hit.name, side: hit.side } : null;
     },
     onResolved: (res) => {
       const appliedKeys: string[] = [];
@@ -1490,7 +1529,13 @@ export function EditPartyDialog({
         };
         fillEmpty("pan", res.pan);
         fillEmpty("stateCode", res.stateCode);
-        fillEmpty("name", res.displayTradeName || res.tradeName || res.displayLegalName || res.legalName);
+        fillEmpty(
+          "name",
+          res.displayTradeName ||
+            res.tradeName ||
+            res.displayLegalName ||
+            res.legalName,
+        );
         fillEmpty("address", resolvedFormatted);
         fillEmpty("addressLine1", resolvedLine1);
         fillEmpty("addressLine2", resolvedLine2);
@@ -1590,10 +1635,7 @@ export function EditPartyDialog({
           }
         };
         fill("bankName", res.bank);
-        fill(
-          "bankBranch",
-          [res.branch, res.city].filter(Boolean).join(", "),
-        );
+        fill("bankBranch", [res.branch, res.city].filter(Boolean).join(", "));
         return next;
       });
       if (appliedKeys.length > 0) {
@@ -1870,53 +1912,81 @@ export function EditPartyDialog({
               description="Party type, ledger classification, GSTIN, and primary contact."
             />
             <FormCardBody>
+              {!party && (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Row label="Type">
+                    <Select
+                      items={[
+                        { value: "debtor", label: "Customer" },
+                        { value: "creditor", label: "Supplier" },
+                      ]}
+                      value={formSide}
+                      onValueChange={(val) => {
+                        if (!val) return;
+                        const nextSide = val as PartySide;
+                        const prevRoot = defaultGroupForSide(formSide);
+                        const nextRoot = defaultGroupForSide(nextSide);
+                        if (
+                          form.groupId &&
+                          form.groupId !== prevRoot &&
+                          form.groupId !== nextRoot
+                        ) {
+                          setTypeMismatchNote(
+                            `Changed to ${nextSide === "creditor" ? "Supplier" : "Customer"}: previous group no longer fits and was reset to ${nextSide === "creditor" ? "Sundry Creditors" : "Sundry Debtors"}.`,
+                          );
+                        } else {
+                          setTypeMismatchNote(null);
+                        }
+                        setFormSide(nextSide);
+                        set({
+                          groupId: nextRoot,
+                          openingBalanceType:
+                            nextSide === "creditor" ? "Cr" : "Dr",
+                        });
+                      }}
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectPopup>
+                        <SelectItem value="debtor">Customer</SelectItem>
+                        <SelectItem value="creditor">Supplier</SelectItem>
+                      </SelectPopup>
+                    </Select>
+                  </Row>
 
-          {!party && (
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Row label="Type">
-                <Select
-                  items={[
-                    { value: "debtor", label: "Customer" },
-                    { value: "creditor", label: "Supplier" },
-                  ]}
-                  value={formSide}
-                  onValueChange={(val) => {
-                    if (!val) return;
-                    const nextSide = val as PartySide;
-                    const prevRoot = defaultGroupForSide(formSide);
-                    const nextRoot = defaultGroupForSide(nextSide);
-                    if (
-                      form.groupId &&
-                      form.groupId !== prevRoot &&
-                      form.groupId !== nextRoot
-                    ) {
-                      setTypeMismatchNote(
-                        `Changed to ${nextSide === "creditor" ? "Supplier" : "Customer"}: previous group no longer fits and was reset to ${nextSide === "creditor" ? "Sundry Creditors" : "Sundry Debtors"}.`,
-                      );
-                    } else {
-                      setTypeMismatchNote(null);
-                    }
-                    setFormSide(nextSide);
-                    set({
-                      groupId: nextRoot,
-                      openingBalanceType: nextSide === "creditor" ? "Cr" : "Dr",
-                    });
-                  }}
+                  {accountGroups.length > 0 && (
+                    <Row
+                      label="Account classification"
+                      id="party-classification"
+                    >
+                      <AccountGroupCombobox
+                        id="party-classification"
+                        groups={accountGroups}
+                        value={form.groupId ?? defaultGroupForSide(formSide)}
+                        subtreeRootKey={
+                          formSide === "creditor"
+                            ? "sundry_creditors"
+                            : "sundry_debtors"
+                        }
+                        placeholder="Choose group..."
+                        onValueChange={(id) => {
+                          setTypeMismatchNote(null);
+                          set({ groupId: id });
+                        }}
+                      />
+                    </Row>
+                  )}
+                </div>
+              )}
+
+              {party && accountGroups.length > 0 && (
+                <Row
+                  label="Account classification"
+                  id="party-classification-edit"
                 >
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectPopup>
-                    <SelectItem value="debtor">Customer</SelectItem>
-                    <SelectItem value="creditor">Supplier</SelectItem>
-                  </SelectPopup>
-                </Select>
-              </Row>
-
-              {accountGroups.length > 0 && (
-                <Row label="Account classification" id="party-classification">
                   <AccountGroupCombobox
-                    id="party-classification"
+                    id="party-classification-edit"
                     groups={accountGroups}
                     value={form.groupId ?? defaultGroupForSide(formSide)}
                     subtreeRootKey={
@@ -1925,162 +1995,146 @@ export function EditPartyDialog({
                         : "sundry_debtors"
                     }
                     placeholder="Choose group..."
-                    onValueChange={(id) => {
-                      setTypeMismatchNote(null);
-                      set({ groupId: id });
-                    }}
+                    onValueChange={(id) => set({ groupId: id })}
                   />
                 </Row>
               )}
-            </div>
-          )}
 
-          {party && accountGroups.length > 0 && (
-            <Row label="Account classification" id="party-classification-edit">
-              <AccountGroupCombobox
-                id="party-classification-edit"
-                groups={accountGroups}
-                value={form.groupId ?? defaultGroupForSide(formSide)}
-                subtreeRootKey={
-                  formSide === "creditor"
-                    ? "sundry_creditors"
-                    : "sundry_debtors"
-                }
-                placeholder="Choose group..."
-                onValueChange={(id) => set({ groupId: id })}
-              />
-            </Row>
-          )}
+              {typeMismatchNote && (
+                <Alert variant="warning">
+                  <AlertDescription>{typeMismatchNote}</AlertDescription>
+                </Alert>
+              )}
 
-          {typeMismatchNote && (
-            <Alert variant="warning">
-              <AlertDescription>{typeMismatchNote}</AlertDescription>
-            </Alert>
-          )}
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Row label="Name" id="party-name">
-              <div className="flex flex-col gap-1.5 w-full">
-                <Input
-                  id="party-name"
-                  data-assist-field="party.name"
-                  ai={aiAutofill.isAiField("name")}
-                  value={form.name ?? ""}
-                  onChange={(e) => set({ name: e.target.value })}
-                />
-                <DuplicateHint state={duplicateCheck} compact />
-              </div>
-            </Row>
-            <Row label="Contact person" id="party-contact-person">
-              <Input
-                id="party-contact-person"
-                value={form.contactPerson ?? ""}
-                onChange={(e) => set({ contactPerson: e.target.value })}
-              />
-            </Row>
-            <Row label="GSTIN" id="party-gstin">
-              <div className="flex flex-col gap-1.5 w-full">
-                <div className="flex items-center gap-1.5">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Row label="Name" id="party-name">
+                  <div className="flex flex-col gap-1.5 w-full">
+                    <Input
+                      id="party-name"
+                      data-assist-field="party.name"
+                      ai={aiAutofill.isAiField("name")}
+                      value={form.name ?? ""}
+                      onChange={(e) => set({ name: e.target.value })}
+                    />
+                    <DuplicateHint state={duplicateCheck} compact />
+                  </div>
+                </Row>
+                <Row label="Contact person" id="party-contact-person">
                   <Input
-                    id="party-gstin"
-                    data-assist-field="party.gstin"
-                    data-assist-context={JSON.stringify({
-                      partyName: form.name ?? "",
-                    })}
-                    maxLength={15}
-                    loading={gstinAutofill.loading}
-                    invalid={gstinAutofill.status === "invalid"}
-                    className="uppercase tracking-wide tabular-nums"
-                    placeholder="e.g. 27AAACP2997H1Z3"
-                    value={form.gstin ?? ""}
-                    onChange={(e) =>
-                      set({ gstin: normalizeGstinInput(e.target.value) })
-                    }
+                    id="party-contact-person"
+                    value={form.contactPerson ?? ""}
+                    onChange={(e) => set({ contactPerson: e.target.value })}
                   />
-                  {gstinAutofill.clean.length === 15 &&
-                    gstinAutofill.validation?.valid && (
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant="tertiary"
-                        disabled={gstinAutofill.loading}
-                        aria-label="Refresh GSTIN details"
-                        title="Refresh Live GSTIN"
-                        onClick={() => gstinAutofill.refresh(true)}
+                </Row>
+                <Row label="GSTIN" id="party-gstin">
+                  <div className="flex flex-col gap-1.5 w-full">
+                    <div className="flex items-center gap-1.5">
+                      <Input
+                        id="party-gstin"
+                        data-assist-field="party.gstin"
+                        data-assist-context={JSON.stringify({
+                          partyName: form.name ?? "",
+                        })}
+                        maxLength={15}
+                        loading={gstinAutofill.loading}
+                        invalid={gstinAutofill.status === "invalid"}
+                        className="uppercase tracking-wide tabular-nums"
+                        placeholder="e.g. 27AAACP2997H1Z3"
+                        value={form.gstin ?? ""}
+                        onChange={(e) =>
+                          set({ gstin: normalizeGstinInput(e.target.value) })
+                        }
+                      />
+                      {gstinAutofill.clean.length === 15 &&
+                        gstinAutofill.validation?.valid && (
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="tertiary"
+                            disabled={gstinAutofill.loading}
+                            aria-label="Refresh GSTIN details"
+                            title="Refresh Live GSTIN"
+                            onClick={() => gstinAutofill.refresh(true)}
+                          >
+                            <RefreshCwIcon
+                              aria-hidden="true"
+                              className="size-3.5"
+                            />
+                          </Button>
+                        )}
+                      {gstinAutofill.status === "verified" && (
+                        <Badge variant="success-light" size="xs">
+                          {gstinAutofill.lookupResult?.stateName ?? "Verified"}
+                        </Badge>
+                      )}
+                      {gstinAutofill.status === "error" &&
+                        gstinAutofill.validation?.valid && (
+                          <Badge variant="success-light" size="xs">
+                            {gstinAutofill.validation.stateName ??
+                              "Valid checksum"}
+                          </Badge>
+                        )}
+                      {gstinAutofill.status === "inactive" && (
+                        <Badge variant="destructive-light" size="xs">
+                          {gstinAutofill.lookupResult?.status ?? "Inactive"}
+                        </Badge>
+                      )}
+                      {gstinAutofill.status === "invalid" && (
+                        <Badge variant="destructive-light" size="xs">
+                          Invalid
+                        </Badge>
+                      )}
+                    </div>
+                    {gstinAutofill.duplicateParty && (
+                      <Alert variant="warning">
+                        <AlertDescription>
+                          Duplicate GSTIN already linked to{" "}
+                          <strong>{gstinAutofill.duplicateParty.name}</strong>.
+                        </AlertDescription>
+                      </Alert>
+                    )}
+                    {gstinLookupNote && (
+                      <p className="text-xs text-muted-foreground">
+                        {gstinLookupNote}
+                      </p>
+                    )}
+                    {gstinAutofill.error && gstinAutofill.validation?.valid && (
+                      <p className="text-xs text-muted-foreground">
+                        Checksum verified ({gstinAutofill.validation.stateName}
+                        ). Live portal unreachable ({gstinAutofill.error}) —
+                        click refresh to retry.
+                      </p>
+                    )}
+                    {((gstinAutofill.status === "invalid" &&
+                      gstinAutofill.validation?.reason) ||
+                      (gstinCheck &&
+                        !gstinCheck.valid &&
+                        gstinCheck.reason)) && (
+                      <p
+                        aria-live="polite"
+                        className="text-xs text-destructive"
+                        role="status"
                       >
-                        <RefreshCwIcon aria-hidden="true" className="size-3.5" />
-                      </Button>
+                        {gstinAutofill.validation?.reason ?? gstinCheck?.reason}
+                      </p>
                     )}
-                  {gstinAutofill.status === "verified" && (
-                    <Badge variant="success-light" size="xs">
-                      {gstinAutofill.lookupResult?.stateName ?? "Verified"}
-                    </Badge>
-                  )}
-                  {gstinAutofill.status === "error" &&
-                    gstinAutofill.validation?.valid && (
-                      <Badge variant="success-light" size="xs">
-                        {gstinAutofill.validation.stateName ?? "Valid checksum"}
-                      </Badge>
-                    )}
-                  {gstinAutofill.status === "inactive" && (
-                    <Badge variant="destructive-light" size="xs">
-                      {gstinAutofill.lookupResult?.status ?? "Inactive"}
-                    </Badge>
-                  )}
-                  {gstinAutofill.status === "invalid" && (
-                    <Badge variant="destructive-light" size="xs">
-                      Invalid
-                    </Badge>
-                  )}
-                </div>
-                {gstinAutofill.duplicateParty && (
-                  <Alert variant="warning">
-                    <AlertDescription>
-                      Duplicate GSTIN already linked to{" "}
-                      <strong>{gstinAutofill.duplicateParty.name}</strong>.
-                    </AlertDescription>
-                  </Alert>
-                )}
-                {gstinLookupNote && (
-                  <p className="text-xs text-muted-foreground">
-                    {gstinLookupNote}
-                  </p>
-                )}
-                {gstinAutofill.error && gstinAutofill.validation?.valid && (
-                  <p className="text-xs text-muted-foreground">
-                    Checksum verified ({gstinAutofill.validation.stateName}). Live
-                    portal unreachable ({gstinAutofill.error}) — click refresh to
-                    retry.
-                  </p>
-                )}
-                {((gstinAutofill.status === "invalid" &&
-                  gstinAutofill.validation?.reason) ||
-                  (gstinCheck && !gstinCheck.valid && gstinCheck.reason)) && (
-                  <p
-                    aria-live="polite"
-                    className="text-xs text-destructive"
-                    role="status"
-                  >
-                    {gstinAutofill.validation?.reason ?? gstinCheck?.reason}
-                  </p>
-                )}
+                  </div>
+                </Row>
+                <Row label="Email" id="party-email">
+                  <Input
+                    id="party-email"
+                    value={form.email ?? ""}
+                    onChange={(e) => set({ email: e.target.value })}
+                  />
+                </Row>
+                <Row label="Phone" id="party-phone">
+                  <Input
+                    id="party-phone"
+                    value={form.phone ?? ""}
+                    onChange={(e) => set({ phone: e.target.value })}
+                  />
+                </Row>
               </div>
-            </Row>
-            <Row label="Email" id="party-email">
-              <Input
-                id="party-email"
-                value={form.email ?? ""}
-                onChange={(e) => set({ email: e.target.value })}
-              />
-            </Row>
-            <Row label="Phone" id="party-phone">
-              <Input
-                id="party-phone"
-                value={form.phone ?? ""}
-                onChange={(e) => set({ phone: e.target.value })}
-              />
-            </Row>
-          </div>
             </FormCardBody>
           </FormCard>
 
@@ -2138,7 +2192,8 @@ export function EditPartyDialog({
                     setForm((prev) => ({
                       ...prev,
                       address: place.formattedAddress,
-                      addressLine1: place.addressLine1 || place.formattedAddress,
+                      addressLine1:
+                        place.addressLine1 || place.formattedAddress,
                       addressLine2: place.addressLine2 ?? "",
                       placeId: place.placeId,
                       latitude: place.latitude,
@@ -2166,7 +2221,12 @@ export function EditPartyDialog({
                     setPlacesFillActive(false);
                     set({
                       addressLine1: nextLine1,
-                      address: [nextLine1, form.addressLine2, form.city, form.pincode]
+                      address: [
+                        nextLine1,
+                        form.addressLine2,
+                        form.city,
+                        form.pincode,
+                      ]
                         .filter((p) => Boolean(p && p.trim()))
                         .join(", "),
                       placeId: null,
@@ -2190,7 +2250,12 @@ export function EditPartyDialog({
                       setPlacesFillActive(false);
                       set({
                         addressLine2: nextLine2,
-                        address: [form.addressLine1, nextLine2, form.city, form.pincode]
+                        address: [
+                          form.addressLine1,
+                          nextLine2,
+                          form.city,
+                          form.pincode,
+                        ]
                           .filter((p) => Boolean(p && p.trim()))
                           .join(", "),
                         placeId: null,
@@ -2213,7 +2278,12 @@ export function EditPartyDialog({
                       setPlacesFillActive(false);
                       set({
                         city: nextCity,
-                        address: [form.addressLine1, form.addressLine2, nextCity, form.pincode]
+                        address: [
+                          form.addressLine1,
+                          form.addressLine2,
+                          nextCity,
+                          form.pincode,
+                        ]
                           .filter((p) => Boolean(p && p.trim()))
                           .join(", "),
                         placeId: null,
@@ -2243,11 +2313,18 @@ export function EditPartyDialog({
                     className="tabular-nums"
                     value={form.pincode ?? ""}
                     onChange={(e) => {
-                      const nextPin = e.target.value.replace(/\D/g, "").slice(0, 6);
+                      const nextPin = e.target.value
+                        .replace(/\D/g, "")
+                        .slice(0, 6);
                       setPlacesFillActive(false);
                       set({
                         pincode: nextPin,
-                        address: [form.addressLine1, form.addressLine2, form.city, nextPin]
+                        address: [
+                          form.addressLine1,
+                          form.addressLine2,
+                          form.city,
+                          nextPin,
+                        ]
                           .filter((p) => Boolean(p && p.trim()))
                           .join(", "),
                         placeId: null,
@@ -2295,7 +2372,10 @@ export function EditPartyDialog({
                       }
                     }}
                   >
-                    <SelectTrigger aria-label="Opening Dr or Cr" className="w-full">
+                    <SelectTrigger
+                      aria-label="Opening Dr or Cr"
+                      className="w-full"
+                    >
                       <SelectValue />
                     </SelectTrigger>
                     <SelectPopup>
@@ -2340,284 +2420,298 @@ export function EditPartyDialog({
             description="PAN, Udyam Sec. 43B(h), bank beneficiary, TDS/TCS defaults, and bill-wise tracking."
             defaultOpen={Boolean(
               party ||
-                form.pan ||
-                form.bankAccountNumber ||
-                form.msmeNumber ||
-                form.defaultTdsSection ||
-                form.defaultTcsSection,
+              form.pan ||
+              form.bankAccountNumber ||
+              form.msmeNumber ||
+              form.defaultTdsSection ||
+              form.defaultTcsSection,
             )}
           >
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Row label="Bank name" id="party-bank-name">
-              <Input
-                id="party-bank-name"
-                ai={aiAutofill.isAiField("bankName")}
-                value={form.bankName ?? ""}
-                onChange={(e) => set({ bankName: e.target.value })}
-              />
-            </Row>
-            <Row label="Bank account" id="party-bank-account">
-              <div className="flex flex-col gap-1 w-full">
-                <div className="flex gap-2">
-                  <Input
-                    id="party-bank-account"
-                    value={form.bankAccountNumber ?? ""}
-                    onChange={(e) => set({ bankAccountNumber: e.target.value })}
-                  />
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    disabled={
-                      bankVerifyBusy ||
-                      (form.bankIfsc ?? "").trim().length !== 11 ||
-                      (form.bankAccountNumber ?? "").trim().length < 6
-                    }
-                    onClick={verifyBankAccountLive}
-                    loading={bankVerifyBusy}
-                  >
-                    Verify Beneficiary
-                  </Button>
-                </div>
-                {bankVerifyNote && (
-                  <p
-                    className={
-                      bankVerifyNote.ok
-                        ? "text-xs text-muted-foreground"
-                        : "text-xs text-destructive"
-                    }
-                  >
-                    {bankVerifyNote.text}
-                  </p>
-                )}
-              </div>
-            </Row>
-            <Row label="IFSC" id="party-ifsc">
-              <div className="flex flex-col gap-1 w-full">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Row label="Bank name" id="party-bank-name">
                 <Input
-                  id="party-ifsc"
-                  maxLength={11}
-                  loading={ifscAutofill.loading}
-                  invalid={ifscAutofill.validFormat === false}
-                  value={form.bankIfsc ?? ""}
-                  onChange={(e) =>
-                    set({ bankIfsc: normalizeIfscInput(e.target.value) })
-                  }
-                  placeholder="e.g. HDFC0000001"
-                  className="uppercase tabular-nums"
+                  id="party-bank-name"
+                  ai={aiAutofill.isAiField("bankName")}
+                  value={form.bankName ?? ""}
+                  onChange={(e) => set({ bankName: e.target.value })}
                 />
-                {form.bankBranch && (
-                  <p className="text-xs text-muted-foreground">
-                    {form.bankBranch}
-                  </p>
-                )}
-              </div>
-            </Row>
-            <Row label="PAN" id="party-pan">
-              <div className="flex flex-col gap-1 w-full">
-                <div className="flex gap-2">
-                  <Input
-                    id="party-pan"
-                    maxLength={10}
-                    ai={aiAutofill.isAiField("pan")}
-                    placeholder="AAAAA0000A (or auto from GSTIN)"
-                    value={form.pan ?? ""}
-                    onChange={(e) => set({ pan: e.target.value.toUpperCase() })}
-                  />
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    disabled={
-                      panVerifyBusy || (form.pan ?? "").trim().length !== 10
-                    }
-                    onClick={verifyPanLive}
-                    loading={panVerifyBusy}
-                  >
-                    Verify PAN
-                  </Button>
+              </Row>
+              <Row label="Bank account" id="party-bank-account">
+                <div className="flex flex-col gap-1 w-full">
+                  <div className="flex gap-2">
+                    <Input
+                      id="party-bank-account"
+                      value={form.bankAccountNumber ?? ""}
+                      onChange={(e) =>
+                        set({ bankAccountNumber: e.target.value })
+                      }
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      disabled={
+                        bankVerifyBusy ||
+                        (form.bankIfsc ?? "").trim().length !== 11 ||
+                        (form.bankAccountNumber ?? "").trim().length < 6
+                      }
+                      onClick={verifyBankAccountLive}
+                      loading={bankVerifyBusy}
+                    >
+                      Verify Beneficiary
+                    </Button>
+                  </div>
+                  {bankVerifyNote && (
+                    <p
+                      className={
+                        bankVerifyNote.ok
+                          ? "text-xs text-muted-foreground"
+                          : "text-xs text-destructive"
+                      }
+                    >
+                      {bankVerifyNote.text}
+                    </p>
+                  )}
                 </div>
-                {panVerifyNote && (
-                  <p
-                    className={
-                      panVerifyNote.isInoperative
-                        ? "text-xs text-destructive"
-                        : "text-xs text-muted-foreground"
-                    }
-                  >
-                    {panVerifyNote.text}
-                  </p>
-                )}
-              </div>
-            </Row>
-            <Row label="MSME Udyam #" id="party-msme">
-              <div className="flex flex-col gap-1 w-full">
-                <div className="flex gap-2">
+              </Row>
+              <Row label="IFSC" id="party-ifsc">
+                <div className="flex flex-col gap-1 w-full">
                   <Input
-                    id="party-msme"
-                    maxLength={30}
-                    placeholder="e.g. UDYAM-MH-01-0001234 (for Sec. 43B(h))"
-                    value={form.msmeNumber ?? ""}
+                    id="party-ifsc"
+                    maxLength={11}
+                    loading={ifscAutofill.loading}
+                    invalid={ifscAutofill.validFormat === false}
+                    value={form.bankIfsc ?? ""}
                     onChange={(e) =>
-                      set({ msmeNumber: e.target.value.toUpperCase() })
+                      set({ bankIfsc: normalizeIfscInput(e.target.value) })
                     }
+                    placeholder="e.g. HDFC0000001"
+                    className="uppercase tabular-nums"
                   />
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    disabled={
-                      udyamVerifyBusy || !(form.msmeNumber ?? "").trim()
-                    }
-                    onClick={verifyUdyamLive}
-                    loading={udyamVerifyBusy}
-                  >
-                    Verify Udyam
-                  </Button>
+                  {form.bankBranch && (
+                    <p className="text-xs text-muted-foreground">
+                      {form.bankBranch}
+                    </p>
+                  )}
                 </div>
-                {udyamNote && (
-                  <p className="text-xs text-muted-foreground">{udyamNote}</p>
-                )}
-              </div>
-            </Row>
-            <Row label="MSME Category">
-              <Select
-                items={[
-                  { value: "", label: "Not applicable / Unregistered" },
-                  { value: "micro", label: "Micro (43B(h) 45d tracked)" },
-                  { value: "small", label: "Small (43B(h) 45d tracked)" },
-                  { value: "medium", label: "Medium" },
-                ]}
-                value={form.msmeCategory ?? ""}
-                onValueChange={(val) =>
-                  set({
-                    msmeCategory:
-                      val === "micro" || val === "small" || val === "medium"
-                        ? val
-                        : null,
-                  })
-                }
-              >
-                <SelectTrigger aria-label="MSME Category" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectPopup>
-                  <SelectItem value="">
-                    Not applicable / Unregistered
-                  </SelectItem>
-                  <SelectItem value="micro">
-                    Micro (43B(h) 45d tracked)
-                  </SelectItem>
-                  <SelectItem value="small">
-                    Small (43B(h) 45d tracked)
-                  </SelectItem>
-                  <SelectItem value="medium">Medium</SelectItem>
-                </SelectPopup>
-              </Select>
-            </Row>
-            <Row label="Entity status">
-              <Select
-                items={[
-                  { value: "", label: "Not specified" },
-                  { value: "individual_huf", label: "Individual / HUF" },
-                  {
-                    value: "company_firm_other",
-                    label: "Company / Firm / Others",
-                  },
-                ]}
-                value={form.entityStatus ?? ""}
-                onValueChange={(val) =>
-                  set({
-                    entityStatus:
-                      val === "individual_huf" || val === "company_firm_other"
-                        ? val
-                        : null,
-                  })
-                }
-              >
-                <SelectTrigger
-                  ai={aiAutofill.isAiField("entityStatus")}
-                  className="w-full"
+              </Row>
+              <Row label="PAN" id="party-pan">
+                <div className="flex flex-col gap-1 w-full">
+                  <div className="flex gap-2">
+                    <Input
+                      id="party-pan"
+                      maxLength={10}
+                      ai={aiAutofill.isAiField("pan")}
+                      placeholder="AAAAA0000A (or auto from GSTIN)"
+                      value={form.pan ?? ""}
+                      onChange={(e) =>
+                        set({ pan: e.target.value.toUpperCase() })
+                      }
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      disabled={
+                        panVerifyBusy || (form.pan ?? "").trim().length !== 10
+                      }
+                      onClick={verifyPanLive}
+                      loading={panVerifyBusy}
+                    >
+                      Verify PAN
+                    </Button>
+                  </div>
+                  {panVerifyNote && (
+                    <p
+                      className={
+                        panVerifyNote.isInoperative
+                          ? "text-xs text-destructive"
+                          : "text-xs text-muted-foreground"
+                      }
+                    >
+                      {panVerifyNote.text}
+                    </p>
+                  )}
+                </div>
+              </Row>
+              <Row label="MSME Udyam #" id="party-msme">
+                <div className="flex flex-col gap-1 w-full">
+                  <div className="flex gap-2">
+                    <Input
+                      id="party-msme"
+                      maxLength={30}
+                      placeholder="e.g. UDYAM-MH-01-0001234 (for Sec. 43B(h))"
+                      value={form.msmeNumber ?? ""}
+                      onChange={(e) =>
+                        set({ msmeNumber: e.target.value.toUpperCase() })
+                      }
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      disabled={
+                        udyamVerifyBusy || !(form.msmeNumber ?? "").trim()
+                      }
+                      onClick={verifyUdyamLive}
+                      loading={udyamVerifyBusy}
+                    >
+                      Verify Udyam
+                    </Button>
+                  </div>
+                  {udyamNote && (
+                    <p className="text-xs text-muted-foreground">{udyamNote}</p>
+                  )}
+                </div>
+              </Row>
+              <Row label="MSME Category">
+                <Select
+                  items={[
+                    { value: "", label: "Not applicable / Unregistered" },
+                    { value: "micro", label: "Micro (43B(h) 45d tracked)" },
+                    { value: "small", label: "Small (43B(h) 45d tracked)" },
+                    { value: "medium", label: "Medium" },
+                  ]}
+                  value={form.msmeCategory ?? ""}
+                  onValueChange={(val) =>
+                    set({
+                      msmeCategory:
+                        val === "micro" || val === "small" || val === "medium"
+                          ? val
+                          : null,
+                    })
+                  }
                 >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectPopup>
-                  <SelectItem value="">Not specified</SelectItem>
-                  <SelectItem value="individual_huf">
-                    Individual / HUF
-                  </SelectItem>
-                  <SelectItem value="company_firm_other">
-                    Company / Firm / Others
-                  </SelectItem>
-                </SelectPopup>
-              </Select>
-            </Row>
-            <Row label="Default TDS section">
-              <EntityCombobox
-                ariaLabel="Default TDS section"
-                options={TDS_TCS_RULES.filter(
-                  (r) => r.kind === "tds" && !r.isRepealed,
-                ).map((r) => ({
-                  id: r.code,
-                  label: r.label,
-                  keywords: `${r.code} ${r.label}`,
-                }))}
-                value={form.defaultTdsSection ?? ""}
-                onValueChange={(val) => set({ defaultTdsSection: val || null })}
-                placeholder="None (no default TDS)"
-                searchPlaceholder="Search TDS section (e.g. 194C, 194J)…"
-                entityNoun="TDS section"
-                entityPlural="TDS sections"
-                allowClear
-                clearLabel="None"
-                aiSuggested={aiAutofill.isAiField("defaultTdsSection")}
-              />
-            </Row>
-            <Row label="Default TCS section">
-              <EntityCombobox
-                ariaLabel="Default TCS section"
-                options={TDS_TCS_RULES.filter(
-                  (r) => r.kind === "tcs" && !r.isRepealed,
-                ).map((r) => ({
-                  id: r.code,
-                  label: r.label,
-                  keywords: `${r.code} ${r.label}`,
-                }))}
-                value={form.defaultTcsSection ?? ""}
-                onValueChange={(val) => set({ defaultTcsSection: val || null })}
-                placeholder="None (no default TCS)"
-                searchPlaceholder="Search TCS section (e.g. 206C)…"
-                entityNoun="TCS section"
-                entityPlural="TCS sections"
-                allowClear
-                clearLabel="None"
-              />
-            </Row>
-          </div>
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
-            <div className="flex flex-col gap-0.5">
-              <Label htmlFor="party-billwise-enabled" className="cursor-pointer">
-                Bill-wise tracking (maintain balances bill by bill)
-              </Label>
-              <span className="text-xs text-muted-foreground">
-                Track due dates, ageing buckets, and against-reference settlements.
-              </span>
+                  <SelectTrigger aria-label="MSME Category" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectPopup>
+                    <SelectItem value="">
+                      Not applicable / Unregistered
+                    </SelectItem>
+                    <SelectItem value="micro">
+                      Micro (43B(h) 45d tracked)
+                    </SelectItem>
+                    <SelectItem value="small">
+                      Small (43B(h) 45d tracked)
+                    </SelectItem>
+                    <SelectItem value="medium">Medium</SelectItem>
+                  </SelectPopup>
+                </Select>
+              </Row>
+              <Row label="Entity status">
+                <Select
+                  items={[
+                    { value: "", label: "Not specified" },
+                    { value: "individual_huf", label: "Individual / HUF" },
+                    {
+                      value: "company_firm_other",
+                      label: "Company / Firm / Others",
+                    },
+                  ]}
+                  value={form.entityStatus ?? ""}
+                  onValueChange={(val) =>
+                    set({
+                      entityStatus:
+                        val === "individual_huf" || val === "company_firm_other"
+                          ? val
+                          : null,
+                    })
+                  }
+                >
+                  <SelectTrigger
+                    ai={aiAutofill.isAiField("entityStatus")}
+                    className="w-full"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectPopup>
+                    <SelectItem value="">Not specified</SelectItem>
+                    <SelectItem value="individual_huf">
+                      Individual / HUF
+                    </SelectItem>
+                    <SelectItem value="company_firm_other">
+                      Company / Firm / Others
+                    </SelectItem>
+                  </SelectPopup>
+                </Select>
+              </Row>
+              <Row label="Default TDS section">
+                <EntityCombobox
+                  ariaLabel="Default TDS section"
+                  options={TDS_TCS_RULES.filter(
+                    (r) => r.kind === "tds" && !r.isRepealed,
+                  ).map((r) => ({
+                    id: r.code,
+                    label: r.label,
+                    keywords: `${r.code} ${r.label}`,
+                  }))}
+                  value={form.defaultTdsSection ?? ""}
+                  onValueChange={(val) =>
+                    set({ defaultTdsSection: val || null })
+                  }
+                  placeholder="None (no default TDS)"
+                  searchPlaceholder="Search TDS section (e.g. 194C, 194J)…"
+                  entityNoun="TDS section"
+                  entityPlural="TDS sections"
+                  allowClear
+                  clearLabel="None"
+                  aiSuggested={aiAutofill.isAiField("defaultTdsSection")}
+                />
+              </Row>
+              <Row label="Default TCS section">
+                <EntityCombobox
+                  ariaLabel="Default TCS section"
+                  options={TDS_TCS_RULES.filter(
+                    (r) => r.kind === "tcs" && !r.isRepealed,
+                  ).map((r) => ({
+                    id: r.code,
+                    label: r.label,
+                    keywords: `${r.code} ${r.label}`,
+                  }))}
+                  value={form.defaultTcsSection ?? ""}
+                  onValueChange={(val) =>
+                    set({ defaultTcsSection: val || null })
+                  }
+                  placeholder="None (no default TCS)"
+                  searchPlaceholder="Search TCS section (e.g. 206C)…"
+                  entityNoun="TCS section"
+                  entityPlural="TCS sections"
+                  allowClear
+                  clearLabel="None"
+                />
+              </Row>
             </div>
-            <Switch
-              id="party-billwise-enabled"
-              checked={form.billWiseEnabled ?? true}
-              onCheckedChange={(checked) => set({ billWiseEnabled: checked })}
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
+              <div className="flex flex-col gap-0.5">
+                <Label
+                  htmlFor="party-billwise-enabled"
+                  className="cursor-pointer"
+                >
+                  Bill-wise tracking (maintain balances bill by bill)
+                </Label>
+                <span className="text-xs text-muted-foreground">
+                  Track due dates, ageing buckets, and against-reference
+                  settlements.
+                </span>
+              </div>
+              <Switch
+                id="party-billwise-enabled"
+                checked={form.billWiseEnabled ?? true}
+                onCheckedChange={(checked) => set({ billWiseEnabled: checked })}
+              />
+            </div>
+            <CpcAnalysisDefaultsSection
+              defaultCostCentreId={form.defaultCostCentreId ?? null}
+              defaultProfitCentreId={form.defaultProfitCentreId ?? null}
+              onDefaultCostCentreChange={(id) =>
+                set({ defaultCostCentreId: id })
+              }
+              onDefaultProfitCentreChange={(id) =>
+                set({ defaultProfitCentreId: id })
+              }
+              helperText="Pre-fills bills and payments for this party when item or line selection is not specified."
             />
-          </div>
-          <CpcAnalysisDefaultsSection
-            defaultCostCentreId={form.defaultCostCentreId ?? null}
-            defaultProfitCentreId={form.defaultProfitCentreId ?? null}
-            onDefaultCostCentreChange={(id) => set({ defaultCostCentreId: id })}
-            onDefaultProfitCentreChange={(id) =>
-              set({ defaultProfitCentreId: id })
-            }
-            helperText="Pre-fills bills and payments for this party when item or line selection is not specified."
-          />
           </FormCardCollapsible>
         </div>
         <DialogFooter>

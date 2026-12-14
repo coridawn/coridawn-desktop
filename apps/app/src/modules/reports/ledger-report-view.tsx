@@ -116,7 +116,8 @@ export function LedgerReportView({
       }))
       .filter((r) => {
         if (q) {
-          const hay = `${r.voucherNumber} ${r.narration ?? ""} ${r.voucherType}`.toLowerCase();
+          const hay =
+            `${r.voucherNumber} ${r.narration ?? ""} ${r.voucherType}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         if (voucherTypes.length > 0 && !voucherTypes.includes(r.voucherType)) {
@@ -383,9 +384,7 @@ export function LedgerReportView({
           onSearchChange={setSearch}
           searchPlaceholder={m.searchEntries}
           hasActiveFilters={
-            voucherTypes.length +
-              sideFilter.length +
-              minAmountFilter.length >
+            voucherTypes.length + sideFilter.length + minAmountFilter.length >
               0 || search.trim().length > 0
           }
           onClearAll={clearFilters}

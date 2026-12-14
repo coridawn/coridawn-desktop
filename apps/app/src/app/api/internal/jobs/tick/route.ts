@@ -32,7 +32,9 @@ async function handleTick(request: Request): Promise<Response> {
     });
   } catch (err) {
     const message =
-      err instanceof Error ? redactSensitiveText(err.message) : "Tick execution failed.";
+      err instanceof Error
+        ? redactSensitiveText(err.message)
+        : "Tick execution failed.";
     return NextResponse.json(
       { ok: false, error: message },
       { status: 500, headers: { "Cache-Control": "no-store" } },

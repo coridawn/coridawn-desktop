@@ -18,10 +18,7 @@ import {
 import { INDIAN_STATES } from "../../indian-states";
 import type { CompanyInvoiceProfile } from "../../types";
 import type { VoucherBlueprint, PrintCopyLabel } from "../blueprints/types";
-import {
-  isThermalTemplate,
-  normalizeTemplateId,
-} from "../templates/registry";
+import { isThermalTemplate, normalizeTemplateId } from "../templates/registry";
 import type { PaperAccentColor } from "./Paper";
 
 export interface PageHeaderProps {
@@ -71,7 +68,10 @@ export function PageHeader({
 }: PageHeaderProps) {
   const canonicalTemplate = normalizeTemplateId(templateId);
 
-  const companyName = companyProfile.tradeName || companyProfile.legalName || "Your Business Name";
+  const companyName =
+    companyProfile.tradeName ||
+    companyProfile.legalName ||
+    "Your Business Name";
   const distinctLegalName =
     companyProfile.tradeName &&
     companyProfile.legalName &&
@@ -444,12 +444,14 @@ export function PageHeader({
             inputClassName="w-40 tabular-nums"
             invalid={!voucherNumberUnique}
           />
-          {voucherNumberUnique && voucherStatus === "posted" && !isCancelled && (
-            <CheckCircle2Icon
-              weight="fill"
-              className="size-4 text-success-foreground shrink-0"
-            />
-          )}
+          {voucherNumberUnique &&
+            voucherStatus === "posted" &&
+            !isCancelled && (
+              <CheckCircle2Icon
+                weight="fill"
+                className="size-4 text-success-foreground shrink-0"
+              />
+            )}
         </div>
 
         {!voucherNumberUnique && (

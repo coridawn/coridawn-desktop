@@ -148,15 +148,21 @@ export async function getCpcBootstrapAction(): Promise<
     gate,
     "load cost and profit centres setup",
     async (scope, tenant) => {
-      const [settings, categories, costCentres, profitCentres, groups, widgets] =
-        await Promise.all([
-          getCpcSettings(scope),
-          listCostCategories(scope),
-          listCostCentres(scope),
-          listProfitCentres(scope),
-          listAccountMasters(scope),
-          getCpcDashboardWidgets(scope),
-        ]);
+      const [
+        settings,
+        categories,
+        costCentres,
+        profitCentres,
+        groups,
+        widgets,
+      ] = await Promise.all([
+        getCpcSettings(scope),
+        listCostCategories(scope),
+        listCostCentres(scope),
+        listProfitCentres(scope),
+        listAccountMasters(scope),
+        getCpcDashboardWidgets(scope),
+      ]);
       return {
         settings,
         categories,
@@ -1004,10 +1010,8 @@ export async function getCostCentreDrilldownAction(opts: {
   costCategoryId?: string | null;
 }): Promise<GateResult<CostCentreDrilldownRow[]>> {
   const gate = await readGate();
-  return attempt(
-    gate,
-    "load cost centre voucher drilldown",
-    (scope) => getCostCentreDrilldownVouchers(scope, opts),
+  return attempt(gate, "load cost centre voucher drilldown", (scope) =>
+    getCostCentreDrilldownVouchers(scope, opts),
   );
 }
 
@@ -1028,7 +1032,13 @@ export async function bulkReclassifyAuditItemsAction(input: {
         voucherLineId: item.voucherLineId,
         reason,
         allocations: item.costCentreId
-          ? [{ costCentreId: item.costCentreId, percent: 100, shareBasis: "percent" }]
+          ? [
+              {
+                costCentreId: item.costCentreId,
+                percent: 100,
+                shareBasis: "percent",
+              },
+            ]
           : undefined,
         profitCentreId: item.profitCentreId,
       });

@@ -214,7 +214,10 @@ export function GodownForm({
   };
 
   return (
-    <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-col gap-4">
+    <form
+      onSubmit={(e) => void handleSubmit(e)}
+      className="flex flex-col gap-4"
+    >
       {serverError && (
         <Alert variant="error">
           <AlertDescription>{serverError}</AlertDescription>
@@ -270,7 +273,9 @@ export function GodownForm({
                 placeholder="e.g. Pune Main Warehouse"
               />
               {fieldErrors.name && (
-                <span className="text-xs text-destructive">{fieldErrors.name}</span>
+                <span className="text-xs text-destructive">
+                  {fieldErrors.name}
+                </span>
               )}
               <DuplicateHint state={duplicateCheck} compact />
             </div>
@@ -294,7 +299,9 @@ export function GodownForm({
                 options={parentTreeOptions}
                 value={values.parentId ?? null}
                 onValueChange={(nextId) => {
-                  const parentObj = parentCandidates.find((g) => g.id === nextId);
+                  const parentObj = parentCandidates.find(
+                    (g) => g.id === nextId,
+                  );
                   setValues({
                     ...values,
                     parentId: nextId,
@@ -344,7 +351,6 @@ export function GodownForm({
           description="Control direct stock posting, sellable availability, and parent rollups."
         />
         <FormCardBody>
-
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="flex items-center justify-between gap-2">
               <div className="flex flex-col gap-0.5">
@@ -472,188 +478,197 @@ export function GodownForm({
         description="Branch GSTIN, PIN code for E-Way Bill dispatch, and contact details."
         defaultOpen={Boolean(
           values.branchGstin ||
-            values.city ||
-            values.pincode ||
-            values.address ||
-            values.managerName ||
-            values.contactPhone,
+          values.city ||
+          values.pincode ||
+          values.address ||
+          values.managerName ||
+          values.contactPhone,
         )}
       >
         <div className="grid gap-3 sm:grid-cols-2">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="godown-state">Dispatch State / UT</Label>
-          <IndianStateCombobox
-            id="godown-state"
-            allowClear
-            disabled={saving}
-            value={values.stateCode ?? ""}
-            onValueChange={(code) =>
-              setValues({ ...values, stateCode: code || null })
-            }
-            placeholder="Same as company"
-          />
-          {fieldErrors.stateCode && (
-            <span className="text-xs text-destructive">
-              {fieldErrors.stateCode}
-            </span>
-          )}
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="godown-gstin">Branch GSTIN (optional)</Label>
-          <Input
-            id="godown-gstin"
-            disabled={saving}
-            maxLength={15}
-            value={values.branchGstin ?? ""}
-            onChange={(e) =>
-              setValues({ ...values, branchGstin: e.target.value.toUpperCase() })
-            }
-            placeholder="15-char GSTIN if separate branch"
-          />
-          {fieldErrors.branchGstin && (
-            <span className="text-xs text-destructive">
-              {fieldErrors.branchGstin}
-            </span>
-          )}
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="godown-city">City</Label>
-          <Input
-            id="godown-city"
-            disabled={saving}
-            value={values.city ?? ""}
-            onChange={(e) => setValues({ ...values, city: e.target.value })}
-            placeholder="e.g. Bhiwandi"
-          />
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="godown-pincode">PIN code (for E-Way Bill)</Label>
-          <Input
-            id="godown-pincode"
-            disabled={saving}
-            maxLength={6}
-            inputMode="numeric"
-            className="tabular-nums"
-            value={values.pincode ?? ""}
-            onChange={(e) => setValues({ ...values, pincode: e.target.value })}
-            placeholder="e.g. 421302"
-          />
-          {fieldErrors.pincode && (
-            <span className="text-xs text-destructive">
-              {fieldErrors.pincode}
-            </span>
-          )}
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="godown-manager">Manager / In-charge</Label>
-          <Input
-            id="godown-manager"
-            disabled={saving}
-            value={values.managerName ?? ""}
-            onChange={(e) =>
-              setValues({ ...values, managerName: e.target.value })
-            }
-            placeholder="Optional contact person"
-          />
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="godown-phone">Contact phone</Label>
-          <Input
-            id="godown-phone"
-            disabled={saving}
-            value={values.contactPhone ?? ""}
-            onChange={(e) =>
-              setValues({ ...values, contactPhone: e.target.value })
-            }
-            placeholder="Optional phone"
-          />
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-col gap-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <Label htmlFor="godown-address-search">Address search (optional)</Label>
-            {placesFillActive && (
-              <div className="flex items-center gap-1.5">
-                <Badge variant="success-light" size="xs">
-                  Filled from Google Maps
-                </Badge>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="tertiary"
-                  onClick={() => {
-                    setAddressSearch("");
-                    setPlacesFillActive(false);
-                    setValues({
-                      ...values,
-                      placeId: null,
-                      latitude: null,
-                      longitude: null,
-                      geoRefreshedAt: null,
-                      geocodePrecision: null,
-                    });
-                  }}
-                >
-                  Clear
-                </Button>
-              </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="godown-state">Dispatch State / UT</Label>
+            <IndianStateCombobox
+              id="godown-state"
+              allowClear
+              disabled={saving}
+              value={values.stateCode ?? ""}
+              onValueChange={(code) =>
+                setValues({ ...values, stateCode: code || null })
+              }
+              placeholder="Same as company"
+            />
+            {fieldErrors.stateCode && (
+              <span className="text-xs text-destructive">
+                {fieldErrors.stateCode}
+              </span>
             )}
           </div>
-          <IndianAddressAutocomplete
-            id="godown-address-search"
-            value={addressSearch}
-            stateCode={values.stateCode}
-            pincode={values.pincode}
-            clearOnSelect
-            placeholder="Search building, street, or business on Google Maps..."
-            onChange={setAddressSearch}
-            onPlaceResolved={(place) => {
-              setAddressSearch("");
-              setPlacesFillActive(true);
-              setValues({
-                ...values,
-                address: place.formattedAddress || place.addressLine1,
-                placeId: place.placeId,
-                latitude: place.latitude,
-                longitude: place.longitude,
-                geoRefreshedAt: place.geoRefreshedAt,
-                geocodePrecision: place.geocodePrecision ?? "PLACE_ID",
-                ...(place.city ? { city: place.city } : {}),
-                ...(place.pincode ? { pincode: place.pincode } : {}),
-                ...(place.gstStateCode ? { stateCode: place.gstStateCode } : {}),
-              });
-            }}
-          />
+
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="godown-gstin">Branch GSTIN (optional)</Label>
+            <Input
+              id="godown-gstin"
+              disabled={saving}
+              maxLength={15}
+              value={values.branchGstin ?? ""}
+              onChange={(e) =>
+                setValues({
+                  ...values,
+                  branchGstin: e.target.value.toUpperCase(),
+                })
+              }
+              placeholder="15-char GSTIN if separate branch"
+            />
+            {fieldErrors.branchGstin && (
+              <span className="text-xs text-destructive">
+                {fieldErrors.branchGstin}
+              </span>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="godown-city">City</Label>
+            <Input
+              id="godown-city"
+              disabled={saving}
+              value={values.city ?? ""}
+              onChange={(e) => setValues({ ...values, city: e.target.value })}
+              placeholder="e.g. Bhiwandi"
+            />
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="godown-pincode">PIN code (for E-Way Bill)</Label>
+            <Input
+              id="godown-pincode"
+              disabled={saving}
+              maxLength={6}
+              inputMode="numeric"
+              className="tabular-nums"
+              value={values.pincode ?? ""}
+              onChange={(e) =>
+                setValues({ ...values, pincode: e.target.value })
+              }
+              placeholder="e.g. 421302"
+            />
+            {fieldErrors.pincode && (
+              <span className="text-xs text-destructive">
+                {fieldErrors.pincode}
+              </span>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="godown-manager">Manager / In-charge</Label>
+            <Input
+              id="godown-manager"
+              disabled={saving}
+              value={values.managerName ?? ""}
+              onChange={(e) =>
+                setValues({ ...values, managerName: e.target.value })
+              }
+              placeholder="Optional contact person"
+            />
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="godown-phone">Contact phone</Label>
+            <Input
+              id="godown-phone"
+              disabled={saving}
+              value={values.contactPhone ?? ""}
+              onChange={(e) =>
+                setValues({ ...values, contactPhone: e.target.value })
+              }
+              placeholder="Optional phone"
+            />
+          </div>
         </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="godown-address">Warehouse street address</Label>
-          <Input
-            id="godown-address"
-            disabled={saving}
-            value={values.address ?? ""}
-            onChange={(e) => {
-              setPlacesFillActive(false);
-              setValues({
-                ...values,
-                address: e.target.value,
-                placeId: null,
-                latitude: null,
-                longitude: null,
-                geoRefreshedAt: null,
-                geocodePrecision: null,
-              });
-            }}
-            placeholder="Plot, industrial estate, landmark"
-          />
+
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="godown-address-search">
+                Address search (optional)
+              </Label>
+              {placesFillActive && (
+                <div className="flex items-center gap-1.5">
+                  <Badge variant="success-light" size="xs">
+                    Filled from Google Maps
+                  </Badge>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="tertiary"
+                    onClick={() => {
+                      setAddressSearch("");
+                      setPlacesFillActive(false);
+                      setValues({
+                        ...values,
+                        placeId: null,
+                        latitude: null,
+                        longitude: null,
+                        geoRefreshedAt: null,
+                        geocodePrecision: null,
+                      });
+                    }}
+                  >
+                    Clear
+                  </Button>
+                </div>
+              )}
+            </div>
+            <IndianAddressAutocomplete
+              id="godown-address-search"
+              value={addressSearch}
+              stateCode={values.stateCode}
+              pincode={values.pincode}
+              clearOnSelect
+              placeholder="Search building, street, or business on Google Maps..."
+              onChange={setAddressSearch}
+              onPlaceResolved={(place) => {
+                setAddressSearch("");
+                setPlacesFillActive(true);
+                setValues({
+                  ...values,
+                  address: place.formattedAddress || place.addressLine1,
+                  placeId: place.placeId,
+                  latitude: place.latitude,
+                  longitude: place.longitude,
+                  geoRefreshedAt: place.geoRefreshedAt,
+                  geocodePrecision: place.geocodePrecision ?? "PLACE_ID",
+                  ...(place.city ? { city: place.city } : {}),
+                  ...(place.pincode ? { pincode: place.pincode } : {}),
+                  ...(place.gstStateCode
+                    ? { stateCode: place.gstStateCode }
+                    : {}),
+                });
+              }}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="godown-address">Warehouse street address</Label>
+            <Input
+              id="godown-address"
+              disabled={saving}
+              value={values.address ?? ""}
+              onChange={(e) => {
+                setPlacesFillActive(false);
+                setValues({
+                  ...values,
+                  address: e.target.value,
+                  placeId: null,
+                  latitude: null,
+                  longitude: null,
+                  geoRefreshedAt: null,
+                  geocodePrecision: null,
+                });
+              }}
+              placeholder="Plot, industrial estate, landmark"
+            />
+          </div>
         </div>
-      </div>
       </FormCardCollapsible>
 
       <div className="flex justify-end gap-2 pt-2">

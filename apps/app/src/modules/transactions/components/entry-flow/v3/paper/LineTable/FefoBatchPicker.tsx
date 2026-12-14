@@ -15,7 +15,10 @@ import {
   PopoverTrigger,
 } from "@coridawn/ui/components/ui/popover";
 import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
-import { CalendarIcon, ChevronDownIcon } from "@coridawn/ui/components/ui/icons";
+import {
+  CalendarIcon,
+  ChevronDownIcon,
+} from "@coridawn/ui/components/ui/icons";
 import { cn } from "@coridawn/ui/lib/utils";
 
 export interface FefoBatchPickerProps {
@@ -113,9 +116,7 @@ export function FefoBatchPicker({
         <span className="inline-flex items-center gap-1 truncate">
           <CalendarIcon className="size-3.5 shrink-0 text-muted-foreground" />
           <span className="truncate">
-            {selectedBatchName
-              ? `${selectedBatchName}`
-              : m.pickFefoBatch}
+            {selectedBatchName ? `${selectedBatchName}` : m.pickFefoBatch}
           </span>
         </span>
         <ChevronDownIcon className="size-3.5 shrink-0 text-muted-foreground" />
@@ -159,7 +160,10 @@ export function FefoBatchPicker({
         )}
 
         {!loading && !error && batches.length > 0 && (
-          <div role="listbox" className="flex max-h-64 flex-col gap-1 overflow-y-auto">
+          <div
+            role="listbox"
+            className="flex max-h-64 flex-col gap-1 overflow-y-auto"
+          >
             {batches.map((b, i) => {
               const qtyLabel = (() => {
                 try {

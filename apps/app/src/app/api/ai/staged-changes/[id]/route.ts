@@ -23,7 +23,10 @@ export async function GET(
   }
   const { id } = await context.params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) {
-    return NextResponse.json({ ok: false, error: "Invalid ID" }, { status: 400 });
+    return NextResponse.json(
+      { ok: false, error: "Invalid ID" },
+      { status: 400 },
+    );
   }
   const item = await getStagedChange(scopeFor(resolution.tenant), id);
   if (!item) {
@@ -48,7 +51,10 @@ export async function PATCH(
   }
   const { id } = await context.params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) {
-    return NextResponse.json({ ok: false, error: "Invalid ID" }, { status: 400 });
+    return NextResponse.json(
+      { ok: false, error: "Invalid ID" },
+      { status: 400 },
+    );
   }
   const scope = scopeFor(resolution.tenant);
   const existing = await getStagedChange(scope, id);
@@ -114,7 +120,10 @@ export async function DELETE(
   }
   const { id } = await context.params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) {
-    return NextResponse.json({ ok: false, error: "Invalid ID" }, { status: 400 });
+    return NextResponse.json(
+      { ok: false, error: "Invalid ID" },
+      { status: 400 },
+    );
   }
   const item = await discardStagedChange(scopeFor(resolution.tenant), id);
   return NextResponse.json({ ok: true, item });

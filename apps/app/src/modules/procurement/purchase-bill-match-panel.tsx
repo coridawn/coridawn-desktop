@@ -112,9 +112,7 @@ export function PurchaseBillMatchPanel({
       if (res.ok) {
         setSources(res.data);
       } else {
-        setFetchError(
-          res.error || "Could not load purchase orders and GRNs.",
-        );
+        setFetchError(res.error || "Could not load purchase orders and GRNs.");
       }
     } catch (err) {
       setFetchError(

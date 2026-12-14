@@ -342,10 +342,7 @@ export function ComplianceScreen({
                 label: `Due Within 10 Days (${initialMsme.dueSoonCount})`,
                 dottedLabel: true,
                 value: (
-                  <Money
-                    value={initialMsme.dueSoonAmount}
-                    alignRight={false}
-                  />
+                  <Money value={initialMsme.dueSoonAmount} alignRight={false} />
                 ),
               },
             ]}

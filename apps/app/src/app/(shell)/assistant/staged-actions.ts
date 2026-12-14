@@ -12,8 +12,7 @@ export async function commitStagedWorkspaceChangeAction(input: {
   entityType: StagedWorkspaceEntityType;
   fields: Record<string, unknown>;
 }): Promise<
-  | { ok: true; data: CommitStagedChangeResult }
-  | { ok: false; error: string }
+  { ok: true; data: CommitStagedChangeResult } | { ok: false; error: string }
 > {
   return commitStagedWorkspaceProposal(input);
 }

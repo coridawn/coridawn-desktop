@@ -25,10 +25,7 @@ export interface DuplicateCheckState {
   setAcknowledged: (checked: boolean) => void;
   acknowledgedMatchIds: string[];
   canSubmit: boolean;
-  applyServerDuplicateError: (
-    code: string,
-    matches?: DuplicateMatch[],
-  ) => void;
+  applyServerDuplicateError: (code: string, matches?: DuplicateMatch[]) => void;
   reset: () => void;
 }
 
@@ -113,7 +110,10 @@ export function useDuplicateCheck({
         if (controller.signal.aborted) return;
         const nextHard = Array.isArray(data.hard) ? data.hard : [];
         const nextSoft = Array.isArray(data.soft) ? data.soft : [];
-        const nextSoftSig = nextSoft.map((m) => m.id).sort().join(",");
+        const nextSoftSig = nextSoft
+          .map((m) => m.id)
+          .sort()
+          .join(",");
         if (nextSoftSig !== softSigRef.current) {
           softSigRef.current = nextSoftSig;
           setAcknowledged(false);
@@ -143,7 +143,10 @@ export function useDuplicateCheck({
       if (code === "DUPLICATE_HARD_BLOCK") {
         setHard(matches);
       } else if (code === "DUPLICATE_SOFT_ACK_REQUIRED") {
-        softSigRef.current = matches.map((m) => m.id).sort().join(",");
+        softSigRef.current = matches
+          .map((m) => m.id)
+          .sort()
+          .join(",");
         setSoft(matches);
         setAcknowledged(false);
       }
@@ -156,8 +159,7 @@ export function useDuplicateCheck({
     [acknowledged, soft],
   );
 
-  const canSubmit =
-    hard.length === 0 && (soft.length === 0 || acknowledged);
+  const canSubmit = hard.length === 0 && (soft.length === 0 || acknowledged);
 
   return {
     hard,

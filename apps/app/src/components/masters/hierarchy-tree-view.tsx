@@ -68,9 +68,7 @@ export function GodownHierarchyTree({
 }) {
   const treeNodes = React.useMemo(
     () =>
-      buildHierarchyTree(
-        godowns.map((g) => ({ ...g, parentId: g.parentId })),
-      ),
+      buildHierarchyTree(godowns.map((g) => ({ ...g, parentId: g.parentId }))),
     [godowns],
   );
 
@@ -130,7 +128,12 @@ export function GodownHierarchyTree({
         description="Configure parent containers and warehouse locations to track multi-location stock."
         primaryAction={
           canWrite && onCreate ? (
-            <Button type="button" size="md" variant="primary" onClick={onCreate}>
+            <Button
+              type="button"
+              size="md"
+              variant="primary"
+              onClick={onCreate}
+            >
               <PlusIcon aria-hidden="true" className="size-3.5" />
               {createLabel}
             </Button>
@@ -153,9 +156,7 @@ export function GodownHierarchyTree({
   const collapseAll = () =>
     setCollapsedIds(
       new Set(
-        treeNodes
-          .filter((n) => n.childrenIds.length > 0)
-          .map((n) => n.node.id),
+        treeNodes.filter((n) => n.childrenIds.length > 0).map((n) => n.node.id),
       ),
     );
 
@@ -166,14 +167,25 @@ export function GodownHierarchyTree({
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <ListTreeIcon aria-hidden="true" className="size-3.5" />
             <span>
-              {treeNodes.length} {treeNodes.length === 1 ? "location" : "locations"} in hierarchy
+              {treeNodes.length}{" "}
+              {treeNodes.length === 1 ? "location" : "locations"} in hierarchy
             </span>
           </div>
           <div className="flex items-center gap-1">
-            <Button type="button" size="sm" variant="tertiary" onClick={expandAll}>
+            <Button
+              type="button"
+              size="sm"
+              variant="tertiary"
+              onClick={expandAll}
+            >
               Expand all
             </Button>
-            <Button type="button" size="sm" variant="tertiary" onClick={collapseAll}>
+            <Button
+              type="button"
+              size="sm"
+              variant="tertiary"
+              onClick={collapseAll}
+            >
               Collapse all
             </Button>
           </div>
@@ -205,21 +217,28 @@ export function GodownHierarchyTree({
                       size="icon"
                       variant="tertiary"
                       aria-label={
-                        isCollapsed
-                          ? `Expand ${g.name}`
-                          : `Collapse ${g.name}`
+                        isCollapsed ? `Expand ${g.name}` : `Collapse ${g.name}`
                       }
                       onClick={() => toggleCollapse(g.id)}
                     >
                       {isCollapsed ? (
-                        <ChevronRightIcon aria-hidden="true" className="size-3.5" />
+                        <ChevronRightIcon
+                          aria-hidden="true"
+                          className="size-3.5"
+                        />
                       ) : (
-                        <ChevronDownIcon aria-hidden="true" className="size-3.5" />
+                        <ChevronDownIcon
+                          aria-hidden="true"
+                          className="size-3.5"
+                        />
                       )}
                     </Button>
                   ) : item.depth > 1 ? (
                     <span className="flex size-7 shrink-0 items-center justify-center text-muted-foreground">
-                      <CornerDownRightIcon aria-hidden="true" className="size-3.5" />
+                      <CornerDownRightIcon
+                        aria-hidden="true"
+                        className="size-3.5"
+                      />
                     </span>
                   ) : (
                     <span className="flex size-7 shrink-0 items-center justify-center text-muted-foreground">
@@ -249,7 +268,9 @@ export function GodownHierarchyTree({
                         </Badge>
                       )}
                       {!g.includeInStockReports && (
-                        <Badge variant="warning-light">Excluded from reports</Badge>
+                        <Badge variant="warning-light">
+                          Excluded from reports
+                        </Badge>
                       )}
                       {!g.includeInAvailableStock && (
                         <Badge variant="warning-light">Not sellable</Badge>
@@ -285,7 +306,8 @@ export function GodownHierarchyTree({
                           {hasDirectStock ? (
                             <>
                               {" "}
-                              (direct <Quantity decimals={2} value={directQty} />)
+                              (direct{" "}
+                              <Quantity decimals={2} value={directQty} />)
                             </>
                           ) : null}
                         </>
@@ -346,9 +368,7 @@ export function StockGroupHierarchyTree({
 }) {
   const treeNodes = React.useMemo(
     () =>
-      buildHierarchyTree(
-        groups.map((g) => ({ ...g, parentId: g.parentId })),
-      ),
+      buildHierarchyTree(groups.map((g) => ({ ...g, parentId: g.parentId }))),
     [groups],
   );
 
@@ -390,7 +410,12 @@ export function StockGroupHierarchyTree({
         description="Organize stock items into hierarchical groups with GST and valuation defaults."
         primaryAction={
           canWrite && onCreate ? (
-            <Button type="button" size="md" variant="primary" onClick={onCreate}>
+            <Button
+              type="button"
+              size="md"
+              variant="primary"
+              onClick={onCreate}
+            >
               <PlusIcon aria-hidden="true" className="size-3.5" />
               {createLabel}
             </Button>
@@ -470,21 +495,28 @@ export function StockGroupHierarchyTree({
                       size="icon"
                       variant="tertiary"
                       aria-label={
-                        isCollapsed
-                          ? `Expand ${g.name}`
-                          : `Collapse ${g.name}`
+                        isCollapsed ? `Expand ${g.name}` : `Collapse ${g.name}`
                       }
                       onClick={() => toggleCollapse(g.id)}
                     >
                       {isCollapsed ? (
-                        <ChevronRightIcon aria-hidden="true" className="size-3.5" />
+                        <ChevronRightIcon
+                          aria-hidden="true"
+                          className="size-3.5"
+                        />
                       ) : (
-                        <ChevronDownIcon aria-hidden="true" className="size-3.5" />
+                        <ChevronDownIcon
+                          aria-hidden="true"
+                          className="size-3.5"
+                        />
                       )}
                     </Button>
                   ) : item.depth > 1 ? (
                     <span className="flex size-7 shrink-0 items-center justify-center text-muted-foreground">
-                      <CornerDownRightIcon aria-hidden="true" className="size-3.5" />
+                      <CornerDownRightIcon
+                        aria-hidden="true"
+                        className="size-3.5"
+                      />
                     </span>
                   ) : (
                     <span className="flex size-7 shrink-0 items-center justify-center text-muted-foreground">
@@ -497,7 +529,9 @@ export function StockGroupHierarchyTree({
                       <span className="truncate text-sm font-medium text-foreground">
                         {g.name}
                       </span>
-                      {g.isPrimary && <Badge variant="secondary">Primary</Badge>}
+                      {g.isPrimary && (
+                        <Badge variant="secondary">Primary</Badge>
+                      )}
                       {g.shouldQuantitiesBeAdded ? (
                         <Badge variant="success-light">Qty added</Badge>
                       ) : (
@@ -627,7 +661,12 @@ export function StockCategoryHierarchyTree({
         description="Classify items across brands, sizes, or quality grades independently of stock groups."
         primaryAction={
           canWrite && onCreate ? (
-            <Button type="button" size="md" variant="primary" onClick={onCreate}>
+            <Button
+              type="button"
+              size="md"
+              variant="primary"
+              onClick={onCreate}
+            >
               <PlusIcon aria-hidden="true" className="size-3.5" />
               {createLabel}
             </Button>
@@ -706,21 +745,28 @@ export function StockCategoryHierarchyTree({
                       size="icon"
                       variant="tertiary"
                       aria-label={
-                        isCollapsed
-                          ? `Expand ${c.name}`
-                          : `Collapse ${c.name}`
+                        isCollapsed ? `Expand ${c.name}` : `Collapse ${c.name}`
                       }
                       onClick={() => toggleCollapse(c.id)}
                     >
                       {isCollapsed ? (
-                        <ChevronRightIcon aria-hidden="true" className="size-3.5" />
+                        <ChevronRightIcon
+                          aria-hidden="true"
+                          className="size-3.5"
+                        />
                       ) : (
-                        <ChevronDownIcon aria-hidden="true" className="size-3.5" />
+                        <ChevronDownIcon
+                          aria-hidden="true"
+                          className="size-3.5"
+                        />
                       )}
                     </Button>
                   ) : item.depth > 1 ? (
                     <span className="flex size-7 shrink-0 items-center justify-center text-muted-foreground">
-                      <CornerDownRightIcon aria-hidden="true" className="size-3.5" />
+                      <CornerDownRightIcon
+                        aria-hidden="true"
+                        className="size-3.5"
+                      />
                     </span>
                   ) : (
                     <span className="flex size-7 shrink-0 items-center justify-center text-muted-foreground">

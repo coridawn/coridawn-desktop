@@ -68,7 +68,9 @@ test.describe("Stock Group Unfiltered Table Fix & Copilot Overhaul", () => {
       ).toBeVisible();
 
       await page.getByRole("button", { name: "Table", exact: true }).click();
-      await expect(page.getByText("QA Unfiltered Group 11").first()).toBeVisible({
+      await expect(
+        page.getByText("QA Unfiltered Group 11").first(),
+      ).toBeVisible({
         timeout: 10_000,
       });
 
@@ -77,18 +79,24 @@ test.describe("Stock Group Unfiltered Table Fix & Copilot Overhaul", () => {
         .getByRole("button", { name: "Add stock group", exact: true })
         .click();
       await expect(groupDialog).toBeVisible();
-      await groupDialog.getByLabel(/Group name/i).fill("QA Instant Visible Group");
+      await groupDialog
+        .getByLabel(/Group name/i)
+        .fill("QA Instant Visible Group");
       await groupDialog
         .getByRole("button", { name: /Create stock group|Save/i })
         .click();
       await expect(groupDialog).toBeHidden({ timeout: 10_000 });
-      await expect(page.getByText("QA Instant Visible Group").first()).toBeVisible({
+      await expect(
+        page.getByText("QA Instant Visible Group").first(),
+      ).toBeVisible({
         timeout: 10_000,
       });
 
       await page.reload({ waitUntil: "networkidle" });
       await page.getByRole("button", { name: "Table", exact: true }).click();
-      await expect(page.getByText("QA Instant Visible Group").first()).toBeVisible({
+      await expect(
+        page.getByText("QA Instant Visible Group").first(),
+      ).toBeVisible({
         timeout: 10_000,
       });
 
@@ -246,7 +254,9 @@ test.describe("Stock Group Unfiltered Table Fix & Copilot Overhaul", () => {
       expect(sendBox).not.toBeNull();
       expect(voiceBox).not.toBeNull();
       if (sendBox && voiceBox) {
-        expect(voiceBox.x).toBeGreaterThanOrEqual(sendBox.x + sendBox.width - 2);
+        expect(voiceBox.x).toBeGreaterThanOrEqual(
+          sendBox.x + sendBox.width - 2,
+        );
       }
 
       // Send prompt & verify top-anchor spacer, Todo card, Staged card, Clarification dock, and clean Markdown
@@ -266,7 +276,9 @@ test.describe("Stock Group Unfiltered Table Fix & Copilot Overhaul", () => {
       await expect(
         page.getByTestId("copilot-top-anchor-spacer"),
       ).toBeAttached();
-      await expect(panel.getByText(/Prepared\s+Solar Panel 450W/)).toBeVisible();
+      await expect(
+        panel.getByText(/Prepared\s+Solar Panel 450W/),
+      ).toBeVisible();
 
       // Test Clarification Dock option click sends natural language (zero raw tool slugs)
       await page.getByTestId("clarification-option-1").click();

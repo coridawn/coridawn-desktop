@@ -1100,7 +1100,7 @@ export function CommandPalette({
                 inputRef.current?.focus();
               }}
             >
-              <XIcon className="size-4" aria-hidden="true" />
+              <XIcon aria-hidden="true" />
             </Button>
           )}
           <Popover>
@@ -1114,7 +1114,7 @@ export function CommandPalette({
                 />
               }
             >
-              <SlidersIcon className="size-4" aria-hidden="true" />
+              <SlidersIcon aria-hidden="true" />
             </PopoverTrigger>
             <PopoverContent
               align="end"
@@ -1230,7 +1230,7 @@ export function CommandPalette({
                               : "text-foreground",
                           )}
                         >
-                          <Icon className="size-4" aria-hidden={true} />
+                          <Icon aria-hidden={true} />
                         </span>
                         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                           <span className="flex min-w-0 items-center gap-1.5">

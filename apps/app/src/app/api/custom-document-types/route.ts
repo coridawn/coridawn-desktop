@@ -55,7 +55,9 @@ export async function GET(): Promise<NextResponse> {
 
   try {
     await assertCustomDocumentTypesEntitled(tenant.companyId);
-    const items = await listCustomDocumentTypes(scope, { requireEntitled: true });
+    const items = await listCustomDocumentTypes(scope, {
+      requireEntitled: true,
+    });
     return NextResponse.json({ items });
   } catch (err) {
     return mapCustomDocError(err);

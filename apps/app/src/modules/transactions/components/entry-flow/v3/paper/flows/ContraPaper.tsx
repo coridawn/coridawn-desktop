@@ -13,10 +13,7 @@ import {
 } from "@coridawn/ui/components/ui/combobox";
 import { Input } from "@coridawn/ui/components/ui/input";
 import { Textarea } from "@coridawn/ui/components/ui/textarea";
-import {
-  ArrowRightIcon,
-  LandmarkIcon,
-} from "@coridawn/ui/components/ui/icons";
+import { ArrowRightIcon, LandmarkIcon } from "@coridawn/ui/components/ui/icons";
 import { cn } from "@coridawn/ui/lib/utils";
 import { formatInr } from "../../../indian-states";
 import type { CompanyInvoiceProfile } from "../../../types";

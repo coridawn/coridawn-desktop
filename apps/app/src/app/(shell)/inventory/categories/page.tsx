@@ -17,7 +17,9 @@ export default async function InventoryCategoriesPage() {
         <SceneHeader
           title="Stock categories"
           description="Classify products across parallel categories or brands."
-          icon={<WarehouseIcon aria-hidden="true" className="size-5 text-chart-1" />}
+          icon={
+            <WarehouseIcon aria-hidden="true" className="size-5 text-chart-1" />
+          }
         />
         <TenantBlocked block={resolution.block} />
       </main>

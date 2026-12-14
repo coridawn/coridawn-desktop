@@ -12,6 +12,7 @@ export type AssistantMessage = {
   role: "user" | "assistant";
   content: string;
   envelope: AnswerEnvelope | null;
+  parts?: unknown[] | null;
   traces: ToolTrace[];
 };
 
@@ -42,7 +43,10 @@ export function AssistantScreen({
       messages.map((m) => ({
         id: m.id,
         role: m.role,
-        parts: [{ type: "text", text: m.envelope?.skeleton || m.content }],
+        parts:
+          Array.isArray(m.parts) && m.parts.length > 0
+            ? (m.parts as UIMessage["parts"])
+            : [{ type: "text", text: m.envelope?.skeleton || m.content }],
       })),
     [messages],
   );

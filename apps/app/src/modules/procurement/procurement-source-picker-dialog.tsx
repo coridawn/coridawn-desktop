@@ -231,7 +231,10 @@ export function ProcurementSourcePickerDialog({
   );
 
   const supplierOptions = useMemo(() => {
-    const map = new Map<string, { value: string; label: string; count: number }>();
+    const map = new Map<
+      string,
+      { value: string; label: string; count: number }
+    >();
     for (const s of scopedSources) {
       const existing = map.get(s.supplierAccountId);
       if (existing) {
@@ -354,12 +357,12 @@ export function ProcurementSourcePickerDialog({
 
   const hasActiveFilters = Boolean(
     searchQuery.trim() ||
-      (showDocTypeFilter && typeValues.length > 0) ||
-      (!supplierAccountId && supplierValues.length > 0) ||
-      statusValues.length > 0 ||
-      godownValues.length > 0 ||
-      dateFrom ||
-      dateTo,
+    (showDocTypeFilter && typeValues.length > 0) ||
+    (!supplierAccountId && supplierValues.length > 0) ||
+    statusValues.length > 0 ||
+    godownValues.length > 0 ||
+    dateFrom ||
+    dateTo,
   );
 
   const clearAllFilters = () => {
@@ -381,9 +384,7 @@ export function ProcurementSourcePickerDialog({
   );
 
   const activeSelectionSupplierId =
-    supplierAccountId ||
-    selectedSources[0]?.supplierAccountId ||
-    null;
+    supplierAccountId || selectedSources[0]?.supplierAccountId || null;
 
   const selectionSummary = useMemo(() => {
     let linesCount = 0;
@@ -561,9 +562,7 @@ export function ProcurementSourcePickerDialog({
                       disabled={supplierMismatch}
                       onCheckedChange={(val) =>
                         setSelectedSourceKeys((prev) =>
-                          val
-                            ? [...prev, key]
-                            : prev.filter((k) => k !== key),
+                          val ? [...prev, key] : prev.filter((k) => k !== key),
                         )
                       }
                     />
@@ -649,7 +648,8 @@ export function ProcurementSourcePickerDialog({
       },
       {
         id: "progress",
-        header: mode === "receive" ? "PO Receipt Progress" : "PO & GRN Progress",
+        header:
+          mode === "receive" ? "PO Receipt Progress" : "PO & GRN Progress",
         size: 175,
         minSize: 155,
         cell: ({ row }) => {
@@ -870,7 +870,11 @@ export function ProcurementSourcePickerDialog({
                 <strong className="text-foreground">
                   {selectedSources[0]?.supplierName}
                 </strong>{" "}
-                ({mode === "receive" ? "one supplier per GRN" : "one supplier per purchase bill"}).
+                (
+                {mode === "receive"
+                  ? "one supplier per GRN"
+                  : "one supplier per purchase bill"}
+                ).
               </span>
             </div>
           )}

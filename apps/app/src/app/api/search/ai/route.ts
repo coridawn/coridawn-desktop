@@ -78,8 +78,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ ...cached.data, cached: true });
   }
 
-  const apiKeyRes = sanitizeApiKey(process.env.NVIDIA_API_KEY, "NVIDIA_API_KEY");
-  const geminiKeyRes = sanitizeApiKey(process.env.GEMINI_API_KEY, "GEMINI_API_KEY");
+  const apiKeyRes = sanitizeApiKey(
+    process.env.NVIDIA_API_KEY,
+    "NVIDIA_API_KEY",
+  );
+  const geminiKeyRes = sanitizeApiKey(
+    process.env.GEMINI_API_KEY,
+    "GEMINI_API_KEY",
+  );
   const apiKey = apiKeyRes.value;
   const geminiKey = geminiKeyRes.value;
   if (!apiKey && !geminiKey) {

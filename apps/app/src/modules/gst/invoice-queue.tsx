@@ -282,7 +282,7 @@ export function InvoiceQueue({
 
       {notice && (
         <p className="flex items-center gap-2 text-xs text-muted-foreground">
-          <CheckCircle2Icon aria-hidden="true" className="size-4" />
+          <CheckCircle2Icon aria-hidden="true" />
           {notice}
         </p>
       )}

@@ -57,6 +57,7 @@ export default async function ChatPage({
           role: message.role,
           content: message.content,
           envelope: message.envelope,
+          parts: message.parts,
           traces: message.toolCalls.map((call) => ({
             id: call.id,
             tool: call.tool,

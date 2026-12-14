@@ -14,10 +14,7 @@ import {
   type StockValueRow,
 } from "@coridawn/services/stock";
 import { createStockMasters } from "@coridawn/services/stock";
-import {
-  listGrns,
-  listPurchaseOrders,
-} from "@coridawn/services/procurement";
+import { listGrns, listPurchaseOrders } from "@coridawn/services/procurement";
 import {
   attempt,
   readGate,

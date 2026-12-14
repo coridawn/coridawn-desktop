@@ -16,15 +16,18 @@ export interface IndianStateComboboxProps {
   className?: string;
 }
 
-const STATE_OPTIONS: ComboboxOption<{ code: string; name: string; alpha: string }>[] =
-  INDIAN_STATES.map((s) => ({
-    id: s.code,
-    label: `${s.name} (${s.code})`,
-    badge: s.alpha,
-    badgeVariant: "neutral",
-    keywords: `${s.code} ${s.name} ${s.alpha}`,
-    meta: s,
-  }));
+const STATE_OPTIONS: ComboboxOption<{
+  code: string;
+  name: string;
+  alpha: string;
+}>[] = INDIAN_STATES.map((s) => ({
+  id: s.code,
+  label: `${s.name} (${s.code})`,
+  badge: s.alpha,
+  badgeVariant: "neutral",
+  keywords: `${s.code} ${s.name} ${s.alpha}`,
+  meta: s,
+}));
 
 /**
  * Searchable Indian GST State / UT picker.

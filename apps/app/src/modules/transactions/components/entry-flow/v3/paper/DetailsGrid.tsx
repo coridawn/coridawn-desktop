@@ -23,10 +23,7 @@ import {
 } from "@/components/voucher/inline-fields";
 import { EwayDistanceButton } from "@/components/integrations/eway-distance-button";
 import { formatInr } from "../../indian-states";
-import {
-  isThermalTemplate,
-  normalizeTemplateId,
-} from "../templates/registry";
+import { isThermalTemplate, normalizeTemplateId } from "../templates/registry";
 
 export interface DetailsGridProps {
   issueDate: string;

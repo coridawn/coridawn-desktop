@@ -92,9 +92,9 @@ test.describe("M5 Work Hub — Board, List, Peek, Auto-Tasks, Two-Tab SSE & Mobi
 
       // 2. Owner clicks Sync catch-up -> auto-task created cleanly with zero amount strings
       await ownerPage.getByRole("button", { name: /Sync catch-up/i }).click();
-      await expect(
-        ownerPage.getByText(/M5-DRAFT-101/i).first(),
-      ).toBeVisible({ timeout: 10_000 });
+      await expect(ownerPage.getByText(/M5-DRAFT-101/i).first()).toBeVisible({
+        timeout: 10_000,
+      });
       await expect(ownerPage.getByText(/14500|14,500/)).toHaveCount(0);
 
       // 3. Owner quick-creates a task -> verify live sync to Staff tab in <= 2s
@@ -129,7 +129,9 @@ test.describe("M5 Work Hub — Board, List, Peek, Auto-Tasks, Two-Tab SSE & Mobi
           .getByText("Reconcile November GST 2B"),
       ).toBeVisible({ timeout: 2_500 });
       const propagationMs = Date.now() - t0;
-      console.log(`[M5 SSE propagation] owner->staff card move=${propagationMs}ms`);
+      console.log(
+        `[M5 SSE propagation] owner->staff card move=${propagationMs}ms`,
+      );
       expect(propagationMs).toBeLessThanOrEqual(2000);
 
       // 4. Keyboard move test on Staff tab: focus Advance button and press Enter -> moves to In review
@@ -156,11 +158,15 @@ test.describe("M5 Work Hub — Board, List, Peek, Auto-Tasks, Two-Tab SSE & Mobi
       await expect(
         ownerPage.getByText("Properties, team discussion, and audit trail."),
       ).toBeVisible();
-      await ownerPage.getByLabel("Add comment").fill("Verified Supplier A & B.");
-      await ownerPage.getByRole("button", { name: "Post", exact: true }).click();
-      await expect(
-        ownerPage.getByText("Verified Supplier A & B."),
-      ).toBeVisible({ timeout: 5_000 });
+      await ownerPage
+        .getByLabel("Add comment")
+        .fill("Verified Supplier A & B.");
+      await ownerPage
+        .getByRole("button", { name: "Post", exact: true })
+        .click();
+      await expect(ownerPage.getByText("Verified Supplier A & B.")).toBeVisible(
+        { timeout: 5_000 },
+      );
       await ownerPage.screenshot({
         path: path.join(SCREENSHOT_DIR, "work-peek-1440.png"),
       });

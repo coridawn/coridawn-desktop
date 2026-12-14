@@ -231,7 +231,10 @@ describe("nav-manifest integrity & 5-item secondary threshold", () => {
             `Expected parent ${parent.id} (${children.length} children >= ${SECONDARY_NAV_MIN_CHILDREN}) to use secondary sidebar`,
           );
           assert.equal(
-            resolveParentRenderMode(parent, { hideAdvanced: false, cpcEnabled: false }).mode,
+            resolveParentRenderMode(parent, {
+              hideAdvanced: false,
+              cpcEnabled: false,
+            }).mode,
             "secondary",
           );
         }
@@ -253,7 +256,10 @@ describe("nav-manifest integrity & 5-item secondary threshold", () => {
 
     for (const action of CREATE_ACTIONS) {
       const target = NAV_BY_ID.get(action.entryId);
-      assert.ok(target, `Missing target nav entry ${action.entryId} for ${action.id}`);
+      assert.ok(
+        target,
+        `Missing target nav entry ${action.entryId} for ${action.id}`,
+      );
       assert.equal(
         action.icon,
         target.icon,
@@ -273,10 +279,22 @@ describe("nav-manifest integrity & 5-item secondary threshold", () => {
     }
 
     // Distinctness checks for sibling concepts
-    assert.notEqual(NAV_BY_ID.get("sales.credit-notes")!.icon, NAV_BY_ID.get("purchases.debit-notes")!.icon);
-    assert.notEqual(NAV_BY_ID.get("sales.customers")!.icon, NAV_BY_ID.get("purchases.suppliers")!.icon);
-    assert.notEqual(NAV_BY_ID.get("purchases.bills")!.icon, NAV_BY_ID.get("purchases")!.icon);
-    assert.notEqual(NAV_BY_ID.get("accounting.entries")!.icon, NAV_BY_ID.get("accounting")!.icon);
+    assert.notEqual(
+      NAV_BY_ID.get("sales.credit-notes")!.icon,
+      NAV_BY_ID.get("purchases.debit-notes")!.icon,
+    );
+    assert.notEqual(
+      NAV_BY_ID.get("sales.customers")!.icon,
+      NAV_BY_ID.get("purchases.suppliers")!.icon,
+    );
+    assert.notEqual(
+      NAV_BY_ID.get("purchases.bills")!.icon,
+      NAV_BY_ID.get("purchases")!.icon,
+    );
+    assert.notEqual(
+      NAV_BY_ID.get("accounting.entries")!.icon,
+      NAV_BY_ID.get("accounting")!.icon,
+    );
   });
 
   it("tests threshold boundary with simulated 4 vs 5 declared children", () => {
@@ -532,7 +550,12 @@ describe("nav-manifest integrity & 5-item secondary threshold", () => {
     assert.equal(salesNav.groups[1]?.items.length, 4);
     assert.deepEqual(
       salesNav.groups[1]?.items.map((i) => i.id),
-      ["sales.invoices", "sales.settle", "sales.receipts", "sales.credit-notes"],
+      [
+        "sales.invoices",
+        "sales.settle",
+        "sales.receipts",
+        "sales.credit-notes",
+      ],
     );
     assert.equal(salesNav.groups[2]?.heading, "Customers & records");
     assert.equal(salesNav.groups[2]?.items.length, 2);

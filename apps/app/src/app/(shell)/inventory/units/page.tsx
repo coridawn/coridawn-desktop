@@ -17,7 +17,9 @@ export default async function InventoryUnitsPage() {
         <SceneHeader
           title="Units of measure"
           description="Manage measurement units and GST UQC codes."
-          icon={<WarehouseIcon aria-hidden="true" className="size-5 text-chart-1" />}
+          icon={
+            <WarehouseIcon aria-hidden="true" className="size-5 text-chart-1" />
+          }
         />
         <TenantBlocked block={resolution.block} />
       </main>

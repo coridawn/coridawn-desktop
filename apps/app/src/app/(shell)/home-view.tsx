@@ -92,11 +92,7 @@ import {
 } from "@coridawn/ui/components/ui/meter";
 import { Money } from "@coridawn/ui/components/ui/money";
 import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
-import {
-  Tabs,
-  TabsList,
-  TabsTrigger,
-} from "@coridawn/ui/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@coridawn/ui/components/ui/tabs";
 import {
   SetupGuide,
   type SetupTask,
@@ -263,7 +259,7 @@ function HomeNavigationShortcuts() {
                   className="flex items-center gap-2.5 rounded-xl border border-border bg-card p-3 transition-colors hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-foreground">
-                    <Icon className="size-4" aria-hidden={true} />
+                    <Icon aria-hidden={true} />
                   </span>
                   <div className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate text-sm font-medium text-foreground">
@@ -301,7 +297,7 @@ function HomeNavigationShortcuts() {
                   className="flex items-center gap-2.5 rounded-xl border border-border bg-card p-3 transition-colors hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-muted-foreground">
-                    <Icon className="size-4" aria-hidden={true} />
+                    <Icon aria-hidden={true} />
                   </span>
                   <div className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate text-sm font-medium text-foreground">
@@ -419,7 +415,7 @@ function CashFlowAnalyticsCard({
           <Empty className="py-10">
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <LandmarkIcon className="size-4" />
+                <LandmarkIcon />
               </EmptyMedia>
               <EmptyTitle>No cash movement yet</EmptyTitle>
               <EmptyDescription>
@@ -433,7 +429,7 @@ function CashFlowAnalyticsCard({
                 variant="secondary"
                 render={<Link href={hrefFor("/vouchers/new?type=receipt")} />}
               >
-                <PlusIcon className="size-4" />
+                <PlusIcon />
                 Record receipt
               </Button>
             </EmptyContent>
@@ -558,7 +554,7 @@ function ReceivablesPayablesDonutCard({
           size="sm"
           render={<Link href={hrefFor("/reminders")} />}
         >
-          <SendIcon className="size-4" />
+          <SendIcon />
           Send reminders
         </Button>
       </FrameHeader>
@@ -567,7 +563,7 @@ function ReceivablesPayablesDonutCard({
           <Empty className="py-10">
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <UsersIcon className="size-4" />
+                <UsersIcon />
               </EmptyMedia>
               <EmptyTitle>No open party balances</EmptyTitle>
               <EmptyDescription>
@@ -581,7 +577,7 @@ function ReceivablesPayablesDonutCard({
                 variant="secondary"
                 render={<Link href={hrefFor("/vouchers/new?type=sales")} />}
               >
-                <PlusIcon className="size-4" />
+                <PlusIcon />
                 Create invoice
               </Button>
             </EmptyContent>
@@ -707,7 +703,7 @@ function GstLiabilityChartCard({
           render={<Link href={hrefFor("/gst")} />}
         >
           GSTR summary
-          <ArrowRightIcon className="size-4" />
+          <ArrowRightIcon />
         </Button>
       </FrameHeader>
       <FramePanel>
@@ -715,7 +711,7 @@ function GstLiabilityChartCard({
           <Empty className="py-10">
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <TaxesIcon className="size-4" />
+                <TaxesIcon />
               </EmptyMedia>
               <EmptyTitle>No GST postings yet</EmptyTitle>
               <EmptyDescription>
@@ -1163,7 +1159,7 @@ function VouchersCommandGrid({
             render={<Link href={hrefFor("/vouchers")} />}
           >
             View all
-            <ArrowRightIcon className="size-4" />
+            <ArrowRightIcon />
           </Button>
         </div>
       </FrameHeader>
@@ -1172,7 +1168,7 @@ function VouchersCommandGrid({
           <Empty className="py-10">
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <FileTextIcon className="size-4" />
+                <FileTextIcon />
               </EmptyMedia>
               <EmptyTitle>
                 {tab === "overdue"
@@ -1191,7 +1187,7 @@ function VouchersCommandGrid({
                 variant="secondary"
                 render={<Link href={hrefFor("/vouchers/new?type=sales")} />}
               >
-                <PlusIcon className="size-4" />
+                <PlusIcon />
                 Create invoice
               </Button>
             </EmptyContent>
@@ -2023,7 +2019,7 @@ export function HomeView({
             }
             className="rounded-xl bg-ai/10 text-ai hover:bg-ai/15"
           >
-            <SparklesIcon className="size-4" />
+            <SparklesIcon />
           </Button>
 
           <div className="flex items-center gap-1">
@@ -2046,7 +2042,7 @@ export function HomeView({
               aria-label="Attach file or bill"
               onClick={() => ask("Attach a supplier bill")}
             >
-              <PlusIcon className="size-4" />
+              <PlusIcon />
             </Button>
 
             <Button
@@ -2057,7 +2053,7 @@ export function HomeView({
               aria-label="Voice input"
               onClick={toggleMic}
             >
-              <MicIcon className="size-4" />
+              <MicIcon />
             </Button>
           </div>
         </div>
@@ -2217,7 +2213,7 @@ export function HomeView({
                   else router.refresh();
                 }}
               >
-                <RefreshCwIcon className="size-4" />
+                <RefreshCwIcon />
                 Retry
               </Button>
             </AlertAction>
@@ -2245,7 +2241,7 @@ export function HomeView({
               variant="secondary"
               render={<Link href={hrefFor("/analytics")} />}
             >
-              <BarChart3Icon className="size-4" />
+              <BarChart3Icon />
               Full analytics view
             </Button>
           </div>
@@ -2273,7 +2269,7 @@ export function HomeView({
                   render={<Link href={hrefFor("/reports/needs-allocation")} />}
                 >
                   Assign now
-                  <ArrowRightIcon className="size-4" />
+                  <ArrowRightIcon />
                 </Button>
               </AlertAction>
             </Alert>

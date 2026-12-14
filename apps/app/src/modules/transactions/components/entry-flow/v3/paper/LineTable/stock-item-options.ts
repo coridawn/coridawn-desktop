@@ -1,8 +1,5 @@
 import Decimal from "decimal.js";
-import type {
-  FlowId,
-  FlowLine,
-} from "@coridawn/services/transactions/flows";
+import type { FlowId, FlowLine } from "@coridawn/services/transactions/flows";
 import type { StockItemOption } from "@/app/(shell)/vouchers/actions";
 import type { TaxRateOption } from "../../../types";
 

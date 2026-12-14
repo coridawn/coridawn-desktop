@@ -61,9 +61,7 @@ export default async function VoucherPrintPage({
         ? "voucher"
         : "tax-invoice";
   const format =
-    rawFormat === "thermal"
-      ? "thermal-80"
-      : rawFormat ?? defaultFormat;
+    rawFormat === "thermal" ? "thermal-80" : (rawFormat ?? defaultFormat);
 
   const docNumberLabel =
     vm.voucherType === "credit_note"
@@ -305,7 +303,9 @@ export default async function VoucherPrintPage({
                         line.godownName) && (
                         <div className="mt-0.5 text-xs font-normal text-stone-600 tabular-nums">
                           {[
-                            line.godownName ? `Godown: ${line.godownName}` : null,
+                            line.godownName
+                              ? `Godown: ${line.godownName}`
+                              : null,
                             line.batchName ? `Batch: ${line.batchName}` : null,
                             line.manufacturingDate
                               ? `Mfg: ${line.manufacturingDate}`
@@ -362,9 +362,7 @@ export default async function VoucherPrintPage({
                     </p>
                   )}
                   {vm.company.defaultTerms && (
-                    <p className="text-stone-600">
-                      {vm.company.defaultTerms}
-                    </p>
+                    <p className="text-stone-600">{vm.company.defaultTerms}</p>
                   )}
                 </div>
               )}
@@ -514,7 +512,9 @@ export default async function VoucherPrintPage({
       {(format === "thermal-80" || format === "thermal-58") && (
         <article
           data-print-root
-          data-print-paper={format === "thermal-58" ? "thermal-58" : "thermal-80"}
+          data-print-paper={
+            format === "thermal-58" ? "thermal-58" : "thermal-80"
+          }
           className={`mx-auto ${
             format === "thermal-58"
               ? "w-[58mm] max-w-[58mm] p-2.5"
@@ -619,9 +619,7 @@ export default async function VoucherPrintPage({
                 alt="UPI QR"
                 className="size-24 object-contain"
               />
-              <span className="text-xs text-stone-600">
-                {vm.company.upiId}
-              </span>
+              <span className="text-xs text-stone-600">{vm.company.upiId}</span>
             </div>
           )}
 
@@ -726,7 +724,9 @@ export default async function VoucherPrintPage({
                         line.godownName) && (
                         <div className="mt-0.5 text-xs font-normal text-stone-600 tabular-nums">
                           {[
-                            line.godownName ? `Godown: ${line.godownName}` : null,
+                            line.godownName
+                              ? `Godown: ${line.godownName}`
+                              : null,
                             line.batchName ? `Batch: ${line.batchName}` : null,
                             line.manufacturingDate
                               ? `Mfg: ${line.manufacturingDate}`

@@ -87,7 +87,12 @@ export async function POST(
       );
     }
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Could not confirm capture document." },
+      {
+        error:
+          err instanceof Error
+            ? err.message
+            : "Could not confirm capture document.",
+      },
       { status: 400, headers: { "Cache-Control": "no-store" } },
     );
   }

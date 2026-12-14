@@ -79,9 +79,7 @@ interface BrowserPlacesLibrary {
 
 let browserPlacesPromise: Promise<BrowserPlacesLibrary | null> | null = null;
 async function ensureBrowserPlacesLib(): Promise<BrowserPlacesLibrary | null> {
-  const browserKey = (
-    process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? ""
-  ).trim();
+  const browserKey = (process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? "").trim();
   if (!browserKey || typeof window === "undefined") return null;
 
   const win = window as unknown as {
@@ -114,7 +112,9 @@ async function ensureBrowserPlacesLib(): Promise<BrowserPlacesLibrary | null> {
     })
       .then(async () => {
         if (win.google?.maps?.importLibrary) {
-          return (await win.google.maps.importLibrary("places")) as BrowserPlacesLibrary;
+          return (await win.google.maps.importLibrary(
+            "places",
+          )) as BrowserPlacesLibrary;
         }
         return win.google?.maps?.places ?? null;
       })
@@ -148,9 +148,9 @@ export function IndianAddressAutocomplete({
   const [open, setOpen] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
   const [resolving, setResolving] = React.useState(false);
-  const [suggestions, setSuggestions] = React.useState<AutocompletePrediction[]>(
-    [],
-  );
+  const [suggestions, setSuggestions] = React.useState<
+    AutocompletePrediction[]
+  >([]);
   const sessionTokenRef = React.useRef<string | null>(null);
   const browserSessionTokenRef = React.useRef<unknown>(null);
   const browserPredictionsRef = React.useRef<
@@ -223,7 +223,8 @@ export function IndianAddressAutocomplete({
           setSuggestions(
             data.suggestions.map((s) => ({
               ...s,
-              description: stripPlusCodesFromText(s.description) || s.description,
+              description:
+                stripPlusCodesFromText(s.description) || s.description,
               mainText: stripPlusCodesFromText(s.mainText) || s.description,
               secondaryText: s.secondaryText
                 ? stripPlusCodesFromText(s.secondaryText) || null
@@ -290,7 +291,9 @@ export function IndianAddressAutocomplete({
                 placeId: pid,
                 description: cleanDesc,
                 mainText: cleanMain,
-                secondaryText: rawSec ? stripPlusCodesFromText(rawSec) || null : null,
+                secondaryText: rawSec
+                  ? stripPlusCodesFromText(rawSec) || null
+                  : null,
               });
             }
             setSuggestions(mapped);

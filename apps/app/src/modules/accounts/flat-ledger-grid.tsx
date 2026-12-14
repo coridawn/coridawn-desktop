@@ -8,10 +8,7 @@ import {
   type ColumnDef,
   type SortingState,
 } from "@tanstack/react-table";
-import type {
-  AccountGroupRow,
-  LedgerRow,
-} from "@coridawn/services/accounts";
+import type { AccountGroupRow, LedgerRow } from "@coridawn/services/accounts";
 import { formatDate } from "@coridawn/i18n";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
@@ -73,7 +70,13 @@ export const ACCOUNTS_TABLE_COLUMNS: ManagedColumnMeta[] = [
     defaultWidth: 250,
     minWidth: 200,
   },
-  { id: "code", label: "Code", defaultVisible: true, defaultWidth: 110, minWidth: 90 },
+  {
+    id: "code",
+    label: "Code",
+    defaultVisible: true,
+    defaultWidth: 110,
+    minWidth: 90,
+  },
   {
     id: "groupPath",
     label: "Group path",
@@ -81,7 +84,13 @@ export const ACCOUNTS_TABLE_COLUMNS: ManagedColumnMeta[] = [
     defaultWidth: 220,
     minWidth: 160,
   },
-  { id: "nature", label: "Nature", defaultVisible: true, defaultWidth: 110, minWidth: 96 },
+  {
+    id: "nature",
+    label: "Nature",
+    defaultVisible: true,
+    defaultWidth: 110,
+    minWidth: 96,
+  },
   {
     id: "ledgerKind",
     label: "Type",

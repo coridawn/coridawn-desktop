@@ -9,10 +9,7 @@ import {
 } from "@coridawn/ui/components/ui/alert";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
-import {
-  Frame,
-  FramePanel,
-} from "@coridawn/ui/components/ui/frame";
+import { Frame, FramePanel } from "@coridawn/ui/components/ui/frame";
 import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
 import { Switch } from "@coridawn/ui/components/ui/switch";
 import {

@@ -175,8 +175,8 @@ export function ReportList({
               Allow read-only share links
             </span>
             <span className="text-muted-foreground text-xs">
-              Company kill switch for external report URLs. Disabling blocks
-              all active links immediately.
+              Company kill switch for external report URLs. Disabling blocks all
+              active links immediately.
             </span>
           </div>
           <div className="flex items-center gap-2">

@@ -28,8 +28,7 @@ export async function commitStagedWorkspaceProposal(input: {
   entityType: StagedWorkspaceEntityType;
   fields: Record<string, unknown>;
 }): Promise<
-  | { ok: true; data: CommitStagedChangeResult }
-  | { ok: false; error: string }
+  { ok: true; data: CommitStagedChangeResult } | { ok: false; error: string }
 > {
   const fields = input.fields ?? {};
 
@@ -194,7 +193,10 @@ export async function commitStagedWorkspaceProposal(input: {
     const name = String(fields.name ?? "").trim();
     const role = String(fields.role ?? "customer");
     const side = role === "supplier" ? "creditor" : "debtor";
-    const gstin = String(fields.gstin ?? "").trim().toUpperCase() || null;
+    const gstin =
+      String(fields.gstin ?? "")
+        .trim()
+        .toUpperCase() || null;
     const stateCode = String(fields.stateCode ?? "").trim() || null;
     const phone = String(fields.phone ?? "").trim() || null;
     const email = String(fields.email ?? "").trim() || null;
@@ -245,18 +247,21 @@ export async function commitStagedWorkspaceProposal(input: {
       ? (fields.allocations as Array<Record<string, unknown>>)
       : [];
 
-    const allocRes = await attempt(gate, "apply cost/profit centre allocation", (scope) =>
-      reclassifyVoucherLineAnalysis(scope, {
-        voucherLineId,
-        reason,
-        profitCentreId,
-        allocations: rawAllocs.map((a) => ({
-          costCentreId: String(a.costCentreId ?? ""),
-          percent: a.percent ? String(a.percent) : null,
-          amount: a.amount ? String(a.amount) : null,
-          shareBasis: a.percent ? "percent" : "amount",
-        })),
-      }),
+    const allocRes = await attempt(
+      gate,
+      "apply cost/profit centre allocation",
+      (scope) =>
+        reclassifyVoucherLineAnalysis(scope, {
+          voucherLineId,
+          reason,
+          profitCentreId,
+          allocations: rawAllocs.map((a) => ({
+            costCentreId: String(a.costCentreId ?? ""),
+            percent: a.percent ? String(a.percent) : null,
+            amount: a.amount ? String(a.amount) : null,
+            shareBasis: a.percent ? "percent" : "amount",
+          })),
+        }),
     );
     if (!allocRes.ok) return { ok: false, error: allocRes.error };
 
@@ -287,28 +292,32 @@ export async function commitStagedWorkspaceProposal(input: {
     return { ok: false, error: validation.hardErrors.join(" ") };
   }
 
-  const draftRes = await attempt(gate, "prepare draft voucher", async (scope) => {
-    const qty = new Decimal(String(fields.quantity ?? "1") || "1").toString();
-    const rate = new Decimal(String(fields.rate ?? "0") || "0").toFixed(2);
-    const res = await createAiExecutor().run(scope, {
-      tool: "draft_entry",
-      input: {
-        kind: fields.kind === "purchase" ? "purchase" : "sale",
-        party: String(fields.partyName ?? "").trim(),
-        item: String(fields.itemName ?? "").trim(),
-        quantity: qty,
-        rate,
-        date: String(fields.date ?? "").trim() || undefined,
-      },
-    });
-    if (res.refusal || !res.draft) {
-      throw new Error(
-        res.refusal ??
-          "Party or item must exist before creating a draft voucher. Create them first or check their exact spelling.",
-      );
-    }
-    return res.draft;
-  });
+  const draftRes = await attempt(
+    gate,
+    "prepare draft voucher",
+    async (scope) => {
+      const qty = new Decimal(String(fields.quantity ?? "1") || "1").toString();
+      const rate = new Decimal(String(fields.rate ?? "0") || "0").toFixed(2);
+      const res = await createAiExecutor().run(scope, {
+        tool: "draft_entry",
+        input: {
+          kind: fields.kind === "purchase" ? "purchase" : "sale",
+          party: String(fields.partyName ?? "").trim(),
+          item: String(fields.itemName ?? "").trim(),
+          quantity: qty,
+          rate,
+          date: String(fields.date ?? "").trim() || undefined,
+        },
+      });
+      if (res.refusal || !res.draft) {
+        throw new Error(
+          res.refusal ??
+            "Party or item must exist before creating a draft voucher. Create them first or check their exact spelling.",
+        );
+      }
+      return res.draft;
+    },
+  );
 
   if (!draftRes.ok) return { ok: false, error: draftRes.error };
 

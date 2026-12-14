@@ -1,10 +1,7 @@
 "use client";
 
 import * as React from "react";
-import type {
-  FlowAccount,
-  FlowPreview,
-} from "@coridawn/services/transactions";
+import type { FlowAccount, FlowPreview } from "@coridawn/services/transactions";
 import type { EntryFlow } from "@coridawn/services/transactions/flows";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { Label } from "@coridawn/ui/components/ui/label";

@@ -105,7 +105,7 @@ export function MobileForm({
       <div className="flex items-center justify-between rounded-xl bg-surface p-3.5 shadow-2xs">
         <div className="flex items-center gap-2">
           <div className="flex size-8 items-center justify-center rounded-lg bg-info/10 text-info-foreground">
-            <FileTextIcon className="size-4" />
+            <FileTextIcon />
           </div>
           <div className="flex flex-col">
             <span className="font-semibold text-foreground">
@@ -233,7 +233,7 @@ export function MobileForm({
             onClick={handleAddItem}
             className="h-11 min-h-[44px] w-full gap-2 border-solid border-border text-xs font-semibold text-info-foreground"
           >
-            <PlusIcon className="size-4" />
+            <PlusIcon />
             <span>Add Item</span>
           </Button>
         </div>

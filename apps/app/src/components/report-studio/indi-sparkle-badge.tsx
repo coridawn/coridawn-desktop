@@ -9,7 +9,7 @@ export function ScoutSparkleBadge() {
       aria-hidden="true"
       className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"
     >
-      <SparklesIcon className="size-4" />
+      <SparklesIcon />
     </span>
   );
 }

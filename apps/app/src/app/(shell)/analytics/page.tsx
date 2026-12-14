@@ -35,7 +35,9 @@ export default async function AnalyticsPage({
       <main className="flex flex-col gap-6 px-6 py-4">
         <SceneHeader
           description="Financial KPIs, revenue comparison, GST trends, and collection cohorts."
-          icon={<BarChart3Icon aria-hidden="true" className="size-5 text-chart-1" />}
+          icon={
+            <BarChart3Icon aria-hidden="true" className="size-5 text-chart-1" />
+          }
           title="Analytics"
         />
         <TenantBlocked block={resolution.block} />

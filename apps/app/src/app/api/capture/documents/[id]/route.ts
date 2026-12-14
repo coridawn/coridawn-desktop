@@ -13,12 +13,18 @@ const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const patchSchema = z.object({
-  voucherType: z.enum(["purchase", "sales", "credit_note", "debit_note"]).optional(),
+  voucherType: z
+    .enum(["purchase", "sales", "credit_note", "debit_note"])
+    .optional(),
   supplierName: z.string().max(200).nullable().optional(),
   supplierGstin: z.string().max(20).nullable().optional(),
   buyerGstin: z.string().max(20).nullable().optional(),
   invoiceNumber: z.string().max(64).nullable().optional(),
-  invoiceDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
+  invoiceDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .nullable()
+    .optional(),
   placeOfSupply: z.string().max(4).nullable().optional(),
   taxableValue: z.string().max(24).optional(),
   cgstAmount: z.string().max(24).optional(),
@@ -105,7 +111,11 @@ export async function PATCH(
   }
 
   try {
-    const updated = await updateCaptureDocumentDraft(gate.scope, id, parsed.data);
+    const updated = await updateCaptureDocumentDraft(
+      gate.scope,
+      id,
+      parsed.data,
+    );
     return NextResponse.json(updated, {
       status: 200,
       headers: { "Cache-Control": "no-store" },

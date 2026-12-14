@@ -368,7 +368,7 @@ export function ReportsIndex() {
         <Empty className="rounded-xl border border-border bg-card py-12">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <SearchIcon className="size-4" />
+              <SearchIcon />
             </EmptyMedia>
             <EmptyTitle>No report matches &ldquo;{query}&rdquo;</EmptyTitle>
             <EmptyDescription>

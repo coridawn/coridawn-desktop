@@ -26,11 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@coridawn/ui/components/ui/select";
-import {
-  Tabs,
-  TabsList,
-  TabsTrigger,
-} from "@coridawn/ui/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@coridawn/ui/components/ui/tabs";
 import {
   BuildingIcon,
   CheckIcon,

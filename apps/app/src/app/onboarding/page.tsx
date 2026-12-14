@@ -21,23 +21,20 @@ export default async function AppOnboardingPage() {
   }
 
   const userId = session.user.id;
-  const activeMemberships = await withUserTx(
-    createSql(),
-    userId,
-    (tx) =>
-      tx
-        .select({ companyId: schema.membership.companyId })
-        .from(schema.membership)
-        .innerJoin(
-          schema.company,
-          eq(schema.membership.companyId, schema.company.id),
-        )
-        .where(
-          and(
-            eq(schema.membership.userId, userId),
-            eq(schema.membership.isActive, true),
-          ),
+  const activeMemberships = await withUserTx(createSql(), userId, (tx) =>
+    tx
+      .select({ companyId: schema.membership.companyId })
+      .from(schema.membership)
+      .innerJoin(
+        schema.company,
+        eq(schema.membership.companyId, schema.company.id),
+      )
+      .where(
+        and(
+          eq(schema.membership.userId, userId),
+          eq(schema.membership.isActive, true),
         ),
+      ),
   );
 
   return (

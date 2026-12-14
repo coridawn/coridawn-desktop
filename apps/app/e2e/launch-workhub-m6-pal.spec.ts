@@ -56,14 +56,16 @@ test.describe("M6 Sidekick Pal — Disabled Behind Feature Flag (M1 DuplicateHin
       );
 
       // 1. /items/new -> Sidekick Pal absent, zero /api/assistant/pal requests, M1 DuplicateHint still fires
-      await page.goto(`${appBaseUrl()}/items/new`, { waitUntil: "networkidle" });
+      await page.goto(`${appBaseUrl()}/items/new`, {
+        waitUntil: "networkidle",
+      });
       await expect(page.getByTestId("sidekick-pal-root")).toHaveCount(0);
       await expect(page.getByTestId("sidekick-pal-trigger")).toHaveCount(0);
 
       await page.locator("#item-name").fill("Existing Copper Cable");
-      await expect(
-        page.getByText("Already exists in your books"),
-      ).toBeVisible({ timeout: 6_000 });
+      await expect(page.getByText("Already exists in your books")).toBeVisible({
+        timeout: 6_000,
+      });
 
       // 2. /parties -> Sidekick Pal absent
       await page.goto(`${appBaseUrl()}/parties`, { waitUntil: "networkidle" });

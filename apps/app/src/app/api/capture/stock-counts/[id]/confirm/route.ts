@@ -11,7 +11,10 @@ const UUID_REGEX =
 
 const confirmSchema = z
   .object({
-    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    date: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional(),
   })
   .optional();
 
@@ -31,7 +34,10 @@ export async function POST(
   if (!gate.ok) {
     return NextResponse.json(
       { error: gate.error },
-      { status: gate.code === "ROLE_FORBIDDEN" ? 403 : 401, headers: { "Cache-Control": "no-store" } },
+      {
+        status: gate.code === "ROLE_FORBIDDEN" ? 403 : 401,
+        headers: { "Cache-Control": "no-store" },
+      },
     );
   }
 
@@ -62,7 +68,10 @@ export async function POST(
     });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Could not post stock count." },
+      {
+        error:
+          err instanceof Error ? err.message : "Could not post stock count.",
+      },
       { status: 400, headers: { "Cache-Control": "no-store" } },
     );
   }

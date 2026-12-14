@@ -326,7 +326,7 @@ export function DigitalSignatureDialog({
         <DialogHeader>
           <div className="flex items-center gap-2">
             <div className="flex size-9 items-center justify-center rounded-lg border border-border/80 bg-info/10 text-info-foreground">
-              <EditIcon className="size-4" />
+              <EditIcon />
             </div>
             <div>
               <DialogTitle className="text-base font-semibold">

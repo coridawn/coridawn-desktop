@@ -50,12 +50,14 @@ export async function GET(request: NextRequest) {
           );
           if (catchup.events.length > 0) {
             safeEnqueue(
-              `id: ${catchup.maxSeq}\nevent: work_update\ndata: ${JSON.stringify({
-                type: "work_events",
-                seq: catchup.maxSeq,
-                events: catchup.events,
-                emittedAt: new Date().toISOString(),
-              })}\n\n`,
+              `id: ${catchup.maxSeq}\nevent: work_update\ndata: ${JSON.stringify(
+                {
+                  type: "work_events",
+                  seq: catchup.maxSeq,
+                  events: catchup.events,
+                  emittedAt: new Date().toISOString(),
+                },
+              )}\n\n`,
             );
           }
         } catch {

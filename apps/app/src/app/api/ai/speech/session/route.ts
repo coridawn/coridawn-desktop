@@ -22,7 +22,10 @@ export async function POST(_request: Request) {
   const resolution = await resolveTenant();
   if (!resolution.ok) {
     return NextResponse.json(
-      { ok: false, error: "Sign in and select a business to use voice dictation." },
+      {
+        ok: false,
+        error: "Sign in and select a business to use voice dictation.",
+      },
       { status: 401 },
     );
   }

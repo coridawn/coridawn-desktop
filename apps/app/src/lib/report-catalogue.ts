@@ -146,7 +146,8 @@ export const reportCatalogue: ReportDefinition[] = [
   {
     id: "batch-expiry",
     name: "Batch & expiry",
-    description: "Batch-wise stock balance, expiry dates, and near-expiry alerts.",
+    description:
+      "Batch-wise stock balance, expiry dates, and near-expiry alerts.",
     kind: "table",
     group: "Registers",
   },

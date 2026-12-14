@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { sanitizeToolSlugLeakage } from "@coridawn/ai";
+import { sanitizeToolSlugLeakage, type VoiceCallSummaryPayload } from "@coridawn/ai";
 import type { DynamicToolUIPart, ToolUIPart, UIMessage } from "ai";
 import { StreamingMarkdown } from "./streaming-markdown";
 import {
@@ -50,9 +50,11 @@ import {
   GenerativeReportCard,
   NavigationActionCard,
 } from "@coridawn/ui/components/ai";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { Input } from "@coridawn/ui/components/ui/input";
 import {
+  AudioWaveIcon,
   CheckIcon,
   CopyIcon,
   RefreshCwIcon,
@@ -109,6 +111,18 @@ interface DataAckPart {
 interface DataProgressPart {
   type: "data-scout-progress";
   data: { label: string };
+}
+
+interface DataVoiceCallPart {
+  type: "data-scout-voice-call";
+  data: VoiceCallSummaryPayload;
+}
+
+function formatCallDuration(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${mins}:${String(secs).padStart(2, "0")}`;
 }
 
 function formatMessageTimestamp(createdAt?: number): string {
@@ -550,6 +564,10 @@ export function ScoutMessageItem({
     (p): p is DataProgressPart =>
       (p as { type: string }).type === "data-scout-progress",
   );
+  const voiceCallParts = parts.filter(
+    (p): p is DataVoiceCallPart =>
+      (p as { type: string }).type === "data-scout-voice-call",
+  );
   const reasoningDurationSec =
     typeof message.metadata?.totalMs === "number" &&
     message.metadata.totalMs > 0
@@ -596,9 +614,15 @@ export function ScoutMessageItem({
     return null;
   }
 
+  const voiceSummaryText = voiceCallParts
+    .map((vc) => vc.data.summary)
+    .filter(Boolean)
+    .join("\n");
+
   const handleCopy = async () => {
-    if (!textContent) return;
-    await navigator.clipboard.writeText(textContent).catch(() => {});
+    const payload = textContent || voiceSummaryText;
+    if (!payload) return;
+    await navigator.clipboard.writeText(payload).catch(() => {});
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
   };
@@ -1062,9 +1086,46 @@ export function ScoutMessageItem({
           </Sources>
         )}
 
+        {message.role === "assistant" && voiceCallParts.length > 0 && (
+          <div className="flex flex-col gap-2">
+            {voiceCallParts.map((vc, idx) => (
+              <div
+                key={`${message.id}-vc-${idx}`}
+                data-testid="scout-voice-call-summary"
+                className="flex flex-col gap-2.5 rounded-frame bg-surface-secondary p-4"
+              >
+                <div className="flex items-center gap-2 text-sm">
+                  <AudioWaveIcon
+                    className="size-4 shrink-0 text-foreground"
+                    aria-hidden="true"
+                  />
+                  <span className="font-semibold text-foreground">
+                    Voice call
+                  </span>
+                  <span className="text-muted-foreground tabular-nums">
+                    {formatCallDuration(vc.data.durationSec)}
+                  </span>
+                </div>
+                <p className="text-sm leading-relaxed text-foreground">
+                  {vc.data.summary}
+                </p>
+                {Array.isArray(vc.data.topics) && vc.data.topics.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {vc.data.topics.map((topic) => (
+                      <Badge key={topic} variant="outline">
+                        {topic}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
         {message.role === "assistant" &&
           !isStreaming &&
-          textContent.trim().length > 0 && (
+          (textContent.trim().length > 0 || voiceCallParts.length > 0) && (
             <div className="flex flex-col gap-2">
               <MessageActions>
                 <MessageAction

@@ -870,12 +870,12 @@ export function EntryFlowForm({
           (Array.isArray(l.costCentreAllocations) &&
             l.costCentreAllocations.length > 0),
       ) ||
-        hydrated?.journal?.some(
-          (j) =>
-            Boolean(j.profitCentreId) ||
-            (Array.isArray(j.costCentreAllocations) &&
-              j.costCentreAllocations.length > 0),
-        ),
+      hydrated?.journal?.some(
+        (j) =>
+          Boolean(j.profitCentreId) ||
+          (Array.isArray(j.costCentreAllocations) &&
+            j.costCentreAllocations.length > 0),
+      ),
     ),
   );
   const [cpcWarnings, setCpcWarnings] = useState<CpcMistakeWarning[]>([]);
@@ -1129,7 +1129,9 @@ export function EntryFlowForm({
     [defaultLedger, items],
   );
   const firstLineDescription = useMemo(
-    () => items.find((l) => Boolean(l.description?.trim()))?.description?.trim() ?? "",
+    () =>
+      items.find((l) => Boolean(l.description?.trim()))?.description?.trim() ??
+      "",
     [items],
   );
 
@@ -1178,10 +1180,10 @@ export function EntryFlowForm({
     }
     const hasSignal = Boolean(
       partyAccountId ||
-        firstStockItemId ||
-        firstLineDescription ||
-        defaultCostCentreId ||
-        defaultProfitCentreId,
+      firstStockItemId ||
+      firstLineDescription ||
+      defaultCostCentreId ||
+      defaultProfitCentreId,
     );
     if (!hasSignal) return;
 
@@ -1287,8 +1289,7 @@ export function EntryFlowForm({
   ]);
 
   const headerCcSuggestedProp = useMemo(() => {
-    const pick =
-      headerCpcSuggestion.costCentre ?? aiIntelSuggestion.costCentre;
+    const pick = headerCpcSuggestion.costCentre ?? aiIntelSuggestion.costCentre;
     return pick
       ? {
           id: pick.id,
@@ -2217,8 +2218,7 @@ export function EntryFlowForm({
       ...(parsedOrigLinks ? { originalInvoices: parsedOrigLinks } : {}),
       ...(isNoteVoucher && noteReasonCode
         ? {
-            reasonCode:
-              noteReasonCode as FlowSubmission["reasonCode"],
+            reasonCode: noteReasonCode as FlowSubmission["reasonCode"],
           }
         : {}),
       voucherNumber: isCustomVoucherNumber ? voucherNumber : undefined,
@@ -3170,8 +3170,8 @@ export function EntryFlowForm({
   const cpcSummaryForInspector = useMemo(() => {
     if (!cpcContext?.enabled) return null;
     const headerCostCentreName =
-      cpcContext.costCentres.find((c) => c.id === defaultCostCentreId)
-        ?.name ?? null;
+      cpcContext.costCentres.find((c) => c.id === defaultCostCentreId)?.name ??
+      null;
     const headerProfitCentreName =
       cpcContext.profitCentres.find((p) => p.id === defaultProfitCentreId)
         ?.name ?? null;
@@ -3218,9 +3218,7 @@ export function EntryFlowForm({
     () =>
       cpcWarnings.filter(
         (w) =>
-          !dismissedCpcWarningKeys[
-            `${w.dimension}:${w.code}:${w.suggestedId}`
-          ],
+          !dismissedCpcWarningKeys[`${w.dimension}:${w.code}:${w.suggestedId}`],
       ),
     [cpcWarnings, dismissedCpcWarningKeys],
   );
@@ -4122,8 +4120,12 @@ export function EntryFlowForm({
                         templateId={styleConfig.templateId}
                         accentColor={styleConfig.accentColor}
                         reverseCharge={reverseCharge}
-                        voucherStatus={initialVoucher?.voucher.status ?? "draft"}
-                        isCancelled={Boolean(initialVoucher?.voucher.isCancelled)}
+                        voucherStatus={
+                          initialVoucher?.voucher.status ?? "draft"
+                        }
+                        isCancelled={Boolean(
+                          initialVoucher?.voucher.isCancelled,
+                        )}
                       />
                     </div>
                   )

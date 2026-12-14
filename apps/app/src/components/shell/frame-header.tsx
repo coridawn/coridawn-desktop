@@ -67,7 +67,7 @@ function resolveBreadcrumbs(
   if (norm === "/settings") {
     return {
       title: "Settings",
-      icon: <SettingsIcon className="size-4" aria-hidden="true" />,
+      icon: <SettingsIcon aria-hidden="true" />,
     };
   }
   if (norm.startsWith("/settings/")) {
@@ -76,7 +76,7 @@ function resolveBreadcrumbs(
     return {
       parent: { label: "Settings", href: "/settings/profile" },
       title: resolved.title,
-      icon: <SettingsIcon className="size-4" aria-hidden="true" />,
+      icon: <SettingsIcon aria-hidden="true" />,
       isNested: true,
     };
   }
@@ -84,7 +84,7 @@ function resolveBreadcrumbs(
     return {
       parent: { label: "Billing", href: "/billing" },
       title: "Plans & pricing",
-      icon: <WalletIcon className="size-4" aria-hidden="true" />,
+      icon: <WalletIcon aria-hidden="true" />,
       isNested: true,
     };
   }
@@ -92,7 +92,7 @@ function resolveBreadcrumbs(
     return {
       parent: { label: "Plans", href: "/billing/plans" },
       title: "Checkout",
-      icon: <WalletIcon className="size-4" aria-hidden="true" />,
+      icon: <WalletIcon aria-hidden="true" />,
       isNested: true,
     };
   }
@@ -100,7 +100,7 @@ function resolveBreadcrumbs(
     return {
       parent: { label: "Billing", href: "/billing" },
       title: "Payment status",
-      icon: <WalletIcon className="size-4" aria-hidden="true" />,
+      icon: <WalletIcon aria-hidden="true" />,
       isNested: true,
     };
   }
@@ -112,7 +112,7 @@ function resolveBreadcrumbs(
     return {
       parent: { label: "All transactions", href: "/vouchers" },
       title: "Import data",
-      icon: <UploadIcon className="size-4" aria-hidden="true" />,
+      icon: <UploadIcon aria-hidden="true" />,
       isNested: true,
     };
   }
@@ -120,7 +120,7 @@ function resolveBreadcrumbs(
     return {
       parent: { label: "Developers", href: "/dev/ui" },
       title: "Design system",
-      icon: <PaletteIcon className="size-4" aria-hidden="true" />,
+      icon: <PaletteIcon aria-hidden="true" />,
       isNested: true,
     };
   }
@@ -135,7 +135,7 @@ function resolveBreadcrumbs(
     return {
       parent: { id: "reports", label: "Reports", href: "/reports" },
       title: reportDef?.name ?? "Report",
-      icon: <ReportsIcon className="size-4" aria-hidden={true} />,
+      icon: <ReportsIcon aria-hidden={true} />,
       isNested: true,
     };
   }
@@ -144,7 +144,7 @@ function resolveBreadcrumbs(
   const meta = getNavMeta(norm);
   if (meta) {
     const IconComp = getNavIcon(meta.parent?.icon ?? meta.entry.icon);
-    const iconEl = <IconComp className="size-4" aria-hidden={true} />;
+    const iconEl = <IconComp aria-hidden={true} />;
 
     // Special case: /vouchers/new?flow=... under Accounting
     if (norm === "/vouchers/new") {
@@ -263,7 +263,7 @@ export function FrameHeader({
           onClick={() => setMobileDrawerOpen(true)}
           className="size-8 shrink-0 rounded-full text-muted-foreground hover:bg-fill-secondary hover:text-foreground lg:hidden"
         >
-          <PanelLeftIcon className="size-4" />
+          <PanelLeftIcon />
         </Button>
 
         <div
@@ -312,7 +312,7 @@ export function FrameHeader({
               className="flex min-w-0 items-center gap-1.5"
             >
               {icon && (
-                <div className="flex items-center justify-center size-5 shrink-0 text-muted-foreground">
+                <div className="flex items-center justify-center size-4.5 shrink-0 text-muted-foreground">
                   {icon}
                 </div>
               )}
@@ -327,7 +327,7 @@ export function FrameHeader({
                             type="button"
                             variant="tertiary"
                             size="sm"
-                            className="pr-1.5"
+                            className="text-label pr-1.5"
                             aria-label={`${parent.label} section menu`}
                             data-breadcrumb-switcher={parent.id}
                           />

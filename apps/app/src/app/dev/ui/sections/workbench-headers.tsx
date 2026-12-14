@@ -29,8 +29,7 @@ import { PageHeader } from "@coridawn/ui/components/patterns/page-header";
 type SavePillPreviewMode = "clean" | "dirty" | "saving" | "saved" | "error";
 
 export function WorkbenchHeadersSection() {
-  const [pillMode, setPillMode] =
-    React.useState<SavePillPreviewMode>("dirty");
+  const [pillMode, setPillMode] = React.useState<SavePillPreviewMode>("dirty");
 
   return (
     <div className="flex flex-col gap-6">
@@ -42,8 +41,8 @@ export function WorkbenchHeadersSection() {
                 Headers &amp; Unified 52px Top Bars (Polaris Sept 2026)
               </FrameTitle>
               <FrameDescription>
-                Interactive centered dark floating ContextualSaveBar pill + all 4
-                canonical page header archetypes.
+                Interactive centered dark floating ContextualSaveBar pill + all
+                4 canonical page header archetypes.
               </FrameDescription>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
@@ -73,7 +72,7 @@ export function WorkbenchHeadersSection() {
                   aria-label="Back to items"
                   className="size-7 rounded-full text-muted-foreground"
                 >
-                  <ChevronLeftIcon className="size-4" aria-hidden="true" />
+                  <ChevronLeftIcon aria-hidden="true" />
                 </Button>
                 <PackageIcon
                   className="size-4 shrink-0 text-muted-foreground"
@@ -226,7 +225,7 @@ export function WorkbenchHeadersSection() {
                     aria-label="Back to orders"
                     className="size-7 rounded-full text-muted-foreground"
                   >
-                    <ChevronLeftIcon className="size-4" aria-hidden="true" />
+                    <ChevronLeftIcon aria-hidden="true" />
                   </Button>
                   <span className="text-label font-medium text-muted-foreground">
                     Vouchers

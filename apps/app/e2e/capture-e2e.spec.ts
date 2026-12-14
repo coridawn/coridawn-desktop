@@ -21,16 +21,22 @@ test.describe("Universal Capture E2E", () => {
     });
 
     try {
-      await signInAs(desktopCtx, { role: "owner", name: "Capture Pairing Owner" });
+      await signInAs(desktopCtx, {
+        role: "owner",
+        name: "Capture Pairing Owner",
+      });
       const { redirectUrl } = await createCompany(desktopCtx.request, {
         legalName: "Capture Pairing Co",
       });
       await desktopCtx.request.get(redirectUrl);
 
-      const createRes = await desktopCtx.request.post(`${app}/api/capture/sessions`, {
-        headers: { origin: app },
-        data: { targetContext: "voucher" },
-      });
+      const createRes = await desktopCtx.request.post(
+        `${app}/api/capture/sessions`,
+        {
+          headers: { origin: app },
+          data: { targetContext: "voucher" },
+        },
+      );
       expect(createRes.status()).toBe(201);
       const sess = (await createRes.json()) as {
         sessionId: string;
@@ -102,14 +108,19 @@ test.describe("Universal Capture E2E", () => {
   test("document inbox upload -> split-screen review -> confirm -> voucher provenance, share-target & scanner burst", async ({
     page,
   }) => {
-    await signInAs(page.context(), { role: "owner", name: "Capture Inbox Owner" });
+    await signInAs(page.context(), {
+      role: "owner",
+      name: "Capture Inbox Owner",
+    });
     const { redirectUrl } = await createCompany(page.context().request, {
       legalName: "Capture Inbox Co",
     });
     await page.goto(redirectUrl);
 
     await page.goto(`${app}/capture/inbox`);
-    await expect(page.getByRole("heading", { name: "Capture Inbox" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Capture Inbox" }),
+    ).toBeVisible();
 
     const axeInbox = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa"])
@@ -139,37 +150,44 @@ test.describe("Universal Capture E2E", () => {
     await expect(page).toHaveURL(/\/vouchers\/[0-9a-f-]+$/, {
       timeout: 20_000,
     });
-    await expect(
-      page.getByTestId("capture-source-provenance"),
-    ).toContainText("Created from scan — view source");
+    await expect(page.getByTestId("capture-source-provenance")).toContainText(
+      "Created from scan — view source",
+    );
 
     // Verify Web Share Target POST multipart -> 303 redirect to /capture/inbox/[id]
-    const shareRes = await page.request.post(`${app}/api/capture/share-target`, {
-      multipart: {
-        file: {
-          name: "shared-bill.png",
-          mimeType: "image/png",
-          buffer: TINY_PNG,
+    const shareRes = await page.request.post(
+      `${app}/api/capture/share-target`,
+      {
+        multipart: {
+          file: {
+            name: "shared-bill.png",
+            mimeType: "image/png",
+            buffer: TINY_PNG,
+          },
+          title: "Supplier Share",
         },
-        title: "Supplier Share",
+        maxRedirects: 0,
       },
-      maxRedirects: 0,
-    });
+    );
     expect(shareRes.status()).toBe(303);
-    expect(shareRes.headers()["location"]).toMatch(/\/capture\/inbox\/[0-9a-f-]+$/);
+    expect(shareRes.headers()["location"]).toMatch(
+      /\/capture\/inbox\/[0-9a-f-]+$/,
+    );
 
     // Verify voucher page scanner settings button is keyboard-reachable AND hardware scanner keyboard burst resolves via /api/capture/resolve-barcode
     await page.goto(`${app}/vouchers/new?type=sales`);
-    const scannerBtn = page.getByRole("button", { name: "Hardware scanner settings" });
+    const scannerBtn = page.getByRole("button", {
+      name: "Hardware scanner settings",
+    });
     await expect(scannerBtn).toBeVisible({ timeout: 15_000 });
     await scannerBtn.focus();
     await page.keyboard.press("Enter");
-    await expect(
-      page.getByText("Hardware barcode & QR scanner"),
-    ).toBeVisible();
+    await expect(page.getByText("Hardware barcode & QR scanner")).toBeVisible();
     await page.keyboard.press("Escape");
     const resolvePromise = page.waitForResponse(
-      (res) => res.url().includes("/api/capture/resolve-barcode") && res.request().method() === "POST",
+      (res) =>
+        res.url().includes("/api/capture/resolve-barcode") &&
+        res.request().method() === "POST",
     );
     await page.locator("h1").first().click();
     await page.keyboard.type("8901058000115", { delay: 4 });
@@ -182,12 +200,17 @@ test.describe("Universal Capture E2E", () => {
     page,
   }) => {
     await signInAs(page.context(), { role: "owner", name: "User A Owner" });
-    const { redirectUrl: redirA } = await createCompany(page.context().request, {
-      legalName: "Tenant A Isolation Co",
-    });
+    const { redirectUrl: redirA } = await createCompany(
+      page.context().request,
+      {
+        legalName: "Tenant A Isolation Co",
+      },
+    );
     await page.goto(redirA);
     await page.goto(`${app}/capture/inbox`);
-    await expect(page.getByRole("heading", { name: "Capture Inbox" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Capture Inbox" }),
+    ).toBeVisible();
 
     // Seed an isolated draft visible only to User A (JSON body supports fixtureAiResult cleanly)
     const seedRes = await page.request.post(`${app}/api/capture/documents`, {
@@ -224,7 +247,8 @@ test.describe("Universal Capture E2E", () => {
     });
     await page.getByRole("button", { name: /Switch company/i }).click();
     const logoutReqPromise = page.waitForResponse(
-      (r) => r.url().includes("/api/auth/logout") && r.request().method() === "POST",
+      (r) =>
+        r.url().includes("/api/auth/logout") && r.request().method() === "POST",
     );
     await page.getByRole("button", { name: "Log out" }).click();
     const logoutRes = await logoutReqPromise;
@@ -234,12 +258,17 @@ test.describe("Universal Capture E2E", () => {
 
     // Sign in as User B in the SAME browser context (app origin 3300) and verify zero stale caches or Tenant A data
     await signInAs(page.context(), { role: "owner", name: "User B Owner" });
-    const { redirectUrl: redirB } = await createCompany(page.context().request, {
-      legalName: "Tenant B Clean Co",
-    });
+    const { redirectUrl: redirB } = await createCompany(
+      page.context().request,
+      {
+        legalName: "Tenant B Clean Co",
+      },
+    );
     await page.goto(redirB);
     await page.goto(`${app}/capture/inbox`);
-    await expect(page.getByRole("heading", { name: "Capture Inbox" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Capture Inbox" }),
+    ).toBeVisible();
 
     const cacheKeysUserB = await page.evaluate(async () =>
       "caches" in window ? window.caches.keys() : [],
@@ -257,16 +286,25 @@ test.describe("Universal Capture E2E", () => {
     try {
       // 1. Unauthenticated desktop page requests redirect to /sign-in
       for (const path of ["/capture/inbox", "/capture/stock-count"]) {
-        const r = await anonCtx.request.get(`${app}${path}`, { maxRedirects: 0 });
+        const r = await anonCtx.request.get(`${app}${path}`, {
+          maxRedirects: 0,
+        });
         expect(r.status()).toBe(307);
         expect(r.headers()["location"]).toContain("/sign-in");
       }
-      const unauthShare = await anonCtx.request.post(`${app}/api/capture/share-target`, {
-        multipart: {
-          file: { name: "unauth-share.png", mimeType: "image/png", buffer: TINY_PNG },
+      const unauthShare = await anonCtx.request.post(
+        `${app}/api/capture/share-target`,
+        {
+          multipart: {
+            file: {
+              name: "unauth-share.png",
+              mimeType: "image/png",
+              buffer: TINY_PNG,
+            },
+          },
+          maxRedirects: 0,
         },
-        maxRedirects: 0,
-      });
+      );
       expect(unauthShare.status()).toBe(401);
 
       // 2. Pair a real phone session so we have a real companion bearer token
@@ -276,10 +314,13 @@ test.describe("Universal Capture E2E", () => {
       });
       await ownerCtx.request.get(redirectUrl);
 
-      const sessRes = await ownerCtx.request.post(`${app}/api/capture/sessions`, {
-        headers: { origin: app },
-        data: { targetContext: "voucher" },
-      });
+      const sessRes = await ownerCtx.request.post(
+        `${app}/api/capture/sessions`,
+        {
+          headers: { origin: app },
+          data: { targetContext: "voucher" },
+        },
+      );
       expect(sessRes.status()).toBe(201);
       const sess = (await sessRes.json()) as { sessionId: string; pin: string };
 
@@ -308,9 +349,12 @@ test.describe("Universal Capture E2E", () => {
           headers: { authorization: `Bearer ${bearerToken}` },
           data: { targetContext: "voucher" },
         }),
-        anonCtx.request.get(`${app}/api/capture/sessions/${sess.sessionId}/events`, {
-          headers: { authorization: `Bearer ${bearerToken}` },
-        }),
+        anonCtx.request.get(
+          `${app}/api/capture/sessions/${sess.sessionId}/events`,
+          {
+            headers: { authorization: `Bearer ${bearerToken}` },
+          },
+        ),
         anonCtx.request.get(`${app}/api/capture/documents`, {
           headers: { authorization: `Bearer ${bearerToken}` },
         }),
@@ -322,9 +366,12 @@ test.describe("Universal Capture E2E", () => {
           headers: { origin: app, authorization: `Bearer ${bearerToken}` },
           data: { barcodeHint: "8901058000115" },
         }),
-        anonCtx.request.get(`${app}/api/capture/stock-counts?sessionId=${sess.sessionId}`, {
-          headers: { authorization: `Bearer ${bearerToken}` },
-        }),
+        anonCtx.request.get(
+          `${app}/api/capture/stock-counts?sessionId=${sess.sessionId}`,
+          {
+            headers: { authorization: `Bearer ${bearerToken}` },
+          },
+        ),
         anonCtx.request.post(`${app}/api/capture/share-target`, {
           headers: { authorization: `Bearer ${bearerToken}` },
         }),

@@ -39,7 +39,10 @@ export interface ScoutHistoryItem {
   updatedAt: string;
 }
 
-export function formatRelativeAge(isoDate: string, nowMs: number | null): string {
+export function formatRelativeAge(
+  isoDate: string,
+  nowMs: number | null,
+): string {
   const ts = new Date(isoDate).getTime();
   if (!Number.isFinite(ts)) return "";
   if (nowMs === null) {
@@ -197,7 +200,7 @@ export function ScoutHistorySidebar({
           data-testid="scout-sidebar-new-chat"
           onClick={onNewChat}
         >
-          <PlusIcon className="size-4" aria-hidden="true" />
+          <PlusIcon aria-hidden="true" />
         </Button>
       </div>
 
@@ -268,10 +271,7 @@ export function ScoutHistorySidebar({
                   >
                     <span>{group.label}</span>
                     {isCollapsed ? (
-                      <ChevronRightIcon
-                        className="size-3"
-                        aria-hidden="true"
-                      />
+                      <ChevronRightIcon className="size-3" aria-hidden="true" />
                     ) : (
                       <ChevronDownIcon className="size-3" aria-hidden="true" />
                     )}

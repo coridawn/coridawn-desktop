@@ -41,7 +41,8 @@ export function itemEditorReducer(
         patched.openingQuantity = summary.totalQuantity;
         patched.openingRate = summary.weightedAverageRate;
         patched.openingValue = summary.totalValue;
-        const firstGodown = rows.find((r) => Boolean(r.godownId))?.godownId ?? null;
+        const firstGodown =
+          rows.find((r) => Boolean(r.godownId))?.godownId ?? null;
         if (firstGodown) {
           patched.godownId = firstGodown;
         }

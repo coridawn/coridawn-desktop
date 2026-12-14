@@ -18,7 +18,10 @@ export interface StreamingMarkdownProps {
  * Prevents partial trailing markdown tokens (`**`, `` ` ``, incomplete `###` headers)
  * from flickering as raw syntax while tokens are still streaming in.
  */
-export function stabilizeStreamingMarkdown(raw: string, isStreaming: boolean): string {
+export function stabilizeStreamingMarkdown(
+  raw: string,
+  isStreaming: boolean,
+): string {
   const sanitized = sanitizeToolSlugLeakage(normalizeStreamingMarkdown(raw));
   if (!isStreaming) return sanitized;
 

@@ -125,12 +125,7 @@ interface CpcReportsSuiteProps {
 }
 
 type ActiveTab =
-  | "pc-pnl"
-  | "cc-summary"
-  | "matrix"
-  | "audit"
-  | "pc-bs"
-  | "segments";
+  "pc-pnl" | "cc-summary" | "matrix" | "audit" | "pc-bs" | "segments";
 
 function formatCellText(
   cell: { text: string; value?: string } | undefined,
@@ -669,7 +664,10 @@ export function CpcReportsSuite({
                   render={
                     <Button size="sm" variant="secondary">
                       More actions
-                      <ChevronDownIcon className="size-3.5" aria-hidden="true" />
+                      <ChevronDownIcon
+                        className="size-3.5"
+                        aria-hidden="true"
+                      />
                     </Button>
                   }
                 />
@@ -682,7 +680,9 @@ export function CpcReportsSuite({
                       className="size-4 text-muted-foreground"
                       aria-hidden="true"
                     />
-                    {loadingInsights ? "Analyzing insights…" : "AI CFO Insights"}
+                    {loadingInsights
+                      ? "Analyzing insights…"
+                      : "AI CFO Insights"}
                   </MenuItem>
                   <MenuSeparator />
                   <MenuItem
@@ -917,7 +917,9 @@ export function CpcReportsSuite({
                     {nlPreview.summary}
                   </span>
                   <Badge variant="secondary">
-                    {nlPreview.aiUsed ? "Gemini 4 Hydrogen" : "Structured Draft"}
+                    {nlPreview.aiUsed
+                      ? "Gemini 4 Hydrogen"
+                      : "Structured Draft"}
                   </Badge>
                 </div>
                 <ul className="list-disc pl-4 text-xs text-muted-foreground">
@@ -971,7 +973,10 @@ export function CpcReportsSuite({
         <Card className="print:hidden voucher-no-print">
           <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
             <div className="flex items-center gap-2">
-              <SparklesIcon className="size-4 text-primary" aria-hidden="true" />
+              <SparklesIcon
+                className="size-4 text-primary"
+                aria-hidden="true"
+              />
               <CardTitle className="text-sm">{cfoInsights.headline}</CardTitle>
               <Badge
                 variant={
@@ -1105,7 +1110,9 @@ export function CpcReportsSuite({
           <TabsTrigger value="matrix">Allocation Matrix</TabsTrigger>
           {proMode && (
             <>
-              <TabsTrigger value="pc-bs">PC Balance Sheet &amp; ROCE</TabsTrigger>
+              <TabsTrigger value="pc-bs">
+                PC Balance Sheet &amp; ROCE
+              </TabsTrigger>
               <TabsTrigger value="segments">Ind AS 108 Segments</TabsTrigger>
             </>
           )}
@@ -1956,7 +1963,9 @@ export function CpcReportsSuite({
               <FrameHeader>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <FrameTitle>Profit Centre Balance Sheet &amp; ROCE</FrameTitle>
+                    <FrameTitle>
+                      Profit Centre Balance Sheet &amp; ROCE
+                    </FrameTitle>
                     <FrameDescription>
                       Per-PC Assets, Liabilities, Capital Employed, and ROCE %
                     </FrameDescription>
@@ -1988,8 +1997,12 @@ export function CpcReportsSuite({
                       <TableRow>
                         <TableHead>Profit Centre</TableHead>
                         <TableHead className="text-right">Assets</TableHead>
-                        <TableHead className="text-right">Liabilities</TableHead>
-                        <TableHead className="text-right">Capital Employed</TableHead>
+                        <TableHead className="text-right">
+                          Liabilities
+                        </TableHead>
+                        <TableHead className="text-right">
+                          Capital Employed
+                        </TableHead>
                         <TableHead className="text-right">EBIT</TableHead>
                         <TableHead className="text-right">ROCE %</TableHead>
                       </TableRow>
@@ -2033,12 +2046,14 @@ export function CpcReportsSuite({
                   <div>
                     <FrameTitle>Ind AS 108 Operating Segments</FrameTitle>
                     <FrameDescription>
-                      External vs. Inter-Segment Revenue &amp; Consolidated Eliminations
+                      External vs. Inter-Segment Revenue &amp; Consolidated
+                      Eliminations
                     </FrameDescription>
                   </div>
                   {segmentReport && (
                     <Badge variant="secondary">
-                      Eliminations: {formatINR(segmentReport.eliminationsInterSegment)}
+                      Eliminations:{" "}
+                      {formatINR(segmentReport.eliminationsInterSegment)}
                     </Badge>
                   )}
                 </div>
@@ -2054,10 +2069,18 @@ export function CpcReportsSuite({
                     <TableHeader>
                       <TableRow>
                         <TableHead>Segment</TableHead>
-                        <TableHead className="text-right">External Revenue</TableHead>
-                        <TableHead className="text-right">Inter-Segment</TableHead>
-                        <TableHead className="text-right">Segment EBIT</TableHead>
-                        <TableHead className="text-right">Segment Assets</TableHead>
+                        <TableHead className="text-right">
+                          External Revenue
+                        </TableHead>
+                        <TableHead className="text-right">
+                          Inter-Segment
+                        </TableHead>
+                        <TableHead className="text-right">
+                          Segment EBIT
+                        </TableHead>
+                        <TableHead className="text-right">
+                          Segment Assets
+                        </TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>

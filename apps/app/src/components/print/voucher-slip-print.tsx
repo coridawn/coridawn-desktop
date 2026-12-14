@@ -184,7 +184,9 @@ export function VoucherSlipPrint({
                   }
                   return (
                     <div key={meta.key} className="flex justify-between gap-2">
-                      <span className="text-muted-foreground">{meta.label}:</span>
+                      <span className="text-muted-foreground">
+                        {meta.label}:
+                      </span>
                       <span className="font-semibold text-foreground">
                         {typeof val === "boolean"
                           ? val

@@ -42,7 +42,10 @@ import {
 } from "@coridawn/ui/components/ui/select";
 import { Separator } from "@coridawn/ui/components/ui/separator";
 import { Switch } from "@coridawn/ui/components/ui/switch";
-import type { ControlSize, ControlVariant } from "@coridawn/ui/lib/control-styles";
+import type {
+  ControlSize,
+  ControlVariant,
+} from "@coridawn/ui/lib/control-styles";
 import { STOCK_GROUP_TREE } from "./sections/workbench-data";
 
 type DatasetKey = "categories" | "coa" | "stock" | "empty";
@@ -154,14 +157,18 @@ const COA_TREE: HierarchicalOption[] = [
                 label: "HDFC Bank — Current A/c (4821)",
                 description: "Primary operating account",
                 keywords: ["1111", "hdfc", "ifsc"],
-                icon: <FileTextIcon className="size-4 shrink-0 text-muted-foreground" />,
+                icon: (
+                  <FileTextIcon className="size-4 shrink-0 text-muted-foreground" />
+                ),
               },
               {
                 id: "coa-icici-od",
                 label: "ICICI Bank — Overdraft A/c",
                 description: "Working capital facility",
                 keywords: ["1112", "icici", "od"],
-                icon: <FileTextIcon className="size-4 shrink-0 text-muted-foreground" />,
+                icon: (
+                  <FileTextIcon className="size-4 shrink-0 text-muted-foreground" />
+                ),
               },
             ],
           },
@@ -255,7 +262,9 @@ interface LogEntry {
 
 export function HierarchicalComboboxStudio() {
   const [dataset, setDataset] = React.useState<DatasetKey>("categories");
-  const [customNodes, setCustomNodes] = React.useState<HierarchicalOption[]>([]);
+  const [customNodes, setCustomNodes] = React.useState<HierarchicalOption[]>(
+    [],
+  );
   const [value, setValue] = React.useState<string | null>("cat-vanity-benches");
   const [selectedPath, setSelectedPath] = React.useState<string[]>([
     "Furniture",
@@ -268,14 +277,18 @@ export function HierarchicalComboboxStudio() {
   const [variant, setVariant] = React.useState<ControlVariant>("default");
   const [dot, setDot] = React.useState<SelectDotTone | "none">("none");
   const [iconMode, setIconMode] = React.useState<SelectIconMode>("always");
-  const [indicatorPosition, setIndicatorPosition] = React.useState<"start" | "end">("end");
+  const [indicatorPosition, setIndicatorPosition] = React.useState<
+    "start" | "end"
+  >("end");
   const [pathSeparator, setPathSeparator] = React.useState<string>(" › ");
   const [maxResults, setMaxResults] = React.useState<number>(100);
 
   // Hierarchy vs Leaf-only options
   const [leavesOnly, setLeavesOnly] = React.useState(false);
-  const [leafContext, setLeafContext] = React.useState<HierarchicalLeafContext>("path");
-  const [leafLayout, setLeafLayout] = React.useState<HierarchicalLeafLayout>("inline");
+  const [leafContext, setLeafContext] =
+    React.useState<HierarchicalLeafContext>("path");
+  const [leafLayout, setLeafLayout] =
+    React.useState<HierarchicalLeafLayout>("inline");
   const [leafContextPrefix, setLeafContextPrefix] = React.useState("in ");
 
   const [selectableBranches, setSelectableBranches] = React.useState(true);
@@ -289,15 +302,19 @@ export function HierarchicalComboboxStudio() {
   const [ai, setAi] = React.useState(false);
 
   const [placeholder, setPlaceholder] = React.useState("Select category…");
-  const [searchPlaceholder, setSearchPlaceholder] = React.useState("Search categories");
+  const [searchPlaceholder, setSearchPlaceholder] =
+    React.useState("Search categories");
   const [rootLabel, setRootLabel] = React.useState("categories");
   const [logs, setLogs] = React.useState<LogEntry[]>([]);
   const logSeq = React.useRef(1);
 
-  const appendLog = React.useCallback((kind: LogEntry["kind"], summary: string) => {
-    const entry: LogEntry = { id: logSeq.current++, kind, summary };
-    setLogs((prev) => [entry, ...prev].slice(0, 6));
-  }, []);
+  const appendLog = React.useCallback(
+    (kind: LogEntry["kind"], summary: string) => {
+      const entry: LogEntry = { id: logSeq.current++, kind, summary };
+      setLogs((prev) => [entry, ...prev].slice(0, 6));
+    },
+    [],
+  );
 
   const options = React.useMemo<HierarchicalOption[]>(() => {
     if (dataset === "empty") return customNodes;
@@ -404,11 +421,20 @@ export function HierarchicalComboboxStudio() {
               </div>
               <FrameDescription>
                 Live testbed for{" "}
-                <code className="text-xs">@coridawn/ui/components/ui/hierarchical-combobox</code>{" "}
-                — Shopify-style drill-down navigation, flat leaf-only mode (&ldquo;Chair in Furniture&rdquo;), search, and trigger variants.
+                <code className="text-xs">
+                  @coridawn/ui/components/ui/hierarchical-combobox
+                </code>{" "}
+                — Shopify-style drill-down navigation, flat leaf-only mode
+                (&ldquo;Chair in Furniture&rdquo;), search, and trigger
+                variants.
               </FrameDescription>
             </div>
-            <Button type="button" size="sm" variant="secondary" onClick={handleReset}>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={handleReset}
+            >
               <RefreshCwIcon aria-hidden="true" className="size-3.5" />
               Reset defaults
             </Button>
@@ -493,7 +519,10 @@ export function HierarchicalComboboxStudio() {
                       onClick={() => {
                         setValue(null);
                         setSelectedPath([]);
-                        appendLog("clear", "Cleared selection programmatically");
+                        appendLog(
+                          "clear",
+                          "Cleared selection programmatically",
+                        );
                       }}
                     >
                       Clear
@@ -705,7 +734,10 @@ export function HierarchicalComboboxStudio() {
                 <div className="flex flex-col gap-2.5 border border-border bg-background p-3">
                   <label className="flex items-center justify-between gap-2 text-sm font-medium">
                     <span>leavesOnly (lowest child only)</span>
-                    <Switch checked={leavesOnly} onCheckedChange={setLeavesOnly} />
+                    <Switch
+                      checked={leavesOnly}
+                      onCheckedChange={setLeavesOnly}
+                    />
                   </label>
                   {leavesOnly && (
                     <div className="grid grid-cols-2 gap-2">
@@ -740,8 +772,12 @@ export function HierarchicalComboboxStudio() {
                             <SelectValue />
                           </SelectTrigger>
                           <SelectPopup>
-                            <SelectItem value="inline">inline (Chair in Furniture)</SelectItem>
-                            <SelectItem value="stacked">stacked (2 lines)</SelectItem>
+                            <SelectItem value="inline">
+                              inline (Chair in Furniture)
+                            </SelectItem>
+                            <SelectItem value="stacked">
+                              stacked (2 lines)
+                            </SelectItem>
                           </SelectPopup>
                         </Select>
                       </Field>
@@ -990,7 +1026,8 @@ export function HierarchicalComboboxStudio() {
         <FrameHeader>
           <FrameTitle>HierarchicalCombobox Mode & State Matrix</FrameTitle>
           <FrameDescription>
-            Compare Shopify-style hierarchical drill-down vs flat leaf-only (&ldquo;Chair in Furniture&rdquo;) and trigger surfaces.
+            Compare Shopify-style hierarchical drill-down vs flat leaf-only
+            (&ldquo;Chair in Furniture&rdquo;) and trigger surfaces.
           </FrameDescription>
         </FrameHeader>
         <FramePanel className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

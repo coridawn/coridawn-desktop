@@ -33,7 +33,7 @@ export function ReportCard({
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <div className="flex size-7 shrink-0 items-center justify-center rounded-control bg-surface-secondary text-foreground">
-            <FileTextIcon className="size-4" />
+            <FileTextIcon />
           </div>
           <div>
             <h4 className="text-body font-semibold text-foreground">{title}</h4>

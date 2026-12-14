@@ -271,8 +271,7 @@ export function LedgerVouchersSheet({
                 {target.ledger.isArchived && (
                   <Badge variant="warning-light">Archived</Badge>
                 )}
-                {(target.ledger.isSystem ||
-                  target.ledger.isPredefined) && (
+                {(target.ledger.isSystem || target.ledger.isPredefined) && (
                   <Badge variant="outline">Built in</Badge>
                 )}
                 {target.ledger.billWiseEnabled && (
@@ -290,8 +289,7 @@ export function LedgerVouchersSheet({
                 <Fact label="Net balance">
                   <Money
                     value={
-                      target.ledger.netBalance ??
-                      target.ledger.openingBalance
+                      target.ledger.netBalance ?? target.ledger.openingBalance
                     }
                     alignRight={false}
                   />{" "}
@@ -346,18 +344,16 @@ export function LedgerVouchersSheet({
                       Edit account
                     </Button>
                   )}
-                {canWrite &&
-                  !target.ledger.isParty &&
-                  onEditOpeningBalance && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="tertiary"
-                      onClick={() => onEditOpeningBalance(target.ledger)}
-                    >
-                      Opening balance
-                    </Button>
-                  )}
+                {canWrite && !target.ledger.isParty && onEditOpeningBalance && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="tertiary"
+                    onClick={() => onEditOpeningBalance(target.ledger)}
+                  >
+                    Opening balance
+                  </Button>
+                )}
               </div>
               <div aria-hidden="true" className="h-px bg-border" />
             </div>

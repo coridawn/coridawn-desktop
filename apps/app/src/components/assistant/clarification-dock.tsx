@@ -37,7 +37,9 @@ export function ClarificationDock({
       if (disabled) return;
       const opt = clarification.options[idx];
       if (!opt) return;
-      const clean = sanitizeToolSlugLeakage(opt.promptValue || opt.label).trim();
+      const clean = sanitizeToolSlugLeakage(
+        opt.promptValue || opt.label,
+      ).trim();
       if (!clean) return;
       onSelect(clean);
     },
@@ -83,10 +85,7 @@ export function ClarificationDock({
   return (
     <Card
       data-testid="copilot-clarification-dock"
-      className={cn(
-        "gap-2.5 bg-card p-3 transition-colors",
-        className,
-      )}
+      className={cn("gap-2.5 bg-card p-3 transition-colors", className)}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-start gap-2">
@@ -184,7 +183,9 @@ export function ClarificationDock({
               type="submit"
               size="sm"
               variant="primary"
-              disabled={disabled || (!customText.trim() && selectedIdx === null)}
+              disabled={
+                disabled || (!customText.trim() && selectedIdx === null)
+              }
             >
               Submit ↵
             </Button>

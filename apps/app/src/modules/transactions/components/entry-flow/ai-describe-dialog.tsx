@@ -101,7 +101,7 @@ export function AiDescribeDialog({
       <DialogPopup className="max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <SparklesIcon className="size-4" aria-hidden="true" />
+            <SparklesIcon aria-hidden="true" />
             <span>Describe Items with AI</span>
           </DialogTitle>
           <DialogDescription>

@@ -32,7 +32,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, ...res });
   } catch {
     return NextResponse.json(
-      { ok: false, error: "Both dispatch and destination locations are required." },
+      {
+        ok: false,
+        error: "Both dispatch and destination locations are required.",
+      },
       { status: 400 },
     );
   }

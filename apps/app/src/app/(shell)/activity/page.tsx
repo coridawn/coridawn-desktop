@@ -146,7 +146,11 @@ export default async function ActivityPage({
           Apply
         </Button>
         {(entityType || action || fromRaw || toRaw) && (
-          <Button size="sm" variant="tertiary" render={<Link href="/activity" />}>
+          <Button
+            size="sm"
+            variant="tertiary"
+            render={<Link href="/activity" />}
+          >
             Clear
           </Button>
         )}

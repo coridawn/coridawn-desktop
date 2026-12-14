@@ -265,7 +265,7 @@ export default async function PayPage({ params }: PayPageProps) {
                       variant="primary"
                       className="w-full h-11 gap-2 text-sm font-semibold"
                     >
-                      <CreditCardIcon className="size-4" />
+                      <CreditCardIcon />
                       <span>Pay Online (Cards / Netbanking / UPI)</span>
                     </Button>
                   </a>

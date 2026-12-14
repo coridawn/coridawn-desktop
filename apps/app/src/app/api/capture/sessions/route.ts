@@ -50,7 +50,8 @@ export async function POST(req: Request) {
   });
 
   const reqOrigin = new URL(req.url).origin;
-  const appOrigin = process.env.NEXT_PUBLIC_APP_URL ?? process.env.APP_URL ?? reqOrigin;
+  const appOrigin =
+    process.env.NEXT_PUBLIC_APP_URL ?? process.env.APP_URL ?? reqOrigin;
   const pairUrl = `${appOrigin.replace(/\/$/, "")}/s/${encodeURIComponent(created.token)}`;
 
   return NextResponse.json(

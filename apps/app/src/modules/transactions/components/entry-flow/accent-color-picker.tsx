@@ -133,7 +133,7 @@ export function AccentColorPicker({
               style={{ backgroundColor: currentCustomColor.color }}
             />
           ) : (
-            <PaletteIcon aria-hidden="true" className="size-4" />
+            <PaletteIcon aria-hidden="true" />
           )}
           {showLabels && <span>Custom</span>}
         </ColorPickerTrigger>

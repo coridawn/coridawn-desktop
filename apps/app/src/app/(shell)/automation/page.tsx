@@ -30,7 +30,11 @@ export default async function AutomationPage() {
             <BellIcon aria-hidden="true" className="size-3.5" />
             Notices
           </Button>
-          <Button variant="tertiary" size="sm" render={<Link href="/activity" />}>
+          <Button
+            variant="tertiary"
+            size="sm"
+            render={<Link href="/activity" />}
+          >
             Activity
           </Button>
         </div>

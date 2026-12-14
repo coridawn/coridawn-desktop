@@ -20,7 +20,9 @@ function attachEventSource() {
   if (sharedSource) return;
 
   const url =
-    lastSeq > 0 ? `/api/work/stream?lastEventId=${lastSeq}` : "/api/work/stream";
+    lastSeq > 0
+      ? `/api/work/stream?lastEventId=${lastSeq}`
+      : "/api/work/stream";
   const es = new EventSource(url);
   sharedSource = es;
 

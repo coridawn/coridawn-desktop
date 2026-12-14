@@ -1,7 +1,14 @@
 import { expect, test } from "@playwright/test";
 import type { IsoDate, ReportScope } from "@coridawn/contracts";
-import { createTransactionService, ENTRY_FLOWS } from "@coridawn/services/transactions";
-import { assertQaDatabase, createCompany, signInAs } from "./support/qa-session";
+import {
+  createTransactionService,
+  ENTRY_FLOWS,
+} from "@coridawn/services/transactions";
+import {
+  assertQaDatabase,
+  createCompany,
+  signInAs,
+} from "./support/qa-session";
 
 const app = process.env.E2E_APP_URL ?? "http://localhost:3300";
 
@@ -92,7 +99,9 @@ test.describe("Wave 3 (wh-u3): Ledger Report & Chart of Accounts Report Redesign
     });
     await expect(page.getByText("Total debit").first()).toBeVisible();
     await expect(page.getByText("Closing balance").first()).toBeVisible();
-    await expect(page.getByText(/Capital contribution for operations/i)).toBeVisible();
+    await expect(
+      page.getByText(/Capital contribution for operations/i),
+    ).toBeVisible();
     await expect(page.getByText(/60,000\.00/).first()).toBeVisible();
 
     await page.screenshot({
@@ -101,7 +110,9 @@ test.describe("Wave 3 (wh-u3): Ledger Report & Chart of Accounts Report Redesign
 
     // Test TableFilterBar search filtering on Ledger Report
     await page.getByPlaceholder(/Search voucher #/i).fill("warehouse rent");
-    await expect(page.getByText(/Monthly warehouse rent payment/i)).toBeVisible();
+    await expect(
+      page.getByText(/Monthly warehouse rent payment/i),
+    ).toBeVisible();
     await expect(
       page.getByText(/Capital contribution for operations/i),
     ).toHaveCount(0);
@@ -111,21 +122,31 @@ test.describe("Wave 3 (wh-u3): Ledger Report & Chart of Accounts Report Redesign
     await page.goto(`${app}/reports/chart-of-accounts?period=this_fy`, {
       waitUntil: "domcontentloaded",
     });
-    await expect(page.getByText("Assets").first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText("Assets").first()).toBeVisible({
+      timeout: 15_000,
+    });
     await expect(page.getByText("Liabilities").first()).toBeVisible();
     await expect(page.getByText("Equity").first()).toBeVisible();
     await expect(page.getByText("Income").first()).toBeVisible();
     await expect(page.getByText("Expenses").first()).toBeVisible();
-    await expect(page.getByText(/Trial balance variance: ₹0\.00/i)).toBeVisible();
+    await expect(
+      page.getByText(/Trial balance variance: ₹0\.00/i),
+    ).toBeVisible();
 
     await page.screenshot({
       path: "../../docs/workhub/screens/u3/coa-report-1440.png",
     });
 
     // 3. /accounts, /books/accounts, /money/chart-of-accounts (all show 5 root cards + Tree report tab)
-    for (const route of ["/accounts", "/books/accounts", "/money/chart-of-accounts"]) {
+    for (const route of [
+      "/accounts",
+      "/books/accounts",
+      "/money/chart-of-accounts",
+    ]) {
       await page.goto(`${app}${route}`, { waitUntil: "domcontentloaded" });
-      await expect(page.getByText("Equity").first()).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByText("Equity").first()).toBeVisible({
+        timeout: 15_000,
+      });
     }
     await page.getByRole("button", { name: "Tree report" }).click();
     await expect(page.locator("table").first()).toBeVisible();

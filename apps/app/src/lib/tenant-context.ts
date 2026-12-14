@@ -1,10 +1,7 @@
 import { headers } from "next/headers";
 import type { Period, ReportScope } from "@coridawn/contracts";
 import { extractCompanyHandleFromUrlOrReferer } from "@coridawn/config/handles";
-import {
-  getActiveSessionFromHeaders,
-  setActiveCompany,
-} from "@coridawn/auth";
+import { getActiveSessionFromHeaders, setActiveCompany } from "@coridawn/auth";
 import { createSql } from "@coridawn/db";
 
 const sql = createSql();
@@ -354,7 +351,11 @@ export async function resolveTenant(): Promise<TenantResolution> {
   if (resolution.kind === "block") {
     return { ok: false, block: resolution.block };
   }
-  if (resolution.kind === "fallback" && session.sessionToken && resolution.row.company_id) {
+  if (
+    resolution.kind === "fallback" &&
+    session.sessionToken &&
+    resolution.row.company_id
+  ) {
     await setActiveCompany(
       session.sessionToken,
       resolution.row.company_id,

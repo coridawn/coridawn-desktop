@@ -136,61 +136,61 @@ export async function POST(request: Request) {
 
         const answer = await withStepTimeout(
           askForTenant(tenant, {
-          question,
-          scopeMode,
-          history: historyMessages,
-          pageContext,
-          includePageContext,
-          onStep(step) {
-            try {
-              if (step.tool === "thinking") {
-                controller.enqueue(
-                  sseChunk("thinking_status", {
-                    status: step.label,
-                    elapsedMs: step.elapsedMs,
-                  }),
-                );
-              } else if (step.status === "running") {
-                controller.enqueue(
-                  sseChunk("tool_call_start", {
-                    tool: step.tool,
-                    label: step.label,
-                    input: {},
-                  }),
-                );
-              } else {
-                controller.enqueue(
-                  sseChunk("tool_call_end", {
-                    tool: step.tool,
-                    elapsedMs: step.elapsedMs ?? 0,
-                    summary: step.status,
-                  }),
-                );
+            question,
+            scopeMode,
+            history: historyMessages,
+            pageContext,
+            includePageContext,
+            onStep(step) {
+              try {
+                if (step.tool === "thinking") {
+                  controller.enqueue(
+                    sseChunk("thinking_status", {
+                      status: step.label,
+                      elapsedMs: step.elapsedMs,
+                    }),
+                  );
+                } else if (step.status === "running") {
+                  controller.enqueue(
+                    sseChunk("tool_call_start", {
+                      tool: step.tool,
+                      label: step.label,
+                      input: {},
+                    }),
+                  );
+                } else {
+                  controller.enqueue(
+                    sseChunk("tool_call_end", {
+                      tool: step.tool,
+                      elapsedMs: step.elapsedMs ?? 0,
+                      summary: step.status,
+                    }),
+                  );
+                }
+                // Backwards compatibility alias
+                controller.enqueue(sseChunk("step", step));
+              } catch {
+                // Ignore if client disconnected
               }
-              // Backwards compatibility alias
-              controller.enqueue(sseChunk("step", step));
-            } catch {
-              // Ignore if client disconnected
-            }
-          },
-          onTextDelta(delta) {
-            accumulatedProse += delta;
-            try {
-              controller.enqueue(sseChunk("text_delta", { text: delta }));
-              controller.enqueue(
-                sseChunk("token", { delta, text: accumulatedProse }),
-              );
-            } catch {
-              // Ignore
-            }
-          },
-          onBlock(block: InsightBlock) {
-            try {
-              controller.enqueue(sseChunk(block.kind, block));
-            } catch {
-              // Ignore
-            }
-          },
+            },
+            onTextDelta(delta) {
+              accumulatedProse += delta;
+              try {
+                controller.enqueue(sseChunk("text_delta", { text: delta }));
+                controller.enqueue(
+                  sseChunk("token", { delta, text: accumulatedProse }),
+                );
+              } catch {
+                // Ignore
+              }
+            },
+            onBlock(block: InsightBlock) {
+              try {
+                controller.enqueue(sseChunk(block.kind, block));
+              } catch {
+                // Ignore
+              }
+            },
           }),
           48_000,
           "Assistant request timed out after 48s",

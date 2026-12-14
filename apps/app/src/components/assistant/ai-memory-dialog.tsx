@@ -31,15 +31,14 @@ export function AiMemoryDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const [items, setItems] = React.useState<MemoryPreferenceRow[]>([]);
-  const [adaptation, setAdaptation] = React.useState<AdaptationProfileSummaryDto>(
-    {
+  const [adaptation, setAdaptation] =
+    React.useState<AdaptationProfileSummaryDto>({
       learningEnabled: true,
       totalPatterns: 0,
       suppressedCount: 0,
       patterns: [],
       promptLines: [],
-    },
-  );
+    });
   const [adaptationBusy, setAdaptationBusy] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -139,8 +138,9 @@ export function AiMemoryDialog({
 
         <DialogPanel className="flex flex-col gap-3">
           <p className="text-xs text-muted-foreground">
-            Workflow &amp; style preferences learned from your feedback (capped at
-            150 tokens). Statutory GST &amp; accounting rules are never overridden.
+            Workflow &amp; style preferences learned from your feedback (capped
+            at 150 tokens). Statutory GST &amp; accounting rules are never
+            overridden.
           </p>
 
           {error && (

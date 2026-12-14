@@ -24,12 +24,13 @@ import {
   type HsnSuggestion,
 } from "@coridawn/services/stock";
 import type { GodownType } from "@coridawn/contracts";
-import {
-  listGrns,
-  listPurchaseOrders,
-} from "@coridawn/services/procurement";
+import { listGrns, listPurchaseOrders } from "@coridawn/services/procurement";
 import type { StockLevel } from "@coridawn/contracts";
-import type { BatchExpiryRow, GodownOpeningBalanceRow, ItemMovementRow } from "@coridawn/services/stock";
+import type {
+  BatchExpiryRow,
+  GodownOpeningBalanceRow,
+  ItemMovementRow,
+} from "@coridawn/services/stock";
 import {
   attempt,
   readGate,

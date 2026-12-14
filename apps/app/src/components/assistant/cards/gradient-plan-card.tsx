@@ -56,7 +56,10 @@ export function GradientPlanCard({
           const hasSubSteps = step.subSteps && step.subSteps.length > 0;
 
           return (
-            <div key={step.id || idx} className="flex flex-col gap-2 pt-2 first:pt-0">
+            <div
+              key={step.id || idx}
+              className="flex flex-col gap-2 pt-2 first:pt-0"
+            >
               <div className="flex items-center justify-between gap-2.5">
                 <div className="flex min-w-0 flex-1 items-center gap-2.5">
                   {isDone ? (

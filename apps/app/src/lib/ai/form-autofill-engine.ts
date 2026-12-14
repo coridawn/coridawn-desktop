@@ -28,7 +28,9 @@ export const missingMasterCandidateSchema = z.discriminatedUnion("kind", [
   }),
 ]);
 
-export type MissingMasterCandidate = z.infer<typeof missingMasterCandidateSchema>;
+export type MissingMasterCandidate = z.infer<
+  typeof missingMasterCandidateSchema
+>;
 
 export const formAutofillRequestSchema = z.object({
   formType: z.enum(["item", "party", "account"]),
@@ -163,9 +165,7 @@ function findBestAccountGroup(
     const tLower = target.toLowerCase();
     const exact = groups.find((g) => g.name.toLowerCase() === tLower);
     if (exact) return exact;
-    const partial = groups.find((g) =>
-      g.name.toLowerCase().includes(tLower),
-    );
+    const partial = groups.find((g) => g.name.toLowerCase().includes(tLower));
     if (partial) return partial;
   }
   if (fallbackNature) {
@@ -394,17 +394,24 @@ export function autofillFormDeterministic(
           proposed.defaultTdsSection = "194J";
           confidence = Math.max(confidence, 0.82);
           reasons.push("194J professional/technical TDS suggested");
-        } else if (/\b(properties|rentals|realty|leasing|warehouse)\b/.test(lower)) {
+        } else if (
+          /\b(properties|rentals|realty|leasing|warehouse)\b/.test(lower)
+        ) {
           proposed.defaultTdsSection = "194I";
           confidence = Math.max(confidence, 0.78);
           reasons.push("194I rent TDS suggested");
-        } else if (/\b(brokers|agency|agents|marketing|commission)\b/.test(lower)) {
+        } else if (
+          /\b(brokers|agency|agents|marketing|commission)\b/.test(lower)
+        ) {
           proposed.defaultTdsSection = "194H";
           confidence = Math.max(confidence, 0.78);
           reasons.push("194H commission/brokerage TDS suggested");
         }
       }
-      if (side === "debtor" || /\b(traders|enterprises|motors|mart|stores)\b/.test(lower)) {
+      if (
+        side === "debtor" ||
+        /\b(traders|enterprises|motors|mart|stores)\b/.test(lower)
+      ) {
         proposed.creditPeriodDays = 30;
         confidence = Math.max(confidence, 0.65);
       }
@@ -419,7 +426,11 @@ export function autofillFormDeterministic(
         "expense";
       let schedHead = "Other Expenses";
 
-      if (/\b(bank|hdfc|icici|sbi|axis|kotak|yes bank|current a\/c|od a\/c|cc a\/c)\b/.test(lower)) {
+      if (
+        /\b(bank|hdfc|icici|sbi|axis|kotak|yes bank|current a\/c|od a\/c|cc a\/c)\b/.test(
+          lower,
+        )
+      ) {
         preferred = ["Bank Accounts", "Bank OD Accounts", "Current Assets"];
         nature = "asset";
         schedHead = "Cash and Cash Equivalents";
@@ -429,39 +440,70 @@ export function autofillFormDeterministic(
         nature = "asset";
         schedHead = "Cash and Cash Equivalents";
         confidence = 0.9;
-      } else if (/\b(cgst|sgst|igst|gst|tds|tcs|pf|esic|pt|professional tax|duties)\b/.test(lower)) {
+      } else if (
+        /\b(cgst|sgst|igst|gst|tds|tcs|pf|esic|pt|professional tax|duties)\b/.test(
+          lower,
+        )
+      ) {
         preferred = ["Duties & Taxes", "Current Liabilities"];
         nature = "liability";
         schedHead = "Other Current Liabilities";
         confidence = 0.88;
-      } else if (/\b(sales|revenue|service income|consultancy fees|commission received|interest received)\b/.test(lower)) {
-        preferred = /\b(interest|dividend|scrap|discount received|other income)\b/.test(lower)
-          ? ["Indirect Incomes", "Direct Incomes"]
-          : ["Sales Accounts", "Direct Incomes"];
+      } else if (
+        /\b(sales|revenue|service income|consultancy fees|commission received|interest received)\b/.test(
+          lower,
+        )
+      ) {
+        preferred =
+          /\b(interest|dividend|scrap|discount received|other income)\b/.test(
+            lower,
+          )
+            ? ["Indirect Incomes", "Direct Incomes"]
+            : ["Sales Accounts", "Direct Incomes"];
         nature = "income";
         schedHead = "Revenue from Operations";
         confidence = 0.86;
-      } else if (/\b(purchase|freight inward|carriage inward|raw material|job work|wages|power|factory)\b/.test(lower)) {
+      } else if (
+        /\b(purchase|freight inward|carriage inward|raw material|job work|wages|power|factory)\b/.test(
+          lower,
+        )
+      ) {
         preferred = ["Purchase Accounts", "Direct Expenses"];
         nature = "expense";
         schedHead = "Cost of Materials Consumed";
         confidence = 0.84;
-      } else if (/\b(rent|salary|staff|welfare|travel|conveyance|internet|software|saas|aws|telephone|electricity|audit|marketing|advertising|insurance|repair|maintenance|stationery|courier)\b/.test(lower)) {
+      } else if (
+        /\b(rent|salary|staff|welfare|travel|conveyance|internet|software|saas|aws|telephone|electricity|audit|marketing|advertising|insurance|repair|maintenance|stationery|courier)\b/.test(
+          lower,
+        )
+      ) {
         preferred = ["Indirect Expenses", "Administrative Expenses"];
         nature = "expense";
         schedHead = "Other Expenses";
         confidence = 0.85;
-      } else if (/\b(laptop|computer|furniture|machinery|vehicle|equipment|building|land|server|printer)\b/.test(lower)) {
+      } else if (
+        /\b(laptop|computer|furniture|machinery|vehicle|equipment|building|land|server|printer)\b/.test(
+          lower,
+        )
+      ) {
         preferred = ["Fixed Assets", "Property, Plant and Equipment"];
         nature = "asset";
         schedHead = "Property, Plant & Equipment";
         confidence = 0.86;
-      } else if (/\b(prepaid|deposit|advance|receivable|security deposit)\b/.test(lower)) {
-        preferred = ["Deposits (Asset)", "Loans & Advances (Asset)", "Current Assets"];
+      } else if (
+        /\b(prepaid|deposit|advance|receivable|security deposit)\b/.test(lower)
+      ) {
+        preferred = [
+          "Deposits (Asset)",
+          "Loans & Advances (Asset)",
+          "Current Assets",
+        ];
         nature = "asset";
         schedHead = "Other Current Assets";
         confidence = 0.78;
-      } else if (/\b(loan|term loan|em[iy]|mortgage|unsecured loan)\b/.test(lower)) {
+      } else if (
+        /\b(loan|term loan|em[iy]|mortgage|unsecured loan)\b/.test(lower)
+      ) {
         preferred = ["Loans (Liability)", "Secured Loans", "Unsecured Loans"];
         nature = "liability";
         schedHead = "Borrowings";

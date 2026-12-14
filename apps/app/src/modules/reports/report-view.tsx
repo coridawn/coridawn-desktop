@@ -612,9 +612,9 @@ function GridTable({ grid }: { grid: ReportGrid }) {
                 variant="tertiary"
               >
                 {isClosed ? (
-                  <ChevronRightIcon aria-hidden="true" className="size-4" />
+                  <ChevronRightIcon aria-hidden="true" />
                 ) : (
-                  <ChevronDownIcon aria-hidden="true" className="size-4" />
+                  <ChevronDownIcon aria-hidden="true" />
                 )}
                 {name}
                 <span className="text-muted-foreground">{rows.length}</span>
@@ -797,7 +797,9 @@ export function ReportView({
                   <Switch
                     aria-label="Include excluded or quarantine godowns"
                     checked={Boolean(model.includeExcludedGodowns)}
-                    onCheckedChange={(value) => push({ excluded: Boolean(value) })}
+                    onCheckedChange={(value) =>
+                      push({ excluded: Boolean(value) })
+                    }
                   />
                   <Label className="text-muted-foreground text-xs">
                     Include quarantine / third-party
@@ -970,34 +972,37 @@ export function ReportView({
                   </SelectPopup>
                 </Select>
               )}
-              {model.id === "ledger" && !page.ledgerReport && ledgers.length > 0 && (
-                <Select
-                  onValueChange={(account) => {
-                    if (account) push({ account });
-                  }}
-                  value={selectedLedgerId ?? undefined}
-                >
-                  <SelectTrigger
-                    aria-label="Account"
-                    className="w-56"
-                    size="sm"
+              {model.id === "ledger" &&
+                !page.ledgerReport &&
+                ledgers.length > 0 && (
+                  <Select
+                    onValueChange={(account) => {
+                      if (account) push({ account });
+                    }}
+                    value={selectedLedgerId ?? undefined}
                   >
-                    <SelectValue>
-                      {
-                        ledgers.find((ledger) => ledger.id === selectedLedgerId)
-                          ?.name
-                      }
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectPopup>
-                    {ledgers.map((ledger) => (
-                      <SelectItem key={ledger.id} value={ledger.id}>
-                        {ledger.name}
-                      </SelectItem>
-                    ))}
-                  </SelectPopup>
-                </Select>
-              )}
+                    <SelectTrigger
+                      aria-label="Account"
+                      className="w-56"
+                      size="sm"
+                    >
+                      <SelectValue>
+                        {
+                          ledgers.find(
+                            (ledger) => ledger.id === selectedLedgerId,
+                          )?.name
+                        }
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectPopup>
+                      {ledgers.map((ledger) => (
+                        <SelectItem key={ledger.id} value={ledger.id}>
+                          {ledger.name}
+                        </SelectItem>
+                      ))}
+                    </SelectPopup>
+                  </Select>
+                )}
             </>
           }
         />

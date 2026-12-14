@@ -599,7 +599,8 @@ export function SqlEditorCard({
             <Button
               type="button"
               size="sm"
-              variant="primary" tone="critical"
+              variant="primary"
+              tone="critical"
               data-testid="sql-cancel-run"
               onClick={onCancelRun}
             >

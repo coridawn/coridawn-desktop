@@ -39,7 +39,10 @@ export default async function StockPage({
     );
   }
 
-  const result = await getStockViewAction(splitByGodown, includeExcludedGodowns);
+  const result = await getStockViewAction(
+    splitByGodown,
+    includeExcludedGodowns,
+  );
   if (!result.ok) {
     return (
       <main className="flex flex-col gap-6 px-6 py-4">

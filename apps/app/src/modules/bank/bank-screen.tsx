@@ -19,10 +19,7 @@ import {
   updateBankAccountAction,
   verifyBankAccountAction,
 } from "@/app/(shell)/banking/actions";
-import {
-  normalizeIfscInput,
-  useIfscAutofill,
-} from "@/hooks/use-ifsc-autofill";
+import { normalizeIfscInput, useIfscAutofill } from "@/hooks/use-ifsc-autofill";
 import type { VoucherAccountOption } from "@/app/(shell)/vouchers/actions";
 import type {
   BankAccountRow,
@@ -647,7 +644,7 @@ export function BankScreen({
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
                     <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-chart-1/10 text-chart-1">
-                      <LandmarkIcon aria-hidden="true" className="size-4" />
+                      <LandmarkIcon aria-hidden="true" />
                     </div>
                     <span className="font-semibold text-sm text-foreground">
                       {item.accountName}
@@ -690,22 +687,26 @@ export function BankScreen({
                   </div>
                 </div>
 
-              <dl className="grid grid-cols-2 gap-x-2 gap-y-1 text-xs border-t border-border pt-2.5">
-                <dt className="text-muted-foreground text-xs">Book balance</dt>
-                <dd className="text-right font-semibold tabular-nums text-foreground">
-                  {formatINR(item.bookBalance)}
-                </dd>
-                <dt className="text-muted-foreground text-xs">Statement</dt>
-                <dd className="text-right font-semibold tabular-nums text-foreground">
-                  {item.statementBalance === null
-                    ? "—"
-                    : formatINR(item.statementBalance)}
-                </dd>
-                <dt className="text-muted-foreground text-xs">Difference</dt>
-                <dd className="text-right font-semibold tabular-nums text-foreground">
-                  {item.difference === null ? "—" : formatINR(item.difference)}
-                </dd>
-              </dl>
+                <dl className="grid grid-cols-2 gap-x-2 gap-y-1 text-xs border-t border-border pt-2.5">
+                  <dt className="text-muted-foreground text-xs">
+                    Book balance
+                  </dt>
+                  <dd className="text-right font-semibold tabular-nums text-foreground">
+                    {formatINR(item.bookBalance)}
+                  </dd>
+                  <dt className="text-muted-foreground text-xs">Statement</dt>
+                  <dd className="text-right font-semibold tabular-nums text-foreground">
+                    {item.statementBalance === null
+                      ? "—"
+                      : formatINR(item.statementBalance)}
+                  </dd>
+                  <dt className="text-muted-foreground text-xs">Difference</dt>
+                  <dd className="text-right font-semibold tabular-nums text-foreground">
+                    {item.difference === null
+                      ? "—"
+                      : formatINR(item.difference)}
+                  </dd>
+                </dl>
               </div>
             );
           })}
@@ -1069,7 +1070,8 @@ export function BankScreen({
             </Button>
             <Button
               type="button"
-              variant="primary" tone="critical"
+              variant="primary"
+              tone="critical"
               size="sm"
               disabled={pending}
               loading={pending}
@@ -1424,12 +1426,7 @@ function AddAccountDialog({
           )}
         </div>
         <DialogFooter className="flex justify-end gap-2 p-4 pt-0">
-          <Button
-            onClick={onClose}
-            size="sm"
-            type="button"
-            variant="secondary"
-          >
+          <Button onClick={onClose} size="sm" type="button" variant="secondary">
             Cancel
           </Button>
           <Button disabled={saving} onClick={save} size="sm" type="button">

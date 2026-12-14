@@ -39,7 +39,12 @@ html[data-density="compact"] [data-slot="data-grid"] th {
 }
 
 .scout-stream-reveal {
-  -webkit-mask-image: linear-gradient(90deg, black 0%, black 70%, transparent 100%);
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    black 0%,
+    black 70%,
+    transparent 100%
+  );
   mask-image: linear-gradient(90deg, black 0%, black 70%, transparent 100%);
   -webkit-mask-size: 200% 100%;
   mask-size: 200% 100%;
@@ -75,8 +80,8 @@ html[data-density="compact"] [data-slot="data-grid"] th {
     var(--primary) 75%,
     var(--primary-foreground) 100%
   );
-  animation: navigation-progress-sweep 1.2s
-    cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  animation: navigation-progress-sweep 1.2s cubic-bezier(0.65, 0, 0.35, 1)
+    infinite;
 }
 
 .navigation-progress-segment::after {

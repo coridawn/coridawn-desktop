@@ -74,7 +74,8 @@ export function WorkbenchGridsSection() {
     const q = search.trim().toLowerCase();
     return STOCK_WORKBENCH_ROWS.filter((row) => {
       if (activeView === "low" && row.status === "In stock") return false;
-      if (activeView === "bhiwandi" && row.godown !== "Bhiwandi Hub") return false;
+      if (activeView === "bhiwandi" && row.godown !== "Bhiwandi Hub")
+        return false;
       if (!q) return true;
       return (
         row.name.toLowerCase().includes(q) ||
@@ -99,7 +100,8 @@ export function WorkbenchGridsSection() {
               {row.original.name}
             </span>
             <span className="text-xs text-muted-foreground tabular-nums">
-              {row.original.sku} · HSN {row.original.hsn} · GST {row.original.gstRate}
+              {row.original.sku} · HSN {row.original.hsn} · GST{" "}
+              {row.original.gstRate}
             </span>
           </div>
         ),
@@ -111,7 +113,9 @@ export function WorkbenchGridsSection() {
         ),
         cell: ({ row }) => (
           <div className="flex flex-col">
-            <span className="text-sm text-foreground">{row.original.godown}</span>
+            <span className="text-sm text-foreground">
+              {row.original.godown}
+            </span>
             <span className="text-xs text-muted-foreground tabular-nums">
               {row.original.batchNo} · Exp {row.original.expiryDate}
             </span>
@@ -265,7 +269,11 @@ export function WorkbenchGridsSection() {
             id: "stock-val",
             label: "Closing Stock Value",
             value: formatINR("191480"),
-            delta: { value: "+4.2%", isPositive: true, period: "vs last month" },
+            delta: {
+              value: "+4.2%",
+              isPositive: true,
+              period: "vs last month",
+            },
           },
           {
             id: "low-stock",
@@ -288,8 +296,8 @@ export function WorkbenchGridsSection() {
             <div>
               <FrameTitle>DataGrid — Stock & Inventory Register</FrameTitle>
               <FrameDescription>
-                Real ReUI DataGrid with SavedViewTabs, DataToolbar search, sorting,
-                and tabular-nums INR valuation.
+                Real ReUI DataGrid with SavedViewTabs, DataToolbar search,
+                sorting, and tabular-nums INR valuation.
               </FrameDescription>
             </div>
             <Badge variant="info-light">{filteredStock.length} items</Badge>
@@ -298,7 +306,11 @@ export function WorkbenchGridsSection() {
         <FramePanel className="flex flex-col gap-3">
           <SavedViewTabs
             tabs={[
-              { id: "all", label: "All Items", count: STOCK_WORKBENCH_ROWS.length },
+              {
+                id: "all",
+                label: "All Items",
+                count: STOCK_WORKBENCH_ROWS.length,
+              },
               { id: "low", label: "Low / Out of Stock", count: 2 },
               { id: "bhiwandi", label: "Bhiwandi Hub", count: 2 },
             ]}
@@ -327,7 +339,8 @@ export function WorkbenchGridsSection() {
             <div>
               <FrameTitle>InlineTable — Alternate Unit Conversions</FrameTitle>
               <FrameDescription>
-                Editable line-item grid with add/remove rows and empty-state recovery.
+                Editable line-item grid with add/remove rows and empty-state
+                recovery.
               </FrameDescription>
             </div>
             <Button
@@ -371,10 +384,12 @@ export function WorkbenchGridsSection() {
         <FrameHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <FrameTitle>Import Review Grid — Inline Duplicate & HSN Fixing</FrameTitle>
+              <FrameTitle>
+                Import Review Grid — Inline Duplicate & HSN Fixing
+              </FrameTitle>
               <FrameDescription>
-                Dense review table highlighting duplicate SKU conflicts and short HSN
-                codes with inline resolution.
+                Dense review table highlighting duplicate SKU conflicts and
+                short HSN codes with inline resolution.
               </FrameDescription>
             </div>
             <Button
@@ -423,7 +438,9 @@ export function WorkbenchGridsSection() {
                     <TableCell className="font-medium text-foreground">
                       {row.name}
                     </TableCell>
-                    <TableCell className="text-xs tabular-nums">{row.sku}</TableCell>
+                    <TableCell className="text-xs tabular-nums">
+                      {row.sku}
+                    </TableCell>
                     <TableCell>
                       <Input
                         aria-label={`Import HSN row ${row.rowNo}`}
@@ -439,11 +456,13 @@ export function WorkbenchGridsSection() {
                                     ...r,
                                     hsn: nextHsn,
                                     issue:
-                                      nextHsn.length >= 6 && r.issue === "invalid_hsn"
+                                      nextHsn.length >= 6 &&
+                                      r.issue === "invalid_hsn"
                                         ? "ok"
                                         : r.issue,
                                     issueText:
-                                      nextHsn.length >= 6 && r.issue === "invalid_hsn"
+                                      nextHsn.length >= 6 &&
+                                      r.issue === "invalid_hsn"
                                         ? "Ready to import"
                                         : r.issueText,
                                   }
@@ -487,7 +506,9 @@ export function WorkbenchGridsSection() {
             </Table>
           </div>
           <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
-            <span>Tip: Inline HSN edits clear validation errors immediately.</span>
+            <span>
+              Tip: Inline HSN edits clear validation errors immediately.
+            </span>
             <Button
               size="sm"
               variant="tertiary"

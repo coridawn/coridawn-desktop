@@ -131,7 +131,10 @@ function PartyEntriesGrid({ entries }: { entries: PartyEntry[] }) {
               href={`/vouchers/${row.original.voucherId}`}
             >
               {row.original.voucherNumber}
-              <ArrowRightIcon aria-hidden="true" className="size-3.5 shrink-0" />
+              <ArrowRightIcon
+                aria-hidden="true"
+                className="size-3.5 shrink-0"
+              />
             </Link>
           ),
           sortFn: "alphanumeric",
@@ -425,7 +428,8 @@ export function PartyProfileView({
     ...(party.gstReturnStatus?.itcRiskStatus === "itc_safe"
       ? [
           <Badge key="itc-safe" variant="success-light">
-            ITC Safe · GSTR-1 {party.gstReturnStatus.latestGstr1Period ?? "Filed"}
+            ITC Safe · GSTR-1{" "}
+            {party.gstReturnStatus.latestGstr1Period ?? "Filed"}
           </Badge>,
         ]
       : []),
@@ -522,9 +526,7 @@ export function PartyProfileView({
                   aria-label="View statement"
                   title="View statement"
                   render={
-                    <Link
-                      href={`/reports/ledger?account=${party.accountId}`}
-                    />
+                    <Link href={`/reports/ledger?account=${party.accountId}`} />
                   }
                 >
                   <PrinterIcon className="size-3.5" />
@@ -602,7 +604,8 @@ export function PartyProfileView({
               <PartyEntriesGrid entries={profile.entries} />
               {profile.balanceCleared && (
                 <p className="border-t border-border px-4 py-2.5 text-xs text-muted-foreground">
-                  This account is fully settled — nothing is owed on either side.
+                  This account is fully settled — nothing is owed on either
+                  side.
                 </p>
               )}
             </Section>
@@ -728,13 +731,19 @@ export function PartyProfileView({
                   </h2>
                   <div className="flex flex-col gap-1.5 text-xs text-muted-foreground">
                     <div className="flex items-center gap-2">
-                      <MailIcon className="size-3.5 shrink-0" aria-hidden="true" />
+                      <MailIcon
+                        className="size-3.5 shrink-0"
+                        aria-hidden="true"
+                      />
                       <span className="truncate text-foreground">
                         {party.email || "No email on file"}
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <PhoneIcon className="size-3.5 shrink-0" aria-hidden="true" />
+                      <PhoneIcon
+                        className="size-3.5 shrink-0"
+                        aria-hidden="true"
+                      />
                       <span className="text-foreground">
                         {party.phone || "No phone on file"}
                       </span>
@@ -813,9 +822,7 @@ export function PartyProfileView({
                 <p className="leading-relaxed text-muted-foreground">
                   {party.address || "Registered place of business"}
                   <br />
-                  {party.gstin
-                    ? `GSTIN: ${party.gstin}`
-                    : "Unregistered (B2C)"}
+                  {party.gstin ? `GSTIN: ${party.gstin}` : "Unregistered (B2C)"}
                   {party.pan ? ` · PAN: ${party.pan}` : ""}
                   {party.msmeNumber ? ` · Udyam: ${party.msmeNumber}` : ""}
                 </p>
@@ -848,7 +855,9 @@ export function PartyProfileView({
                     }
                   />
                   <span
-                    className={!overLimit ? "font-semibold text-foreground" : ""}
+                    className={
+                      !overLimit ? "font-semibold text-foreground" : ""
+                    }
                   >
                     Low
                   </span>
@@ -1262,7 +1271,8 @@ function MergeDialog({
             <Button
               disabled={isPending}
               size="sm"
-              variant="primary" tone="critical"
+              variant="primary"
+              tone="critical"
               onClick={merge}
             >
               Confirm merge

@@ -96,7 +96,11 @@ export function DraftConfirmationCard({
           <CheckIcon className="size-4 text-badge-success-foreground" />
           Draft confirmed and queued for posting.
         </span>
-        <Button size="sm" variant="secondary" render={<Link href={reviewUrl} />}>
+        <Button
+          size="sm"
+          variant="secondary"
+          render={<Link href={reviewUrl} />}
+        >
           View Record
         </Button>
       </div>
