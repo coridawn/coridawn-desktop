@@ -15,7 +15,9 @@ vi.mock("@coridawn/db", async (importOriginal) => {
       _client: unknown,
       _companyId: string,
       _userId: string,
-      fn: (tx: { execute: (q: unknown) => Promise<unknown[]> }) => Promise<unknown>,
+      fn: (tx: {
+        execute: (q: unknown) => Promise<unknown[]>;
+      }) => Promise<unknown>,
     ) => fn({ execute: (q: unknown) => mockState.executeImpl(q) }),
   };
 });
@@ -99,11 +101,41 @@ describe("Forensic Accounting Audit — Services, GST, Stock, Reports & Security
 
   it("KNOWN_DEFECT_D2_services: stock valuation rateOf truncates/rounds avg rate to 2dp so qty * valuationRate != value across observed examples", async () => {
     const observedRows = [
-      { id: "i1", name: "Example 1", qty: "2.0000", value: "879.09", unit: "Pcs" },
-      { id: "i2", name: "Example 2", qty: "96.0000", value: "227781.82", unit: "Pcs" },
-      { id: "i3", name: "Example 3a", qty: "8.0000", value: "263.21", unit: "Pcs" },
-      { id: "i4", name: "Example 3b", qty: "8.0000", value: "263.20", unit: "Pcs" },
-      { id: "i5", name: "Example 4", qty: "33.0000", value: "37883.93", unit: "BAG" },
+      {
+        id: "i1",
+        name: "Example 1",
+        qty: "2.0000",
+        value: "879.09",
+        unit: "Pcs",
+      },
+      {
+        id: "i2",
+        name: "Example 2",
+        qty: "96.0000",
+        value: "227781.82",
+        unit: "Pcs",
+      },
+      {
+        id: "i3",
+        name: "Example 3a",
+        qty: "8.0000",
+        value: "263.21",
+        unit: "Pcs",
+      },
+      {
+        id: "i4",
+        name: "Example 3b",
+        qty: "8.0000",
+        value: "263.20",
+        unit: "Pcs",
+      },
+      {
+        id: "i5",
+        name: "Example 4",
+        qty: "33.0000",
+        value: "37883.93",
+        unit: "BAG",
+      },
     ];
 
     mockState.executeImpl = async (q: unknown) => {
@@ -144,7 +176,9 @@ describe("Forensic Accounting Audit — Services, GST, Stock, Reports & Security
   });
 
   it("KNOWN_DEFECT_D4: Items page isLowStock excludes zero-qty items whereas Stock page computeReorderSuggestion/getLowStock includes qty = 0", () => {
-    const itemsPredSrc = readRepoFile("apps/app/src/modules/stock/item-predicates.ts");
+    const itemsPredSrc = readRepoFile(
+      "apps/app/src/modules/stock/item-predicates.ts",
+    );
     const stockLowZeroQty = computeReorderSuggestion({
       stockItemId: "item-zero",
       availableQty: "0.0000",
@@ -161,7 +195,9 @@ describe("Forensic Accounting Audit — Services, GST, Stock, Reports & Security
   });
 
   it("KNOWN_DEFECT_D5_services: Stock page levelColumns omits alternate unit display that Items page renders", () => {
-    const stockScreenSrc = readRepoFile("apps/app/src/modules/stock/stock-screen.tsx");
+    const stockScreenSrc = readRepoFile(
+      "apps/app/src/modules/stock/stock-screen.tsx",
+    );
     const overviewStart = stockScreenSrc.indexOf("const levelColumns");
     const overviewEnd = stockScreenSrc.indexOf("const lowStockColumns");
     const overviewSlice = stockScreenSrc.slice(overviewStart, overviewEnd);
@@ -171,8 +207,12 @@ describe("Forensic Accounting Audit — Services, GST, Stock, Reports & Security
   });
 
   it("KNOWN_DEFECT_D6_ui: voucher-detail-client tags mark reversed vouchers as Draft, and PageHeader shows verified checkmark on unposted draft", () => {
-    const detailSrc = readRepoFile("apps/app/src/app/(shell)/vouchers/[id]/voucher-detail-client.tsx");
-    expect(detailSrc).not.toContain('voucher.status === "posted" ? "Posted" : "Draft"');
+    const detailSrc = readRepoFile(
+      "apps/app/src/app/(shell)/vouchers/[id]/voucher-detail-client.tsx",
+    );
+    expect(detailSrc).not.toContain(
+      'voucher.status === "posted" ? "Posted" : "Draft"',
+    );
 
     const pageHeaderSrc = readRepoFile(
       "apps/app/src/modules/transactions/components/entry-flow/v3/paper/PageHeader.tsx",
@@ -186,7 +226,9 @@ describe("Forensic Accounting Audit — Services, GST, Stock, Reports & Security
     const booksSrc = readRepoFile(
       "apps/app/src/modules/transactions/components/entry-flow/v3/inspector/BooksTab.tsx",
     );
-    expect(booksSrc).not.toContain("Income increases (Net taxable sales value)");
+    expect(booksSrc).not.toContain(
+      "Income increases (Net taxable sales value)",
+    );
   });
 
   it("KNOWN_DEFECT_D8: Credit Note UI renders Due Date, PO #, E-Way/Vehicle & Bank/UPI QR despite saleReturnBlueprint disabling them, and lacks mandatory original-invoice link", () => {
@@ -216,10 +258,17 @@ describe("Forensic Accounting Audit — Services, GST, Stock, Reports & Security
   });
 
   it("KNOWN_DEFECT_D10: CoA header card uses opening-only summary while ledger grid totals include posted vouchers (1,000.00 vs 1,180.00)", () => {
-    const accountsScreenSrc = readRepoFile("apps/app/src/modules/accounts/accounts-screen.tsx");
-    const flatGridSrc = readRepoFile("apps/app/src/modules/accounts/flat-ledger-grid.tsx");
+    const accountsScreenSrc = readRepoFile(
+      "apps/app/src/modules/accounts/accounts-screen.tsx",
+    );
+    const flatGridSrc = readRepoFile(
+      "apps/app/src/modules/accounts/flat-ledger-grid.tsx",
+    );
     const stripCallIdx = accountsScreenSrc.indexOf("<CoaSummaryStrip");
-    const stripSnippet = accountsScreenSrc.slice(stripCallIdx, stripCallIdx + 200);
+    const stripSnippet = accountsScreenSrc.slice(
+      stripCallIdx,
+      stripCallIdx + 200,
+    );
 
     // Expected: CoA strip receives trialBalanceRows or matches FlatLedgerGrid net balance totals
     expect(stripSnippet).toContain("trialBalanceRows");
@@ -256,11 +305,25 @@ describe("Forensic Accounting Audit — Services, GST, Stock, Reports & Security
           },
         ];
       }
-      if (s.includes("FROM cost_centre ") || s.includes("FROM cost_centre\\n")) return mockCentres;
+      if (s.includes("FROM cost_centre ") || s.includes("FROM cost_centre\\n"))
+        return mockCentres;
       if (s.includes("FROM profit_centre") || s.includes("profit_centre")) {
-        return [{ id: "pc-unalloc", code: "UNASSIGNED", name: "Unassigned", is_system: true, path: "/UNASSIGNED", depth: 1, parent_id: null }];
+        return [
+          {
+            id: "pc-unalloc",
+            code: "UNASSIGNED",
+            name: "Unassigned",
+            is_system: true,
+            path: "/UNASSIGNED",
+            depth: 1,
+            parent_id: null,
+          },
+        ];
       }
-      if (s.includes("cost_category")) return [{ id: "cat-1", name: "Primary Cost Category", is_primary: true }];
+      if (s.includes("cost_category"))
+        return [
+          { id: "cat-1", name: "Primary Cost Category", is_primary: true },
+        ];
       if (s.includes("FROM voucher_line")) return [];
       if (s.includes("FROM cost_centre_allocation")) return [];
       if (s.includes("FROM cost_reclassification")) return [];
@@ -274,7 +337,9 @@ describe("Forensic Accounting Audit — Services, GST, Stock, Reports & Security
     expect(report.stats[0]?.value).toBe("18");
 
     // 1. ReportDataGrid instantiates useTable without disabling pagination or rendering DataGridPagination
-    const reportViewSrc = readRepoFile("apps/app/src/modules/reports/report-view.tsx");
+    const reportViewSrc = readRepoFile(
+      "apps/app/src/modules/reports/report-view.tsx",
+    );
     expect(reportViewSrc).toContain("DataGridPagination");
 
     // 2. Unformatted raw amounts in stats ("0.00" without INR currency grouping/prefix)
@@ -282,8 +347,12 @@ describe("Forensic Accounting Audit — Services, GST, Stock, Reports & Security
   });
 
   it("KNOWN_DEFECT_D12: Stock difference banner interpolates raw unformatted view.reconcile.difference instead of Money component", () => {
-    const stockScreenSrc = readRepoFile("apps/app/src/modules/stock/stock-screen.tsx");
-    expect(stockScreenSrc).not.toContain("(difference: ${view.reconcile.difference})");
+    const stockScreenSrc = readRepoFile(
+      "apps/app/src/modules/stock/stock-screen.tsx",
+    );
+    expect(stockScreenSrc).not.toContain(
+      "(difference: ${view.reconcile.difference})",
+    );
   });
 
   it("KNOWN_DEFECT_D13: Three incompatible date formats rendered across voucher UI ('03/12/2026', '2026-12-03', '03 Dec 2026')", () => {
@@ -291,7 +360,9 @@ describe("Forensic Accounting Audit — Services, GST, Stock, Reports & Security
     const pickerSrc = readRepoFile(
       "apps/app/src/components/voucher/inline-fields/InlineDatePicker.tsx",
     );
-    const detailSrc = readRepoFile("apps/app/src/app/(shell)/vouchers/[id]/voucher-detail-client.tsx");
+    const detailSrc = readRepoFile(
+      "apps/app/src/app/(shell)/vouchers/[id]/voucher-detail-client.tsx",
+    );
 
     expect(ddMmYyyy).toBe("03/12/2026");
     // Expected: UI must use one standardized date formatter instead of DD MMM YYYY + dd/MM/yyyy + raw YYYY-MM-DD
@@ -304,7 +375,10 @@ describe("Forensic Accounting Audit — Services, GST, Stock, Reports & Security
       "apps/app/src/modules/transactions/components/entry-flow/v3/paper/LineTable/LineTable.tsx",
     );
     const inStockIdx = lineTableSrc.indexOf('|| "Nos"} in stock');
-    const surrounding = lineTableSrc.slice(Math.max(0, inStockIdx - 600), inStockIdx + 50);
+    const surrounding = lineTableSrc.slice(
+      Math.max(0, inStockIdx - 600),
+      inStockIdx + 50,
+    );
 
     // Expected: in-stock indicator hidden when printing via voucher-no-print
     expect(surrounding).toContain("voucher-no-print");
@@ -316,7 +390,8 @@ describe("Forensic Accounting Audit — Services, GST, Stock, Reports & Security
   });
 
   it("KNOWN_DEFECT_D18: Item CSV importer exposes 7 columns vs 70+ fields on itemFormSchema", () => {
-    const csvHeaders = ITEM_IMPORT_SAMPLE_CSV.split(/\r?\n/)[0]?.split(",") ?? [];
+    const csvHeaders =
+      ITEM_IMPORT_SAMPLE_CSV.split(/\r?\n/)[0]?.split(",") ?? [];
     const formFieldCount = Object.keys(itemFormSchema.shape).length;
     expect(formFieldCount).toBeGreaterThan(50);
     // Expected: importer template should cover core GST/unit/reorder/accounting columns (>= 20)
@@ -352,7 +427,9 @@ describe("Forensic Accounting Audit — Services, GST, Stock, Reports & Security
     );
 
     // Expected: grant block must exclude audit_log or re-revoke UPDATE/DELETE
-    expect(m2026).not.toContain("GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES");
+    expect(m2026).not.toContain(
+      "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES",
+    );
     // Expected: posted voucher update trigger must block arbitrary NEW.status downgrade to 'draft'
     expect(voucherTrg).toContain("NEW.status IS DISTINCT FROM OLD.status");
   });
@@ -374,7 +451,14 @@ describe("Forensic Accounting Audit — Services, GST, Stock, Reports & Security
     // Compute dummy doc so module side-effect executes
     computeDocument({
       flowId: "sale",
-      lines: [{ description: "Item", quantity: "1", rate: "100.00", gstRatePct: "18" }],
+      lines: [
+        {
+          description: "Item",
+          quantity: "1",
+          rate: "100.00",
+          gstRatePct: "18",
+        },
+      ],
       isIntraState: true,
     });
     expect(Decimal.precision).toBe(40);
@@ -449,9 +533,18 @@ describe("Forensic Accounting Audit — Services, GST, Stock, Reports & Security
       stockLines: [],
       accounts: [
         { id: "a1", name: "Supplier A", groupReservedKey: "sundry_creditors" },
-        { id: "a2", name: "Purchase Return", groupReservedKey: "purchase_accounts" },
+        {
+          id: "a2",
+          name: "Purchase Return",
+          groupReservedKey: "purchase_accounts",
+        },
         { id: "a3", name: "Input IGST", groupReservedKey: "duties_taxes" },
-        { id: "a4", name: "Round Off", groupReservedKey: "indirect_expenses", reservedKey: "round_off" },
+        {
+          id: "a4",
+          name: "Round Off",
+          groupReservedKey: "indirect_expenses",
+          reservedKey: "round_off",
+        },
       ],
       stockItems: [],
       company: { legalName: "Test Co", stateCode: "27" },

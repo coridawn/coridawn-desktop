@@ -13,9 +13,9 @@ import {
 
 describe("M1 Duplicate Guard — Pure Normalization & Similarity", () => {
   it("normalizes Latin, Devanagari digits, Hindi script, zero-width chars, &, and units", () => {
-    expect(normalizeDuplicateText("Finolex & Sons\u200B  PVC   Pipe 25 mm")).toBe(
-      "finolex and sons pvc pipe 25mm",
-    );
+    expect(
+      normalizeDuplicateText("Finolex & Sons\u200B  PVC   Pipe 25 mm"),
+    ).toBe("finolex and sons pvc pipe 25mm");
     expect(normalizeDuplicateText("फिनोलेक्स  पाइप  २५  mm")).toBe(
       "फिनोलेक्स पाइप 25mm",
     );
@@ -38,27 +38,34 @@ describe("M1 Duplicate Guard — Pure Normalization & Similarity", () => {
   });
 
   it("assigns size-variant items like PVC Pipe 20mm vs 25mm into lower variant_similar tier", () => {
-    const sim = scoreNameSimilarity("Finolex PVC Pipe 20mm", "Finolex PVC Pipe 25 mm");
+    const sim = scoreNameSimilarity(
+      "Finolex PVC Pipe 20mm",
+      "Finolex PVC Pipe 25 mm",
+    );
     expect(sim.isVariantOnly).toBe(true);
     expect(sim.score).toBeGreaterThanOrEqual(0.58);
     expect(sim.score).toBeLessThan(0.7);
     expect(sim.reasons[0]).toMatch(/differs only by size 20mm vs 25mm/i);
 
-    const evaluated = evaluateDuplicateRows("stock_item", { name: "Finolex PVC Pipe 20mm" }, [
-      {
-        id: "11111111-1111-4111-8111-111111111111",
-        name: "Finolex PVC Pipe 25 mm",
-        sku: null,
-        alias: null,
-        barcode: null,
-        symbol: null,
-        code: null,
-        gstin: null,
-        pan: null,
-        parent_id: null,
-        is_active: true,
-      },
-    ]);
+    const evaluated = evaluateDuplicateRows(
+      "stock_item",
+      { name: "Finolex PVC Pipe 20mm" },
+      [
+        {
+          id: "11111111-1111-4111-8111-111111111111",
+          name: "Finolex PVC Pipe 25 mm",
+          sku: null,
+          alias: null,
+          barcode: null,
+          symbol: null,
+          code: null,
+          gstin: null,
+          pan: null,
+          parent_id: null,
+          is_active: true,
+        },
+      ],
+    );
     expect(evaluated.hard).toHaveLength(0);
     expect(evaluated.soft).toHaveLength(1);
     expect(evaluated.soft[0]!.tier).toBe("variant_similar");
@@ -202,14 +209,18 @@ describe("M1 Duplicate Guard — Pure Normalization & Similarity", () => {
 
   it("property: similarity score is always bounded [0, 1] and symmetric", () => {
     fc.assert(
-      fc.property(fc.string({ maxLength: 40 }), fc.string({ maxLength: 40 }), (a, b) => {
-        const ab = scoreNameSimilarity(a, b);
-        const ba = scoreNameSimilarity(b, a);
-        expect(ab.score).toBeGreaterThanOrEqual(0);
-        expect(ab.score).toBeLessThanOrEqual(1);
-        expect(ab.score).toBeCloseTo(ba.score, 6);
-        expect(ab.isVariantOnly).toBe(ba.isVariantOnly);
-      }),
+      fc.property(
+        fc.string({ maxLength: 40 }),
+        fc.string({ maxLength: 40 }),
+        (a, b) => {
+          const ab = scoreNameSimilarity(a, b);
+          const ba = scoreNameSimilarity(b, a);
+          expect(ab.score).toBeGreaterThanOrEqual(0);
+          expect(ab.score).toBeLessThanOrEqual(1);
+          expect(ab.score).toBeCloseTo(ba.score, 6);
+          expect(ab.isVariantOnly).toBe(ba.isVariantOnly);
+        },
+      ),
       { numRuns: 200 },
     );
   });

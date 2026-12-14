@@ -61,7 +61,12 @@ export interface RuleEvalContext {
 export interface RuleEvalResult {
   costCentreId: string | null;
   profitCentreId: string | null;
-  firedRules: Array<{ id: string; name: string; ruleKind: string; effect: string }>;
+  firedRules: Array<{
+    id: string;
+    name: string;
+    ruleKind: string;
+    effect: string;
+  }>;
   warnings: string[];
   blockedReason: string | null;
 }
@@ -88,7 +93,11 @@ function matchesCondition(
   if (cond.op === "eq") return actual === cond.value;
   if (cond.op === "neq") return actual !== cond.value;
   if (cond.op === "in") {
-    return Array.isArray(cond.value) && actual != null && cond.value.includes(String(actual));
+    return (
+      Array.isArray(cond.value) &&
+      actual != null &&
+      cond.value.includes(String(actual))
+    );
   }
   const numActual = D(actual ?? 0);
   const numTarget = D(
@@ -351,7 +360,12 @@ export async function updateCpcTierSettings(
 }
 
 const nlCoArchitectSchema = z.object({
-  intent: z.enum(["validation_rule", "substitution_rule", "lock_schedule", "skf_cycle"]),
+  intent: z.enum([
+    "validation_rule",
+    "substitution_rule",
+    "lock_schedule",
+    "skf_cycle",
+  ]),
   summary: z.string().min(1).max(200),
   previewDiff: z.array(z.string()).min(1).max(8),
   ruleDraft: z
@@ -440,9 +454,7 @@ export async function translateNaturalLanguageToCpcConfig(
         ruleKind: "validation",
         name: cleanPrompt.slice(0, 60) || "Custom Controlling Rule",
         severity: "warn",
-        conditions: [
-          { field: "amountPaise", op: "gt", value: 0 },
-        ],
+        conditions: [{ field: "amountPaise", op: "gt", value: 0 }],
         actions: {
           message: `Review required: ${cleanPrompt.slice(0, 100)}`,
         },

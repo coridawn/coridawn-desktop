@@ -63,7 +63,9 @@ export async function recordGstDocument(
     : [];
   const party =
     partyRows[0] ??
-    (input.partyNameOverride || input.partyGstinOverride || input.partyStateCodeOverride
+    (input.partyNameOverride ||
+    input.partyGstinOverride ||
+    input.partyStateCodeOverride
       ? {
           name: input.partyNameOverride ?? "Branch Transfer",
           gstin: input.partyGstinOverride ?? null,

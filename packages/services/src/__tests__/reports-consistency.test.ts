@@ -1,11 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
-import type {
-  Period,
-  ReportScope,
-  TrialBalanceRow,
-} from "@coridawn/contracts";
+import type { Period, ReportScope, TrialBalanceRow } from "@coridawn/contracts";
 import { createSql, seedCompanyMasters, withTenantTx } from "@coridawn/db";
 import { createReportQueries } from "../report-queries";
 import { createRegisterQueries } from "../reports/registers";

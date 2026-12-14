@@ -75,7 +75,9 @@ describe("Duplicate Guard DB integration, concurrency, RLS & latency", () => {
     receivablesGroupId = groups[0]!.id;
 
     const units = await stockMasters.listUnits(scopeA);
-    unitNosId = units.find((u) => u.symbol === "Nos" || u.name === "Numbers")!.id;
+    unitNosId = units.find(
+      (u) => u.symbol === "Nos" || u.name === "Numbers",
+    )!.id;
   });
 
   afterAll(async () => {
@@ -217,8 +219,12 @@ describe("Duplicate Guard DB integration, concurrency, RLS & latency", () => {
         groupId: receivablesGroupId,
       }),
     ]);
-    expect(ledgerResults.filter((r) => r.status === "fulfilled")).toHaveLength(1);
-    expect(ledgerResults.filter((r) => r.status === "rejected")).toHaveLength(1);
+    expect(ledgerResults.filter((r) => r.status === "fulfilled")).toHaveLength(
+      1,
+    );
+    expect(ledgerResults.filter((r) => r.status === "rejected")).toHaveLength(
+      1,
+    );
 
     const g1 = await stockMasters.createGodown(scopeA, {
       name: `Bhiwandi Hub ${stamp}`,

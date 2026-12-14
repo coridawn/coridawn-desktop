@@ -1,9 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import {
-  FIELD_REGISTRY,
-  type FieldEntity,
-} from "@coridawn/contracts";
+import { FIELD_REGISTRY, type FieldEntity } from "@coridawn/contracts";
 import {
   assertTestDbReachable,
   createSql,
@@ -44,7 +41,11 @@ describe("p1-4 service & live-DB persistence parity round-trips", () => {
       const scope = {
         companyId,
         userId,
-        period: { key: "custom" as const, from: "2026-04-01", to: "2027-03-31" },
+        period: {
+          key: "custom" as const,
+          from: "2026-04-01",
+          to: "2027-03-31",
+        },
       };
       try {
         await withTenantTx(sql, companyId, userId, async (tx) => {

@@ -1745,10 +1745,9 @@ export async function validateDraftCpcBeforePostInTx(
         profitCentreId: line.profit_centre_id,
         costCentreAllocations: lineAllocs
           .filter(
-            (
-              a,
-            ): a is (typeof allocRows)[number] & { cost_centre_id: string } =>
-              typeof a.cost_centre_id === "string" && a.cost_centre_id.length > 0,
+            (a): a is (typeof allocRows)[number] & { cost_centre_id: string } =>
+              typeof a.cost_centre_id === "string" &&
+              a.cost_centre_id.length > 0,
           )
           .map((a) => ({
             costCategoryId: a.cost_category_id,
@@ -1762,7 +1761,10 @@ export async function validateDraftCpcBeforePostInTx(
   if (budgetEntries.length > 0) {
     await evaluateBudgetControlInTx(
       tx,
-      { ...scope, period: { key: "custom", from: postingDate, to: postingDate } },
+      {
+        ...scope,
+        period: { key: "custom", from: postingDate, to: postingDate },
+      },
       {
         postingDate,
         sourceType: "voucher",

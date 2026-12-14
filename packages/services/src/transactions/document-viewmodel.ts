@@ -481,7 +481,9 @@ export function resolvePaperCompanyHeader(
   const tradeName = company.tradeName?.trim() || null;
   const primaryName = tradeName || legalName;
   const secondaryLegalName =
-    tradeName && legalName && tradeName.toLowerCase() !== legalName.toLowerCase()
+    tradeName &&
+    legalName &&
+    tradeName.toLowerCase() !== legalName.toLowerCase()
       ? legalName
       : null;
 
@@ -500,11 +502,15 @@ export function resolvePaperCompanyHeader(
     .join(", ");
   const email = company.email?.trim() || null;
   const phone = company.phone?.trim() || null;
-  const contactLine = [phone ? `Phone: ${phone}` : null, email ? `Email: ${email}` : null]
+  const contactLine = [
+    phone ? `Phone: ${phone}` : null,
+    email ? `Email: ${email}` : null,
+  ]
     .filter(Boolean)
     .join(" · ");
   const pan =
-    company.pan?.trim() || (gstin && gstin.length === 15 ? gstin.slice(2, 12) : null);
+    company.pan?.trim() ||
+    (gstin && gstin.length === 15 ? gstin.slice(2, 12) : null);
 
   return {
     primaryName,
@@ -997,13 +1003,23 @@ export function renderVoucherPdfBuffer(
       ops.push(`0.5 w ${marginX} ${yy} m ${rightX} ${yy} l S`);
     };
 
-    tText(marginX, "F2", is58 ? 9 : 11, vm.company.legalName.toUpperCase().slice(0, maxChars));
+    tText(
+      marginX,
+      "F2",
+      is58 ? 9 : 11,
+      vm.company.legalName.toUpperCase().slice(0, maxChars),
+    );
     ty -= 12;
     if (vm.company.gstin) {
       tText(marginX, "F1", 7, `GSTIN: ${vm.company.gstin}`);
       ty -= 10;
     }
-    tText(marginX, "F2", 8, `${vm.documentTitle} #${vm.voucherNumber}`.slice(0, maxChars));
+    tText(
+      marginX,
+      "F2",
+      8,
+      `${vm.documentTitle} #${vm.voucherNumber}`.slice(0, maxChars),
+    );
     ty -= 10;
     tText(marginX, "F1", 7, `Date: ${vm.date}`);
     ty -= 10;
@@ -1045,7 +1061,12 @@ export function renderVoucherPdfBuffer(
     tText(is58 ? 114 : 162, "F1", 7.5, `Rs.${taxSum}`);
     ty -= 12;
     tText(marginX, "F2", is58 ? 8.5 : 9.5, "TOTAL:");
-    tText(is58 ? 110 : 156, "F2", is58 ? 8.5 : 9.5, `Rs.${vm.totals.grandTotal}`);
+    tText(
+      is58 ? 110 : 156,
+      "F2",
+      is58 ? 8.5 : 9.5,
+      `Rs.${vm.totals.grandTotal}`,
+    );
     ty -= 16;
     if (vm.showUpiQr && vm.company.upiId) {
       tText(marginX, "F1", 7, `UPI: ${vm.company.upiId}`.slice(0, maxChars));

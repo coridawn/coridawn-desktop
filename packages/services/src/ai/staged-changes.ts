@@ -9,10 +9,7 @@ import type {
 const client = createSql();
 
 export type PersistedStagedStatus =
-  | "pending_review"
-  | "in_review"
-  | "published"
-  | "discarded";
+  "pending_review" | "in_review" | "published" | "discarded";
 
 export interface StagedChangeRecord {
   id: string;
@@ -260,28 +257,36 @@ export async function updateStagedChange(
   },
 ): Promise<StagedChangeRecord | null> {
   try {
-    return await withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
-      const existingRows = await tx.execute<StagedRow>(sql`
+    return await withTenantTx(
+      client,
+      scope.companyId,
+      scope.userId,
+      async (tx) => {
+        const existingRows = await tx.execute<StagedRow>(sql`
         SELECT * FROM ai_staged_changes
         WHERE company_id = ${scope.companyId}::uuid
           AND id = ${id}::uuid
         LIMIT 1
       `);
-      const existing = existingRows[0];
-      if (!existing) return null;
-      if (existing.status === "published" || existing.status === "discarded") {
-        return mapRow(existing);
-      }
+        const existing = existingRows[0];
+        if (!existing) return null;
+        if (
+          existing.status === "published" ||
+          existing.status === "discarded"
+        ) {
+          return mapRow(existing);
+        }
 
-      const baseFields = existing.user_edited_payload ?? existing.staged_payload ?? {};
-      const nextEdited = patch.fields
-        ? { ...baseFields, ...patch.fields }
-        : existing.user_edited_payload;
-      const diff = nextEdited
-        ? computeStagedDiff(existing.staged_payload ?? {}, nextEdited)
-        : existing.user_edited_diff;
+        const baseFields =
+          existing.user_edited_payload ?? existing.staged_payload ?? {};
+        const nextEdited = patch.fields
+          ? { ...baseFields, ...patch.fields }
+          : existing.user_edited_payload;
+        const diff = nextEdited
+          ? computeStagedDiff(existing.staged_payload ?? {}, nextEdited)
+          : existing.user_edited_diff;
 
-      const updated = await tx.execute<StagedRow>(sql`
+        const updated = await tx.execute<StagedRow>(sql`
         UPDATE ai_staged_changes
         SET status = ${patch.status ?? existing.status},
             user_edited_payload = ${nextEdited ? JSON.stringify(nextEdited) : null}::jsonb,
@@ -293,8 +298,9 @@ export async function updateStagedChange(
           AND id = ${id}::uuid
         RETURNING *
       `);
-      return updated[0] ? mapRow(updated[0]) : null;
-    });
+        return updated[0] ? mapRow(updated[0]) : null;
+      },
+    );
   } catch (err) {
     if (isMissingRelationError(err)) return null;
     throw err;
@@ -312,29 +318,33 @@ export async function markStagedChangePublished(
   },
 ): Promise<{ record: StagedChangeRecord | null; alreadyPublished: boolean }> {
   try {
-    return await withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
-      const existingRows = await tx.execute<StagedRow>(sql`
+    return await withTenantTx(
+      client,
+      scope.companyId,
+      scope.userId,
+      async (tx) => {
+        const existingRows = await tx.execute<StagedRow>(sql`
         SELECT * FROM ai_staged_changes
         WHERE company_id = ${scope.companyId}::uuid
           AND id = ${id}::uuid
         FOR UPDATE
       `);
-      const existing = existingRows[0];
-      if (!existing) return { record: null, alreadyPublished: false };
-      if (existing.status === "published") {
-        return { record: mapRow(existing), alreadyPublished: true };
-      }
+        const existing = existingRows[0];
+        if (!existing) return { record: null, alreadyPublished: false };
+        if (existing.status === "published") {
+          return { record: mapRow(existing), alreadyPublished: true };
+        }
 
-      const finalEdited =
-        result.finalPayload ??
-        existing.user_edited_payload ??
-        existing.staged_payload;
-      const diff = computeStagedDiff(
-        existing.staged_payload ?? {},
-        finalEdited ?? {},
-      );
+        const finalEdited =
+          result.finalPayload ??
+          existing.user_edited_payload ??
+          existing.staged_payload;
+        const diff = computeStagedDiff(
+          existing.staged_payload ?? {},
+          finalEdited ?? {},
+        );
 
-      const updated = await tx.execute<StagedRow>(sql`
+        const updated = await tx.execute<StagedRow>(sql`
         UPDATE ai_staged_changes
         SET status = 'published',
             user_edited_payload = ${JSON.stringify(finalEdited)}::jsonb,
@@ -349,9 +359,9 @@ export async function markStagedChangePublished(
         RETURNING *
       `);
 
-      const publishedRow = updated[0] ? mapRow(updated[0]) : null;
+        const publishedRow = updated[0] ? mapRow(updated[0]) : null;
 
-      await tx.execute(sql`
+        await tx.execute(sql`
         INSERT INTO audit_log (
           company_id, user_id, action, entity_type, entity_id,
           changes, request_id, reason, before_data, after_data
@@ -374,8 +384,9 @@ export async function markStagedChangePublished(
         )
       `);
 
-      return { record: publishedRow, alreadyPublished: false };
-    });
+        return { record: publishedRow, alreadyPublished: false };
+      },
+    );
   } catch (err) {
     if (isMissingRelationError(err)) {
       return { record: null, alreadyPublished: false };

@@ -37,7 +37,8 @@ let cachedReport: { report: AiHealthSmokeReport; expiresAtMs: number } | null =
   null;
 
 function firstErrorLine(err: unknown): string {
-  const msg = err instanceof Error ? err.message : String(err ?? "Unknown error");
+  const msg =
+    err instanceof Error ? err.message : String(err ?? "Unknown error");
   const safe = redactSensitiveForLogs(msg);
   return safe.split(/\r?\n/)[0]?.slice(0, 180) || "Unknown error";
 }
@@ -50,7 +51,8 @@ async function runTextTierCheck(
   const cfg = getScoutModelConfig();
   try {
     const target = await resolveScoutModel(tier, undefined, {
-      thinkingLevel: tier === "audit" ? "XHIGH" : tier === "smart" ? "HIGH" : "LOW",
+      thinkingLevel:
+        tier === "audit" ? "XHIGH" : tier === "smart" ? "HIGH" : "LOW",
     });
     if (!target) {
       return {

@@ -476,8 +476,16 @@ describe("Phase 5 Mandatory CC/PC Regression Suite", () => {
       senderCostCentreIds: [ccAdminId],
       allocationMethod: "step_down",
       receivers: [
-        { costCentreId: ccMarketingId, driverType: "fixed_percent", weight: "40" },
-        { costCentreId: ccDelhiSalesId, driverType: "fixed_percent", weight: "60" },
+        {
+          costCentreId: ccMarketingId,
+          driverType: "fixed_percent",
+          weight: "40",
+        },
+        {
+          costCentreId: ccDelhiSalesId,
+          driverType: "fixed_percent",
+          weight: "60",
+        },
       ],
     });
 
@@ -547,15 +555,15 @@ describe("Phase 5 Mandatory CC/PC Regression Suite", () => {
           reservedKey: g.reservedKey,
           costCentreMode: g.costCentreMode as "none" | "optional" | "mandatory",
           profitCentreMode: g.profitCentreMode as
-            | "none"
-            | "optional"
-            | "mandatory",
+            "none" | "optional" | "mandatory",
           defaultCostCentreId: g.defaultCostCentreId,
           defaultProfitCentreId: g.defaultProfitCentreId,
         },
       ]),
     );
-    const purchGrp = masters.find((g) => g.reservedKey === "purchase_accounts")!;
+    const purchGrp = masters.find(
+      (g) => g.reservedKey === "purchase_accounts",
+    )!;
     const purchAcc = purchGrp.ledgers.find((a) => a.id === purchaseLedgerId)!;
 
     // Purchase stock line: Item PC beats CC default PC, and CC = NULL (Marketing blocked)
@@ -588,8 +596,22 @@ describe("Phase 5 Mandatory CC/PC Regression Suite", () => {
         ],
       ]),
       profitCentresById: new Map([
-        [pcOfficeId, { id: pcOfficeId, name: "Office & Facility Supplies", status: "active" }],
-        [pcIndustrialId, { id: pcIndustrialId, name: "Industrial Consumables", status: "active" }],
+        [
+          pcOfficeId,
+          {
+            id: pcOfficeId,
+            name: "Office & Facility Supplies",
+            status: "active",
+          },
+        ],
+        [
+          pcIndustrialId,
+          {
+            id: pcIndustrialId,
+            name: "Industrial Consumables",
+            status: "active",
+          },
+        ],
       ]),
     });
 

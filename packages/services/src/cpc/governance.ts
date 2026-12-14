@@ -72,10 +72,7 @@ export function assertCentrePostingAllowed(
       "CENTRE_RETIRED",
     );
   }
-  if (
-    state === "LOCKED" &&
-    ctx.postingKind !== "reversal_or_settlement"
-  ) {
+  if (state === "LOCKED" && ctx.postingKind !== "reversal_or_settlement") {
     throw new CpcValidationError(
       `${centre.name} is LOCKED for new postings; reversals and settlements remain allowed.`,
       "CENTRE_LOCKED",
@@ -325,7 +322,13 @@ export async function getCentreHierarchyAsOfDate(
   dimension: "cost_centre" | "profit_centre",
   asOfDate: IsoDate,
   customClient?: Sql,
-): Promise<Array<{ centreId: string; parentId: string | null; ownerUserId: string | null }>> {
+): Promise<
+  Array<{
+    centreId: string;
+    parentId: string | null;
+    ownerUserId: string | null;
+  }>
+> {
   const client = customClient ?? pgClient;
   return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
     const caps = await getCpcSchemaCapsInTx(tx);
@@ -428,67 +431,68 @@ export async function getCentreWhereUsed(
   const client = customClient ?? pgClient;
   return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
     const caps = await getCpcSchemaCapsInTx(tx);
-    const [vRows, poRows, bRows, sRows, lRows, rRows, cRows] = await Promise.all([
-      dimension === "cost_centre"
-        ? tx.execute<{ cnt: number }>(sql`
+    const [vRows, poRows, bRows, sRows, lRows, rRows, cRows] =
+      await Promise.all([
+        dimension === "cost_centre"
+          ? tx.execute<{ cnt: number }>(sql`
             SELECT COUNT(DISTINCT voucher_id)::int AS cnt FROM cost_centre_allocation
             WHERE company_id = ${scope.companyId}::uuid AND cost_centre_id = ${centreId}::uuid
           `)
-        : tx.execute<{ cnt: number }>(sql`
+          : tx.execute<{ cnt: number }>(sql`
             SELECT COUNT(DISTINCT voucher_id)::int AS cnt FROM voucher_line
             WHERE company_id = ${scope.companyId}::uuid AND profit_centre_id = ${centreId}::uuid
           `),
-      dimension === "cost_centre"
-        ? tx.execute<{ cnt: number }>(sql`
+        dimension === "cost_centre"
+          ? tx.execute<{ cnt: number }>(sql`
             SELECT COUNT(*)::int AS cnt FROM purchase_order
             WHERE company_id = ${scope.companyId}::uuid AND cost_centre_id = ${centreId}::uuid
               AND status NOT IN ('cancelled', 'closed', 'fully_billed')
           `)
-        : tx.execute<{ cnt: number }>(sql`
+          : tx.execute<{ cnt: number }>(sql`
             SELECT COUNT(*)::int AS cnt FROM purchase_order
             WHERE company_id = ${scope.companyId}::uuid AND profit_centre_id = ${centreId}::uuid
               AND status NOT IN ('cancelled', 'closed', 'fully_billed')
           `),
-      tx.execute<{ cnt: number }>(sql`
+        tx.execute<{ cnt: number }>(sql`
         SELECT COUNT(*)::int AS cnt FROM budget_line
         WHERE company_id = ${scope.companyId}::uuid AND dimension_id = ${centreId}::uuid
       `),
-      dimension === "profit_centre"
-        ? tx.execute<{ cnt: number }>(sql`
+        dimension === "profit_centre"
+          ? tx.execute<{ cnt: number }>(sql`
             SELECT COUNT(*)::int AS cnt FROM stock_item
             WHERE company_id = ${scope.companyId}::uuid AND default_profit_centre_id = ${centreId}::uuid
           `)
-        : Promise.resolve([{ cnt: 0 }]),
-      dimension === "cost_centre"
-        ? tx.execute<{ cnt: number }>(sql`
+          : Promise.resolve([{ cnt: 0 }]),
+        dimension === "cost_centre"
+          ? tx.execute<{ cnt: number }>(sql`
             SELECT COUNT(*)::int AS cnt FROM account
             WHERE company_id = ${scope.companyId}::uuid AND default_cost_centre_id = ${centreId}::uuid
           `)
-        : tx.execute<{ cnt: number }>(sql`
+          : tx.execute<{ cnt: number }>(sql`
             SELECT COUNT(*)::int AS cnt FROM account
             WHERE company_id = ${scope.companyId}::uuid AND default_profit_centre_id = ${centreId}::uuid
           `),
-      !caps.hasDerivationRuleTable
-        ? Promise.resolve([{ cnt: 0 }])
-        : dimension === "cost_centre"
-          ? tx.execute<{ cnt: number }>(sql`
+        !caps.hasDerivationRuleTable
+          ? Promise.resolve([{ cnt: 0 }])
+          : dimension === "cost_centre"
+            ? tx.execute<{ cnt: number }>(sql`
               SELECT COUNT(*)::int AS cnt FROM cpc_derivation_rule
               WHERE company_id = ${scope.companyId}::uuid AND cost_centre_id = ${centreId}::uuid
             `)
-          : tx.execute<{ cnt: number }>(sql`
+            : tx.execute<{ cnt: number }>(sql`
               SELECT COUNT(*)::int AS cnt FROM cpc_derivation_rule
               WHERE company_id = ${scope.companyId}::uuid AND profit_centre_id = ${centreId}::uuid
             `),
-      dimension === "cost_centre"
-        ? tx.execute<{ cnt: number }>(sql`
+        dimension === "cost_centre"
+          ? tx.execute<{ cnt: number }>(sql`
             SELECT COUNT(*)::int AS cnt FROM cost_centre
             WHERE company_id = ${scope.companyId}::uuid AND parent_id = ${centreId}::uuid
           `)
-        : tx.execute<{ cnt: number }>(sql`
+          : tx.execute<{ cnt: number }>(sql`
             SELECT COUNT(*)::int AS cnt FROM profit_centre
             WHERE company_id = ${scope.companyId}::uuid AND parent_id = ${centreId}::uuid
           `),
-    ]);
+      ]);
 
     const vouchersCount = vRows[0]?.cnt ?? 0;
     const openPoCount = poRows[0]?.cnt ?? 0;
@@ -585,7 +589,12 @@ export async function buildFlexibleHierarchyTree(
   dimension: "cost_centre" | "profit_centre",
   groupByAttribute: string,
   customClient?: Sql,
-): Promise<Array<{ groupValue: string; centres: Array<{ id: string; name: string; code: string | null }> }>> {
+): Promise<
+  Array<{
+    groupValue: string;
+    centres: Array<{ id: string; name: string; code: string | null }>;
+  }>
+> {
   const client = customClient ?? pgClient;
   return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
     const caps = await getCpcSchemaCapsInTx(tx);

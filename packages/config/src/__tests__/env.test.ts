@@ -59,7 +59,8 @@ describe("Boot-time environment validation", () => {
   it("enforces production safety guards and rejects dev/QA flags without printing secrets", () => {
     const validProd = {
       NODE_ENV: "production",
-      DATABASE_URL: "postgres://u:s3cr3t@db.example.test/postgres?sslmode=require",
+      DATABASE_URL:
+        "postgres://u:s3cr3t@db.example.test/postgres?sslmode=require",
       BETTER_AUTH_SECRET: "super-secret-value-at-least-32-chars!!",
       GOOGLE_CLIENT_ID: "gid",
       GOOGLE_CLIENT_SECRET: "gsecret",
@@ -103,7 +104,12 @@ describe("Boot-time environment validation", () => {
   it("enforces invite_only signup allowlist and disables demo company in prod by default", () => {
     expect(getSignupMode({ NODE_ENV: "production" })).toBe("invite_only");
     expect(isDemoCompanyEnabled({ NODE_ENV: "production" })).toBe(false);
-    expect(isDemoCompanyEnabled({ NODE_ENV: "production", DEMO_COMPANY_ENABLED: "true" })).toBe(true);
+    expect(
+      isDemoCompanyEnabled({
+        NODE_ENV: "production",
+        DEMO_COMPANY_ENABLED: "true",
+      }),
+    ).toBe(true);
 
     const env = {
       NODE_ENV: "production",

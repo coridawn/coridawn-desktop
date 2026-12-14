@@ -47,7 +47,11 @@ const ownerUserId = `wh-owner-${stamp}`;
 const staffUserId = `wh-staff-${stamp}`;
 const viewerUserId = `wh-viewer-${stamp}`;
 const caUserId = `wh-ca-${stamp}`;
-const period = { key: "this_month" as const, from: "2026-11-01", to: "2026-11-30" };
+const period = {
+  key: "this_month" as const,
+  from: "2026-11-01",
+  to: "2026-11-30",
+};
 
 let companyA = "";
 let companyB = "";
@@ -107,8 +111,12 @@ describe("Work Hub M5 — Pure IST/Signals + DB Integration, RBAC, Auto-Resolve 
   });
 
   afterAll(async () => {
-    await owner`DELETE FROM company WHERE id IN (${companyA}::uuid, ${companyB}::uuid)`.catch(() => {});
-    await owner`DELETE FROM "user" WHERE id IN (${ownerUserId}, ${staffUserId}, ${viewerUserId}, ${caUserId})`.catch(() => {});
+    await owner`DELETE FROM company WHERE id IN (${companyA}::uuid, ${companyB}::uuid)`.catch(
+      () => {},
+    );
+    await owner`DELETE FROM "user" WHERE id IN (${ownerUserId}, ${staffUserId}, ${viewerUserId}, ${caUserId})`.catch(
+      () => {},
+    );
     await appRole.end();
     await owner.end();
   });
@@ -144,8 +152,15 @@ describe("Work Hub M5 — Pure IST/Signals + DB Integration, RBAC, Auto-Resolve 
     });
     expect(sSunday.streakReset).toBe(true);
 
-    expect(isGstBossApplicableCompany({ registrationType: "unregistered" })).toBe(false);
-    expect(isGstBossApplicableCompany({ registrationType: "regular", gstin: "27AABCU9603R1ZN" })).toBe(true);
+    expect(
+      isGstBossApplicableCompany({ registrationType: "unregistered" }),
+    ).toBe(false);
+    expect(
+      isGstBossApplicableCompany({
+        registrationType: "regular",
+        gstin: "27AABCU9603R1ZN",
+      }),
+    ).toBe(true);
     expect(resolveOpenGstReturnPeriod("2026-11-27", "monthly")).toBe("2026-10");
 
     const dups = detectDuplicateChargeCandidates([
@@ -213,9 +228,14 @@ describe("Work Hub M5 — Pure IST/Signals + DB Integration, RBAC, Auto-Resolve 
     expect(first.createdCount).toBeGreaterThanOrEqual(2);
 
     // Second run is strictly idempotent
-    const second = await syncAutoTasksForCompany(appRole, scopeAOwner, "owner", {
-      now: new Date("2026-11-27T05:00:00Z"),
-    });
+    const second = await syncAutoTasksForCompany(
+      appRole,
+      scopeAOwner,
+      "owner",
+      {
+        now: new Date("2026-11-27T05:00:00Z"),
+      },
+    );
     expect(second.createdCount).toBe(0);
 
     const ws = await listWorkHubWorkspace(appRole, scopeAOwner, "owner");
@@ -246,14 +266,21 @@ describe("Work Hub M5 — Pure IST/Signals + DB Integration, RBAC, Auto-Resolve 
       `);
     });
 
-    const afterPost = await syncAutoTasksForCompany(appRole, scopeAOwner, "owner", {
-      now: new Date("2026-11-27T06:00:00Z"),
-    });
+    const afterPost = await syncAutoTasksForCompany(
+      appRole,
+      scopeAOwner,
+      "owner",
+      {
+        now: new Date("2026-11-27T06:00:00Z"),
+      },
+    );
     expect(afterPost.resolvedCount).toBeGreaterThanOrEqual(2);
 
     const detail = await getWorkTaskDetail(appRole, scopeAOwner, draftTask!.id);
     expect(detail.task.status).toBe("done");
-    expect(detail.events.some((e) => e.eventType === "auto_resolved")).toBe(true);
+    expect(detail.events.some((e) => e.eventType === "auto_resolved")).toBe(
+      true,
+    );
   });
 
   it("enforces optimistic version conflicts (409), double-completion idempotency & RBAC across all roles", async () => {
@@ -285,7 +312,13 @@ describe("Work Hub M5 — Pure IST/Signals + DB Integration, RBAC, Auto-Resolve 
       }),
     ).rejects.toBeInstanceOf(WorkHubPermissionError);
     await expect(
-      addWorkTaskComment(appRole, scopeAViewer, "viewer", created.id, "Blocked"),
+      addWorkTaskComment(
+        appRole,
+        scopeAViewer,
+        "viewer",
+        created.id,
+        "Blocked",
+      ),
     ).rejects.toBeInstanceOf(WorkHubPermissionError);
     await expect(
       syncAutoTasksForCompany(appRole, scopeACa, "ca_auditor"),
@@ -303,10 +336,16 @@ describe("Work Hub M5 — Pure IST/Signals + DB Integration, RBAC, Auto-Resolve 
     ).rejects.toBeInstanceOf(WorkHubPermissionError);
 
     // Assigned staff moves task to doing -> v2
-    const movedByStaff = await updateWorkTask(appRole, scopeAStaff, "staff", created.id, {
-      version: 1,
-      status: "doing",
-    });
+    const movedByStaff = await updateWorkTask(
+      appRole,
+      scopeAStaff,
+      "staff",
+      created.id,
+      {
+        version: 1,
+        status: "doing",
+      },
+    );
     expect(movedByStaff.version).toBe(2);
 
     // Concurrent stale drag by owner using v1 raises WorkHubConflictError with latest v2
@@ -318,22 +357,36 @@ describe("Work Hub M5 — Pure IST/Signals + DB Integration, RBAC, Auto-Resolve 
     ).rejects.toBeInstanceOf(WorkHubConflictError);
 
     // Complete task once -> completedAt set
-    const done1 = await updateWorkTask(appRole, scopeAStaff, "staff", created.id, {
-      version: 2,
-      status: "done",
-    });
+    const done1 = await updateWorkTask(
+      appRole,
+      scopeAStaff,
+      "staff",
+      created.id,
+      {
+        version: 2,
+        status: "done",
+      },
+    );
     expect(done1.completedAt).not.toBeNull();
 
     // Re-updating another field while remaining 'done' never double-completes or mutates completedAt
-    const done2 = await updateWorkTask(appRole, scopeAStaff, "staff", created.id, {
-      version: 3,
-      status: "done",
-      priority: "urgent",
-    });
+    const done2 = await updateWorkTask(
+      appRole,
+      scopeAStaff,
+      "staff",
+      created.id,
+      {
+        version: 3,
+        status: "done",
+        priority: "urgent",
+      },
+    );
     expect(done2.completedAt).toBe(done1.completedAt);
 
     const detail = await getWorkTaskDetail(appRole, scopeAOwner, created.id);
-    const completionEvents = detail.events.filter((e) => e.eventType === "task_completed");
+    const completionEvents = detail.events.filter(
+      (e) => e.eventType === "task_completed",
+    );
     expect(completionEvents).toHaveLength(1);
 
     // Staff cannot update owner-only private task
@@ -363,7 +416,13 @@ describe("Work Hub M5 — Pure IST/Signals + DB Integration, RBAC, Auto-Resolve 
     expect(staffRow?.completedTodayCount).toBeGreaterThanOrEqual(1);
 
     // Comments + view prefs + routing rules work cleanly
-    await addWorkTaskComment(appRole, scopeAStaff, "staff", created.id, "Reconciled cleanly.");
+    await addWorkTaskComment(
+      appRole,
+      scopeAStaff,
+      "staff",
+      created.id,
+      "Reconciled cleanly.",
+    );
     await saveTaskViewPref(appRole, scopeAStaff, "list", { priority: "high" });
     await upsertTaskRoutingRule(appRole, scopeAOwner, "owner", {
       signalType: "low_stock_item",
@@ -382,19 +441,41 @@ describe("Work Hub M5 — Pure IST/Signals + DB Integration, RBAC, Auto-Resolve 
       }),
     ).rejects.toBeInstanceOf(WorkHubNotFoundError);
 
-    const companyBTasks = await listWorkHubWorkspace(appRole, scopeBOwner, "owner");
+    const companyBTasks = await listWorkHubWorkspace(
+      appRole,
+      scopeBOwner,
+      "owner",
+    );
     expect(companyBTasks.tasks.some((t) => t.id === created.id)).toBe(false);
 
-    const companyBEvents = await getCompanyWorkEventsSince(appRole, scopeBOwner, 0);
-    expect(companyBEvents.events.some((e) => e.taskId === created.id)).toBe(false);
+    const companyBEvents = await getCompanyWorkEventsSince(
+      appRole,
+      scopeBOwner,
+      0,
+    );
+    expect(companyBEvents.events.some((e) => e.taskId === created.id)).toBe(
+      false,
+    );
 
     await withTenantTx(appRole, companyB, ownerUserId, async (tx) => {
-      const leakedTasks = await tx.execute(sql`SELECT id FROM work_task WHERE id = ${created.id}::uuid`);
-      const leakedComments = await tx.execute(sql`SELECT id FROM work_task_comment WHERE task_id = ${created.id}::uuid`);
-      const leakedEvents = await tx.execute(sql`SELECT id FROM work_task_event WHERE task_id = ${created.id}::uuid`);
-      const leakedRules = await tx.execute(sql`SELECT id FROM task_routing_rule WHERE company_id = ${companyA}::uuid`);
-      const leakedPrefs = await tx.execute(sql`SELECT id FROM task_view_pref WHERE company_id = ${companyA}::uuid`);
-      const leakedMembers = await tx.execute(sql`SELECT user_id FROM work_hub_company_members(${companyA}::uuid)`);
+      const leakedTasks = await tx.execute(
+        sql`SELECT id FROM work_task WHERE id = ${created.id}::uuid`,
+      );
+      const leakedComments = await tx.execute(
+        sql`SELECT id FROM work_task_comment WHERE task_id = ${created.id}::uuid`,
+      );
+      const leakedEvents = await tx.execute(
+        sql`SELECT id FROM work_task_event WHERE task_id = ${created.id}::uuid`,
+      );
+      const leakedRules = await tx.execute(
+        sql`SELECT id FROM task_routing_rule WHERE company_id = ${companyA}::uuid`,
+      );
+      const leakedPrefs = await tx.execute(
+        sql`SELECT id FROM task_view_pref WHERE company_id = ${companyA}::uuid`,
+      );
+      const leakedMembers = await tx.execute(
+        sql`SELECT user_id FROM work_hub_company_members(${companyA}::uuid)`,
+      );
       expect(leakedTasks).toHaveLength(0);
       expect(leakedComments).toHaveLength(0);
       expect(leakedEvents).toHaveLength(0);

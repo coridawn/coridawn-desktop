@@ -1,6 +1,10 @@
 import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
-import { D, ensureMoneyDecimalConfig, formatFixed } from "@coridawn/contracts/money";
+import {
+  D,
+  ensureMoneyDecimalConfig,
+  formatFixed,
+} from "@coridawn/contracts/money";
 import { createSql, withTenantTx } from "@coridawn/db";
 import type { IsoDate, Money, ReportScope } from "@coridawn/contracts";
 import { paiseToMoney, splitAmountPaise } from "./split-rounding";

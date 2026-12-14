@@ -9,10 +9,7 @@ import {
 import { mergeLedgers } from "../accounts/index";
 import { getDuplicatePolicy } from "./duplicate-policy";
 import { enforceDuplicatesInTx } from "./guard";
-import {
-  normalizeIdentifierKey,
-  normalizeMasterNameKey,
-} from "./normalize";
+import { normalizeIdentifierKey, normalizeMasterNameKey } from "./normalize";
 import type {
   DuplicateEntityType,
   DuplicateGroupEntry,
@@ -210,7 +207,11 @@ export async function listCompanyDuplicates(
       accounts.map((a) => ({
         id: a.id,
         label: a.name,
-        subLabel: a.gstin ? `GSTIN: ${a.gstin}` : a.is_party ? "Party" : "Ledger",
+        subLabel: a.gstin
+          ? `GSTIN: ${a.gstin}`
+          : a.is_party
+            ? "Party"
+            : "Ledger",
         normKey: normalizeMasterNameKey(a.name),
       })),
     );
@@ -320,7 +321,8 @@ export async function resolveCompanyDuplicate(
     });
     return {
       ok: true,
-      message: "Merged duplicate references and deactivated the redundant record.",
+      message:
+        "Merged duplicate references and deactivated the redundant record.",
     };
   }
 
@@ -336,21 +338,37 @@ export async function resolveCompanyDuplicate(
         { excludeId: input.targetId, enforceSoftAck: false },
       );
       if (input.entity === "stock_item") {
-        await tx.execute(sql`UPDATE stock_item SET name = ${nextName}, updated_at = now() WHERE company_id = ${scope.companyId}::uuid AND id = ${input.targetId}::uuid`);
+        await tx.execute(
+          sql`UPDATE stock_item SET name = ${nextName}, updated_at = now() WHERE company_id = ${scope.companyId}::uuid AND id = ${input.targetId}::uuid`,
+        );
       } else if (input.entity === "unit") {
-        await tx.execute(sql`UPDATE unit SET name = ${nextName}, updated_at = now() WHERE company_id = ${scope.companyId}::uuid AND id = ${input.targetId}::uuid`);
+        await tx.execute(
+          sql`UPDATE unit SET name = ${nextName}, updated_at = now() WHERE company_id = ${scope.companyId}::uuid AND id = ${input.targetId}::uuid`,
+        );
       } else if (input.entity === "stock_group") {
-        await tx.execute(sql`UPDATE stock_group SET name = ${nextName}, updated_at = now() WHERE company_id = ${scope.companyId}::uuid AND id = ${input.targetId}::uuid`);
+        await tx.execute(
+          sql`UPDATE stock_group SET name = ${nextName}, updated_at = now() WHERE company_id = ${scope.companyId}::uuid AND id = ${input.targetId}::uuid`,
+        );
       } else if (input.entity === "stock_category") {
-        await tx.execute(sql`UPDATE stock_category SET name = ${nextName}, updated_at = now() WHERE company_id = ${scope.companyId}::uuid AND id = ${input.targetId}::uuid`);
+        await tx.execute(
+          sql`UPDATE stock_category SET name = ${nextName}, updated_at = now() WHERE company_id = ${scope.companyId}::uuid AND id = ${input.targetId}::uuid`,
+        );
       } else if (input.entity === "godown") {
-        await tx.execute(sql`UPDATE godown SET name = ${nextName}, updated_at = now() WHERE company_id = ${scope.companyId}::uuid AND id = ${input.targetId}::uuid`);
+        await tx.execute(
+          sql`UPDATE godown SET name = ${nextName}, updated_at = now() WHERE company_id = ${scope.companyId}::uuid AND id = ${input.targetId}::uuid`,
+        );
       } else if (input.entity === "party" || input.entity === "ledger") {
-        await tx.execute(sql`UPDATE account SET name = ${nextName}, updated_at = now() WHERE company_id = ${scope.companyId}::uuid AND id = ${input.targetId}::uuid`);
+        await tx.execute(
+          sql`UPDATE account SET name = ${nextName}, updated_at = now() WHERE company_id = ${scope.companyId}::uuid AND id = ${input.targetId}::uuid`,
+        );
       } else if (input.entity === "cost_centre") {
-        await tx.execute(sql`UPDATE cost_centre SET name = ${nextName}, updated_at = now() WHERE company_id = ${scope.companyId}::uuid AND id = ${input.targetId}::uuid`);
+        await tx.execute(
+          sql`UPDATE cost_centre SET name = ${nextName}, updated_at = now() WHERE company_id = ${scope.companyId}::uuid AND id = ${input.targetId}::uuid`,
+        );
       } else if (input.entity === "profit_centre") {
-        await tx.execute(sql`UPDATE profit_centre SET name = ${nextName}, updated_at = now() WHERE company_id = ${scope.companyId}::uuid AND id = ${input.targetId}::uuid`);
+        await tx.execute(
+          sql`UPDATE profit_centre SET name = ${nextName}, updated_at = now() WHERE company_id = ${scope.companyId}::uuid AND id = ${input.targetId}::uuid`,
+        );
       }
       await recordAuditLogInTx(tx, {
         companyId: scope.companyId,
@@ -364,21 +382,37 @@ export async function resolveCompanyDuplicate(
     }
 
     if (input.entity === "stock_item") {
-      await tx.execute(sql`UPDATE stock_item SET is_active = false, updated_at = now() WHERE company_id = ${scope.companyId}::uuid AND id = ${input.targetId}::uuid`);
+      await tx.execute(
+        sql`UPDATE stock_item SET is_active = false, updated_at = now() WHERE company_id = ${scope.companyId}::uuid AND id = ${input.targetId}::uuid`,
+      );
     } else if (input.entity === "unit") {
-      await tx.execute(sql`UPDATE unit SET is_active = false, updated_at = now() WHERE company_id = ${scope.companyId}::uuid AND id = ${input.targetId}::uuid`);
+      await tx.execute(
+        sql`UPDATE unit SET is_active = false, updated_at = now() WHERE company_id = ${scope.companyId}::uuid AND id = ${input.targetId}::uuid`,
+      );
     } else if (input.entity === "stock_group") {
-      await tx.execute(sql`UPDATE stock_group SET is_active = false, updated_at = now() WHERE company_id = ${scope.companyId}::uuid AND id = ${input.targetId}::uuid AND COALESCE(is_primary, false) = false`);
+      await tx.execute(
+        sql`UPDATE stock_group SET is_active = false, updated_at = now() WHERE company_id = ${scope.companyId}::uuid AND id = ${input.targetId}::uuid AND COALESCE(is_primary, false) = false`,
+      );
     } else if (input.entity === "stock_category") {
-      await tx.execute(sql`UPDATE stock_category SET is_active = false, updated_at = now() WHERE company_id = ${scope.companyId}::uuid AND id = ${input.targetId}::uuid`);
+      await tx.execute(
+        sql`UPDATE stock_category SET is_active = false, updated_at = now() WHERE company_id = ${scope.companyId}::uuid AND id = ${input.targetId}::uuid`,
+      );
     } else if (input.entity === "godown") {
-      await tx.execute(sql`UPDATE godown SET is_active = false, updated_at = now() WHERE company_id = ${scope.companyId}::uuid AND id = ${input.targetId}::uuid AND COALESCE(is_default, false) = false`);
+      await tx.execute(
+        sql`UPDATE godown SET is_active = false, updated_at = now() WHERE company_id = ${scope.companyId}::uuid AND id = ${input.targetId}::uuid AND COALESCE(is_default, false) = false`,
+      );
     } else if (input.entity === "party" || input.entity === "ledger") {
-      await tx.execute(sql`UPDATE account SET is_archived = true, updated_at = now() WHERE company_id = ${scope.companyId}::uuid AND id = ${input.targetId}::uuid AND COALESCE(is_system, false) = false`);
+      await tx.execute(
+        sql`UPDATE account SET is_archived = true, updated_at = now() WHERE company_id = ${scope.companyId}::uuid AND id = ${input.targetId}::uuid AND COALESCE(is_system, false) = false`,
+      );
     } else if (input.entity === "cost_centre") {
-      await tx.execute(sql`UPDATE cost_centre SET status = 'closed', updated_at = now() WHERE company_id = ${scope.companyId}::uuid AND id = ${input.targetId}::uuid`);
+      await tx.execute(
+        sql`UPDATE cost_centre SET status = 'closed', updated_at = now() WHERE company_id = ${scope.companyId}::uuid AND id = ${input.targetId}::uuid`,
+      );
     } else if (input.entity === "profit_centre") {
-      await tx.execute(sql`UPDATE profit_centre SET status = 'closed', updated_at = now() WHERE company_id = ${scope.companyId}::uuid AND id = ${input.targetId}::uuid`);
+      await tx.execute(
+        sql`UPDATE profit_centre SET status = 'closed', updated_at = now() WHERE company_id = ${scope.companyId}::uuid AND id = ${input.targetId}::uuid`,
+      );
     }
     await recordAuditLogInTx(tx, {
       companyId: scope.companyId,

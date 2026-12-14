@@ -381,7 +381,10 @@ export async function inferLineCpcIntelligence(
           FROM account a
           JOIN account_group g ON g.id = a.account_group_id AND g.company_id = a.company_id
           WHERE a.company_id = ${scope.companyId}::uuid
-            AND a.id IN (${sql.join(acctIds.map((id) => sql`${id}::uuid`), sql`, `)})
+            AND a.id IN (${sql.join(
+              acctIds.map((id) => sql`${id}::uuid`),
+              sql`, `,
+            )})
         `);
         for (const r of rows) {
           acctDefaults.set(r.id, {
@@ -561,14 +564,24 @@ export async function inferLineCpcIntelligence(
           name: cc.name,
           code: cc.code ?? null,
           confidence,
-          confidenceLabel: formatConfidenceLabel(source, confidence, cnt, total),
+          confidenceLabel: formatConfidenceLabel(
+            source,
+            confidence,
+            cnt,
+            total,
+          ),
           reason,
           source,
         };
       };
 
       tryCc(itemDefCc, 0.96, "Default cost centre on item", "rule");
-      tryCc(stockGroupDefCc, 0.92, "Default cost centre on stock group", "rule");
+      tryCc(
+        stockGroupDefCc,
+        0.92,
+        "Default cost centre on stock group",
+        "rule",
+      );
       if (histCc && histCc.cnt >= 2 && histCc.ratio >= 0.65) {
         tryCc(
           histCc.id,
@@ -611,7 +624,12 @@ export async function inferLineCpcIntelligence(
           name: pc.name,
           code: pc.code ?? null,
           confidence,
-          confidenceLabel: formatConfidenceLabel(source, confidence, cnt, total),
+          confidenceLabel: formatConfidenceLabel(
+            source,
+            confidence,
+            cnt,
+            total,
+          ),
           reason,
           source,
         };
@@ -969,7 +987,9 @@ export async function inferLineCpcIntelligence(
               undefined,
               { role: "fast", temperature: 0, maxTokens: 200 },
             ),
-            new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500)),
+            new Promise<null>((resolve) =>
+              setTimeout(() => resolve(null), 2500),
+            ),
           ]);
 
           if (completion?.text) {
@@ -1410,10 +1430,11 @@ export async function auditCpcIntegrity(
       if ((missingCc || missingPc) && !isExemptByDate) {
         unallocatedVolumePaise += amountPaise;
         if (unallocatedItems.length < limit) {
-          const sugCcId =
-            eff.inheritedDefaultCostCentreId ?? domCc?.id ?? null;
+          const sugCcId = eff.inheritedDefaultCostCentreId ?? domCc?.id ?? null;
           const sugPcId =
-            (r.top_cc_id ? ccMap.get(r.top_cc_id)?.default_profit_centre_id : null) ??
+            (r.top_cc_id
+              ? ccMap.get(r.top_cc_id)?.default_profit_centre_id
+              : null) ??
             (sugCcId ? ccMap.get(sugCcId)?.default_profit_centre_id : null) ??
             eff.inheritedDefaultProfitCentreId ??
             domPc?.id ??
@@ -1808,11 +1829,11 @@ export async function generateGroundedCfoInsights(
         : `Detected GL reconciliation variance of ₹${recon.variance}. Review unallocated or mismatched postings.`,
       severity: recon.reconciled ? "positive" : "warning",
     },
-    ...(pcPnl.rows.slice(0, 2).map((r) => ({
+    ...pcPnl.rows.slice(0, 2).map((r) => ({
       title: `Profit Centre: ${r.cells.profitCentre?.text ?? "Vertical"}`,
       detail: `Revenue ${r.cells.revenue?.text ?? "₹0.00"} | Net Profit ${r.cells.netProfit?.text ?? "₹0.00"} (${r.cells.margin?.text ?? "0.0%"})`,
       severity: "info" as const,
-    }))),
+    })),
   ];
 
   try {
@@ -1842,7 +1863,7 @@ export async function generateGroundedCfoInsights(
             {
               role: "system",
               content:
-                "You are an Indian CFO/CMA advisor powered by Gemini 4 Hydrogen. Strictly cite ONLY numbers present in the JSON context. Never invent figures. Output strict JSON: {\"headline\": string, \"insights\": [{\"title\": string, \"detail\": string, \"severity\": \"info\"|\"positive\"|\"warning\"}]}",
+                'You are an Indian CFO/CMA advisor powered by Gemini 4 Hydrogen. Strictly cite ONLY numbers present in the JSON context. Never invent figures. Output strict JSON: {"headline": string, "insights": [{"title": string, "detail": string, "severity": "info"|"positive"|"warning"}]}',
             },
             { role: "user", content: JSON.stringify(groundedContext) },
           ],

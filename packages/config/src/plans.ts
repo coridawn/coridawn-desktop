@@ -36,7 +36,8 @@ export type PlanFeatureKey =
   | "stock_reservations"
   | "so_approvals"
   | "credit_control"
-  | "custom_document_types";
+  | "custom_document_types"
+  | "voice_call";
 
 export interface PlanFeatureLine {
   name: string;
@@ -120,6 +121,7 @@ export const PLAN_CATALOG: PlanCatalogEntry[] = [
       so_approvals: false,
       credit_control: false,
       custom_document_types: false,
+      voice_call: true,
     },
     features: [
       {
@@ -136,7 +138,11 @@ export const PLAN_CATALOG: PlanCatalogEntry[] = [
         included: true,
       },
       {
-        name: "E-Invoicing (IRN), E-Way Bill & AI Assistant",
+        name: "Hands-Free Scout Voice Call + Free Voice Dictation",
+        included: true,
+      },
+      {
+        name: "E-Invoicing (IRN), E-Way Bill & Text Chat Copilot",
         included: false,
       },
       {
@@ -196,6 +202,7 @@ export const PLAN_CATALOG: PlanCatalogEntry[] = [
       so_approvals: false,
       credit_control: false,
       custom_document_types: false,
+      voice_call: true,
     },
     features: [
       {
@@ -274,6 +281,7 @@ export const PLAN_CATALOG: PlanCatalogEntry[] = [
       so_approvals: true,
       credit_control: true,
       custom_document_types: true,
+      voice_call: true,
     },
     features: [
       {
@@ -356,6 +364,7 @@ export const PLAN_CATALOG: PlanCatalogEntry[] = [
       so_approvals: true,
       credit_control: true,
       custom_document_types: true,
+      voice_call: true,
     },
     features: [
       {

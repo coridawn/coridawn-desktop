@@ -160,8 +160,8 @@ export async function buildFailoverChain(
     ladder.map((t, index) => {
       const explicitLevel =
         index === 0
-          ? options?.thinkingLevel ??
-            (t === "smart" ? "medium" : t === "audit" ? "high" : undefined)
+          ? (options?.thinkingLevel ??
+            (t === "smart" ? "medium" : t === "audit" ? "high" : undefined))
           : t === "smart"
             ? "medium"
             : t === "audit"
@@ -173,7 +173,9 @@ export async function buildFailoverChain(
                   : undefined;
       return resolveScoutModel(t, undefined, {
         enableThoughts:
-          index === 0 ? options?.enableThoughts : t === "smart" || t === "audit",
+          index === 0
+            ? options?.enableThoughts
+            : t === "smart" || t === "audit",
         thinkingLevel: explicitLevel,
         workload: options?.workload,
         env: options?.env,
@@ -186,10 +188,9 @@ export async function buildFailoverChain(
   const seen = new Set<string>();
   for (const item of resolved) {
     if (!item) continue;
-    const safeModelId =
-      item.providerLabel.startsWith("vertex")
-        ? assertAllowedModel(item.modelId)
-        : item.modelId;
+    const safeModelId = item.providerLabel.startsWith("vertex")
+      ? assertAllowedModel(item.modelId)
+      : item.modelId;
     const normalizedItem =
       safeModelId === item.modelId ? item : { ...item, modelId: safeModelId };
     const key = `${normalizedItem.providerLabel}:${normalizedItem.modelId}`;

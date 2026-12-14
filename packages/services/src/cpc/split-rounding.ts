@@ -110,9 +110,8 @@ export function splitAmountPaise(
     });
 
     for (let i = 0; i < remaining; i++) {
-      ranked[i % ranked.length]!.allocatedAbs = ranked[
-        i % ranked.length
-      ]!.allocatedAbs.plus(1);
+      ranked[i % ranked.length]!.allocatedAbs =
+        ranked[i % ranked.length]!.allocatedAbs.plus(1);
     }
   }
 

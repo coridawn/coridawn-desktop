@@ -90,7 +90,9 @@ export async function screenWithModelArmor(
   const locMatch = /locations\/([a-z0-9-]+)/i.exec(templateRes.value);
   const location = locMatch?.[1] || cfg.embeddingLocation || "asia-south1";
   const action =
-    input.direction === "response" ? "sanitizeModelResponse" : "sanitizeUserPrompt";
+    input.direction === "response"
+      ? "sanitizeModelResponse"
+      : "sanitizeUserPrompt";
   const bodyKey =
     input.direction === "response" ? "modelResponseData" : "userPromptData";
 

@@ -47,7 +47,13 @@ const dbReachable = await assertTestDbReachable();
 interface SyntheticStockEvent {
   seq: number;
   date: IsoDate;
-  op: "purchase" | "sale" | "sale_return" | "purchase_return" | "transfer" | "count";
+  op:
+    | "purchase"
+    | "sale"
+    | "sale_return"
+    | "purchase_return"
+    | "transfer"
+    | "count";
   qty: string;
   rate: string;
   godownId: string;
@@ -96,7 +102,10 @@ function arbSyntheticSequence(): fc.Arbitrary<SyntheticStockEvent[]> {
         date: dates[o.dateIdx]!,
         op: o.op,
         qty: formatQty(D(o.qtyInt)),
-        rate: D(o.ratePaise).div(100).toDecimalPlaces(6, Decimal.ROUND_HALF_UP).toFixed(6),
+        rate: D(o.ratePaise)
+          .div(100)
+          .toDecimalPlaces(6, Decimal.ROUND_HALF_UP)
+          .toFixed(6),
         godownId: o.godown,
         toGodownId: o.godown === "gd-a" ? "gd-b" : "gd-a",
       })),
@@ -134,7 +143,11 @@ function simulatePerpetualGlAndSubledger(
         idempotencyKey: `pur:${ev.seq}`,
       });
       glStock = glStock.plus(valStr);
-    } else if (ev.op === "sale" || ev.op === "purchase_return" || ev.op === "count") {
+    } else if (
+      ev.op === "sale" ||
+      ev.op === "purchase_return" ||
+      ev.op === "count"
+    ) {
       // Price outbound/count using chronological state prior to insert
       const pre = computeValuationStreamReplay(
         [...rows].sort(
@@ -160,13 +173,15 @@ function simulatePerpetualGlAndSubledger(
         occurredOn: ev.date,
         idempotencyKey: `${ev.op}:${ev.seq}`,
       });
-      glStock = direction === "in" ? glStock.plus(valStr) : glStock.minus(valStr);
+      glStock =
+        direction === "in" ? glStock.plus(valStr) : glStock.minus(valStr);
     } else if (ev.op === "sale_return") {
       // Credited back at last issue rate
       const lastOut = [...rows].reverse().find((r) => r.direction === "out");
-      const retRate = lastOut && D(lastOut.quantity).gt(0)
-        ? D(lastOut.value).div(D(lastOut.quantity))
-        : rateDec;
+      const retRate =
+        lastOut && D(lastOut.quantity).gt(0)
+          ? D(lastOut.value).div(D(lastOut.quantity))
+          : rateDec;
       const valStr = formatMoney(qtyDec.times(retRate));
       rows.push({
         id: `m-${moveIdx}`,
@@ -271,7 +286,10 @@ describe("Phase 1.2: Inventory <-> GL integration, replay equivalence (I4, I10, 
     fc.assert(
       fc.property(
         arbSyntheticSequence(),
-        fc.constantFrom<"weighted_average" | "fifo">("weighted_average", "fifo"),
+        fc.constantFrom<"weighted_average" | "fifo">(
+          "weighted_average",
+          "fifo",
+        ),
         (seq, method) => {
           const res = simulatePerpetualGlAndSubledger(seq, method);
           assertSubledgerTiesToGL(
@@ -289,7 +307,10 @@ describe("Phase 1.2: Inventory <-> GL integration, replay equivalence (I4, I10, 
     fc.assert(
       fc.property(
         arbSyntheticSequence(),
-        fc.constantFrom<"weighted_average" | "fifo">("weighted_average", "fifo"),
+        fc.constantFrom<"weighted_average" | "fifo">(
+          "weighted_average",
+          "fifo",
+        ),
         (events, method) => {
           // Filter to purchase + sale for clean chronological baseline vs out-of-order submission
           const baseRows: ValuationReplayInputRow[] = events
@@ -559,19 +580,29 @@ describe.runIf(dbReachable)(
         itemLabel: "Tenant A Widget",
       });
 
-      const bEventsSeen = await withTenantTx(client, coBId, userId, async (tx) => {
-        await tx.execute(sql.raw("SET LOCAL ROLE app"));
-        return tx.execute<{ id: string }>(sql`
+      const bEventsSeen = await withTenantTx(
+        client,
+        coBId,
+        userId,
+        async (tx) => {
+          await tx.execute(sql.raw("SET LOCAL ROLE app"));
+          return tx.execute<{ id: string }>(sql`
           SELECT id::text AS id FROM stock_valuation_event
         `);
-      });
-      const bReconSeen = await withTenantTx(client, coBId, userId, async (tx) => {
-        await tx.execute(sql.raw("SET LOCAL ROLE app"));
-        return tx.execute<{ stock_account_id: string }>(sql`
+        },
+      );
+      const bReconSeen = await withTenantTx(
+        client,
+        coBId,
+        userId,
+        async (tx) => {
+          await tx.execute(sql.raw("SET LOCAL ROLE app"));
+          return tx.execute<{ stock_account_id: string }>(sql`
           SELECT stock_account_id::text FROM v_stock_gl_recon
           WHERE company_id = ${coAId}::uuid
         `);
-      });
+        },
+      );
       expect(bEventsSeen).toHaveLength(0);
       expect(bReconSeen).toHaveLength(0);
 

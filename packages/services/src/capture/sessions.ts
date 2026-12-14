@@ -1,10 +1,17 @@
-import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
+import {
+  createHash,
+  createHmac,
+  randomBytes,
+  randomInt,
+  timingSafeEqual,
+} from "node:crypto";
 import { sql } from "drizzle-orm";
 import type { ReportScope } from "@coridawn/contracts";
 import { createSql, recordAuditLogInTx, withTenantTx } from "@coridawn/db";
 import { sanitizeCaptureBlob } from "./blobs";
 
-export type CaptureSessionContext = "inbox" | "voucher" | "item" | "stock_count";
+export type CaptureSessionContext =
+  "inbox" | "voucher" | "item" | "stock_count";
 
 export interface CreateCaptureSessionResult {
   sessionId: string;
@@ -86,13 +93,15 @@ export function hashUserAgent(ua: string | null | undefined): string {
  * Validates barcode text from companion/hardware ingest:
  * <= 256 chars, printable ASCII/Unicode only, zero ASCII control chars.
  */
-export function sanitizeBarcodeText(raw: string): {
-  ok: true;
-  value: string;
-} | {
-  ok: false;
-  error: string;
-} {
+export function sanitizeBarcodeText(raw: string):
+  | {
+      ok: true;
+      value: string;
+    }
+  | {
+      ok: false;
+      error: string;
+    } {
   if (typeof raw !== "string") {
     return { ok: false, error: "Barcode must be a string." };
   }
@@ -376,16 +385,20 @@ export async function claimCompanionSession(input: {
     return { ok: false, status: 400, error: "Invalid pairing credentials." };
   }
 
-  const pinLookup = cleanPin ? hmacSha256Hex(secret, `lookup:${cleanPin}`) : null;
+  const pinLookup = cleanPin
+    ? hmacSha256Hex(secret, `lookup:${cleanPin}`)
+    : null;
   const pinHash = cleanPin ? hmacSha256Hex(secret, `hash:${cleanPin}`) : null;
   const tokenHash = cleanToken ? sha256Hex(cleanToken) : null;
   const sessionLookup = pinLookup ?? tokenHash!;
 
-  const rlRows = await client<{
-    allowed: boolean;
-    retry_after_seconds: number;
-    global_delay_ms: number;
-  }[]>`
+  const rlRows = await client<
+    {
+      allowed: boolean;
+      retry_after_seconds: number;
+      global_delay_ms: number;
+    }[]
+  >`
     SELECT * FROM public.consume_capture_pair_rate_limit(${ipHash}, ${sessionLookup})
   `;
   const rl = rlRows[0];
@@ -407,16 +420,18 @@ export async function claimCompanionSession(input: {
   const deviceLabel = (input.deviceLabel ?? "Phone Companion").slice(0, 80);
 
   if (cleanPin && pinLookup && pinHash) {
-    const claimRows = await client<{
-      ok: boolean;
-      session_id: string | null;
-      company_id: string | null;
-      user_id: string | null;
-      masked_company_label: string | null;
-      target_context: string | null;
-      expires_at: string | null;
-      locked_out: boolean;
-    }[]>`
+    const claimRows = await client<
+      {
+        ok: boolean;
+        session_id: string | null;
+        company_id: string | null;
+        user_id: string | null;
+        masked_company_label: string | null;
+        target_context: string | null;
+        expires_at: string | null;
+        locked_out: boolean;
+      }[]
+    >`
       SELECT * FROM public.claim_capture_session_by_pin(
         ${pinLookup},
         ${pinHash},
@@ -458,15 +473,17 @@ export async function claimCompanionSession(input: {
   }
 
   if (tokenHash) {
-    const claimRows = await client<{
-      ok: boolean;
-      session_id: string | null;
-      company_id: string | null;
-      user_id: string | null;
-      masked_company_label: string | null;
-      target_context: string | null;
-      expires_at: string | null;
-    }[]>`
+    const claimRows = await client<
+      {
+        ok: boolean;
+        session_id: string | null;
+        company_id: string | null;
+        user_id: string | null;
+        masked_company_label: string | null;
+        target_context: string | null;
+        expires_at: string | null;
+      }[]
+    >`
       SELECT * FROM public.claim_capture_session_by_token(
         ${tokenHash},
         ${bearerHash},
@@ -530,17 +547,25 @@ export async function ingestFromCompanion(input: {
   const bearerHash = sha256Hex(input.bearerToken.trim());
   const uaHash = hashUserAgent(input.userAgent);
 
-  const authRows = await client<{
-    ok: boolean;
-    session_id: string | null;
-    company_id: string | null;
-    user_id: string | null;
-    target_context: string | null;
-  }[]>`
+  const authRows = await client<
+    {
+      ok: boolean;
+      session_id: string | null;
+      company_id: string | null;
+      user_id: string | null;
+      target_context: string | null;
+    }[]
+  >`
     SELECT * FROM public.resolve_capture_session_bearer(${bearerHash}, ${uaHash})
   `;
   const auth = authRows[0];
-  if (!auth || !auth.ok || !auth.session_id || !auth.company_id || !auth.user_id) {
+  if (
+    !auth ||
+    !auth.ok ||
+    !auth.session_id ||
+    !auth.company_id ||
+    !auth.user_id
+  ) {
     return {
       ok: false,
       status: 401,
@@ -559,7 +584,11 @@ export async function ingestFromCompanion(input: {
     } else {
       const trimmed = input.payloadText.trim();
       if (!trimmed || trimmed.length > 8192) {
-        return { ok: false, status: 400, error: "Payload exceeds 8192 character limit." };
+        return {
+          ok: false,
+          status: 400,
+          error: "Payload exceeds 8192 character limit.",
+        };
       }
       cleanText = trimmed;
     }
@@ -698,7 +727,10 @@ export async function ingestFromCompanion(input: {
  */
 export async function purgeExpiredCaptureSessions(
   scope: ReportScope,
-  options?: { asOfIsoTimestamp?: string; sqlClient?: ReturnType<typeof createSql> },
+  options?: {
+    asOfIsoTimestamp?: string;
+    sqlClient?: ReturnType<typeof createSql>;
+  },
 ): Promise<{ purgedCount: number }> {
   const client = options?.sqlClient ?? createSql();
   const cutoff = options?.asOfIsoTimestamp ?? new Date().toISOString();

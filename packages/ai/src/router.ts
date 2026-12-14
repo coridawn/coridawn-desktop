@@ -150,7 +150,10 @@ export class AiProviderRouter {
     }
 
     // 2b. Tier 2: Google AI Studio Free Tier (Flash models only — never sends pro models)
-    const geminiKeyRes = sanitizeApiKey(this.env.GEMINI_API_KEY, "GEMINI_API_KEY");
+    const geminiKeyRes = sanitizeApiKey(
+      this.env.GEMINI_API_KEY,
+      "GEMINI_API_KEY",
+    );
     if (geminiKeyRes.warning) {
       console.warn(`[ai-router] ${geminiKeyRes.warning}`);
     }

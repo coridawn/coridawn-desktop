@@ -19,7 +19,11 @@ export type CustomFieldType = (typeof CUSTOM_FIELD_TYPES)[number];
 export const CUSTOM_COL_SPANS = [4, 6, 8, 12] as const;
 export type CustomColSpan = (typeof CUSTOM_COL_SPANS)[number];
 
-export const CUSTOM_DOC_CATEGORIES = ["accounting", "inventory", "memo"] as const;
+export const CUSTOM_DOC_CATEGORIES = [
+  "accounting",
+  "inventory",
+  "memo",
+] as const;
 export type CustomDocCategory = (typeof CUSTOM_DOC_CATEGORIES)[number];
 
 export const CUSTOM_BASE_VOUCHER_TYPES = [
@@ -42,12 +46,7 @@ export const CustomFieldSchema = z.object({
     }),
   label: z.string().trim().min(1).max(80),
   type: z.enum(CUSTOM_FIELD_TYPES),
-  colSpan: z.union([
-    z.literal(4),
-    z.literal(6),
-    z.literal(8),
-    z.literal(12),
-  ]),
+  colSpan: z.union([z.literal(4), z.literal(6), z.literal(8), z.literal(12)]),
   required: z.boolean().default(false),
   placeholder: z.string().max(120).optional(),
   helpText: z.string().max(200).optional(),
@@ -95,12 +94,7 @@ export const CreateCustomDocumentTypeSchema = z.object({
     .regex(/^[A-Z0-9]{2,10}$/, {
       message: "Prefix must be 2-10 uppercase alphanumeric characters.",
     }),
-  numberingFormat: z
-    .string()
-    .trim()
-    .min(3)
-    .max(40)
-    .default("{PREFIX}-{SEQ:4}"),
+  numberingFormat: z.string().trim().min(3).max(40).default("{PREFIX}-{SEQ:4}"),
   iconName: z.string().trim().min(1).max(40).default("file-text"),
   layoutJson: CustomDocumentLayoutSchema,
   postingRulesJson: CustomPostingRulesSchema,
@@ -392,7 +386,8 @@ export function buildCustomFieldValuesValidator(
         .union([z.string(), z.number()])
         .optional()
         .superRefine((val, ctx) => {
-          const str = val === undefined || val === null ? "" : String(val).trim();
+          const str =
+            val === undefined || val === null ? "" : String(val).trim();
           if (!str) {
             if (field.required) {
               ctx.addIssue({
@@ -439,7 +434,11 @@ export function buildCustomFieldValuesValidator(
             });
           }
         });
-    } else if (field.type === "select" && field.options && field.options.length > 0) {
+    } else if (
+      field.type === "select" &&
+      field.options &&
+      field.options.length > 0
+    ) {
       const allowed = new Set(field.options);
       fieldSchema = z
         .string()

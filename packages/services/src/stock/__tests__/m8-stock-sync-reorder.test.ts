@@ -1,11 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { sql as drizzleSql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import {
-  createSql,
-  ensureCompanyMasters,
-  withTenantTx,
-} from "@coridawn/db";
+import { createSql, ensureCompanyMasters, withTenantTx } from "@coridawn/db";
 import type { IsoDate, ReportScope } from "@coridawn/contracts";
 import { createStockMasters } from "../masters";
 import { createStockValuation } from "../valuation";
@@ -281,7 +277,9 @@ describe("M8 DB Integration: Hydration Parity, Opening Distribution, Batch/Expir
         unitId: unitAId,
         openingQuantity: "5",
         openingRate: "10",
-        openingBalances: [{ godownId: containerGodownId, quantity: "5", rate: "10" }],
+        openingBalances: [
+          { godownId: containerGodownId, quantity: "5", rate: "10" },
+        ],
       }),
     ).rejects.toThrow(/container|allow_direct_stock/i);
 

@@ -849,8 +849,14 @@ export async function getCostCentreSummaryReport(
       },
       stats: [
         { label: "Cost Centres", value: String(ccList.length) },
-        { label: "Allocated Spend", value: formatInrText(paiseToMoney(totalRootDr)) },
-        { label: "Unallocated Spend", value: formatInrText(paiseToMoney(unallocDr)) },
+        {
+          label: "Allocated Spend",
+          value: formatInrText(paiseToMoney(totalRootDr)),
+        },
+        {
+          label: "Unallocated Spend",
+          value: formatInrText(paiseToMoney(unallocDr)),
+        },
       ],
       notice: snap.ccScope.restricted
         ? "Filtered to cost centres assigned to your user account."

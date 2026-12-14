@@ -1368,7 +1368,10 @@ export async function listCostCentresInTx(
     const budgetPaise = budgetMap.get(r.id) ?? 0;
     const usedPct =
       budgetPaise > 0
-        ? parseInt(formatFixed(D(mtdPaise).div(budgetPaise).times(1000), 0), 10) / 10
+        ? parseInt(
+            formatFixed(D(mtdPaise).div(budgetPaise).times(1000), 0),
+            10,
+          ) / 10
         : null;
     return {
       id: r.id,
@@ -2300,7 +2303,10 @@ export async function listProfitCentresInTx(
     const budgetPaise = budgetMap.get(r.id) ?? 0;
     const usedPct =
       budgetPaise > 0
-        ? parseInt(formatFixed(D(expPaise).div(budgetPaise).times(1000), 0), 10) / 10
+        ? parseInt(
+            formatFixed(D(expPaise).div(budgetPaise).times(1000), 0),
+            10,
+          ) / 10
         : null;
     return {
       id: r.id,

@@ -105,24 +105,42 @@ describe("Model Ceiling & Thinking-Level Guardrails", () => {
 
   it("normalizes thinkingLevel per model capability without invalid enums", () => {
     // gemini-3.5-flash-lite: minimal | low | medium | high (no xhigh)
-    expect(normalizeThinkingLevel("gemini-3.5-flash-lite", "minimal")).toBe("minimal");
-    expect(normalizeThinkingLevel("gemini-3.5-flash-lite", "xhigh")).toBe("high");
-    expect(normalizeGenaiThinkingLevel("gemini-3.5-flash-lite", "MINIMAL")).toBe("MINIMAL");
-    expect(normalizeGenaiThinkingLevel("gemini-3.5-flash-lite", "XHIGH")).toBe("HIGH");
+    expect(normalizeThinkingLevel("gemini-3.5-flash-lite", "minimal")).toBe(
+      "minimal",
+    );
+    expect(normalizeThinkingLevel("gemini-3.5-flash-lite", "xhigh")).toBe(
+      "high",
+    );
+    expect(
+      normalizeGenaiThinkingLevel("gemini-3.5-flash-lite", "MINIMAL"),
+    ).toBe("MINIMAL");
+    expect(normalizeGenaiThinkingLevel("gemini-3.5-flash-lite", "XHIGH")).toBe(
+      "HIGH",
+    );
 
     // gemini-3.8-flash: low | medium | high (no minimal, no xhigh)
     expect(normalizeThinkingLevel("gemini-3.8-flash", "minimal")).toBe("low");
     expect(normalizeThinkingLevel("gemini-3.8-flash", "xhigh")).toBe("high");
-    expect(normalizeGenaiThinkingLevel("gemini-3.8-flash", "MINIMAL")).toBe("LOW");
-    expect(normalizeGenaiThinkingLevel("gemini-3.8-flash", "XHIGH")).toBe("HIGH");
+    expect(normalizeGenaiThinkingLevel("gemini-3.8-flash", "MINIMAL")).toBe(
+      "LOW",
+    );
+    expect(normalizeGenaiThinkingLevel("gemini-3.8-flash", "XHIGH")).toBe(
+      "HIGH",
+    );
 
     // gemini-4-hydrogen: low | medium | high | xhigh (no minimal)
     expect(normalizeThinkingLevel("gemini-4-hydrogen", "minimal")).toBe("low");
-    expect(normalizeThinkingLevel("gemini-4-hydrogen", "medium")).toBe("medium");
+    expect(normalizeThinkingLevel("gemini-4-hydrogen", "medium")).toBe(
+      "medium",
+    );
     expect(normalizeThinkingLevel("gemini-4-hydrogen", "high")).toBe("high");
     expect(normalizeThinkingLevel("gemini-4-hydrogen", "xhigh")).toBe("xhigh");
-    expect(normalizeGenaiThinkingLevel("gemini-4-hydrogen", "MINIMAL")).toBe("LOW");
-    expect(normalizeGenaiThinkingLevel("gemini-4-hydrogen", "XHIGH")).toBe("XHIGH");
+    expect(normalizeGenaiThinkingLevel("gemini-4-hydrogen", "MINIMAL")).toBe(
+      "LOW",
+    );
+    expect(normalizeGenaiThinkingLevel("gemini-4-hydrogen", "XHIGH")).toBe(
+      "XHIGH",
+    );
   });
 
   it("uses explicit medium in Auto mode, high on audit/repair, and gated xhigh", () => {
@@ -131,7 +149,11 @@ describe("Model Ceiling & Thinking-Level Guardrails", () => {
     ).toBe("medium");
 
     expect(
-      selectThinkingLevelForTask("Create a MacBook Air stock item", "fast", "auto"),
+      selectThinkingLevelForTask(
+        "Create a MacBook Air stock item",
+        "fast",
+        "auto",
+      ),
     ).toBe("low");
 
     expect(
@@ -144,9 +166,9 @@ describe("Model Ceiling & Thinking-Level Guardrails", () => {
       }),
     ).toBe("high");
 
-    expect(
-      selectThinkingLevelForTask("Audit ledger", "audit", "smart"),
-    ).toBe("high");
+    expect(selectThinkingLevelForTask("Audit ledger", "audit", "smart")).toBe(
+      "high",
+    );
 
     expect(
       selectThinkingLevelForTask("Deep forensic audit", "audit", "smart", {

@@ -852,7 +852,10 @@ export interface ResolveDimensionsInput {
   } | null;
   costCentresById: Map<
     string,
-    SelectableCentreRef & { ccCategoryClass?: string | null; type?: string | null }
+    SelectableCentreRef & {
+      ccCategoryClass?: string | null;
+      type?: string | null;
+    }
   >;
   profitCentresById: Map<string, SelectableCentreRef>;
   inheritedFromSales?: {
@@ -874,10 +877,15 @@ export interface ResolveDimensionsResult {
 }
 
 function isDemandGenCostCentre(
-  cc: { name: string; ccCategoryClass?: string | null; type?: string | null } | undefined,
+  cc:
+    | { name: string; ccCategoryClass?: string | null; type?: string | null }
+    | undefined,
 ): boolean {
   if (!cc) return false;
-  if (cc.ccCategoryClass === "support_shared" || cc.ccCategoryClass === "admin_overhead") {
+  if (
+    cc.ccCategoryClass === "support_shared" ||
+    cc.ccCategoryClass === "admin_overhead"
+  ) {
     return true;
   }
   const lower = cc.name.trim().toLowerCase();
@@ -909,7 +917,8 @@ export function resolveDimensionsForLine(
     if (!candidateId || profitCenterId) return false;
     const pc = input.profitCentresById.get(candidateId);
     if (!pc || pc.isSystem) return false;
-    if (!isCentreSelectableOnDate(pc, input.postingDate).selectable) return false;
+    if (!isCentreSelectableOnDate(pc, input.postingDate).selectable)
+      return false;
     profitCenterId = pc.id;
     profitCenterSource = src;
     pcRationale = why;
@@ -994,7 +1003,8 @@ export function resolveDimensionsForLine(
     if (!candidateId || costCenterId) return false;
     const cc = input.costCentresById.get(candidateId);
     if (!cc) return false;
-    if (!isCentreSelectableOnDate(cc, input.postingDate).selectable) return false;
+    if (!isCentreSelectableOnDate(cc, input.postingDate).selectable)
+      return false;
     if (
       !options?.allowDemandGenOnRevenueOrPurchase &&
       (input.ledger.nature === "income" || mode.isPurchaseStock) &&

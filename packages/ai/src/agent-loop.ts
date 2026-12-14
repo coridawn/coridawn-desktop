@@ -887,7 +887,8 @@ export async function runAgentLoop(
       : undefined,
     modelMeta: activeAdapterId
       ? {
-          speedLabel: activeAdapterId === "local" ? "Scout Local" : "Scout Cloud",
+          speedLabel:
+            activeAdapterId === "local" ? "Scout Local" : "Scout Cloud",
           isCloud: activeAdapterId !== "local",
         }
       : undefined,

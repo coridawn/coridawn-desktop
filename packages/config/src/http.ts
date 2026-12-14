@@ -149,12 +149,19 @@ export function checkInMemoryRateLimit(
   const existing = rateBuckets.get(key);
   if (!existing || existing.resetAt <= now) {
     rateBuckets.set(key, { count: 1, resetAt: now + windowMs });
-    return { allowed: true, retryAfterSeconds: 0, remaining: Math.max(0, limit - 1) };
+    return {
+      allowed: true,
+      retryAfterSeconds: 0,
+      remaining: Math.max(0, limit - 1),
+    };
   }
   if (existing.count >= limit) {
     return {
       allowed: false,
-      retryAfterSeconds: Math.max(1, Math.ceil((existing.resetAt - now) / 1000)),
+      retryAfterSeconds: Math.max(
+        1,
+        Math.ceil((existing.resetAt - now) / 1000),
+      ),
       remaining: 0,
     };
   }
@@ -171,10 +178,7 @@ const SENSITIVE_KEY_PATTERN =
 
 export function redactSensitiveText(input: string): string {
   return input
-    .replace(
-      /(postgres(?:ql)?:\/\/[^:\s/]+:)([^@\s]+)(@)/gi,
-      "$1[REDACTED]$3",
-    )
+    .replace(/(postgres(?:ql)?:\/\/[^:\s/]+:)([^@\s]+)(@)/gi, "$1[REDACTED]$3")
     .replace(/\b(Bearer\s+)[A-Za-z0-9._~+/=-]{8,}\b/gi, "$1[REDACTED]")
     .replace(/\b(?:re|sk|whsec|AIza)[A-Za-z0-9_-]{8,}\b/g, "[REDACTED]")
     .replace(

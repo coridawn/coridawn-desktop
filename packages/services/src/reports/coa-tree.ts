@@ -3,11 +3,7 @@ import type { TrialBalanceRow } from "@coridawn/contracts";
 import type { AccountGroupRow, LedgerRow } from "../accounts";
 
 export type CoaRootBucket =
-  | "assets"
-  | "liabilities"
-  | "equity"
-  | "income"
-  | "expenses";
+  "assets" | "liabilities" | "equity" | "income" | "expenses";
 
 export interface CoaBalanceColumns {
   openingSignedDr: string; // +Dr / -Cr decimal(18,2)
@@ -198,8 +194,7 @@ export function buildCoaTreeWithRollups(
         );
       } else {
         const openRaw = new Decimal(l.openingBalance || "0");
-        lOpenSigned =
-          l.openingBalanceType === "Cr" ? openRaw.neg() : openRaw;
+        lOpenSigned = l.openingBalanceType === "Cr" ? openRaw.neg() : openRaw;
         lPeriodDr = ZERO_DEC;
         lPeriodCr = ZERO_DEC;
         const closeRaw = new Decimal(l.netBalance ?? l.openingBalance ?? "0");

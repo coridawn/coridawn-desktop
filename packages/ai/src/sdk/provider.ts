@@ -5,10 +5,7 @@ import {
   sanitizeApiKey,
   sanitizeHttpHeaderValue,
 } from "../env-sanitize";
-import {
-  getProviderEnvFingerprint,
-  isCircuitOpen,
-} from "./circuit-breaker";
+import { getProviderEnvFingerprint, isCircuitOpen } from "./circuit-breaker";
 import { redactSensitiveForLogs } from "./redaction";
 import {
   normalizeThinkingLevel,
@@ -44,14 +41,11 @@ function getOpenAICompatible() {
   return openaiCompatibleModule;
 }
 
-export type ScoutModelTier = "lite" | "fast" | "smart" | "audit" | "live" | "fallback";
+export type ScoutModelTier =
+  "lite" | "fast" | "smart" | "audit" | "live" | "fallback";
 export type ScoutEffortLevel = "auto" | "fast" | "smart";
 export type ScoutWorkloadKind =
-  | "autofill"
-  | "search"
-  | "copilot"
-  | "report"
-  | "audit";
+  "autofill" | "search" | "copilot" | "report" | "audit";
 
 export interface ScoutModelConfig {
   liteModel: string;
@@ -229,10 +223,7 @@ export function getScoutModelConfig(
     env.INDI_MODEL_AUDIT,
     "gemini-4-hydrogen",
   );
-  const liveModel = sanitizeGeminiModelId(
-    env.INDI_MODEL_LIVE,
-    "gemini-4-live",
-  );
+  const liveModel = sanitizeGeminiModelId(env.INDI_MODEL_LIVE, "gemini-4-live");
   const fallbackModel =
     sanitizeApiKey(env.INDI_MODEL_FALLBACK, "INDI_MODEL_FALLBACK").value ?? "";
   const embeddingModel = (
@@ -550,13 +541,16 @@ export async function resolveFallbackProvider(options?: {
 
   if (!liveModels) {
     try {
-      const res = await sanitizedFetch("https://integrate.api.nvidia.com/v1/models", {
-        method: "GET",
-        headers: {
-          Authorization: sanitizeHttpHeaderValue(`Bearer ${apiKeyRes.value}`),
+      const res = await sanitizedFetch(
+        "https://integrate.api.nvidia.com/v1/models",
+        {
+          method: "GET",
+          headers: {
+            Authorization: sanitizeHttpHeaderValue(`Bearer ${apiKeyRes.value}`),
+          },
+          signal: AbortSignal.timeout(4_000),
         },
-        signal: AbortSignal.timeout(4_000),
-      });
+      );
       if (!res.ok) {
         const warnKey = `${keyFp}|fetch_${res.status}`;
         if (!warnedMissingFallbackKeys.has(warnKey)) {

@@ -191,7 +191,10 @@ async function defaultAiProvider(
   instruction: string,
   mode: SqlRefineMode,
 ): Promise<{ text: string; tokensUsed?: number }> {
-  const apiKeyRes = sanitizeApiKey(process.env.GEMINI_API_KEY, "GEMINI_API_KEY");
+  const apiKeyRes = sanitizeApiKey(
+    process.env.GEMINI_API_KEY,
+    "GEMINI_API_KEY",
+  );
   const apiKey = apiKeyRes.value;
   if (!apiKey) {
     return deterministicRuleFallback(payload, sql, instruction, mode);

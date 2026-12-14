@@ -85,9 +85,11 @@ export class VertexAiAdapter implements AiProviderAdapter {
         ]
           .filter(Boolean)
           .filter((m) =>
-            ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.5-flash-lite"].includes(
-              m.trim().toLowerCase(),
-            ),
+            [
+              "gemini-4-hydrogen",
+              "gemini-3.8-flash",
+              "gemini-3.5-flash-lite",
+            ].includes(m.trim().toLowerCase()),
           ),
       ),
     );

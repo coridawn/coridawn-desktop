@@ -1,9 +1,6 @@
 ﻿import Decimal from "decimal.js";
 import type { HealthScorePillarResult } from "@coridawn/contracts";
-import {
-  HEALTH_SCORE_CONFIG_V1,
-  type HealthScoreConfigV1,
-} from "./config";
+import { HEALTH_SCORE_CONFIG_V1, type HealthScoreConfigV1 } from "./config";
 
 export interface CollectionsInputs {
   /** Posted credit sales invoices in trailing 90 days (cash/counter excluded). */
@@ -80,7 +77,10 @@ export function evaluateCollectionsPillar(
   cfg: HealthScoreConfigV1 = HEALTH_SCORE_CONFIG_V1,
 ): Omit<HealthScorePillarResult, "effectiveWeight" | "weightedContribution"> {
   const cCfg = cfg.collections;
-  const endingAr = Decimal.max(0, new Decimal(input.endingCreditArDecimal || "0"));
+  const endingAr = Decimal.max(
+    0,
+    new Decimal(input.endingCreditArDecimal || "0"),
+  );
   const creditSales = Decimal.max(
     0,
     new Decimal(input.creditSales90dDecimal || "0"),
@@ -92,7 +92,9 @@ export function evaluateCollectionsPillar(
 
   const termsDays = Math.max(
     1,
-    Math.round(input.weightedAvgCreditTermsDays ?? cCfg.fallbackCreditTermsDays),
+    Math.round(
+      input.weightedAvgCreditTermsDays ?? cCfg.fallbackCreditTermsDays,
+    ),
   );
 
   if (input.creditInvoices90dCount < cCfg.minCreditInvoices90d) {
@@ -230,8 +232,7 @@ export function evaluateBooksCleanlinessPillar(
       : 0;
   const draftScore = 100 * Math.max(0, 1 - draftRatio);
 
-  const includeAllocation =
-    input.usesCpc && input.allocatableItems30dCount > 0;
+  const includeAllocation = input.usesCpc && input.allocatableItems30dCount > 0;
   const unalloc = Math.min(
     input.allocatableItems30dCount,
     Math.max(0, input.unallocatedItems30dCount),
@@ -323,9 +324,7 @@ export function evaluateGstRecordPillar(
   let reconSum = 0;
   let selfRecordedCount = 0;
   for (const rec of windowFilings) {
-    timelinessSum += rec.onTime
-      ? gCfg.onTimeScore
-      : gCfg.lateRecordedScore;
+    timelinessSum += rec.onTime ? gCfg.onTimeScore : gCfg.lateRecordedScore;
     reconSum += rec.gstr2bCleanBeforeFiling
       ? gCfg.reconCleanScore
       : gCfg.reconUncleanScore;
@@ -342,7 +341,8 @@ export function evaluateGstRecordPillar(
 
   const reasons: string[] = [];
   if (selfRecordedCount > 0) reasons.push("includes_self_recorded_filings");
-  if (windowFilings.some((f) => !f.onTime)) reasons.push("late_recorded_periods");
+  if (windowFilings.some((f) => !f.onTime))
+    reasons.push("late_recorded_periods");
   if (windowFilings.some((f) => !f.gstr2bCleanBeforeFiling)) {
     reasons.push("filing_without_clean_2b");
   }
@@ -382,7 +382,10 @@ export function evaluateExpenseDisciplinePillar(
 ): Omit<HealthScorePillarResult, "effectiveWeight" | "weightedContribution"> {
   const eCfg = cfg.expenseDiscipline;
 
-  if (input.historyDays < eCfg.minHistoryDays || input.baselineSource === "none") {
+  if (
+    input.historyDays < eCfg.minHistoryDays ||
+    input.baselineSource === "none"
+  ) {
     return {
       key: "expense_discipline",
       status: "building",
@@ -397,10 +400,22 @@ export function evaluateExpenseDisciplinePillar(
     };
   }
 
-  const curExp = Decimal.max(0, new Decimal(input.trailing30dExpenseDecimal || "0"));
-  const curRev = Decimal.max(0, new Decimal(input.trailing30dRevenueDecimal || "0"));
-  const baseExp = Decimal.max(0, new Decimal(input.baselineExpenseDecimal || "0"));
-  const baseRev = Decimal.max(0, new Decimal(input.baselineRevenueDecimal || "0"));
+  const curExp = Decimal.max(
+    0,
+    new Decimal(input.trailing30dExpenseDecimal || "0"),
+  );
+  const curRev = Decimal.max(
+    0,
+    new Decimal(input.trailing30dRevenueDecimal || "0"),
+  );
+  const baseExp = Decimal.max(
+    0,
+    new Decimal(input.baselineExpenseDecimal || "0"),
+  );
+  const baseRev = Decimal.max(
+    0,
+    new Decimal(input.baselineRevenueDecimal || "0"),
+  );
 
   if (curRev.lte(0) || baseRev.lte(0) || baseExp.lte(0)) {
     return {

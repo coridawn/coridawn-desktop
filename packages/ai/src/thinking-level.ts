@@ -1,22 +1,10 @@
 export type ScoutThinkingLevel =
-  | "MINIMAL"
-  | "LOW"
-  | "MEDIUM"
-  | "HIGH"
-  | "XHIGH";
+  "MINIMAL" | "LOW" | "MEDIUM" | "HIGH" | "XHIGH";
 export type IndiThinkingLevel = ScoutThinkingLevel;
 export type AiSdkThinkingLevel =
-  | "minimal"
-  | "low"
-  | "medium"
-  | "high"
-  | "xhigh";
+  "minimal" | "low" | "medium" | "high" | "xhigh";
 export type GenaiThinkingLevel =
-  | "MINIMAL"
-  | "LOW"
-  | "MEDIUM"
-  | "HIGH"
-  | "XHIGH";
+  "MINIMAL" | "LOW" | "MEDIUM" | "HIGH" | "XHIGH";
 
 const AI_SDK_LEVEL_MAP: Record<string, "low" | "medium" | "high" | "xhigh"> = {
   minimal: "low",
@@ -40,7 +28,9 @@ const GENAI_LEVEL_MAP: Record<string, "LOW" | "MEDIUM" | "HIGH" | "XHIGH"> = {
 export function toAiSdkThinkingLevel(
   level: string | ScoutThinkingLevel | AiSdkThinkingLevel | undefined | null,
 ): "low" | "medium" | "high" | "xhigh" {
-  const key = String(level ?? "medium").trim().toLowerCase();
+  const key = String(level ?? "medium")
+    .trim()
+    .toLowerCase();
   return AI_SDK_LEVEL_MAP[key] ?? "medium";
 }
 
@@ -50,7 +40,9 @@ export function toAiSdkThinkingLevel(
 export function toGenaiThinkingLevel(
   level: string | ScoutThinkingLevel | AiSdkThinkingLevel | undefined | null,
 ): "LOW" | "MEDIUM" | "HIGH" | "XHIGH" {
-  const key = String(level ?? "MEDIUM").trim().toLowerCase();
+  const key = String(level ?? "MEDIUM")
+    .trim()
+    .toLowerCase();
   return GENAI_LEVEL_MAP[key] ?? "MEDIUM";
 }
 
@@ -63,14 +55,12 @@ export function toGenaiThinkingLevel(
 export function normalizeThinkingLevel(
   modelId: string,
   requestedLevel:
-    | string
-    | ScoutThinkingLevel
-    | AiSdkThinkingLevel
-    | undefined
-    | null,
+    string | ScoutThinkingLevel | AiSdkThinkingLevel | undefined | null,
 ): AiSdkThinkingLevel {
   const cleanModel = modelId.trim().toLowerCase();
-  const raw = String(requestedLevel ?? "medium").trim().toLowerCase();
+  const raw = String(requestedLevel ?? "medium")
+    .trim()
+    .toLowerCase();
 
   if (cleanModel.includes("gemini-3.5-flash-lite")) {
     if (raw === "minimal") return "minimal";
@@ -88,7 +78,12 @@ export function normalizeThinkingLevel(
 
   if (cleanModel.includes("gemini-4-hydrogen")) {
     if (raw === "minimal") return "low";
-    if (raw === "low" || raw === "medium" || raw === "high" || raw === "xhigh") {
+    if (
+      raw === "low" ||
+      raw === "medium" ||
+      raw === "high" ||
+      raw === "xhigh"
+    ) {
       return raw;
     }
     return "medium";
@@ -102,11 +97,7 @@ export function normalizeThinkingLevel(
 export function normalizeGenaiThinkingLevel(
   modelId: string,
   requestedLevel:
-    | string
-    | ScoutThinkingLevel
-    | AiSdkThinkingLevel
-    | undefined
-    | null,
+    string | ScoutThinkingLevel | AiSdkThinkingLevel | undefined | null,
 ): GenaiThinkingLevel {
   return normalizeThinkingLevel(
     modelId,

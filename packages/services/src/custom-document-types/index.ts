@@ -76,7 +76,10 @@ function toRecord(
 
 export async function listCustomDocumentTypes(
   scope: Pick<ReportScope, "companyId" | "userId">,
-  options?: { status?: "draft" | "active" | "archived" | "all"; requireEntitled?: boolean },
+  options?: {
+    status?: "draft" | "active" | "archived" | "all";
+    requireEntitled?: boolean;
+  },
 ): Promise<CustomDocumentTypeRecord[]> {
   if (options?.requireEntitled) {
     await assertCustomDocumentTypesEntitled(scope.companyId);
@@ -145,7 +148,9 @@ export async function getCustomDocumentTypeByCode(
   });
 }
 
-function formatZodIssues(err: { issues: Array<{ path: (string | number | symbol)[]; message: string }> }): string {
+function formatZodIssues(err: {
+  issues: Array<{ path: (string | number | symbol)[]; message: string }>;
+}): string {
   return err.issues
     .map((issue) =>
       issue.path.length > 0
@@ -481,7 +486,8 @@ export async function postCustomDocumentVoucher(
         AND custom_document_type_id = ${docType.id}::uuid
     `);
     let seq = (countRows[0]?.cnt ?? 0) + 1;
-    const safePrefix = docType.prefix.replace(/[^A-Z0-9]/g, "").slice(0, 8) || "CDOC";
+    const safePrefix =
+      docType.prefix.replace(/[^A-Z0-9]/g, "").slice(0, 8) || "CDOC";
     let voucherNumber = `${safePrefix}-${String(seq).padStart(4, "0")}`;
     // Guarantee no collision within voucherType
     while (true) {

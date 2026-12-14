@@ -21,14 +21,11 @@ async function resolveServerPgsqlParser(): Promise<PgsqlParserModule> {
   ).process;
 
   const nodeMod = proc?.getBuiltinModule?.("node:module") as
-    | typeof import("node:module")
-    | undefined;
+    typeof import("node:module") | undefined;
   const nodePath = proc?.getBuiltinModule?.("node:path") as
-    | typeof import("node:path")
-    | undefined;
+    typeof import("node:path") | undefined;
   const nodeFs = proc?.getBuiltinModule?.("node:fs") as
-    | typeof import("node:fs")
-    | undefined;
+    typeof import("node:fs") | undefined;
 
   if (nodeMod?.createRequire && nodePath && nodeFs) {
     const cwd = proc?.cwd?.() ?? ".";
@@ -64,9 +61,7 @@ async function resolveServerPgsqlParser(): Promise<PgsqlParserModule> {
     }
   }
 
-  throw new Error(
-    "Unable to resolve 'pgsql-parser' on the server runtime.",
-  );
+  throw new Error("Unable to resolve 'pgsql-parser' on the server runtime.");
 }
 
 /** Lazily loads the PostgreSQL 18 WASM parser once on the server without bundling WASM paths into client/SSR chunks. */
@@ -336,8 +331,7 @@ function extractStringList(arr: unknown): string[] {
   const out: string[] = [];
   for (const item of arr) {
     const sval = (item as AstObj | undefined)?.String as
-      | { sval?: unknown }
-      | undefined;
+      { sval?: unknown } | undefined;
     if (typeof sval?.sval === "string") {
       out.push(sval.sval);
     }
@@ -386,8 +380,7 @@ export function validateReportSqlAst(
       stmts?: Array<{ stmt?: AstObj; stmt_len?: number }>;
     };
   } catch (err) {
-    const msg =
-      err instanceof Error ? err.message : "Check SQL syntax.";
+    const msg = err instanceof Error ? err.message : "Check SQL syntax.";
     const cursorPos =
       typeof (err as { cursorPosition?: unknown })?.cursorPosition === "number"
         ? (err as { cursorPosition: number }).cursorPosition
@@ -406,7 +399,9 @@ export function validateReportSqlAst(
 
   const rootStmt = stmts[0]?.stmt;
   if (!rootStmt || !rootStmt.SelectStmt) {
-    const stmtType = rootStmt ? Object.keys(rootStmt)[0] ?? "Unknown" : "Empty";
+    const stmtType = rootStmt
+      ? (Object.keys(rootStmt)[0] ?? "Unknown")
+      : "Empty";
     return fail(
       "FORBIDDEN_STATEMENT",
       `Statement type "${stmtType}" is not allowed; only SELECT queries are permitted.`,
@@ -426,7 +421,9 @@ export function validateReportSqlAst(
     const names = extractStringList(fc.funcname).map((n) => n.toLowerCase());
     const loc = typeof fc.location === "number" ? fc.location : undefined;
     const funcformat =
-      typeof fc.funcformat === "string" ? fc.funcformat : "COERCE_EXPLICIT_CALL";
+      typeof fc.funcformat === "string"
+        ? fc.funcformat
+        : "COERCE_EXPLICIT_CALL";
 
     if (names.length === 0) {
       return fail("FORBIDDEN_FUNCTION", "Invalid function call.", loc);
@@ -497,10 +494,7 @@ export function validateReportSqlAst(
 
   let scopeCtesActive = new Set<string>();
 
-  function walkWindowDef(
-    wd: AstObj,
-    ctes: Set<string>,
-  ): AstValidationResult {
+  function walkWindowDef(wd: AstObj, ctes: Set<string>): AstValidationResult {
     for (const part of (wd.partitionClause as unknown[] | undefined) ?? []) {
       const res = walkExpr(part, ctes);
       if (!res.ok) return res;
@@ -549,7 +543,9 @@ export function validateReportSqlAst(
             ? ((inner as AstObj).location as number)
             : undefined;
         return fail(
-          nodeKey.startsWith("Xml") ? "FORBIDDEN_FUNCTION" : "FORBIDDEN_STATEMENT",
+          nodeKey.startsWith("Xml")
+            ? "FORBIDDEN_FUNCTION"
+            : "FORBIDDEN_STATEMENT",
           `SQL construct "${nodeKey}" is not allowed in Report Studio.`,
           loc,
         );

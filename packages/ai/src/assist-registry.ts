@@ -1,4 +1,7 @@
-import { neutralizeUntrustedText, redactSensitiveForLogs } from "./sdk/redaction";
+import {
+  neutralizeUntrustedText,
+  redactSensitiveForLogs,
+} from "./sdk/redaction";
 
 export type AssistHsnEntry = {
   code: string;
@@ -64,7 +67,8 @@ export const ASSIST_FIELD_REGISTRY: Record<string, AssistFieldSpec> = {
     fieldKey: "item.description",
     entity: "stock_item",
     label: "Item description",
-    description: "Suggests concise statutory description from HSN or item title.",
+    description:
+      "Suggests concise statutory description from HSN or item title.",
     supportsDuplicateCheck: false,
     supportsHosted: true,
   },

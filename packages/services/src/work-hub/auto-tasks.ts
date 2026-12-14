@@ -3,12 +3,7 @@ import { createSql, schema, withTenantTx } from "@coridawn/db";
 
 type DbClient = ReturnType<typeof createSql>;
 
-const {
-  company,
-  taskRoutingRule,
-  workTask,
-  workTaskEvent,
-} = schema;
+const { company, taskRoutingRule, workTask, workTaskEvent } = schema;
 import {
   computeReorderSuggestion,
   type ReportScope,
@@ -59,7 +54,8 @@ function resolveAssigneeForRole(
   if (exact) return exact.userId;
   const fallback = members.find((m) => {
     const norm = normalizeRole(m.role);
-    if (targetRole === "accountant") return norm === "admin" || norm === "owner";
+    if (targetRole === "accountant")
+      return norm === "admin" || norm === "owner";
     if (targetRole === "staff") return norm === "staff" || norm === "admin";
     return norm === normalizeRole(targetRole);
   });
@@ -280,7 +276,8 @@ export async function syncAutoTasksForCompany(
         signalType: "unmatched_bank_row",
         sourceKey: `unmatched_bank_row:${b.id}`,
         title: `Reconcile unmatched bank entry on ${b.txn_date}${refHint}`,
-        description: "Match imported bank statement transaction to a ledger voucher.",
+        description:
+          "Match imported bank statement transaction to a ledger voucher.",
         dueDate: istDate,
         sourceRef: {
           entityType: "bank_statement_row",
@@ -502,7 +499,8 @@ export async function syncAutoTasksForCompany(
 
       const def = DEFAULT_SIGNAL_ROUTING[cand.signalType];
       const targetRole = rule?.targetRole ?? def.targetRole;
-      const priority = (rule?.defaultPriority ?? def.priority) as WorkTaskPriority;
+      const priority = (rule?.defaultPriority ??
+        def.priority) as WorkTaskPriority;
       const assigneeId = resolveAssigneeForRole(
         targetRole,
         rule?.targetUserId ?? null,
@@ -588,9 +586,10 @@ export async function syncAutoTasksForCompany(
       }
     }
 
-    const activeAutoCount = existingAutoTasks.filter(
-      (t) => t.status !== "done",
-    ).length - resolvedCount + createdCount;
+    const activeAutoCount =
+      existingAutoTasks.filter((t) => t.status !== "done").length -
+      resolvedCount +
+      createdCount;
 
     return {
       istDate,

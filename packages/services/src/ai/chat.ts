@@ -35,6 +35,7 @@ export type StoredMessage = {
   mode: ChatMode;
   outcome: ChatOutcome;
   envelope: AnswerEnvelope | null;
+  parts?: unknown[] | null;
   createdAt: string;
   toolCalls: StoredToolCall[];
 };
@@ -83,6 +84,7 @@ type MessageRow = {
   mode: ChatMode;
   outcome: ChatOutcome;
   envelope: AnswerEnvelope | null;
+  parts: unknown[] | null;
   created_at: string;
 };
 
@@ -153,7 +155,7 @@ export function createAiChatStore(): AiChatStore {
         const chat = chats[0];
         if (!chat) return null;
         const messages = await tx.execute<MessageRow>(sql`
-          SELECT id, role, content, mode, outcome, envelope, created_at::text
+          SELECT id, role, content, mode, outcome, envelope, parts, created_at::text
           FROM ai_message
           WHERE chat_id = ${chatId}::uuid AND company_id = ${scope.companyId}::uuid
             AND user_id = ${scope.userId}
@@ -173,6 +175,7 @@ export function createAiChatStore(): AiChatStore {
             mode: message.mode,
             outcome: message.outcome,
             envelope: message.envelope,
+            parts: message.parts,
             createdAt: message.created_at,
             toolCalls: tools
               .filter((tool) => tool.message_id === message.id)

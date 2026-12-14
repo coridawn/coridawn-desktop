@@ -280,7 +280,9 @@ describe("Phase 1.3 Document Capabilities, Explanations, Notes, Identity & Maste
     expect(notes.find((n) => n.nt_num === "CN/26-27/0001")?.ntty).toBe("C");
     expect(notes.find((n) => n.nt_num === "DN/26-27/0001")?.ntty).toBe("D");
 
-    const queryTexts = mockTx.execute.mock.calls.map(([q]) => JSON.stringify(q));
+    const queryTexts = mockTx.execute.mock.calls.map(([q]) =>
+      JSON.stringify(q),
+    );
     expect(
       queryTexts.some(
         (t) => t.includes("FROM gst_document") && t.includes("commercial_only"),
@@ -288,7 +290,8 @@ describe("Phase 1.3 Document Capabilities, Explanations, Notes, Identity & Maste
     ).toBe(true);
     expect(
       queryTexts.some(
-        (t) => t.includes("FROM gst_document_line") && t.includes("commercial_only"),
+        (t) =>
+          t.includes("FROM gst_document_line") && t.includes("commercial_only"),
       ),
     ).toBe(true);
   });
@@ -327,7 +330,8 @@ describe("Phase 1.3 Document Capabilities, Explanations, Notes, Identity & Maste
 
   it("extracts phone & pincode from unstructured party address and flags phoneExtractedReview (D15, DEC-12)", () => {
     const migrated = parseAndMigratePartyAddressContact({
-      address: "Plot 12, Industrial Estate, Nashik - 422010, Mob: +91 9823012345",
+      address:
+        "Plot 12, Industrial Estate, Nashik - 422010, Mob: +91 9823012345",
       email: "ap@nashiksteel.example.com",
     });
     expect(migrated.pincode).toBe("422010");
@@ -358,7 +362,12 @@ describe("Phase 1.3 Document Capabilities, Explanations, Notes, Identity & Maste
     expect(
       resolveDefaultGodown([
         { id: "g-inactive", isDefault: false, isActive: false },
-        { id: "g-only", isDefault: false, isActive: true, allowDirectStock: true },
+        {
+          id: "g-only",
+          isDefault: false,
+          isActive: true,
+          allowDirectStock: true,
+        },
       ])?.id,
     ).toBe("g-only");
 
@@ -369,12 +378,12 @@ describe("Phase 1.3 Document Capabilities, Explanations, Notes, Identity & Maste
       ]),
     ).toBeNull();
 
-    expect(
-      isCrossGstinTransfer("27SYNTH0000A1Z5", "29SYNTH0000A1Z9"),
-    ).toBe(true);
-    expect(
-      isCrossGstinTransfer("27SYNTH0000A1Z5", "27SYNTH0000A1Z5"),
-    ).toBe(false);
+    expect(isCrossGstinTransfer("27SYNTH0000A1Z5", "29SYNTH0000A1Z9")).toBe(
+      true,
+    );
+    expect(isCrossGstinTransfer("27SYNTH0000A1Z5", "27SYNTH0000A1Z5")).toBe(
+      false,
+    );
     expect(isCrossGstinTransfer("27SYNTH0000A1Z5", null)).toBe(false);
   });
 });

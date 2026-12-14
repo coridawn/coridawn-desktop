@@ -18,12 +18,19 @@ describe("Phase 2 Copilot Brain: Zero Hallucination, Persona Hook & Tool-Slug Gu
       },
       authorizedCompanies: [
         { id: "c1", name: "Fresh Startup Pvt Ltd", role: "owner", gstin: null },
-        { id: "c2", name: "Sister Concern LLP", role: "admin", gstin: "27ABCDE1234F1Z5" },
+        {
+          id: "c2",
+          name: "Sister Concern LLP",
+          role: "admin",
+          gstin: "27ABCDE1234F1Z5",
+        },
       ],
     });
 
     expect(prompt).toContain("EMPTY WORKSPACE NOTICE");
-    expect(prompt).toContain("Parties=0 | Items=0 | Stock Groups=0 | Vouchers=0");
+    expect(prompt).toContain(
+      "Parties=0 | Items=0 | Stock Groups=0 | Vouchers=0",
+    );
     expect(prompt).toContain("AUTHORIZED COMPANIES FOR THIS USER");
     expect(prompt).toContain("Sister Concern LLP");
   });
@@ -35,14 +42,19 @@ describe("Phase 2 Copilot Brain: Zero Hallucination, Persona Hook & Tool-Slug Gu
     });
 
     const coreIdx = prompt.indexOf("CORE RULES:");
-    const personaIdx = prompt.indexOf("PERSONA_TONE: Encouraging Founder Co-Pilot");
+    const personaIdx = prompt.indexOf(
+      "PERSONA_TONE: Encouraging Founder Co-Pilot",
+    );
     expect(coreIdx).toBeGreaterThan(-1);
     expect(personaIdx).toBeGreaterThan(coreIdx);
   });
 
   it("caps injected userPreferences at ~150 tokens cleanly", () => {
     const longPrefs = Array.from({ length: 12 }, (_, idx) =>
-      `Preference number ${idx + 1} with detailed accounting instructions for concise tables and INR figures`.slice(0, 110),
+      `Preference number ${idx + 1} with detailed accounting instructions for concise tables and INR figures`.slice(
+        0,
+        110,
+      ),
     );
     const prompt = buildScoutCompactSystemPrompt({
       companyName: "Demo Co",
@@ -55,9 +67,11 @@ describe("Phase 2 Copilot Brain: Zero Hallucination, Persona Hook & Tool-Slug Gu
   });
 
   it("strips raw snake_case tool slugs in delta streams and structured helpers", () => {
-    expect(sanitizeToolSlugLeakage("Running `draft_invoice` and `stage_draft_item` now")).toBe(
-      "Running draft invoice and stage draft item now",
-    );
+    expect(
+      sanitizeToolSlugLeakage(
+        "Running `draft_invoice` and `stage_draft_item` now",
+      ),
+    ).toBe("Running draft invoice and stage draft item now");
     const delta = createSafeDeltaFilter();
     const out = [
       delta("Preparing "),

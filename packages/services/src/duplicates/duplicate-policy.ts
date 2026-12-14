@@ -33,10 +33,7 @@ export function normalizeByMode(
   return normalizeMasterNameKey(val);
 }
 
-function prefixPath(
-  path: string,
-  companyHandle?: string | null,
-): string {
+function prefixPath(path: string, companyHandle?: string | null): string {
   if (!companyHandle) return path;
   return `/c/${companyHandle}${path}`;
 }
@@ -115,7 +112,9 @@ export const DUPLICATE_POLICY_REGISTRY: Record<
   party: {
     entity: "party",
     scope: "company",
-    hardKeys: [{ field: "name", label: "Party name", normalizer: "party_name" }],
+    hardKeys: [
+      { field: "name", label: "Party name", normalizer: "party_name" },
+    ],
     // Multi-branch Indian businesses legitimately share GSTIN (branch/vertical ledgers) & PAN
     softKeys: [
       { field: "gstin", label: "GSTIN", normalizer: "identifier" },

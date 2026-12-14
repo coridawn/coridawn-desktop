@@ -927,10 +927,7 @@ export async function createDeliveryNote(
         .returning({ id: deliveryNoteLine.id });
 
       const nextDelivered = D(sol.deliveredQty).plus(qtyDec);
-      const nextReserved = Decimal.max(
-        0,
-        D(sol.reservedQty).minus(qtyDec),
-      );
+      const nextReserved = Decimal.max(0, D(sol.reservedQty).minus(qtyDec));
       await tx
         .update(salesOrderLine)
         .set({
@@ -1311,7 +1308,10 @@ export async function createInvoiceFromSalesOrders(
       touchedOrders.add(l.salesOrderId);
     }
 
-    const grandTotal = totalTaxable.plus(totalCgst).plus(totalSgst).plus(totalIgst);
+    const grandTotal = totalTaxable
+      .plus(totalCgst)
+      .plus(totalSgst)
+      .plus(totalIgst);
     const amtStr = formatMoney(grandTotal);
     const voucherLines: VoucherLineInput[] = [
       {

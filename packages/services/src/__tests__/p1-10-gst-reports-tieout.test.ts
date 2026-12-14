@@ -177,8 +177,14 @@ describe("P1-10 DEC-04 RCM Deferred ITC & Payment Settlement", () => {
       recognizeItc: true,
     });
 
-    const payDr = paymentLines.reduce((s, l) => s.plus(l.debit), new Decimal(0));
-    const payCr = paymentLines.reduce((s, l) => s.plus(l.credit), new Decimal(0));
+    const payDr = paymentLines.reduce(
+      (s, l) => s.plus(l.debit),
+      new Decimal(0),
+    );
+    const payCr = paymentLines.reduce(
+      (s, l) => s.plus(l.credit),
+      new Decimal(0),
+    );
     expect(payDr.toFixed(2)).toBe(payCr.toFixed(2));
     expect(
       paymentLines.find((l) => l.accountId === "acct-rcm-def")?.credit,
@@ -189,7 +195,10 @@ describe("P1-10 DEC-04 RCM Deferred ITC & Payment Settlement", () => {
   });
 
   it("recognizes GSTR-3B 4(A)(3) ISRC only from posted gst_payment vouchers under on_payment mode", async () => {
-    const buildTx = (recognitionMode: "on_payment" | "on_posting", paidCgst: string) => ({
+    const buildTx = (
+      recognitionMode: "on_payment" | "on_posting",
+      paidCgst: string,
+    ) => ({
       execute: async (query: SQL) => {
         const text = renderSqlText(query);
         if (text.includes("FROM company")) {
@@ -199,7 +208,9 @@ describe("P1-10 DEC-04 RCM Deferred ITC & Payment Settlement", () => {
           return [{ rcm_itc_recognition: recognitionMode }];
         }
         if (text.includes("v.voucher_subtype = 'gst_payment'")) {
-          return [{ iamt: "0.00", camt: paidCgst, samt: paidCgst, csamt: "0.00" }];
+          return [
+            { iamt: "0.00", camt: paidCgst, samt: paidCgst, csamt: "0.00" },
+          ];
         }
         if (text.includes("is_reverse_charge = true")) {
           return [
@@ -274,7 +285,9 @@ describe("P1-10 DEC-04 RCM Deferred ITC & Payment Settlement", () => {
 });
 
 describe("P1-10 DEC-10 e-Invoice CN/DN Support & 30-Day IRP Limit", () => {
-  const baseRequest = (docType: "credit_note" | "debit_note"): EInvoiceRequest => ({
+  const baseRequest = (
+    docType: "credit_note" | "debit_note",
+  ): EInvoiceRequest => ({
     companyId: COMPANY_ID,
     voucherId: "00000000-0000-0000-0000-000000000301",
     invoiceNumber: docType === "credit_note" ? "CN-2026-01" : "DN-2026-01",
@@ -322,15 +335,15 @@ describe("P1-10 DEC-10 e-Invoice CN/DN Support & 30-Day IRP Limit", () => {
 
   it("allows credit_note (CRN) and debit_note (DBN) in NIC payload & internalValidation", () => {
     const cnReq = baseRequest("credit_note");
-    expect(internalValidation(cnReq, "27", { reportDate: "2026-04-20" })).toEqual(
-      [],
-    );
+    expect(
+      internalValidation(cnReq, "27", { reportDate: "2026-04-20" }),
+    ).toEqual([]);
     expect(buildNicEInvoicePayload(cnReq).DocDtls.Typ).toBe("CRN");
 
     const dnReq = baseRequest("debit_note");
-    expect(internalValidation(dnReq, "27", { reportDate: "2026-04-20" })).toEqual(
-      [],
-    );
+    expect(
+      internalValidation(dnReq, "27", { reportDate: "2026-04-20" }),
+    ).toEqual([]);
     expect(buildNicEInvoicePayload(dnReq).DocDtls.Typ).toBe("DBN");
   });
 
@@ -379,10 +392,30 @@ describe("P1-10 DEC-10 e-Invoice CN/DN Support & 30-Day IRP Limit", () => {
 describe("P1-10 DEC-05 GSTR-1 Portal JSON (CDNR/CDNUR DN, HSN, Table 13 Cancelled Series)", () => {
   it("emits outward debit_note in CDNR/CDNUR, nets CN/DN in Table 12 HSN, and retains cancelled serials in Table 13", async () => {
     const table13Direct = buildGstr1DocIssueTable([
-      { voucherType: "sales", voucherNumber: "INV-001", status: "posted", isCancelled: false },
-      { voucherType: "sales", voucherNumber: "INV-002", status: "cancelled", isCancelled: true },
-      { voucherType: "debit_note", voucherNumber: "DN-001", status: "posted", isCancelled: false },
-      { voucherType: "credit_note", voucherNumber: "CN-001", status: "posted", isCancelled: false },
+      {
+        voucherType: "sales",
+        voucherNumber: "INV-001",
+        status: "posted",
+        isCancelled: false,
+      },
+      {
+        voucherType: "sales",
+        voucherNumber: "INV-002",
+        status: "cancelled",
+        isCancelled: true,
+      },
+      {
+        voucherType: "debit_note",
+        voucherNumber: "DN-001",
+        status: "posted",
+        isCancelled: false,
+      },
+      {
+        voucherType: "credit_note",
+        voucherNumber: "CN-001",
+        status: "posted",
+        isCancelled: false,
+      },
     ]);
     expect(table13Direct.doc_det).toHaveLength(3);
     const invSeries = table13Direct.doc_det.find((d) => d.doc_num === 1);
@@ -494,10 +527,30 @@ describe("P1-10 DEC-05 GSTR-1 Portal JSON (CDNR/CDNUR DN, HSN, Table 13 Cancelle
         }
         if (text.includes("FROM voucher v")) {
           return [
-            { voucher_type: "sales", voucher_number: "INV-001", status: "posted", is_cancelled: false },
-            { voucher_type: "sales", voucher_number: "INV-002", status: "cancelled", is_cancelled: true },
-            { voucher_type: "credit_note", voucher_number: "CN-001", status: "posted", is_cancelled: false },
-            { voucher_type: "debit_note", voucher_number: "DN-001", status: "posted", is_cancelled: false },
+            {
+              voucher_type: "sales",
+              voucher_number: "INV-001",
+              status: "posted",
+              is_cancelled: false,
+            },
+            {
+              voucher_type: "sales",
+              voucher_number: "INV-002",
+              status: "cancelled",
+              is_cancelled: true,
+            },
+            {
+              voucher_type: "credit_note",
+              voucher_number: "CN-001",
+              status: "posted",
+              is_cancelled: false,
+            },
+            {
+              voucher_type: "debit_note",
+              voucher_number: "DN-001",
+              status: "posted",
+              is_cancelled: false,
+            },
           ];
         }
         return [];
@@ -550,6 +603,8 @@ describe("P1-10 S1-05 Shared Active-Voucher Predicate Consistency", () => {
 
     expect(docSql).toContain("v.status = 'posted'");
     expect(glSql).toContain("v.status IN ('posted', 'reversed', 'amended')");
-    expect(dayBookSql).toContain("status IN ('draft', 'posted', 'reversed', 'amended')");
+    expect(dayBookSql).toContain(
+      "status IN ('draft', 'posted', 'reversed', 'amended')",
+    );
   });
 });

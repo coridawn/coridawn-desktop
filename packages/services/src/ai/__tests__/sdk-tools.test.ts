@@ -125,8 +125,14 @@ describe("Scout SDK Tool Schemas & Draft Approval Gate", () => {
       {
         question: "Should I use `draft_invoice` or a quote?",
         options: [
-          { label: "Sales invoice", promptValue: "Prepare `draft_invoice` for Paras Traders" },
-          { label: "Quotation", promptValue: "Prepare a quotation for Paras Traders" },
+          {
+            label: "Sales invoice",
+            promptValue: "Prepare `draft_invoice` for Paras Traders",
+          },
+          {
+            label: "Quotation",
+            promptValue: "Prepare a quotation for Paras Traders",
+          },
         ],
       },
       ctx,
@@ -152,7 +158,11 @@ describe("Scout SDK Tool Schemas & Draft Approval Gate", () => {
       { key: "qty", label: "In stock", value: `${i + 1}.00`, kind: "quantity" },
     ]);
     const rawExecutorOutput = {
-      entity: { kind: "item", id: "11111111-2222-3333-4444-555555555555", name: "Product 1" },
+      entity: {
+        kind: "item",
+        id: "11111111-2222-3333-4444-555555555555",
+        name: "Product 1",
+      },
       facts: [{ key: "f_count", label: "Items", value: "40", kind: "count" }],
       blocks: [
         {
@@ -164,7 +174,9 @@ describe("Scout SDK Tool Schemas & Draft Approval Gate", () => {
           reportHref: "/items",
         },
       ],
-      sources: [{ title: "Items register", from: "2026-04-01", to: "2027-03-31" }],
+      sources: [
+        { title: "Items register", from: "2026-04-01", to: "2027-03-31" },
+      ],
     };
 
     const compacted = compactToolOutputForLlm(rawExecutorOutput) as {
@@ -179,7 +191,11 @@ describe("Scout SDK Tool Schemas & Draft Approval Gate", () => {
     expect(compacted.facts).toEqual([{ Items: "40" }]);
     expect(compacted.tables?.[0]?.rows).toHaveLength(15);
     expect(compacted.tables?.[0]?.truncatedFrom).toBe(40);
-    expect(compacted.tables?.[0]?.rows[0]).toEqual(["Product 1", "8471", "1.00"]);
+    expect(compacted.tables?.[0]?.rows[0]).toEqual([
+      "Product 1",
+      "8471",
+      "1.00",
+    ]);
     expect(JSON.stringify(compacted).length).toBeLessThan(
       JSON.stringify(rawExecutorOutput).length * 0.35,
     );

@@ -31,11 +31,7 @@ export function damerauLevenshteinRatio(a: string, b: string): number {
     for (let j = 1; j <= m; j++) {
       const chB = b[j - 1];
       const cost = chA === chB ? 0 : 1;
-      let val = Math.min(
-        prev1[j]! + 1,
-        curr[j - 1]! + 1,
-        prev1[j - 1]! + cost,
-      );
+      let val = Math.min(prev1[j]! + 1, curr[j - 1]! + 1, prev1[j - 1]! + cost);
       if (i > 1 && j > 1 && chA === b[j - 2] && a[i - 2] === chB) {
         val = Math.min(val, prev2[j - 2]! + cost);
       }
@@ -84,10 +80,7 @@ export function abbreviationHeuristicScore(
     if (initials.startsWith(word) && word.length >= 2) return 0.68;
     return 0;
   };
-  return Math.max(
-    checkOneWay(tokensA, tokensB),
-    checkOneWay(tokensB, tokensA),
-  );
+  return Math.max(checkOneWay(tokensA, tokensB), checkOneWay(tokensB, tokensA));
 }
 
 /**
@@ -123,7 +116,8 @@ export function scoreNameSimilarity(
   }
 
   if (masterA === masterB) {
-    const identicalRaw = rawA.trim().toLowerCase() === rawB.trim().toLowerCase();
+    const identicalRaw =
+      rawA.trim().toLowerCase() === rawB.trim().toLowerCase();
     return {
       score: 1,
       isVariantOnly: false,
@@ -183,7 +177,9 @@ export function scoreNameSimilarity(
     return {
       score: 0.64,
       isVariantOnly: true,
-      reasons: [`differs only by size ${lo} vs ${hi} — likely a different item`],
+      reasons: [
+        `differs only by size ${lo} vs ${hi} — likely a different item`,
+      ],
     };
   }
 

@@ -142,9 +142,13 @@ describe("Google Maps & GST State Code helpers", () => {
     const res = await autocompleteIndianAddress("Nariman Point", "sess-123");
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     const [url, init] = fetchSpy.mock.calls[0]!;
-    expect(String(url)).toBe("https://places.googleapis.com/v1/places:autocomplete");
+    expect(String(url)).toBe(
+      "https://places.googleapis.com/v1/places:autocomplete",
+    );
     const headers = init?.headers as Record<string, string>;
-    expect(headers["X-Goog-FieldMask"]).toContain("suggestions.placePrediction.placeId");
+    expect(headers["X-Goog-FieldMask"]).toContain(
+      "suggestions.placePrediction.placeId",
+    );
     expect(res.suggestions).toEqual([
       {
         placeId: "ChIJ-test-1",
@@ -172,7 +176,10 @@ describe("Google Maps & GST State Code helpers", () => {
       distanceKm: "1419",
       durationText: "22h 0m",
     });
-    const headers = fetchSpy.mock.calls[0]?.[1]?.headers as Record<string, string>;
+    const headers = fetchSpy.mock.calls[0]?.[1]?.headers as Record<
+      string,
+      string
+    >;
     expect(headers["X-Goog-FieldMask"]).toBe("routes.distanceMeters");
   });
 
@@ -360,7 +367,9 @@ describe("Google Maps & GST State Code helpers", () => {
     expect(isGooglePlusCode("7JWVG7QR+83")).toBe(true);
     expect(isGooglePlusCode("Plot 42")).toBe(false);
     expect(
-      stripPlusCodesFromText("G7QR+83X, Shakarpur, New Delhi, Delhi 110092, India"),
+      stripPlusCodesFromText(
+        "G7QR+83X, Shakarpur, New Delhi, Delhi 110092, India",
+      ),
     ).toBe("Shakarpur, New Delhi, Delhi 110092, India");
 
     const extracted = extractIndianPlaceAddress({
@@ -373,14 +382,19 @@ describe("Google Maps & GST State Code helpers", () => {
         { longText: "Ground Floor", types: ["subpremise"] },
         { longText: "WA 52", types: ["premise"] },
         { longText: "Main Market Road", types: ["route"] },
-        { longText: "Shakarpur", types: ["sublocality_level_1", "sublocality"] },
+        {
+          longText: "Shakarpur",
+          types: ["sublocality_level_1", "sublocality"],
+        },
         { longText: "New Delhi", types: ["locality"] },
         { longText: "East Delhi", types: ["administrative_area_level_2"] },
         { longText: "Delhi", types: ["administrative_area_level_1"] },
         { longText: "110092", types: ["postal_code"] },
       ],
     });
-    expect(extracted.addressLine1).toBe("Ground Floor, WA 52, Main Market Road");
+    expect(extracted.addressLine1).toBe(
+      "Ground Floor, WA 52, Main Market Road",
+    );
     expect(extracted.addressLine1).not.toContain("G7QR+83X");
     expect(extracted.addressLine2).toBe("Shakarpur");
     expect(extracted.city).toBe("New Delhi");
@@ -414,14 +428,18 @@ describe("Google Maps & GST State Code helpers", () => {
         new Response(
           JSON.stringify({
             id: "p-1",
-            formattedAddress: "G7QR+83X, Maker Chambers, Nariman Point, Mumbai, Maharashtra 400021",
+            formattedAddress:
+              "G7QR+83X, Maker Chambers, Nariman Point, Mumbai, Maharashtra 400021",
             location: { latitude: 18.925573, longitude: 72.824222 },
             addressComponents: [
               { longText: "G7QR+83X", types: ["plus_code"] },
               { longText: "Maker Chambers", types: ["premise"] },
               { longText: "Nariman Point", types: ["sublocality_level_1"] },
               { longText: "Mumbai", types: ["locality"] },
-              { longText: "Maharashtra", types: ["administrative_area_level_1"] },
+              {
+                longText: "Maharashtra",
+                types: ["administrative_area_level_1"],
+              },
               { longText: "400021", types: ["postal_code"] },
             ],
           }),

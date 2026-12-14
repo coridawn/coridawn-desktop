@@ -307,5 +307,7 @@ export function buildScoutCompactSystemPrompt(
 ): string {
   const { staticPrefix, tenantContext, dynamicSuffix } =
     splitPromptPrefixAndSuffix(input);
-  return [staticPrefix, tenantContext, dynamicSuffix].filter(Boolean).join("\n");
+  return [staticPrefix, tenantContext, dynamicSuffix]
+    .filter(Boolean)
+    .join("\n");
 }

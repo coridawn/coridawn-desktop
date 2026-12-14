@@ -50,7 +50,9 @@ describe("Vertex 429 Error Classification, Resilient Failover & Prefix Caching",
     );
     expect(extractHttpStatusFromError(apiCallErr)).toBe(429);
     expect(extractRetryAfterMs(apiCallErr)).toBe(2000);
-    expect(categorizeAiError(apiCallErr, { requestId: "req_1903c375" })).toMatchObject({
+    expect(
+      categorizeAiError(apiCallErr, { requestId: "req_1903c375" }),
+    ).toMatchObject({
       category: "rate_limited",
       requestId: "req_1903c375",
     });
@@ -146,7 +148,10 @@ describe("Vertex 429 Error Classification, Resilient Failover & Prefix Caching",
       return new Response("not found", { status: 404 });
     });
 
-    const chain = await buildFailoverChain("smart", { env, fetchImpl: stubFetch });
+    const chain = await buildFailoverChain("smart", {
+      env,
+      fetchImpl: stubFetch,
+    });
     expect(chain.map((c) => c.modelId)).toEqual([
       "gemini-4-hydrogen",
       "gemini-3.8-flash",
@@ -186,13 +191,17 @@ describe("Vertex 429 Error Classification, Resilient Failover & Prefix Caching",
     expect(flashCalls).toBe(1);
     expect(chunks.some((c) => c.type === "error")).toBe(false);
     const textDeltas = chunks
-      .filter((c): c is Extract<UIMessageChunk, { type: "text-delta" }> => c.type === "text-delta")
+      .filter(
+        (c): c is Extract<UIMessageChunk, { type: "text-delta" }> =>
+          c.type === "text-delta",
+      )
       .map((c) => c.delta)
       .join("");
     expect(textDeltas).toContain("Prepared MacBook Air draft");
 
     const finishChunk = chunks.find(
-      (c): c is Extract<UIMessageChunk, { type: "finish" }> => c.type === "finish",
+      (c): c is Extract<UIMessageChunk, { type: "finish" }> =>
+        c.type === "finish",
     );
     expect(finishChunk?.messageMetadata).toMatchObject({
       requestedModel: "gemini-4-hydrogen",
@@ -240,16 +249,30 @@ describe("Vertex 429 Error Classification, Resilient Failover & Prefix Caching",
         hydrogenCalls++;
         return new Response(
           JSON.stringify({
-            error: { code: 429, message: "Resource exhausted", status: "RESOURCE_EXHAUSTED" },
+            error: {
+              code: 429,
+              message: "Resource exhausted",
+              status: "RESOURCE_EXHAUSTED",
+            },
           }),
-          { status: 429, headers: { "Content-Type": "application/json", "Retry-After": "0.1" } },
+          {
+            status: 429,
+            headers: {
+              "Content-Type": "application/json",
+              "Retry-After": "0.1",
+            },
+          },
         );
       }
       if (url.includes("gemini-3.8-flash")) {
         flash38Calls++;
         return new Response(
           JSON.stringify({
-            error: { code: 404, message: "Model gemini-3.8-flash not found", status: "NOT_FOUND" },
+            error: {
+              code: 404,
+              message: "Model gemini-3.8-flash not found",
+              status: "NOT_FOUND",
+            },
           }),
           { status: 404, headers: { "Content-Type": "application/json" } },
         );
@@ -259,12 +282,19 @@ describe("Vertex 429 Error Classification, Resilient Failover & Prefix Caching",
         const chunk = {
           candidates: [
             {
-              content: { role: "model", parts: [{ text: "Recovered via lite fallback." }] },
+              content: {
+                role: "model",
+                parts: [{ text: "Recovered via lite fallback." }],
+              },
               finishReason: "STOP",
               index: 0,
             },
           ],
-          usageMetadata: { promptTokenCount: 100, candidatesTokenCount: 5, totalTokenCount: 105 },
+          usageMetadata: {
+            promptTokenCount: 100,
+            candidatesTokenCount: 5,
+            totalTokenCount: 105,
+          },
         };
         return new Response(`data: ${JSON.stringify(chunk)}\n\n`, {
           status: 200,
@@ -279,7 +309,11 @@ describe("Vertex 429 Error Classification, Resilient Failover & Prefix Caching",
       execute: async ({ writer }) => {
         await streamScoutModelFailoverToWriter(writer, {
           uiMessages: [
-            { id: "u1", role: "user", parts: [{ type: "text", text: "Test 429 -> 404" }] },
+            {
+              id: "u1",
+              role: "user",
+              parts: [{ type: "text", text: "Test 429 -> 404" }],
+            },
           ],
           system: STATIC_SCOUT_SYSTEM_PREFIX,
           tools: {},
@@ -306,7 +340,8 @@ describe("Vertex 429 Error Classification, Resilient Failover & Prefix Caching",
     expect(chunks.some((c) => c.type === "error")).toBe(false);
 
     const finishChunk = chunks.find(
-      (c): c is Extract<UIMessageChunk, { type: "finish" }> => c.type === "finish",
+      (c): c is Extract<UIMessageChunk, { type: "finish" }> =>
+        c.type === "finish",
     );
     expect(finishChunk?.messageMetadata).toMatchObject({
       requestedModel: "gemini-4-hydrogen",
@@ -318,11 +353,23 @@ describe("Vertex 429 Error Classification, Resilient Failover & Prefix Caching",
 
   it("opens 30s sliding-window circuit breaker on 3rd transient 429 within 30s", () => {
     const t0 = 1_700_000_000_000;
-    expect(recordProviderFailure("vertex", "gemini-4-hydrogen", 429, {}, t0).opened).toBe(false);
-    expect(recordProviderFailure("vertex", "gemini-4-hydrogen", 429, {}, t0 + 5_000).opened).toBe(false);
-    expect(recordProviderFailure("vertex", "gemini-4-hydrogen", 429, {}, t0 + 10_000).opened).toBe(true);
-    expect(isCircuitOpen("vertex", "gemini-4-hydrogen", {}, t0 + 20_000)).toBe(true);
-    expect(isCircuitOpen("vertex", "gemini-4-hydrogen", {}, t0 + 60_000)).toBe(false);
+    expect(
+      recordProviderFailure("vertex", "gemini-4-hydrogen", 429, {}, t0).opened,
+    ).toBe(false);
+    expect(
+      recordProviderFailure("vertex", "gemini-4-hydrogen", 429, {}, t0 + 5_000)
+        .opened,
+    ).toBe(false);
+    expect(
+      recordProviderFailure("vertex", "gemini-4-hydrogen", 429, {}, t0 + 10_000)
+        .opened,
+    ).toBe(true);
+    expect(isCircuitOpen("vertex", "gemini-4-hydrogen", {}, t0 + 20_000)).toBe(
+      true,
+    );
+    expect(isCircuitOpen("vertex", "gemini-4-hydrogen", {}, t0 + 60_000)).toBe(
+      false,
+    );
   });
 
   it("keeps static system prompt prefix byte-identical across volatile dates, routes, and queries", () => {

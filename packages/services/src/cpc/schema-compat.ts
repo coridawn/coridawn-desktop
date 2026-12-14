@@ -108,7 +108,9 @@ export async function getCpcSchemaCapsInTx(
     column_name?: string;
   }>;
   const tblRows = Array.from(tblRowsRaw) as Array<{ table_name?: string }>;
-  const colSet = new Set(colRows.map((r) => `${r.table_name}.${r.column_name}`));
+  const colSet = new Set(
+    colRows.map((r) => `${r.table_name}.${r.column_name}`),
+  );
   const tblSet = new Set(tblRows.map((r) => String(r.table_name ?? "")));
 
   const caps: CpcSchemaCapabilities = {

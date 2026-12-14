@@ -69,7 +69,8 @@ export function resolveAgentEngineResource(
     return {
       configured: false,
       resourceName: null,
-      location: (env.GOOGLE_VERTEX_LOCATION ?? "asia-south1").trim() || "asia-south1",
+      location:
+        (env.GOOGLE_VERTEX_LOCATION ?? "asia-south1").trim() || "asia-south1",
       warning: res.warning,
     };
   }

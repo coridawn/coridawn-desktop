@@ -38,7 +38,11 @@ async function flushSpanToCloudTrace(
   fetchImpl: typeof fetch,
 ): Promise<boolean> {
   const cfg = getScoutModelConfig(env);
-  if (!isCloudTraceEnabled(env) || !cfg.vertexConfigured || !cfg.vertexProject) {
+  if (
+    !isCloudTraceEnabled(env) ||
+    !cfg.vertexConfigured ||
+    !cfg.vertexProject
+  ) {
     return false;
   }
 
@@ -52,7 +56,10 @@ async function flushSpanToCloudTrace(
         attributeMap[k] = { intValue: String(v) };
       } else {
         attributeMap[k] = {
-          stringValue: { value: String(v).slice(0, 256), truncatedByteCount: 0 },
+          stringValue: {
+            value: String(v).slice(0, 256),
+            truncatedByteCount: 0,
+          },
         };
       }
     }

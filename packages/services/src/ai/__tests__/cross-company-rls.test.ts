@@ -3,7 +3,10 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createSql, ensureCompanyMasters, withTenantTx } from "@coridawn/db";
 import type { IsoDate, ReportScope } from "@coridawn/contracts";
 import { portfolioOverview } from "../portfolio";
-import { readCompanySettingsSummary, readWorkspaceSnapshot } from "../workspace-vision";
+import {
+  readCompanySettingsSummary,
+  readWorkspaceSnapshot,
+} from "../workspace-vision";
 
 const sql = createSql();
 
@@ -55,10 +58,12 @@ describe("Phase 2 DB Integration: Cross-Company Portfolio Membership & RLS Isola
   });
 
   it("returns ONLY companies with active membership and rejects unauthorized companyIds", async () => {
-    const overview = await portfolioOverview(user1, "2026-04-01", "2027-03-31", [
-      coA,
-      coC,
-    ]);
+    const overview = await portfolioOverview(
+      user1,
+      "2026-04-01",
+      "2027-03-31",
+      [coA, coC],
+    );
     expect(overview.companies.map((c) => c.company.companyId)).toEqual([coA]);
     expect(overview.unauthorizedRequestedIds).toEqual([coC]);
 
@@ -72,12 +77,20 @@ describe("Phase 2 DB Integration: Cross-Company Portfolio Membership & RLS Isola
     const scope1A: ReportScope = {
       companyId: coA,
       userId: user1,
-      period: { key: "this_fy", from: "2026-04-01" as IsoDate, to: "2027-03-31" as IsoDate },
+      period: {
+        key: "this_fy",
+        from: "2026-04-01" as IsoDate,
+        to: "2027-03-31" as IsoDate,
+      },
     };
     const scope1B: ReportScope = {
       companyId: coB,
       userId: user1,
-      period: { key: "this_fy", from: "2026-04-01" as IsoDate, to: "2027-03-31" as IsoDate },
+      period: {
+        key: "this_fy",
+        from: "2026-04-01" as IsoDate,
+        to: "2027-03-31" as IsoDate,
+      },
     };
     const emptySnap = await readWorkspaceSnapshot(scope1B, "admin");
     expect(emptySnap.counts.parties).toBe(0);
@@ -99,7 +112,11 @@ describe("Phase 2 DB Integration: Cross-Company Portfolio Membership & RLS Isola
     const spoofedScope: ReportScope = {
       companyId: coC,
       userId: user1,
-      period: { key: "this_fy", from: "2026-04-01" as IsoDate, to: "2027-03-31" as IsoDate },
+      period: {
+        key: "this_fy",
+        from: "2026-04-01" as IsoDate,
+        to: "2027-03-31" as IsoDate,
+      },
     };
     const crossRead = await readCompanySettingsSummary(spoofedScope).catch(
       () => null,

@@ -248,9 +248,7 @@ export async function getProfitCentreBalanceSheetReport(
           ? formatFixed(D(ebitPaise).div(capitalEmployedPaise).times(100), 2)
           : "0.00";
       const assetTurnover =
-        acc.assets > 0
-          ? formatFixed(D(acc.income).div(acc.assets), 2)
-          : "0.00";
+        acc.assets > 0 ? formatFixed(D(acc.income).div(acc.assets), 2) : "0.00";
 
       totalAssetsPaise += acc.assets;
       totalLiabEqPaise += acc.liabilities + equityAndRetainedPaise;
@@ -466,7 +464,8 @@ export async function postInterPcTransfer(
     internalRevenueAccountId: string;
     internalCostAccountId: string;
     baseCost: Money;
-    pricingMode: "actual_cost" | "standard_cost" | "cost_plus_pct" | "market_price";
+    pricingMode:
+      "actual_cost" | "standard_cost" | "cost_plus_pct" | "market_price";
     markupPercent?: string;
     marketOrStandardAmount?: Money;
     narration?: string;

@@ -25,16 +25,13 @@ import {
 import { buildWorkBadgeDtos, evaluateEarnedBadgeKeys } from "./badges";
 import { isTeamPulseEnabled } from "./team-pulse";
 
-const {
-  company,
-  workBadgeAward,
-  workHealthSnapshot,
-  workScorePref,
-} = schema;
+const { company, workBadgeAward, workHealthSnapshot, workScorePref } = schema;
 
 type DbClient = ReturnType<typeof createSql>;
 
-function paiseToRupeesDecimal(paise: string | number | null | undefined): string {
+function paiseToRupeesDecimal(
+  paise: string | number | null | undefined,
+): string {
   const raw = paise ?? 0;
   return new Decimal(raw).div(100).toFixed(2);
 }
@@ -269,7 +266,9 @@ export async function getCompanyBusinessScore(
       },
       booksCleanliness: {
         bankRowsOlderThan3d90dTotal: Number(bAgg?.bank_rows_90d ?? 0),
-        bankRowsOlderThan3d90dMatchedPosted: Number(bAgg?.bank_matched_90d ?? 0),
+        bankRowsOlderThan3d90dMatchedPosted: Number(
+          bAgg?.bank_matched_90d ?? 0,
+        ),
         postedVouchers90dCount: Number(vAgg?.posted_90d ?? 0),
         agedDraftsOlderThan3d30dCount: Number(vAgg?.aged_drafts_30d ?? 0),
         vouchersDraftAndPosted30dCount: Number(vAgg?.vouchers_30d ?? 0),

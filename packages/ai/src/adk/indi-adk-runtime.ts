@@ -122,7 +122,10 @@ function buildAdkFunctionTools(
       | {
           description?: string;
           inputSchema?: unknown;
-          execute?: (input: unknown, opts: unknown) => Promise<unknown> | unknown;
+          execute?: (
+            input: unknown,
+            opts: unknown,
+          ) => Promise<unknown> | unknown;
         }
       | undefined;
     if (!sdkTool || typeof sdkTool.execute !== "function") continue;
@@ -186,7 +189,9 @@ function buildAdkFunctionTools(
                 });
                 return {
                   error:
-                    err instanceof Error ? err.message : "Tool execution failed",
+                    err instanceof Error
+                      ? err.message
+                      : "Tool execution failed",
                 };
               }
             },
@@ -249,7 +254,10 @@ function resolveAgentModel(
     return gemini;
   }
 
-  const geminiKeyRes = sanitizeApiKey(process.env.GEMINI_API_KEY, "GEMINI_API_KEY");
+  const geminiKeyRes = sanitizeApiKey(
+    process.env.GEMINI_API_KEY,
+    "GEMINI_API_KEY",
+  );
   if (geminiKeyRes.value) {
     return new adk.Gemini({
       model: safeModelId,
@@ -304,7 +312,9 @@ function buildAgentGenerateConfig(
  *   - `InventoryStockAgent` (`gemini-4-hydrogen`, thinkingLevel: MEDIUM)
  *   - `ReportStudioAgent` (`gemini-4-hydrogen`, thinkingLevel: HIGH, maxOutputTokens: 32768)
  */
-export async function createScoutAdkAgentTree(options: CreateScoutAdkTreeOptions) {
+export async function createScoutAdkAgentTree(
+  options: CreateScoutAdkTreeOptions,
+) {
   const adk = await getAdkModule();
   const cfg = options.config ?? getScoutModelConfig();
 
@@ -559,7 +569,10 @@ export async function streamScoutAdkTurn(
         3_000,
         input.firstContentTimeoutMs ?? ADK_STREAM_FIRST_CONTENT_TIMEOUT_MS,
       );
-      const totalMs = Math.max(firstContentMs, input.timeoutMs ?? ADK_TURN_DEFAULT_TIMEOUT_MS);
+      const totalMs = Math.max(
+        firstContentMs,
+        input.timeoutMs ?? ADK_TURN_DEFAULT_TIMEOUT_MS,
+      );
 
       let hasEmittedContent = false;
       let timedOut = false;
@@ -639,7 +652,10 @@ export async function streamScoutAdkTurn(
           if (controller.signal.aborted) break;
           if (event.author) agentsInvoked.add(event.author);
           if (typeof event.usageMetadata?.totalTokenCount === "number") {
-            totalTokens = Math.max(totalTokens, event.usageMetadata.totalTokenCount);
+            totalTokens = Math.max(
+              totalTokens,
+              event.usageMetadata.totalTokenCount,
+            );
           }
           if (event.errorMessage || event.errorCode) {
             adkError = `${event.errorCode ?? "ADK_ERROR"}: ${event.errorMessage ?? "Failed"}`;
@@ -700,7 +716,9 @@ export async function streamScoutAdkTurn(
           const status = adkError ? extractHttpStatusFromError(adkError) : null;
           if (status !== null) {
             recordProviderFailure("vertex", cfg.smartModel, status);
-            const cat = categorizeAiError(adkError, { requestId: input.requestId });
+            const cat = categorizeAiError(adkError, {
+              requestId: input.requestId,
+            });
             console.error(
               JSON.stringify({
                 level: "ERROR",
@@ -856,7 +874,10 @@ export async function runScoutAdkTurn(
           if (controller.signal.aborted) break;
           if (event.author) agentsInvoked.add(event.author);
           if (typeof event.usageMetadata?.totalTokenCount === "number") {
-            totalTokens = Math.max(totalTokens, event.usageMetadata.totalTokenCount);
+            totalTokens = Math.max(
+              totalTokens,
+              event.usageMetadata.totalTokenCount,
+            );
           }
           if (event.errorMessage || event.errorCode) {
             adkError = `${event.errorCode ?? "ADK_ERROR"}: ${event.errorMessage ?? "Failed"}`;

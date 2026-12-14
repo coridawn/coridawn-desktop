@@ -147,22 +147,22 @@ export function compactToolOutputForLlm(
       if (!blk || typeof blk !== "object") continue;
       const b = blk as Record<string, unknown>;
       if (b.kind === "table" && Array.isArray(b.rows)) {
-        const slicedRows = b.rows.slice(0, maxRows).map((r) =>
-          Array.isArray(r)
-            ? r.map((cell) =>
-                cell && typeof cell === "object" && "value" in cell
-                  ? (cell as { value: unknown }).value
-                  : cell,
-              )
-            : r,
-        );
+        const slicedRows = b.rows
+          .slice(0, maxRows)
+          .map((r) =>
+            Array.isArray(r)
+              ? r.map((cell) =>
+                  cell && typeof cell === "object" && "value" in cell
+                    ? (cell as { value: unknown }).value
+                    : cell,
+                )
+              : r,
+          );
         tables.push({
           title: b.title,
           columns: b.columns,
           rows: slicedRows,
-          ...(b.rows.length > maxRows
-            ? { truncatedFrom: b.rows.length }
-            : {}),
+          ...(b.rows.length > maxRows ? { truncatedFrom: b.rows.length } : {}),
         });
       } else if (b.kind === "chart" && Array.isArray(b.points)) {
         charts.push({
@@ -179,7 +179,10 @@ export function compactToolOutputForLlm(
   }
 
   // Fallback for direct list tools (search_stock_groups, list_my_companies, suggest_hsn_sac, etc.)
-  if (Object.keys(out).length === 0 || (!out.facts && !out.tables && !out.findings)) {
+  if (
+    Object.keys(out).length === 0 ||
+    (!out.facts && !out.tables && !out.findings)
+  ) {
     for (const [k, v] of Object.entries(obj)) {
       if (
         k === "sources" ||
@@ -201,14 +204,12 @@ export function compactToolOutputForLlm(
   return out;
 }
 
-const toCompactModelOutput = (maxRows: number = MAX_TOOL_LIST_ROWS) => ({
-  output,
-}: {
-  output: unknown;
-}) => ({
-  type: "json" as const,
-  value: compactToolOutputForLlm(output, maxRows) as never,
-});
+const toCompactModelOutput =
+  (maxRows: number = MAX_TOOL_LIST_ROWS) =>
+  ({ output }: { output: unknown }) => ({
+    type: "json" as const,
+    value: compactToolOutputForLlm(output, maxRows) as never,
+  });
 
 function cacheKey(
   scope: ReportScope,
@@ -307,10 +308,14 @@ export function createScoutSdkTools(
     inferredDefaults?: Record<string, string>;
     batchGroupId?: string;
   }) => {
-    const validation = validateStagedProposal(params.entityType, params.fields, {
-      companyId: scope.companyId,
-      companyStateCode: options.companyStateCode,
-    });
+    const validation = validateStagedProposal(
+      params.entityType,
+      params.fields,
+      {
+        companyId: scope.companyId,
+        companyStateCode: options.companyStateCode,
+      },
+    );
     if (!validation.valid) {
       throw new Error(
         `Accounting validation failed: ${validation.hardErrors.join(" ")}`,
@@ -329,7 +334,9 @@ export function createScoutSdkTools(
       validationWarnings: validation.warnings,
     }).catch(() => null);
 
-    const stagedId = persisted?.id ?? `chg-${Date.now().toString(36)}-${randomUUID().slice(0, 4)}`;
+    const stagedId =
+      persisted?.id ??
+      `chg-${Date.now().toString(36)}-${randomUUID().slice(0, 4)}`;
     return sanitizeForAssistant({
       kind: "staged_workspace_change" as const,
       stagedId,
@@ -889,9 +896,13 @@ export function createScoutSdkTools(
           to,
           input.companyIds,
         );
-        if (overview.unauthorizedRequestedIds.length > 0 && overview.companies.length === 0) {
+        if (
+          overview.unauthorizedRequestedIds.length > 0 &&
+          overview.companies.length === 0
+        ) {
           return {
-            error: "Forbidden: you do not hold active membership in the requested company.",
+            error:
+              "Forbidden: you do not hold active membership in the requested company.",
             companies: [],
           };
         }
@@ -995,7 +1006,8 @@ export function createScoutSdkTools(
             ? new Decimal(input.buyingPrice.trim()).toFixed(2)
             : "";
         const unitLabel =
-          input.unitSymbol?.trim() || (input.itemType === "service" ? "Hrs" : "Nos");
+          input.unitSymbol?.trim() ||
+          (input.itemType === "service" ? "Hrs" : "Nos");
         const fields: Record<string, unknown> = {
           name: input.name.trim(),
           itemType: input.itemType,
@@ -1021,7 +1033,9 @@ export function createScoutSdkTools(
           input.itemType === "service" ? "Service" : "Stock item",
           `GST ${input.gstRate}%`,
           openQtyStr ? `Opening ${openQtyStr} ${unitLabel}` : "",
-          input.sellingPrice ? `₹${new Decimal(input.sellingPrice).toFixed(2)}` : "",
+          input.sellingPrice
+            ? `₹${new Decimal(input.sellingPrice).toFixed(2)}`
+            : "",
         ].filter(Boolean);
 
         const out = await persistStagedProposal({
@@ -1045,8 +1059,7 @@ export function createScoutSdkTools(
     }),
 
     stage_draft_stock_group: tool({
-      description:
-        "Stage a proposed Stock Group for Workspace Change Review.",
+      description: "Stage a proposed Stock Group for Workspace Change Review.",
       inputSchema: z.object({
         name: z.string().min(1).max(120),
         parentName: z.string().max(120).optional(),
@@ -1321,7 +1334,12 @@ export function createScoutSdkTools(
       description:
         "Verify a saved entity in the database after Review confirmation.",
       inputSchema: z.object({
-        entityType: z.enum(["stock_item", "stock_group", "party", "draft_invoice"]),
+        entityType: z.enum([
+          "stock_item",
+          "stock_group",
+          "party",
+          "draft_invoice",
+        ]),
         entityName: z.string().min(1).max(160),
       }),
       toModelOutput: toCompactModelOutput(),
@@ -1763,4 +1781,70 @@ export function createScoutSdkTools(
   }
 
   return allTools;
+}
+
+export const VOICE_CALL_READ_ONLY_TOOL_NAMES = [
+  "get_business_snapshot",
+  "get_sales",
+  "get_expenses",
+  "get_receivables",
+  "get_payables",
+  "get_gst_summary",
+  "get_stock_position",
+  "search_stock_groups",
+  "get_party_statement",
+  "search_accounting_records",
+  "generate_financial_report",
+  "navigate_to_page",
+  "suggest_hsn_sac",
+  "read_company_settings",
+  "list_my_companies",
+  "get_cross_company_summary",
+  "compare_my_companies",
+  "cpc_summary",
+  "cpc_pnl_comparison",
+  "cpc_budget_variance",
+  "cpc_needs_allocation",
+  "cpc_suggest_reclass",
+] as const;
+
+export type VoiceCallReadOnlyToolName =
+  (typeof VOICE_CALL_READ_ONLY_TOOL_NAMES)[number];
+
+/**
+ * Strictly read-only + navigation toolset for Conversational Voice Call mode.
+ * Excludes all draft creation, staging, approval, and subagent mutation tools.
+ */
+export function createScoutVoiceCallTools(
+  scope: ReportScope,
+  options: {
+    aiRequestId?: string;
+    companyStateCode?: string | null;
+    onTrace?: (trace: {
+      tool: string;
+      input: unknown;
+      status: "ok" | "failed" | "refused";
+      output: unknown;
+    }) => void;
+  } = {},
+) {
+  const full = createScoutSdkTools(scope, {
+    role: "viewer",
+    mode: "interactive",
+    aiRequestId: options.aiRequestId,
+    companyStateCode: options.companyStateCode,
+    onTrace: options.onTrace,
+  });
+
+  const allowedSet = new Set<string>(VOICE_CALL_READ_ONLY_TOOL_NAMES);
+  const picked: Record<string, unknown> = {};
+  for (const [name, def] of Object.entries(full)) {
+    if (allowedSet.has(name)) {
+      picked[name] = def;
+    }
+  }
+  return picked as Pick<
+    ReturnType<typeof createScoutSdkTools>,
+    VoiceCallReadOnlyToolName
+  >;
 }

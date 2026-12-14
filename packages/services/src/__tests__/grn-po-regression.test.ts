@@ -118,7 +118,9 @@ describe("Regression: GRN creation with Purchase Order selected under FORCE RLS"
       ],
     });
     const approvedPo =
-      po.status === "approved" ? po : await approvePurchaseOrder(ownerScope(), po.id);
+      po.status === "approved"
+        ? po
+        : await approvePurchaseOrder(ownerScope(), po.id);
 
     const grn = await createGrn(ownerScope(), {
       grnDate: "2026-11-12" as IsoDate,
@@ -152,12 +154,17 @@ describe("Regression: GRN creation with Purchase Order selected under FORCE RLS"
     });
     expect(ownRows.length).toBe(1);
 
-    const foreignRows = await withTenantTx(sql, companyBId, ownerBId, async (tx) => {
-      await tx.execute(drizzleSql`SET LOCAL ROLE app`);
-      return tx.execute<{ id: string }>(drizzleSql`
+    const foreignRows = await withTenantTx(
+      sql,
+      companyBId,
+      ownerBId,
+      async (tx) => {
+        await tx.execute(drizzleSql`SET LOCAL ROLE app`);
+        return tx.execute<{ id: string }>(drizzleSql`
         SELECT id::text FROM grn_purchase_order WHERE grn_id = ${grn.id}::uuid
       `);
-    });
+      },
+    );
     expect(foreignRows).toHaveLength(0);
   });
 
@@ -257,7 +264,9 @@ describe("Regression: GRN creation with Purchase Order selected under FORCE RLS"
       ownerScope(),
       supplierId,
     );
-    expect(receivableBefore.some((s) => s.id === po1.id || s.id === po2.id)).toBe(false);
+    expect(
+      receivableBefore.some((s) => s.id === po1.id || s.id === po2.id),
+    ).toBe(false);
 
     const openPo = await createPurchaseOrder(ownerScope(), {
       poDate: "2026-11-14" as IsoDate,

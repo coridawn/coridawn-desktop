@@ -39,9 +39,9 @@ describe("HTTP security headers and Cloudflare IP extraction", () => {
       "x-forwarded-for": "198.51.100.10, 10.0.0.1",
     });
     expect(getTrustedClientIp(headers, {})).toBe("198.51.100.10");
-    expect(
-      getTrustedClientIp(headers, { TRUST_CLOUDFLARE_PROXY: "1" }),
-    ).toBe("203.0.113.99");
+    expect(getTrustedClientIp(headers, { TRUST_CLOUDFLARE_PROXY: "1" })).toBe(
+      "203.0.113.99",
+    );
   });
 
   it("redacts DB URLs, bearer tokens, session cookies, and sensitive keys", () => {
@@ -56,7 +56,9 @@ describe("HTTP security headers and Cloudflare IP extraction", () => {
       ok: true,
       password: "raw-password",
       apiKey: "AIzaNotARealKey12345",
-      nested: { url: "postgresql://u:p4ssw0rd@pooler.supabase.com:6543/postgres" },
+      nested: {
+        url: "postgresql://u:p4ssw0rd@pooler.supabase.com:6543/postgres",
+      },
     }) as Record<string, unknown>;
     expect(redacted.password).toBe("[REDACTED]");
     expect(redacted.apiKey).toBe("[REDACTED]");

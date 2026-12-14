@@ -7,18 +7,17 @@ import { sql } from "drizzle-orm";
 
 ensureMoneyDecimalConfig();
 import { createSql, withTenantTx } from "@coridawn/db";
-import { createAndPostVoucher, withAtomicIdempotencyInTx } from "@coridawn/kernel";
+import {
+  createAndPostVoucher,
+  withAtomicIdempotencyInTx,
+} from "@coridawn/kernel";
 import { syncBillWiseForPostedVoucherInTx } from "../billwise/engine";
 
 type DbTx = Parameters<Parameters<typeof withTenantTx>[3]>[0];
 type Sql = ReturnType<typeof createSql>;
 
 export type VoucherPaymentMode =
-  | "cash"
-  | "bank"
-  | "upi"
-  | "cheque"
-  | "cashfree";
+  "cash" | "bank" | "upi" | "cheque" | "cashfree";
 
 export interface RecordVoucherPaymentInput {
   companyId: string;
@@ -41,16 +40,14 @@ export interface RecordVoucherPaymentResult {
   voucherType: "receipt" | "payment";
   paidAmount: string;
   linkStatus:
-    | "active"
-    | "partially_paid"
-    | "paid"
-    | "expired"
-    | "cancelled"
-    | null;
+    "active" | "partially_paid" | "paid" | "expired" | "cancelled" | null;
   totalPaidOnLink: string | null;
 }
 
-function normalizeIsoDate(raw: string | null | undefined, fallback: string): string {
+function normalizeIsoDate(
+  raw: string | null | undefined,
+  fallback: string,
+): string {
   const trimmed = (raw ?? "").trim();
   if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
   if (/^\d{4}-\d{2}-\d{2}T/.test(trimmed)) return trimmed.slice(0, 10);
