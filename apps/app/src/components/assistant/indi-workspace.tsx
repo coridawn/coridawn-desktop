@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { useChat } from "@ai-sdk/react";
 import {
   DefaultChatTransport,
@@ -13,7 +14,7 @@ import {
   parseUserFacingAiError,
   type CopilotClarificationPayload,
   type CopilotTodoPlanPayload,
-  type IndiEffortLevel,
+  type ScoutEffortLevel,
   type StagedWorkspaceChange,
 } from "@coridawn/ai";
 import {
@@ -45,13 +46,13 @@ import {
   AttachmentPreview,
   AttachmentRemove,
   Attachments,
-  ConversationEmptyState,
   PromptInput,
-  Shimmer,
   Suggestion,
   Suggestions,
+  WorkingPulse,
   type MentionCandidate,
 } from "@coridawn/ui/components/ai-elements";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   Alert,
   AlertAction,
@@ -77,30 +78,50 @@ import {
 import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
 import { Spinner } from "@coridawn/ui/components/ui/spinner";
 import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@coridawn/ui/components/ui/tooltip";
+import {
   ArrowDownIcon,
   ArrowExpandIcon,
+  BarChart3Icon,
+  BookOpenIcon,
   CheckIcon,
   ChevronDownIcon,
   ChevronLeftIcon,
+  CopyIcon,
   EditIcon,
+  InfoIcon,
+  ListTreeIcon,
   MicIcon,
+  PackageIcon,
+  PanelLeftIcon,
+  ReceiptIcon,
+  ScaleIcon,
   SparklesIcon,
+  TaxesIcon,
   TrashIcon,
+  TrendingUpIcon,
   UploadIcon,
+  WalletIcon,
   XIcon,
 } from "@coridawn/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
 import { useAiPanel } from "@/components/shell/ai-panel-context";
+import { useCompanyHref } from "@/lib/company-urls";
 import {
-  IndiMessageItem,
-  type IndiMessageMetadata,
+  ScoutHistorySidebar,
+  formatRelativeAge,
+  type ScoutHistoryItem,
+} from "./scout-history-sidebar";
+import {
+  ScoutMessageItem,
+  type ReportReaderArtifact,
+  type ScoutMessageMetadata,
 } from "./indi-message-parts";
-
-interface HistoryItem {
-  id: string;
-  title: string;
-  scope: "company" | "all";
-  updatedAt: string;
-}
+import { ScoutReportReader } from "./scout-report-reader";
 
 interface PendingAttachment {
   id: string;
@@ -109,17 +130,236 @@ interface PendingAttachment {
   previewUrl?: string;
 }
 
-export interface IndiWorkspaceProps {
+interface CapabilityChip {
+  id: string;
+  label: string;
+  prompt: string;
+  Icon: React.ComponentType<{
+    className?: string;
+    "aria-hidden"?: boolean | "true" | "false";
+  }>;
+}
+
+const PANEL_CAPABILITY_CHIPS: CapabilityChip[] = [
+  {
+    id: "gst-tax",
+    label: "GST & Tax",
+    prompt:
+      "Summarize my GST liability, GSTR-2B ITC eligibility, and pending filings for this period.",
+    Icon: TaxesIcon,
+  },
+  {
+    id: "pnl",
+    label: "Profit & Loss",
+    prompt: "Generate a Profit & Loss breakdown for the current financial year.",
+    Icon: TrendingUpIcon,
+  },
+  {
+    id: "vouchers",
+    label: "Vouchers",
+    prompt: "Help me draft a voucher or review recent unposted drafts.",
+    Icon: ReceiptIcon,
+  },
+  {
+    id: "cost-profit",
+    label: "Cost & Profit",
+    prompt: "Compare revenue and margin across our Cost & Profit Centres.",
+    Icon: ListTreeIcon,
+  },
+  {
+    id: "inventory",
+    label: "Inventory",
+    prompt:
+      "Check current stock valuation, fast-moving items, and low-stock alerts.",
+    Icon: PackageIcon,
+  },
+  {
+    id: "reconcile",
+    label: "Reconciliation",
+    prompt:
+      "Check unreconciled ledger balances and overdue receivables or payables.",
+    Icon: ScaleIcon,
+  },
+];
+
+const HERO_CAPABILITY_CHIPS: CapabilityChip[] = [
+  {
+    id: "pnl",
+    label: "Profit & Loss",
+    prompt: "Generate a Profit & Loss breakdown for the current financial year.",
+    Icon: TrendingUpIcon,
+  },
+  {
+    id: "gst-gstr",
+    label: "GST & GSTR",
+    prompt:
+      "Summarize outward GST, GSTR-2B ITC eligibility, and net GST payable.",
+    Icon: TaxesIcon,
+  },
+  {
+    id: "vouchers-drafts",
+    label: "Vouchers & Drafts",
+    prompt: "Draft a new sales invoice or review my saved voucher drafts.",
+    Icon: ReceiptIcon,
+  },
+  {
+    id: "cost-centres",
+    label: "Cost & Profit Centres",
+    prompt:
+      "Break down revenue, expenses, and net margin by Cost & Profit Centre.",
+    Icon: ListTreeIcon,
+  },
+  {
+    id: "inventory-stock",
+    label: "Inventory & Stock",
+    prompt:
+      "Show stock valuation by category and highlight items below reorder point.",
+    Icon: PackageIcon,
+  },
+  {
+    id: "reconciliation",
+    label: "Ledger Reconciliation",
+    prompt:
+      "Analyze overdue receivables, payables aging, and bank reconciliation gaps.",
+    Icon: ScaleIcon,
+  },
+  {
+    id: "cash-flow",
+    label: "Cash Flow",
+    prompt: "Summarize cash and bank inflows vs outflows over the last 90 days.",
+    Icon: WalletIcon,
+  },
+  {
+    id: "compliance-docs",
+    label: "Compliance Docs",
+    prompt:
+      "Check HSN/SAC coverage, e-Invoice readiness, and statutory compliance.",
+    Icon: BookOpenIcon,
+  },
+];
+
+const SCOUT_TOOLS = [
+  {
+    label: "Query ledgers",
+    description:
+      "Read live P&L, balance sheet, receivables, payables, and party statements.",
+    Icon: BarChart3Icon,
+  },
+  {
+    label: "Draft vouchers",
+    description:
+      "Stage invoice, receipt, payment, or journal drafts for your explicit approval.",
+    Icon: ReceiptIcon,
+  },
+  {
+    label: "GST & ITC audit",
+    description:
+      "Check GSTR-1/2B/3B figures, HSN/SAC codes, and tax liabilities.",
+    Icon: TaxesIcon,
+  },
+  {
+    label: "Cost & Profit Centres",
+    description:
+      "Compare branch, project, and department profitability across periods.",
+    Icon: ListTreeIcon,
+  },
+  {
+    label: "Stock & inventory",
+    description:
+      "Inspect item stock balances, reorder alerts, and group summaries.",
+    Icon: PackageIcon,
+  },
+];
+
+function ScoutToolsStrip() {
+  return (
+    <div
+      data-testid="scout-tools-strip"
+      className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-muted-foreground"
+    >
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <span className="font-medium text-muted-foreground">Tools:</span>
+        <span className="inline-flex items-center gap-1 text-foreground/85">
+          <BarChart3Icon className="size-3.5 shrink-0" aria-hidden="true" />
+          <span>Query ledgers</span>
+        </span>
+        <span
+          aria-hidden="true"
+          className="size-1 shrink-0 rounded-full bg-muted-foreground/40"
+        />
+        <span className="inline-flex items-center gap-1 text-foreground/85">
+          <ReceiptIcon className="size-3.5 shrink-0" aria-hidden="true" />
+          <span>Draft vouchers</span>
+        </span>
+        <span
+          aria-hidden="true"
+          className="size-1 shrink-0 rounded-full bg-muted-foreground/40"
+        />
+        <span className="inline-flex items-center gap-1 text-foreground/85">
+          <TaxesIcon className="size-3.5 shrink-0" aria-hidden="true" />
+          <span>GST audit</span>
+        </span>
+        <span>+ 2 more</span>
+      </div>
+
+      <Popover>
+        <PopoverTrigger
+          render={
+            <Button
+              type="button"
+              size="icon"
+              variant="tertiary"
+              aria-label="View Scout accounting tools"
+              className="size-6 shrink-0 text-muted-foreground hover:text-foreground"
+            />
+          }
+        >
+          <InfoIcon className="size-3.5" aria-hidden="true" />
+        </PopoverTrigger>
+        <PopoverContent align="end" className="w-72 p-3">
+          <div className="flex flex-col gap-2.5">
+            <span className="text-xs font-semibold text-foreground">
+              Active accounting tools
+            </span>
+            <div className="flex flex-col gap-2">
+              {SCOUT_TOOLS.map((tool) => {
+                const Icon = tool.Icon;
+                return (
+                  <div key={tool.label} className="flex items-start gap-2">
+                    <Icon
+                      className="mt-0.5 size-3.5 shrink-0 text-ai"
+                      aria-hidden="true"
+                    />
+                    <div className="flex flex-col gap-0.5">
+                      <span className="text-xs font-medium text-foreground">
+                        {tool.label}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {tool.description}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
+}
+
+export interface ScoutWorkspaceProps {
   variant: "panel" | "page";
   initialChatId?: string | null;
-  initialMessages?: UIMessage<IndiMessageMetadata>[];
-  initialHistory?: HistoryItem[];
+  initialMessages?: UIMessage<ScoutMessageMetadata>[];
+  initialHistory?: ScoutHistoryItem[];
   isExpanded?: boolean;
   onToggleExpand?: () => void;
   onClosePanel?: () => void;
 }
 
-export function IndiWorkspace({
+export function ScoutWorkspace({
   variant,
   initialChatId = null,
   initialMessages = [],
@@ -127,9 +367,23 @@ export function IndiWorkspace({
   isExpanded = false,
   onToggleExpand,
   onClosePanel,
-}: IndiWorkspaceProps) {
-  const { pageContext, preset, clearPreset, draftInput, setDraftInput } =
-    useAiPanel();
+}: ScoutWorkspaceProps) {
+  const router = useRouter();
+  const buildCompanyHref = useCompanyHref();
+  const assistantBaseHref = buildCompanyHref("/assistant");
+
+  const {
+    pageContext,
+    preset,
+    clearPreset,
+    draftInput,
+    setDraftInput,
+    setOpen: setAiPanelOpen,
+    handoffChatId,
+    setHandoffChatId,
+    lastNonAssistantRoute,
+  } = useAiPanel();
+
   const {
     stagedChanges,
     pendingVerificationPrompt,
@@ -145,8 +399,13 @@ export function IndiWorkspace({
     () => initialChatId ?? crypto.randomUUID(),
   );
   const [chatId, setChatId] = React.useState<string | null>(initialChatId);
-  const [chatTitle, setChatTitle] = React.useState<string | null>(null);
-  const [effortLevel, setEffortLevel] = React.useState<IndiEffortLevel>("auto");
+  const [chatTitle, setChatTitle] = React.useState<string | null>(() => {
+    if (!initialChatId) return null;
+    const found = initialHistory.find((h) => h.id === initialChatId);
+    return found?.title ?? null;
+  });
+  const [effortLevel, setEffortLevel] =
+    React.useState<ScoutEffortLevel>("auto");
   const [input, setInput] = React.useState("");
   const [mentions, setMentions] = React.useState<MentionCandidate[]>([]);
   const [pendingFiles, setPendingFiles] = React.useState<PendingAttachment[]>(
@@ -156,17 +415,27 @@ export function IndiWorkspace({
   const [uploadError, setUploadError] = React.useState<string | null>(null);
   const [isDragging, setIsDragging] = React.useState(false);
 
+  // Full-screen sidebar & report canvas
+  const [sidebarOpen, setSidebarOpen] = React.useState(true);
+  const [reportReader, setReportReader] =
+    React.useState<ReportReaderArtifact | null>(null);
+  const [copiedThreadLink, setCopiedThreadLink] = React.useState(false);
+
   // History view & thread management
   const [showHistory, setShowHistory] = React.useState(false);
   const [historyList, setHistoryList] =
-    React.useState<HistoryItem[]>(initialHistory);
+    React.useState<ScoutHistoryItem[]>(initialHistory);
   const [loadingHistory, setLoadingHistory] = React.useState(false);
+  const [nowMs, setNowMs] = React.useState<number | null>(null);
+  React.useEffect(() => {
+    setNowMs(Date.now());
+  }, [historyList]);
+  const [historyError, setHistoryError] = React.useState<string | null>(null);
   const [historySearch, setHistorySearch] = React.useState("");
   const [renamingId, setRenamingId] = React.useState<string | null>(null);
   const [renameDraft, setRenameDraft] = React.useState("");
-  const [deleteTarget, setDeleteTarget] = React.useState<HistoryItem | null>(
-    null,
-  );
+  const [deleteTarget, setDeleteTarget] =
+    React.useState<ScoutHistoryItem | null>(null);
   const [deleting, setDeleting] = React.useState(false);
 
   // Debug telemetry
@@ -233,8 +502,8 @@ export function IndiWorkspace({
         },
         fetch: async (url, init) => {
           const res = await fetch(url, init);
-          const headerChatId = res.headers.get("X-Indi-Chat-Id");
-          const headerChatTitle = res.headers.get("X-Indi-Chat-Title");
+          const headerChatId = res.headers.get("X-Scout-Chat-Id");
+          const headerChatTitle = res.headers.get("X-Scout-Chat-Title");
           if (headerChatId) setChatId(headerChatId);
           if (headerChatTitle) setChatTitle(headerChatTitle);
           return res;
@@ -253,7 +522,7 @@ export function IndiWorkspace({
     error,
     clearError,
     addToolApprovalResponse,
-  } = useChat<UIMessage<IndiMessageMetadata>>({
+  } = useChat<UIMessage<ScoutMessageMetadata>>({
     id: chatSessionId,
     messages: initialMessages,
     transport,
@@ -262,7 +531,7 @@ export function IndiWorkspace({
       if (
         part &&
         typeof part === "object" &&
-        part.type === "data-indi-title" &&
+        part.type === "data-scout-title" &&
         part.data &&
         typeof part.data === "object" &&
         typeof (part.data as { title?: unknown }).title === "string"
@@ -273,7 +542,7 @@ export function IndiWorkspace({
       if (
         part &&
         typeof part === "object" &&
-        part.type === "data-indi-staged-update" &&
+        part.type === "data-scout-staged-update" &&
         part.data &&
         typeof part.data === "object"
       ) {
@@ -321,7 +590,7 @@ export function IndiWorkspace({
       );
 
       if (process.env.NODE_ENV !== "production") {
-        console.debug("[Indi telemetry]", {
+        console.debug("[Scout telemetry]", {
           clientTtftMs: firstTokenClockRef.current,
           clientTotalMs,
           serverTtftMs: meta?.ttftMs,
@@ -394,7 +663,7 @@ export function IndiWorkspace({
           output?: unknown;
           data?: unknown;
         };
-        if (part?.type === "data-indi-todo" && part.data) {
+        if (part?.type === "data-scout-todo" && part.data) {
           return part.data as CopilotTodoPlanPayload;
         }
         const tName =
@@ -430,7 +699,7 @@ export function IndiWorkspace({
         output?: unknown;
         data?: unknown;
       };
-      if (part?.type === "data-indi-clarification" && part.data) {
+      if (part?.type === "data-scout-clarification" && part.data) {
         return {
           messageId: latest.id,
           payload: part.data as CopilotClarificationPayload,
@@ -496,6 +765,7 @@ export function IndiWorkspace({
       if (!clean || isBusy) return;
       clearError();
       setUploadError(null);
+      setReportReader(null);
       sendClockRef.current = performance.now();
       firstTokenClockRef.current = null;
       setInput("");
@@ -517,7 +787,7 @@ export function IndiWorkspace({
     }
   }, [clearPreset, handleSubmitText, isBusy, preset]);
 
-  // Hydrate composer draft carried over when docking from CopilotFloatingDock
+  // Hydrate composer draft carried over when docking between Floating Dock, Side Panel, and Full-Screen
   React.useEffect(() => {
     if (draftInput && !input && !isBusy) {
       setInput(draftInput);
@@ -538,7 +808,7 @@ export function IndiWorkspace({
           output?: unknown;
           data?: unknown;
         };
-        if (part.type === "data-indi-staged-change" && part.data) {
+        if (part.type === "data-scout-staged-change" && part.data) {
           collected.push(part.data as StagedWorkspaceChange);
         } else {
           const tName =
@@ -735,55 +1005,145 @@ export function IndiWorkspace({
     };
   }, []);
 
-  const loadHistoryList = async () => {
+  const loadHistoryList = React.useCallback(async () => {
     setLoadingHistory(true);
+    setHistoryError(null);
     try {
       const res = await fetch("/api/assistant/chat");
-      const json = (await res.json()) as {
-        ok?: boolean;
-        history?: HistoryItem[];
-      };
-      if (json.ok && json.history) setHistoryList(json.history);
-    } finally {
-      setLoadingHistory(false);
-    }
-  };
-
-  const openThread = async (id: string) => {
-    setLoadingHistory(true);
-    try {
-      const res = await fetch(
-        `/api/assistant/chat?chatId=${encodeURIComponent(id)}`,
-      );
-      const json = (await res.json()) as {
-        ok?: boolean;
-        chat?: { id: string; title: string; scope: "company" | "all" };
-        messages?: Array<{
-          id: string;
-          role: "user" | "assistant";
-          content: string;
-          parts?: UIMessage["parts"];
-        }>;
-      };
-      if (json.ok && json.chat) {
-        setChatId(json.chat.id);
-        setChatTitle(json.chat.title);
-        setMessages(
-          (json.messages ?? []).map((m) => ({
-            id: m.id,
-            role: m.role,
-            parts:
-              Array.isArray(m.parts) && m.parts.length > 0
-                ? m.parts
-                : [{ type: "text", text: m.content }],
-          })),
-        );
-        setShowHistory(false);
+      if (!res.ok) {
+        setHistoryError("Could not load chat history.");
+        return;
       }
+      const json = (await res.json()) as {
+        ok?: boolean;
+        history?: ScoutHistoryItem[];
+      };
+      if (json.ok && json.history) {
+        setHistoryList(json.history);
+      } else {
+        setHistoryError("Could not load chat history.");
+      }
+    } catch {
+      setHistoryError("Could not load chat history.");
     } finally {
       setLoadingHistory(false);
     }
-  };
+  }, []);
+
+  // Populate recent chats cleanly on mount when panel opens with no preloaded history
+  React.useEffect(() => {
+    if (variant === "panel" && initialHistory.length === 0) {
+      void loadHistoryList();
+    }
+  }, [initialHistory.length, loadHistoryList, variant]);
+
+  const openThread = React.useCallback(
+    async (id: string) => {
+      setLoadingHistory(true);
+      setReportReader(null);
+      try {
+        const res = await fetch(
+          `/api/assistant/chat?chatId=${encodeURIComponent(id)}`,
+        );
+        const json = (await res.json()) as {
+          ok?: boolean;
+          chat?: { id: string; title: string; scope: "company" | "all" };
+          messages?: Array<{
+            id: string;
+            role: "user" | "assistant";
+            content: string;
+            parts?: UIMessage["parts"];
+          }>;
+        };
+        if (json.ok && json.chat) {
+          setChatId(json.chat.id);
+          setChatSessionId(json.chat.id);
+          setChatTitle(json.chat.title);
+          setMessages(
+            (json.messages ?? []).map((m) => ({
+              id: m.id,
+              role: m.role,
+              parts:
+                Array.isArray(m.parts) && m.parts.length > 0
+                  ? m.parts
+                  : [{ type: "text", text: m.content }],
+            })),
+          );
+          setShowHistory(false);
+        }
+      } finally {
+        setLoadingHistory(false);
+      }
+    },
+    [setMessages],
+  );
+
+  // Hydrate handed-off chat thread when switching between Side Panel <-> Full-Screen
+  React.useEffect(() => {
+    if (handoffChatId && handoffChatId !== chatId && !isBusy) {
+      const targetId = handoffChatId;
+      setHandoffChatId?.(null);
+      void openThread(targetId);
+    }
+  }, [chatId, handoffChatId, isBusy, openThread, setHandoffChatId]);
+
+  const startNewChat = React.useCallback(() => {
+    setChatId(null);
+    setChatSessionId(crypto.randomUUID());
+    setChatTitle(null);
+    setMessages([]);
+    setInput("");
+    setPendingFiles([]);
+    setMentions([]);
+    setTopSpacerPx(0);
+    setReportReader(null);
+    lastScrolledUserIdRef.current = null;
+    clearFinishedChanges();
+    clearError();
+    setShowHistory(false);
+  }, [clearError, clearFinishedChanges, setMessages]);
+
+  const handleExpandToFullScreen = React.useCallback(() => {
+    if (input.trim()) {
+      setDraftInput?.(input);
+    }
+    if (chatId) {
+      setHandoffChatId?.(chatId);
+    }
+    setAiPanelOpen(false);
+    const targetUrl = chatId
+      ? `${assistantBaseHref}/${encodeURIComponent(chatId)}`
+      : assistantBaseHref;
+    router.push(targetUrl);
+  }, [
+    assistantBaseHref,
+    chatId,
+    input,
+    router,
+    setAiPanelOpen,
+    setDraftInput,
+    setHandoffChatId,
+  ]);
+
+  const handleDockToSidePanel = React.useCallback(() => {
+    if (input.trim()) {
+      setDraftInput?.(input);
+    }
+    if (chatId) {
+      setHandoffChatId?.(chatId);
+    }
+    setAiPanelOpen(true);
+    router.push(buildCompanyHref(lastNonAssistantRoute || "/"));
+  }, [
+    buildCompanyHref,
+    chatId,
+    input,
+    lastNonAssistantRoute,
+    router,
+    setAiPanelOpen,
+    setDraftInput,
+    setHandoffChatId,
+  ]);
 
   const saveRename = async (id: string) => {
     const title = renameDraft.trim();
@@ -815,9 +1175,7 @@ export function IndiWorkspace({
       );
       setHistoryList((prev) => prev.filter((h) => h.id !== deleteTarget.id));
       if (chatId === deleteTarget.id) {
-        setChatId(null);
-        setChatTitle(null);
-        setMessages([]);
+        startNewChat();
       }
       setDeleteTarget(null);
     } finally {
@@ -930,8 +1288,8 @@ export function IndiWorkspace({
         return { label: "", showBottomShimmer: false };
       }
       if (
-        lastMessage.parts?.some((p) => p.type === "data-indi-ack") &&
-        lastMessage.parts?.some((p) => p.type === "data-indi-progress")
+        lastMessage.parts?.some((p) => p.type === "data-scout-ack") &&
+        lastMessage.parts?.some((p) => p.type === "data-scout-progress")
       ) {
         return { label: "", showBottomShimmer: false };
       }
@@ -954,851 +1312,1339 @@ export function IndiWorkspace({
     ) {
       return { label: "Checking live books…", showBottomShimmer: true };
     }
-    return { label: "Thinking about it…", showBottomShimmer: true };
+    return { label: "Working on it", showBottomShimmer: true };
   }, [isBusy, lastMessage, lastUserMessageText]);
 
   const filteredHistory = historyList.filter((h) =>
     h.title.toLowerCase().includes(historySearch.trim().toLowerCase()),
   );
 
-  return (
-    <div
-      className="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-page-bg text-frame-text"
-      onDragOver={(e) => {
-        e.preventDefault();
-        setIsDragging(true);
-      }}
-      onDragLeave={() => setIsDragging(false)}
-      onDrop={(e) => {
-        e.preventDefault();
-        setIsDragging(false);
-        const f = e.dataTransfer.files?.[0];
-        if (f) void handleUploadFile(f);
-      }}
-    >
-      <Input
-        ref={fileInputRef}
-        type="file"
-        accept=".pdf,.csv,.xlsx,.xls,image/*"
-        className="hidden"
-        aria-label="Attach document"
-        onChange={(e) => {
-          const f = e.target.files?.[0];
-          if (f) void handleUploadFile(f);
-          e.currentTarget.value = "";
-        }}
-      />
+  const isPanelHome =
+    variant === "panel" &&
+    messages.length === 0 &&
+    !isBusy &&
+    !showHistory &&
+    !reportReader;
+  const isHeroEmpty =
+    variant === "page" && messages.length === 0 && !isBusy && !reportReader;
+  const inPanelThread = variant === "panel" && (messages.length > 0 || isBusy || Boolean(chatId));
 
-      {isDragging && (
-        <div className="absolute inset-3 z-40 flex flex-col items-center justify-center rounded-frame bg-card/95 p-6 text-center shadow-popover">
-          <UploadIcon className="mb-2 size-7 text-primary" aria-hidden="true" />
-          <p className="text-sm font-semibold text-foreground">
-            Drop file to attach
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            PDF, PNG, JPG, CSV, or Excel up to 10 MB
-          </p>
+  const cycleEffortLevel = React.useCallback(() => {
+    setEffortLevel((prev) =>
+      prev === "auto" ? "fast" : prev === "fast" ? "smart" : "auto",
+    );
+  }, []);
+
+  const handleCapabilityChipClick = React.useCallback((prompt: string) => {
+    setInput(prompt);
+    requestAnimationFrame(() => {
+      textareaRef.current?.focus();
+    });
+  }, []);
+
+  const renderComposerBlock = (composerVariant: "compact" | "hero") => (
+    <div className="flex w-full flex-col gap-2">
+      {stagedChanges.length > 0 && (
+        <StagedChangesCard
+          changes={stagedChanges}
+          onStartReview={startReview}
+          onDiscardAll={discardAll}
+        />
+      )}
+
+      {activeClarification && (
+        <ClarificationDock
+          clarification={activeClarification.payload}
+          disabled={isBusy}
+          onSelect={(naturalText) => void handleSubmitText(naturalText)}
+          onDismiss={() =>
+            setDismissedClarificationMsgId(activeClarification.messageId)
+          }
+        />
+      )}
+
+      {followUpSuggestions.length > 0 && !activeClarification && (
+        <Suggestions>
+          {followUpSuggestions.map((s) => (
+            <Suggestion
+              key={s}
+              suggestion={s}
+              onClick={(val) => void handleSubmitText(val)}
+            />
+          ))}
+        </Suggestions>
+      )}
+
+      {voiceState === "idle" && voiceError && (
+        <div
+          role="alert"
+          data-testid="copilot-voice-error"
+          className="text-xs text-danger"
+        >
+          {voiceError}
         </div>
       )}
 
-      {/* Header */}
-      <div className="flex shrink-0 flex-col border-b border-border/60">
-        <div className="flex h-12 items-center justify-between gap-2 px-3">
-          <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
-            {showHistory ? (
-              <>
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="tertiary"
-                  aria-label="Back to chat"
-                  onClick={() => setShowHistory(false)}
-                >
-                  <ChevronLeftIcon className="size-4" aria-hidden="true" />
-                </Button>
-                <span
-                  data-testid="ai-panel-title"
-                  className="truncate text-sm font-semibold text-foreground"
-                >
-                  Conversations
+      {voiceState !== "idle" && (
+        <div
+          data-testid="copilot-voice-bar"
+          className="flex w-full flex-col gap-2 rounded-card bg-card px-3 py-2.5 shadow-container"
+        >
+          <div
+            className="max-h-30 min-h-10 w-full overflow-y-auto whitespace-pre-wrap break-words text-sm leading-5 text-foreground"
+            aria-live="polite"
+          >
+            {voiceState === "connecting" || voiceState === "processing" ? (
+              <div className="flex min-h-10 items-center gap-2 text-muted-foreground">
+                <Spinner className="size-4" />
+                <span className="text-xs">
+                  {voiceState === "processing"
+                    ? "Finalizing transcript…"
+                    : "Connecting microphone…"}
                 </span>
-              </>
+              </div>
             ) : (
-              <Popover
-                open={recentsOpen}
-                onOpenChange={(next) => {
-                  setRecentsOpen(next);
-                  if (next) void loadHistoryList();
-                }}
-              >
-                <PopoverTrigger
-                  render={
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="tertiary"
-                      data-testid="ai-panel-title"
-                      className="min-w-0 max-w-full justify-start gap-1.5 px-2 font-semibold text-foreground"
-                    />
-                  }
-                >
-                  <span className="min-w-0 truncate">
-                    {chatTitle || "Indi Copilot"}
-                  </span>
-                  <ChevronDownIcon
-                    className="size-3.5 shrink-0 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                </PopoverTrigger>
-                <PopoverContent align="start" className="w-72 p-2">
-                  <div className="flex flex-col gap-2">
-                    <div className="flex items-center justify-between gap-2 px-1">
-                      <span className="text-xs font-semibold text-foreground">
-                        Recent conversations
+              <>
+                {dictationSessionRef.current && (
+                  <>
+                    {dictationSessionRef.current.prefix && (
+                      <span>{dictationSessionRef.current.prefix} </span>
+                    )}
+                    {dictationSessionRef.current.committedSegments.length >
+                      0 && (
+                      <span>
+                        {dictationSessionRef.current.committedSegments.join(
+                          " ",
+                        )}
+                        {voiceInterim ? " " : ""}
                       </span>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="tertiary"
-                        onClick={() => {
-                          setRecentsOpen(false);
-                          setShowHistory(true);
-                          void loadHistoryList();
-                        }}
-                      >
-                        Manage all
-                      </Button>
-                    </div>
-                    <Input
-                      value={historySearch}
-                      onChange={(e) => setHistorySearch(e.target.value)}
-                      placeholder="Filter chats…"
-                      size="sm"
-                      aria-label="Filter recent chats"
-                    />
-                    <div className="flex max-h-56 flex-col gap-0.5 overflow-y-auto">
-                      {loadingHistory ? (
-                        <div className="flex flex-col gap-1.5 py-2">
-                          <Skeleton className="h-7 w-full" />
-                          <Skeleton className="h-7 w-full" />
-                        </div>
-                      ) : filteredHistory.length === 0 ? (
-                        <p className="py-4 text-center text-xs text-muted-foreground">
-                          No conversations yet.
-                        </p>
-                      ) : (
-                        filteredHistory.slice(0, 10).map((item) => (
-                          <Button
-                            key={item.id}
-                            type="button"
-                            size="sm"
-                            variant="tertiary"
-                            onClick={() => {
-                              setRecentsOpen(false);
-                              void openThread(item.id);
-                            }}
-                            className="w-full justify-between text-left"
-                          >
-                            <span className="truncate font-medium text-foreground">
-                              {item.title}
-                            </span>
-                            <span className="shrink-0 text-xs text-muted-foreground">
-                              {new Date(item.updatedAt).toLocaleDateString(
-                                "en-IN",
-                              )}
-                            </span>
-                          </Button>
-                        ))
-                      )}
-                    </div>
-                  </div>
-                </PopoverContent>
-              </Popover>
+                    )}
+                    {voiceInterim && (
+                      <span className="underline decoration-muted-foreground/50 underline-offset-4">
+                        {dictationSessionRef.current.activeInterim ||
+                          voiceInterim}
+                      </span>
+                    )}
+                  </>
+                )}
+                {!dictationSessionRef.current?.prefix &&
+                  !dictationSessionRef.current?.committedSegments.length &&
+                  !voiceInterim && (
+                    <span className="text-muted-foreground">Listening…</span>
+                  )}
+              </>
             )}
           </div>
 
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex min-h-11 w-full items-center gap-2">
             <Button
               type="button"
               size="icon"
               variant="tertiary"
-              aria-label="New chat"
-              data-testid="ai-new-chat-btn"
-            onClick={() => {
-                setChatId(null);
-                setChatSessionId(crypto.randomUUID());
-                setChatTitle(null);
-                setMessages([]);
-                setInput("");
-                setPendingFiles([]);
-                setMentions([]);
-                setTopSpacerPx(0);
-                lastScrolledUserIdRef.current = null;
-                clearFinishedChanges();
-                clearError();
-                setShowHistory(false);
-              }}
-              className="shadow-100"
+              aria-label="Discard dictation"
+              data-testid="copilot-dictation-discard"
+              onClick={discardLiveVoice}
+              className="size-10 shrink-0 rounded-full bg-fill-secondary text-foreground"
             >
-              <EditIcon className="size-4" aria-hidden="true" />
+              <XIcon className="size-4" aria-hidden="true" />
             </Button>
 
-            {variant === "panel" && onToggleExpand && (
-              <Button
-                type="button"
-                size="icon"
-                variant="tertiary"
-                aria-label={
-                  isExpanded ? "Collapse panel width" : "Expand panel width"
-                }
-                data-testid="ai-panel-width-toggle"
-                onClick={onToggleExpand}
-                className="shadow-100"
-              >
-                <ArrowExpandIcon className="size-4" aria-hidden="true" />
-              </Button>
-            )}
+            <div
+              className="flex h-7 flex-1 items-center gap-0.5 overflow-hidden"
+              aria-hidden="true"
+            >
+              {Array.from({ length: 56 }, (_, idx) => {
+                const mult = 0.35 + ((idx * 37) % 100) / 145;
+                const height =
+                  2 + Math.round(Math.max(0.05, voiceLevel * mult) * 22);
+                return (
+                  <span
+                    key={idx}
+                    className="h-6 w-0.5 origin-bottom rounded-full bg-muted-foreground/60 transition-transform duration-100 motion-reduce:transition-none"
+                    style={{
+                      transform: `scaleY(${Math.max(0.08, Math.min(1, height / 24))})`,
+                    }}
+                  />
+                );
+              })}
+            </div>
 
-            {variant === "panel" && onClosePanel && (
-              <Button
-                type="button"
-                size="icon"
-                variant="tertiary"
-                aria-label="Close assistant"
-                onClick={onClosePanel}
-                className="shadow-100"
-              >
-                <XIcon className="size-4" aria-hidden="true" />
-              </Button>
-            )}
+            <div className="flex shrink-0 items-center gap-2">
+              {voiceState === "listening" && (
+                <>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="tertiary"
+                    aria-label="Confirm dictation"
+                    data-testid="copilot-dictation-confirm"
+                    onClick={() => void confirmLiveVoice()}
+                    className="size-10 rounded-full bg-fill-secondary text-foreground"
+                  >
+                    <CheckIcon className="size-4" aria-hidden="true" />
+                  </Button>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="primary"
+                    aria-label="Send dictation"
+                    data-testid="copilot-dictation-send"
+                    onClick={() => void sendLiveVoice()}
+                    className="size-10 rounded-full"
+                  >
+                    <ArrowDownIcon
+                      className="size-4 -rotate-90"
+                      aria-hidden="true"
+                    />
+                  </Button>
+                </>
+              )}
+              {voiceState !== "listening" && (
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="secondary"
+                  disabled
+                  aria-label="Send unavailable while dictation is connecting"
+                >
+                  <Spinner className="size-4" />
+                </Button>
+              )}
+            </div>
           </div>
-        </div>
-
-        {!showHistory && activeTodoPlan && (
-          <div className="px-3 pb-2.5 pt-1">
-            <TodoPlanCard
-              plan={activeTodoPlan}
-              disabled={isBusy}
-              onQuickConfirm={(promptVal) => void handleSubmitText(promptVal)}
-            />
-          </div>
-        )}
-      </div>
-
-      {/* Hidden Ctrl+Shift+D Debug Overlay */}
-      {showDebug && (
-        <div
-          data-testid="indi-debug-overlay"
-          className="flex flex-wrap items-center gap-3 border-b border-border bg-surface-secondary px-3 py-1.5 text-xs tabular-nums text-foreground"
-        >
-          <span>Client TTFT: {lastMetrics.clientTtftMs ?? "—"} ms</span>
-          <span>Total: {lastMetrics.clientTotalMs ?? "—"} ms</span>
-          <span>Server TTFT: {lastMetrics.serverTtftMs ?? "—"} ms</span>
-          <span>Model: {lastMetrics.modelId ?? "—"}</span>
-          <span>Provider: {lastMetrics.provider ?? "—"}</span>
-          <span>Tokens: {lastMetrics.totalTokens ?? 0}</span>
         </div>
       )}
 
-      {/* Body */}
-      {showHistory ? (
-        <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-3">
-          <Input
-            value={historySearch}
-            onChange={(e) => setHistorySearch(e.target.value)}
-            placeholder="Search conversations…"
-            size="sm"
-            aria-label="Search conversations"
-          />
+      {voiceState === "idle" && (
+        <PromptInput
+          variant={composerVariant}
+          value={input}
+          onChange={setInput}
+          onSearchMentions={async (q) => {
+            const res = await fetch(
+              `/api/assistant/mentions?q=${encodeURIComponent(q)}`,
+            );
+            if (!res.ok) return [];
+            const json = (await res.json()) as {
+              ok?: boolean;
+              items?: Array<{
+                kind:
+                  | "page"
+                  | "table_row"
+                  | "item"
+                  | "party"
+                  | "voucher"
+                  | "report";
+                id: string;
+                label: string;
+                meta?: string;
+                href?: string;
+              }>;
+            };
+            return json.ok && Array.isArray(json.items) ? json.items : [];
+          }}
+          onSubmit={(val) => void handleSubmitText(val)}
+          onStop={stop}
+          onAttachClick={() => fileInputRef.current?.click()}
+          onAudioRecorded={handleAudioTranscribe}
+          effortLevel={effortLevel}
+          onEffortLevelChange={setEffortLevel}
+          availablePages={availablePages}
+          onOpenContextPicker={collectLiveDomTableRecords}
+          activePageTitle={pageContext.pageTitle}
+          mentions={mentions}
+          onAddMention={(m) =>
+            setMentions((prev) =>
+              prev.some((x) => x.id === m.id) ? prev : [...prev, m],
+            )
+          }
+          onRemoveMention={(id) =>
+            setMentions((prev) => prev.filter((m) => m.id !== id))
+          }
+          attachmentSlot={
+            pendingFiles.length > 0 ? (
+              <Attachments variant="inline">
+                {pendingFiles.map((f) => (
+                  <Attachment
+                    key={f.id}
+                    data={{
+                      id: f.id,
+                      type: "file",
+                      mediaType: f.mimeType,
+                      filename: f.fileName,
+                      url: f.previewUrl ?? "",
+                    }}
+                    onRemove={() =>
+                      setPendingFiles((prev) =>
+                        prev.filter((x) => x.id !== f.id),
+                      )
+                    }
+                  >
+                    <AttachmentPreview />
+                    <AttachmentInfo />
+                    <AttachmentRemove />
+                  </Attachment>
+                ))}
+              </Attachments>
+            ) : null
+          }
+          voiceSlot={
+            <Button
+              type="button"
+              size="icon"
+              variant={voiceState !== "idle" ? "primary" : "tertiary"}
+              aria-label={
+                voiceState !== "idle"
+                  ? "Stop Live Voice Mode"
+                  : "Start Live Voice Mode"
+              }
+              data-testid="copilot-live-voice-btn"
+              onClick={() => void toggleLiveVoice()}
+              className="shrink-0 rounded-full text-muted-foreground hover:text-foreground"
+            >
+              <MicIcon className="size-4" aria-hidden="true" />
+            </Button>
+          }
+          lastUserMessage={lastUserMessageText}
+          pending={isBusy || uploading}
+          textareaRef={textareaRef}
+        />
+      )}
+    </div>
+  );
 
-          {loadingHistory ? (
-            <div className="flex flex-col gap-2 pt-2">
-              <Skeleton className="h-10 w-full" />
-              <Skeleton className="h-10 w-full" />
-              <Skeleton className="h-10 w-full" />
-            </div>
-          ) : filteredHistory.length === 0 ? (
-            <div className="py-8 text-center text-xs text-muted-foreground">
-              No past conversations yet.
-            </div>
-          ) : (
-            <div className="flex flex-col gap-1">
-              {filteredHistory.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex items-center justify-between gap-1 rounded-control px-2 py-1.5 transition-colors hover:bg-surface-secondary"
-                >
-                  {renamingId === item.id ? (
-                    <div className="flex flex-1 items-center gap-1">
-                      <Input
-                        value={renameDraft}
-                        onChange={(e) => setRenameDraft(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") void saveRename(item.id);
-                          if (e.key === "Escape") setRenamingId(null);
-                        }}
-                        size="sm"
-                        className="flex-1"
-                        aria-label="Rename conversation"
-                      />
+  return (
+    <TooltipProvider>
+      <div
+        className={cn(
+          "relative flex h-full min-h-0 flex-1 overflow-hidden bg-page-bg text-frame-text",
+          variant === "page" ? "flex-row" : "flex-col",
+        )}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setIsDragging(true);
+        }}
+        onDragLeave={() => setIsDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setIsDragging(false);
+          const f = e.dataTransfer.files?.[0];
+          if (f) void handleUploadFile(f);
+        }}
+      >
+        <Input
+          ref={fileInputRef}
+          type="file"
+          accept=".pdf,.csv,.xlsx,.xls,image/*"
+          className="hidden"
+          aria-label="Attach document"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) void handleUploadFile(f);
+            e.currentTarget.value = "";
+          }}
+        />
+
+        {isDragging && (
+          <div className="absolute inset-3 z-40 flex flex-col items-center justify-center rounded-frame bg-card/95 p-6 text-center shadow-popover">
+            <UploadIcon
+              className="mb-2 size-7 text-primary"
+              aria-hidden="true"
+            />
+            <p className="text-sm font-semibold text-foreground">
+              Drop file to attach
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              PDF, PNG, JPG, CSV, or Excel up to 10 MB
+            </p>
+          </div>
+        )}
+
+        {/* Full-screen left collapsible Chat History sidebar */}
+        {variant === "page" && sidebarOpen && (
+          <ScoutHistorySidebar
+            items={historyList}
+            activeChatId={chatId}
+            isStreaming={isBusy}
+            loading={loadingHistory}
+            error={historyError}
+            search={historySearch}
+            onSearchChange={setHistorySearch}
+            renamingId={renamingId}
+            renameDraft={renameDraft}
+            onRenameDraftChange={setRenameDraft}
+            onStartRename={(item) => {
+              setRenamingId(item.id);
+              setRenameDraft(item.title);
+            }}
+            onSaveRename={(id) => void saveRename(id)}
+            onCancelRename={() => setRenamingId(null)}
+            onDeleteRequest={(item) => setDeleteTarget(item)}
+            onSelectThread={(id) => void openThread(id)}
+            onNewChat={startNewChat}
+            onRetryLoad={() => void loadHistoryList()}
+            onOpenMemory={() => setMemoryOpen(true)}
+            effortLevel={effortLevel}
+            onCycleEffortLevel={cycleEffortLevel}
+            onBackToWorkspace={handleDockToSidePanel}
+          />
+        )}
+
+        {/* Main Workspace Column */}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          {/* Header Bar (Panel vs Page) */}
+          {!reportReader && (
+            <div className="flex shrink-0 flex-col border-b border-border/60">
+              <div className="flex h-12 items-center justify-between gap-2 px-3">
+                {variant === "panel" ? (
+                  <>
+                    <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
+                      {showHistory ? (
+                        <>
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="tertiary"
+                            aria-label="Back to home"
+                            onClick={() => setShowHistory(false)}
+                          >
+                            <ChevronLeftIcon
+                              className="size-4"
+                              aria-hidden="true"
+                            />
+                          </Button>
+                          <span
+                            data-testid="ai-panel-title"
+                            className="truncate text-sm font-semibold text-foreground"
+                          >
+                            Recent chats
+                          </span>
+                        </>
+                      ) : inPanelThread ? (
+                        <>
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="tertiary"
+                            aria-label="Back to home"
+                            onClick={startNewChat}
+                          >
+                            <ChevronLeftIcon
+                              className="size-4"
+                              aria-hidden="true"
+                            />
+                          </Button>
+                          <Popover
+                            open={recentsOpen}
+                            onOpenChange={(next) => {
+                              setRecentsOpen(next);
+                              if (next) void loadHistoryList();
+                            }}
+                          >
+                            <PopoverTrigger
+                              render={
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="tertiary"
+                                  data-testid="ai-panel-title"
+                                  className="min-w-0 max-w-full justify-start gap-1 px-2 font-semibold text-foreground"
+                                />
+                              }
+                            >
+                              <span className="min-w-0 truncate">
+                                {chatTitle || "New chat"}
+                              </span>
+                              <ChevronDownIcon
+                                className="size-3.5 shrink-0 text-muted-foreground"
+                                aria-hidden="true"
+                              />
+                            </PopoverTrigger>
+                            <PopoverContent align="start" className="w-72 p-2.5">
+                              <div className="flex flex-col gap-2">
+                                <div className="flex items-center justify-between gap-2 px-1">
+                                  <span className="text-xs font-semibold text-foreground">
+                                    Switch conversation
+                                  </span>
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="tertiary"
+                                    onClick={() => {
+                                      setRecentsOpen(false);
+                                      setShowHistory(true);
+                                      void loadHistoryList();
+                                    }}
+                                  >
+                                    View all
+                                  </Button>
+                                </div>
+                                <Input
+                                  value={historySearch}
+                                  onChange={(e) =>
+                                    setHistorySearch(e.target.value)
+                                  }
+                                  placeholder="Filter chats…"
+                                  size="sm"
+                                  aria-label="Filter recent chats"
+                                />
+                                <div className="flex max-h-56 flex-col gap-0.5 overflow-y-auto">
+                                  {loadingHistory ? (
+                                    <div className="flex flex-col gap-1.5 py-2">
+                                      <Skeleton className="h-7 w-full" />
+                                      <Skeleton className="h-7 w-full" />
+                                    </div>
+                                  ) : filteredHistory.length === 0 ? (
+                                    <p className="py-4 text-center text-xs text-muted-foreground">
+                                      No conversations yet.
+                                    </p>
+                                  ) : (
+                                    filteredHistory.slice(0, 8).map((item) => (
+                                      <Button
+                                        key={item.id}
+                                        type="button"
+                                        size="sm"
+                                        variant="tertiary"
+                                        onClick={() => {
+                                          setRecentsOpen(false);
+                                          void openThread(item.id);
+                                        }}
+                                        className="w-full justify-between text-left"
+                                      >
+                                        <span className="truncate font-medium text-foreground">
+                                          {item.title}
+                                        </span>
+                                        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                                          {formatRelativeAge(item.updatedAt, nowMs)}
+                                        </span>
+                                      </Button>
+                                    ))
+                                  )}
+                                </div>
+                                <div className="flex items-center justify-between gap-2 border-t border-border/60 pt-2">
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="tertiary"
+                                    onClick={() => {
+                                      setRecentsOpen(false);
+                                      setMemoryOpen(true);
+                                    }}
+                                  >
+                                    <BookOpenIcon
+                                      className="size-3.5"
+                                      aria-hidden="true"
+                                    />
+                                    <span>AI Memory</span>
+                                  </Button>
+                                  {onToggleExpand && (
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      variant="tertiary"
+                                      onClick={() => {
+                                        setRecentsOpen(false);
+                                        onToggleExpand();
+                                      }}
+                                    >
+                                      <span>
+                                        {isExpanded
+                                          ? "Standard width"
+                                          : "Widen panel"}
+                                      </span>
+                                    </Button>
+                                  )}
+                                </div>
+                              </div>
+                            </PopoverContent>
+                          </Popover>
+                        </>
+                      ) : (
+                        <div className="flex min-w-0 items-center gap-2 px-1">
+                          <span className="flex size-6 shrink-0 items-center justify-center rounded-control bg-ai/10 text-ai">
+                            <SparklesIcon
+                              className="size-3.5"
+                              weight="fill"
+                              aria-hidden="true"
+                            />
+                          </span>
+                          <span
+                            data-testid="ai-panel-title"
+                            className="truncate text-sm font-semibold text-foreground"
+                          >
+                            Coridawn Scout
+                          </span>
+                          <Badge variant="outline">Beta</Badge>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Side Panel Right Controls: strictly max 3 crisp icon buttons */}
+                    <div className="flex shrink-0 items-center gap-1">
+                      <Tooltip>
+                        <TooltipTrigger
+                          render={
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="tertiary"
+                              aria-label="New chat"
+                              data-testid="ai-new-chat-btn"
+                              onClick={startNewChat}
+                            />
+                          }
+                        >
+                          <EditIcon className="size-4" aria-hidden="true" />
+                        </TooltipTrigger>
+                        <TooltipContent side="bottom">New chat</TooltipContent>
+                      </Tooltip>
+
+                      <Tooltip>
+                        <TooltipTrigger
+                          render={
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="tertiary"
+                              aria-label="Expand to full screen"
+                              data-testid="ai-expand-fullscreen-btn"
+                              onClick={handleExpandToFullScreen}
+                            />
+                          }
+                        >
+                          <ArrowExpandIcon
+                            className="size-4"
+                            aria-hidden="true"
+                          />
+                        </TooltipTrigger>
+                        <TooltipContent side="bottom">
+                          Expand to full screen
+                        </TooltipContent>
+                      </Tooltip>
+
+                      {onClosePanel && (
+                        <Tooltip>
+                          <TooltipTrigger
+                            render={
+                              <Button
+                                type="button"
+                                size="icon"
+                                variant="tertiary"
+                                aria-label="Close panel"
+                                onClick={onClosePanel}
+                              />
+                            }
+                          >
+                            <XIcon className="size-4" aria-hidden="true" />
+                          </TooltipTrigger>
+                          <TooltipContent side="bottom">
+                            Close panel
+                          </TooltipContent>
+                        </Tooltip>
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  /* Full-Screen Top Bar */
+                  <>
+                    <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
                       <Button
                         type="button"
                         size="icon"
                         variant="tertiary"
-                        aria-label="Save title"
-                        onClick={() => void saveRename(item.id)}
+                        aria-label={
+                          sidebarOpen
+                            ? "Collapse chat history"
+                            : "Open chat history"
+                        }
+                        onClick={() => setSidebarOpen((prev) => !prev)}
                       >
-                        <CheckIcon className="size-4" aria-hidden="true" />
+                        <PanelLeftIcon className="size-4" aria-hidden="true" />
                       </Button>
-                    </div>
-                  ) : (
-                    <div className="flex min-w-0 flex-1 items-center gap-2">
-                      <Button
-                        type="button"
-                        variant="tertiary"
-                        size="sm"
-                        onClick={() => void openThread(item.id)}
-                        className="min-w-0 flex-1 justify-start truncate text-left font-medium"
+                      <span
+                        data-testid="ai-panel-title"
+                        className="truncate text-sm font-medium text-foreground"
                       >
-                        <span className="truncate">{item.title}</span>
-                      </Button>
-                      <span className="shrink-0 text-xs text-muted-foreground">
-                        {new Date(item.updatedAt).toLocaleDateString("en-IN")}
+                        {chatTitle ||
+                          (messages.length > 0
+                            ? "New conversation"
+                            : "Coridawn Scout")}
                       </span>
                     </div>
-                  )}
 
-                  {renamingId !== item.id && (
-                    <div className="flex shrink-0 items-center gap-0.5">
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant="tertiary"
-                        aria-label={`Rename ${item.title}`}
-                        onClick={() => {
-                          setRenamingId(item.id);
-                          setRenameDraft(item.title);
-                        }}
-                      >
-                        <EditIcon className="size-4" aria-hidden="true" />
-                      </Button>
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant="tertiary"
-                        aria-label={`Delete ${item.title}`}
-                        onClick={() => setDeleteTarget(item)}
-                      >
-                        <TrashIcon className="size-4" aria-hidden="true" />
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      ) : (
-        <div className="relative flex min-h-0 flex-1 flex-col">
-          <div
-            ref={scrollViewportRef}
-            data-testid="copilot-chat-viewport"
-            role="log"
-            onScroll={() => {
-              const el = scrollViewportRef.current;
-              if (!el) return;
-              const distFromBottom =
-                el.scrollHeight - el.scrollTop - el.clientHeight;
-              setUserScrolledUp(distFromBottom > 120);
-            }}
-            className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-3 sm:p-4"
-          >
-            {messages.length === 0 && !isBusy && (
-              <ConversationEmptyState
-                data-testid="indi-empty-state"
-                icon={
-                  <SparklesIcon
-                    className="size-6 text-ai"
-                    weight="fill"
-                    aria-hidden="true"
-                  />
-                }
-                title={`Where should we begin on ${pageContext.pageTitle}?`}
-                description="Ask about sales, GST, overdue bills, stock, paste data to chart, or attach a file."
-                className="h-full"
-              >
-                <div className="flex flex-col items-center gap-3">
-                  <SparklesIcon
-                    className="size-10 text-ai"
-                    weight="fill"
-                    aria-hidden="true"
-                  />
-                  <h3 className="text-2xl font-medium text-foreground">
-                    Where should we begin?
-                  </h3>
-                </div>
-              </ConversationEmptyState>
-            )}
-
-            {messages.map((msg, idx) => {
-              const prevUser =
-                msg.role === "assistant" &&
-                idx > 0 &&
-                messages[idx - 1]?.role === "user"
-                  ? messages[idx - 1]?.parts
-                      ?.filter(
-                        (p): p is { type: "text"; text: string } =>
-                          p.type === "text",
-                      )
-                      .map((p) => p.text)
-                      .join("\n")
-                  : undefined;
-
-              const isLatestUserTurn = msg.id === lastUserMessageId;
-              return (
-                <div
-                  key={msg.id}
-                  ref={isLatestUserTurn ? activeUserMsgRef : undefined}
-                  data-turn-role={msg.role}
-                  className="flex flex-col"
-                >
-                  <IndiMessageItem
-                    message={msg}
-                    conversationId={chatId}
-                    questionForFeedback={prevUser}
-                    isStreaming={
-                      isBusy &&
-                      idx === messages.length - 1 &&
-                      msg.role === "assistant"
-                    }
-                    hideInlineClarification={Boolean(
-                      activeClarification &&
-                      activeClarification.messageId === msg.id,
-                    )}
-                    onRegenerate={
-                      msg.role === "assistant" && idx === messages.length - 1
-                        ? () => void regenerate()
-                        : undefined
-                    }
-                    onRetryWithCorrection={
-                      msg.role === "assistant"
-                        ? (correction) => {
-                            const baseQ = prevUser
-                              ? `${prevUser}\nCorrection from user: ${correction}`
-                              : correction;
-                            void handleSubmitText(baseQ);
-                          }
-                        : undefined
-                    }
-                    onToolApproval={(approvalId, approved) =>
-                      void addToolApprovalResponse({ id: approvalId, approved })
-                    }
-                    onSelectQuestionOption={(val) => void handleSubmitText(val)}
-                  />
-                </div>
-              );
-            })}
-
-            {stageStatus.showBottomShimmer && (
-              <div
-                data-testid="assistant-working-state"
-                role="status"
-                aria-live="polite"
-                className="flex items-center gap-2 py-1 text-xs"
-              >
-                <Spinner className="size-3.5 text-ai" aria-hidden="true" />
-                <Shimmer>{stageStatus.label}</Shimmer>
-              </div>
-            )}
-
-            {(error || uploadError) && (
-              <Alert variant="error">
-                <AlertDescription className="text-xs">
-                  {uploadError ?? parsedChatError?.message}
-                  {!uploadError && parsedChatError?.requestId ? (
-                    <span className="ml-1.5 text-muted-foreground">
-                      Ref: {parsedChatError.requestId}
-                    </span>
-                  ) : null}
-                </AlertDescription>
-                {(error || parsedChatError?.requestId) && (
-                  <AlertAction>
-                    {!uploadError && parsedChatError?.requestId && (
+                    <div className="flex shrink-0 items-center gap-1.5">
                       <Button
                         type="button"
                         size="sm"
                         variant="tertiary"
                         onClick={() => {
-                          const rid = parsedChatError.requestId;
-                          if (
-                            rid &&
-                            typeof navigator !== "undefined" &&
-                            navigator.clipboard
-                          ) {
-                            void navigator.clipboard.writeText(rid);
-                            setCopiedErrorRef(true);
-                          }
+                          const shareUrl = chatId
+                            ? `${window.location.origin}${assistantBaseHref}/${encodeURIComponent(chatId)}`
+                            : window.location.href;
+                          void navigator.clipboard
+                            .writeText(shareUrl)
+                            .then(() => {
+                              setCopiedThreadLink(true);
+                              setTimeout(
+                                () => setCopiedThreadLink(false),
+                                1800,
+                              );
+                            })
+                            .catch(() => {});
                         }}
                       >
-                        {copiedErrorRef ? "Copied" : "Copy ID"}
+                        {copiedThreadLink ? (
+                          <CheckIcon
+                            className="size-3.5 text-success"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <CopyIcon className="size-3.5" aria-hidden="true" />
+                        )}
+                        <span>{copiedThreadLink ? "Copied" : "Copy link"}</span>
                       </Button>
-                    )}
-                    {error && (
+
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="tertiary"
+                        onClick={() => setMemoryOpen(true)}
+                      >
+                        <BookOpenIcon className="size-3.5" aria-hidden="true" />
+                        <span>AI Memory</span>
+                      </Button>
+
                       <Button
                         type="button"
                         size="sm"
                         variant="secondary"
-                        onClick={() => void regenerate()}
+                        data-testid="scout-dock-side-panel-btn"
+                        onClick={handleDockToSidePanel}
                       >
-                        Retry
+                        <PanelLeftIcon
+                          className="size-3.5"
+                          aria-hidden="true"
+                        />
+                        <span>Open in side panel</span>
                       </Button>
-                    )}
-                  </AlertAction>
-                )}
-              </Alert>
-            )}
-
-            {messages.length > 0 && topSpacerPx > 0 && (
-              <div
-                aria-hidden="true"
-                data-testid="copilot-top-anchor-spacer"
-                style={{ minHeight: `${topSpacerPx}px` }}
-              />
-            )}
-          </div>
-
-          {userScrolledUp && (
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              data-testid="copilot-jump-latest"
-              onClick={() => {
-                const el = scrollViewportRef.current;
-                if (!el) return;
-                setUserScrolledUp(false);
-                el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
-              }}
-              className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full shadow-popover"
-            >
-              <ArrowDownIcon className="size-3.5" aria-hidden="true" />
-              <span>Jump to latest</span>
-            </Button>
-          )}
-        </div>
-      )}
-
-      {/* Docked Staged Changes, Clarification Card & Collision-Free Composer */}
-      {!showHistory && (
-        <div className="relative z-30 flex shrink-0 flex-col gap-2 bg-page-bg px-3 pb-3.5 pt-2.5 pe-4 pb-safe-bottom">
-          {stagedChanges.length > 0 && (
-            <StagedChangesCard
-              changes={stagedChanges}
-              onStartReview={startReview}
-              onDiscardAll={discardAll}
-            />
-          )}
-
-          {activeClarification && (
-            <ClarificationDock
-              clarification={activeClarification.payload}
-              disabled={isBusy}
-              onSelect={(naturalText) => void handleSubmitText(naturalText)}
-              onDismiss={() =>
-                setDismissedClarificationMsgId(activeClarification.messageId)
-              }
-            />
-          )}
-
-          {followUpSuggestions.length > 0 && !activeClarification && (
-            <Suggestions>
-              {followUpSuggestions.map((s) => (
-                <Suggestion
-                  key={s}
-                  suggestion={s}
-                  onClick={(val) => void handleSubmitText(val)}
-                />
-              ))}
-            </Suggestions>
-          )}
-
-          {voiceState === "idle" && voiceError && (
-            <div
-              role="alert"
-              data-testid="copilot-voice-error"
-              className="text-xs text-danger"
-            >
-              {voiceError}
-            </div>
-          )}
-
-          {voiceState !== "idle" && (
-            <div
-              data-testid="copilot-voice-bar"
-              className="flex w-full flex-col gap-2 rounded-card bg-card px-3 py-2.5 shadow-sm"
-            >
-              <div
-                className="max-h-30 min-h-10 w-full overflow-y-auto whitespace-pre-wrap break-words text-sm leading-5 text-foreground"
-                aria-live="polite"
-              >
-                {voiceState === "connecting" || voiceState === "processing" ? (
-                  <div className="flex min-h-10 items-center gap-2 text-muted-foreground">
-                    <Spinner className="size-4" />
-                    <span className="text-xs">
-                      {voiceState === "processing"
-                        ? "Finalizing transcript…"
-                        : "Connecting microphone…"}
-                    </span>
-                  </div>
-                ) : (
-                  <>
-                    {dictationSessionRef.current && (
-                      <>
-                        {dictationSessionRef.current.prefix && (
-                          <span>{dictationSessionRef.current.prefix} </span>
-                        )}
-                        {dictationSessionRef.current.committedSegments.length >
-                          0 && (
-                          <span>
-                            {dictationSessionRef.current.committedSegments.join(
-                              " ",
-                            )}
-                            {voiceInterim ? " " : ""}
-                          </span>
-                        )}
-                        {voiceInterim && (
-                          <span className="underline underline-offset-4 decoration-muted-foreground/50">
-                            {dictationSessionRef.current.activeInterim ||
-                              voiceInterim}
-                          </span>
-                        )}
-                      </>
-                    )}
-                    {!dictationSessionRef.current?.prefix &&
-                      !dictationSessionRef.current?.committedSegments.length &&
-                      !voiceInterim && (
-                        <span className="text-muted-foreground">
-                          Listening…
-                        </span>
-                      )}
+                    </div>
                   </>
                 )}
               </div>
 
-              <div className="flex min-h-11 w-full items-center gap-2">
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="tertiary"
-                  aria-label="Discard dictation"
-                  data-testid="copilot-dictation-discard"
-                  onClick={discardLiveVoice}
-                  className="size-10 shrink-0 rounded-full bg-fill-secondary text-foreground"
-                >
-                  <XIcon className="size-4" aria-hidden="true" />
-                </Button>
-
-                <div
-                  className="flex h-7 flex-1 items-center gap-0.5 overflow-hidden"
-                  aria-hidden="true"
-                >
-                  {Array.from({ length: 56 }, (_, idx) => {
-                    const mult = 0.35 + ((idx * 37) % 100) / 145;
-                    const height =
-                      2 + Math.round(Math.max(0.05, voiceLevel * mult) * 22);
-                    return (
-                      <span
-                        key={idx}
-                        className="h-6 w-0.5 origin-bottom rounded-full bg-muted-foreground/60 transition-transform duration-100 motion-reduce:transition-none"
-                        style={{
-                          transform: `scaleY(${Math.max(0.08, Math.min(1, height / 24))})`,
-                        }}
-                      />
-                    );
-                  })}
+              {variant === "panel" && !showHistory && activeTodoPlan && (
+                <div className="px-3 pb-2.5 pt-1">
+                  <TodoPlanCard
+                    plan={activeTodoPlan}
+                    disabled={isBusy}
+                    onQuickConfirm={(promptVal) =>
+                      void handleSubmitText(promptVal)
+                    }
+                  />
                 </div>
-
-                <div className="flex shrink-0 items-center gap-2">
-                  {voiceState === "listening" && (
-                    <>
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant="tertiary"
-                        aria-label="Confirm dictation"
-                        data-testid="copilot-dictation-confirm"
-                        onClick={() => void confirmLiveVoice()}
-                        className="size-10 rounded-full bg-fill-secondary text-foreground"
-                      >
-                        <CheckIcon className="size-4" aria-hidden="true" />
-                      </Button>
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant="primary"
-                        aria-label="Send dictation"
-                        data-testid="copilot-dictation-send"
-                        onClick={() => void sendLiveVoice()}
-                        className="size-10 rounded-full"
-                      >
-                        <ArrowDownIcon
-                          className="size-4 -rotate-90"
-                          aria-hidden="true"
-                        />
-                      </Button>
-                    </>
-                  )}
-                  {voiceState !== "listening" && (
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="secondary"
-                      disabled
-                      aria-label="Send unavailable while dictation is connecting"
-                    >
-                      <Spinner className="size-4" />
-                    </Button>
-                  )}
-                </div>
-              </div>
+              )}
             </div>
           )}
 
-          {voiceState === "idle" && (
-            <PromptInput
-              value={input}
-              onChange={setInput}
-              onSearchMentions={async (q) => {
-                const res = await fetch(
-                  `/api/assistant/mentions?q=${encodeURIComponent(q)}`,
-                );
-                if (!res.ok) return [];
-                const json = (await res.json()) as {
-                  ok?: boolean;
-                  items?: Array<{
-                    kind:
-                      | "page"
-                      | "table_row"
-                      | "item"
-                      | "party"
-                      | "voucher"
-                      | "report";
-                    id: string;
-                    label: string;
-                    meta?: string;
-                    href?: string;
-                  }>;
-                };
-                return json.ok && Array.isArray(json.items) ? json.items : [];
-              }}
-              onSubmit={(val) => void handleSubmitText(val)}
-              onStop={stop}
-              onAttachClick={() => fileInputRef.current?.click()}
-              onAudioRecorded={handleAudioTranscribe}
-              effortLevel={effortLevel}
-              onEffortLevelChange={setEffortLevel}
-              availablePages={availablePages}
-              onOpenContextPicker={collectLiveDomTableRecords}
-              activePageTitle={pageContext.pageTitle}
-              mentions={mentions}
-              onAddMention={(m) =>
-                setMentions((prev) =>
-                  prev.some((x) => x.id === m.id) ? prev : [...prev, m],
-                )
+          {/* Hidden Ctrl+Shift+D Debug Overlay */}
+          {showDebug && (
+            <div
+              data-testid="scout-debug-overlay"
+              className="flex flex-wrap items-center gap-3 border-b border-border bg-surface-secondary px-3 py-1.5 text-xs tabular-nums text-foreground"
+            >
+              <span>Client TTFT: {lastMetrics.clientTtftMs ?? "—"} ms</span>
+              <span>Total: {lastMetrics.clientTotalMs ?? "—"} ms</span>
+              <span>Server TTFT: {lastMetrics.serverTtftMs ?? "—"} ms</span>
+              <span>Model: {lastMetrics.modelId ?? "—"}</span>
+              <span>Provider: {lastMetrics.provider ?? "—"}</span>
+              <span>Tokens: {lastMetrics.totalTokens ?? 0}</span>
+            </div>
+          )}
+
+          {/* Report / Artifact Full-Canvas Reader */}
+          {reportReader ? (
+            <ScoutReportReader
+              artifact={reportReader}
+              onBackToChat={() => setReportReader(null)}
+              onOpenReportRoute={(href) => router.push(href)}
+              onDockToSidePanel={
+                variant === "page" ? handleDockToSidePanel : undefined
               }
-              onRemoveMention={(id) =>
-                setMentions((prev) => prev.filter((m) => m.id !== id))
-              }
-              attachmentSlot={
-                pendingFiles.length > 0 ? (
-                  <Attachments variant="inline">
-                    {pendingFiles.map((f) => (
-                      <Attachment
-                        key={f.id}
-                        data={{
-                          id: f.id,
-                          type: "file",
-                          mediaType: f.mimeType,
-                          filename: f.fileName,
-                          url: f.previewUrl ?? "",
-                        }}
-                        onRemove={() =>
-                          setPendingFiles((prev) =>
-                            prev.filter((x) => x.id !== f.id),
-                          )
-                        }
-                      >
-                        <AttachmentPreview />
-                        <AttachmentInfo />
-                        <AttachmentRemove />
-                      </Attachment>
-                    ))}
-                  </Attachments>
-                ) : null
-              }
-              voiceSlot={
-                <Button
-                  type="button"
-                  size="icon"
-                  variant={voiceState !== "idle" ? "primary" : "tertiary"}
-                  aria-label={
-                    voiceState !== "idle"
-                      ? "Stop Live Voice Mode"
-                      : "Start Live Voice Mode"
-                  }
-                  data-testid="copilot-live-voice-btn"
-                  onClick={() => void toggleLiveVoice()}
-                  className="shrink-0 rounded-full text-muted-foreground hover:text-foreground"
-                >
-                  <MicIcon className="size-4" aria-hidden="true" />
-                </Button>
-              }
-              lastUserMessage={lastUserMessageText}
-              pending={isBusy || uploading}
-              textareaRef={textareaRef}
             />
+          ) : showHistory ? (
+            /* Side Panel All Conversations List */
+            <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
+              <Input
+                value={historySearch}
+                onChange={(e) => setHistorySearch(e.target.value)}
+                placeholder="Search conversations…"
+                size="sm"
+                aria-label="Search conversations"
+              />
+
+              {historyError ? (
+                <Alert variant="error">
+                  <AlertDescription>{historyError}</AlertDescription>
+                  <AlertAction>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => void loadHistoryList()}
+                    >
+                      Retry
+                    </Button>
+                  </AlertAction>
+                </Alert>
+              ) : loadingHistory ? (
+                <div className="flex flex-col gap-2 pt-1">
+                  <Skeleton className="h-9 w-full" />
+                  <Skeleton className="h-9 w-full" />
+                  <Skeleton className="h-9 w-full" />
+                </div>
+              ) : filteredHistory.length === 0 ? (
+                <div className="flex flex-col items-center gap-2 py-8 text-center">
+                  <p className="text-xs text-muted-foreground">
+                    No past conversations yet.
+                  </p>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => setShowHistory(false)}
+                  >
+                    Start a new chat
+                  </Button>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-1">
+                  {filteredHistory.map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex items-center justify-between gap-1 rounded-control px-2 py-1.5 transition-colors hover:bg-surface-secondary"
+                    >
+                      {renamingId === item.id ? (
+                        <div className="flex flex-1 items-center gap-1">
+                          <Input
+                            value={renameDraft}
+                            onChange={(e) => setRenameDraft(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") void saveRename(item.id);
+                              if (e.key === "Escape") setRenamingId(null);
+                            }}
+                            size="sm"
+                            className="flex-1"
+                            aria-label="Rename conversation"
+                          />
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="tertiary"
+                            aria-label="Save title"
+                            onClick={() => void saveRename(item.id)}
+                          >
+                            <CheckIcon className="size-4" aria-hidden="true" />
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="flex min-w-0 flex-1 items-center gap-2">
+                          <Button
+                            type="button"
+                            variant="tertiary"
+                            size="sm"
+                            onClick={() => void openThread(item.id)}
+                            className="min-w-0 flex-1 justify-start truncate text-left font-medium"
+                          >
+                            <span className="truncate">{item.title}</span>
+                          </Button>
+                          <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                            {formatRelativeAge(item.updatedAt, nowMs)}
+                          </span>
+                        </div>
+                      )}
+
+                      {renamingId !== item.id && (
+                        <div className="flex shrink-0 items-center gap-0.5">
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="tertiary"
+                            aria-label={`Rename ${item.title}`}
+                            onClick={() => {
+                              setRenamingId(item.id);
+                              setRenameDraft(item.title);
+                            }}
+                          >
+                            <EditIcon className="size-4" aria-hidden="true" />
+                          </Button>
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="tertiary"
+                            aria-label={`Delete ${item.title}`}
+                            onClick={() => setDeleteTarget(item)}
+                          >
+                            <TrashIcon className="size-4" aria-hidden="true" />
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : isPanelHome ? (
+            /* PART 1.2: Calm Side Panel Home / Empty State */
+            <div
+              data-testid="scout-empty-state"
+              className="flex min-h-0 flex-1 flex-col justify-between gap-6 overflow-y-auto px-4 py-6"
+            >
+              <div className="my-auto flex flex-col gap-5">
+                <div className="flex flex-col items-center gap-2 text-center">
+                  <span className="flex size-10 items-center justify-center rounded-frame bg-ai/10 text-ai">
+                    <SparklesIcon
+                      className="size-5"
+                      weight="fill"
+                      aria-hidden="true"
+                    />
+                  </span>
+                  <h2 className="text-lg font-semibold text-foreground">
+                    What would you like to work on?
+                  </h2>
+                  <p className="max-w-xs text-xs text-muted-foreground">
+                    Context from {pageContext.pageTitle}. Writes stay drafts
+                    until you approve.
+                  </p>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  {renderComposerBlock("compact")}
+                  <ScoutToolsStrip />
+                </div>
+
+                <div className="flex flex-col items-center gap-2">
+                  <span className="text-xs font-medium text-muted-foreground">
+                    Ask Scout about…
+                  </span>
+                  <div className="flex flex-wrap items-center justify-center gap-1.5">
+                    {PANEL_CAPABILITY_CHIPS.map((chip) => {
+                      const ChipIcon = chip.Icon;
+                      return (
+                        <Button
+                          key={chip.id}
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          onClick={() =>
+                            handleCapabilityChipClick(chip.prompt)
+                          }
+                        >
+                          <ChipIcon
+                            className="size-3.5 text-muted-foreground"
+                            aria-hidden="true"
+                          />
+                          <span>{chip.label}</span>
+                        </Button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Recent Chats Footer Section */}
+              <div className="flex shrink-0 flex-col gap-2 border-t border-border/60 pt-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-foreground">
+                    Recent chats
+                  </span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="tertiary"
+                    onClick={() => {
+                      setShowHistory(true);
+                      void loadHistoryList();
+                    }}
+                    className="h-auto px-1.5 py-0.5 text-xs text-muted-foreground hover:text-foreground"
+                  >
+                    View all
+                  </Button>
+                </div>
+
+                {historyError ? (
+                  <Alert variant="error">
+                    <AlertDescription className="text-xs">
+                      {historyError}
+                    </AlertDescription>
+                    <AlertAction>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => void loadHistoryList()}
+                      >
+                        Retry
+                      </Button>
+                    </AlertAction>
+                  </Alert>
+                ) : loadingHistory ? (
+                  <div className="flex flex-col gap-1.5">
+                    <Skeleton className="h-7 w-full" />
+                    <Skeleton className="h-7 w-full" />
+                    <Skeleton className="h-7 w-4/5" />
+                  </div>
+                ) : historyList.length === 0 ? (
+                  <div className="flex items-center justify-between gap-2 py-1 text-xs text-muted-foreground">
+                    <span>No previous chats yet.</span>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="tertiary"
+                      onClick={() =>
+                        handleCapabilityChipClick(
+                          PANEL_CAPABILITY_CHIPS[0]!.prompt,
+                        )
+                      }
+                    >
+                      Try GST check
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-0.5">
+                    {historyList.slice(0, 4).map((item) => (
+                      <Button
+                        key={item.id}
+                        type="button"
+                        variant="tertiary"
+                        size="sm"
+                        onClick={() => void openThread(item.id)}
+                        className="w-full justify-between px-2 py-1.5 text-left text-xs"
+                      >
+                        <span className="truncate font-medium text-foreground">
+                          {item.title}
+                        </span>
+                        <span className="shrink-0 tabular-nums text-muted-foreground">
+                          {formatRelativeAge(item.updatedAt, nowMs)}
+                        </span>
+                      </Button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : isHeroEmpty ? (
+            /* PART 2.2: Full-Screen Welcome / Landing Hero */
+            <div
+              data-testid="scout-empty-state"
+              className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-4 py-10 sm:px-8"
+            >
+              <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-6">
+                <div className="flex flex-col items-center gap-3 text-center">
+                  <span className="flex size-12 items-center justify-center rounded-frame bg-ai/10 text-ai">
+                    <SparklesIcon
+                      className="size-6"
+                      weight="fill"
+                      aria-hidden="true"
+                    />
+                  </span>
+                  <h1 className="text-2xl font-semibold text-foreground">
+                    What would you like to analyze or draft?
+                  </h1>
+                  <p className="text-sm text-muted-foreground">
+                    Audited against your live books. Every write stays a draft
+                    until you approve.
+                  </p>
+                </div>
+
+                <div className="flex w-full flex-col gap-2">
+                  {renderComposerBlock("hero")}
+                  <ScoutToolsStrip />
+                </div>
+
+                <div className="flex flex-col items-center gap-3">
+                  <span className="text-xs font-medium text-muted-foreground">
+                    Try Coridawn Scout for…
+                  </span>
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    {HERO_CAPABILITY_CHIPS.map((chip) => {
+                      const ChipIcon = chip.Icon;
+                      return (
+                        <Button
+                          key={chip.id}
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          onClick={() =>
+                            handleCapabilityChipClick(chip.prompt)
+                          }
+                        >
+                          <ChipIcon
+                            className="size-3.5 text-muted-foreground"
+                            aria-hidden="true"
+                          />
+                          <span>{chip.label}</span>
+                        </Button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : (
+            /* Active Conversation Thread */
+            <>
+              {variant === "page" && activeTodoPlan && (
+                <div className="shrink-0 border-b border-border/60 px-4 py-2.5 sm:px-8">
+                  <div className="mx-auto w-full max-w-3xl">
+                    <TodoPlanCard
+                      plan={activeTodoPlan}
+                      disabled={isBusy}
+                      onQuickConfirm={(promptVal) =>
+                        void handleSubmitText(promptVal)
+                      }
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="relative flex min-h-0 flex-1 flex-col">
+                <div
+                  ref={scrollViewportRef}
+                  data-testid="copilot-chat-viewport"
+                  role="log"
+                  onScroll={() => {
+                    const el = scrollViewportRef.current;
+                    if (!el) return;
+                    const distFromBottom =
+                      el.scrollHeight - el.scrollTop - el.clientHeight;
+                    setUserScrolledUp(distFromBottom > 120);
+                  }}
+                  className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 py-4 sm:px-6"
+                >
+                  <div
+                    className={cn(
+                      "flex w-full flex-col gap-5",
+                      variant === "page" && "mx-auto max-w-3xl",
+                    )}
+                  >
+                    {messages.map((msg, idx) => {
+                      const prevUser =
+                        msg.role === "assistant" &&
+                        idx > 0 &&
+                        messages[idx - 1]?.role === "user"
+                          ? messages[idx - 1]?.parts
+                              ?.filter(
+                                (p): p is { type: "text"; text: string } =>
+                                  p.type === "text",
+                              )
+                              .map((p) => p.text)
+                              .join("\n")
+                          : undefined;
+
+                      const isLatestUserTurn = msg.id === lastUserMessageId;
+                      return (
+                        <div
+                          key={msg.id}
+                          ref={isLatestUserTurn ? activeUserMsgRef : undefined}
+                          data-turn-role={msg.role}
+                          className="flex flex-col"
+                        >
+                          <ScoutMessageItem
+                            message={msg}
+                            conversationId={chatId}
+                            questionForFeedback={prevUser}
+                            isStreaming={
+                              isBusy &&
+                              idx === messages.length - 1 &&
+                              msg.role === "assistant"
+                            }
+                            hideInlineClarification={Boolean(
+                              activeClarification &&
+                              activeClarification.messageId === msg.id,
+                            )}
+                            onRegenerate={
+                              msg.role === "assistant" &&
+                              idx === messages.length - 1
+                                ? () => void regenerate()
+                                : undefined
+                            }
+                            onRetryWithCorrection={
+                              msg.role === "assistant"
+                                ? (correction) => {
+                                    const baseQ = prevUser
+                                      ? `${prevUser}\nCorrection from user: ${correction}`
+                                      : correction;
+                                    void handleSubmitText(baseQ);
+                                  }
+                                : undefined
+                            }
+                            onToolApproval={(approvalId, approved) =>
+                              void addToolApprovalResponse({
+                                id: approvalId,
+                                approved,
+                              })
+                            }
+                            onSelectQuestionOption={(val) =>
+                              void handleSubmitText(val)
+                            }
+                            onOpenReportReader={(artifact) =>
+                              setReportReader(artifact)
+                            }
+                          />
+                        </div>
+                      );
+                    })}
+
+                    {stageStatus.showBottomShimmer && (
+                      <div
+                        data-testid="assistant-working-state"
+                        role="status"
+                        aria-live="polite"
+                        className="py-1"
+                      >
+                        <WorkingPulse label={stageStatus.label} />
+                      </div>
+                    )}
+
+                    {(error || uploadError) && (
+                      <Alert variant="error">
+                        <AlertDescription className="text-xs">
+                          {uploadError ?? parsedChatError?.message}
+                          {!uploadError && parsedChatError?.requestId ? (
+                            <span className="ml-1.5 text-muted-foreground">
+                              Ref: {parsedChatError.requestId}
+                            </span>
+                          ) : null}
+                        </AlertDescription>
+                        {(error || parsedChatError?.requestId) && (
+                          <AlertAction>
+                            {!uploadError && parsedChatError?.requestId && (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="tertiary"
+                                onClick={() => {
+                                  const rid = parsedChatError.requestId;
+                                  if (
+                                    rid &&
+                                    typeof navigator !== "undefined" &&
+                                    navigator.clipboard
+                                  ) {
+                                    void navigator.clipboard.writeText(rid);
+                                    setCopiedErrorRef(true);
+                                  }
+                                }}
+                              >
+                                {copiedErrorRef ? "Copied" : "Copy ID"}
+                              </Button>
+                            )}
+                            {error && (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="secondary"
+                                onClick={() => void regenerate()}
+                              >
+                                Retry
+                              </Button>
+                            )}
+                          </AlertAction>
+                        )}
+                      </Alert>
+                    )}
+
+                    {messages.length > 0 && topSpacerPx > 0 && (
+                      <div
+                        aria-hidden="true"
+                        data-testid="copilot-top-anchor-spacer"
+                        style={{ minHeight: `${topSpacerPx}px` }}
+                      />
+                    )}
+                  </div>
+                </div>
+
+                {userScrolledUp && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    data-testid="copilot-jump-latest"
+                    onClick={() => {
+                      const el = scrollViewportRef.current;
+                      if (!el) return;
+                      setUserScrolledUp(false);
+                      el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+                    }}
+                    className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full"
+                  >
+                    <ArrowDownIcon className="size-3.5" aria-hidden="true" />
+                    <span>Jump to latest</span>
+                  </Button>
+                )}
+              </div>
+
+              {/* Bottom-anchored Active Thread Composer */}
+              <div className="relative z-30 shrink-0 bg-page-bg px-3 pb-3 pt-2 pe-4 pb-safe-bottom sm:px-6">
+                <div
+                  className={cn(
+                    "flex w-full flex-col gap-1.5",
+                    variant === "page" && "mx-auto max-w-3xl",
+                  )}
+                >
+                  {renderComposerBlock("compact")}
+                  <p className="text-center text-xs text-muted-foreground">
+                    Coridawn Scout creates drafts only — always verify figures
+                    before posting.
+                  </p>
+                </div>
+              </div>
+            </>
           )}
         </div>
-      )}
 
-      <AiMemoryDialog open={memoryOpen} onOpenChange={setMemoryOpen} />
+        <AiMemoryDialog open={memoryOpen} onOpenChange={setMemoryOpen} />
 
-      {/* Destructive Thread Delete Confirmation */}
-      <AlertDialog
-        open={Boolean(deleteTarget)}
-        onOpenChange={(open) => {
-          if (!open && !deleting) setDeleteTarget(null);
-        }}
-      >
-        <AlertDialogBackdrop />
-        <AlertDialogPopup>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete conversation?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This permanently removes “{deleteTarget?.title}” and its message
-              history.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogClose
-              render={
-                <Button type="button" variant="secondary" disabled={deleting} />
-              }
-            >
-              Cancel
-            </AlertDialogClose>
-            <Button
-              type="button"
-              variant="primary"
-              tone="critical"
-              loading={deleting}
-              onClick={() => void confirmDeleteThread()}
-            >
-              Delete
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogPopup>
-      </AlertDialog>
-    </div>
+        {/* Destructive Thread Delete Confirmation */}
+        <AlertDialog
+          open={Boolean(deleteTarget)}
+          onOpenChange={(open) => {
+            if (!open && !deleting) setDeleteTarget(null);
+          }}
+        >
+          <AlertDialogBackdrop />
+          <AlertDialogPopup>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete conversation?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This permanently removes “{deleteTarget?.title}” and its message
+                history.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogClose
+                render={
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    disabled={deleting}
+                  />
+                }
+              >
+                Cancel
+              </AlertDialogClose>
+              <Button
+                type="button"
+                variant="primary"
+                tone="critical"
+                loading={deleting}
+                onClick={() => void confirmDeleteThread()}
+              >
+                Delete
+              </Button>
+            </AlertDialogFooter>
+          </AlertDialogPopup>
+        </AlertDialog>
+      </div>
+    </TooltipProvider>
   );
 }

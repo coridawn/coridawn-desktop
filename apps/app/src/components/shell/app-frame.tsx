@@ -180,6 +180,10 @@ function AppFrameContent({
   }, []);
   const [preset, setPreset] = useState<string | null>(null);
   const [draftInput, setDraftInput] = useState("");
+  const [handoffChatId, setHandoffChatId] = useState<string | null>(null);
+  const [lastNonAssistantRoute, setLastNonAssistantRoute] = useState<
+    string | null
+  >("/");
   const [screenOverrides, setScreenOverrides] = useState<
     Record<string, Partial<PageContextSnapshot>>
   >({});
@@ -190,6 +194,13 @@ function AppFrameContent({
     [pathname],
   );
   const [queryString, setQueryString] = useState("");
+
+  useEffect(() => {
+    if (!pathname.startsWith("/assistant")) {
+      const full = queryString ? `${pathname}?${queryString}` : pathname;
+      setLastNonAssistantRoute(full || "/");
+    }
+  }, [pathname, queryString]);
 
   const registerScreenContext = useCallback(
     (id: string, snapshot: Partial<PageContextSnapshot> | null) => {
@@ -311,6 +322,9 @@ function AppFrameContent({
       preset,
       draftInput,
       setDraftInput,
+      handoffChatId,
+      setHandoffChatId,
+      lastNonAssistantRoute,
       setOpen: handleSetOpen,
       pageContext,
       registerScreenContext,
@@ -319,7 +333,9 @@ function AppFrameContent({
       ask,
       clearPreset,
       draftInput,
+      handoffChatId,
       handleSetOpen,
+      lastNonAssistantRoute,
       open,
       pageContext,
       preset,
@@ -517,7 +533,7 @@ function AppFrameMainContainer({
       onScroll={(e) => {
         setScrolled?.(e.currentTarget.scrollTop > 4);
       }}
-      className={`@container/main min-w-0 flex-1 overflow-y-auto bg-page-bg print:h-auto print:overflow-visible print:bg-print-surface ${
+      className={`@container/main flex min-w-0 flex-1 flex-col overflow-y-auto bg-page-bg print:h-auto print:overflow-visible print:bg-print-surface ${
         !aiOpen ? "pb-copilot-clearance" : ""
       }`}
     >

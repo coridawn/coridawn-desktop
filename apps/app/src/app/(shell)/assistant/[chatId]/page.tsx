@@ -8,7 +8,7 @@ import { reportScope, resolveTenant } from "@/lib/tenant-context";
 import { thisFy } from "@/lib/tenant-gate";
 import { AssistantScreen } from "@/modules/ai/assistant-screen";
 
-export const metadata: Metadata = { title: "Conversation — Coridawn" };
+export const metadata: Metadata = { title: "Conversation — Scout — Coridawn" };
 
 export default async function ChatPage({
   params,
@@ -21,7 +21,7 @@ export default async function ChatPage({
     return (
       <main className="flex flex-col gap-6 px-6 py-4">
         <SceneHeader
-          description="One conversation with the assistant, kept with its sources."
+          description="One conversation with Coridawn Scout, kept with its sources."
           icon={<SparklesIcon aria-hidden="true" className="size-5" />}
           title="Conversation"
         />
@@ -39,7 +39,7 @@ export default async function ChatPage({
   if (!chat) notFound();
 
   return (
-    <main className="flex flex-col">
+    <main className="flex h-full min-h-0 flex-1 flex-col">
       <AssistantScreen
         canWrite={resolution.tenant.role !== "viewer"}
         chat={{

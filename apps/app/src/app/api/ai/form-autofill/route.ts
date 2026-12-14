@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
   assertAllowedModel,
-  getIndiModelConfig,
+  getScoutModelConfig,
   getMaxOutputTokensForWorkload,
   isGeminiHydrogenModel,
   normalizeGenaiThinkingLevel,
@@ -34,7 +34,7 @@ async function tryFastLlmAutofill(
   req: z.infer<typeof formAutofillRequestSchema>,
   tier0: FormAutofillResponse,
 ): Promise<FormAutofillResponse | null> {
-  const cfg = getIndiModelConfig();
+  const cfg = getScoutModelConfig();
   const nvidiaKeyRes = sanitizeApiKey(process.env.NVIDIA_API_KEY, "NVIDIA_API_KEY");
   const geminiKeyRes = sanitizeApiKey(process.env.GEMINI_API_KEY, "GEMINI_API_KEY");
   const nvidiaKey = nvidiaKeyRes.value ?? "";

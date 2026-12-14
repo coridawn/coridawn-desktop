@@ -3,8 +3,8 @@
 import * as React from "react";
 import type { UIMessage } from "ai";
 import type { AnswerEnvelope } from "@coridawn/ai";
-import { IndiWorkspace } from "@/components/assistant/indi-workspace";
-import type { IndiMessageMetadata } from "@/components/assistant/indi-message-parts";
+import { ScoutWorkspace } from "@/components/assistant/indi-workspace";
+import type { ScoutMessageMetadata } from "@/components/assistant/indi-message-parts";
 import type { ToolTrace } from "./answer-card";
 
 export type AssistantMessage = {
@@ -37,7 +37,7 @@ export function AssistantScreen({
   history: AssistantHistory[];
   canWrite: boolean;
 }) {
-  const initialUiMessages = React.useMemo<UIMessage<IndiMessageMetadata>[]>(
+  const initialUiMessages = React.useMemo<UIMessage<ScoutMessageMetadata>[]>(
     () =>
       messages.map((m) => ({
         id: m.id,
@@ -59,8 +59,8 @@ export function AssistantScreen({
   );
 
   return (
-    <div className="mx-auto flex h-[calc(100vh-4rem)] w-full max-w-5xl flex-col overflow-hidden rounded-frame border border-border bg-frame-bg">
-      <IndiWorkspace
+    <div className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden bg-page-bg">
+      <ScoutWorkspace
         variant="page"
         initialChatId={chat?.id ?? null}
         initialMessages={initialUiMessages}

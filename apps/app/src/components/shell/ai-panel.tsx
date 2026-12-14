@@ -1,11 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { IndiWorkspace } from "@/components/assistant/indi-workspace";
+import { ScoutWorkspace } from "@/components/assistant/indi-workspace";
+import { useCompanyPathname } from "@/lib/company-urls";
 import { useAiPanel } from "./ai-panel-context";
 
 /**
- * Resizable Slide-Over Co-Pilot Drawer ("Indi") powered by Vercel AI SDK + shadcn AI Elements.
+ * Resizable Split-Frame Scout Drawer powered by Vercel AI SDK.
  */
 export function AiPanel({
   widthPx: controlledWidth,
@@ -19,6 +20,8 @@ export function AiPanel({
   onHeightChange?: (height: number | null) => void;
 }) {
   const { open, setOpen } = useAiPanel();
+  const companyPathname = useCompanyPathname();
+  const isAssistantPage = companyPathname.startsWith("/assistant");
   const [internalWidthPx, setInternalWidthPx] = React.useState(396);
   const [internalHeightPx, setInternalHeightPx] = React.useState<number | null>(
     null,
@@ -111,25 +114,25 @@ export function AiPanel({
     [],
   );
 
-  if (!open) return null;
+  if (!open || isAssistantPage) return null;
 
   const panelStyle: React.CSSProperties & Record<string, string> = {
-    "--indi-panel-w": `${widthPx}px`,
-    ...(heightPx !== null ? { "--indi-panel-h": `${heightPx}px` } : {}),
+    "--scout-panel-w": `${widthPx}px`,
+    ...(heightPx !== null ? { "--scout-panel-h": `${heightPx}px` } : {}),
   };
 
   return (
     <aside
       ref={asideRef}
-      aria-label="Indi AI assistant"
+      aria-label="Scout AI assistant"
       data-ai-panel=""
       data-print-hide
       data-testid="ai-panel"
       data-state="open"
       style={panelStyle}
-      className={`fixed inset-y-0 right-0 z-50 flex h-full w-full flex-col overflow-hidden bg-page-bg text-frame-text shadow-container md:relative md:inset-auto md:z-10 md:w-(--indi-panel-w) md:min-w-48 md:max-w-160 md:rounded-shell-card md:shadow-none print:hidden ${
+      className={`fixed inset-y-0 right-0 z-50 flex h-full w-full flex-col overflow-hidden bg-page-bg text-frame-text shadow-container md:relative md:inset-auto md:z-10 md:w-(--scout-panel-w) md:min-w-48 md:max-w-160 md:rounded-shell-card md:shadow-none print:hidden ${
         heightPx !== null
-          ? "md:h-(--indi-panel-h) md:min-h-70 md:max-h-full md:self-start"
+          ? "md:h-(--scout-panel-h) md:min-h-70 md:max-h-full md:self-start"
           : "md:h-full"
       } ${dragMode ? "select-none" : ""}`}
     >
@@ -211,7 +214,7 @@ export function AiPanel({
         className="hidden md:block absolute bottom-0 left-0 z-30 h-3 w-3 touch-none cursor-nesw-resize"
       />
 
-      <IndiWorkspace
+      <ScoutWorkspace
         variant="panel"
         isExpanded={widthPx >= 520}
         onToggleExpand={() => setWidthPx(widthPx >= 520 ? 396 : 560)}

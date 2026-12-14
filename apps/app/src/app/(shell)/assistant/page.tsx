@@ -7,7 +7,7 @@ import { reportScope, resolveTenant } from "@/lib/tenant-context";
 import { thisFy } from "@/lib/tenant-gate";
 import { AssistantScreen } from "@/modules/ai/assistant-screen";
 
-export const metadata: Metadata = { title: "Assistant — Coridawn" };
+export const metadata: Metadata = { title: "Scout — Coridawn" };
 
 export default async function AssistantPage() {
   const resolution = await resolveTenant();
@@ -17,7 +17,7 @@ export default async function AssistantPage() {
         <SceneHeader
           description="Real-time accounting insights and automated drafts with full source audit trail."
           icon={<SparklesIcon aria-hidden="true" className="size-5" />}
-          title="Assistant"
+          title="Coridawn Scout"
         />
         <TenantBlocked block={resolution.block} />
       </main>
@@ -28,7 +28,7 @@ export default async function AssistantPage() {
     reportScope(resolution.tenant, thisFy()),
   );
   return (
-    <main className="flex flex-col">
+    <main className="flex h-full min-h-0 flex-1 flex-col">
       <AssistantScreen
         canWrite={resolution.tenant.role !== "viewer"}
         chat={null}

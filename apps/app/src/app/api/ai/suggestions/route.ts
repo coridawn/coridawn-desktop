@@ -5,7 +5,7 @@ import { sql } from "drizzle-orm";
 import {
   acquireAiLane,
   coalesceBackgroundTask,
-  resolveIndiModel,
+  resolveScoutModel,
 } from "@coridawn/ai/server";
 import { createSql, withTenantTx } from "@coridawn/db";
 import { resolveTenant } from "@/lib/tenant-context";
@@ -177,7 +177,7 @@ export async function GET(request?: Request) {
         const lease = acquireAiLane(companyId, "background");
         if (!lease.acquired) return deterministic;
         try {
-          const lite = await resolveIndiModel("lite", undefined, {
+          const lite = await resolveScoutModel("lite", undefined, {
             workload: "search",
             thinkingLevel: "MINIMAL",
             enableThoughts: false,

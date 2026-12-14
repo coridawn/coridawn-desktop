@@ -9,14 +9,16 @@ import {
   PlusIcon,
   SparklesIcon,
 } from "@coridawn/ui/components/ui/icons";
+import { useCompanyPathname } from "@/lib/company-urls";
 import { useAiPanel } from "./ai-panel-context";
 
 /**
- * Polaris v2.0-inspired floating bottom pill dock ("Work with Coridawn Copilot").
- * Visible whenever the right-hand Copilot side-panel is collapsed or closed.
+ * Floating bottom pill dock ("Work with Coridawn Scout").
+ * Visible whenever the right-hand Scout side panel is collapsed and not on /assistant.
  */
 export function CopilotFloatingDock() {
   const { open, setOpen, ask, draftInput, setDraftInput } = useAiPanel();
+  const companyPathname = useCompanyPathname();
   const [draft, setDraft] = React.useState(draftInput ?? "");
 
   React.useEffect(() => {
@@ -25,7 +27,7 @@ export function CopilotFloatingDock() {
     }
   }, [draft, draftInput, open]);
 
-  if (open) return null;
+  if (open || companyPathname.startsWith("/assistant")) return null;
 
   const dockToPanel = () => {
     if (draft.trim()) {
@@ -61,7 +63,7 @@ export function CopilotFloatingDock() {
           type="button"
           size="icon"
           variant="tertiary"
-          aria-label="Open Coridawn Copilot"
+          aria-label="Open Coridawn Scout"
           onClick={dockToPanel}
           className="shrink-0 rounded-full bg-ai/10 text-ai hover:bg-ai/15"
         >
@@ -74,8 +76,8 @@ export function CopilotFloatingDock() {
             setDraft(e.target.value);
             setDraftInput?.(e.target.value);
           }}
-          placeholder="Work with Coridawn Copilot"
-          aria-label="Work with Coridawn Copilot"
+          placeholder="Work with Coridawn Scout"
+          aria-label="Work with Coridawn Scout"
           data-testid="copilot-floating-dock-input"
           className="h-8 min-w-0 flex-1 border-0 bg-transparent px-1 text-sm shadow-none focus-visible:ring-0"
         />
@@ -85,7 +87,7 @@ export function CopilotFloatingDock() {
             type="button"
             size="icon"
             variant="tertiary"
-            aria-label="New Copilot task or attach"
+            aria-label="New Scout task or attach"
             onClick={dockToPanel}
             className="rounded-full text-muted-foreground hover:text-foreground"
           >
@@ -96,7 +98,7 @@ export function CopilotFloatingDock() {
             type="button"
             size="icon"
             variant="tertiary"
-            aria-label="Open Copilot voice mode"
+            aria-label="Open Scout voice mode"
             onClick={dockToPanel}
             className="rounded-full text-muted-foreground hover:text-foreground"
           >
@@ -107,7 +109,7 @@ export function CopilotFloatingDock() {
             type="button"
             size="icon"
             variant="tertiary"
-            aria-label="Dock Copilot side panel"
+            aria-label="Dock Scout side panel"
             data-testid="copilot-dock-open-btn"
             onClick={dockToPanel}
             className="rounded-full text-muted-foreground hover:text-foreground"

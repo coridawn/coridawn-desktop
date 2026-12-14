@@ -81,7 +81,7 @@ function isSensitiveControl(el: HTMLElement, label: string): boolean {
 
 /**
  * Synchronously reads visible `<main>` controls, values, headings, and alerts
- * in < 2 ms right when the user clicks Send so Indi immediately sees unsaved
+ * in < 2 ms right when the user clicks Send so Scout immediately sees unsaved
  * live inputs even before server save or React state propagation.
  */
 export function collectLiveDomPageContext(
@@ -228,7 +228,7 @@ function collectLiveTableRowEntries(
 
 /**
  * Extracts visible rows from the active page's table so the user can attach
- * specific records into the Indi `@ Add context` picker.
+ * specific records into the Scout `@ Add context` picker.
  */
 export function collectLiveDomTableRecords(): MentionCandidate[] {
   if (typeof document === "undefined") return [];

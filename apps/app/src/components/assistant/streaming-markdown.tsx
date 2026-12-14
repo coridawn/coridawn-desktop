@@ -56,7 +56,7 @@ export function StreamingMarkdown({
       data-slot="copilot-streaming-markdown"
       className={cn(
         "min-w-0",
-        isStreaming && "indi-stream-reveal motion-reduce:animate-none",
+        isStreaming && "scout-stream-reveal motion-reduce:animate-none",
         className,
       )}
     >

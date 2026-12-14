@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { checkTenantQuota, transcribeAudioWithIndi } from "@coridawn/ai/server";
+import { checkTenantQuota, transcribeAudioWithScout } from "@coridawn/ai/server";
 import { createPartyService } from "@coridawn/services/parties";
 import { createStockMasters } from "@coridawn/services/stock";
 import { scopeFor } from "@/lib/ai-context";
@@ -188,7 +188,7 @@ export async function POST(request: Request) {
     try {
       transcript = await transcribeWithGcpV2(bytes, vocabularyHints);
     } catch {
-      const result = await transcribeAudioWithIndi({
+      const result = await transcribeAudioWithScout({
         audioBytes: bytes,
         mimeType: audio.type || "audio/webm",
         language,

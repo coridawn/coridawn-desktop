@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import {
   assertAllowedModel,
-  getIndiModelConfig,
+  getScoutModelConfig,
   getMaxOutputTokensForWorkload,
   isGeminiHydrogenModel,
   normalizeGenaiThinkingLevel,
@@ -105,7 +105,7 @@ export async function POST(request: Request) {
   try {
     let content = "";
     if (geminiKey) {
-      const cfg = getIndiModelConfig();
+      const cfg = getScoutModelConfig();
       const gemModel = assertAllowedModel(
         cfg.liteModel || cfg.fastModel || "gemini-3.5-flash-lite",
       );

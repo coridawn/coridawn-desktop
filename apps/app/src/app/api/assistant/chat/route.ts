@@ -3,18 +3,18 @@ import { createUIMessageStream, type UIMessage } from "ai";
 import {
   acquireAiLane,
   assertValidAiEnvKeys,
-  buildIndiCompactSystemPrompt,
+  buildScoutCompactSystemPrompt,
   checkTenantQuota,
   createGeminiMemoryBankClient,
   createSafeDeltaFilter,
-  createZeroLlmIndiResponse,
+  createZeroLlmScoutResponse,
   DEFAULT_MONTHLY_TOKEN_BUDGET,
   formatUserFacingAiError,
   generateAiConversationTitle,
   generateConversationTitle,
-  getIndiModelConfig,
+  getScoutModelConfig,
   getStarterSuggestionsForRoute,
-  isIndiAdkRuntimeActive,
+  isScoutAdkRuntimeActive,
   matchRouteCommandFuzzy,
   recordTenantTokenUsage,
   routeIntentZeroLlm,
@@ -22,25 +22,25 @@ import {
   sanitizePageContextSnapshot,
   screenWithModelArmor,
   searchHelpDocsHybrid,
-  selectIndiRouteTier,
+  selectScoutRouteTier,
   selectThinkingLevelForTask,
-  streamIndiAdkTurn,
-  streamIndiModelFailoverToWriter,
+  streamScoutAdkTurn,
+  streamScoutModelFailoverToWriter,
   stripUuidsFromDelta,
   summarizeOlderTurnsIfNeeded,
-  toIndiUiMessageResponse,
+  toScoutUiMessageResponse,
   warmVertexAuth,
   withAgentTraceSpan,
   withStepTimeout,
-  type IndiAttachmentContext,
-  type IndiEffortLevel,
-  type IndiMentionContext,
-  type IndiStreamTelemetry,
+  type ScoutAttachmentContext,
+  type ScoutEffortLevel,
+  type ScoutMentionContext,
+  type ScoutStreamTelemetry,
 } from "@coridawn/ai/server";
 import {
   createAiChatStore,
   createAiNotesStore,
-  createIndiSdkTools,
+  createScoutSdkTools,
   getAdaptationProfileSummary,
   getMonthlyAiUsage,
   listAiAttachmentsByIds,
@@ -116,7 +116,7 @@ export async function POST(request: Request) {
   const resolution = await resolveTenant();
   if (!resolution.ok) {
     return NextResponse.json(
-      { ok: false, error: "Sign in and select a business to use Indi." },
+      { ok: false, error: "Sign in and select a business to use Scout." },
       { status: 401 },
     );
   }
@@ -127,9 +127,9 @@ export async function POST(request: Request) {
     messages?: UIMessage[];
     pageContext?: unknown;
     includePageContext?: boolean;
-    mentions?: IndiMentionContext[];
+    mentions?: ScoutMentionContext[];
     attachmentIds?: string[];
-    effortLevel?: IndiEffortLevel;
+    effortLevel?: ScoutEffortLevel;
   };
   try {
     body = (await request.json()) as typeof body;
@@ -189,7 +189,7 @@ export async function POST(request: Request) {
       2_500,
     ).catch(() => ({ allowed: true as const, reason: undefined }));
     if (!armorCheck.allowed) {
-      return createZeroLlmIndiResponse({
+      return createZeroLlmScoutResponse({
         uiMessages: rawMessages,
         text:
           armorCheck.reason ??
@@ -251,7 +251,7 @@ export async function POST(request: Request) {
           }
         : undefined;
 
-      return createZeroLlmIndiResponse({
+      return createZeroLlmScoutResponse({
         uiMessages: rawMessages,
         text: zeroHit.text,
         actionCard,
@@ -290,7 +290,7 @@ export async function POST(request: Request) {
       {
         ok: false,
         error:
-          "Too many concurrent Indi requests are running for this business. Wait a moment for the active response to finish.",
+          "Too many concurrent Scout requests are running for this business. Wait a moment for the active response to finish.",
       },
       { status: 429 },
     );
@@ -310,18 +310,18 @@ export async function POST(request: Request) {
         writer.write({ type: "start" });
         if (chatTitle) {
           writer.write({
-            type: "data-indi-title",
+            type: "data-scout-title",
             data: { title: chatTitle },
           });
         }
         const instantAck = isNewUserTurn ? buildInstantPartOneAck(lastUserText) : null;
         if (instantAck) {
           writer.write({
-            type: "data-indi-ack",
+            type: "data-scout-ack",
             data: { text: instantAck },
           });
           writer.write({
-            type: "data-indi-progress",
+            type: "data-scout-progress",
             data: { label: "Checking live masters & books…" },
           });
         }
@@ -398,7 +398,7 @@ export async function POST(request: Request) {
       if (monthlyUsage.tokensUsed >= DEFAULT_MONTHLY_TOKEN_BUDGET) {
         writer.write({
           type: "error",
-          errorText: "This business has reached its monthly Indi AI token budget.",
+          errorText: "This business has reached its monthly Scout AI token budget.",
         });
         writer.write({
           type: "finish",
@@ -411,7 +411,7 @@ export async function POST(request: Request) {
             totalTokens: 0,
             sources: [],
             suggestions: [],
-          } satisfies IndiStreamTelemetry,
+          } satisfies ScoutStreamTelemetry,
         });
         return;
       }
@@ -443,7 +443,7 @@ export async function POST(request: Request) {
         };
       });
 
-      const attachmentContexts: IndiAttachmentContext[] = storedAttachments.map(
+      const attachmentContexts: ScoutAttachmentContext[] = storedAttachments.map(
         (a) => ({
           id: a.id,
           fileName: a.fileName,
@@ -452,7 +452,7 @@ export async function POST(request: Request) {
         }),
       );
 
-      const system = buildIndiCompactSystemPrompt({
+      const system = buildScoutCompactSystemPrompt({
         companyName: tenant.companyName,
         gstin: tenant.gstin,
         pageContext,
@@ -485,7 +485,7 @@ export async function POST(request: Request) {
         output: unknown;
       }> = [];
 
-      const tools = createIndiSdkTools(scope, {
+      const tools = createScoutSdkTools(scope, {
         role: (tenant.role as AiUserRole) || "viewer",
         chatId,
         aiRequestId: requestId,
@@ -537,16 +537,16 @@ export async function POST(request: Request) {
       }
       if (isHowToOrHelp && matchedNav) {
         writer.write({
-          type: "data-indi-action",
+          type: "data-scout-action",
           data: matchedNav,
         });
       }
 
-      const effortLevel: IndiEffortLevel =
+      const effortLevel: ScoutEffortLevel =
         body.effortLevel === "fast" || body.effortLevel === "smart"
           ? body.effortLevel
           : "auto";
-      const tier = selectIndiRouteTier(
+      const tier = selectScoutRouteTier(
         lastUserText,
         storedAttachments.length > 0,
         effortLevel,
@@ -557,19 +557,19 @@ export async function POST(request: Request) {
       ).slice(0, 3);
 
       await withAgentTraceSpan(
-        "indi.copilot.turn",
+        "scout.copilot.turn",
         {
           companyId: tenant.companyId,
           tier,
-          adkEnabled: isIndiAdkRuntimeActive(),
+          adkEnabled: isScoutAdkRuntimeActive(),
         },
         async () => {
-          // Use ADK multi-agent orchestration only when explicitly opted in via INDI_ADK_PRIMARY=true;
-          // unified AI SDK routing preserves Vertex implicit prefix caching and avoids double-spend fallback turns.
-          const adkPrimary = process.env.INDI_ADK_PRIMARY === "true";
+          const adkPrimary =
+            process.env.SCOUT_ADK_PRIMARY === "true" ||
+            process.env.INDI_ADK_PRIMARY === "true";
           if (
             adkPrimary &&
-            isIndiAdkRuntimeActive() &&
+            isScoutAdkRuntimeActive() &&
             storedAttachments.length === 0 &&
             lastUserText
           ) {
@@ -586,7 +586,7 @@ export async function POST(request: Request) {
             let adkTtftMs = -1;
             let adkVisibleText = "";
 
-            const adkResult = await streamIndiAdkTurn({
+            const adkResult = await streamScoutAdkTurn({
               companyId: tenant.companyId,
               userId: tenant.userId,
               sessionId: chatId ?? body.id ?? "ephemeral",
@@ -636,20 +636,20 @@ export async function POST(request: Request) {
               },
               onToolPayload: (payload) => {
                 if (payload.kind === "todo_plan") {
-                  writer.write({ type: "data-indi-todo", data: payload });
+                  writer.write({ type: "data-scout-todo", data: payload });
                 } else if (payload.kind === "clarifying_question") {
                   writer.write({
-                    type: "data-indi-clarification",
+                    type: "data-scout-clarification",
                     data: payload,
                   });
                 } else if (payload.kind === "staged_workspace_change") {
                   writer.write({
-                    type: "data-indi-staged-change",
+                    type: "data-scout-staged-change",
                     data: payload,
                   });
                 } else if (payload.kind === "staged_workspace_update") {
                   writer.write({
-                    type: "data-indi-staged-update",
+                    type: "data-scout-staged-update",
                     data: payload,
                   });
                 }
@@ -676,7 +676,7 @@ export async function POST(request: Request) {
                   output: {},
                 });
               }
-              const cfg = getIndiModelConfig();
+              const cfg = getScoutModelConfig();
               const adkModelId = `${cfg.smartModel}/adk`;
               const totalMs = Date.now() - adkStartedAt;
               const adkTokens = adkResult.totalTokens ?? 0;
@@ -687,7 +687,7 @@ export async function POST(request: Request) {
                   requests: 1,
                 }).catch(() => {});
               }
-              const telemetry: IndiStreamTelemetry = {
+              const telemetry: ScoutStreamTelemetry = {
                 ttftMs: adkTtftMs === -1 ? totalMs : adkTtftMs,
                 totalMs: Date.now() - requestStartedAt,
                 modelId: adkModelId,
@@ -714,7 +714,7 @@ export async function POST(request: Request) {
                   if (aiTitle && aiTitle !== chatTitle) {
                     chatTitle = aiTitle;
                     writer.write({
-                      type: "data-indi-title",
+                      type: "data-scout-title",
                       data: { title: aiTitle },
                     });
                     await chats.rename(scope, chatId, aiTitle).catch(() => {});
@@ -763,7 +763,7 @@ export async function POST(request: Request) {
               messageMetadata: {
                 ttftMs: Date.now() - requestStartedAt,
                 totalMs: Date.now() - requestStartedAt,
-                modelId: getIndiModelConfig().smartModel,
+                modelId: getScoutModelConfig().smartModel,
                 provider: "vertex",
                 usedFallback: false,
                 effortLevel,
@@ -771,7 +771,7 @@ export async function POST(request: Request) {
                 sources,
                 actionCard: isHowToOrHelp ? matchedNav : undefined,
                 suggestions,
-              } satisfies IndiStreamTelemetry,
+              } satisfies ScoutStreamTelemetry,
             });
             return;
           }
@@ -791,7 +791,7 @@ export async function POST(request: Request) {
             effortLevel,
             { deepForensicOptIn: tier === "audit" },
           );
-          await streamIndiModelFailoverToWriter(writer, {
+          await streamScoutModelFailoverToWriter(writer, {
             uiMessages: compactedMessages,
             system,
             tools,
@@ -835,7 +835,7 @@ export async function POST(request: Request) {
                   if (aiTitle && aiTitle !== chatTitle) {
                     chatTitle = aiTitle;
                     writer.write({
-                      type: "data-indi-title",
+                      type: "data-scout-title",
                       data: { title: aiTitle },
                     });
                     await chats.rename(scope, chatId, aiTitle).catch(() => {});
@@ -880,7 +880,7 @@ export async function POST(request: Request) {
     },
   });
 
-  return toIndiUiMessageResponse(stream, { chatId, chatTitle });
+  return toScoutUiMessageResponse(stream, { chatId, chatTitle });
 }
 
 export async function GET(request: Request) {
