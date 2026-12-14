@@ -11,4 +11,6 @@ export * from "./cpc-intelligence";
 export * from "./governance";
 export * from "./segments-and-splitting";
 export * from "./activity-and-orders";
+export * from "./classification";
 export * from "./rules-engine";
+export * from "./unit-economics";

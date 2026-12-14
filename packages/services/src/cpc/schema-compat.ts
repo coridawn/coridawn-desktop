@@ -29,6 +29,7 @@ export type CpcSchemaCapabilities = {
   hasRuleTable: boolean;
   hasActivityTypeTable: boolean;
   hasInternalOrderTable: boolean;
+  voucherLineClassificationCols: boolean;
 };
 
 const FULL_CAPS_TTL_MS = 30_000;
@@ -52,7 +53,8 @@ function allCapabilitiesPresent(caps: CpcSchemaCapabilities): boolean {
     caps.hasAltHierarchyTable &&
     caps.hasRuleTable &&
     caps.hasActivityTypeTable &&
-    caps.hasInternalOrderTable
+    caps.hasInternalOrderTable &&
+    caps.voucherLineClassificationCols
   );
 }
 
@@ -83,6 +85,7 @@ export async function getCpcSchemaCapsInTx(
         OR (table_name = 'cost_centre' AND column_name = 'lifecycle_state')
         OR (table_name = 'allocation_cycle' AND column_name = 'allocation_method')
         OR (table_name = 'voucher_line' AND column_name = 'is_inter_pc_transfer')
+        OR (table_name = 'voucher_line' AND column_name = 'transaction_class')
         OR (table_name = 'statistical_key_figure' AND column_name = 'skf_type')
       )
   `);
@@ -127,6 +130,7 @@ export async function getCpcSchemaCapsInTx(
     hasRuleTable: tblSet.has("cpc_rule"),
     hasActivityTypeTable: tblSet.has("cpc_activity_type"),
     hasInternalOrderTable: tblSet.has("cpc_internal_order"),
+    voucherLineClassificationCols: colSet.has("voucher_line.transaction_class"),
   };
 
   cachedCaps = caps;
