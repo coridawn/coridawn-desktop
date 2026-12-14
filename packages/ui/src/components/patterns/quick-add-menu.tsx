@@ -66,7 +66,7 @@ export function QuickAddMenu({
               (trigger as React.ReactElement)
             ) : (
               <Button size="icon" variant="tertiary" aria-label="Quick create">
-                <PlusIcon className="size-4" />
+                <PlusIcon />
               </Button>
             )
           }

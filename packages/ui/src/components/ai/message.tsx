@@ -150,10 +150,7 @@ export function AssistantMessageActions({
   return (
     <div
       data-slot="message-actions"
-      className={cn(
-        "flex items-center gap-1 pt-0.5 text-muted-foreground",
-        className,
-      )}
+      className={cn("flex items-center gap-1 text-muted-foreground", className)}
     >
       <Tooltip>
         <TooltipTrigger
@@ -164,15 +161,12 @@ export function AssistantMessageActions({
               size="icon"
               onClick={handleCopy}
               aria-label={copied ? "Copied answer" : "Copy answer"}
-              className="rounded-full text-muted-foreground hover:text-foreground"
+              className="size-control-sm"
             >
               {copied ? (
-                <CheckIcon
-                  className="size-3.5 text-success"
-                  aria-hidden="true"
-                />
+                <CheckIcon className="size-4 text-success" aria-hidden="true" />
               ) : (
-                <CopyIcon className="size-3.5" aria-hidden="true" />
+                <CopyIcon className="size-4" aria-hidden="true" />
               )}
             </Button>
           }
@@ -190,9 +184,9 @@ export function AssistantMessageActions({
                 size="icon"
                 onClick={onRegenerate}
                 aria-label="Regenerate answer"
-                className="rounded-full text-muted-foreground hover:text-foreground"
+                className="size-control-sm"
               >
-                <RefreshCwIcon className="size-3.5" aria-hidden="true" />
+                <RefreshCwIcon className="size-4" aria-hidden="true" />
               </Button>
             }
           />

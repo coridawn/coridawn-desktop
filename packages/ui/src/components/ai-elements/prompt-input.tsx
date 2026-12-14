@@ -17,9 +17,7 @@ import {
 import {
   ArrowRightIcon,
   CheckIcon,
-  ChevronDownIcon,
   PlusIcon,
-  SlidersIcon,
   SparklesIcon,
   XIcon,
   ZapIcon,
@@ -111,6 +109,7 @@ export interface PromptInputProps {
   slashCommands?: PromptSlashCommand[];
   textareaRef?: React.RefObject<HTMLTextAreaElement | null>;
   variant?: "compact" | "hero";
+  prismaticFocus?: boolean;
   className?: string;
 }
 
@@ -158,12 +157,13 @@ export function PromptInput({
   lastUserMessage,
   pending = false,
   disabled = false,
-  placeholder = "Ask anything, type @ to link a ledger or voucher…",
+  placeholder = "Ask anything, type @ to link records...",
   ariaLabel = "Ask Scout",
   maxLength = 1500,
   slashCommands = DEFAULT_SCOUT_SLASH_COMMANDS,
   textareaRef: externalRef,
   variant = "compact",
+  prismaticFocus = false,
   className,
 }: PromptInputProps) {
   const internalRef = React.useRef<HTMLTextAreaElement | null>(null);
@@ -392,396 +392,403 @@ export function PromptInput({
       )}
 
       <div
-        className={cn(
-          "w-full min-w-0 flex-col items-stretch overflow-hidden rounded-frame bg-card shadow-container focus-within:ring-2 focus-within:ring-ai/30",
-          variant === "hero" && "p-1",
-        )}
+        data-disabled={disabled ? "true" : undefined}
+        className={cn(prismaticFocus && "scout-prism-shell")}
       >
-        {(attachmentSlot || mentions.length > 0 || interimVoice) && (
-          <div className="flex flex-wrap items-center gap-1.5 px-2.5 py-1.5">
-            {attachmentSlot}
-            {mentions.map((m) => (
-              <Badge key={m.id} variant="outline" className="gap-1">
-                <span>@{m.label}</span>
-                {onRemoveMention && (
-                  <button
-                    type="button"
-                    aria-label={`Remove ${m.label}`}
-                    onClick={() => onRemoveMention(m.id)}
-                    className="ms-0.5 text-muted-foreground hover:text-foreground"
-                  >
-                    <XIcon className="size-3" aria-hidden="true" />
-                  </button>
-                )}
-              </Badge>
-            ))}
-            {interimVoice && (
-              <span className="text-xs italic text-muted-foreground">
-                Hearing: “{interimVoice}”
-              </span>
-            )}
-          </div>
+        {prismaticFocus && (
+          <>
+            <span aria-hidden="true" className="scout-prism-halo" />
+            <span aria-hidden="true" className="scout-prism-rim" />
+          </>
         )}
 
-        <InputGroupTextarea
-          ref={textareaRef}
-          aria-label={ariaLabel}
-          data-testid="ai-panel-input"
-          disabled={disabled}
-          maxLength={maxLength}
-          onChange={handleTextareaChange}
-          onKeyDown={handleKeyDown}
-          placeholder={placeholder}
-          rows={1}
-          value={value}
+        <div
           className={cn(
-            "resize-none text-sm",
-            variant === "hero" ? "min-h-20 max-h-44" : "min-h-11 max-h-30",
+            "w-full min-w-0 flex-col items-stretch overflow-hidden rounded-frame bg-card shadow-container",
+            prismaticFocus
+              ? "scout-prism-card"
+              : "focus-within:ring-2 focus-within:ring-ai/30",
+            variant === "hero" && "p-1",
           )}
-        />
-
-        <InputGroupAddon
-          align="block-end"
-          className="min-w-0 flex-wrap justify-between gap-1 px-1.5 py-1.5"
         >
-          <div className="flex min-w-0 flex-wrap items-center gap-1">
-            {onEffortLevelChange && (
-              <Popover open={effortOpen} onOpenChange={setEffortOpen}>
-                <PopoverTrigger
-                  render={
-                    <Button
+          {(attachmentSlot || mentions.length > 0 || interimVoice) && (
+            <div className="flex flex-wrap items-center gap-1.5 px-2.5 py-1.5">
+              {attachmentSlot}
+              {mentions.map((m) => (
+                <Badge key={m.id} variant="outline" className="gap-1">
+                  <span>@{m.label}</span>
+                  {onRemoveMention && (
+                    <button
                       type="button"
-                      variant="secondary"
-                      size="sm"
-                      data-testid="ai-effort-selector"
-                      aria-label="Select AI effort level"
-                      className="rounded-full"
-                    />
-                  }
-                >
-                  {effortLevel === "smart" ? (
-                    <SparklesIcon
-                      className="size-3.5 text-ai"
-                      aria-hidden="true"
-                    />
-                  ) : effortLevel === "fast" ? (
-                    <ZapIcon
-                      className="size-3.5 text-muted-foreground"
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <SlidersIcon
-                      className="size-3.5 text-muted-foreground"
-                      aria-hidden="true"
-                    />
+                      aria-label={`Remove ${m.label}`}
+                      onClick={() => onRemoveMention(m.id)}
+                      className="ms-0.5 text-muted-foreground hover:text-foreground"
+                    >
+                      <XIcon className="size-3" aria-hidden="true" />
+                    </button>
                   )}
-                  <span>{currentEffortMeta.label}</span>
-                  <ChevronDownIcon
-                    className="size-3 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                </PopoverTrigger>
-                <PopoverContent align="start" side="top" className="w-64 p-1.5">
-                  <div className="px-2 py-1 text-xs font-medium text-muted-foreground">
-                    Model effort &amp; cost
-                  </div>
-                  <div className="flex flex-col gap-0.5">
-                    {EFFORT_OPTIONS.map((opt) => {
-                      const active = effortLevel === opt.value;
-                      return (
-                        <button
-                          key={opt.value}
-                          type="button"
-                          onClick={() => {
-                            onEffortLevelChange(opt.value);
-                            setEffortOpen(false);
-                          }}
-                          className={cn(
-                            "flex w-full items-start justify-between gap-2 rounded-control px-2 py-1.5 text-left transition-colors hover:bg-surface-secondary",
-                            active && "bg-surface-secondary",
-                          )}
-                        >
-                          <div className="flex flex-col gap-0.5">
-                            <span className="text-xs font-medium text-foreground">
-                              {opt.label}
-                            </span>
-                            <span className="text-xs text-muted-foreground">
-                              {opt.description}
-                            </span>
-                          </div>
-                          {active && (
-                            <CheckIcon
-                              className="mt-0.5 size-3.5 shrink-0 text-primary"
-                              aria-hidden="true"
-                            />
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </PopoverContent>
-              </Popover>
-            )}
+                </Badge>
+              ))}
+              {interimVoice && (
+                <span className="text-xs italic text-muted-foreground">
+                  Hearing: “{interimVoice}”
+                </span>
+              )}
+            </div>
+          )}
 
-            {onAddMention && (
-              <Popover
-                open={contextOpen}
-                onOpenChange={(next) => {
-                  setContextOpen(next);
-                  if (next) {
-                    setContextSearch("");
-                    setTableRecords(onOpenContextPicker?.() ?? []);
-                  }
-                }}
-              >
-                <PopoverTrigger
-                  render={
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      data-testid="ai-context-selector"
-                      aria-label="Add software page or table record context"
-                      className="rounded-full"
-                    />
-                  }
+          <InputGroupTextarea
+            ref={textareaRef}
+            aria-label={ariaLabel}
+            data-testid="ai-panel-input"
+            disabled={disabled}
+            maxLength={maxLength}
+            onChange={handleTextareaChange}
+            onKeyDown={handleKeyDown}
+            placeholder={placeholder}
+            rows={1}
+            value={value}
+            size="sm"
+            className={cn(
+              "[&>textarea]:resize-none [&>textarea]:p-3",
+              variant === "hero" ? "min-h-32 max-h-44" : "min-h-16 max-h-30",
+            )}
+          />
+
+          <InputGroupAddon
+            align="block-end"
+            className="min-w-0 flex-wrap justify-between gap-1 p-1"
+          >
+            <div className="flex min-w-0 flex-wrap items-center">
+              {onEffortLevelChange && (
+                <Popover open={effortOpen} onOpenChange={setEffortOpen}>
+                  <PopoverTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="tertiary"
+                        size="sm"
+                        data-testid="ai-effort-selector"
+                        aria-label="Select AI effort level"
+                      />
+                    }
+                  >
+                    {effortLevel === "smart" ? (
+                      <SparklesIcon
+                        className="size-3.5 text-ai"
+                        aria-hidden="true"
+                      />
+                    ) : effortLevel === "fast" ? (
+                      <ZapIcon
+                        className="size-3.5 text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                    ) : null}
+
+                    {currentEffortMeta.label}
+                  </PopoverTrigger>
+                  <PopoverContent
+                    align="start"
+                    side="top"
+                    className="w-64 p-1.5"
+                  >
+                    <div className="px-2 py-1 text-xs font-medium text-muted-foreground">
+                      Model effort &amp; cost
+                    </div>
+                    <div className="flex flex-col gap-0.5">
+                      {EFFORT_OPTIONS.map((opt) => {
+                        const active = effortLevel === opt.value;
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            onClick={() => {
+                              onEffortLevelChange(opt.value);
+                              setEffortOpen(false);
+                            }}
+                            className={cn(
+                              "flex w-full items-start justify-between gap-2 rounded-control px-2 py-1.5 text-left transition-colors hover:bg-surface-secondary",
+                              active && "bg-surface-secondary",
+                            )}
+                          >
+                            <div className="flex flex-col gap-0.5">
+                              <span className="text-xs font-medium text-foreground">
+                                {opt.label}
+                              </span>
+                              <span className="text-xs text-muted-foreground">
+                                {opt.description}
+                              </span>
+                            </div>
+                            {active && (
+                              <CheckIcon
+                                className="mt-0.5 size-3.5 shrink-0 text-primary"
+                                aria-hidden="true"
+                              />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </PopoverContent>
+                </Popover>
+              )}
+
+              {onAddMention && (
+                <Popover
+                  open={contextOpen}
+                  onOpenChange={(next) => {
+                    setContextOpen(next);
+                    if (next) {
+                      setContextSearch("");
+                      setTableRecords(onOpenContextPicker?.() ?? []);
+                    }
+                  }}
                 >
-                  <span>
+                  <PopoverTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="tertiary"
+                        size="sm"
+                        data-testid="ai-context-selector"
+                        aria-label="Add software page or table record context"
+                      />
+                    }
+                  >
                     {mentions.length > 0
                       ? `@ Context (${mentions.length})`
                       : "@ Add context"}
-                  </span>
-                  <ChevronDownIcon
-                    className="size-3 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                </PopoverTrigger>
-                <PopoverContent
-                  align="start"
-                  side="top"
-                  className="w-72 max-w-popover-viewport p-2"
+                  </PopoverTrigger>
+                  <PopoverContent
+                    align="start"
+                    side="top"
+                    className="w-72 max-w-popover-viewport p-2"
+                  >
+                    <div className="flex flex-col gap-2">
+                      <div className="flex items-center justify-between gap-2 px-1">
+                        <span className="text-xs font-medium text-foreground">
+                          Add context
+                        </span>
+                        {activePageTitle && (
+                          <Badge variant="success-light">
+                            Active: {activePageTitle}
+                          </Badge>
+                        )}
+                      </div>
+
+                      <Input
+                        value={contextSearch}
+                        onChange={(e) => setContextSearch(e.target.value)}
+                        placeholder="Filter pages or table records…"
+                        size="sm"
+                        aria-label="Filter context items"
+                      />
+
+                      <div className="flex max-h-64 flex-col gap-2 overflow-y-auto">
+                        {filteredTableRecords.length > 0 && (
+                          <div className="flex flex-col gap-0.5">
+                            <span className="px-1 text-xs font-medium text-muted-foreground">
+                              Records on this screen
+                            </span>
+                            {filteredTableRecords.map((rec) => {
+                              const selected = mentions.some(
+                                (m) => m.id === rec.id,
+                              );
+                              return (
+                                <button
+                                  key={rec.id}
+                                  type="button"
+                                  onClick={() => {
+                                    if (selected) {
+                                      onRemoveMention?.(rec.id);
+                                    } else {
+                                      onAddMention(rec);
+                                    }
+                                  }}
+                                  className="flex w-full items-center justify-between gap-2 rounded-control px-2 py-1.5 text-left text-xs transition-colors hover:bg-surface-secondary"
+                                >
+                                  <span className="truncate font-medium text-foreground">
+                                    {rec.label}
+                                  </span>
+                                  <span className="flex shrink-0 items-center gap-1.5">
+                                    {rec.meta && (
+                                      <span className="max-w-24 truncate text-xs text-muted-foreground">
+                                        {rec.meta}
+                                      </span>
+                                    )}
+                                    {selected && (
+                                      <CheckIcon
+                                        className="size-3.5 text-primary"
+                                        aria-hidden="true"
+                                      />
+                                    )}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                        {filteredPages.length > 0 && (
+                          <div className="flex flex-col gap-0.5">
+                            <span className="px-1 text-xs font-medium text-muted-foreground">
+                              Software pages
+                            </span>
+                            {filteredPages.slice(0, 12).map((pg) => {
+                              const selected = mentions.some(
+                                (m) => m.id === pg.id,
+                              );
+                              return (
+                                <button
+                                  key={pg.id}
+                                  type="button"
+                                  onClick={() => {
+                                    if (selected) {
+                                      onRemoveMention?.(pg.id);
+                                    } else {
+                                      onAddMention(pg);
+                                    }
+                                  }}
+                                  className="flex w-full items-center justify-between gap-2 rounded-control px-2 py-1.5 text-left text-xs transition-colors hover:bg-surface-secondary"
+                                >
+                                  <span className="truncate font-medium text-foreground">
+                                    {pg.label}
+                                  </span>
+                                  <span className="flex shrink-0 items-center gap-1.5">
+                                    <Badge variant="outline">Page</Badge>
+                                    {selected && (
+                                      <CheckIcon
+                                        className="size-3.5 text-primary"
+                                        aria-hidden="true"
+                                      />
+                                    )}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                        {(loadingContextSearch ||
+                          contextSearchItems.length > 0) && (
+                          <div className="flex flex-col gap-0.5">
+                            <span className="px-1 text-xs font-medium text-muted-foreground">
+                              {loadingContextSearch
+                                ? "Searching books…"
+                                : "Books & records"}
+                            </span>
+                            {contextSearchItems.map((item) => {
+                              const selected = mentions.some(
+                                (m) => m.id === item.id,
+                              );
+                              return (
+                                <button
+                                  key={item.id}
+                                  type="button"
+                                  onClick={() => {
+                                    if (selected) {
+                                      onRemoveMention?.(item.id);
+                                    } else {
+                                      onAddMention(item);
+                                    }
+                                  }}
+                                  className="flex w-full items-center justify-between gap-2 rounded-control px-2 py-1.5 text-left text-xs transition-colors hover:bg-surface-secondary"
+                                >
+                                  <span className="truncate font-medium text-foreground">
+                                    {item.label}
+                                  </span>
+                                  <span className="flex shrink-0 items-center gap-1.5">
+                                    <Badge variant="outline">
+                                      {item.meta || item.kind}
+                                    </Badge>
+                                    {selected && (
+                                      <CheckIcon
+                                        className="size-3.5 text-primary"
+                                        aria-hidden="true"
+                                      />
+                                    )}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </PopoverContent>
+                </Popover>
+              )}
+            </div>
+
+            <div className="flex items-center h-control-sm">
+              {onAttachClick && (
+                <Button
+                  type="button"
+                  variant="tertiary"
+                  size="icon"
+                  onClick={onAttachClick}
+                  disabled={pending}
+                  aria-label="Attach PDF, image, CSV, or Excel"
+                  data-testid="ai-attach-btn"
+                  className="size-control-sm"
                 >
-                  <div className="flex flex-col gap-2">
-                    <div className="flex items-center justify-between gap-2 px-1">
-                      <span className="text-xs font-medium text-foreground">
-                        Add context
-                      </span>
-                      {activePageTitle && (
-                        <Badge variant="success-light">
-                          Active: {activePageTitle}
-                        </Badge>
-                      )}
-                    </div>
+                  <PlusIcon aria-hidden="true" />
+                </Button>
+              )}
 
-                    <Input
-                      value={contextSearch}
-                      onChange={(e) => setContextSearch(e.target.value)}
-                      placeholder="Filter pages or table records…"
-                      size="sm"
-                      aria-label="Filter context items"
-                    />
-
-                    <div className="flex max-h-64 flex-col gap-2 overflow-y-auto">
-                      {filteredTableRecords.length > 0 && (
-                        <div className="flex flex-col gap-0.5">
-                          <span className="px-1 text-xs font-medium text-muted-foreground">
-                            Records on this screen
-                          </span>
-                          {filteredTableRecords.map((rec) => {
-                            const selected = mentions.some(
-                              (m) => m.id === rec.id,
-                            );
-                            return (
-                              <button
-                                key={rec.id}
-                                type="button"
-                                onClick={() => {
-                                  if (selected) {
-                                    onRemoveMention?.(rec.id);
-                                  } else {
-                                    onAddMention(rec);
-                                  }
-                                }}
-                                className="flex w-full items-center justify-between gap-2 rounded-control px-2 py-1.5 text-left text-xs transition-colors hover:bg-surface-secondary"
-                              >
-                                <span className="truncate font-medium text-foreground">
-                                  {rec.label}
-                                </span>
-                                <span className="flex shrink-0 items-center gap-1.5">
-                                  {rec.meta && (
-                                    <span className="max-w-24 truncate text-xs text-muted-foreground">
-                                      {rec.meta}
-                                    </span>
-                                  )}
-                                  {selected && (
-                                    <CheckIcon
-                                      className="size-3.5 text-primary"
-                                      aria-hidden="true"
-                                    />
-                                  )}
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      )}
-
-                      {filteredPages.length > 0 && (
-                        <div className="flex flex-col gap-0.5">
-                          <span className="px-1 text-xs font-medium text-muted-foreground">
-                            Software pages
-                          </span>
-                          {filteredPages.slice(0, 12).map((pg) => {
-                            const selected = mentions.some(
-                              (m) => m.id === pg.id,
-                            );
-                            return (
-                              <button
-                                key={pg.id}
-                                type="button"
-                                onClick={() => {
-                                  if (selected) {
-                                    onRemoveMention?.(pg.id);
-                                  } else {
-                                    onAddMention(pg);
-                                  }
-                                }}
-                                className="flex w-full items-center justify-between gap-2 rounded-control px-2 py-1.5 text-left text-xs transition-colors hover:bg-surface-secondary"
-                              >
-                                <span className="truncate font-medium text-foreground">
-                                  {pg.label}
-                                </span>
-                                <span className="flex shrink-0 items-center gap-1.5">
-                                  <Badge variant="outline">Page</Badge>
-                                  {selected && (
-                                    <CheckIcon
-                                      className="size-3.5 text-primary"
-                                      aria-hidden="true"
-                                    />
-                                  )}
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      )}
-
-                      {(loadingContextSearch ||
-                        contextSearchItems.length > 0) && (
-                        <div className="flex flex-col gap-0.5">
-                          <span className="px-1 text-xs font-medium text-muted-foreground">
-                            {loadingContextSearch
-                              ? "Searching books…"
-                              : "Books & records"}
-                          </span>
-                          {contextSearchItems.map((item) => {
-                            const selected = mentions.some(
-                              (m) => m.id === item.id,
-                            );
-                            return (
-                              <button
-                                key={item.id}
-                                type="button"
-                                onClick={() => {
-                                  if (selected) {
-                                    onRemoveMention?.(item.id);
-                                  } else {
-                                    onAddMention(item);
-                                  }
-                                }}
-                                className="flex w-full items-center justify-between gap-2 rounded-control px-2 py-1.5 text-left text-xs transition-colors hover:bg-surface-secondary"
-                              >
-                                <span className="truncate font-medium text-foreground">
-                                  {item.label}
-                                </span>
-                                <span className="flex shrink-0 items-center gap-1.5">
-                                  <Badge variant="outline">
-                                    {item.meta || item.kind}
-                                  </Badge>
-                                  {selected && (
-                                    <CheckIcon
-                                      className="size-3.5 text-primary"
-                                      aria-hidden="true"
-                                    />
-                                  )}
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </PopoverContent>
-              </Popover>
-            )}
-          </div>
-
-          <div className="flex items-center gap-1">
-            {onAttachClick && (
-              <Button
-                type="button"
-                variant="tertiary"
-                size="icon"
-                onClick={onAttachClick}
-                disabled={pending}
-                aria-label="Attach PDF, image, CSV, or Excel"
-                data-testid="ai-attach-btn"
-                className="rounded-full"
-              >
-                <PlusIcon className="size-4" aria-hidden="true" />
-              </Button>
-            )}
-
-            {voiceSlot ?? (
-              <SpeechInput
-                onInterimTranscript={(text) => setInterimVoice(text)}
-                onFinalTranscript={(text) => {
-                  setInterimVoice("");
-                  const next = value.trim() ? `${value.trim()} ${text}` : text;
-                  if (autoSendVoice) {
-                    onChange("");
-                    onSubmit(next);
-                  } else {
-                    onChange(next);
-                  }
-                }}
-                onAudioRecorded={onAudioRecorded}
-                data-testid="ai-voice-dictate-btn"
-              />
-            )}
-
-            {pending ? (
-              <Button
-                type="button"
-                variant="secondary"
-                size="icon"
-                onClick={onStop}
-                disabled={!onStop}
-                aria-label="Stop generating"
-                data-testid="ai-stop-btn"
-                className="size-control-sm rounded-full"
-              >
-                <span
-                  aria-hidden="true"
-                  className="size-2.5 rounded-xs bg-foreground"
+              {voiceSlot ?? (
+                <SpeechInput
+                  onInterimTranscript={(text) => setInterimVoice(text)}
+                  onFinalTranscript={(text) => {
+                    setInterimVoice("");
+                    const next = value.trim()
+                      ? `${value.trim()} ${text}`
+                      : text;
+                    if (autoSendVoice) {
+                      onChange("");
+                      onSubmit(next);
+                    } else {
+                      onChange(next);
+                    }
+                  }}
+                  onAudioRecorded={onAudioRecorded}
+                  data-testid="ai-voice-dictate-btn"
+                  className="size-control-sm"
                 />
-              </Button>
-            ) : (
-              <Button
-                type="submit"
-                variant={hasContent ? "primary" : "secondary"}
-                size="icon"
-                disabled={!hasContent || disabled}
-                aria-label="Send message"
-                data-testid="ai-send-btn"
-                className="size-control-sm"
-              >
-                <ArrowRightIcon className="size-4" aria-hidden="true" />
-              </Button>
-            )}
-          </div>
-        </InputGroupAddon>
+              )}
+
+              {pending ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="icon"
+                  onClick={onStop}
+                  disabled={!onStop}
+                  aria-label="Stop generating"
+                  data-testid="ai-stop-btn"
+                  className="size-control-sm ms-1"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="size-3 rounded-sm bg-foreground"
+                  />
+                </Button>
+              ) : (
+                <Button
+                  type="submit"
+                  variant={hasContent ? "primary" : "secondary"}
+                  size="icon"
+                  disabled={!hasContent || disabled}
+                  aria-label="Send message"
+                  data-testid="ai-send-btn"
+                  className="size-control-sm ms-1"
+                >
+                  <ArrowRightIcon aria-hidden="true" />
+                </Button>
+              )}
+            </div>
+          </InputGroupAddon>
+        </div>
       </div>
     </form>
   );

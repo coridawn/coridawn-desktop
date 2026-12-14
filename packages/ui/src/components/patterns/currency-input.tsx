@@ -10,7 +10,10 @@ import {
   InputGroupInput,
   InputGroupText,
 } from "@coridawn/ui/components/ui/input-group";
-import type { ControlSize, ControlVariant } from "@coridawn/ui/lib/control-styles";
+import type {
+  ControlSize,
+  ControlVariant,
+} from "@coridawn/ui/lib/control-styles";
 import { cn } from "@coridawn/ui/lib/utils";
 
 export interface CurrencyInputProps {
@@ -42,7 +45,10 @@ function parseCurrencyShorthand(
   decimals: number,
   allowNegative: boolean,
 ): string | null {
-  const cleaned = raw.trim().replace(/[₹,\s]/g, "").toUpperCase();
+  const cleaned = raw
+    .trim()
+    .replace(/[₹,\s]/g, "")
+    .toUpperCase();
   if (!cleaned) return null;
 
   const match = /^(-?[\d.]+)\s*(K|L|CR|M)?$/i.exec(cleaned);
@@ -134,7 +140,9 @@ export function CurrencyInput({
       variant={variant}
     >
       <InputGroupAddon align="inline-start">
-        <InputGroupText className="font-medium">{currencySymbol}</InputGroupText>
+        <InputGroupText className="font-medium">
+          {currencySymbol}
+        </InputGroupText>
       </InputGroupAddon>
       <InputGroupInput
         aria-label={ariaLabel}

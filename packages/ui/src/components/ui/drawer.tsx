@@ -233,7 +233,7 @@ export function DrawerPopup({
                 />
               }
             >
-              <XIcon className="size-4" />
+              <XIcon />
             </DrawerPrimitive.Close>
           )}
           {/* {showBar && <DrawerBar />} */}

@@ -6,10 +6,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@coridawn/ui/components/ui/collapsible";
-import {
-  ChevronDownIcon,
-  SearchIcon,
-} from "@coridawn/ui/components/ui/icons";
+import { ChevronDownIcon, SearchIcon } from "@coridawn/ui/components/ui/icons";
 import { cn } from "@coridawn/ui/lib/utils";
 
 export const TaskItemFile = ({

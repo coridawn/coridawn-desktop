@@ -1016,7 +1016,7 @@ function DataGridTableAddRow() {
             }, 0);
           }}
         >
-          <PlusIcon className="size-4" aria-hidden="true" />
+          <PlusIcon aria-hidden="true" />
           {props.rowCreateLabel ?? i18n.labels.rowCreate}
         </Button>
       </td>
@@ -2753,9 +2753,9 @@ function DataGridTableRowPin<TData extends object>({
       )}
     >
       {isPinned ? (
-        <UnpinIcon aria-hidden="true" className="size-4" />
+        <UnpinIcon aria-hidden="true" />
       ) : (
-        <PinIcon aria-hidden="true" className="size-4" />
+        <PinIcon aria-hidden="true" />
       )}
     </Button>
   );

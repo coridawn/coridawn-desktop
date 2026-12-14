@@ -7,7 +7,10 @@ import {
   InputGroupInput,
   InputGroupText,
 } from "@coridawn/ui/components/ui/input-group";
-import type { ControlSize, ControlVariant } from "@coridawn/ui/lib/control-styles";
+import type {
+  ControlSize,
+  ControlVariant,
+} from "@coridawn/ui/lib/control-styles";
 import { cn } from "@coridawn/ui/lib/utils";
 
 export interface PhoneInputProps {

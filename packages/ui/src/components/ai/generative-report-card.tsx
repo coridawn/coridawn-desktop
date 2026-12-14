@@ -139,11 +139,7 @@ export function GenerativeReportCard({
               <span className="font-semibold text-sm text-foreground truncate">
                 {title}
               </span>
-              {periodLabel && (
-                <Badge variant="outline">
-                  {periodLabel}
-                </Badge>
-              )}
+              {periodLabel && <Badge variant="outline">{periodLabel}</Badge>}
             </div>
             <p className="text-xs text-muted-foreground">{summary}</p>
           </div>

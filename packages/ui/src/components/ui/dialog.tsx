@@ -116,7 +116,7 @@ export function DialogPopup({
               render={<Button size="icon" variant="tertiary" />}
               {...closeProps}
             >
-              <XIcon className="size-4" />
+              <XIcon />
             </DialogPrimitive.Close>
           )}
         </DialogPrimitive.Popup>

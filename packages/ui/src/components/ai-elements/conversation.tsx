@@ -5,10 +5,7 @@ import { useCallback } from "react";
 import type { UIMessage } from "ai";
 import { StickToBottom, useStickToBottomContext } from "use-stick-to-bottom";
 import { Button } from "@coridawn/ui/components/ui/button";
-import {
-  ArrowDownIcon,
-  DownloadIcon,
-} from "@coridawn/ui/components/ui/icons";
+import { ArrowDownIcon, DownloadIcon } from "@coridawn/ui/components/ui/icons";
 import { cn } from "@coridawn/ui/lib/utils";
 
 export type ConversationProps = ComponentProps<typeof StickToBottom>;

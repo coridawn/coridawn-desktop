@@ -147,8 +147,7 @@ export function InputGroup({
   ...props
 }: InputGroupProps): React.ReactElement {
   const dataSize = props["data-size" as keyof typeof props] as
-    | InputGroupSize
-    | undefined;
+    InputGroupSize | undefined;
   const resolvedSize = normalizeControlSize(size ?? dataSize);
   const resolvedVariant = normalizeControlVariant(variant);
   const ariaData = controlAriaDataProps({
@@ -163,7 +162,10 @@ export function InputGroup({
       <div
         aria-invalid={ariaData["aria-invalid"]}
         className={cn(
-          inputControlVariants({ size: resolvedSize, variant: resolvedVariant }),
+          inputControlVariants({
+            size: resolvedSize,
+            variant: resolvedVariant,
+          }),
           inputGroupVariants({ size: "default", variant: "outline" }),
           className,
         )}

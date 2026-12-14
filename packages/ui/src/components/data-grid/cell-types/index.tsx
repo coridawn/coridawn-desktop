@@ -284,7 +284,7 @@ const renderers: Record<
       : parseInt(String(value ?? "0"), 10);
     return (
       <div className="flex items-center gap-1 text-muted-foreground">
-        <PaperclipIcon className="h-4 w-4" />
+        <PaperclipIcon className="size-4" />
         <span>{count}</span>
       </div>
     );

@@ -932,7 +932,7 @@ export function HierarchicalCombobox<T = unknown>({
                 tabIndex={-1}
                 type="button"
               >
-                <XIcon aria-hidden="true" className="size-4" />
+                <XIcon aria-hidden="true" />
               </button>
             )}
           </div>
@@ -1153,9 +1153,7 @@ export function HierarchicalCombobox<T = unknown>({
                   >
                     {indicatorPosition === "start" && (
                       <span className="inline-flex size-4 shrink-0 items-center justify-center">
-                        {isSelected && (
-                          <CheckIcon aria-hidden="true" className="size-4" />
-                        )}
+                        {isSelected && <CheckIcon aria-hidden="true" />}
                       </span>
                     )}
                     {option.icon}
@@ -1194,9 +1192,7 @@ export function HierarchicalCombobox<T = unknown>({
                         description && "mt-0.5",
                       )}
                     >
-                      {isSelected && (
-                        <CheckIcon aria-hidden="true" className="size-4" />
-                      )}
+                      {isSelected && <CheckIcon aria-hidden="true" />}
                     </span>
                   )}
                   {option.icon}

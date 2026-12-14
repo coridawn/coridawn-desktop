@@ -317,7 +317,7 @@ export function IspPage({
               render={<a href={backHref} />}
               className="mt-0.5 rounded-lg"
             >
-              <ArrowLeftIcon className="size-4" />
+              <ArrowLeftIcon />
             </Button>
           ) : onBack ? (
             <Button
@@ -328,7 +328,7 @@ export function IspPage({
               onClick={onBack}
               className="mt-0.5 rounded-lg"
             >
-              <ArrowLeftIcon className="size-4" />
+              <ArrowLeftIcon />
             </Button>
           ) : null}
 
@@ -549,7 +549,7 @@ export function IspBanner({
       variant={BANNER_VARIANT_MAP[tone]}
       className={cn("rounded-card border-0 shadow-banner", className)}
     >
-      <Icon className="size-4" />
+      <Icon />
       {title && (
         <AlertTitle className="text-sm font-semibold">{title}</AlertTitle>
       )}

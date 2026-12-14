@@ -9,7 +9,10 @@ import {
   InputGroupInput,
   InputGroupText,
 } from "@coridawn/ui/components/ui/input-group";
-import type { ControlSize, ControlVariant } from "@coridawn/ui/lib/control-styles";
+import type {
+  ControlSize,
+  ControlVariant,
+} from "@coridawn/ui/lib/control-styles";
 import { cn } from "@coridawn/ui/lib/utils";
 
 export interface NumericInputProps {
@@ -41,7 +44,12 @@ export interface NumericInputProps {
 
 function normalizeNumericOnBlur(
   raw: string,
-  options: { maxDecimals?: number; allowNegative: boolean; min?: string; max?: string },
+  options: {
+    maxDecimals?: number;
+    allowNegative: boolean;
+    min?: string;
+    max?: string;
+  },
 ): string | null {
   const cleaned = raw.trim().replace(/,/g, "");
   if (!cleaned || cleaned === "-" || cleaned === ".") return null;
