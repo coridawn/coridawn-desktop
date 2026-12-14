@@ -1,10 +1,17 @@
 import { sql } from "drizzle-orm";
 import { z } from "zod";
-import { D, ensureMoneyDecimalConfig } from "@coridawn/contracts/money";
+import { D, ensureMoneyDecimalConfig, formatMoney } from "@coridawn/contracts/money";
 import { createSql, withTenantTx } from "@coridawn/db";
 import { getAiProviderRouter } from "@coridawn/ai";
 import type { ReportScope } from "@coridawn/contracts";
-import { assertCpcPermission } from "./masters";
+import {
+  type CpcEntityLabelMap,
+  UUID_REGEX,
+  formatUuidSafeErrorText,
+  resolveCpcEntityLabelsInTx,
+  stripOrResolveUuidsForDisplay,
+} from "./display-resolver";
+import { assertCpcPermission, type Tx } from "./masters";
 import { getCpcSchemaCapsInTx } from "./schema-compat";
 import { CpcValidationError } from "./types";
 
@@ -43,6 +50,7 @@ export interface CpcRuleDto {
   actions: CpcRuleAction;
   severity: "warn" | "require_reason" | "block";
   isActive: boolean;
+  displaySummary: string;
 }
 
 export interface RuleEvalContext {
@@ -138,48 +146,223 @@ export async function createCpcRule(
   });
 }
 
+const CONDITION_FIELD_LABELS: Record<CpcRuleCondition["field"], string> = {
+  accountId: "Ledger",
+  accountGroupId: "Account Group",
+  partyAccountId: "Party",
+  stockGroupId: "Stock Group",
+  voucherType: "Voucher Type",
+  branchScope: "Branch",
+  amountPaise: "Amount",
+};
+
+const CONDITION_OP_LABELS: Record<CpcRuleCondition["op"], string> = {
+  eq: "is",
+  neq: "is not",
+  gt: ">",
+  gte: ">=",
+  lt: "<",
+  lte: "<=",
+  in: "in",
+};
+
+function formatRuleConditionSummary(
+  cond: CpcRuleCondition,
+  labels: CpcEntityLabelMap,
+): string {
+  const fieldLabel = CONDITION_FIELD_LABELS[cond.field] ?? cond.field;
+  const opLabel = CONDITION_OP_LABELS[cond.op] ?? cond.op;
+
+  const formatSingleValue = (raw: string | number): string => {
+    if (cond.field === "amountPaise") {
+      return `₹${formatMoney(D(raw ?? 0).div(100))}`;
+    }
+    const str = String(raw ?? "");
+    if (
+      cond.field === "accountId" ||
+      cond.field === "accountGroupId" ||
+      cond.field === "partyAccountId" ||
+      cond.field === "stockGroupId"
+    ) {
+      return `"${labels.getLabel(str, "Selected item")}"`;
+    }
+    return `"${stripOrResolveUuidsForDisplay(str, labels.all, "Selected item")}"`;
+  };
+
+  const formattedVal = Array.isArray(cond.value)
+    ? `[${cond.value.map((v) => formatSingleValue(v)).join(", ")}]`
+    : formatSingleValue(cond.value);
+
+  return `${fieldLabel} ${opLabel} ${formattedVal}`;
+}
+
+function buildRuleDisplaySummary(
+  rule: {
+    ruleKind: "substitution" | "validation";
+    name: string;
+    severity: "warn" | "require_reason" | "block";
+    conditions: CpcRuleCondition[];
+    actions: CpcRuleAction;
+  },
+  labels: CpcEntityLabelMap,
+): string {
+  const condPart =
+    rule.conditions.length > 0
+      ? `If ${rule.conditions.map((c) => formatRuleConditionSummary(c, labels)).join(" AND ")}`
+      : "Always";
+
+  let actionPart = "";
+  if (rule.ruleKind === "substitution") {
+    const parts: string[] = [];
+    if (rule.actions.setCostCentreId) {
+      const ccName =
+        labels.costCentres.get(rule.actions.setCostCentreId)?.name ??
+        labels.getLabel(rule.actions.setCostCentreId, "Cost Centre");
+      parts.push(`Set CC to "${ccName}"`);
+    }
+    if (rule.actions.setProfitCentreId) {
+      const pcName =
+        labels.profitCentres.get(rule.actions.setProfitCentreId)?.name ??
+        labels.getLabel(rule.actions.setProfitCentreId, "Profit Centre");
+      parts.push(`Set PC to "${pcName}"`);
+    }
+    actionPart = parts.length > 0 ? parts.join(", ") : "No action";
+  } else {
+    const verb =
+      rule.severity === "block"
+        ? "Block"
+        : rule.severity === "require_reason"
+          ? "Require reason"
+          : "Warn";
+    const msg = formatUuidSafeErrorText(
+      rule.actions.message?.trim() || rule.name,
+      labels.all,
+    );
+    actionPart = `${verb}: "${msg}"`;
+  }
+
+  return stripOrResolveUuidsForDisplay(
+    `${condPart} -> ${actionPart}`,
+    labels.all,
+    "Selected item",
+  );
+}
+
+async function loadRulesAndLabelsInTx(
+  tx: Tx,
+  companyId: string,
+): Promise<{ rules: CpcRuleDto[]; labels: CpcEntityLabelMap | null }> {
+  const caps = await getCpcSchemaCapsInTx(tx);
+  if (!caps.hasRuleTable) {
+    return { rules: [], labels: null };
+  }
+  const rows = await tx.execute<{
+    id: string;
+    rule_kind: string;
+    name: string;
+    priority: number;
+    conditions_json: CpcRuleCondition[];
+    actions_json: CpcRuleAction;
+    severity: string;
+    is_active: boolean;
+  }>(sql`
+    SELECT id::text, rule_kind, name, priority::int,
+           conditions_json, actions_json, severity, is_active
+    FROM cpc_rule
+    WHERE company_id = ${companyId}::uuid
+      AND is_active = true
+    ORDER BY rule_kind ASC, priority ASC, created_at ASC
+  `);
+  if (rows.length === 0) {
+    return { rules: [], labels: null };
+  }
+
+  const costCentreIds: string[] = [];
+  const profitCentreIds: string[] = [];
+  const accountIds: string[] = [];
+  const accountGroupIds: string[] = [];
+  const partyIds: string[] = [];
+  const stockGroupIds: string[] = [];
+
+  const pushCondValues = (target: string[], val: CpcRuleCondition["value"]) => {
+    if (Array.isArray(val)) {
+      for (const v of val) {
+        if (typeof v === "string") target.push(v);
+      }
+    } else if (typeof val === "string") {
+      target.push(val);
+    }
+  };
+
+  for (const r of rows) {
+    const conds = Array.isArray(r.conditions_json) ? r.conditions_json : [];
+    const actions = r.actions_json ?? {};
+    if (actions.setCostCentreId) costCentreIds.push(actions.setCostCentreId);
+    if (actions.setProfitCentreId) profitCentreIds.push(actions.setProfitCentreId);
+    if (actions.message) {
+      const embeddedUuids = actions.message.match(
+        new RegExp(UUID_REGEX.source, "gi"),
+      );
+      if (embeddedUuids) {
+        costCentreIds.push(...embeddedUuids);
+        profitCentreIds.push(...embeddedUuids);
+        accountIds.push(...embeddedUuids);
+      }
+    }
+    for (const c of conds) {
+      if (c.field === "accountId") pushCondValues(accountIds, c.value);
+      else if (c.field === "accountGroupId") pushCondValues(accountGroupIds, c.value);
+      else if (c.field === "partyAccountId") pushCondValues(partyIds, c.value);
+      else if (c.field === "stockGroupId") pushCondValues(stockGroupIds, c.value);
+    }
+  }
+
+  const labels = await resolveCpcEntityLabelsInTx(tx, companyId, {
+    costCentreIds,
+    profitCentreIds,
+    accountIds,
+    accountGroupIds,
+    partyIds,
+    stockGroupIds,
+  });
+
+  const rules: CpcRuleDto[] = rows.map((r) => {
+    const ruleKind = r.rule_kind === "validation" ? "validation" : "substitution";
+    const severity =
+      r.severity === "block"
+        ? "block"
+        : r.severity === "require_reason"
+          ? "require_reason"
+          : "warn";
+    const conditions = Array.isArray(r.conditions_json) ? r.conditions_json : [];
+    const actions = r.actions_json ?? {};
+    return {
+      id: r.id,
+      ruleKind,
+      name: r.name,
+      priority: r.priority,
+      conditions,
+      actions,
+      severity,
+      isActive: Boolean(r.is_active),
+      displaySummary: buildRuleDisplaySummary(
+        { ruleKind, name: r.name, severity, conditions, actions },
+        labels,
+      ),
+    };
+  });
+
+  return { rules, labels };
+}
+
 export async function listCpcRules(
   scope: ReportScope,
   customClient?: Sql,
 ): Promise<CpcRuleDto[]> {
   const client = customClient ?? pgClient;
   return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
-    const caps = await getCpcSchemaCapsInTx(tx);
-    if (!caps.hasRuleTable) {
-      return [];
-    }
-    const rows = await tx.execute<{
-      id: string;
-      rule_kind: string;
-      name: string;
-      priority: number;
-      conditions_json: CpcRuleCondition[];
-      actions_json: CpcRuleAction;
-      severity: string;
-      is_active: boolean;
-    }>(sql`
-      SELECT id::text, rule_kind, name, priority::int,
-             conditions_json, actions_json, severity, is_active
-      FROM cpc_rule
-      WHERE company_id = ${scope.companyId}::uuid
-        AND is_active = true
-      ORDER BY rule_kind ASC, priority ASC, created_at ASC
-    `);
-    return rows.map((r) => ({
-      id: r.id,
-      ruleKind: r.rule_kind === "validation" ? "validation" : "substitution",
-      name: r.name,
-      priority: r.priority,
-      conditions: Array.isArray(r.conditions_json) ? r.conditions_json : [],
-      actions: r.actions_json ?? {},
-      severity:
-        r.severity === "block"
-          ? "block"
-          : r.severity === "require_reason"
-            ? "require_reason"
-            : "warn",
-      isActive: Boolean(r.is_active),
-    }));
+    const { rules } = await loadRulesAndLabelsInTx(tx, scope.companyId);
+    return rules;
   });
 }
 
@@ -193,74 +376,86 @@ export async function evaluateCpcRules(
   options?: { throwOnBlock?: boolean },
   customClient?: Sql,
 ): Promise<RuleEvalResult> {
-  const rules = await listCpcRules(scope, customClient);
-  let costCentreId = ctx.costCentreId ?? null;
-  let profitCentreId = ctx.profitCentreId ?? null;
-  const firedRules: RuleEvalResult["firedRules"] = [];
-  const warnings: string[] = [];
-  let blockedReason: string | null = null;
+  const client = customClient ?? pgClient;
+  return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
+    const { rules, labels } = await loadRulesAndLabelsInTx(tx, scope.companyId);
+    let costCentreId = ctx.costCentreId ?? null;
+    let profitCentreId = ctx.profitCentreId ?? null;
+    const firedRules: RuleEvalResult["firedRules"] = [];
+    const warnings: string[] = [];
+    let blockedReason: string | null = null;
 
-  // 1. Evaluate Substitution rules first (ordered by priority)
-  for (const r of rules.filter((x) => x.ruleKind === "substitution")) {
-    const allMatch = r.conditions.every((c) => matchesCondition(c, ctx));
-    if (!allMatch) continue;
-    const effects: string[] = [];
-    if (r.actions.setCostCentreId && !costCentreId) {
-      costCentreId = r.actions.setCostCentreId;
-      effects.push(`Set CC=${costCentreId}`);
+    // 1. Evaluate Substitution rules first (ordered by priority)
+    for (const r of rules.filter((x) => x.ruleKind === "substitution")) {
+      const allMatch = r.conditions.every((c) => matchesCondition(c, ctx));
+      if (!allMatch) continue;
+      const effects: string[] = [];
+      if (r.actions.setCostCentreId && !costCentreId) {
+        costCentreId = r.actions.setCostCentreId;
+        const ccName =
+          labels?.costCentres.get(costCentreId)?.name ??
+          labels?.getLabel(costCentreId, "Cost Centre") ??
+          "Cost Centre";
+        effects.push(`Set CC "${ccName}"`);
+      }
+      if (r.actions.setProfitCentreId && !profitCentreId) {
+        profitCentreId = r.actions.setProfitCentreId;
+        const pcName =
+          labels?.profitCentres.get(profitCentreId)?.name ??
+          labels?.getLabel(profitCentreId, "Profit Centre") ??
+          "Profit Centre";
+        effects.push(`Set PC "${pcName}"`);
+      }
+      if (effects.length > 0) {
+        firedRules.push({
+          id: r.id,
+          name: r.name,
+          ruleKind: "substitution",
+          effect: effects.join(", "),
+        });
+      }
     }
-    if (r.actions.setProfitCentreId && !profitCentreId) {
-      profitCentreId = r.actions.setProfitCentreId;
-      effects.push(`Set PC=${profitCentreId}`);
-    }
-    if (effects.length > 0) {
+
+    // 2. Evaluate Validation rules against post-substitution dimensions
+    const postCtx: RuleEvalContext = {
+      ...ctx,
+      costCentreId,
+      profitCentreId,
+    };
+    for (const r of rules.filter((x) => x.ruleKind === "validation")) {
+      const allMatch = r.conditions.every((c) => matchesCondition(c, postCtx));
+      if (!allMatch) continue;
+      const rawMsg = r.actions.message?.trim() || `Rule "${r.name}" triggered.`;
+      const msg = formatUuidSafeErrorText(rawMsg, labels?.all);
       firedRules.push({
         id: r.id,
         name: r.name,
-        ruleKind: "substitution",
-        effect: effects.join(", "),
+        ruleKind: "validation",
+        effect: `${r.severity}: ${msg}`,
       });
-    }
-  }
-
-  // 2. Evaluate Validation rules against post-substitution dimensions
-  const postCtx: RuleEvalContext = {
-    ...ctx,
-    costCentreId,
-    profitCentreId,
-  };
-  for (const r of rules.filter((x) => x.ruleKind === "validation")) {
-    const allMatch = r.conditions.every((c) => matchesCondition(c, postCtx));
-    if (!allMatch) continue;
-    const msg = r.actions.message?.trim() || `Rule "${r.name}" triggered.`;
-    firedRules.push({
-      id: r.id,
-      name: r.name,
-      ruleKind: "validation",
-      effect: `${r.severity}: ${msg}`,
-    });
-    if (r.severity === "block") {
-      blockedReason = msg;
-      if (options?.throwOnBlock) {
-        throw new CpcValidationError(msg, "CPC_RULE_BLOCKED");
+      if (r.severity === "block") {
+        blockedReason = msg;
+        if (options?.throwOnBlock) {
+          throw new CpcValidationError(msg, "CPC_RULE_BLOCKED");
+        }
+      } else if (r.severity === "require_reason" && !ctx.overrideReason?.trim()) {
+        blockedReason = `${msg} (Override reason required)`;
+        if (options?.throwOnBlock) {
+          throw new CpcValidationError(blockedReason, "CPC_RULE_REASON_REQUIRED");
+        }
+      } else {
+        warnings.push(msg);
       }
-    } else if (r.severity === "require_reason" && !ctx.overrideReason?.trim()) {
-      blockedReason = `${msg} (Override reason required)`;
-      if (options?.throwOnBlock) {
-        throw new CpcValidationError(blockedReason, "CPC_RULE_REASON_REQUIRED");
-      }
-    } else {
-      warnings.push(msg);
     }
-  }
 
-  return {
-    costCentreId,
-    profitCentreId,
-    firedRules,
-    warnings,
-    blockedReason,
-  };
+    return {
+      costCentreId,
+      profitCentreId,
+      firedRules,
+      warnings,
+      blockedReason,
+    };
+  });
 }
 
 /**
