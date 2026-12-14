@@ -1,9 +1,10 @@
-export type IndiThinkingLevel =
+export type ScoutThinkingLevel =
   | "MINIMAL"
   | "LOW"
   | "MEDIUM"
   | "HIGH"
   | "XHIGH";
+export type IndiThinkingLevel = ScoutThinkingLevel;
 export type AiSdkThinkingLevel =
   | "minimal"
   | "low"
@@ -37,7 +38,7 @@ const GENAI_LEVEL_MAP: Record<string, "LOW" | "MEDIUM" | "HIGH" | "XHIGH"> = {
  * Converts any internal thinking level to the lowercase enum (`low|medium|high|xhigh`).
  */
 export function toAiSdkThinkingLevel(
-  level: string | IndiThinkingLevel | AiSdkThinkingLevel | undefined | null,
+  level: string | ScoutThinkingLevel | AiSdkThinkingLevel | undefined | null,
 ): "low" | "medium" | "high" | "xhigh" {
   const key = String(level ?? "medium").trim().toLowerCase();
   return AI_SDK_LEVEL_MAP[key] ?? "medium";
@@ -47,7 +48,7 @@ export function toAiSdkThinkingLevel(
  * Converts any internal thinking level to the uppercase enum (`LOW|MEDIUM|HIGH|XHIGH`).
  */
 export function toGenaiThinkingLevel(
-  level: string | IndiThinkingLevel | AiSdkThinkingLevel | undefined | null,
+  level: string | ScoutThinkingLevel | AiSdkThinkingLevel | undefined | null,
 ): "LOW" | "MEDIUM" | "HIGH" | "XHIGH" {
   const key = String(level ?? "MEDIUM").trim().toLowerCase();
   return GENAI_LEVEL_MAP[key] ?? "MEDIUM";
@@ -63,7 +64,7 @@ export function normalizeThinkingLevel(
   modelId: string,
   requestedLevel:
     | string
-    | IndiThinkingLevel
+    | ScoutThinkingLevel
     | AiSdkThinkingLevel
     | undefined
     | null,
@@ -102,7 +103,7 @@ export function normalizeGenaiThinkingLevel(
   modelId: string,
   requestedLevel:
     | string
-    | IndiThinkingLevel
+    | ScoutThinkingLevel
     | AiSdkThinkingLevel
     | undefined
     | null,

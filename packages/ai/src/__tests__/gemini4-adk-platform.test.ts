@@ -2,30 +2,30 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { tool } from "ai";
 import { z } from "zod";
 import {
-  buildIndiCompactSystemPrompt,
+  buildScoutCompactSystemPrompt,
   clearRecentTraceSpansForTests,
   createGeminiMemoryBankClient,
-  createIndiAdkAgentTree,
-  getIndiModelConfig,
+  createScoutAdkAgentTree,
+  getScoutModelConfig,
   getMaxOutputTokensForWorkload,
   getRecentTraceSpans,
-  INDI_ADK_TOOL_PARTITIONS,
+  SCOUT_ADK_TOOL_PARTITIONS,
   maybeGetVertexContextCache,
-  resolveIndiModel,
+  resolveScoutModel,
   screenWithModelArmor,
-  selectIndiRouteTier,
-  streamIndiAdkTurn,
+  selectScoutRouteTier,
+  streamScoutAdkTurn,
   withAgentTraceSpan,
   withStepTimeout,
 } from "../server";
 
 function buildMockToolSet() {
   const allNames = [
-    ...INDI_ADK_TOOL_PARTITIONS.orchestrator,
-    ...INDI_ADK_TOOL_PARTITIONS.ledgerVoucher,
-    ...INDI_ADK_TOOL_PARTITIONS.gstStatutory,
-    ...INDI_ADK_TOOL_PARTITIONS.inventoryStock,
-    ...INDI_ADK_TOOL_PARTITIONS.reportStudio,
+    ...SCOUT_ADK_TOOL_PARTITIONS.orchestrator,
+    ...SCOUT_ADK_TOOL_PARTITIONS.ledgerVoucher,
+    ...SCOUT_ADK_TOOL_PARTITIONS.gstStatutory,
+    ...SCOUT_ADK_TOOL_PARTITIONS.inventoryStock,
+    ...SCOUT_ADK_TOOL_PARTITIONS.reportStudio,
   ];
   const entries = allNames.map((name) => [
     name,
@@ -46,7 +46,7 @@ describe("Gemini 4 model stack routing and ADK multi-agent hierarchy", () => {
 
   it("uses unified gemini-4-hydrogen primary defaults, global endpoint, and adaptive escalation", () => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const cfg = getIndiModelConfig({
+    const cfg = getScoutModelConfig({
       GOOGLE_CLOUD_PROJECT: "demo-coridawn-proj",
       GOOGLE_CLIENT_EMAIL: "sa@demo.iam.gserviceaccount.com",
       GOOGLE_PRIVATE_KEY: "-----BEGIN PRIVATE KEY-----\\nKEY\\n-----END PRIVATE KEY-----",
@@ -64,11 +64,11 @@ describe("Gemini 4 model stack routing and ADK multi-agent hierarchy", () => {
     expect(warnSpy).toHaveBeenCalled();
 
     // Routine Copilot turns stay on fast (3.8 Flash); GST/complex workflows route to smart (Hydrogen); explicit forensic checks escalate to Neon
-    expect(selectIndiRouteTier("hello")).toBe("fast");
-    expect(selectIndiRouteTier("Show GSTR-2B mismatch for Q2")).toBe("smart");
-    expect(selectIndiRouteTier("Check year-end closing balance")).toBe("fast");
+    expect(selectScoutRouteTier("hello")).toBe("fast");
+    expect(selectScoutRouteTier("Show GSTR-2B mismatch for Q2")).toBe("smart");
+    expect(selectScoutRouteTier("Check year-end closing balance")).toBe("fast");
     expect(
-      selectIndiRouteTier("Run multi-document forensic reconciliation on purchases"),
+      selectScoutRouteTier("Run multi-document forensic reconciliation on purchases"),
     ).toBe("audit");
   });
 
@@ -86,7 +86,7 @@ describe("Gemini 4 model stack routing and ADK multi-agent hierarchy", () => {
     process.env.INDI_VERTEX_CACHE_ENABLED = "true";
 
     try {
-      const fastTarget = await resolveIndiModel("fast", undefined, {
+      const fastTarget = await resolveScoutModel("fast", undefined, {
         workload: "autofill",
         thinkingLevel: "LOW",
       });
@@ -99,11 +99,11 @@ describe("Gemini 4 model stack routing and ADK multi-agent hierarchy", () => {
         includeThoughts: false,
       });
 
-      const mediumTarget = await resolveIndiModel("fast");
+      const mediumTarget = await resolveScoutModel("fast");
       expect(mediumTarget?.thinkingLevel).toBe("low");
       expect(mediumTarget?.maxOutputTokens).toBe(8192);
 
-      const smartTarget = await resolveIndiModel("smart", "projects/p/locations/global/cachedContents/123", {
+      const smartTarget = await resolveScoutModel("smart", "projects/p/locations/global/cachedContents/123", {
         workload: "report",
       });
       expect(smartTarget?.modelId).toBe("gemini-4-hydrogen");
@@ -112,7 +112,7 @@ describe("Gemini 4 model stack routing and ADK multi-agent hierarchy", () => {
       expect(smartTarget?.omitSamplingOverrides).toBe(true);
       expect(smartTarget?.providerOptions?.vertex).not.toHaveProperty("cachedContent");
 
-      const auditTarget = await resolveIndiModel("audit");
+      const auditTarget = await resolveScoutModel("audit");
       expect(auditTarget?.modelId).toBe("gemini-4-hydrogen");
       expect(auditTarget?.thinkingLevel).toBe("high");
       expect(auditTarget?.maxOutputTokens).toBe(32768);
@@ -132,17 +132,17 @@ describe("Gemini 4 model stack routing and ADK multi-agent hierarchy", () => {
     }
   });
 
-  it("constructs IndiOrchestratorAgent and all 4 specialized ADK subagents on Hydrogen with adaptive thinkingLevels", async () => {
+  it("constructs ScoutOrchestratorAgent and all 4 specialized ADK subagents on Hydrogen with adaptive thinkingLevels", async () => {
       const tools = buildMockToolSet();
-      const cfg = getIndiModelConfig({});
-      const tree = await createIndiAdkAgentTree({
+      const cfg = getScoutModelConfig({});
+      const tree = await createScoutAdkAgentTree({
         companyId: "comp_123",
         system: "Coridawn test orchestrator instruction.",
         tools,
         config: cfg,
       });
 
-      expect(tree.orchestrator.name).toBe("IndiOrchestratorAgent");
+      expect(tree.orchestrator.name).toBe("ScoutOrchestratorAgent");
       expect(tree.subAgents.ledgerVoucherAgent.name).toBe("LedgerVoucherAgent");
       expect(tree.subAgents.gstStatutoryAgent.name).toBe("GstStatutoryAgent");
       expect(tree.subAgents.inventoryStockAgent.name).toBe("InventoryStockAgent");
@@ -191,7 +191,7 @@ describe("Gemini 4 model stack routing and ADK multi-agent hierarchy", () => {
   );
 
   it("orders system prompt with static CORE RULES first, stable tenant context second, and Date/screen suffix last", () => {
-    const prompt = buildIndiCompactSystemPrompt({
+    const prompt = buildScoutCompactSystemPrompt({
       companyName: "Acme Synthetic Ltd",
       gstin: "07SYNTH0000A1Z5",
       todayIso: "2026-12-10",
@@ -275,13 +275,13 @@ describe("Gemini 4 model stack routing and ADK multi-agent hierarchy", () => {
     expect(spans[0]?.attributes).toMatchObject({ companyId: "tenant_A" });
   });
 
-  it("adapts ADK thinking levels for auto effort, bounds hung steps via withStepTimeout, and degrades cleanly on streamIndiAdkTurn", async () => {
+  it("adapts ADK thinking levels for auto effort, bounds hung steps via withStepTimeout, and degrades cleanly on streamScoutAdkTurn", async () => {
     const tools = buildMockToolSet();
-    const tree = await createIndiAdkAgentTree({
+    const tree = await createScoutAdkAgentTree({
       companyId: "comp_123",
       system: "Fast turn test.",
       tools,
-      config: getIndiModelConfig({}),
+      config: getScoutModelConfig({}),
       effortLevel: "auto",
     });
     expect(tree.agentThinkingLevels).toEqual({
@@ -303,7 +303,7 @@ describe("Gemini 4 model stack routing and ADK multi-agent hierarchy", () => {
     delete process.env.GOOGLE_CLOUD_PROJECT;
     delete process.env.GEMINI_API_KEY;
     try {
-      const res = await streamIndiAdkTurn({
+      const res = await streamScoutAdkTurn({
         companyId: "comp_123",
         userId: "u_1",
         sessionId: "s_1",

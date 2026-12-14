@@ -1,12 +1,12 @@
 import { embed, generateText, tool } from "ai";
 import { z } from "zod";
-import { runIndiAdkTurn } from "../adk/indi-adk-runtime";
+import { runScoutAdkTurn } from "../adk/indi-adk-runtime";
 import { redactSensitiveForLogs } from "./redaction";
 import {
-  getIndiModelConfig,
-  resolveIndiEmbeddingModel,
-  resolveIndiModel,
-  type IndiModelTier,
+  getScoutModelConfig,
+  resolveScoutEmbeddingModel,
+  resolveScoutModel,
+  type ScoutModelTier,
 } from "./provider";
 
 export type AiHealthCheckName =
@@ -44,12 +44,12 @@ function firstErrorLine(err: unknown): string {
 
 async function runTextTierCheck(
   check: "fast" | "smart" | "audit",
-  tier: IndiModelTier,
+  tier: ScoutModelTier,
 ): Promise<AiHealthCheckEntry> {
   const t0 = Date.now();
-  const cfg = getIndiModelConfig();
+  const cfg = getScoutModelConfig();
   try {
-    const target = await resolveIndiModel(tier, undefined, {
+    const target = await resolveScoutModel(tier, undefined, {
       thinkingLevel: tier === "audit" ? "XHIGH" : tier === "smart" ? "HIGH" : "LOW",
     });
     if (!target) {
@@ -106,11 +106,11 @@ export async function runAiHealthSmoke(options?: {
     return { ...cachedReport.report, cached: true };
   }
 
-  const cfg = getIndiModelConfig();
+  const cfg = getScoutModelConfig();
   const toolCheck = (async (): Promise<AiHealthCheckEntry> => {
     const t0 = Date.now();
     try {
-      const target = await resolveIndiModel("fast", undefined, {
+      const target = await resolveScoutModel("fast", undefined, {
         thinkingLevel: "LOW",
       });
       if (!target) {
@@ -162,7 +162,7 @@ export async function runAiHealthSmoke(options?: {
   const embeddingCheck = (async (): Promise<AiHealthCheckEntry> => {
     const t0 = Date.now();
     try {
-      const embedModel = await resolveIndiEmbeddingModel();
+      const embedModel = await resolveScoutEmbeddingModel();
       if (!embedModel) {
         return {
           check: "embedding",
@@ -198,7 +198,7 @@ export async function runAiHealthSmoke(options?: {
   const adkCheck = (async (): Promise<AiHealthCheckEntry> => {
     const t0 = Date.now();
     try {
-      const res = await runIndiAdkTurn({
+      const res = await runScoutAdkTurn({
         companyId: "health-probe",
         userId: "health-probe",
         sessionId: "health-probe",

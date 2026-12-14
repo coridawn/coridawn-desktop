@@ -1,5 +1,5 @@
 import { generateText, type UIMessage } from "ai";
-import { resolveIndiModel } from "./provider";
+import { resolveScoutModel } from "./provider";
 import { acquireAiLane } from "./model-router";
 
 const MAX_RECENT_TURNS_KEPT = 6;
@@ -121,7 +121,7 @@ function extractTextFromUiMessage(msg: UIMessage): string {
     if (p.type === "text" && typeof p.text === "string" && p.text.trim()) {
       chunks.push(p.text.trim());
     } else if (
-      p.type === "data-indi-staged-change" &&
+      p.type === "data-scout-staged-change" &&
       "data" in p &&
       p.data &&
       typeof p.data === "object"
@@ -133,7 +133,7 @@ function extractTextFromUiMessage(msg: UIMessage): string {
         );
       }
     } else if (
-      p.type === "data-indi-todo" &&
+      p.type === "data-scout-todo" &&
       "data" in p &&
       p.data &&
       typeof p.data === "object"
@@ -152,7 +152,7 @@ function buildDeterministicTurnSummary(olderMessages: UIMessage[]): string {
   for (const msg of olderMessages.slice(-12)) {
     const text = extractTextFromUiMessage(msg);
     if (!text) continue;
-    const prefix = msg.role === "user" ? "User" : "Indi";
+    const prefix = msg.role === "user" ? "User" : "Scout";
     lines.push(`- ${prefix}: ${text.slice(0, 180)}`);
   }
   return lines.length > 0
@@ -198,7 +198,7 @@ export async function summarizeOlderTurnsIfNeeded(
     const lease = acquireAiLane(options.companyId, "background");
     if (lease.acquired) {
       try {
-        const lite = await resolveIndiModel("lite", undefined, {
+        const lite = await resolveScoutModel("lite", undefined, {
           workload: "search",
           thinkingLevel: "MINIMAL",
           enableThoughts: false,

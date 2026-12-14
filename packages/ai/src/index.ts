@@ -35,9 +35,9 @@ export * from "./sdk/redaction";
 export * from "./sdk/intent-router";
 export * from "./copilot-types";
 export type {
-  IndiEffortLevel,
-  IndiModelConfig,
-  IndiModelTier,
+  ScoutEffortLevel,
+  ScoutModelConfig,
+  ScoutModelTier,
 } from "./sdk/provider";
-export type { IndiSourceItem, IndiActionCardData } from "./sdk/chat-stream";
-export type { IndiAttachmentContext, IndiMentionContext } from "./sdk/prompt";
+export type { ScoutSourceItem, ScoutActionCardData } from "./sdk/chat-stream";
+export type { ScoutAttachmentContext, ScoutMentionContext } from "./sdk/prompt";

@@ -15,7 +15,7 @@ import {
   stripUuidsFromText,
 } from "../index";
 
-describe("Security Sanitizer (Indi)", () => {
+describe("Security Sanitizer (Scout)", () => {
   it("strips all internal UUID keys and UUID substrings from structured payloads", () => {
     const rawPayload = {
       id: "550e8400-e29b-41d4-a716-446655440000",
@@ -218,7 +218,7 @@ describe("Cloud LLM Router & Decimal Precision", () => {
       .getHealthSummary()
       .find((h) => h.id === "gemini");
     expect(geminiHealth?.selectedModels.strong).not.toContain("pro");
-    expect(router.getActiveModelMeta().speedLabel).toBe("Indi Cloud");
+    expect(router.getActiveModelMeta().speedLabel).toBe("Scout Cloud");
 
     const killedRouter = new AiProviderRouter({
       env: {
@@ -235,7 +235,7 @@ describe("Cloud LLM Router & Decimal Precision", () => {
   });
 });
 
-describe("Indi Streaming Markdown, Delta Preserving & How-To Fast-Path (D-12..D-15)", () => {
+describe("Scout Streaming Markdown, Delta Preserving & How-To Fast-Path (D-12..D-15)", () => {
   it("preserves leading spaces and newlines in streamed delta chunks while still stripping UUIDs", async () => {
     const mod = await import("../index");
     expect(mod.stripUuidsFromDelta(" your sales summary")).toBe(
@@ -338,8 +338,8 @@ describe("Indi Streaming Markdown, Delta Preserving & How-To Fast-Path (D-12..D-
     expect(res.envelope.blocks.some((b) => b.kind === "action")).toBe(true);
   });
 
-  it("preserves sanitized activeFields and alerts and injects live item details into Indi prompt", async () => {
-    const { buildIndiCompactSystemPrompt } = await import("../sdk/prompt");
+  it("preserves sanitized activeFields and alerts and injects live item details into Scout prompt", async () => {
+    const { buildScoutCompactSystemPrompt } = await import("../sdk/prompt");
 
     const sanitized = sanitizePageContextSnapshot({
       pathname: "/items/550e8400-e29b-41d4-a716-446655440000",
@@ -372,7 +372,7 @@ describe("Indi Streaming Markdown, Delta Preserving & How-To Fast-Path (D-12..D-
     ).toBe(false);
     expect(containsRawUuid(JSON.stringify(sanitized))).toBe(false);
 
-    const prompt = buildIndiCompactSystemPrompt({
+    const prompt = buildScoutCompactSystemPrompt({
       companyName: "Demo Traders",
       pageContext: sanitized,
       includePageContext: true,

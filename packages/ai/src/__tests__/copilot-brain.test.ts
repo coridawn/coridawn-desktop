@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
-  buildIndiCompactSystemPrompt,
+  buildScoutCompactSystemPrompt,
   createSafeDeltaFilter,
   sanitizeToolSlugLeakage,
 } from "../server";
 
 describe("Phase 2 Copilot Brain: Zero Hallucination, Persona Hook & Tool-Slug Guardrails", () => {
   it("injects empty-workspace zero-hallucination guard when entity counts are zero", () => {
-    const prompt = buildIndiCompactSystemPrompt({
+    const prompt = buildScoutCompactSystemPrompt({
       companyName: "Fresh Startup Pvt Ltd",
       gstin: null,
       workspaceSnapshot: {
@@ -29,7 +29,7 @@ describe("Phase 2 Copilot Brain: Zero Hallucination, Persona Hook & Tool-Slug Gu
   });
 
   it("preserves personaToneBlock strictly AFTER CORE RULES for gamification compatibility", () => {
-    const prompt = buildIndiCompactSystemPrompt({
+    const prompt = buildScoutCompactSystemPrompt({
       companyName: "Demo Co",
       personaToneBlock: "PERSONA_TONE: Encouraging Founder Co-Pilot",
     });
@@ -44,7 +44,7 @@ describe("Phase 2 Copilot Brain: Zero Hallucination, Persona Hook & Tool-Slug Gu
     const longPrefs = Array.from({ length: 12 }, (_, idx) =>
       `Preference number ${idx + 1} with detailed accounting instructions for concise tables and INR figures`.slice(0, 110),
     );
-    const prompt = buildIndiCompactSystemPrompt({
+    const prompt = buildScoutCompactSystemPrompt({
       companyName: "Demo Co",
       userPreferences: longPrefs,
     });

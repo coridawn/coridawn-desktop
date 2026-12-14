@@ -11,11 +11,11 @@ import {
   resetCircuitBreakersForTests,
   resetFallbackCacheForTests,
   resolveFallbackProvider,
-  resolveIndiModel,
+  resolveScoutModel,
   toAiSdkThinkingLevel,
   toGenaiThinkingLevel,
-  type IndiModelTier,
-  type IndiThinkingLevel,
+  type ScoutModelTier,
+  type ScoutThinkingLevel,
 } from "../server";
 
 const { privateKey: TEST_RSA_PEM } = generateKeyPairSync("rsa", {
@@ -119,14 +119,14 @@ describe("@ai-sdk/google-vertex contract tests (AI_PROVIDER_KILL_SWITCH unset)",
       INDI_VERTEX_CHAT_LOCATION: "global",
     };
 
-    const tiers: IndiModelTier[] = ["fast", "smart", "audit"];
-    const levels: IndiThinkingLevel[] = ["LOW", "MEDIUM", "HIGH", "XHIGH"];
+    const tiers: ScoutModelTier[] = ["fast", "smart", "audit"];
+    const levels: ScoutThinkingLevel[] = ["LOW", "MEDIUM", "HIGH", "XHIGH"];
 
     for (const tier of tiers) {
       for (const level of levels) {
         const payloads: Array<Record<string, unknown>> = [];
         const stubFetch = createStubVertexFetch(payloads);
-        const target = await resolveIndiModel(tier, undefined, {
+        const target = await resolveScoutModel(tier, undefined, {
           thinkingLevel: level,
           env,
           fetchImpl: stubFetch,
@@ -164,7 +164,7 @@ describe("@ai-sdk/google-vertex contract tests (AI_PROVIDER_KILL_SWITCH unset)",
     };
     const payloads: Array<Record<string, unknown>> = [];
     const stubFetch = createStubVertexFetch(payloads);
-    const target = await resolveIndiModel("fast", undefined, {
+    const target = await resolveScoutModel("fast", undefined, {
       thinkingLevel: "MEDIUM",
       env,
       fetchImpl: stubFetch,

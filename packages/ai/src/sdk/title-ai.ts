@@ -1,10 +1,10 @@
 import { generateText } from "ai";
 import { generateConversationTitle } from "../title-generator";
 import { acquireAiLane, coalesceBackgroundTask } from "./model-router";
-import { resolveIndiModel } from "./provider";
+import { resolveScoutModel } from "./provider";
 
 /**
- * Generates a concise 3-6 word Sidekick-grade thread title via Tier 0 (`gemini-3.5-flash-lite`)
+ * Generates a concise 3-6 word thread title via Tier 0 (`gemini-3.5-flash-lite`)
  * on the background lane (with deterministic fallback so titling never blocks or starves interactive chat).
  */
 export async function generateAiConversationTitle(
@@ -29,7 +29,7 @@ export async function generateAiConversationTitle(
       return deterministic;
     }
     try {
-      const lite = await resolveIndiModel("lite", undefined, {
+      const lite = await resolveScoutModel("lite", undefined, {
         workload: "search",
         thinkingLevel: "MINIMAL",
         enableThoughts: false,

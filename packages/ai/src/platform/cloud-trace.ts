@@ -2,7 +2,7 @@ import {
   createHeaderSanitizingFetch,
   sanitizeHttpHeaderValue,
 } from "../env-sanitize";
-import { getIndiModelConfig, getVertexAccessToken } from "../sdk/provider";
+import { getScoutModelConfig, getVertexAccessToken } from "../sdk/provider";
 
 export interface AgentTraceSpanRecord {
   traceId: string;
@@ -37,7 +37,7 @@ async function flushSpanToCloudTrace(
   env: NodeJS.ProcessEnv,
   fetchImpl: typeof fetch,
 ): Promise<boolean> {
-  const cfg = getIndiModelConfig(env);
+  const cfg = getScoutModelConfig(env);
   if (!isCloudTraceEnabled(env) || !cfg.vertexConfigured || !cfg.vertexProject) {
     return false;
   }

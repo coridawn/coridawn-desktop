@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { compactToolOutputForLlm, createIndiSdkTools } from "../sdk-tools";
+import { compactToolOutputForLlm, createScoutSdkTools } from "../sdk-tools";
 
-describe("Indi v2 SDK Tool Schemas & Draft Approval Gate", () => {
+describe("Scout SDK Tool Schemas & Draft Approval Gate", () => {
   const scope = {
     companyId: "00000000-0000-4000-8000-000000000001",
     userId: "user-1",
@@ -13,7 +13,7 @@ describe("Indi v2 SDK Tool Schemas & Draft Approval Gate", () => {
   };
 
   it("exposes typed read tools and marks every write tool with needsApproval: true", () => {
-    const tools = createIndiSdkTools(scope, { role: "owner" });
+    const tools = createScoutSdkTools(scope, { role: "owner" });
 
     // Read tools execute cleanly without approval gate
     expect(tools.get_business_snapshot.needsApproval).toBeUndefined();
@@ -28,7 +28,7 @@ describe("Indi v2 SDK Tool Schemas & Draft Approval Gate", () => {
   });
 
   it("refuses viewer write attempts when execute runs", async () => {
-    const tools = createIndiSdkTools(scope, { role: "viewer" });
+    const tools = createScoutSdkTools(scope, { role: "viewer" });
     await expect(
       tools.create_item_draft.execute!(
         { name: "Widget", itemType: "stock", gstRate: "18" },
@@ -38,7 +38,7 @@ describe("Indi v2 SDK Tool Schemas & Draft Approval Gate", () => {
   });
 
   it("executes render_chart, ask_clarifying_question, and create_plan tools cleanly", async () => {
-    const tools = createIndiSdkTools(scope, { role: "owner" });
+    const tools = createScoutSdkTools(scope, { role: "owner" });
     const ctx = { toolCallId: "tc-2", messages: [], context: {} };
 
     const chartOut = (await tools.render_chart.execute!(
@@ -136,7 +136,7 @@ describe("Indi v2 SDK Tool Schemas & Draft Approval Gate", () => {
   });
 
   it("refuses viewer staging mutations", async () => {
-    const tools = createIndiSdkTools(scope, { role: "viewer" });
+    const tools = createScoutSdkTools(scope, { role: "viewer" });
     await expect(
       tools.stage_draft_item.execute!(
         { name: "Blocked Item", itemType: "stock", gstRate: "18" },
@@ -184,7 +184,7 @@ describe("Indi v2 SDK Tool Schemas & Draft Approval Gate", () => {
       JSON.stringify(rawExecutorOutput).length * 0.35,
     );
 
-    const interactiveTools = createIndiSdkTools(scope, {
+    const interactiveTools = createScoutSdkTools(scope, {
       role: "owner",
       mode: "interactive",
     }) as Record<string, unknown>;

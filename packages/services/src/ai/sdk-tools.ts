@@ -280,7 +280,7 @@ async function runCachedReadTool(
   }
 }
 
-export function createIndiSdkTools(
+export function createScoutSdkTools(
   scope: ReportScope,
   options: {
     role: AiUserRole;
@@ -1721,7 +1721,7 @@ export function createIndiSdkTools(
           cashAccountId: targetAcc.id,
           toAccountId: "",
           date,
-          narration: `Draft receipt via Indi from ${party.name}`,
+          narration: `Draft receipt via Scout from ${party.name}`,
           reference: `AI-RCPT-${Date.now().toString(36)}`,
           dueDate: null,
           creditPeriodDays: party.creditPeriodDays,

@@ -7,7 +7,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   embedHelpTexts,
-  resolveIndiEmbeddingModel,
+  resolveScoutEmbeddingModel,
 } from "../packages/ai/src/server";
 
 const ROOT = process.cwd();
@@ -136,7 +136,7 @@ function parseFrontmatter(raw: string): {
 async function buildEmbeddingsIfRequested() {
   if (!process.argv.includes("--build-index")) return;
   loadEnvIfPresent();
-  const model = await resolveIndiEmbeddingModel();
+  const model = await resolveScoutEmbeddingModel();
   if (!model) {
     console.warn(
       "[help:verify] Skipping embedding build — Vertex credentials not configured.",

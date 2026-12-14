@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { sql as drizzleSql } from "drizzle-orm";
 import { createSql, withTenantTx } from "@coridawn/db";
-import { buildIndiCompactSystemPrompt } from "@coridawn/ai/server";
+import { buildScoutCompactSystemPrompt } from "@coridawn/ai/server";
 import type { IsoDate, ReportScope } from "@coridawn/contracts";
 import {
   computeAdaptationScore,
@@ -171,7 +171,7 @@ describe("Copilot Background Learning & Personalization Pipeline", () => {
     expect(overrides?.[0]?.value).toBe("8481");
 
     // Prompt injection includes learned pattern and redacts GSTIN PII
-    const prompt = buildIndiCompactSystemPrompt({
+    const prompt = buildScoutCompactSystemPrompt({
       companyName: "Adaptation Alpha Co",
       learnedPatterns: summaryA.promptLines,
     });

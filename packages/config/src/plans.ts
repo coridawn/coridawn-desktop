@@ -212,7 +212,7 @@ export const PLAN_CATALOG: PlanCatalogEntry[] = [
         highlight: true,
       },
       {
-        name: "Indi AI Assistant & Automated Payment Reminders",
+        name: "Scout AI Assistant & Automated Payment Reminders",
         included: true,
       },
       {

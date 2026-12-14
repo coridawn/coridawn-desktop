@@ -16,8 +16,8 @@ import {
   resetCircuitBreakersForTests,
   resetFallbackCacheForTests,
   splitPromptPrefixAndSuffix,
-  STATIC_INDI_SYSTEM_PREFIX,
-  streamIndiModelFailoverToWriter,
+  STATIC_SCOUT_SYSTEM_PREFIX,
+  streamScoutModelFailoverToWriter,
 } from "../server";
 
 const { privateKey: TEST_RSA_PEM } = generateKeyPairSync("rsa", {
@@ -156,7 +156,7 @@ describe("Vertex 429 Error Classification, Resilient Failover & Prefix Caching",
     const chunks: UIMessageChunk[] = [];
     const stream = createUIMessageStream({
       execute: async ({ writer }) => {
-        await streamIndiModelFailoverToWriter(writer, {
+        await streamScoutModelFailoverToWriter(writer, {
           uiMessages: [
             {
               id: "u1",
@@ -164,7 +164,7 @@ describe("Vertex 429 Error Classification, Resilient Failover & Prefix Caching",
               parts: [{ type: "text", text: "Create MacBook Air item" }],
             },
           ],
-          system: STATIC_INDI_SYSTEM_PREFIX,
+          system: STATIC_SCOUT_SYSTEM_PREFIX,
           tools: {},
           tier: "smart",
           effortLevel: "auto",
@@ -277,11 +277,11 @@ describe("Vertex 429 Error Classification, Resilient Failover & Prefix Caching",
     const chunks: UIMessageChunk[] = [];
     const stream = createUIMessageStream({
       execute: async ({ writer }) => {
-        await streamIndiModelFailoverToWriter(writer, {
+        await streamScoutModelFailoverToWriter(writer, {
           uiMessages: [
             { id: "u1", role: "user", parts: [{ type: "text", text: "Test 429 -> 404" }] },
           ],
-          system: STATIC_INDI_SYSTEM_PREFIX,
+          system: STATIC_SCOUT_SYSTEM_PREFIX,
           tools: {},
           tier: "smart",
           effortLevel: "auto",
@@ -343,7 +343,7 @@ describe("Vertex 429 Error Classification, Resilient Failover & Prefix Caching",
       },
     });
 
-    expect(turnA.staticPrefix).toBe(STATIC_INDI_SYSTEM_PREFIX);
+    expect(turnA.staticPrefix).toBe(STATIC_SCOUT_SYSTEM_PREFIX);
     expect(turnA.staticPrefix).toBe(turnB.staticPrefix);
     expect(turnA.tenantContext).toBe(turnB.tenantContext);
     expect(turnA.dynamicSuffix).not.toBe(turnB.dynamicSuffix);

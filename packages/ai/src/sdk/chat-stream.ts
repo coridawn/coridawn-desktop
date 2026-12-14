@@ -17,10 +17,10 @@ import {
 import {
   assertAllowedModel,
   FULL_STREAM_TIMEOUT_MS,
-  resolveIndiModel,
+  resolveScoutModel,
   TTFT_FAILOVER_MS,
   warmVertexAuth,
-  type IndiEffortLevel,
+  type ScoutEffortLevel,
 } from "./provider";
 import type { AiSdkThinkingLevel } from "../thinking-level";
 import {
@@ -44,21 +44,21 @@ import {
 } from "./model-router";
 import { pruneCompletedToolPayloads } from "./turn-summarizer";
 
-export interface IndiSourceItem {
+export interface ScoutSourceItem {
   id: string;
   title: string;
   heading: string;
   route: string;
 }
 
-export interface IndiActionCardData {
+export interface ScoutActionCardData {
   title: string;
   description: string;
   actionLabel: string;
   href: string;
 }
 
-export interface IndiStreamTelemetry {
+export interface ScoutStreamTelemetry {
   ttftMs: number;
   totalMs: number;
   modelId: string;
@@ -66,7 +66,7 @@ export interface IndiStreamTelemetry {
   provider: "vertex" | "nvidia" | "zero-llm";
   usedFallback: boolean;
   fallbackAttempts?: number;
-  effortLevel?: IndiEffortLevel;
+  effortLevel?: ScoutEffortLevel;
   thinkingLevel?: AiSdkThinkingLevel;
   thinkingTokens?: number;
   totalTokens: number;
@@ -79,8 +79,8 @@ export interface IndiStreamTelemetry {
   backgroundCallsFired?: number;
   estimatedCostUsd?: number;
   estimatedCostInr?: number;
-  sources: IndiSourceItem[];
-  actionCard?: IndiActionCardData;
+  sources: ScoutSourceItem[];
+  actionCard?: ScoutActionCardData;
   suggestions: string[];
 }
 
@@ -140,12 +140,12 @@ export function createSafeDeltaFilter() {
   };
 }
 
-export interface StreamIndiWithFailoverOptions {
+export interface StreamScoutWithFailoverOptions {
   uiMessages: UIMessage[];
   system: string;
   tools: ToolSet;
   tier: "lite" | "fast" | "smart" | "audit";
-  effortLevel?: IndiEffortLevel;
+  effortLevel?: ScoutEffortLevel;
   thinkingLevel?: AiSdkThinkingLevel;
   requestSignal?: AbortSignal;
   totalTimeoutMs?: number;
@@ -156,21 +156,21 @@ export interface StreamIndiWithFailoverOptions {
   initialBackgroundCallsFired?: number;
   getBackgroundCallsFired?: () => number;
   metadataContext: {
-    sources: IndiSourceItem[];
-    actionCard?: IndiActionCardData;
+    sources: ScoutSourceItem[];
+    actionCard?: ScoutActionCardData;
     suggestions: string[];
   };
   onBeforeFinish?: (summary: {
     text: string;
-    telemetry: IndiStreamTelemetry;
+    telemetry: ScoutStreamTelemetry;
   }) => Promise<void> | void;
   onComplete?: (summary: {
     text: string;
-    telemetry: IndiStreamTelemetry;
+    telemetry: ScoutStreamTelemetry;
   }) => Promise<void> | void;
 }
 
-export type IndiUiStreamWriter = Parameters<
+export type ScoutUiStreamWriter = Parameters<
   Parameters<typeof createUIMessageStream>[0]["execute"]
 >[0]["writer"];
 
@@ -199,19 +199,19 @@ export async function withStepTimeout<T>(
  * Streams a model turn with Vertex->fallback failover into an already-open UIMessageStream writer.
  * Allows `/api/assistant/chat` to flush headers immediately and recover seamlessly from ADK timeouts.
  */
-const MAX_INDI_TOOL_STEPS = 6;
-const MAX_INDI_INPUT_TOKENS_PER_TURN = 30_000;
+const MAX_SCOUT_TOOL_STEPS = 6;
+const MAX_SCOUT_INPUT_TOKENS_PER_TURN = 30_000;
 
-export async function streamIndiModelFailoverToWriter(
-  writer: IndiUiStreamWriter,
-  options: StreamIndiWithFailoverOptions & {
+export async function streamScoutModelFailoverToWriter(
+  writer: ScoutUiStreamWriter,
+  options: StreamScoutWithFailoverOptions & {
     requestId?: string;
     startedAt?: number;
     headerAlreadyStarted?: boolean;
   },
 ): Promise<{
   text: string;
-  telemetry: IndiStreamTelemetry;
+  telemetry: ScoutStreamTelemetry;
   succeeded: boolean;
 }> {
   const startedAt = options.startedAt ?? Date.now();
@@ -284,7 +284,7 @@ export async function streamIndiModelFailoverToWriter(
 
     if (options.chatTitle) {
       writer.write({
-        type: "data-indi-title",
+        type: "data-scout-title",
         data: { title: options.chatTitle },
       });
     }
@@ -300,7 +300,7 @@ export async function streamIndiModelFailoverToWriter(
 
     if (options.metadataContext.actionCard) {
       writer.write({
-        type: "data-indi-action",
+        type: "data-scout-action",
         data: options.metadataContext.actionCard,
       });
     }
@@ -317,7 +317,7 @@ export async function streamIndiModelFailoverToWriter(
     if (i > 0) {
       fallbackAttempts++;
       writer.write({
-        type: "data-indi-progress",
+        type: "data-scout-progress",
         data: { label: "Switching to available AI capacity…" },
       });
     }
@@ -349,13 +349,13 @@ export async function streamIndiModelFailoverToWriter(
           messages: modelMessages,
           tools: options.tools,
           stopWhen: [
-            stepCountIs(MAX_INDI_TOOL_STEPS),
+            stepCountIs(MAX_SCOUT_TOOL_STEPS),
             ({ steps }) => {
               const cumIn = steps.reduce(
                 (acc, s) => acc + (s.usage?.inputTokens ?? 0),
                 0,
               );
-              return cumIn > MAX_INDI_INPUT_TOKENS_PER_TURN;
+              return cumIn > MAX_SCOUT_INPUT_TOKENS_PER_TURN;
             },
           ],
           ...(candidate.omitSamplingOverrides ? {} : { temperature: 0.2 }),
@@ -380,8 +380,8 @@ export async function streamIndiModelFailoverToWriter(
             cumulativeStepInputTokens += stepIn;
             if (
               !inputBudgetWarned &&
-              (cumulativeStepInputTokens > MAX_INDI_INPUT_TOKENS_PER_TURN ||
-                totalSteps >= MAX_INDI_TOOL_STEPS)
+              (cumulativeStepInputTokens > MAX_SCOUT_INPUT_TOKENS_PER_TURN ||
+                totalSteps >= MAX_SCOUT_TOOL_STEPS)
             ) {
               inputBudgetWarned = true;
               console.warn(
@@ -392,8 +392,8 @@ export async function streamIndiModelFailoverToWriter(
                   resolvedModel: candidate.modelId,
                   totalSteps,
                   cumulativeInputTokens: cumulativeStepInputTokens,
-                  thresholdTokens: MAX_INDI_INPUT_TOKENS_PER_TURN,
-                  maxSteps: MAX_INDI_TOOL_STEPS,
+                  thresholdTokens: MAX_SCOUT_INPUT_TOKENS_PER_TURN,
+                  maxSteps: MAX_SCOUT_TOOL_STEPS,
                 }),
               );
             }
@@ -599,20 +599,20 @@ export async function streamIndiModelFailoverToWriter(
                 | undefined;
               if (payload && typeof payload === "object") {
                 if (payload.kind === "todo_plan") {
-                  writer.write({ type: "data-indi-todo", data: payload });
+                  writer.write({ type: "data-scout-todo", data: payload });
                 } else if (payload.kind === "clarifying_question") {
                   writer.write({
-                    type: "data-indi-clarification",
+                    type: "data-scout-clarification",
                     data: payload,
                   });
                 } else if (payload.kind === "staged_workspace_change") {
                   writer.write({
-                    type: "data-indi-staged-change",
+                    type: "data-scout-staged-change",
                     data: payload,
                   });
                 } else if (payload.kind === "staged_workspace_update") {
                   writer.write({
-                    type: "data-indi-staged-update",
+                    type: "data-scout-staged-update",
                     data: payload,
                   });
                 }
@@ -689,7 +689,7 @@ export async function streamIndiModelFailoverToWriter(
           if (delayMs !== null) {
             transientRetryAttempt++;
             writer.write({
-              type: "data-indi-progress",
+              type: "data-scout-progress",
               data: { label: "High demand — retrying seamlessly…" },
             });
             await new Promise((resolve) => setTimeout(resolve, delayMs));
@@ -820,7 +820,7 @@ export async function streamIndiModelFailoverToWriter(
           if (delayMs !== null) {
             transientRetryAttempt++;
             writer.write({
-              type: "data-indi-progress",
+              type: "data-scout-progress",
               data: { label: "High demand — retrying seamlessly…" },
             });
             await new Promise((resolve) => setTimeout(resolve, delayMs));
@@ -864,7 +864,7 @@ export async function streamIndiModelFailoverToWriter(
   });
   const estimatedCostInr = estimateTurnCostInr(estimatedCostUsd);
 
-  const telemetry: IndiStreamTelemetry = {
+  const telemetry: ScoutStreamTelemetry = {
     ttftMs,
     totalMs,
     modelId: activeModelId,
@@ -902,7 +902,7 @@ export async function streamIndiModelFailoverToWriter(
   console.info(
     JSON.stringify({
       level: "INFO",
-      event: "indi_turn_complete",
+      event: "scout_turn_complete",
       requestId,
       totalSteps,
       model: activeModelId,
@@ -958,8 +958,8 @@ export async function streamIndiModelFailoverToWriter(
  * Executes a streaming AI SDK UIMessage turn with 4s TTFT failover from Vertex AI
  * to NVIDIA NIM, strict suppression of reasoning leakage, and 45s full-answer budget.
  */
-export function createIndiFailoverUiStream(
-  options: StreamIndiWithFailoverOptions,
+export function createScoutFailoverUiStream(
+  options: StreamScoutWithFailoverOptions,
 ) {
   void warmVertexAuth();
   const startedAt = Date.now();
@@ -969,7 +969,7 @@ export function createIndiFailoverUiStream(
     originalMessages: options.uiMessages,
     onError: (err) => formatUserFacingAiError(err, { requestId }),
     execute: async ({ writer }) => {
-      await streamIndiModelFailoverToWriter(writer, {
+      await streamScoutModelFailoverToWriter(writer, {
         ...options,
         requestId,
         startedAt,
@@ -982,13 +982,13 @@ export function createIndiFailoverUiStream(
  * Transcribes spoken audio (en-IN / hi-IN) via Vertex Gemini multimodal model
  * with Indian accounting vocabulary hints for noisy shops & Indian-accent Hinglish.
  */
-export async function transcribeAudioWithIndi(input: {
+export async function transcribeAudioWithScout(input: {
   audioBytes: Uint8Array;
   mimeType: string;
   language?: string;
   vocabularyHints?: string[];
 }): Promise<{ transcript: string; modelId: string }> {
-  const fast = await resolveIndiModel("fast");
+  const fast = await resolveScoutModel("fast");
   if (!fast || fast.providerLabel !== "vertex") {
     throw new Error("Audio transcription requires Vertex AI.");
   }
@@ -1044,10 +1044,10 @@ export async function transcribeAudioWithIndi(input: {
 }
 
 /** Creates an instant (<10ms) AI SDK UIMessage Response for zero-LLM intent hits. */
-export function createZeroLlmIndiResponse(input: {
+export function createZeroLlmScoutResponse(input: {
   uiMessages: UIMessage[];
   text: string;
-  actionCard?: IndiActionCardData;
+  actionCard?: ScoutActionCardData;
   suggestions: string[];
   elapsedMs: number;
   chatId?: string;
@@ -1061,7 +1061,7 @@ export function createZeroLlmIndiResponse(input: {
       const partId = "zero-llm-text";
       if (input.actionCard) {
         writer.write({
-          type: "data-indi-action",
+          type: "data-scout-action",
           data: input.actionCard,
         });
       }
@@ -1073,7 +1073,7 @@ export function createZeroLlmIndiResponse(input: {
         1,
         Date.now() - t0 + Math.round(input.elapsedMs),
       );
-      const telemetry: IndiStreamTelemetry = {
+      const telemetry: ScoutStreamTelemetry = {
         ttftMs: totalMs,
         totalMs,
         modelId: "zero-llm-router",
@@ -1098,13 +1098,13 @@ export function createZeroLlmIndiResponse(input: {
     stream,
     headers: sanitizeHttpHeaders({
       "Cache-Control": "no-cache, no-transform",
-      ...(safeChatId ? { "X-Indi-Chat-Id": safeChatId } : {}),
-      ...(safeChatTitle ? { "X-Indi-Chat-Title": safeChatTitle } : {}),
+      ...(safeChatId ? { "X-Scout-Chat-Id": safeChatId } : {}),
+      ...(safeChatTitle ? { "X-Scout-Chat-Title": safeChatTitle } : {}),
     }),
   });
 }
 
-export function toIndiUiMessageResponse(
+export function toScoutUiMessageResponse(
   stream: ReadableStream<UIMessageChunk>,
   options?: { chatId?: string; chatTitle?: string },
 ): Response {
@@ -1119,8 +1119,8 @@ export function toIndiUiMessageResponse(
     stream,
     headers: sanitizeHttpHeaders({
       "Cache-Control": "no-cache, no-transform",
-      ...(safeChatId ? { "X-Indi-Chat-Id": safeChatId } : {}),
-      ...(safeChatTitle ? { "X-Indi-Chat-Title": safeChatTitle } : {}),
+      ...(safeChatId ? { "X-Scout-Chat-Id": safeChatId } : {}),
+      ...(safeChatTitle ? { "X-Scout-Chat-Title": safeChatTitle } : {}),
     }),
   });
 }

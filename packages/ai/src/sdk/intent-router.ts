@@ -18,7 +18,7 @@ export interface AppCommandEntry {
 
 /**
  * Single shared command/route registry powering both the Ctrl+K Command Palette
- * and Indi's < 10ms zero-LLM Intent Router.
+ * and Scout's < 10ms zero-LLM Intent Router.
  */
 export const APP_COMMAND_REGISTRY: AppCommandEntry[] = [
   ...APP_ROUTE_ATLAS.map((entry) => ({
@@ -62,11 +62,11 @@ export const APP_COMMAND_REGISTRY: AppCommandEntry[] = [
     module: "settings",
     group: "Actions",
     description:
-      "Manage Indi assistant preferences and saved business memory notes.",
+      "Manage Scout assistant preferences and saved business memory notes.",
     keywords: [
       "ai settings",
       "assistant settings",
-      "indi settings",
+      "scout settings",
       "memory notes",
     ],
   },
@@ -197,13 +197,13 @@ export function routeIntentZeroLlm(
 
   // 3. Greetings & Conversational Hellos
   if (
-    /^(h+i+|h+e+l+o+|hey+|namaste|namaskar|good\s*(morning|afternoon|evening)|howdy|greetings|kaise\s*ho|kya\s+haal|indi|yo)([\s,!.]*(indi|munshi))?([\s,!.]*(how\s+are\s+you|what'?s\s+up|what\s+can\s+you\s+do|help(\s+me)?))?[\s!.,?]*$/i.test(
+    /^(h+i+|h+e+l+o+|hey+|namaste|namaskar|good\s*(morning|afternoon|evening)|howdy|greetings|kaise\s*ho|kya\s+haal|scout|indi|yo)([\s,!.]*(scout|indi|munshi))?([\s,!.]*(how\s+are\s+you|what'?s\s+up|what\s+can\s+you\s+do|help(\s+me)?))?[\s!.,?]*$/i.test(
       trimmed,
     )
   ) {
     const text = options?.hasHistory
       ? "Hello again! What would you like to check in your books or workspace?"
-      : "Hi! I'm Indi, your Coridawn accounting co-pilot. Ask me about sales, GST, overdue bills, stock, or how to get around any screen.";
+      : "Hi! I'm Scout, your Coridawn accounting assistant. Ask me about sales, GST, overdue bills, stock, or how to get around any screen.";
     return {
       kind: "greeting",
       text,
@@ -235,7 +235,7 @@ export function routeIntentZeroLlm(
 
   // 5. Thanks / Sign-off
   if (
-    /^(thanks?|thank\s+you|thx|ok(ay)?\s+thanks?|bye|goodbye)(?:[,\s]+(?:indi|munshi))?[\s!.]*$/i.test(
+    /^(thanks?|thank\s+you|thx|ok(ay)?\s+thanks?|bye|goodbye)(?:[,\s]+(?:scout|indi|munshi))?[\s!.]*$/i.test(
       trimmed,
     )
   ) {

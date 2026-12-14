@@ -4,14 +4,14 @@ import {
   categorizeAiError,
   classifyAiProviderError,
   createHeaderSanitizingFetch,
-  createZeroLlmIndiResponse,
+  createZeroLlmScoutResponse,
   generateConversationTitle,
   getAiProviderDiagnostics,
-  getIndiModelConfig,
+  getScoutModelConfig,
   parseUserFacingAiError,
   sanitizeApiKey,
   sanitizeHttpHeaderValue,
-  toIndiUiMessageResponse,
+  toScoutUiMessageResponse,
 } from "../server";
 
 describe("AI environment sanitization, fallback slugs, and diagnostics", () => {
@@ -40,7 +40,7 @@ describe("AI environment sanitization, fallback slugs, and diagnostics", () => {
   });
 
   it("uses valid Gemini Platform ADC + NVIDIA NIM default fallback models", () => {
-    const cfg = getIndiModelConfig({
+    const cfg = getScoutModelConfig({
       GOOGLE_CLOUD_PROJECT: "coridawn-gemini-plat",
       GOOGLE_CLIENT_EMAIL: "indi@coridawn.iam.gserviceaccount.com",
       GOOGLE_PRIVATE_KEY: "-----BEGIN PRIVATE KEY-----\\nKEY\\n-----END PRIVATE KEY-----",
@@ -92,15 +92,15 @@ describe("AI environment sanitization, fallback slugs, and diagnostics", () => {
       message: "AI is not configured for this workspace.",
     });
     expect(parseUserFacingAiError("An error occurred")).toEqual({
-      message: "Indi is temporarily unavailable. Try again in a minute.",
+      message: "Scout is temporarily unavailable. Try again in a minute.",
       requestId: null,
     });
     expect(
       parseUserFacingAiError(
-        "Indi is temporarily unavailable. Try again in a minute. [ref: req_1a2b3c4d]",
+        "Scout is temporarily unavailable. Try again in a minute. [ref: req_1a2b3c4d]",
       ),
     ).toEqual({
-      message: "Indi is temporarily unavailable. Try again in a minute.",
+      message: "Scout is temporarily unavailable. Try again in a minute.",
       requestId: "req_1a2b3c4d",
     });
   });
@@ -153,7 +153,7 @@ describe("AI environment sanitization, fallback slugs, and diagnostics", () => {
 
     const safeHeader = sanitizeHttpHeaderValue(exactCrashInput);
     expect(safeHeader).toBe("Give me a complete business overviews...");
-    expect(() => new Headers({ "X-Indi-Chat-Title": safeHeader })).not.toThrow();
+    expect(() => new Headers({ "X-Scout-Chat-Title": safeHeader })).not.toThrow();
 
     const noisyUnicode =
       "Tax summary \u201C₹1,25,000\u201D \u2014 हिंदी 📊\r\nNext line\u2026";
@@ -167,7 +167,7 @@ describe("AI environment sanitization, fallback slugs, and diagnostics", () => {
     expect(cleanedNoisy).toContain('Tax summary "1,25,000" -');
     expect(cleanedNoisy.endsWith("...")).toBe(true);
     expect(() =>
-      new Headers({ "X-Indi-Chat-Title": cleanedNoisy }),
+      new Headers({ "X-Scout-Chat-Title": cleanedNoisy }),
     ).not.toThrow();
   });
 
@@ -186,15 +186,15 @@ describe("AI environment sanitization, fallback slugs, and diagnostics", () => {
         controller.close();
       },
     });
-    const sseRes = toIndiUiMessageResponse(dummyStream, {
+    const sseRes = toScoutUiMessageResponse(dummyStream, {
       chatId: "chat-123",
       chatTitle: legacyTitleWithEllipsisAt37,
     });
-    expect(sseRes.headers.get("X-Indi-Chat-Title")).toBe(
+    expect(sseRes.headers.get("X-Scout-Chat-Title")).toBe(
       `${"A".repeat(37)}...`,
     );
 
-    const zeroRes = createZeroLlmIndiResponse({
+    const zeroRes = createZeroLlmScoutResponse({
       uiMessages: [],
       text: "Opening dashboard",
       suggestions: [],
@@ -202,7 +202,7 @@ describe("AI environment sanitization, fallback slugs, and diagnostics", () => {
       chatId: "chat-123",
       chatTitle: legacyTitleWithEllipsisAt37,
     });
-    expect(zeroRes.headers.get("X-Indi-Chat-Title")).toBe(
+    expect(zeroRes.headers.get("X-Scout-Chat-Title")).toBe(
       `${"A".repeat(37)}...`,
     );
   });

@@ -3,7 +3,7 @@ import {
   sanitizeApiKey,
   sanitizeHttpHeaderValue,
 } from "../env-sanitize";
-import { getIndiModelConfig, getVertexAccessToken } from "../sdk/provider";
+import { getScoutModelConfig, getVertexAccessToken } from "../sdk/provider";
 
 export interface TenantMemoryRecord {
   id: string;
@@ -96,7 +96,7 @@ export function createGeminiMemoryBankClient(
 ): GeminiMemoryBankClient {
   const safeFetch = createHeaderSanitizingFetch(fetchImpl);
   const engine = resolveAgentEngineResource(env);
-  const cfg = getIndiModelConfig(env);
+  const cfg = getScoutModelConfig(env);
   const useRemote = Boolean(engine.configured && cfg.vertexConfigured);
 
   return {

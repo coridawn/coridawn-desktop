@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  buildIndiDraftFixPlan,
+  buildScoutDraftFixPlan,
   checkGstinExtended,
   checkHsnSacFormat,
   checkIfscFormat,
@@ -45,7 +45,7 @@ describe("@coridawn/validation shared rules", () => {
     ).toBe(false);
   });
 
-  it("evaluates voucher pre-post checklist & produces draft-only Fix with Indi plan", () => {
+  it("evaluates voucher pre-post checklist & produces draft-only Fix with Scout plan", () => {
     const summary = validateVoucherCandidate({
       flowId: "purchase",
       date: "2026-11-17",
@@ -87,7 +87,7 @@ describe("@coridawn/validation shared rules", () => {
     );
     expect(summary.issues.some((i) => i.code === "HSN_SAC_CHECK")).toBe(true);
 
-    const plan = buildIndiDraftFixPlan(summary.issues);
+    const plan = buildScoutDraftFixPlan(summary.issues);
     expect(plan.mode).toBe("draft");
     expect(plan.requiresConfirmation).toBe(true);
     expect(plan.fixes.length).toBeGreaterThanOrEqual(3);

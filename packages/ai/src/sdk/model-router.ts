@@ -1,11 +1,11 @@
 import {
   assertAllowedModel,
-  resolveIndiModel,
-  type IndiModelTier,
-  type IndiWorkloadKind,
+  resolveScoutModel,
+  type ScoutModelTier,
+  type ScoutWorkloadKind,
   type ResolvedModelTarget,
 } from "./provider";
-import type { AiSdkThinkingLevel, IndiThinkingLevel } from "../thinking-level";
+import type { AiSdkThinkingLevel, ScoutThinkingLevel } from "../thinking-level";
 
 export type AiTrafficPriority = "interactive" | "background";
 
@@ -132,8 +132,8 @@ export function computeJitteredBackoffMs(
 }
 
 const TIER_FAILOVER_LADDER: Record<
-  Exclude<IndiModelTier, "live" | "fallback">,
-  IndiModelTier[]
+  Exclude<ScoutModelTier, "live" | "fallback">,
+  ScoutModelTier[]
 > = {
   lite: ["lite", "fast", "fallback"],
   fast: ["fast", "lite", "smart", "fallback"],
@@ -149,8 +149,8 @@ export async function buildFailoverChain(
   tier: "lite" | "fast" | "smart" | "audit",
   options?: {
     enableThoughts?: boolean;
-    thinkingLevel?: IndiThinkingLevel | AiSdkThinkingLevel;
-    workload?: IndiWorkloadKind;
+    thinkingLevel?: ScoutThinkingLevel | AiSdkThinkingLevel;
+    workload?: ScoutWorkloadKind;
     env?: NodeJS.ProcessEnv;
     fetchImpl?: typeof fetch;
   },
@@ -171,7 +171,7 @@ export async function buildFailoverChain(
                 : t === "lite"
                   ? "minimal"
                   : undefined;
-      return resolveIndiModel(t, undefined, {
+      return resolveScoutModel(t, undefined, {
         enableThoughts:
           index === 0 ? options?.enableThoughts : t === "smart" || t === "audit",
         thinkingLevel: explicitLevel,

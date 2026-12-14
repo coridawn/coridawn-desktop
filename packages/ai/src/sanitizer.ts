@@ -261,5 +261,5 @@ export function sanitizeErrorForClient(err: unknown): string {
   if (/timeout|timed out|abort/i.test(msg)) {
     return "The request took too long to respond. Try a more specific question or retry.";
   }
-  return "Indi couldn't complete that request right now. Please try again.";
+  return "Scout couldn't complete that request right now. Please try again.";
 }

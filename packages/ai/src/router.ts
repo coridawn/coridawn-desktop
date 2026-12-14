@@ -339,10 +339,10 @@ export class AiProviderRouter {
       if (id === "local") continue;
       const health = this.health.get(id);
       if (health?.enabled && health.status === "healthy") {
-        return { speedLabel: "Indi Cloud", isCloud: true };
+        return { speedLabel: "Scout Cloud", isCloud: true };
       }
     }
-    return { speedLabel: "Indi Fast", isCloud: false };
+    return { speedLabel: "Scout Fast", isCloud: false };
   }
 
   /**

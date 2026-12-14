@@ -7,7 +7,7 @@ import {
   updateLedgerAnalysisDefaults,
 } from "../accounts";
 import { createAiExecutor } from "../ai/executor";
-import { createIndiSdkTools } from "../ai/sdk-tools";
+import { createScoutSdkTools } from "../ai/sdk-tools";
 import {
   applyDefaultBackfill,
   approveBudget,
@@ -488,7 +488,7 @@ describe("CPC Phase 7: RBAC, Centre Scoping, Backfill, Tally Round-Trip & Indi A
     `;
     expect(allocCountAfter[0]!.cnt).toBe(allocCountBefore[0]!.cnt);
 
-    const sdkTools = createIndiSdkTools(ownerScope, { role: "owner" });
+    const sdkTools = createScoutSdkTools(ownerScope, { role: "owner" });
     expect(sdkTools.cpc_summary).toBeDefined();
     expect(sdkTools.cpc_pnl_comparison).toBeDefined();
     expect(sdkTools.cpc_budget_variance).toBeDefined();

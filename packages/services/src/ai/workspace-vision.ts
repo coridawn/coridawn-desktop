@@ -122,7 +122,7 @@ export async function readCompanySettingsSummary(scope: ReportScope) {
 
 /**
  * Reads back a committed entity after the user saves a staged Workspace Change
- * so Indi can verify exact persisted state inside the active tenant boundary.
+ * so Scout can verify exact persisted state inside the active tenant boundary.
  */
 export async function verifyCommittedWorkspaceEntity(
   scope: ReportScope,

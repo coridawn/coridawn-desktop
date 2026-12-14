@@ -1,6 +1,6 @@
 import Decimal from "decimal.js";
 import {
-  getIndiModelConfig,
+  getScoutModelConfig,
   getVertexAccessToken,
   sanitizeApiKey,
   sanitizeHttpHeaderValue,
@@ -162,7 +162,7 @@ export async function parseInvoiceWithDocumentAi(
   bytes: Uint8Array,
   mimeType: string,
 ): Promise<DocumentAiMappedDraft | null> {
-  const cfg = getIndiModelConfig();
+  const cfg = getScoutModelConfig();
   const procRes = sanitizeApiKey(
     process.env.GOOGLE_DOCUMENT_AI_PROCESSOR_ID,
     "GOOGLE_DOCUMENT_AI_PROCESSOR_ID",

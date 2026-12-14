@@ -399,12 +399,12 @@ export function categorizeAiError(
   ) {
     return {
       category: "code_bug",
-      message: "Indi is temporarily unavailable. Try again in a minute.",
+      message: "Scout is temporarily unavailable. Try again in a minute.",
       requestId,
     };
   }
 
-  if (/monthly AI usage budget|budget_exceeded|monthly indi ai token budget/i.test(safe)) {
+  if (/monthly AI usage budget|budget_exceeded|monthly (?:indi|scout) ai token budget/i.test(safe)) {
     return {
       category: "budget_exceeded",
       message: "This workspace has reached its monthly AI usage budget.",
@@ -420,7 +420,7 @@ export function categorizeAiError(
   ) {
     return {
       category: "rate_limited",
-      message: "Indi is handling high demand right now. Try again in a few seconds.",
+      message: "Scout is handling high demand right now. Try again in a few seconds.",
       requestId,
     };
   }
@@ -431,7 +431,7 @@ export function categorizeAiError(
   ) {
     return {
       category: "transient_overload",
-      message: "Indi is experiencing temporary peak load. Please try again in a few seconds.",
+      message: "Scout is experiencing temporary peak load. Please try again in a few seconds.",
       requestId,
     };
   }
@@ -441,7 +441,7 @@ export function categorizeAiError(
       category: "not_configured",
       message: options?.isAdmin
         ? "An AI provider API key contains invalid/non-ASCII characters (for example a copied '...'). Re-paste the full ASCII key in Vercel Environment Variables."
-        : "Indi AI configuration error: an API key contains invalid characters. Ask a workspace admin to re-save the AI provider keys.",
+        : "Scout AI configuration error: an API key contains invalid characters. Ask a workspace admin to re-save the AI provider keys.",
       requestId,
     };
   }
@@ -451,7 +451,7 @@ export function categorizeAiError(
       category: "not_configured",
       message: options?.isAdmin
         ? "AI is not configured for this workspace."
-        : "Indi is not enabled for this workspace yet.",
+        : "Scout is not enabled for this workspace yet.",
       requestId,
     };
   }
@@ -464,7 +464,7 @@ export function categorizeAiError(
   ) {
     return {
       category: "provider_unavailable",
-      message: "Indi is temporarily unavailable. Try again in a minute.",
+      message: "Scout is temporarily unavailable. Try again in a minute.",
       requestId,
     };
   }
@@ -497,7 +497,7 @@ export function parseUserFacingAiError(rawMessage: string | undefined | null): {
 
   if (!cleaned || /^An error occurred\.?$/i.test(cleaned)) {
     return {
-      message: "Indi is temporarily unavailable. Try again in a minute.",
+      message: "Scout is temporarily unavailable. Try again in a minute.",
       requestId,
     };
   }
@@ -530,12 +530,12 @@ export function classifyAiProviderError(err: unknown): string {
     return "The configured AI model ID was not found (404). Update the model override or remove invalid model suffixes in Vercel Environment Variables.";
   }
   if (/429|rate\s*limit|resource_exhausted|quota/i.test(safe)) {
-    return "Indi is handling high AI request volume right now (rate limit). Please retry in a few seconds.";
+    return "Scout is handling high AI request volume right now (rate limit). Please retry in a few seconds.";
   }
   if (/not configured|No AI provider is configured/i.test(safe)) {
     return "No live AI provider is active yet. Configure Vertex AI, GEMINI_API_KEY, or NVIDIA_API_KEY in Vercel Environment Variables.";
   }
-  return "Indi couldn't complete that request cleanly. Please try again.";
+  return "Scout couldn't complete that request cleanly. Please try again.";
 }
 
 /** Inspects environment variables and returns safe non-secret diagnostics for Settings UI & health routes. */

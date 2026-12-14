@@ -13,10 +13,10 @@ import { redactSensitiveForLogs } from "./redaction";
 import {
   normalizeThinkingLevel,
   type AiSdkThinkingLevel,
-  type IndiThinkingLevel,
+  type ScoutThinkingLevel,
 } from "../thinking-level";
 
-export type { IndiThinkingLevel };
+export type { ScoutThinkingLevel };
 
 // Node-only dependencies are lazy-loaded so this module can be imported by
 // Client Components in the browser without bundling `google-auth-library`,
@@ -44,16 +44,16 @@ function getOpenAICompatible() {
   return openaiCompatibleModule;
 }
 
-export type IndiModelTier = "lite" | "fast" | "smart" | "audit" | "live" | "fallback";
-export type IndiEffortLevel = "auto" | "fast" | "smart";
-export type IndiWorkloadKind =
+export type ScoutModelTier = "lite" | "fast" | "smart" | "audit" | "live" | "fallback";
+export type ScoutEffortLevel = "auto" | "fast" | "smart";
+export type ScoutWorkloadKind =
   | "autofill"
   | "search"
   | "copilot"
   | "report"
   | "audit";
 
-export interface IndiModelConfig {
+export interface ScoutModelConfig {
   liteModel: string;
   fastModel: string;
   smartModel: string;
@@ -74,7 +74,7 @@ export function isGeminiHydrogenModel(modelId: string): boolean {
 }
 
 export function getMaxOutputTokensForWorkload(
-  workload: IndiWorkloadKind = "copilot",
+  workload: ScoutWorkloadKind = "copilot",
 ): number {
   switch (workload) {
     case "autofill":
@@ -188,9 +188,9 @@ export function sanitizeGeminiModelId(
   return resolveCappedModel(raw, fallback);
 }
 
-export function getIndiModelConfig(
+export function getScoutModelConfig(
   env: NodeJS.ProcessEnv = process.env,
-): IndiModelConfig {
+): ScoutModelConfig {
   const vertexProject = sanitizeApiKey(
     env.GOOGLE_VERTEX_PROJECT ?? env.GOOGLE_CLOUD_PROJECT,
     env.GOOGLE_VERTEX_PROJECT
@@ -377,7 +377,7 @@ export async function getVertexAccessToken(
 
 /** Pre-warms Vertex OAuth token asynchronously so first user message avoids cold JWT exchange. */
 export async function warmVertexAuth(): Promise<void> {
-  const cfg = getIndiModelConfig();
+  const cfg = getScoutModelConfig();
   if (!cfg.vertexConfigured) return;
   await getVertexAccessToken().catch(() => {
     // Non-fatal; failover handles runtime errors cleanly
@@ -429,7 +429,7 @@ async function getVertexChatProvider(
   env: NodeJS.ProcessEnv = process.env,
   fetchImpl?: typeof fetch,
 ) {
-  const cfg = getIndiModelConfig(env);
+  const cfg = getScoutModelConfig(env);
   if (!cfg.vertexConfigured) return null;
   const sanitizedFetch = createHeaderSanitizingFetch(fetchImpl);
   if (fetchImpl || env !== process.env) {
@@ -461,7 +461,7 @@ async function getVertexEmbeddingProvider(
   env: NodeJS.ProcessEnv = process.env,
   fetchImpl?: typeof fetch,
 ) {
-  const cfg = getIndiModelConfig(env);
+  const cfg = getScoutModelConfig(env);
   if (!cfg.vertexConfigured) return null;
   const sanitizedFetch = createHeaderSanitizingFetch(fetchImpl);
   if (fetchImpl || env !== process.env) {
@@ -503,7 +503,7 @@ export function resetFallbackCacheForTests(): void {
 }
 
 export interface ResolvedModelTarget {
-  tier: IndiModelTier;
+  tier: ScoutModelTier;
   providerLabel: "vertex" | "nvidia";
   modelId: string;
   model: LanguageModel;
@@ -520,7 +520,7 @@ export interface ResolvedModelTarget {
 export async function resolveFallbackProvider(options?: {
   env?: NodeJS.ProcessEnv;
   fetchImpl?: typeof fetch;
-  workload?: IndiWorkloadKind;
+  workload?: ScoutWorkloadKind;
 }): Promise<ResolvedModelTarget | null> {
   const env = options?.env ?? process.env;
   const maxOutputTokens = getMaxOutputTokensForWorkload(
@@ -632,13 +632,13 @@ export async function resolveFallbackProvider(options?: {
  * Resolves the requested tier into an AI SDK `LanguageModel` + schema-valid
  * lowercase `thinkingLevel` (`low|medium|high|xhigh`) for `@ai-sdk/google-vertex`.
  */
-export async function resolveIndiModel(
-  tier: IndiModelTier = "fast",
+export async function resolveScoutModel(
+  tier: ScoutModelTier = "fast",
   cachedContent?: string,
   options?: {
     enableThoughts?: boolean;
-    thinkingLevel?: IndiThinkingLevel | AiSdkThinkingLevel;
-    workload?: IndiWorkloadKind;
+    thinkingLevel?: ScoutThinkingLevel | AiSdkThinkingLevel;
+    workload?: ScoutWorkloadKind;
     env?: NodeJS.ProcessEnv;
     fetchImpl?: typeof fetch;
   },
@@ -653,7 +653,7 @@ export async function resolveIndiModel(
       "GEMINI_API_KEY",
     ]);
   }
-  const cfg = getIndiModelConfig(env);
+  const cfg = getScoutModelConfig(env);
   const maxOutputTokens = getMaxOutputTokensForWorkload(
     options?.workload ?? (tier === "audit" ? "audit" : "copilot"),
   );
@@ -738,7 +738,7 @@ export async function resolveIndiModel(
 }
 
 /** Resolves the Vertex AI text-embedding model in asia-south1 (Mumbai) when configured. */
-export async function resolveIndiEmbeddingModel(options?: {
+export async function resolveScoutEmbeddingModel(options?: {
   env?: NodeJS.ProcessEnv;
   fetchImpl?: typeof fetch;
 }): Promise<EmbeddingModel | null> {
@@ -749,7 +749,7 @@ export async function resolveIndiEmbeddingModel(options?: {
     "GOOGLE_CLIENT_EMAIL",
     "GOOGLE_PRIVATE_KEY",
   ]);
-  const cfg = getIndiModelConfig(env);
+  const cfg = getScoutModelConfig(env);
   if (isCircuitOpen("vertex", cfg.embeddingModel, env)) return null;
   const vertex = await getVertexEmbeddingProvider(env, options?.fetchImpl);
   if (!vertex) return null;
@@ -765,7 +765,7 @@ export async function maybeGetVertexContextCache(
   systemText: string,
   modelId?: string,
 ): Promise<string | undefined> {
-  const cfg = getIndiModelConfig();
+  const cfg = getScoutModelConfig();
   const targetModel = modelId ?? cfg.smartModel;
   if (isGeminiHydrogenModel(targetModel)) return undefined;
   if (!cfg.contextCacheEnabled || !cfg.vertexConfigured) return undefined;
@@ -882,10 +882,10 @@ export function getTenantMonthlyUsage(companyId: string): {
  * - `smart` (`gemini-4-hydrogen` @ `medium` thinking): multi-step accounting workflows, GST/GSTR-3B/2B reconciliation, Tally/BUSY/Vyapar migrations, CPC allocations, multi-voucher staging.
  * - `audit` (`gemini-4-hydrogen` @ `high` / gated `xhigh` thinking): deep forensic reconciliation or multi-period anomaly investigations.
  */
-export function selectIndiRouteTier(
+export function selectScoutRouteTier(
   question: string,
   hasAttachments = false,
-  effortLevel: IndiEffortLevel = "auto",
+  effortLevel: ScoutEffortLevel = "auto",
 ): "fast" | "smart" | "audit" {
   if (effortLevel === "fast") return "fast";
   const q = question.toLowerCase();
@@ -919,7 +919,7 @@ export function selectIndiRouteTier(
 export function selectThinkingLevelForTask(
   question: string,
   tier: "lite" | "fast" | "smart" | "audit",
-  effortLevel: IndiEffortLevel = "auto",
+  effortLevel: ScoutEffortLevel = "auto",
   options?: { isValidatorRepair?: boolean; deepForensicOptIn?: boolean },
 ): AiSdkThinkingLevel {
   if (tier === "lite") return "minimal";
@@ -948,15 +948,15 @@ export function selectThinkingLevelForTask(
 export function selectTierForQuestion(
   question: string,
   hasAttachments = false,
-  effortLevel: IndiEffortLevel = "auto",
+  effortLevel: ScoutEffortLevel = "auto",
 ): "fast" | "smart" {
-  const routed = selectIndiRouteTier(question, hasAttachments, effortLevel);
+  const routed = selectScoutRouteTier(question, hasAttachments, effortLevel);
   return routed === "audit" ? "smart" : routed;
 }
 
 /** Diagnostic stream probe helper for `pnpm indi:doctor`. */
-export async function probeIndiModelStream(
-  tier: IndiModelTier,
+export async function probeScoutModelStream(
+  tier: ScoutModelTier,
   prompt: string,
 ): Promise<{
   modelId: string;
@@ -964,7 +964,7 @@ export async function probeIndiModelStream(
   totalMs: number;
   chars: number;
 }> {
-  const target = await resolveIndiModel(tier);
+  const target = await resolveScoutModel(tier);
   if (!target) {
     throw new Error(`Model tier "${tier}" is not configured.`);
   }
@@ -989,8 +989,8 @@ export async function probeIndiModelStream(
 }
 
 /** Streams a prompt with system context for benchmark evaluation (with immediate 429 failover). */
-export async function streamIndiBenchmarkTurn(
-  tier: IndiModelTier,
+export async function streamScoutBenchmarkTurn(
+  tier: ScoutModelTier,
   system: string,
   prompt: string,
 ): Promise<{
@@ -1000,9 +1000,9 @@ export async function streamIndiBenchmarkTurn(
   text: string;
   totalTokens: number;
 }> {
-  const primary = await resolveIndiModel(tier);
+  const primary = await resolveScoutModel(tier);
   const fallback =
-    tier !== "fallback" ? await resolveIndiModel("fallback") : null;
+    tier !== "fallback" ? await resolveScoutModel("fallback") : null;
   const candidates = [primary, fallback].filter((c): c is ResolvedModelTarget =>
     Boolean(c),
   );
@@ -1065,10 +1065,10 @@ export async function streamIndiBenchmarkTurn(
 }
 
 /** Diagnostic embedding probe helper for `pnpm indi:doctor`. */
-export async function probeIndiEmbedding(
+export async function probeScoutEmbedding(
   text: string,
 ): Promise<{ dims: number; elapsedMs: number }> {
-  const model = await resolveIndiEmbeddingModel();
+  const model = await resolveScoutEmbeddingModel();
   if (!model) {
     throw new Error("Vertex embedding model is not configured.");
   }
