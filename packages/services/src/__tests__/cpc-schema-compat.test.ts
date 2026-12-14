@@ -33,6 +33,7 @@ describe("CPC pre-migration schema compatibility", () => {
     expect(caps.hasBehaviorPatternTable).toBe(false);
     expect(caps.hasAiUsageDailyTable).toBe(false);
     expect(caps.hasTimelineEventTable).toBe(false);
+    expect(caps.hasLineGranularityCols).toBe(false);
   });
 
   it("detects full Wave 1/Wave 2 capabilities on migrated database", async () => {
@@ -64,6 +65,7 @@ describe("CPC pre-migration schema compatibility", () => {
       expect(caps.hasBehaviorPatternTable).toBe(true);
       expect(caps.hasAiUsageDailyTable).toBe(true);
       expect(caps.hasTimelineEventTable).toBe(true);
+      expect(caps.hasLineGranularityCols).toBe(true);
     } finally {
       await sqlClient.end({ timeout: 5 });
     }

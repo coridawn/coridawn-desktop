@@ -11,6 +11,13 @@ import {
   hydrateFlowStateFromVoucher,
   rescaleFlowLineAllocations,
 } from "../hydrate-initial-flow";
+import {
+  computeDiscountFromPercent,
+  computeDiscountPercentFromAmount,
+  decimalToPaise,
+  formatLineDimensionPill,
+  isLineCostCentreNotApplicable,
+} from "../components/entry-flow/v3/paper/LineTable/line-dimensions";
 
 const accounts: FlowAccount[] = [
   {
@@ -240,6 +247,14 @@ function baseVoucherDetail(
         costCentreName: null,
         profitCentreId: null,
         profitCentreSource: null,
+        internalOrderId: null,
+        costCategoryValuesJson: null,
+        godownId: null,
+        itcEligibility: null,
+        tdsSection: null,
+        tdsRate: null,
+        discountAmount: null,
+        discountPercent: null,
         createdAt: new Date(),
       },
       {
@@ -258,6 +273,14 @@ function baseVoucherDetail(
         costCentreName: null,
         profitCentreId: null,
         profitCentreSource: null,
+        internalOrderId: null,
+        costCategoryValuesJson: null,
+        godownId: null,
+        itcEligibility: null,
+        tdsSection: null,
+        tdsRate: null,
+        discountAmount: null,
+        discountPercent: null,
         createdAt: new Date(),
       },
       {
@@ -276,6 +299,14 @@ function baseVoucherDetail(
         costCentreName: null,
         profitCentreId: null,
         profitCentreSource: null,
+        internalOrderId: null,
+        costCategoryValuesJson: null,
+        godownId: null,
+        itcEligibility: null,
+        tdsSection: null,
+        tdsRate: null,
+        discountAmount: null,
+        discountPercent: null,
         createdAt: new Date(),
       },
       {
@@ -294,6 +325,14 @@ function baseVoucherDetail(
         costCentreName: null,
         profitCentreId: null,
         profitCentreSource: null,
+        internalOrderId: null,
+        costCategoryValuesJson: null,
+        godownId: null,
+        itcEligibility: null,
+        tdsSection: null,
+        tdsRate: null,
+        discountAmount: null,
+        discountPercent: null,
         createdAt: new Date(),
       },
       {
@@ -312,6 +351,14 @@ function baseVoucherDetail(
         costCentreName: null,
         profitCentreId: null,
         profitCentreSource: null,
+        internalOrderId: null,
+        costCategoryValuesJson: null,
+        godownId: null,
+        itcEligibility: null,
+        tdsSection: null,
+        tdsRate: null,
+        discountAmount: null,
+        discountPercent: null,
         createdAt: new Date(),
       },
     ],
@@ -339,6 +386,17 @@ function baseVoucherDetail(
         isDeemedPositive: false,
         isFreeOfCost: false,
         narration: null,
+        accountId: null,
+        profitCentreId: null,
+        costCentreId: null,
+        internalOrderId: null,
+        itcEligibility: null,
+        tdsSection: null,
+        tdsRate: null,
+        discountPercent: null,
+        sourceOrderLineId: null,
+        sourceGrnLineId: null,
+        sourceChallanLineId: null,
         importJobId: null,
         createdAt: new Date(),
       },
@@ -499,6 +557,14 @@ describe("hydrateFlowStateFromVoucher", () => {
         profitCentreSource: null,
         gstRate: null,
         taxAmount: null,
+        internalOrderId: null,
+        costCategoryValuesJson: null,
+        godownId: null,
+        itcEligibility: null,
+        tdsSection: null,
+        tdsRate: null,
+        discountAmount: null,
+        discountPercent: null,
         createdAt: new Date(),
       },
       {
@@ -517,6 +583,14 @@ describe("hydrateFlowStateFromVoucher", () => {
         profitCentreSource: "stock_item",
         gstRate: "18.00",
         taxAmount: null,
+        internalOrderId: null,
+        costCategoryValuesJson: null,
+        godownId: null,
+        itcEligibility: null,
+        tdsSection: null,
+        tdsRate: null,
+        discountAmount: null,
+        discountPercent: null,
         createdAt: new Date(),
       },
     ];
@@ -652,5 +726,237 @@ describe("hydrateFlowStateFromVoucher", () => {
     );
     const totalPaise = odd.reduce((s, a) => s + (a.amountPaise ?? 0), 0);
     assert.equal(totalPaise, 10001);
+  });
+
+  it("hydrates distinct per-line PC/CC/Godown/ITC/TDS/InternalOrder/SourceRefs without collapsing to header", () => {
+    const purchaseFlow = resolveEntryFlow("purchase")!;
+    const detail = baseVoucherDetail({
+      voucherType: "purchase",
+      voucherNumber: "PUR/26-27/0099",
+      defaultCostCentreId: "cc-header",
+      defaultProfitCentreId: "pc-header",
+    });
+    detail.lines = [
+      {
+        ...detail.lines[1]!,
+        id: "vl-line-1",
+        accountId: "acc-sales",
+        debit: "1000.00",
+        credit: "0.00",
+        profitCentreId: "pc-line-1",
+        profitCentreSource: "user",
+        internalOrderId: "io-line-1",
+        costCategoryValuesJson: { "cat-dept": "Ops" },
+        godownId: "godown-1",
+        itcEligibility: "ineligible_17_5",
+        tdsSection: "194C_IND",
+        tdsRate: "1.00",
+        discountAmount: "50.00",
+        discountPercent: "5.0000",
+      },
+      {
+        ...detail.lines[1]!,
+        id: "vl-line-2",
+        accountId: "acc-sales",
+        debit: "2000.00",
+        credit: "0.00",
+        profitCentreId: "pc-line-2",
+        profitCentreSource: "rule",
+        internalOrderId: "io-line-2",
+        godownId: "godown-2",
+        itcEligibility: "capital_goods",
+        tdsSection: "194J",
+        tdsRate: "10.00",
+        discountAmount: "0.00",
+        discountPercent: "0.0000",
+      },
+    ];
+    detail.stockLines = [
+      {
+        ...detail.stockLines[0]!,
+        id: "sl-line-1",
+        accountId: "acc-sales",
+        godownId: "godown-1",
+        godownName: "Main Hub",
+        amount: "1000.00",
+        profitCentreId: "pc-line-1",
+        costCentreId: null,
+        internalOrderId: "io-line-1",
+        itcEligibility: "ineligible_17_5",
+        tdsSection: "194C_IND",
+        tdsRate: "1.00",
+        discountPercent: "5.0000",
+        serialNumber: "SN-1001",
+        sourceOrderLineId: "po-line-1",
+        sourceGrnLineId: "grn-line-1",
+        sourceChallanLineId: null,
+      },
+      {
+        ...detail.stockLines[0]!,
+        id: "sl-line-2",
+        accountId: "acc-sales",
+        godownId: "godown-2",
+        godownName: "Delhi Depot",
+        amount: "2000.00",
+        profitCentreId: "pc-line-2",
+        costCentreId: null,
+        internalOrderId: "io-line-2",
+        itcEligibility: "capital_goods",
+        tdsSection: "194J",
+        tdsRate: "10.00",
+        discountPercent: "0.0000",
+        serialNumber: "SN-2002",
+        sourceOrderLineId: "po-line-2",
+        sourceGrnLineId: null,
+        sourceChallanLineId: "dc-line-2",
+      },
+    ];
+
+    const state = hydrateFlowStateFromVoucher({
+      detail,
+      flow: purchaseFlow,
+      mode: "edit-draft",
+      accounts,
+      stockItems,
+      taxRates,
+      defaultLedger: "acc-sales",
+      companyStateCode: "29",
+    });
+
+    assert.equal(state.items.length, 2);
+    assert.equal(state.items[0]?.profitCentreId, "pc-line-1");
+    assert.equal(state.items[1]?.profitCentreId, "pc-line-2");
+    assert.equal(state.items[0]?.godownId, "godown-1");
+    assert.equal(state.items[1]?.godownId, "godown-2");
+    assert.equal(state.items[0]?.itcEligibility, "ineligible_17_5");
+    assert.equal(state.items[1]?.itcEligibility, "capital_goods");
+    assert.equal(state.items[0]?.tdsSection, "194C_IND");
+    assert.equal(state.items[1]?.tdsSection, "194J");
+    assert.equal(state.items[0]?.serialNumber, "SN-1001");
+    assert.equal(state.items[0]?.sourceOrderLineId, "po-line-1");
+    assert.equal(state.items[0]?.sourceGrnLineId, "grn-line-1");
+    assert.equal(state.items[1]?.sourceChallanLineId, "dc-line-2");
+    assert.deepEqual(state.items[0]?.costCategoryValues, { "cat-dept": "Ops" });
+    assert.equal(state.lineMeta[state.items[0]!.key]?.discountMode, "percent");
+  });
+
+  it("computes Decimal.js paise, discount % <-> ₹, resale guard, and zero-UUID dimension pills", () => {
+    assert.equal(decimalToPaise("123.455"), 12346);
+    assert.deepEqual(computeDiscountFromPercent("2", "500.00", "12.5"), {
+      discount: "125.00",
+      discountPercent: "12.5",
+    });
+    assert.deepEqual(computeDiscountPercentFromAmount("2", "500.00", "125.00"), {
+      discount: "125.00",
+      discountPercent: "12.5",
+    });
+    assert.equal(
+      isLineCostCentreNotApplicable({
+        flowId: "purchase",
+        account: { ccApplicability: "not_applicable", reservedKey: null },
+        stockItem: null,
+      }),
+      true,
+    );
+
+    const pcUuid = "11111111-1111-4111-8111-111111111111";
+    const ccUuid = "22222222-2222-4222-8222-222222222222";
+    const whUuid = "33333333-3333-4333-8333-333333333333";
+    const pill = formatLineDimensionPill({
+      flowId: "sale",
+      line: {
+        key: "l-1",
+        accountId: "acc-sales",
+        description: "Bearings",
+        quantity: "1",
+        rate: "100.00",
+        discount: "0.00",
+        stockItemId: "item-bearing",
+        taxRateId: null,
+        profitCentreId: pcUuid,
+        costCentreAllocations: [{ costCentreId: ccUuid, percent: "100" }],
+        godownId: whUuid,
+      },
+      godowns: [{ id: whUuid, name: "Main Hub" }],
+      cpcContext: {
+        enabled: true,
+        costCategories: [],
+        costCentres: [
+          {
+            id: ccUuid,
+            categoryId: "cat-1",
+            categoryName: "Primary",
+            parentId: null,
+            code: "CC1",
+            name: "Paharganj Sales",
+            type: "selling",
+            ownerUserId: null,
+            defaultProfitCentreId: null,
+            defaultProfitCentreName: null,
+            validFrom: null,
+            validTo: null,
+            status: "active",
+            path: "CC1",
+            fullPathLabel: "Paharganj Sales",
+            depth: 1,
+            sortOrder: 1,
+            budgetControlMode: null,
+            notes: null,
+            mtdActual: "0.00",
+            budgetAmount: "0.00",
+            budgetUsedPct: null,
+            isUsed: false,
+          },
+        ],
+        profitCentres: [
+          {
+            id: pcUuid,
+            parentId: null,
+            code: "PC1",
+            name: "Office Supplies",
+            segmentId: null,
+            segmentName: null,
+            ownerUserId: null,
+            gstin: null,
+            godownId: null,
+            godownName: null,
+            validFrom: null,
+            validTo: null,
+            status: "active",
+            isSystem: false,
+            path: "PC1",
+            fullPathLabel: "Office Supplies",
+            depth: 1,
+            sortOrder: 1,
+            budgetControlMode: null,
+            notes: null,
+            mtdActual: "0.00",
+            budgetAmount: "0.00",
+            budgetUsedPct: null,
+            isUsed: false,
+          },
+        ],
+        settings: {
+          costProfitCentresEnabled: true,
+          envKillSwitchActive: false,
+          effectiveEnabled: true,
+          trackCostCentres: true,
+          trackProfitCentres: true,
+          trackCostCategories: false,
+          cpcApplyFromDate: null,
+          defaultProfitCentreId: null,
+          allowMultiCentreSplits: true,
+          budgetControlMode: "off",
+          cpcDerivationOrder: ["user"],
+          cpcSplitRoundingRule: "largest_remainder",
+        },
+      },
+    });
+    assert.ok(pill.summary.includes("Office Supplies"));
+    assert.ok(pill.summary.includes("Paharganj Sales"));
+    assert.ok(pill.summary.includes("Main Hub"));
+    assert.equal(pill.summary.includes(pcUuid), false);
+    assert.equal(pill.summary.includes(ccUuid), false);
+    assert.equal(pill.summary.includes(whUuid), false);
   });
 });
