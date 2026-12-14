@@ -181,7 +181,10 @@ describe("Q9 Cost-Optimized Zero-Click GSTIN, Razorpay IFSC & India Post PIN Eng
     process.env.INDI_GSTIN_PROVIDER = "auto";
 
     const mockFetch: typeof fetch = async () =>
-      jsonRes({ success: false, error: "Invalid API key or credits exhausted" }, 403);
+      jsonRes(
+        { success: false, error: "Invalid API key or credits exhausted" },
+        403,
+      );
 
     try {
       const res = await lookupPublicGstinForOnboarding("27AAACP2997H1Z3", {
@@ -194,7 +197,9 @@ describe("Q9 Cost-Optimized Zero-Click GSTIN, Razorpay IFSC & India Post PIN Eng
       expect(res.stateName).toBe("Maharashtra");
       expect(res.canonicalConstitution).toBe("pvt_ltd");
       expect(res.providerNotice).toBeTruthy();
-      expect(res.providerNotice?.toLowerCase()).not.toContain("invalid api key");
+      expect(res.providerNotice?.toLowerCase()).not.toContain(
+        "invalid api key",
+      );
     } finally {
       if (prevKey === undefined) delete process.env.GSTINAPI_API_KEY;
       else process.env.GSTINAPI_API_KEY = prevKey;
@@ -297,7 +302,11 @@ describe("Q9 Cost-Optimized Zero-Click GSTIN, Razorpay IFSC & India Post PIN Eng
       fetchFn: mockIfscFetch,
     });
     expect(calledUrls[0]).toBe("https://ifsc.razorpay.com/SBIN0000691");
-    expect(calledUrls.some((u) => u.includes("gstinapi.in") || u.includes("sandbox.co.in"))).toBe(false);
+    expect(
+      calledUrls.some(
+        (u) => u.includes("gstinapi.in") || u.includes("sandbox.co.in"),
+      ),
+    ).toBe(false);
     expect(ifsc.bank).toBe("State Bank of India");
     expect(ifsc.branch).toBe("New Delhi Main Branch");
     expect(ifsc.stateCode).toBe("07");
@@ -329,7 +338,9 @@ describe("Q9 Cost-Optimized Zero-Click GSTIN, Razorpay IFSC & India Post PIN Eng
     expect(pin.stateCode).toBe("27");
     expect(pin.localities).toContain("Nariman Point");
 
-    expect(parseIndiaPostPincodePayload("400021", [{ Status: "Error" }])).toBeNull();
+    expect(
+      parseIndiaPostPincodePayload("400021", [{ Status: "Error" }]),
+    ).toBeNull();
     expect(resolveIndianStateCodeByName("Orissa")).toBe("21");
     expect(smartTitleCaseCompanyName("RELIABLE INDUSTRIAL SUPPLIES LLP")).toBe(
       "Reliable Industrial Supplies LLP",
@@ -337,14 +348,14 @@ describe("Q9 Cost-Optimized Zero-Click GSTIN, Razorpay IFSC & India Post PIN Eng
     expect(smartTitleCaseCompanyName("Acme Systems Pvt Ltd")).toBe(
       "Acme Systems Pvt Ltd",
     );
-    expect(deriveInvoicePrefixFromName("Sharma Enterprises Private Limited")).toMatch(
-      /^SE\/\d{2}-\d{2}\/$/,
-    );
+    expect(
+      deriveInvoicePrefixFromName("Sharma Enterprises Private Limited"),
+    ).toMatch(/^SE\/\d{2}-\d{2}\/$/);
     expect(inferSupplyTypeFromNba(["Wholesale Business"])).toBe("goods");
     expect(inferSupplyTypeFromNba(["IT Consulting Services"])).toBe("services");
-    expect(inferSupplyTypeFromNba(["Wholesale Business", "Repair Services"])).toBe(
-      "both",
-    );
+    expect(
+      inferSupplyTypeFromNba(["Wholesale Business", "Repair Services"]),
+    ).toBe("both");
     expect(
       parseRazorpayIfscPayload("HDFC0000001", {
         BANK: "HDFC Bank",

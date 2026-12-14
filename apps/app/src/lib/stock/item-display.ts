@@ -27,7 +27,12 @@ export function cleanItemDescription(
 export function formatMovementTimelineSentence(
   movement: Pick<
     ItemMovementRow,
-    "kind" | "direction" | "quantity" | "godownName" | "voucherNumber" | "grnNumber"
+    | "kind"
+    | "direction"
+    | "quantity"
+    | "godownName"
+    | "voucherNumber"
+    | "grnNumber"
   >,
   decimalPlaces?: number,
   unitSymbol?: string | null,

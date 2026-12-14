@@ -6,14 +6,14 @@ import {
   ALLOWED_CHAT_VERTEX_MODELS,
   MAX_VERTEX_MODEL,
   assertAllowedModel,
-  getIndiModelConfig,
+  getScoutModelConfig,
   resolveCappedModel,
-  resolveIndiModel,
+  resolveScoutModel,
   selectThinkingLevelForTask,
 } from "../sdk/provider";
 import { buildFailoverChain } from "../sdk/model-router";
 import {
-  STATIC_INDI_SYSTEM_PREFIX,
+  STATIC_SCOUT_SYSTEM_PREFIX,
   splitPromptPrefixAndSuffix,
 } from "../sdk/prompt";
 import { pruneCompletedToolPayloads } from "../sdk/turn-summarizer";
@@ -44,7 +44,7 @@ describe("Model Ceiling & Thinking-Level Guardrails", () => {
       "gemini-4-hydrogen",
     ]);
 
-    const cfg = getIndiModelConfig(VERTEX_TEST_ENV);
+    const cfg = getScoutModelConfig(VERTEX_TEST_ENV);
     expect(ALLOWED_CHAT_VERTEX_MODELS.has(cfg.liteModel)).toBe(true);
     expect(ALLOWED_CHAT_VERTEX_MODELS.has(cfg.fastModel)).toBe(true);
     expect(ALLOWED_CHAT_VERTEX_MODELS.has(cfg.smartModel)).toBe(true);
@@ -87,13 +87,13 @@ describe("Model Ceiling & Thinking-Level Guardrails", () => {
         INDI_MODEL_AUDIT: "gemini-2.5-pro",
       };
 
-      const cfg = getIndiModelConfig(pollutedEnv);
+      const cfg = getScoutModelConfig(pollutedEnv);
       expect(cfg.liteModel).toBe("gemini-3.5-flash-lite");
       expect(cfg.fastModel).toBe("gemini-3.8-flash");
       expect(cfg.smartModel).toBe("gemini-4-hydrogen");
       expect(cfg.auditModel).toBe("gemini-4-hydrogen");
 
-      const smartTarget = await resolveIndiModel("smart", undefined, {
+      const smartTarget = await resolveScoutModel("smart", undefined, {
         env: pollutedEnv,
       });
       expect(smartTarget?.modelId).toBe("gemini-4-hydrogen");
@@ -105,24 +105,42 @@ describe("Model Ceiling & Thinking-Level Guardrails", () => {
 
   it("normalizes thinkingLevel per model capability without invalid enums", () => {
     // gemini-3.5-flash-lite: minimal | low | medium | high (no xhigh)
-    expect(normalizeThinkingLevel("gemini-3.5-flash-lite", "minimal")).toBe("minimal");
-    expect(normalizeThinkingLevel("gemini-3.5-flash-lite", "xhigh")).toBe("high");
-    expect(normalizeGenaiThinkingLevel("gemini-3.5-flash-lite", "MINIMAL")).toBe("MINIMAL");
-    expect(normalizeGenaiThinkingLevel("gemini-3.5-flash-lite", "XHIGH")).toBe("HIGH");
+    expect(normalizeThinkingLevel("gemini-3.5-flash-lite", "minimal")).toBe(
+      "minimal",
+    );
+    expect(normalizeThinkingLevel("gemini-3.5-flash-lite", "xhigh")).toBe(
+      "high",
+    );
+    expect(
+      normalizeGenaiThinkingLevel("gemini-3.5-flash-lite", "MINIMAL"),
+    ).toBe("MINIMAL");
+    expect(normalizeGenaiThinkingLevel("gemini-3.5-flash-lite", "XHIGH")).toBe(
+      "HIGH",
+    );
 
     // gemini-3.8-flash: low | medium | high (no minimal, no xhigh)
     expect(normalizeThinkingLevel("gemini-3.8-flash", "minimal")).toBe("low");
     expect(normalizeThinkingLevel("gemini-3.8-flash", "xhigh")).toBe("high");
-    expect(normalizeGenaiThinkingLevel("gemini-3.8-flash", "MINIMAL")).toBe("LOW");
-    expect(normalizeGenaiThinkingLevel("gemini-3.8-flash", "XHIGH")).toBe("HIGH");
+    expect(normalizeGenaiThinkingLevel("gemini-3.8-flash", "MINIMAL")).toBe(
+      "LOW",
+    );
+    expect(normalizeGenaiThinkingLevel("gemini-3.8-flash", "XHIGH")).toBe(
+      "HIGH",
+    );
 
     // gemini-4-hydrogen: low | medium | high | xhigh (no minimal)
     expect(normalizeThinkingLevel("gemini-4-hydrogen", "minimal")).toBe("low");
-    expect(normalizeThinkingLevel("gemini-4-hydrogen", "medium")).toBe("medium");
+    expect(normalizeThinkingLevel("gemini-4-hydrogen", "medium")).toBe(
+      "medium",
+    );
     expect(normalizeThinkingLevel("gemini-4-hydrogen", "high")).toBe("high");
     expect(normalizeThinkingLevel("gemini-4-hydrogen", "xhigh")).toBe("xhigh");
-    expect(normalizeGenaiThinkingLevel("gemini-4-hydrogen", "MINIMAL")).toBe("LOW");
-    expect(normalizeGenaiThinkingLevel("gemini-4-hydrogen", "XHIGH")).toBe("XHIGH");
+    expect(normalizeGenaiThinkingLevel("gemini-4-hydrogen", "MINIMAL")).toBe(
+      "LOW",
+    );
+    expect(normalizeGenaiThinkingLevel("gemini-4-hydrogen", "XHIGH")).toBe(
+      "XHIGH",
+    );
   });
 
   it("uses explicit medium in Auto mode, high on audit/repair, and gated xhigh", () => {
@@ -131,7 +149,11 @@ describe("Model Ceiling & Thinking-Level Guardrails", () => {
     ).toBe("medium");
 
     expect(
-      selectThinkingLevelForTask("Create a MacBook Air stock item", "fast", "auto"),
+      selectThinkingLevelForTask(
+        "Create a MacBook Air stock item",
+        "fast",
+        "auto",
+      ),
     ).toBe("low");
 
     expect(
@@ -144,9 +166,9 @@ describe("Model Ceiling & Thinking-Level Guardrails", () => {
       }),
     ).toBe("high");
 
-    expect(
-      selectThinkingLevelForTask("Audit ledger", "audit", "smart"),
-    ).toBe("high");
+    expect(selectThinkingLevelForTask("Audit ledger", "audit", "smart")).toBe(
+      "high",
+    );
 
     expect(
       selectThinkingLevelForTask("Deep forensic audit", "audit", "smart", {
@@ -193,7 +215,7 @@ describe("Model Ceiling & Thinking-Level Guardrails", () => {
     expect(violations).toEqual([]);
   });
 
-  it("keeps STATIC_INDI_SYSTEM_PREFIX byte-identical across consecutive turns and prunes completed tool JSON", () => {
+  it("keeps STATIC_SCOUT_SYSTEM_PREFIX byte-identical across consecutive turns and prunes completed tool JSON", () => {
     const turn1 = splitPromptPrefixAndSuffix({
       companyName: "Synthetic Demo Traders",
       gstin: "27SYNTH0000A1Z5",
@@ -207,7 +229,7 @@ describe("Model Ceiling & Thinking-Level Guardrails", () => {
       pageContext: { pathname: "/vouchers/new", pageTitle: "New Voucher" },
     });
 
-    expect(turn1.staticPrefix).toBe(STATIC_INDI_SYSTEM_PREFIX);
+    expect(turn1.staticPrefix).toBe(STATIC_SCOUT_SYSTEM_PREFIX);
     expect(turn2.staticPrefix).toBe(turn1.staticPrefix);
     expect(turn2.tenantContext).toBe(turn1.tenantContext);
     expect(turn2.dynamicSuffix).not.toBe(turn1.dynamicSuffix);

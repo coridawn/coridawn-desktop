@@ -11,10 +11,7 @@ import {
 } from "@coridawn/ui/components/ui/alert";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { ContextualSaveBar } from "@coridawn/ui/components/ui/contextual-save-bar";
-import {
-  FormCard,
-  FormCardBody,
-} from "@coridawn/ui/components/ui/form-card";
+import { FormCard, FormCardBody } from "@coridawn/ui/components/ui/form-card";
 import {
   FormPage,
   FormPageAside,

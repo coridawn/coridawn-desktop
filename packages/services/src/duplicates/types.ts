@@ -36,10 +36,7 @@ export const duplicateCheckRequestSchema = z.object({
 
 export type DuplicateSeverity = "hard" | "soft";
 export type DuplicateMatchTier =
-  | "exact"
-  | "compact"
-  | "high_similarity"
-  | "variant_similar";
+  "exact" | "compact" | "high_similarity" | "variant_similar";
 
 export interface DuplicateMatch {
   id: string;

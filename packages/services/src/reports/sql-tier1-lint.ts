@@ -607,10 +607,7 @@ export function runTier1Lint(
     !(astCheck.code === "SYNTAX" && hasTypoSyntaxQuickFix) &&
     !diagnostics.some((d) => d.code === astCheck.code)
   ) {
-    const locOffset = Math.min(
-      Math.max(0, astCheck.location ?? 0),
-      sql.length,
-    );
+    const locOffset = Math.min(Math.max(0, astCheck.location ?? 0), sql.length);
     pushDiag({
       severity: "error",
       code: astCheck.code ?? "FORBIDDEN_STATEMENT",

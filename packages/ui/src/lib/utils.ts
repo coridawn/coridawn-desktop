@@ -44,6 +44,22 @@ const twMerge = extendTailwindMerge({
           ],
         },
       ],
+      size: [
+        {
+          size: [
+            "control-micro",
+            "control-compact",
+            "control-xs",
+            "control-sm",
+            "control",
+            "control-default",
+            "control-primary",
+            "control-md",
+            "control-lg",
+            "control-xl",
+          ],
+        },
+      ],
       "font-size": [
         {
           text: [

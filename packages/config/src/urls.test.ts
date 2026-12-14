@@ -24,17 +24,19 @@ describe("@coridawn/config/urls", () => {
   });
 
   it("derives www, accounts, and app URLs cleanly from ROOT_DOMAIN with optional overrides", () => {
-    const derived = resolveUrls({ ROOT_DOMAIN: "Example.Test" } as NodeJS.ProcessEnv);
+    const derived = resolveUrls({
+      ROOT_DOMAIN: "Example.Test",
+    } as NodeJS.ProcessEnv);
     expect(derived.rootDomain).toBe("example.test");
     expect(derived.wwwUrl).toBe("https://www.example.test");
     expect(derived.accountsUrl).toBe("https://accounts.example.test");
     expect(derived.appUrl).toBe("https://app.example.test");
-    expect(wwwUrl("/privacy", { ROOT_DOMAIN: "example.test" } as NodeJS.ProcessEnv)).toBe(
-      "https://www.example.test/privacy",
-    );
-    expect(appUrl("/c/acme", { ROOT_DOMAIN: "example.test" } as NodeJS.ProcessEnv)).toBe(
-      "https://app.example.test/c/acme",
-    );
+    expect(
+      wwwUrl("/privacy", { ROOT_DOMAIN: "example.test" } as NodeJS.ProcessEnv),
+    ).toBe("https://www.example.test/privacy");
+    expect(
+      appUrl("/c/acme", { ROOT_DOMAIN: "example.test" } as NodeJS.ProcessEnv),
+    ).toBe("https://app.example.test/c/acme");
     expect(
       accountsUrl("/sign-in", {
         ROOT_DOMAIN: "example.test",
@@ -44,11 +46,15 @@ describe("@coridawn/config/urls", () => {
   });
 
   it("uses http scheme automatically for ROOT_DOMAIN=localtest.me", () => {
-    const local = resolveUrls({ ROOT_DOMAIN: "localtest.me" } as NodeJS.ProcessEnv);
+    const local = resolveUrls({
+      ROOT_DOMAIN: "localtest.me",
+    } as NodeJS.ProcessEnv);
     expect(local.wwwUrl).toBe("http://www.localtest.me");
     expect(local.accountsUrl).toBe("http://accounts.localtest.me");
     expect(local.appUrl).toBe("http://app.localtest.me");
-    const origins = getAllowedOrigins({ ROOT_DOMAIN: "localtest.me" } as NodeJS.ProcessEnv);
+    const origins = getAllowedOrigins({
+      ROOT_DOMAIN: "localtest.me",
+    } as NodeJS.ProcessEnv);
     expect(origins.has("http://accounts.localtest.me")).toBe(true);
     expect(origins.has("http://app.localtest.me")).toBe(true);
     expect(origins.has("http://localtest.me")).toBe(true);
@@ -68,13 +74,17 @@ describe("@coridawn/config/urls", () => {
     expect(isAllowedHost("localhost:3000", "app", prodEnv)).toBe(false);
     expect(isAllowedHost("example.test", "web", prodEnv)).toBe(true);
     expect(isAllowedHost("www.example.test", "web", prodEnv)).toBe(true);
-    expect(isAllowedHost("evil.localtest.me", "app", {
-      NODE_ENV: "test",
-      ROOT_DOMAIN: "localtest.me",
-    } as unknown as NodeJS.ProcessEnv)).toBe(false);
+    expect(
+      isAllowedHost("evil.localtest.me", "app", {
+        NODE_ENV: "test",
+        ROOT_DOMAIN: "localtest.me",
+      } as unknown as NodeJS.ProcessEnv),
+    ).toBe(false);
 
     // Vercel previews denied by default in prod, permitted only when ALLOW_PREVIEW_HOSTS=1
-    expect(isAllowedHost("indisoftpro-pr-42.vercel.app", "app", prodEnv)).toBe(false);
+    expect(isAllowedHost("indisoftpro-pr-42.vercel.app", "app", prodEnv)).toBe(
+      false,
+    );
     expect(
       isAllowedHost("indisoftpro-pr-42.vercel.app", "app", {
         ...prodEnv,
@@ -84,14 +94,22 @@ describe("@coridawn/config/urls", () => {
   });
 
   it("rejects open redirects and derives safe default sender email", () => {
-    const allowed = getAllowedOrigins({ ROOT_DOMAIN: "example.test" } as NodeJS.ProcessEnv);
+    const allowed = getAllowedOrigins({
+      ROOT_DOMAIN: "example.test",
+    } as NodeJS.ProcessEnv);
     expect(
-      validateReturnTo("https://app.example.test/dashboard", "/", allowed).valid,
+      validateReturnTo("https://app.example.test/dashboard", "/", allowed)
+        .valid,
     ).toBe(true);
-    expect(validateReturnTo("https://evil.example/phish", "/", allowed).valid).toBe(false);
+    expect(
+      validateReturnTo("https://evil.example/phish", "/", allowed).valid,
+    ).toBe(false);
     expect(validateReturnTo("//evil.example", "/", allowed).valid).toBe(false);
     expect(
-      getDefaultFromEmail({ ROOT_DOMAIN: "example.test" } as NodeJS.ProcessEnv, "auth"),
+      getDefaultFromEmail(
+        { ROOT_DOMAIN: "example.test" } as NodeJS.ProcessEnv,
+        "auth",
+      ),
     ).toBe("auth@example.test");
   });
 });

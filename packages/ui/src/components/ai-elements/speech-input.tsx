@@ -2,10 +2,10 @@
 
 import type { ComponentProps } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { cn } from "@coridawn/ui/lib/utils";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { MicIcon, XIcon } from "@coridawn/ui/components/ui/icons";
 import { Spinner } from "@coridawn/ui/components/ui/spinner";
-import { cn } from "@coridawn/ui/lib/utils";
 
 interface SpeechRecognitionAlternative {
   transcript: string;
@@ -235,15 +235,15 @@ export const SpeechInput = ({
       aria-pressed={isListening}
       disabled={isProcessing}
       onClick={toggleListening}
-      className={cn("rounded-full", className)}
+      className={cn("size-control-sm", className)}
       {...props}
     >
       {isProcessing ? (
-        <Spinner className="size-4" aria-hidden="true" />
+        <Spinner aria-hidden="true" />
       ) : isListening ? (
-        <XIcon className="size-4" aria-hidden="true" />
+        <XIcon aria-hidden="true" />
       ) : (
-        <MicIcon className="size-4" aria-hidden="true" />
+        <MicIcon aria-hidden="true" />
       )}
     </Button>
   );

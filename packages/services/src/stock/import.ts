@@ -410,7 +410,8 @@ export async function importItems(
             )
             ON CONFLICT (company_id, idempotency_key) DO NOTHING
           `);
-          totalImportedOpeningValue = totalImportedOpeningValue.plus(rowOpenVal);
+          totalImportedOpeningValue =
+            totalImportedOpeningValue.plus(rowOpenVal);
         }
 
         existingNames.add(row.name.toLowerCase());
@@ -458,10 +459,20 @@ export async function importItems(
           };
           const stockAcc =
             cfgRows[0]?.stock_account_id ??
-            (await findOrCreateAcc("Stock-in-hand", "stock_in_hand", "STOCK_HAND", "Dr"));
+            (await findOrCreateAcc(
+              "Stock-in-hand",
+              "stock_in_hand",
+              "STOCK_HAND",
+              "Dr",
+            ));
           let contraAcc =
             cfgRows[0]?.opening_account_id ??
-            (await findOrCreateAcc("Stock opening", "capital_account", "STOCK_OPEN", "Cr"));
+            (await findOrCreateAcc(
+              "Stock opening",
+              "capital_account",
+              "STOCK_OPEN",
+              "Cr",
+            ));
           if (stockAcc) {
             const subRows = await tx.execute<{ total_val: string }>(sql`
               SELECT COALESCE(SUM(value), 0)::text AS total_val

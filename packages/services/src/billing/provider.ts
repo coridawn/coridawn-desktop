@@ -50,9 +50,7 @@ export function resolveCashfreeBillingConfig(
     envMap.CASHFREE_SECRET_KEY ||
     ""
   ).trim();
-  const webhookSecret = (
-    envMap.CASHFREE_WEBHOOK_SECRET || secretKey
-  ).trim();
+  const webhookSecret = (envMap.CASHFREE_WEBHOOK_SECRET || secretKey).trim();
   const rawEnv = (
     envMap.CASHFREE_SUBSCRIPTIONS_ENV ||
     envMap.CASHFREE_ENV ||
@@ -257,7 +255,8 @@ export class CashfreeBillingProvider implements IBillingProvider {
       customer_details: {
         customer_id: input.userId,
         customer_name: "Coridawn Workspace",
-        customer_email: input.userEmail || getDefaultFromEmail(process.env, "billing"),
+        customer_email:
+          input.userEmail || getDefaultFromEmail(process.env, "billing"),
         customer_phone: input.userPhone || "9999999999",
       },
       plan_details: {

@@ -58,15 +58,18 @@ test.describe("Coridawn Copilot Sidekick Review & Floating Dock E2E", () => {
       if (turn === 1) {
         const body = uiStreamSse([
           { type: "start" },
-          { type: "data-indi-title", data: { title: "MacBook Air Stock Item" } },
           {
-            type: "data-indi-ack",
+            type: "data-scout-title",
+            data: { title: "MacBook Air Stock Item" },
+          },
+          {
+            type: "data-scout-ack",
             data: {
               text: "I'll prepare the MacBook Air with 10 pieces in stock and pick recommended HSN, GST, and draft values for you to review.",
             },
           },
           {
-            type: "data-indi-staged-change",
+            type: "data-scout-staged-change",
             data: {
               kind: "staged_workspace_change",
               stagedId: "chg-macbook-1",
@@ -113,7 +116,7 @@ test.describe("Coridawn Copilot Sidekick Review & Floating Dock E2E", () => {
         const body = uiStreamSse([
           { type: "start" },
           {
-            type: "data-indi-staged-update",
+            type: "data-scout-staged-update",
             data: {
               kind: "staged_workspace_update",
               stagedId: "chg-macbook-1",
@@ -143,7 +146,11 @@ test.describe("Coridawn Copilot Sidekick Review & Floating Dock E2E", () => {
       const body = uiStreamSse([
         { type: "start" },
         { type: "text-start", id: "t3" },
-        { type: "text-delta", id: "t3", delta: "Verified Apple MacBook Air is saved." },
+        {
+          type: "text-delta",
+          id: "t3",
+          delta: "Verified Apple MacBook Air is saved.",
+        },
         { type: "text-end", id: "t3" },
         { type: "finish" },
       ]);
@@ -167,7 +174,7 @@ test.describe("Coridawn Copilot Sidekick Review & Floating Dock E2E", () => {
     );
     await chatInput.press("Enter");
 
-    await expect(page.getByTestId("indi-part1-ack")).toBeVisible({
+    await expect(page.getByTestId("scout-part1-ack")).toBeVisible({
       timeout: 10_000,
     });
     const stagedCard = page.getByTestId("copilot-staged-changes-card");
@@ -217,7 +224,11 @@ test.describe("Coridawn Copilot Sidekick Review & Floating Dock E2E", () => {
         const body = uiStreamSse([
           { type: "start" },
           { type: "text-start", id: "tb-verify" },
-          { type: "text-delta", id: "tb-verify", delta: "Verified all 3 published stock items." },
+          {
+            type: "text-delta",
+            id: "tb-verify",
+            delta: "Verified all 3 published stock items.",
+          },
           { type: "text-end", id: "tb-verify" },
           { type: "finish" },
         ]);
@@ -240,7 +251,7 @@ test.describe("Coridawn Copilot Sidekick Review & Floating Dock E2E", () => {
       const items = labels.map((itemName, idx) => {
         const n = idx + 1;
         return {
-          type: "data-indi-staged-change",
+          type: "data-scout-staged-change",
           data: {
             kind: "staged_workspace_change",
             stagedId: `chg-batch-${n}-${suffix}`,
@@ -264,7 +275,11 @@ test.describe("Coridawn Copilot Sidekick Review & Floating Dock E2E", () => {
         { type: "start" },
         ...items,
         { type: "text-start", id: "tb1" },
-        { type: "text-delta", id: "tb1", delta: "Staged 3 items for batch review." },
+        {
+          type: "text-delta",
+          id: "tb1",
+          delta: "Staged 3 items for batch review.",
+        },
         { type: "text-end", id: "tb1" },
         { type: "finish" },
       ]);

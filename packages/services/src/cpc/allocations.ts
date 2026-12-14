@@ -1006,7 +1006,10 @@ async function computeAllocationPreviewInTx(
   `);
   const skfMap = new Map<string, Decimal>();
   for (const r of skfRows) {
-    skfMap.set(`${r.key_figure_id}:${r.cost_centre_id}`, parseSafeDecimal(r.value));
+    skfMap.set(
+      `${r.key_figure_id}:${r.cost_centre_id}`,
+      parseSafeDecimal(r.value),
+    );
   }
 
   const receiverBeforeCostMap = new Map<string, number>();
@@ -1042,7 +1045,10 @@ async function computeAllocationPreviewInTx(
       w = Decimal.max(0, parseSafeDecimal(r.weight ?? "0"));
     } else if (r.driverType === "key_figure") {
       w = r.keyFigureId
-        ? Decimal.max(0, skfMap.get(`${r.keyFigureId}:${r.costCentreId}`) ?? D(0))
+        ? Decimal.max(
+            0,
+            skfMap.get(`${r.keyFigureId}:${r.costCentreId}`) ?? D(0),
+          )
         : D(0);
     } else if (r.driverType === "direct_cost") {
       w = Decimal.max(0, D(receiverBeforeCostMap.get(r.costCentreId) ?? 0));
@@ -1056,7 +1062,10 @@ async function computeAllocationPreviewInTx(
     };
   });
 
-  const weightSum = receiverWeights.reduce((acc, w) => acc.plus(w.weight), D(0));
+  const weightSum = receiverWeights.reduce(
+    (acc, w) => acc.plus(w.weight),
+    D(0),
+  );
   if (totalPoolPaise > 0 && weightSum.lte(0)) {
     throw new CpcValidationError(
       `Cannot allocate cycle "${cycle.name}" for ${periodMonth}: total receiver driver weight is zero.`,

@@ -15,7 +15,9 @@ export const extractedProductLabelSchema = z.object({
   expiryDateRaw: z.string().max(32).nullable().optional(),
   suggestedHsn: z.string().max(16).nullable().optional(),
 });
-export type ExtractedProductLabelRaw = z.infer<typeof extractedProductLabelSchema>;
+export type ExtractedProductLabelRaw = z.infer<
+  typeof extractedProductLabelSchema
+>;
 
 export interface NormalizedProductLabelSuggestion {
   mode: "fixture" | "hosted_ai" | "manual_entry";
@@ -74,7 +76,9 @@ export function parseMrpDecimal(raw: string | null | undefined): string | null {
   }
 }
 
-export function parsePlausibleDateIso(raw: string | null | undefined): string | null {
+export function parsePlausibleDateIso(
+  raw: string | null | undefined,
+): string | null {
   if (!raw) return null;
   const trimmed = raw.trim();
   let iso: string | null = null;
@@ -88,7 +92,8 @@ export function parsePlausibleDateIso(raw: string | null | undefined): string | 
   const year = Number(iso.slice(0, 4));
   if (year < 2000 || year > 2045) return null;
   const parsed = new Date(`${iso}T00:00:00Z`);
-  return Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== iso
+  return Number.isNaN(parsed.getTime()) ||
+    parsed.toISOString().slice(0, 10) !== iso
     ? null
     : iso;
 }
@@ -167,7 +172,10 @@ export async function extractProductLabel(
 
   const barcodeKey = input.barcodeHint?.trim() ?? "";
   if (barcodeKey && RECORDED_FIXTURES[barcodeKey]) {
-    return normalizeProductLabelExtraction(RECORDED_FIXTURES[barcodeKey]!, "fixture");
+    return normalizeProductLabelExtraction(
+      RECORDED_FIXTURES[barcodeKey]!,
+      "fixture",
+    );
   }
 
   const configStore = createAiConfigStore();
@@ -176,7 +184,11 @@ export async function extractProductLabel(
     indiaCalendarDate(),
   );
 
-  if (reservation !== "allowed" || !input.hostedExtractor || !process.env.GEMINI_API_KEY) {
+  if (
+    reservation !== "allowed" ||
+    !input.hostedExtractor ||
+    !process.env.GEMINI_API_KEY
+  ) {
     return {
       mode: "manual_entry",
       consentRequired:
@@ -201,7 +213,9 @@ export async function extractProductLabel(
       return {
         mode: "manual_entry",
         consentRequired: false,
-        warnings: ["Model output did not match product-label schema; discarded."],
+        warnings: [
+          "Model output did not match product-label schema; discarded.",
+        ],
         suggestion: null,
       };
     }

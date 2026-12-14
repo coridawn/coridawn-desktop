@@ -933,7 +933,7 @@ export function CommandPalette({
     ],
   );
 
-  const handleAskIndi = React.useCallback(() => {
+  const handleAskScout = React.useCallback(() => {
     const q = effectiveQuery;
     setCommandOpen(false);
     if (q) {
@@ -950,7 +950,7 @@ export function CommandPalette({
       if (chosen && chosen.href) {
         executeItem(chosen, true);
       } else {
-        handleAskIndi();
+        handleAskScout();
       }
       return;
     }
@@ -972,7 +972,7 @@ export function CommandPalette({
       if (chosen) {
         executeItem(chosen, false);
       } else if (query.trim()) {
-        handleAskIndi();
+        handleAskScout();
       }
     }
   };
@@ -1100,7 +1100,7 @@ export function CommandPalette({
                 inputRef.current?.focus();
               }}
             >
-              <XIcon className="size-4" aria-hidden="true" />
+              <XIcon aria-hidden="true" />
             </Button>
           )}
           <Popover>
@@ -1114,7 +1114,7 @@ export function CommandPalette({
                 />
               }
             >
-              <SlidersIcon className="size-4" aria-hidden="true" />
+              <SlidersIcon aria-hidden="true" />
             </PopoverTrigger>
             <PopoverContent
               align="end"
@@ -1230,7 +1230,7 @@ export function CommandPalette({
                               : "text-foreground",
                           )}
                         >
-                          <Icon className="size-4" aria-hidden={true} />
+                          <Icon aria-hidden={true} />
                         </span>
                         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                           <span className="flex min-w-0 items-center gap-1.5">
@@ -1257,7 +1257,7 @@ export function CommandPalette({
                       </div>
                       <div className="flex shrink-0 items-center gap-1.5">
                         {item.isAiSuggested && (
-                          <Badge variant="info-light">Indi</Badge>
+                          <Badge variant="info-light">Scout</Badge>
                         )}
                         <Badge variant="secondary">{item.kindTag}</Badge>
                         {item.shortcut && <Kbd>{item.shortcut}</Kbd>}
@@ -1284,7 +1284,7 @@ export function CommandPalette({
                 className="size-3.5 text-primary"
                 aria-hidden="true"
               />
-              <span>Indi is thinking…</span>
+              <span>Scout is thinking…</span>
             </div>
           )}
 
@@ -1295,7 +1295,7 @@ export function CommandPalette({
             </div>
           )}
 
-          {/* Empty / No results + prominent Ask Indi row */}
+          {/* Empty / No results + prominent Ask Scout row */}
           {query.trim().length > 0 &&
             filteredItems.length === 0 &&
             !remoteLoading && (
@@ -1307,13 +1307,13 @@ export function CommandPalette({
                   type="button"
                   size="sm"
                   variant="secondary"
-                  onClick={handleAskIndi}
+                  onClick={handleAskScout}
                 >
                   <SparklesIcon
                     className="size-3.5 text-primary"
                     aria-hidden="true"
                   />
-                  <span>Ask Indi: &ldquo;{query.trim()}&rdquo;</span>
+                  <span>Ask Scout: &ldquo;{query.trim()}&rdquo;</span>
                 </Button>
               </div>
             )}
@@ -1326,10 +1326,10 @@ export function CommandPalette({
               type="button"
               variant="tertiary"
               size="sm"
-              onClick={handleAskIndi}
+              onClick={handleAskScout}
               className="h-auto gap-1.5 px-1 py-0.5 text-xs font-normal text-muted-foreground hover:text-foreground"
             >
-              <span>Ask Indi</span>
+              <span>Ask Scout</span>
               <Kbd>Ctrl ↵</Kbd>
             </Button>
             <span className="hidden items-center gap-1 sm:inline-flex">

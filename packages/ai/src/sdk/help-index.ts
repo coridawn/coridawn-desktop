@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { embed, embedMany } from "ai";
-import { resolveIndiEmbeddingModel } from "./provider";
+import { resolveScoutEmbeddingModel } from "./provider";
 import { neutralizeUntrustedText } from "./redaction";
 
 export interface HelpDocChunk {
@@ -253,7 +253,7 @@ export function getAllHelpChunks(): HelpDocChunk[] {
 
 /** Batch-embeds help text values via the configured Vertex AI embedding model. */
 export async function embedHelpTexts(values: string[]): Promise<number[][]> {
-  const model = await resolveIndiEmbeddingModel();
+  const model = await resolveScoutEmbeddingModel();
   if (!model) {
     throw new Error("Vertex embedding model is not configured.");
   }
@@ -323,7 +323,7 @@ async function getQueryVectorFast(
   if (cached && cached.expiresAt > Date.now()) {
     return cached.vec;
   }
-  const model = await resolveIndiEmbeddingModel();
+  const model = await resolveScoutEmbeddingModel();
   if (!model) return null;
 
   try {

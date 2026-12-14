@@ -131,7 +131,9 @@ export function AiSettings({
         const data = (await res.json()) as { pref?: WorkScorePrefDto };
         if (data.pref) {
           setScorePref(data.pref);
-          window.dispatchEvent(new CustomEvent("indisoftpro:work-score-updated"));
+          window.dispatchEvent(
+            new CustomEvent("indisoftpro:work-score-updated"),
+          );
         }
       }
     } finally {
@@ -304,7 +306,9 @@ export function AiSettings({
                   size="sm"
                   disabled={palSaving}
                   data-testid={`pal-setting-${lvl}`}
-                  variant={palPref.assistLevel === lvl ? "primary" : "secondary"}
+                  variant={
+                    palPref.assistLevel === lvl ? "primary" : "secondary"
+                  }
                   onClick={() => void savePalPref({ assistLevel: lvl })}
                 >
                   {lvl === "off"
@@ -339,7 +343,8 @@ export function AiSettings({
         </h3>
         <p className="text-muted-foreground text-sm">
           Business Score summarizes operational health only. You can hide XP and
-          badges anytime, or opt into Team Pulse when enabled for your workspace.
+          badges anytime, or opt into Team Pulse when enabled for your
+          workspace.
         </p>
       </div>
       <section className="rounded-lg border bg-card p-4 flex flex-wrap items-center gap-2">
@@ -411,7 +416,8 @@ export function AiSettings({
               </Badge>
             )}
           </div>
-          {(adaptation.patterns.length > 0 || adaptation.suppressedCount > 0) && (
+          {(adaptation.patterns.length > 0 ||
+            adaptation.suppressedCount > 0) && (
             <Button
               type="button"
               size="sm"
@@ -427,13 +433,13 @@ export function AiSettings({
 
         {!adaptation.learningEnabled ? (
           <p className="text-xs text-muted-foreground">
-            Background learning is paused. Indi and Quick-Fix will not record or
-            apply learned habits until you turn it back on.
+            Background learning is paused. Scout and Quick-Fix will not record
+            or apply learned habits until you turn it back on.
           </p>
         ) : adaptation.patterns.length === 0 ? (
           <p className="text-xs text-muted-foreground">
-            No learned habits yet. Accept suggestions or save your usual item HSN
-            and party terms to build your company profile.
+            No learned habits yet. Accept suggestions or save your usual item
+            HSN and party terms to build your company profile.
           </p>
         ) : (
           <div className="flex flex-col gap-2">

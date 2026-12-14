@@ -57,7 +57,9 @@ test.describe("M7 Business Score, Verified XP, Badges & Team Pulse Flag OFF", ()
 
       // 3. Navigate to /work -> create & complete a task -> verify XP increases & First Step badge unlocks
       await page.goto(`${appBaseUrl()}/work`, { waitUntil: "networkidle" });
-      await expect(page.getByRole("tab", { name: /Team Pulse/i })).toHaveCount(0);
+      await expect(page.getByRole("tab", { name: /Team Pulse/i })).toHaveCount(
+        0,
+      );
 
       await page.getByLabel("New task title").fill("Verify M7 Bank Match");
       await page.getByRole("button", { name: /Add task/i }).click();
@@ -74,10 +76,9 @@ test.describe("M7 Business Score, Verified XP, Badges & Team Pulse Flag OFF", ()
       await expect(page.getByTestId("work-xp-summary")).toContainText("15 XP", {
         timeout: 6_000,
       });
-      await expect(page.getByTestId("work-badge-first_task_done")).toHaveAttribute(
-        "data-unlocked",
-        "true",
-      );
+      await expect(
+        page.getByTestId("work-badge-first_task_done"),
+      ).toHaveAttribute("data-unlocked", "true");
 
       await page.setViewportSize({ width: 1024, height: 900 });
       await page.waitForTimeout(150);

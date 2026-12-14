@@ -252,7 +252,7 @@ export function SetupGuide({ companyName, initialTasks }: SetupGuideProps) {
             <div className="my-3 flex items-center justify-between rounded-xl bg-surface-secondary/70 p-3.5 border border-border">
               <div className="flex items-center gap-2.5">
                 <div className="flex size-7 items-center justify-center rounded-full bg-success text-primary-foreground shadow-100">
-                  <CheckIcon className="size-4" />
+                  <CheckIcon />
                 </div>
                 <div>
                   <h3 className="text-xs sm:text-sm font-semibold text-foreground">
@@ -351,7 +351,9 @@ export function SetupGuide({ companyName, initialTasks }: SetupGuideProps) {
                           <Button
                             variant="primary"
                             size="md"
-                            render={<Link href={hrefFor(task.primaryAction.href)} />}
+                            render={
+                              <Link href={hrefFor(task.primaryAction.href)} />
+                            }
                           >
                             <span>{task.primaryAction.label}</span>
                             <ArrowRightIcon className="size-3.5 ml-1" />
@@ -362,7 +364,9 @@ export function SetupGuide({ companyName, initialTasks }: SetupGuideProps) {
                               variant="secondary"
                               size="md"
                               render={
-                                <Link href={hrefFor(task.secondaryAction.href)} />
+                                <Link
+                                  href={hrefFor(task.secondaryAction.href)}
+                                />
                               }
                             >
                               {task.secondaryAction.label}

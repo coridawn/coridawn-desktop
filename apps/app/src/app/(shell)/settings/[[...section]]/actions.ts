@@ -565,8 +565,7 @@ export async function updateBusinessProfileAction(input: {
           gstin: cleanGstin,
           ...(input.gstRegistrationType !== undefined
             ? {
-                gstRegistrationType:
-                  input.gstRegistrationType?.trim() || null,
+                gstRegistrationType: input.gstRegistrationType?.trim() || null,
               }
             : {}),
           ...(nextBizType !== undefined ? { businessType: nextBizType } : {}),
@@ -901,8 +900,7 @@ export async function saveSecurityRecommendationAction(input: {
           entityType: "company_security_policy",
           entityId: scope.companyId,
           changes: {
-            recommendSecureAuthentication:
-              input.recommendSecureAuthentication,
+            recommendSecureAuthentication: input.recommendSecureAuthentication,
           },
         });
       });
@@ -1266,7 +1264,7 @@ export async function getSetupChecklistAction(): Promise<
     const voucherDone = Number(dbCounts.voucherCount?.cnt ?? "0") > 0;
     const securityDone = Boolean(
       dbCounts.securityMethods?.has_passkey ||
-        dbCounts.securityMethods?.authenticator_enabled,
+      dbCounts.securityMethods?.authenticator_enabled,
     );
 
     const steps: SetupChecklistStep[] = [

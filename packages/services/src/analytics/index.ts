@@ -90,10 +90,7 @@ export interface LiveAnalyticsPulse {
   }>;
 }
 
-function pctChange(
-  current: Decimal,
-  previous: Decimal | null,
-): string | null {
+function pctChange(current: Decimal, previous: Decimal | null): string | null {
   if (!previous || previous.isZero()) return null;
   return current.minus(previous).div(previous.abs()).times(100).toFixed(1);
 }
@@ -419,9 +416,18 @@ export async function computeAnalyticsOverview(
 
       return {
         costCentres: costCentresRows as Array<{ id: string; name: string }>,
-        prevSalesRows: prevSalesRows as Array<{ bucket: string; total: string | null }>,
-        expenseTrendRows: expenseTrendRows as Array<{ bucket: string; total: string | null }>,
-        prevExpenseTrendRows: prevExpenseTrendRows as Array<{ bucket: string; total: string | null }>,
+        prevSalesRows: prevSalesRows as Array<{
+          bucket: string;
+          total: string | null;
+        }>,
+        expenseTrendRows: expenseTrendRows as Array<{
+          bucket: string;
+          total: string | null;
+        }>,
+        prevExpenseTrendRows: prevExpenseTrendRows as Array<{
+          bucket: string;
+          total: string | null;
+        }>,
         gstRows: gstRows as Array<{
           bucket: string;
           output_tax: string | null;
@@ -433,11 +439,13 @@ export async function computeAnalyticsOverview(
           qty: string | null;
         }>,
         stateRows: stateRows as Array<{ pos: string; total: string | null }>,
-        salesWaterfallRow: (salesWaterfallRows as Array<{
-          gross_sales: string | null;
-          credit_notes: string | null;
-          gst_collected: string | null;
-        }>)[0],
+        salesWaterfallRow: (
+          salesWaterfallRows as Array<{
+            gross_sales: string | null;
+            credit_notes: string | null;
+            gst_collected: string | null;
+          }>
+        )[0],
         collectionRows: collectionRows as Array<{
           cohort_month: string;
           bill_count: string;
@@ -454,12 +462,15 @@ export async function computeAnalyticsOverview(
           month_offset: number;
           customers: string;
         }>,
-        invoiceStats: (invoiceStatsRows as Array<{
-          cnt: string;
-          total_amt: string | null;
-        }>)[0],
-        directCostRaw: (directCostRows as Array<{ direct_total: string | null }>)[0]
-          ?.direct_total,
+        invoiceStats: (
+          invoiceStatsRows as Array<{
+            cnt: string;
+            total_amt: string | null;
+          }>
+        )[0],
+        directCostRaw: (
+          directCostRows as Array<{ direct_total: string | null }>
+        )[0]?.direct_total,
       };
     },
   );
@@ -535,7 +546,10 @@ export async function computeAnalyticsOverview(
   );
   const netSalesDec = Decimal.max(0, grossSalesDec.minus(creditNotesDec));
   const unpaidBalanceDec = d0(receivables.total);
-  const collectedAmountDec = Decimal.max(0, grossSalesDec.minus(unpaidBalanceDec));
+  const collectedAmountDec = Decimal.max(
+    0,
+    grossSalesDec.minus(unpaidBalanceDec),
+  );
 
   const collectionCohorts = extra.collectionRows.map((row) => {
     const billed = d0(row.billed_amt);
@@ -683,7 +697,10 @@ export async function computeAnalyticsOverview(
       changePercent: null,
       kind: "money",
       href: "/gst",
-      sparkline: gstTrend.map((g) => ({ label: g.label, current: g.netPayable })),
+      sparkline: gstTrend.map((g) => ({
+        label: g.label,
+        current: g.netPayable,
+      })),
     },
     {
       key: "aov",
@@ -808,12 +825,16 @@ export async function computeLivePulse(
       ]);
 
       return {
-        todayAgg: (todayAgg as Array<{
-          vouchers_cnt: string;
-          sales_sum: string | null;
-          receipts_sum: string | null;
-        }>)[0],
-        draftsCount: Number((draftsCount as Array<{ cnt: string }>)[0]?.cnt ?? 0),
+        todayAgg: (
+          todayAgg as Array<{
+            vouchers_cnt: string;
+            sales_sum: string | null;
+            receipts_sum: string | null;
+          }>
+        )[0],
+        draftsCount: Number(
+          (draftsCount as Array<{ cnt: string }>)[0]?.cnt ?? 0,
+        ),
         states: states as Array<{ pos: string; total: string | null }>,
       };
     },

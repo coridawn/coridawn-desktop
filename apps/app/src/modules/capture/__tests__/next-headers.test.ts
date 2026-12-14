@@ -18,17 +18,17 @@ describe("Wave 2 Companion Security Headers & Log-Leak Guard", () => {
 
     for (const companionSource of ["/s", "/s/:path*"]) {
       const rule = rules.find((r) => r.source === companionSource);
-      assert.ok(rule, `Companion route ${companionSource} header rule must exist`);
+      assert.ok(
+        rule,
+        `Companion route ${companionSource} header rule must exist`,
+      );
       const perm = rule.headers.find(
         (h) => h.key.toLowerCase() === "permissions-policy",
       );
       const ref = rule.headers.find(
         (h) => h.key.toLowerCase() === "referrer-policy",
       );
-      assert.equal(
-        perm?.value,
-        "camera=(self), geolocation=(), microphone=()",
-      );
+      assert.equal(perm?.value, "camera=(self), geolocation=(), microphone=()");
       assert.equal(ref?.value, "no-referrer");
     }
   });

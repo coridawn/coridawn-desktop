@@ -106,9 +106,7 @@ describe("Step 7: Concurrency, Idempotency, Non-BYPASSRLS Isolation & DPDP Reten
         .select()
         .from(schema.unit)
         .where(eq(schema.unit.companyId, companyA));
-      let unit = existingUnits.find(
-        (u) => u.symbol?.toUpperCase() === "NOS",
-      );
+      let unit = existingUnits.find((u) => u.symbol?.toUpperCase() === "NOS");
       if (!unit) {
         [unit] = await tx
           .insert(schema.unit)

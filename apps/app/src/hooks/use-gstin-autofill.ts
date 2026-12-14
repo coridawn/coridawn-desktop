@@ -39,7 +39,10 @@ export interface UseGstinAutofillOptions {
 }
 
 export function normalizeGstinInput(raw: string): string {
-  return raw.toUpperCase().replace(/[^0-9A-Z]/g, "").slice(0, 15);
+  return raw
+    .toUpperCase()
+    .replace(/[^0-9A-Z]/g, "")
+    .slice(0, 15);
 }
 
 export function deriveGstinState(params: {
@@ -134,8 +137,7 @@ export function useGstinAutofill({
           }),
         });
         const body = (await res.json().catch(() => null)) as
-          | (GstinAutofillResponse & { error?: string })
-          | null;
+          (GstinAutofillResponse & { error?: string }) | null;
 
         if (controller.signal.aborted || seq !== reqSeqRef.current) return;
 

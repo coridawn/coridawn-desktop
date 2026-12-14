@@ -78,7 +78,8 @@ export function Input({
     dataAi: (props as { "data-ai"?: boolean | "true" | "false" })["data-ai"],
   });
   const hasTrailingAdornment =
-    loading || (clearable && Boolean(props.value) && !props.disabled && !props.readOnly);
+    loading ||
+    (clearable && Boolean(props.value) && !props.disabled && !props.readOnly);
 
   const inputClassName = cn(
     // base
@@ -136,16 +137,20 @@ export function Input({
           className="pointer-events-none absolute end-2.5 size-3.5 animate-spin text-muted-foreground"
         />
       )}
-      {!loading && clearable && Boolean(props.value) && !props.disabled && !props.readOnly && (
-        <button
-          aria-label="Clear input"
-          className="absolute end-1.5 inline-flex size-5 items-center justify-center rounded-option text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
-          onClick={onClear}
-          type="button"
-        >
-          <XIcon aria-hidden="true" className="size-3.5" />
-        </button>
-      )}
+      {!loading &&
+        clearable &&
+        Boolean(props.value) &&
+        !props.disabled &&
+        !props.readOnly && (
+          <button
+            aria-label="Clear input"
+            className="absolute end-1.5 inline-flex size-5 items-center justify-center rounded-option text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
+            onClick={onClear}
+            type="button"
+          >
+            <XIcon aria-hidden="true" className="size-3.5" />
+          </button>
+        )}
     </span>
   );
 }

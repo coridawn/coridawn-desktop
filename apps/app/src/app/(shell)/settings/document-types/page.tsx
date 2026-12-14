@@ -53,14 +53,9 @@ export default async function CustomDocumentTypesSettingsPage() {
     listCustomDocumentVoucherCounts(scope),
   ]);
 
-  const canEdit =
-    tenant.role !== "viewer" && tenant.role !== "ca_auditor";
+  const canEdit = tenant.role !== "viewer" && tenant.role !== "ca_auditor";
 
   return (
-    <CustomDocsList
-      items={items}
-      countsByDocId={counts}
-      canEdit={canEdit}
-    />
+    <CustomDocsList items={items} countsByDocId={counts} canEdit={canEdit} />
   );
 }

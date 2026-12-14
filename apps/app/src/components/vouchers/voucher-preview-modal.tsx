@@ -20,10 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from "@coridawn/ui/components/ui/table";
-import {
-  AlertTriangleIcon,
-  CheckIcon,
-} from "@coridawn/ui/components/ui/icons";
+import { AlertTriangleIcon, CheckIcon } from "@coridawn/ui/components/ui/icons";
 
 interface VoucherPreviewModalProps {
   open: boolean;
@@ -191,7 +188,7 @@ export function VoucherPreviewModal({
             loading={isPosting}
             className="gap-1.5"
           >
-            <CheckIcon className="size-4" />
+            <CheckIcon />
             <span>Post to Books</span>
           </Button>
         </DialogFooter>

@@ -14,7 +14,9 @@ export type EnvLike = Record<string, string | undefined>;
 
 const DOMAIN_REGEX = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/;
 
-export function normalizeRootDomain(raw: string | null | undefined): string | null {
+export function normalizeRootDomain(
+  raw: string | null | undefined,
+): string | null {
   if (!raw) return null;
   let clean = raw.trim().toLowerCase();
   if (!clean) return null;
@@ -57,9 +59,7 @@ function cleanBaseUrl(raw: string, label: string): string {
   }
 }
 
-export function resolveUrls(
-  envObj: EnvLike = process.env,
-): ResolvedUrls {
+export function resolveUrls(envObj: EnvLike = process.env): ResolvedUrls {
   const rootDomain = normalizeRootDomain(
     envObj.ROOT_DOMAIN ?? envObj.NEXT_PUBLIC_ROOT_DOMAIN,
   );
@@ -110,9 +110,7 @@ export const WWW_ORIGIN = initialUrls.wwwOrigin;
 export const ACCOUNTS_ORIGIN = initialUrls.accountsOrigin;
 export const APP_ORIGIN = initialUrls.appOrigin;
 
-export function getAllowedOrigins(
-  envObj: EnvLike = process.env,
-): Set<string> {
+export function getAllowedOrigins(envObj: EnvLike = process.env): Set<string> {
   const resolved = resolveUrls(envObj);
   const origins = new Set<string>([
     resolved.wwwOrigin,
@@ -136,7 +134,9 @@ export function getAllowedOrigins(
   return origins;
 }
 
-export function extractHostname(hostHeader: string | null | undefined): string | null {
+export function extractHostname(
+  hostHeader: string | null | undefined,
+): string | null {
   if (!hostHeader) return null;
   const trimmed = hostHeader.trim().toLowerCase();
   if (!trimmed || /[\s/\\@?]/.test(trimmed)) return null;
@@ -221,7 +221,9 @@ export function wwwUrl(
 ): string {
   const normalizedPath = path ? (path.startsWith("/") ? path : `/${path}`) : "";
   const resolved = resolveUrls(envObj);
-  return normalizedPath ? new URL(normalizedPath, resolved.wwwUrl).toString() : resolved.wwwUrl;
+  return normalizedPath
+    ? new URL(normalizedPath, resolved.wwwUrl).toString()
+    : resolved.wwwUrl;
 }
 
 export function appUrl(
@@ -230,7 +232,9 @@ export function appUrl(
 ): string {
   const normalizedPath = path ? (path.startsWith("/") ? path : `/${path}`) : "";
   const resolved = resolveUrls(envObj);
-  return normalizedPath ? new URL(normalizedPath, resolved.appUrl).toString() : resolved.appUrl;
+  return normalizedPath
+    ? new URL(normalizedPath, resolved.appUrl).toString()
+    : resolved.appUrl;
 }
 
 export function accountsUrl(
@@ -239,7 +243,9 @@ export function accountsUrl(
 ): string {
   const normalizedPath = path ? (path.startsWith("/") ? path : `/${path}`) : "";
   const resolved = resolveUrls(envObj);
-  return normalizedPath ? new URL(normalizedPath, resolved.accountsUrl).toString() : resolved.accountsUrl;
+  return normalizedPath
+    ? new URL(normalizedPath, resolved.accountsUrl).toString()
+    : resolved.accountsUrl;
 }
 
 function getClientPublicEnv(): EnvLike {
@@ -262,7 +268,9 @@ function getClientPublicEnv(): EnvLike {
       );
       if (matchedPrefix) {
         const inferredRoot = host.slice(matchedPrefix.length);
-        const portSuffix = window.location.port ? `:${window.location.port}` : "";
+        const portSuffix = window.location.port
+          ? `:${window.location.port}`
+          : "";
         publicEnv.NEXT_PUBLIC_ROOT_DOMAIN = inferredRoot;
         publicEnv.NEXT_PUBLIC_WWW_URL = `${window.location.protocol}//www.${inferredRoot}${portSuffix}`;
         publicEnv.NEXT_PUBLIC_ACCOUNTS_URL = `${window.location.protocol}//accounts.${inferredRoot}${portSuffix}`;

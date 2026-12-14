@@ -53,7 +53,7 @@ import {
   PopoverTrigger,
 } from "@coridawn/ui/components/ui/popover";
 import { cn } from "@coridawn/ui/lib/utils";
-import { IndiRefinerBar, type SqlDiffProposal } from "./indi-refiner-bar";
+import { ScoutRefinerBar, type SqlDiffProposal } from "./indi-refiner-bar";
 
 export type EditorValidationStatus =
   "idle" | "valid" | "warning" | "error" | "blocked" | "editing" | "checking";
@@ -96,7 +96,7 @@ export interface SqlEditorCardProps {
 
 const KEYBOARD_SHORTCUTS = [
   { keys: "Ctrl / ⌘ + Enter", desc: "Run guarded SQL query" },
-  { keys: "Ctrl / ⌘ + I", desc: "Focus Indi SQL refiner" },
+  { keys: "Ctrl / ⌘ + I", desc: "Focus Scout SQL refiner" },
   { keys: "Ctrl / ⌘ + Shift + F", desc: "Format SQL query" },
   { keys: "Ctrl / ⌘ + Z", desc: "Undo edit" },
   { keys: "Ctrl / ⌘ + Shift + Z", desc: "Redo edit" },
@@ -477,7 +477,7 @@ export function SqlEditorCard({
               type="button"
               size="sm"
               variant="secondary"
-              data-testid="sql-fix-with-indi"
+              data-testid="sql-fix-with-scout"
               disabled={refining}
               onClick={() =>
                 onRefineSubmit(
@@ -486,7 +486,7 @@ export function SqlEditorCard({
                 )
               }
             >
-              Fix with Indi
+              Fix with Scout
             </Button>
           )}
 
@@ -599,7 +599,8 @@ export function SqlEditorCard({
             <Button
               type="button"
               size="sm"
-              variant="primary" tone="critical"
+              variant="primary"
+              tone="critical"
               data-testid="sql-cancel-run"
               onClick={onCancelRun}
             >
@@ -732,7 +733,7 @@ export function SqlEditorCard({
             )}
           </div>
 
-          <IndiRefinerBar
+          <ScoutRefinerBar
             inputRef={refineInputRef}
             disabled={!canEdit || status === "blocked"}
             loading={refining}
@@ -756,7 +757,7 @@ export function SqlEditorCard({
           <DialogHeader>
             <DialogTitle>SQL Editor Shortcuts</DialogTitle>
             <DialogDescription>
-              Keyboard shortcuts for fast authoring, validation, and Indi AI
+              Keyboard shortcuts for fast authoring, validation, and Scout AI
               refinement.
             </DialogDescription>
           </DialogHeader>

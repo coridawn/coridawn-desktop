@@ -354,7 +354,7 @@ const AUXILIARY_FILE_UI_ONLY_PATTERNS: ReadonlyArray<{
   { filePattern: /\/sales-order\/|\/purchase-order\/|\/procurement\/|\/grn/i, reason: "Procurement / Sales-Order / GRN workflow UI outside core accounting voucher parity" },
   { filePattern: /\/billing\/|\/webhook\/|\/payments\//i, reason: "Cashfree payment link / SaaS subscription checkout UI (separate billing module)" },
   { filePattern: /\/vouchers\/voucher-share-dialog|\/vouchers\/voucher-reminders/i, reason: "Share link / reminder communication dialog control" },
-  { filePattern: /\/ai-actions|\/assistant\/|\/s\/companion-client/i, reason: "AI Indi assistant / companion UI input" },
+  { filePattern: /\/ai-actions|\/assistant\/|\/s\/companion-client/i, reason: "AI Scout assistant / companion UI input" },
   { filePattern: /\/automation\/|\/bank\/|\/gst\/compliance-screen/i, reason: "Automation rule, bank statement import, or GSTR-2B compliance screen control" },
   { filePattern: /\/cpc\/budgets-workspace|\/cpc\/cpc-wizard|\/cpc\/cpc-reports-suite/i, reason: "CPC budget phasing matrix or wizard setup screen control" },
   { filePattern: /\/reports\/|\/analytics\//i, reason: "Report Studio / filter / comparison visualizer control" },

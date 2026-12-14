@@ -32,7 +32,7 @@ export function DocumentDashedAddButton({
         className,
       )}
     >
-      <PlusIcon className="size-4" />
+      <PlusIcon />
       <span>{label}</span>
     </Button>
   );

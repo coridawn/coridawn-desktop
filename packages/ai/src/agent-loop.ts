@@ -282,14 +282,14 @@ export async function runAgentLoop(
 
   // Instant Fast-Path 1: Greetings & Capabilities (sub-second response)
   const isGreeting =
-    /^(hi|hello|hey|namaste|good\s*(morning|afternoon|evening)|kaise\s*ho|indi|munshi)([\s,!.]*(what\s+can\s+you\s+do|help(\s+me)?))?[\s!.,?]*$/i.test(
+    /^(hi|hello|hey|namaste|good\s*(morning|afternoon|evening)|kaise\s*ho|scout|indi|munshi)([\s,!.]*(what\s+can\s+you\s+do|help(\s+me)?))?[\s!.,?]*$/i.test(
       trimmed,
     );
   if (isGreeting) {
     const hasPriorHistory = history && history.length > 0;
     const greetingText = hasPriorHistory
       ? "Hello again! How can I help with your books or workspace today?"
-      : "Hello! I'm Indi, your Coridawn accounting co-pilot. Ask me for a business snapshot, report, ledger lookup, or navigation anywhere in the app.";
+      : "Hello! I'm Scout, your Coridawn accounting assistant. Ask me for a business snapshot, report, ledger lookup, or navigation anywhere in the app.";
 
     callbacks?.onTextDelta?.(greetingText);
     const greetingSuggestions = getStarterSuggestionsForRoute(
@@ -309,7 +309,7 @@ export async function runAgentLoop(
           label: s,
           value: s,
         })),
-        thought: "Indi accounting co-pilot ready.",
+        thought: "Scout accounting assistant ready.",
       },
       runs: [],
       suggestions: greetingSuggestions,
@@ -356,7 +356,7 @@ export async function runAgentLoop(
         blocks: [],
         sources: [],
         chips: [],
-        thought: "Indi identity confirmed.",
+        thought: "Scout identity confirmed.",
       },
       runs: [],
       suggestions: [],
@@ -887,7 +887,8 @@ export async function runAgentLoop(
       : undefined,
     modelMeta: activeAdapterId
       ? {
-          speedLabel: activeAdapterId === "local" ? "Indi Local" : "Indi Cloud",
+          speedLabel:
+            activeAdapterId === "local" ? "Scout Local" : "Scout Cloud",
           isCloud: activeAdapterId !== "local",
         }
       : undefined,

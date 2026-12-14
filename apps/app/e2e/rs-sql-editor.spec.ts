@@ -51,7 +51,7 @@ async function putCompanyOnScale(
 }
 
 test.describe("Report Studio Shopify-Grade SQL Editor", () => {
-  test("full SQL editor flow, autocomplete, quick-fix, undo/redo, run, auto-preview, Indi refine, schema, save, draft restore, perf & a11y", async ({
+  test("full SQL editor flow, autocomplete, quick-fix, undo/redo, run, auto-preview, Scout refine, schema, save, draft restore, perf & a11y", async ({
     browser,
   }) => {
     test.setTimeout(180_000);
@@ -208,21 +208,21 @@ test.describe("Report Studio Shopify-Grade SQL Editor", () => {
       );
       await page.getByTestId("sql-autopreview-switch").click();
 
-      // 6. Indi Refiner (Ctrl+I -> submit -> diff banner -> Accept)
+      // 6. Scout Refiner (Ctrl+I -> submit -> diff banner -> Accept)
       await editor.press("Control+i");
-      const refineInput = page.getByTestId("indi-refine-input");
+      const refineInput = page.getByTestId("scout-refine-input");
       await expect(refineInput).toBeFocused();
       await refineInput.fill("Limit to top 10");
-      await page.getByTestId("indi-refine-submit").click();
-      await expect(page.getByTestId("indi-diff-banner")).toBeVisible({
+      await page.getByTestId("scout-refine-submit").click();
+      await expect(page.getByTestId("scout-diff-banner")).toBeVisible({
         timeout: 30_000,
       });
       await page.screenshot({
-        path: resolve(screensDir, "05-indi-diff.png"),
+        path: resolve(screensDir, "05-scout-diff.png"),
         fullPage: false,
       });
-      await page.getByTestId("indi-diff-accept").click();
-      await expect(page.getByTestId("indi-diff-banner")).toBeHidden();
+      await page.getByTestId("scout-diff-accept").click();
+      await expect(page.getByTestId("scout-diff-banner")).toBeHidden();
 
       // 7. Schema explorer search & click-to-insert
       await page.getByTestId("schema-search-input").fill("invoice_date");

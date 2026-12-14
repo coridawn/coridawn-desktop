@@ -2,10 +2,7 @@
 
 import * as React from "react";
 import Decimal from "decimal.js";
-import type {
-  GstRegistrationType,
-  GstSupplyType,
-} from "@coridawn/contracts";
+import type { GstRegistrationType, GstSupplyType } from "@coridawn/contracts";
 import { computeChargeGst, computeTdsOrTcs } from "@coridawn/tax";
 import type {
   FlowCostCentreAllocationInput,

@@ -1,11 +1,11 @@
 import {
   assertAllowedModel,
-  resolveIndiModel,
-  type IndiModelTier,
-  type IndiWorkloadKind,
+  resolveScoutModel,
+  type ScoutModelTier,
+  type ScoutWorkloadKind,
   type ResolvedModelTarget,
 } from "./provider";
-import type { AiSdkThinkingLevel, IndiThinkingLevel } from "../thinking-level";
+import type { AiSdkThinkingLevel, ScoutThinkingLevel } from "../thinking-level";
 
 export type AiTrafficPriority = "interactive" | "background";
 
@@ -132,8 +132,8 @@ export function computeJitteredBackoffMs(
 }
 
 const TIER_FAILOVER_LADDER: Record<
-  Exclude<IndiModelTier, "live" | "fallback">,
-  IndiModelTier[]
+  Exclude<ScoutModelTier, "live" | "fallback">,
+  ScoutModelTier[]
 > = {
   lite: ["lite", "fast", "fallback"],
   fast: ["fast", "lite", "smart", "fallback"],
@@ -149,8 +149,8 @@ export async function buildFailoverChain(
   tier: "lite" | "fast" | "smart" | "audit",
   options?: {
     enableThoughts?: boolean;
-    thinkingLevel?: IndiThinkingLevel | AiSdkThinkingLevel;
-    workload?: IndiWorkloadKind;
+    thinkingLevel?: ScoutThinkingLevel | AiSdkThinkingLevel;
+    workload?: ScoutWorkloadKind;
     env?: NodeJS.ProcessEnv;
     fetchImpl?: typeof fetch;
   },
@@ -160,8 +160,8 @@ export async function buildFailoverChain(
     ladder.map((t, index) => {
       const explicitLevel =
         index === 0
-          ? options?.thinkingLevel ??
-            (t === "smart" ? "medium" : t === "audit" ? "high" : undefined)
+          ? (options?.thinkingLevel ??
+            (t === "smart" ? "medium" : t === "audit" ? "high" : undefined))
           : t === "smart"
             ? "medium"
             : t === "audit"
@@ -171,9 +171,11 @@ export async function buildFailoverChain(
                 : t === "lite"
                   ? "minimal"
                   : undefined;
-      return resolveIndiModel(t, undefined, {
+      return resolveScoutModel(t, undefined, {
         enableThoughts:
-          index === 0 ? options?.enableThoughts : t === "smart" || t === "audit",
+          index === 0
+            ? options?.enableThoughts
+            : t === "smart" || t === "audit",
         thinkingLevel: explicitLevel,
         workload: options?.workload,
         env: options?.env,
@@ -186,10 +188,9 @@ export async function buildFailoverChain(
   const seen = new Set<string>();
   for (const item of resolved) {
     if (!item) continue;
-    const safeModelId =
-      item.providerLabel.startsWith("vertex")
-        ? assertAllowedModel(item.modelId)
-        : item.modelId;
+    const safeModelId = item.providerLabel.startsWith("vertex")
+      ? assertAllowedModel(item.modelId)
+      : item.modelId;
     const normalizedItem =
       safeModelId === item.modelId ? item : { ...item, modelId: safeModelId };
     const key = `${normalizedItem.providerLabel}:${normalizedItem.modelId}`;

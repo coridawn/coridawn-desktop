@@ -17,7 +17,9 @@ export default async function InventoryGroupsPage() {
         <SceneHeader
           title="Stock groups"
           description="Hierarchical item groups and defaults."
-          icon={<WarehouseIcon aria-hidden="true" className="size-5 text-chart-1" />}
+          icon={
+            <WarehouseIcon aria-hidden="true" className="size-5 text-chart-1" />
+          }
         />
         <TenantBlocked block={resolution.block} />
       </main>

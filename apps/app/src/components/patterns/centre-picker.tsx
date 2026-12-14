@@ -1,10 +1,7 @@
 "use client";
 
 import * as React from "react";
-import {
-  BuildingIcon,
-  StoreIcon,
-} from "@coridawn/ui/components/ui/icons";
+import { BuildingIcon, StoreIcon } from "@coridawn/ui/components/ui/icons";
 import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Dialog,
@@ -114,7 +111,11 @@ function buildCentreTree(
   const childrenByParentId = new Map<string, SelectableCentreItem[]>();
 
   for (const item of items) {
-    if (!item.parentId || item.parentId === item.id || !byId.has(item.parentId)) {
+    if (
+      !item.parentId ||
+      item.parentId === item.id ||
+      !byId.has(item.parentId)
+    ) {
       continue;
     }
     const list = childrenByParentId.get(item.parentId) ?? [];
@@ -149,7 +150,8 @@ function buildCentreTree(
   };
 
   const roots = items.filter(
-    (item) => !item.parentId || item.parentId === item.id || !byId.has(item.parentId),
+    (item) =>
+      !item.parentId || item.parentId === item.id || !byId.has(item.parentId),
   );
   const tree = roots.map((r) => toNode(r, new Set()));
   for (const item of items) {

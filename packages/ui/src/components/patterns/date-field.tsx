@@ -472,7 +472,7 @@ export function DateField({
               disabled && "opacity-50",
             )}
           >
-            <CalendarIcon className="size-4" />
+            <CalendarIcon />
           </span>
           <Input
             ref={inputRef}

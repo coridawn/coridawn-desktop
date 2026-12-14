@@ -11,7 +11,10 @@ import {
   PopoverTrigger,
 } from "@coridawn/ui/components/ui/popover";
 import { DateRangePicker } from "@coridawn/ui/components/patterns/date-range-picker";
-import { formatDateRangeString, parseCalendarDate } from "@coridawn/ui/lib/date-rules";
+import {
+  formatDateRangeString,
+  parseCalendarDate,
+} from "@coridawn/ui/lib/date-rules";
 import {
   ArrowUpDownIcon,
   ChevronDownIcon,
@@ -392,7 +395,11 @@ export function SortPopoverPill({
         }
       />
       <PopoverPopup align="end" className="w-60 p-2">
-        <div className="flex flex-col gap-0.5" role="radiogroup" aria-label={label}>
+        <div
+          className="flex flex-col gap-0.5"
+          role="radiogroup"
+          aria-label={label}
+        >
           {options.map((opt) => {
             const selected = opt.id === value;
             return (

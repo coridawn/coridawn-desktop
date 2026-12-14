@@ -210,7 +210,8 @@ export function ReportActions({
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <Badge variant="warning-light">Share links disabled</Badge>
           <span>
-            Public read-only sharing is disabled for this company security policy.
+            Public read-only sharing is disabled for this company security
+            policy.
           </span>
         </div>
       )}
@@ -237,7 +238,9 @@ export function ReportActions({
           {formattedLastAccess && (
             <span>Last accessed {formattedLastAccess}</span>
           )}
-          <span>Token hidden; click Rotate share link to generate a new URL.</span>
+          <span>
+            Token hidden; click Rotate share link to generate a new URL.
+          </span>
         </div>
       )}
 

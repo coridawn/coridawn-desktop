@@ -669,8 +669,10 @@ describe("S-07 cash-sale settlement & negative round-off totals", () => {
           origStatus: origRow[0]?.status,
           amendedStatus: amendedRow[0]?.status,
           amendedRefId: amendedRow[0]?.reference_id,
-          oldGstActiveCount: oldGst.filter((g) => g.status !== "cancelled").length,
-          oldGstCancelledCount: oldGst.filter((g) => g.status === "cancelled").length,
+          oldGstActiveCount: oldGst.filter((g) => g.status !== "cancelled")
+            .length,
+          oldGstCancelledCount: oldGst.filter((g) => g.status === "cancelled")
+            .length,
           newGstTotal: newGst[0]?.grand_total,
         };
       },

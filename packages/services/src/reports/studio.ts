@@ -153,7 +153,9 @@ export async function getReportingSchema(
 }
 
 function getSafeReadSqlClient() {
-  const url = process.env.REPORT_STUDIO_DATABASE_URL?.trim() || process.env.DATABASE_URL?.trim();
+  const url =
+    process.env.REPORT_STUDIO_DATABASE_URL?.trim() ||
+    process.env.DATABASE_URL?.trim();
   if (!url) {
     throw new Error(
       "Report Studio read-only execution requires REPORT_STUDIO_DATABASE_URL or DATABASE_URL; fallback to owner client is disabled.",
@@ -237,13 +239,17 @@ export function analyzeReportSql(
   // Enforce strict PostgreSQL AST allowlist (single SELECT, allowlisted views & functions only)
   const astCheck = validateReportSqlAst(withoutTrailingSemi, viewsCatalog);
   if (!astCheck.ok && !diagnostics.some((d) => d.severity === "error")) {
-    const loc = Math.min(Math.max(0, astCheck.location ?? 0), normalizedSql.length);
+    const loc = Math.min(
+      Math.max(0, astCheck.location ?? 0),
+      normalizedSql.length,
+    );
     const lc = offsetToLineColumn(normalizedSql, loc);
     diagnostics.unshift({
       id: "ast-guard-0",
       severity: "error",
       code: astCheck.code ?? "FORBIDDEN_STATEMENT",
-      message: astCheck.error ?? "Query rejected by Report Studio AST allowlist.",
+      message:
+        astCheck.error ?? "Query rejected by Report Studio AST allowlist.",
       from: loc,
       to: Math.min(normalizedSql.length, Math.max(loc + 1, 40)),
       line: lc.line,

@@ -105,7 +105,10 @@ export async function manageSubscriptionAction(
 ): Promise<GateResult<{ ok: boolean; manageUrl?: string; status?: string }>> {
   const gate = await writeGate("settings:manage", { allowWhenLocked: true });
   return attempt(gate, "update subscription mandate", async (scope, tenant) => {
-    const res = await billingService.manageSubscription(scope.companyId, action);
+    const res = await billingService.manageSubscription(
+      scope.companyId,
+      action,
+    );
     revalidatePath("/billing");
     revalidatePath("/billing/plans");
     revalidatePath(`/c/${tenant.handle}/billing`);

@@ -46,9 +46,7 @@ function makeSampleStaticMapPng(): Buffer {
     for (let x = 0; x < width; x += 1) {
       const idx = rowStart + 1 + x * 4;
       const isMajorRoad =
-        Math.abs(y - 68) < 3 ||
-        Math.abs(x - 245) < 3 ||
-        Math.abs(y - 135) < 2;
+        Math.abs(y - 68) < 3 || Math.abs(x - 245) < 3 || Math.abs(y - 135) < 2;
       const isMinorGrid = x % 44 < 2 || y % 36 < 2;
       const isPark = x > 180 && x < 232 && y > 22 && y < 60;
       const isWater = y > 92 && y < 110 && x > 265;
@@ -152,7 +150,9 @@ async function assertCornerMapAndLayoutInvariants(
   await expect(cornerMap).toBeVisible({ timeout: 20_000 });
   await expect(cornerMap.locator("[data-map-mode]")).toHaveAttribute(
     "data-map-mode",
-    mode === "static" ? /^(static|vector|placeholder)$/ : /^(vector|placeholder)$/,
+    mode === "static"
+      ? /^(static|vector|placeholder)$/
+      : /^(vector|placeholder)$/,
     { timeout: 10_000 },
   );
   await expect(
@@ -362,20 +362,26 @@ test.describe("Map Corner Visual Modes & Placement Screenshots", () => {
       const captureMode = async (mode: "vector" | "static") => {
         await page.unrouteAll({ behavior: "ignoreErrors" });
         if (mode === "static") {
-          await page.route("**/api/integrations/maps/static*", async (route) => {
-            await route.fulfill({
-              status: 200,
-              headers: {
-                "Content-Type": "image/png",
-                "Cache-Control": "private, max-age=86400",
-              },
-              body: samplePng,
-            });
-          });
+          await page.route(
+            "**/api/integrations/maps/static*",
+            async (route) => {
+              await route.fulfill({
+                status: 200,
+                headers: {
+                  "Content-Type": "image/png",
+                  "Cache-Control": "private, max-age=86400",
+                },
+                body: samplePng,
+              });
+            },
+          );
         } else {
-          await page.route("**/api/integrations/maps/static*", async (route) => {
-            await route.fulfill({ status: 204, body: "" });
-          });
+          await page.route(
+            "**/api/integrations/maps/static*",
+            async (route) => {
+              await route.fulfill({ status: 204, body: "" });
+            },
+          );
         }
 
         // Desktop 1440px, Copilot closed
@@ -395,19 +401,32 @@ test.describe("Map Corner Visual Modes & Placement Screenshots", () => {
         await setCopilotOpen(page, false);
         await assertCornerMapAndLayoutInvariants(page, mode);
         const topBarHeights = await page.evaluate(() => {
-          const stepper = document.querySelector('[data-slot="top-bar-stepper"]');
-          const editBtn = Array.from(document.querySelectorAll('[data-slot="top-bar-right"] button, [data-slot="top-bar-right"] a'))
-            .find((el) => el.textContent?.includes("Edit"));
-          const aiBtn = document.querySelector('[data-ai-trigger]');
+          const stepper = document.querySelector(
+            '[data-slot="top-bar-stepper"]',
+          );
+          const editBtn = Array.from(
+            document.querySelectorAll(
+              '[data-slot="top-bar-right"] button, [data-slot="top-bar-right"] a',
+            ),
+          ).find((el) => el.textContent?.includes("Edit"));
+          const aiBtn = document.querySelector("[data-ai-trigger]");
           return {
-            stepperH: stepper ? Math.round(stepper.getBoundingClientRect().height) : 0,
-            editH: editBtn ? Math.round(editBtn.getBoundingClientRect().height) : 0,
+            stepperH: stepper
+              ? Math.round(stepper.getBoundingClientRect().height)
+              : 0,
+            editH: editBtn
+              ? Math.round(editBtn.getBoundingClientRect().height)
+              : 0,
             aiH: aiBtn ? Math.round(aiBtn.getBoundingClientRect().height) : 0,
           };
         });
         expect(topBarHeights.stepperH).toBeGreaterThan(0);
-        expect(Math.abs(topBarHeights.stepperH - topBarHeights.editH)).toBeLessThanOrEqual(2);
-        expect(Math.abs(topBarHeights.aiH - topBarHeights.editH)).toBeLessThanOrEqual(2);
+        expect(
+          Math.abs(topBarHeights.stepperH - topBarHeights.editH),
+        ).toBeLessThanOrEqual(2);
+        expect(
+          Math.abs(topBarHeights.aiH - topBarHeights.editH),
+        ).toBeLessThanOrEqual(2);
         await page.screenshot({
           path: resolve(screensDir, `map-party-${mode}.png`),
           fullPage: false,
@@ -477,7 +496,9 @@ test.describe("Map Corner Visual Modes & Placement Screenshots", () => {
           .toBe("1");
         const stacking = await page.evaluate(() => {
           const vp = document.querySelector('[data-slot="dialog-viewport"]');
-          const dock = document.querySelector('[data-testid="copilot-floating-dock"]');
+          const dock = document.querySelector(
+            '[data-testid="copilot-floating-dock"]',
+          );
           const vpZ = vp ? Number(getComputedStyle(vp).zIndex || 0) : 0;
           const dockZ = dock ? Number(getComputedStyle(dock).zIndex || 0) : 0;
           return { vpZ, dockZ };
@@ -497,7 +518,9 @@ test.describe("Map Corner Visual Modes & Placement Screenshots", () => {
       await page.goto(`${appUrl}/parties/${partyId}`, {
         waitUntil: "domcontentloaded",
       });
-      await expect(page.locator(".map-corner-ring-outer").first()).toBeAttached();
+      await expect(
+        page.locator(".map-corner-ring-outer").first(),
+      ).toBeAttached();
       const animName = await page
         .locator(".map-corner-ring-outer")
         .first()

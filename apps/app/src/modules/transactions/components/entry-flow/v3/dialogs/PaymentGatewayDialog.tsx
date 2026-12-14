@@ -181,7 +181,7 @@ export function PaymentGatewayDialog({
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-2.5">
               <div className="flex size-9 items-center justify-center rounded-lg bg-info/10 text-info-foreground">
-                <CreditCardIcon className="size-4" />
+                <CreditCardIcon />
               </div>
               <div>
                 <DialogTitle className="text-base font-semibold">
@@ -224,8 +224,7 @@ export function PaymentGatewayDialog({
               </p>
               <p className="mt-0.5 text-success-foreground">
                 Customer funds flow directly into your verified bank account.
-                Coridawn charges 0% platform fee and never pools merchant
-                funds.
+                Coridawn charges 0% platform fee and never pools merchant funds.
               </p>
             </div>
           </div>

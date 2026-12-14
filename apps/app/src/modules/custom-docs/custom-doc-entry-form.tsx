@@ -117,7 +117,9 @@ export function CustomDocEntryForm({
     const validator = buildCustomFieldValuesValidator(docType.layoutJson);
     const parsed = validator.safeParse(values);
     if (!parsed.success) {
-      setErrorMsg(parsed.error.issues[0]?.message ?? "Please check the form fields.");
+      setErrorMsg(
+        parsed.error.issues[0]?.message ?? "Please check the form fields.",
+      );
       return;
     }
 
@@ -200,9 +202,7 @@ export function CustomDocEntryForm({
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={`cf-${field.key}`}>
           {field.label}
-          {field.required && (
-            <span className="ml-0.5 text-destructive">*</span>
-          )}
+          {field.required && <span className="ml-0.5 text-destructive">*</span>}
         </Label>
         {field.type === "textarea" ? (
           <Textarea
@@ -266,7 +266,11 @@ export function CustomDocEntryForm({
                 : "text"
             }
             step={field.type === "currency" ? "0.01" : "any"}
-            value={typeof val === "string" || typeof val === "number" ? String(val) : ""}
+            value={
+              typeof val === "string" || typeof val === "number"
+                ? String(val)
+                : ""
+            }
             onChange={(e) => setFieldValue(field.key, e.target.value)}
             placeholder={field.placeholder}
           />
@@ -288,7 +292,10 @@ export function CustomDocEntryForm({
         parentLabel="New entry"
       />
 
-      <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-col gap-4">
+      <form
+        onSubmit={(e) => void handleSubmit(e)}
+        className="flex flex-col gap-4"
+      >
         {errorMsg && (
           <div
             role="alert"
@@ -338,10 +345,7 @@ export function CustomDocEntryForm({
           </h2>
           <div className="grid grid-cols-12 gap-4">
             {docType.layoutJson.fields.map((field) => (
-              <div
-                key={field.id}
-                className={COL_SPAN_CLASS[field.colSpan]}
-              >
+              <div key={field.id} className={COL_SPAN_CLASS[field.colSpan]}>
                 {renderField(field)}
               </div>
             ))}
@@ -366,7 +370,10 @@ export function CustomDocEntryForm({
                 ariaLabel={m.debitAccount}
                 options={accountOptions}
                 value={debitAccountId}
-                disabled={!rules.allowAccountOverride && Boolean(rules.defaultDebitAccountId)}
+                disabled={
+                  !rules.allowAccountOverride &&
+                  Boolean(rules.defaultDebitAccountId)
+                }
                 onValueChange={(nextId) => setDebitAccountId(nextId || "")}
                 placeholder="Choose account to debit"
                 entityNoun="account"
@@ -380,7 +387,10 @@ export function CustomDocEntryForm({
                 ariaLabel={m.creditAccount}
                 options={accountOptions}
                 value={creditAccountId}
-                disabled={!rules.allowAccountOverride && Boolean(rules.defaultCreditAccountId)}
+                disabled={
+                  !rules.allowAccountOverride &&
+                  Boolean(rules.defaultCreditAccountId)
+                }
                 onValueChange={(nextId) => setCreditAccountId(nextId || "")}
                 placeholder="Choose account to credit"
                 entityNoun="account"

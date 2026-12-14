@@ -842,7 +842,7 @@ export function CompanionClient({ initialToken }: { initialToken?: string }) {
               ) : null}
 
               <Button disabled={claiming} type="submit" variant="primary">
-                {claiming ? <Spinner className="size-4" /> : null}
+                {claiming ? <Spinner /> : null}
                 <span>{claiming ? "Connecting…" : "Connect phone"}</span>
               </Button>
             </form>
@@ -1145,9 +1145,9 @@ export function CompanionClient({ initialToken }: { initialToken?: string }) {
                   variant="primary"
                 >
                   {photoUploading ? (
-                    <Spinner className="size-4" />
+                    <Spinner />
                   ) : (
-                    <ImageAdd02Icon aria-hidden="true" className="size-4" />
+                    <ImageAdd02Icon aria-hidden="true" />
                   )}
                   <span>Open Camera (Full-Res Photo)</span>
                 </Button>
@@ -1160,7 +1160,7 @@ export function CompanionClient({ initialToken }: { initialToken?: string }) {
                   type="button"
                   variant="secondary"
                 >
-                  <UploadIcon aria-hidden="true" className="size-4" />
+                  <UploadIcon aria-hidden="true" />
                   <span>Upload PDF / Gallery</span>
                 </Button>
               </div>
@@ -1201,9 +1201,9 @@ export function CompanionClient({ initialToken }: { initialToken?: string }) {
                     variant="tertiary"
                   >
                     {showManualInput ? (
-                      <ChevronUpIcon aria-hidden="true" className="size-4" />
+                      <ChevronUpIcon aria-hidden="true" />
                     ) : (
-                      <ChevronDownIcon aria-hidden="true" className="size-4" />
+                      <ChevronDownIcon aria-hidden="true" />
                     )}
                     <span>{showManualInput ? "Hide" : "Type"}</span>
                   </Button>

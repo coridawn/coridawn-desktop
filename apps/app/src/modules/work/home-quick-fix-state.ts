@@ -137,19 +137,23 @@ export function restoreQuickFixItemInSummary(
   > = {
     company: {
       label: "Business profile",
-      description: "Your company GSTIN, home state, and contact details on bills.",
+      description:
+        "Your company GSTIN, home state, and contact details on bills.",
     },
     party: {
       label: "Customers & Suppliers",
-      description: "GSTIN, state, phone, email, and payment terms for reminders.",
+      description:
+        "GSTIN, state, phone, email, and payment terms for reminders.",
     },
     item: {
       label: "Items & Services",
-      description: "HSN/SAC codes, GST slabs, reorder alerts, and selling rates.",
+      description:
+        "HSN/SAC codes, GST slabs, reorder alerts, and selling rates.",
     },
     voucher: {
       label: "Draft vouchers",
-      description: "Optional references and Place of Supply on unposted drafts.",
+      description:
+        "Optional references and Place of Supply on unposted drafts.",
     },
   };
 
@@ -167,7 +171,8 @@ export function restoreQuickFixItemInSummary(
   return {
     totalRecordsNeedingAttention: groups.reduce((acc, g) => acc + g.count, 0),
     totalMissingFields: groups.reduce(
-      (acc, g) => acc + g.items.reduce((s, it) => s + it.missingFields.length, 0),
+      (acc, g) =>
+        acc + g.items.reduce((s, it) => s + it.missingFields.length, 0),
       0,
     ),
     groups,

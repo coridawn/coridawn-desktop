@@ -131,7 +131,10 @@ export function StockCategoryForm({
   };
 
   return (
-    <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-col gap-4">
+    <form
+      onSubmit={(e) => void handleSubmit(e)}
+      className="flex flex-col gap-4"
+    >
       {serverError && (
         <Alert variant="error">
           <AlertDescription>{serverError}</AlertDescription>
@@ -154,21 +157,27 @@ export function StockCategoryForm({
               placeholder="e.g. Fast-Moving / Brand A"
             />
             {fieldErrors.name && (
-              <span className="text-xs text-destructive">{fieldErrors.name}</span>
+              <span className="text-xs text-destructive">
+                {fieldErrors.name}
+              </span>
             )}
             <DuplicateHint state={duplicateCheck} compact />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="category-parent">Parent category (optional)</Label>
+              <Label htmlFor="category-parent">
+                Parent category (optional)
+              </Label>
               <HierarchicalCombobox
                 id="category-parent"
                 disabled={saving}
                 options={parentTreeOptions}
                 value={values.parentId ?? null}
                 onValueChange={(nextId) => {
-                  const parentObj = parentCandidates.find((c) => c.id === nextId);
+                  const parentObj = parentCandidates.find(
+                    (c) => c.id === nextId,
+                  );
                   setValues({
                     ...values,
                     parentId: nextId,
@@ -189,7 +198,9 @@ export function StockCategoryForm({
                 id="category-alias"
                 disabled={saving}
                 value={values.alias ?? ""}
-                onChange={(e) => setValues({ ...values, alias: e.target.value })}
+                onChange={(e) =>
+                  setValues({ ...values, alias: e.target.value })
+                }
                 placeholder="Short code or brand tag"
               />
             </div>

@@ -148,7 +148,10 @@ function SortableFieldTile({
       ref={setNodeRef}
       style={style}
       data-testid={`wizard-field-${field.key}`}
-      className={cn(COL_SPAN_CLASS[field.colSpan], isDragging && "z-20 opacity-80")}
+      className={cn(
+        COL_SPAN_CLASS[field.colSpan],
+        isDragging && "z-20 opacity-80",
+      )}
     >
       <div
         role="button"
@@ -294,8 +297,8 @@ export function CustomDocWizard({
     initialDoc?.layoutJson.fields ?? STARTER_TEMPLATES[0]!.layoutJson.fields,
   );
   const [selectedFieldId, setSelectedFieldId] = React.useState<string | null>(
-    (initialDoc?.layoutJson.fields ?? STARTER_TEMPLATES[0]!.layoutJson.fields)[0]
-      ?.id ?? null,
+    (initialDoc?.layoutJson.fields ??
+      STARTER_TEMPLATES[0]!.layoutJson.fields)[0]?.id ?? null,
   );
 
   // Step 3 state
@@ -513,7 +516,9 @@ export function CustomDocWizard({
                 key={item.n}
                 type="button"
                 size="sm"
-                variant={active ? "primary" : complete ? "secondary" : "tertiary"}
+                variant={
+                  active ? "primary" : complete ? "secondary" : "tertiary"
+                }
                 onClick={() => setStep(item.n)}
               >
                 {complete && (
@@ -637,7 +642,10 @@ export function CustomDocWizard({
           <FramePanel className="flex flex-col gap-3 p-5 lg:col-span-5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
-                <SparklesIcon aria-hidden="true" className="size-4 text-primary" />
+                <SparklesIcon
+                  aria-hidden="true"
+                  className="size-4 text-primary"
+                />
                 <h2 className="text-sm font-semibold text-foreground">
                   {m.starterTemplates}
                 </h2>
@@ -652,7 +660,8 @@ export function CustomDocWizard({
               </Button>
             </div>
             <p className="text-xs text-muted-foreground">
-              Start with a ready-made accounting layout or clear fields to design from scratch.
+              Start with a ready-made accounting layout or clear fields to
+              design from scratch.
             </p>
             <div className="flex flex-col gap-2">
               {STARTER_TEMPLATES.map((tpl) => {
@@ -734,7 +743,8 @@ export function CustomDocWizard({
               </Badge>
             </div>
             <p className="text-xs text-muted-foreground">
-              Drag the grip handle or use arrow keys to reorder fields; pick 4, 6, 8, or 12 columns per field.
+              Drag the grip handle or use arrow keys to reorder fields; pick 4,
+              6, 8, or 12 columns per field.
             </p>
             <DndContext
               sensors={sensors}
@@ -785,7 +795,8 @@ export function CustomDocWizard({
             </h2>
             {!selectedField ? (
               <p className="text-xs text-muted-foreground">
-                Select any field card in the grid canvas to edit its label, key, required toggle, or options.
+                Select any field card in the grid canvas to edit its label, key,
+                required toggle, or options.
               </p>
             ) : (
               <div className="flex flex-col gap-3">
@@ -824,7 +835,9 @@ export function CustomDocWizard({
                         type="button"
                         size="sm"
                         variant={
-                          selectedField.colSpan === span ? "primary" : "secondary"
+                          selectedField.colSpan === span
+                            ? "primary"
+                            : "secondary"
                         }
                         onClick={() => updateSelectedField({ colSpan: span })}
                       >
@@ -890,7 +903,8 @@ export function CustomDocWizard({
               Accounting posting rules
             </h2>
             <p className="text-xs text-muted-foreground">
-              Configure default Debit and Credit accounts for balanced double-entry postings.
+              Configure default Debit and Credit accounts for balanced
+              double-entry postings.
             </p>
 
             <div className="flex flex-col gap-1.5">
@@ -950,7 +964,10 @@ export function CustomDocWizard({
           <FramePanel className="flex flex-col gap-4 p-5 lg:col-span-7">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
-                <EyeIcon aria-hidden="true" className="size-4 text-muted-foreground" />
+                <EyeIcon
+                  aria-hidden="true"
+                  className="size-4 text-muted-foreground"
+                />
                 <h2 className="text-sm font-semibold text-foreground">
                   Form preview — {name || "Untitled"} ({prefix || "CDOC"})
                 </h2>
@@ -964,7 +981,10 @@ export function CustomDocWizard({
               {fields.map((field) => (
                 <div
                   key={field.id}
-                  className={cn(COL_SPAN_CLASS[field.colSpan], "flex flex-col gap-1")}
+                  className={cn(
+                    COL_SPAN_CLASS[field.colSpan],
+                    "flex flex-col gap-1",
+                  )}
                 >
                   {field.type === "divider" ? (
                     <div className="border-b border-border pb-1 text-xs font-semibold text-foreground">

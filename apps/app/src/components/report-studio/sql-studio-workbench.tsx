@@ -93,7 +93,7 @@ export function SqlStudioWorkbench({
 
   const [schemaOpen, setSchemaOpen] = React.useState(true);
 
-  // Indi refiner state
+  // Scout refiner state
   const [refining, setRefining] = React.useState(false);
   const [proposal, setProposal] = React.useState<SqlDiffProposal | null>(null);
   const [lastRefineReq, setLastRefineReq] = React.useState<{
@@ -389,7 +389,7 @@ export function SqlStudioWorkbench({
         });
         if (!res.ok) {
           toastManager.add({
-            title: "Indi SQL assistant",
+            title: "Scout SQL assistant",
             description: res.error,
             type: "error",
           });
@@ -425,7 +425,7 @@ export function SqlStudioWorkbench({
     setProposal(null);
     toastManager.add({
       title: "Query updated",
-      description: "Indi's suggestion was applied (Ctrl+Z to undo).",
+      description: "Scout's suggestion was applied (Ctrl+Z to undo).",
       type: "success",
     });
   }, [handleSqlChange, proposal]);

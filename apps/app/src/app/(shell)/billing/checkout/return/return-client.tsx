@@ -117,7 +117,7 @@ export function BillingCheckoutReturnClient({
             size="md"
             render={<Link href={hrefFor("/billing/plans")} />}
           >
-            <ArrowLeftIcon className="size-4" aria-hidden="true" />
+            <ArrowLeftIcon aria-hidden="true" />
             <span>Back to plans</span>
           </Button>
           <Button
@@ -136,7 +136,10 @@ export function BillingCheckoutReturnClient({
     return (
       <div className="rounded-2xl bg-surface p-8 shadow-container space-y-6">
         <div className="flex items-start gap-3">
-          <ClockIcon className="size-6 text-warning shrink-0 mt-0.5" aria-hidden="true" />
+          <ClockIcon
+            className="size-6 text-warning shrink-0 mt-0.5"
+            aria-hidden="true"
+          />
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <h1 className="text-lg font-semibold text-foreground">
@@ -147,8 +150,8 @@ export function BillingCheckoutReturnClient({
               </Badge>
             </div>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Your mandate for {companyName} is being confirmed with your bank/UPI
-              app. This usually takes a few seconds.
+              Your mandate for {companyName} is being confirmed with your
+              bank/UPI app. This usually takes a few seconds.
             </p>
           </div>
         </div>
@@ -160,7 +163,7 @@ export function BillingCheckoutReturnClient({
             size="md"
             onClick={() => void syncStatus()}
           >
-            <RefreshCwIcon className="size-4" aria-hidden="true" />
+            <RefreshCwIcon aria-hidden="true" />
             <span>Refresh status</span>
           </Button>
           <Button
@@ -196,7 +199,8 @@ export function BillingCheckoutReturnClient({
             )}
           </div>
           <p className="text-xs text-muted-foreground">
-            AutoPay is active for {companyName}. All plan features are unlocked immediately.
+            AutoPay is active for {companyName}. All plan features are unlocked
+            immediately.
           </p>
         </div>
       </div>
@@ -212,7 +216,8 @@ export function BillingCheckoutReturnClient({
           <div>
             <p className="text-muted-foreground">Billing Period</p>
             <p className="font-medium text-foreground tabular-nums mt-0.5">
-              {latestInvoice.periodStart ?? "Today"} to {latestInvoice.periodEnd ?? "Next cycle"}
+              {latestInvoice.periodStart ?? "Today"} to{" "}
+              {latestInvoice.periodEnd ?? "Next cycle"}
             </p>
           </div>
           <div>
@@ -220,8 +225,7 @@ export function BillingCheckoutReturnClient({
             <p className="font-semibold text-foreground tabular-nums mt-0.5">
               {formatINR(
                 (
-                  Number(latestInvoice.amount) +
-                  Number(latestInvoice.taxAmount)
+                  Number(latestInvoice.amount) + Number(latestInvoice.taxAmount)
                 ).toFixed(2),
               )}
             </p>
@@ -236,7 +240,7 @@ export function BillingCheckoutReturnClient({
           render={<Link href={hrefFor("/")} />}
         >
           <span>Go to Dashboard</span>
-          <ArrowRightIcon className="size-4" aria-hidden="true" />
+          <ArrowRightIcon aria-hidden="true" />
         </Button>
         <Button
           variant="secondary"

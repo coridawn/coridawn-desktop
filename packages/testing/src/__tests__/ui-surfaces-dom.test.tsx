@@ -1,10 +1,9 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import {
-  Surface,
-  DetailPage,
-} from "@coridawn/ui/components/patterns/surface";
+import { Surface } from "@coridawn/ui/components/patterns/surface";
+import { DetailPage } from "@coridawn/ui/components/patterns/surface";
+import { TooltipProvider } from "@coridawn/ui/components/ui/tooltip";
 import { Quantity } from "@coridawn/ui/components/ui/quantity";
 import {
   cleanItemDescription,
@@ -519,4 +518,130 @@ describe("Polaris 2.0 Surface & Detail Page DOM Invariants", () => {
       nestedSurfaces: 0,
     });
   });
+
+  it("never leaks UUIDs in FrameHeader breadcrumbs, history titles, or Scout SSR markup", async () => {
+    const consoleErrSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const { resolveBreadcrumbs } = await import(
+        "@/components/shell/frame-header"
+      );
+      const rawUuid = "2d28d753-00bd-4ae1-800f-3d309336addf";
+      const scoutCrumb = resolveBreadcrumbs(`/assistant/${rawUuid}`, false);
+      expect(scoutCrumb.title).toBe("Coridawn Scout");
+      expect(scoutCrumb.title).not.toContain("2d28d753");
+
+      const detailFallback = resolveBreadcrumbs(`/vouchers/custom/${rawUuid}`, false);
+      expect(detailFallback.title).not.toContain("2d28d753");
+
+      const { ScoutHistorySidebar, formatThreadTitleForDisplay } = await import(
+        "@/components/assistant/scout-history-sidebar"
+      );
+      expect(formatThreadTitleForDisplay(rawUuid)).toBe("New conversation");
+
+      const fixedNow = Date.UTC(2026, 11, 14, 18, 0, 0);
+      const sidebarProps = {
+        items: [
+          {
+            id: rawUuid,
+            title: "Q3 GST Reconciliation",
+            scope: "company" as const,
+            updatedAt: "2026-12-14T17:45:00.000Z",
+          },
+          {
+            id: "11111111-1111-1111-1111-111111111111",
+            title: rawUuid,
+            scope: "company" as const,
+            updatedAt: "2026-12-01T10:00:00.000Z",
+          },
+        ],
+        activeChatId: rawUuid,
+        isStreaming: false,
+        loading: false,
+        error: null,
+        search: "",
+        onSearchChange: () => {},
+        renamingId: null,
+        renameDraft: "",
+        onRenameDraftChange: () => {},
+        onStartRename: () => {},
+        onSaveRename: () => {},
+        onCancelRename: () => {},
+        onDeleteRequest: () => {},
+        onSelectThread: () => {},
+        onNewChat: () => {},
+        onRetryLoad: () => {},
+        onOpenMemory: () => {},
+        effortLevel: "auto" as const,
+        onCycleEffortLevel: () => {},
+        initialNowMs: fixedNow,
+      };
+      const sidebarHtml1 = renderToStaticMarkup(
+        React.createElement(ScoutHistorySidebar, sidebarProps),
+      );
+      const sidebarHtml2 = renderToStaticMarkup(
+        React.createElement(ScoutHistorySidebar, sidebarProps),
+      );
+      expect(sidebarHtml1).toBe(sidebarHtml2);
+      expect(sidebarHtml1).toContain("Q3 GST Reconciliation");
+      expect(sidebarHtml1).toContain('aria-current="page"');
+      expect(sidebarHtml1).not.toContain(rawUuid);
+      expect(sidebarHtml1).not.toContain("Back to workspace");
+
+      const { AssistantScreen } = await import(
+        "@/modules/ai/assistant-screen"
+      );
+      const pageProps = {
+        canWrite: true,
+        chat: {
+          id: rawUuid,
+          title: "Q3 GST Reconciliation",
+          scope: "company" as const,
+        },
+        history: sidebarProps.items.map((h) => ({
+          id: h.id,
+          title: h.title,
+          updatedAt: h.updatedAt,
+        })),
+        initialNowMs: fixedNow,
+        messages: [
+          {
+            id: "msg-1",
+            role: "user" as const,
+            content: "Summarize Q3 GST liability",
+            envelope: null,
+            parts: [{ type: "text", text: "Summarize Q3 GST liability" }],
+            traces: [],
+          },
+          {
+            id: "msg-2",
+            role: "assistant" as const,
+            content: "Outward GST is ₹1,14,000.00.",
+            envelope: null,
+            parts: [{ type: "text", text: "Outward GST is ₹1,14,000.00." }],
+            traces: [],
+          },
+        ],
+      };
+      const screenHtml1 = renderToStaticMarkup(
+        React.createElement(
+          TooltipProvider,
+          null,
+          React.createElement(AssistantScreen, pageProps),
+        ),
+      );
+      const screenHtml2 = renderToStaticMarkup(
+        React.createElement(
+          TooltipProvider,
+          null,
+          React.createElement(AssistantScreen, pageProps),
+        ),
+      );
+      expect(screenHtml1).toBe(screenHtml2);
+      expect(screenHtml1).not.toContain(rawUuid);
+      expect(screenHtml1).not.toContain("2d28d753");
+      expect(consoleErrSpy).not.toHaveBeenCalled();
+    } finally {
+      consoleErrSpy.mockRestore();
+    }
+  }, 90_000);
 });

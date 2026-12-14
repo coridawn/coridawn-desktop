@@ -38,10 +38,7 @@ import { formatInr } from "../../indian-states";
 import type { ChargeItemInput } from "../../../../hooks/useVoucherCalculations";
 import type { FlowPreview } from "@coridawn/services/transactions";
 import type { DocumentComputedOutput } from "@coridawn/services/transactions/document-engine";
-import {
-  isThermalTemplate,
-  normalizeTemplateId,
-} from "../templates/registry";
+import { isThermalTemplate, normalizeTemplateId } from "../templates/registry";
 
 export interface TotalsStackProps {
   subtotal: string;

@@ -30,17 +30,17 @@ describe("Phase 1 Pure Hierarchy, Unit Math & Tax Slab Engine", () => {
       { id: "n6", name: "L6", parentId: "n5" },
     ];
 
-    expect(() =>
-      assertNoHierarchyCycleAndDepth(nodes, "n1", "n1"),
-    ).toThrow(/own parent/i);
+    expect(() => assertNoHierarchyCycleAndDepth(nodes, "n1", "n1")).toThrow(
+      /own parent/i,
+    );
 
-    expect(() =>
-      assertNoHierarchyCycleAndDepth(nodes, "n1", "n3"),
-    ).toThrow(/circular/i);
+    expect(() => assertNoHierarchyCycleAndDepth(nodes, "n1", "n3")).toThrow(
+      /circular/i,
+    );
 
-    expect(() =>
-      assertNoHierarchyCycleAndDepth(nodes, "n7", "n6", 6),
-    ).toThrow(/maximum.*6/i);
+    expect(() => assertNoHierarchyCycleAndDepth(nodes, "n7", "n6", 6)).toThrow(
+      /maximum.*6/i,
+    );
 
     const deepUnbounded = assertNoHierarchyCycleAndDepth(nodes, "n7", "n6");
     expect(deepUnbounded.depth).toBe(7);
@@ -145,8 +145,18 @@ describe("Phase 1 Pure Hierarchy, Unit Math & Tax Slab Engine", () => {
     expect(resolved.valuationMethod).toBe("fifo");
 
     const slabs = [
-      { minRatePaise: 0, maxRatePaise: 100000, gstRate: "5.00", cessRate: "0.00" },
-      { minRatePaise: 100001, maxRatePaise: null, gstRate: "12.00", cessRate: "0.00" },
+      {
+        minRatePaise: 0,
+        maxRatePaise: 100000,
+        gstRate: "5.00",
+        cessRate: "0.00",
+      },
+      {
+        minRatePaise: 100001,
+        maxRatePaise: null,
+        gstRate: "12.00",
+        cessRate: "0.00",
+      },
     ];
     expect(resolveRateSlabForUnitPrice(slabs, 95000)?.gstRate).toBe("5.00");
     expect(resolveRateSlabForUnitPrice(slabs, 120000)?.gstRate).toBe("12.00");
@@ -176,8 +186,18 @@ describe("Phase 1 Pure Hierarchy, Unit Math & Tax Slab Engine", () => {
           rate: "1500",
           taxCalculationType: "on_item_rate_slab",
           rateSlabs: [
-            { minRatePaise: 0, maxRatePaise: 100000, gstRate: "5.00", cessRate: "0.00" },
-            { minRatePaise: 100001, maxRatePaise: null, gstRate: "12.00", cessRate: "0.00" },
+            {
+              minRatePaise: 0,
+              maxRatePaise: 100000,
+              gstRate: "5.00",
+              cessRate: "0.00",
+            },
+            {
+              minRatePaise: 100001,
+              maxRatePaise: null,
+              gstRate: "12.00",
+              cessRate: "0.00",
+            },
           ],
         },
       ],
@@ -309,8 +329,18 @@ describe("Phase 1 DB Integration: Godown Hierarchy, Container Blocks, Report Vis
       reorderLevel: "12.0000",
       taxCalculationType: "on_item_rate_slab",
       taxSlabs: [
-        { minRatePaise: 0, maxRatePaise: 50000, gstRate: "12.00", cessRate: "0.00" },
-        { minRatePaise: 50001, maxRatePaise: null, gstRate: "18.00", cessRate: "0.00" },
+        {
+          minRatePaise: 0,
+          maxRatePaise: 50000,
+          gstRate: "12.00",
+          cessRate: "0.00",
+        },
+        {
+          minRatePaise: 50001,
+          maxRatePaise: null,
+          gstRate: "18.00",
+          cessRate: "0.00",
+        },
       ],
       openingBalances: [
         { godownId: childGd.id, quantity: "10", rate: "100.00" },
@@ -343,12 +373,17 @@ describe("Phase 1 DB Integration: Godown Hierarchy, Container Blocks, Report Vis
     expect(allLevels[0]?.quantity).toBe("23.0000");
 
     // Cross-tenant RLS on item_tax_slab as the non-BYPASSRLS `app` role: companyB cannot see companyA's slabs
-    const foreignSlabs = await withTenantTx(sql, companyB, userB, async (tx) => {
-      await tx.execute(drizzleSql`SET LOCAL ROLE app`);
-      return tx.execute(
-        drizzleSql`SELECT id FROM item_tax_slab WHERE stock_item_id = ${item.id}::uuid`,
-      );
-    });
+    const foreignSlabs = await withTenantTx(
+      sql,
+      companyB,
+      userB,
+      async (tx) => {
+        await tx.execute(drizzleSql`SET LOCAL ROLE app`);
+        return tx.execute(
+          drizzleSql`SELECT id FROM item_tax_slab WHERE stock_item_id = ${item.id}::uuid`,
+        );
+      },
+    );
     expect(foreignSlabs.length).toBe(0);
 
     // Same-tenant `app` role CAN read its own 2 slabs
@@ -365,16 +400,18 @@ describe("Phase 1 DB Integration: Godown Hierarchy, Container Blocks, Report Vis
     const units = await stockMasters.listUnits(scopeA());
     const base = units.find((u) => u.isSimple) ?? units[0]!;
 
-    const box = await stockMasters.createUnit(scopeA(), {
-      name: "Box 12",
-      symbol: "BOX12",
-      uqc: "BOX",
-      isSimple: false,
-      decimalPlaces: 2,
-      baseUnitId: base.id,
-      secondaryUnitId: base.id, // Wait: must reject same unit!
-      conversion: "12",
-    }).catch((err: unknown) => err);
+    const box = await stockMasters
+      .createUnit(scopeA(), {
+        name: "Box 12",
+        symbol: "BOX12",
+        uqc: "BOX",
+        isSimple: false,
+        decimalPlaces: 2,
+        baseUnitId: base.id,
+        secondaryUnitId: base.id, // Wait: must reject same unit!
+        conversion: "12",
+      })
+      .catch((err: unknown) => err);
     expect(box).toBeInstanceOf(Error);
 
     const pcs2 = await stockMasters.createUnit(scopeA(), {
@@ -431,7 +468,9 @@ describe("Phase 1 DB Integration: Godown Hierarchy, Container Blocks, Report Vis
 
     // Tenant isolation via service API
     const groupsInCoB = await stockMasters.listStockGroups(scopeB());
-    expect(groupsInCoB.some((g) => g.id === gRoot.id || g.id === gSub.id)).toBe(false);
+    expect(groupsInCoB.some((g) => g.id === gRoot.id || g.id === gSub.id)).toBe(
+      false,
+    );
 
     // Unfiltered parity for > 12 stock groups (root + nested child groups immediately listed)
     const createdExtra: string[] = [];

@@ -332,8 +332,13 @@ const UQC_MAP: Record<string, string> = {
 
 export function toGstnUqc(rawUnit: string | null | undefined): string {
   if (!rawUnit) return "OTH";
-  const cleaned = rawUnit.trim().toLowerCase().replace(/[^a-z]/g, "");
-  return UQC_MAP[cleaned] ?? (cleaned.length === 3 ? cleaned.toUpperCase() : "OTH");
+  const cleaned = rawUnit
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z]/g, "");
+  return (
+    UQC_MAP[cleaned] ?? (cleaned.length === 3 ? cleaned.toUpperCase() : "OTH")
+  );
 }
 
 function formatGstnDate(iso: string): string {
@@ -348,7 +353,9 @@ function filingPeriodOf(from: string): string {
 
 const dec = (v: string | null | undefined) => new Decimal(v ?? "0");
 
-function invTypeOf(supplyType: string | null | undefined): "R" | "SEWP" | "SEWOP" | "DE" {
+function invTypeOf(
+  supplyType: string | null | undefined,
+): "R" | "SEWP" | "SEWOP" | "DE" {
   switch (supplyType) {
     case "sez_wp":
       return "SEWP";
@@ -544,8 +551,7 @@ export async function generateGstr1PortalJson(
         ? r.party_gstin.slice(0, 2)
         : sellerState);
     const supplyType = r.supply_type ?? "regular";
-    const isExport =
-      supplyType === "export_wp" || supplyType === "export_wop";
+    const isExport = supplyType === "export_wp" || supplyType === "export_wop";
     const isSez = supplyType === "sez_wp" || supplyType === "sez_wop";
     const isInter =
       r.place_of_supply === "inter_state" ||
@@ -1117,10 +1123,18 @@ export async function generateGstr3bPortalJson(
     rcmClaimCess = formatMoney(Decimal.max(new Decimal(0), dec(paid?.csamt)));
   }
 
-  const deferredIgst = formatMoney(Decimal.max(new Decimal(0), dec(rcmIgst).minus(rcmClaimIgst)));
-  const deferredCgst = formatMoney(Decimal.max(new Decimal(0), dec(rcmCgst).minus(rcmClaimCgst)));
-  const deferredSgst = formatMoney(Decimal.max(new Decimal(0), dec(rcmSgst).minus(rcmClaimSgst)));
-  const deferredCess = formatMoney(Decimal.max(new Decimal(0), dec(rcmCess).minus(rcmClaimCess)));
+  const deferredIgst = formatMoney(
+    Decimal.max(new Decimal(0), dec(rcmIgst).minus(rcmClaimIgst)),
+  );
+  const deferredCgst = formatMoney(
+    Decimal.max(new Decimal(0), dec(rcmCgst).minus(rcmClaimCgst)),
+  );
+  const deferredSgst = formatMoney(
+    Decimal.max(new Decimal(0), dec(rcmSgst).minus(rcmClaimSgst)),
+  );
+  const deferredCess = formatMoney(
+    Decimal.max(new Decimal(0), dec(rcmCess).minus(rcmClaimCess)),
+  );
 
   return {
     gstin: co?.gstin ?? "UNREGISTERED",

@@ -24,9 +24,18 @@ const stockCountActionSchema = z.discriminatedUnion("action", [
     sessionId: z.string().uuid(),
     stockItemId: z.string().uuid(),
     batchNumber: z.string().max(64).nullable().optional(),
-    deltaQty: z.string().regex(/^-?\d+(\.\d{1,4})?$/).optional(),
-    absoluteCountedQty: z.string().regex(/^\d+(\.\d{1,4})?$/).optional(),
-    asOfDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    deltaQty: z
+      .string()
+      .regex(/^-?\d+(\.\d{1,4})?$/)
+      .optional(),
+    absoluteCountedQty: z
+      .string()
+      .regex(/^\d+(\.\d{1,4})?$/)
+      .optional(),
+    asOfDate: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional(),
   }),
 ]);
 
@@ -55,7 +64,10 @@ export async function GET(req: Request) {
     });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Stock count session not found." },
+      {
+        error:
+          err instanceof Error ? err.message : "Stock count session not found.",
+      },
       { status: 404, headers: { "Cache-Control": "no-store" } },
     );
   }
@@ -74,7 +86,10 @@ export async function POST(req: Request) {
   if (!gate.ok) {
     return NextResponse.json(
       { error: gate.error },
-      { status: gate.code === "ROLE_FORBIDDEN" ? 403 : 401, headers: { "Cache-Control": "no-store" } },
+      {
+        status: gate.code === "ROLE_FORBIDDEN" ? 403 : 401,
+        headers: { "Cache-Control": "no-store" },
+      },
     );
   }
 
@@ -107,7 +122,8 @@ export async function POST(req: Request) {
         batchNumber: parsed.data.batchNumber ?? null,
         deltaQty: parsed.data.deltaQty,
         absoluteCountedQty: parsed.data.absoluteCountedQty,
-        asOfDate: parsed.data.asOfDate as `${number}-${number}-${number}` | undefined,
+        asOfDate: parsed.data.asOfDate as
+          `${number}-${number}-${number}` | undefined,
       },
     );
     return NextResponse.json(session, {
@@ -116,7 +132,10 @@ export async function POST(req: Request) {
     });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Stock count operation failed." },
+      {
+        error:
+          err instanceof Error ? err.message : "Stock count operation failed.",
+      },
       { status: 400, headers: { "Cache-Control": "no-store" } },
     );
   }

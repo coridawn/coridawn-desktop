@@ -310,7 +310,9 @@ export function DateRangePicker({
           <span className="text-sm font-medium text-foreground">{label}</span>
         )}
         {rangeWorkspace}
-        {error && <p className="text-xs font-medium text-destructive">{error}</p>}
+        {error && (
+          <p className="text-xs font-medium text-destructive">{error}</p>
+        )}
         {!error && details && (
           <p className="text-xs text-muted-foreground">{details}</p>
         )}
@@ -365,7 +367,9 @@ export function DateRangePicker({
             }}
           />
         </div>
-        {error && <p className="text-xs font-medium text-destructive">{error}</p>}
+        {error && (
+          <p className="text-xs font-medium text-destructive">{error}</p>
+        )}
         {!error && details && (
           <p className="text-xs text-muted-foreground">{details}</p>
         )}

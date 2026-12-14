@@ -71,10 +71,7 @@ import {
   isThermalTemplate,
   normalizeTemplateId,
 } from "../../templates/registry";
-import {
-  suggestHsnMatches,
-  type HsnDirectoryEntry,
-} from "@coridawn/contracts";
+import { suggestHsnMatches, type HsnDirectoryEntry } from "@coridawn/contracts";
 import { HsnSacCombobox } from "@/components/patterns/hsn-sac-combobox";
 import {
   AllocationEditorPopover,
@@ -1652,7 +1649,7 @@ export function LineTable({
                         onClick={() => handleDuplicateLine(idx)}
                         aria-label={`Duplicate line ${idx + 1}`}
                       >
-                        <CopyIcon className="size-4" />
+                        <CopyIcon />
                       </Button>
                       <Button
                         type="button"
@@ -1662,7 +1659,7 @@ export function LineTable({
                         onClick={() => handleRemoveLine(idx)}
                         aria-label={`Delete line ${idx + 1}`}
                       >
-                        <TrashIcon className="size-4" />
+                        <TrashIcon />
                       </Button>
                     </div>
                   </TableCell>
@@ -1693,9 +1690,7 @@ export function LineTable({
                 {showColCc && <TableCell className="voucher-no-print" />}
                 {showColItc && <TableCell className="voucher-no-print" />}
                 {showColTds && <TableCell className="voucher-no-print" />}
-                {showCpcColumn && (
-                  <TableCell className="voucher-no-print" />
-                )}
+                {showCpcColumn && <TableCell className="voucher-no-print" />}
                 <TableCell className="voucher-no-print" />
               </TableRow>
             )}

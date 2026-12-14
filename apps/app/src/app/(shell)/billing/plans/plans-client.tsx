@@ -19,11 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "@coridawn/ui/components/ui/table";
-import {
-  Tabs,
-  TabsList,
-  TabsTab,
-} from "@coridawn/ui/components/ui/tabs";
+import { Tabs, TabsList, TabsTab } from "@coridawn/ui/components/ui/tabs";
 import {
   CheckCircle2Icon,
   CheckIcon,
@@ -57,7 +53,7 @@ interface ComparisonGroup {
 
 const SHORT_SUBTITLES: Record<PlanId, string> = {
   starter: "Solo GST books, zero limits",
-  growth: "E-invoicing, banking & Indi AI",
+  growth: "E-invoicing, banking & Scout AI",
   pro: "Cost centres, budgets & approvals",
   scale: "Multi-entity audit & SQL studio",
 };
@@ -125,8 +121,8 @@ const COMPARISON_GROUPS: ComparisonGroup[] = [
     group: "Automation & Controls",
     rows: [
       {
-        id: "indi_ai",
-        capability: "Indi AI assistant & draft parser",
+        id: "scout_ai",
+        capability: "Scout AI assistant & draft parser",
         starter: false,
         growth: true,
         pro: true,
@@ -239,10 +235,7 @@ function MatrixCell({
   if (typeof value === "boolean") {
     return value ? (
       <span className="inline-flex items-center justify-center">
-        <CheckIcon
-          className="size-4 text-success"
-          aria-label="Included"
-        />
+        <CheckIcon className="size-4 text-success" aria-label="Included" />
       </span>
     ) : (
       <span className="inline-flex items-center justify-center">
@@ -297,9 +290,7 @@ export function PlansClient({
               Plans built for Indian GST books
             </h1>
             {isTrial ? (
-              <Badge variant="info-light">
-                {trialDaysLeft}d trial active
-              </Badge>
+              <Badge variant="info-light">{trialDaysLeft}d trial active</Badge>
             ) : isActivePaid ? (
               <Badge variant="success-light">
                 Current: {currentPlanId.toUpperCase()}
@@ -307,8 +298,9 @@ export function PlansClient({
             ) : null}
           </div>
           <p className="text-sm text-muted-foreground">
-            Start with a 14-day trial on any tier. Unlimited vouchers, double-entry
-            locks, and free external CA seats are included on every plan.
+            Start with a 14-day trial on any tier. Unlimited vouchers,
+            double-entry locks, and free external CA seats are included on every
+            plan.
           </p>
           {isActivePaid && (
             <p className="text-xs text-muted-foreground">
@@ -479,7 +471,10 @@ export function PlansClient({
                 className="rounded-2xl bg-surface p-5 shadow-container space-y-2"
               >
                 <div className="flex items-center gap-2 text-foreground">
-                  <Icon className="size-4 text-primary shrink-0" aria-hidden="true" />
+                  <Icon
+                    className="size-4 text-primary shrink-0"
+                    aria-hidden="true"
+                  />
                   <h3 className="text-sm font-semibold">{item.title}</h3>
                 </div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
@@ -498,7 +493,8 @@ export function PlansClient({
             Compare plans
           </h2>
           <p className="text-xs text-muted-foreground">
-            Transparent limits across all four tiers with zero hidden per-voucher charges.
+            Transparent limits across all four tiers with zero hidden
+            per-voucher charges.
           </p>
         </div>
 
@@ -537,7 +533,8 @@ export function PlansClient({
             Billing &amp; GST FAQ
           </h2>
           <p className="text-xs text-muted-foreground">
-            Common questions on AutoPay mandates, GST ITC invoices, and cancellations.
+            Common questions on AutoPay mandates, GST ITC invoices, and
+            cancellations.
           </p>
         </div>
         <Accordion>

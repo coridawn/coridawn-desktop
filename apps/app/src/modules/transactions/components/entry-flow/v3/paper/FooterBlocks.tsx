@@ -24,10 +24,7 @@ import type { CompanyInvoiceProfile } from "../../types";
 import type { VoucherBlueprint } from "../blueprints/types";
 import type { FlowPreview } from "@coridawn/services/transactions";
 import type { ComputedHsnSummary } from "@coridawn/services/transactions/document-engine";
-import {
-  isThermalTemplate,
-  normalizeTemplateId,
-} from "../templates/registry";
+import { isThermalTemplate, normalizeTemplateId } from "../templates/registry";
 
 export interface FooterBlocksProps {
   notes: string;
@@ -397,7 +394,7 @@ export function FooterBlocks({
                   onClick={onOpenBusinessProfile}
                   className="justify-start gap-2 border-solid text-caption text-paper-muted hover:text-paper-foreground voucher-no-print"
                 >
-                  <QrCodeIcon className="size-4" />
+                  <QrCodeIcon />
                   <span>Add verified bank account & UPI QR</span>
                 </Button>
               )

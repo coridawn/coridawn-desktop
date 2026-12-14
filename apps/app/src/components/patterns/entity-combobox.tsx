@@ -323,10 +323,7 @@ export function EntityCombobox<TMeta = unknown>({
         </span>
         <span className="flex shrink-0 items-center gap-1.5">
           {selectedOption?.badge && (
-            <Badge
-              variant={selectedOption.badgeVariant ?? "neutral"}
-              size="xs"
-            >
+            <Badge variant={selectedOption.badgeVariant ?? "neutral"} size="xs">
               {selectedOption.badge}
             </Badge>
           )}

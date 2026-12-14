@@ -28,7 +28,10 @@ export async function POST(req: Request) {
       { error: "Invalid request origin" },
       {
         status: 403,
-        headers: { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" },
+        headers: {
+          "Cache-Control": "no-store",
+          "Referrer-Policy": "no-referrer",
+        },
       },
     );
   }
@@ -39,7 +42,10 @@ export async function POST(req: Request) {
       { error: "Missing capture session authorization" },
       {
         status: 401,
-        headers: { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" },
+        headers: {
+          "Cache-Control": "no-store",
+          "Referrer-Policy": "no-referrer",
+        },
       },
     );
   }

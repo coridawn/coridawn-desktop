@@ -47,7 +47,11 @@ export async function POST(
   const isUuid = /^[0-9a-f-]{36}$/i.test(id);
   const existing = isUuid ? await getStagedChange(scope, id) : null;
 
-  if (existing && existing.status === "published" && existing.publishedEntityId) {
+  if (
+    existing &&
+    existing.status === "published" &&
+    existing.publishedEntityId
+  ) {
     return NextResponse.json({
       ok: true,
       alreadyPublished: true,

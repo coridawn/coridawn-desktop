@@ -68,7 +68,9 @@ export function updateSelectedIds(
   selectedIds: readonly string[],
   visibleIds: ReadonlySet<string>,
 ): string[] {
-  const previous = toRowSelectionState(pruneSelectedIds(selectedIds, visibleIds));
+  const previous = toRowSelectionState(
+    pruneSelectedIds(selectedIds, visibleIds),
+  );
   const next = resolveTableUpdater(updater, previous);
   return Array.from(
     new Set(

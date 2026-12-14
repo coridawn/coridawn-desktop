@@ -96,7 +96,11 @@ export function DraftConfirmationCard({
           <CheckIcon className="size-4 text-badge-success-foreground" />
           Draft confirmed and queued for posting.
         </span>
-        <Button size="sm" variant="secondary" render={<Link href={reviewUrl} />}>
+        <Button
+          size="sm"
+          variant="secondary"
+          render={<Link href={reviewUrl} />}
+        >
           View Record
         </Button>
       </div>
@@ -106,7 +110,7 @@ export function DraftConfirmationCard({
   return (
     <div
       data-testid="assistant-draft-confirmation-card"
-      className={`rounded-card border-0 bg-card p-card-pad-sm shadow-container space-y-3 ${className}`}
+      className={`flex flex-col gap-3 rounded-card bg-card p-card-pad-sm shadow-container ${className}`}
     >
       <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-2.5">
         <div className="flex items-center gap-2">

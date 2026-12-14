@@ -46,9 +46,7 @@ export interface GodownPickerProps {
   className?: string;
 }
 
-function buildGodownTree(
-  godowns: readonly GodownOption[],
-): {
+function buildGodownTree(godowns: readonly GodownOption[]): {
   options: HierarchicalOption<GodownOption>[];
   hasContainerOnlyBranches: boolean;
 } {

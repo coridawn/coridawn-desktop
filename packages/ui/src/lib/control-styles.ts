@@ -63,11 +63,18 @@ export function controlAriaDataProps(options: {
   ariaInvalid?: boolean | "true" | "false" | "grammar" | "spelling";
   dataAi?: boolean | "true" | "false";
 }): {
-  "aria-invalid": boolean | "true" | "false" | "grammar" | "spelling" | undefined;
+  "aria-invalid":
+    boolean | "true" | "false" | "grammar" | "spelling" | undefined;
   "data-ai": "true" | "false" | undefined;
 } {
   const ariaInvalid = options.invalid ? true : options.ariaInvalid;
-  const dataAi = options.ai ? "true" : options.dataAi === true ? "true" : options.dataAi === false ? "false" : options.dataAi;
+  const dataAi = options.ai
+    ? "true"
+    : options.dataAi === true
+      ? "true"
+      : options.dataAi === false
+        ? "false"
+        : options.dataAi;
   return {
     "aria-invalid": ariaInvalid,
     "data-ai": dataAi,

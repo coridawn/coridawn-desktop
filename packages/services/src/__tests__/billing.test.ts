@@ -294,7 +294,10 @@ describe("Billing Service, Promo Anti-Abuse & Entitlements", () => {
     const originalFetch = globalThis.fetch;
     let capturedUrl = "";
     let capturedBody = "";
-    globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+    globalThis.fetch = (async (
+      url: string | URL | Request,
+      init?: RequestInit,
+    ) => {
       capturedUrl = String(url);
       capturedBody = String(init?.body ?? "");
       return new Response(
@@ -332,9 +335,9 @@ describe("Billing Service, Promo Anti-Abuse & Entitlements", () => {
       expect(out.subscriptionId).toBe("sub_cf_live_001");
       expect(capturedUrl).toBe("https://sandbox.cashfree.com/pg/subscriptions");
       const parsed = JSON.parse(capturedBody) as Record<string, unknown>;
-      expect((parsed.subscription_meta as { return_url: string }).return_url).toBe(
-        "http://localhost:3300/billing",
-      );
+      expect(
+        (parsed.subscription_meta as { return_url: string }).return_url,
+      ).toBe("http://localhost:3300/billing");
     } finally {
       globalThis.fetch = originalFetch;
     }

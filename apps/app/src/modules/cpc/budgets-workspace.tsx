@@ -577,22 +577,30 @@ export function BudgetsWorkspace({
                 value={selectedBudgetId}
                 onValueChange={(v) => setSelectedBudgetId(v ?? "")}
               >
-                <SelectTrigger size="sm" className="w-64" aria-label="Select budget">
+                <SelectTrigger
+                  size="sm"
+                  className="w-64"
+                  aria-label="Select budget"
+                >
                   <SelectValue placeholder="Choose budget version" />
                 </SelectTrigger>
                 <SelectContent>
                   {budgets.map((b) => (
                     <SelectItem key={b.id} value={b.id}>
-                      {b.name} ({b.fiscalYearName} · v{b.version} {b.versionLabel}
-                      )
+                      {b.name} ({b.fiscalYearName} · v{b.version}{" "}
+                      {b.versionLabel})
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             )}
             {canManageBudgets && (
-              <Button size="sm" variant="primary" onClick={() => setCreateOpen(true)}>
-                <PlusIcon className="size-4" aria-hidden="true" />
+              <Button
+                size="sm"
+                variant="primary"
+                onClick={() => setCreateOpen(true)}
+              >
+                <PlusIcon aria-hidden="true" />
                 New budget
               </Button>
             )}
@@ -634,7 +642,7 @@ export function BudgetsWorkspace({
                   variant="primary"
                   onClick={() => setCreateOpen(true)}
                 >
-                  <PlusIcon className="size-4" aria-hidden="true" />
+                  <PlusIcon aria-hidden="true" />
                   Create first budget
                 </Button>
               )}
@@ -687,7 +695,7 @@ export function BudgetsWorkspace({
                     onClick={handleAddLine}
                     disabled={busyAction}
                   >
-                    <PlusIcon className="size-4" />
+                    <PlusIcon />
                     Add Line
                   </Button>
                   <Button
@@ -704,7 +712,7 @@ export function BudgetsWorkspace({
                   onClick={() => void handleApprove()}
                   disabled={busyAction || editableLines.length === 0}
                 >
-                  <CheckIcon className="size-4" />
+                  <CheckIcon />
                   Approve Budget
                 </Button>
               )}
@@ -714,7 +722,7 @@ export function BudgetsWorkspace({
                   onClick={() => void handleLock()}
                   disabled={busyAction}
                 >
-                  <LockIcon className="size-4" />
+                  <LockIcon />
                   Lock Budget
                 </Button>
               )}
@@ -727,7 +735,7 @@ export function BudgetsWorkspace({
                   }}
                   disabled={busyAction}
                 >
-                  <CopyIcon className="size-4" />
+                  <CopyIcon />
                   New Revision
                 </Button>
               )}
@@ -758,7 +766,7 @@ export function BudgetsWorkspace({
                     </EmptyHeader>
                     {isDraft && canManageBudgets && (
                       <Button onClick={handleAddLine}>
-                        <PlusIcon className="size-4" />
+                        <PlusIcon />
                         Add Budget Line
                       </Button>
                     )}

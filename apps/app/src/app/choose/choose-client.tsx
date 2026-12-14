@@ -151,7 +151,10 @@ export function ChooseCompanyClient({
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-2.5">
             <div className="flex size-7 items-center justify-center rounded-lg bg-brand text-brand-foreground">
-              <WalletIcon className="size-4 text-brand-foreground" aria-hidden="true" />
+              <WalletIcon
+                className="size-4 text-brand-foreground"
+                aria-hidden="true"
+              />
             </div>
             <span className="text-base font-semibold tracking-tight">
               Coridawn
@@ -201,7 +204,7 @@ export function ChooseCompanyClient({
             className="gap-1.5"
             render={<a href={`${accountsUrl}/onboarding?new=1`} />}
           >
-            <PlusCircleIcon className="size-4" aria-hidden="true" />
+            <PlusCircleIcon aria-hidden="true" />
             <span>Create new company</span>
           </Button>
         </div>

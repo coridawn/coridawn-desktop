@@ -63,7 +63,10 @@ async function fetchCandidatesFromDb(
   entity: DuplicateEntityType,
   candidate: DuplicateCandidate,
   excludeId?: string | null,
-): Promise<{ rows: RawDuplicateCandidateRow[]; engine: "pg_trgm" | "in_process" }> {
+): Promise<{
+  rows: RawDuplicateCandidateRow[];
+  engine: "pg_trgm" | "in_process";
+}> {
   const trgmReady = await isPgTrgmAvailable(tx);
   const normName = normalizeMasterNameKey(candidate.name);
   const normPartyName =
@@ -91,7 +94,9 @@ async function fetchCandidatesFromDb(
           normName
             ? sql`(public.norm_dup_key(name) % ${normName} OR public.norm_dup_key(name) = ${normName})`
             : null,
-          normSku ? sql`public.norm_dup_id(COALESCE(sku, '')) = ${normSku}` : null,
+          normSku
+            ? sql`public.norm_dup_id(COALESCE(sku, '')) = ${normSku}`
+            : null,
           normBarcode
             ? sql`public.norm_dup_id(COALESCE(barcode, '')) = ${normBarcode}`
             : null,
@@ -210,7 +215,9 @@ async function fetchCandidatesFromDb(
           normGstin
             ? sql`public.norm_dup_id(COALESCE(gstin, '')) = ${normGstin}`
             : null,
-          normPan ? sql`public.norm_dup_id(COALESCE(pan, '')) = ${normPan}` : null,
+          normPan
+            ? sql`public.norm_dup_id(COALESCE(pan, '')) = ${normPan}`
+            : null,
           normCode
             ? sql`public.norm_dup_id(COALESCE(code, '')) = ${normCode}`
             : null,
@@ -332,7 +339,9 @@ async function fetchCandidatesFromDb(
     return { rows, engine: "in_process" };
   }
   const tbl =
-    entity === "cost_centre" ? sql.raw("cost_centre") : sql.raw("profit_centre");
+    entity === "cost_centre"
+      ? sql.raw("cost_centre")
+      : sql.raw("profit_centre");
   const rows = await tx.execute<RawDuplicateCandidateRow>(sql`
     SELECT id::text, name, NULL::text AS sku, NULL::text AS alias,
            NULL::text AS barcode, NULL::text AS symbol, code,
@@ -389,7 +398,10 @@ export function evaluateDuplicateRows(
         continue;
       }
       const candVal = normalizeByMode(candidate[hk.field], hk.normalizer);
-      const rowVal = normalizeByMode(rowFieldValue(row, hk.field), hk.normalizer);
+      const rowVal = normalizeByMode(
+        rowFieldValue(row, hk.field),
+        hk.normalizer,
+      );
       if (!candVal || !rowVal) continue;
 
       if (candVal === rowVal) {
@@ -421,7 +433,10 @@ export function evaluateDuplicateRows(
 
     for (const sk of policy.softKeys) {
       const candVal = normalizeByMode(candidate[sk.field], sk.normalizer);
-      const rowVal = normalizeByMode(rowFieldValue(row, sk.field), sk.normalizer);
+      const rowVal = normalizeByMode(
+        rowFieldValue(row, sk.field),
+        sk.normalizer,
+      );
       if (!candVal || !rowVal) continue;
 
       if (candVal === rowVal) {
@@ -615,8 +630,7 @@ export async function enforceDuplicatesInTx(
   if (checkResult.soft.length > 0 && opts?.enforceSoftAck) {
     const ackedSet = new Set(opts.acknowledgedMatchIds ?? []);
     const allAcked =
-      ackedSet.size === 0 ||
-      checkResult.soft.every((m) => ackedSet.has(m.id));
+      ackedSet.size === 0 || checkResult.soft.every((m) => ackedSet.has(m.id));
     if (!opts.acknowledgeSimilar || !allAcked) {
       throw new DuplicateGuardError(
         "DUPLICATE_SOFT_ACK_REQUIRED",

@@ -116,10 +116,7 @@ function stepDimension(
   } catch {
     current = new Decimal(0);
   }
-  const next = Decimal.max(
-    0,
-    current.plus(new Decimal(direction).mul(step)),
-  );
+  const next = Decimal.max(0, current.plus(new Decimal(direction).mul(step)));
   return next.toDecimalPlaces(maxDecimals).toString();
 }
 

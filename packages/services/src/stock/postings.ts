@@ -138,10 +138,7 @@ function rate6(value: Decimal): string {
 }
 
 export type UnknownCostPolicy =
-  | "provisional"
-  | "block"
-  | "last_purchase_cost"
-  | "standard_cost";
+  "provisional" | "block" | "last_purchase_cost" | "standard_cost";
 
 interface Provisioned {
   stockAccountId: string;
@@ -471,8 +468,7 @@ async function resolveOpeningContraAccountInTx(
     LIMIT 1
   `);
   const ob = new Decimal(accRows[0]?.opening_balance ?? "0");
-  const signedOb =
-    accRows[0]?.opening_balance_type === "Cr" ? ob.neg() : ob;
+  const signedOb = accRows[0]?.opening_balance_type === "Cr" ? ob.neg() : ob;
   if (signedOb.isZero()) {
     return {
       contraAccountId: config.openingAccountId,
@@ -480,7 +476,11 @@ async function resolveOpeningContraAccountInTx(
       glOpeningBalance: new Decimal(0),
     };
   }
-  const grpId = await ensureAccountGroup(tx, scope.companyId, "reserves_surplus");
+  const grpId = await ensureAccountGroup(
+    tx,
+    scope.companyId,
+    "reserves_surplus",
+  );
   const revalRows = await tx.execute<{ id: string }>(sql`
     SELECT id::text AS id
     FROM account
@@ -897,7 +897,9 @@ async function computeLayerCostInTx(
           layer.remainingQty = D(0);
           layer.remainingVal = D(0);
         } else {
-          const takenVal = round2(layer.remainingVal.times(take).div(layer.remainingQty));
+          const takenVal = round2(
+            layer.remainingVal.times(take).div(layer.remainingQty),
+          );
           layer.remainingQty = layer.remainingQty.minus(take);
           layer.remainingVal = layer.remainingVal.minus(takenVal);
         }
@@ -979,8 +981,7 @@ export async function issueRate(
   );
 
   if (valuationMethod === "fifo" || valuationMethod === "fefo") {
-    const qtyForCost =
-      requestedQty && requestedQty.gt(0) ? requestedQty : D(1);
+    const qtyForCost = requestedQty && requestedQty.gt(0) ? requestedQty : D(1);
     if (level.quantity.gt(0)) {
       const layered = await computeLayerCostInTx(
         tx,
@@ -1081,10 +1082,7 @@ export async function issueRate(
     if (lastRate.gt(0)) {
       fallback = lastRate;
       provisionalSource = "last_purchase_cost";
-    } else if (
-      unknownCostPolicy === "provisional" &&
-      standardCostDec.gt(0)
-    ) {
+    } else if (unknownCostPolicy === "provisional" && standardCostDec.gt(0)) {
       fallback = standardCostDec;
       provisionalSource = "standard_cost";
     } else if (unknownCostPolicy === "provisional") {
@@ -1512,7 +1510,10 @@ export function computeValuationStreamReplay(
       value: money(finalOutVal),
       runningQty: formatQty(pool.qty),
       runningValue: money(pool.val),
-      costVariance: r.occurredOn >= fromDate && diff.abs().gte("0.01") ? money(diff) : "0.00",
+      costVariance:
+        r.occurredOn >= fromDate && diff.abs().gte("0.01")
+          ? money(diff)
+          : "0.00",
       idempotencyKey: r.idempotencyKey,
     });
   }
@@ -1571,8 +1572,7 @@ export async function revalueStockFromDateInTx(
   `);
   if (!itemMeta) return 0;
 
-  const fallbackRate =
-    itemMeta.opening_rate ?? itemMeta.standard_cost ?? "0";
+  const fallbackRate = itemMeta.opening_rate ?? itemMeta.standard_cost ?? "0";
 
   const rows = await tx.execute<{
     id: string;
@@ -1781,7 +1781,9 @@ export async function recordStockMovementInTx(
       );
     }
     const value =
-      !hasOverrideRate && totalValue ? money(totalValue) : money(rate.times(quantity));
+      !hasOverrideRate && totalValue
+        ? money(totalValue)
+        : money(rate.times(quantity));
     const inserted = await insertMovement(tx, scope.companyId, {
       stockItemId: movement.stockItemId,
       godownId: effectiveGodownId,
@@ -1806,7 +1808,7 @@ export async function recordStockMovementInTx(
       const outflowDebitAccountId =
         options?.outflowContraAccountId || ledgers.cogsAccountId;
       const outflowNarration = options?.outflowContraAccountId
-        ? options.outflowLabel ?? `Purchase return — ${label}`
+        ? (options.outflowLabel ?? `Purchase return — ${label}`)
         : `Cost of goods sold — ${label}`;
       await postStockJournal(
         tx,
@@ -1858,9 +1860,7 @@ export async function recordStockMovementInTx(
     movement.godownId,
   );
   const value = money(D(movement.amount));
-  const rate = quantity.isZero()
-    ? D(0)
-    : D(value).div(quantity);
+  const rate = quantity.isZero() ? D(0) : D(value).div(quantity);
 
   const [priorBalance] = await tx.execute<{ qty: string }>(sql`
     SELECT COALESCE(SUM(CASE WHEN direction = 'in' THEN quantity ELSE -quantity END), 0)::text AS qty
@@ -1938,7 +1938,11 @@ export async function recordStockMovementInTx(
         ? (priorProv.earliest_date as IsoDate)
         : movement.date
       : movement.date;
-    if (wasNegative || laterOut?.has_later || Boolean(priorProv?.earliest_date)) {
+    if (
+      wasNegative ||
+      laterOut?.has_later ||
+      Boolean(priorProv?.earliest_date)
+    ) {
       await revalueStockFromDateInTx(
         tx,
         scope,
@@ -2225,15 +2229,15 @@ export async function syncOpeningStockByGodownInTx(
     strictBatchExpiry?: boolean;
   },
 ): Promise<{ totalQuantity: Quantity; totalValue: Money }> {
-    const [policy, itemMetaRows, itemConvRows] = await Promise.all([
-      resolveCompanyGodownPolicy(tx, scope.companyId),
-      tx.execute<{
-        item_type: string | null;
-        unit_id: string | null;
-        is_batch_wise: boolean;
-        track_expiry: boolean;
-        default_godown_id: string | null;
-      }>(sql`
+  const [policy, itemMetaRows, itemConvRows] = await Promise.all([
+    resolveCompanyGodownPolicy(tx, scope.companyId),
+    tx.execute<{
+      item_type: string | null;
+      unit_id: string | null;
+      is_batch_wise: boolean;
+      track_expiry: boolean;
+      default_godown_id: string | null;
+    }>(sql`
         SELECT item_type,
                unit_id::text AS unit_id,
                COALESCE(is_batch_wise, false) AS is_batch_wise,
@@ -2244,202 +2248,202 @@ export async function syncOpeningStockByGodownInTx(
           AND id = ${input.stockItemId}::uuid
         LIMIT 1
       `),
-      tx.execute<{
-        alt_unit_id: string;
-        factor: string;
-        numerator: number | null;
-        denominator: number | null;
-      }>(sql`
+    tx.execute<{
+      alt_unit_id: string;
+      factor: string;
+      numerator: number | null;
+      denominator: number | null;
+    }>(sql`
         SELECT alt_unit_id::text, factor::text, numerator, denominator
         FROM item_unit_conversion
         WHERE company_id = ${scope.companyId}::uuid
           AND item_id = ${input.stockItemId}::uuid
       `),
-    ]);
-    const itemFlags = itemMetaRows[0] ?? {
-      item_type: "stock",
-      unit_id: null,
-      is_batch_wise: false,
-      track_expiry: false,
-      default_godown_id: null,
-    };
-    const isServiceItem = itemFlags.item_type === "service";
-    const ratioByUnitId = new Map(
-      itemConvRows.map((c) => [
-        c.alt_unit_id,
-        c.numerator && c.denominator && c.numerator > 0 && c.denominator > 0
-          ? { num: D(c.numerator), den: D(c.denominator), factor: D(c.factor) }
-          : { num: D(c.factor), den: D(1), factor: D(c.factor) },
-      ]),
-    );
-    const requireBatch = itemFlags.is_batch_wise || itemFlags.track_expiry;
-    const requireExpiry = itemFlags.track_expiry;
+  ]);
+  const itemFlags = itemMetaRows[0] ?? {
+    item_type: "stock",
+    unit_id: null,
+    is_batch_wise: false,
+    track_expiry: false,
+    default_godown_id: null,
+  };
+  const isServiceItem = itemFlags.item_type === "service";
+  const ratioByUnitId = new Map(
+    itemConvRows.map((c) => [
+      c.alt_unit_id,
+      c.numerator && c.denominator && c.numerator > 0 && c.denominator > 0
+        ? { num: D(c.numerator), den: D(c.denominator), factor: D(c.factor) }
+        : { num: D(c.factor), den: D(1), factor: D(c.factor) },
+    ]),
+  );
+  const requireBatch = itemFlags.is_batch_wise || itemFlags.track_expiry;
+  const requireExpiry = itemFlags.track_expiry;
 
-    const validGodownIds = new Set(policy.godowns.map((g) => g.id));
-    const godownMap = new Map(policy.godowns.map((g) => [g.id, g]));
-    const godownNameMap = new Map(policy.godowns.map((g) => [g.id, g.name]));
+  const validGodownIds = new Set(policy.godowns.map((g) => g.id));
+  const godownMap = new Map(policy.godowns.map((g) => [g.id, g]));
+  const godownNameMap = new Map(policy.godowns.map((g) => [g.id, g.name]));
 
-    // Check period lock / closed FY on opening date
-    const locks = await tx.execute<{ locked_upto_date: string }>(sql`
+  // Check period lock / closed FY on opening date
+  const locks = await tx.execute<{ locked_upto_date: string }>(sql`
       SELECT locked_upto_date::text FROM period_lock
       WHERE company_id = ${scope.companyId}::uuid
     `);
-    for (const l of locks) {
-      if (input.date <= l.locked_upto_date) {
-        throw new Error(
-          `Opening stock cannot be edited because period up to ${l.locked_upto_date} is locked.`,
-        );
-      }
-    }
-
-    // Normalize & validate rows
-    const seenGodownBatches = new Set<string>();
-    const normalized: Array<{
-      branchGstinId: string | null;
-      branchLabel: string | null;
-      godownId: string | null;
-      batchName: string | null;
-      manufacturingDate: IsoDate | null;
-      expiryDate: IsoDate | null;
-      quantity: Decimal;
-      rate: Decimal;
-      value: Decimal;
-    }> = [];
-
-    for (const raw of input.rows) {
-      const enteredQty = new Decimal((raw.quantity ?? "").trim() || "0");
-      if (enteredQty.isNegative()) {
-        throw new Error("Opening stock quantity cannot be negative.");
-      }
-      if (enteredQty.isZero()) continue;
-      if (isServiceItem) {
-        throw new Error("Service items cannot hold opening stock allocations.");
-      }
-
-      let convRatio = { num: D(1), den: D(1), factor: D(1) };
-      const rawUnitId = raw.unitId?.trim() || null;
-      if (rawUnitId && itemFlags.unit_id && rawUnitId !== itemFlags.unit_id) {
-        const matched = ratioByUnitId.get(rawUnitId);
-        if (!matched || !matched.factor.isFinite() || matched.factor.lte(0)) {
-          throw new Error(
-            "Opening stock allocation unit is not configured as the item's Base Unit or Alternate Unit.",
-          );
-        }
-        convRatio = matched;
-      }
-      const converted = convertUnitRatio(enteredQty, convRatio.num, convRatio.den);
-      const qty = D(formatQty(converted.converted));
-
-      let resolvedGodownId = raw.godownId?.trim() || null;
-      if (policy.isMultiGodown) {
-        if (!resolvedGodownId) {
-          throw new Error(
-            "Select a godown for every opening stock row with quantity > 0.",
-          );
-        }
-        if (!validGodownIds.has(resolvedGodownId)) {
-          throw new Error("Selected godown does not belong to this company.");
-        }
-        await assertGodownAllowsDirectPostingInTx(
-          tx,
-          scope.companyId,
-          resolvedGodownId,
-        );
-      } else if (resolvedGodownId) {
-        await assertGodownAllowsDirectPostingInTx(
-          tx,
-          scope.companyId,
-          resolvedGodownId,
-        );
-      } else if (policy.godowns.length > 0) {
-        const defaultDirect = policy.godowns.find(
-          (g) => g.isActive && g.allowDirectStock,
-        );
-        if (defaultDirect) {
-          resolvedGodownId = defaultDirect.id;
-        }
-      }
-
-      const godownMeta = resolvedGodownId
-        ? godownMap.get(resolvedGodownId)
-        : undefined;
-      const batchName = raw.batchName?.trim() || null;
-      const manufacturingDate = (raw.manufacturingDate?.trim() || null) as
-        | IsoDate
-        | null;
-      const expiryDate = (raw.expiryDate?.trim() || null) as IsoDate | null;
-
-      if (manufacturingDate && expiryDate && expiryDate < manufacturingDate) {
-        throw new Error(
-          `Batch "${batchName ?? "opening"}" expiry date (${expiryDate}) cannot be earlier than manufacturing date (${manufacturingDate}).`,
-        );
-      }
-      if (input.strictBatchExpiry && requireBatch && !batchName) {
-        throw new Error(
-          "Batch number is required for opening stock when batch tracking is enabled.",
-        );
-      }
-      if (input.strictBatchExpiry && requireExpiry && !expiryDate) {
-        throw new Error(
-          "Expiry date is required for opening stock when expiry tracking is enabled.",
-        );
-      }
-
-      const batchKey = `${resolvedGodownId ?? "__primary__"}::${(batchName ?? "").toLowerCase()}`;
-      if (seenGodownBatches.has(batchKey)) {
-        const gLabel =
-          godownNameMap.get(resolvedGodownId ?? "") ?? "Primary";
-        throw new Error(
-          batchName
-            ? `Duplicate batch "${batchName}" in godown "${gLabel}".`
-            : `Duplicate godown "${gLabel}" in opening stock rows.`,
-        );
-      }
-      seenGodownBatches.add(batchKey);
-
-      const enteredRate = D(
-        (raw.rate ?? "").trim() || input.defaultRate || "0",
+  for (const l of locks) {
+    if (input.date <= l.locked_upto_date) {
+      throw new Error(
+        `Opening stock cannot be edited because period up to ${l.locked_upto_date} is locked.`,
       );
-      if (enteredRate.isNegative()) {
-        throw new Error("Opening stock rate cannot be negative.");
-      }
-      const value = round2(enteredQty.times(enteredRate));
-      const baseRate = convRatio.num.equals(convRatio.den)
-        ? enteredRate
-        : value.div(qty);
-      const branchGstinId =
-        raw.branchGstinId?.trim() || godownMeta?.branchGstinId || null;
-      const branchLabel =
-        raw.branchLabel?.trim() ||
-        godownMeta?.branchGstin ||
-        godownMeta?.parentName ||
-        null;
+    }
+  }
 
-      normalized.push({
-        branchGstinId,
-        branchLabel,
-        godownId: resolvedGodownId,
-        batchName,
-        manufacturingDate,
-        expiryDate,
-        quantity: qty,
-        rate: baseRate,
-        value,
-      });
+  // Normalize & validate rows
+  const seenGodownBatches = new Set<string>();
+  const normalized: Array<{
+    branchGstinId: string | null;
+    branchLabel: string | null;
+    godownId: string | null;
+    batchName: string | null;
+    manufacturingDate: IsoDate | null;
+    expiryDate: IsoDate | null;
+    quantity: Decimal;
+    rate: Decimal;
+    value: Decimal;
+  }> = [];
+
+  for (const raw of input.rows) {
+    const enteredQty = new Decimal((raw.quantity ?? "").trim() || "0");
+    if (enteredQty.isNegative()) {
+      throw new Error("Opening stock quantity cannot be negative.");
+    }
+    if (enteredQty.isZero()) continue;
+    if (isServiceItem) {
+      throw new Error("Service items cannot hold opening stock allocations.");
     }
 
-    // Read existing opening movements for before-snapshot & delta check
-    const existingRows = await tx.execute<{
-      id: string;
-      godown_id: string | null;
-      batch_name: string | null;
-      manufacturing_date: string | null;
-      expiry_date: string | null;
-      occurred_on: string;
-      quantity: string;
-      rate: string;
-      value: string;
-    }>(sql`
+    let convRatio = { num: D(1), den: D(1), factor: D(1) };
+    const rawUnitId = raw.unitId?.trim() || null;
+    if (rawUnitId && itemFlags.unit_id && rawUnitId !== itemFlags.unit_id) {
+      const matched = ratioByUnitId.get(rawUnitId);
+      if (!matched || !matched.factor.isFinite() || matched.factor.lte(0)) {
+        throw new Error(
+          "Opening stock allocation unit is not configured as the item's Base Unit or Alternate Unit.",
+        );
+      }
+      convRatio = matched;
+    }
+    const converted = convertUnitRatio(
+      enteredQty,
+      convRatio.num,
+      convRatio.den,
+    );
+    const qty = D(formatQty(converted.converted));
+
+    let resolvedGodownId = raw.godownId?.trim() || null;
+    if (policy.isMultiGodown) {
+      if (!resolvedGodownId) {
+        throw new Error(
+          "Select a godown for every opening stock row with quantity > 0.",
+        );
+      }
+      if (!validGodownIds.has(resolvedGodownId)) {
+        throw new Error("Selected godown does not belong to this company.");
+      }
+      await assertGodownAllowsDirectPostingInTx(
+        tx,
+        scope.companyId,
+        resolvedGodownId,
+      );
+    } else if (resolvedGodownId) {
+      await assertGodownAllowsDirectPostingInTx(
+        tx,
+        scope.companyId,
+        resolvedGodownId,
+      );
+    } else if (policy.godowns.length > 0) {
+      const defaultDirect = policy.godowns.find(
+        (g) => g.isActive && g.allowDirectStock,
+      );
+      if (defaultDirect) {
+        resolvedGodownId = defaultDirect.id;
+      }
+    }
+
+    const godownMeta = resolvedGodownId
+      ? godownMap.get(resolvedGodownId)
+      : undefined;
+    const batchName = raw.batchName?.trim() || null;
+    const manufacturingDate = (raw.manufacturingDate?.trim() ||
+      null) as IsoDate | null;
+    const expiryDate = (raw.expiryDate?.trim() || null) as IsoDate | null;
+
+    if (manufacturingDate && expiryDate && expiryDate < manufacturingDate) {
+      throw new Error(
+        `Batch "${batchName ?? "opening"}" expiry date (${expiryDate}) cannot be earlier than manufacturing date (${manufacturingDate}).`,
+      );
+    }
+    if (input.strictBatchExpiry && requireBatch && !batchName) {
+      throw new Error(
+        "Batch number is required for opening stock when batch tracking is enabled.",
+      );
+    }
+    if (input.strictBatchExpiry && requireExpiry && !expiryDate) {
+      throw new Error(
+        "Expiry date is required for opening stock when expiry tracking is enabled.",
+      );
+    }
+
+    const batchKey = `${resolvedGodownId ?? "__primary__"}::${(batchName ?? "").toLowerCase()}`;
+    if (seenGodownBatches.has(batchKey)) {
+      const gLabel = godownNameMap.get(resolvedGodownId ?? "") ?? "Primary";
+      throw new Error(
+        batchName
+          ? `Duplicate batch "${batchName}" in godown "${gLabel}".`
+          : `Duplicate godown "${gLabel}" in opening stock rows.`,
+      );
+    }
+    seenGodownBatches.add(batchKey);
+
+    const enteredRate = D((raw.rate ?? "").trim() || input.defaultRate || "0");
+    if (enteredRate.isNegative()) {
+      throw new Error("Opening stock rate cannot be negative.");
+    }
+    const value = round2(enteredQty.times(enteredRate));
+    const baseRate = convRatio.num.equals(convRatio.den)
+      ? enteredRate
+      : value.div(qty);
+    const branchGstinId =
+      raw.branchGstinId?.trim() || godownMeta?.branchGstinId || null;
+    const branchLabel =
+      raw.branchLabel?.trim() ||
+      godownMeta?.branchGstin ||
+      godownMeta?.parentName ||
+      null;
+
+    normalized.push({
+      branchGstinId,
+      branchLabel,
+      godownId: resolvedGodownId,
+      batchName,
+      manufacturingDate,
+      expiryDate,
+      quantity: qty,
+      rate: baseRate,
+      value,
+    });
+  }
+
+  // Read existing opening movements for before-snapshot & delta check
+  const existingRows = await tx.execute<{
+    id: string;
+    godown_id: string | null;
+    batch_name: string | null;
+    manufacturing_date: string | null;
+    expiry_date: string | null;
+    occurred_on: string;
+    quantity: string;
+    rate: string;
+    value: string;
+  }>(sql`
       SELECT id::text, godown_id::text, batch_name,
              manufacturing_date::text, expiry_date::text,
              occurred_on::text, quantity::text, rate::text, value::text
@@ -2450,98 +2454,95 @@ export async function syncOpeningStockByGodownInTx(
       ORDER BY id ASC
     `);
 
-    const fingerprintExisting = existingRows
-      .map((r) =>
-        [
-          r.godown_id ?? "",
-          (r.batch_name ?? "").toLowerCase(),
-          r.manufacturing_date ?? "",
-          r.expiry_date ?? "",
-          r.occurred_on ?? "",
-          formatQty(D(r.quantity || "0")),
-          formatMoney(D(r.value || "0")),
-        ].join("|"),
-      )
-      .sort()
-      .join(";");
-    const fingerprintNext = normalized
-      .map((r) =>
-        [
-          r.godownId ?? "",
-          (r.batchName ?? "").toLowerCase(),
-          r.manufacturingDate ?? "",
-          r.expiryDate ?? "",
-          input.date,
-          formatQty(r.quantity),
-          formatMoney(r.value),
-        ].join("|"),
-      )
-      .sort()
-      .join(";");
+  const fingerprintExisting = existingRows
+    .map((r) =>
+      [
+        r.godown_id ?? "",
+        (r.batch_name ?? "").toLowerCase(),
+        r.manufacturing_date ?? "",
+        r.expiry_date ?? "",
+        r.occurred_on ?? "",
+        formatQty(D(r.quantity || "0")),
+        formatMoney(D(r.value || "0")),
+      ].join("|"),
+    )
+    .sort()
+    .join(";");
+  const fingerprintNext = normalized
+    .map((r) =>
+      [
+        r.godownId ?? "",
+        (r.batchName ?? "").toLowerCase(),
+        r.manufacturingDate ?? "",
+        r.expiryDate ?? "",
+        input.date,
+        formatQty(r.quantity),
+        formatMoney(r.value),
+      ].join("|"),
+    )
+    .sort()
+    .join(";");
 
-    const nextTotalQtyPre = normalized.reduce(
-      (s, r) => s.plus(r.quantity),
-      D(0),
+  const nextTotalQtyPre = normalized.reduce((s, r) => s.plus(r.quantity), D(0));
+  const nextTotalValPre = normalized.reduce((s, r) => s.plus(r.value), D(0));
+  if (
+    existingRows.length === normalized.length &&
+    fingerprintExisting === fingerprintNext
+  ) {
+    return {
+      totalQuantity: formatQty(nextTotalQtyPre) as Quantity,
+      totalValue: money(nextTotalValPre),
+    };
+  }
+
+  const existingByGodown = new Map<
+    string,
+    { quantity: Decimal; value: Decimal }
+  >();
+  let prevTotalValue = new Decimal(0);
+  for (const ex of existingRows) {
+    const k = ex.godown_id ?? "__primary__";
+    const cur = existingByGodown.get(k) ?? {
+      quantity: new Decimal(0),
+      value: new Decimal(0),
+    };
+    cur.quantity = cur.quantity.plus(ex.quantity);
+    cur.value = cur.value.plus(ex.value);
+    existingByGodown.set(k, cur);
+    prevTotalValue = prevTotalValue.plus(ex.value);
+  }
+
+  const nextByGodown = new Map<string, Decimal>();
+  for (const row of normalized) {
+    const k = row.godownId ?? "__primary__";
+    nextByGodown.set(
+      k,
+      (nextByGodown.get(k) ?? new Decimal(0)).plus(row.quantity),
     );
-    const nextTotalValPre = normalized.reduce(
-      (s, r) => s.plus(r.value),
-      D(0),
-    );
-    if (
-      existingRows.length === normalized.length &&
-      fingerprintExisting === fingerprintNext
-    ) {
-      return {
-        totalQuantity: formatQty(nextTotalQtyPre) as Quantity,
-        totalValue: money(nextTotalValPre),
-      };
-    }
+  }
 
-    const existingByGodown = new Map<
-      string,
-      { quantity: Decimal; value: Decimal }
-    >();
-    let prevTotalValue = new Decimal(0);
-    for (const ex of existingRows) {
-      const k = ex.godown_id ?? "__primary__";
-      const cur = existingByGodown.get(k) ?? {
-        quantity: new Decimal(0),
-        value: new Decimal(0),
-      };
-      cur.quantity = cur.quantity.plus(ex.quantity);
-      cur.value = cur.value.plus(ex.value);
-      existingByGodown.set(k, cur);
-      prevTotalValue = prevTotalValue.plus(ex.value);
-    }
+  // Negative stock running-balance guard per godown when reducing/removing opening stock
+  const config = await provision(tx, scope);
+  if (config.negativeStock === "block") {
+    const affectedKeys = new Set([
+      ...existingByGodown.keys(),
+      ...nextByGodown.keys(),
+    ]);
+    for (const k of affectedKeys) {
+      const oldQty = existingByGodown.get(k)?.quantity ?? new Decimal(0);
+      const newQty = nextByGodown.get(k) ?? new Decimal(0);
+      if (newQty.gte(oldQty)) continue;
 
-    const nextByGodown = new Map<string, Decimal>();
-    for (const row of normalized) {
-      const k = row.godownId ?? "__primary__";
-      nextByGodown.set(k, (nextByGodown.get(k) ?? new Decimal(0)).plus(row.quantity));
-    }
-
-    // Negative stock running-balance guard per godown when reducing/removing opening stock
-    const config = await provision(tx, scope);
-    if (config.negativeStock === "block") {
-      const affectedKeys = new Set([
-        ...existingByGodown.keys(),
-        ...nextByGodown.keys(),
-      ]);
-      for (const k of affectedKeys) {
-        const oldQty = existingByGodown.get(k)?.quantity ?? new Decimal(0);
-        const newQty = nextByGodown.get(k) ?? new Decimal(0);
-        if (newQty.gte(oldQty)) continue;
-
-        const godownClause =
-          k === "__primary__"
-            ? sql`AND m.godown_id IS NULL`
-            : sql`AND m.godown_id = ${k}::uuid`;
-        const nonOpening = await tx.execute<{
-          occurred_on: string;
-          direction: "in" | "out";
-          quantity: string;
-          ref_label: string | null;
-        }>(sql`
+      const godownClause =
+        k === "__primary__"
+          ? sql`AND m.godown_id IS NULL`
+          : sql`AND m.godown_id = ${k}::uuid`;
+      const nonOpening = await tx.execute<{
+        occurred_on: string;
+        direction: "in" | "out";
+        quantity: string;
+        ref_label: string | null;
+      }>(sql`
           SELECT m.occurred_on::text, m.direction, m.quantity::text,
                  COALESCE(v.voucher_number, g.grn_number, m.kind) AS ref_label
           FROM stock_movement m
@@ -2554,35 +2555,35 @@ export async function syncOpeningStockByGodownInTx(
           ORDER BY m.occurred_on ASC, m.id ASC
         `);
 
-        let running = newQty;
-        for (const m of nonOpening) {
-          running =
-            m.direction === "in"
-              ? running.plus(m.quantity)
-              : running.minus(m.quantity);
-          if (running.isNegative()) {
-            const gName = godownNameMap.get(k) ?? "Primary";
-            throw new Error(
-              `Cannot reduce opening stock in ${gName}: balance would go negative on ${m.occurred_on} (document ${m.ref_label ?? "entry"}).`,
-            );
-          }
+      let running = newQty;
+      for (const m of nonOpening) {
+        running =
+          m.direction === "in"
+            ? running.plus(m.quantity)
+            : running.minus(m.quantity);
+        if (running.isNegative()) {
+          const gName = godownNameMap.get(k) ?? "Primary";
+          throw new Error(
+            `Cannot reduce opening stock in ${gName}: balance would go negative on ${m.occurred_on} (document ${m.ref_label ?? "entry"}).`,
+          );
         }
       }
     }
+  }
 
-    // Replace opening stock_movement rows via append-only counter-movements (DEC-16)
-    const priorOpenMoves = await tx.execute<{
-      id: string;
-      godown_id: string | null;
-      direction: "in" | "out";
-      quantity: string;
-      rate: string;
-      value: string;
-      occurred_on: string;
-      batch_name: string | null;
-      manufacturing_date: string | null;
-      expiry_date: string | null;
-    }>(sql`
+  // Replace opening stock_movement rows via append-only counter-movements (DEC-16)
+  const priorOpenMoves = await tx.execute<{
+    id: string;
+    godown_id: string | null;
+    direction: "in" | "out";
+    quantity: string;
+    rate: string;
+    value: string;
+    occurred_on: string;
+    batch_name: string | null;
+    manufacturing_date: string | null;
+    expiry_date: string | null;
+  }>(sql`
       SELECT id::text, godown_id::text, direction, quantity::text,
              rate::text, value::text, occurred_on::text, batch_name,
              manufacturing_date::text, expiry_date::text
@@ -2592,42 +2593,42 @@ export async function syncOpeningStockByGodownInTx(
         AND kind = 'opening'
       ORDER BY created_at ASC, id ASC
     `);
-    const revSuffix =
-      priorOpenMoves.length > 0 ? `:r${priorOpenMoves.length}` : "";
-    for (const oldMove of priorOpenMoves) {
-      await insertMovement(tx, scope.companyId, {
-        stockItemId: input.stockItemId,
-        godownId: oldMove.godown_id,
-        direction: oldMove.direction === "in" ? "out" : "in",
-        kind: "opening",
-        quantity: oldMove.quantity as Quantity,
-        rate: oldMove.rate,
-        value: oldMove.value as Money,
-        occurredOn: oldMove.occurred_on as IsoDate,
-        voucherId: null,
-        batchName: oldMove.batch_name,
-        manufacturingDate: (oldMove.manufacturing_date as IsoDate | null) ?? null,
-        expiryDate: (oldMove.expiry_date as IsoDate | null) ?? null,
-        referenceNote: "Opening stock revision counter-movement",
-        idempotencyKey: `opening-rev:${oldMove.id}:${priorOpenMoves.length}`,
-      });
-    }
-    await tx.execute(sql`
+  const revSuffix =
+    priorOpenMoves.length > 0 ? `:r${priorOpenMoves.length}` : "";
+  for (const oldMove of priorOpenMoves) {
+    await insertMovement(tx, scope.companyId, {
+      stockItemId: input.stockItemId,
+      godownId: oldMove.godown_id,
+      direction: oldMove.direction === "in" ? "out" : "in",
+      kind: "opening",
+      quantity: oldMove.quantity as Quantity,
+      rate: oldMove.rate,
+      value: oldMove.value as Money,
+      occurredOn: oldMove.occurred_on as IsoDate,
+      voucherId: null,
+      batchName: oldMove.batch_name,
+      manufacturingDate: (oldMove.manufacturing_date as IsoDate | null) ?? null,
+      expiryDate: (oldMove.expiry_date as IsoDate | null) ?? null,
+      referenceNote: "Opening stock revision counter-movement",
+      idempotencyKey: `opening-rev:${oldMove.id}:${priorOpenMoves.length}`,
+    });
+  }
+  await tx.execute(sql`
       DELETE FROM stock_opening
       WHERE company_id = ${scope.companyId}::uuid
         AND stock_item_id = ${input.stockItemId}::uuid
     `);
 
-    let totalQty = new Decimal(0);
-    let totalValue = new Decimal(0);
-    for (let idx = 0; idx < normalized.length; idx += 1) {
-      const row = normalized[idx]!;
-      totalQty = totalQty.plus(row.quantity);
-      totalValue = totalValue.plus(row.value);
-      const gName = row.godownId
-        ? (godownNameMap.get(row.godownId) ?? null)
-        : null;
-      await tx.execute(sql`
+  let totalQty = new Decimal(0);
+  let totalValue = new Decimal(0);
+  for (let idx = 0; idx < normalized.length; idx += 1) {
+    const row = normalized[idx]!;
+    totalQty = totalQty.plus(row.quantity);
+    totalValue = totalValue.plus(row.value);
+    const gName = row.godownId
+      ? (godownNameMap.get(row.godownId) ?? null)
+      : null;
+    await tx.execute(sql`
         INSERT INTO stock_opening (
           company_id, stock_item_id, branch_gstin_id, branch_label,
           godown_id, godown_name, batch_name,
@@ -2647,39 +2648,37 @@ export async function syncOpeningStockByGodownInTx(
           ${row.expiryDate ? sql`${row.expiryDate}::date` : sql`NULL`}
         )
       `);
-      const batchSuffix = row.batchName
-        ? `:${row.batchName.toLowerCase()}`
-        : "";
-      await insertMovement(tx, scope.companyId, {
-        stockItemId: input.stockItemId,
-        godownId: row.godownId,
-        direction: "in",
-        kind: "opening",
-        quantity: formatQty(row.quantity) as Quantity,
-        rate: formatRate6(row.rate),
-        value: money(row.value),
-        occurredOn: input.date,
-        voucherId: null,
-        purchaseOrderId: input.purchaseOrderId ?? null,
-        grnId: input.grnId ?? null,
-        batchName: row.batchName,
-        manufacturingDate: row.manufacturingDate,
-        expiryDate: row.expiryDate,
-        referenceNote: row.batchName
-          ? `Opening stock · Batch ${row.batchName}`
-          : "Opening stock",
-        idempotencyKey: `opening:${input.stockItemId}:${row.godownId ?? "primary"}${batchSuffix}:${idx}${revSuffix}`,
-      });
-    }
+    const batchSuffix = row.batchName ? `:${row.batchName.toLowerCase()}` : "";
+    await insertMovement(tx, scope.companyId, {
+      stockItemId: input.stockItemId,
+      godownId: row.godownId,
+      direction: "in",
+      kind: "opening",
+      quantity: formatQty(row.quantity) as Quantity,
+      rate: formatRate6(row.rate),
+      value: money(row.value),
+      occurredOn: input.date,
+      voucherId: null,
+      purchaseOrderId: input.purchaseOrderId ?? null,
+      grnId: input.grnId ?? null,
+      batchName: row.batchName,
+      manufacturingDate: row.manufacturingDate,
+      expiryDate: row.expiryDate,
+      referenceNote: row.batchName
+        ? `Opening stock · Batch ${row.batchName}`
+        : "Opening stock",
+      idempotencyKey: `opening:${input.stockItemId}:${row.godownId ?? "primary"}${batchSuffix}:${idx}${revSuffix}`,
+    });
+  }
 
-    const weightedRate = totalQty.gt(0)
-      ? formatRate6(totalValue.div(totalQty))
-      : "0.000000";
-    const firstGodownId =
-      normalized.find((r) => Boolean(r.godownId))?.godownId ?? null;
+  const weightedRate = totalQty.gt(0)
+    ? formatRate6(totalValue.div(totalQty))
+    : "0.000000";
+  const firstGodownId =
+    normalized.find((r) => Boolean(r.godownId))?.godownId ?? null;
 
-    // Sync stock_item.opening_quantity, opening_rate, opening_value, opening_date & bump version
-    await tx.execute(sql`
+  // Sync stock_item.opening_quantity, opening_rate, opening_value, opening_date & bump version
+  await tx.execute(sql`
       UPDATE stock_item
       SET opening_quantity = ${formatQty(totalQty)}::numeric,
           opening_rate = ${weightedRate}::numeric,
@@ -2692,71 +2691,71 @@ export async function syncOpeningStockByGodownInTx(
         AND id = ${input.stockItemId}::uuid
     `);
 
-    // Post net Stock-in-hand / Opening Balance Equity delta so Trial Balance stays balanced (DEC-02)
-    if (config.inventoryAccountingMode === "perpetual") {
-      const ledgers = await resolveItemLedgersInTx(
+  // Post net Stock-in-hand / Opening Balance Equity delta so Trial Balance stays balanced (DEC-02)
+  if (config.inventoryAccountingMode === "perpetual") {
+    const ledgers = await resolveItemLedgersInTx(
+      tx,
+      scope,
+      input.stockItemId,
+      config,
+    );
+    const { contraAccountId } = await resolveOpeningContraAccountInTx(
+      tx,
+      scope,
+      ledgers.stockAccountId,
+      config,
+    );
+    const valueDelta = totalValue.minus(prevTotalValue);
+    if (valueDelta.gt(0)) {
+      await postStockJournal(
         tx,
         scope,
-        input.stockItemId,
-        config,
-      );
-      const { contraAccountId } = await resolveOpeningContraAccountInTx(
-        tx,
-        scope,
+        input.date,
         ledgers.stockAccountId,
-        config,
+        contraAccountId,
+        money(valueDelta),
+        `Opening stock — ${input.itemLabel}`,
       );
-      const valueDelta = totalValue.minus(prevTotalValue);
-      if (valueDelta.gt(0)) {
-        await postStockJournal(
-          tx,
-          scope,
-          input.date,
-          ledgers.stockAccountId,
-          contraAccountId,
-          money(valueDelta),
-          `Opening stock — ${input.itemLabel}`,
-        );
-      } else if (valueDelta.lt(0)) {
-        await postStockJournal(
-          tx,
-          scope,
-          input.date,
-          contraAccountId,
-          ledgers.stockAccountId,
-          money(valueDelta.abs()),
-          `Opening stock adjustment — ${input.itemLabel}`,
-        );
-      }
+    } else if (valueDelta.lt(0)) {
+      await postStockJournal(
+        tx,
+        scope,
+        input.date,
+        contraAccountId,
+        ledgers.stockAccountId,
+        money(valueDelta.abs()),
+        `Opening stock adjustment — ${input.itemLabel}`,
+      );
     }
+  }
 
-    // Audit entry with before/after
-    await recordAuditLogInTx(tx, {
-      companyId: scope.companyId,
-      userId: scope.userId,
-      action: "update_opening_stock",
-      entityType: "stock_item",
-      entityId: input.stockItemId,
-      changes: {
-        before: existingRows.map((r) => ({
-          godownId: r.godown_id,
-          batchName: r.batch_name,
-          quantity: r.quantity,
-          value: r.value,
-        })),
-        after: normalized.map((r) => ({
-          godownId: r.godownId,
-          batchName: r.batchName,
-          quantity: formatQty(r.quantity),
-          value: formatMoney(r.value),
-        })),
-      },
-    });
+  // Audit entry with before/after
+  await recordAuditLogInTx(tx, {
+    companyId: scope.companyId,
+    userId: scope.userId,
+    action: "update_opening_stock",
+    entityType: "stock_item",
+    entityId: input.stockItemId,
+    changes: {
+      before: existingRows.map((r) => ({
+        godownId: r.godown_id,
+        batchName: r.batch_name,
+        quantity: r.quantity,
+        value: r.value,
+      })),
+      after: normalized.map((r) => ({
+        godownId: r.godownId,
+        batchName: r.batchName,
+        quantity: formatQty(r.quantity),
+        value: formatMoney(r.value),
+      })),
+    },
+  });
 
-    return {
-      totalQuantity: formatQty(totalQty) as Quantity,
-      totalValue: money(totalValue),
-    };
+  return {
+    totalQuantity: formatQty(totalQty) as Quantity,
+    totalValue: money(totalValue),
+  };
 }
 
 /**
@@ -2885,7 +2884,8 @@ export async function transferStock(
       const toState = toGodown?.state_code?.trim() || toGstin!.slice(0, 2);
       const isInterState = fromState !== toState;
       const ratePct =
-        itemMeta?.taxability === "exempt" || itemMeta?.taxability === "nil_rated"
+        itemMeta?.taxability === "exempt" ||
+        itemMeta?.taxability === "nil_rated"
           ? new Decimal(0)
           : new Decimal(itemMeta?.gst_rate ?? "0");
       const taxableDec = new Decimal(value);
@@ -2893,9 +2893,7 @@ export async function transferStock(
         .times(ratePct)
         .div(100)
         .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
-      const igst = isInterState
-        ? money(totalTax)
-        : ("0.00" as Money);
+      const igst = isInterState ? money(totalTax) : ("0.00" as Money);
       const cgst = !isInterState
         ? money(totalTax.div(2).toDecimalPlaces(2, Decimal.ROUND_HALF_UP))
         : ("0.00" as Money);
@@ -3075,9 +3073,7 @@ export async function postStockCount(
       input.stockItemId,
       config,
     );
-    const rate = level.quantity.gt(0)
-      ? level.value.div(level.quantity)
-      : D(0);
+    const rate = level.quantity.gt(0) ? level.value.div(level.quantity) : D(0);
     const value = money(rate.times(difference.abs()));
     const key = `count:${input.stockItemId}:${input.godownId ?? "primary"}:${input.date}:${randomUUID().slice(0, 8)}`;
     await insertMovement(tx, scope.companyId, {
@@ -3320,11 +3316,7 @@ export async function reverseVoucherStockMovementsInTx(
           profitCentreId: origCogs?.profit_centre_id ?? null,
           profitCentreSource:
             (origCogs?.profit_centre_source as
-              | "user"
-              | "rule"
-              | "default"
-              | "suggestion"
-              | null) ?? null,
+              "user" | "rule" | "default" | "suggestion" | null) ?? null,
           costCentreAllocations: origCcAllocs.map((a) => ({
             costCategoryId: a.cost_category_id,
             costCentreId: a.cost_centre_id,

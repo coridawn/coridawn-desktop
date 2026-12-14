@@ -134,7 +134,9 @@ function getDataGridPaginationItems(
  */
 const PAGE_BUTTON_WIDTH_CLASS = "min-w-7";
 
-function DataGridPagination(props: DataGridPaginationProps): JSX.Element | null {
+function DataGridPagination(
+  props: DataGridPaginationProps,
+): JSX.Element | null {
   const { i18n, table, recordCount, isLoading } = useDataGrid();
 
   const defaultProps: Partial<DataGridPaginationProps> = {
@@ -247,7 +249,7 @@ function DataGridPagination(props: DataGridPaginationProps): JSX.Element | null 
                   <span className="sr-only">
                     {mergedProps.previousPageLabel}
                   </span>
-                  <ChevronLeftIcon className="size-4" />
+                  <ChevronLeftIcon />
                 </Button>
 
                 {paginationItems.map((item) =>
@@ -302,7 +304,7 @@ function DataGridPagination(props: DataGridPaginationProps): JSX.Element | null 
                   disabled={!table.getCanNextPage()}
                 >
                   <span className="sr-only">{mergedProps.nextPageLabel}</span>
-                  <ChevronRightIcon className="size-4" />
+                  <ChevronRightIcon />
                 </Button>
               </div>
             )}

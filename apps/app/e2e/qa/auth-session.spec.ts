@@ -8,10 +8,7 @@ import {
 } from "@playwright/test";
 import { createDraftVoucher } from "@coridawn/kernel";
 import { createDb, createSql, schema, withTenantTx } from "@coridawn/db";
-import {
-  createAiChatStore,
-  createAiReportStore,
-} from "@coridawn/services/ai";
+import { createAiChatStore, createAiReportStore } from "@coridawn/services/ai";
 import { createPartyService } from "@coridawn/services/parties";
 import { createStockMasters } from "@coridawn/services/stock";
 import {

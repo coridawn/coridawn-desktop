@@ -307,7 +307,7 @@ function Calendar({
                 aria-label="Previous year"
                 onClick={() => setJumpYear((y) => y - 1)}
               >
-                <ChevronLeftIcon className="size-4" />
+                <ChevronLeftIcon />
               </Button>
               <span className="text-sm font-semibold tabular-nums">
                 {jumpYear}
@@ -319,7 +319,7 @@ function Calendar({
                 aria-label="Next year"
                 onClick={() => setJumpYear((y) => y + 1)}
               >
-                <ChevronRightIcon className="size-4" />
+                <ChevronRightIcon />
               </Button>
             </div>
             <div className="grid grid-cols-3 gap-1">

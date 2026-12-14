@@ -2,10 +2,7 @@
 
 import { APP_URL } from "@coridawn/config/urls";
 import { recordAdaptationSignalBackground } from "@coridawn/services/ai";
-import {
-  systemClock,
-  type ReportScope,
-} from "@coridawn/contracts";
+import { systemClock, type ReportScope } from "@coridawn/contracts";
 import { createSql, withTenantTx } from "@coridawn/db";
 import {
   peekNextVoucherNumber,
@@ -235,7 +232,11 @@ export async function postFlowAction(
         });
       }
     }
-    if (submission.roundOff && submission.roundOff !== "0.00" && submission.roundOff !== "0") {
+    if (
+      submission.roundOff &&
+      submission.roundOff !== "0.00" &&
+      submission.roundOff !== "0"
+    ) {
       recordAdaptationSignalBackground(gate.scope, {
         signalKind: "workflow_habit",
         subjectKey: `flow:${flowId}`,
@@ -1021,12 +1022,7 @@ export async function recordManualPaymentAction(
     receiptVoucherId: string;
     receiptVoucherNumber: string;
     linkStatus:
-      | "active"
-      | "partially_paid"
-      | "paid"
-      | "expired"
-      | "cancelled"
-      | null;
+      "active" | "partially_paid" | "paid" | "expired" | "cancelled" | null;
     totalPaidOnLink: string | null;
   }>
 > {

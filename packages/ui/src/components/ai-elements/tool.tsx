@@ -183,8 +183,16 @@ export const ToolHeader = ({
     type === "dynamic-tool" ? toolName : type.split("-").slice(1).join("-");
   const entry = HUMAN_TOOL_LABELS[rawName];
   const isRunning = state === "input-streaming" || state === "input-available";
+  const safeTitle = title
+    ? title
+        .replace(
+          /\b[0-9a-f]{8}(?:[-\s][0-9a-f]{4}){3}[-\s][0-9a-f]{12}\b/gi,
+          "",
+        )
+        .trim()
+    : undefined;
   const displayTitle =
-    title ??
+    safeTitle ||
     (entry ? (isRunning ? entry.running : entry.done) : "Checked records");
 
   return (

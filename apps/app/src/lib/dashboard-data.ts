@@ -240,7 +240,7 @@ export async function loadDashboard(
         bankRows,
         lowStockRows,
       ] = await Promise.all([
-          tx.execute<CashBucketRow>(sql`
+        tx.execute<CashBucketRow>(sql`
             SELECT date_trunc('week', v.date)::date::text AS bucket,
                    SUM(vl.debit)::text AS inflow,
                    SUM(vl.credit)::text AS outflow
@@ -254,7 +254,7 @@ export async function loadDashboard(
               AND v.date BETWEEN ${weeklyFrom} AND ${period.to}
             GROUP BY 1
             ORDER BY 1`),
-          tx.execute<CashBucketRow>(sql`
+        tx.execute<CashBucketRow>(sql`
             SELECT date_trunc('month', v.date)::date::text AS bucket,
                    SUM(vl.debit)::text AS inflow,
                    SUM(vl.credit)::text AS outflow
@@ -268,7 +268,7 @@ export async function loadDashboard(
               AND v.date BETWEEN ${monthlyFrom} AND ${period.to}
             GROUP BY 1
             ORDER BY 1`),
-          tx.execute<GstBucketRow>(sql`
+        tx.execute<GstBucketRow>(sql`
             SELECT date_trunc('month', v.date)::date::text AS bucket,
                    SUM(
                      CASE
@@ -296,7 +296,7 @@ export async function loadDashboard(
               AND v.date BETWEEN ${monthlyFrom} AND ${period.to}
             GROUP BY 1
             ORDER BY 1`),
-          tx.execute<DirectCostRow>(sql`
+        tx.execute<DirectCostRow>(sql`
             SELECT COALESCE(SUM(vl.debit - vl.credit), 0)::text AS direct_costs
             FROM voucher_line vl
             JOIN voucher v ON v.id = vl.voucher_id
@@ -306,18 +306,18 @@ export async function loadDashboard(
               AND v.status IN ('posted', 'reversed', 'amended')
               AND g.reserved_key IN ('purchase_accounts', 'direct_expenses')
               AND v.date BETWEEN ${period.from} AND ${period.to}`),
-          tx.execute<{ cnt: number }>(sql`
+        tx.execute<{ cnt: number }>(sql`
             SELECT COUNT(*)::int AS cnt
             FROM voucher
             WHERE company_id = ${tenant.companyId}
               AND status = 'draft'
               AND is_cancelled = false`),
-          tx.execute<{ cnt: number }>(sql`
+        tx.execute<{ cnt: number }>(sql`
             SELECT COUNT(*)::int AS cnt
             FROM bank_statement_row
             WHERE company_id = ${tenant.companyId}
               AND status = 'unmatched'`),
-          tx.execute<{ cnt: number }>(sql`
+        tx.execute<{ cnt: number }>(sql`
             SELECT COUNT(*)::int AS cnt
             FROM (
               SELECT si.id, si.reorder_level
@@ -333,7 +333,7 @@ export async function loadDashboard(
                 0
               ) <= si.reorder_level
             ) low_items`),
-        ]);
+      ]);
 
       return {
         weeklyRows: weeklyRows as CashBucketRow[],

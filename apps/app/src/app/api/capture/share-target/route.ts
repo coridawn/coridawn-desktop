@@ -56,7 +56,8 @@ export async function POST(req: Request) {
 
     const doc = await ingestCaptureDocument(gate.scope, {
       sourceChannel: "share_target",
-      fileName: sharedFile instanceof File ? sharedFile.name : "shared-text.txt",
+      fileName:
+        sharedFile instanceof File ? sharedFile.name : "shared-text.txt",
       declaredMime: sharedFile instanceof File ? sharedFile.type : undefined,
       bytes,
       rawQrText: rawText,
@@ -66,7 +67,10 @@ export async function POST(req: Request) {
     return NextResponse.redirect(dest, 303);
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Share target ingestion failed." },
+      {
+        error:
+          err instanceof Error ? err.message : "Share target ingestion failed.",
+      },
       { status: 400, headers: { "Cache-Control": "no-store" } },
     );
   }

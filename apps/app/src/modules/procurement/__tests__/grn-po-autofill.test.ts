@@ -188,7 +188,12 @@ describe("GRN PO hydration helpers", () => {
       linkedBills: [],
     };
 
-    const lines = buildGrnLinesFromPo(po, itemsById, "gd-fallback", godownNameById);
+    const lines = buildGrnLinesFromPo(
+      po,
+      itemsById,
+      "gd-fallback",
+      godownNameById,
+    );
     assert.equal(lines.length, 1);
     assert.equal(lines[0]!.godownId, "gd-fallback");
     assert.equal(lines[0]!.receivedQty, "2.0000");

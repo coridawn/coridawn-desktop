@@ -205,7 +205,11 @@ describe("smart-autofill engine", () => {
     const accounts = [
       { id: "acc-sales", name: "Sales Accounts", nature: "income" },
       { id: "acc-freight", name: "Freight & Forwarding", nature: "expense" },
-      { id: "acc-saas", name: "Software & Cloud Subscriptions", nature: "expense" },
+      {
+        id: "acc-saas",
+        name: "Software & Cloud Subscriptions",
+        nature: "expense",
+      },
     ];
 
     const fromItem = suggestLedgerForLineContext({

@@ -3,10 +3,7 @@
 import { useMemo, useRef } from "react";
 import { useTable, type ColumnDef } from "@tanstack/react-table";
 import type { StockLevel } from "@coridawn/contracts";
-import type {
-  BatchExpiryRow,
-  ItemMovementRow,
-} from "@coridawn/services/stock";
+import type { BatchExpiryRow, ItemMovementRow } from "@coridawn/services/stock";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { DateText } from "@coridawn/ui/components/ui/date-text";
 import { Money } from "@coridawn/ui/components/ui/money";
@@ -229,7 +226,10 @@ export function ItemMovementGrid({
                     href={`/purchases/grn/${r.grnId}`}
                   >
                     {primaryLabel}
-                    <ArrowRightIcon aria-hidden="true" className="size-3.5 shrink-0" />
+                    <ArrowRightIcon
+                      aria-hidden="true"
+                      className="size-3.5 shrink-0"
+                    />
                   </Link>
                 ) : r.voucherId ? (
                   <Link
@@ -237,7 +237,10 @@ export function ItemMovementGrid({
                     href={`/vouchers/${r.voucherId}`}
                   >
                     {primaryLabel}
-                    <ArrowRightIcon aria-hidden="true" className="size-3.5 shrink-0" />
+                    <ArrowRightIcon
+                      aria-hidden="true"
+                      className="size-3.5 shrink-0"
+                    />
                   </Link>
                 ) : (
                   <span className="whitespace-nowrap font-medium text-foreground">
@@ -245,7 +248,8 @@ export function ItemMovementGrid({
                   </span>
                 )}
               </div>
-              {(r.purchaseOrderId && r.poNumber) || secondaryParts.length > 0 ? (
+              {(r.purchaseOrderId && r.poNumber) ||
+              secondaryParts.length > 0 ? (
                 <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                   {r.purchaseOrderId && r.poNumber ? (
                     <Link

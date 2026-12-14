@@ -127,7 +127,9 @@ describe("Step 5: GSTIN Lookup, MSME 43B(h), GSTR-2B, Tally XML, CA Role & Hindi
 
     try {
       process.env.GSTIN_PROVIDER = "manual";
-      const fallback = await lookupGstin(scope(), gstin, { forceRefresh: true });
+      const fallback = await lookupGstin(scope(), gstin, {
+        forceRefresh: true,
+      });
       expect(fallback.provider).toBe("manual");
       expect(fallback.status).toBe("Format Verified");
       expect(fallback.providerNotice).toBeTruthy();

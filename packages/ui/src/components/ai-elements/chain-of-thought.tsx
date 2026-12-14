@@ -36,7 +36,7 @@ export function ChainOfThought({
 }
 
 export function ChainOfThoughtHeader({
-  title = "Execution plan",
+  title = "Planning",
   completedCount,
   totalCount,
   className,
@@ -80,7 +80,7 @@ export function ChainOfThoughtContent({
     <CollapsibleContent className="outline-none">
       <div
         className={cn(
-          "ms-2 mt-1 flex flex-col gap-2 border-s border-border ps-3 py-1",
+          "ms-2 mt-1 flex flex-col gap-2 border-s border-border ps-3 py-1 transition-opacity duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
           className,
         )}
       >

@@ -294,9 +294,9 @@ export function HomeQuickFixCard({
             onClick={toggleCollapsed}
           >
             {collapsed ? (
-              <ChevronRightIcon className="size-4" aria-hidden="true" />
+              <ChevronRightIcon aria-hidden="true" />
             ) : (
-              <ChevronDownIcon className="size-4" aria-hidden="true" />
+              <ChevronDownIcon aria-hidden="true" />
             )}
           </Button>
           <LightbulbIcon className="size-4 text-info" aria-hidden="true" />
@@ -334,7 +334,7 @@ export function HomeQuickFixCard({
             aria-label="Dismiss Quick-Fix card"
             onClick={handleDismiss}
           >
-            <XIcon className="size-4" aria-hidden="true" />
+            <XIcon aria-hidden="true" />
           </Button>
         </div>
       </div>

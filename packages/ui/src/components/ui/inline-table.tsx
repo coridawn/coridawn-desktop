@@ -138,7 +138,7 @@ export function InlineTable<T>({
                       aria-label={`${removeRowLabel} ${idx + 1}`}
                       onClick={() => onRemoveRow(idx)}
                     >
-                      <TrashIcon className="size-4" aria-hidden="true" />
+                      <TrashIcon aria-hidden="true" />
                     </Button>
                   </TableCell>
                 ) : null}

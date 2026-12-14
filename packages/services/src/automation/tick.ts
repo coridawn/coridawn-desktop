@@ -31,19 +31,24 @@ export function verifyCronSecret(
     const rec = headers as Record<string, string | string[] | undefined>;
     const rawAuth = rec.authorization ?? rec.Authorization;
     const rawCron = rec["x-cron-secret"] ?? rec["X-Cron-Secret"];
-    authHeader = Array.isArray(rawAuth) ? (rawAuth[0] ?? null) : (rawAuth ?? null);
-    cronHeader = Array.isArray(rawCron) ? (rawCron[0] ?? null) : (rawCron ?? null);
+    authHeader = Array.isArray(rawAuth)
+      ? (rawAuth[0] ?? null)
+      : (rawAuth ?? null);
+    cronHeader = Array.isArray(rawCron)
+      ? (rawCron[0] ?? null)
+      : (rawCron ?? null);
   }
 
   const candidate =
-    cronHeader?.trim() ||
-    authHeader?.replace(/^Bearer\s+/i, "").trim() ||
-    "";
+    cronHeader?.trim() || authHeader?.replace(/^Bearer\s+/i, "").trim() || "";
   if (!candidate) {
     return { configured: true, authorized: false };
   }
 
-  const authorized = timingSafeEqual(sha256(candidate), sha256(configuredSecret));
+  const authorized = timingSafeEqual(
+    sha256(candidate),
+    sha256(configuredSecret),
+  );
   return { configured: true, authorized };
 }
 
@@ -57,8 +62,15 @@ export interface JobsTickResult {
 }
 
 export interface JobsTickDeps {
-  tryAcquireLock?: () => Promise<{ acquired: boolean; release: () => Promise<void> }>;
-  runDueJobs: () => Promise<{ ran: number; failed: number; [k: string]: unknown }>;
+  tryAcquireLock?: () => Promise<{
+    acquired: boolean;
+    release: () => Promise<void>;
+  }>;
+  runDueJobs: () => Promise<{
+    ran: number;
+    failed: number;
+    [k: string]: unknown;
+  }>;
 }
 
 async function defaultTryAcquireLock(): Promise<{
@@ -93,7 +105,9 @@ async function defaultTryAcquireLock(): Promise<{
   }
 }
 
-export async function executeJobsTick(deps: JobsTickDeps): Promise<JobsTickResult> {
+export async function executeJobsTick(
+  deps: JobsTickDeps,
+): Promise<JobsTickResult> {
   const lock = await (deps.tryAcquireLock ?? defaultTryAcquireLock)();
   if (!lock.acquired) {
     return {

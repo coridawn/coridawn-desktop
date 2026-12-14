@@ -108,10 +108,7 @@ export function InlineDatePicker({
   }, [value]);
 
   const presetBase =
-    anchorDateForPresets ||
-    baseDateIso ||
-    value ||
-    toIsoDateLocal(new Date());
+    anchorDateForPresets || baseDateIso || value || toIsoDateLocal(new Date());
   const customDaysOffset = customDays.trim() ? Number(customDays) : null;
   const customDate =
     customDaysOffset !== null &&

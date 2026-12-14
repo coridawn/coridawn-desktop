@@ -225,9 +225,7 @@ export default async function NewVoucherPage({
       stockItems={inventoryRes.ok ? inventoryRes.data.stockItems : []}
       godowns={inventoryRes.ok ? inventoryRes.data.godowns : []}
       units={inventoryRes.ok ? (inventoryRes.data.units ?? []) : []}
-      stockGroups={
-        inventoryRes.ok ? (inventoryRes.data.stockGroups ?? []) : []
-      }
+      stockGroups={inventoryRes.ok ? (inventoryRes.data.stockGroups ?? []) : []}
       multiGodownEnabled={
         inventoryRes.ok ? inventoryRes.data.multiGodownEnabled : undefined
       }

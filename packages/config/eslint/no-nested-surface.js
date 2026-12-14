@@ -152,7 +152,11 @@ const rule = {
             });
           } else if (!CONTROL_EXEMPT_TAGS.has(tag)) {
             const cls = extractClassStrings(opening);
-            if (cls && BOX_BORDER_RE.test(cls) && NON_PILL_ROUNDED_RE.test(cls)) {
+            if (
+              cls &&
+              BOX_BORDER_RE.test(cls) &&
+              NON_PILL_ROUNDED_RE.test(cls)
+            ) {
               context.report({
                 node: opening,
                 messageId: "nestedBorderedBoxInSurface",

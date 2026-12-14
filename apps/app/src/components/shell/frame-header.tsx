@@ -36,6 +36,7 @@ import {
   resolveSettingsEntry,
   type NavEntry,
 } from "@/config/nav-manifest";
+import { isUuidLike, stripUuidsFromText } from "@coridawn/ai";
 import { reportCatalogue } from "@/lib/report-catalogue";
 import { useAiPanel } from "./ai-panel-context";
 import { getNavIcon } from "./nav-icons";
@@ -56,18 +57,34 @@ interface BreadcrumbDisplay {
   isNested?: boolean;
 }
 
-function resolveBreadcrumbs(
+function formatSegmentLabel(segment: string): string {
+  const clean = stripUuidsFromText(segment).trim();
+  if (!clean) return "Record";
+  return clean.charAt(0).toUpperCase() + clean.slice(1).replace(/-/g, " ");
+}
+
+export function resolveBreadcrumbs(
   pathname: string,
   hideAdvanced: boolean,
   flowOrTypeParam?: string | null,
 ): BreadcrumbDisplay {
   const norm = pathname || "/";
 
+  // 0. Assistant / Coridawn Scout routes (never expose raw thread UUIDs in top breadcrumb)
+  if (norm === "/assistant" || norm.startsWith("/assistant/")) {
+    const Sparkles = getNavIcon("sparkles");
+    return {
+      title: "Coridawn Scout",
+      icon: <Sparkles aria-hidden={true} className="text-ai" />,
+      isNested: true,
+    };
+  }
+
   // 1. Settings routes
   if (norm === "/settings") {
     return {
       title: "Settings",
-      icon: <SettingsIcon className="size-4" aria-hidden="true" />,
+      icon: <SettingsIcon aria-hidden="true" />,
     };
   }
   if (norm.startsWith("/settings/")) {
@@ -76,7 +93,7 @@ function resolveBreadcrumbs(
     return {
       parent: { label: "Settings", href: "/settings/profile" },
       title: resolved.title,
-      icon: <SettingsIcon className="size-4" aria-hidden="true" />,
+      icon: <SettingsIcon aria-hidden="true" />,
       isNested: true,
     };
   }
@@ -84,7 +101,7 @@ function resolveBreadcrumbs(
     return {
       parent: { label: "Billing", href: "/billing" },
       title: "Plans & pricing",
-      icon: <WalletIcon className="size-4" aria-hidden="true" />,
+      icon: <WalletIcon aria-hidden="true" />,
       isNested: true,
     };
   }
@@ -92,7 +109,7 @@ function resolveBreadcrumbs(
     return {
       parent: { label: "Plans", href: "/billing/plans" },
       title: "Checkout",
-      icon: <WalletIcon className="size-4" aria-hidden="true" />,
+      icon: <WalletIcon aria-hidden="true" />,
       isNested: true,
     };
   }
@@ -100,7 +117,7 @@ function resolveBreadcrumbs(
     return {
       parent: { label: "Billing", href: "/billing" },
       title: "Payment status",
-      icon: <WalletIcon className="size-4" aria-hidden="true" />,
+      icon: <WalletIcon aria-hidden="true" />,
       isNested: true,
     };
   }
@@ -112,7 +129,7 @@ function resolveBreadcrumbs(
     return {
       parent: { label: "All transactions", href: "/vouchers" },
       title: "Import data",
-      icon: <UploadIcon className="size-4" aria-hidden="true" />,
+      icon: <UploadIcon aria-hidden="true" />,
       isNested: true,
     };
   }
@@ -120,7 +137,7 @@ function resolveBreadcrumbs(
     return {
       parent: { label: "Developers", href: "/dev/ui" },
       title: "Design system",
-      icon: <PaletteIcon className="size-4" aria-hidden="true" />,
+      icon: <PaletteIcon aria-hidden="true" />,
       isNested: true,
     };
   }
@@ -135,7 +152,7 @@ function resolveBreadcrumbs(
     return {
       parent: { id: "reports", label: "Reports", href: "/reports" },
       title: reportDef?.name ?? "Report",
-      icon: <ReportsIcon className="size-4" aria-hidden={true} />,
+      icon: <ReportsIcon aria-hidden={true} />,
       isNested: true,
     };
   }
@@ -144,7 +161,7 @@ function resolveBreadcrumbs(
   const meta = getNavMeta(norm);
   if (meta) {
     const IconComp = getNavIcon(meta.parent?.icon ?? meta.entry.icon);
-    const iconEl = <IconComp className="size-4" aria-hidden={true} />;
+    const iconEl = <IconComp aria-hidden={true} />;
 
     // Special case: /vouchers/new?flow=... under Accounting
     if (norm === "/vouchers/new") {
@@ -191,12 +208,16 @@ function resolveBreadcrumbs(
     };
   }
 
-  // 4. Fallback
-  const segments = norm.split("/").filter(Boolean);
-  const last = segments[segments.length - 1] ?? "Home";
-  const formatted =
-    last.charAt(0).toUpperCase() + last.slice(1).replace(/-/g, " ");
-  return { title: formatted, isNested: segments.length > 1 };
+  // 4. Fallback (never render raw UUID or 32-hex opaque route segments)
+  const rawSegments = norm.split("/").filter(Boolean);
+  const readableSegments = rawSegments.filter((seg) => !isUuidLike(seg));
+  const last = readableSegments[readableSegments.length - 1];
+  const title = last
+    ? formatSegmentLabel(last)
+    : rawSegments.length > 0
+      ? "Record"
+      : "Home";
+  return { title, isNested: rawSegments.length > 1 };
 }
 
 export function FrameHeader({
@@ -209,7 +230,7 @@ export function FrameHeader({
   const pathname = useCompanyPathname();
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { open, setOpen } = useAiPanel();
+  const { open, setOpen, lastNonAssistantRoute } = useAiPanel();
   const {
     isFocusLayout,
     setMobileDrawerOpen,
@@ -220,6 +241,12 @@ export function FrameHeader({
     companyHandle,
   } = useShell();
   const hrefFor = useCompanyHref(companyHandle);
+  const isAssistantRoute =
+    pathname === "/assistant" || pathname.startsWith("/assistant/");
+  const assistantBackHref =
+    lastNonAssistantRoute && !lastNonAssistantRoute.startsWith("/assistant")
+      ? lastNonAssistantRoute
+      : "/dashboard";
   const topBar = useOptionalPageTopBar();
   const scrolled = topBar?.scrolled ?? false;
   const hasProjectedLeft = topBar?.hasProjectedLeft ?? false;
@@ -263,7 +290,7 @@ export function FrameHeader({
           onClick={() => setMobileDrawerOpen(true)}
           className="size-8 shrink-0 rounded-full text-muted-foreground hover:bg-fill-secondary hover:text-foreground lg:hidden"
         >
-          <PanelLeftIcon className="size-4" />
+          <PanelLeftIcon />
         </Button>
 
         <div
@@ -283,12 +310,20 @@ export function FrameHeader({
                   render={
                     <Button
                       aria-label={
-                        parent ? `Back to ${parent.label}` : "Go back"
+                        isAssistantRoute
+                          ? "Back to workspace"
+                          : parent
+                            ? `Back to ${parent.label}`
+                            : "Go back"
                       }
                       size="icon"
                       variant="tertiary"
                       onClick={() => {
-                        if (parent) {
+                        if (isAssistantRoute) {
+                          const target = hrefFor(assistantBackHref);
+                          notifyNavigationStart(target);
+                          router.push(target);
+                        } else if (parent) {
                           notifyNavigationStart(hrefFor(parent.href));
                           router.push(hrefFor(parent.href));
                         } else {
@@ -302,7 +337,11 @@ export function FrameHeader({
                   <ChevronLeftIcon className="size-5" aria-hidden="true" />
                 </TooltipTrigger>
                 <TooltipPopup>
-                  {parent ? `Back to ${parent.label}` : "Go back"}
+                  {isAssistantRoute
+                    ? "Back to workspace"
+                    : parent
+                      ? `Back to ${parent.label}`
+                      : "Go back"}
                 </TooltipPopup>
               </Tooltip>
             )}
@@ -312,7 +351,7 @@ export function FrameHeader({
               className="flex min-w-0 items-center gap-1.5"
             >
               {icon && (
-                <div className="flex items-center justify-center size-5 shrink-0 text-muted-foreground">
+                <div className="flex items-center justify-center size-4.5 shrink-0 text-muted-foreground">
                   {icon}
                 </div>
               )}
@@ -327,7 +366,7 @@ export function FrameHeader({
                             type="button"
                             variant="tertiary"
                             size="sm"
-                            className="pr-1.5"
+                            className="text-label pr-1.5"
                             aria-label={`${parent.label} section menu`}
                             data-breadcrumb-switcher={parent.id}
                           />
@@ -420,29 +459,34 @@ export function FrameHeader({
         <ScannerIndicator />
         <DemoHeaderControls isDemo={isDemo} currentUserId={currentUserId} />
 
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                aria-label="AI assistant"
-                data-ai-trigger=""
-                size="icon"
-                variant="tertiary"
-                onClick={() => setOpen(!open)}
-                className={cn(
-                  "size-control-sm shrink-0 rounded-full text-muted-foreground transition-colors hover:bg-fill-secondary hover:text-foreground",
-                  open && "bg-ai/10 text-ai hover:bg-ai/15",
-                )}
-              >
-                <SparklesIcon
-                  aria-hidden="true"
-                  className={cn("size-4", open ? "text-ai" : "text-foreground")}
-                />
-              </Button>
-            }
-          />
-          <TooltipPopup>AI assistant (Ctrl+J)</TooltipPopup>
-        </Tooltip>
+        {!isAssistantRoute && (
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  aria-label="AI assistant"
+                  data-ai-trigger=""
+                  size="icon"
+                  variant="tertiary"
+                  onClick={() => setOpen(!open)}
+                  className={cn(
+                    "size-control-sm shrink-0 rounded-full text-muted-foreground transition-colors hover:bg-fill-secondary hover:text-foreground",
+                    open && "bg-ai/10 text-ai hover:bg-ai/15",
+                  )}
+                >
+                  <SparklesIcon
+                    aria-hidden="true"
+                    className={cn(
+                      "size-4",
+                      open ? "text-ai" : "text-foreground",
+                    )}
+                  />
+                </Button>
+              }
+            />
+            <TooltipPopup>AI assistant (Ctrl+J)</TooltipPopup>
+          </Tooltip>
+        )}
       </div>
     </header>
   );

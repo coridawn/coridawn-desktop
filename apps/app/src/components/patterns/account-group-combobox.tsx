@@ -112,19 +112,14 @@ function addNatureBadges(
           ],
         }
       : {}),
-    ...(option.children
-      ? { children: addNatureBadges(option.children) }
-      : {}),
+    ...(option.children ? { children: addNatureBadges(option.children) } : {}),
   }));
 }
 
 export interface AccountGroupComboboxProps {
   groups: AccountGroupOption[];
   value: string | null | undefined;
-  onValueChange: (
-    groupId: string,
-    group: AccountGroupOption | null,
-  ) => void;
+  onValueChange: (groupId: string, group: AccountGroupOption | null) => void;
   subtreeRootKey?: "sundry_debtors" | "sundry_creditors";
   excludedGroupIds?: readonly string[];
   allowAllOption?: boolean;
@@ -182,9 +177,9 @@ export function AccountGroupCombobox({
   const [newName, setNewName] = useState("");
   const [newParentId, setNewParentId] = useState("");
   const [createError, setCreateError] = useState<string | null>(null);
-  const [optimisticGroups, setOptimisticGroups] = useState<AccountGroupOption[]>(
-    [],
-  );
+  const [optimisticGroups, setOptimisticGroups] = useState<
+    AccountGroupOption[]
+  >([]);
   const [isPending, startTransition] = useTransition();
   const previousSubtreeRoot = useRef(subtreeRootKey);
 
@@ -350,7 +345,7 @@ export function AccountGroupCombobox({
           allowCreateGroup
             ? {
                 label: "New group",
-                icon: <PlusIcon aria-hidden="true" className="size-4" />,
+                icon: <PlusIcon aria-hidden="true" />,
                 onClick: () => openInlineCreate(),
               }
             : null

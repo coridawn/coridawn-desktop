@@ -127,7 +127,7 @@ export function ExportDialog({
               onOpenChange(false);
             }}
           >
-            <DownloadIcon className="size-4" aria-hidden="true" />
+            <DownloadIcon aria-hidden="true" />
             Export
           </Button>
         </DialogFooter>

@@ -320,7 +320,10 @@ describe("gstinapi.in Statutory Verification, Caching, RLS & Guardrails", () => 
           UPI: true,
         });
       }
-      return jsonResponse({ success: false, error: "Unexpected URL: " + path }, 404);
+      return jsonResponse(
+        { success: false, error: "Unexpected URL: " + path },
+        404,
+      );
     };
 
     try {

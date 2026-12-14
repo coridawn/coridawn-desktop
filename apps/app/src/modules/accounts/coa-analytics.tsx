@@ -99,7 +99,10 @@ const CHART_CONFIG: ChartConfig = {
   expenses: { label: "Expenses", color: "var(--chart-5)" },
 };
 
-function splitMeterRatio(drStr: string, crStr: string): {
+function splitMeterRatio(
+  drStr: string,
+  crStr: string,
+): {
   drPct: number;
   crPct: number;
   hasAny: boolean;
@@ -148,12 +151,19 @@ export function CoaAnalytics({
   onToggleShowArchived?: () => void;
   onResetLedgerFilters?: () => void;
 }) {
-  const [compositionView, setCompositionView] = useState<"donut" | "bars">("donut");
-  const [hoveredBucket, setHoveredBucket] = useState<CoaRootBucket | null>(null);
+  const [compositionView, setCompositionView] = useState<"donut" | "bars">(
+    "donut",
+  );
+  const [hoveredBucket, setHoveredBucket] = useState<CoaRootBucket | null>(
+    null,
+  );
 
   const tree = useMemo(
     () =>
-      buildCoaTreeWithRollups(groups, { trialBalanceRows, includeArchived: true }),
+      buildCoaTreeWithRollups(groups, {
+        trialBalanceRows,
+        includeArchived: true,
+      }),
     [groups, trialBalanceRows],
   );
 
@@ -262,9 +272,10 @@ export function CoaAnalytics({
   );
 
   const activeBucketKey =
-    hoveredBucket ?? (selectedBuckets.length === 1 ? selectedBuckets[0]! : null);
+    hoveredBucket ??
+    (selectedBuckets.length === 1 ? selectedBuckets[0]! : null);
   const activeSlice = activeBucketKey
-    ? bucketRows.rows.find((r) => r.key === activeBucketKey) ?? null
+    ? (bucketRows.rows.find((r) => r.key === activeBucketKey) ?? null)
     : null;
 
   const hasHygieneFilter =
@@ -275,32 +286,34 @@ export function CoaAnalytics({
     return `${new Decimal(count).dividedBy(counts.ledgers).times(100).toFixed(0)}% of ledgers`;
   };
 
-  const compositionItems: CompositionSegmentItem[] = bucketRows.rows.map((row) => {
-    const isSelected = selectedBuckets.includes(row.key);
-    const isDimmed = selectedBuckets.length > 0 && !isSelected;
-    const pct = hasBalances
-      ? row.balanceShare.toDecimalPlaces(2).toNumber()
-      : row.ledgerShare.toDecimalPlaces(2).toNumber();
-    const pctLabel = hasBalances
-      ? `${row.balanceShare.toFixed(1)}%`
-      : `${row.ledgerShare.toFixed(0)}%`;
+  const compositionItems: CompositionSegmentItem[] = bucketRows.rows.map(
+    (row) => {
+      const isSelected = selectedBuckets.includes(row.key);
+      const isDimmed = selectedBuckets.length > 0 && !isSelected;
+      const pct = hasBalances
+        ? row.balanceShare.toDecimalPlaces(2).toNumber()
+        : row.ledgerShare.toDecimalPlaces(2).toNumber();
+      const pctLabel = hasBalances
+        ? `${row.balanceShare.toFixed(1)}%`
+        : `${row.ledgerShare.toFixed(0)}%`;
 
-    return {
-      id: row.key,
-      label: row.label,
-      dotClass: row.dotClass,
-      barClass: row.barClass,
-      percent: pct,
-      percentLabel: pctLabel,
-      meta: `${row.ledgerCount} ${row.ledgerCount === 1 ? "ledger" : "ledgers"}`,
-      valueNode: <Money value={row.amount} alignRight={false} />,
-      active: isSelected,
-      dimmed: isDimmed,
-      onClick: () => onToggleBucket?.(row.key),
-      onMouseEnter: () => setHoveredBucket(row.key),
-      onMouseLeave: () => setHoveredBucket(null),
-    };
-  });
+      return {
+        id: row.key,
+        label: row.label,
+        dotClass: row.dotClass,
+        barClass: row.barClass,
+        percent: pct,
+        percentLabel: pctLabel,
+        meta: `${row.ledgerCount} ${row.ledgerCount === 1 ? "ledger" : "ledgers"}`,
+        valueNode: <Money value={row.amount} alignRight={false} />,
+        active: isSelected,
+        dimmed: isDimmed,
+        onClick: () => onToggleBucket?.(row.key),
+        onMouseEnter: () => setHoveredBucket(row.key),
+        onMouseLeave: () => setHoveredBucket(null),
+      };
+    },
+  );
 
   return (
     <section
@@ -338,7 +351,9 @@ export function CoaAnalytics({
                 <Button
                   type="button"
                   size="sm"
-                  variant={compositionView === "donut" ? "secondary" : "tertiary"}
+                  variant={
+                    compositionView === "donut" ? "secondary" : "tertiary"
+                  }
                   aria-pressed={compositionView === "donut"}
                   aria-label="Donut view"
                   onClick={() => setCompositionView("donut")}
@@ -349,7 +364,9 @@ export function CoaAnalytics({
                 <Button
                   type="button"
                   size="sm"
-                  variant={compositionView === "bars" ? "secondary" : "tertiary"}
+                  variant={
+                    compositionView === "bars" ? "secondary" : "tertiary"
+                  }
                   aria-pressed={compositionView === "bars"}
                   aria-label="Bars view"
                   onClick={() => setCompositionView("bars")}

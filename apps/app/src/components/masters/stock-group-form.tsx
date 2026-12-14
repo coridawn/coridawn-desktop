@@ -282,13 +282,15 @@ export function StockGroupForm({
   const effectiveHsn = values.defaultHsnSac?.trim() || inherited.hsnSac;
   const effectiveTaxability =
     values.defaultGstTaxability || inherited.gstTaxability;
-  const effectiveGstRate =
-    values.defaultGstRate?.trim() || inherited.gstRate;
+  const effectiveGstRate = values.defaultGstRate?.trim() || inherited.gstRate;
   const effectiveValuation =
     values.defaultValuationMethod || inherited.valuationMethod;
 
   return (
-    <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-col gap-4">
+    <form
+      onSubmit={(e) => void handleSubmit(e)}
+      className="flex flex-col gap-4"
+    >
       {serverError && (
         <Alert variant="error">
           <AlertDescription>{serverError}</AlertDescription>
@@ -311,7 +313,9 @@ export function StockGroupForm({
               placeholder="e.g. Raw Materials"
             />
             {fieldErrors.name && (
-              <span className="text-xs text-destructive">{fieldErrors.name}</span>
+              <span className="text-xs text-destructive">
+                {fieldErrors.name}
+              </span>
             )}
             <DuplicateHint state={duplicateCheck} compact />
           </div>
@@ -344,7 +348,9 @@ export function StockGroupForm({
                 id="group-alias"
                 disabled={saving}
                 value={values.alias ?? ""}
-                onChange={(e) => setValues({ ...values, alias: e.target.value })}
+                onChange={(e) =>
+                  setValues({ ...values, alias: e.target.value })
+                }
                 placeholder="e.g. RM"
               />
             </div>
@@ -356,8 +362,9 @@ export function StockGroupForm({
                 Should quantities of items be added?
               </Label>
               <span className="text-xs text-muted-foreground">
-                Turn on when items in this group share comparable units (e.g., all in
-                PCS or KGS) so Stock Summary shows a group total quantity.
+                Turn on when items in this group share comparable units (e.g.,
+                all in PCS or KGS) so Stock Summary shows a group total
+                quantity.
               </span>
             </div>
             <Switch
@@ -385,7 +392,6 @@ export function StockGroupForm({
           }
         />
         <FormCardBody>
-
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="group-hsn">Default HSN / SAC</Label>
@@ -511,10 +517,15 @@ export function StockGroupForm({
             </div>
           </div>
 
-          {(effectiveHsn || effectiveGstRate || effectiveTaxability || effectiveValuation) && (
+          {(effectiveHsn ||
+            effectiveGstRate ||
+            effectiveTaxability ||
+            effectiveValuation) && (
             <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-muted-foreground">
               <span>Effective defaults for items in this group:</span>
-              {effectiveHsn && <Badge variant="outline">HSN {effectiveHsn}</Badge>}
+              {effectiveHsn && (
+                <Badge variant="outline">HSN {effectiveHsn}</Badge>
+              )}
               {effectiveGstRate && (
                 <Badge variant="info-light">{effectiveGstRate}% GST</Badge>
               )}

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import {
   assertAllowedModel,
-  getIndiModelConfig,
+  getScoutModelConfig,
   getMaxOutputTokensForWorkload,
   isGeminiHydrogenModel,
   normalizeGenaiThinkingLevel,
@@ -78,8 +78,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ ...cached.data, cached: true });
   }
 
-  const apiKeyRes = sanitizeApiKey(process.env.NVIDIA_API_KEY, "NVIDIA_API_KEY");
-  const geminiKeyRes = sanitizeApiKey(process.env.GEMINI_API_KEY, "GEMINI_API_KEY");
+  const apiKeyRes = sanitizeApiKey(
+    process.env.NVIDIA_API_KEY,
+    "NVIDIA_API_KEY",
+  );
+  const geminiKeyRes = sanitizeApiKey(
+    process.env.GEMINI_API_KEY,
+    "GEMINI_API_KEY",
+  );
   const apiKey = apiKeyRes.value;
   const geminiKey = geminiKeyRes.value;
   if (!apiKey && !geminiKey) {
@@ -105,7 +111,7 @@ export async function POST(request: Request) {
   try {
     let content = "";
     if (geminiKey) {
-      const cfg = getIndiModelConfig();
+      const cfg = getScoutModelConfig();
       const gemModel = assertAllowedModel(
         cfg.liteModel || cfg.fastModel || "gemini-3.5-flash-lite",
       );

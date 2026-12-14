@@ -118,7 +118,7 @@ function CopyReadonlyField({
               className="size-4 text-success-foreground"
             />
           ) : (
-            <CopyIcon aria-hidden className="size-4" />
+            <CopyIcon aria-hidden />
           )}
         </Button>
       </div>
@@ -1850,7 +1850,6 @@ export function TeamSettingsPanel({
           </div>
         )}
       </form>
-
     </div>
   );
 }
@@ -2160,7 +2159,8 @@ export function BackupSettingsPanel({
                 <Button
                   type="button"
                   size="sm"
-                  variant="primary" tone="critical"
+                  variant="primary"
+                  tone="critical"
                   disabled={isPending || !confirmName.trim()}
                   onClick={handleScheduleDeletion}
                 >

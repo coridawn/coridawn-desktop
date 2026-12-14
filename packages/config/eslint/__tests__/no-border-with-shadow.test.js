@@ -18,15 +18,42 @@ const file = "/repo/apps/app/src/page.tsx";
 
 tester.run("no-border-with-shadow", rule, {
   valid: [
-    { filename: file, code: `const el = <div className="bg-page-bg shadow-container" />;` },
-    { filename: file, code: `const el = <div className="border border-border bg-card" />;` },
-    { filename: file, code: `const el = <div className="border-0 bg-card shadow-container" />;` },
-    { filename: file, code: `const el = <div className="border-b border-border bg-card shadow-sm" />;` },
-    { filename: file, code: `const el = <div className="border-b border-dashed border-border shadow-r-md" />;` },
-    { filename: file, code: `const el = <div className="border-transparent shadow-input-focus" />;` },
-    { filename: file, code: `const el = <div className="focus-visible:border-transparent focus-visible:shadow-input-focus" />;` },
-    { filename: file, code: `const el = <Card className="border border-border shadow-none" />;` },
-    { filename: file, code: `const el = <div className={isSelected ? "bg-surface shadow-container" : "border border-border bg-card"} />;` },
+    {
+      filename: file,
+      code: `const el = <div className="bg-page-bg shadow-container" />;`,
+    },
+    {
+      filename: file,
+      code: `const el = <div className="border border-border bg-card" />;`,
+    },
+    {
+      filename: file,
+      code: `const el = <div className="border-0 bg-card shadow-container" />;`,
+    },
+    {
+      filename: file,
+      code: `const el = <div className="border-b border-border bg-card shadow-sm" />;`,
+    },
+    {
+      filename: file,
+      code: `const el = <div className="border-b border-dashed border-border shadow-r-md" />;`,
+    },
+    {
+      filename: file,
+      code: `const el = <div className="border-transparent shadow-input-focus" />;`,
+    },
+    {
+      filename: file,
+      code: `const el = <div className="focus-visible:border-transparent focus-visible:shadow-input-focus" />;`,
+    },
+    {
+      filename: file,
+      code: `const el = <Card className="border border-border shadow-none" />;`,
+    },
+    {
+      filename: file,
+      code: `const el = <div className={isSelected ? "bg-surface shadow-container" : "border border-border bg-card"} />;`,
+    },
   ],
   invalid: [
     {

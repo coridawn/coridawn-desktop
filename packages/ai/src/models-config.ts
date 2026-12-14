@@ -81,11 +81,7 @@ export const AI_PROVIDERS_CONFIG: Record<
         "gemini-3.8-flash",
         "gemini-3.5-flash-lite",
       ],
-      fast: [
-        "gemini-3.8-flash",
-        "gemini-3.5-flash-lite",
-        "gemini-4-hydrogen",
-      ],
+      fast: ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-4-hydrogen"],
       vision: [
         "gemini-4-hydrogen",
         "gemini-3.8-flash",

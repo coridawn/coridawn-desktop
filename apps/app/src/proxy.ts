@@ -3,7 +3,10 @@ import {
   extractCompanyHandleFromUrlOrReferer,
   stripCompanyPrefix,
 } from "@coridawn/config/handles";
-import { accountsUrl as resolveAccountsUrl, isAllowedHost } from "@coridawn/config/urls";
+import {
+  accountsUrl as resolveAccountsUrl,
+  isAllowedHost,
+} from "@coridawn/config/urls";
 import { createSql } from "@coridawn/db";
 import { NextRequest, NextResponse } from "next/server";
 import { isBillingEnabled } from "@/lib/billing-flag";
@@ -40,7 +43,9 @@ export async function proxy(request: NextRequest) {
     request.nextUrl.host;
   if (!isAllowedHost(hostHeader, "app", process.env)) {
     return withAuthSecurityHeaders(
-      new NextResponse("Misdirected Request: unrecognized host.", { status: 421 }),
+      new NextResponse("Misdirected Request: unrecognized host.", {
+        status: 421,
+      }),
     );
   }
 

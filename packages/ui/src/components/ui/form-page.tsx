@@ -123,7 +123,7 @@ export function FormPageHeader({
         }
         className="size-7 shrink-0 rounded-full text-muted-foreground hover:bg-fill-secondary hover:text-foreground"
       >
-        <ChevronLeftIcon className="size-4" aria-hidden="true" />
+        <ChevronLeftIcon aria-hidden="true" />
       </Button>
       {parentIcon}
       <LinkComp

@@ -2,7 +2,11 @@ import { parseGstEinvoiceQr } from "@coridawn/tax";
 import type { CaptureEventType } from "@coridawn/contracts";
 
 export function selectCaptureConsumer<
-  T extends { types: ReadonlySet<CaptureEventType>; priority: number; order: number },
+  T extends {
+    types: ReadonlySet<CaptureEventType>;
+    priority: number;
+    order: number;
+  },
 >(consumers: Iterable<T>, eventType: CaptureEventType): T | null {
   let winner: T | null = null;
   for (const entry of consumers) {
@@ -78,7 +82,10 @@ export function clampInterKeyMs(ms: number): number {
   return Math.max(20, Math.min(120, Math.round(ms)));
 }
 
-export function normalizeScannerKey(key: string, capsLock?: boolean): string | null {
+export function normalizeScannerKey(
+  key: string,
+  capsLock?: boolean,
+): string | null {
   if (key.length !== 1) return null;
   if (key in SHIFTED_DIGIT_ROW) {
     return SHIFTED_DIGIT_ROW[key] ?? key;
@@ -104,18 +111,22 @@ export function stripScannerAffixes(
   // Remove common ASCII STX (2) / ETX (3) framing bytes without control regexes
   let start = 0;
   let end = out.length;
-  while (start < end && (out.charCodeAt(start) === 2 || out.charCodeAt(start) === 3)) {
+  while (
+    start < end &&
+    (out.charCodeAt(start) === 2 || out.charCodeAt(start) === 3)
+  ) {
     start++;
   }
-  while (end > start && (out.charCodeAt(end - 1) === 2 || out.charCodeAt(end - 1) === 3)) {
+  while (
+    end > start &&
+    (out.charCodeAt(end - 1) === 2 || out.charCodeAt(end - 1) === 3)
+  ) {
     end--;
   }
   return out.slice(start, end).trim();
 }
 
-export function classifyCapturePayload(
-  rawValue: string,
-): "barcode" | "tax_qr" {
+export function classifyCapturePayload(rawValue: string): "barcode" | "tax_qr" {
   const trimmed = rawValue.trim();
   if (trimmed.startsWith("eyJ") && trimmed.split(".").length === 3) {
     const decoded = parseGstEinvoiceQr(trimmed);
@@ -176,7 +187,8 @@ export class ScannerBurstDetector {
 
     if (isTerminator) {
       const withinBurst =
-        this.lastKeyAt >= 0 && now - this.lastKeyAt <= this.config.maxInterKeyMs * 2;
+        this.lastKeyAt >= 0 &&
+        now - this.lastKeyAt <= this.config.maxInterKeyMs * 2;
       const cleaned = stripScannerAffixes(
         this.buffer,
         this.config.stripPrefix,

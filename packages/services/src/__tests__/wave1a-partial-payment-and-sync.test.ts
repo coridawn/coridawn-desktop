@@ -39,7 +39,10 @@ describe("Wave 1A: Partial payment voucher posting, settleVoucher sync & payment
 
     await withTenantTx(client, companyId, userId, async (tx) => {
       await seedCompanyMasters({ tx, companyId });
-      const grpRows = await tx.execute<{ id: string; reserved_key: string }>(sql`
+      const grpRows = await tx.execute<{
+        id: string;
+        reserved_key: string;
+      }>(sql`
         SELECT id::text AS id, reserved_key
         FROM account_group
         WHERE company_id = ${companyId}::uuid
@@ -121,7 +124,14 @@ describe("Wave 1A: Partial payment voucher posting, settleVoucher sync & payment
     });
 
     // RPC resolves external_link_id only (not internal UUID)
-    const rpcByToken = await client<Array<{ id: string; external_link_id: string; status: string; paid_amount: string }>>`
+    const rpcByToken = await client<
+      Array<{
+        id: string;
+        external_link_id: string;
+        status: string;
+        paid_amount: string;
+      }>
+    >`
       SELECT id::text AS id, external_link_id, status, paid_amount::text AS paid_amount
       FROM resolve_payment_link_by_token(${extToken}::text)
     `;

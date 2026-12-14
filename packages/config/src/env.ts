@@ -162,13 +162,17 @@ export function validateAppEnv(
   if (!env.GOOGLE_CLIENT_SECRET?.trim()) missing.push("GOOGLE_CLIENT_SECRET");
 
   const hasRoot = Boolean(env.ROOT_DOMAIN?.trim());
-  const hasExplicitUrls = Boolean(env.APP_URL?.trim() && env.ACCOUNTS_URL?.trim());
+  const hasExplicitUrls = Boolean(
+    env.APP_URL?.trim() && env.ACCOUNTS_URL?.trim(),
+  );
   if (!hasRoot && !hasExplicitUrls) {
     missing.push("ROOT_DOMAIN (or APP_URL + ACCOUNTS_URL)");
   } else {
     try {
       const resolved = resolveUrls(env);
-      const root = normalizeRootDomain(env.ROOT_DOMAIN ?? env.NEXT_PUBLIC_ROOT_DOMAIN);
+      const root = normalizeRootDomain(
+        env.ROOT_DOMAIN ?? env.NEXT_PUBLIC_ROOT_DOMAIN,
+      );
       const isLocaltest =
         root === "localtest.me" ||
         (root ? root.endsWith(".localtest.me") : false);
@@ -205,7 +209,8 @@ export function validateAppEnv(
   }
 
   return {
-    valid: missing.length === 0 && invalid.length === 0 && forbidden.length === 0,
+    valid:
+      missing.length === 0 && invalid.length === 0 && forbidden.length === 0,
     missing,
     invalid,
     forbidden,
@@ -220,8 +225,11 @@ export function assertProductionEnv(
     const parts: string[] = [];
     if (res.missing.length) parts.push(`missing=[${res.missing.join(", ")}]`);
     if (res.invalid.length) parts.push(`invalid=[${res.invalid.join(", ")}]`);
-    if (res.forbidden.length) parts.push(`forbidden_in_prod=[${res.forbidden.join(", ")}]`);
-    throw new Error(`Production environment safety check failed: ${parts.join(" ")}`);
+    if (res.forbidden.length)
+      parts.push(`forbidden_in_prod=[${res.forbidden.join(", ")}]`);
+    throw new Error(
+      `Production environment safety check failed: ${parts.join(" ")}`,
+    );
   }
 }
 

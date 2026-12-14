@@ -197,7 +197,7 @@ export function VoucherShareDialog({
               />
             </div>
             <div className="flex items-center gap-2 rounded-control border border-border p-2.5 text-caption">
-              <MailIcon aria-hidden className="size-4" />
+              <MailIcon aria-hidden />
               <span>Includes PDF attachment: {voucherNumber}.pdf</span>
             </div>
             <div className="flex justify-end pt-2">
@@ -221,7 +221,7 @@ export function VoucherShareDialog({
                     className="size-4 text-success-foreground"
                   />
                 ) : (
-                  <CopyIcon aria-hidden className="size-4" />
+                  <CopyIcon aria-hidden />
                 )}
               </Button>
             </div>
@@ -252,7 +252,7 @@ export function VoucherShareDialog({
                   />
                 }
               >
-                <PrinterIcon aria-hidden className="size-4" />
+                <PrinterIcon aria-hidden />
                 Open Tax Invoice (A4 Print Layout)
               </Button>
               <Button
@@ -267,7 +267,7 @@ export function VoucherShareDialog({
                   />
                 }
               >
-                <PrinterIcon aria-hidden className="size-4" />
+                <PrinterIcon aria-hidden />
                 Open Thermal 80mm POS Receipt
               </Button>
               <Button
@@ -282,7 +282,7 @@ export function VoucherShareDialog({
                   />
                 }
               >
-                <PrinterIcon aria-hidden className="size-4" />
+                <PrinterIcon aria-hidden />
                 Open Delivery Challan
               </Button>
             </div>

@@ -1414,7 +1414,9 @@ export function createTransactionService(deps?: {
     tax: TaxResult,
     statutoryCtx?: StatutoryRuntimeContext,
   ): BuildFlowArgs & {
-    _trackedZeroSections?: ReturnType<typeof resolveStatutoryTaxes>["trackedZeroSections"];
+    _trackedZeroSections?: ReturnType<
+      typeof resolveStatutoryTaxes
+    >["trackedZeroSections"];
     _usedSec197?: ReturnType<typeof resolveStatutoryTaxes>["usedSec197"];
   } {
     const names = nameMap(list);
@@ -1642,7 +1644,7 @@ export function createTransactionService(deps?: {
           : submission.reference || null,
       referenceDate:
         submission.flow.voucherType === "purchase"
-          ? submission.supplierInvoiceDate ?? null
+          ? (submission.supplierInvoiceDate ?? null)
           : null,
       voucherNumber: mode === "draft" ? "DRAFT" : explicitCustomNumber,
       customVoucherNumber: Boolean(explicitCustomNumber),
@@ -2644,7 +2646,10 @@ export function createTransactionService(deps?: {
                 percent:
                   a.share_percent ??
                   (totalPaise > 0
-                    ? formatFixed(D(a.amount_paise).div(totalPaise).times(100), 4)
+                    ? formatFixed(
+                        D(a.amount_paise).div(totalPaise).times(100),
+                        4,
+                      )
                     : "100.0000"),
                 shareBasis: "percent" as const,
               }));
@@ -2827,7 +2832,10 @@ export function createTransactionService(deps?: {
     },
   ): number {
     if (!row.stock_item_id) return -1;
-    const sameQty = (a: string | null | undefined, b: string | null | undefined) => {
+    const sameQty = (
+      a: string | null | undefined,
+      b: string | null | undefined,
+    ) => {
       try {
         return new Decimal(a || "0").eq(new Decimal(b || "0"));
       } catch {
@@ -3056,10 +3064,7 @@ export function createTransactionService(deps?: {
       let movementRate = source.rate;
       let movementAmount = effectiveAmount;
       let purchaseReturnOrigRate: string | null = null;
-      if (
-        submission.flow.id === "sale-return" &&
-        source.direction === "in"
-      ) {
+      if (submission.flow.id === "sale-return" && source.direction === "in") {
         let linkedLayerRate: Decimal | null = null;
         const linkedOrigId =
           submission.originalVoucherId ??
@@ -3207,8 +3212,7 @@ export function createTransactionService(deps?: {
         }
       }
       const outflowContraAccountId =
-        movement.direction === "out" &&
-        submission.flow.id === "purchase-return"
+        movement.direction === "out" && submission.flow.id === "purchase-return"
           ? await purchaseContraInTx(tx, scope.companyId, voucherId)
           : null;
       await recordStockMovementInTx(tx, scope, movement, {
@@ -3299,11 +3303,7 @@ export function createTransactionService(deps?: {
         if (rate.lt(0)) {
           throw new Error(`Line #${idx + 1} rate cannot be negative.`);
         }
-        if (
-          flow.id === "purchase" &&
-          rate.isZero() &&
-          !item.isFreeOfCost
-        ) {
+        if (flow.id === "purchase" && rate.isZero() && !item.isFreeOfCost) {
           throw new Error(
             `Line #${idx + 1} "${item.description || "Untitled"}" has a zero rate. Tick "Free of cost / sample" to record a zero-rate purchase line explicitly.`,
           );
@@ -3536,7 +3536,8 @@ export function createTransactionService(deps?: {
         }
       : {
           ...resolvedStockSubmission,
-          ...(supplierInv && resolvedStockSubmission.flow.voucherType === "purchase"
+          ...(supplierInv &&
+          resolvedStockSubmission.flow.voucherType === "purchase"
             ? { reference: supplierInv }
             : {}),
         };
@@ -3567,8 +3568,7 @@ export function createTransactionService(deps?: {
 
     // DEC-06 & Release Safe Rollout Flag: Credit/Debit Note linking & CGST Sec. 34(2) deadline evaluation
     let noteGstTreatment: "gst_adjusted" | "commercial_only" = "gst_adjusted";
-    let noteReasonCode: string | null =
-      effectiveSubmission.reasonCode ?? null;
+    let noteReasonCode: string | null = effectiveSubmission.reasonCode ?? null;
     const noteLinks: readonly OriginalInvoiceLink[] = [
       ...(effectiveSubmission.originalInvoices ?? []),
     ];
@@ -4523,24 +4523,20 @@ export function createTransactionService(deps?: {
         scope,
         rawSubmission,
       );
-      return withTenantTx(
-        pgClient,
-        scope.companyId,
-        scope.userId,
-        (tx) =>
-          withAtomicIdempotencyInTx(
-            tx,
-            {
-              companyId: scope.companyId,
-              operation: "amendFlow",
-              idempotencyKey: options?.idempotencyKey,
-            },
-            async () => {
-              const origRows = await tx.execute<{
-                id: string;
-                status: string;
-                voucher_number: string;
-              }>(sql`
+      return withTenantTx(pgClient, scope.companyId, scope.userId, (tx) =>
+        withAtomicIdempotencyInTx(
+          tx,
+          {
+            companyId: scope.companyId,
+            operation: "amendFlow",
+            idempotencyKey: options?.idempotencyKey,
+          },
+          async () => {
+            const origRows = await tx.execute<{
+              id: string;
+              status: string;
+              voucher_number: string;
+            }>(sql`
                 SELECT id::text, status, voucher_number
                 FROM voucher
                 WHERE id = ${originalVoucherId}::uuid
@@ -4548,41 +4544,41 @@ export function createTransactionService(deps?: {
                 FOR UPDATE
                 LIMIT 1
               `);
-              const orig = origRows[0];
-              if (!orig) throw new Error("Voucher not found.");
-              if (orig.status !== "posted") {
-                throw new Error(
-                  `Cannot amend an entry in status '${orig.status}'.`,
-                );
-              }
+            const orig = origRows[0];
+            if (!orig) throw new Error("Voucher not found.");
+            if (orig.status !== "posted") {
+              throw new Error(
+                `Cannot amend an entry in status '${orig.status}'.`,
+              );
+            }
 
-          const reversed = await reverseVoucher(
-            tx,
-            scope.companyId,
-            scope.userId,
-            originalVoucherId,
-            `Reversal for amendment of ${orig.voucher_number}`,
-            { targetStatus: "amended" },
-          );
+            const reversed = await reverseVoucher(
+              tx,
+              scope.companyId,
+              scope.userId,
+              originalVoucherId,
+              `Reversal for amendment of ${orig.voucher_number}`,
+              { targetStatus: "amended" },
+            );
 
-          await reverseBillAllocationsInTx(
-            tx,
-            scope.companyId,
-            originalVoucherId,
-            scope.userId,
-          );
+            await reverseBillAllocationsInTx(
+              tx,
+              scope.companyId,
+              originalVoucherId,
+              scope.userId,
+            );
 
-          await reversePurchaseBillProcurementInTx(
-            tx,
-            scope.companyId,
-            originalVoucherId,
-            {
-              userId: scope.userId,
-              reversalDate: reversed.reversalVoucher.date as string,
-            },
-          );
+            await reversePurchaseBillProcurementInTx(
+              tx,
+              scope.companyId,
+              originalVoucherId,
+              {
+                userId: scope.userId,
+                reversalDate: reversed.reversalVoucher.date as string,
+              },
+            );
 
-          await tx.execute(sql`
+            await tx.execute(sql`
             WITH released_rows AS (
               UPDATE bank_statement_row
               SET status = 'unmatched', voucher_id = NULL
@@ -4598,15 +4594,15 @@ export function createTransactionService(deps?: {
               AND row_id IN (SELECT id FROM released_rows)
           `);
 
-          await reverseVoucherStockMovementsInTx(
-            tx,
-            scope,
-            originalVoucherId,
-            reversed.reversalVoucher.id,
-            reversed.reversalVoucher.date as IsoDate,
-          );
+            await reverseVoucherStockMovementsInTx(
+              tx,
+              scope,
+              originalVoucherId,
+              reversed.reversalVoucher.id,
+              reversed.reversalVoucher.date as IsoDate,
+            );
 
-          await tx.execute(sql`
+            await tx.execute(sql`
             UPDATE gst_document
             SET status = 'cancelled',
                 cancelled_at = COALESCE(cancelled_at, NOW()),
@@ -4616,16 +4612,16 @@ export function createTransactionService(deps?: {
               AND status <> 'cancelled'
           `);
 
-          const amended = await executePostInTx(
-            tx,
-            scope,
-            list,
-            submission,
-            rawSubmission,
-            { referenceId: originalVoucherId },
-          );
+            const amended = await executePostInTx(
+              tx,
+              scope,
+              list,
+              submission,
+              rawSubmission,
+              { referenceId: originalVoucherId },
+            );
 
-          await tx.execute(sql`
+            await tx.execute(sql`
             UPDATE voucher AS dst
             SET
               custom_document_type_id = src.custom_document_type_id,
@@ -4642,25 +4638,25 @@ export function createTransactionService(deps?: {
               )
           `);
 
-          await recordAuditLogInTx(tx, {
-            companyId: scope.companyId,
-            userId: scope.userId,
-            action: "AMEND_VOUCHER",
-            entityType: "voucher",
-            entityId: originalVoucherId,
-            changes: {
-              originalVoucherId,
-              amendedVoucherId: amended.voucherId,
-            },
-          });
+            await recordAuditLogInTx(tx, {
+              companyId: scope.companyId,
+              userId: scope.userId,
+              action: "AMEND_VOUCHER",
+              entityType: "voucher",
+              entityId: originalVoucherId,
+              changes: {
+                originalVoucherId,
+                amendedVoucherId: amended.voucherId,
+              },
+            });
 
-          if (options?.afterPostInTx) {
-            await options.afterPostInTx(tx, amended);
-          }
+            if (options?.afterPostInTx) {
+              await options.afterPostInTx(tx, amended);
+            }
 
-          return amended;
-        },
-      ),
+            return amended;
+          },
+        ),
       );
     },
 
@@ -4801,7 +4797,8 @@ export function createTransactionService(deps?: {
           const inCgstId = findLedgerByNameOrKey(list, "Input CGST");
           const inSgstId = findLedgerByNameOrKey(list, "Input SGST");
           const inIgstId = findLedgerByNameOrKey(list, "Input IGST");
-          const inCessId = findLedgerByNameOrKey(list, "Input Cess") ?? inIgstId;
+          const inCessId =
+            findLedgerByNameOrKey(list, "Input Cess") ?? inIgstId;
 
           if (!rcmPayableId || !eclId || !rcmDeferredId) {
             throw new Error(

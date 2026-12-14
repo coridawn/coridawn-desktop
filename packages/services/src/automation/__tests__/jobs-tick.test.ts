@@ -67,7 +67,10 @@ describe("Internal jobs cron tick security & overlap guard", () => {
     const failingRelease = vi.fn().mockResolvedValue(undefined);
     await expect(
       executeJobsTick({
-        tryAcquireLock: async () => ({ acquired: true, release: failingRelease }),
+        tryAcquireLock: async () => ({
+          acquired: true,
+          release: failingRelease,
+        }),
         runDueJobs: async () => {
           throw new Error("boom");
         },

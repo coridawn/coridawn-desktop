@@ -3841,12 +3841,15 @@ export function createStockMasters(): StockMasters {
       let nextLongitude = input.longitude?.trim() || null;
       let nextGeoRefreshedAt =
         nextLatitude && nextLongitude
-          ? input.geoRefreshedAt ?? new Date().toISOString()
+          ? (input.geoRefreshedAt ?? new Date().toISOString())
           : null;
       let nextGeocodePrecision =
         input.geocodePrecision?.trim() ||
         (nextPlaceId && nextLatitude && nextLongitude ? "PLACE_ID" : null);
-      if ((!nextLatitude || !nextLongitude) && (godownGeoQuery || nextPlaceId)) {
+      if (
+        (!nextLatitude || !nextLongitude) &&
+        (godownGeoQuery || nextPlaceId)
+      ) {
         const geo = await geocodeIndianAddress(godownGeoQuery, {
           companyId: scope.companyId,
           placeId: nextPlaceId,
@@ -4128,9 +4131,14 @@ export function createStockMasters(): StockMasters {
           : input.address?.trim() || null;
       const nextCity =
         input.city === undefined ? existingGd.city : input.city?.trim() || null;
-      const nextPincodeVal = nextPin === undefined ? existingGd.pincode : nextPin;
+      const nextPincodeVal =
+        nextPin === undefined ? existingGd.pincode : nextPin;
 
-      const prevGdNorm = [existingGd.address, existingGd.city, existingGd.pincode]
+      const prevGdNorm = [
+        existingGd.address,
+        existingGd.city,
+        existingGd.pincode,
+      ]
         .map((s) => (s ?? "").trim().toLowerCase())
         .join("|");
       const nextGdNorm = [nextAddress, nextCity, nextPincodeVal]
@@ -4158,7 +4166,7 @@ export function createStockMasters(): StockMasters {
         input.longitude !== undefined &&
         input.latitude &&
         input.longitude
-          ? input.geoRefreshedAt ?? new Date().toISOString()
+          ? (input.geoRefreshedAt ?? new Date().toISOString())
           : existingGd.geoRefreshedAt;
       let nextGeocodePrecision =
         input.geocodePrecision !== undefined

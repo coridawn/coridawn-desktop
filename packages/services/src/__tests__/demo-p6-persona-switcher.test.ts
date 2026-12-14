@@ -21,8 +21,12 @@ describe("Demo Phase 6: Persona Switcher Guards, Import Pack & Indi Prompts", ()
   const origAuthSecret = process.env.BETTER_AUTH_SECRET;
 
   beforeAll(async () => {
-    if (!process.env.BETTER_AUTH_SECRET || process.env.BETTER_AUTH_SECRET.trim().length < 32) {
-      process.env.BETTER_AUTH_SECRET = "coridawn-demo-p6-test-secret-key-32-chars";
+    if (
+      !process.env.BETTER_AUTH_SECRET ||
+      process.env.BETTER_AUTH_SECRET.trim().length < 32
+    ) {
+      process.env.BETTER_AUTH_SECRET =
+        "coridawn-demo-p6-test-secret-key-32-chars";
     }
     await db.insert(schema.user).values([
       {

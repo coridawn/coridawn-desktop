@@ -282,7 +282,9 @@ function toPrefilledGrnLine(args: {
   fallbackGodownId: string;
   godownNameById?: ReadonlyMap<string, string>;
 }): PrefilledGrnLine {
-  const master = args.stockItemId ? args.itemsById.get(args.stockItemId) : undefined;
+  const master = args.stockItemId
+    ? args.itemsById.get(args.stockItemId)
+    : undefined;
   const resolvedPoGodownName =
     (args.poGodownId && args.godownNameById?.get(args.poGodownId)) ||
     args.poGodownName ||

@@ -86,7 +86,10 @@ async function defaultHostedCaller(params: {
   hintDetail: string;
   tokensUsed: number;
 } | null> {
-  const apiKeyRes = sanitizeApiKey(process.env.NVIDIA_API_KEY, "NVIDIA_API_KEY");
+  const apiKeyRes = sanitizeApiKey(
+    process.env.NVIDIA_API_KEY,
+    "NVIDIA_API_KEY",
+  );
   const apiKey = apiKeyRes.value;
   if (!apiKey) return null;
 
@@ -142,7 +145,9 @@ async function defaultHostedCaller(params: {
     }
     return {
       suggestedValue:
-        typeof parsed.suggestedValue === "string" ? parsed.suggestedValue : null,
+        typeof parsed.suggestedValue === "string"
+          ? parsed.suggestedValue
+          : null,
       hintTitle: parsed.hintTitle.trim().slice(0, 80),
       hintDetail:
         typeof parsed.hintDetail === "string"
@@ -217,7 +222,8 @@ export async function updateUserAssistPref(
 
     const nextLevel: AssistLevel =
       input.assistLevel ??
-      ((existing?.assistLevel as AssistLevel | undefined) ?? "quiet");
+      (existing?.assistLevel as AssistLevel | undefined) ??
+      "quiet";
     const mutedArr = [...muted].sort();
 
     if (!existing) {
@@ -343,10 +349,7 @@ export async function getPalSuggestion(
   );
 
   // 2. Tier 1 local deterministic checks (0 tokens)
-  if (
-    input.fieldKey === "item.name" &&
-    input.value.trim().length >= 3
-  ) {
+  if (input.fieldKey === "item.name" && input.value.trim().length >= 3) {
     const dup = await withTenantTx(db, scope.companyId, scope.userId, (tx) =>
       checkDuplicatesInTx(
         tx as Parameters<typeof checkDuplicatesInTx>[0],
@@ -364,9 +367,10 @@ export async function getPalSuggestion(
         fieldKey: input.fieldKey,
         suggestedValue: null,
         hintTitle: `Similar item exists: ${topMatch.label}`,
-        hintDetail: topMatch.severity === "hard"
-          ? "Exact or near-exact duplicate in stock masters."
-          : `Similar existing stock item (${Math.round(topMatch.score * 100)}% match).`,
+        hintDetail:
+          topMatch.severity === "hard"
+            ? "Exact or near-exact duplicate in stock masters."
+            : `Similar existing stock item (${Math.round(topMatch.score * 100)}% match).`,
         mode: "local",
         confidence: "deterministic",
         inputHash,
@@ -471,8 +475,7 @@ export async function getPalSuggestion(
   }
 
   // 3. Tier 2 hosted fallback ONLY when explicitly requested or in 'helpful' mode with context/value
-  const shouldConsiderHosted =
-    input.explicit || pref.assistLevel === "helpful";
+  const shouldConsiderHosted = input.explicit || pref.assistLevel === "helpful";
   const hasPayload =
     redactedValue.length >= 2 || Object.keys(cleanContext).length > 0;
   if (!shouldConsiderHosted || !hasPayload) {

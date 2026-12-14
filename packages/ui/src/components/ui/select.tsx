@@ -218,7 +218,10 @@ function resolveIconMode(
   variant: SelectTriggerStyleProps["variant"],
 ): SelectIconMode {
   const normalized = normalizeControlVariant(variant);
-  return icon ?? (normalized === "ghost" || normalized === "inline" ? "hover" : "always");
+  return (
+    icon ??
+    (normalized === "ghost" || normalized === "inline" ? "hover" : "always")
+  );
 }
 
 export interface SelectButtonProps
@@ -331,7 +334,10 @@ export function SelectTrigger({
         />
       ) : (
         iconMode !== "never" && (
-          <SelectPrimitive.Icon data-slot="select-icon" className="print:hidden">
+          <SelectPrimitive.Icon
+            data-slot="select-icon"
+            className="print:hidden"
+          >
             <ChevronsUpDownIcon
               className={cn(
                 selectTriggerIconClassName,
@@ -405,7 +411,7 @@ export function SelectPopup({
             className="flex h-6 w-full cursor-default items-center justify-center bg-popover text-muted-foreground"
             data-slot="select-scroll-up-arrow"
           >
-            <ChevronUpIcon className="size-4" />
+            <ChevronUpIcon />
           </SelectPrimitive.ScrollUpArrow>
           <SelectPrimitive.List
             className="max-h-[300px] overflow-y-auto space-y-0.5"
@@ -417,7 +423,7 @@ export function SelectPopup({
             className="flex h-6 w-full cursor-default items-center justify-center bg-popover text-muted-foreground"
             data-slot="select-scroll-down-arrow"
           >
-            <ChevronDownIcon className="size-4" />
+            <ChevronDownIcon />
           </SelectPrimitive.ScrollDownArrow>
         </SelectPrimitive.Popup>
       </SelectPrimitive.Positioner>

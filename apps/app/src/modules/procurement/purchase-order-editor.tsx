@@ -626,7 +626,7 @@ export function PurchaseOrderEditor({
             variant="tertiary"
             render={<Link href="/purchases/orders" />}
           >
-            <ArrowLeftIcon className="size-4" aria-hidden="true" />
+            <ArrowLeftIcon aria-hidden="true" />
             All POs
           </Button>
           {initialPo && (
@@ -643,8 +643,12 @@ export function PurchaseOrderEditor({
 
         <div className="flex flex-wrap items-center gap-2 print:hidden">
           {initialPo && (
-            <Button size="sm" variant="secondary" onClick={() => window.print()}>
-              <PrinterIcon className="size-4" aria-hidden="true" />
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => window.print()}
+            >
+              <PrinterIcon aria-hidden="true" />
               Print
             </Button>
           )}
@@ -652,7 +656,7 @@ export function PurchaseOrderEditor({
             (initialPo.status === "draft" ||
               initialPo.status === "pending_approval") && (
               <Button size="sm" onClick={handleApprove} disabled={isPending}>
-                <CheckIcon className="size-4" aria-hidden="true" />
+                <CheckIcon aria-hidden="true" />
                 Approve PO
               </Button>
             )}
@@ -706,7 +710,8 @@ export function PurchaseOrderEditor({
                   initialPo.status === "approved") && (
                   <Button
                     size="sm"
-                    variant="primary" tone="critical"
+                    variant="primary"
+                    tone="critical"
                     onClick={() => {
                       setCancelMode("cancel");
                       setCancelDialogOpen(true);
@@ -964,7 +969,12 @@ export function PurchaseOrderEditor({
             </span>
           </div>
           {!isLockedForEdit && (
-            <Button type="button" size="sm" variant="secondary" onClick={addLine}>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={addLine}
+            >
               <PlusIcon className="size-3.5" aria-hidden="true" />
               Add line
             </Button>
@@ -1477,7 +1487,9 @@ export function PurchaseOrderEditor({
         poNumber={initialPo?.poNumber ?? "DRAFT"}
         poDate={poDate}
         expectedDeliveryDate={expectedDeliveryDate || null}
-        supplierName={selectedSupplier?.name ?? initialPo?.supplierName ?? "Vendor"}
+        supplierName={
+          selectedSupplier?.name ?? initialPo?.supplierName ?? "Vendor"
+        }
         supplierGstin={selectedSupplier?.gstin ?? null}
         deliveryGodownName={
           masters.godowns.find((g) => g.id === deliveryGodownId)?.name ?? null

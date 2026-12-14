@@ -1,4 +1,8 @@
-import { D, ensureMoneyDecimalConfig, formatMoney } from "@coridawn/contracts/money";
+import {
+  D,
+  ensureMoneyDecimalConfig,
+  formatMoney,
+} from "@coridawn/contracts/money";
 import { validateGstin } from "@coridawn/tax";
 
 ensureMoneyDecimalConfig();
@@ -19,7 +23,8 @@ export const NIC_EINVOICE_SCHEMA_VERSION = NIC_EINVOICE_PAYLOAD_SCHEMA_VERSION;
 
 export const NIC_EINVOICE_API_VERSION = "1.03" as const;
 export const NIC_EINVOICE_SUPPORTED_API_VERSIONS = ["1.03", "1.04"] as const;
-export const NIC_EINVOICE_SUPPORTED_VERSIONS = NIC_EINVOICE_SUPPORTED_API_VERSIONS;
+export const NIC_EINVOICE_SUPPORTED_VERSIONS =
+  NIC_EINVOICE_SUPPORTED_API_VERSIONS;
 export type NicEInvoiceSchemaVersion =
   (typeof NIC_EINVOICE_SUPPORTED_API_VERSIONS)[number];
 

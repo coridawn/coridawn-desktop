@@ -33,7 +33,9 @@ function openQueueDb(): Promise<IDBDatabase | null> {
   });
 }
 
-export async function enqueueOfflineItem(item: QueuedCaptureItem): Promise<void> {
+export async function enqueueOfflineItem(
+  item: QueuedCaptureItem,
+): Promise<void> {
   const db = await openQueueDb();
   if (!db) {
     if (!memoryQueue.some((x) => x.idempotencyKey === item.idempotencyKey)) {

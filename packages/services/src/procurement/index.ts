@@ -105,20 +105,27 @@ async function validateProcurementCpcInTx(
       SELECT id::text, name, status, valid_from::text, valid_to::text
       FROM cost_centre
       WHERE company_id = ${companyId}::uuid
-        AND id IN (${sql.join(ccList.map((id) => sql`${id}::uuid`), sql`, `)})
+        AND id IN (${sql.join(
+          ccList.map((id) => sql`${id}::uuid`),
+          sql`, `,
+        )})
     `);
     const map = new Map(rows.map((r) => [r.id, r]));
     for (const id of ccList) {
       const cc = map.get(id);
       if (!cc) {
-        throw new Error("Selected cost centre does not belong to this company.");
+        throw new Error(
+          "Selected cost centre does not belong to this company.",
+        );
       }
       const sel = isCentreSelectableOnDate(
         { status: cc.status, validFrom: cc.valid_from, validTo: cc.valid_to },
         postingDate,
       );
       if (!sel.selectable) {
-        throw new Error(`${cc.name}: ${sel.reason ?? "Cannot use cost centre on this date."}`);
+        throw new Error(
+          `${cc.name}: ${sel.reason ?? "Cannot use cost centre on this date."}`,
+        );
       }
     }
   }
@@ -135,13 +142,18 @@ async function validateProcurementCpcInTx(
       SELECT id::text, name, status, valid_from::text, valid_to::text, is_system
       FROM profit_centre
       WHERE company_id = ${companyId}::uuid
-        AND id IN (${sql.join(pcList.map((id) => sql`${id}::uuid`), sql`, `)})
+        AND id IN (${sql.join(
+          pcList.map((id) => sql`${id}::uuid`),
+          sql`, `,
+        )})
     `);
     const map = new Map(rows.map((r) => [r.id, r]));
     for (const id of pcList) {
       const pc = map.get(id);
       if (!pc) {
-        throw new Error("Selected profit centre does not belong to this company.");
+        throw new Error(
+          "Selected profit centre does not belong to this company.",
+        );
       }
       const sel = isCentreSelectableOnDate(
         {
@@ -153,7 +165,9 @@ async function validateProcurementCpcInTx(
         postingDate,
       );
       if (!sel.selectable) {
-        throw new Error(`${pc.name}: ${sel.reason ?? "Cannot use profit centre on this date."}`);
+        throw new Error(
+          `${pc.name}: ${sel.reason ?? "Cannot use profit centre on this date."}`,
+        );
       }
     }
   }
@@ -3150,9 +3164,7 @@ export async function evaluateThreeWayMatchInTx(
 
     // Check qty excess over GRN / PO
     if (qtyVariance.gt(0)) {
-      const allowedQty = compareBaseQty.times(
-        D(1).plus(qtyTolPct.div(100)),
-      );
+      const allowedQty = compareBaseQty.times(D(1).plus(qtyTolPct.div(100)));
       if (totalBilledAfter.gt(allowedQty)) {
         reasons.push(
           `Billed qty (${formatQty(totalBilledAfter)}) exceeds ${hasGrnLine ? "received GRN qty" : "ordered PO qty"} (${formatQty(compareBaseQty)}) beyond ${formatMoney(qtyTolPct)}% tolerance.`,
@@ -3168,9 +3180,7 @@ export async function evaluateThreeWayMatchInTx(
 
     // Check rate increase above PO/GRN rate
     if (poRate.gt(0) && rateVariance.gt(0)) {
-      const allowedRate = poRate.times(
-        D(1).plus(rateTolPct.div(100)),
-      );
+      const allowedRate = poRate.times(D(1).plus(rateTolPct.div(100)));
       if (billedRate.gt(allowedRate)) {
         reasons.push(
           `Billed rate (₹${rateStr(billedRate)}) exceeds PO/GRN rate (₹${rateStr(poRate)}) beyond ${formatMoney(rateTolPct)}% tolerance.`,
@@ -3453,7 +3463,10 @@ export async function finalizePurchaseBillProcurementInTx(
           purchaseContraAccountId,
           absDiff,
           `Purchase price variance (+) on ${voucherNumber}`,
-          { referenceId: voucherId, voucherSubtype: "procurement_stock_journal" },
+          {
+            referenceId: voucherId,
+            voucherSubtype: "procurement_stock_journal",
+          },
         );
       } else {
         await postStockJournal(
@@ -3464,7 +3477,10 @@ export async function finalizePurchaseBillProcurementInTx(
           ledgers.ppvAccountId,
           absDiff,
           `Purchase price variance (-) on ${voucherNumber}`,
-          { referenceId: voucherId, voucherSubtype: "procurement_stock_journal" },
+          {
+            referenceId: voucherId,
+            voucherSubtype: "procurement_stock_journal",
+          },
         );
       }
     }

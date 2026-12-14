@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { calculateGstinChecksum } from "@coridawn/tax";
-import { createIndiSdkTools } from "../sdk-tools";
+import { createScoutSdkTools } from "../sdk-tools";
 import { computeStagedDiff, toUiStagedStatus } from "../staged-changes";
 import { validateStagedProposal } from "../staged-validator";
 
@@ -43,7 +43,9 @@ describe("Staged Proposal Accounting Invariant Validator & Lifecycle", () => {
       { companyId: COMPANY_A },
     );
     expect(missingRate.valid).toBe(true);
-    expect(missingRate.warnings.some((w) => /opening valuation rate/i.test(w))).toBe(true);
+    expect(
+      missingRate.warnings.some((w) => /opening valuation rate/i.test(w)),
+    ).toBe(true);
 
     const badSacOnGoods = validateStagedProposal(
       "stock_item",
@@ -77,7 +79,9 @@ describe("Staged Proposal Accounting Invariant Validator & Lifecycle", () => {
       { companyId: COMPANY_A, companyStateCode: "27" },
     );
     expect(unbalanced.valid).toBe(false);
-    expect(unbalanced.hardErrors.some((e) => /Double-entry imbalance/i.test(e))).toBe(true);
+    expect(
+      unbalanced.hardErrors.some((e) => /Double-entry imbalance/i.test(e)),
+    ).toBe(true);
 
     const badIntraIgst = validateStagedProposal(
       "draft_invoice",
@@ -129,7 +133,12 @@ describe("Staged Proposal Accounting Invariant Validator & Lifecycle", () => {
     const validGstin = makeValidGstin("27SYNTH0000A1Z");
     const okParty = validateStagedProposal(
       "party",
-      { name: "Synthetic Retail", role: "customer", gstin: validGstin, stateCode: "27" },
+      {
+        name: "Synthetic Retail",
+        role: "customer",
+        gstin: validGstin,
+        stateCode: "27",
+      },
       { companyId: COMPANY_A },
     );
     expect(okParty.valid).toBe(true);
@@ -158,8 +167,14 @@ describe("Staged Proposal Accounting Invariant Validator & Lifecycle", () => {
         ledgerName: "Office Rent",
         lineAmount: "50000.00",
         allocations: [
-          { costCentreId: "00000000-0000-4000-8000-000000000021", percent: "60" },
-          { costCentreId: "00000000-0000-4000-8000-000000000022", percent: "30" },
+          {
+            costCentreId: "00000000-0000-4000-8000-000000000021",
+            percent: "60",
+          },
+          {
+            costCentreId: "00000000-0000-4000-8000-000000000022",
+            percent: "30",
+          },
         ],
       },
       { companyId: COMPANY_A },
@@ -182,7 +197,7 @@ describe("Staged Proposal Accounting Invariant Validator & Lifecycle", () => {
     expect(toUiStagedStatus("discarded")).toBe("discarded");
   });
 
-  it("stages MacBook Air proposal & live update cleanly through createIndiSdkTools without mutating DB", async () => {
+  it("stages MacBook Air proposal & live update cleanly through createScoutSdkTools without mutating DB", async () => {
     const scope = {
       companyId: COMPANY_A,
       userId: "user-1",
@@ -192,7 +207,7 @@ describe("Staged Proposal Accounting Invariant Validator & Lifecycle", () => {
         to: "2027-03-31" as const,
       },
     };
-    const tools = createIndiSdkTools(scope, { role: "owner" });
+    const tools = createScoutSdkTools(scope, { role: "owner" });
     const ctx = { toolCallId: "tc-stg-1", messages: [], context: {} };
 
     const staged = (await tools.stage_draft_item.execute!(

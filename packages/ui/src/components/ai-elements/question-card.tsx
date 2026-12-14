@@ -12,7 +12,7 @@ export interface ClarifyingQuestionOption {
   description?: string;
 }
 
-export function IndiQuestionCard({
+export function ScoutQuestionCard({
   question,
   contextHint,
   options,
@@ -30,7 +30,7 @@ export function IndiQuestionCard({
   return (
     <Card
       data-slot="ai-question-card"
-      data-testid="indi-question-card"
+      data-testid="scout-question-card"
       className={cn("gap-2.5 p-3", className)}
     >
       <div className="flex items-start gap-2">

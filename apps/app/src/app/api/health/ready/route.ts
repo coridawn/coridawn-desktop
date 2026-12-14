@@ -1,4 +1,7 @@
-import { checkInMemoryRateLimit, getTrustedClientIp } from "@coridawn/config/http";
+import {
+  checkInMemoryRateLimit,
+  getTrustedClientIp,
+} from "@coridawn/config/http";
 import { createSql } from "@coridawn/db";
 
 export const dynamic = "force-dynamic";
@@ -6,7 +9,8 @@ export const dynamic = "force-dynamic";
 const sql = createSql();
 
 export async function GET(request: Request): Promise<Response> {
-  const clientIp = getTrustedClientIp(request.headers, process.env) ?? "unknown";
+  const clientIp =
+    getTrustedClientIp(request.headers, process.env) ?? "unknown";
   const rl = checkInMemoryRateLimit(`ready:app:${clientIp}`, 30, 60_000);
   if (!rl.allowed) {
     return Response.json(

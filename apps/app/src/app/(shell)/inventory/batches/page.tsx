@@ -17,7 +17,9 @@ export default async function InventoryBatchesPage() {
         <SceneHeader
           title="Batch & expiry tracking"
           description="Active lot balances and expiry status."
-          icon={<WarehouseIcon aria-hidden="true" className="size-5 text-chart-1" />}
+          icon={
+            <WarehouseIcon aria-hidden="true" className="size-5 text-chart-1" />
+          }
         />
         <TenantBlocked block={resolution.block} />
       </main>

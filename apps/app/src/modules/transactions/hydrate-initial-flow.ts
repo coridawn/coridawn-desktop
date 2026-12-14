@@ -394,7 +394,8 @@ export function hydrateFlowStateFromVoucher(params: {
         return amt.gt(0);
       });
 
-      const firstGodownId = stockLines.find((s) => s.godownId)?.godownId ?? null;
+      const firstGodownId =
+        stockLines.find((s) => s.godownId)?.godownId ?? null;
       selectedGodownId = firstGodownId;
       const consumedLedgerLineIds = new Set<string>();
 

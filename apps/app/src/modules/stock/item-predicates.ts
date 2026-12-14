@@ -36,7 +36,12 @@ export function isServiceItem(
 /** Checks live stock level (low = 0 < quantity <= reorderLevel via shared @coridawn/contracts classifier). */
 export function isLowStock(
   item: Pick<StockItemRow, "openingQuantity" | "reorderLevel"> &
-    Partial<Pick<StockItemRow, "currentStock" | "hsnSac" | "unitId" | "itemType" | "baseUnit">>,
+    Partial<
+      Pick<
+        StockItemRow,
+        "currentStock" | "hsnSac" | "unitId" | "itemType" | "baseUnit"
+      >
+    >,
 ): boolean {
   return isLowStockStatus({
     quantity: item.currentStock ?? item.openingQuantity ?? "0",

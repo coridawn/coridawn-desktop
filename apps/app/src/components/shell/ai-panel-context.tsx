@@ -16,9 +16,14 @@ export interface AiPanelContextValue {
   preset: string | null;
   /** Opens the panel with `question` ready to send. */
   ask: (question: string) => void;
-  /** Unsent composer draft preserved when transitioning between Floating Pill and Docked Sidekick. */
+  /** Unsent composer draft preserved when transitioning between Floating Pill, Side Panel, and Full-Screen. */
   draftInput?: string;
   setDraftInput?: (draft: string) => void;
+  /** Thread ID handed off between Side Panel and Full-Screen Scout mode. */
+  handoffChatId?: string | null;
+  setHandoffChatId?: (id: string | null) => void;
+  /** Last non-assistant route visited so "Open in side panel" returns to the user's active accounting screen. */
+  lastNonAssistantRoute?: string | null;
   /** Current live page context (screen-supplied merged with route fallback). */
   pageContext: PageContextSnapshot;
   /** Internal registration helper used by `useAssistantPageContext`. */
@@ -42,6 +47,9 @@ export const AiPanelContext = createContext<AiPanelContextValue>({
   ask: () => {},
   draftInput: "",
   setDraftInput: () => {},
+  handoffChatId: null,
+  setHandoffChatId: () => {},
+  lastNonAssistantRoute: "/",
   pageContext: DEFAULT_SNAPSHOT,
   registerScreenContext: () => {},
 });
@@ -71,7 +79,7 @@ export const useAssistantContextValue = () => {
 
 /**
  * Registers live screen-specific context (active entity, filter state, summary KPIs)
- * with Indi so answers reflect what the user is currently viewing without leaking UUIDs.
+ * with Scout so answers reflect what the user is currently viewing without leaking UUIDs.
  */
 export function useAssistantPageContext(
   snapshot: Partial<PageContextSnapshot> | null,

@@ -1,5 +1,10 @@
 import Decimal from "decimal.js";
-import { D, ensureMoneyDecimalConfig, formatFixed, formatMoney } from "@coridawn/contracts/money";
+import {
+  D,
+  ensureMoneyDecimalConfig,
+  formatFixed,
+  formatMoney,
+} from "@coridawn/contracts/money";
 
 ensureMoneyDecimalConfig();
 

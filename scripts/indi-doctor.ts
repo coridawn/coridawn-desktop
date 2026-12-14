@@ -8,10 +8,10 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createSql } from "../packages/db/src/index";
 import {
-  getIndiModelConfig,
+  getScoutModelConfig,
   getVertexAccessToken,
-  probeIndiEmbedding,
-  probeIndiModelStream,
+  probeScoutEmbedding,
+  probeScoutModelStream,
   searchHelpDocsHybrid,
 } from "../packages/ai/src/server";
 
@@ -40,7 +40,7 @@ function loadEnv() {
 
 async function main() {
   loadEnv();
-  const cfg = getIndiModelConfig();
+  const cfg = getScoutModelConfig();
   let failures = 0;
 
   console.log("=== INDI DOCTOR ===");
@@ -66,11 +66,11 @@ async function main() {
         `[PASS] Vertex OAuth token acquired (${Date.now() - authT0} ms)`,
       );
 
-      const coldFast = await probeIndiModelStream(
+      const coldFast = await probeScoutModelStream(
         "fast",
         "Reply in 4 words: Coridawn books are ready.",
       );
-      const warmFast = await probeIndiModelStream(
+      const warmFast = await probeScoutModelStream(
         "fast",
         "Reply in 4 words: GST reconciliation is ready.",
       );
@@ -78,12 +78,12 @@ async function main() {
         `[PASS] INDI_MODEL_FAST (${warmFast.modelId}): coldTTFT=${coldFast.ttftMs}ms warmTTFT=${warmFast.ttftMs}ms warmTotal=${warmFast.totalMs}ms chars=${warmFast.chars}`,
       );
 
-      const smart = await probeIndiModelStream("smart", "Reply OK.");
+      const smart = await probeScoutModelStream("smart", "Reply OK.");
       console.log(
         `[PASS] INDI_MODEL_SMART (${smart.modelId}): TTFT=${smart.ttftMs}ms total=${smart.totalMs}ms`,
       );
 
-      const emb = await probeIndiEmbedding("How do I add a new item?");
+      const emb = await probeScoutEmbedding("How do I add a new item?");
       console.log(
         `[PASS] INDI_EMBEDDING_MODEL (${cfg.embeddingModel} @ ${cfg.embeddingLocation}): ${emb.elapsedMs}ms (${emb.dims} dims)`,
       );
@@ -101,7 +101,7 @@ async function main() {
   // 2. Fallback model check
   if (cfg.nvidiaConfigured) {
     try {
-      const fb = await probeIndiModelStream("fallback", "Reply OK.");
+      const fb = await probeScoutModelStream("fallback", "Reply OK.");
       console.log(
         `[PASS] INDI_MODEL_FALLBACK (${fb.modelId}): TTFT=${fb.ttftMs}ms total=${fb.totalMs}ms`,
       );

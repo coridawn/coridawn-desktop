@@ -1,11 +1,14 @@
 import { generateText, type UIMessage } from "ai";
-import { resolveIndiModel } from "./provider";
+import { resolveScoutModel } from "./provider";
 import { acquireAiLane } from "./model-router";
 
 const MAX_RECENT_TURNS_KEPT = 6;
 const SUMMARIZE_THRESHOLD_MESSAGES = 10;
 
-function summarizeToolOutputCompactly(toolName: string, output: unknown): string {
+function summarizeToolOutputCompactly(
+  toolName: string,
+  output: unknown,
+): string {
   if (!output || typeof output !== "object") {
     return `[Tool ${toolName}: ${String(output ?? "ok").slice(0, 80)}]`;
   }
@@ -38,7 +41,8 @@ function summarizeToolOutputCompactly(toolName: string, output: unknown): string
     return `[Tool ${toolName}: ${rec.groups.length} groups]`;
   }
   if (Array.isArray(rec.suggestions)) {
-    const top = rec.suggestions[0] as { code?: string; gstRate?: string } | undefined;
+    const top = rec.suggestions[0] as
+      { code?: string; gstRate?: string } | undefined;
     return `[Tool ${toolName}: ${top ? `${top.code ?? ""} @ ${top.gstRate ?? ""}` : "ok"}]`;
   }
   return `[Tool ${toolName}: completed]`;
@@ -49,7 +53,9 @@ function summarizeToolOutputCompactly(toolName: string, output: unknown): string
  * before `convertToModelMessages`, preventing multi-kilobyte tool outputs from re-multiplying
  * across follow-up turns while preserving concise staged IDs and outcomes.
  */
-export function pruneCompletedToolPayloads(uiMessages: UIMessage[]): UIMessage[] {
+export function pruneCompletedToolPayloads(
+  uiMessages: UIMessage[],
+): UIMessage[] {
   if (uiMessages.length <= 1) return uiMessages;
 
   // Keep only the very last message untouched if it's an active assistant approval/continuation turn
@@ -121,24 +127,31 @@ function extractTextFromUiMessage(msg: UIMessage): string {
     if (p.type === "text" && typeof p.text === "string" && p.text.trim()) {
       chunks.push(p.text.trim());
     } else if (
-      p.type === "data-indi-staged-change" &&
+      p.type === "data-scout-staged-change" &&
       "data" in p &&
       p.data &&
       typeof p.data === "object"
     ) {
-      const rec = p.data as { stagedId?: string; label?: string; status?: string };
+      const rec = p.data as {
+        stagedId?: string;
+        label?: string;
+        status?: string;
+      };
       if (rec.stagedId || rec.label) {
         chunks.push(
           `[Staged change ${rec.stagedId ?? ""}: ${rec.label ?? ""} (${rec.status ?? "ready"})]`,
         );
       }
     } else if (
-      p.type === "data-indi-todo" &&
+      p.type === "data-scout-todo" &&
       "data" in p &&
       p.data &&
       typeof p.data === "object"
     ) {
-      const rec = p.data as { title?: string; items?: Array<{ label?: string; status?: string }> };
+      const rec = p.data as {
+        title?: string;
+        items?: Array<{ label?: string; status?: string }>;
+      };
       const done = (rec.items ?? []).filter((i) => i.status === "done").length;
       const total = (rec.items ?? []).length;
       chunks.push(`[To-dos "${rec.title ?? "Plan"}": ${done}/${total} done]`);
@@ -152,7 +165,7 @@ function buildDeterministicTurnSummary(olderMessages: UIMessage[]): string {
   for (const msg of olderMessages.slice(-12)) {
     const text = extractTextFromUiMessage(msg);
     if (!text) continue;
-    const prefix = msg.role === "user" ? "User" : "Indi";
+    const prefix = msg.role === "user" ? "User" : "Scout";
     lines.push(`- ${prefix}: ${text.slice(0, 180)}`);
   }
   return lines.length > 0
@@ -198,7 +211,7 @@ export async function summarizeOlderTurnsIfNeeded(
     const lease = acquireAiLane(options.companyId, "background");
     if (lease.acquired) {
       try {
-        const lite = await resolveIndiModel("lite", undefined, {
+        const lite = await resolveScoutModel("lite", undefined, {
           workload: "search",
           thinkingLevel: "MINIMAL",
           enableThoughts: false,

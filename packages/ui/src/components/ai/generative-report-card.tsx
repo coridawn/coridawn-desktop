@@ -62,6 +62,7 @@ export interface GenerativeReportCardProps {
   chart?: GenerativeReportChart;
   link?: string;
   onOpenReport?: (href: string) => void;
+  onOpenReader?: () => void;
   className?: string;
 }
 
@@ -103,6 +104,7 @@ export function GenerativeReportCard({
   chart,
   link = "/reports",
   onOpenReport,
+  onOpenReader,
   className,
 }: GenerativeReportCardProps) {
   const chartData = React.useMemo(() => {
@@ -137,11 +139,7 @@ export function GenerativeReportCard({
               <span className="font-semibold text-sm text-foreground truncate">
                 {title}
               </span>
-              {periodLabel && (
-                <Badge variant="secondary" size="xs">
-                  {periodLabel}
-                </Badge>
-              )}
+              {periodLabel && <Badge variant="outline">{periodLabel}</Badge>}
             </div>
             <p className="text-xs text-muted-foreground">{summary}</p>
           </div>
@@ -160,7 +158,19 @@ export function GenerativeReportCard({
               <span>CSV</span>
             </Button>
           )}
-          {onOpenReport && (
+          {onOpenReader && (
+            <Button
+              type="button"
+              size="sm"
+              variant="primary"
+              data-testid="scout-open-report-reader-btn"
+              onClick={onOpenReader}
+            >
+              <span>Open report</span>
+              <ExternalLinkIcon className="size-3.5" aria-hidden="true" />
+            </Button>
+          )}
+          {onOpenReport && !onOpenReader && (
             <Button
               type="button"
               size="sm"

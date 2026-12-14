@@ -72,7 +72,11 @@ test.describe("M2 Import Review with Virtualized Inline Fixing", () => {
       ].join("\n");
 
       await page.goto(`${appBaseUrl()}/import`, { waitUntil: "networkidle" });
-      await page.getByText("Items & Goods").or(page.getByText("Items")).first().click();
+      await page
+        .getByText("Items & Goods")
+        .or(page.getByText("Items"))
+        .first()
+        .click();
       await page.getByTestId("import-next-step2").click();
 
       const fileInput = page.locator('input[type="file"]').first();
@@ -113,9 +117,7 @@ test.describe("M2 Import Review with Virtualized Inline Fixing", () => {
       // Toggle "Show only rows needing attention"
       const attentionSwitch = page.getByRole("switch");
       await attentionSwitch.click();
-      await expect(
-        page.locator('[data-row-number="2"]'),
-      ).toHaveCount(0);
+      await expect(page.locator('[data-row-number="2"]')).toHaveCount(0);
 
       // Fix Row 4 (duplicate in file) inline & re-validate to Ready
       const dupInFileInput = page.getByLabel(/Item Name row 4/i);
@@ -139,7 +141,9 @@ test.describe("M2 Import Review with Virtualized Inline Fixing", () => {
       // Download issues .xlsx while remaining exact dup exists
       const [download] = await Promise.all([
         page.waitForEvent("download"),
-        page.getByRole("button", { name: /Download issues as \.xlsx/i }).click(),
+        page
+          .getByRole("button", { name: /Download issues as \.xlsx/i })
+          .click(),
       ]);
       expect(download.suggestedFilename()).toContain(".xlsx");
 
@@ -157,7 +161,9 @@ test.describe("M2 Import Review with Virtualized Inline Fixing", () => {
 
       // Turn attention filter off and commit valid rows
       await attentionSwitch.click();
-      await page.getByRole("button", { name: /Import \d+ Valid Rows/i }).click();
+      await page
+        .getByRole("button", { name: /Import \d+ Valid Rows/i })
+        .click();
       await expect(
         page.getByRole("heading", { name: "Import complete" }),
       ).toBeVisible({

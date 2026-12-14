@@ -48,7 +48,10 @@ export function validateEInvoiceReportingWindow(input: {
   reportDate: string;
   aatoBand: AatoBand | string | null | undefined;
 }): { ok: boolean; ageDays: number; error: string | null } {
-  const ageDays = Math.max(0, diffUtcDays(input.reportDate, input.documentDate));
+  const ageDays = Math.max(
+    0,
+    diffUtcDays(input.reportDate, input.documentDate),
+  );
   if (
     input.aatoBand === "10cr_and_above" &&
     ageDays > EINVOICE_30_DAY_LIMIT_DAYS
@@ -263,9 +266,7 @@ export function buildNicEInvoicePayload(
 
   const itemList = request.lines.map((line, idx) => {
     const parsedQty = parseSafeDecimal(line.quantity ?? "1", "1");
-    const qty = parsedQty.gt(0)
-      ? Decimal.max(parsedQty, D("0.001"))
-      : D("1");
+    const qty = parsedQty.gt(0) ? Decimal.max(parsedQty, D("0.001")) : D("1");
     const taxable = parseSafeDecimal(line.taxable, "0");
     const rate = parseSafeDecimal(line.rate, "0");
     const taxTotal = taxable.times(rate).dividedBy(100);

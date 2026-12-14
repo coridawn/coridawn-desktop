@@ -1,5 +1,8 @@
 import { createHash } from "node:crypto";
-export { extractHttpStatusFromError, extractRetryAfterMs } from "../env-sanitize";
+export {
+  extractHttpStatusFromError,
+  extractRetryAfterMs,
+} from "../env-sanitize";
 
 const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
 const SHORT_CIRCUIT_OPEN_MS = 45 * 1000;
@@ -37,7 +40,10 @@ export function getProviderEnvFingerprint(
 /**
  * Identifies code/schema validation bugs that must fail fast without retrying or falling back.
  */
-export function isCodeBugError(err: unknown, visited = new Set<unknown>()): boolean {
+export function isCodeBugError(
+  err: unknown,
+  visited = new Set<unknown>(),
+): boolean {
   if (!err || typeof err !== "object") {
     return typeof err === "string" && /invalid .*provider options/i.test(err);
   }

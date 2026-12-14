@@ -50,7 +50,9 @@ export class WorkHubValidationError extends Error {
   readonly statusCode = 400;
 }
 
-export function canManageAllWorkTasks(rawRole: string | null | undefined): boolean {
+export function canManageAllWorkTasks(
+  rawRole: string | null | undefined,
+): boolean {
   const lower = (rawRole ?? "").trim().toLowerCase();
   return lower === "owner" || lower === "admin";
 }
@@ -79,7 +81,10 @@ function matchesRoutableRole(
 
 export const DEFAULT_SIGNAL_ROUTING: Record<
   WorkSignalType,
-  { targetRole: WorkRoutableRole; priority: "low" | "medium" | "high" | "urgent" }
+  {
+    targetRole: WorkRoutableRole;
+    priority: "low" | "medium" | "high" | "urgent";
+  }
 > = {
   draft_voucher_confirm: { targetRole: "accountant", priority: "high" },
   unmatched_bank_row: { targetRole: "accountant", priority: "medium" },
@@ -94,13 +99,20 @@ export const DEFAULT_SIGNAL_ROUTING: Record<
 async function loadCompanyMembersInTx(
   tx: Parameters<Parameters<typeof withTenantTx>[3]>[0],
   companyId: string,
-): Promise<Map<string, { userId: string; name: string; email: string | null; role: string }>> {
+): Promise<
+  Map<
+    string,
+    { userId: string; name: string; email: string | null; role: string }
+  >
+> {
   const rows = await tx.execute<{
     user_id: string;
     name: string | null;
     email: string | null;
     role: string;
-  }>(sql`SELECT user_id, name, email, role FROM work_hub_company_members(${companyId}::uuid)`);
+  }>(
+    sql`SELECT user_id, name, email, role FROM work_hub_company_members(${companyId}::uuid)`,
+  );
 
   const map = new Map<
     string,
@@ -130,7 +142,7 @@ function toWorkTaskDto(
     priority: row.priority as WorkTaskDto["priority"],
     assigneeId: row.assigneeId ?? null,
     assigneeName: row.assigneeId
-      ? memberMap.get(row.assigneeId)?.name ?? row.assigneeId.slice(0, 8)
+      ? (memberMap.get(row.assigneeId)?.name ?? row.assigneeId.slice(0, 8))
       : null,
     assigneeRole: row.assigneeRole ?? null,
     dueDate: row.dueDate ? String(row.dueDate) : null,
@@ -178,7 +190,11 @@ export async function listWorkHubWorkspace(
               isNull(workTask.deletedAt),
             ),
           )
-          .orderBy(asc(workTask.status), asc(workTask.position), asc(workTask.createdAt)),
+          .orderBy(
+            asc(workTask.status),
+            asc(workTask.position),
+            asc(workTask.createdAt),
+          ),
         tx
           .select({
             taskId: workTaskComment.taskId,
@@ -223,7 +239,8 @@ export async function listWorkHubWorkspace(
       const def = DEFAULT_SIGNAL_ROUTING[sig];
       return {
         signalType: sig,
-        targetRole: (existing?.targetRole ?? def.targetRole) as WorkRoutableRole,
+        targetRole: (existing?.targetRole ??
+          def.targetRole) as WorkRoutableRole,
         targetUserId: existing?.targetUserId ?? null,
         defaultPriority: (existing?.defaultPriority ??
           def.priority) as TaskRoutingRuleDto["defaultPriority"],
@@ -246,10 +263,7 @@ export async function listWorkHubWorkspace(
       routingRules,
       viewPref: {
         activeView: (pref?.activeView ?? "board") as
-          | "board"
-          | "list"
-          | "my_day"
-          | "team",
+          "board" | "list" | "my_day" | "team",
         filters: pref?.filters ?? {},
       },
       maxSeq,
@@ -357,61 +371,164 @@ export async function updateWorkTask(
   let becameDoneTaskId: string | null = null;
   let completedAssigneeOrActorId = scope.userId;
 
-  const updatedDto = await withTenantTx(db, scope.companyId, scope.userId, async (tx) => {
-    const memberMap = await loadCompanyMembersInTx(tx, scope.companyId);
-    const [existing] = await tx
-      .select()
-      .from(workTask)
-      .where(
-        and(
-          eq(workTask.companyId, scope.companyId),
-          eq(workTask.id, taskId),
-          isNull(workTask.deletedAt),
-        ),
-      );
+  const updatedDto = await withTenantTx(
+    db,
+    scope.companyId,
+    scope.userId,
+    async (tx) => {
+      const memberMap = await loadCompanyMembersInTx(tx, scope.companyId);
+      const [existing] = await tx
+        .select()
+        .from(workTask)
+        .where(
+          and(
+            eq(workTask.companyId, scope.companyId),
+            eq(workTask.id, taskId),
+            isNull(workTask.deletedAt),
+          ),
+        );
 
-    if (!existing) {
-      throw new WorkHubNotFoundError("Task not found.");
-    }
+      if (!existing) {
+        throw new WorkHubNotFoundError("Task not found.");
+      }
 
-    const canManage = canManageAllWorkTasks(rawRole);
-    const isOwnerOrAssignee =
-      existing.createdBy === scope.userId ||
-      existing.assigneeId === scope.userId ||
-      (!existing.assigneeId &&
-        (!existing.assigneeRole ||
-          matchesRoutableRole(rawRole, existing.assigneeRole)));
+      const canManage = canManageAllWorkTasks(rawRole);
+      const isOwnerOrAssignee =
+        existing.createdBy === scope.userId ||
+        existing.assigneeId === scope.userId ||
+        (!existing.assigneeId &&
+          (!existing.assigneeRole ||
+            matchesRoutableRole(rawRole, existing.assigneeRole)));
 
-    if (!canManage && !isOwnerOrAssignee) {
-      throw new WorkHubPermissionError(
-        "You can only update tasks you created or are assigned.",
-      );
-    }
+      if (!canManage && !isOwnerOrAssignee) {
+        throw new WorkHubPermissionError(
+          "You can only update tasks you created or are assigned.",
+        );
+      }
 
-    if (
-      !canManage &&
-      input.assigneeId !== undefined &&
-      input.assigneeId !== existing.assigneeId &&
-      input.assigneeId !== scope.userId &&
-      input.assigneeId !== null
-    ) {
-      throw new WorkHubPermissionError(
-        "Only owners or admins can reassign tasks to another teammate.",
-      );
-    }
+      if (
+        !canManage &&
+        input.assigneeId !== undefined &&
+        input.assigneeId !== existing.assigneeId &&
+        input.assigneeId !== scope.userId &&
+        input.assigneeId !== null
+      ) {
+        throw new WorkHubPermissionError(
+          "Only owners or admins can reassign tasks to another teammate.",
+        );
+      }
 
-    if (
-      input.assigneeId !== undefined &&
-      input.assigneeId !== null &&
-      !memberMap.has(input.assigneeId)
-    ) {
-      throw new WorkHubValidationError(
-        "Assignee is not an active member of this company.",
-      );
-    }
+      if (
+        input.assigneeId !== undefined &&
+        input.assigneeId !== null &&
+        !memberMap.has(input.assigneeId)
+      ) {
+        throw new WorkHubValidationError(
+          "Assignee is not an active member of this company.",
+        );
+      }
 
-    // Optimistic version check BEFORE updating state
-    if (existing.version !== input.version) {
+      // Optimistic version check BEFORE updating state
+      if (existing.version !== input.version) {
+        const commentRows = await tx
+          .select({ cnt: sql<number>`count(*)::int` })
+          .from(workTaskComment)
+          .where(
+            and(
+              eq(workTaskComment.companyId, scope.companyId),
+              eq(workTaskComment.taskId, taskId),
+              isNull(workTaskComment.deletedAt),
+            ),
+          );
+        const countMap = new Map([[taskId, Number(commentRows[0]?.cnt ?? 0)]]);
+        throw new WorkHubConflictError(
+          "This task was updated by someone else. Refreshing latest changes.",
+          toWorkTaskDto(existing, memberMap, countMap),
+        );
+      }
+
+      const nextStatus =
+        input.status ?? (existing.status as WorkTaskDto["status"]);
+      let nextCompletedAt = existing.completedAt;
+      if (nextStatus === "done" && existing.status !== "done") {
+        nextCompletedAt = new Date();
+        becameDoneTaskId = existing.id;
+        completedAssigneeOrActorId = existing.assigneeId ?? scope.userId;
+      } else if (nextStatus !== "done" && existing.status === "done") {
+        nextCompletedAt = null;
+      }
+
+      const [updated] = await tx
+        .update(workTask)
+        .set({
+          ...(input.title !== undefined ? { title: input.title } : {}),
+          ...(input.description !== undefined
+            ? { description: input.description }
+            : {}),
+          ...(input.status !== undefined ? { status: input.status } : {}),
+          ...(input.priority !== undefined ? { priority: input.priority } : {}),
+          ...(input.assigneeId !== undefined
+            ? { assigneeId: input.assigneeId }
+            : {}),
+          ...(input.assigneeRole !== undefined
+            ? { assigneeRole: input.assigneeRole }
+            : {}),
+          ...(input.dueDate !== undefined ? { dueDate: input.dueDate } : {}),
+          ...(input.labels !== undefined ? { labels: input.labels } : {}),
+          ...(input.position !== undefined
+            ? { position: input.position.toFixed(6) }
+            : {}),
+          completedAt: nextCompletedAt,
+          version: existing.version + 1,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(workTask.companyId, scope.companyId),
+            eq(workTask.id, taskId),
+            eq(workTask.version, input.version),
+            isNull(workTask.deletedAt),
+          ),
+        )
+        .returning();
+
+      if (!updated) {
+        const [latest] = await tx
+          .select()
+          .from(workTask)
+          .where(
+            and(
+              eq(workTask.companyId, scope.companyId),
+              eq(workTask.id, taskId),
+            ),
+          );
+        if (!latest) throw new WorkHubNotFoundError("Task not found.");
+        throw new WorkHubConflictError(
+          "This task was updated by someone else.",
+          toWorkTaskDto(latest, memberMap, new Map()),
+        );
+      }
+
+      // Never double-emit task_completed when status was already done
+      const eventType =
+        input.status && input.status !== existing.status
+          ? nextStatus === "done"
+            ? "task_completed"
+            : "status_changed"
+          : "task_updated";
+
+      await tx.insert(workTaskEvent).values({
+        companyId: scope.companyId,
+        taskId: updated.id,
+        actorId: scope.userId,
+        eventType,
+        payload: {
+          fromStatus: existing.status,
+          toStatus: updated.status,
+          version: updated.version,
+        },
+      });
+
       const commentRows = await tx
         .select({ cnt: sql<number>`count(*)::int` })
         .from(workTaskComment)
@@ -423,106 +540,9 @@ export async function updateWorkTask(
           ),
         );
       const countMap = new Map([[taskId, Number(commentRows[0]?.cnt ?? 0)]]);
-      throw new WorkHubConflictError(
-        "This task was updated by someone else. Refreshing latest changes.",
-        toWorkTaskDto(existing, memberMap, countMap),
-      );
-    }
-
-    const nextStatus = input.status ?? (existing.status as WorkTaskDto["status"]);
-    let nextCompletedAt = existing.completedAt;
-    if (nextStatus === "done" && existing.status !== "done") {
-      nextCompletedAt = new Date();
-      becameDoneTaskId = existing.id;
-      completedAssigneeOrActorId = existing.assigneeId ?? scope.userId;
-    } else if (nextStatus !== "done" && existing.status === "done") {
-      nextCompletedAt = null;
-    }
-
-    const [updated] = await tx
-      .update(workTask)
-      .set({
-        ...(input.title !== undefined ? { title: input.title } : {}),
-        ...(input.description !== undefined
-          ? { description: input.description }
-          : {}),
-        ...(input.status !== undefined ? { status: input.status } : {}),
-        ...(input.priority !== undefined ? { priority: input.priority } : {}),
-        ...(input.assigneeId !== undefined
-          ? { assigneeId: input.assigneeId }
-          : {}),
-        ...(input.assigneeRole !== undefined
-          ? { assigneeRole: input.assigneeRole }
-          : {}),
-        ...(input.dueDate !== undefined ? { dueDate: input.dueDate } : {}),
-        ...(input.labels !== undefined ? { labels: input.labels } : {}),
-        ...(input.position !== undefined
-          ? { position: input.position.toFixed(6) }
-          : {}),
-        completedAt: nextCompletedAt,
-        version: existing.version + 1,
-        updatedAt: new Date(),
-      })
-      .where(
-        and(
-          eq(workTask.companyId, scope.companyId),
-          eq(workTask.id, taskId),
-          eq(workTask.version, input.version),
-          isNull(workTask.deletedAt),
-        ),
-      )
-      .returning();
-
-    if (!updated) {
-      const [latest] = await tx
-        .select()
-        .from(workTask)
-        .where(
-          and(
-            eq(workTask.companyId, scope.companyId),
-            eq(workTask.id, taskId),
-          ),
-        );
-      if (!latest) throw new WorkHubNotFoundError("Task not found.");
-      throw new WorkHubConflictError(
-        "This task was updated by someone else.",
-        toWorkTaskDto(latest, memberMap, new Map()),
-      );
-    }
-
-    // Never double-emit task_completed when status was already done
-    const eventType =
-      input.status && input.status !== existing.status
-        ? nextStatus === "done"
-          ? "task_completed"
-          : "status_changed"
-        : "task_updated";
-
-    await tx.insert(workTaskEvent).values({
-      companyId: scope.companyId,
-      taskId: updated.id,
-      actorId: scope.userId,
-      eventType,
-      payload: {
-        fromStatus: existing.status,
-        toStatus: updated.status,
-        version: updated.version,
-      },
-    });
-
-    const commentRows = await tx
-      .select({ cnt: sql<number>`count(*)::int` })
-      .from(workTaskComment)
-      .where(
-        and(
-          eq(workTaskComment.companyId, scope.companyId),
-          eq(workTaskComment.taskId, taskId),
-          isNull(workTaskComment.deletedAt),
-        ),
-      );
-    const countMap = new Map([[taskId, Number(commentRows[0]?.cnt ?? 0)]]);
-    return toWorkTaskDto(updated, memberMap, countMap);
-  });
+      return toWorkTaskDto(updated, memberMap, countMap);
+    },
+  );
 
   if (becameDoneTaskId) {
     await awardVerifiedXp(db, {
@@ -572,10 +592,7 @@ export async function deleteWorkTask(
       );
     }
 
-    if (
-      expectedVersion !== undefined &&
-      existing.version !== expectedVersion
-    ) {
+    if (expectedVersion !== undefined && existing.version !== expectedVersion) {
       throw new WorkHubConflictError(
         "Task version changed before delete.",
         toWorkTaskDto(existing, memberMap, new Map()),
@@ -668,7 +685,7 @@ export async function getWorkTaskDetail(
       actorName:
         e.actorId === "system:auto"
           ? "Auto-Tasks"
-          : memberMap.get(e.actorId)?.name ?? e.actorId.slice(0, 8),
+          : (memberMap.get(e.actorId)?.name ?? e.actorId.slice(0, 8)),
       eventType: e.eventType,
       payload: e.payload ?? {},
       createdAt: e.createdAt.toISOString(),
@@ -814,7 +831,8 @@ export async function upsertTaskRoutingRule(
       signalType: saved.signalType as WorkSignalType,
       targetRole: saved.targetRole as WorkRoutableRole,
       targetUserId: saved.targetUserId ?? null,
-      defaultPriority: saved.defaultPriority as TaskRoutingRuleDto["defaultPriority"],
+      defaultPriority:
+        saved.defaultPriority as TaskRoutingRuleDto["defaultPriority"],
       enabled: saved.enabled,
     };
   });
@@ -870,7 +888,10 @@ export async function getOwnerTeamSummary(
       .select()
       .from(workTask)
       .where(
-        and(eq(workTask.companyId, scope.companyId), isNull(workTask.deletedAt)),
+        and(
+          eq(workTask.companyId, scope.companyId),
+          isNull(workTask.deletedAt),
+        ),
       );
 
     const counters = new Map<

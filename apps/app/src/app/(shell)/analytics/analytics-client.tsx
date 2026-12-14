@@ -207,7 +207,7 @@ export function AnalyticsClient({
               render={<Link href={hrefFor("/reports/studio")} />}
             >
               <TerminalIcon className="size-3.5" aria-hidden="true" />
-              <span>Indi Query</span>
+              <span>Scout Query</span>
             </Button>
             <Button
               type="button"

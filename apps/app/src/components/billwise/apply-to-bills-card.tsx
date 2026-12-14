@@ -17,11 +17,7 @@ import {
 } from "@coridawn/ui/components/ui/frame";
 import { Input } from "@coridawn/ui/components/ui/input";
 import { Label } from "@coridawn/ui/components/ui/label";
-import {
-  Tabs,
-  TabsList,
-  TabsTrigger,
-} from "@coridawn/ui/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@coridawn/ui/components/ui/tabs";
 import {
   listOpenBillsAction,
   suggestBillAllocationsAction,

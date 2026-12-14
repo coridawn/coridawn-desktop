@@ -6,13 +6,15 @@ import type {
 import type { MentionCandidate } from "@coridawn/ui/components/ai-elements";
 
 const UUID_REGEX =
-  /\b[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b/gi;
+  /\b[0-9a-f]{8}(?:[-\s][0-9a-f]{4}){3}[-\s][0-9a-f]{12}\b/gi;
+const COMPACT_HEX32_REGEX = /\b[0-9a-f]{32}\b/gi;
 const SENSITIVE_FIELD_RE =
   /password|passwd|secret|token|api[-_ ]?key|private[-_ ]?key|passphrase|otp/i;
 
 function scrubText(value: string, maxLen: number): string {
   return value
     .replace(UUID_REGEX, "")
+    .replace(COMPACT_HEX32_REGEX, "")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, maxLen);
@@ -81,7 +83,7 @@ function isSensitiveControl(el: HTMLElement, label: string): boolean {
 
 /**
  * Synchronously reads visible `<main>` controls, values, headings, and alerts
- * in < 2 ms right when the user clicks Send so Indi immediately sees unsaved
+ * in < 2 ms right when the user clicks Send so Scout immediately sees unsaved
  * live inputs even before server save or React state propagation.
  */
 export function collectLiveDomPageContext(
@@ -95,7 +97,11 @@ export function collectLiveDomPageContext(
   const query =
     base?.query ||
     (window.location.search ? window.location.search.slice(1) : undefined);
-  const pageTitle = base?.pageTitle || document.title || "Coridawn";
+  const rawTitle = base?.pageTitle || scrubText(document.title || "", 80);
+  const pageTitle =
+    pathname.startsWith("/assistant") || !rawTitle
+      ? "Coridawn Scout"
+      : rawTitle;
   const moduleName = base?.module || "workspace";
 
   const mainRoot =
@@ -228,7 +234,7 @@ function collectLiveTableRowEntries(
 
 /**
  * Extracts visible rows from the active page's table so the user can attach
- * specific records into the Indi `@ Add context` picker.
+ * specific records into the Scout `@ Add context` picker.
  */
 export function collectLiveDomTableRecords(): MentionCandidate[] {
   if (typeof document === "undefined") return [];

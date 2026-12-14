@@ -76,8 +76,12 @@ describe("M6 Sidekick Pal — Denylist, Redaction, Consent/Cap Fallback & app:ap
   });
 
   afterAll(async () => {
-    await owner`DELETE FROM company WHERE id IN (${companyA}::uuid, ${companyB}::uuid)`.catch(() => {});
-    await owner`DELETE FROM "user" WHERE id IN (${userA}, ${userB})`.catch(() => {});
+    await owner`DELETE FROM company WHERE id IN (${companyA}::uuid, ${companyB}::uuid)`.catch(
+      () => {},
+    );
+    await owner`DELETE FROM "user" WHERE id IN (${userA}, ${userB})`.catch(
+      () => {},
+    );
     await appRole.end();
     await owner.end();
   });

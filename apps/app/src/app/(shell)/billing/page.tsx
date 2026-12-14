@@ -1,10 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { SceneHeader } from "@/components/shell/scene-header";
-import {
-  WalletIcon,
-  ArrowRightIcon,
-} from "@coridawn/ui/components/ui/icons";
+import { WalletIcon, ArrowRightIcon } from "@coridawn/ui/components/ui/icons";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { isBillingEnabled } from "@/lib/billing-flag";
 import { TenantBlocked } from "@/components/patterns/tenant-blocked";

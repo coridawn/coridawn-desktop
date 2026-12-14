@@ -156,7 +156,10 @@ test.describe("Cost Centres, Profit Centres & Management Accounting E2E", () => 
     // Verify Polaris header layout across 1440px and 1280px (no flex-crush or vertical subtitle wrap)
     for (const width of [1440, 1280]) {
       await page.setViewportSize({ width, height: 900 });
-      const h1 = page.getByRole("heading", { name: "Cost centres", exact: true });
+      const h1 = page.getByRole("heading", {
+        name: "Cost centres",
+        exact: true,
+      });
       await expect(h1).toBeVisible();
       const desc = page.getByText(/Where did the money go\?/);
       await expect(desc).toBeVisible();
@@ -166,7 +169,9 @@ test.describe("Cost Centres, Profit Centres & Management Accounting E2E", () => 
       expect(h1Box?.height ?? 999).toBeLessThanOrEqual(40);
       expect(descBox?.width ?? 0).toBeGreaterThanOrEqual(240);
       expect(descBox?.height ?? 999).toBeLessThanOrEqual(42);
-      await expect(page.getByRole("button", { name: "New cost centre" })).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "New cost centre" }),
+      ).toBeVisible();
     }
     await page.setViewportSize({ width: 1440, height: 900 });
 
@@ -224,7 +229,10 @@ test.describe("Cost Centres, Profit Centres & Management Accounting E2E", () => 
       waitUntil: "networkidle",
     });
     await expect(
-      page.getByRole("heading", { name: "Cost & profit centre reports", exact: true }),
+      page.getByRole("heading", {
+        name: "Cost & profit centre reports",
+        exact: true,
+      }),
     ).toBeVisible();
     await page.screenshot({
       path: resolve(screensDir, "08b-cpc-reports-suite.png"),

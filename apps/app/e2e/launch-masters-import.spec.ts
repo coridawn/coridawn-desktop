@@ -51,7 +51,9 @@ test.describe("Masters Hierarchy, Quick Item/Service & Universal Import", () => 
 
       // 2. Quick Stock Item & Service Dialog on /items
       await page.goto(`${appBaseUrl()}/items`, { waitUntil: "networkidle" });
-      await expect(page.getByRole("heading", { name: "Items", exact: true })).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: "Items", exact: true }),
+      ).toBeVisible();
 
       const quickDialog = page.getByRole("dialog");
       await expect(async () => {
@@ -71,7 +73,9 @@ test.describe("Masters Hierarchy, Quick Item/Service & Universal Import", () => 
       await sacInput.press("Enter");
       await quickDialog.getByRole("button", { name: "18%" }).click();
       await expect(quickDialog.getByText("CGST 9% + SGST 9%")).toBeVisible();
-      await quickDialog.getByRole("button", { name: "Save to catalog" }).click();
+      await quickDialog
+        .getByRole("button", { name: "Save to catalog" })
+        .click();
       await expect(quickDialog).toBeHidden({ timeout: 15_000 });
       await expect(page.getByText("Preventive AMC Service")).toBeVisible();
 
@@ -111,9 +115,15 @@ test.describe("Masters Hierarchy, Quick Item/Service & Universal Import", () => 
         buffer: generatedUnits.buffer,
       });
 
-      await page.getByRole("button", { name: "Map columns" }).click({ timeout: 15_000 });
-      await page.getByRole("button", { name: /Validate & review rows/i }).click();
-      await page.getByRole("button", { name: /Import \d+ Valid Rows/i }).click();
+      await page
+        .getByRole("button", { name: "Map columns" })
+        .click({ timeout: 15_000 });
+      await page
+        .getByRole("button", { name: /Validate & review rows/i })
+        .click();
+      await page
+        .getByRole("button", { name: /Import \d+ Valid Rows/i })
+        .click();
       await expect(page.getByText("Import complete")).toBeVisible({
         timeout: 20_000,
       });

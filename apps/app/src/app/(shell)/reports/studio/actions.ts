@@ -268,7 +268,7 @@ export async function refineReportSqlAction(
     return {
       ok: false,
       error:
-        error instanceof Error ? error.message : "Indi SQL refinement failed.",
+        error instanceof Error ? error.message : "Scout SQL refinement failed.",
       code: "REFINE_FAILED",
     };
   }

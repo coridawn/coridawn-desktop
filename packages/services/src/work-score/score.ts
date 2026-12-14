@@ -102,8 +102,7 @@ export function computeHealthScoreCore(
   ).filter((k) => rawPillars[k].status !== "not_applicable");
 
   const activeKeys = applicableKeys.filter(
-    (k) =>
-      rawPillars[k].status === "ok" && rawPillars[k].score0to100 !== null,
+    (k) => rawPillars[k].status === "ok" && rawPillars[k].score0to100 !== null,
   );
 
   const historyTooShort =
@@ -316,7 +315,8 @@ export function computeWhatIfOpportunities(
     });
   } else if (
     inputs.isGstRegistered &&
-    inputs.gstRecord.recordedFilings.length < cfg.gstRecord.minRecordedFilings &&
+    inputs.gstRecord.recordedFilings.length <
+      cfg.gstRecord.minRecordedFilings &&
     inputs.gstRecord.unrecordedDuePeriodsCount > 0
   ) {
     const needed =

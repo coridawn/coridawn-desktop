@@ -193,7 +193,7 @@ export function ActionBar({
                 className="text-muted-foreground hover:text-foreground"
                 aria-label="More voucher actions"
               >
-                <MoreHorizontalIcon className="size-4" />
+                <MoreHorizontalIcon />
               </Button>
             }
           />
@@ -311,7 +311,7 @@ export function ActionBar({
                     aria-label="More posting options"
                     className="rounded-e-full rounded-s-none px-2"
                   >
-                    <ChevronDownIcon className="size-4" />
+                    <ChevronDownIcon />
                   </Button>
                 }
               />

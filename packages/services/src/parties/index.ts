@@ -24,9 +24,7 @@ import {
   type PartyImportRow,
   type PartyImportUpload,
 } from "./import";
-import {
-  geocodeIndianAddress,
-} from "../integrations/google-maps";
+import { geocodeIndianAddress } from "../integrations/google-maps";
 import { GST_STATE_MAP } from "@coridawn/tax";
 import { getCpcSchemaCapsInTx } from "../cpc/schema-compat";
 import { parseAndMigratePartyAddressContact } from "./address-parser";
@@ -367,8 +365,6 @@ export interface PartyService {
     input: { keepAccountId: string; mergeAccountId: string },
   ): Promise<{ movedBills: number }>;
 }
-
-
 
 export function createPartyService(): PartyService {
   async function groupPathsForCompany(
@@ -875,7 +871,7 @@ export function createPartyService(): PartyService {
       let nextLongitude = input.longitude?.trim() || null;
       let nextGeoRefreshedAt =
         nextLatitude && nextLongitude
-          ? input.geoRefreshedAt ?? new Date().toISOString()
+          ? (input.geoRefreshedAt ?? new Date().toISOString())
           : null;
       let nextGeocodePrecision =
         input.geocodePrecision?.trim() ||
@@ -1131,9 +1127,13 @@ export function createPartyService(): PartyService {
       const nextCityVal =
         input.city === undefined ? row.city : input.city?.trim() || null;
       const nextPincodeVal =
-        input.pincode === undefined ? row.pincode : input.pincode?.trim() || null;
+        input.pincode === undefined
+          ? row.pincode
+          : input.pincode?.trim() || null;
       const nextAddrVal =
-        input.address === undefined ? row.address : input.address?.trim() || null;
+        input.address === undefined
+          ? row.address
+          : input.address?.trim() || null;
       const partyGeoQuery = [
         nextLine1Val || nextAddrVal,
         nextLine2Val,
@@ -1144,7 +1144,9 @@ export function createPartyService(): PartyService {
         .join(", ");
 
       let nextPlaceId =
-        input.placeId !== undefined ? input.placeId?.trim() || null : row.place_id;
+        input.placeId !== undefined
+          ? input.placeId?.trim() || null
+          : row.place_id;
       let nextLatitude =
         input.latitude !== undefined
           ? input.latitude?.trim() || null
@@ -1158,7 +1160,7 @@ export function createPartyService(): PartyService {
         input.longitude !== undefined &&
         input.latitude &&
         input.longitude
-          ? input.geoRefreshedAt ?? new Date().toISOString()
+          ? (input.geoRefreshedAt ?? new Date().toISOString())
           : row.geo_refreshed_at;
       let nextGeocodePrecision =
         input.geocodePrecision !== undefined
@@ -1230,7 +1232,8 @@ export function createPartyService(): PartyService {
               pan:
                 input.pan === undefined
                   ? row.pan
-                  : input.pan?.trim().toUpperCase() || resolvePartyPan({ gstin }),
+                  : input.pan?.trim().toUpperCase() ||
+                    resolvePartyPan({ gstin }),
               code: input.code ?? null,
               alias: input.alias ?? null,
             },

@@ -2,10 +2,7 @@
 
 import * as React from "react";
 import { useState } from "react";
-import type {
-  CompanyAiNote,
-  DerivedBusinessFact,
-} from "@coridawn/services/ai";
+import type { CompanyAiNote, DerivedBusinessFact } from "@coridawn/services/ai";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { Input } from "@coridawn/ui/components/ui/input";
@@ -123,7 +120,7 @@ export function AssistantNotesSettings({
               primaryCta
               disabled={busy || !newNoteText.trim()}
             >
-              <PlusIcon className="size-4" />
+              <PlusIcon />
               <span>Add note</span>
             </Button>
           </form>

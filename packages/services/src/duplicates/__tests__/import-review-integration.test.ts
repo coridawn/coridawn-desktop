@@ -2,11 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { sql } from "drizzle-orm";
 import type { ReportScope } from "@coridawn/contracts";
-import {
-  createSql,
-  seedCompanyMasters,
-  withTenantTx,
-} from "@coridawn/db";
+import { createSql, seedCompanyMasters, withTenantTx } from "@coridawn/db";
 import {
   DuplicateGuardError,
   revalidateImportRow,
@@ -40,7 +36,9 @@ describe("M2 import review DB integration & hard-block enforcement", () => {
       seedCompanyMasters({ tx, companyId }),
     );
     const units = await stockMasters.listUnits(scope);
-    unitNosId = units.find((u) => u.symbol === "Nos" || u.name === "Numbers")!.id;
+    unitNosId = units.find(
+      (u) => u.symbol === "Nos" || u.name === "Numbers",
+    )!.id;
 
     await stockMasters.createItem(scope, {
       name: `Havells MCB 16A ${stamp}`,

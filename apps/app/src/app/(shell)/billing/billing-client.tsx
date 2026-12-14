@@ -366,7 +366,7 @@ export function BillingClient({
                 },
                 {
                   key: "ai_assistant",
-                  label: "Indi AI & E-Invoicing",
+                  label: "Scout AI & E-Invoicing",
                 },
                 {
                   key: "cost_centres",
@@ -561,7 +561,8 @@ export function BillingClient({
               Keep subscription
             </Button>
             <Button
-              variant="primary" tone="critical"
+              variant="primary"
+              tone="critical"
               size="sm"
               onClick={handleConfirmCancel}
               disabled={cancelling || cancelSuccess}
@@ -607,7 +608,9 @@ export function BillingClient({
                   </p>
                 </div>
                 <div>
-                  <p className="text-muted-foreground">Recipient &amp; Period</p>
+                  <p className="text-muted-foreground">
+                    Recipient &amp; Period
+                  </p>
                   <p className="font-medium text-foreground">
                     {gstBreakup?.recipient.name ?? "Customer Workspace"}
                   </p>
@@ -626,10 +629,16 @@ export function BillingClient({
               <div className="space-y-1.5 border-t border-border pt-3">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">
-                    Taxable Value ({(selectedInvoice.planName ?? subscription.planName).toUpperCase()})
+                    Taxable Value (
+                    {(
+                      selectedInvoice.planName ?? subscription.planName
+                    ).toUpperCase()}
+                    )
                   </span>
                   <span className="font-medium tabular-nums">
-                    {formatINR(gstBreakup?.totalTaxable ?? selectedInvoice.amount)}
+                    {formatINR(
+                      gstBreakup?.totalTaxable ?? selectedInvoice.amount,
+                    )}
                   </span>
                 </div>
                 {gstBreakup && gstBreakup.lineItem.igstRate > 0 ? (

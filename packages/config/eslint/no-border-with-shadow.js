@@ -78,7 +78,8 @@ const rule = {
         const calleeName =
           node.callee.type === "Identifier" ? node.callee.name : null;
         if (calleeName !== "cn" && calleeName !== "cva") return;
-        const args = calleeName === "cva" ? node.arguments.slice(0, 1) : node.arguments;
+        const args =
+          calleeName === "cva" ? node.arguments.slice(0, 1) : node.arguments;
         const combined = args.map(extractStaticText).filter(Boolean).join(" ");
         checkText(node, combined);
       },

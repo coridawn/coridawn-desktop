@@ -156,7 +156,10 @@ export function StockUnitForm({
   const addlLabel = values.additionalUnit || "Secondary";
 
   return (
-    <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-col gap-4">
+    <form
+      onSubmit={(e) => void handleSubmit(e)}
+      className="flex flex-col gap-4"
+    >
       {serverError && (
         <Alert variant="error">
           <AlertDescription>{serverError}</AlertDescription>
@@ -189,7 +192,9 @@ export function StockUnitForm({
                 placeholder="e.g. Pieces or Box of 12 Pcs"
               />
               {fieldErrors.name && (
-                <span className="text-xs text-destructive">{fieldErrors.name}</span>
+                <span className="text-xs text-destructive">
+                  {fieldErrors.name}
+                </span>
               )}
               <DuplicateHint state={duplicateCheck} compact />
             </div>
@@ -200,7 +205,9 @@ export function StockUnitForm({
                 id="unit-symbol"
                 disabled={saving}
                 value={values.symbol ?? ""}
-                onChange={(e) => setValues({ ...values, symbol: e.target.value })}
+                onChange={(e) =>
+                  setValues({ ...values, symbol: e.target.value })
+                }
                 placeholder="e.g. PCS or BOX"
               />
             </div>
@@ -217,7 +224,9 @@ export function StockUnitForm({
                       ...prev,
                       uqc: val,
                       decimalPlaces:
-                        !initial && entry ? entry.defaultDecimals : prev.decimalPlaces,
+                        !initial && entry
+                          ? entry.defaultDecimals
+                          : prev.decimalPlaces,
                     }));
                   }
                 }}
@@ -234,7 +243,9 @@ export function StockUnitForm({
                 </SelectPopup>
               </Select>
               {fieldErrors.uqc && (
-                <span className="text-xs text-destructive">{fieldErrors.uqc}</span>
+                <span className="text-xs text-destructive">
+                  {fieldErrors.uqc}
+                </span>
               )}
             </div>
 
@@ -270,8 +281,8 @@ export function StockUnitForm({
                   Compound unit
                 </Label>
                 <span className="text-xs text-muted-foreground">
-                  Express one pack or box as a fixed ratio of another unit (e.g. 1
-                  BOX = 12 PCS).
+                  Express one pack or box as a fixed ratio of another unit (e.g.
+                  1 BOX = 12 PCS).
                 </span>
               </div>
               <Switch
@@ -317,7 +328,9 @@ export function StockUnitForm({
                     setValues({
                       ...values,
                       baseUnitId: val || null,
-                      baseUnit: matched ? (matched.symbol ?? matched.name) : null,
+                      baseUnit: matched
+                        ? (matched.symbol ?? matched.name)
+                        : null,
                     });
                   }}
                 >
@@ -367,7 +380,9 @@ export function StockUnitForm({
                   disabled={saving}
                   value={values.secondaryUnitId ?? ""}
                   onValueChange={(val) => {
-                    const matched = secondaryCandidates.find((u) => u.id === val);
+                    const matched = secondaryCandidates.find(
+                      (u) => u.id === val,
+                    );
                     setValues({
                       ...values,
                       secondaryUnitId: val || null,

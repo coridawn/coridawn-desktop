@@ -44,9 +44,9 @@ describe("CPC pre-migration schema compatibility", () => {
         execute: async (query: unknown) => {
           const { createDb } = await import("@coridawn/db");
           const db = createDb();
-          return (db as { execute: (q: unknown) => Promise<unknown[]> }).execute(
-            query,
-          );
+          return (
+            db as { execute: (q: unknown) => Promise<unknown[]> }
+          ).execute(query);
         },
       };
       const caps = await getCpcSchemaCapsInTx(

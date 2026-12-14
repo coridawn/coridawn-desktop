@@ -1,6 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { createSql } from "@coridawn/db";
-import { assertQaDatabase, createCompany, signInAs } from "./support/qa-session";
+import {
+  assertQaDatabase,
+  createCompany,
+  signInAs,
+} from "./support/qa-session";
 
 const app = process.env.E2E_APP_URL ?? "http://localhost:3300";
 
@@ -33,9 +37,9 @@ test.describe("Wave 4 (wh-u4): Paid-Plan Custom Document Types & 3-Step @dnd-kit
       page.getByRole("link", { name: /View paid plans/i }),
     ).toHaveAttribute("href", "/billing/plans");
 
-    const api403 = await page.context().request.post(
-      `${app}/api/custom-document-types`,
-      {
+    const api403 = await page
+      .context()
+      .request.post(`${app}/api/custom-document-types`, {
         data: {
           code: "blocked-doc",
           name: "Blocked Doc",
@@ -51,10 +55,12 @@ test.describe("Wave 4 (wh-u4): Paid-Plan Custom Document Types & 3-Step @dnd-kit
             allowAccountOverride: true,
           },
         },
-      },
-    );
+      });
     expect(api403.status()).toBe(403);
-    const body403 = (await api403.json()) as { code?: string; upgradeUrl?: string };
+    const body403 = (await api403.json()) as {
+      code?: string;
+      upgradeUrl?: string;
+    };
     expect(body403.code).toBe("PLAN_UPGRADE_REQUIRED");
     expect(body403.upgradeUrl).toBe("/billing/plans");
 
@@ -88,7 +94,10 @@ test.describe("Wave 4 (wh-u4): Paid-Plan Custom Document Types & 3-Step @dnd-kit
     await expect(
       page.getByRole("link", { name: /New document type/i }).first(),
     ).toBeVisible({ timeout: 15_000 });
-    await page.getByRole("link", { name: /New document type/i }).first().click();
+    await page
+      .getByRole("link", { name: /New document type/i })
+      .first()
+      .click();
     await page.waitForURL("**/settings/document-types/new", {
       timeout: 15_000,
     });
@@ -162,7 +171,9 @@ test.describe("Wave 4 (wh-u4): Paid-Plan Custom Document Types & 3-Step @dnd-kit
     await page.locator("#cf-amount").fill("320.00");
     await page.locator("#cf-receipt_ref").fill("PCV-SLIP-12");
     await page.locator("#cf-approved_by").fill("Meera Iyer");
-    await page.locator("#cf-remarks").fill("Client site auto fare reimbursement");
+    await page
+      .locator("#cf-remarks")
+      .fill("Client site auto fare reimbursement");
 
     await page.screenshot({
       path: "../../docs/workhub/screens/u4/runtime-entry-1440.png",

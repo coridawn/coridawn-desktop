@@ -163,12 +163,13 @@ test.describe("Phase Q9: Zero-Click GSTIN/IFSC/PIN Auto-Fill & Spacious Onboardi
     // Assert zero Next.js error overlays, page errors, or console errors
     const overlayCount = await page
       .locator("#__next-error__, nextjs-portal")
-      .evaluateAll((els) =>
-        els.filter((el) =>
-          /error|exception|hydration|unhandled/i.test(
-            (el.shadowRoot?.textContent ?? el.textContent ?? ""),
-          ),
-        ).length,
+      .evaluateAll(
+        (els) =>
+          els.filter((el) =>
+            /error|exception|hydration|unhandled/i.test(
+              el.shadowRoot?.textContent ?? el.textContent ?? "",
+            ),
+          ).length,
       );
     expect(overlayCount).toBe(0);
     expect(pageErrors).toEqual([]);

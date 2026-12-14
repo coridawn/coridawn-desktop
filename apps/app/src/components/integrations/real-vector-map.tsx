@@ -33,8 +33,8 @@ function hasWebGlSupport(): boolean {
     const canvas = document.createElement("canvas");
     return Boolean(
       canvas.getContext("webgl2") ||
-        canvas.getContext("webgl") ||
-        canvas.getContext("experimental-webgl"),
+      canvas.getContext("webgl") ||
+      canvas.getContext("experimental-webgl"),
     );
   } catch {
     return false;
@@ -43,10 +43,7 @@ function hasWebGlSupport(): boolean {
 
 interface GoogleMapsGlobal {
   maps?: {
-    Map?: new (
-      el: HTMLElement,
-      opts: Record<string, unknown>,
-    ) => unknown;
+    Map?: new (el: HTMLElement, opts: Record<string, unknown>) => unknown;
     RenderingType?: { VECTOR?: unknown };
   };
 }

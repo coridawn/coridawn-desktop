@@ -25,7 +25,10 @@ export async function POST(
   const parsed = suggestSchema.safeParse(rawBody);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: "Invalid suggest-fixes payload", details: parsed.error.flatten() },
+      {
+        error: "Invalid suggest-fixes payload",
+        details: parsed.error.flatten(),
+      },
       { status: 400, headers: { "Cache-Control": "no-store" } },
     );
   }

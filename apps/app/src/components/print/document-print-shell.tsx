@@ -2,10 +2,7 @@ import type * as React from "react";
 import { cn } from "@coridawn/ui/lib/utils";
 
 export type PrintPaperPreset =
-  | "a4-portrait"
-  | "a4-landscape"
-  | "thermal-80"
-  | "thermal-58";
+  "a4-portrait" | "a4-landscape" | "thermal-80" | "thermal-58";
 
 export interface DocumentPrintShellProps {
   paper?: PrintPaperPreset;

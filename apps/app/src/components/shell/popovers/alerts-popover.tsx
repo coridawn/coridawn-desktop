@@ -253,7 +253,7 @@ export function AlertsPopover({
           />
         }
       >
-        <BellIcon className="size-4" aria-hidden="true" />
+        <BellIcon aria-hidden="true" />
         {counts.unread > 0 && (
           <span
             aria-hidden="true"
@@ -290,7 +290,7 @@ export function AlertsPopover({
             onClick={() => void handleMarkAllRead()}
             className="-mr-1"
           >
-            <TickIcon className="size-4" aria-hidden="true" />
+            <TickIcon aria-hidden="true" />
             Mark all as read
           </Button>
         </div>

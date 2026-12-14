@@ -12,10 +12,7 @@ import {
 } from "@coridawn/ui/components/ui/icons";
 import { useFitScale } from "./useFitScale";
 import { V3_TOKENS } from "../tokens";
-import {
-  isThermalTemplate,
-  normalizeTemplateId,
-} from "../templates/registry";
+import { isThermalTemplate, normalizeTemplateId } from "../templates/registry";
 
 export interface DeskProps {
   children: React.ReactNode;

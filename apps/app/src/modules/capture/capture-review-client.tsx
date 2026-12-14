@@ -61,10 +61,14 @@ export function CaptureReviewClient({
   const router = useRouter();
   const [doc, setDoc] = React.useState(initialDocument);
   const [draft, setDraft] = React.useState(initialDocument.draft);
-  const [roundOffOverrideReason, setRoundOffOverrideReason] = React.useState("");
-  const [duplicateOverrideReason, setDuplicateOverrideReason] = React.useState("");
-  const [needsRoundOffOverride, setNeedsRoundOffOverride] = React.useState(false);
-  const [needsDuplicateOverride, setNeedsDuplicateOverride] = React.useState(false);
+  const [roundOffOverrideReason, setRoundOffOverrideReason] =
+    React.useState("");
+  const [duplicateOverrideReason, setDuplicateOverrideReason] =
+    React.useState("");
+  const [needsRoundOffOverride, setNeedsRoundOffOverride] =
+    React.useState(false);
+  const [needsDuplicateOverride, setNeedsDuplicateOverride] =
+    React.useState(false);
   const [saving, setSaving] = React.useState(false);
   const [confirming, setConfirming] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -99,7 +103,9 @@ export function CaptureReviewClient({
           narration: draft.narration ?? null,
         }),
       });
-      const json = (await res.json()) as CaptureReviewDocument & { error?: string };
+      const json = (await res.json()) as CaptureReviewDocument & {
+        error?: string;
+      };
       if (!res.ok) {
         setError(json.error ?? "Could not save draft changes.");
         return false;
@@ -207,7 +213,10 @@ export function CaptureReviewClient({
           className="flex flex-col gap-1 rounded-md border border-warning/40 bg-warning/10 p-3 text-xs text-foreground"
         >
           <div className="flex items-center gap-1.5 font-semibold">
-            <AlertTriangleIcon className="size-4 text-warning" aria-hidden="true" />
+            <AlertTriangleIcon
+              className="size-4 text-warning"
+              aria-hidden="true"
+            />
             <span>Review flags before posting</span>
           </div>
           <ul className="list-disc pl-5">
@@ -223,7 +232,10 @@ export function CaptureReviewClient({
           role="alert"
           className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive"
         >
-          <AlertTriangleIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <AlertTriangleIcon
+            className="mt-0.5 size-4 shrink-0"
+            aria-hidden="true"
+          />
           <span>{error}</span>
         </div>
       )}
@@ -301,7 +313,10 @@ export function CaptureReviewClient({
                 disabled={isConfirmed}
                 value={draft.supplierName ?? ""}
                 onChange={(e) =>
-                  setDraft((prev) => ({ ...prev, supplierName: e.target.value }))
+                  setDraft((prev) => ({
+                    ...prev,
+                    supplierName: e.target.value,
+                  }))
                 }
               />
             </div>
@@ -313,7 +328,10 @@ export function CaptureReviewClient({
                 disabled={isConfirmed}
                 value={draft.supplierGstin ?? ""}
                 onChange={(e) =>
-                  setDraft((prev) => ({ ...prev, supplierGstin: e.target.value }))
+                  setDraft((prev) => ({
+                    ...prev,
+                    supplierGstin: e.target.value,
+                  }))
                 }
               />
             </div>
@@ -328,7 +346,10 @@ export function CaptureReviewClient({
                 disabled={isConfirmed}
                 value={draft.invoiceNumber ?? ""}
                 onChange={(e) =>
-                  setDraft((prev) => ({ ...prev, invoiceNumber: e.target.value }))
+                  setDraft((prev) => ({
+                    ...prev,
+                    invoiceNumber: e.target.value,
+                  }))
                 }
               />
             </div>
@@ -354,7 +375,10 @@ export function CaptureReviewClient({
                 disabled={isConfirmed}
                 value={draft.taxableValue}
                 onChange={(e) =>
-                  setDraft((prev) => ({ ...prev, taxableValue: e.target.value }))
+                  setDraft((prev) => ({
+                    ...prev,
+                    taxableValue: e.target.value,
+                  }))
                 }
               />
             </div>
@@ -419,7 +443,9 @@ export function CaptureReviewClient({
 
           <div className="flex items-center justify-between rounded-md border p-3">
             <div>
-              <Label htmlFor="cap-doc-rcm">Reverse Charge Mechanism (RCM)</Label>
+              <Label htmlFor="cap-doc-rcm">
+                Reverse Charge Mechanism (RCM)
+              </Label>
               <p className="text-xs text-muted-foreground">
                 Flag supplier invoice as liable under reverse charge (R12).
               </p>
@@ -429,7 +455,10 @@ export function CaptureReviewClient({
               disabled={isConfirmed}
               checked={draft.isReverseCharge}
               onCheckedChange={(checked) =>
-                setDraft((prev) => ({ ...prev, isReverseCharge: Boolean(checked) }))
+                setDraft((prev) => ({
+                  ...prev,
+                  isReverseCharge: Boolean(checked),
+                }))
               }
             />
           </div>

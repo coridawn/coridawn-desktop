@@ -194,7 +194,7 @@ export function CaptureInboxClient({
               placeholder="Paste e-Invoice QR token…"
             />
             <Button type="submit" primaryCta disabled={busy || !qrText.trim()}>
-              <PlusIcon className="size-4" aria-hidden="true" />
+              <PlusIcon aria-hidden="true" />
               Extract
             </Button>
           </div>

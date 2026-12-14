@@ -123,8 +123,7 @@ export function DatePicker({
     );
   }, [controlledView, type, parsedRange?.from, parsedSingle]);
 
-  const monthCount =
-    visibleMonths === "2" || visibleMonths === 2 ? 2 : 1;
+  const monthCount = visibleMonths === "2" || visibleMonths === 2 ? 2 : 1;
 
   const commitValue = React.useCallback(
     (next: string) => {
@@ -166,7 +165,18 @@ export function DatePicker({
   const handleRangeDayClick = React.useCallback(
     (day: Date) => {
       const iso = toIsoDateLocal(day);
-      if (!isDateAllowed(iso, { allow, disallow, allowDays, disallowDays, minDate, maxDate, min, max })) {
+      if (
+        !isDateAllowed(iso, {
+          allow,
+          disallow,
+          allowDays,
+          disallowDays,
+          minDate,
+          maxDate,
+          min,
+          max,
+        })
+      ) {
         return;
       }
       const from = parsedRange?.from;
@@ -202,7 +212,12 @@ export function DatePicker({
 
   // Compute range preview modifiers when user has picked start (`from` set, `to` unset) and hovers a date
   const rangePreviewModifiers = React.useMemo(() => {
-    if (type !== "range" || !parsedRange?.from || parsedRange.to || !hoveredDate) {
+    if (
+      type !== "range" ||
+      !parsedRange?.from ||
+      parsedRange.to ||
+      !hoveredDate
+    ) {
       return undefined;
     }
     const startIso = toIsoDateLocal(parsedRange.from);
@@ -225,9 +240,7 @@ export function DatePicker({
   }, [presets]);
 
   const rangeDayCount =
-    type === "range"
-      ? countRangeDays(parsedRange?.from, parsedRange?.to)
-      : 0;
+    type === "range" ? countRangeDays(parsedRange?.from, parsedRange?.to) : 0;
 
   return (
     <div
@@ -292,7 +305,10 @@ export function DatePicker({
                   if (presetDisabled) return;
                   commitValue(targetVal);
                   const d = parseCalendarDate(from);
-                  if (d) handleMonthChange(new Date(d.getFullYear(), d.getMonth(), 1, 12));
+                  if (d)
+                    handleMonthChange(
+                      new Date(d.getFullYear(), d.getMonth(), 1, 12),
+                    );
                 }}
               >
                 {preset.label}
@@ -326,7 +342,10 @@ export function DatePicker({
           numberOfMonths={monthCount}
           selected={
             parsedRange?.from
-              ? { from: parsedRange.from, to: parsedRange.to ?? parsedRange.from }
+              ? {
+                  from: parsedRange.from,
+                  to: parsedRange.to ?? parsedRange.from,
+                }
               : undefined
           }
           onDayClick={handleRangeDayClick}
@@ -386,7 +405,9 @@ export function DatePicker({
                 if (!isDisabledDay(today)) {
                   commitValue(type === "single" ? iso : `${iso}--${iso}`);
                 }
-                handleMonthChange(new Date(today.getFullYear(), today.getMonth(), 1, 12));
+                handleMonthChange(
+                  new Date(today.getFullYear(), today.getMonth(), 1, 12),
+                );
               }}
             >
               Today

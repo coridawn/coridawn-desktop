@@ -708,8 +708,15 @@ const LEDGER_KEYWORD_RULES: Array<{
   reason: string;
 }> = [
   {
-    pattern: /\b(freight|courier|shipping|logistics|transport|delivery|cartage)\b/i,
-    preferredLedgerTokens: ["freight", "courier", "carriage", "logistics", "transport"],
+    pattern:
+      /\b(freight|courier|shipping|logistics|transport|delivery|cartage)\b/i,
+    preferredLedgerTokens: [
+      "freight",
+      "courier",
+      "carriage",
+      "logistics",
+      "transport",
+    ],
     reason: "Logistics / freight description match",
   },
   {
@@ -718,18 +725,27 @@ const LEDGER_KEYWORD_RULES: Array<{
     reason: "Rent / lease keyword match",
   },
   {
-    pattern: /\b(software|saas|cloud|aws|azure|gcp|subscription|hosting|domain)\b/i,
+    pattern:
+      /\b(software|saas|cloud|aws|azure|gcp|subscription|hosting|domain)\b/i,
     preferredLedgerTokens: ["software", "saas", "it", "subscription", "cloud"],
     reason: "Software / SaaS keyword match",
   },
   {
-    pattern: /\b(consult|audit|legal|advocate|chartered|professional|advisory)\b/i,
+    pattern:
+      /\b(consult|audit|legal|advocate|chartered|professional|advisory)\b/i,
     preferredLedgerTokens: ["professional", "consult", "legal", "audit"],
     reason: "Professional fees keyword match",
   },
   {
-    pattern: /\b(electricity|power|water|internet|broadband|telephone|mobile|utility)\b/i,
-    preferredLedgerTokens: ["electricity", "power", "internet", "telephone", "utility"],
+    pattern:
+      /\b(electricity|power|water|internet|broadband|telephone|mobile|utility)\b/i,
+    preferredLedgerTokens: [
+      "electricity",
+      "power",
+      "internet",
+      "telephone",
+      "utility",
+    ],
     reason: "Utility expense keyword match",
   },
   {

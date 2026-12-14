@@ -248,7 +248,8 @@ function formatGstinApiAddress(data: Record<string, unknown>): {
     extractValidPincode(data.pincode) ??
     extractValidPincode(details.pincode) ??
     extractValidPincode(details.pncd) ??
-    (directAddr.match(/\b([1-9]\d{5})\b/)?.[1] ?? null);
+    directAddr.match(/\b([1-9]\d{5})\b/)?.[1] ??
+    null;
 
   const address =
     dedupeAddressSegments(directAddr.split(",")) ||
@@ -361,11 +362,14 @@ export class GstinApiClient {
   private assertValidPan(rawPan: string): string {
     const clean = rawPan.trim().toUpperCase();
     if (!PAN_REGEX.test(clean)) {
-      throw new GstinApiError("PAN must match 10-character format AAAAA9999A.", {
-        status: 400,
-        code: "INVALID_PAN",
-        retryable: false,
-      });
+      throw new GstinApiError(
+        "PAN must match 10-character format AAAAA9999A.",
+        {
+          status: 400,
+          code: "INVALID_PAN",
+          retryable: false,
+        },
+      );
     }
     return clean;
   }
@@ -459,9 +463,12 @@ export class GstinApiClient {
    */
   async searchGstin(rawGstin: string): Promise<GstinSearchResult> {
     const gstin = this.assertValidGstin(rawGstin);
-    const res = await this.requestJson(`/v1/gstin/${encodeURIComponent(gstin)}`, {
-      method: "GET",
-    });
+    const res = await this.requestJson(
+      `/v1/gstin/${encodeURIComponent(gstin)}`,
+      {
+        method: "GET",
+      },
+    );
     const data = asRecord(res.data);
     const addr = formatGstinApiAddress(data);
     const legalName =
@@ -472,7 +479,9 @@ export class GstinApiClient {
           (x): x is string => typeof x === "string" && x.trim().length > 0,
         )
       : [];
-    const einvoiceRaw = asString(data.einvoice_status || data.einvoice_enabled).toLowerCase();
+    const einvoiceRaw = asString(
+      data.einvoice_status || data.einvoice_enabled,
+    ).toLowerCase();
 
     return {
       gstin: asString(data.gstin) || gstin,
@@ -531,7 +540,8 @@ export class GstinApiClient {
       .map((item) => asRecord(item))
       .map((item) => ({
         returnType: asString(item.return_type || item.rtntype),
-        financialYear: asString(item.financial_year || item.fy) || financialYear,
+        financialYear:
+          asString(item.financial_year || item.fy) || financialYear,
         taxPeriod: asString(item.tax_period || item.ret_prd),
         dateOfFiling: asString(item.date_of_filing || item.dof) || null,
         status: asString(item.status) || "Unknown",
@@ -581,11 +591,11 @@ export class GstinApiClient {
     );
     const hasGstr1Evidence = Boolean(
       latestGstr1Period ||
-        filings.some(
-          (f) =>
-            f.returnType.toUpperCase() === "GSTR1" &&
-            f.status.toLowerCase() === "filed",
-        ),
+      filings.some(
+        (f) =>
+          f.returnType.toUpperCase() === "GSTR1" &&
+          f.status.toLowerCase() === "filed",
+      ),
     );
 
     const itcRiskStatus: "itc_safe" | "itc_at_risk" | "unknown" =
@@ -639,9 +649,7 @@ export class GstinApiClient {
     financialYear?: string,
   ): Promise<Record<string, unknown>> {
     const gstin = this.assertValidGstin(rawGstin);
-    const qs = financialYear
-      ? `?fy=${encodeURIComponent(financialYear)}`
-      : "";
+    const qs = financialYear ? `?fy=${encodeURIComponent(financialYear)}` : "";
     return this.requestJson(
       `/v1/gstin/${encodeURIComponent(gstin)}/returns${qs}`,
       { method: "GET" },
@@ -823,7 +831,9 @@ export class GstinApiClient {
   /**
    * POST /v1/ewaybill/pdf
    */
-  async fetchEwayBillPdf(input: { ewbNo: string }): Promise<Record<string, unknown>> {
+  async fetchEwayBillPdf(input: {
+    ewbNo: string;
+  }): Promise<Record<string, unknown>> {
     return this.requestJson("/v1/ewaybill/pdf", {
       method: "POST",
       body: { ewb_no: input.ewbNo },

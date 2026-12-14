@@ -9,7 +9,11 @@ import {
   commitExtendedMasterRows,
   validateItemsGodownsForImport,
 } from "../src/app/(shell)/import/universal-master-commits";
-import { assertQaDatabase, createCompany, signInAs } from "./support/qa-session";
+import {
+  assertQaDatabase,
+  createCompany,
+  signInAs,
+} from "./support/qa-session";
 
 const app = process.env.E2E_APP_URL ?? "http://localhost:3300";
 
@@ -208,7 +212,9 @@ test.describe("Wave 2 (wh-u2): Batch Mfg/Expiry, FEFO Picker & Per-Line Leaf God
     });
 
     await page.getByText("LOT-SOONER").first().click();
-    await expect(page.getByLabel("Line 1 batch number")).toHaveValue("LOT-SOONER");
+    await expect(page.getByLabel("Line 1 batch number")).toHaveValue(
+      "LOT-SOONER",
+    );
     await expect(page.getByLabel("Line 1 expiry date")).toHaveValue(
       /15\/01\/2027|2027-01-15/,
     );
@@ -495,9 +501,9 @@ test.describe("Wave 2 (wh-u2): Batch Mfg/Expiry, FEFO Picker & Per-Line Leaf God
 
     await expect(confirmDialog).toBeHidden({ timeout: 15_000 });
     await expect(bulkBar).toBeHidden();
-    await expect(
-      page.getByText(/Deleted 1 item; 1 skipped/i),
-    ).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(/Deleted 1 item; 1 skipped/i)).toBeVisible({
+      timeout: 10_000,
+    });
     await expect(
       page.getByRole("link", { name: deletableFastener.name, exact: true }),
     ).toBeHidden();

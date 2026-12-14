@@ -528,16 +528,14 @@ describe("matchesFilterValue & resolveDatePresetRange (B2)", () => {
 
     assert.equal(parsed.freeText, "urgent");
     assert.deepEqual(
-      parsed.tokens.map(
-        ({ raw, key, operator, value, valueTo, negated }) => ({
-          raw,
-          key,
-          operator,
-          value,
-          ...(valueTo === undefined ? {} : { valueTo }),
-          negated,
-        }),
-      ),
+      parsed.tokens.map(({ raw, key, operator, value, valueTo, negated }) => ({
+        raw,
+        key,
+        operator,
+        value,
+        ...(valueTo === undefined ? {} : { valueTo }),
+        negated,
+      })),
       [
         {
           raw: 'group:"Sundry Debtors"',

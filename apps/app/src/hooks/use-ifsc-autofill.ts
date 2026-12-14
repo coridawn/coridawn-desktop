@@ -6,7 +6,10 @@ import type { PublicIfscResult } from "@coridawn/services/gst";
 export const IFSC_FORMAT_REGEX = /^[A-Z]{4}0[A-Z0-9]{6}$/;
 
 export function normalizeIfscInput(raw: string): string {
-  return raw.toUpperCase().replace(/[^0-9A-Z]/g, "").slice(0, 11);
+  return raw
+    .toUpperCase()
+    .replace(/[^0-9A-Z]/g, "")
+    .slice(0, 11);
 }
 
 export interface UseIfscAutofillOptions {
@@ -29,7 +32,8 @@ export function useIfscAutofill({
   onResolved,
 }: UseIfscAutofillOptions) {
   const clean = normalizeIfscInput(value);
-  const validFormat = clean.length === 11 ? IFSC_FORMAT_REGEX.test(clean) : null;
+  const validFormat =
+    clean.length === 11 ? IFSC_FORMAT_REGEX.test(clean) : null;
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -61,8 +65,7 @@ export function useIfscAutofill({
           },
         );
         const body = (await res.json().catch(() => null)) as
-          | (PublicIfscResult & { error?: string })
-          | null;
+          (PublicIfscResult & { error?: string }) | null;
         if (controller.signal.aborted || seq !== seqRef.current) return;
 
         if (!res.ok || !body) {

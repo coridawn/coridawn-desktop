@@ -24,7 +24,8 @@ export async function GET(
   const url = new URL(req.url);
   const headerLastId = req.headers.get("last-event-id");
   const rawAfter = Number(headerLastId ?? url.searchParams.get("after") ?? "0");
-  let cursor = Number.isFinite(rawAfter) && rawAfter >= 0 ? Math.floor(rawAfter) : 0;
+  let cursor =
+    Number.isFinite(rawAfter) && rawAfter >= 0 ? Math.floor(rawAfter) : 0;
 
   const { tenant } = resolution;
   const today = new Date().toISOString().slice(0, 10);
@@ -49,10 +50,16 @@ export async function GET(
       let lastStatus = "";
 
       try {
-        while (!closed && Date.now() - startedAt < 50_000 && !req.signal.aborted) {
+        while (
+          !closed &&
+          Date.now() - startedAt < 50_000 &&
+          !req.signal.aborted
+        ) {
           const data = await listCaptureSessionEvents(scope, id, cursor);
           if (!data.session) {
-            send(`event: error\ndata: ${JSON.stringify({ error: "Session not found" })}\n\n`);
+            send(
+              `event: error\ndata: ${JSON.stringify({ error: "Session not found" })}\n\n`,
+            );
             break;
           }
 
@@ -63,7 +70,9 @@ export async function GET(
 
           for (const ev of data.events) {
             cursor = Math.max(cursor, ev.seq);
-            send(`id: ${ev.seq}\nevent: capture\ndata: ${JSON.stringify(ev)}\n\n`);
+            send(
+              `id: ${ev.seq}\nevent: capture\ndata: ${JSON.stringify(ev)}\n\n`,
+            );
           }
 
           if (

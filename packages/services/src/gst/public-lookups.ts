@@ -237,10 +237,7 @@ const STATE_NAME_ALIASES: Record<string, string> = {
 export function resolveIndianStateCodeByName(
   rawState: string | null | undefined,
 ): string | null {
-  const norm = (rawState ?? "")
-    .trim()
-    .toLowerCase()
-    .replace(/\s+/g, " ");
+  const norm = (rawState ?? "").trim().toLowerCase().replace(/\s+/g, " ");
   if (!norm) return null;
   if (STATE_NAME_ALIASES[norm]) return STATE_NAME_ALIASES[norm]!;
   for (const [code, label] of GST_STATE_MAP.entries()) {
@@ -361,7 +358,10 @@ export async function lookupPublicIfsc(
   rawIfsc: string,
   options?: { forceRefresh?: boolean; fetchFn?: typeof fetch },
 ): Promise<PublicIfscResult> {
-  const ifsc = rawIfsc.trim().toUpperCase().replace(/[^0-9A-Z]/g, "");
+  const ifsc = rawIfsc
+    .trim()
+    .toUpperCase()
+    .replace(/[^0-9A-Z]/g, "");
   if (!IFSC_REGEX.test(ifsc)) {
     throw new Error("IFSC must match 11-character format AAAA0BBBBBB.");
   }
@@ -386,74 +386,79 @@ export async function lookupPublicIfsc(
     }
   }
 
-  return coalesceInFlight(`ifsc:${ifsc}:${Boolean(options?.fetchFn)}`, async () => {
-    const hasCustomFetch = Boolean(options?.fetchFn);
-    if (!hasCustomFetch && isIsolatedTestEnv()) {
-      const prefix = ifsc.slice(0, 4);
-      const preset = IFSC_PREFIX_FALLBACK[prefix];
-      const result: PublicIfscResult = {
-        ifsc,
-        bank: preset?.bank ?? `${prefix} Bank`,
-        branch: preset?.branch ?? `Branch ${ifsc.slice(5)}`,
-        address: preset
-          ? `${preset.branch}, ${preset.city}, ${preset.state}`
-          : "India",
-        city: preset?.city ?? "Mumbai",
-        district: preset?.city ?? "Mumbai",
-        state: preset?.state ?? "Maharashtra",
-        stateCode: resolveIndianStateCodeByName(preset?.state ?? "Maharashtra"),
-        micr: "400240001",
-        neft: true,
-        rtgs: true,
-        imps: true,
-        upi: true,
-        source: "mock",
-        isMock: true,
-        cached: false,
-        fetchedAt: new Date().toISOString(),
-      };
-      return result;
-    }
+  return coalesceInFlight(
+    `ifsc:${ifsc}:${Boolean(options?.fetchFn)}`,
+    async () => {
+      const hasCustomFetch = Boolean(options?.fetchFn);
+      if (!hasCustomFetch && isIsolatedTestEnv()) {
+        const prefix = ifsc.slice(0, 4);
+        const preset = IFSC_PREFIX_FALLBACK[prefix];
+        const result: PublicIfscResult = {
+          ifsc,
+          bank: preset?.bank ?? `${prefix} Bank`,
+          branch: preset?.branch ?? `Branch ${ifsc.slice(5)}`,
+          address: preset
+            ? `${preset.branch}, ${preset.city}, ${preset.state}`
+            : "India",
+          city: preset?.city ?? "Mumbai",
+          district: preset?.city ?? "Mumbai",
+          state: preset?.state ?? "Maharashtra",
+          stateCode: resolveIndianStateCodeByName(
+            preset?.state ?? "Maharashtra",
+          ),
+          micr: "400240001",
+          neft: true,
+          rtgs: true,
+          imps: true,
+          upi: true,
+          source: "mock",
+          isMock: true,
+          cached: false,
+          fetchedAt: new Date().toISOString(),
+        };
+        return result;
+      }
 
-    const fetcher = options?.fetchFn ?? fetch;
-    const url = `https://ifsc.razorpay.com/${encodeURIComponent(ifsc)}`;
-    const res = await fetcher(url, {
-      method: "GET",
-      headers: { Accept: "application/json" },
-      signal: AbortSignal.timeout(8_000),
-    });
-    if (res.status === 404) {
-      throw new Error(`IFSC ${ifsc} was not found in RBI bank directory.`);
-    }
-    if (!res.ok) {
-      throw new Error(`IFSC lookup failed (HTTP ${res.status}).`);
-    }
-    const rawBody = (await res.json()) as Record<string, unknown>;
-    const parsed = parseRazorpayIfscPayload(ifsc, rawBody);
-    const nowIso = new Date().toISOString();
-    const result: PublicIfscResult = {
-      ...parsed,
-      source: "razorpay",
-      isMock: false,
-      cached: false,
-      fetchedAt: nowIso,
-    };
-
-    if (!hasCustomFetch) {
-      await writePublicLookupDbCache({
-        entityType: "ifsc",
-        identifier: ifsc,
-        status: "valid",
-        provider: "razorpay",
-        isMock: false,
-        normalizedPayload: result as unknown as Record<string, unknown>,
-        rawResponse: rawBody,
-        ttlDays: IFSC_CACHE_TTL_DAYS,
+      const fetcher = options?.fetchFn ?? fetch;
+      const url = `https://ifsc.razorpay.com/${encodeURIComponent(ifsc)}`;
+      const res = await fetcher(url, {
+        method: "GET",
+        headers: { Accept: "application/json" },
+        signal: AbortSignal.timeout(8_000),
       });
-      setMemoryCachedLookup("ifsc", ifsc, result);
-    }
-    return result;
-  });
+      if (res.status === 404) {
+        throw new Error(`IFSC ${ifsc} was not found in RBI bank directory.`);
+      }
+      if (!res.ok) {
+        throw new Error(`IFSC lookup failed (HTTP ${res.status}).`);
+      }
+      const rawBody = (await res.json()) as Record<string, unknown>;
+      const parsed = parseRazorpayIfscPayload(ifsc, rawBody);
+      const nowIso = new Date().toISOString();
+      const result: PublicIfscResult = {
+        ...parsed,
+        source: "razorpay",
+        isMock: false,
+        cached: false,
+        fetchedAt: nowIso,
+      };
+
+      if (!hasCustomFetch) {
+        await writePublicLookupDbCache({
+          entityType: "ifsc",
+          identifier: ifsc,
+          status: "valid",
+          provider: "razorpay",
+          isMock: false,
+          normalizedPayload: result as unknown as Record<string, unknown>,
+          rawResponse: rawBody,
+          ttlDays: IFSC_CACHE_TTL_DAYS,
+        });
+        setMemoryCachedLookup("ifsc", ifsc, result);
+      }
+      return result;
+    },
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -479,7 +484,10 @@ export interface PublicPincodeResult {
 export function parseIndiaPostPincodePayload(
   pincode: string,
   payload: unknown,
-): Omit<PublicPincodeResult, "source" | "isMock" | "cached" | "fetchedAt"> | null {
+): Omit<
+  PublicPincodeResult,
+  "source" | "isMock" | "cached" | "fetchedAt"
+> | null {
   const arr = Array.isArray(payload) ? payload : [payload];
   const first = arr[0] as
     | {
@@ -507,16 +515,11 @@ export function parseIndiaPostPincodePayload(
   const state = (primary.State ?? "").trim();
   const district = (primary.District ?? "").trim();
   const blockRaw = (primary.Block ?? "").trim();
-  const block =
-    blockRaw && blockRaw.toUpperCase() !== "NA" ? blockRaw : "";
+  const block = blockRaw && blockRaw.toUpperCase() !== "NA" ? blockRaw : "";
   const city = district || block || (primary.Name ?? "").trim();
   const stateCode = resolveIndianStateCodeByName(state);
   const localities = Array.from(
-    new Set(
-      offices
-        .map((o) => (o.Name ?? "").trim())
-        .filter(Boolean),
-    ),
+    new Set(offices.map((o) => (o.Name ?? "").trim()).filter(Boolean)),
   ).slice(0, 12);
 
   return {
@@ -532,16 +535,64 @@ export function parseIndiaPostPincodePayload(
 function deterministicMockPincode(pincode: string): PublicPincodeResult {
   const nowIso = new Date().toISOString();
   const prefix2 = pincode.slice(0, 2);
-  const map: Record<string, { city: string; district: string; state: string; stateCode: string }> = {
-    "11": { city: "New Delhi", district: "New Delhi", state: "Delhi", stateCode: "07" },
-    "12": { city: "Gurugram", district: "Gurugram", state: "Haryana", stateCode: "06" },
-    "38": { city: "Ahmedabad", district: "Ahmedabad", state: "Gujarat", stateCode: "24" },
-    "40": { city: "Mumbai", district: "Mumbai", state: "Maharashtra", stateCode: "27" },
-    "41": { city: "Pune", district: "Pune", state: "Maharashtra", stateCode: "27" },
-    "50": { city: "Hyderabad", district: "Hyderabad", state: "Telangana", stateCode: "36" },
-    "56": { city: "Bengaluru", district: "Bengaluru Urban", state: "Karnataka", stateCode: "29" },
-    "60": { city: "Chennai", district: "Chennai", state: "Tamil Nadu", stateCode: "33" },
-    "70": { city: "Kolkata", district: "Kolkata", state: "West Bengal", stateCode: "19" },
+  const map: Record<
+    string,
+    { city: string; district: string; state: string; stateCode: string }
+  > = {
+    "11": {
+      city: "New Delhi",
+      district: "New Delhi",
+      state: "Delhi",
+      stateCode: "07",
+    },
+    "12": {
+      city: "Gurugram",
+      district: "Gurugram",
+      state: "Haryana",
+      stateCode: "06",
+    },
+    "38": {
+      city: "Ahmedabad",
+      district: "Ahmedabad",
+      state: "Gujarat",
+      stateCode: "24",
+    },
+    "40": {
+      city: "Mumbai",
+      district: "Mumbai",
+      state: "Maharashtra",
+      stateCode: "27",
+    },
+    "41": {
+      city: "Pune",
+      district: "Pune",
+      state: "Maharashtra",
+      stateCode: "27",
+    },
+    "50": {
+      city: "Hyderabad",
+      district: "Hyderabad",
+      state: "Telangana",
+      stateCode: "36",
+    },
+    "56": {
+      city: "Bengaluru",
+      district: "Bengaluru Urban",
+      state: "Karnataka",
+      stateCode: "29",
+    },
+    "60": {
+      city: "Chennai",
+      district: "Chennai",
+      state: "Tamil Nadu",
+      stateCode: "33",
+    },
+    "70": {
+      city: "Kolkata",
+      district: "Kolkata",
+      state: "West Bengal",
+      stateCode: "19",
+    },
   };
   const hit = map[prefix2] ?? {
     city: "Mumbai",
@@ -627,7 +678,9 @@ export async function lookupPublicPincode(
         } catch (err) {
           const code =
             (err as { cause?: { code?: string }; code?: string })?.cause
-              ?.code ?? (err as { code?: string })?.code ?? "";
+              ?.code ??
+            (err as { code?: string })?.code ??
+            "";
           const msg = err instanceof Error ? err.message : String(err);
           const isCertChainErr =
             code === "UNABLE_TO_VERIFY_LEAF_SIGNATURE" ||
@@ -854,7 +907,8 @@ export function inferRegistrationTypeFromDty(
   if (t.includes("composition")) return "composition";
   if (t.includes("sez")) return "sez";
   if (t.includes("casual")) return "casual";
-  if (t.includes("input service distributor") || /\bisd\b/.test(t)) return "isd";
+  if (t.includes("input service distributor") || /\bisd\b/.test(t))
+    return "isd";
   if (t.includes("unregistered")) return "unregistered";
   return "regular";
 }

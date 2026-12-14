@@ -36,7 +36,10 @@ const staticQuerySchema = z.object({
 
 const RATE_WINDOW_MS = 60_000;
 const RATE_MAX_REQUESTS = 30;
-const tenantWindowBuckets = new Map<string, { count: number; resetAt: number }>();
+const tenantWindowBuckets = new Map<
+  string,
+  { count: number; resetAt: number }
+>();
 
 function consumeTenantRateSlot(companyId: string, now = Date.now()): boolean {
   const existing = tenantWindowBuckets.get(companyId);

@@ -313,9 +313,9 @@ describe("4A Pure Business Health Score Engine (v1)", () => {
     );
     expect(degraded.score!).toBeLessThan(1000);
     expect(degraded.opportunities.length).toBe(3);
-    expect(degraded.opportunities.every((o) => o.estimatedDeltaPoints > 0)).toBe(
-      true,
-    );
+    expect(
+      degraded.opportunities.every((o) => o.estimatedDeltaPoints > 0),
+    ).toBe(true);
   });
 
   it("property-test: score is deterministic, bounded 0..1000 int, weights sum to ~100, and unmatched rows / aged drafts are monotone non-increasing", () => {
@@ -361,8 +361,12 @@ describe("4A Pure Business Health Score Engine (v1)", () => {
           expect(r1.score).toBe(r2.score);
           expect(r1.inputsHash).toBe(r2.inputsHash);
           expect(Number.isInteger(r1.score)).toBe(true);
-          expect(r1.score!).toBeGreaterThanOrEqual(HEALTH_SCORE_CONFIG_V1.minScore);
-          expect(r1.score!).toBeLessThanOrEqual(HEALTH_SCORE_CONFIG_V1.maxScore);
+          expect(r1.score!).toBeGreaterThanOrEqual(
+            HEALTH_SCORE_CONFIG_V1.minScore,
+          );
+          expect(r1.score!).toBeLessThanOrEqual(
+            HEALTH_SCORE_CONFIG_V1.maxScore,
+          );
 
           const totalWeight = Object.values(r1.weightsUsed).reduce(
             (a, b) => a + b,

@@ -5,7 +5,7 @@ import { sql } from "drizzle-orm";
 import {
   acquireAiLane,
   coalesceBackgroundTask,
-  resolveIndiModel,
+  resolveScoutModel,
 } from "@coridawn/ai/server";
 import { createSql, withTenantTx } from "@coridawn/db";
 import { resolveTenant } from "@/lib/tenant-context";
@@ -56,16 +56,19 @@ export async function GET(request?: Request) {
   const signals = await withTenantTx(db, companyId, userId, async (tx) => {
     const [draftRows, lowStockRows, unallocatedRows] = await Promise.all([
       tx
-        .execute<{ cnt: number }>(sql`
+        .execute<{ cnt: number }>(
+          sql`
           SELECT COUNT(*)::int AS cnt
           FROM voucher
           WHERE company_id = ${companyId}::uuid
             AND status = 'draft'
             AND is_cancelled = false
-        `)
+        `,
+        )
         .catch(() => [{ cnt: 0 }]),
       tx
-        .execute<{ cnt: number }>(sql`
+        .execute<{ cnt: number }>(
+          sql`
           SELECT COUNT(*)::int AS cnt
           FROM stock_item
           WHERE company_id = ${companyId}::uuid
@@ -73,11 +76,13 @@ export async function GET(request?: Request) {
             AND item_type = 'stock'
             AND reorder_level IS NOT NULL
             AND COALESCE(opening_quantity, 0) <= reorder_level
-        `)
+        `,
+        )
         .catch(() => [{ cnt: 0 }]),
       costProfitCentresEnabled
         ? tx
-            .execute<{ cnt: number }>(sql`
+            .execute<{ cnt: number }>(
+              sql`
               SELECT COUNT(*)::int AS cnt
               FROM voucher_line vl
               JOIN voucher v ON v.id = vl.voucher_id
@@ -88,7 +93,8 @@ export async function GET(request?: Request) {
                 AND v.status = 'posted'
                 AND g.nature IN ('income', 'expense')
                 AND vl.profit_centre_id IS NULL
-            `)
+            `,
+            )
             .catch(() => [{ cnt: 0 }])
         : Promise.resolve([{ cnt: 0 }]),
     ]);
@@ -155,7 +161,11 @@ export async function GET(request?: Request) {
   }
 
   const cached = suggestionCache.get(companyId);
-  if (cached && cached.stateHash === stateHash && cached.expiresAt > Date.now()) {
+  if (
+    cached &&
+    cached.stateHash === stateHash &&
+    cached.expiresAt > Date.now()
+  ) {
     return NextResponse.json(
       {
         ok: true,
@@ -177,7 +187,7 @@ export async function GET(request?: Request) {
         const lease = acquireAiLane(companyId, "background");
         if (!lease.acquired) return deterministic;
         try {
-          const lite = await resolveIndiModel("lite", undefined, {
+          const lite = await resolveScoutModel("lite", undefined, {
             workload: "search",
             thinkingLevel: "MINIMAL",
             enableThoughts: false,
