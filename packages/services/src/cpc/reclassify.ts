@@ -39,6 +39,11 @@ import {
 import { evaluateBudgetControlInTx } from "./budgets";
 import { moneyToPaise } from "./split-rounding";
 import { getCpcSchemaCapsInTx } from "./schema-compat";
+import {
+  extractSanitizedKeywords,
+  recordCpcBehaviorPatternInTx,
+} from "./smart-suggestions";
+import { CAUSAL_EVENT_SEQ, recordCpcTimelineEventInTx } from "./timeline";
 
 type Sql = ReturnType<typeof createSql>;
 const pgClient = createSql();
@@ -520,6 +525,51 @@ export async function reclassifyVoucherLineAnalysisInTx(
         allocations: targetAllocRows ?? null,
       },
     },
+  });
+
+  // Feed Tier 1 behavioral pattern memory + causal timeline atomically
+  const primaryTargetCcId = targetAllocRows?.[0]?.costCentreId ?? null;
+  if (primaryTargetCcId && newCostCentreSummary) {
+    await recordCpcBehaviorPatternInTx(tx, scope.companyId, {
+      voucherType: line.voucher_type,
+      accountId: line.account_id,
+      suggestedField: "cost_centre",
+      suggestedTargetId: primaryTargetCcId,
+      suggestedLabel: newCostCentreSummary,
+    });
+  }
+  if (nextProfitCentreId && nextProfitCentreId !== unassignedPcId) {
+    const pcLabelRows = await tx.execute<{ name: string }>(sql`
+      SELECT name FROM profit_centre
+      WHERE company_id = ${scope.companyId}::uuid AND id = ${nextProfitCentreId}::uuid
+      LIMIT 1
+    `);
+    const pcLabel = pcLabelRows[0]?.name ?? "Profit Centre";
+    await recordCpcBehaviorPatternInTx(tx, scope.companyId, {
+      voucherType: line.voucher_type,
+      accountId: line.account_id,
+      suggestedField: "profit_centre",
+      suggestedTargetId: nextProfitCentreId,
+      suggestedLabel: pcLabel,
+    });
+  }
+
+  await recordCpcTimelineEventInTx(tx, scope, {
+    correlationId: `voucher:${line.voucher_id}`,
+    eventType: "RECLASSIFICATION_POSTED",
+    causalSeq: CAUSAL_EVENT_SEQ.RECLASSIFICATION_POSTED,
+    category: "allocation",
+    eventDate: line.voucher_date,
+    voucherId: line.voucher_id,
+    costCentreId: primaryTargetCcId,
+    profitCentreId: nextProfitCentreId,
+    summary: `${line.voucher_number} (${line.ledger_name || "Ledger"}) reclassified${newCostCentreSummary ? ` to ${newCostCentreSummary}` : ""} — ${input.reason}`,
+    pnlImpactStatus: "INCLUDED_PNL",
+    diff: {
+      reason: input.reason,
+      version: nextVersion,
+    },
+    actorType: "user",
   });
 
   return {
@@ -1772,6 +1822,46 @@ export async function validateDraftCpcBeforePostInTx(
         entries: budgetEntries,
       },
     );
+  }
+
+  // Record Tier 1 behavioral patterns for non-system posted lines so subsequent
+  // similar entries resolve deterministically without LLM calls.
+  if (!v.reference_id && v.voucher_type !== "journal") {
+    const partyLine = lineRows.find((l) => l.is_party);
+    const kws = extractSanitizedKeywords(v.reference_no);
+    const keywordToken = kws[0] ?? "";
+    for (const line of lineRows) {
+      if (line.is_party || line.is_system) continue;
+      const lineAllocs = allocsByLine.get(line.id) ?? [];
+      if (lineAllocs.length === 1 && lineAllocs[0]?.cost_centre_id) {
+        const cc = ccById.get(lineAllocs[0].cost_centre_id);
+        if (cc) {
+          await recordCpcBehaviorPatternInTx(tx, scope.companyId, {
+            voucherType: v.voucher_type,
+            partyAccountId: partyLine?.account_id ?? null,
+            accountId: line.account_id,
+            keywordToken,
+            suggestedField: "cost_centre",
+            suggestedTargetId: cc.id,
+            suggestedLabel: cc.name,
+          });
+        }
+      }
+      if (line.profit_centre_id && line.profit_centre_id !== unassignedPcId) {
+        const pc = pcById.get(line.profit_centre_id);
+        if (pc && !pc.is_system) {
+          await recordCpcBehaviorPatternInTx(tx, scope.companyId, {
+            voucherType: v.voucher_type,
+            partyAccountId: partyLine?.account_id ?? null,
+            accountId: line.account_id,
+            keywordToken,
+            suggestedField: "profit_centre",
+            suggestedTargetId: pc.id,
+            suggestedLabel: pc.name,
+          });
+        }
+      }
+    }
   }
 }
 

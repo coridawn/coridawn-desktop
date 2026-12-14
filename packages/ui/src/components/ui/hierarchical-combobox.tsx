@@ -95,6 +95,8 @@ export interface HierarchicalComboboxProps<T = unknown> extends VariantProps<
   placeholder?: string;
   searchPlaceholder?: string;
   emptyText?: string;
+  /** Fallback display label when `value` is non-empty but missing from `options` (e.g. inactive/closed/loading). */
+  fallbackLabel?: string | null;
 
   /**
    * Show only the lowest child (leaf) nodes as direct flat options instead of
@@ -364,6 +366,7 @@ export function HierarchicalCombobox<T = unknown>({
   placeholder = "Select",
   searchPlaceholder = "Search",
   emptyText = "No results",
+  fallbackLabel = null,
   leavesOnly = false,
   leafContext = "path",
   leafLayout = "inline",
@@ -796,17 +799,33 @@ export function HierarchicalCombobox<T = unknown>({
 
   /* ----------------------------- render --------------------------------- */
 
+  const hasMissingSelection = Boolean(
+    !selected && !allOption?.selected && value && value.trim().length > 0,
+  );
+  const safeFallbackLabel =
+    fallbackLabel &&
+    fallbackLabel.trim().length > 0 &&
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      fallbackLabel.trim(),
+    )
+      ? fallbackLabel.trim()
+      : "Selected item (inactive)";
   const triggerText = selected
     ? showPathInTrigger
       ? selected.path.map((o) => o.label).join(pathSeparator)
       : selected.option.label
     : allOption?.selected
       ? allOption.label
-      : null;
-  const fullPathText = selected?.path.map((o) => o.label).join(pathSeparator);
+      : hasMissingSelection
+        ? safeFallbackLabel
+        : null;
+  const fullPathText =
+    selected?.path.map((o) => o.label).join(pathSeparator) ??
+    (hasMissingSelection ? safeFallbackLabel : undefined);
   const iconMode: SelectIconMode =
     icon ?? (variant === "ghost" || variant === "inline" ? "hover" : "always");
-  const showClearButton = clearable && Boolean(selected) && !disabled;
+  const showClearButton =
+    clearable && Boolean(selected || hasMissingSelection) && !disabled;
   const activeDescendant = rows.length
     ? `${listId}-opt-${highlight}`
     : undefined;

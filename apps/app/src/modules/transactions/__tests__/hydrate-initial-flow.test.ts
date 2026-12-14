@@ -7,7 +7,10 @@ import type {
   VoucherDetail,
 } from "@/app/(shell)/vouchers/actions";
 import type { TaxRateOption } from "../components/entry-flow/types";
-import { hydrateFlowStateFromVoucher } from "../hydrate-initial-flow";
+import {
+  hydrateFlowStateFromVoucher,
+  rescaleFlowLineAllocations,
+} from "../hydrate-initial-flow";
 
 const accounts: FlowAccount[] = [
   {
@@ -437,5 +440,217 @@ describe("hydrateFlowStateFromVoucher", () => {
     assert.equal(contraState.cashAccountId, "acc-cash");
     assert.equal(contraState.toAccountId, "acc-bank");
     assert.equal(contraState.amount, "5000.00");
+  });
+
+  it("clones posted sales and resale purchase vouchers while enforcing resale Cost Centre guard", () => {
+    const purchaseFlow = resolveEntryFlow("purchase")!;
+    const resaleAccounts: FlowAccount[] = [
+      ...accounts,
+      {
+        id: "acc-purchase",
+        name: "Purchase Account",
+        isParty: false,
+        partyType: null,
+        reservedKey: "purchase_accounts",
+        nature: "expense",
+        balance: "0.00",
+        balanceType: "Dr",
+        creditPeriodDays: null,
+        stateCode: null,
+        gstin: null,
+        ccApplicability: "not_applicable",
+      },
+      {
+        id: "acc-vendor",
+        name: "Paper Mill Vendor",
+        isParty: true,
+        partyType: "creditor",
+        reservedKey: "sundry_creditors",
+        nature: "liabilities",
+        balance: "0.00",
+        balanceType: "Cr",
+        creditPeriodDays: 30,
+        stateCode: "07",
+        gstin: null,
+      },
+    ];
+    const detail = baseVoucherDetail({
+      voucherType: "purchase",
+      voucherNumber: "PUR/26-27/0010",
+      referenceNo: "SUP-INV-77",
+      totalAmount: "22500.00",
+      defaultCostCentreId: "cc-marketing",
+      defaultProfitCentreId: "pc-office",
+    });
+    detail.lines = [
+      {
+        id: "vl-party",
+        voucherId: detail.voucher.id,
+        companyId: detail.voucher.companyId,
+        accountId: "acc-vendor",
+        ledgerName: "Paper Mill Vendor",
+        debit: "0.00",
+        credit: "22500.00",
+        isParty: true,
+        isDeemedPositive: false,
+        narration: null,
+        costCentreName: null,
+        profitCentreId: null,
+        profitCentreSource: null,
+        gstRate: null,
+        taxAmount: null,
+        createdAt: new Date(),
+      },
+      {
+        id: "vl-purch",
+        voucherId: detail.voucher.id,
+        companyId: detail.voucher.companyId,
+        accountId: "acc-purchase",
+        ledgerName: "Purchase Account",
+        debit: "22500.00",
+        credit: "0.00",
+        isParty: false,
+        isDeemedPositive: true,
+        narration: null,
+        costCentreName: null,
+        profitCentreId: "pc-office",
+        profitCentreSource: "stock_item",
+        gstRate: "18.00",
+        taxAmount: null,
+        createdAt: new Date(),
+      },
+    ];
+    detail.stockLines = [
+      {
+        ...detail.stockLines[0]!,
+        amount: "22500.00",
+        quantity: "100",
+        rate: "225.00",
+      },
+    ];
+    detail.costCentreAllocations = [
+      {
+        id: "cca-1",
+        voucherLineId: "vl-purch",
+        costCategoryId: "cat-1",
+        costCategoryName: "Primary",
+        costCentreId: "cc-marketing",
+        costCentreName: "Marketing",
+        amountPaise: 2250000,
+        amount: "22500.00",
+        sharePercent: "100.0000",
+        shareBasis: "derived",
+        source: "default",
+      },
+    ];
+
+    const cloned = hydrateFlowStateFromVoucher({
+      detail,
+      flow: purchaseFlow,
+      mode: "clone",
+      accounts: resaleAccounts,
+      stockItems: [
+        {
+          ...stockItems[0]!,
+          expenseAccountId: "acc-purchase",
+          itemType: "stock",
+        },
+      ],
+      taxRates,
+      defaultLedger: "acc-purchase",
+      companyStateCode: "07",
+      targetDate: "2026-12-14",
+    });
+
+    assert.equal(cloned.date, "2026-12-14");
+    assert.equal(cloned.voucherNumber, null);
+    assert.equal(cloned.reference, "");
+    assert.equal(cloned.defaultCostCentreId, null);
+    assert.equal(cloned.defaultProfitCentreId, "pc-office");
+    assert.equal(cloned.items[0]?.profitCentreId, "pc-office");
+    assert.equal(cloned.items[0]?.costCentreAllocations, undefined);
+  });
+
+  it("hydrates credit-note-ref from Sales Invoice and rescales partial splits cleanly", () => {
+    const returnFlow = resolveEntryFlow("sale-return")!;
+    const detail = baseVoucherDetail({
+      voucherType: "sales",
+      voucherNumber: "INV/26-27/0051",
+      totalAmount: "100000.00",
+      defaultProfitCentreId: "pc-office",
+    });
+    detail.lines[1] = {
+      ...detail.lines[1]!,
+      debit: "0.00",
+      credit: "100000.00",
+      profitCentreId: "pc-office",
+    };
+    detail.stockLines[0] = {
+      ...detail.stockLines[0]!,
+      amount: "100000.00",
+      quantity: "100",
+      rate: "1000.00",
+    };
+    detail.costCentreAllocations = [
+      {
+        id: "cca-s1",
+        voucherLineId: detail.lines[1]!.id,
+        costCategoryId: "cat-1",
+        costCategoryName: "Primary",
+        costCentreId: "cc-sales-a",
+        costCentreName: "Sales Team A",
+        amountPaise: 6000000,
+        amount: "60000.00",
+        sharePercent: "60.0000",
+        shareBasis: "percent",
+        source: "user",
+      },
+      {
+        id: "cca-s2",
+        voucherLineId: detail.lines[1]!.id,
+        costCategoryId: "cat-1",
+        costCategoryName: "Primary",
+        costCentreId: "cc-sales-b",
+        costCentreName: "Sales Team B",
+        amountPaise: 4000000,
+        amount: "40000.00",
+        sharePercent: "40.0000",
+        shareBasis: "percent",
+        source: "user",
+      },
+    ];
+
+    const hydrated = hydrateFlowStateFromVoucher({
+      detail,
+      flow: returnFlow,
+      mode: "credit-note-ref",
+      accounts,
+      stockItems,
+      taxRates,
+      defaultLedger: "acc-sales",
+      companyStateCode: "29",
+      targetDate: "2026-12-14",
+    });
+
+    assert.equal(hydrated.originalVoucherId, detail.voucher.id);
+    assert.equal(hydrated.allocated["INV/26-27/0051"], "100000.00");
+    assert.equal(hydrated.items[0]?.profitCentreId, "pc-office");
+    assert.equal(hydrated.items[0]?.costCentreAllocations?.length, 2);
+
+    // Partial return of Rs.25,000.00 scales 60%/40% cleanly to Rs.15,000 & Rs.10,000
+    const partial = rescaleFlowLineAllocations(
+      hydrated.items[0]!.costCentreAllocations,
+      2500000,
+    );
+    assert.equal(partial[0]?.amount, "15000.00");
+    assert.equal(partial[1]?.amount, "10000.00");
+
+    // Odd-paise split sums cleanly without losing 1 paisa
+    const odd = rescaleFlowLineAllocations(
+      hydrated.items[0]!.costCentreAllocations,
+      10001,
+    );
+    const totalPaise = odd.reduce((s, a) => s + (a.amountPaise ?? 0), 0);
+    assert.equal(totalPaise, 10001);
   });
 });

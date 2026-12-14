@@ -64,6 +64,7 @@ export interface PurchaseOrderLineInput {
   costCentreId?: string | null;
   profitCentreId?: string | null;
   allocationsJson?: ProcurementAllocationEntry[] | null;
+  internalOrderId?: string | null;
   notes?: string | null;
 }
 
@@ -77,6 +78,7 @@ export interface CreatePurchaseOrderInput {
   deliveryGodownId?: string | null;
   costCentreId?: string | null;
   profitCentreId?: string | null;
+  internalOrderId?: string | null;
   paymentTerms?: string | null;
   notes?: string | null;
   submitForApproval?: boolean;
@@ -171,6 +173,7 @@ export interface GrnLineInput {
   costCentreId?: string | null;
   profitCentreId?: string | null;
   allocationsJson?: ProcurementAllocationEntry[] | null;
+  internalOrderId?: string | null;
   receivedQty: string;
   acceptedQty: string;
   rejectedQty?: string;
@@ -193,6 +196,7 @@ export interface CreateGrnInput {
   godownId?: string | null;
   costCentreId?: string | null;
   profitCentreId?: string | null;
+  internalOrderId?: string | null;
   supplierChallanNo?: string | null;
   supplierChallanDate?: IsoDate | null;
   ewayBillNo?: string | null;
@@ -297,6 +301,10 @@ export interface BillableProcurementLine {
   costCentreId?: string | null;
   profitCentreId?: string | null;
   allocationsJson?: ProcurementAllocationEntry[] | null;
+  internalOrderId?: string | null;
+  itemType?: "stock" | "service" | null;
+  expenseAccountId?: string | null;
+  ccApplicability?: string | null;
   orderedQty: Quantity;
   receivedQty: Quantity;
   previouslyBilledQty: Quantity;

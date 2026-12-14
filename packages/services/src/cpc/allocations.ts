@@ -12,6 +12,7 @@ ensureMoneyDecimalConfig();
 import type { IsoDate, Money, ReportScope } from "@coridawn/contracts";
 import { paiseToMoney, splitAmountPaise } from "./split-rounding";
 import { getCpcSchemaCapsInTx } from "./schema-compat";
+import { CAUSAL_EVENT_SEQ, recordCpcTimelineEventInTx } from "./timeline";
 import {
   assertCpcPermission,
   ensurePrimaryCategoryInTx,
@@ -843,7 +844,10 @@ async function computeAllocationPreviewInTx(
     );
   }
 
-  const primaryCat = await ensurePrimaryCategoryInTx(tx, scope.companyId);
+  const [primaryCat, caps] = await Promise.all([
+    ensurePrimaryCategoryInTx(tx, scope.companyId),
+    getCpcSchemaCapsInTx(tx),
+  ]);
   const primaryCatId = primaryCat.id;
 
   const ccRows = await tx.execute<{ id: string; name: string }>(sql`
@@ -896,10 +900,25 @@ async function computeAllocationPreviewInTx(
           WHERE cca.company_id = ${scope.companyId}::uuid
             AND cca.cost_category_id = ${primaryCatId}::uuid
             AND cca.superseded_by IS NULL
+            ${caps.allocPostingType ? sql`AND COALESCE(cca.posting_type, 'REAL') = 'REAL'` : sql``}
             AND v.status = 'posted'
             AND v.is_cancelled = false
             AND v.date >= ${startDate}::date
             AND v.date <= ${endDate}::date
+            AND NOT (
+              COALESCE(v.voucher_subtype, '') IN ('stock_perpetual_journal', 'stock_perpetual_journal_reversal')
+              AND ag.reserved_key = 'purchase_accounts'
+            )
+            AND NOT (
+              ag.reserved_key = 'purchase_accounts'
+              AND v.id IN (
+                SELECT vj.reference_id
+                FROM voucher vj
+                WHERE vj.company_id = ${scope.companyId}::uuid
+                  AND COALESCE(vj.voucher_subtype, '') IN ('stock_perpetual_journal', 'stock_perpetual_journal_reversal')
+                  AND vj.reference_id IS NOT NULL
+              )
+            )
             AND cca.cost_centre_id IN (${sql.join(
               involvedIds.map((id) => sql`${id}::uuid`),
               sql`, `,
@@ -1323,6 +1342,22 @@ export async function runAllocationCycle(
       },
     });
 
+    await recordCpcTimelineEventInTx(tx, scope, {
+      correlationId: `alloc-run:${runId}`,
+      eventType: "ALLOCATION_CYCLE_EXECUTED",
+      causalSeq: CAUSAL_EVENT_SEQ.ALLOCATION_CYCLE_EXECUTED,
+      category: "allocation",
+      eventDate: endDate,
+      costCentreId: preview.transfers[0]?.toCostCentreId ?? null,
+      summary: `Allocation cycle "${preview.cycleName}" posted for ${input.periodMonth} (₹${paiseToMoney(totalAllocatedPaise)} across ${preview.transfers.length} transfer(s))`,
+      pnlImpactStatus: "INCLUDED_ALLOCATION",
+      entityRefs: {
+        cycleName: preview.cycleName,
+        periodMonth: input.periodMonth,
+      },
+      actorType: "user",
+    });
+
     return (await getCycleRunByIdInTx(tx, scope.companyId, runId))!;
   });
 }
@@ -1505,6 +1540,21 @@ export async function reverseAllocationCycleRun(
         totalReversed: paiseToMoney(toInt(run.total_allocated_paise)),
         reason: cleanReason,
       },
+    });
+
+    await recordCpcTimelineEventInTx(tx, scope, {
+      correlationId: `alloc-run:${runId}`,
+      eventType: "ALLOCATION_CYCLE_REVERSED",
+      causalSeq: CAUSAL_EVENT_SEQ.ALLOCATION_CYCLE_REVERSED,
+      category: "allocation",
+      eventDate: endDate,
+      costCentreId: origRows[0]?.to_cost_centre_id ?? null,
+      summary: `Reversed allocation run for ${run.period_month} (₹${paiseToMoney(toInt(run.total_allocated_paise))}) — ${cleanReason}`,
+      pnlImpactStatus: "INCLUDED_ALLOCATION",
+      entityRefs: {
+        periodMonth: run.period_month,
+      },
+      actorType: "user",
     });
 
     return (await getCycleRunByIdInTx(tx, scope.companyId, runId))!;

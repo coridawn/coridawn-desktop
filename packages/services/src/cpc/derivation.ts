@@ -376,11 +376,14 @@ export function deriveAnalysis(
     ctx.applyFromDate && ctx.postingDate < ctx.applyFromDate,
   );
   const absPaise = Math.abs(parseInt(formatFixed(line.amountPaise, 0), 10));
+  const isCcBlockedByApplicability =
+    ctx.effectiveMode.ccApplicability === "not_applicable" ||
+    ctx.effectiveMode.ccApplicability === "excluded";
+  const hasExplicitCc = (line.explicitCostAllocations?.length ?? 0) > 0;
   const ccEligible =
     ctx.trackCostCentres &&
-    (ctx.effectiveMode.costCentreMode !== "none" ||
-      (!ctx.effectiveMode.isControlLedger &&
-        (line.explicitCostAllocations?.length ?? 0) > 0)) &&
+    ((!isCcBlockedByApplicability && ctx.effectiveMode.costCentreMode !== "none") ||
+      (!ctx.effectiveMode.isControlLedger && hasExplicitCc)) &&
     absPaise > 0;
   const pcEligible =
     ctx.trackProfitCentres &&

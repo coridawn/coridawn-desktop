@@ -10,10 +10,7 @@ import {
   listCustomDocumentTypes,
   type CustomDocumentTypeRecord,
 } from "@coridawn/services/custom-document-types";
-import {
-  ENTRY_FLOWS,
-  resolveEntryFlow,
-} from "@coridawn/services/transactions/flows";
+import { resolveEntryFlow, ENTRY_FLOWS } from "@coridawn/services/transactions/flows";
 import { reportScope, resolveTenant } from "@/lib/tenant-context";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
@@ -21,7 +18,7 @@ import {
   getCompanyInvoiceProfileAction,
   getInitialNumberingAction,
 } from "../flow-actions";
-import { getInventoryMastersAction } from "../actions";
+import { getVoucherByIdAction, getInventoryMastersAction } from "../actions";
 import { getTaxRatesAction } from "../../gst/actions";
 import { EntryFlowForm } from "@/modules/transactions/entry-flow-form";
 import { Button } from "@coridawn/ui/components/ui/button";
@@ -43,6 +40,10 @@ interface NewVoucherPageProps {
     type?: string;
     poId?: string;
     grnId?: string;
+    soId?: string;
+    deliveryNoteId?: string;
+    cloneFromId?: string;
+    sourceVoucherId?: string;
     itemId?: string;
     partyId?: string;
     amount?: string;
@@ -180,14 +181,27 @@ export default async function NewVoucherPage({
     );
   }
 
-  const [accountsRes, inventoryRes, ratesRes, companyRes, numberingRes] =
+  const refVoucherId = params.cloneFromId ?? params.sourceVoucherId ?? null;
+  const [accountsRes, inventoryRes, ratesRes, companyRes, numberingRes, refVoucherRes] =
     await Promise.all([
       getFlowAccountsAction(),
       getInventoryMastersAction({ includeInactive: true }),
       getTaxRatesAction(),
       getCompanyInvoiceProfileAction(),
       getInitialNumberingAction(flow.voucherType),
+      refVoucherId ? getVoucherByIdAction(refVoucherId) : Promise.resolve(null),
     ]);
+
+  const initialMode: "create" | "clone" | "credit-note-ref" | "debit-note-ref" =
+    refVoucherRes && refVoucherRes.ok
+      ? params.cloneFromId
+        ? "clone"
+        : flow.id === "sale-return"
+          ? "credit-note-ref"
+          : flow.id === "purchase-return"
+            ? "debit-note-ref"
+            : "create"
+      : "create";
 
   if (!accountsRes.ok) {
     return (
@@ -226,8 +240,12 @@ export default async function NewVoucherPage({
       activeSeriesPrefix={
         numberingRes.ok ? numberingRes.data.seriesPrefix : undefined
       }
+      mode={initialMode}
+      initialVoucher={refVoucherRes && refVoucherRes.ok ? refVoucherRes.data : undefined}
       initialPoId={params.poId ?? null}
       initialGrnId={params.grnId ?? null}
+      initialSoId={params.soId ?? null}
+      initialDeliveryNoteId={params.deliveryNoteId ?? null}
       initialItemId={params.itemId ?? null}
       initialPartyId={params.partyId ?? null}
       initialAmount={params.amount ?? null}

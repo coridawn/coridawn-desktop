@@ -327,3 +327,125 @@ export interface AllocationTemplateDto {
   }>;
   isActive: boolean;
 }
+
+export const CPC_TRANSACTION_CLASSES = [
+  "SALES_REVENUE",
+  "SALES_RETURN_CREDIT_NOTE",
+  "COGS",
+  "COGS_REVERSAL",
+  "DIRECT_DEPT_EXPENSE",
+  "SHARED_OVERHEAD_EXPENSE",
+  "OVERHEAD_ALLOCATION_IN",
+  "OVERHEAD_ALLOCATION_OUT",
+  "INVENTORY_RECLASSIFICATION",
+  "BALANCE_SHEET_MOVEMENT",
+  "STATISTICAL_ONLY",
+] as const;
+export type CpcTransactionClass = (typeof CPC_TRANSACTION_CLASSES)[number];
+
+export const PNL_IMPACT_STATUSES = [
+  "INCLUDED_PNL",
+  "INCLUDED_ALLOCATION",
+  "EXCLUDED_INVENTORY_RECLASS",
+  "EXCLUDED_BALANCE_SHEET",
+  "EXCLUDED_STATISTICAL",
+] as const;
+export type PnlImpactStatus = (typeof PNL_IMPACT_STATUSES)[number];
+
+export type CpcBreakupPresentationMode = "management" | "ledger";
+export type CpcMatrixMeasure =
+  | "all"
+  | "net_profit"
+  | "gross_profit"
+  | "revenue"
+  | "cogs"
+  | "direct_expenses"
+  | "allocated_overheads";
+
+export type PcComparisonMode = "single" | "pop" | "mom" | "qoq" | "yoy" | "budget";
+export type CpcRegisterFilterMode = "all" | "pnl_active" | "excluded" | "reversals";
+
+export interface ProfitCentreUnitEconomicsRow {
+  profitCentreId: string;
+  profitCentreName: string;
+  stockItemId: string | null;
+  itemName: string;
+  sku: string | null;
+  hsnCode: string | null;
+  uom: string | null;
+  netQtySold: string;
+  netRevenue: Money;
+  avgSellingPrice: Money;
+  netCogs: Money;
+  avgCostPerUnit: Money;
+  grossProfit: Money;
+  grossProfitPerUnit: Money;
+  grossMarginPct: string;
+  closingStockQty: string;
+  closingStockValue: Money;
+  gmroi: string | null;
+}
+
+export interface UnitEconomicsReport {
+  fromDate: IsoDate;
+  toDate: IsoDate;
+  profitCentreId: string | null;
+  profitCentreName: string | null;
+  totals: {
+    netQtySold: string;
+    netRevenue: Money;
+    netCogs: Money;
+    grossProfit: Money;
+    grossMarginPct: string;
+    closingStockQty: string;
+    closingStockValue: Money;
+  };
+  rows: ProfitCentreUnitEconomicsRow[];
+}
+
+export interface ExcludedScheduleRow {
+  category:
+    | "INVENTORY_RECLASSIFICATION"
+    | "TAX_AND_DUTIES"
+    | "BALANCE_SHEET_CONTROL"
+    | "STATISTICAL_ONLY";
+  label: string;
+  description: string;
+  voucherCount: number;
+  lineCount: number;
+  grossDebitPaise: number;
+  grossDebit: Money;
+  grossCreditPaise: number;
+  grossCredit: Money;
+  netMovementPaise: number;
+  netMovement: Money;
+}
+
+export interface CpcMappingDiagnostic {
+  id: string;
+  severity: "warning" | "info" | "action";
+  title: string;
+  detail: string;
+  href?: string;
+}
+
+export interface CpcGlAccountGroupReconRow {
+  accountGroupId: string;
+  accountGroupName: string;
+  accountId: string;
+  accountName: string;
+  nature: string;
+  glNetPnlPaise: number;
+  glNetPnl: Money;
+  allocatedCcPaise: number;
+  allocatedCc: Money;
+  unallocatedCcPaise: number;
+  unallocatedCc: Money;
+  allocatedPcPaise: number;
+  allocatedPc: Money;
+  unallocatedPcPaise: number;
+  unallocatedPc: Money;
+  variancePaise: number;
+  variance: Money;
+}
+

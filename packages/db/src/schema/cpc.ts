@@ -471,6 +471,7 @@ export const cpcAiRuleCache = pgTable(
       .default("0.0000"),
     rationale: text("rationale").notNull(),
     modelId: text("model_id").notNull().default("gemini-4-hydrogen"),
+    masterSchemaVersion: text("master_schema_version"),
     payloadJson: jsonb("payload_json")
       .$type<Record<string, unknown>>()
       .notNull()
@@ -825,6 +826,104 @@ export const cpcRule = pgTable(
       t.ruleKind,
       t.isActive,
       t.priority,
+    ),
+  ],
+);
+
+export const cpcBehaviorPattern = pgTable(
+  "cpc_behavior_pattern",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    entityScope: text("entity_scope").notNull().default("voucher_line"),
+    voucherType: text("voucher_type").notNull().default("*"),
+    partyAccountId: uuid("party_account_id"),
+    accountId: uuid("account_id"),
+    stockItemId: uuid("stock_item_id"),
+    stockGroupId: uuid("stock_group_id"),
+    keywordToken: text("keyword_token").notNull().default(""),
+    suggestedField: text("suggested_field").notNull(),
+    suggestedTargetId: text("suggested_target_id").notNull(),
+    suggestedLabel: text("suggested_label").notNull(),
+    hitCount: integer("hit_count").notNull().default(1),
+    overrideCount: integer("override_count").notNull().default(0),
+    lastUsedAt: timestamp("last_used_at").notNull().defaultNow(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("idx_cpc_behavior_pattern_lookup").on(
+      t.companyId,
+      t.entityScope,
+      t.suggestedField,
+      t.hitCount,
+      t.lastUsedAt,
+    ),
+  ],
+);
+
+export const cpcAiUsageDaily = pgTable(
+  "cpc_ai_usage_daily",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    usageDate: date("usage_date").notNull().defaultNow(),
+    callCount: integer("call_count").notNull().default(0),
+    tokenEstimate: integer("token_estimate").notNull().default(0),
+    dailyCallLimit: integer("daily_call_limit").notNull().default(250),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("uq_cpc_ai_usage_daily_company_date").on(
+      t.companyId,
+      t.usageDate,
+    ),
+  ],
+);
+
+export const cpcTimelineEvent = pgTable(
+  "cpc_timeline_event",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    correlationId: text("correlation_id").notNull(),
+    causalSeq: integer("causal_seq").notNull().default(100),
+    eventType: text("event_type").notNull(),
+    category: text("category").notNull(),
+    eventAt: timestamp("event_at").notNull().defaultNow(),
+    eventDate: date("event_date"),
+    voucherId: uuid("voucher_id"),
+    costCentreId: uuid("cost_centre_id"),
+    profitCentreId: uuid("profit_centre_id"),
+    summary: text("summary").notNull(),
+    pnlImpactStatus: text("pnl_impact_status"),
+    entityRefsJson: jsonb("entity_refs_json")
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .default({}),
+    diffJson: jsonb("diff_json")
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .default({}),
+    actorId: text("actor_id"),
+    actorType: text("actor_type").notNull().default("user"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("idx_cpc_timeline_company_feed").on(
+      t.companyId,
+      t.eventAt,
+      t.causalSeq,
+    ),
+    index("idx_cpc_timeline_correlation").on(
+      t.companyId,
+      t.correlationId,
+      t.causalSeq,
     ),
   ],
 );
