@@ -31,7 +31,7 @@ export const buttonVariants = cva(
       size: {
         sm: "h-control-sm gap-1 text-badge px-2",
         md: "h-control-md gap-1.5 text-label font-medium px-3.5",
-        icon: "size-control-default [&_svg:not([class*='size-'])]:size-4.5 p-0",
+        icon: "size-control-default [&_svg:not([class*='size-'])]:size-5 p-0",
       },
       inlineSize: {
         auto: "",
