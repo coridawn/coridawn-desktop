@@ -105,7 +105,14 @@ export function TodoPlanCard({
 
         <div className="scout-todo-sheet">
           {!expanded && activeItem && (
-            <div className="flex flex-col gap-1.5 px-3.5 py-3">
+            <div
+              className={cn(
+                "flex flex-col gap-1.5 px-3.5",
+                confirmActions.length > 0 && onQuickConfirm
+                  ? "pt-3 pb-2"
+                  : "py-3",
+              )}
+            >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-2">
                   {allComplete ? (
@@ -241,7 +248,7 @@ export function TodoPlanCard({
           </CollapsibleContent>
 
           {confirmActions.length > 0 && onQuickConfirm && (
-            <div className="flex flex-wrap items-center justify-end gap-1.5 px-3.5 py-2.5">
+            <div className="flex flex-wrap items-center justify-end gap-1.5 px-3.5 pt-1 pb-3">
               {confirmActions.map((act, idx) => (
                 <Button
                   key={act.label}
