@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { isUuidLike, stripUuidsFromText } from "@coridawn/ai";
 import { SparklesIcon } from "@coridawn/ui/components/ui/icons";
 import { TenantBlocked } from "@/components/patterns/tenant-blocked";
 import { SceneHeader } from "@/components/shell/scene-header";
@@ -8,7 +9,30 @@ import { reportScope, resolveTenant } from "@/lib/tenant-context";
 import { thisFy } from "@/lib/tenant-gate";
 import { AssistantScreen } from "@/modules/ai/assistant-screen";
 
-export const metadata: Metadata = { title: "Conversation — Scout — Coridawn" };
+function sanitizeThreadPageTitle(rawTitle: string | null | undefined): string {
+  const scrubbed = stripUuidsFromText(rawTitle ?? "").trim();
+  if (!scrubbed || isUuidLike(scrubbed)) return "Coridawn Scout";
+  return `${scrubbed} · Coridawn Scout`;
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ chatId: string }>;
+}): Promise<Metadata> {
+  try {
+    const { chatId } = await params;
+    const resolution = await resolveTenant();
+    if (!resolution.ok) return { title: "Coridawn Scout" };
+    const chat = await createAiChatStore().get(
+      reportScope(resolution.tenant, thisFy()),
+      chatId,
+    );
+    return { title: sanitizeThreadPageTitle(chat?.chat.title) };
+  } catch {
+    return { title: "Coridawn Scout" };
+  }
+}
 
 export default async function ChatPage({
   params,
@@ -38,6 +62,7 @@ export default async function ChatPage({
   ]);
   if (!chat) notFound();
 
+  const initialNowMs = Date.now();
   return (
     <main className="flex h-full min-h-0 flex-1 flex-col">
       <AssistantScreen
@@ -52,6 +77,7 @@ export default async function ChatPage({
           title: item.title,
           updatedAt: item.updatedAt,
         }))}
+        initialNowMs={initialNowMs}
         messages={chat.messages.map((message) => ({
           id: message.id,
           role: message.role,

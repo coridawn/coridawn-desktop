@@ -36,6 +36,7 @@ import {
   resolveSettingsEntry,
   type NavEntry,
 } from "@/config/nav-manifest";
+import { isUuidLike, stripUuidsFromText } from "@coridawn/ai";
 import { reportCatalogue } from "@/lib/report-catalogue";
 import { useAiPanel } from "./ai-panel-context";
 import { getNavIcon } from "./nav-icons";
@@ -56,12 +57,28 @@ interface BreadcrumbDisplay {
   isNested?: boolean;
 }
 
-function resolveBreadcrumbs(
+function formatSegmentLabel(segment: string): string {
+  const clean = stripUuidsFromText(segment).trim();
+  if (!clean) return "Record";
+  return clean.charAt(0).toUpperCase() + clean.slice(1).replace(/-/g, " ");
+}
+
+export function resolveBreadcrumbs(
   pathname: string,
   hideAdvanced: boolean,
   flowOrTypeParam?: string | null,
 ): BreadcrumbDisplay {
   const norm = pathname || "/";
+
+  // 0. Assistant / Coridawn Scout routes (never expose raw thread UUIDs in top breadcrumb)
+  if (norm === "/assistant" || norm.startsWith("/assistant/")) {
+    const Sparkles = getNavIcon("sparkles");
+    return {
+      title: "Coridawn Scout",
+      icon: <Sparkles aria-hidden={true} className="text-ai" />,
+      isNested: true,
+    };
+  }
 
   // 1. Settings routes
   if (norm === "/settings") {
@@ -191,12 +208,16 @@ function resolveBreadcrumbs(
     };
   }
 
-  // 4. Fallback
-  const segments = norm.split("/").filter(Boolean);
-  const last = segments[segments.length - 1] ?? "Home";
-  const formatted =
-    last.charAt(0).toUpperCase() + last.slice(1).replace(/-/g, " ");
-  return { title: formatted, isNested: segments.length > 1 };
+  // 4. Fallback (never render raw UUID or 32-hex opaque route segments)
+  const rawSegments = norm.split("/").filter(Boolean);
+  const readableSegments = rawSegments.filter((seg) => !isUuidLike(seg));
+  const last = readableSegments[readableSegments.length - 1];
+  const title = last
+    ? formatSegmentLabel(last)
+    : rawSegments.length > 0
+      ? "Record"
+      : "Home";
+  return { title, isNested: rawSegments.length > 1 };
 }
 
 export function FrameHeader({
@@ -209,7 +230,7 @@ export function FrameHeader({
   const pathname = useCompanyPathname();
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { open, setOpen } = useAiPanel();
+  const { open, setOpen, lastNonAssistantRoute } = useAiPanel();
   const {
     isFocusLayout,
     setMobileDrawerOpen,
@@ -220,6 +241,12 @@ export function FrameHeader({
     companyHandle,
   } = useShell();
   const hrefFor = useCompanyHref(companyHandle);
+  const isAssistantRoute =
+    pathname === "/assistant" || pathname.startsWith("/assistant/");
+  const assistantBackHref =
+    lastNonAssistantRoute && !lastNonAssistantRoute.startsWith("/assistant")
+      ? lastNonAssistantRoute
+      : "/dashboard";
   const topBar = useOptionalPageTopBar();
   const scrolled = topBar?.scrolled ?? false;
   const hasProjectedLeft = topBar?.hasProjectedLeft ?? false;
@@ -283,12 +310,20 @@ export function FrameHeader({
                   render={
                     <Button
                       aria-label={
-                        parent ? `Back to ${parent.label}` : "Go back"
+                        isAssistantRoute
+                          ? "Back to workspace"
+                          : parent
+                            ? `Back to ${parent.label}`
+                            : "Go back"
                       }
                       size="icon"
                       variant="tertiary"
                       onClick={() => {
-                        if (parent) {
+                        if (isAssistantRoute) {
+                          const target = hrefFor(assistantBackHref);
+                          notifyNavigationStart(target);
+                          router.push(target);
+                        } else if (parent) {
                           notifyNavigationStart(hrefFor(parent.href));
                           router.push(hrefFor(parent.href));
                         } else {
@@ -302,7 +337,11 @@ export function FrameHeader({
                   <ChevronLeftIcon className="size-5" aria-hidden="true" />
                 </TooltipTrigger>
                 <TooltipPopup>
-                  {parent ? `Back to ${parent.label}` : "Go back"}
+                  {isAssistantRoute
+                    ? "Back to workspace"
+                    : parent
+                      ? `Back to ${parent.label}`
+                      : "Go back"}
                 </TooltipPopup>
               </Tooltip>
             )}
@@ -420,29 +459,34 @@ export function FrameHeader({
         <ScannerIndicator />
         <DemoHeaderControls isDemo={isDemo} currentUserId={currentUserId} />
 
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                aria-label="AI assistant"
-                data-ai-trigger=""
-                size="icon"
-                variant="tertiary"
-                onClick={() => setOpen(!open)}
-                className={cn(
-                  "size-control-sm shrink-0 rounded-full text-muted-foreground transition-colors hover:bg-fill-secondary hover:text-foreground",
-                  open && "bg-ai/10 text-ai hover:bg-ai/15",
-                )}
-              >
-                <SparklesIcon
-                  aria-hidden="true"
-                  className={cn("size-4", open ? "text-ai" : "text-foreground")}
-                />
-              </Button>
-            }
-          />
-          <TooltipPopup>AI assistant (Ctrl+J)</TooltipPopup>
-        </Tooltip>
+        {!isAssistantRoute && (
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  aria-label="AI assistant"
+                  data-ai-trigger=""
+                  size="icon"
+                  variant="tertiary"
+                  onClick={() => setOpen(!open)}
+                  className={cn(
+                    "size-control-sm shrink-0 rounded-full text-muted-foreground transition-colors hover:bg-fill-secondary hover:text-foreground",
+                    open && "bg-ai/10 text-ai hover:bg-ai/15",
+                  )}
+                >
+                  <SparklesIcon
+                    aria-hidden="true"
+                    className={cn(
+                      "size-4",
+                      open ? "text-ai" : "text-foreground",
+                    )}
+                  />
+                </Button>
+              }
+            />
+            <TooltipPopup>AI assistant (Ctrl+J)</TooltipPopup>
+          </Tooltip>
+        )}
       </div>
     </header>
   );

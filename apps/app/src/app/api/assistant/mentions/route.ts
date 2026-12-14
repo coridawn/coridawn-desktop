@@ -2,7 +2,11 @@ import { NextResponse } from "next/server";
 import { createPartyService } from "@coridawn/services/parties";
 import { createStockMasters } from "@coridawn/services/stock";
 import { listMentionVouchers } from "@coridawn/services/ai";
-import { APP_ROUTE_ATLAS, sanitizeForAssistant } from "@coridawn/ai";
+import {
+  APP_ROUTE_ATLAS,
+  sanitizeForAssistant,
+  stripUuidsFromText,
+} from "@coridawn/ai";
 import { reportCatalogue } from "@/lib/report-catalogue";
 import { scopeFor } from "@/lib/ai-context";
 import { resolveTenant } from "@/lib/tenant-context";
@@ -63,38 +67,58 @@ export async function GET(request: Request) {
       href: r.href ?? `/reports/${r.id}`,
     }));
 
-  const matchedParties = partyRows.slice(0, 4).map((p) => ({
+  const matchedParties = partyRows.slice(0, 4).map((p, idx) => ({
     kind: "party" as const,
-    id: `party:${p.accountId}`,
-    label: p.name,
+    mentionKey: `party:${idx}:${stripUuidsFromText(p.name).slice(0, 24)}`,
+    label: stripUuidsFromText(p.name) || "Party",
     meta: p.side === "debtor" ? "Customer" : "Supplier",
-    href: `/parties/${p.accountId}`,
   }));
 
-  const matchedItems = itemRows.slice(0, 4).map((i) => ({
+  const matchedItems = itemRows.slice(0, 4).map((i, idx) => ({
     kind: "item" as const,
-    id: `item:${i.id}`,
-    label: i.name,
+    mentionKey: `item:${idx}:${stripUuidsFromText(i.name).slice(0, 24)}`,
+    label: stripUuidsFromText(i.name) || "Item",
     meta: i.hsnSac ? `HSN ${i.hsnSac}` : "Item",
-    href: `/items/${i.id}`,
   }));
 
-  const matchedVouchers = voucherRows.slice(0, 4).map((v) => ({
+  const matchedVouchers = voucherRows.slice(0, 4).map((v, idx) => ({
     kind: "voucher" as const,
-    id: `voucher:${v.id}`,
-    label: `${v.voucherNumber}${v.partyName ? ` · ${v.partyName}` : ""}`,
+    mentionKey: `voucher:${idx}:${stripUuidsFromText(v.voucherNumber || v.date).slice(0, 24)}`,
+    label:
+      stripUuidsFromText(
+        `${v.voucherNumber}${v.partyName ? ` · ${v.partyName}` : ""}`,
+      ) || "Voucher",
     meta: v.date,
-    href: `/vouchers/${v.id}`,
   }));
+
+  const sanitized = sanitizeForAssistant([
+    ...matchedParties,
+    ...matchedItems,
+    ...matchedVouchers,
+    ...matchedReports,
+    ...matchedPages,
+  ]).slice(0, 15);
+
+  const items = sanitized.map((item, idx) => {
+    const rec = item as {
+      kind: "page" | "table_row" | "item" | "party" | "voucher" | "report";
+      id?: string;
+      mentionKey?: string;
+      label: string;
+      meta?: string;
+      href?: string;
+    };
+    return {
+      kind: rec.kind,
+      id: rec.id || rec.mentionKey || `${rec.kind}:${idx}`,
+      label: rec.label,
+      ...(rec.meta ? { meta: rec.meta } : {}),
+      ...(rec.href ? { href: rec.href } : {}),
+    };
+  });
 
   return NextResponse.json({
     ok: true,
-    items: sanitizeForAssistant([
-      ...matchedParties,
-      ...matchedItems,
-      ...matchedVouchers,
-      ...matchedReports,
-      ...matchedPages,
-    ]).slice(0, 15),
+    items,
   });
 }

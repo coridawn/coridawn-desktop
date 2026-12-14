@@ -32,11 +32,13 @@ export function AssistantScreen({
   chat,
   messages,
   history,
+  initialNowMs,
 }: {
   chat: AssistantChat | null;
   messages: AssistantMessage[];
   history: AssistantHistory[];
   canWrite: boolean;
+  initialNowMs?: number;
 }) {
   const initialUiMessages = React.useMemo<UIMessage<ScoutMessageMetadata>[]>(
     () =>
@@ -69,6 +71,7 @@ export function AssistantScreen({
         initialChatId={chat?.id ?? null}
         initialMessages={initialUiMessages}
         initialHistory={initialHistory}
+        initialNowMs={initialNowMs}
       />
     </div>
   );

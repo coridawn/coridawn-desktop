@@ -19,7 +19,6 @@ import {
   BookOpenIcon,
   CheckIcon,
   ChevronDownIcon,
-  ChevronLeftIcon,
   ChevronRightIcon,
   EditIcon,
   PlusIcon,
@@ -31,12 +30,19 @@ import { Input } from "@coridawn/ui/components/ui/input";
 import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
 import { Spinner } from "@coridawn/ui/components/ui/spinner";
 import { cn } from "@coridawn/ui/lib/utils";
+import { isUuidLike, stripUuidsFromText } from "@coridawn/ai";
 
 export interface ScoutHistoryItem {
   id: string;
   title: string;
   scope: "company" | "all";
   updatedAt: string;
+}
+
+export function formatThreadTitleForDisplay(rawTitle: string): string {
+  const cleaned = stripUuidsFromText(rawTitle).trim();
+  if (!cleaned || isUuidLike(cleaned)) return "New conversation";
+  return cleaned;
 }
 
 export function formatRelativeAge(
@@ -49,6 +55,7 @@ export function formatRelativeAge(
     return new Date(ts).toLocaleDateString("en-IN", {
       month: "short",
       day: "numeric",
+      timeZone: "UTC",
     });
   }
   const diffSec = Math.max(0, Math.floor((nowMs - ts) / 1000));
@@ -62,16 +69,23 @@ export function formatRelativeAge(
   return new Date(ts).toLocaleDateString("en-IN", {
     month: "short",
     day: "numeric",
+    timeZone: "UTC",
   });
 }
 
-function groupHistoryItems(items: ScoutHistoryItem[]) {
-  const now = new Date();
-  const startOfToday = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate(),
-  ).getTime();
+function groupHistoryItems(items: ScoutHistoryItem[], nowMs: number | null) {
+  if (nowMs === null) {
+    return items.length > 0
+      ? [{ key: "recent", label: "RECENT", items }]
+      : [];
+  }
+
+  const ref = new Date(nowMs);
+  const startOfToday = Date.UTC(
+    ref.getUTCFullYear(),
+    ref.getUTCMonth(),
+    ref.getUTCDate(),
+  );
   const thirtyDaysAgo = startOfToday - 30 * 24 * 60 * 60 * 1000;
 
   const today: ScoutHistoryItem[] = [];
@@ -123,12 +137,13 @@ export interface ScoutHistorySidebarProps {
   onOpenMemory: () => void;
   effortLevel: ScoutEffortLevel;
   onCycleEffortLevel: () => void;
-  onBackToWorkspace?: () => void;
+  initialNowMs?: number | null;
+  className?: string;
 }
 
 /**
  * Full-screen collapsible left rail showing TODAY / LAST 30 DAYS / OLDER chats
- * plus Memory, Thinking mode, and workspace navigation utilities.
+ * plus Memory and Thinking mode utilities.
  */
 export function ScoutHistorySidebar({
   items,
@@ -151,9 +166,10 @@ export function ScoutHistorySidebar({
   onOpenMemory,
   effortLevel,
   onCycleEffortLevel,
-  onBackToWorkspace,
+  initialNowMs = null,
+  className,
 }: ScoutHistorySidebarProps) {
-  const [nowMs, setNowMs] = React.useState<number | null>(null);
+  const [nowMs, setNowMs] = React.useState<number | null>(() => initialNowMs);
   React.useEffect(() => {
     setNowMs(Date.now());
   }, [items]);
@@ -165,19 +181,27 @@ export function ScoutHistorySidebar({
   const filtered = React.useMemo(
     () =>
       items.filter((h) =>
-        h.title.toLowerCase().includes(search.trim().toLowerCase()),
+        formatThreadTitleForDisplay(h.title)
+          .toLowerCase()
+          .includes(search.trim().toLowerCase()),
       ),
     [items, search],
   );
-  const groups = React.useMemo(() => groupHistoryItems(filtered), [filtered]);
+  const groups = React.useMemo(
+    () => groupHistoryItems(filtered, nowMs),
+    [filtered, nowMs],
+  );
 
   return (
     <aside
       data-testid="scout-history-sidebar"
       aria-label="Chat history"
-      className="flex h-full w-64 shrink-0 flex-col border-r border-border/60 bg-surface-secondary/40"
+      className={cn(
+        "flex h-full w-64 shrink-0 flex-col border-e border-border/70 bg-surface-subdued",
+        className,
+      )}
     >
-      <div className="flex items-center gap-1.5 border-b border-border/60 px-3 py-2.5">
+      <div className="flex items-center gap-1.5 border-b border-border/60 p-3">
         <div className="relative flex-1">
           <SearchIcon
             className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
@@ -199,6 +223,7 @@ export function ScoutHistorySidebar({
           aria-label="New chat"
           data-testid="scout-sidebar-new-chat"
           onClick={onNewChat}
+          className="size-control-sm shrink-0"
         >
           <PlusIcon aria-hidden="true" />
         </Button>
@@ -282,13 +307,16 @@ export function ScoutHistorySidebar({
                       {group.items.map((item) => {
                         const isActive = item.id === activeChatId;
                         const isWorkingHere = isActive && isStreaming;
+                        const displayTitle = formatThreadTitleForDisplay(
+                          item.title,
+                        );
                         return (
                           <div
                             key={item.id}
                             className={cn(
                               "group flex items-center justify-between gap-1 rounded-control px-2 py-1.5 text-xs transition-colors",
                               isActive
-                                ? "bg-fill-secondary text-foreground"
+                                ? "bg-surface-selected font-semibold text-foreground"
                                 : "text-muted-foreground hover:bg-surface-secondary hover:text-foreground",
                             )}
                           >
@@ -314,6 +342,7 @@ export function ScoutHistorySidebar({
                                   variant="tertiary"
                                   aria-label="Save title"
                                   onClick={() => onSaveRename(item.id)}
+                                  className="size-control-sm"
                                 >
                                   <CheckIcon
                                     className="size-3.5"
@@ -329,7 +358,10 @@ export function ScoutHistorySidebar({
                                   size="sm"
                                   aria-current={isActive ? "page" : undefined}
                                   onClick={() => onSelectThread(item.id)}
-                                  className="h-auto min-w-0 flex-1 justify-start gap-2 px-0 py-0 text-left font-medium"
+                                  className={cn(
+                                    "h-auto min-w-0 flex-1 justify-start gap-2 px-0 py-0 text-left",
+                                    isActive ? "font-semibold" : "font-medium",
+                                  )}
                                 >
                                   {isWorkingHere && (
                                     <Spinner
@@ -337,22 +369,23 @@ export function ScoutHistorySidebar({
                                       aria-hidden="true"
                                     />
                                   )}
-                                  <span className="truncate font-medium">
-                                    {item.title}
+                                  <span className="truncate">
+                                    {displayTitle}
                                   </span>
                                 </Button>
 
-                                <span className="shrink-0 text-xs tabular-nums text-muted-foreground group-hover:hidden">
+                                <span className="shrink-0 text-xs tabular-nums text-muted-foreground group-hover:hidden group-focus-within:hidden">
                                   {formatRelativeAge(item.updatedAt, nowMs)}
                                 </span>
 
-                                <div className="hidden shrink-0 items-center gap-0.5 group-hover:flex">
+                                <div className="hidden shrink-0 items-center gap-0.5 group-hover:flex group-focus-within:flex">
                                   <Button
                                     type="button"
                                     size="icon"
                                     variant="tertiary"
-                                    aria-label={`Rename ${item.title}`}
+                                    aria-label={`Rename ${displayTitle}`}
                                     onClick={() => onStartRename(item)}
+                                    className="size-control-xs"
                                   >
                                     <EditIcon
                                       className="size-3.5"
@@ -363,8 +396,9 @@ export function ScoutHistorySidebar({
                                     type="button"
                                     size="icon"
                                     variant="tertiary"
-                                    aria-label={`Delete ${item.title}`}
+                                    aria-label={`Delete ${displayTitle}`}
                                     onClick={() => onDeleteRequest(item)}
+                                    className="size-control-xs"
                                   >
                                     <TrashIcon
                                       className="size-3.5"
@@ -412,18 +446,6 @@ export function ScoutHistorySidebar({
             {EFFORT_LABELS[effortLevel]}
           </span>
         </Button>
-        {onBackToWorkspace && (
-          <Button
-            type="button"
-            size="sm"
-            variant="tertiary"
-            onClick={onBackToWorkspace}
-            className="w-full justify-start gap-2 text-muted-foreground hover:text-foreground"
-          >
-            <ChevronLeftIcon className="size-3.5 shrink-0" aria-hidden="true" />
-            <span>Back to workspace</span>
-          </Button>
-        )}
       </div>
     </aside>
   );

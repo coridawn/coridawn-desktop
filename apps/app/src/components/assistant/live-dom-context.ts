@@ -6,13 +6,15 @@ import type {
 import type { MentionCandidate } from "@coridawn/ui/components/ai-elements";
 
 const UUID_REGEX =
-  /\b[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b/gi;
+  /\b[0-9a-f]{8}(?:[-\s][0-9a-f]{4}){3}[-\s][0-9a-f]{12}\b/gi;
+const COMPACT_HEX32_REGEX = /\b[0-9a-f]{32}\b/gi;
 const SENSITIVE_FIELD_RE =
   /password|passwd|secret|token|api[-_ ]?key|private[-_ ]?key|passphrase|otp/i;
 
 function scrubText(value: string, maxLen: number): string {
   return value
     .replace(UUID_REGEX, "")
+    .replace(COMPACT_HEX32_REGEX, "")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, maxLen);
@@ -95,7 +97,11 @@ export function collectLiveDomPageContext(
   const query =
     base?.query ||
     (window.location.search ? window.location.search.slice(1) : undefined);
-  const pageTitle = base?.pageTitle || document.title || "Coridawn";
+  const rawTitle = base?.pageTitle || scrubText(document.title || "", 80);
+  const pageTitle =
+    pathname.startsWith("/assistant") || !rawTitle
+      ? "Coridawn Scout"
+      : rawTitle;
   const moduleName = base?.module || "workspace";
 
   const mainRoot =

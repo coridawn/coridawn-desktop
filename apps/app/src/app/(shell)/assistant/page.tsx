@@ -7,7 +7,7 @@ import { reportScope, resolveTenant } from "@/lib/tenant-context";
 import { thisFy } from "@/lib/tenant-gate";
 import { AssistantScreen } from "@/modules/ai/assistant-screen";
 
-export const metadata: Metadata = { title: "Scout — Coridawn" };
+export const metadata: Metadata = { title: "Coridawn Scout" };
 
 export default async function AssistantPage() {
   const resolution = await resolveTenant();
@@ -27,6 +27,7 @@ export default async function AssistantPage() {
   const history = await createAiChatStore().list(
     reportScope(resolution.tenant, thisFy()),
   );
+  const initialNowMs = Date.now();
   return (
     <main className="flex h-full min-h-0 flex-1 flex-col">
       <AssistantScreen
@@ -37,6 +38,7 @@ export default async function AssistantPage() {
           title: item.title,
           updatedAt: item.updatedAt,
         }))}
+        initialNowMs={initialNowMs}
         messages={[]}
       />
     </main>

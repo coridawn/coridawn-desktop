@@ -11,7 +11,9 @@ import {
 import {
   APP_ROUTE_ATLAS,
   getStarterSuggestionsForRoute,
+  isUuidLike,
   parseUserFacingAiError,
+  stripUuidsFromText,
   type CopilotClarificationPayload,
   type CopilotTodoPlanPayload,
   type ScoutEffortLevel,
@@ -81,6 +83,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@coridawn/ui/components/ui/popover";
+import { Sheet, SheetPopup } from "@coridawn/ui/components/ui/sheet";
 import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
 import { Spinner } from "@coridawn/ui/components/ui/spinner";
 import {
@@ -121,6 +124,7 @@ import { useCompanyHref } from "@/lib/company-urls";
 import {
   ScoutHistorySidebar,
   formatRelativeAge,
+  formatThreadTitleForDisplay,
   type ScoutHistoryItem,
 } from "./scout-history-sidebar";
 import {
@@ -350,11 +354,15 @@ function ScoutToolsStrip() {
   );
 }
 
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? React.useLayoutEffect : React.useEffect;
+
 export interface ScoutWorkspaceProps {
   variant: "panel" | "page";
   initialChatId?: string | null;
   initialMessages?: UIMessage<ScoutMessageMetadata>[];
   initialHistory?: ScoutHistoryItem[];
+  initialNowMs?: number | null;
   isExpanded?: boolean;
   onToggleExpand?: () => void;
   onClosePanel?: () => void;
@@ -365,6 +373,7 @@ export function ScoutWorkspace({
   initialChatId = null,
   initialMessages = [],
   initialHistory = [],
+  initialNowMs = null,
   isExpanded = false,
   onToggleExpand,
   onClosePanel,
@@ -396,14 +405,15 @@ export function ScoutWorkspace({
     clearVerificationPrompt,
   } = useWorkspaceReview();
 
+  const fallbackSessionId = React.useId();
   const [chatSessionId, setChatSessionId] = React.useState<string>(
-    () => initialChatId ?? crypto.randomUUID(),
+    () => initialChatId ?? `scout-session-${fallbackSessionId}`,
   );
   const [chatId, setChatId] = React.useState<string | null>(initialChatId);
   const [chatTitle, setChatTitle] = React.useState<string | null>(() => {
     if (!initialChatId) return null;
     const found = initialHistory.find((h) => h.id === initialChatId);
-    return found?.title ?? null;
+    return found?.title ? formatThreadTitleForDisplay(found.title) : null;
   });
   const [effortLevel, setEffortLevel] =
     React.useState<ScoutEffortLevel>("auto");
@@ -416,18 +426,52 @@ export function ScoutWorkspace({
   const [uploadError, setUploadError] = React.useState<string | null>(null);
   const [isDragging, setIsDragging] = React.useState(false);
 
-  // Full-screen sidebar & report canvas
+  // Full-screen sidebar & report canvas (auto-collapses below lg so narrow viewports stay spacious)
   const [sidebarOpen, setSidebarOpen] = React.useState(true);
+  const [isNarrowViewport, setIsNarrowViewport] = React.useState(false);
+  React.useEffect(() => {
+    if (variant !== "page" || typeof window === "undefined") return;
+    const mq = window.matchMedia("(min-width: 1024px)");
+    setSidebarOpen(mq.matches);
+    setIsNarrowViewport(!mq.matches);
+    const onChange = (e: MediaQueryListEvent) => {
+      setSidebarOpen(e.matches);
+      setIsNarrowViewport(!e.matches);
+    };
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, [variant]);
+
   const [reportReader, setReportReader] =
     React.useState<ReportReaderArtifact | null>(null);
   const [copiedThreadLink, setCopiedThreadLink] = React.useState(false);
+
+  // Sync browser URL and document.title cleanly in full-page mode (zero UUID leakage in title)
+  React.useEffect(() => {
+    if (variant !== "page" || typeof window === "undefined") return;
+    const desiredPath = chatId
+      ? `${assistantBaseHref}/${encodeURIComponent(chatId)}`
+      : assistantBaseHref;
+    if (window.location.pathname !== desiredPath) {
+      window.history.replaceState(null, "", desiredPath);
+    }
+  }, [assistantBaseHref, chatId, variant]);
+
+  React.useEffect(() => {
+    if (variant !== "page" || typeof document === "undefined") return;
+    const cleaned = stripUuidsFromText(chatTitle ?? "").trim();
+    document.title =
+      cleaned && !isUuidLike(cleaned)
+        ? `${cleaned} · Coridawn Scout`
+        : "Coridawn Scout";
+  }, [chatTitle, variant]);
 
   // History view & thread management
   const [showHistory, setShowHistory] = React.useState(false);
   const [historyList, setHistoryList] =
     React.useState<ScoutHistoryItem[]>(initialHistory);
   const [loadingHistory, setLoadingHistory] = React.useState(false);
-  const [nowMs, setNowMs] = React.useState<number | null>(null);
+  const [nowMs, setNowMs] = React.useState<number | null>(() => initialNowMs);
   React.useEffect(() => {
     setNowMs(Date.now());
   }, [historyList]);
@@ -476,9 +520,10 @@ export function ScoutWorkspace({
     createEmptyWaveform(ROLLING_WAVEFORM_BAR_COUNT),
   );
   const [voiceScriptPref, setVoiceScriptPref] =
-    React.useState<VoiceScriptPreference>(() =>
-      getSavedVoiceScriptPreference(),
-    );
+    React.useState<VoiceScriptPreference>("hinglish");
+  React.useEffect(() => {
+    setVoiceScriptPref(getSavedVoiceScriptPreference());
+  }, []);
   const [voiceInterim, setVoiceInterim] = React.useState("");
   const [voiceError, setVoiceError] = React.useState<string | null>(null);
   const voiceHandleRef = React.useRef<VoiceCaptureHandle | null>(null);
@@ -513,7 +558,9 @@ export function ScoutWorkspace({
           const headerChatId = res.headers.get("X-Scout-Chat-Id");
           const headerChatTitle = res.headers.get("X-Scout-Chat-Title");
           if (headerChatId) setChatId(headerChatId);
-          if (headerChatTitle) setChatTitle(headerChatTitle);
+          if (headerChatTitle) {
+            setChatTitle(formatThreadTitleForDisplay(headerChatTitle));
+          }
           return res;
         },
       }),
@@ -545,7 +592,7 @@ export function ScoutWorkspace({
         typeof (part.data as { title?: unknown }).title === "string"
       ) {
         const nextTitle = (part.data as { title: string }).title.trim();
-        if (nextTitle) setChatTitle(nextTitle);
+        if (nextTitle) setChatTitle(formatThreadTitleForDisplay(nextTitle));
       }
       if (
         part &&
@@ -626,7 +673,7 @@ export function ScoutWorkspace({
   }, [messages]);
 
   // Top-anchor active user turn when a new user message is added
-  React.useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (
       !lastUserMessageId ||
       lastUserMessageId === lastScrolledUserIdRef.current
@@ -1088,7 +1135,7 @@ export function ScoutWorkspace({
         if (json.ok && json.chat) {
           setChatId(json.chat.id);
           setChatSessionId(json.chat.id);
-          setChatTitle(json.chat.title);
+          setChatTitle(formatThreadTitleForDisplay(json.chat.title));
           setMessages(
             (json.messages ?? []).map((m) => ({
               id: m.id,
@@ -1883,8 +1930,8 @@ export function ScoutWorkspace({
           </div>
         )}
 
-        {/* Full-screen left collapsible Chat History sidebar */}
-        {variant === "page" && sidebarOpen && (
+        {/* Full-screen left collapsible Chat History sidebar (Sheet drawer below lg, docked rail on lg+) */}
+        {variant === "page" && sidebarOpen && !isNarrowViewport && (
           <ScoutHistorySidebar
             items={historyList}
             activeChatId={chatId}
@@ -1909,8 +1956,53 @@ export function ScoutWorkspace({
             onOpenMemory={() => setMemoryOpen(true)}
             effortLevel={effortLevel}
             onCycleEffortLevel={cycleEffortLevel}
-            onBackToWorkspace={handleDockToSidePanel}
+            initialNowMs={initialNowMs}
+            className="hidden lg:flex"
           />
+        )}
+
+        {variant === "page" && isNarrowViewport && (
+          <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
+            <SheetPopup
+              side="left"
+              showCloseButton={false}
+              className="w-64 p-0 lg:hidden"
+            >
+              <ScoutHistorySidebar
+                items={historyList}
+                activeChatId={chatId}
+                isStreaming={isBusy}
+                loading={loadingHistory}
+                error={historyError}
+                search={historySearch}
+                onSearchChange={setHistorySearch}
+                renamingId={renamingId}
+                renameDraft={renameDraft}
+                onRenameDraftChange={setRenameDraft}
+                onStartRename={(item) => {
+                  setRenamingId(item.id);
+                  setRenameDraft(item.title);
+                }}
+                onSaveRename={(id) => void saveRename(id)}
+                onCancelRename={() => setRenamingId(null)}
+                onDeleteRequest={(item) => setDeleteTarget(item)}
+                onSelectThread={(id) => {
+                  void openThread(id);
+                  setSidebarOpen(false);
+                }}
+                onNewChat={() => {
+                  startNewChat();
+                  setSidebarOpen(false);
+                }}
+                onRetryLoad={() => void loadHistoryList()}
+                onOpenMemory={() => setMemoryOpen(true)}
+                effortLevel={effortLevel}
+                onCycleEffortLevel={cycleEffortLevel}
+                initialNowMs={initialNowMs}
+                className="w-full border-e-0"
+              />
+            </SheetPopup>
+          </Sheet>
         )}
 
         {/* Main Workspace Column */}
@@ -1918,7 +2010,12 @@ export function ScoutWorkspace({
           {/* Header Bar (Panel vs Page) */}
           {!reportReader && !voiceCallOpen && (
             <div className="flex shrink-0 flex-col">
-              <div className="flex h-12 items-center justify-between gap-2 px-2">
+              <div
+                className={cn(
+                  "flex h-12 items-center justify-between gap-2",
+                  variant === "page" ? "px-4 sm:px-6" : "px-2",
+                )}
+              >
                 {variant === "panel" ? (
                   <>
                     <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
@@ -1970,7 +2067,9 @@ export function ScoutWorkspace({
                               }
                             >
                               <span className="min-w-0 truncate">
-                                {chatTitle || "New chat"}
+                                {chatTitle
+                                  ? formatThreadTitleForDisplay(chatTitle)
+                                  : "New chat"}
                               </span>
                               <ChevronDownIcon
                                 className="size-4 shrink-0 text-muted-foreground"
@@ -2032,7 +2131,9 @@ export function ScoutWorkspace({
                                         className="w-full justify-between text-left"
                                       >
                                         <span className="truncate font-medium text-foreground">
-                                          {item.title}
+                                          {formatThreadTitleForDisplay(
+                                            item.title,
+                                          )}
                                         </span>
                                         <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                                           {formatRelativeAge(
@@ -2203,18 +2304,21 @@ export function ScoutWorkspace({
                             : "Open chat history"
                         }
                         onClick={() => setSidebarOpen((prev) => !prev)}
+                        className="size-control-sm shrink-0"
                       >
                         <PanelLeftIcon aria-hidden="true" />
                       </Button>
                       <span
                         data-testid="ai-panel-title"
-                        className="truncate text-sm font-medium text-foreground"
+                        className="truncate text-sm font-semibold text-foreground"
                       >
-                        {chatTitle ||
-                          (messages.length > 0
+                        {chatTitle
+                          ? formatThreadTitleForDisplay(chatTitle)
+                          : messages.length > 0
                             ? "New conversation"
-                            : "Coridawn Scout")}
+                            : "Coridawn Scout"}
                       </span>
+                      {isBusy && <Badge variant="secondary">Working…</Badge>}
                     </div>
 
                     <div className="flex shrink-0 items-center gap-1.5">
@@ -2229,6 +2333,27 @@ export function ScoutWorkspace({
                           <ListTreeIcon aria-hidden="true" />
                           <span>Dev to-dos</span>
                         </Button>
+                      )}
+
+                      {!sidebarOpen && (
+                        <Tooltip>
+                          <TooltipTrigger
+                            render={
+                              <Button
+                                type="button"
+                                size="icon"
+                                variant="tertiary"
+                                aria-label="AI Memory"
+                                data-testid="scout-topbar-memory-btn"
+                                onClick={() => setMemoryOpen(true)}
+                                className="size-control-sm"
+                              />
+                            }
+                          >
+                            <BookOpenIcon aria-hidden="true" />
+                          </TooltipTrigger>
+                          <TooltipContent side="bottom">AI Memory</TooltipContent>
+                        </Tooltip>
                       )}
 
                       <Button
@@ -2260,16 +2385,6 @@ export function ScoutWorkspace({
                           <CopyIcon className="size-4" aria-hidden="true" />
                         )}
                         <span>{copiedThreadLink ? "Copied" : "Copy link"}</span>
-                      </Button>
-
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="tertiary"
-                        onClick={() => setMemoryOpen(true)}
-                      >
-                        <BookOpenIcon className="size-4" aria-hidden="true" />
-                        <span>AI Memory</span>
                       </Button>
 
                       <Button
@@ -2446,7 +2561,9 @@ export function ScoutWorkspace({
                             onClick={() => void openThread(item.id)}
                             className="min-w-0 flex-1 justify-start truncate text-left font-medium"
                           >
-                            <span className="truncate">{item.title}</span>
+                            <span className="truncate">
+                              {formatThreadTitleForDisplay(item.title)}
+                            </span>
                           </Button>
                           <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                             {formatRelativeAge(item.updatedAt, nowMs)}
@@ -2492,7 +2609,7 @@ export function ScoutWorkspace({
             >
               <div className="my-auto flex flex-col gap-10">
                 <div className="flex flex-col items-center gap-2 text-center">
-                  <span className="flex size-control-sm justify-center rounded-frame bg-ai/10 text-ai">
+                  <span className="flex size-control-sm items-center justify-center rounded-frame bg-ai/10 text-ai">
                     <SparklesIcon
                       className="size-5"
                       weight="fill"
@@ -2605,7 +2722,7 @@ export function ScoutWorkspace({
                         className="[&>span]:justify-between [&>span]:w-full rounded-lg"
                       >
                         <span className="truncate font-medium text-foreground">
-                          {item.title}
+                          {formatThreadTitleForDisplay(item.title)}
                         </span>
                         <span className="shrink-0 tabular-nums text-muted-foreground">
                           {formatRelativeAge(item.updatedAt, nowMs)}
@@ -2676,7 +2793,7 @@ export function ScoutWorkspace({
             /* Active Conversation Thread */
             <>
               {variant === "page" && activeTodoPlan && (
-                <div className="shrink-0 border-b border-border/60 px-4 py-2.5 sm:px-8">
+                <div className="shrink-0 px-4 pt-3 pb-1 sm:px-8">
                   <div className="mx-auto w-full max-w-3xl">
                     <TodoPlanCard
                       plan={activeTodoPlan}
@@ -2941,7 +3058,12 @@ export function ScoutWorkspace({
               </div>
 
               {/* Bottom-anchored Active Thread Composer */}
-              <div className="relative z-30 shrink-0 bg-page-bg px-4 pt-2 pb-safe-bottom">
+              <div
+                className={cn(
+                  "relative z-30 shrink-0 bg-page-bg px-4 pt-2 pb-safe-bottom",
+                  variant === "page" && "pb-4 sm:px-8",
+                )}
+              >
                 <div
                   className={cn(
                     "flex w-full flex-col gap-1.5",
@@ -2949,7 +3071,7 @@ export function ScoutWorkspace({
                   )}
                 >
                   {renderComposerBlock("compact")}
-                  <p className="text-center text-2xs text-muted-foreground">
+                  <p className="text-center text-xs text-muted-foreground">
                     Coridawn Scout creates drafts only, always verify figures
                     before posting.
                   </p>
@@ -2973,8 +3095,9 @@ export function ScoutWorkspace({
             <AlertDialogHeader>
               <AlertDialogTitle>Delete conversation?</AlertDialogTitle>
               <AlertDialogDescription>
-                This permanently removes “{deleteTarget?.title}” and its message
-                history.
+                This permanently removes “
+                {formatThreadTitleForDisplay(deleteTarget?.title ?? "")}” and its
+                message history.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

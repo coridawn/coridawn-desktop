@@ -36,6 +36,7 @@ import {
   TableRow,
 } from "@coridawn/ui/components/ui/table";
 import { serializeFormulaSafeCsv } from "@coridawn/ui/lib/table-query";
+import { stripUuidsFromText } from "@coridawn/ai";
 import type { ReportReaderArtifact } from "./indi-message-parts";
 
 const READER_CHART_CONFIG: ChartConfig = {
@@ -86,6 +87,10 @@ export function ScoutReportReader({
   onOpenReportRoute,
   onDockToSidePanel,
 }: ScoutReportReaderProps) {
+  const safeTitle = stripUuidsFromText(artifact.title) || "Financial Report";
+  const safeSummary = artifact.summary
+    ? stripUuidsFromText(artifact.summary)
+    : "";
   const columns = artifact.columns ?? [];
   const rows = artifact.rows ?? [];
   const totals = artifact.totals ?? [];
@@ -125,7 +130,7 @@ export function ScoutReportReader({
               aria-hidden="true"
             />
             <span className="truncate text-sm font-medium text-foreground">
-              {artifact.title}
+              {safeTitle}
             </span>
           </div>
         </div>
@@ -136,7 +141,7 @@ export function ScoutReportReader({
               type="button"
               size="sm"
               variant="secondary"
-              onClick={() => exportArtifactCsv(artifact.title, columns, rows)}
+              onClick={() => exportArtifactCsv(safeTitle, columns, rows)}
             >
               <DownloadIcon className="size-3.5" aria-hidden="true" />
               <span>Export CSV</span>
@@ -172,15 +177,17 @@ export function ScoutReportReader({
           <div className="flex flex-col gap-2 border-b border-border/60 pb-4">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-xl font-semibold text-foreground">
-                {artifact.title}
+                {safeTitle}
               </h1>
               {artifact.periodLabel && (
-                <Badge variant="outline">{artifact.periodLabel}</Badge>
+                <Badge variant="outline">
+                  {stripUuidsFromText(artifact.periodLabel)}
+                </Badge>
               )}
             </div>
-            {artifact.summary && (
+            {safeSummary && (
               <p className="text-sm leading-relaxed text-muted-foreground">
-                {artifact.summary}
+                {safeSummary}
               </p>
             )}
           </div>
