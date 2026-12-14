@@ -216,6 +216,20 @@ export const voucherStockLineSchema = z.object({
   gstRate: z.string().optional().nullable(),
   isDeemedPositive: z.boolean().optional(),
   narration: z.string().optional().nullable(),
+  accountId: z.string().uuid().optional().nullable(),
+  profitCentreId: z.string().uuid().optional().nullable(),
+  costCentreId: z.string().uuid().optional().nullable(),
+  internalOrderId: z.string().uuid().optional().nullable(),
+  itcEligibility: z
+    .enum(["eligible", "ineligible_17_5", "capital_goods", "input_services"])
+    .optional()
+    .nullable(),
+  tdsSection: z.string().max(32).optional().nullable(),
+  tdsRate: z.string().optional().nullable(),
+  discountPercent: z.string().optional().nullable(),
+  sourceOrderLineId: z.string().uuid().optional().nullable(),
+  sourceGrnLineId: z.string().uuid().optional().nullable(),
+  sourceChallanLineId: z.string().uuid().optional().nullable(),
 });
 
 export type VoucherStockLineInput = z.input<typeof voucherStockLineSchema>;
@@ -245,6 +259,18 @@ export const voucherLineSchema = z.object({
     .default([]),
   isInterPcTransfer: z.boolean().optional().default(false),
   transferPricingMode: z.string().optional().nullable(),
+  internalOrderId: z.string().uuid().optional().nullable(),
+  costCategoryValues: z.record(z.string(), z.string()).optional().nullable(),
+  godownId: z.string().uuid().optional().nullable(),
+  itcEligibility: z
+    .enum(["eligible", "ineligible_17_5", "capital_goods", "input_services"])
+    .optional()
+    .nullable(),
+  tdsSection: z.string().max(32).optional().nullable(),
+  tdsRate: z.string().optional().nullable(),
+  discountAmount: z.string().optional().nullable(),
+  discountPercent: z.string().optional().nullable(),
+  postingType: z.enum(["REAL", "STATISTICAL"]).optional().nullable(),
 });
 
 export type VoucherLineInput = z.input<typeof voucherLineSchema>;

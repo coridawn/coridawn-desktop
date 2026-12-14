@@ -332,11 +332,19 @@ export interface FlowCostCentreAllocationInput {
   percent?: string | number | null;
   shareBasis?: "amount" | "percent" | "equal" | "derived";
   source?: "user" | "rule" | "default" | "suggestion";
+  postingType?: "REAL" | "STATISTICAL";
 }
+
+export type ItcEligibilityKind =
+  | "eligible"
+  | "ineligible_17_5"
+  | "capital_goods"
+  | "input_services";
 
 export interface FlowPostingLineMeta {
   kind: "item" | "journal" | "charge" | "party" | "cash" | "tax" | "other";
   index?: number;
+  lineKey?: string | null;
   stockItemId?: string | null;
   explicitProfitCentreId?: string | null;
   explicitProfitCentreSource?:
@@ -345,6 +353,13 @@ export interface FlowPostingLineMeta {
   templateId?: string | null;
   internalOrderId?: string | null;
   costCategoryValues?: Record<string, string> | null;
+  godownId?: string | null;
+  itcEligibility?: ItcEligibilityKind | null;
+  tdsSection?: string | null;
+  tdsRate?: string | null;
+  discountAmount?: string | null;
+  discountPercent?: string | null;
+  postingType?: "REAL" | "STATISTICAL" | null;
 }
 
 /** One row of the line-items grid. Money is a decimal string throughout. */
@@ -357,19 +372,35 @@ export interface FlowLine {
   rate: string;
   /** Discount as an amount, not a percentage, so totals stay exact. */
   discount: string;
+  discountPercent?: string | null;
   stockItemId: string | null;
   taxRateId: string | null;
+  hsnSac?: string | null;
+  gstRate?: string | null;
+  itcEligibility?: ItcEligibilityKind | null;
+  tdsSection?: string | null;
+  tdsRate?: string | null;
   profitCentreId?: string | null;
   profitCentreSource?: "user" | "rule" | "default" | "suggestion" | null;
   costCentreAllocations?: FlowCostCentreAllocationInput[];
+  postingType?: "REAL" | "STATISTICAL" | null;
   templateId?: string | null;
   internalOrderId?: string | null;
   costCategoryValues?: Record<string, string> | null;
   batchName?: string | null;
+  serialNumber?: string | null;
   manufacturingDate?: string | null;
   expiryDate?: string | null;
   godownId?: string | null;
   godownOverridden?: boolean;
+  uomId?: string | null;
+  unitSymbol?: string | null;
+  conversionFactor?: string | null;
+  sourceVoucherId?: string | null;
+  sourceOrderLineId?: string | null;
+  sourceGrnLineId?: string | null;
+  sourceChallanLineId?: string | null;
+  isServiceLine?: boolean | null;
   /** DEC-13: Explicit confirmation required for zero-rate manual purchase lines. */
   isFreeOfCost?: boolean;
 }
@@ -401,12 +432,56 @@ export function isBlankFlowLine(line: FlowLine): boolean {
   }
 }
 
+/** Resolves effective line discount amount (Decimal.js) and optional percent string. */
+export function resolveLineDiscount(
+  line: Pick<FlowLine, "quantity" | "rate" | "discount" | "discountPercent">,
+): {
+  discountAmount: Decimal;
+  discountPercent: string | null;
+} {
+  const quantity = new Decimal(line.quantity || "0");
+  const rate = new Decimal(line.rate || "0");
+  const gross = quantity.times(rate);
+  const explicitDiscount = new Decimal(line.discount || "0");
+  const rawPct =
+    line.discountPercent !== undefined &&
+    line.discountPercent !== null &&
+    String(line.discountPercent).trim() !== ""
+      ? String(line.discountPercent).trim()
+      : null;
+
+  if (!explicitDiscount.isZero()) {
+    return {
+      discountAmount: explicitDiscount,
+      discountPercent: rawPct,
+    };
+  }
+
+  if (rawPct !== null) {
+    const pct = new Decimal(rawPct);
+    if (pct.gt(0)) {
+      return {
+        discountAmount: gross
+          .times(pct)
+          .div(100)
+          .toDecimalPlaces(2, Decimal.ROUND_HALF_UP),
+        discountPercent: rawPct,
+      };
+    }
+  }
+
+  return {
+    discountAmount: new Decimal(0),
+    discountPercent: rawPct,
+  };
+}
+
 /** Quantity × rate − discount, never through a float. */
 export function lineAmount(line: FlowLine): Decimal {
   const quantity = new Decimal(line.quantity || "0");
   const rate = new Decimal(line.rate || "0");
-  const discount = new Decimal(line.discount || "0");
-  return quantity.times(rate).minus(discount);
+  const { discountAmount } = resolveLineDiscount(line);
+  return quantity.times(rate).minus(discountAmount);
 }
 
 export interface TaxComponent {
@@ -585,6 +660,7 @@ export interface BuildFlowArgs {
   isTaxInclusive?: boolean;
   charges?: FlowCharge[];
   tds?: FlowStatutoryTax | null;
+  tdsLines?: FlowStatutoryTax[];
   tcs?: FlowStatutoryTax | null;
   isReverseCharge?: boolean;
   rcmPayableAccountId?: string | null;
@@ -600,6 +676,16 @@ export interface BuildFlowArgs {
     profitCentreSource?: "user" | "rule" | "default" | "suggestion" | null;
     costCentreAllocations?: FlowCostCentreAllocationInput[];
     templateId?: string | null;
+    internalOrderId?: string | null;
+    costCategoryValues?: Record<string, string> | null;
+    godownId?: string | null;
+    itcEligibility?: ItcEligibilityKind | null;
+    tdsSection?: string | null;
+    tdsRate?: string | null;
+    discountAmount?: string | null;
+    discountPercent?: string | null;
+    narration?: string | null;
+    postingType?: "REAL" | "STATISTICAL" | null;
   }>;
   /** Amount for Money in / Money out / Transfer. */
   amount: string;
@@ -655,6 +741,23 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
       isParty: role === "party",
       narration: lineNarration,
       billAllocations,
+      ...(meta?.internalOrderId
+        ? { internalOrderId: meta.internalOrderId }
+        : {}),
+      ...(meta?.costCategoryValues
+        ? { costCategoryValues: meta.costCategoryValues }
+        : {}),
+      ...(meta?.godownId ? { godownId: meta.godownId } : {}),
+      ...(meta?.itcEligibility ? { itcEligibility: meta.itcEligibility } : {}),
+      ...(meta?.tdsSection ? { tdsSection: meta.tdsSection } : {}),
+      ...(meta?.tdsRate != null ? { tdsRate: meta.tdsRate } : {}),
+      ...(meta?.discountAmount != null
+        ? { discountAmount: meta.discountAmount }
+        : {}),
+      ...(meta?.discountPercent != null
+        ? { discountPercent: meta.discountPercent }
+        : {}),
+      ...(meta?.postingType ? { postingType: meta.postingType } : {}),
     });
     lineMeta.push(
       meta ?? {
@@ -710,7 +813,7 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
         new Decimal(row.credit || "0"),
         "other",
         [],
-        args.narration,
+        row.narration || args.narration,
         {
           kind: "journal",
           index: jIdx,
@@ -718,6 +821,15 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
           explicitProfitCentreSource: row.profitCentreSource ?? null,
           explicitCostAllocations: row.costCentreAllocations,
           templateId: row.templateId ?? null,
+          internalOrderId: row.internalOrderId ?? null,
+          costCategoryValues: row.costCategoryValues ?? null,
+          godownId: row.godownId ?? null,
+          itcEligibility: row.itcEligibility ?? null,
+          tdsSection: row.tdsSection ?? null,
+          tdsRate: row.tdsRate ?? null,
+          discountAmount: row.discountAmount ?? null,
+          discountPercent: row.discountPercent ?? null,
+          postingType: row.postingType ?? null,
         },
       );
     }
@@ -792,6 +904,10 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
     if (effectiveValue.isZero()) continue;
     grossTotal = grossTotal.plus(preDoc);
     netTotal = netTotal.plus(postDoc);
+    const resolvedDisc = resolveLineDiscount(item);
+    const lineDiscountAmtStr = resolvedDisc.discountAmount.gt(0)
+      ? formatMoney(resolvedDisc.discountAmount)
+      : null;
     push(
       item.accountId,
       debitValue ? effectiveValue : new Decimal(0),
@@ -802,11 +918,21 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
       {
         kind: "item",
         index: itemIdx,
+        lineKey: item.key,
         stockItemId: item.stockItemId,
         explicitProfitCentreId: item.profitCentreId ?? null,
         explicitProfitCentreSource: item.profitCentreSource ?? null,
         explicitCostAllocations: item.costCentreAllocations,
         templateId: item.templateId ?? null,
+        internalOrderId: item.internalOrderId ?? null,
+        costCategoryValues: item.costCategoryValues ?? null,
+        godownId: item.godownId ?? null,
+        itcEligibility: item.itcEligibility ?? null,
+        tdsSection: item.tdsSection ?? null,
+        tdsRate: item.tdsRate ?? null,
+        discountAmount: lineDiscountAmtStr,
+        discountPercent: resolvedDisc.discountPercent,
+        postingType: item.postingType ?? null,
       },
     );
   }
@@ -945,24 +1071,30 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
   const isReturnFlow =
     flow.id === "sale-return" || flow.id === "purchase-return";
 
-  if (
-    args.tds &&
-    new Decimal(args.tds.taxAmount || "0").gt(0) &&
-    args.tds.accountId
-  ) {
-    const tdsAmt = new Decimal(args.tds.taxAmount);
-    netPartyTotal = Decimal.max(new Decimal(0), netPartyTotal.minus(tdsAmt));
-    const tdsIsDebit = isReturnFlow
-      ? args.tds.direction !== "receivable"
-      : args.tds.direction === "receivable";
-    push(
-      args.tds.accountId,
-      tdsIsDebit ? tdsAmt : new Decimal(0),
-      tdsIsDebit ? new Decimal(0) : tdsAmt,
-      "tax",
-      [],
-      `TDS ${args.tds.sectionCode} @ ${args.tds.rate}%`,
-    );
+  const allTdsItems: FlowStatutoryTax[] = [
+    ...(args.tds ? [args.tds] : []),
+    ...(args.tdsLines ?? []),
+  ];
+  for (const tdsItem of allTdsItems) {
+    if (
+      tdsItem &&
+      new Decimal(tdsItem.taxAmount || "0").gt(0) &&
+      tdsItem.accountId
+    ) {
+      const tdsAmt = new Decimal(tdsItem.taxAmount);
+      netPartyTotal = Decimal.max(new Decimal(0), netPartyTotal.minus(tdsAmt));
+      const tdsIsDebit = isReturnFlow
+        ? tdsItem.direction !== "receivable"
+        : tdsItem.direction === "receivable";
+      push(
+        tdsItem.accountId,
+        tdsIsDebit ? tdsAmt : new Decimal(0),
+        tdsIsDebit ? new Decimal(0) : tdsAmt,
+        "tax",
+        [],
+        `TDS ${tdsItem.sectionCode} @ ${tdsItem.rate}%`,
+      );
+    }
   }
 
   if (

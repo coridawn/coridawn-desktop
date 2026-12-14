@@ -524,6 +524,8 @@ export async function postStockJournal(
     assignCreditLineAnalysis?: boolean;
     referenceId?: string | null;
     voucherSubtype?: string | null;
+    godownId?: string | null;
+    internalOrderId?: string | null;
   },
 ): Promise<string> {
   if (new Decimal(amount).isZero()) return "";
@@ -548,6 +550,8 @@ export async function postStockJournal(
         debit: amount,
         credit: "0.00",
         narration,
+        godownId: options?.godownId ?? null,
+        internalOrderId: options?.internalOrderId ?? null,
         profitCentreId: options?.assignCreditLineAnalysis
           ? null
           : (options?.profitCentreId ?? null),
@@ -563,6 +567,8 @@ export async function postStockJournal(
         debit: "0.00",
         credit: amount,
         narration,
+        godownId: options?.godownId ?? null,
+        internalOrderId: options?.internalOrderId ?? null,
         profitCentreId: options?.assignCreditLineAnalysis
           ? (options?.profitCentreId ?? null)
           : null,
@@ -1700,6 +1706,7 @@ export async function recordStockMovementInTx(
       profitCentreId?: string | null;
       profitCentreSource?: "user" | "rule" | "default" | "suggestion" | null;
       costCentreAllocations?: StockJournalCostAllocInput[];
+      internalOrderId?: string | null;
     };
   },
 ): Promise<void> {
@@ -1811,6 +1818,7 @@ export async function recordStockMovementInTx(
         outflowNarration,
         {
           ...options?.cogsAnalysis,
+          godownId: effectiveGodownId,
           referenceId: movement.voucherId,
           voucherSubtype: "stock_perpetual_journal",
         },
@@ -3209,6 +3217,7 @@ export async function reverseVoucherStockMovementsInTx(
     originalVoucherId,
   );
 
+  const usedOrigCogsVoucherIds = new Set<string>();
   for (const row of existing) {
     const revDirection: "in" | "out" = row.direction === "in" ? "out" : "in";
     const inserted = await insertMovement(tx, scope.companyId, {
@@ -3227,30 +3236,56 @@ export async function reverseVoucherStockMovementsInTx(
     // Purchase price variance journals are reversed alongside procurement clearing journals
     if (row.idempotency_key.startsWith("bill-rate-adj:")) continue;
 
+    const itemLedgers = await resolveItemLedgersInTx(
+      tx,
+      scope,
+      row.stock_item_id,
+      config,
+    );
     const label = row.stock_item_name ?? "item";
     if (row.direction === "out") {
-      // Look up original COGS journal for this voucher so reversal mirrors exact PC & CC splits
+      // Look up original COGS journal for this exact movement line so reversal mirrors exact PC & CC splits
       const origCogsLines = await tx.execute<{
         voucher_id: string;
         voucher_line_id: string;
         profit_centre_id: string | null;
         profit_centre_source: string | null;
+        narration: string | null;
+        debit: string;
       }>(sql`
         SELECT v.id::text AS voucher_id,
                vl.id::text AS voucher_line_id,
                vl.profit_centre_id::text AS profit_centre_id,
-               vl.profit_centre_source
+               vl.profit_centre_source,
+               v.narration,
+               vl.debit::text AS debit
         FROM voucher v
         JOIN voucher_line vl ON vl.voucher_id = v.id AND vl.company_id = v.company_id
         WHERE v.company_id = ${scope.companyId}::uuid
           AND v.reference_id = ${originalVoucherId}::uuid
           AND v.voucher_subtype = 'stock_perpetual_journal'
-          AND vl.account_id = ${config.cogsAccountId}::uuid
+          AND vl.account_id = ${itemLedgers.cogsAccountId}::uuid
           AND vl.debit > 0
-        ORDER BY v.created_at ASC
-        LIMIT 1
+        ORDER BY v.created_at ASC, vl.created_at ASC
       `);
-      const origCogs = origCogsLines[0];
+      const expectedCogsNarration = `Cost of goods sold — ${label}`;
+      const origCogs =
+        origCogsLines.find(
+          (c) =>
+            !usedOrigCogsVoucherIds.has(c.voucher_id) &&
+            c.narration === expectedCogsNarration &&
+            D(c.debit || "0").eq(D(row.value || "0")),
+        ) ??
+        origCogsLines.find(
+          (c) =>
+            !usedOrigCogsVoucherIds.has(c.voucher_id) &&
+            c.narration === expectedCogsNarration,
+        ) ??
+        origCogsLines.find((c) => !usedOrigCogsVoucherIds.has(c.voucher_id)) ??
+        origCogsLines[0];
+      if (origCogs?.voucher_id) {
+        usedOrigCogsVoucherIds.add(origCogs.voucher_id);
+      }
       const stockCaps = origCogs ? await getCpcSchemaCapsInTx(tx) : null;
       const origCcAllocs = origCogs
         ? await tx.execute<{
@@ -3277,8 +3312,8 @@ export async function reverseVoucherStockMovementsInTx(
         tx,
         scope,
         occurredOn,
-        config.stockAccountId,
-        config.cogsAccountId,
+        itemLedgers.stockAccountId,
+        itemLedgers.cogsAccountId,
         row.value as Money,
         `Reversal COGS for amended entry — ${label}`,
         {
@@ -3301,20 +3336,26 @@ export async function reverseVoucherStockMovementsInTx(
             source: "rule",
           })),
           assignCreditLineAnalysis: true,
+          godownId: row.godown_id,
           referenceId: reversalVoucherId,
           voucherSubtype: "stock_perpetual_journal_reversal",
         },
       );
     } else {
-      const contra = purchaseContra ?? config.cogsAccountId;
+      const contra = purchaseContra ?? itemLedgers.cogsAccountId;
       await postStockJournal(
         tx,
         scope,
         occurredOn,
         contra,
-        config.stockAccountId,
+        itemLedgers.stockAccountId,
         row.value as Money,
         `Reversal stock receipt for amended entry — ${label}`,
+        {
+          godownId: row.godown_id,
+          referenceId: reversalVoucherId,
+          voucherSubtype: "stock_perpetual_journal_reversal",
+        },
       );
     }
   }

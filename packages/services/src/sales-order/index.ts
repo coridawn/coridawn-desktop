@@ -1082,7 +1082,25 @@ export async function createDeliveryNote(
             date: input.deliveryDate as IsoDate,
             idempotencyKey: `dn:${dn!.id}:${sol.id}`,
           },
-          { confirmNegativeStock: input.confirmNegativeStock ?? false },
+          {
+            confirmNegativeStock: input.confirmNegativeStock ?? false,
+            cogsAnalysis:
+              sol.profitCentreId || scaledAllocs.length > 0
+                ? {
+                    profitCentreId: sol.profitCentreId ?? null,
+                    profitCentreSource: "rule",
+                    internalOrderId: sol.internalOrderId ?? null,
+                    costCentreAllocations: scaledAllocs.map((a) => ({
+                      costCategoryId: a.costCategoryId ?? null,
+                      costCentreId: a.costCentreId,
+                      costCentreName: a.costCentreName || "Cost Centre",
+                      sharePercent: a.percent ?? null,
+                      amount: a.amount,
+                      source: "rule" as const,
+                    })),
+                  }
+                : undefined,
+          },
         );
       }
 
@@ -1240,6 +1258,13 @@ export async function createInvoiceFromSalesOrders(
       hsnSac: string | null;
       gstRate: string;
       isDeemedPositive: boolean;
+      accountId: string;
+      profitCentreId: string | null;
+      costCentreId: string | null;
+      internalOrderId: string | null;
+      discountPercent: string | null;
+      sourceOrderLineId: string;
+      sourceChallanLineId: string | null;
     }> = [];
     const lineMeta: Array<{
       solId: string;
@@ -1253,6 +1278,8 @@ export async function createInvoiceFromSalesOrders(
       stockOutQty: Decimal;
       curReserved: Decimal;
       taxableStr: string;
+      discountAmtStr: string | null;
+      discountPctStr: string | null;
       profitCentreId: string | null;
       internalOrderId: string | null;
       costCentreAllocations: Array<{
@@ -1262,6 +1289,7 @@ export async function createInvoiceFromSalesOrders(
         amountPaise: number;
         amount: string;
         percent?: string;
+        profitCentreId?: string | null;
         source?: "user" | "rule" | "default" | "suggestion";
       }>;
     }> = [];
@@ -1368,24 +1396,11 @@ export async function createInvoiceFromSalesOrders(
 
       const resolvedGodownId =
         sol.godownId ?? orderById.get(l.salesOrderId)?.deliveryGodownId ?? null;
-      stockLinesPayload.push({
-        stockItemId: sol.stockItemId,
-        stockItemName: sol.description?.trim() || itemMeta?.name || "Item",
-        godownId: resolvedGodownId,
-        quantity: formatQty(qtyDec),
-        billedQuantity: formatQty(qtyDec),
-        unitSymbol: sol.unitName ?? itemMeta?.baseUnit ?? null,
-        rate: formatRate6(rateDec),
-        amount: formatMoney(taxable),
-        discount: formatMoney(discAmt),
-        hsnSac: sol.hsnCode ?? itemMeta?.hsnSac ?? null,
-        gstRate: formatMoney(effGstRate),
-        isDeemedPositive: false,
-      });
 
       // Reconcile against delivered-but-uninvoiced delivery_note_line rows so already-dispatched
       // quantities are not deducted from stock a second time.
       let remainingUndelivered = qtyDec;
+      let firstAbsorbedLineId: string | null = null;
       const dnLines = await tx.execute<{
         id: string;
         quantity: string;
@@ -1414,6 +1429,7 @@ export async function createInvoiceFromSalesOrders(
             .where(eq(deliveryNoteLine.id, dnl.id));
           remainingUndelivered = remainingUndelivered.minus(absorb);
           absorbedDeliveryNoteIds.add(dnl.id);
+          if (!firstAbsorbedLineId) firstAbsorbedLineId = dnl.id;
         }
       }
 
@@ -1437,6 +1453,33 @@ export async function createInvoiceFromSalesOrders(
         sol.profitCentreId ??
         orderById.get(l.salesOrderId)?.profitCentreId ??
         null;
+      const lineInternalOrderId =
+        sol.internalOrderId ??
+        orderById.get(l.salesOrderId)?.internalOrderId ??
+        null;
+
+      stockLinesPayload.push({
+        stockItemId: sol.stockItemId,
+        stockItemName: sol.description?.trim() || itemMeta?.name || "Item",
+        godownId: resolvedGodownId,
+        quantity: formatQty(qtyDec),
+        billedQuantity: formatQty(qtyDec),
+        unitSymbol: sol.unitName ?? itemMeta?.baseUnit ?? null,
+        rate: formatRate6(rateDec),
+        amount: formatMoney(taxable),
+        discount: formatMoney(discAmt),
+        hsnSac: sol.hsnCode ?? itemMeta?.hsnSac ?? null,
+        gstRate: formatMoney(effGstRate),
+        isDeemedPositive: false,
+        accountId: input.salesAccountId,
+        profitCentreId: lineProfitCentreId,
+        costCentreId:
+          scaledLineAllocs[0]?.costCentreId ?? sol.costCentreId ?? null,
+        internalOrderId: lineInternalOrderId,
+        discountPercent: sol.discountPct ?? null,
+        sourceOrderLineId: sol.id,
+        sourceChallanLineId: firstAbsorbedLineId,
+      });
 
       lineMeta.push({
         solId: sol.id,
@@ -1450,11 +1493,10 @@ export async function createInvoiceFromSalesOrders(
         stockOutQty: remainingUndelivered,
         curReserved: D(sol.reservedQty || "0"),
         taxableStr,
+        discountAmtStr: discAmt.gt(0) ? formatMoney(discAmt) : null,
+        discountPctStr: sol.discountPct ?? null,
         profitCentreId: lineProfitCentreId,
-        internalOrderId:
-          sol.internalOrderId ??
-          orderById.get(l.salesOrderId)?.internalOrderId ??
-          null,
+        internalOrderId: lineInternalOrderId,
         costCentreAllocations: scaledLineAllocs.map((a) => ({
           costCategoryId: a.costCategoryId ?? null,
           costCentreId: a.costCentreId,
@@ -1462,6 +1504,7 @@ export async function createInvoiceFromSalesOrders(
           amountPaise: moneyToPaise(a.amount),
           amount: a.amount,
           percent: a.percent,
+          profitCentreId: lineProfitCentreId,
           source: "rule" as const,
         })),
       });
@@ -1474,6 +1517,10 @@ export async function createInvoiceFromSalesOrders(
       accountId: input.salesAccountId,
       debit: "0.00",
       credit: m.taxableStr,
+      godownId: m.godownId,
+      internalOrderId: m.internalOrderId,
+      discountAmount: m.discountAmtStr,
+      discountPercent: m.discountPctStr,
       profitCentreId: m.profitCentreId,
       ...(m.costCentreAllocations.length > 0
         ? { costCentreAllocations: m.costCentreAllocations }
@@ -1719,7 +1766,25 @@ export async function createInvoiceFromSalesOrders(
             date: input.invoiceDate as IsoDate,
             idempotencyKey: `so-inv:${v.id}:${m.solId}`,
           },
-          { itemLabel: m.itemName },
+          {
+            itemLabel: m.itemName,
+            cogsAnalysis:
+              m.profitCentreId || m.costCentreAllocations.length > 0
+                ? {
+                    profitCentreId: m.profitCentreId,
+                    profitCentreSource: "rule",
+                    internalOrderId: m.internalOrderId,
+                    costCentreAllocations: m.costCentreAllocations.map((a) => ({
+                      costCategoryId: a.costCategoryId ?? null,
+                      costCentreId: a.costCentreId,
+                      costCentreName: a.costCentreName || "Cost Centre",
+                      sharePercent: a.percent ?? null,
+                      amount: a.amount,
+                      source: "rule" as const,
+                    })),
+                  }
+                : undefined,
+          },
         );
       }
 

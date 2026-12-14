@@ -1324,6 +1324,8 @@ export async function updatePurchaseOrder(
         deliveryGodownId: resolvedHeaderGodownId,
         costCentreId: input.costCentreId ?? existing.costCentreId ?? null,
         profitCentreId: input.profitCentreId ?? existing.profitCentreId ?? null,
+        internalOrderId:
+          input.internalOrderId ?? existing.internalOrderId ?? null,
         paymentTerms: input.paymentTerms?.trim() || null,
         notes: input.notes?.trim() || null,
         status: nextStatus,
@@ -1374,6 +1376,11 @@ export async function updatePurchaseOrder(
           existing.profitCentreId ??
           null,
         allocationsJson: item.raw.allocationsJson ?? null,
+        internalOrderId:
+          item.raw.internalOrderId ??
+          input.internalOrderId ??
+          existing.internalOrderId ??
+          null,
         notes: item.raw.notes?.trim() || null,
       });
     }
@@ -2233,16 +2240,16 @@ export async function createGrn(
         }
 
         const targetCostCentreId =
-          line.costCentreId ?? input.costCentreId ?? poLineCostCentreId ?? null;
+          line.costCentreId ?? poLineCostCentreId ?? input.costCentreId ?? null;
         const targetProfitCentreId =
           line.profitCentreId ??
-          input.profitCentreId ??
           poLineProfitCentreId ??
+          input.profitCentreId ??
           null;
         const targetInternalOrderId =
           line.internalOrderId ??
-          input.internalOrderId ??
           poLineInternalOrderId ??
+          input.internalOrderId ??
           null;
         const rawAllocs = line.allocationsJson ?? poLineAllocationsJson ?? null;
         const lineAmount = accepted.times(effectiveRate);
