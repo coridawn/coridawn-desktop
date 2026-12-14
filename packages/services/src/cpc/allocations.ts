@@ -843,7 +843,10 @@ async function computeAllocationPreviewInTx(
     );
   }
 
-  const primaryCat = await ensurePrimaryCategoryInTx(tx, scope.companyId);
+  const [primaryCat, caps] = await Promise.all([
+    ensurePrimaryCategoryInTx(tx, scope.companyId),
+    getCpcSchemaCapsInTx(tx),
+  ]);
   const primaryCatId = primaryCat.id;
 
   const ccRows = await tx.execute<{ id: string; name: string }>(sql`
@@ -896,10 +899,25 @@ async function computeAllocationPreviewInTx(
           WHERE cca.company_id = ${scope.companyId}::uuid
             AND cca.cost_category_id = ${primaryCatId}::uuid
             AND cca.superseded_by IS NULL
+            ${caps.allocPostingType ? sql`AND COALESCE(cca.posting_type, 'REAL') = 'REAL'` : sql``}
             AND v.status = 'posted'
             AND v.is_cancelled = false
             AND v.date >= ${startDate}::date
             AND v.date <= ${endDate}::date
+            AND NOT (
+              COALESCE(v.voucher_subtype, '') IN ('stock_perpetual_journal', 'stock_perpetual_journal_reversal')
+              AND ag.reserved_key = 'purchase_accounts'
+            )
+            AND NOT (
+              ag.reserved_key = 'purchase_accounts'
+              AND v.id IN (
+                SELECT vj.reference_id
+                FROM voucher vj
+                WHERE vj.company_id = ${scope.companyId}::uuid
+                  AND COALESCE(vj.voucher_subtype, '') IN ('stock_perpetual_journal', 'stock_perpetual_journal_reversal')
+                  AND vj.reference_id IS NOT NULL
+              )
+            )
             AND cca.cost_centre_id IN (${sql.join(
               involvedIds.map((id) => sql`${id}::uuid`),
               sql`, `,

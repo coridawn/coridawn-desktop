@@ -737,5 +737,6 @@ export * from "./topological-sort";
 export * from "./google-sheets";
 export * from "./smart-template";
 export * from "./exceljs-templates";
+export * from "./cpc-xlsx-export";
 export * from "./catalog-workbook";
 export * from "./registry-derived";

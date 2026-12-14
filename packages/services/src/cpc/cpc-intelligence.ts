@@ -23,8 +23,9 @@ import {
   getCpcSettingsInTx,
   getUserAllowedCentreScope,
 } from "./masters";
-import { paiseToMoney } from "./split-rounding";
+import { paiseToMoney, splitAmountPaise } from "./split-rounding";
 import { getCpcSchemaCapsInTx } from "./schema-compat";
+import { getProfitCentreUnitEconomics } from "./unit-economics";
 import {
   getCostCentreSummaryReport,
   getProfitCentrePnlReport,
@@ -1788,17 +1789,248 @@ export interface GroundedCfoInsight {
  * Grounded AI Management Accountant / CFO Insights Panel:
  * Runs ONLY on verified SQL-reconciled figures passed as structured context.
  */
+export interface PeriodEndAllocationDraftSuggestion {
+  hasUnallocatedOverhead: boolean;
+  recommendedDriver: "revenue" | "direct_cost" | "equal";
+  suggestedCycleName: string;
+  periodMonth: string;
+  senderCentres: Array<{ id: string; name: string; poolAmount: Money; poolPaise: number }>;
+  receivers: Array<{
+    costCentreId: string;
+    costCentreName: string;
+    sharePercent: string;
+    estimatedAmount: Money;
+    estimatedPaise: number;
+  }>;
+  rationale: string;
+  aiUsed: boolean;
+  isDraftOnly: true;
+}
+
+/**
+ * Tier-0 + Gemini 4 Hydrogen period-end close advisor.
+ * Detects unallocated shared overhead cost centres and returns a DRAFT
+ * allocation cycle proposal (Revenue / Direct Cost / Equal Split) for review.
+ * Never auto-posts or mutates ledger entries.
+ */
+export async function suggestPeriodEndAllocationDraft(
+  scope: ReportScope,
+  opts?: { fromDate?: IsoDate; toDate?: IsoDate; preferredDriver?: "revenue" | "direct_cost" | "equal" },
+  customClient?: Sql,
+): Promise<PeriodEndAllocationDraftSuggestion> {
+  const client = customClient ?? pgClient;
+  const fromDate = opts?.fromDate ?? scope.period.from;
+  const toDate = opts?.toDate ?? scope.period.to;
+  const periodMonth = toDate.slice(0, 7);
+
+  const [ccSummary, recon] = await Promise.all([
+    getCostCentreSummaryReport(scope, { fromDate, toDate }, client),
+    verifyCpcGlReconciliation(scope, { fromDate, toDate }, client),
+  ]);
+
+  const postingsOnly = ccSummary.rows.filter(
+    (r) =>
+      r.id !== "unallocated" &&
+      (r.nodeType ?? r.cells.nodeType?.value) !== "GROUP_ROLLUP",
+  );
+
+  // Identify support/overhead CCs flagged by health diagnostics or carrying unallocated cost > 0 without revenue
+  const diagIds = new Set(
+    (recon.diagnostics ?? [])
+      .filter((d) => d.id.startsWith("unalloc-oh-"))
+      .map((d) => d.id.replace("unalloc-oh-", "")),
+  );
+
+  const senderCandidates = postingsOnly.filter((r) => {
+    const costPaise = r.cells.rolledNetCost?.paise ?? 0;
+    const revPaise = r.cells.revenue?.paise ?? 0;
+    const allocOutPaise = r.cells.allocatedOverheadsOut?.paise ?? 0;
+    return (diagIds.has(r.id) || (costPaise > 0 && revPaise === 0)) && allocOutPaise === 0;
+  });
+
+  if (senderCandidates.length === 0) {
+    return {
+      hasUnallocatedOverhead: false,
+      recommendedDriver: "revenue",
+      suggestedCycleName: `Overhead Absorption ${periodMonth}`,
+      periodMonth,
+      senderCentres: [],
+      receivers: [],
+      rationale: "No unallocated shared overhead cost centres detected for this period.",
+      aiUsed: false,
+      isDraftOnly: true,
+    };
+  }
+
+  const senderIdSet = new Set(senderCandidates.map((s) => s.id));
+  const receiverCandidates = postingsOnly.filter((r) => {
+    if (senderIdSet.has(r.id)) return false;
+    const revPaise = r.cells.revenue?.paise ?? 0;
+    const costPaise = r.cells.rolledNetCost?.paise ?? 0;
+    return revPaise > 0 || costPaise > 0;
+  });
+
+  const targetReceivers =
+    receiverCandidates.length > 0
+      ? receiverCandidates
+      : postingsOnly.filter((r) => !senderIdSet.has(r.id));
+
+  const totalPoolPaise = senderCandidates.reduce(
+    (sum, s) => sum + Math.max(0, s.cells.rolledNetCost?.paise ?? 0),
+    0,
+  );
+
+  if (targetReceivers.length === 0 || totalPoolPaise <= 0) {
+    return {
+      hasUnallocatedOverhead: true,
+      recommendedDriver: "equal",
+      suggestedCycleName: `Overhead Absorption ${periodMonth}`,
+      periodMonth,
+      senderCentres: senderCandidates.map((s) => ({
+        id: s.id,
+        name: s.cells.name?.text.trim() ?? "Shared CC",
+        poolAmount: paiseToMoney(Math.max(0, s.cells.rolledNetCost?.paise ?? 0)),
+        poolPaise: Math.max(0, s.cells.rolledNetCost?.paise ?? 0),
+      })),
+      receivers: [],
+      rationale: "Shared overhead balance found, but no active receiving revenue/operating cost centres exist yet.",
+      aiUsed: false,
+      isDraftOnly: true,
+    };
+  }
+
+  const totalRevAcrossReceivers = targetReceivers.reduce(
+    (sum, r) => sum + Math.max(0, r.cells.revenue?.paise ?? 0),
+    0,
+  );
+  const totalCostAcrossReceivers = targetReceivers.reduce(
+    (sum, r) => sum + Math.max(0, r.cells.rolledNetCost?.paise ?? 0),
+    0,
+  );
+
+  const driver: "revenue" | "direct_cost" | "equal" =
+    opts?.preferredDriver ??
+    (totalRevAcrossReceivers > 0
+      ? "revenue"
+      : totalCostAcrossReceivers > 0
+        ? "direct_cost"
+        : "equal");
+
+  const weights = targetReceivers.map((r) => {
+    if (driver === "revenue") return D(Math.max(0, r.cells.revenue?.paise ?? 0));
+    if (driver === "direct_cost") return D(Math.max(0, r.cells.rolledNetCost?.paise ?? 0));
+    return D(1);
+  });
+  const totalWeight = weights.reduce((acc, w) => acc.plus(w), D(0));
+  const safeWeights = totalWeight.gt(0)
+    ? weights
+    : targetReceivers.map(() => D(1));
+  const splitWeightItems = targetReceivers.map((r, idx) => ({
+    costCentreId: r.id,
+    costCentreName: r.cells.name?.text.trim() ?? "Cost Centre",
+    weight: safeWeights[idx]!.toString(),
+  }));
+  const splitResults = splitAmountPaise(totalPoolPaise, splitWeightItems);
+  const safeWeightSum = safeWeights.reduce((acc, w) => acc.plus(w), D(0));
+
+  const receivers = targetReceivers.map((r, idx) => {
+    const estPaise = splitResults[idx]?.amountPaise ?? 0;
+    const sharePct = safeWeightSum.gt(0)
+      ? formatFixed(safeWeights[idx]!.div(safeWeightSum).times(100), 2)
+      : "0.00";
+    return {
+      costCentreId: r.id,
+      costCentreName: r.cells.name?.text.trim() ?? "Cost Centre",
+      sharePercent: sharePct,
+      estimatedAmount: paiseToMoney(estPaise),
+      estimatedPaise: estPaise,
+    };
+  });
+
+  const senderCentres = senderCandidates.map((s) => {
+    const p = Math.max(0, s.cells.rolledNetCost?.paise ?? 0);
+    return {
+      id: s.id,
+      name: s.cells.name?.text.trim() ?? "Overhead CC",
+      poolAmount: paiseToMoney(p),
+      poolPaise: p,
+    };
+  });
+
+  const driverLabel =
+    driver === "revenue"
+      ? "Revenue Share"
+      : driver === "direct_cost"
+        ? "Direct Cost Share"
+        : "Equal Split";
+  let rationale = `Draft allocation of ₹${paiseToMoney(totalPoolPaise)} from ${senderCentres.map((s) => s.name).join(", ")} across ${receivers.length} operating cost centre(s) using ${driverLabel} preserves company EBIT cleanly.`;
+  let aiUsed = false;
+
+  try {
+    const router = getAiProviderRouter();
+    if (router.getActiveModelMeta().isCloud) {
+      const ctx = {
+        senders: senderCentres.map((s) => ({ name: s.name, amount: s.poolAmount })),
+        receivers: receivers.map((r) => ({
+          name: r.costCentreName,
+          sharePercent: r.sharePercent,
+          amount: r.estimatedAmount,
+        })),
+        driver: driverLabel,
+      };
+      const completion = await Promise.race([
+        router.complete(
+          [
+            {
+              role: "system",
+              content:
+                "You are an Indian CMA advisor powered by Gemini 4 Hydrogen. Write ONE concise sentence recommending this DRAFT overhead allocation cycle, citing ONLY numbers present in the JSON context. Return plain text only.",
+            },
+            { role: "user", content: JSON.stringify(ctx) },
+          ],
+          undefined,
+          { role: "fast", temperature: 0, maxTokens: 120 },
+        ),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 3000)),
+      ]);
+      if (completion?.text?.trim()) {
+        rationale = completion.text.trim().slice(0, 320);
+        aiUsed = true;
+      }
+    }
+  } catch {
+    // Graceful deterministic fallback
+  }
+
+  return {
+    hasUnallocatedOverhead: true,
+    recommendedDriver: driver,
+    suggestedCycleName: `${senderCentres[0]?.name ?? "Shared"} Overhead Absorption (${periodMonth})`,
+    periodMonth,
+    senderCentres,
+    receivers,
+    rationale,
+    aiUsed,
+    isDraftOnly: true,
+  };
+}
+
 export async function generateGroundedCfoInsights(
   scope: ReportScope,
   opts?: { fromDate?: IsoDate; toDate?: IsoDate },
   customClient?: Sql,
 ): Promise<GroundedCfoInsight> {
   const client = customClient ?? pgClient;
-  const [pcPnl, ccSummary, recon] = await Promise.all([
+  const [pcPnl, ccSummary, recon, unitEcon] = await Promise.all([
     getProfitCentrePnlReport(scope, opts, client),
     getCostCentreSummaryReport(scope, opts, client),
     verifyCpcGlReconciliation(scope, opts, client),
+    getProfitCentreUnitEconomics(scope, opts, client),
   ]);
+
+  const invReclassRow = (recon.excludedSchedule ?? []).find(
+    (e) => e.category === "INVENTORY_RECLASSIFICATION",
+  );
 
   const fallbackInsights: GroundedCfoInsight["insights"] = [
     {
@@ -1808,6 +2040,20 @@ export async function generateGroundedCfoInsights(
         : `Detected GL reconciliation variance of ₹${recon.variance}. Review unallocated or mismatched postings.`,
       severity: recon.reconciled ? "positive" : "warning",
     },
+    ...(invReclassRow
+      ? [
+          {
+            title: "Perpetual Inventory Safely Isolated",
+            detail: `₹${invReclassRow.grossDebit} of stock purchase reclassification across ${invReclassRow.voucherCount} voucher(s) is cleanly excluded from departmental P&L.`,
+            severity: "info" as const,
+          },
+        ]
+      : []),
+    ...(recon.diagnostics ?? []).slice(0, 1).map((d) => ({
+      title: d.title,
+      detail: d.detail,
+      severity: "warning" as const,
+    })),
     ...(pcPnl.rows.slice(0, 2).map((r) => ({
       title: `Profit Centre: ${r.cells.profitCentre?.text ?? "Vertical"}`,
       detail: `Revenue ${r.cells.revenue?.text ?? "₹0.00"} | Net Profit ${r.cells.netProfit?.text ?? "₹0.00"} (${r.cells.margin?.text ?? "0.0%"})`,
@@ -1821,6 +2067,9 @@ export async function generateGroundedCfoInsights(
       const groundedContext = {
         reconciled: recon.reconciled,
         glVariance: recon.variance,
+        excludedInventoryReclass: invReclassRow?.grossDebit ?? "0.00",
+        closingStockValue: unitEcon.totals.closingStockValue,
+        diagnostics: (recon.diagnostics ?? []).map((d) => d.detail),
         profitCentres: pcPnl.rows.slice(0, 10).map((r) => ({
           name: r.cells.profitCentre?.text,
           revenue: r.cells.revenue?.text,
@@ -1828,8 +2077,17 @@ export async function generateGroundedCfoInsights(
           netProfit: r.cells.netProfit?.text,
           margin: r.cells.margin?.text,
         })),
+        unitEconomicsTop: unitEcon.rows.slice(0, 6).map((u) => ({
+          item: u.itemName,
+          qtySold: u.netQtySold,
+          asp: u.avgSellingPrice,
+          avgCost: u.avgCostPerUnit,
+          gpPerUnit: u.grossProfitPerUnit,
+          closingValue: u.closingStockValue,
+        })),
         costCentres: ccSummary.rows.slice(0, 10).map((r) => ({
           name: r.cells.name?.text,
+          nodeType: r.nodeType,
           netCost: r.cells.rolledNetCost?.text,
           budget: r.cells.budget?.text,
           variance: r.cells.variance?.text,
