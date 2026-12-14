@@ -2,13 +2,35 @@
 
 import * as React from "react";
 import Decimal from "decimal.js";
+import { D } from "@coridawn/contracts/money";
 import { formatNumber } from "@coridawn/i18n";
+import type { FlowAccount } from "@coridawn/services/transactions";
 import type {
   FlowId,
   FlowLine,
+  ItcEligibilityKind,
 } from "@coridawn/services/transactions/flows";
+import {
+  TDS_TCS_RULES,
+  resolveStatutoryRegimeForDate,
+} from "@coridawn/tax";
 import type { StockItemOption } from "@/app/(shell)/vouchers/actions";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
+import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
+import { Input } from "@coridawn/ui/components/ui/input";
+import {
+  Popover,
+  PopoverPopup,
+  PopoverTrigger,
+} from "@coridawn/ui/components/ui/popover";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@coridawn/ui/components/ui/select";
 import {
   Table,
   TableBody,
@@ -18,9 +40,16 @@ import {
   TableRow,
 } from "@coridawn/ui/components/ui/table";
 import {
+  Tooltip,
+  TooltipPopup,
+  TooltipTrigger,
+} from "@coridawn/ui/components/ui/tooltip";
+import {
+  ColumnsIcon,
   CopyIcon,
   FileTextIcon,
   PackageIcon,
+  SlidersIcon,
   SparklesIcon,
   TrashIcon,
   XIcon,
@@ -52,12 +81,16 @@ import {
   EMPTY_COST_ALLOCATIONS,
   type CpcEntryContext,
 } from "@/components/patterns/allocation-editor-popover";
+import { ProfitCentrePicker } from "@/components/patterns/centre-picker";
+import {
+  getTablePreferenceAction,
+  saveTablePreferenceAction,
+} from "@/lib/table-preference-actions";
 import {
   getStockItemOptionState,
   getStockItemSelection,
 } from "./stock-item-options";
 import { DateField } from "@coridawn/ui/components/patterns/date-field";
-import { Input } from "@coridawn/ui/components/ui/input";
 import { getMessages, isLocale } from "@coridawn/i18n";
 import {
   isExpiryBeforeMfg,
@@ -68,17 +101,59 @@ import {
   type GodownOption,
 } from "@/components/patterns/godown-picker";
 import { FefoBatchPicker } from "./FefoBatchPicker";
+import {
+  LineAccountingDrawer,
+  type InternalOrderOption,
+} from "./LineAccountingDrawer";
+import {
+  ITC_ELIGIBILITY_OPTIONS,
+  computeDiscountFromPercent,
+  decimalToPaise,
+  formatLineDimensionPill,
+  isLineCostCentreNotApplicable,
+} from "./line-dimensions";
+
+export type OptionalLineColumnId =
+  | "profitCentre"
+  | "costCentre"
+  | "godown"
+  | "ledger"
+  | "itcEligibility"
+  | "tds"
+  | "discountPct";
+
+const OPTIONAL_LINE_COLUMNS: ReadonlyArray<{
+  id: OptionalLineColumnId;
+  label: string;
+}> = [
+  { id: "profitCentre", label: "Profit Centre" },
+  { id: "costCentre", label: "Cost Centre" },
+  { id: "godown", label: "Warehouse" },
+  { id: "ledger", label: "Account / Ledger" },
+  { id: "itcEligibility", label: "ITC Eligibility" },
+  { id: "tds", label: "TDS" },
+  { id: "discountPct", label: "Discount %" },
+];
+
+const LINE_COLS_STORAGE_KEY = "coridawn:entry-line-table:cols:v1";
+const LINE_COLS_PREF_KEY = "entry_line_items";
 
 export interface LineTableProps {
   lines: FlowLine[];
+  allLines?: FlowLine[];
+  pageStartIndex?: number;
   onLinesChange: (lines: FlowLine[]) => void;
   lineMeta: Record<string, LineExtraMeta>;
   onLineMetaChange: (meta: Record<string, LineExtraMeta>) => void;
   stockItems: StockItemOption[];
+  accounts?: FlowAccount[];
   flowId: FlowId;
+  postingDate?: string;
   taxRates: TaxRateOption[];
   defaultLedgerId: string;
   defaultTaxRateId?: string | null;
+  defaultProfitCentreId?: string | null;
+  defaultCostCentreId?: string | null;
   onOpenCreateItem?: (initialName?: string, lineIndex?: number) => void;
   fieldErrors?: Record<string, string>;
   stockItemsError?: string;
@@ -86,10 +161,14 @@ export interface LineTableProps {
   templateId?: string;
   aiFilledLines?: boolean;
   cpcContext?: CpcEntryContext | null;
+  cpcTier?: "essentials" | "controller" | "enterprise";
+  statisticalTrackingEnabled?: boolean;
+  internalOrders?: InternalOrderOption[];
   splitByLine?: boolean;
   godowns?: GodownOption[];
   selectedGodownId?: string | null;
   multiGodownEnabled?: boolean;
+  onCopyDimensionsToAll?: (sourceLine: FlowLine) => void;
   className?: string;
 }
 
@@ -143,14 +222,20 @@ function formatInStockCount(stock: string | number | null | undefined): string {
 
 export function LineTable({
   lines,
+  allLines,
+  pageStartIndex = 0,
   onLinesChange,
   lineMeta,
   onLineMetaChange,
   stockItems,
+  accounts = [],
   flowId,
+  postingDate,
   taxRates,
   defaultLedgerId,
   defaultTaxRateId,
+  defaultProfitCentreId = null,
+  defaultCostCentreId = null,
   onOpenCreateItem,
   fieldErrors = {},
   stockItemsError,
@@ -158,13 +243,123 @@ export function LineTable({
   templateId = "modern-gst-a4",
   aiFilledLines = false,
   cpcContext,
+  cpcTier = "essentials",
+  statisticalTrackingEnabled = false,
+  internalOrders = [],
   splitByLine = true,
   godowns = [],
   selectedGodownId = null,
   multiGodownEnabled = false,
+  onCopyDimensionsToAll,
   className,
 }: LineTableProps) {
-  const showCpcColumn = Boolean(cpcContext?.enabled && splitByLine);
+  const [drawerLineIndex, setDrawerLineIndex] = React.useState<number | null>(
+    null,
+  );
+  const [visibleOptionalCols, setVisibleOptionalCols] = React.useState<
+    OptionalLineColumnId[]
+  >(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      const raw = window.localStorage.getItem(LINE_COLS_STORAGE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed)
+        ? parsed.filter((c): c is OptionalLineColumnId =>
+            OPTIONAL_LINE_COLUMNS.some((oc) => oc.id === c),
+          )
+        : [];
+    } catch {
+      return [];
+    }
+  });
+
+  React.useEffect(() => {
+    let active = true;
+    void getTablePreferenceAction(LINE_COLS_PREF_KEY).then((res) => {
+      if (!active || !res.ok || !res.data?.visibleColumns) return;
+      const valid = res.data.visibleColumns.filter(
+        (c): c is OptionalLineColumnId =>
+          OPTIONAL_LINE_COLUMNS.some((oc) => oc.id === c),
+      );
+      setVisibleOptionalCols(valid);
+      try {
+        window.localStorage.setItem(
+          LINE_COLS_STORAGE_KEY,
+          JSON.stringify(valid),
+        );
+      } catch {
+        // ignore storage errors
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const toggleOptionalColumn = (colId: OptionalLineColumnId) => {
+    const next = visibleOptionalCols.includes(colId)
+      ? visibleOptionalCols.filter((c) => c !== colId)
+      : [...visibleOptionalCols, colId];
+    setVisibleOptionalCols(next);
+    try {
+      window.localStorage.setItem(LINE_COLS_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // ignore storage errors
+    }
+    void saveTablePreferenceAction({
+      tableKey: LINE_COLS_PREF_KEY,
+      config: {
+        visibleColumns: next,
+        columnOrder: OPTIONAL_LINE_COLUMNS.map((c) => c.id),
+        columnWidths: {},
+        pinFirstColumn: false,
+      },
+    });
+  };
+
+  const accountsById = React.useMemo(
+    () => new Map(accounts.map((a) => [a.id, a])),
+    [accounts],
+  );
+  const stockItemsById = React.useMemo(
+    () => new Map(stockItems.map((s) => [s.id, s])),
+    [stockItems],
+  );
+  const eligibleLedgers = React.useMemo(
+    () =>
+      accounts.filter(
+        (a) =>
+          !a.isParty &&
+          a.reservedKey !== "duties_taxes" &&
+          a.reservedKey !== "duties_and_taxes",
+      ),
+    [accounts],
+  );
+  const tdsRules = React.useMemo(() => {
+    const regime = resolveStatutoryRegimeForDate(postingDate);
+    return TDS_TCS_RULES.filter(
+      (r) => r.kind === "tds" && !r.isRepealed && r.regime === regime,
+    );
+  }, [postingDate]);
+
+  const showColPc =
+    Boolean(cpcContext?.enabled) &&
+    visibleOptionalCols.includes("profitCentre");
+  const showColCc =
+    Boolean(cpcContext?.enabled) &&
+    visibleOptionalCols.includes("costCentre");
+  const showColGodown =
+    godowns.length > 0 && visibleOptionalCols.includes("godown");
+  const showColLedger =
+    eligibleLedgers.length > 0 && visibleOptionalCols.includes("ledger");
+  const showColItc = visibleOptionalCols.includes("itcEligibility");
+  const showColTds = visibleOptionalCols.includes("tds");
+  const showColDiscountPct = visibleOptionalCols.includes("discountPct");
+  const showCpcColumn =
+    Boolean(cpcContext?.enabled && splitByLine) &&
+    !showColPc &&
+    !showColCc;
   const locale =
     typeof document !== "undefined" && isLocale(document.documentElement.lang)
       ? document.documentElement.lang
@@ -232,6 +427,12 @@ export function LineTable({
 
   const handleAddLine = () => {
     const newKey = `line-${crypto.randomUUID()}`;
+    const defaultAcct = accountsById.get(defaultLedgerId);
+    const defaultCcBlocked = isLineCostCentreNotApplicable({
+      flowId,
+      account: defaultAcct,
+      stockItem: null,
+    });
     const newLine: FlowLine = {
       key: newKey,
       accountId: defaultLedgerId,
@@ -241,6 +442,19 @@ export function LineTable({
       discount: "0.00",
       stockItemId: null,
       taxRateId: defaultTaxRateId ?? taxRates[0]?.id ?? null,
+      godownId: selectedGodownId || null,
+      profitCentreId: defaultProfitCentreId ?? null,
+      profitCentreSource: defaultProfitCentreId ? "default" : null,
+      costCentreAllocations:
+        defaultCostCentreId && !defaultCcBlocked
+          ? [
+              {
+                costCentreId: defaultCostCentreId,
+                shareBasis: "derived",
+                source: "default",
+              },
+            ]
+          : undefined,
     };
     onLinesChange([...lines, newLine]);
   };
@@ -434,10 +648,7 @@ export function LineTable({
                     </span>
                     {cpcContext?.enabled && (
                       <AllocationEditorPopover
-                        lineAmountPaise={Math.max(
-                          0,
-                          Math.round(Number(lineTotal || "0") * 100),
-                        )}
+                        lineAmountPaise={decimalToPaise(lineTotal)}
                         postingDate={cpcContext.postingDate}
                         costCategories={cpcContext.costCategories}
                         costCentres={cpcContext.costCentres}
@@ -500,14 +711,94 @@ export function LineTable({
   }
 
   // 2. Modern FreshBooks A4 / Classic Statutory GST / Minimal Service Proforma
+  const drawerTargetLines = allLines ?? lines;
+  const drawerGlobalIndex =
+    drawerLineIndex !== null ? pageStartIndex + drawerLineIndex : 0;
+
   return (
     <section
       data-testid="line-items-table"
       data-template-lines={canonicalTemplate}
       className={cn("flex flex-col gap-3 w-full", className)}
     >
+      <div className="flex items-center justify-end gap-2 voucher-no-print">
+        <Popover>
+          <PopoverTrigger
+            render={
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                aria-label="Customize line columns"
+              >
+                <ColumnsIcon className="size-3.5" aria-hidden="true" />
+                <span>Columns</span>
+                {visibleOptionalCols.length > 0 && (
+                  <Badge variant="secondary" className="tabular-nums">
+                    {visibleOptionalCols.length}
+                  </Badge>
+                )}
+              </Button>
+            }
+          />
+          <PopoverPopup align="end" className="w-60 p-3">
+            <div className="flex flex-col gap-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-foreground">
+                  Optional Line Columns
+                </span>
+                {visibleOptionalCols.length > 0 && (
+                  <Button
+                    type="button"
+                    variant="tertiary"
+                    size="sm"
+                    onClick={() => {
+                      setVisibleOptionalCols([]);
+                      try {
+                        window.localStorage.removeItem(LINE_COLS_STORAGE_KEY);
+                      } catch {
+                        // ignore storage errors
+                      }
+                      void saveTablePreferenceAction({
+                        tableKey: LINE_COLS_PREF_KEY,
+                        config: {
+                          visibleColumns: [],
+                          columnOrder: OPTIONAL_LINE_COLUMNS.map((c) => c.id),
+                          columnWidths: {},
+                          pinFirstColumn: false,
+                        },
+                      });
+                    }}
+                  >
+                    Reset
+                  </Button>
+                )}
+              </div>
+              <div className="flex flex-col gap-2">
+                {OPTIONAL_LINE_COLUMNS.map((col) => {
+                  const checked = visibleOptionalCols.includes(col.id);
+                  return (
+                    <label
+                      key={col.id}
+                      className="flex items-center gap-2 text-xs text-foreground cursor-pointer"
+                    >
+                      <Checkbox
+                        checked={checked}
+                        onCheckedChange={() => toggleOptionalColumn(col.id)}
+                      />
+                      <span>{col.label}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          </PopoverPopup>
+        </Popover>
+      </div>
+
       <div
         className={cn(
+          "overflow-x-auto",
           isClassic
             ? "border border-paper-foreground"
             : "border-t-2 border-paper-label/30",
@@ -524,10 +815,17 @@ export function LineTable({
             {!isMinimal && <col className="w-20" />}
             <col className="w-16" />
             <col className="w-24" />
+            {showColDiscountPct && <col className="w-20 voucher-no-print" />}
             <col className="w-20 print:w-24" />
             <col className="w-24" />
+            {showColLedger && <col className="w-40 voucher-no-print" />}
+            {showColGodown && <col className="w-36 voucher-no-print" />}
+            {showColPc && <col className="w-36 voucher-no-print" />}
+            {showColCc && <col className="w-36 voucher-no-print" />}
+            {showColItc && <col className="w-32 voucher-no-print" />}
+            {showColTds && <col className="w-36 voucher-no-print" />}
             {showCpcColumn && <col className="w-36 voucher-no-print" />}
-            <col className="w-12 voucher-no-print" />
+            <col className="w-20 voucher-no-print" />
           </colgroup>
           <TableHeader>
             <TableRow
@@ -555,18 +853,53 @@ export function LineTable({
               <TableHead className="w-24 text-right text-th text-paper-label">
                 Rate
               </TableHead>
+              {showColDiscountPct && (
+                <TableHead className="w-20 text-right text-th text-paper-label voucher-no-print">
+                  Disc %
+                </TableHead>
+              )}
               <TableHead className="w-20 text-center text-th text-paper-label">
                 GST %
               </TableHead>
               <TableHead className="w-24 text-right text-th text-paper-label">
                 Amount
               </TableHead>
+              {showColLedger && (
+                <TableHead className="w-40 text-left text-th text-paper-label voucher-no-print">
+                  Ledger
+                </TableHead>
+              )}
+              {showColGodown && (
+                <TableHead className="w-36 text-left text-th text-paper-label voucher-no-print">
+                  Warehouse
+                </TableHead>
+              )}
+              {showColPc && (
+                <TableHead className="w-36 text-left text-th text-paper-label voucher-no-print">
+                  Profit Centre
+                </TableHead>
+              )}
+              {showColCc && (
+                <TableHead className="w-36 text-left text-th text-paper-label voucher-no-print">
+                  Cost Centre
+                </TableHead>
+              )}
+              {showColItc && (
+                <TableHead className="w-32 text-left text-th text-paper-label voucher-no-print">
+                  ITC
+                </TableHead>
+              )}
+              {showColTds && (
+                <TableHead className="w-36 text-left text-th text-paper-label voucher-no-print">
+                  TDS
+                </TableHead>
+              )}
               {showCpcColumn && (
                 <TableHead className="w-36 text-left text-th text-paper-label voucher-no-print">
                   Cost / Profit
                 </TableHead>
               )}
-              <TableHead className="w-12 text-right text-th text-paper-label voucher-no-print" />
+              <TableHead className="w-20 text-right text-th text-paper-label voucher-no-print" />
             </TableRow>
           </TableHeader>
 
@@ -845,6 +1178,65 @@ export function LineTable({
                           </div>
                         )}
 
+                      {/* Compact Inline Dimension Summary Pill + Drawer Trigger */}
+                      {(() => {
+                        const pill = formatLineDimensionPill({
+                          line,
+                          flowId,
+                          cpcContext,
+                          godowns,
+                          accountsById,
+                          stockItemsById,
+                          defaultProfitCentreId,
+                          defaultCostCentreId,
+                          selectedGodownId,
+                        });
+                        return (
+                          <div className="mt-1 flex flex-wrap items-center gap-1.5 voucher-no-print">
+                            <Tooltip>
+                              <TooltipTrigger
+                                render={
+                                  <Button
+                                    type="button"
+                                    variant="secondary"
+                                    size="sm"
+                                    data-testid={`line-${idx}-dimension-pill`}
+                                    onClick={() => setDrawerLineIndex(idx)}
+                                    aria-label={`Edit dimensions and accounting details for line ${idx + 1}`}
+                                    className="max-w-full rounded-full"
+                                  >
+                                    <SlidersIcon
+                                      className="size-3 shrink-0"
+                                      aria-hidden="true"
+                                    />
+                                    <span className="truncate">
+                                      {pill.summary}
+                                    </span>
+                                  </Button>
+                                }
+                              />
+                              <TooltipPopup>
+                                {pill.tooltipLines.length > 0 ? (
+                                  <div className="flex flex-col gap-0.5">
+                                    {pill.tooltipLines.map((tip, tIdx) => (
+                                      <span key={tIdx}>{tip}</span>
+                                    ))}
+                                  </div>
+                                ) : (
+                                  <span>
+                                    Click to edit Profit Centre, Cost Centre,
+                                    Warehouse, ITC, TDS &amp; Discounts
+                                  </span>
+                                )}
+                              </TooltipPopup>
+                            </Tooltip>
+                            {pill.isStatistical && (
+                              <Badge variant="info-light">Statistical</Badge>
+                            )}
+                          </div>
+                        );
+                      })()}
+
                       {/* Inline Polaris AI HSN + GST Suggestion Pill */}
                       {hsnSuggestion && (
                         <div className="mt-1 voucher-no-print">
@@ -931,13 +1323,66 @@ export function LineTable({
                       id={`line-${idx}-rate`}
                       ariaLabel={`Line ${idx + 1} unit rate`}
                       value={line.rate}
-                      onChange={(val) => handleUpdateLine(idx, { rate: val })}
+                      onChange={(val) => {
+                        const nextPct =
+                          line.discountPercent ?? meta.discountPercent;
+                        if (
+                          nextPct &&
+                          D(nextPct || "0").gt(0) &&
+                          (meta.discountMode === "percent" ||
+                            Boolean(line.discountPercent))
+                        ) {
+                          const disc = computeDiscountFromPercent(
+                            line.quantity,
+                            val,
+                            nextPct,
+                          );
+                          handleUpdateLine(idx, {
+                            rate: val,
+                            discount: disc.discount,
+                            discountPercent: disc.discountPercent,
+                          });
+                        } else {
+                          handleUpdateLine(idx, { rate: val });
+                        }
+                      }}
                       align="right"
                       fullWidth
                       valueClassName="text-table font-medium tabular-nums translate-x-2 print:translate-x-0"
                       aiFilled={aiFilledLines}
                     />
                   </TableCell>
+
+                  {showColDiscountPct && (
+                    <TableCell className="align-top py-2.5 text-right voucher-no-print">
+                      <Input
+                        size="sm"
+                        aria-label={`Line ${idx + 1} discount percent`}
+                        value={
+                          line.discountPercent ??
+                          (meta.discountMode === "percent"
+                            ? meta.discountPercent
+                            : "0")
+                        }
+                        onChange={(e) => {
+                          const disc = computeDiscountFromPercent(
+                            line.quantity,
+                            line.rate,
+                            e.target.value,
+                          );
+                          handleUpdateLine(idx, {
+                            discount: disc.discount,
+                            discountPercent: disc.discountPercent,
+                          });
+                          handleUpdateMeta(line.key, {
+                            discountMode: "percent",
+                            discountPercent: disc.discountPercent,
+                          });
+                        }}
+                        className="w-16 text-right text-xs tabular-nums"
+                      />
+                    </TableCell>
+                  )}
 
                   {/* 6. Tax % */}
                   <TableCell className="align-top py-2.5 text-center">
@@ -967,13 +1412,178 @@ export function LineTable({
                     </span>
                   </TableCell>
 
+                  {showColLedger && (
+                    <TableCell className="align-top py-2.5 voucher-no-print">
+                      <Select
+                        value={line.accountId || ""}
+                        onValueChange={(nextAccId) => {
+                          if (!nextAccId) return;
+                          const nextNa = isLineCostCentreNotApplicable({
+                            flowId,
+                            account: accountsById.get(nextAccId),
+                            stockItem: selectedItem,
+                          });
+                          handleUpdateLine(idx, {
+                            accountId: nextAccId,
+                            ...(nextNa
+                              ? { costCentreAllocations: undefined }
+                              : {}),
+                          });
+                        }}
+                      >
+                        <SelectTrigger size="sm" className="w-36 text-xs">
+                          <SelectValue placeholder="Ledger" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {eligibleLedgers.map((acc) => (
+                            <SelectItem key={acc.id} value={acc.id}>
+                              {acc.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </TableCell>
+                  )}
+
+                  {showColGodown && (
+                    <TableCell className="align-top py-2.5 voucher-no-print">
+                      <GodownPicker
+                        godowns={godowns}
+                        value={line.godownId ?? selectedGodownId ?? ""}
+                        allowClear
+                        onValueChange={(nextWh) =>
+                          handleUpdateLine(idx, {
+                            godownId: nextWh || null,
+                            godownOverridden: Boolean(
+                              nextWh && nextWh !== selectedGodownId,
+                            ),
+                          })
+                        }
+                        placeholder="Warehouse"
+                        size="xs"
+                      />
+                    </TableCell>
+                  )}
+
+                  {showColPc && cpcContext && (
+                    <TableCell className="align-top py-2.5 voucher-no-print">
+                      <ProfitCentrePicker
+                        profitCentres={cpcContext.profitCentres}
+                        value={line.profitCentreId ?? null}
+                        onChange={(pcId) =>
+                          handleUpdateLine(idx, {
+                            profitCentreId: pcId,
+                            profitCentreSource: pcId ? "user" : null,
+                          })
+                        }
+                        postingDate={cpcContext.postingDate}
+                        allowClear
+                        placeholder="Profit Centre"
+                        onCreated={cpcContext.onCreateProfitCentre}
+                      />
+                    </TableCell>
+                  )}
+
+                  {showColCc && cpcContext && (
+                    <TableCell className="align-top py-2.5 voucher-no-print">
+                      {isLineCostCentreNotApplicable({
+                        flowId,
+                        account: accountsById.get(line.accountId),
+                        stockItem: selectedItem,
+                      }) ? (
+                        <Badge variant="secondary">N/A (Inventory)</Badge>
+                      ) : (
+                        <AllocationEditorPopover
+                          lineAmountPaise={decimalToPaise(lineTotal)}
+                          postingDate={cpcContext.postingDate}
+                          costCategories={cpcContext.costCategories}
+                          costCentres={cpcContext.costCentres}
+                          profitCentres={cpcContext.profitCentres}
+                          allowMultiCentreSplits={
+                            cpcContext.settings?.allowMultiCentreSplits ?? true
+                          }
+                          trackCostCentres={
+                            cpcContext.settings?.trackCostCentres ?? true
+                          }
+                          trackProfitCentres={false}
+                          profitCentreId={line.profitCentreId ?? null}
+                          allocations={
+                            line.costCentreAllocations ?? EMPTY_COST_ALLOCATIONS
+                          }
+                          onApply={({ allocations }) =>
+                            handleUpdateLine(idx, {
+                              costCentreAllocations: allocations,
+                            })
+                          }
+                          onCreateCostCentre={cpcContext.onCreateCostCentre}
+                        />
+                      )}
+                    </TableCell>
+                  )}
+
+                  {showColItc && (
+                    <TableCell className="align-top py-2.5 voucher-no-print">
+                      <Select
+                        value={line.itcEligibility ?? "eligible"}
+                        onValueChange={(val) =>
+                          handleUpdateLine(idx, {
+                            itcEligibility:
+                              (val as ItcEligibilityKind) || null,
+                          })
+                        }
+                      >
+                        <SelectTrigger size="sm" className="w-32 text-xs">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {ITC_ELIGIBILITY_OPTIONS.map((opt) => (
+                            <SelectItem key={opt.value} value={opt.value}>
+                              {opt.shortLabel}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </TableCell>
+                  )}
+
+                  {showColTds && (
+                    <TableCell className="align-top py-2.5 voucher-no-print">
+                      <Select
+                        value={line.tdsSection ?? "__none__"}
+                        onValueChange={(val) => {
+                          if (!val || val === "__none__") {
+                            handleUpdateLine(idx, {
+                              tdsSection: null,
+                              tdsRate: null,
+                            });
+                            return;
+                          }
+                          const rule = tdsRules.find((r) => r.code === val);
+                          handleUpdateLine(idx, {
+                            tdsSection: val,
+                            tdsRate: rule?.ratePercent ?? null,
+                          });
+                        }}
+                      >
+                        <SelectTrigger size="sm" className="w-32 text-xs">
+                          <SelectValue placeholder="None" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="__none__">None</SelectItem>
+                          {tdsRules.map((rule) => (
+                            <SelectItem key={rule.code} value={rule.code}>
+                              {rule.legacySection} ({rule.ratePercent}%)
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </TableCell>
+                  )}
+
                   {showCpcColumn && cpcContext && (
                     <TableCell className="align-top py-2.5 voucher-no-print">
                       <AllocationEditorPopover
-                        lineAmountPaise={Math.max(
-                          0,
-                          Math.round(Number(lineTotal || "0") * 100),
-                        )}
+                        lineAmountPaise={decimalToPaise(lineTotal)}
                         postingDate={cpcContext.postingDate}
                         costCategories={cpcContext.costCategories}
                         costCentres={cpcContext.costCentres}
@@ -1030,6 +1640,15 @@ export function LineTable({
                         type="button"
                         variant="tertiary"
                         size="icon"
+                        onClick={() => setDrawerLineIndex(idx)}
+                        aria-label={`Dimensions and edit details for line ${idx + 1}`}
+                      >
+                        <SlidersIcon className="size-4" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="tertiary"
+                        size="icon"
                         onClick={() => handleDuplicateLine(idx)}
                         aria-label={`Duplicate line ${idx + 1}`}
                       >
@@ -1063,8 +1682,17 @@ export function LineTable({
                   {formatNumber(totalQty.toString())}
                 </TableCell>
                 <TableCell />
+                {showColDiscountPct && (
+                  <TableCell className="voucher-no-print" />
+                )}
                 <TableCell />
                 <TableCell />
+                {showColLedger && <TableCell className="voucher-no-print" />}
+                {showColGodown && <TableCell className="voucher-no-print" />}
+                {showColPc && <TableCell className="voucher-no-print" />}
+                {showColCc && <TableCell className="voucher-no-print" />}
+                {showColItc && <TableCell className="voucher-no-print" />}
+                {showColTds && <TableCell className="voucher-no-print" />}
                 {showCpcColumn && (
                   <TableCell className="voucher-no-print" />
                 )}
@@ -1080,6 +1708,37 @@ export function LineTable({
         id="add-line-button"
         label="Add a Line"
         onClick={handleAddLine}
+      />
+
+      <LineAccountingDrawer
+        open={drawerLineIndex !== null}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setDrawerLineIndex(null);
+        }}
+        lineIndex={drawerGlobalIndex}
+        lines={drawerTargetLines}
+        lineMeta={lineMeta}
+        flowId={flowId}
+        postingDate={postingDate ?? cpcContext?.postingDate}
+        accounts={accounts}
+        stockItems={stockItems}
+        taxRates={taxRates}
+        godowns={godowns}
+        selectedGodownId={selectedGodownId}
+        cpcContext={cpcContext}
+        cpcTier={cpcTier}
+        statisticalTrackingEnabled={statisticalTrackingEnabled}
+        internalOrders={internalOrders}
+        defaultProfitCentreId={defaultProfitCentreId}
+        defaultCostCentreId={defaultCostCentreId}
+        onSaveLine={(globalIdx, nextLine, nextMetaPatch) => {
+          const localIdx = globalIdx - pageStartIndex;
+          if (localIdx >= 0 && localIdx < lines.length) {
+            handleUpdateLine(localIdx, nextLine);
+          }
+          handleUpdateMeta(nextLine.key, nextMetaPatch);
+        }}
+        onCopyDimensionsToAll={onCopyDimensionsToAll}
       />
     </section>
   );

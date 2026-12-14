@@ -47,7 +47,6 @@ import {
   useCpcEntryContext,
   type CpcEntryContext,
   type CpcLineSuggestion,
-  type LineAllocationDraft,
 } from "@/components/patterns/allocation-editor-popover";
 import {
   CostCentrePicker,
@@ -62,9 +61,12 @@ import type { ChargeMasterRow } from "@coridawn/services/charges";
 import type { CpcMistakeWarning } from "@coridawn/services/cpc";
 import {
   computeSettlementRatiosAction,
+  getCpcTierSettingsAction,
   saveLearnedCpcRuleAction,
   validateClonedCentresAction,
 } from "@/app/(shell)/accounting/cpc-actions";
+import { getVoucherSectionVisibility } from "@coridawn/contracts";
+import { GodownPicker } from "@/components/patterns/godown-picker";
 import { TDS_TCS_RULES } from "@coridawn/tax";
 import {
   useVoucherCalculations,
@@ -161,6 +163,8 @@ import { TemplateGalleryDialog } from "./components/entry-flow/v3/templates/Temp
 import { AccountingImpactSheet } from "./components/entry-flow/v3/sheets/AccountingImpactSheet";
 import { DetailsGrid } from "./components/entry-flow/v3/paper/DetailsGrid";
 import { LineTable } from "./components/entry-flow/v3/paper/LineTable/LineTable";
+import { LineDimensionFooter } from "./components/entry-flow/v3/paper/LineTable/LineDimensionFooter";
+import { isLineCostCentreNotApplicable } from "./components/entry-flow/v3/paper/LineTable/line-dimensions";
 import { TotalsStack } from "./components/entry-flow/v3/paper/TotalsStack";
 import { FooterBlocks } from "./components/entry-flow/v3/paper/FooterBlocks";
 import { paginateLines } from "./components/entry-flow/v3/paper/paginate";
@@ -427,6 +431,35 @@ export function EntryFlowForm({
           ? `Carried from ${initialVoucher.voucher.voucherNumber}`
           : null,
   );
+  const [cpcTier, setCpcTier] = useState<
+    "essentials" | "controller" | "enterprise"
+  >("essentials");
+  const [statisticalTrackingEnabled, setStatisticalTrackingEnabled] =
+    useState(false);
+  useEffect(() => {
+    if (!cpcContext?.enabled) return;
+    let active = true;
+    void getCpcTierSettingsAction().then((res) => {
+      if (!active || !res.ok) return;
+      setCpcTier(res.data.cpcTier);
+      setStatisticalTrackingEnabled(
+        Boolean(res.data.cpcEnabledModules?.statistical) ||
+          res.data.cpcTier === "controller" ||
+          res.data.cpcTier === "enterprise",
+      );
+    });
+    return () => {
+      active = false;
+    };
+  }, [cpcContext?.enabled]);
+
+  const [pendingHeaderApplyPrompt, setPendingHeaderApplyPrompt] = useState<{
+    dimension: "costCentre" | "profitCentre" | "godown";
+    nextId: string | null;
+    nextLabel: string;
+    blankCount: number;
+    totalCount: number;
+  } | null>(null);
   const [cpcConflictPrompt, setCpcConflictPrompt] = useState<{
     sourceLabel: string;
     costCentreId?: string | null;
@@ -741,15 +774,7 @@ export function EntryFlowForm({
     },
     { enabled: flow.hasItems, priority: 10 },
   );
-  const [journal, setJournal] = useState<
-    Array<{
-      accountId: string;
-      debit: string;
-      credit: string;
-      profitCentreId?: string | null;
-      costCentreAllocations?: LineAllocationDraft[];
-    }>
-  >(() =>
+  const [journal, setJournal] = useState<FlowSubmission["journal"]>(() =>
     hydrated
       ? hydrated.journal
       : flow.id === "adjustment"
@@ -1182,6 +1207,14 @@ export function EntryFlowForm({
     () => [...stockItems, ...createdStockItems],
     [createdStockItems, stockItems],
   );
+  const accountsById = useMemo(
+    () => new Map(accounts.map((a) => [a.id, a])),
+    [accounts],
+  );
+  const stockItemsById = useMemo(
+    () => new Map(allStockItems.map((s) => [s.id, s])),
+    [allStockItems],
+  );
   const party = allParties.find((a) => a.id === partyAccountId) ?? null;
 
   const activeHeaderGodown = useMemo(
@@ -1519,8 +1552,44 @@ export function EntryFlowForm({
   const handleSmartItemsChange = useCallback(
     (nextLines: FlowLine[]) => {
       ensureMoneyDecimalConfig();
+      const prevByKey = new Map(items.map((it) => [it.key, it]));
       const enriched = nextLines.map((line, idx) => {
-        const prevLine = items[idx];
+        const prevLine = prevByKey.get(line.key) ?? items[idx];
+        const isBrandNewLine = !prevByKey.has(line.key);
+
+        if (isBrandNewLine) {
+          const newAcct = accountsById.get(line.accountId || defaultLedger);
+          const newItem = line.stockItemId
+            ? (stockItemsById.get(line.stockItemId) ?? null)
+            : null;
+          const ccBlocked = isLineCostCentreNotApplicable({
+            flowId: flow.id,
+            account: newAcct,
+            stockItem: newItem,
+          });
+          return {
+            ...line,
+            godownId: line.godownId ?? (selectedGodownId || null),
+            profitCentreId:
+              line.profitCentreId ?? defaultProfitCentreId ?? null,
+            profitCentreSource:
+              line.profitCentreSource ??
+              (defaultProfitCentreId ? ("default" as const) : null),
+            costCentreAllocations:
+              line.costCentreAllocations && line.costCentreAllocations.length > 0
+                ? line.costCentreAllocations
+                : defaultCostCentreId && !ccBlocked
+                  ? [
+                      {
+                        costCentreId: defaultCostCentreId,
+                        shareBasis: "derived" as const,
+                        source: "default" as const,
+                      },
+                    ]
+                  : undefined,
+          };
+        }
+
         const itemChanged = Boolean(
           line.stockItemId && line.stockItemId !== prevLine?.stockItemId,
         );
@@ -1531,6 +1600,12 @@ export function EntryFlowForm({
           line.description.trim().length >= 3;
         const godownChanged = Boolean(
           line.godownId !== prevLine?.godownId && !itemChanged,
+        );
+        const ledgerChanged = Boolean(
+          !itemChanged &&
+            prevLine &&
+            line.accountId &&
+            line.accountId !== prevLine.accountId,
         );
 
         const touched = lineTouchedRef.current[line.key] ?? {};
@@ -1544,7 +1619,7 @@ export function EntryFlowForm({
           if (godownChanged) {
             touched.godown = true;
           }
-          if (line.accountId !== prevLine.accountId) {
+          if (ledgerChanged) {
             touched.ledger = true;
           }
           lineTouchedRef.current[line.key] = touched;
@@ -1580,12 +1655,18 @@ export function EntryFlowForm({
           }
         }
 
-        if (!itemChanged && !itemCleared && !descChanged && !godownChanged) {
+        if (
+          !itemChanged &&
+          !itemCleared &&
+          !descChanged &&
+          !godownChanged &&
+          !ledgerChanged
+        ) {
           return updatedLine;
         }
 
         const item = updatedLine.stockItemId
-          ? (allStockItems.find((s) => s.id === updatedLine.stockItemId) ?? null)
+          ? (stockItemsById.get(updatedLine.stockItemId) ?? null)
           : null;
         const group =
           item?.stockGroupId && stockGroups
@@ -1602,6 +1683,8 @@ export function EntryFlowForm({
           });
           if (gSug && gSug.confidence >= 0.84) {
             nextGodownId = gSug.id;
+          } else if (!nextGodownId && selectedGodownId) {
+            nextGodownId = selectedGodownId;
           }
         }
 
@@ -1621,16 +1704,26 @@ export function EntryFlowForm({
           }
         }
 
+        const lineLedger = nextAccountId
+          ? (accountsById.get(nextAccountId) ?? null)
+          : null;
+        const ccBlockedByRule = isLineCostCentreNotApplicable({
+          flowId: flow.id,
+          account: lineLedger,
+          stockItem: item,
+        });
+
         let nextPcId = updatedLine.profitCentreId;
+        let nextPcSource = updatedLine.profitCentreSource;
         let nextAllocs = updatedLine.costCentreAllocations;
-        if (cpcContext?.enabled && (itemChanged || itemCleared || godownChanged)) {
+        if (
+          cpcContext?.enabled &&
+          (itemChanged || itemCleared || godownChanged || ledgerChanged)
+        ) {
           const lineGodown =
             (nextGodownId
               ? godowns.find((g) => g.id === nextGodownId)
               : null) ?? activeHeaderGodown;
-          const lineLedger = nextAccountId
-            ? (accounts.find((a) => a.id === nextAccountId) ?? null)
-            : null;
           const cpcSug = suggestCpcForContext({
             flowType: flow.id,
             postingDate: date,
@@ -1645,10 +1738,10 @@ export function EntryFlowForm({
             documentDefaultCostCentreId: defaultCostCentreId,
             documentDefaultProfitCentreId: defaultProfitCentreId,
           });
-          if (!touched.cc) {
-            if (cpcSug.recommendedCostCentreNa) {
-              nextAllocs = undefined;
-            } else if (
+          if (ccBlockedByRule || cpcSug.recommendedCostCentreNa) {
+            nextAllocs = undefined;
+          } else if (!touched.cc) {
+            if (
               cpcSug.costCentre &&
               cpcSug.costCentre.confidence >= 0.88 &&
               (itemChanged || !nextAllocs || nextAllocs.length === 0)
@@ -1657,38 +1750,96 @@ export function EntryFlowForm({
                 {
                   costCentreId: cpcSug.costCentre.id,
                   shareBasis: "derived",
+                  source: "rule",
+                },
+              ];
+            } else if (
+              defaultCostCentreId &&
+              (!nextAllocs || nextAllocs.length === 0)
+            ) {
+              nextAllocs = [
+                {
+                  costCentreId: defaultCostCentreId,
+                  shareBasis: "derived",
+                  source: "default",
                 },
               ];
             }
           }
           if (!touched.pc) {
             if (itemChanged) {
-              nextPcId =
-                cpcSug.profitCentre && cpcSug.profitCentre.confidence >= 0.88
-                  ? cpcSug.profitCentre.id
-                  : null;
+              if (
+                cpcSug.profitCentre &&
+                cpcSug.profitCentre.confidence >= 0.88
+              ) {
+                nextPcId = cpcSug.profitCentre.id;
+                nextPcSource = "rule";
+              } else if (defaultProfitCentreId) {
+                nextPcId = defaultProfitCentreId;
+                nextPcSource = "default";
+              } else {
+                nextPcId = null;
+                nextPcSource = null;
+              }
               if (cpcSug.profitCentre?.reason) {
                 setCpcProvenanceLabel(cpcSug.profitCentre.reason);
               }
             } else if (itemCleared) {
-              nextPcId = null;
-            } else if (
-              !nextPcId &&
-              cpcSug.profitCentre &&
-              cpcSug.profitCentre.confidence >= 0.88
-            ) {
-              nextPcId = cpcSug.profitCentre.id;
+              nextPcId = defaultProfitCentreId ?? null;
+              nextPcSource = defaultProfitCentreId ? "default" : null;
+            } else if (!nextPcId) {
+              if (
+                cpcSug.profitCentre &&
+                cpcSug.profitCentre.confidence >= 0.88
+              ) {
+                nextPcId = cpcSug.profitCentre.id;
+                nextPcSource = "rule";
+              } else if (defaultProfitCentreId) {
+                nextPcId = defaultProfitCentreId;
+                nextPcSource = "default";
+              }
             }
           }
+        } else if (ccBlockedByRule) {
+          nextAllocs = undefined;
         }
+
+        const nextItcEligibility =
+          itemChanged &&
+          !updatedLine.itcEligibility &&
+          (flow.id === "purchase" || flow.id === "purchase-return") &&
+          item?.itemType === "service"
+            ? ("input_services" as const)
+            : updatedLine.itcEligibility;
+
+        const nextTdsSection =
+          itemChanged && !updatedLine.tdsSection && party?.defaultTdsSection
+            ? party.defaultTdsSection
+            : updatedLine.tdsSection;
 
         return {
           ...updatedLine,
           ...(nextGodownId !== undefined ? { godownId: nextGodownId } : {}),
           accountId: nextAccountId,
           ...(nextPcId !== undefined ? { profitCentreId: nextPcId } : {}),
-          ...(nextAllocs !== undefined
-            ? { costCentreAllocations: nextAllocs }
+          ...(nextPcSource !== undefined
+            ? { profitCentreSource: nextPcSource }
+            : {}),
+          costCentreAllocations: nextAllocs,
+          ...(itemChanged && item
+            ? {
+                hsnSac: updatedLine.hsnSac ?? item.hsnSac ?? null,
+                gstRate: updatedLine.gstRate ?? item.gstRate ?? null,
+                uomId: updatedLine.uomId ?? item.unitId ?? null,
+                unitSymbol: updatedLine.unitSymbol ?? item.baseUnit ?? null,
+                isServiceLine: item.itemType === "service" ? true : null,
+              }
+            : {}),
+          ...(nextItcEligibility !== undefined
+            ? { itcEligibility: nextItcEligibility }
+            : {}),
+          ...(nextTdsSection !== undefined
+            ? { tdsSection: nextTdsSection }
             : {}),
         };
       });
@@ -1697,7 +1848,8 @@ export function EntryFlowForm({
     },
     [
       items,
-      allStockItems,
+      accountsById,
+      stockItemsById,
       stockGroups,
       godowns,
       party,
@@ -1714,15 +1866,7 @@ export function EntryFlowForm({
   );
 
   const handleSmartJournalChange = useCallback(
-    (
-      nextJournal: Array<{
-        accountId: string;
-        debit: string;
-        credit: string;
-        profitCentreId?: string | null;
-        costCentreAllocations?: LineAllocationDraft[];
-      }>,
-    ) => {
+    (nextJournal: FlowSubmission["journal"]) => {
       const enriched = nextJournal.map((row, idx) => {
         const prevRow = journal[idx];
         const accChanged =
@@ -1827,17 +1971,25 @@ export function EntryFlowForm({
           if (chosen.defaultSalesperson) {
             setSalesperson(chosen.defaultSalesperson);
           }
+          if (chosen.defaultTdsSection && !tdsSectionCode) {
+            setTdsSectionCode(chosen.defaultTdsSection);
+          }
+          let resolvedPartyGodownId: string | null = null;
           if (
             chosen.defaultGodownId &&
             !userTouchedGodownRef.current &&
             godowns.some((g) => g.id === chosen.defaultGodownId)
           ) {
+            resolvedPartyGodownId = chosen.defaultGodownId;
             setSelectedGodownId(chosen.defaultGodownId);
           }
+          let resolvedPartyPcId: string | null = null;
+          let resolvedPartyCcId: string | null = null;
           if (cpcContext?.enabled) {
             const pcDefault =
               chosen.defaultProfitCentreId ?? chosen.groupDefaultProfitCentreId;
             if (pcDefault && !userTouchedHeaderPcRef.current) {
+              resolvedPartyPcId = pcDefault;
               setDefaultProfitCentreId(pcDefault);
               setCpcProvenanceLabel(`From ${chosen.name} default`);
             }
@@ -1848,9 +2000,56 @@ export function EntryFlowForm({
               !userTouchedHeaderCcRef.current &&
               flow.id !== "purchase"
             ) {
+              resolvedPartyCcId = ccDefault;
               setDefaultCostCentreId(ccDefault);
               setCpcProvenanceLabel(`From ${chosen.name} default`);
             }
+          }
+          if (resolvedPartyGodownId || resolvedPartyPcId || resolvedPartyCcId) {
+            setItems((prev) =>
+              prev.map((line) => {
+                const t = lineTouchedRef.current[line.key] ?? {};
+                const acct = accountsById.get(line.accountId);
+                const sItem = line.stockItemId
+                  ? (stockItemsById.get(line.stockItemId) ?? null)
+                  : null;
+                const ccBlocked = isLineCostCentreNotApplicable({
+                  flowId: flow.id,
+                  account: acct,
+                  stockItem: sItem,
+                });
+                return {
+                  ...line,
+                  ...(resolvedPartyGodownId &&
+                  !t.godown &&
+                  !line.godownId &&
+                  !line.godownOverridden
+                    ? { godownId: resolvedPartyGodownId }
+                    : {}),
+                  ...(resolvedPartyPcId && !t.pc && !line.profitCentreId
+                    ? {
+                        profitCentreId: resolvedPartyPcId,
+                        profitCentreSource: "default" as const,
+                      }
+                    : {}),
+                  ...(resolvedPartyCcId &&
+                  !t.cc &&
+                  !ccBlocked &&
+                  (!line.costCentreAllocations ||
+                    line.costCentreAllocations.length === 0)
+                    ? {
+                        costCentreAllocations: [
+                          {
+                            costCentreId: resolvedPartyCcId,
+                            shareBasis: "derived" as const,
+                            source: "default" as const,
+                          },
+                        ],
+                      }
+                    : {}),
+                };
+              }),
+            );
           }
         }
       }
@@ -1869,12 +2068,18 @@ export function EntryFlowForm({
       setSaveStatus("dirty");
     },
     [
+      accountsById,
       allParties,
       companyProfile.stateCode,
+      cpcContext?.enabled,
+      flow.id,
       flow.party,
+      godowns,
       partyAccountId,
       settlementUserTouched,
+      stockItemsById,
       supportsImmediateSettlement,
+      tdsSectionCode,
     ],
   );
 
@@ -1997,6 +2202,8 @@ export function EntryFlowForm({
           profitCentreId: l.profitCentreId ?? payload.profitCentreId ?? null,
           costCentreAllocations: guardedAllocs,
           internalOrderId: l.internalOrderId ?? payload.internalOrderId ?? null,
+          sourceOrderLineId: l.purchaseOrderLineId ?? null,
+          sourceGrnLineId: l.grnLineId ?? null,
         };
       });
 
@@ -2246,6 +2453,8 @@ export function EntryFlowForm({
           profitCentreId: l.profitCentreId ?? payload.profitCentreId ?? null,
           costCentreAllocations: scaledAllocs,
           internalOrderId: l.internalOrderId ?? payload.internalOrderId ?? null,
+          sourceOrderLineId: l.salesOrderLineId ?? null,
+          sourceChallanLineId: l.deliveryNoteLineId ?? null,
         };
       });
       if (
@@ -2664,20 +2873,281 @@ export function EntryFlowForm({
     voucherNumber,
   ]);
 
-  const handleGodownChange = useCallback((nextId: string) => {
-    setSelectedGodownId(nextId);
-    setItems((prev) =>
-      prev.map((line) =>
-        line.godownOverridden ? line : { ...line, godownId: nextId || null },
-      ),
-    );
-    try {
-      window.localStorage.setItem("isp:lastGodownId", nextId);
-    } catch {
-      // ignore storage errors
-    }
-    setSaveStatus("dirty");
-  }, []);
+  const applyHeaderDefaultToLines = useCallback(
+    (
+      dimension: "costCentre" | "profitCentre" | "godown",
+      nextId: string | null,
+      scope: "blank" | "all",
+    ) => {
+      setItems((prev) =>
+        prev.map((line) => {
+          const t = lineTouchedRef.current[line.key] ?? {};
+          const acct = accountsById.get(line.accountId);
+          const sItem = line.stockItemId
+            ? (stockItemsById.get(line.stockItemId) ?? null)
+            : null;
+          const ccBlocked = isLineCostCentreNotApplicable({
+            flowId: flow.id,
+            account: acct,
+            stockItem: sItem,
+          });
+
+          if (dimension === "profitCentre") {
+            const isBlankDim = !line.profitCentreId && !t.pc;
+            if (scope === "blank" && !isBlankDim) return line;
+            if (scope === "all") {
+              lineTouchedRef.current[line.key] = { ...t, pc: false };
+            }
+            return {
+              ...line,
+              profitCentreId: nextId,
+              profitCentreSource: nextId ? ("default" as const) : null,
+            };
+          }
+
+          if (dimension === "costCentre") {
+            if (ccBlocked) return line;
+            const isBlankDim =
+              (!line.costCentreAllocations ||
+                line.costCentreAllocations.length === 0) &&
+              !t.cc;
+            if (scope === "blank" && !isBlankDim) return line;
+            if (scope === "all") {
+              lineTouchedRef.current[line.key] = { ...t, cc: false };
+            }
+            return {
+              ...line,
+              costCentreAllocations: nextId
+                ? [
+                    {
+                      costCentreId: nextId,
+                      shareBasis: "derived" as const,
+                      source: "default" as const,
+                    },
+                  ]
+                : undefined,
+            };
+          }
+
+          // godown
+          const isBlankDim =
+            !line.godownId && !line.godownOverridden && !t.godown;
+          if (scope === "blank" && !isBlankDim) return line;
+          if (scope === "all") {
+            lineTouchedRef.current[line.key] = { ...t, godown: false };
+          }
+          return {
+            ...line,
+            godownId: nextId || null,
+            godownOverridden: false,
+          };
+        }),
+      );
+    },
+    [accountsById, flow.id, stockItemsById],
+  );
+
+  const applyHeaderDefaultChange = useCallback(
+    (
+      dimension: "costCentre" | "profitCentre" | "godown",
+      nextId: string | null,
+    ) => {
+      if (dimension === "costCentre") {
+        userTouchedHeaderCcRef.current = true;
+        setAiHeaderCc(false);
+        setDefaultCostCentreId(nextId);
+      } else if (dimension === "profitCentre") {
+        userTouchedHeaderPcRef.current = true;
+        setAiHeaderPc(false);
+        setDefaultProfitCentreId(nextId);
+      } else {
+        userTouchedGodownRef.current = true;
+        setSelectedGodownId(nextId ?? "");
+        try {
+          window.localStorage.setItem("isp:lastGodownId", nextId ?? "");
+        } catch {
+          // ignore storage errors
+        }
+      }
+
+      if (!flow.hasItems) {
+        setSaveStatus("dirty");
+        return;
+      }
+
+      const relevantLines = items.filter((l) => !isBlankFlowLine(l));
+      const checkLines = relevantLines.length > 0 ? relevantLines : items;
+
+      let distinctOrTouched = false;
+      let blankCount = 0;
+
+      for (const line of checkLines) {
+        const t = lineTouchedRef.current[line.key] ?? {};
+        const acct = accountsById.get(line.accountId);
+        const sItem = line.stockItemId
+          ? (stockItemsById.get(line.stockItemId) ?? null)
+          : null;
+        if (dimension === "profitCentre") {
+          if (!line.profitCentreId && !t.pc) {
+            blankCount++;
+          } else if (
+            t.pc ||
+            (line.profitCentreId && line.profitCentreId !== nextId)
+          ) {
+            distinctOrTouched = true;
+          }
+        } else if (dimension === "costCentre") {
+          if (
+            isLineCostCentreNotApplicable({
+              flowId: flow.id,
+              account: acct,
+              stockItem: sItem,
+            })
+          ) {
+            continue;
+          }
+          if (
+            (!line.costCentreAllocations ||
+              line.costCentreAllocations.length === 0) &&
+            !t.cc
+          ) {
+            blankCount++;
+          } else if (
+            t.cc ||
+            (line.costCentreAllocations &&
+              line.costCentreAllocations.length > 0 &&
+              line.costCentreAllocations[0]?.costCentreId !== nextId)
+          ) {
+            distinctOrTouched = true;
+          }
+        } else {
+          if (!line.godownId && !line.godownOverridden && !t.godown) {
+            blankCount++;
+          } else if (
+            line.godownOverridden ||
+            t.godown ||
+            (line.godownId && line.godownId !== nextId)
+          ) {
+            distinctOrTouched = true;
+          }
+        }
+      }
+
+      if (!distinctOrTouched) {
+        applyHeaderDefaultToLines(dimension, nextId, "blank");
+        setPendingHeaderApplyPrompt(null);
+      } else {
+        const nextLabel =
+          dimension === "costCentre"
+            ? (cpcContext?.costCentres.find((c) => c.id === nextId)?.name ??
+              "Cleared")
+            : dimension === "profitCentre"
+              ? (cpcContext?.profitCentres.find((p) => p.id === nextId)
+                  ?.name ?? "Cleared")
+              : (godowns.find((g) => g.id === nextId)?.name ?? "Cleared");
+        setPendingHeaderApplyPrompt({
+          dimension,
+          nextId,
+          nextLabel,
+          blankCount,
+          totalCount: checkLines.length,
+        });
+      }
+
+      setSaveStatus("dirty");
+    },
+    [
+      accountsById,
+      applyHeaderDefaultToLines,
+      cpcContext?.costCentres,
+      cpcContext?.profitCentres,
+      flow.hasItems,
+      flow.id,
+      godowns,
+      items,
+      stockItemsById,
+    ],
+  );
+
+  const handleCopyDimensionsToAll = useCallback(
+    (sourceLine: FlowLine) => {
+      ensureMoneyDecimalConfig();
+      setItems((prev) =>
+        prev.map((line) => {
+          if (line.key === sourceLine.key) return line;
+          const acct = accountsById.get(line.accountId);
+          const sItem = line.stockItemId
+            ? (stockItemsById.get(line.stockItemId) ?? null)
+            : null;
+          const ccBlocked = isLineCostCentreNotApplicable({
+            flowId: flow.id,
+            account: acct,
+            stockItem: sItem,
+          });
+          const netDec = lineAmount(line);
+          const nextPaise = Number.parseInt(
+            roundTo((netDec.gt(0) ? netDec : D(0)).times(100), 0).toString(),
+            10,
+          );
+          const rescaledAllocs =
+            !ccBlocked &&
+            sourceLine.costCentreAllocations &&
+            sourceLine.costCentreAllocations.length > 0
+              ? nextPaise > 0
+                ? rescaleFlowLineAllocations(
+                    sourceLine.costCentreAllocations,
+                    nextPaise,
+                  )
+                : sourceLine.costCentreAllocations
+              : ccBlocked
+                ? undefined
+                : line.costCentreAllocations;
+
+          lineTouchedRef.current[line.key] = {
+            ...lineTouchedRef.current[line.key],
+            pc: Boolean(sourceLine.profitCentreId),
+            cc: !ccBlocked && Boolean(sourceLine.costCentreAllocations?.length),
+            godown: Boolean(sourceLine.godownId),
+          };
+
+          return {
+            ...line,
+            profitCentreId:
+              sourceLine.profitCentreId ?? line.profitCentreId ?? null,
+            profitCentreSource: sourceLine.profitCentreId
+              ? "user"
+              : line.profitCentreSource,
+            costCentreAllocations: rescaledAllocs,
+            postingType: sourceLine.postingType ?? line.postingType ?? null,
+            internalOrderId:
+              sourceLine.internalOrderId ?? line.internalOrderId ?? null,
+            costCategoryValues: sourceLine.costCategoryValues
+              ? { ...sourceLine.costCategoryValues }
+              : line.costCategoryValues,
+            godownId: sourceLine.godownId ?? line.godownId ?? null,
+            godownOverridden: Boolean(
+              sourceLine.godownId &&
+                selectedGodownId &&
+                sourceLine.godownId !== selectedGodownId,
+            ),
+            itcEligibility:
+              sourceLine.itcEligibility ?? line.itcEligibility ?? null,
+            tdsSection: sourceLine.tdsSection ?? line.tdsSection ?? null,
+            tdsRate: sourceLine.tdsRate ?? line.tdsRate ?? null,
+          };
+        }),
+      );
+      setSaveStatus("dirty");
+    },
+    [accountsById, flow.id, selectedGodownId, stockItemsById],
+  );
+
+  const handleGodownChange = useCallback(
+    (nextId: string) => {
+      applyHeaderDefaultChange("godown", nextId || null);
+    },
+    [applyHeaderDefaultChange],
+  );
 
   const submission = useMemo((): FlowSubmission => {
     const direction: "in" | "out" =
@@ -2696,20 +3166,56 @@ export function EntryFlowForm({
               (line.godownId
                 ? godowns.find((g) => g.id === line.godownId)
                 : null) ?? chosenGodown;
+            const lineAcct = accountsById.get(line.accountId);
+            const ccBlocked = isLineCostCentreNotApplicable({
+              flowId: flow.id,
+              account: lineAcct,
+              stockItem: item ?? null,
+            });
+            const resolvedCcId = ccBlocked
+              ? null
+              : (line.costCentreAllocations?.[0]?.costCentreId ??
+                defaultCostCentreId ??
+                null);
+            const resolvedPcId =
+              line.profitCentreId ?? defaultProfitCentreId ?? null;
+            const resolvedDiscPct =
+              line.discountPercent ??
+              (lineMeta[line.key]?.discountMode === "percent"
+                ? lineMeta[line.key]?.discountPercent
+                : null) ??
+              null;
             return {
               stockItemId: line.stockItemId as string,
               stockItemName: item?.name ?? line.description,
               godownId: lineGodown?.id ?? null,
               godownName: lineGodown?.name ?? null,
               quantity: new Decimal(line.quantity || "0").toFixed(4),
-              unitSymbol: item?.baseUnit ?? null,
+              unitSymbol:
+                lineMeta[line.key]?.unit ??
+                line.unitSymbol ??
+                item?.baseUnit ??
+                null,
               rate: new Decimal(line.rate || "0").toFixed(2),
               amount: lineAmount(line).toFixed(2),
               direction,
               batchName: line.batchName?.trim() || null,
+              serialNumber: line.serialNumber?.trim() || null,
               manufacturingDate: line.manufacturingDate?.trim() || null,
               expiryDate: line.expiryDate?.trim() || null,
               godownOverridden: Boolean(line.godownOverridden),
+              accountId: line.accountId || null,
+              profitCentreId: resolvedPcId,
+              costCentreId: resolvedCcId,
+              internalOrderId:
+                line.internalOrderId ?? internalOrderId ?? null,
+              itcEligibility: line.itcEligibility ?? null,
+              tdsSection: line.tdsSection ?? null,
+              tdsRate: line.tdsRate ?? null,
+              discountPercent: resolvedDiscPct,
+              sourceOrderLineId: line.sourceOrderLineId ?? null,
+              sourceGrnLineId: line.sourceGrnLineId ?? null,
+              sourceChallanLineId: line.sourceChallanLineId ?? null,
             };
           })
           .filter((s): s is NonNullable<typeof s> => s !== null);
@@ -2772,13 +3278,36 @@ export function EntryFlowForm({
             amount: settledAmtStr,
           }
         : undefined,
-      items: submittedItems.map((line) => ({
-        ...line,
-        sacCode:
+      items: submittedItems.map((line) => {
+        const matchedItem = allStockItems.find(
+          (s) => s.id === line.stockItemId,
+        );
+        const matchedTax = taxRates.find((t) => t.id === line.taxRateId);
+        const resolvedHsn =
           lineMeta[line.key]?.hsnSac ??
-          allStockItems.find((s) => s.id === line.stockItemId)?.hsnSac ??
-          null,
-      })),
+          line.hsnSac ??
+          matchedItem?.hsnSac ??
+          null;
+        return {
+          ...line,
+          hsnSac: resolvedHsn,
+          sacCode: resolvedHsn,
+          gstRate:
+            matchedTax?.rate ?? line.gstRate ?? matchedItem?.gstRate ?? null,
+          uomId: line.uomId ?? matchedItem?.unitId ?? null,
+          unitSymbol:
+            lineMeta[line.key]?.unit ??
+            line.unitSymbol ??
+            matchedItem?.baseUnit ??
+            null,
+          discountPercent:
+            line.discountPercent ??
+            (lineMeta[line.key]?.discountMode === "percent"
+              ? lineMeta[line.key]?.discountPercent
+              : null) ??
+            null,
+        };
+      }),
       charges: charges
         .filter((c) => !new Decimal(c.amount || "0").isZero())
         .map((c) => ({
@@ -2890,8 +3419,10 @@ export function EntryFlowForm({
     settleMode,
     settlementMode,
     allStockItems,
+    accountsById,
     defaultCostCentreId,
     defaultProfitCentreId,
+    taxRates,
     salesOrderId,
     deliveryNoteId,
     salesperson,
@@ -4439,7 +4970,10 @@ export function EntryFlowForm({
           </div>
         )}
 
-        {cpcContext?.enabled && (
+        {(cpcContext?.enabled ||
+          (flow.hasItems &&
+            getVoucherSectionVisibility(flow.voucherType).godown &&
+            godowns.length > 0)) && (
           <div
             data-testid="voucher-header-analysis-bar"
             data-print-hide=""
@@ -4448,7 +4982,9 @@ export function EntryFlowForm({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-medium text-foreground">
-                  Cost &amp; profit centre
+                  {cpcContext?.enabled
+                    ? "Header defaults (Cost, Profit & Warehouse)"
+                    : "Header defaults"}
                 </span>
                 {cpcProvenanceLabel && (
                   <Badge variant="outline">{cpcProvenanceLabel}</Badge>
@@ -4470,10 +5006,16 @@ export function EntryFlowForm({
                       variant="secondary"
                       onClick={() => {
                         if (cpcConflictPrompt.costCentreId) {
-                          setDefaultCostCentreId(cpcConflictPrompt.costCentreId);
+                          applyHeaderDefaultChange(
+                            "costCentre",
+                            cpcConflictPrompt.costCentreId,
+                          );
                         }
                         if (cpcConflictPrompt.profitCentreId) {
-                          setDefaultProfitCentreId(cpcConflictPrompt.profitCentreId);
+                          applyHeaderDefaultChange(
+                            "profitCentre",
+                            cpcConflictPrompt.profitCentreId,
+                          );
                         }
                         setCpcProvenanceLabel(`Applied from ${cpcConflictPrompt.sourceLabel}`);
                         setCpcConflictPrompt(null);
@@ -4500,7 +5042,8 @@ export function EntryFlowForm({
                     Cost Centre: N/A (Inventory Stock)
                   </Badge>
                 )}
-                {(aiIntelSuggestion.canSaveAsRule || aiHeaderCc || aiHeaderPc) &&
+                {cpcContext?.enabled &&
+                  (aiIntelSuggestion.canSaveAsRule || aiHeaderCc || aiHeaderPc) &&
                   (defaultCostCentreId || defaultProfitCentreId) &&
                   savedLearnedRuleKey !==
                     `${flow.id}:${partyAccountId ?? ""}:${firstLineAccountId ?? ""}:${defaultCostCentreId ?? ""}:${defaultProfitCentreId ?? ""}` && (
@@ -4543,19 +5086,33 @@ export function EntryFlowForm({
                   )}
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                {cpcContext.settings?.trackCostCentres && (
-                  <div className="w-52">
+                {flow.hasItems &&
+                  getVoucherSectionVisibility(flow.voucherType).godown &&
+                  godowns.length > 0 && (
+                    <div className="w-48">
+                      <GodownPicker
+                        id="header-default-godown"
+                        godowns={godowns}
+                        value={selectedGodownId}
+                        allowClear
+                        onValueChange={(nextWh) =>
+                          applyHeaderDefaultChange("godown", nextWh || null)
+                        }
+                        placeholder="Default warehouse..."
+                        size="sm"
+                      />
+                    </div>
+                  )}
+                {cpcContext?.enabled && cpcContext.settings?.trackCostCentres && (
+                  <div className="w-48">
                     <CostCentrePicker
                       costCentres={cpcContext.costCentres}
                       value={defaultCostCentreId}
                       aiSuggested={aiHeaderCc}
                       suggested={headerCcSuggestedProp}
-                      onChange={(id) => {
-                        userTouchedHeaderCcRef.current = true;
-                        setAiHeaderCc(false);
-                        setDefaultCostCentreId(id);
-                        setSaveStatus("dirty");
-                      }}
+                      onChange={(id) =>
+                        applyHeaderDefaultChange("costCentre", id)
+                      }
                       postingDate={date}
                       allowClear
                       placeholder="Default cost centre..."
@@ -4563,19 +5120,16 @@ export function EntryFlowForm({
                     />
                   </div>
                 )}
-                {cpcContext.settings?.trackProfitCentres && (
-                  <div className="w-52">
+                {cpcContext?.enabled && cpcContext.settings?.trackProfitCentres && (
+                  <div className="w-48">
                     <ProfitCentrePicker
                       profitCentres={cpcContext.profitCentres}
                       value={defaultProfitCentreId}
                       aiSuggested={aiHeaderPc}
                       suggested={headerPcSuggestedProp}
-                      onChange={(id) => {
-                        userTouchedHeaderPcRef.current = true;
-                        setAiHeaderPc(false);
-                        setDefaultProfitCentreId(id);
-                        setSaveStatus("dirty");
-                      }}
+                      onChange={(id) =>
+                        applyHeaderDefaultChange("profitCentre", id)
+                      }
                       postingDate={date}
                       allowClear
                       placeholder="Default profit centre..."
@@ -4583,7 +5137,22 @@ export function EntryFlowForm({
                     />
                   </div>
                 )}
-                {flow.hasItems && (
+                {(flow.id === "sale" ||
+                  flow.id === "sale-return" ||
+                  Boolean(salesperson)) && (
+                  <Input
+                    size="sm"
+                    aria-label="Salesperson"
+                    value={salesperson ?? ""}
+                    onChange={(e) => {
+                      setSalesperson(e.target.value || null);
+                      setSaveStatus("dirty");
+                    }}
+                    placeholder="Salesperson..."
+                    className="w-36 text-xs"
+                  />
+                )}
+                {cpcContext?.enabled && flow.hasItems && (
                   <label className="flex items-center gap-1.5 ps-2 text-xs text-muted-foreground cursor-pointer">
                     <Switch
                       id="split-by-line-cpc-toggle"
@@ -4598,6 +5167,67 @@ export function EntryFlowForm({
                 )}
               </div>
             </div>
+            {pendingHeaderApplyPrompt && (
+              <div
+                data-testid="header-default-apply-strip"
+                className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2"
+              >
+                <span className="text-xs text-foreground">
+                  Default{" "}
+                  {pendingHeaderApplyPrompt.dimension === "costCentre"
+                    ? "Cost Centre"
+                    : pendingHeaderApplyPrompt.dimension === "profitCentre"
+                      ? "Profit Centre"
+                      : "Warehouse"}{" "}
+                  updated to{" "}
+                  <strong>{pendingHeaderApplyPrompt.nextLabel}</strong>.
+                  Existing lines have custom values.
+                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    disabled={pendingHeaderApplyPrompt.blankCount === 0}
+                    onClick={() => {
+                      applyHeaderDefaultToLines(
+                        pendingHeaderApplyPrompt.dimension,
+                        pendingHeaderApplyPrompt.nextId,
+                        "blank",
+                      );
+                      setPendingHeaderApplyPrompt(null);
+                      setSaveStatus("dirty");
+                    }}
+                  >
+                    Apply to blank lines only
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                      applyHeaderDefaultToLines(
+                        pendingHeaderApplyPrompt.dimension,
+                        pendingHeaderApplyPrompt.nextId,
+                        "all",
+                      );
+                      setPendingHeaderApplyPrompt(null);
+                      setSaveStatus("dirty");
+                    }}
+                  >
+                    Apply to all lines
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="tertiary"
+                    onClick={() => setPendingHeaderApplyPrompt(null)}
+                  >
+                    Keep existing
+                  </Button>
+                </div>
+              </div>
+            )}
             {visibleCpcWarnings.length > 0 && (
               <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-border/60">
                 {visibleCpcWarnings.map((w) => {
@@ -4615,15 +5245,16 @@ export function EntryFlowForm({
                         variant="secondary"
                         onClick={() => {
                           if (w.dimension === "cost_centre") {
-                            userTouchedHeaderCcRef.current = true;
-                            setAiHeaderCc(false);
-                            setDefaultCostCentreId(w.suggestedId);
+                            applyHeaderDefaultChange(
+                              "costCentre",
+                              w.suggestedId,
+                            );
                           } else {
-                            userTouchedHeaderPcRef.current = true;
-                            setAiHeaderPc(false);
-                            setDefaultProfitCentreId(w.suggestedId);
+                            applyHeaderDefaultChange(
+                              "profitCentre",
+                              w.suggestedId,
+                            );
                           }
-                          setSaveStatus("dirty");
                         }}
                       >
                         Switch
@@ -4892,6 +5523,8 @@ export function EntryFlowForm({
                   >
                     <LineTable
                       lines={pg.items}
+                      allLines={items}
+                      pageStartIndex={pg.startIndex}
                       onLinesChange={(newSubLines) => {
                         const next = [...items];
                         next.splice(
@@ -4904,20 +5537,27 @@ export function EntryFlowForm({
                       lineMeta={lineMeta}
                       onLineMetaChange={setLineMeta}
                       stockItems={allStockItems}
+                      accounts={accounts}
                       flowId={flow.id}
+                      postingDate={date}
                       taxRates={taxRates}
                       defaultLedgerId={defaultLedger}
                       defaultTaxRateId={taxRates[0]?.id}
+                      defaultProfitCentreId={defaultProfitCentreId}
+                      defaultCostCentreId={defaultCostCentreId}
                       onOpenCreateItem={handleOpenCreateItem}
                       fieldErrors={fieldErrors}
                       stockItemsError={stockItemsError}
                       onRetryStockItems={() => router.refresh()}
                       templateId={styleConfig.templateId}
                       cpcContext={cpcContextWithSuggestions}
+                      cpcTier={cpcTier}
+                      statisticalTrackingEnabled={statisticalTrackingEnabled}
                       splitByLine={splitByLine}
                       godowns={godowns}
                       selectedGodownId={selectedGodownId}
                       multiGodownEnabled={isMultiGodown}
+                      onCopyDimensionsToAll={handleCopyDimensionsToAll}
                     />
                   </div>
                 ) : (
@@ -5018,6 +5658,8 @@ export function EntryFlowForm({
                     >
                       <LineTable
                         lines={pg.items}
+                        allLines={items}
+                        pageStartIndex={pg.startIndex}
                         onLinesChange={(newLines) => {
                           if (pg.totalPages === 1) {
                             handleSmartItemsChange(newLines);
@@ -5034,26 +5676,45 @@ export function EntryFlowForm({
                         lineMeta={lineMeta}
                         onLineMetaChange={setLineMeta}
                         stockItems={allStockItems}
+                        accounts={accounts}
                         flowId={flow.id}
+                        postingDate={date}
                         taxRates={taxRates}
                         defaultLedgerId={defaultLedger}
                         defaultTaxRateId={taxRates[0]?.id}
+                        defaultProfitCentreId={defaultProfitCentreId}
+                        defaultCostCentreId={defaultCostCentreId}
                         onOpenCreateItem={handleOpenCreateItem}
                         fieldErrors={fieldErrors}
                         stockItemsError={stockItemsError}
                         onRetryStockItems={() => router.refresh()}
                         templateId={styleConfig.templateId}
                         cpcContext={cpcContextWithSuggestions}
+                        cpcTier={cpcTier}
+                        statisticalTrackingEnabled={statisticalTrackingEnabled}
                         splitByLine={splitByLine}
                         godowns={godowns}
                         selectedGodownId={selectedGodownId}
                         multiGodownEnabled={isMultiGodown}
+                        onCopyDimensionsToAll={handleCopyDimensionsToAll}
                       />
                     </div>
                   </div>
                 )}
               </Paper>
             ))}
+            <LineDimensionFooter
+              lines={items}
+              flowId={flow.id}
+              cpcContext={cpcContextWithSuggestions}
+              godowns={godowns}
+              accounts={accounts}
+              stockItems={allStockItems}
+              defaultProfitCentreId={defaultProfitCentreId}
+              defaultCostCentreId={defaultCostCentreId}
+              selectedGodownId={selectedGodownId}
+              className="voucher-no-print print:hidden"
+            />
           </div>
         ) : flow.id === "money-in" || flow.id === "money-out" ? (
           <Paper

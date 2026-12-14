@@ -86,6 +86,10 @@ import {
 import { reclassifyVoucherLineAction } from "@/app/(shell)/accounting/cpc-actions";
 import { toastManager } from "@coridawn/ui/components/ui/toast";
 import {
+  decimalToPaise,
+  formatItcEligibilityLabel,
+} from "@/modules/transactions/components/entry-flow/v3/paper/LineTable/line-dimensions";
+import {
   describeDueStatus,
   diffDaysIso,
   getVoucherSectionVisibility,
@@ -871,9 +875,70 @@ export function VoucherDetailClient({
                     ).manufacturingDate;
                     const extraDates = [
                       s.batchName ? `Batch: ${s.batchName}` : null,
+                      s.serialNumber ? `Serial: ${s.serialNumber}` : null,
                       mfgDate ? `Mfg: ${formatDate(mfgDate)}` : null,
                       s.expiryDate ? `Exp: ${formatDate(s.expiryDate)}` : null,
                     ].filter(Boolean);
+                    const matchedAccount = s.accountId
+                      ? accounts.find((a) => a.id === s.accountId)
+                      : undefined;
+                    const matchedVl =
+                      lines.find(
+                        (vl) =>
+                          !vl.isParty &&
+                          (s.accountId ? vl.accountId === s.accountId : true) &&
+                          new Decimal(vl.debit || "0")
+                            .plus(vl.credit || "0")
+                            .minus(s.amount || "0")
+                            .abs()
+                            .lte("0.05"),
+                      ) ??
+                      (s.accountId
+                        ? lines.find((vl) => vl.accountId === s.accountId)
+                        : undefined);
+                    const lineAllocs = matchedVl
+                      ? (allocsByLineId.get(matchedVl.id) ?? [])
+                      : [];
+                    const whName =
+                      s.godownName ??
+                      (s.godownId
+                        ? godowns.find((g) => g.id === s.godownId)?.name
+                        : null) ??
+                      null;
+                    const pcId =
+                      s.profitCentreId ?? matchedVl?.profitCentreId ?? null;
+                    const pcName = pcId
+                      ? (profitCentreNamesById[pcId] ??
+                        cpcContext?.profitCentres.find((p) => p.id === pcId)
+                          ?.name ??
+                        null)
+                      : null;
+                    const fallbackCcName =
+                      lineAllocs.length === 0 && s.costCentreId
+                        ? (cpcContext?.costCentres.find(
+                            (c) => c.id === s.costCentreId,
+                          )?.name ?? "Cost Centre")
+                        : null;
+                    const itcLabel = formatItcEligibilityLabel(
+                      s.itcEligibility ?? matchedVl?.itcEligibility,
+                      true,
+                    );
+                    const tdsSec = s.tdsSection ?? matchedVl?.tdsSection ?? null;
+                    const tdsRt = s.tdsRate ?? matchedVl?.tdsRate ?? null;
+                    const upstreamRefs = [
+                      s.sourceOrderLineId
+                        ? voucher.poNumber
+                          ? `Order ${voucher.poNumber}`
+                          : "Linked Order"
+                        : null,
+                      s.sourceGrnLineId ? "Linked GRN" : null,
+                      s.sourceChallanLineId
+                        ? voucher.challanNo
+                          ? `Challan ${voucher.challanNo}`
+                          : "Linked Challan"
+                        : null,
+                    ].filter((v): v is string => Boolean(v));
+
                     return (
                       <div
                         key={s.id}
@@ -891,12 +956,71 @@ export function VoucherDetailClient({
                               />
                             </p>
                             <p className="mt-0.5 text-xs text-muted-foreground">
-                              {s.godownName ? `${s.godownName} · ` : ""}
+                              {whName ? `${whName} · ` : ""}
                               {s.unitSymbol || "Nos"}
+                              {matchedAccount ? ` · ${matchedAccount.name}` : ""}
                               {extraDates.length > 0
                                 ? ` · ${extraDates.join(" · ")}`
                                 : ""}
                             </p>
+                            {(pcName ||
+                              lineAllocs.length > 0 ||
+                              fallbackCcName ||
+                              itcLabel ||
+                              tdsSec ||
+                              upstreamRefs.length > 0) && (
+                              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                {pcName && (
+                                  <Badge variant="outline">PC: {pcName}</Badge>
+                                )}
+                                {lineAllocs.map((a) => (
+                                  <Badge key={a.id} variant="secondary">
+                                    CC:{" "}
+                                    {a.costCentreName ||
+                                      (a.costCentreId
+                                        ? (cpcContext?.costCentres.find(
+                                            (c) => c.id === a.costCentreId,
+                                          )?.name ?? "Cost Centre")
+                                        : "Cost Centre")}
+                                    {a.sharePercent
+                                      ? ` (${new Decimal(a.sharePercent).toFixed(0)}%)`
+                                      : ""}
+                                  </Badge>
+                                ))}
+                                {fallbackCcName && (
+                                  <Badge variant="secondary">
+                                    CC: {fallbackCcName}
+                                  </Badge>
+                                )}
+                                {whName && (
+                                  <Badge variant="outline">WH: {whName}</Badge>
+                                )}
+                                {itcLabel && (
+                                  <Badge
+                                    variant={
+                                      (s.itcEligibility ??
+                                        matchedVl?.itcEligibility) ===
+                                      "ineligible_17_5"
+                                        ? "warning-light"
+                                        : "outline"
+                                    }
+                                  >
+                                    ITC: {itcLabel}
+                                  </Badge>
+                                )}
+                                {tdsSec && (
+                                  <Badge variant="outline">
+                                    TDS {tdsSec}
+                                    {tdsRt ? ` @ ${tdsRt}%` : ""}
+                                  </Badge>
+                                )}
+                                {upstreamRefs.map((refLabel) => (
+                                  <Badge key={refLabel} variant="info-light">
+                                    {refLabel}
+                                  </Badge>
+                                ))}
+                              </div>
+                            )}
                           </div>
                         </div>
 
@@ -925,6 +1049,10 @@ export function VoucherDetailClient({
                   {lines.map((line) => {
                     const isDebit = new Decimal(line.debit || "0").gt(0);
                     const amt = isDebit ? line.debit : line.credit;
+                    const resolvedAccName =
+                      line.ledgerName ||
+                      accounts.find((a) => a.id === line.accountId)?.name ||
+                      "Ledger Account";
                     return (
                       <div
                         key={line.id}
@@ -937,7 +1065,7 @@ export function VoucherDetailClient({
                           <div className="min-w-0">
                             <p className="font-semibold text-foreground">
                               <MiddleTruncate
-                                text={line.ledgerName || line.accountId}
+                                text={resolvedAccName}
                                 maxChars={42}
                               />
                             </p>
@@ -1001,12 +1129,16 @@ export function VoucherDetailClient({
                         /cgst|sgst|igst|cess|tds|tcs|round\s*off|cash|bank/i.test(
                           line.ledgerName || "",
                         );
-                      const lineAmountPaise = Math.max(
-                        0,
-                        new Decimal(isDebit ? line.debit || "0" : line.credit || "0")
-                          .times(100)
-                          .round()
-                          .toNumber(),
+                      const lineAmountPaise = decimalToPaise(
+                        isDebit ? line.debit || "0" : line.credit || "0",
+                      );
+                      const lineGodownName = line.godownId
+                        ? (godowns.find((g) => g.id === line.godownId)?.name ??
+                          null)
+                        : null;
+                      const lineItcLabel = formatItcEligibilityLabel(
+                        line.itcEligibility,
+                        true,
                       );
                       return (
                         <React.Fragment key={line.id}>
@@ -1022,11 +1154,42 @@ export function VoucherDetailClient({
                               <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex flex-wrap items-center gap-1.5">
                                   <span className="font-medium text-foreground">
-                                    {line.ledgerName || line.accountId}
+                                    {line.ledgerName ||
+                                      accObj?.name ||
+                                      "Ledger Account"}
                                   </span>
-                                  {cpcContext?.enabled && linePcName && (
+                                  {linePcName && (
                                     <Badge variant="outline">
-                                      {linePcName}
+                                      PC: {linePcName}
+                                    </Badge>
+                                  )}
+                                  {lineGodownName && (
+                                    <Badge variant="outline">
+                                      WH: {lineGodownName}
+                                    </Badge>
+                                  )}
+                                  {lineItcLabel && (
+                                    <Badge
+                                      variant={
+                                        line.itcEligibility === "ineligible_17_5"
+                                          ? "warning-light"
+                                          : "outline"
+                                      }
+                                    >
+                                      ITC: {lineItcLabel}
+                                    </Badge>
+                                  )}
+                                  {line.tdsSection && (
+                                    <Badge variant="outline">
+                                      TDS {line.tdsSection}
+                                      {line.tdsRate
+                                        ? ` @ ${line.tdsRate}%`
+                                        : ""}
+                                    </Badge>
+                                  )}
+                                  {line.internalOrderId && (
+                                    <Badge variant="info-light">
+                                      Internal Order linked
                                     </Badge>
                                   )}
                                   {cpcContext?.enabled &&
@@ -1129,19 +1292,31 @@ export function VoucherDetailClient({
                                   {line.narration}
                                 </div>
                               )}
-                              {cpcContext?.enabled && lineAllocs.length > 0 && (
+                              {(lineAllocs.length > 0 ||
+                                (!cpcContext?.enabled && line.costCentreName)) && (
                                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                                  {lineAllocs.map((a) => (
-                                    <Badge key={a.id} variant="secondary">
-                                      {a.costCentreName || "Cost Centre"}
-                                      {a.sharePercent
-                                        ? ` (${new Decimal(a.sharePercent).toFixed(0)}%)`
-                                        : ""}
-                                      {a.amount
-                                        ? ` · ${formatINR(a.amount)}`
-                                        : ""}
+                                  {lineAllocs.length > 0 ? (
+                                    lineAllocs.map((a) => (
+                                      <Badge key={a.id} variant="secondary">
+                                        {a.costCentreName ||
+                                          (a.costCentreId
+                                            ? (cpcContext?.costCentres.find(
+                                                (c) => c.id === a.costCentreId,
+                                              )?.name ?? "Cost Centre")
+                                            : "Cost Centre")}
+                                        {a.sharePercent
+                                          ? ` (${new Decimal(a.sharePercent).toFixed(0)}%)`
+                                          : ""}
+                                        {a.amount
+                                          ? ` · ${formatINR(a.amount)}`
+                                          : ""}
+                                      </Badge>
+                                    ))
+                                  ) : (
+                                    <Badge variant="secondary">
+                                      {line.costCentreName}
                                     </Badge>
-                                  ))}
+                                  )}
                                 </div>
                               )}
                             </TableCell>
