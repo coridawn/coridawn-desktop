@@ -2726,18 +2726,6 @@ export function EditPartyDialog({
                 onCheckedChange={(checked) => set({ billWiseEnabled: checked })}
               />
             </div>
-            <CpcAnalysisDefaultsSection
-              defaultCostCentreId={form.defaultCostCentreId ?? null}
-              defaultProfitCentreId={form.defaultProfitCentreId ?? null}
-              onDefaultCostCentreChange={(id) =>
-                set({ defaultCostCentreId: id })
-              }
-              onDefaultProfitCentreChange={(id) =>
-                set({ defaultProfitCentreId: id })
-              }
-              helperText="Pre-fills bills and payments for this party when item or line selection is not specified."
-            />
-          </div>
           <div className="grid gap-4 sm:grid-cols-2">
             {formSide === "debtor" ? (
               <Row label="Default salesperson / rep">
