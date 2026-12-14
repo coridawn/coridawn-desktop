@@ -3091,7 +3091,6 @@
     width: max(135%, 26rem);
     aspect-ratio: 1;
     transform: translate3d(-50%, -50%, 0) rotate(0deg);
-    will-change: transform;
     animation-name: scout-prism-orbit;
     animation-timing-function: linear;
     animation-iteration-count: infinite;
@@ -3223,7 +3222,6 @@
     width: 100%;
     height: 100%;
     border-radius: 1.25px;
-    will-change: transform, opacity;
     animation: scout-matrix-pulse var(--matrix-duration)
       cubic-bezier(0.4, 0, 0.2, 1) infinite;
     animation-delay: var(--cell-delay, 0ms);
@@ -3321,6 +3319,179 @@
     --cell-delay: 330ms;
   }
 
+  @keyframes scout-nebula-drift-a {
+    0% {
+      transform: translate3d(-18%, -12%, 0) scale(1) rotate(0deg);
+    }
+    50% {
+      transform: translate3d(22%, 10%, 0) scale(1.18) rotate(14deg);
+    }
+    100% {
+      transform: translate3d(-10%, 16%, 0) scale(0.96) rotate(-8deg);
+    }
+  }
+
+  @keyframes scout-nebula-drift-b {
+    0% {
+      transform: translate3d(18%, -8%, 0) scale(1.06) rotate(0deg);
+    }
+    50% {
+      transform: translate3d(-20%, 14%, 0) scale(0.94) rotate(-16deg);
+    }
+    100% {
+      transform: translate3d(12%, -16%, 0) scale(1.14) rotate(10deg);
+    }
+  }
+
+  @keyframes scout-nebula-drift-c {
+    0% {
+      transform: translate3d(-6%, 20%, 0) scale(0.95);
+    }
+    50% {
+      transform: translate3d(16%, -14%, 0) scale(1.16);
+    }
+    100% {
+      transform: translate3d(-14%, -4%, 0) scale(1.04);
+    }
+  }
+
+  .scout-todo-shell {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: var(--radius-3xl);
+    padding: 0 3px 3px 3px;
+    background-color: var(--color-raspberry-500);
+    box-shadow: var(--p-shadow-200);
+  }
+
+  .scout-todo-nebula {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+    background-image: linear-gradient(
+      118deg,
+      var(--color-raspberry-500) 0%,
+      var(--color-orchid-500) 44%,
+      var(--color-orange-500) 100%
+    );
+  }
+
+  .scout-todo-orb {
+    position: absolute;
+    border-radius: 9999px;
+    pointer-events: none;
+  }
+
+  .scout-todo-orb-a {
+    top: -55%;
+    left: -20%;
+    width: 85%;
+    height: 190%;
+    background-image: radial-gradient(
+      ellipse at center,
+      var(--color-fuchsia-500) 0%,
+      color-mix(in oklch, var(--color-raspberry-400) 78%, transparent) 42%,
+      transparent 72%
+    );
+    animation: scout-nebula-drift-a 15s ease-in-out infinite alternate;
+  }
+
+  .scout-todo-orb-b {
+    top: -45%;
+    right: -22%;
+    width: 82%;
+    height: 185%;
+    background-image: radial-gradient(
+      ellipse at center,
+      var(--color-orange-500) 0%,
+      color-mix(in oklch, var(--color-gold-400) 72%, transparent) 40%,
+      transparent 72%
+    );
+    animation: scout-nebula-drift-b 19s ease-in-out infinite alternate;
+  }
+
+  .scout-todo-orb-c {
+    bottom: -60%;
+    left: 18%;
+    width: 74%;
+    height: 175%;
+    background-image: radial-gradient(
+      ellipse at center,
+      var(--color-iris-600) 0%,
+      color-mix(in oklch, var(--color-violet-500) 68%, transparent) 44%,
+      transparent 74%
+    );
+    animation: scout-nebula-drift-c 23s ease-in-out infinite alternate;
+  }
+
+  .scout-todo-orb-d {
+    top: -35%;
+    left: 28%;
+    width: 58%;
+    height: 140%;
+    background-image: radial-gradient(
+      ellipse at center,
+      color-mix(in oklch, var(--color-white) 38%, var(--color-bubblegum-400)) 0%,
+      color-mix(in oklch, var(--color-cerulean-400) 24%, transparent) 48%,
+      transparent 72%
+    );
+    animation: scout-nebula-drift-a 29s ease-in-out -7s infinite
+      alternate-reverse;
+  }
+
+  .scout-todo-header {
+    position: relative;
+    z-index: 1;
+    color: var(--color-white);
+    text-shadow: 0 1px 6px var(--color-black-alpha-400);
+  }
+
+  .scout-todo-sheet {
+    position: relative;
+    z-index: 1;
+    border-radius: calc(var(--radius-3xl) - 3px);
+    background-color: var(--card);
+    color: var(--card-foreground);
+  }
+
+  .scout-todo-half-ring {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+    border-radius: 9999px;
+    border: 1.75px solid var(--color-iris-600);
+    overflow: hidden;
+  }
+
+  .scout-todo-half-ring::before {
+    content: "";
+    position: absolute;
+    inset-block: 1.5px;
+    inset-inline-start: 1.5px;
+    width: calc(50% - 1.5px);
+    border-radius: 9999px 0 0 9999px;
+    background-color: var(--color-iris-600);
+  }
+
+  .scout-todo-elbow {
+    display: inline-block;
+    width: 0.75rem;
+    height: 0.75rem;
+    flex-shrink: 0;
+    margin-inline-start: 0.25rem;
+    margin-top: -0.35rem;
+    border-inline-start: 1.5px solid var(--color-stone-300);
+    border-bottom: 1.5px solid var(--color-stone-300);
+    border-end-start-radius: 0.375rem;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .scout-shimmer-text {
       animation: none;
@@ -3347,6 +3518,9 @@
     }
     .scout-matrix-cell:nth-child(5) {
       opacity: 1;
+    }
+    .scout-todo-orb {
+      animation: none;
     }
   }
 }

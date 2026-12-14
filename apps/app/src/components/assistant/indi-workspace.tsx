@@ -2191,7 +2191,7 @@ export function ScoutWorkspace({
               </div>
 
               {variant === "panel" && !showHistory && activeTodoPlan && (
-                <div className="px-3 pb-2.5 pt-1">
+                <div className="px-3 pb-2 pt-1">
                   <TodoPlanCard
                     plan={activeTodoPlan}
                     disabled={isBusy}
