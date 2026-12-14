@@ -17,7 +17,7 @@ const ALERT_ICONS = {
 } as const;
 
 const alertVariants = cva(
-  "relative grid w-full items-start gap-x-3 rounded-card border-0 bg-card p-card-pad-sm text-card-foreground text-label has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] sm:has-data-[slot=alert-action]:grid-cols-[1fr_auto] sm:has-[>svg]:has-data-[slot=alert-action]:grid-cols-[calc(var(--spacing)*4)_1fr_auto] [&>svg]:size-5",
+  "@container/alert relative grid w-full items-start gap-x-3 gap-y-1 rounded-card border-0 bg-card p-card-pad-sm text-card-foreground text-label has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] [&>svg]:mt-0.5 [&>svg]:size-4 @lg/alert:grid-cols-[1fr_auto] @lg/alert:has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr_auto]",
   {
     defaultVariants: {
       emphasis: "soft",
@@ -30,8 +30,7 @@ const alertVariants = cva(
       },
       variant: {
         default: "bg-card text-card-foreground [&>svg]:text-muted-foreground",
-        error:
-          "bg-badge-critical/50 text-badge-critical-foreground [&>svg]:text-destructive",
+        error: "bg-badge-critical/35 text-foreground [&>svg]:text-destructive",
         info: "bg-badge-info/30 text-badge-info-foreground [&>svg]:text-info",
         success:
           "bg-badge-success/30 text-badge-success-foreground [&>svg]:text-success",
@@ -89,13 +88,13 @@ export function Alert({
           aria-label="Dismiss alert"
           className={cn(
             buttonVariants({ size: "icon", variant: "tertiary" }),
-            "justify-self-end sm:col-start-3 sm:row-start-1",
+            "col-start-2 justify-self-end @lg/alert:col-start-3 @lg/alert:row-start-1",
           )}
           data-slot="alert-dismiss"
           onClick={onDismiss}
           type="button"
         >
-          <XIcon aria-hidden="true" className="size-4" />
+          <XIcon aria-hidden="true" />
         </button>
       )}
     </div>
@@ -108,7 +107,10 @@ export function AlertTitle({
 }: React.ComponentProps<"div">): React.ReactElement {
   return (
     <div
-      className={cn("font-medium [svg~&]:col-start-2", className)}
+      className={cn(
+        "text-sm font-semibold leading-5 text-foreground [svg~&]:col-start-2",
+        className,
+      )}
       data-slot="alert-title"
       {...props}
     />
@@ -122,7 +124,7 @@ export function AlertDescription({
   return (
     <div
       className={cn(
-        "flex flex-col gap-2.5 text-xs text-muted-foreground [svg~&]:col-start-2",
+        "leading-relaxed text-xs text-muted-foreground [svg~&]:col-start-2",
         className,
       )}
       data-slot="alert-description"
@@ -138,7 +140,7 @@ export function AlertAction({
   return (
     <div
       className={cn(
-        "flex flex-wrap gap-1.5 max-sm:col-span-full max-sm:mt-1.5 max-sm:justify-self-start sm:row-start-1 sm:row-end-3 sm:self-center sm:[[data-slot=alert-description]~&]:col-start-2 sm:[[data-slot=alert-title]~&]:col-start-2 sm:[svg~&]:col-start-2 sm:[svg~[data-slot=alert-description]~&]:col-start-3 sm:[svg~[data-slot=alert-title]~&]:col-start-3",
+        "col-start-2 mt-2 flex flex-wrap gap-1.5 justify-self-start @lg/alert:col-start-2 @lg/alert:row-start-1 @lg/alert:row-end-3 @lg/alert:self-center @lg/alert:mt-0 @lg/alert:[svg~&]:col-start-3",
         className,
       )}
       data-slot="alert-action"

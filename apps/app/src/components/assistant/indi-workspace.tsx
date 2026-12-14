@@ -57,6 +57,7 @@ import {
   Alert,
   AlertAction,
   AlertDescription,
+  AlertTitle,
 } from "@coridawn/ui/components/ui/alert";
 import {
   AlertDialog,
@@ -2659,46 +2660,104 @@ export function ScoutWorkspace({
                     )}
 
                     {(error || uploadError) && (
-                      <Alert variant="error">
-                        <AlertDescription className="text-xs">
-                          {uploadError ?? parsedChatError?.message}
-                          {!uploadError && parsedChatError?.requestId ? (
-                            <span className="ml-1.5 text-muted-foreground">
-                              Ref: {parsedChatError.requestId}
-                            </span>
-                          ) : null}
+                      <Alert
+                        variant="error"
+                        dismissible
+                        onDismiss={() => {
+                          clearError();
+                          setUploadError(null);
+                        }}
+                      >
+                        <AlertTitle>
+                          {uploadError
+                            ? "Couldn’t attach that file"
+                            : (parsedChatError?.title ??
+                              "Scout ran into a snag")}
+                        </AlertTitle>
+                        <AlertDescription>
+                          {uploadError ??
+                            parsedChatError?.message ??
+                            "Something went wrong while preparing your reply. Nothing in your books was changed—please try again."}
                         </AlertDescription>
-                        {(error || parsedChatError?.requestId) && (
+                        {!uploadError && (
                           <AlertAction>
-                            {!uploadError && parsedChatError?.requestId && (
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="tertiary"
-                                onClick={() => {
-                                  const rid = parsedChatError.requestId;
-                                  if (
-                                    rid &&
-                                    typeof navigator !== "undefined" &&
-                                    navigator.clipboard
-                                  ) {
-                                    void navigator.clipboard.writeText(rid);
-                                    setCopiedErrorRef(true);
-                                  }
-                                }}
-                              >
-                                {copiedErrorRef ? "Copied" : "Copy ID"}
-                              </Button>
-                            )}
-                            {error && (
+                            {parsedChatError?.action?.kind === "retry" &&
+                              error && (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="secondary"
+                                  onClick={() => void regenerate()}
+                                >
+                                  Try again
+                                </Button>
+                              )}
+                            {parsedChatError?.action?.kind === "settings" && (
                               <Button
                                 type="button"
                                 size="sm"
                                 variant="secondary"
-                                onClick={() => void regenerate()}
+                                onClick={() =>
+                                  router.push(
+                                    buildCompanyHref("/settings/assistant"),
+                                  )
+                                }
                               >
-                                Retry
+                                Open settings
                               </Button>
+                            )}
+                            {parsedChatError?.action?.kind === "refresh" && (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="secondary"
+                                onClick={() => window.location.reload()}
+                              >
+                                Refresh page
+                              </Button>
+                            )}
+                            {parsedChatError?.action?.kind === "new_chat" && (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="secondary"
+                                onClick={startNewChat}
+                              >
+                                Start new chat
+                              </Button>
+                            )}
+                            {parsedChatError?.requestId && (
+                              <Tooltip>
+                                <TooltipTrigger
+                                  render={
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      variant="tertiary"
+                                      onClick={() => {
+                                        const rid = parsedChatError.requestId;
+                                        if (
+                                          rid &&
+                                          typeof navigator !== "undefined" &&
+                                          navigator.clipboard
+                                        ) {
+                                          void navigator.clipboard.writeText(
+                                            rid,
+                                          );
+                                          setCopiedErrorRef(true);
+                                        }
+                                      }}
+                                    >
+                                      {copiedErrorRef
+                                        ? "Copied ref"
+                                        : "Copy ref"}
+                                    </Button>
+                                  }
+                                />
+                                <TooltipContent>
+                                  Error ID: {parsedChatError.requestId}
+                                </TooltipContent>
+                              </Tooltip>
                             )}
                           </AlertAction>
                         )}

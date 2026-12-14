@@ -91,18 +91,35 @@ describe("AI environment sanitization, fallback slugs, and diagnostics", () => {
       category: "not_configured",
       message: "AI is not configured for this workspace.",
     });
-    expect(parseUserFacingAiError("An error occurred")).toEqual({
-      message: "Scout is temporarily unavailable. Try again in a minute.",
+    expect(parseUserFacingAiError("An error occurred")).toMatchObject({
+      code: "unknown",
+      title: "Scout ran into a snag",
       requestId: null,
+      retryable: true,
+      action: { label: "Try again", kind: "retry" },
     });
     expect(
       parseUserFacingAiError(
         "Scout is temporarily unavailable. Try again in a minute. [ref: req_1a2b3c4d]",
       ),
-    ).toEqual({
-      message: "Scout is temporarily unavailable. Try again in a minute.",
+    ).toMatchObject({
+      code: "service_unavailable",
+      title: "Scout ran into a snag",
       requestId: "req_1a2b3c4d",
+      retryable: true,
+      action: { label: "Try again", kind: "retry" },
     });
+  });
+
+  it("maps AI failures to human-friendly recovery categories", () => {
+    expect(parseUserFacingAiError("AI is not configured for this workspace")).toMatchObject({ code: "not_configured", retryable: false });
+    expect(parseUserFacingAiError("429 rate limit exceeded")).toMatchObject({ code: "rate_limited", retryable: true });
+    expect(parseUserFacingAiError("402 insufficient_quota")).toMatchObject({ code: "quota_exceeded", retryable: true });
+    expect(parseUserFacingAiError("Network request failed")).toMatchObject({ code: "network", title: "Connection interrupted", retryable: true });
+    expect(parseUserFacingAiError("AI request timed out")).toMatchObject({ code: "timeout", title: "Connection interrupted", retryable: true });
+    expect(parseUserFacingAiError("401 unauthorized session expired")).toMatchObject({ code: "unauthorized", title: "Your session expired", retryable: false });
+    expect(parseUserFacingAiError("Context length exceeded")).toMatchObject({ code: "context_too_large", retryable: false });
+    expect(parseUserFacingAiError("503 service unavailable")).toMatchObject({ code: "service_unavailable", retryable: true });
   });
 
   it("reports provider diagnostics cleanly without leaking secrets", () => {

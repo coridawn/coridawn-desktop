@@ -484,25 +484,66 @@ export function formatUserFacingAiError(
   return options?.requestId ? `${cat.message} [ref: ${options.requestId}]` : cat.message;
 }
 
-export function parseUserFacingAiError(rawMessage: string | undefined | null): {
+export type UserFacingAiErrorCode =
+  | "not_configured"
+  | "rate_limited"
+  | "quota_exceeded"
+  | "network"
+  | "timeout"
+  | "unauthorized"
+  | "context_too_large"
+  | "service_unavailable"
+  | "unknown";
+
+export interface UserFacingAiError {
+  code: UserFacingAiErrorCode;
+  title: string;
   message: string;
   requestId: string | null;
-} {
+  retryable: boolean;
+  action?: {
+    label: string;
+    kind: "retry" | "settings" | "refresh" | "new_chat";
+  };
+}
+
+export function parseUserFacingAiError(
+  rawMessage: string | undefined | null,
+): UserFacingAiError {
   const text = (rawMessage ?? "").trim();
   const refMatch = /\[ref:\s*([a-zA-Z0-9_-]+)\]\s*$/.exec(text);
   const requestId = refMatch?.[1] ?? null;
-  const cleaned = refMatch
-    ? text.slice(0, refMatch.index).trim()
-    : text;
+  const cleaned = refMatch ? text.slice(0, refMatch.index).trim() : text;
+  const safe = cleaned.toLowerCase();
 
-  if (!cleaned || /^An error occurred\.?$/i.test(cleaned)) {
-    return {
-      message: "Scout is temporarily unavailable. Try again in a minute.",
-      requestId,
-    };
+  if (/not configured|not enabled|no ai provider|missing (api|provider)|api key|provider key/i.test(cleaned)) {
+    return { code: "not_configured", title: "Coridawn Scout isn’t set up yet", message: "AI hasn’t been enabled for this workspace yet. Ask your workspace admin to turn on Scout in Settings to start chatting.", requestId, retryable: false, action: { label: "Open AI settings", kind: "settings" } };
   }
-
-  return { message: cleaned, requestId };
+  if (/402|billing|free trial|quota exceeded|insufficient_quota|payment required|welcome credit/i.test(cleaned)) {
+    return { code: "quota_exceeded", title: "Scout is taking a quick breather", message: "Too many requests came in at once. Wait a few seconds and try again—your books weren’t changed.", requestId, retryable: true, action: { label: "Try again", kind: "retry" } };
+  }
+  if (/429|rate limit|too many requests|rpm_exceeded|resource exhausted/i.test(cleaned)) {
+    return { code: "rate_limited", title: "Scout is taking a quick breather", message: "Too many requests came in at once. Wait a few seconds and try again—your books weren’t changed.", requestId, retryable: true, action: { label: "Try again", kind: "retry" } };
+  }
+  if (/timeout|timed out|deadline exceeded|aborted/i.test(cleaned)) {
+    return { code: "timeout", title: "Connection interrupted", message: "We couldn’t reach Scout right now. Check your connection and try again—nothing was lost.", requestId, retryable: true, action: { label: "Try again", kind: "retry" } };
+  }
+  if (/network|fetch failed|failed to fetch|connection|offline/i.test(cleaned)) {
+    return { code: "network", title: "Connection interrupted", message: "We couldn’t reach Scout right now. Check your connection and try again—nothing was lost.", requestId, retryable: true, action: { label: "Try again", kind: "retry" } };
+  }
+  if (/401|403|unauthorized|unauthenticated|session expired|sign in|invalid api key|permission denied/i.test(cleaned)) {
+    return { code: "unauthorized", title: "Your session expired", message: "Refresh the page or sign in again to continue your conversation with Scout.", requestId, retryable: false, action: { label: "Refresh page", kind: "refresh" } };
+  }
+  if (/context length|context window|too many tokens|token limit|maximum context/i.test(cleaned)) {
+    return { code: "context_too_large", title: "This conversation got too long", message: "Start a fresh chat so Scout can respond clearly without hitting context limits.", requestId, retryable: false, action: { label: "Start new chat", kind: "new_chat" } };
+  }
+  if (/503|service unavailable|temporarily overloaded|temporarily unavailable/i.test(cleaned)) {
+    return { code: "service_unavailable", title: "Scout ran into a snag", message: "Something went wrong while preparing your reply. Nothing in your books was changed—please try again.", requestId, retryable: true, action: { label: "Try again", kind: "retry" } };
+  }
+  if (!cleaned || /^an error occurred\.?$/.test(safe)) {
+    return { code: "unknown", title: "Scout ran into a snag", message: "Something went wrong while preparing your reply. Nothing in your books was changed—please try again.", requestId, retryable: true, action: { label: "Try again", kind: "retry" } };
+  }
+  return { code: "unknown", title: "Scout ran into a snag", message: "Something went wrong while preparing your reply. Nothing in your books was changed—please try again.", requestId, retryable: true, action: { label: "Try again", kind: "retry" } };
 }
 
 /**

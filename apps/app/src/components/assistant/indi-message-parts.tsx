@@ -563,6 +563,38 @@ export function ScoutMessageItem({
     .filter((p): p is { type: "text"; text: string } => p.type === "text")
     .map((p) => p.text)
     .join("");
+  const hasVisibleAssistantContent = parts.some((part) => {
+    if (part.type === "text" || part.type === "reasoning") {
+      const text = (part as { text?: unknown }).text;
+      return typeof text === "string" && text.trim().length > 0;
+    }
+    if (
+      part.type === "file" ||
+      part.type === "source-url" ||
+      (part as { type?: string }).type === "data-scout-action" ||
+      (part as { type?: string }).type === "data-scout-ack"
+    ) {
+      return true;
+    }
+    const type = (part as { type?: string }).type ?? "";
+    if (type === "dynamic-tool" || type.startsWith("tool-")) return true;
+    if (type.startsWith("data-scout-")) {
+      return ![
+        "data-scout-title",
+        "data-scout-progress",
+        "data-scout-staged-update",
+      ].includes(type);
+    }
+    return false;
+  });
+
+  if (
+    message.role === "assistant" &&
+    !isStreaming &&
+    !hasVisibleAssistantContent
+  ) {
+    return null;
+  }
 
   const handleCopy = async () => {
     if (!textContent) return;
