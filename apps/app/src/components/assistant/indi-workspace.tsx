@@ -1096,6 +1096,113 @@ export function ScoutWorkspace({
     setShowHistory(false);
   }, [clearError, clearFinishedChanges, setMessages]);
 
+  const loadDevTodoResponse = React.useCallback(() => {
+    if (process.env.NODE_ENV === "production") return;
+
+    const plan: CopilotTodoPlanPayload = {
+      kind: "todo_plan",
+      title: "Month-end close",
+      awaitingConfirmation: true,
+      items: [
+        {
+          id: "dev-todo-gst",
+          label: "Verify GST and HSN coverage",
+          status: "done",
+          subagent: "GST",
+          subtasks: [
+            {
+              id: "dev-todo-gst-sub-1",
+              label: "Match GSTR-2B ITC",
+              status: "done",
+            },
+            {
+              id: "dev-todo-gst-sub-2",
+              label: "Review HSN exceptions",
+              status: "done",
+            },
+          ],
+        },
+        {
+          id: "dev-todo-ledger",
+          label: "Review unreconciled ledgers",
+          status: "in_progress",
+          subagent: "Books",
+        },
+        {
+          id: "dev-todo-invoices",
+          label: "Prepare and review draft invoices",
+          status: "pending",
+          subagent: "Drafting",
+        },
+        {
+          id: "dev-todo-reports",
+          label: "Generate the month-end report pack",
+          status: "pending",
+          subagent: "Reports",
+          subtasks: [
+            {
+              id: "dev-todo-reports-sub-1",
+              label: "Profit and loss",
+              status: "pending",
+            },
+            {
+              id: "dev-todo-reports-sub-2",
+              label: "Balance sheet",
+              status: "pending",
+            },
+          ],
+        },
+      ],
+      confirmActions: [
+        {
+          label: "Sounds good",
+          promptValue: "Sounds good, proceed with this month-end close plan.",
+        },
+        {
+          label: "Adjust plan",
+          promptValue: "I would like to adjust this month-end close plan.",
+        },
+      ],
+    };
+
+    const now = Date.now();
+    const userMessage = {
+      id: crypto.randomUUID(),
+      role: "user",
+      parts: [
+        {
+          type: "text",
+          text: "Prepare a month-end close checklist.",
+        },
+      ],
+      metadata: { createdAt: now },
+    } as UIMessage<ScoutMessageMetadata>;
+    const assistantMessage = {
+      id: crypto.randomUUID(),
+      role: "assistant",
+      parts: [
+        {
+          type: "text",
+          text: "I’ve prepared the month-end close plan. Review the tasks below and confirm when you’re ready.",
+        },
+        {
+          type: "data-scout-todo",
+          data: plan,
+        },
+      ] as unknown as UIMessage<ScoutMessageMetadata>["parts"],
+      metadata: { createdAt: now },
+    } as UIMessage<ScoutMessageMetadata>;
+
+    setMessages([userMessage, assistantMessage]);
+    setChatTitle("Month-end close");
+    setChatId(null);
+    setInput("");
+    setPendingFiles([]);
+    setMentions([]);
+    setReportReader(null);
+    setShowHistory(false);
+  }, [setMessages]);
+
   const handleExpandToFullScreen = React.useCallback(() => {
     if (input.trim()) {
       setDraftInput?.(input);
@@ -1900,6 +2007,28 @@ export function ScoutWorkspace({
 
                     {/* Side Panel Right Controls: strictly max 3 crisp icon buttons */}
                     <div className="flex shrink-0 items-center gap-2">
+                      {process.env.NODE_ENV !== "production" && (
+                        <Tooltip>
+                          <TooltipTrigger
+                            render={
+                              <Button
+                                type="button"
+                                size="icon"
+                                variant="tertiary"
+                                aria-label="Load dev to-do response"
+                                data-testid="scout-dev-todo-btn"
+                                onClick={loadDevTodoResponse}
+                              />
+                            }
+                          >
+                            <ListTreeIcon aria-hidden="true" />
+                          </TooltipTrigger>
+                          <TooltipContent side="bottom">
+                            Load dev to-do response
+                          </TooltipContent>
+                        </Tooltip>
+                      )}
+
                       <Tooltip>
                         <TooltipTrigger
                           render={
@@ -1992,6 +2121,19 @@ export function ScoutWorkspace({
                     </div>
 
                     <div className="flex shrink-0 items-center gap-1.5">
+                      {process.env.NODE_ENV !== "production" && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="tertiary"
+                          data-testid="scout-dev-todo-btn"
+                          onClick={loadDevTodoResponse}
+                        >
+                          <ListTreeIcon aria-hidden="true" />
+                          <span>Dev to-dos</span>
+                        </Button>
+                      )}
+
                       <Button
                         type="button"
                         size="sm"
@@ -2426,7 +2568,7 @@ export function ScoutWorkspace({
                       el.scrollHeight - el.scrollTop - el.clientHeight;
                     setUserScrolledUp(distFromBottom > 120);
                   }}
-                  className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 py-4 sm:px-6"
+                  className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4"
                 >
                   <div
                     className={cn(
@@ -2594,7 +2736,7 @@ export function ScoutWorkspace({
               </div>
 
               {/* Bottom-anchored Active Thread Composer */}
-              <div className="relative z-30 shrink-0 bg-page-bg px-3 pb-3 pt-2 pe-4 pb-safe-bottom sm:px-6">
+              <div className="relative z-30 shrink-0 bg-page-bg px-4 pt-2 pb-safe-bottom">
                 <div
                   className={cn(
                     "flex w-full flex-col gap-1.5",
@@ -2602,8 +2744,8 @@ export function ScoutWorkspace({
                   )}
                 >
                   {renderComposerBlock("compact")}
-                  <p className="text-center text-xs text-muted-foreground">
-                    Coridawn Scout creates drafts only — always verify figures
+                  <p className="text-center text-2xs text-muted-foreground">
+                    Coridawn Scout creates drafts only, always verify figures
                     before posting.
                   </p>
                 </div>
