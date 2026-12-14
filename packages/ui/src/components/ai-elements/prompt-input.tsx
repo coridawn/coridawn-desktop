@@ -25,6 +25,13 @@ import {
 import { cn } from "@coridawn/ui/lib/utils";
 import { SpeechInput } from "./speech-input";
 
+const UI_UUID_RE =
+  /\b[0-9a-f]{8}(?:[-\s][0-9a-f]{4}){3}[-\s][0-9a-f]{12}\b/gi;
+
+function scrubUiText(value: string): string {
+  return value.replace(UI_UUID_RE, "").replace(/\s{2,}/g, " ").trim();
+}
+
 export interface PromptSlashCommand {
   cmd: string;
   label: string;
@@ -416,7 +423,7 @@ export function PromptInput({
               {attachmentSlot}
               {mentions.map((m) => (
                 <Badge key={m.id} variant="outline" className="gap-1">
-                  <span>@{m.label}</span>
+                  <span>@{scrubUiText(m.label) || "Record"}</span>
                   {onRemoveMention && (
                     <button
                       type="button"
@@ -571,7 +578,7 @@ export function PromptInput({
                         </span>
                         {activePageTitle && (
                           <Badge variant="success-light">
-                            Active: {activePageTitle}
+                            Active: {scrubUiText(activePageTitle) || "Coridawn Scout"}
                           </Badge>
                         )}
                       </div>
@@ -694,13 +701,14 @@ export function PromptInput({
                                   }}
                                   className="flex w-full items-center justify-between gap-2 rounded-control px-2 py-1.5 text-left text-xs transition-colors hover:bg-surface-secondary"
                                 >
-                                  <span className="truncate font-medium text-foreground">
-                                    {item.label}
-                                  </span>
-                                  <span className="flex shrink-0 items-center gap-1.5">
-                                    <Badge variant="outline">
-                                      {item.meta || item.kind}
-                                    </Badge>
+                                    <span className="truncate font-medium text-foreground">
+                                      {scrubUiText(item.label) || "Record"}
+                                    </span>
+                                    <span className="flex shrink-0 items-center gap-1.5">
+                                      <Badge variant="outline">
+                                        {scrubUiText(item.meta || item.kind) ||
+                                          item.kind}
+                                      </Badge>
                                     {selected && (
                                       <CheckIcon
                                         className="size-3.5 text-primary"

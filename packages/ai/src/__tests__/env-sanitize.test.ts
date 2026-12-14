@@ -134,6 +134,12 @@ describe("AI environment sanitization, fallback slugs, and diagnostics", () => {
       retryable: false,
       action: { label: "Open AI settings", kind: "settings" },
     });
+
+    const uuidLeakPayload = parseUserFacingAiError(
+      '{"error":{"message":"503 error for companyId 2d28d753-00bd-4ae1-800f-3d309336addf"},"requestId":"2d28d753-00bd-4ae1-800f-3d309336addf"}',
+    );
+    expect(uuidLeakPayload.requestId).toBeNull();
+    expect(uuidLeakPayload.message).not.toContain("2d28d753");
   });
 
   it("reports provider diagnostics cleanly without leaking secrets", () => {

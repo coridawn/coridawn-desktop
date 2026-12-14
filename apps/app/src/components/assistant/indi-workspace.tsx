@@ -129,10 +129,7 @@ import {
   type ScoutMessageMetadata,
 } from "./indi-message-parts";
 import { ScoutReportReader } from "./scout-report-reader";
-import {
-  ScoutVoiceCall,
-  type ScoutVoiceCallResult,
-} from "./scout-voice-call";
+import { ScoutVoiceCall, type ScoutVoiceCallResult } from "./scout-voice-call";
 
 interface PendingAttachment {
   id: string;
@@ -990,7 +987,13 @@ export function ScoutWorkspace({
             : "Microphone access unavailable.",
       );
     }
-  }, [handleAudioTranscribe, handleSubmitText, input, voiceScriptPref, voiceState]);
+  }, [
+    handleAudioTranscribe,
+    handleSubmitText,
+    input,
+    voiceScriptPref,
+    voiceState,
+  ]);
 
   const discardLiveVoice = React.useCallback(() => {
     const session = dictationSessionRef.current;
@@ -1620,7 +1623,7 @@ export function ScoutWorkspace({
             )}
           </div>
 
-          <div className="flex min-h-11 w-full items-center gap-2">
+          <div className="flex min-h-9 w-full items-center gap-2">
             <Button
               type="button"
               size="icon"
@@ -1628,7 +1631,7 @@ export function ScoutWorkspace({
               aria-label="Discard dictation"
               data-testid="copilot-dictation-discard"
               onClick={discardLiveVoice}
-              className="size-10 shrink-0 rounded-full bg-fill-secondary text-foreground"
+              className="size-control-sm rounded-full bg-fill-secondary text-foreground"
             >
               <XIcon aria-hidden="true" />
             </Button>
@@ -1665,7 +1668,7 @@ export function ScoutWorkspace({
                     aria-label="Confirm dictation"
                     data-testid="copilot-dictation-confirm"
                     onClick={() => void confirmLiveVoice()}
-                    className="size-10 rounded-full bg-fill-secondary text-foreground"
+                    className="size-control-sm"
                   >
                     <CheckIcon aria-hidden="true" />
                   </Button>
@@ -1676,12 +1679,9 @@ export function ScoutWorkspace({
                     aria-label="Send dictation"
                     data-testid="copilot-dictation-send"
                     onClick={() => void sendLiveVoice()}
-                    className="size-10 rounded-full"
+                    className="size-control-sm"
                   >
-                    <ArrowDownIcon
-                      className="size-4 -rotate-90"
-                      aria-hidden="true"
-                    />
+                    <ArrowDownIcon className="-rotate-90" aria-hidden="true" />
                   </Button>
                 </>
               )}
@@ -1692,6 +1692,7 @@ export function ScoutWorkspace({
                   variant="secondary"
                   disabled
                   aria-label="Send unavailable while dictation is connecting"
+                  className="size-control-sm"
                 >
                   <Spinner />
                 </Button>
@@ -2491,7 +2492,7 @@ export function ScoutWorkspace({
             >
               <div className="my-auto flex flex-col gap-10">
                 <div className="flex flex-col items-center gap-2 text-center">
-                  <span className="flex size-10 items-center justify-center rounded-frame bg-ai/10 text-ai">
+                  <span className="flex size-control-sm justify-center rounded-frame bg-ai/10 text-ai">
                     <SparklesIcon
                       className="size-5"
                       weight="fill"

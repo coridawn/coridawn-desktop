@@ -545,13 +545,20 @@ export function parseUserFacingAiError(
   }
 
   const refMatch = /\[ref:\s*([a-zA-Z0-9_-]+)\]\s*$/.exec(wireText);
-  const requestId =
+  const rawCandidateRef =
     refMatch?.[1] ??
     wireRequestId ??
     /(?:^|[\s,{])(?:requestId|request_id|ref)["']?\s*[:=]\s*["']?(req_[a-zA-Z0-9_-]+)/.exec(
       text,
     )?.[1] ??
     null;
+  // Never expose a raw entity/chat/company UUID inside the support error ref; keep compact req_* refs only.
+  const requestId =
+    rawCandidateRef &&
+    !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(rawCandidateRef) &&
+    !/^[0-9a-f]{32}$/i.test(rawCandidateRef)
+      ? rawCandidateRef
+      : null;
   const cleaned = refMatch
     ? wireText.slice(0, refMatch.index).trim()
     : wireText.trim();

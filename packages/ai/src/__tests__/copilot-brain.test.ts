@@ -4,6 +4,12 @@ import {
   createSafeDeltaFilter,
   sanitizeToolSlugLeakage,
 } from "../server";
+import {
+  isUuidLike,
+  resolveRouteAtlasEntry,
+  sanitizePageContextSnapshot,
+  stripUuidsFromText,
+} from "../index";
 
 describe("Phase 2 Copilot Brain: Zero Hallucination, Persona Hook & Tool-Slug Guardrails", () => {
   it("injects empty-workspace zero-hallucination guard when entity counts are zero", () => {
@@ -80,5 +86,31 @@ describe("Phase 2 Copilot Brain: Zero Hallucination, Persona Hook & Tool-Slug Gu
     ].join("");
     expect(out).toBe("Preparing create invoice draft for you.");
     expect(out).not.toContain("create_invoice_draft");
+  });
+
+  it("blocks hyphenated and space-separated UUIDs from route atlas, context snapshots, and text sanitizers", () => {
+    const rawUuid = "2d28d753-00bd-4ae1-800f-3d309336addf";
+    const spacedUuid = "2d28d753 00bd 4ae1 800f 3d309336addf";
+    expect(isUuidLike(rawUuid)).toBe(true);
+    expect(isUuidLike(spacedUuid)).toBe(true);
+    expect(isUuidLike("2d28d75300bd4ae1800f3d309336addf")).toBe(true);
+    expect(isUuidLike("cost-centres")).toBe(false);
+    expect(isUuidLike("assistant")).toBe(false);
+
+    expect(sanitizeToolSlugLeakage(`Viewing ${spacedUuid} via get_gst_summary`)).toBe(
+      "Viewing via get gst summary",
+    );
+    expect(stripUuidsFromText(`/assistant/${rawUuid} ${spacedUuid}`)).toBe(
+      "/assistant",
+    );
+    expect(resolveRouteAtlasEntry(`/assistant/${rawUuid}`).title).toBe(
+      "Coridawn Scout",
+    );
+    const snap = sanitizePageContextSnapshot({
+      pathname: `/assistant/${rawUuid}`,
+      pageTitle: spacedUuid,
+    });
+    expect(snap?.pageTitle).toBe("Coridawn Scout");
+    expect(snap?.pathname).toBe("/assistant");
   });
 });

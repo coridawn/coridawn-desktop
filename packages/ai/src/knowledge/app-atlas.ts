@@ -5,7 +5,7 @@
  * and accounting workflow so Scout stays strictly grounded in real software pages.
  */
 
-import { stripUuidsFromText } from "../sanitizer";
+import { isUuidLike, stripUuidsFromText } from "../sanitizer";
 
 export type AppNavSection =
   "primary" | "business" | "books" | "system" | "studio";
@@ -542,7 +542,7 @@ export const APP_ROUTE_ATLAS: AppRouteAtlasEntry[] = [
   },
   {
     route: "/assistant",
-    title: "Scout Full Workspace",
+    title: "Coridawn Scout",
     module: "assistant",
     navSection: "system",
     description:
@@ -932,10 +932,12 @@ export function sanitizePageContextSnapshot(
   const safeQuery = stripUuidsFromText(queryRaw).slice(0, 120);
 
   const fallback = resolveRouteAtlasEntry(cleanPath, safeQuery);
-  const pageTitle =
+  const rawPageTitle =
     typeof obj.pageTitle === "string" && obj.pageTitle.trim()
       ? stripUuidsFromText(obj.pageTitle.trim()).slice(0, 80)
-      : fallback.title;
+      : "";
+  const pageTitle =
+    rawPageTitle && !isUuidLike(rawPageTitle) ? rawPageTitle : fallback.title;
 
   const moduleName =
     typeof obj.module === "string" && obj.module.trim()

@@ -53,6 +53,14 @@ export default defineConfig({
         replacement: resolve(PACKAGES_DIR, "tax/src/index.ts"),
       },
       {
+        find: /^@coridawn\/ai$/,
+        replacement: resolve(PACKAGES_DIR, "ai/src/index.ts"),
+      },
+      {
+        find: /^@coridawn\/services\/ai$/,
+        replacement: resolve(PACKAGES_DIR, "services/src/ai/index.ts"),
+      },
+      {
         find: /^@coridawn\/services\/integrations$/,
         replacement: resolve(
           PACKAGES_DIR,
