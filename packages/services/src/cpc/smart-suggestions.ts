@@ -14,7 +14,6 @@ import {
   isCentreSelectableOnDate,
   resolveEffectiveAnalysisMode,
   type AccountGroupAnalysisNode,
-  type LedgerAnalysisConfig,
 } from "./derivation";
 import {
   getCpcSettingsInTx,

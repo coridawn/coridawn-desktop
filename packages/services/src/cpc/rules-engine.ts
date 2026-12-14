@@ -13,6 +13,7 @@ import {
 } from "./display-resolver";
 import { assertCpcPermission, type Tx } from "./masters";
 import { getCpcSchemaCapsInTx } from "./schema-compat";
+import { CAUSAL_EVENT_SEQ, recordCpcTimelineEventInTx } from "./timeline";
 import { CpcValidationError } from "./types";
 
 ensureMoneyDecimalConfig();
@@ -142,7 +143,19 @@ export async function createCpcRule(
       )
       RETURNING id::text
     `);
-    return { id: row!.id };
+    const createdId = row!.id;
+    await recordCpcTimelineEventInTx(tx, scope, {
+      correlationId: `rule:${createdId}`,
+      eventType: "RULE_CREATED_OR_PROMOTED",
+      causalSeq: CAUSAL_EVENT_SEQ.RULE_CREATED_OR_PROMOTED,
+      category: "intelligence",
+      costCentreId: input.actions.setCostCentreId ?? null,
+      profitCentreId: input.actions.setProfitCentreId ?? null,
+      summary: `Created ${input.ruleKind} rule "${input.name.trim()}"`,
+      entityRefs: { ruleName: input.name.trim(), ruleKind: input.ruleKind },
+      actorType: "user",
+    });
+    return { id: createdId };
   });
 }
 
@@ -211,7 +224,7 @@ function buildRuleDisplaySummary(
       ? `If ${rule.conditions.map((c) => formatRuleConditionSummary(c, labels)).join(" AND ")}`
       : "Always";
 
-  let actionPart = "";
+  let actionPart: string;
   if (rule.ruleKind === "substitution") {
     const parts: string[] = [];
     if (rule.actions.setCostCentreId) {

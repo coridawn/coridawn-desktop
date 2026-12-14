@@ -23,6 +23,7 @@ import {
 } from "./masters";
 import { paiseToMoney, splitAmountPaise } from "./split-rounding";
 import { getCpcSchemaCapsInTx } from "./schema-compat";
+import { CAUSAL_EVENT_SEQ, recordCpcTimelineEventInTx } from "./timeline";
 import { getProfitCentreUnitEconomics } from "./unit-economics";
 import {
   getCostCentreSummaryReport,
@@ -43,9 +44,7 @@ import {
   suggestStockItemDefaultsInputSchema,
   type GodownSuggestion,
   type LedgerSuggestion,
-  type PaymentTermsSuggestion,
   type SplitTemplateSuggestion,
-  type StockItemDefaultsSuggestion,
   type SuggestionTier,
 } from "./smart-suggestions";
 import { CpcValidationError, type AnalysisMode } from "./types";
@@ -845,6 +844,18 @@ export async function saveLearnedCpcRule(
         suggestedLabel: input.ruleName,
       });
     }
+
+    await recordCpcTimelineEventInTx(tx, scope, {
+      correlationId: `rule:${rows[0]!.id}`,
+      eventType: "RULE_CREATED_OR_PROMOTED",
+      causalSeq: CAUSAL_EVENT_SEQ.RULE_CREATED_OR_PROMOTED,
+      category: "intelligence",
+      costCentreId: input.costCentreId ?? null,
+      profitCentreId: input.profitCentreId ?? null,
+      summary: `Promoted learned rule "${input.ruleName.trim().slice(0, 120) || "Learned Classification Rule"}" to Tier 0`,
+      entityRefs: { ruleName: input.ruleName },
+      actorType: "user",
+    });
 
     return { id: rows[0]!.id };
   });

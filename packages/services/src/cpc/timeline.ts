@@ -133,7 +133,16 @@ function toIsoTimestamp(val: Date | string | null | undefined): string {
   if (val instanceof Date) return val.toISOString();
   if (typeof val === "string" && val.trim().length > 0) {
     const trimmed = val.trim();
-    const parsed = Date.parse(trimmed);
+    // PostgreSQL `timestamp` (without tz) serializes via `::text` as `YYYY-MM-DD HH:MM:SS[.us]`
+    // in UTC inside container/DB without a trailing Z. Normalize bare SQL timestamps as UTC
+    // so Node's Date.parse never applies local OS timezone offset (e.g. +05:30).
+    const bareSqlMatch = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(
+      trimmed,
+    );
+    const normalized = bareSqlMatch
+      ? `${trimmed.replace(" ", "T")}Z`
+      : trimmed;
+    const parsed = Date.parse(normalized);
     if (!Number.isNaN(parsed)) return new Date(parsed).toISOString();
     return trimmed;
   }
@@ -614,10 +623,17 @@ function compareTimelineEvents(
     if (dateA !== dateB) return dateA < dateB ? -1 : 1;
     const msA = Date.parse(a.eventAt);
     const msB = Date.parse(b.eventAt);
-    if (!Number.isNaN(msA) && !Number.isNaN(msB) && msA !== msB) {
+    if (
+      !Number.isNaN(msA) &&
+      !Number.isNaN(msB) &&
+      Math.abs(msA - msB) > 5000
+    ) {
       return msA - msB;
     }
     if (a.causalSeq !== b.causalSeq) return a.causalSeq - b.causalSeq;
+    if (!Number.isNaN(msA) && !Number.isNaN(msB) && msA !== msB) {
+      return msA - msB;
+    }
     return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
   }
 
@@ -662,10 +678,16 @@ function voucherTypeDisplay(voucherType: string | null | undefined): string {
 function buildDedupeKey(ev: CpcTimelineEventDto): string {
   const dateKey = ev.eventDate ?? ev.eventAt.slice(0, 10);
   if (ev.eventType === "RECLASSIFICATION_POSTED") {
-    return `${ev.eventType}:${ev.voucherId ?? ""}:${ev.costCentreId ?? ""}:${ev.id}`;
+    return `${ev.eventType}:${ev.voucherId ?? ""}:${ev.costCentreId ?? ""}:${ev.profitCentreId ?? ""}:${dateKey}`;
   }
-  if (ev.eventType === "ALLOCATION_CYCLE_EXECUTED" || ev.eventType === "ALLOCATION_CYCLE_REVERSED") {
+  if (
+    ev.eventType === "ALLOCATION_CYCLE_EXECUTED" ||
+    ev.eventType === "ALLOCATION_CYCLE_REVERSED"
+  ) {
     return `${ev.eventType}:${ev.linkLabel}:${ev.costCentreId ?? ""}:${dateKey}`;
+  }
+  if (ev.eventType === "RULE_CREATED_OR_PROMOTED") {
+    return `${ev.eventType}:${ev.linkLabel}:${dateKey}`;
   }
   if (
     ev.eventType === "PO_CREATED" ||
@@ -763,7 +785,7 @@ export async function recordCpcTimelineEventInTx(
       ${causalSeq},
       ${input.eventType},
       ${input.category},
-      ${eventAtIso}::timestamp,
+      ${eventAtIso}::timestamptz AT TIME ZONE 'UTC',
       ${eventDate ? sql`${eventDate}::date` : sql`NULL`},
       ${input.voucherId ? sql`${input.voucherId}::uuid` : sql`NULL`},
       ${input.costCentreId ? sql`${input.costCentreId}::uuid` : sql`NULL`},

@@ -12,6 +12,7 @@ ensureMoneyDecimalConfig();
 import type { IsoDate, Money, ReportScope } from "@coridawn/contracts";
 import { paiseToMoney, splitAmountPaise } from "./split-rounding";
 import { getCpcSchemaCapsInTx } from "./schema-compat";
+import { CAUSAL_EVENT_SEQ, recordCpcTimelineEventInTx } from "./timeline";
 import {
   assertCpcPermission,
   ensurePrimaryCategoryInTx,
@@ -1341,6 +1342,22 @@ export async function runAllocationCycle(
       },
     });
 
+    await recordCpcTimelineEventInTx(tx, scope, {
+      correlationId: `alloc-run:${runId}`,
+      eventType: "ALLOCATION_CYCLE_EXECUTED",
+      causalSeq: CAUSAL_EVENT_SEQ.ALLOCATION_CYCLE_EXECUTED,
+      category: "allocation",
+      eventDate: endDate,
+      costCentreId: preview.transfers[0]?.toCostCentreId ?? null,
+      summary: `Allocation cycle "${preview.cycleName}" posted for ${input.periodMonth} (₹${paiseToMoney(totalAllocatedPaise)} across ${preview.transfers.length} transfer(s))`,
+      pnlImpactStatus: "INCLUDED_ALLOCATION",
+      entityRefs: {
+        cycleName: preview.cycleName,
+        periodMonth: input.periodMonth,
+      },
+      actorType: "user",
+    });
+
     return (await getCycleRunByIdInTx(tx, scope.companyId, runId))!;
   });
 }
@@ -1523,6 +1540,21 @@ export async function reverseAllocationCycleRun(
         totalReversed: paiseToMoney(toInt(run.total_allocated_paise)),
         reason: cleanReason,
       },
+    });
+
+    await recordCpcTimelineEventInTx(tx, scope, {
+      correlationId: `alloc-run:${runId}`,
+      eventType: "ALLOCATION_CYCLE_REVERSED",
+      causalSeq: CAUSAL_EVENT_SEQ.ALLOCATION_CYCLE_REVERSED,
+      category: "allocation",
+      eventDate: endDate,
+      costCentreId: origRows[0]?.to_cost_centre_id ?? null,
+      summary: `Reversed allocation run for ${run.period_month} (₹${paiseToMoney(toInt(run.total_allocated_paise))}) — ${cleanReason}`,
+      pnlImpactStatus: "INCLUDED_ALLOCATION",
+      entityRefs: {
+        periodMonth: run.period_month,
+      },
+      actorType: "user",
     });
 
     return (await getCycleRunByIdInTx(tx, scope.companyId, runId))!;

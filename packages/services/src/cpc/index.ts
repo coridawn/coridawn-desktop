@@ -15,3 +15,14 @@ export * from "./classification";
 export * from "./rules-engine";
 export * from "./schema-compat";
 export * from "./unit-economics";
+export * from "./display-resolver";
+export * from "./timeline";
+export {
+  computeSanitizedSuggestionHash,
+  type BehaviorField,
+  type RecordBehaviorPatternInput,
+  type SmartDimensionSuggestion,
+  type SmartLineBundleResult,
+  type SmartLineInput,
+  type SmartMistakeWarning,
+} from "./smart-suggestions";

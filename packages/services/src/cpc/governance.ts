@@ -10,6 +10,7 @@ import {
 } from "./display-resolver";
 import { assertCpcPermission } from "./masters";
 import { getCpcSchemaCapsInTx } from "./schema-compat";
+import { CAUSAL_EVENT_SEQ, recordCpcTimelineEventInTx } from "./timeline";
 import { CpcValidationError } from "./types";
 
 type Sql = ReturnType<typeof createSql>;
@@ -321,6 +322,43 @@ export async function updateCentreGovernance(
         updated_at = now()
       WHERE company_id = ${scope.companyId}::uuid AND id = ${centreId}::uuid
     `);
+
+    const centreLabels = await resolveCpcEntityLabelsInTx(tx, scope.companyId, {
+      costCentreIds: dimension === "cost_centre" ? [centreId] : [],
+      profitCentreIds: dimension === "profit_centre" ? [centreId] : [],
+    });
+    const centreDisplay = centreLabels.getLabel(
+      centreId,
+      dimension === "cost_centre" ? "Cost Centre" : "Profit Centre",
+    );
+    const govEventType =
+      input.lifecycleState !== undefined &&
+      input.lifecycleState !== before.lifecycle_state
+        ? "LIFECYCLE_CHANGED"
+        : input.parentId !== undefined && input.parentId !== before.parent_id
+          ? "HIERARCHY_MOVED"
+          : input.validFrom !== undefined || input.validTo !== undefined
+            ? "VALIDITY_CHANGED"
+            : input.lockActualPrimaryCosts !== undefined ||
+                input.lockActualSecondaryAllocations !== undefined ||
+                input.lockActualRevenues !== undefined ||
+                input.lockPlanBudgets !== undefined ||
+                input.lockPoCommitments !== undefined
+              ? "LOCK_UPDATED"
+              : "MASTER_UPDATED";
+
+    await recordCpcTimelineEventInTx(tx, scope, {
+      correlationId: `master:${dimension}:${centreId}`,
+      eventType: govEventType,
+      causalSeq: CAUSAL_EVENT_SEQ[govEventType],
+      category: "governance",
+      eventDate: effDate,
+      costCentreId: dimension === "cost_centre" ? centreId : null,
+      profitCentreId: dimension === "profit_centre" ? centreId : null,
+      summary: `${centreDisplay} governance updated (${govEventType.toLowerCase().replace(/_/g, " ")})`,
+      entityRefs: { centreName: centreDisplay },
+      actorType: "user",
+    });
 
     return { ok: true as const };
   });
@@ -693,11 +731,12 @@ export async function getCentreWhereUsed(
             date: string;
             voucher_type: string;
           }>(sql`
-            SELECT DISTINCT v.voucher_number, v.date::text AS date, v.voucher_type
+            SELECT v.voucher_number, v.date::text AS date, v.voucher_type
             FROM cost_centre_allocation cca
             JOIN voucher v ON v.id = cca.voucher_id AND v.company_id = cca.company_id
             WHERE cca.company_id = ${scope.companyId}::uuid
               AND cca.cost_centre_id = ${centreId}::uuid
+            GROUP BY v.voucher_number, v.date, v.voucher_type
             ORDER BY v.date DESC, v.voucher_number DESC
             LIMIT 10
           `)
@@ -706,11 +745,12 @@ export async function getCentreWhereUsed(
             date: string;
             voucher_type: string;
           }>(sql`
-            SELECT DISTINCT v.voucher_number, v.date::text AS date, v.voucher_type
+            SELECT v.voucher_number, v.date::text AS date, v.voucher_type
             FROM voucher_line vl
             JOIN voucher v ON v.id = vl.voucher_id AND v.company_id = vl.company_id
             WHERE vl.company_id = ${scope.companyId}::uuid
               AND vl.profit_centre_id = ${centreId}::uuid
+            GROUP BY v.voucher_number, v.date, v.voucher_type
             ORDER BY v.date DESC, v.voucher_number DESC
             LIMIT 10
           `),
