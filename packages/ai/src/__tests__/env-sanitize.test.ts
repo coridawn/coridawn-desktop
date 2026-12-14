@@ -122,6 +122,20 @@ describe("AI environment sanitization, fallback slugs, and diagnostics", () => {
     expect(parseUserFacingAiError("503 service unavailable")).toMatchObject({ code: "service_unavailable", retryable: true });
   });
 
+  it("extracts not_configured errors from JSON-wrapped chat wire payloads", () => {
+    expect(
+      parseUserFacingAiError(
+        '{"error":{"message":"AI is not configured for this workspace."},"requestId":"req_wire123"}',
+      ),
+    ).toMatchObject({
+      code: "not_configured",
+      title: "Coridawn Scout isn’t set up yet",
+      requestId: "req_wire123",
+      retryable: false,
+      action: { label: "Open AI settings", kind: "settings" },
+    });
+  });
+
   it("reports provider diagnostics cleanly without leaking secrets", () => {
     const diag = getAiProviderDiagnostics({
       GOOGLE_VERTEX_PROJECT: "coridawn-prod",

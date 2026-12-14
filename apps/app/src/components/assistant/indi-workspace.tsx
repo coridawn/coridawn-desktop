@@ -2662,6 +2662,7 @@ export function ScoutWorkspace({
                     {(error || uploadError) && (
                       <Alert
                         variant="error"
+                        emphasis="soft"
                         dismissible
                         onDismiss={() => {
                           clearError();
@@ -2748,9 +2749,22 @@ export function ScoutWorkspace({
                                         }
                                       }}
                                     >
-                                      {copiedErrorRef
-                                        ? "Copied ref"
-                                        : "Copy ref"}
+                                      {copiedErrorRef ? (
+                                        <CheckIcon
+                                          className="size-3.5 text-success"
+                                          aria-hidden="true"
+                                        />
+                                      ) : (
+                                        <CopyIcon
+                                          className="size-3.5"
+                                          aria-hidden="true"
+                                        />
+                                      )}
+                                      <span>
+                                        {copiedErrorRef
+                                          ? "Copied ref"
+                                          : "Copy ref"}
+                                      </span>
                                     </Button>
                                   }
                                 />

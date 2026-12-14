@@ -511,9 +511,50 @@ export function parseUserFacingAiError(
   rawMessage: string | undefined | null,
 ): UserFacingAiError {
   const text = (rawMessage ?? "").trim();
-  const refMatch = /\[ref:\s*([a-zA-Z0-9_-]+)\]\s*$/.exec(text);
-  const requestId = refMatch?.[1] ?? null;
-  const cleaned = refMatch ? text.slice(0, refMatch.index).trim() : text;
+  let wireText = text;
+  let wireRequestId: string | null = null;
+
+  if (text.startsWith("{")) {
+    try {
+      const payload = JSON.parse(text) as Record<string, unknown>;
+      const nestedError =
+        payload.error && typeof payload.error === "object"
+          ? (payload.error as Record<string, unknown>)
+          : null;
+      const candidate =
+        typeof payload.errorText === "string"
+          ? payload.errorText
+          : typeof payload.message === "string"
+            ? payload.message
+            : typeof payload.error === "string"
+              ? payload.error
+              : typeof nestedError?.message === "string"
+                ? nestedError.message
+                : null;
+      if (candidate) wireText = candidate;
+      for (const key of ["requestId", "request_id", "ref"]) {
+        const value = payload[key] ?? nestedError?.[key];
+        if (typeof value === "string" && value.trim()) {
+          wireRequestId = value.trim();
+          break;
+        }
+      }
+    } catch {
+      wireText = text;
+    }
+  }
+
+  const refMatch = /\[ref:\s*([a-zA-Z0-9_-]+)\]\s*$/.exec(wireText);
+  const requestId =
+    refMatch?.[1] ??
+    wireRequestId ??
+    /(?:^|[\s,{])(?:requestId|request_id|ref)["']?\s*[:=]\s*["']?(req_[a-zA-Z0-9_-]+)/.exec(
+      text,
+    )?.[1] ??
+    null;
+  const cleaned = refMatch
+    ? wireText.slice(0, refMatch.index).trim()
+    : wireText.trim();
   const safe = cleaned.toLowerCase();
 
   if (/not configured|not enabled|no ai provider|missing (api|provider)|api key|provider key/i.test(cleaned)) {

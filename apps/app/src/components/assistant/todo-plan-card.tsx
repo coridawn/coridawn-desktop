@@ -70,10 +70,13 @@ export function TodoPlanCard({
       className={cn("scout-todo-shell shrink-0", className)}
     >
       <div className="scout-todo-nebula" aria-hidden="true">
-        <span className="scout-todo-orb scout-todo-orb-a" />
-        <span className="scout-todo-orb scout-todo-orb-b" />
-        <span className="scout-todo-orb scout-todo-orb-c" />
-        <span className="scout-todo-orb scout-todo-orb-d" />
+        <div className="scout-todo-fluid-stage">
+          <span className="scout-todo-mesh scout-todo-mesh-1" />
+          <span className="scout-todo-mesh scout-todo-mesh-2" />
+          <span className="scout-todo-mesh scout-todo-mesh-3" />
+          <span className="scout-todo-mesh scout-todo-mesh-4" />
+          <span className="scout-todo-mesh scout-todo-mesh-5" />
+        </div>
       </div>
 
       <Collapsible
