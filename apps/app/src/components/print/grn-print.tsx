@@ -53,8 +53,7 @@ export function GrnPrint({
             Goods Receipt Note (GRN)
           </h1>
           <p className="mt-1 text-xs text-stone-600">
-            Supplier:{" "}
-            <strong className="text-stone-900">{supplierName}</strong>
+            Supplier: <strong className="text-stone-900">{supplierName}</strong>
           </p>
           {godownName && (
             <p className="text-xs text-stone-600">Godown: {godownName}</p>

@@ -77,9 +77,7 @@ export default async function DeliveryNotesPage() {
   return (
     <main className="flex flex-col gap-6 px-4 py-4 @3xl/main:px-6">
       <SceneHeader
-        icon={
-          <TruckIcon className="size-5 text-chart-1" aria-hidden="true" />
-        }
+        icon={<TruckIcon className="size-5 text-chart-1" aria-hidden="true" />}
         title="Delivery notes"
         description="Dispatched shipments and challans linked to sales orders and invoices."
       />

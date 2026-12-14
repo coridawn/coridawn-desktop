@@ -479,7 +479,10 @@ function DataGridScrollArea({
           data-overflow-vertical={
             hasCustomVerticalOverflow ? "true" : undefined
           }
-          className={cn("relative print:h-auto print:overflow-visible", className)}
+          className={cn(
+            "relative print:h-auto print:overflow-visible",
+            className,
+          )}
           {...props}
         >
           <ScrollAreaPrimitive.Viewport

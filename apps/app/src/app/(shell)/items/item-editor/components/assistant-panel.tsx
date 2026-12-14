@@ -219,7 +219,7 @@ export function AssistantPanel() {
                     className="text-muted-foreground hover:text-foreground"
                     title="Dismiss"
                   >
-                    <XIcon className="size-4" />
+                    <XIcon />
                   </Button>
                 </div>
 

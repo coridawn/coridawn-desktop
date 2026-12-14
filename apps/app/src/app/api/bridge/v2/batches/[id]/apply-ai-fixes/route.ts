@@ -37,7 +37,10 @@ export async function POST(
   const parsed = applyAiSchema.safeParse(rawBody);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: "Invalid apply-ai-fixes payload", details: parsed.error.flatten() },
+      {
+        error: "Invalid apply-ai-fixes payload",
+        details: parsed.error.flatten(),
+      },
       { status: 400, headers: { "Cache-Control": "no-store" } },
     );
   }

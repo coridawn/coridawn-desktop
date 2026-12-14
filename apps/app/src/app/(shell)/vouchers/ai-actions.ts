@@ -9,7 +9,7 @@ import {
   type ParsedVoucherResult,
 } from "@coridawn/ai";
 import {
-  buildIndiDraftFixPlan,
+  buildScoutDraftFixPlan,
   validateVoucherCandidate,
   type DraftFixProposalItem,
   type VoucherValidationInput,
@@ -511,10 +511,10 @@ export async function fixWithIndiAction(
   if (!gate.ok) return { ok: false, error: gate.error, code: gate.code };
 
   const validation = validateVoucherCandidate(input);
-  const plan = buildIndiDraftFixPlan(validation.issues);
+  const plan = buildScoutDraftFixPlan(validation.issues);
   const summaryText =
     plan.fixes.length > 0
-      ? `Indi prepared ${plan.fixes.length} draft fix${plan.fixes.length > 1 ? "es" : ""} for your confirmation.`
+      ? `Scout prepared ${plan.fixes.length} draft fix${plan.fixes.length > 1 ? "es" : ""} for your confirmation.`
       : "No automatic draft fixes are available; review highlighted fields manually.";
 
   return {

@@ -3,11 +3,11 @@
 import * as React from "react";
 import { cn } from "@coridawn/ui/lib/utils";
 import { Button } from "@coridawn/ui/components/ui/button";
-import { ExternalLinkIcon, RefreshCwIcon } from "@coridawn/ui/components/ui/icons";
 import {
-  RealVectorCornerMap,
-  parseValidCoordinates,
-} from "./real-vector-map";
+  ExternalLinkIcon,
+  RefreshCwIcon,
+} from "@coridawn/ui/components/ui/icons";
+import { RealVectorCornerMap, parseValidCoordinates } from "./real-vector-map";
 
 const GEO_COORDS_TTL_MS = 30 * 86_400_000;
 const HIGH_PRECISION_TIERS = new Set([
@@ -120,11 +120,11 @@ export function LocationCornerMap({
   );
   const coordsFresh = Boolean(
     parsedCoords &&
-      hasFreshCoordinates(
-        localCoords.latitude,
-        localCoords.longitude,
-        localCoords.geoRefreshedAt,
-      ),
+    hasFreshCoordinates(
+      localCoords.latitude,
+      localCoords.longitude,
+      localCoords.geoRefreshedAt,
+    ),
   );
   const highConfidence = Boolean(
     coordsFresh && isHighPrecisionGeocodeClient(localCoords.geocodePrecision),
@@ -239,7 +239,9 @@ export function LocationCornerMap({
   );
   const showStaticMap = Boolean(highConfidence && staticImgUrl);
   const showCornerArtwork = Boolean(
-    highConfidence && (showRealVector || showStaticMap) && !(vectorFailed && staticExhausted && !staticImgUrl),
+    highConfidence &&
+    (showRealVector || showStaticMap) &&
+    !(vectorFailed && staticExhausted && !staticImgUrl),
   );
   const mapMode = showRealVector
     ? "vector"
@@ -294,10 +296,7 @@ export function LocationCornerMap({
       className={cn("relative overflow-hidden", className)}
     >
       {showCornerArtwork && (
-        <div
-          aria-hidden="true"
-          className="map-corner-layer"
-        >
+        <div aria-hidden="true" className="map-corner-layer">
           <div className="map-corner-mask">
             {showRealVector && parsedCoords ? (
               <RealVectorCornerMap
@@ -336,30 +335,27 @@ export function LocationCornerMap({
             <span>Open in Google Maps</span>
             <ExternalLinkIcon className="size-3" aria-hidden="true" />
           </a>
-          {!highConfidence &&
-            canRefreshLocation &&
-            entityType &&
-            entityId && (
-              <Button
-                type="button"
-                size="sm"
-                variant="tertiary"
-                disabled={refreshing}
-                onClick={() => void handleRefreshGeocode()}
-              >
-                <RefreshCwIcon
-                  className={cn("size-3", refreshing && "animate-spin")}
-                  aria-hidden="true"
-                />
-                <span>
-                  {refreshing
-                    ? "Locating…"
-                    : localCoords.geocodePrecision
-                      ? "Add exact address for map"
-                      : "Locate on map"}
-                </span>
-              </Button>
-            )}
+          {!highConfidence && canRefreshLocation && entityType && entityId && (
+            <Button
+              type="button"
+              size="sm"
+              variant="tertiary"
+              disabled={refreshing}
+              onClick={() => void handleRefreshGeocode()}
+            >
+              <RefreshCwIcon
+                className={cn("size-3", refreshing && "animate-spin")}
+                aria-hidden="true"
+              />
+              <span>
+                {refreshing
+                  ? "Locating…"
+                  : localCoords.geocodePrecision
+                    ? "Add exact address for map"
+                    : "Locate on map"}
+              </span>
+            </Button>
+          )}
         </div>
       </div>
     </div>

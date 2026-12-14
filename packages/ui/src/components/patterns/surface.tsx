@@ -131,7 +131,10 @@ export function RailSection({
   return (
     <section
       data-slot="rail-section"
-      className={cn("flex flex-col gap-2.5 py-5 first:pt-0 last:pb-0", className)}
+      className={cn(
+        "flex flex-col gap-2.5 py-5 first:pt-0 last:pb-0",
+        className,
+      )}
     >
       {(title || action) && (
         <div className="flex items-center justify-between gap-2">

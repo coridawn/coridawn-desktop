@@ -42,7 +42,7 @@ export const MessageContent = ({
     data-slot="ai-message-content"
     className={cn(
       "flex min-w-0 max-w-full flex-col gap-2 text-sm text-foreground",
-      "group-[.is-user]:ml-auto group-[.is-user]:w-fit group-[.is-user]:rounded-card group-[.is-user]:bg-surface-secondary group-[.is-user]:px-3.5 group-[.is-user]:py-2.5",
+      "group-[.is-user]:ml-auto group-[.is-user]:w-fit group-[.is-user]:rounded-card group-[.is-user]:rounded-br-md group-[.is-user]:bg-surface-secondary group-[.is-user]:px-3.5 group-[.is-user]:py-2.5",
       "group-[.is-assistant]:w-full",
       className,
     )}
@@ -61,10 +61,7 @@ export const MessageActions = ({
 }: MessageActionsProps) => (
   <div
     data-slot="ai-message-actions"
-    className={cn(
-      "flex items-center gap-1 pt-0.5 text-muted-foreground",
-      className,
-    )}
+    className={cn("flex items-center text-muted-foreground", className)}
     {...props}
   >
     {children}
@@ -91,10 +88,7 @@ export const MessageAction = ({
       type="button"
       variant={variant}
       aria-label={label || tooltip}
-      className={cn(
-        "rounded-full text-muted-foreground hover:text-foreground",
-        className,
-      )}
+      className={cn("size-control-sm", className)}
       {...props}
     >
       {children}

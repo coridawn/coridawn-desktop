@@ -1,8 +1,4 @@
-export type CopilotTodoStatus =
-  | "pending"
-  | "in_progress"
-  | "done"
-  | "blocked";
+export type CopilotTodoStatus = "pending" | "in_progress" | "done" | "blocked";
 
 export interface CopilotTodoSubtask {
   id: string;
@@ -55,10 +51,7 @@ export type StagedWorkspaceEntityType =
   | "ledger_allocation";
 
 export type StagedWorkspaceChangeStatus =
-  | "ready"
-  | "in_review"
-  | "saved"
-  | "discarded";
+  "ready" | "in_review" | "saved" | "discarded";
 
 export interface StagedWorkspaceChange {
   kind: "staged_workspace_change";
@@ -104,6 +97,24 @@ export interface AuthorizedCompanySummary {
   name: string;
   role: string;
   gstin?: string | null;
+}
+
+export type VoiceScriptPreference = "hinglish" | "devanagari" | "auto";
+
+export interface VoiceCallTurnRecord {
+  role: "user" | "assistant";
+  text: string;
+  toolsUsed?: string[];
+}
+
+export interface VoiceCallSummaryPayload {
+  kind: "voice_call_summary";
+  durationSec: number;
+  summary: string;
+  topics?: string[];
+  language?: string;
+  hadWriteRequest?: boolean;
+  endedAt: string;
 }
 
 export interface CopilotSourceAttribution {

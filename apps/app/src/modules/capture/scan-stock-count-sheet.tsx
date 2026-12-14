@@ -71,35 +71,45 @@ export function ScanStockCountSheet({
 }: ScanStockCountSheetProps) {
   const router = useRouter();
   const [godownId, setGodownId] = React.useState(godowns[0]?.id ?? "");
-  const [session, setSession] = React.useState<StockCountSessionView | null>(null);
+  const [session, setSession] = React.useState<StockCountSessionView | null>(
+    null,
+  );
   const [barcodeInput, setBarcodeInput] = React.useState("");
-  const [selectedItemId, setSelectedItemId] = React.useState(items[0]?.id ?? "");
+  const [selectedItemId, setSelectedItemId] = React.useState(
+    items[0]?.id ?? "",
+  );
   const [busy, setBusy] = React.useState(false);
   const [statusMessage, setStatusMessage] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
 
-  const ensureSession = React.useCallback(async (): Promise<StockCountSessionView | null> => {
-    if (session && session.status === "draft") return session;
-    const res = await fetch("/api/capture/stock-counts", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "create",
-        godownId: godownId || null,
-        notes: "Barcode shelf count",
-      }),
-    });
-    const json = (await res.json()) as StockCountSessionView & { error?: string };
-    if (!res.ok) {
-      setError(json.error ?? "Failed to start stock count session.");
-      return null;
-    }
-    setSession(json);
-    return json;
-  }, [godownId, session]);
+  const ensureSession =
+    React.useCallback(async (): Promise<StockCountSessionView | null> => {
+      if (session && session.status === "draft") return session;
+      const res = await fetch("/api/capture/stock-counts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "create",
+          godownId: godownId || null,
+          notes: "Barcode shelf count",
+        }),
+      });
+      const json = (await res.json()) as StockCountSessionView & {
+        error?: string;
+      };
+      if (!res.ok) {
+        setError(json.error ?? "Failed to start stock count session.");
+        return null;
+      }
+      setSession(json);
+      return json;
+    }, [godownId, session]);
 
   const recordItemScan = React.useCallback(
-    async (stockItemId: string, opts?: { deltaQty?: string; absoluteCountedQty?: string }) => {
+    async (
+      stockItemId: string,
+      opts?: { deltaQty?: string; absoluteCountedQty?: string },
+    ) => {
       setBusy(true);
       setError(null);
       try {
@@ -116,13 +126,17 @@ export function ScanStockCountSheet({
             absoluteCountedQty: opts?.absoluteCountedQty,
           }),
         });
-        const json = (await res.json()) as StockCountSessionView & { error?: string };
+        const json = (await res.json()) as StockCountSessionView & {
+          error?: string;
+        };
         if (!res.ok) {
           setError(json.error ?? "Failed to update stock count line.");
           return;
         }
         setSession(json);
-        setStatusMessage("Count draft updated (ledger untouched until confirmation).");
+        setStatusMessage(
+          "Count draft updated (ledger untouched until confirmation).",
+        );
       } finally {
         setBusy(false);
       }
@@ -144,7 +158,11 @@ export function ScanStockCountSheet({
         });
         const resolved = (await resolveRes.json()) as {
           matchType: string;
-          items: Array<{ stockItemId: string; name: string; conversionFactor?: string }>;
+          items: Array<{
+            stockItemId: string;
+            name: string;
+            conversionFactor?: string;
+          }>;
           gs1?: { hint?: string };
         };
         if (resolved.matchType === "invalid_check_digit") {
@@ -156,9 +174,10 @@ export function ScanStockCountSheet({
           return;
         }
         const first = resolved.items[0]!;
-        const delta = first.conversionFactor && Number(first.conversionFactor) > 0
-          ? first.conversionFactor
-          : "1";
+        const delta =
+          first.conversionFactor && Number(first.conversionFactor) > 0
+            ? first.conversionFactor
+            : "1";
         await recordItemScan(first.stockItemId, { deltaQty: delta });
       } finally {
         setBusy(false);
@@ -217,8 +236,8 @@ export function ScanStockCountSheet({
             <SheetTitle>Scan stock count</SheetTitle>
           </div>
           <SheetDescription>
-            Hardware and phone scans accumulate in a draft count sheet. Stock ledger moves only
-            after you review variance and confirm.
+            Hardware and phone scans accumulate in a draft count sheet. Stock
+            ledger moves only after you review variance and confirm.
           </SheetDescription>
         </SheetHeader>
 
@@ -229,7 +248,9 @@ export function ScanStockCountSheet({
               <Select
                 value={godownId || "__all__"}
                 disabled={Boolean(session)}
-                onValueChange={(v) => setGodownId(!v || v === "__all__" ? "" : v)}
+                onValueChange={(v) =>
+                  setGodownId(!v || v === "__all__" ? "" : v)
+                }
               >
                 <SelectTrigger id="scan-count-godown" aria-label="Godown">
                   <SelectValue />
@@ -281,12 +302,17 @@ export function ScanStockCountSheet({
 
           <div className="flex items-end gap-2">
             <div className="flex flex-1 flex-col gap-1.5">
-              <Label htmlFor="scan-count-manual-item">Or pick item manually (+1)</Label>
+              <Label htmlFor="scan-count-manual-item">
+                Or pick item manually (+1)
+              </Label>
               <Select
                 value={selectedItemId || undefined}
                 onValueChange={(v) => setSelectedItemId(v ?? "")}
               >
-                <SelectTrigger id="scan-count-manual-item" aria-label="Manual item">
+                <SelectTrigger
+                  id="scan-count-manual-item"
+                  aria-label="Manual item"
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -302,7 +328,9 @@ export function ScanStockCountSheet({
               type="button"
               variant="secondary"
               disabled={busy || !selectedItemId || session?.status === "posted"}
-              onClick={() => void recordItemScan(selectedItemId, { deltaQty: "1" })}
+              onClick={() =>
+                void recordItemScan(selectedItemId, { deltaQty: "1" })
+              }
             >
               +1 unit
             </Button>
@@ -313,7 +341,10 @@ export function ScanStockCountSheet({
               role="alert"
               className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-2.5 text-xs text-destructive"
             >
-              <AlertTriangleIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+              <AlertTriangleIcon
+                className="mt-0.5 size-3.5 shrink-0"
+                aria-hidden="true"
+              />
               <span>{error}</span>
             </div>
           )}
@@ -332,7 +363,7 @@ export function ScanStockCountSheet({
               <span className="col-span-2 text-right">Count</span>
               <span className="col-span-3 text-right">Variance</span>
             </div>
-            {(!session || session.lines.length === 0) ? (
+            {!session || session.lines.length === 0 ? (
               <div className="p-6 text-center text-xs text-muted-foreground">
                 Scan a product barcode or tap +1 unit to begin counting.
               </div>
@@ -343,7 +374,9 @@ export function ScanStockCountSheet({
                     key={line.id}
                     className="grid grid-cols-12 items-center gap-2 px-3 py-2 text-xs"
                   >
-                    <span className="col-span-5 truncate font-medium">{line.itemName}</span>
+                    <span className="col-span-5 truncate font-medium">
+                      {line.itemName}
+                    </span>
                     <span className="col-span-2 text-right tabular-nums text-muted-foreground">
                       {line.expectedQty}
                     </span>
@@ -355,7 +388,11 @@ export function ScanStockCountSheet({
                         disabled={session.status === "posted"}
                         onBlur={(e) => {
                           const nextVal = e.target.value.trim();
-                          if (nextVal && nextVal !== line.countedQty && /^\d+(\.\d{1,4})?$/.test(nextVal)) {
+                          if (
+                            nextVal &&
+                            nextVal !== line.countedQty &&
+                            /^\d+(\.\d{1,4})?$/.test(nextVal)
+                          ) {
                             void recordItemScan(line.stockItemId, {
                               absoluteCountedQty: nextVal,
                             });
@@ -379,7 +416,13 @@ export function ScanStockCountSheet({
             <div className="flex items-center justify-between rounded-md border bg-muted/30 px-3 py-2 text-xs">
               <div className="flex items-center gap-2">
                 <span>Session status:</span>
-                <Badge variant={session.status === "posted" ? "success-light" : "warning-light"}>
+                <Badge
+                  variant={
+                    session.status === "posted"
+                      ? "success-light"
+                      : "warning-light"
+                  }
+                >
                   {session.status}
                 </Badge>
               </div>
@@ -391,7 +434,11 @@ export function ScanStockCountSheet({
         </SheetPanel>
 
         <SheetFooter className="border-t p-4">
-          <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => onOpenChange(false)}
+          >
             Close
           </Button>
           <Button

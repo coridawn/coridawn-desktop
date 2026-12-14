@@ -97,11 +97,12 @@ export function MessageActions({
               variant="tertiary"
               onClick={handleCopy}
               aria-label={copied ? "Copied" : "Copy"}
+              className="size-control-sm"
             >
               {copied ? (
                 <CheckIcon className="size-4 text-success animate-in zoom-in-50" />
               ) : (
-                <CopyIcon className="size-4" />
+                <CopyIcon />
               )}
             </Button>
           }
@@ -119,8 +120,9 @@ export function MessageActions({
               onClick={() => handleFeedback("up")}
               aria-label="Helpful"
               aria-pressed={sentiment === "up"}
+              className="size-control-sm"
             >
-              <ThumbsUpIcon className="size-4" />
+              <ThumbsUpIcon />
             </Button>
           }
         />
@@ -137,8 +139,9 @@ export function MessageActions({
               onClick={() => handleFeedback("down")}
               aria-label="Not helpful"
               aria-pressed={sentiment === "down"}
+              className="size-control-sm"
             >
-              <ThumbsDownIcon className="size-4" />
+              <ThumbsDownIcon />
             </Button>
           }
         />
@@ -154,8 +157,9 @@ export function MessageActions({
                 variant="tertiary"
                 onClick={onRegenerate}
                 aria-label="Regenerate"
+                className="size-control-sm"
               >
-                <RefreshCwIcon className="size-4" />
+                <RefreshCwIcon />
               </Button>
             }
           />

@@ -424,7 +424,7 @@ export function AssistantBar({
             aria-label="Close Assistant"
             className="text-muted-foreground hover:text-foreground"
           >
-            <XIcon className="size-4" />
+            <XIcon />
           </Button>
         </div>
 
@@ -478,7 +478,7 @@ export function AssistantBar({
               aria-label="Parse with Assistant"
               className="shrink-0 rounded-control"
             >
-              <ArrowRightIcon className="size-4" />
+              <ArrowRightIcon />
             </Button>
           </div>
 
@@ -687,7 +687,7 @@ export function AssistantBar({
                 onClick={handleApply}
                 className="gap-1.5"
               >
-                <CheckIcon className="size-4" />
+                <CheckIcon />
                 <span>Apply to Voucher</span>
               </Button>
             </div>

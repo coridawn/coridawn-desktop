@@ -907,8 +907,8 @@ export interface DraftFixProposalItem {
   patch: Record<string, unknown>;
 }
 
-/** Builds a draft-only review diff for "Fix with Indi" — requires user confirmation before applying. */
-export function buildIndiDraftFixPlan(issues: ValidationIssue[]): {
+/** Builds a draft-only review diff for "Fix with Scout" — requires user confirmation before applying. */
+export function buildScoutDraftFixPlan(issues: ValidationIssue[]): {
   mode: "draft";
   requiresConfirmation: true;
   fixes: DraftFixProposalItem[];
@@ -935,3 +935,5 @@ export function buildIndiDraftFixPlan(issues: ValidationIssue[]): {
     unfixableCount,
   };
 }
+/** @deprecated Use buildScoutDraftFixPlan */
+export const buildIndiDraftFixPlan = buildScoutDraftFixPlan;

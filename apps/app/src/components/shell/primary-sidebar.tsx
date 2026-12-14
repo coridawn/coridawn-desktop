@@ -1138,7 +1138,7 @@ export function PrimarySidebar({
                         />
                       }
                     >
-                      <PanelLeftIcon className="size-4" aria-hidden="true" />
+                      <PanelLeftIcon aria-hidden="true" />
                     </TooltipTrigger>
                     <TooltipPopup side="right" sideOffset={16}>
                       Expand sidebar{" "}
@@ -1178,7 +1178,7 @@ export function PrimarySidebar({
                         />
                       }
                     >
-                      <PanelLeftIcon className="size-4" aria-hidden="true" />
+                      <PanelLeftIcon aria-hidden="true" />
                     </TooltipTrigger>
                     <TooltipPopup side="right" sideOffset={16}>
                       Collapse sidebar{" "}
@@ -1207,7 +1207,7 @@ export function PrimarySidebar({
                   />
                 }
               >
-                <SearchIcon className="size-4" aria-hidden="true" />
+                <SearchIcon aria-hidden="true" />
               </TooltipTrigger>
               <TooltipPopup side="right" sideOffset={16}>
                 Search{" "}
@@ -1473,7 +1473,7 @@ export function PrimarySidebar({
                   />
                 }
               >
-                <SettingsIcon className="size-4" aria-hidden="true" />
+                <SettingsIcon aria-hidden="true" />
               </TooltipTrigger>
               <TooltipPopup side="right" sideOffset={16}>
                 Settings

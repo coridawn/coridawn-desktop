@@ -21,13 +21,21 @@ describe("Phase 5 DB Integration: Feedback, Preference Memory, Eval Candidates &
   const scopeA = (): ReportScope => ({
     companyId: coA,
     userId: userA,
-    period: { key: "this_fy", from: "2026-04-01" as IsoDate, to: "2027-03-31" as IsoDate },
+    period: {
+      key: "this_fy",
+      from: "2026-04-01" as IsoDate,
+      to: "2027-03-31" as IsoDate,
+    },
   });
 
   const scopeB = (): ReportScope => ({
     companyId: coB,
     userId: userB,
-    period: { key: "this_fy", from: "2026-04-01" as IsoDate, to: "2027-03-31" as IsoDate },
+    period: {
+      key: "this_fy",
+      from: "2026-04-01" as IsoDate,
+      to: "2027-03-31" as IsoDate,
+    },
   });
 
   beforeAll(async () => {

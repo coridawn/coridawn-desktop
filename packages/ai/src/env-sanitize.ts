@@ -399,12 +399,12 @@ export function categorizeAiError(
   ) {
     return {
       category: "code_bug",
-      message: "Indi is temporarily unavailable. Try again in a minute.",
+      message: "Scout is temporarily unavailable. Try again in a minute.",
       requestId,
     };
   }
 
-  if (/monthly AI usage budget|budget_exceeded|monthly indi ai token budget/i.test(safe)) {
+  if (/monthly AI usage budget|budget_exceeded|monthly (?:indi|scout) ai token budget/i.test(safe)) {
     return {
       category: "budget_exceeded",
       message: "This workspace has reached its monthly AI usage budget.",
@@ -420,7 +420,7 @@ export function categorizeAiError(
   ) {
     return {
       category: "rate_limited",
-      message: "Indi is handling high demand right now. Try again in a few seconds.",
+      message: "Scout is handling high demand right now. Try again in a few seconds.",
       requestId,
     };
   }
@@ -431,7 +431,7 @@ export function categorizeAiError(
   ) {
     return {
       category: "transient_overload",
-      message: "Indi is experiencing temporary peak load. Please try again in a few seconds.",
+      message: "Scout is experiencing temporary peak load. Please try again in a few seconds.",
       requestId,
     };
   }
@@ -441,7 +441,7 @@ export function categorizeAiError(
       category: "not_configured",
       message: options?.isAdmin
         ? "An AI provider API key contains invalid/non-ASCII characters (for example a copied '...'). Re-paste the full ASCII key in Vercel Environment Variables."
-        : "Indi AI configuration error: an API key contains invalid characters. Ask a workspace admin to re-save the AI provider keys.",
+        : "Scout AI configuration error: an API key contains invalid characters. Ask a workspace admin to re-save the AI provider keys.",
       requestId,
     };
   }
@@ -451,7 +451,7 @@ export function categorizeAiError(
       category: "not_configured",
       message: options?.isAdmin
         ? "AI is not configured for this workspace."
-        : "Indi is not enabled for this workspace yet.",
+        : "Scout is not enabled for this workspace yet.",
       requestId,
     };
   }
@@ -464,14 +464,14 @@ export function categorizeAiError(
   ) {
     return {
       category: "provider_unavailable",
-      message: "Indi is temporarily unavailable. Try again in a minute.",
+      message: "Scout is temporarily unavailable. Try again in a minute.",
       requestId,
     };
   }
 
   return {
     category: "unknown",
-    message: "Indi is temporarily unavailable. Try again in a minute.",
+    message: "Scout is temporarily unavailable. Try again in a minute.",
     requestId,
   };
 }
@@ -484,25 +484,114 @@ export function formatUserFacingAiError(
   return options?.requestId ? `${cat.message} [ref: ${options.requestId}]` : cat.message;
 }
 
-export function parseUserFacingAiError(rawMessage: string | undefined | null): {
+export type UserFacingAiErrorCode =
+  | "not_configured"
+  | "rate_limited"
+  | "quota_exceeded"
+  | "network"
+  | "timeout"
+  | "unauthorized"
+  | "context_too_large"
+  | "service_unavailable"
+  | "unknown";
+
+export interface UserFacingAiError {
+  code: UserFacingAiErrorCode;
+  title: string;
   message: string;
   requestId: string | null;
-} {
-  const text = (rawMessage ?? "").trim();
-  const refMatch = /\[ref:\s*([a-zA-Z0-9_-]+)\]\s*$/.exec(text);
-  const requestId = refMatch?.[1] ?? null;
-  const cleaned = refMatch
-    ? text.slice(0, refMatch.index).trim()
-    : text;
+  retryable: boolean;
+  action?: {
+    label: string;
+    kind: "retry" | "settings" | "refresh" | "new_chat";
+  };
+}
 
-  if (!cleaned || /^An error occurred\.?$/i.test(cleaned)) {
-    return {
-      message: "Indi is temporarily unavailable. Try again in a minute.",
-      requestId,
-    };
+export function parseUserFacingAiError(
+  rawMessage: string | undefined | null,
+): UserFacingAiError {
+  const text = (rawMessage ?? "").trim();
+  let wireText = text;
+  let wireRequestId: string | null = null;
+
+  if (text.startsWith("{")) {
+    try {
+      const payload = JSON.parse(text) as Record<string, unknown>;
+      const nestedError =
+        payload.error && typeof payload.error === "object"
+          ? (payload.error as Record<string, unknown>)
+          : null;
+      const candidate =
+        typeof payload.errorText === "string"
+          ? payload.errorText
+          : typeof payload.message === "string"
+            ? payload.message
+            : typeof payload.error === "string"
+              ? payload.error
+              : typeof nestedError?.message === "string"
+                ? nestedError.message
+                : null;
+      if (candidate) wireText = candidate;
+      for (const key of ["requestId", "request_id", "ref"]) {
+        const value = payload[key] ?? nestedError?.[key];
+        if (typeof value === "string" && value.trim()) {
+          wireRequestId = value.trim();
+          break;
+        }
+      }
+    } catch {
+      wireText = text;
+    }
   }
 
-  return { message: cleaned, requestId };
+  const refMatch = /\[ref:\s*([a-zA-Z0-9_-]+)\]\s*$/.exec(wireText);
+  const rawCandidateRef =
+    refMatch?.[1] ??
+    wireRequestId ??
+    /(?:^|[\s,{])(?:requestId|request_id|ref)["']?\s*[:=]\s*["']?(req_[a-zA-Z0-9_-]+)/.exec(
+      text,
+    )?.[1] ??
+    null;
+  // Never expose a raw entity/chat/company UUID inside the support error ref; keep compact req_* refs only.
+  const requestId =
+    rawCandidateRef &&
+    !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(rawCandidateRef) &&
+    !/^[0-9a-f]{32}$/i.test(rawCandidateRef)
+      ? rawCandidateRef
+      : null;
+  const cleaned = refMatch
+    ? wireText.slice(0, refMatch.index).trim()
+    : wireText.trim();
+  const safe = cleaned.toLowerCase();
+
+  if (/not configured|not enabled|no ai provider|missing (api|provider)|api key|provider key/i.test(cleaned)) {
+    return { code: "not_configured", title: "Coridawn Scout isn’t set up yet", message: "AI hasn’t been enabled for this workspace yet. Ask your workspace admin to turn on Scout in Settings to start chatting.", requestId, retryable: false, action: { label: "Open AI settings", kind: "settings" } };
+  }
+  if (/402|billing|free trial|quota exceeded|insufficient_quota|payment required|welcome credit/i.test(cleaned)) {
+    return { code: "quota_exceeded", title: "Scout is taking a quick breather", message: "Too many requests came in at once. Wait a few seconds and try again—your books weren’t changed.", requestId, retryable: true, action: { label: "Try again", kind: "retry" } };
+  }
+  if (/429|rate limit|too many requests|rpm_exceeded|resource exhausted/i.test(cleaned)) {
+    return { code: "rate_limited", title: "Scout is taking a quick breather", message: "Too many requests came in at once. Wait a few seconds and try again—your books weren’t changed.", requestId, retryable: true, action: { label: "Try again", kind: "retry" } };
+  }
+  if (/timeout|timed out|deadline exceeded|aborted/i.test(cleaned)) {
+    return { code: "timeout", title: "Connection interrupted", message: "We couldn’t reach Scout right now. Check your connection and try again—nothing was lost.", requestId, retryable: true, action: { label: "Try again", kind: "retry" } };
+  }
+  if (/network|fetch failed|failed to fetch|connection|offline/i.test(cleaned)) {
+    return { code: "network", title: "Connection interrupted", message: "We couldn’t reach Scout right now. Check your connection and try again—nothing was lost.", requestId, retryable: true, action: { label: "Try again", kind: "retry" } };
+  }
+  if (/401|403|unauthorized|unauthenticated|session expired|sign in|invalid api key|permission denied/i.test(cleaned)) {
+    return { code: "unauthorized", title: "Your session expired", message: "Refresh the page or sign in again to continue your conversation with Scout.", requestId, retryable: false, action: { label: "Refresh page", kind: "refresh" } };
+  }
+  if (/context length|context window|too many tokens|token limit|maximum context/i.test(cleaned)) {
+    return { code: "context_too_large", title: "This conversation got too long", message: "Start a fresh chat so Scout can respond clearly without hitting context limits.", requestId, retryable: false, action: { label: "Start new chat", kind: "new_chat" } };
+  }
+  if (/503|service unavailable|temporarily overloaded|temporarily unavailable/i.test(cleaned)) {
+    return { code: "service_unavailable", title: "Scout ran into a snag", message: "Something went wrong while preparing your reply. Nothing in your books was changed—please try again.", requestId, retryable: true, action: { label: "Try again", kind: "retry" } };
+  }
+  if (!cleaned || /^an error occurred\.?$/.test(safe)) {
+    return { code: "unknown", title: "Scout ran into a snag", message: "Something went wrong while preparing your reply. Nothing in your books was changed—please try again.", requestId, retryable: true, action: { label: "Try again", kind: "retry" } };
+  }
+  return { code: "unknown", title: "Scout ran into a snag", message: "Something went wrong while preparing your reply. Nothing in your books was changed—please try again.", requestId, retryable: true, action: { label: "Try again", kind: "retry" } };
 }
 
 /**
@@ -530,12 +619,12 @@ export function classifyAiProviderError(err: unknown): string {
     return "The configured AI model ID was not found (404). Update the model override or remove invalid model suffixes in Vercel Environment Variables.";
   }
   if (/429|rate\s*limit|resource_exhausted|quota/i.test(safe)) {
-    return "Indi is handling high AI request volume right now (rate limit). Please retry in a few seconds.";
+    return "Scout is handling high AI request volume right now (rate limit). Please retry in a few seconds.";
   }
   if (/not configured|No AI provider is configured/i.test(safe)) {
     return "No live AI provider is active yet. Configure Vertex AI, GEMINI_API_KEY, or NVIDIA_API_KEY in Vercel Environment Variables.";
   }
-  return "Indi couldn't complete that request cleanly. Please try again.";
+  return "Scout couldn't complete that request cleanly. Please try again.";
 }
 
 /** Inspects environment variables and returns safe non-secret diagnostics for Settings UI & health routes. */

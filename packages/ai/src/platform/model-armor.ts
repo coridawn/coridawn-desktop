@@ -3,7 +3,7 @@ import {
   sanitizeApiKey,
   sanitizeHttpHeaderValue,
 } from "../env-sanitize";
-import { getIndiModelConfig, getVertexAccessToken } from "../sdk/provider";
+import { getScoutModelConfig, getVertexAccessToken } from "../sdk/provider";
 
 export interface ModelArmorScreenInput {
   text: string;
@@ -82,7 +82,7 @@ export async function screenWithModelArmor(
     env.VERTEX_MODEL_ARMOR_TEMPLATE,
     "VERTEX_MODEL_ARMOR_TEMPLATE",
   );
-  const cfg = getIndiModelConfig(env);
+  const cfg = getScoutModelConfig(env);
   if (!templateRes.value || !cfg.vertexConfigured) {
     return localResult;
   }
@@ -90,7 +90,9 @@ export async function screenWithModelArmor(
   const locMatch = /locations\/([a-z0-9-]+)/i.exec(templateRes.value);
   const location = locMatch?.[1] || cfg.embeddingLocation || "asia-south1";
   const action =
-    input.direction === "response" ? "sanitizeModelResponse" : "sanitizeUserPrompt";
+    input.direction === "response"
+      ? "sanitizeModelResponse"
+      : "sanitizeUserPrompt";
   const bodyKey =
     input.direction === "response" ? "modelResponseData" : "userPromptData";
 

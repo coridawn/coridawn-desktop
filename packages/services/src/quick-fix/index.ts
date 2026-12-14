@@ -128,7 +128,10 @@ function buildCombinedSuggestion(
     reasons.push(sug.reason);
 
     for (const [k, v] of Object.entries(sug.patch)) {
-      if (v === undefined || (typeof v !== "string" && typeof v !== "number" && v !== null)) {
+      if (
+        v === undefined ||
+        (typeof v !== "string" && typeof v !== "number" && v !== null)
+      ) {
         continue;
       }
       if (!(k in fields)) {
@@ -142,12 +145,17 @@ function buildCombinedSuggestion(
   if (Object.keys(fields).length === 0) return null;
 
   return {
-    label: entries.length === 1 ? entries[0]!.suggestion!.label : `Auto-fill ${Object.keys(fields).length} fields`,
+    label:
+      entries.length === 1
+        ? entries[0]!.suggestion!.label
+        : `Auto-fill ${Object.keys(fields).length} fields`,
     fields,
     displaySummary: parts.slice(0, 3).join(" · "),
     provenance: primarySource,
     confidence: Number(maxConfidence.toFixed(2)),
-    reason: reasons[0] ?? "Derived automatically without overwriting existing values.",
+    reason:
+      reasons[0] ??
+      "Derived automatically without overwriting existing values.",
     fieldLabels,
   };
 }
@@ -380,7 +388,8 @@ export async function listHomeQuickFixes(
     }
   }
   allPartiesNeedingFix.sort((a, b) => {
-    const sugDiff = Number(Boolean(b.suggestion)) - Number(Boolean(a.suggestion));
+    const sugDiff =
+      Number(Boolean(b.suggestion)) - Number(Boolean(a.suggestion));
     if (sugDiff !== 0) return sugDiff;
     return b.missingFields.length - a.missingFields.length;
   });
@@ -429,7 +438,8 @@ export async function listHomeQuickFixes(
     }
   }
   allItemsNeedingFix.sort((a, b) => {
-    const sugDiff = Number(Boolean(b.suggestion)) - Number(Boolean(a.suggestion));
+    const sugDiff =
+      Number(Boolean(b.suggestion)) - Number(Boolean(a.suggestion));
     if (sugDiff !== 0) return sugDiff;
     return b.missingFields.length - a.missingFields.length;
   });
@@ -475,28 +485,32 @@ export async function listHomeQuickFixes(
     {
       group: "company",
       label: "Business profile",
-      description: "Your company GSTIN, home state, and contact details on bills.",
+      description:
+        "Your company GSTIN, home state, and contact details on bills.",
       count: companyItems.length,
       items: companyItems.slice(0, maxPerGroup),
     },
     {
       group: "party",
       label: "Customers & Suppliers",
-      description: "GSTIN, state, phone, email, and payment terms for reminders.",
+      description:
+        "GSTIN, state, phone, email, and payment terms for reminders.",
       count: allPartiesNeedingFix.length,
       items: allPartiesNeedingFix.slice(0, maxPerGroup),
     },
     {
       group: "item",
       label: "Items & Services",
-      description: "HSN/SAC codes, GST slabs, reorder alerts, and selling rates.",
+      description:
+        "HSN/SAC codes, GST slabs, reorder alerts, and selling rates.",
       count: allItemsNeedingFix.length,
       items: allItemsNeedingFix.slice(0, maxPerGroup),
     },
     {
       group: "voucher",
       label: "Draft vouchers",
-      description: "Optional references and Place of Supply on unposted drafts.",
+      description:
+        "Optional references and Place of Supply on unposted drafts.",
       count: allDraftsNeedingFix.length,
       items: allDraftsNeedingFix.slice(0, maxPerGroup),
     },
@@ -590,7 +604,10 @@ export async function suggestAiQuickFixForRecord(
         }
       }
     }
-    if (party.creditPeriodDays === null || party.creditPeriodDays === undefined) {
+    if (
+      party.creditPeriodDays === null ||
+      party.creditPeriodDays === undefined
+    ) {
       patch.creditPeriodDays = 30;
       reasons.push("Standard 30-day Indian trade credit term");
     }
@@ -909,8 +926,7 @@ export async function applyQuickFixPatch(
       ...(appliedFields.includes("reorderLevel")
         ? {
             reorderLevel:
-              nextRecord.reorderLevel === null ||
-              nextRecord.reorderLevel === ""
+              nextRecord.reorderLevel === null || nextRecord.reorderLevel === ""
                 ? null
                 : String(nextRecord.reorderLevel),
           }
@@ -918,8 +934,7 @@ export async function applyQuickFixPatch(
       ...(appliedFields.includes("sellingPrice")
         ? {
             sellingPrice:
-              nextRecord.sellingPrice === null ||
-              nextRecord.sellingPrice === ""
+              nextRecord.sellingPrice === null || nextRecord.sellingPrice === ""
                 ? null
                 : String(nextRecord.sellingPrice),
           }

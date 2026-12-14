@@ -9,16 +9,10 @@ import type {
 const pgClient = createSql();
 
 export type AdaptationSignalKind =
-  | "party_default"
-  | "item_pattern"
-  | "workflow_habit"
-  | "suggestion_feedback";
+  "party_default" | "item_pattern" | "workflow_habit" | "suggestion_feedback";
 
 export type AdaptationOutcome =
-  | "observed"
-  | "accepted"
-  | "edited"
-  | "dismissed";
+  "observed" | "accepted" | "edited" | "dismissed";
 
 export interface RecordAdaptationSignalInput {
   signalKind: AdaptationSignalKind;
@@ -90,7 +84,9 @@ export function extractPrimaryItemToken(itemName: string): string {
     .replace(/[^a-z0-9\s]/g, " ")
     .split(/\s+/)
     .filter((w) => w.length >= 3 && !/^\d+$/.test(w));
-  return words.slice(0, 2).join("_") || itemName.trim().toLowerCase().slice(0, 24);
+  return (
+    words.slice(0, 2).join("_") || itemName.trim().toLowerCase().slice(0, 24)
+  );
 }
 
 /**
@@ -160,7 +156,10 @@ export function formatAdaptationProfilePromptLines(
   maxChars = MAX_PROMPT_CHARS,
 ): string[] {
   const active = patterns
-    .filter((p) => !p.suppressed && p.score > 0 && p.confidence >= MIN_SUGGEST_CONFIDENCE)
+    .filter(
+      (p) =>
+        !p.suppressed && p.score > 0 && p.confidence >= MIN_SUGGEST_CONFIDENCE,
+    )
     .sort((a, b) => b.score - a.score);
 
   const lines: string[] = [];

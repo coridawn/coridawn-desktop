@@ -61,7 +61,10 @@ import {
   type GodownOpeningRow,
 } from "@/components/patterns/godown-opening-stock-grid";
 import { HsnSacCombobox } from "@/components/patterns/hsn-sac-combobox";
-import { saveStockGroupAction, saveUnitAction } from "@/app/(shell)/items/actions";
+import {
+  saveStockGroupAction,
+  saveUnitAction,
+} from "@/app/(shell)/items/actions";
 import {
   getInventoryMastersAction,
   quickCreateItemAction,
@@ -185,11 +188,17 @@ export function QuickItemServiceDialog({
     multiGodownEnabled: boolean;
   } | null>(null);
   const [localUnits, setLocalUnits] = React.useState<UnitOption[]>([]);
-  const [localGroups, setLocalGroups] = React.useState<QuickStockGroupOption[]>([]);
+  const [localGroups, setLocalGroups] = React.useState<QuickStockGroupOption[]>(
+    [],
+  );
 
   React.useEffect(() => {
     if (!open) return;
-    if (propGroups !== undefined && propUnits !== undefined && propGodowns !== undefined) {
+    if (
+      propGroups !== undefined &&
+      propUnits !== undefined &&
+      propGodowns !== undefined
+    ) {
       return;
     }
     let cancelled = false;
@@ -293,8 +302,20 @@ export function QuickItemServiceDialog({
     React.useState<ItemItcEligibility>("eligible");
   const [taxEffectiveFrom, setTaxEffectiveFrom] = React.useState("");
   const [slabs, setSlabs] = React.useState<SlabDraftRow[]>([
-    { key: "slab-1", minRupees: "0", maxRupees: "1000", gstRate: "5", cessRate: "0" },
-    { key: "slab-2", minRupees: "1000.01", maxRupees: "", gstRate: "12", cessRate: "0" },
+    {
+      key: "slab-1",
+      minRupees: "0",
+      maxRupees: "1000",
+      gstRate: "5",
+      cessRate: "0",
+    },
+    {
+      key: "slab-2",
+      minRupees: "1000.01",
+      maxRupees: "",
+      gstRate: "12",
+      cessRate: "0",
+    },
   ]);
 
   // More Details (collapsible)
@@ -308,15 +329,16 @@ export function QuickItemServiceDialog({
     React.useState<ItemUnitRole>("both");
   const [altUnitNumerator, setAltUnitNumerator] = React.useState("");
   const [altUnitDenominator, setAltUnitDenominator] = React.useState("1");
-  const [defaultPurchaseUnitId, setDefaultPurchaseUnitId] =
-    React.useState<string | null>(null);
-  const [defaultSalesUnitId, setDefaultSalesUnitId] =
-    React.useState<string | null>(null);
+  const [defaultPurchaseUnitId, setDefaultPurchaseUnitId] = React.useState<
+    string | null
+  >(null);
+  const [defaultSalesUnitId, setDefaultSalesUnitId] = React.useState<
+    string | null
+  >(null);
   const [defaultGodownId, setDefaultGodownId] =
     React.useState<string>(NONE_VALUE);
-  const [valuationMethod, setValuationMethod] = React.useState<
-    (typeof VALUATION_METHODS)[number]
-  >("weighted_average");
+  const [valuationMethod, setValuationMethod] =
+    React.useState<(typeof VALUATION_METHODS)[number]>("weighted_average");
   const [reorderLevel, setReorderLevel] = React.useState("");
   const [reorderQty, setReorderQty] = React.useState("");
   const [reorderMinOrderQty, setReorderMinOrderQty] = React.useState("");
@@ -760,8 +782,7 @@ export function QuickItemServiceDialog({
         isBatchWise: itemType === "stock" ? isBatchWise : false,
         trackExpiry: itemType === "stock" ? trackExpiry : false,
         isSerialWise: itemType === "stock" ? isSerialWise : false,
-        reorderLevel:
-          itemType === "stock" ? reorderLevel.trim() || null : null,
+        reorderLevel: itemType === "stock" ? reorderLevel.trim() || null : null,
         reorderQty: itemType === "stock" ? reorderQty.trim() || null : null,
         reorderMinOrderQty:
           itemType === "stock" ? reorderMinOrderQty.trim() || null : null,
@@ -792,7 +813,10 @@ export function QuickItemServiceDialog({
       });
 
       if (!res.ok) {
-        duplicateCheck.applyServerDuplicateError(res.code, res.duplicateMatches);
+        duplicateCheck.applyServerDuplicateError(
+          res.code,
+          res.duplicateMatches,
+        );
         setErrorMessage(res.error);
         return;
       }
@@ -1059,8 +1083,8 @@ export function QuickItemServiceDialog({
                     <SelectValue>
                       {stockGroupId === NONE_VALUE
                         ? "Primary / None"
-                        : groups.find((g) => g.id === stockGroupId)?.name ??
-                          "Primary / None"}
+                        : (groups.find((g) => g.id === stockGroupId)?.name ??
+                          "Primary / None")}
                     </SelectValue>
                   </SelectTrigger>
                   <SelectPopup>
@@ -1105,8 +1129,8 @@ export function QuickItemServiceDialog({
                     <SelectValue>
                       {stockCategoryId === NONE_VALUE
                         ? "None"
-                        : categories.find((c) => c.id === stockCategoryId)
-                            ?.name ?? "None"}
+                        : (categories.find((c) => c.id === stockCategoryId)
+                            ?.name ?? "None")}
                     </SelectValue>
                   </SelectTrigger>
                   <SelectPopup>
@@ -1137,7 +1161,9 @@ export function QuickItemServiceDialog({
                 />
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="quick-item-cost">Purchase / cost rate (₹)</Label>
+                <Label htmlFor="quick-item-cost">
+                  Purchase / cost rate (₹)
+                </Label>
                 <Input
                   id="quick-item-cost"
                   inputMode="decimal"
@@ -1161,7 +1187,8 @@ export function QuickItemServiceDialog({
                       {itemType === "stock" ? "HSN (Goods)" : "SAC (99xxxx)"}
                     </Badge>
                     {inheritedGroupTax?.sourceGroupName &&
-                      (inheritedGroupTax.gstRate || inheritedGroupTax.hsnSac) && (
+                      (inheritedGroupTax.gstRate ||
+                        inheritedGroupTax.hsnSac) && (
                         <Badge variant="info-light">
                           From {inheritedGroupTax.sourceGroupName}:{" "}
                           {inheritedGroupTax.gstRate
@@ -1182,9 +1209,7 @@ export function QuickItemServiceDialog({
                           <Badge variant="success-light">
                             CGST {halfGst}% + SGST {halfGst}%
                           </Badge>
-                          <Badge variant="secondary">
-                            IGST {numericGst}%
-                          </Badge>
+                          <Badge variant="secondary">IGST {numericGst}%</Badge>
                         </>
                       )
                     ) : (
@@ -1248,7 +1273,8 @@ export function QuickItemServiceDialog({
                     <Select
                       value={taxability}
                       onValueChange={(v) => {
-                        const next = (v ?? "applicable") as ItemGstApplicability;
+                        const next = (v ??
+                          "applicable") as ItemGstApplicability;
                         setTaxability(next);
                         if (next !== "applicable") {
                           setGstRate("0");
@@ -1256,7 +1282,9 @@ export function QuickItemServiceDialog({
                       }}
                     >
                       <SelectTrigger id="quick-item-taxability" size="sm">
-                        <SelectValue>{APPLICABILITY_LABELS[taxability]}</SelectValue>
+                        <SelectValue>
+                          {APPLICABILITY_LABELS[taxability]}
+                        </SelectValue>
                       </SelectTrigger>
                       <SelectPopup>
                         {ITEM_GST_APPLICABILITY.map((mode) => (
@@ -1328,9 +1356,15 @@ export function QuickItemServiceDialog({
                     onClick={() => setShowAdvancedTax((v) => !v)}
                   >
                     {showAdvancedTax ? (
-                      <ChevronDownIcon aria-hidden="true" className="size-3.5" />
+                      <ChevronDownIcon
+                        aria-hidden="true"
+                        className="size-3.5"
+                      />
                     ) : (
-                      <ChevronRightIcon aria-hidden="true" className="size-3.5" />
+                      <ChevronRightIcon
+                        aria-hidden="true"
+                        className="size-3.5"
+                      />
                     )}
                     Advanced GST (Cess, Rate Slabs, RCM, ITC)
                   </Button>
@@ -1380,7 +1414,9 @@ export function QuickItemServiceDialog({
                           }
                         >
                           <SelectTrigger id="quick-item-itc" size="sm">
-                            <SelectValue>{ITC_LABELS[itcEligibility]}</SelectValue>
+                            <SelectValue>
+                              {ITC_LABELS[itcEligibility]}
+                            </SelectValue>
                           </SelectTrigger>
                           <SelectPopup>
                             {ITEM_ITC_ELIGIBILITY.map((itc) => (
@@ -1580,8 +1616,9 @@ export function QuickItemServiceDialog({
                 <FormCardBody className="gap-2 pt-4">
                   {hiddenContainerCount > 0 && (
                     <p className="text-xs text-muted-foreground">
-                      Container-only &amp; inactive godowns ({hiddenContainerCount})
-                      are excluded from direct opening stock selection.
+                      Container-only &amp; inactive godowns (
+                      {hiddenContainerCount}) are excluded from direct opening
+                      stock selection.
                     </p>
                   )}
                   <GodownOpeningStockGrid
@@ -1610,7 +1647,8 @@ export function QuickItemServiceDialog({
                 ) : (
                   <ChevronRightIcon aria-hidden="true" className="size-3.5" />
                 )}
-                More details (MRP, Alternate Unit, Godown, Reorder &amp; Ledgers)
+                More details (MRP, Alternate Unit, Godown, Reorder &amp;
+                Ledgers)
               </Button>
 
               {showMoreDetails && (
@@ -1662,7 +1700,9 @@ export function QuickItemServiceDialog({
                         />
                       </div>
                       <div className="flex flex-col gap-1.5">
-                        <Label htmlFor="quick-item-barcode">Barcode / EAN</Label>
+                        <Label htmlFor="quick-item-barcode">
+                          Barcode / EAN
+                        </Label>
                         <Input
                           id="quick-item-barcode"
                           value={barcode}
@@ -1711,11 +1751,13 @@ export function QuickItemServiceDialog({
                                 <SelectValue>
                                   {alternateUnitId === NONE_VALUE
                                     ? "None"
-                                    : units.find((u) => u.id === alternateUnitId)
-                                        ?.symbol ??
-                                      units.find((u) => u.id === alternateUnitId)
-                                        ?.name ??
-                                      "None"}
+                                    : (units.find(
+                                        (u) => u.id === alternateUnitId,
+                                      )?.symbol ??
+                                      units.find(
+                                        (u) => u.id === alternateUnitId,
+                                      )?.name ??
+                                      "None")}
                                 </SelectValue>
                               </SelectTrigger>
                               <SelectPopup>
@@ -1740,7 +1782,8 @@ export function QuickItemServiceDialog({
                                     const nextRole = normalizeItemUnitRole(v);
                                     setAlternateUnitRole(nextRole);
                                     if (
-                                      defaultPurchaseUnitId === alternateUnitId &&
+                                      defaultPurchaseUnitId ===
+                                        alternateUnitId &&
                                       nextRole !== "both" &&
                                       nextRole !== "purchase"
                                     ) {
@@ -1813,7 +1856,11 @@ export function QuickItemServiceDialog({
                                 "__base__"
                               }
                               onValueChange={(v) => {
-                                if (!v || v === selectedUnitId || v === "__base__") {
+                                if (
+                                  !v ||
+                                  v === selectedUnitId ||
+                                  v === "__base__"
+                                ) {
                                   setDefaultPurchaseUnitId(null);
                                   return;
                                 }
@@ -1838,7 +1885,9 @@ export function QuickItemServiceDialog({
                                 </SelectValue>
                               </SelectTrigger>
                               <SelectPopup>
-                                <SelectItem value={selectedUnitId ?? "__base__"}>
+                                <SelectItem
+                                  value={selectedUnitId ?? "__base__"}
+                                >
                                   {unit} (Base unit)
                                 </SelectItem>
                                 {alternateUnitId !== NONE_VALUE &&
@@ -1868,7 +1917,11 @@ export function QuickItemServiceDialog({
                                 "__base__"
                               }
                               onValueChange={(v) => {
-                                if (!v || v === selectedUnitId || v === "__base__") {
+                                if (
+                                  !v ||
+                                  v === selectedUnitId ||
+                                  v === "__base__"
+                                ) {
                                   setDefaultSalesUnitId(null);
                                   return;
                                 }
@@ -1893,7 +1946,9 @@ export function QuickItemServiceDialog({
                                 </SelectValue>
                               </SelectTrigger>
                               <SelectPopup>
-                                <SelectItem value={selectedUnitId ?? "__base__"}>
+                                <SelectItem
+                                  value={selectedUnitId ?? "__base__"}
+                                >
                                   {unit} (Base unit)
                                 </SelectItem>
                                 {alternateUnitId !== NONE_VALUE &&
@@ -1934,9 +1989,9 @@ export function QuickItemServiceDialog({
                               <SelectValue>
                                 {defaultGodownId === NONE_VALUE
                                   ? "Company default"
-                                  : directGodowns.find(
+                                  : (directGodowns.find(
                                       (g) => g.id === defaultGodownId,
-                                    )?.name ?? "Company default"}
+                                    )?.name ?? "Company default")}
                               </SelectValue>
                             </SelectTrigger>
                             <SelectPopup>
@@ -1960,14 +2015,16 @@ export function QuickItemServiceDialog({
                             value={valuationMethod}
                             onValueChange={(v) =>
                               setValuationMethod(
-                                (v ?? "weighted_average") as
-                                  (typeof VALUATION_METHODS)[number],
+                                (v ??
+                                  "weighted_average") as (typeof VALUATION_METHODS)[number],
                               )
                             }
                           >
                             <SelectTrigger id="quick-item-val" size="sm">
                               <SelectValue>
-                                {valuationMethod.replaceAll("_", " ").toUpperCase()}
+                                {valuationMethod
+                                  .replaceAll("_", " ")
+                                  .toUpperCase()}
                               </SelectValue>
                             </SelectTrigger>
                             <SelectPopup>
@@ -1983,7 +2040,9 @@ export function QuickItemServiceDialog({
 
                       <div className="grid gap-3 sm:grid-cols-4">
                         <div className="flex flex-col gap-1.5">
-                          <Label htmlFor="quick-reorder-lvl">Reorder level</Label>
+                          <Label htmlFor="quick-reorder-lvl">
+                            Reorder level
+                          </Label>
                           <Input
                             id="quick-reorder-lvl"
                             inputMode="decimal"
@@ -1993,7 +2052,9 @@ export function QuickItemServiceDialog({
                           />
                         </div>
                         <div className="flex flex-col gap-1.5">
-                          <Label htmlFor="quick-reorder-min">Min order qty</Label>
+                          <Label htmlFor="quick-reorder-min">
+                            Min order qty
+                          </Label>
                           <Input
                             id="quick-reorder-min"
                             inputMode="decimal"
@@ -2005,7 +2066,9 @@ export function QuickItemServiceDialog({
                           />
                         </div>
                         <div className="flex flex-col gap-1.5">
-                          <Label htmlFor="quick-reorder-max">Max order cap</Label>
+                          <Label htmlFor="quick-reorder-max">
+                            Max order cap
+                          </Label>
                           <Input
                             id="quick-reorder-max"
                             inputMode="decimal"
@@ -2119,9 +2182,9 @@ export function QuickItemServiceDialog({
                               <SelectValue>
                                 {incomeAccountId === NONE_VALUE
                                   ? "Default Sales account"
-                                  : incomeLedgers.find(
+                                  : (incomeLedgers.find(
                                       (l) => l.id === incomeAccountId,
-                                    )?.name ?? "Default Sales account"}
+                                    )?.name ?? "Default Sales account")}
                               </SelectValue>
                             </SelectTrigger>
                             <SelectPopup>
@@ -2151,9 +2214,9 @@ export function QuickItemServiceDialog({
                               <SelectValue>
                                 {expenseAccountId === NONE_VALUE
                                   ? "Default Purchase account"
-                                  : expenseLedgers.find(
+                                  : (expenseLedgers.find(
                                       (l) => l.id === expenseAccountId,
-                                    )?.name ?? "Default Purchase account"}
+                                    )?.name ?? "Default Purchase account")}
                               </SelectValue>
                             </SelectTrigger>
                             <SelectPopup>
@@ -2189,7 +2252,8 @@ export function QuickItemServiceDialog({
 
           <DialogFooter className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs text-muted-foreground">
-              Ctrl/Cmd+Enter saves · Ctrl/Cmd+Shift+Enter saves &amp; creates another
+              Ctrl/Cmd+Enter saves · Ctrl/Cmd+Shift+Enter saves &amp; creates
+              another
             </span>
             <div className="flex items-center gap-2">
               <Button

@@ -33,7 +33,9 @@ export async function GET() {
       { status: 401 },
     );
   }
-  const summary = await getAdaptationProfileSummary(scopeFor(resolution.tenant));
+  const summary = await getAdaptationProfileSummary(
+    scopeFor(resolution.tenant),
+  );
   return NextResponse.json({ ok: true, ...summary });
 }
 

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
   assertAllowedModel,
-  getIndiModelConfig,
+  getScoutModelConfig,
   getMaxOutputTokensForWorkload,
   isGeminiHydrogenModel,
   normalizeGenaiThinkingLevel,
@@ -24,7 +24,12 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const llmPatchSchema = z.object({
-  fields: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])).optional(),
+  fields: z
+    .record(
+      z.string(),
+      z.union([z.string(), z.number(), z.boolean(), z.null()]),
+    )
+    .optional(),
   missingMasters: z.array(missingMasterCandidateSchema).optional(),
   confidence: z.number().min(0).max(1).optional(),
   reasoning: z.string().optional(),
@@ -34,9 +39,15 @@ async function tryFastLlmAutofill(
   req: z.infer<typeof formAutofillRequestSchema>,
   tier0: FormAutofillResponse,
 ): Promise<FormAutofillResponse | null> {
-  const cfg = getIndiModelConfig();
-  const nvidiaKeyRes = sanitizeApiKey(process.env.NVIDIA_API_KEY, "NVIDIA_API_KEY");
-  const geminiKeyRes = sanitizeApiKey(process.env.GEMINI_API_KEY, "GEMINI_API_KEY");
+  const cfg = getScoutModelConfig();
+  const nvidiaKeyRes = sanitizeApiKey(
+    process.env.NVIDIA_API_KEY,
+    "NVIDIA_API_KEY",
+  );
+  const geminiKeyRes = sanitizeApiKey(
+    process.env.GEMINI_API_KEY,
+    "GEMINI_API_KEY",
+  );
   const nvidiaKey = nvidiaKeyRes.value ?? "";
   const geminiKey = geminiKeyRes.value ?? "";
   if (!nvidiaKey && !geminiKey) return null;
@@ -176,10 +187,7 @@ async function tryFastLlmAutofill(
           ? tier0.missingMasters
           : (parsedLlm.data.missingMasters ?? []),
       tierUsed: "tier1_fast",
-      confidence: Math.max(
-        tier0.confidence,
-        parsedLlm.data.confidence ?? 0.72,
-      ),
+      confidence: Math.max(tier0.confidence, parsedLlm.data.confidence ?? 0.72),
       reasoning: parsedLlm.data.reasoning || tier0.reasoning,
     };
   } catch {

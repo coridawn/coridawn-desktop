@@ -348,3 +348,112 @@ export async function assertSeatAvailable(
     );
   }
 }
+
+export interface VoiceCallEntitlementResult {
+  allowed: boolean;
+  reason:
+    | "dev_override"
+    | "billing_disabled"
+    | "subscribed"
+    | "subscription_required";
+  planName: string;
+  planDisplayName: string;
+  isTrial: boolean;
+  status: string;
+  message?: string;
+}
+
+/**
+ * Evaluates Voice Call entitlement against an already-loaded CompanyEntitlements
+ * snapshot. Speech dictation remains un-paywalled across all plans; Voice Call is
+ * included starting from the base (`starter`) subscription plan and unlocked in dev.
+ */
+export function evaluateVoiceCallEntitlement(
+  ent: CompanyEntitlements,
+  env: NodeJS.ProcessEnv = process.env,
+): VoiceCallEntitlementResult {
+  if (
+    env.NODE_ENV !== "production" ||
+    env.CORIDAWN_ENABLE_VOICE_CALL_DEV === "true"
+  ) {
+    return {
+      allowed: true,
+      reason: "dev_override",
+      planName: ent.planName,
+      planDisplayName: ent.planDisplayName,
+      isTrial: ent.isTrial,
+      status: ent.status,
+    };
+  }
+
+  if (!isBillingFlagEnabled()) {
+    return {
+      allowed: true,
+      reason: "billing_disabled",
+      planName: ent.planName,
+      planDisplayName: ent.planDisplayName,
+      isTrial: ent.isTrial,
+      status: ent.status,
+    };
+  }
+
+  const featureEnabled = ent.features.voice_call !== false;
+  if (!ent.isWriteBlocked && featureEnabled) {
+    return {
+      allowed: true,
+      reason: "subscribed",
+      planName: ent.planName,
+      planDisplayName: ent.planDisplayName,
+      isTrial: ent.isTrial,
+      status: ent.status,
+    };
+  }
+
+  return {
+    allowed: false,
+    reason: "subscription_required",
+    planName: ent.planName,
+    planDisplayName: ent.planDisplayName,
+    isTrial: ent.isTrial,
+    status: ent.status,
+    message:
+      "Renew your Starter or higher subscription in Billing to start hands-free Scout Voice Calls (voice dictation remains free for accessibility).",
+  };
+}
+
+/**
+ * Checks whether the company can launch Conversational Voice Call mode.
+ * Included on the base (`starter`) plan and all higher tiers; unlocked in dev/testing.
+ */
+export async function getVoiceCallEntitlement(
+  companyId: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<VoiceCallEntitlementResult> {
+  if (
+    env.NODE_ENV !== "production" ||
+    env.CORIDAWN_ENABLE_VOICE_CALL_DEV === "true"
+  ) {
+    return {
+      allowed: true,
+      reason: "dev_override",
+      planName: "starter",
+      planDisplayName: "Starter",
+      isTrial: false,
+      status: "active",
+    };
+  }
+
+  if (!isBillingFlagEnabled()) {
+    return {
+      allowed: true,
+      reason: "billing_disabled",
+      planName: "scale",
+      planDisplayName: "All Features Unlocked",
+      isTrial: false,
+      status: "active",
+    };
+  }
+
+  const ent = await getEntitlements(companyId);
+  return evaluateVoiceCallEntitlement(ent, env);
+}

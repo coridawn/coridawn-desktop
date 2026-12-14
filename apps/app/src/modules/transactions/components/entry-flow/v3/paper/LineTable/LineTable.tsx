@@ -3,10 +3,7 @@
 import * as React from "react";
 import Decimal from "decimal.js";
 import { formatNumber } from "@coridawn/i18n";
-import type {
-  FlowId,
-  FlowLine,
-} from "@coridawn/services/transactions/flows";
+import type { FlowId, FlowLine } from "@coridawn/services/transactions/flows";
 import type { StockItemOption } from "@/app/(shell)/vouchers/actions";
 import { Button } from "@coridawn/ui/components/ui/button";
 import {
@@ -42,10 +39,7 @@ import {
   isThermalTemplate,
   normalizeTemplateId,
 } from "../../templates/registry";
-import {
-  suggestHsnMatches,
-  type HsnDirectoryEntry,
-} from "@coridawn/contracts";
+import { suggestHsnMatches, type HsnDirectoryEntry } from "@coridawn/contracts";
 import { HsnSacCombobox } from "@/components/patterns/hsn-sac-combobox";
 import {
   AllocationEditorPopover,
@@ -1033,7 +1027,7 @@ export function LineTable({
                         onClick={() => handleDuplicateLine(idx)}
                         aria-label={`Duplicate line ${idx + 1}`}
                       >
-                        <CopyIcon className="size-4" />
+                        <CopyIcon />
                       </Button>
                       <Button
                         type="button"
@@ -1043,7 +1037,7 @@ export function LineTable({
                         onClick={() => handleRemoveLine(idx)}
                         aria-label={`Delete line ${idx + 1}`}
                       >
-                        <TrashIcon className="size-4" />
+                        <TrashIcon />
                       </Button>
                     </div>
                   </TableCell>
@@ -1065,9 +1059,7 @@ export function LineTable({
                 <TableCell />
                 <TableCell />
                 <TableCell />
-                {showCpcColumn && (
-                  <TableCell className="voucher-no-print" />
-                )}
+                {showCpcColumn && <TableCell className="voucher-no-print" />}
                 <TableCell className="voucher-no-print" />
               </TableRow>
             )}

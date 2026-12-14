@@ -2,7 +2,12 @@ import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Money, Period, Quantity, ReportScope } from "@coridawn/contracts";
-import { createSql, schema, seedCompanyMasters, withTenantTx } from "@coridawn/db";
+import {
+  createSql,
+  schema,
+  seedCompanyMasters,
+  withTenantTx,
+} from "@coridawn/db";
 import { createAndPostVoucher } from "@coridawn/kernel";
 import { createStockMasters } from "../stock/masters";
 import {
@@ -91,7 +96,12 @@ describe("Wave 1B: Stock FIFO opt-in, backdated revaluation, allowNegativeStock 
         date: "2026-04-01",
         lines: [
           { accountId: purchaseId, debit: "1000.00", credit: "0.00" },
-          { accountId: customerId, debit: "0.00", credit: "1000.00", isParty: true },
+          {
+            accountId: customerId,
+            debit: "0.00",
+            credit: "1000.00",
+            isParty: true,
+          },
         ],
       });
       await recordStockMovementInTx(
@@ -120,7 +130,12 @@ describe("Wave 1B: Stock FIFO opt-in, backdated revaluation, allowNegativeStock 
         date: "2026-04-05",
         lines: [
           { accountId: purchaseId, debit: "2000.00", credit: "0.00" },
-          { accountId: customerId, debit: "0.00", credit: "2000.00", isParty: true },
+          {
+            accountId: customerId,
+            debit: "0.00",
+            credit: "2000.00",
+            isParty: true,
+          },
         ],
       });
       await recordStockMovementInTx(
@@ -149,7 +164,12 @@ describe("Wave 1B: Stock FIFO opt-in, backdated revaluation, allowNegativeStock 
         voucherType: "sales",
         date: "2026-04-10",
         lines: [
-          { accountId: customerId, debit: "3000.00", credit: "0.00", isParty: true },
+          {
+            accountId: customerId,
+            debit: "3000.00",
+            credit: "0.00",
+            isParty: true,
+          },
           { accountId: salesId, debit: "0.00", credit: "3000.00" },
         ],
       });
@@ -197,7 +217,12 @@ describe("Wave 1B: Stock FIFO opt-in, backdated revaluation, allowNegativeStock 
         date: "2026-04-02",
         lines: [
           { accountId: purchaseId, debit: "1000.00", credit: "0.00" },
-          { accountId: customerId, debit: "0.00", credit: "1000.00", isParty: true },
+          {
+            accountId: customerId,
+            debit: "0.00",
+            credit: "1000.00",
+            isParty: true,
+          },
         ],
       });
       await recordStockMovementInTx(
@@ -225,7 +250,12 @@ describe("Wave 1B: Stock FIFO opt-in, backdated revaluation, allowNegativeStock 
         voucherType: "sales",
         date: "2026-04-10",
         lines: [
-          { accountId: customerId, debit: "750.00", credit: "0.00", isParty: true },
+          {
+            accountId: customerId,
+            debit: "750.00",
+            credit: "0.00",
+            isParty: true,
+          },
           { accountId: salesId, debit: "0.00", credit: "750.00" },
         ],
       });
@@ -256,7 +286,12 @@ describe("Wave 1B: Stock FIFO opt-in, backdated revaluation, allowNegativeStock 
         date: "2026-04-04",
         lines: [
           { accountId: purchaseId, debit: "2000.00", credit: "0.00" },
-          { accountId: customerId, debit: "0.00", credit: "2000.00", isParty: true },
+          {
+            accountId: customerId,
+            debit: "0.00",
+            credit: "2000.00",
+            isParty: true,
+          },
         ],
       });
       await recordStockMovementInTx(

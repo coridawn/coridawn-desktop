@@ -2,10 +2,10 @@
  * Typed Software Atlas & Route Context Registry (`packages/ai/src/knowledge/app-atlas.ts`)
  *
  * Maps every Coridawn workspace route, navigation group, keyboard shortcut,
- * and accounting workflow so Indi stays strictly grounded in real software pages.
+ * and accounting workflow so Scout stays strictly grounded in real software pages.
  */
 
-import { stripUuidsFromText } from "../sanitizer";
+import { isUuidLike, stripUuidsFromText } from "../sanitizer";
 
 export type AppNavSection =
   "primary" | "business" | "books" | "system" | "studio";
@@ -79,7 +79,7 @@ export const KEYBOARD_SHORTCUTS = [
   { keys: "Ctrl + B / Cmd + B", action: "Toggle Sidebar Collapse" },
   {
     keys: "Ctrl + J / Cmd + J or Ctrl + /",
-    action: "Open or Close Indi Assistant Panel",
+    action: "Open or Close Scout Assistant Panel",
   },
   { keys: "Ctrl + S / Cmd + S", action: "Save Entry in Voucher Studio" },
   { keys: "Alt + A", action: "Add Line Item in Voucher Studio" },
@@ -542,13 +542,13 @@ export const APP_ROUTE_ATLAS: AppRouteAtlasEntry[] = [
   },
   {
     route: "/assistant",
-    title: "Indi Full Workspace",
+    title: "Coridawn Scout",
     module: "assistant",
     navSection: "system",
     description:
       "Full-screen conversational accounting workspace with saved threads and rich reports.",
     workflows: ["Explore deep financial analysis", "Review saved chat threads"],
-    aliases: ["assistant", "indi", "copilot", "ai workspace", "chat"],
+    aliases: ["assistant", "scout", "ai workspace", "chat"],
   },
   {
     route: "/settings",
@@ -818,7 +818,7 @@ export function findRoutesByIntent(query: string): AppRouteAtlasEntry[] {
 }
 
 /**
- * Compact route summary injected into Indi's system prompt (~25 lines, low token budget).
+ * Compact route summary injected into Scout's system prompt (~25 lines, low token budget).
  */
 export function buildAtlasSystemSummary(): string {
   const routesText = APP_ROUTE_ATLAS.map(
@@ -831,7 +831,7 @@ export function buildAtlasSystemSummary(): string {
 }
 
 /**
- * Route-tailored starter suggestion pills shown in Indi's empty state.
+ * Route-tailored starter suggestion pills shown in Scout's empty state.
  */
 export function getStarterSuggestionsForRoute(
   pathname: string,
@@ -932,10 +932,12 @@ export function sanitizePageContextSnapshot(
   const safeQuery = stripUuidsFromText(queryRaw).slice(0, 120);
 
   const fallback = resolveRouteAtlasEntry(cleanPath, safeQuery);
-  const pageTitle =
+  const rawPageTitle =
     typeof obj.pageTitle === "string" && obj.pageTitle.trim()
       ? stripUuidsFromText(obj.pageTitle.trim()).slice(0, 80)
-      : fallback.title;
+      : "";
+  const pageTitle =
+    rawPageTitle && !isUuidLike(rawPageTitle) ? rawPageTitle : fallback.title;
 
   const moduleName =
     typeof obj.module === "string" && obj.module.trim()

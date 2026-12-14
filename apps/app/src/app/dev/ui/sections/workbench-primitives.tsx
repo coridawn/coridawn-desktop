@@ -72,8 +72,7 @@ export function WorkbenchBadgesSection() {
       <FrameHeader>
         <FrameTitle>Badges & Semantic Status Matrix</FrameTitle>
         <FrameDescription>
-          @coridawn/ui/components/reui/badge variants at default and sm
-          sizes.
+          @coridawn/ui/components/reui/badge variants at default and sm sizes.
         </FrameDescription>
       </FrameHeader>
       <FramePanel className="flex flex-col gap-4">
@@ -108,16 +107,16 @@ export function WorkbenchActionsSection() {
       <FramePanel className="flex flex-col gap-5">
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="primary">
-            <PlusIcon className="size-4" />
+            <PlusIcon />
             <span>Primary Action</span>
           </Button>
           <Button variant="secondary">
-            <DownloadIcon className="size-4" />
+            <DownloadIcon />
             <span>Secondary</span>
           </Button>
           <Button variant="tertiary">Tertiary</Button>
           <Button variant="primary" tone="critical">
-            <TrashIcon className="size-4" />
+            <TrashIcon />
             <span>Critical Primary</span>
           </Button>
           <Button variant="secondary" tone="critical">
@@ -127,7 +126,7 @@ export function WorkbenchActionsSection() {
             Small
           </Button>
           <Button variant="secondary" size="icon" aria-label="Add item">
-            <PlusIcon className="size-4" />
+            <PlusIcon />
           </Button>
           <Button variant="primary" disabled>
             Disabled
@@ -141,7 +140,7 @@ export function WorkbenchActionsSection() {
           <Menu>
             <MenuTrigger render={<Button variant="secondary" />}>
               <span>Bulk Actions Menu</span>
-              <ChevronDownIcon className="size-4" />
+              <ChevronDownIcon />
             </MenuTrigger>
             <MenuPopup>
               <MenuItem>Export selected (.xlsx)</MenuItem>

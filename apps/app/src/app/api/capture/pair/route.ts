@@ -29,7 +29,10 @@ export async function POST(req: Request) {
       { error: "Invalid request origin" },
       {
         status: 403,
-        headers: { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" },
+        headers: {
+          "Cache-Control": "no-store",
+          "Referrer-Policy": "no-referrer",
+        },
       },
     );
   }
@@ -41,7 +44,10 @@ export async function POST(req: Request) {
       { error: "Pairing code is invalid, expired, or already used." },
       {
         status: 400,
-        headers: { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" },
+        headers: {
+          "Cache-Control": "no-store",
+          "Referrer-Policy": "no-referrer",
+        },
       },
     );
   }

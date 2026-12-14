@@ -28,6 +28,7 @@ import {
   ArrowUpRight01Icon as ArrowUpRightData,
   ArrowUpDownIcon as ArrowUpDownData,
   AttachmentIcon as PaperclipData,
+  AudioWave01Icon as AudioWaveData,
   BankIcon as BankData,
   Bell,
   Bold,
@@ -37,6 +38,7 @@ import {
   CalculatorIcon as CalculatorData,
   Calendar,
   Call02Icon as PhoneData,
+  CallEnd01Icon as CallEndData,
   ChartHistogramIcon as HistogramData,
   HistoryIcon as HistoryData,
   CheckIcon as CheckData,
@@ -88,6 +90,7 @@ import {
   Mail01Icon as MailData,
   MessageSquare,
   Mic01Icon as MicData,
+  MicOff01Icon as MicOffData,
   Minus,
   MoneyReceive01Icon as MoneyInData,
   MoneySend01Icon as MoneyOutData,
@@ -434,6 +437,15 @@ export const InfoIcon = (props: IconProps) => (
 );
 export const MicIcon = (props: IconProps) => (
   <HugeIcon icon={MicData} data-icon-name="Mic01Icon" {...props} />
+);
+export const MicOffIcon = (props: IconProps) => (
+  <HugeIcon icon={MicOffData} data-icon-name="MicOff01Icon" {...props} />
+);
+export const AudioWaveIcon = (props: IconProps) => (
+  <HugeIcon icon={AudioWaveData} data-icon-name="AudioWave01Icon" {...props} />
+);
+export const CallEndIcon = (props: IconProps) => (
+  <HugeIcon icon={CallEndData} data-icon-name="CallEnd01Icon" {...props} />
 );
 
 // UI chrome & helper icons

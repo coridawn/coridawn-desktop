@@ -235,7 +235,8 @@ describe("S0-06 Report Studio PostgreSQL AST Allowlist Fuzz & Injection Corpus",
         }),
       ).rejects.toThrow(/fallback to owner client is disabled|DATABASE_URL/i);
     } finally {
-      if (prevStudio !== undefined) process.env.REPORT_STUDIO_DATABASE_URL = prevStudio;
+      if (prevStudio !== undefined)
+        process.env.REPORT_STUDIO_DATABASE_URL = prevStudio;
       if (prevDb !== undefined) process.env.DATABASE_URL = prevDb;
     }
   });
@@ -267,227 +268,260 @@ describe("DEC-08 Share Link Hashing & TTL Validation (Unit)", () => {
   });
 });
 
-describe.runIf(dbReachable)("P1-9 DB Security, Two-Tenant Isolation & Audit Chain", () => {
-  const ownerSql = createSql();
-  const period: Period = { key: "custom", from: "2026-04-01", to: "2026-04-30" };
-  const stamp = Date.now();
-  const userA = `p19-user-a-${stamp}`;
-  const userB = `p19-user-b-${stamp}`;
-  let companyA = "";
-  let companyB = "";
+describe.runIf(dbReachable)(
+  "P1-9 DB Security, Two-Tenant Isolation & Audit Chain",
+  () => {
+    const ownerSql = createSql();
+    const period: Period = {
+      key: "custom",
+      from: "2026-04-01",
+      to: "2026-04-30",
+    };
+    const stamp = Date.now();
+    const userA = `p19-user-a-${stamp}`;
+    const userB = `p19-user-b-${stamp}`;
+    let companyA = "";
+    let companyB = "";
 
-  beforeAll(async () => {
-    const [coA] = (await ownerSql`
+    beforeAll(async () => {
+      const [coA] = (await ownerSql`
       INSERT INTO company (legal_name, owner_user_id, books_begin_date, created_at, updated_at)
       VALUES (${`P19 Alpha ${stamp}`}, ${userA}, '2026-04-01', NOW(), NOW())
       RETURNING id::text AS id
     `) as Array<{ id: string }>;
-    const [coB] = (await ownerSql`
+      const [coB] = (await ownerSql`
       INSERT INTO company (legal_name, owner_user_id, books_begin_date, created_at, updated_at)
       VALUES (${`P19 Beta ${stamp}`}, ${userB}, '2026-04-01', NOW(), NOW())
       RETURNING id::text AS id
     `) as Array<{ id: string }>;
-    companyA = coA!.id;
-    companyB = coB!.id;
+      companyA = coA!.id;
+      companyB = coB!.id;
 
-    await ownerSql`
+      await ownerSql`
       INSERT INTO membership (company_id, user_id, role, is_active)
       VALUES
         (${companyA}::uuid, ${userA}, 'owner', true),
         (${companyB}::uuid, ${userB}, 'owner', true)
     `;
 
-    await withTenantTx(ownerSql, companyA, userA, (tx) =>
-      seedCompanyMasters({ tx, companyId: companyA }),
-    );
-    await withTenantTx(ownerSql, companyB, userB, (tx) =>
-      seedCompanyMasters({ tx, companyId: companyB }),
-    );
+      await withTenantTx(ownerSql, companyA, userA, (tx) =>
+        seedCompanyMasters({ tx, companyId: companyA }),
+      );
+      await withTenantTx(ownerSql, companyB, userB, (tx) =>
+        seedCompanyMasters({ tx, companyId: companyB }),
+      );
 
-    const [scalePlan] = (await ownerSql`
+      const [scalePlan] = (await ownerSql`
       SELECT id::text AS id FROM plan WHERE name = 'scale' LIMIT 1
     `) as Array<{ id: string }>;
-    if (scalePlan?.id) {
-      for (const cid of [companyA, companyB]) {
-        await ownerSql`
+      if (scalePlan?.id) {
+        for (const cid of [companyA, companyB]) {
+          await ownerSql`
           INSERT INTO subscription (company_id, plan_id, interval, status, current_period_start, current_period_end)
           VALUES (${cid}::uuid, ${scalePlan.id}::uuid, 'yearly', 'active', NOW(), NOW() + INTERVAL '365 days')
           ON CONFLICT DO NOTHING
         `;
+        }
       }
-    }
-  });
+    });
 
-  afterAll(async () => {
-    if (companyA) {
-      await ownerSql`DELETE FROM company WHERE id = ${companyA}::uuid`;
-    }
-    if (companyB) {
-      await ownerSql`DELETE FROM company WHERE id = ${companyB}::uuid`;
-    }
-  });
+    afterAll(async () => {
+      if (companyA) {
+        await ownerSql`DELETE FROM company WHERE id = ${companyA}::uuid`;
+      }
+      if (companyB) {
+        await ownerSql`DELETE FROM company WHERE id = ${companyB}::uuid`;
+      }
+    });
 
-  it("isolates tenants in Report Studio under report_reader role and blocks SECURITY DEFINER RPCs", async () => {
-    const scopeA: ReportScope = { companyId: companyA, userId: userA, period };
-    const scopeB: ReportScope = { companyId: companyB, userId: userB, period };
+    it("isolates tenants in Report Studio under report_reader role and blocks SECURITY DEFINER RPCs", async () => {
+      const scopeA: ReportScope = {
+        companyId: companyA,
+        userId: userA,
+        period,
+      };
+      const scopeB: ReportScope = {
+        companyId: companyB,
+        userId: userB,
+        period,
+      };
 
-    const [cashA] = (await ownerSql`
+      const [cashA] = (await ownerSql`
       SELECT id::text AS id FROM account WHERE company_id = ${companyA}::uuid AND name = 'Cash' LIMIT 1
     `) as Array<{ id: string }>;
-    const [capA] = (await ownerSql`
+      const [capA] = (await ownerSql`
       SELECT id::text AS id FROM account WHERE company_id = ${companyA}::uuid AND name = 'Proprietor Capital' LIMIT 1
     `) as Array<{ id: string }>;
-    const [cashB] = (await ownerSql`
+      const [cashB] = (await ownerSql`
       SELECT id::text AS id FROM account WHERE company_id = ${companyB}::uuid AND name = 'Cash' LIMIT 1
     `) as Array<{ id: string }>;
-    const [capB] = (await ownerSql`
+      const [capB] = (await ownerSql`
       SELECT id::text AS id FROM account WHERE company_id = ${companyB}::uuid AND name = 'Proprietor Capital' LIMIT 1
     `) as Array<{ id: string }>;
 
-    await withTenantTx(ownerSql, companyA, userA, (tx) =>
-      createAndPostVoucher(tx, {
-        companyId: companyA,
-        userId: userA,
-        voucherType: "receipt",
-        date: "2026-04-10",
-        narration: `ALPHA_SECRET_${stamp}`,
-        lines: [
-          { accountId: cashA!.id, debit: "111.00", credit: "0.00" },
-          { accountId: capA!.id, debit: "0.00", credit: "111.00" },
-        ],
-      }),
-    );
+      await withTenantTx(ownerSql, companyA, userA, (tx) =>
+        createAndPostVoucher(tx, {
+          companyId: companyA,
+          userId: userA,
+          voucherType: "receipt",
+          date: "2026-04-10",
+          narration: `ALPHA_SECRET_${stamp}`,
+          lines: [
+            { accountId: cashA!.id, debit: "111.00", credit: "0.00" },
+            { accountId: capA!.id, debit: "0.00", credit: "111.00" },
+          ],
+        }),
+      );
 
-    await withTenantTx(ownerSql, companyB, userB, (tx) =>
-      createAndPostVoucher(tx, {
-        companyId: companyB,
-        userId: userB,
-        voucherType: "receipt",
-        date: "2026-04-10",
-        narration: `BETA_SECRET_${stamp}`,
-        lines: [
-          { accountId: cashB!.id, debit: "222.00", credit: "0.00" },
-          { accountId: capB!.id, debit: "0.00", credit: "222.00" },
-        ],
-      }),
-    );
+      await withTenantTx(ownerSql, companyB, userB, (tx) =>
+        createAndPostVoucher(tx, {
+          companyId: companyB,
+          userId: userB,
+          voucherType: "receipt",
+          date: "2026-04-10",
+          narration: `BETA_SECRET_${stamp}`,
+          lines: [
+            { accountId: cashB!.id, debit: "222.00", credit: "0.00" },
+            { accountId: capB!.id, debit: "0.00", credit: "222.00" },
+          ],
+        }),
+      );
 
-    const resA = await executeGuardedSqlReport(scopeA, {
-      sqlText: "SELECT narration, total_amount FROM rpt_vouchers",
+      const resA = await executeGuardedSqlReport(scopeA, {
+        sqlText: "SELECT narration, total_amount FROM rpt_vouchers",
+      });
+      expect(
+        resA.rows.some((r) => String(r.narration).includes("ALPHA_SECRET")),
+      ).toBe(true);
+      expect(
+        resA.rows.some((r) => String(r.narration).includes("BETA_SECRET")),
+      ).toBe(false);
+
+      const resB = await executeGuardedSqlReport(scopeB, {
+        sqlText: "SELECT narration, total_amount FROM rpt_vouchers",
+      });
+      expect(
+        resB.rows.some((r) => String(r.narration).includes("BETA_SECRET")),
+      ).toBe(true);
+      expect(
+        resB.rows.some((r) => String(r.narration).includes("ALPHA_SECRET")),
+      ).toBe(false);
+
+      await expect(
+        ownerSql.begin(async (tx) => {
+          await tx`SET LOCAL ROLE report_reader`;
+          await tx`SELECT * FROM resolve_bridge_device_auth('00000000-0000-0000-0000-000000000000'::uuid)`;
+        }),
+      ).rejects.toThrow();
     });
-    expect(resA.rows.some((r) => String(r.narration).includes("ALPHA_SECRET"))).toBe(true);
-    expect(resA.rows.some((r) => String(r.narration).includes("BETA_SECRET"))).toBe(false);
 
-    const resB = await executeGuardedSqlReport(scopeB, {
-      sqlText: "SELECT narration, total_amount FROM rpt_vouchers",
-    });
-    expect(resB.rows.some((r) => String(r.narration).includes("BETA_SECRET"))).toBe(true);
-    expect(resB.rows.some((r) => String(r.narration).includes("ALPHA_SECRET"))).toBe(false);
-
-    await expect(
-      ownerSql.begin(async (tx) => {
-        await tx`SET LOCAL ROLE report_reader`;
-        await tx`SELECT * FROM resolve_bridge_device_auth('00000000-0000-0000-0000-000000000000'::uuid)`;
-      }),
-    ).rejects.toThrow();
-  });
-
-  it("enforces audit_log append-only hash chain and blocks voucher status downgrades", async () => {
-    const [row1] = (await ownerSql`
+    it("enforces audit_log append-only hash chain and blocks voucher status downgrades", async () => {
+      const [row1] = (await ownerSql`
       INSERT INTO audit_log (company_id, user_id, action, entity_type, entity_id, changes)
       VALUES (${companyA}::uuid, ${userA}, 'create', 'voucher', 'v-1', '{"a":1}'::jsonb)
       RETURNING id::text AS id, prev_hash, row_hash
     `) as Array<{ id: string; prev_hash: string; row_hash: string }>;
 
-    const [row2] = (await ownerSql`
+      const [row2] = (await ownerSql`
       INSERT INTO audit_log (company_id, user_id, action, entity_type, entity_id, changes)
       VALUES (${companyA}::uuid, ${userA}, 'post', 'voucher', 'v-1', '{"a":2}'::jsonb)
       RETURNING id::text AS id, prev_hash, row_hash
     `) as Array<{ id: string; prev_hash: string; row_hash: string }>;
 
-    const [genesisRow] = (await ownerSql`
+      const [genesisRow] = (await ownerSql`
       SELECT prev_hash FROM audit_log
       WHERE company_id = ${companyA}::uuid
       ORDER BY seq ASC
       LIMIT 1
     `) as Array<{ prev_hash: string }>;
-    expect(genesisRow!.prev_hash).toBe("GENESIS");
-    expect(row2!.prev_hash).toBe(row1!.row_hash);
+      expect(genesisRow!.prev_hash).toBe("GENESIS");
+      expect(row2!.prev_hash).toBe(row1!.row_hash);
 
-    const [verifyOk] = (await ownerSql`
+      const [verifyOk] = (await ownerSql`
       SELECT ok, checked_rows, first_broken_id, reason FROM fn_verify_audit_log_chain(${companyA}::uuid)
     `) as Array<{ ok: boolean; checked_rows: string }>;
-    expect(verifyOk!.ok).toBe(true);
+      expect(verifyOk!.ok).toBe(true);
 
-    await expect(
-      ownerSql`UPDATE audit_log SET action = 'tampered' WHERE id = ${row2!.id}::uuid`,
-    ).rejects.toThrow(/append-only/i);
+      await expect(
+        ownerSql`UPDATE audit_log SET action = 'tampered' WHERE id = ${row2!.id}::uuid`,
+      ).rejects.toThrow(/append-only/i);
 
-    const [cashA] = (await ownerSql`
+      const [cashA] = (await ownerSql`
       SELECT id::text AS id FROM account WHERE company_id = ${companyA}::uuid AND name = 'Cash' LIMIT 1
     `) as Array<{ id: string }>;
-    const [capA] = (await ownerSql`
+      const [capA] = (await ownerSql`
       SELECT id::text AS id FROM account WHERE company_id = ${companyA}::uuid AND name = 'Proprietor Capital' LIMIT 1
     `) as Array<{ id: string }>;
 
-    const postedVoucher = await withTenantTx(ownerSql, companyA, userA, (tx) =>
-      createAndPostVoucher(tx, {
-        companyId: companyA,
-        userId: userA,
-        voucherType: "journal",
-        date: "2026-04-12",
-        narration: `JV-TEST-${stamp}`,
-        lines: [
-          { accountId: cashA!.id, debit: "50.00", credit: "0.00" },
-          { accountId: capA!.id, debit: "0.00", credit: "50.00" },
-        ],
-      }),
-    );
+      const postedVoucher = await withTenantTx(
+        ownerSql,
+        companyA,
+        userA,
+        (tx) =>
+          createAndPostVoucher(tx, {
+            companyId: companyA,
+            userId: userA,
+            voucherType: "journal",
+            date: "2026-04-12",
+            narration: `JV-TEST-${stamp}`,
+            lines: [
+              { accountId: cashA!.id, debit: "50.00", credit: "0.00" },
+              { accountId: capA!.id, debit: "0.00", credit: "50.00" },
+            ],
+          }),
+      );
 
-    await expect(
-      ownerSql`UPDATE voucher SET status = 'draft' WHERE id = ${postedVoucher.id}::uuid`,
-    ).rejects.toThrow(/Illegal voucher status transition/i);
-  });
-
-  it("enforces DEC-08 hashed share link lifecycle, revocation, and tenant kill switch", async () => {
-    const store = createAiReportStore();
-    const scopeA: ReportScope = { companyId: companyA, userId: userA, period };
-    const created = await store.create(scopeA, {
-      name: "P19 Share Security Test",
-      template: "custom",
-      periodFrom: "2026-04-01",
-      periodTo: "2026-04-30",
-      blocks: [{ kind: "text", text: "Verified block" }],
+      await expect(
+        ownerSql`UPDATE voucher SET status = 'draft' WHERE id = ${postedVoucher.id}::uuid`,
+      ).rejects.toThrow(/Illegal voucher status transition/i);
     });
 
-    const issued = await store.share(scopeA, created.id, { ttlDays: 7 });
-    expect(issued).not.toBeNull();
+    it("enforces DEC-08 hashed share link lifecycle, revocation, and tenant kill switch", async () => {
+      const store = createAiReportStore();
+      const scopeA: ReportScope = {
+        companyId: companyA,
+        userId: userA,
+        period,
+      };
+      const created = await store.create(scopeA, {
+        name: "P19 Share Security Test",
+        template: "custom",
+        periodFrom: "2026-04-01",
+        periodTo: "2026-04-30",
+        blocks: [{ kind: "text", text: "Verified block" }],
+      });
 
-    const [rawRow] = (await ownerSql`
+      const issued = await store.share(scopeA, created.id, { ttlDays: 7 });
+      expect(issued).not.toBeNull();
+
+      const [rawRow] = (await ownerSql`
       SELECT share_token, share_token_hash, share_expires_at::text, share_revoked_at
       FROM ai_report WHERE id = ${created.id}::uuid
     `) as Array<{
-      share_token: string | null;
-      share_token_hash: string | null;
-      share_expires_at: string | null;
-      share_revoked_at: string | null;
-    }>;
-    expect(rawRow!.share_token).toBeNull();
-    expect(rawRow!.share_token_hash).toBe(hashShareToken(issued!.token));
+        share_token: string | null;
+        share_token_hash: string | null;
+        share_expires_at: string | null;
+        share_revoked_at: string | null;
+      }>;
+      expect(rawRow!.share_token).toBeNull();
+      expect(rawRow!.share_token_hash).toBe(hashShareToken(issued!.token));
 
-    const fetched = await store.getShared(issued!.token);
-    expect(fetched?.id).toBe(created.id);
-    expect(fetched?.shareToken).toBeNull();
-    expect(fetched?.shareLastAccessedAt).not.toBeNull();
+      const fetched = await store.getShared(issued!.token);
+      expect(fetched?.id).toBe(created.id);
+      expect(fetched?.shareToken).toBeNull();
+      expect(fetched?.shareLastAccessedAt).not.toBeNull();
 
-    await store.setSharePolicy(scopeA, false);
-    expect(await store.getShared(issued!.token)).toBeNull();
-    await expect(store.share(scopeA, created.id)).rejects.toThrow(/disabled/i);
+      await store.setSharePolicy(scopeA, false);
+      expect(await store.getShared(issued!.token)).toBeNull();
+      await expect(store.share(scopeA, created.id)).rejects.toThrow(
+        /disabled/i,
+      );
 
-    await store.setSharePolicy(scopeA, true);
-    expect((await store.getShared(issued!.token))?.id).toBe(created.id);
+      await store.setSharePolicy(scopeA, true);
+      expect((await store.getShared(issued!.token))?.id).toBe(created.id);
 
-    expect(await store.revokeShare(scopeA, created.id)).toBe(true);
-    expect(await store.getShared(issued!.token)).toBeNull();
-  });
-});
+      expect(await store.revokeShare(scopeA, created.id)).toBe(true);
+      expect(await store.getShared(issued!.token)).toBeNull();
+    });
+  },
+);

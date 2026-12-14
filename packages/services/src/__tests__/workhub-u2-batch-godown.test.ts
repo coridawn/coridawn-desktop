@@ -260,7 +260,9 @@ describe("Wave 2 (wh-u2): Batch Mfg/Expiry, Shelf-Life FEFO & Per-Line Leaf Godo
       ],
     });
     const approvedPo =
-      po.status === "approved" ? po : await approvePurchaseOrder(ownerScope(), po.id);
+      po.status === "approved"
+        ? po
+        : await approvePurchaseOrder(ownerScope(), po.id);
     expect(approvedPo.lines[0]!.godownId).toBe(leafGodownAId);
     expect(approvedPo.lines[1]!.godownId).toBe(leafGodownBId);
 
@@ -306,7 +308,10 @@ describe("Wave 2 (wh-u2): Batch Mfg/Expiry, Shelf-Life FEFO & Per-Line Leaf Godo
     expect(fetchedGrn?.lines[1]?.manufacturingDate).toBe("2026-08-01");
     expect(fetchedGrn?.lines[1]?.godownId).toBe(leafGodownBId);
 
-    const sources = await listBillableProcurementSources(ownerScope(), supplierId);
+    const sources = await listBillableProcurementSources(
+      ownerScope(),
+      supplierId,
+    );
     const grnSource = sources.find((s) => s.id === grn.id);
     expect(grnSource).toBeDefined();
     expect(grnSource!.lines[0]!.manufacturingDate).toBe("2026-09-01");

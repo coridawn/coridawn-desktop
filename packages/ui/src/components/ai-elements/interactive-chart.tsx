@@ -136,7 +136,7 @@ function downloadChartCsv(
   URL.revokeObjectURL(url);
 }
 
-export function IndiInteractiveChartCard({
+export function ScoutInteractiveChartCard({
   data,
   className,
 }: {
@@ -228,7 +228,7 @@ export function IndiInteractiveChartCard({
 
   return (
     <Card
-      data-slot="indi-interactive-chart"
+      data-slot="scout-interactive-chart"
       data-testid="assistant-chart-card"
       className={cn("gap-3 p-3.5", className)}
     >
@@ -243,7 +243,7 @@ export function IndiInteractiveChartCard({
               <span className="truncate text-sm font-semibold text-foreground">
                 {data.title}
               </span>
-              <Badge variant="secondary">
+              <Badge variant="outline">
                 {chartData.length} {chartData.length === 1 ? "item" : "items"}
               </Badge>
             </div>

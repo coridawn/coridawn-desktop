@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  buildIndiCompactSystemPrompt,
+  buildScoutCompactSystemPrompt,
   checkTenantQuota,
   createSafeDeltaFilter,
   neutralizeUntrustedText,
@@ -10,9 +10,9 @@ import {
   selectTierForQuestion,
 } from "../server";
 
-describe("Indi v2 Intent Router (<10ms zero-LLM path)", () => {
+describe("Scout Intent Router (<10ms zero-LLM path)", () => {
   it("resolves greetings instantly without revealing provider details", () => {
-    const res = routeIntentZeroLlm("Hi Indi!");
+    const res = routeIntentZeroLlm("Hi Scout!");
     expect(res).not.toBeNull();
     expect(res?.kind).toBe("greeting");
     expect(res?.elapsedMs).toBeLessThan(10);
@@ -104,7 +104,7 @@ describe("Chain-of-thought stripping, PII redaction, and quota limits", () => {
     );
     expect(sanitized).toContain("[filtered instruction]");
 
-    const prompt = buildIndiCompactSystemPrompt({
+    const prompt = buildScoutCompactSystemPrompt({
       companyName: "Acme Traders",
       gstin: "27ABCDE1234F1Z5",
     });

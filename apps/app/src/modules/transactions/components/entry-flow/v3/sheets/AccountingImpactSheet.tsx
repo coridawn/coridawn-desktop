@@ -37,10 +37,7 @@ import { cn } from "@coridawn/ui/lib/utils";
 import { formatInr } from "../../indian-states";
 import type { EntryFlow } from "@coridawn/services/transactions/flows";
 import type { CpcEntryContext } from "@/components/patterns/allocation-editor-popover";
-import type {
-  FlowAccount,
-  FlowPreview,
-} from "@coridawn/services/transactions";
+import type { FlowAccount, FlowPreview } from "@coridawn/services/transactions";
 
 export interface AccountingImpactSheetProps {
   open: boolean;
@@ -404,7 +401,7 @@ export function AccountingImpactSheet({
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-2.5 min-w-0">
                         <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-info/10 text-info-foreground">
-                          <TrendingUpIcon className="size-4" />
+                          <TrendingUpIcon />
                         </div>
                         <div className="min-w-0">
                           <h5 className="text-xs font-semibold text-foreground truncate">
@@ -492,7 +489,7 @@ export function AccountingImpactSheet({
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-success/10 text-success-foreground">
-                        <TrendingDownIcon className="size-4" />
+                        <TrendingDownIcon />
                       </div>
                       <div className="min-w-0">
                         <h5 className="text-xs font-semibold text-foreground truncate">
@@ -592,7 +589,7 @@ export function AccountingImpactSheet({
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-2.5 min-w-0">
                         <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-warning/10 text-warning-foreground">
-                          <ScaleIcon className="size-4" />
+                          <ScaleIcon />
                         </div>
                         <div className="min-w-0">
                           <h5 className="text-xs font-semibold text-foreground truncate">

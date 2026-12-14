@@ -89,11 +89,7 @@ import {
 } from "@coridawn/ui/components/ui/select";
 import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
 import { Switch } from "@coridawn/ui/components/ui/switch";
-import {
-  Tabs,
-  TabsList,
-  TabsTrigger,
-} from "@coridawn/ui/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@coridawn/ui/components/ui/tabs";
 import { toastManager } from "@coridawn/ui/components/ui/toast";
 import { SqlStudioWorkbench } from "@/components/report-studio/sql-studio-workbench";
 import { RecordDataGrid } from "@/components/patterns/record-data-grid";
@@ -810,7 +806,7 @@ export function ReportStudioWorkspace({
               <Empty className="py-10">
                 <EmptyHeader>
                   <EmptyMedia variant="icon">
-                    <TableIcon className="size-4" aria-hidden="true" />
+                    <TableIcon aria-hidden="true" />
                   </EmptyMedia>
                   <EmptyTitle>No saved studio reports yet</EmptyTitle>
                   <EmptyDescription>

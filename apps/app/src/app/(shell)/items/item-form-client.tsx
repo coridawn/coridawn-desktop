@@ -1,7 +1,10 @@
 "use client";
 
 import React from "react";
-import type { GodownOpeningBalanceRow, StockItemRow } from "@coridawn/services/stock";
+import type {
+  GodownOpeningBalanceRow,
+  StockItemRow,
+} from "@coridawn/services/stock";
 import type { MastersBundle } from "./actions";
 import { ItemContextProvider } from "./item-editor/context/item-context";
 import { ItemEditorMain } from "./item-editor/item-editor-main";

@@ -27,10 +27,7 @@ import {
   saveCompanyInvoiceProfileAction,
 } from "@/app/(shell)/vouchers/flow-actions";
 import { IndianStateCombobox } from "@/components/patterns/indian-state-combobox";
-import {
-  formatStateLabel,
-  validateGstinChecksum,
-} from "../indian-states";
+import { formatStateLabel, validateGstinChecksum } from "../indian-states";
 import {
   normalizeGstinInput,
   useGstinAutofill,
@@ -395,7 +392,8 @@ export function HeaderSection({
                 />
                 {gstinAutofill.status === "verified" && (
                   <p className="text-xs text-success">
-                    Verified · {gstinAutofill.lookupResult?.stateName ?? "Active"}
+                    Verified ·{" "}
+                    {gstinAutofill.lookupResult?.stateName ?? "Active"}
                   </p>
                 )}
                 {gstinAutofill.status === "invalid" &&

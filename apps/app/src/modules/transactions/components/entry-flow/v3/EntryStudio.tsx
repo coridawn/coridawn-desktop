@@ -11,10 +11,7 @@ import {
   SheetTitle,
 } from "@coridawn/ui/components/ui/sheet";
 import { Button } from "@coridawn/ui/components/ui/button";
-import {
-  SlidersIcon,
-  ChevronLeftIcon,
-} from "@coridawn/ui/components/ui/icons";
+import { SlidersIcon, ChevronLeftIcon } from "@coridawn/ui/components/ui/icons";
 
 export interface EntryStudioProps extends Omit<ActionBarProps, "className"> {
   children: React.ReactNode;
@@ -208,7 +205,7 @@ export function EntryStudio({
                   onClick={() => setRailCollapsed(false)}
                   aria-label="Expand settings rail"
                 >
-                  <ChevronLeftIcon className="size-4" />
+                  <ChevronLeftIcon />
                 </Button>
               </div>
             ) : (

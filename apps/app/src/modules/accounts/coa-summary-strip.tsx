@@ -9,7 +9,10 @@ import {
   type CoaRootBucket,
   type CoaRootSummary,
 } from "@coridawn/services/reports/coa-tree";
-import { StatStrip, type StatItem } from "@coridawn/ui/components/patterns/stat-strip";
+import {
+  StatStrip,
+  type StatItem,
+} from "@coridawn/ui/components/patterns/stat-strip";
 import { Money } from "@coridawn/ui/components/ui/money";
 
 const BUCKETS: readonly {

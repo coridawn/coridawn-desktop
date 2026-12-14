@@ -65,12 +65,16 @@ export function SettingsScreen({
     }
     const tan = form.tdsDeductorTan.trim().toUpperCase();
     if (tan && !/^[A-Z]{4}[0-9]{5}[A-Z]$/.test(tan)) {
-      setError("TDS Deductor TAN must follow the 10-character AAAA99999A format.");
+      setError(
+        "TDS Deductor TAN must follow the 10-character AAAA99999A format.",
+      );
       return;
     }
     const pan = form.tcsCollectorPan.trim().toUpperCase();
     if (pan && !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan)) {
-      setError("TCS Collector PAN must follow the 10-character AAAAA9999A format.");
+      setError(
+        "TCS Collector PAN must follow the 10-character AAAAA9999A format.",
+      );
       return;
     }
     startTransition(async () => {
@@ -241,7 +245,8 @@ export function SettingsScreen({
               </SelectTrigger>
               <SelectPopup>
                 <SelectItem value="auto">
-                  Auto (Live gstinapi.in IRP when keys &amp; IRP credentials exist)
+                  Auto (Live gstinapi.in IRP when keys &amp; IRP credentials
+                  exist)
                 </SelectItem>
                 <SelectItem value="sandbox">
                   Live NIC IRP (gstinapi.in)
@@ -396,7 +401,7 @@ export function SettingsScreen({
       )}
       {saved && (
         <p className="flex items-center gap-2 text-xs text-muted-foreground">
-          <CheckCircle2Icon aria-hidden="true" className="size-4" />
+          <CheckCircle2Icon aria-hidden="true" />
           Saved.
         </p>
       )}

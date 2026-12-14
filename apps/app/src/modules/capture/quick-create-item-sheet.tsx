@@ -3,7 +3,10 @@
 import * as React from "react";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
-import { AlertTriangleIcon, QrCodeIcon } from "@coridawn/ui/components/ui/icons";
+import {
+  AlertTriangleIcon,
+  QrCodeIcon,
+} from "@coridawn/ui/components/ui/icons";
 import { Input } from "@coridawn/ui/components/ui/input";
 import { Label } from "@coridawn/ui/components/ui/label";
 import {
@@ -113,7 +116,8 @@ export function QuickCreateItemSheet({
       if (json.suggestion) {
         if (json.suggestion.name) setName(json.suggestion.name);
         if (json.suggestion.mrp) setMrp(json.suggestion.mrp);
-        if (json.suggestion.suggestedHsn) setHsnSac(json.suggestion.suggestedHsn);
+        if (json.suggestion.suggestedHsn)
+          setHsnSac(json.suggestion.suggestedHsn);
         if (json.suggestion.baseUnit) setBaseUnit(json.suggestion.baseUnit);
       } else if (json.warnings?.[0]) {
         setError(json.warnings[0]);
@@ -175,12 +179,16 @@ export function QuickCreateItemSheet({
             <SheetTitle>Quick-create scanned item</SheetTitle>
           </div>
           <SheetDescription>
-            Creates a draft item master (<span className="font-medium">unverified</span>) with zero
-            opening stock so your voucher line stays in flow.
+            Creates a draft item master (
+            <span className="font-medium">unverified</span>) with zero opening
+            stock so your voucher line stays in flow.
           </SheetDescription>
         </SheetHeader>
 
-        <form onSubmit={handleSubmit} className="flex flex-1 flex-col overflow-hidden">
+        <form
+          onSubmit={handleSubmit}
+          className="flex flex-1 flex-col overflow-hidden"
+        >
           <SheetPanel className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/40 p-2.5">
               <div className="flex items-center gap-2">
@@ -209,7 +217,10 @@ export function QuickCreateItemSheet({
                 role="alert"
                 className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-2.5 text-xs text-destructive"
               >
-                <AlertTriangleIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                <AlertTriangleIcon
+                  className="mt-0.5 size-3.5 shrink-0"
+                  aria-hidden="true"
+                />
                 <span>{error}</span>
               </div>
             )}
@@ -310,7 +321,9 @@ export function QuickCreateItemSheet({
                     <option key={g} value={g} />
                   ))}
                 </datalist>
-                <p className="text-xs text-muted-foreground">Check with your accountant</p>
+                <p className="text-xs text-muted-foreground">
+                  Check with your accountant
+                </p>
               </div>
             </div>
           </SheetPanel>

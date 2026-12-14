@@ -62,8 +62,7 @@ export function mapWorkHubError(err: unknown): NextResponse {
   }
   return NextResponse.json(
     {
-      error:
-        err instanceof Error ? err.message : "Unexpected Work Hub error.",
+      error: err instanceof Error ? err.message : "Unexpected Work Hub error.",
     },
     { status: 500 },
   );

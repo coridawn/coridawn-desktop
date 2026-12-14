@@ -18,12 +18,18 @@ const jsonIngestSchema = z.object({
     .default("upload"),
   fixtureAiResult: z
     .object({
-      voucherType: z.enum(["purchase", "sales", "credit_note", "debit_note"]).optional(),
+      voucherType: z
+        .enum(["purchase", "sales", "credit_note", "debit_note"])
+        .optional(),
       supplierName: z.string().max(200).nullable().optional(),
       supplierGstin: z.string().max(20).nullable().optional(),
       buyerGstin: z.string().max(20).nullable().optional(),
       invoiceNumber: z.string().max(64).nullable().optional(),
-      invoiceDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
+      invoiceDate: z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/)
+        .nullable()
+        .optional(),
       taxableValue: z.string().optional(),
       cgstAmount: z.string().optional(),
       sgstAmount: z.string().optional(),
@@ -76,10 +82,14 @@ export async function POST(req: Request) {
       const rawQrText = form.get("rawQrText");
       const channel = form.get("sourceChannel");
       const bytes =
-        file instanceof File ? Buffer.from(await file.arrayBuffer()) : undefined;
+        file instanceof File
+          ? Buffer.from(await file.arrayBuffer())
+          : undefined;
       const doc = await ingestCaptureDocument(gate.scope, {
         sourceChannel:
-          channel === "companion" || channel === "share_target" || channel === "scanner_qr"
+          channel === "companion" ||
+          channel === "share_target" ||
+          channel === "scanner_qr"
             ? channel
             : "upload",
         fileName: file instanceof File ? file.name : undefined,
@@ -109,7 +119,10 @@ export async function POST(req: Request) {
     });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to ingest document." },
+      {
+        error:
+          err instanceof Error ? err.message : "Failed to ingest document.",
+      },
       { status: 400, headers: { "Cache-Control": "no-store" } },
     );
   }

@@ -74,7 +74,8 @@ describe("Wave 4 (wh-u4): Paid-Plan Custom Document Types, RLS & Balanced Postin
     });
 
     // Ensure a paid active 'pro' subscription row exists for proCompanyId and a trialing row for trialCompanyId
-    const [starterPlan] = await sql`SELECT id FROM plan WHERE name = 'starter' LIMIT 1`;
+    const [starterPlan] =
+      await sql`SELECT id FROM plan WHERE name = 'starter' LIMIT 1`;
     const [proPlan] = await sql`SELECT id FROM plan WHERE name = 'pro' LIMIT 1`;
     if (!starterPlan || !proPlan) {
       await sql`
@@ -83,7 +84,8 @@ describe("Wave 4 (wh-u4): Paid-Plan Custom Document Types, RLS & Balanced Postin
         ON CONFLICT (name) DO NOTHING
       `;
     }
-    const [starterRow] = await sql`SELECT id FROM plan WHERE name = 'starter' LIMIT 1`;
+    const [starterRow] =
+      await sql`SELECT id FROM plan WHERE name = 'starter' LIMIT 1`;
     const [proRow] = await sql`SELECT id FROM plan WHERE name = 'pro' LIMIT 1`;
 
     await sql`
@@ -118,13 +120,14 @@ describe("Wave 4 (wh-u4): Paid-Plan Custom Document Types, RLS & Balanced Postin
   });
 
   it("blocks free/trial workspaces with EntitlementError (HTTP 403) and allows active Pro", async () => {
-    const trialCheck = await checkCustomDocumentTypesEntitlement(trialCompanyId);
+    const trialCheck =
+      await checkCustomDocumentTypesEntitlement(trialCompanyId);
     expect(trialCheck.allowed).toBe(false);
     expect(trialCheck.isTrial).toBe(true);
 
-    await expect(assertCustomDocumentTypesEntitled(trialCompanyId)).rejects.toThrow(
-      EntitlementError,
-    );
+    await expect(
+      assertCustomDocumentTypesEntitled(trialCompanyId),
+    ).rejects.toThrow(EntitlementError);
 
     const pcv = STARTER_TEMPLATES[0]!;
     await expect(

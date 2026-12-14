@@ -5,12 +5,7 @@ import { Button } from "@coridawn/ui/components/ui/button";
 import { useCompanyHref } from "@/lib/company-urls";
 
 export type InventoryMasterTab =
-  | "items"
-  | "units"
-  | "groups"
-  | "categories"
-  | "godowns"
-  | "batches";
+  "items" | "units" | "groups" | "categories" | "godowns" | "batches";
 
 export const INVENTORY_MASTER_TABS: ReadonlyArray<{
   id: InventoryMasterTab;

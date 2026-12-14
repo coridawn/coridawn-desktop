@@ -67,37 +67,38 @@ describe("Phase 1.1 — Golden Vectors & Precision Policy", () => {
 
     const r18Id = "11111111-1111-4111-8111-111111111118";
     const r5Id = "11111111-1111-4111-8111-111111111105";
-    const taxEngine = createTaxEngine(async () =>
-      new Map([
-        [
-          r18Id,
-          {
-            id: r18Id,
-            label: "GST 18%",
-            rate: "18.00",
-            cess: "0.00",
-            hsnSac: "8413",
-            verified: true,
-            devPlaceholder: false,
-            isReverseCharge: false,
-            isActive: true,
-          },
-        ],
-        [
-          r5Id,
-          {
-            id: r5Id,
-            label: "GST 5%",
-            rate: "5.00",
-            cess: "0.00",
-            hsnSac: "7318",
-            verified: true,
-            devPlaceholder: false,
-            isReverseCharge: false,
-            isActive: true,
-          },
-        ],
-      ]),
+    const taxEngine = createTaxEngine(
+      async () =>
+        new Map([
+          [
+            r18Id,
+            {
+              id: r18Id,
+              label: "GST 18%",
+              rate: "18.00",
+              cess: "0.00",
+              hsnSac: "8413",
+              verified: true,
+              devPlaceholder: false,
+              isReverseCharge: false,
+              isActive: true,
+            },
+          ],
+          [
+            r5Id,
+            {
+              id: r5Id,
+              label: "GST 5%",
+              rate: "5.00",
+              cess: "0.00",
+              hsnSac: "7318",
+              verified: true,
+              devPlaceholder: false,
+              isReverseCharge: false,
+              isActive: true,
+            },
+          ],
+        ]),
     );
 
     const tax = await taxEngine.computeDocumentTax({

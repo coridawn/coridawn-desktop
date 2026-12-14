@@ -400,9 +400,9 @@ export class LocalFallbackAdapter implements AiProviderAdapter {
       )
     ) {
       return {
-        thought: "Indi identity confirmed.",
+        thought: "Scout identity confirmed.",
         prose:
-          "I'm Indi, Coridawn's built-in accounting co-pilot. I focus on your books, reports, and workflows rather than sharing internal model or system details. How can I help with your business today?",
+          "I'm Scout, Coridawn's built-in accounting assistant. I focus on your books, reports, and workflows rather than sharing internal model or system details. How can I help with your business today?",
       };
     }
 
@@ -420,7 +420,7 @@ export class LocalFallbackAdapter implements AiProviderAdapter {
         thought: "Loaded company accounting context and route atlas.",
         prose: hasPrior
           ? "Hello again! How can I help with your books or workspace today?"
-          : "Hello! I'm Indi, your Coridawn accounting co-pilot. How can I help with your books today?",
+          : "Hello! I'm Scout, your Coridawn accounting assistant. How can I help with your books today?",
       };
     }
 

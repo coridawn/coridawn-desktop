@@ -465,7 +465,9 @@ export function computeDocument(
 
   const workingLines: WorkingComputedLine[] = intermediate.map((item, i) => {
     const allocatedDocDisc = allocatedDocDiscounts[i] ?? D(0);
-    const netAfterAllDisc = round2(item.netBeforeDocDisc.minus(allocatedDocDisc));
+    const netAfterAllDisc = round2(
+      item.netBeforeDocDisc.minus(allocatedDocDisc),
+    );
     const perUnitCess = item.cessPerUnitRupees.gt(0)
       ? round2(item.qty.times(item.cessPerUnitRupees))
       : D(0);
@@ -477,7 +479,9 @@ export function computeDocument(
     const totalLinePct = item.taxRatePct.plus(item.cessRatePct);
     const taxable =
       item.isTaxInclusive && !totalLinePct.isZero()
-        ? round2(netExPerUnitCess.dividedBy(D(1).plus(totalLinePct.dividedBy(100))))
+        ? round2(
+            netExPerUnitCess.dividedBy(D(1).plus(totalLinePct.dividedBy(100))),
+          )
         : round2(netExPerUnitCess);
 
     return {
@@ -516,7 +520,9 @@ export function computeDocument(
         (s, l) => s.plus(l.netExPerUnitCess),
         D(0),
       );
-      const exactBases = bucketLines.map((l) => l.netExPerUnitCess.dividedBy(divisor));
+      const exactBases = bucketLines.map((l) =>
+        l.netExPerUnitCess.dividedBy(divisor),
+      );
       const targetBucketBase = round2(bucketInclusive.dividedBy(divisor));
       let prefixSum = D(0);
       for (let i = 0; i < bucketLines.length - 1; i += 1) {
@@ -573,12 +579,17 @@ export function computeDocument(
       }
     }
 
-    if (sample.item.isTaxInclusive && !totalPct.isZero() && bucketLines.length > 0) {
+    if (
+      sample.item.isTaxInclusive &&
+      !totalPct.isZero() &&
+      bucketLines.length > 0
+    ) {
       const targetInclusive = round2(
         bucketLines.reduce((s, l) => s.plus(l.netAfterAllDisc), D(0)),
       );
       const computedBucketTotal = bucketLines.reduce(
-        (s, l) => s.plus(l.taxable).plus(l.cgst).plus(l.sgst).plus(l.igst).plus(l.cess),
+        (s, l) =>
+          s.plus(l.taxable).plus(l.cgst).plus(l.sgst).plus(l.igst).plus(l.cess),
         D(0),
       );
       const residual = round2(targetInclusive.minus(computedBucketTotal));
@@ -760,7 +771,8 @@ export function computeDocument(
     docType === "sale-return" ||
     docType === "purchase-return";
   const isPartyDebit = docType === "sale" || docType === "purchase-return";
-  const isPurchaseSide = docType === "purchase" || docType === "purchase-return";
+  const isPurchaseSide =
+    docType === "purchase" || docType === "purchase-return";
 
   if (isItemVoucher) {
     // Party line (Customer Dr on Sale / Supplier Cr on Purchase; flipped on returns)
@@ -800,11 +812,36 @@ export function computeDocument(
     if (postGstLines) {
       const taxPrefix = isPurchaseSide ? "Input" : "Output";
       const taxIdPrefix = isPurchaseSide ? "input" : "output";
-      const taxHeads: Array<{ key: string; label: string; amt: Decimal; str: string }> = [
-        { key: "cgst", label: `${taxPrefix} CGST`, amt: totalCgst, str: totals.cgstTotal },
-        { key: "sgst", label: `${taxPrefix} SGST`, amt: totalSgst, str: totals.sgstTotal },
-        { key: "igst", label: `${taxPrefix} IGST`, amt: totalIgst, str: totals.igstTotal },
-        { key: "cess", label: `${taxPrefix} Cess`, amt: totalCess, str: totals.cessTotal },
+      const taxHeads: Array<{
+        key: string;
+        label: string;
+        amt: Decimal;
+        str: string;
+      }> = [
+        {
+          key: "cgst",
+          label: `${taxPrefix} CGST`,
+          amt: totalCgst,
+          str: totals.cgstTotal,
+        },
+        {
+          key: "sgst",
+          label: `${taxPrefix} SGST`,
+          amt: totalSgst,
+          str: totals.sgstTotal,
+        },
+        {
+          key: "igst",
+          label: `${taxPrefix} IGST`,
+          amt: totalIgst,
+          str: totals.igstTotal,
+        },
+        {
+          key: "cess",
+          label: `${taxPrefix} Cess`,
+          amt: totalCess,
+          str: totals.cessTotal,
+        },
       ];
       for (const th of taxHeads) {
         if (th.amt.isZero()) continue;

@@ -122,7 +122,7 @@ export function IconContactSheet() {
                               <span
                                 className={`inline-flex items-center gap-2 ${groupMeta.text}`}
                               >
-                                <IconComponent className="size-4" />
+                                <IconComponent />
                                 <span className="text-meta text-muted-foreground">
                                   16px
                                 </span>

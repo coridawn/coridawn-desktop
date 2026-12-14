@@ -87,7 +87,7 @@ export function FileDrop({
           unstyled
         />
         <div className="flex size-9 items-center justify-center rounded-full bg-muted text-muted-foreground mb-2">
-          <UploadIcon className="size-4" />
+          <UploadIcon />
         </div>
         <p className="text-sm font-medium text-foreground">
           Click to upload or drag and drop

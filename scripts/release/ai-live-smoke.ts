@@ -6,7 +6,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { getIndiModelConfig, runAiHealthSmoke } from "../../packages/ai/src/server";
+import { getScoutModelConfig, runAiHealthSmoke } from "../../packages/ai/src/server";
 
 function loadWorkspaceEnv(): void {
   for (const filename of [".env", ".env.local"]) {
@@ -35,7 +35,7 @@ function loadWorkspaceEnv(): void {
 
 async function main(): Promise<void> {
   loadWorkspaceEnv();
-  const cfg = getIndiModelConfig();
+  const cfg = getScoutModelConfig();
   console.log(
     JSON.stringify({
       project: cfg.vertexProject || null,

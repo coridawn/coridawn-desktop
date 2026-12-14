@@ -56,7 +56,10 @@ describe("Polaris 2.0 date-rules", () => {
       isDateAllowed("2026-09-19", { disallowDays: "saturday, sunday" }),
       false,
     );
-    assert.equal(isDateAllowed("2026-09-20", { disallowDays: "[0, 6]" }), false);
+    assert.equal(
+      isDateAllowed("2026-09-20", { disallowDays: "[0, 6]" }),
+      false,
+    );
     assert.equal(isDateAllowed("2026-09-21", { disallowDays: "[0, 6]" }), true);
 
     assert.equal(
@@ -73,10 +76,7 @@ describe("Polaris 2.0 date-rules", () => {
     const r = parseDateRangeString("2026-09-04--2026-09-17");
     assert.equal(r.fromIso, "2026-09-04");
     assert.equal(r.toIso, "2026-09-17");
-    assert.equal(
-      formatDateRangeString(r.from, r.to),
-      "2026-09-04--2026-09-17",
-    );
+    assert.equal(formatDateRangeString(r.from, r.to), "2026-09-04--2026-09-17");
 
     const openStart = parseDateRangeString("2026-09-04--");
     assert.equal(openStart.fromIso, "2026-09-04");

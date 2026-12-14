@@ -3,10 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import Decimal from "decimal.js";
-import {
-  computeReorderSuggestion,
-  type StockLevel,
-} from "@coridawn/contracts";
+import { computeReorderSuggestion, type StockLevel } from "@coridawn/contracts";
 import type {
   BatchExpiryRow,
   ItemMovementRow,
@@ -301,13 +298,19 @@ export function ItemDetailView({
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                <FileTextIcon className="size-3.5 shrink-0" aria-hidden="true" />
+                <FileTextIcon
+                  className="size-3.5 shrink-0"
+                  aria-hidden="true"
+                />
                 <span className="text-foreground">
                   HSN/SAC: {item.hsnSac || "Not set"}
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                <BuildingIcon className="size-3.5 shrink-0" aria-hidden="true" />
+                <BuildingIcon
+                  className="size-3.5 shrink-0"
+                  aria-hidden="true"
+                />
                 <span>{movements.length} recorded stock movements</span>
               </div>
             </div>
@@ -425,7 +428,12 @@ export function ItemDetailView({
 
           <RailSection
             title="Tags"
-            action={<PlusIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />}
+            action={
+              <PlusIcon
+                className="size-3.5 text-muted-foreground"
+                aria-hidden="true"
+              />
+            }
           >
             <div className="flex flex-wrap gap-1.5">
               <Badge variant="secondary">

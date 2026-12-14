@@ -330,10 +330,7 @@ export async function updateBillWiseSettingsAction(
     };
   }
   try {
-    const data = await updateBillWiseSettings(
-      defaultScope(gate.tenant),
-      input,
-    );
+    const data = await updateBillWiseSettings(defaultScope(gate.tenant), input);
     revalidatePath("/settings");
     return { ok: true, data };
   } catch (err) {
@@ -620,10 +617,7 @@ export async function sendBillReminderAction(input: {
   }
   try {
     await requireFeature(gate.tenant.companyId, "billwise_reminders");
-    const data = await sendBillReminderDraft(
-      defaultScope(gate.tenant),
-      input,
-    );
+    const data = await sendBillReminderDraft(defaultScope(gate.tenant), input);
     return { ok: true as const, data };
   } catch (err) {
     return {

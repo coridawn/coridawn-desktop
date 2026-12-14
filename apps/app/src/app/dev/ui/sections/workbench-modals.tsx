@@ -35,7 +35,11 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@coridawn/ui/components/ui/dialog";
-import { Field, FieldDescription, FieldLabel } from "@coridawn/ui/components/ui/field";
+import {
+  Field,
+  FieldDescription,
+  FieldLabel,
+} from "@coridawn/ui/components/ui/field";
 import {
   Frame,
   FrameDescription,
@@ -127,20 +131,22 @@ export function WorkbenchModalsSection() {
         <FrameTitle>Modals, Dialogs & Peek Sheets</FrameTitle>
         <FrameDescription>
           Real Base UI Dialog, Sheet, and AlertDialog primitives wired with
-          DataGrid drill-down, Reorder adjustment, Work Hub peek, and destructive confirm.
+          DataGrid drill-down, Reorder adjustment, Work Hub peek, and
+          destructive confirm.
         </FrameDescription>
       </FrameHeader>
       <FramePanel className="flex flex-wrap items-center gap-3">
         <Dialog>
           <DialogTrigger render={<Button variant="secondary" />}>
-            <PackageIcon className="size-4" />
+            <PackageIcon />
             <span>Open DataGrid Drill-down Dialog</span>
           </DialogTrigger>
           <DialogPopup className="max-w-2xl">
             <DialogHeader>
               <DialogTitle>Godown Stock Summary — Bhiwandi Hub</DialogTitle>
               <DialogDescription>
-                Live DataGrid mounted inside DialogPanel with horizontal scroll safety.
+                Live DataGrid mounted inside DialogPanel with horizontal scroll
+                safety.
               </DialogDescription>
             </DialogHeader>
             <DialogPanel>
@@ -193,8 +199,8 @@ export function WorkbenchModalsSection() {
                   maxDecimals={0}
                 />
                 <FieldDescription>
-                  Triggers Work Hub low-stock task when closing balance drops below{" "}
-                  {reorderQty ?? "0"} CTN.
+                  Triggers Work Hub low-stock task when closing balance drops
+                  below {reorderQty ?? "0"} CTN.
                 </FieldDescription>
               </Field>
             </DialogPanel>
@@ -217,7 +223,7 @@ export function WorkbenchModalsSection() {
 
         <Sheet>
           <SheetTrigger render={<Button variant="secondary" />}>
-            <EyeIcon className="size-4" />
+            <EyeIcon />
             <span>Open Task / Item Peek Sheet</span>
           </SheetTrigger>
           <SheetPopup side="right" className="w-full sm:max-w-md">
@@ -251,8 +257,9 @@ export function WorkbenchModalsSection() {
                 </div>
               </div>
               <p className="text-xs text-muted-foreground">
-                Use this side sheet pattern for Work Hub task details, voucher previews,
-                and quick stock inspections without leaving the register.
+                Use this side sheet pattern for Work Hub task details, voucher
+                previews, and quick stock inspections without leaving the
+                register.
               </p>
             </SheetPanel>
             <SheetFooter>
@@ -270,15 +277,15 @@ export function WorkbenchModalsSection() {
           <AlertDialogTrigger
             render={<Button variant="secondary" tone="critical" />}
           >
-            <TrashIcon className="size-4" />
+            <TrashIcon />
             <span>Destructive Confirm</span>
           </AlertDialogTrigger>
           <AlertDialogPopup>
             <AlertDialogHeader>
               <AlertDialogTitle>Archive stock item?</AlertDialogTitle>
               <AlertDialogDescription>
-                SKU-AR-415 (Cold-Pressed Mustard Oil) has 0 closing balance. Posted
-                vouchers remain intact in the ledger.
+                SKU-AR-415 (Cold-Pressed Mustard Oil) has 0 closing balance.
+                Posted vouchers remain intact in the ledger.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

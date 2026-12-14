@@ -186,15 +186,13 @@ export function DataToolbar({
     if (!onSearchChange) return;
     const currentSearch = search ?? "";
     const lastSpace = currentSearch.lastIndexOf(" ");
-    const prefix = lastSpace === -1 ? "" : currentSearch.slice(0, lastSpace + 1);
+    const prefix =
+      lastSpace === -1 ? "" : currentSearch.slice(0, lastSpace + 1);
     onSearchChange(`${prefix}${token}`);
     searchInputRef.current?.focus();
   };
 
-  const applySort = (
-    columnId: string,
-    direction: SortSpec["direction"],
-  ) => {
+  const applySort = (columnId: string, direction: SortSpec["direction"]) => {
     const activeIndex = sorts.findIndex((sort) => sort.columnId === columnId);
     if (activeIndex === -1) {
       if (sorts.length < 3) {
@@ -290,73 +288,70 @@ export function DataToolbar({
               )}
 
               {/* Field suggestions support quick filters; unqualified input remains global search. */}
-              {searchFocused &&
-                (search?.trim().length ?? 0) < 80 && (
-                  <div
-                    className="absolute left-0 top-full z-30 mt-1 w-full rounded-popover border-0 bg-popover p-2 shadow-popover"
-                  >
-                    <div className="px-2 pb-1 text-xs font-medium text-muted-foreground">
-                      {searchField
-                        ? `Filter ${searchField.label} by value`
-                        : filterFields?.length
-                          ? "Search all fields or filter by field"
-                          : "Search all records"}
-                    </div>
-                    <div className="flex flex-wrap gap-1">
-                      {searchField
-                        ? searchFieldOptions.map((option) => {
-                            const value = /\s/.test(option.value)
-                              ? `"${option.value.replaceAll('"', '\\"')}"`
-                              : option.value;
-                            const token = `${searchField.id}:${value}`;
-                            return (
-                              <Button
-                                key={option.value}
-                                type="button"
-                                size="sm"
-                                variant="secondary"
-                                onMouseDown={(e) => {
-                                  e.preventDefault();
-                                  applySearchSuggestion(token);
-                                }}
-                                className="font-normal"
-                              >
-                                {option.label}
-                              </Button>
-                            );
-                          })
-                        : searchFieldSuggestions.map((field) => (
-                        <Button
-                          key={field.id}
-                          type="button"
-                          size="sm"
-                          variant="secondary"
-                          onMouseDown={(e) => {
-                            e.preventDefault();
-                            applySearchSuggestion(`${field.id}:`);
-                          }}
-                          className="font-normal"
-                          title={`Filter by ${field.label}`}
-                        >
-                          <span>{field.label}</span>
-                          <span className="text-muted-foreground">
-                            {field.id}:
-                          </span>
-                        </Button>
-                      ))}
-                    </div>
-                    {searchField && searchFieldOptions.length === 0 && (
-                      <p className="px-2 pt-1 text-xs text-muted-foreground">
-                        {searchField.type === "number" ||
-                        searchField.type === "money"
-                          ? "Use >, >=, <, <=, or min..max for numeric filters."
-                          : searchField.type === "date"
-                            ? "Try today, this-month, or a date range."
-                            : "Keep typing a value to filter this field."}
-                      </p>
-                    )}
+              {searchFocused && (search?.trim().length ?? 0) < 80 && (
+                <div className="absolute left-0 top-full z-30 mt-1 w-full rounded-popover border-0 bg-popover p-2 shadow-popover">
+                  <div className="px-2 pb-1 text-xs font-medium text-muted-foreground">
+                    {searchField
+                      ? `Filter ${searchField.label} by value`
+                      : filterFields?.length
+                        ? "Search all fields or filter by field"
+                        : "Search all records"}
                   </div>
-                )}
+                  <div className="flex flex-wrap gap-1">
+                    {searchField
+                      ? searchFieldOptions.map((option) => {
+                          const value = /\s/.test(option.value)
+                            ? `"${option.value.replaceAll('"', '\\"')}"`
+                            : option.value;
+                          const token = `${searchField.id}:${value}`;
+                          return (
+                            <Button
+                              key={option.value}
+                              type="button"
+                              size="sm"
+                              variant="secondary"
+                              onMouseDown={(e) => {
+                                e.preventDefault();
+                                applySearchSuggestion(token);
+                              }}
+                              className="font-normal"
+                            >
+                              {option.label}
+                            </Button>
+                          );
+                        })
+                      : searchFieldSuggestions.map((field) => (
+                          <Button
+                            key={field.id}
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            onMouseDown={(e) => {
+                              e.preventDefault();
+                              applySearchSuggestion(`${field.id}:`);
+                            }}
+                            className="font-normal"
+                            title={`Filter by ${field.label}`}
+                          >
+                            <span>{field.label}</span>
+                            <span className="text-muted-foreground">
+                              {field.id}:
+                            </span>
+                          </Button>
+                        ))}
+                  </div>
+                  {searchField && searchFieldOptions.length === 0 && (
+                    <p className="px-2 pt-1 text-xs text-muted-foreground">
+                      {searchField.type === "number" ||
+                      searchField.type === "money"
+                        ? "Use >, >=, <, <=, or min..max for numeric filters."
+                        : searchField.type === "date"
+                          ? "Try today, this-month, or a date range."
+                          : "Keep typing a value to filter this field."}
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </div>

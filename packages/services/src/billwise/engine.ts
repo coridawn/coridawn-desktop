@@ -1,5 +1,9 @@
 import type { ReportScope } from "@coridawn/contracts";
-import { D, ensureMoneyDecimalConfig, formatFixed } from "@coridawn/contracts/money";
+import {
+  D,
+  ensureMoneyDecimalConfig,
+  formatFixed,
+} from "@coridawn/contracts/money";
 import { createSql, schema, withTenantTx } from "@coridawn/db";
 import { createAndPostVoucher, reverseVoucher } from "@coridawn/kernel";
 import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
@@ -986,7 +990,9 @@ export async function reverseBillAllocationsInTx(
           `);
           touchesOnlyThisVoucher =
             allTargets.length > 0 &&
-            allTargets.every((t) => t.bill_ref_id && refIdSet.has(t.bill_ref_id));
+            allTargets.every(
+              (t) => t.bill_ref_id && refIdSet.has(t.bill_ref_id),
+            );
         }
 
         if (matchesAutoNarration && touchesOnlyThisVoucher) {
@@ -1223,8 +1229,7 @@ export async function verifyBillWiseReconciliation(
           AND NOT v.is_cancelled
       `);
 
-      const subledgerTotalPaise =
-        refsSigned + toInt(onAccRow?.on_acc_paise);
+      const subledgerTotalPaise = refsSigned + toInt(onAccRow?.on_acc_paise);
       const diffPaise = ledgerBalancePaise - subledgerTotalPaise;
       if (diffPaise !== 0) {
         mismatches.push({
@@ -1863,16 +1868,15 @@ export async function syncBillWiseForPostedVoucherInTx(
   for (const r of rows) {
     if (!r.account_id) continue;
     const amtPaise = decimalToPaise(r.amount);
-    const side: BalanceSide =
-      D(r.debit || "0").gt(0)
-        ? "Dr"
-        : D(r.credit || "0").gt(0)
-          ? "Cr"
-          : r.v_type === "sales" ||
-              r.v_type === "debit_note" ||
-              r.v_type === "payment"
-            ? "Dr"
-            : "Cr";
+    const side: BalanceSide = D(r.debit || "0").gt(0)
+      ? "Dr"
+      : D(r.credit || "0").gt(0)
+        ? "Cr"
+        : r.v_type === "sales" ||
+            r.v_type === "debit_note" ||
+            r.v_type === "payment"
+          ? "Dr"
+          : "Cr";
     const allocType: BillAllocType =
       r.bill_type === "against_ref" ||
       r.bill_type === "advance" ||

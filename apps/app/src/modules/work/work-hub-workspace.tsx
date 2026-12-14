@@ -70,11 +70,7 @@ import {
   TableHeader,
   TableRow,
 } from "@coridawn/ui/components/ui/table";
-import {
-  Tabs,
-  TabsList,
-  TabsTrigger,
-} from "@coridawn/ui/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@coridawn/ui/components/ui/tabs";
 import { cn } from "@coridawn/ui/lib/utils";
 import { WorkPeekPanel } from "./work-peek-panel";
 import { BusinessScoreCard } from "./business-score-card";
@@ -91,11 +87,7 @@ const PRIORITY_BADGE: Record<
   WorkTaskPriority,
   {
     label: string;
-    variant:
-      | "destructive-light"
-      | "warning-light"
-      | "info-light"
-      | "secondary";
+    variant: "destructive-light" | "warning-light" | "info-light" | "secondary";
   }
 > = {
   urgent: { label: "Urgent", variant: "destructive-light" },
@@ -297,7 +289,8 @@ export function WorkHubWorkspace({
   const m = getMessages(locale);
   const hrefFor = useCompanyHref();
 
-  const [workspace, setWorkspace] = React.useState<WorkspacePayload>(initialWorkspace);
+  const [workspace, setWorkspace] =
+    React.useState<WorkspacePayload>(initialWorkspace);
   const [activeView, setActiveView] = React.useState<WorkViewMode>(() => {
     if (
       typeof window !== "undefined" &&
@@ -323,14 +316,20 @@ export function WorkHubWorkspace({
 
   const [syncing, setSyncing] = React.useState(false);
   const [liveConnected, setLiveConnected] = React.useState(false);
-  const [conflictBanner, setConflictBanner] = React.useState<string | null>(null);
+  const [conflictBanner, setConflictBanner] = React.useState<string | null>(
+    null,
+  );
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
   const [loadingTeam, setLoadingTeam] = React.useState(false);
-  const [teamSummary, setTeamSummary] = React.useState<WorkMemberSummaryDto[]>([]);
+  const [teamSummary, setTeamSummary] = React.useState<WorkMemberSummaryDto[]>(
+    [],
+  );
 
   const [peekTaskId, setPeekTaskId] = React.useState<string | null>(null);
   const [peekRefreshNonce, setPeekRefreshNonce] = React.useState(0);
-  const [draggingTask, setDraggingTask] = React.useState<WorkTaskDto | null>(null);
+  const [draggingTask, setDraggingTask] = React.useState<WorkTaskDto | null>(
+    null,
+  );
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -551,7 +550,9 @@ export function WorkHubWorkspace({
   };
 
   const handleDragStart = (event: DragStartEvent) => {
-    const t = workspace.tasks.find((item) => item.id === String(event.active.id));
+    const t = workspace.tasks.find(
+      (item) => item.id === String(event.active.id),
+    );
     setDraggingTask(t ?? null);
   };
 
@@ -586,11 +587,16 @@ export function WorkHubWorkspace({
     return workspace.tasks.filter((t) => {
       if (activeView === "my_day") {
         if (t.status === "done") return false;
-        const isMine = t.assigneeId === currentUserId || t.createdBy === currentUserId;
+        const isMine =
+          t.assigneeId === currentUserId || t.createdBy === currentUserId;
         const isDueSoon = Boolean(t.dueDate && t.dueDate <= todayIst);
         if (!isMine && !isDueSoon) return false;
       }
-      if (q && !t.title.toLowerCase().includes(q) && !t.description.toLowerCase().includes(q)) {
+      if (
+        q &&
+        !t.title.toLowerCase().includes(q) &&
+        !t.description.toLowerCase().includes(q)
+      ) {
         return false;
       }
       if (assigneeFilter !== "all" && t.assigneeId !== assigneeFilter) {
@@ -602,7 +608,10 @@ export function WorkHubWorkspace({
       if (sourceFilter !== "all" && t.source !== sourceFilter) {
         return false;
       }
-      if (dueFilter === "overdue" && !(t.dueDate && t.dueDate < todayIst && t.status !== "done")) {
+      if (
+        dueFilter === "overdue" &&
+        !(t.dueDate && t.dueDate < todayIst && t.status !== "done")
+      ) {
         return false;
       }
       if (dueFilter === "today" && t.dueDate !== todayIst) {
@@ -951,7 +960,8 @@ export function WorkHubWorkspace({
                   Team workload (counts only)
                 </h2>
                 <p className="text-xs text-muted-foreground">
-                  Open, overdue, and completed counts per teammate. Zero financial amounts exposed.
+                  Open, overdue, and completed counts per teammate. Zero
+                  financial amounts exposed.
                 </p>
               </div>
             </div>
@@ -975,7 +985,9 @@ export function WorkHubWorkspace({
                   <TableBody>
                     {teamSummary.map((mbr) => (
                       <TableRow key={mbr.userId}>
-                        <TableCell className="font-medium">{mbr.name}</TableCell>
+                        <TableCell className="font-medium">
+                          {mbr.name}
+                        </TableCell>
                         <TableCell className="capitalize text-muted-foreground">
                           {mbr.role}
                         </TableCell>
@@ -1001,7 +1013,8 @@ export function WorkHubWorkspace({
               Auto-task routing rules
             </h2>
             <p className="mb-3 text-xs text-muted-foreground">
-              Choose which role automatically receives each deterministic Catch-Up signal.
+              Choose which role automatically receives each deterministic
+              Catch-Up signal.
             </p>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               {workspace.routingRules.map((rule) => (
@@ -1072,7 +1085,10 @@ export function WorkHubWorkspace({
       ) : (
         /* List / My Day view: clean responsive cards on 390px mobile, Table on >= sm */
         <>
-          <div className="flex flex-col gap-2.5 sm:hidden" data-testid="work-mobile-list">
+          <div
+            className="flex flex-col gap-2.5 sm:hidden"
+            data-testid="work-mobile-list"
+          >
             {filteredTasks.map((task) => {
               const pBadge = PRIORITY_BADGE[task.priority];
               return (
@@ -1109,7 +1125,10 @@ export function WorkHubWorkspace({
                           })
                         }
                       >
-                        <CheckCircle2Icon aria-hidden="true" className="size-3.5" />
+                        <CheckCircle2Icon
+                          aria-hidden="true"
+                          className="size-3.5"
+                        />
                         Done
                       </Button>
                     )}
@@ -1184,7 +1203,8 @@ export function WorkHubWorkspace({
                             onClick={() =>
                               void handleUpdateTask(task.id, {
                                 version: task.version,
-                                status: task.status === "done" ? "todo" : "done",
+                                status:
+                                  task.status === "done" ? "todo" : "done",
                               })
                             }
                           >

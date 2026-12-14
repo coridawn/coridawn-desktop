@@ -16,7 +16,7 @@ export function shiftYearMonth(ym: string, deltaMonths: number): string {
   const m = Number(mStr);
   const zeroBased = y * 12 + (m - 1) + deltaMonths;
   const targetYear = Math.floor(zeroBased / 12);
-  const targetMonth = ((zeroBased % 12) + 12) % 12 + 1;
+  const targetMonth = (((zeroBased % 12) + 12) % 12) + 1;
   return `${targetYear}-${pad2(targetMonth)}`;
 }
 
@@ -134,7 +134,9 @@ export function detectDuplicateChargeCandidates(
   for (const group of buckets.values()) {
     if (group.length < 2) continue;
     const sorted = [...group].sort((a, b) =>
-      a.date === b.date ? a.id.localeCompare(b.id) : a.date.localeCompare(b.date),
+      a.date === b.date
+        ? a.id.localeCompare(b.id)
+        : a.date.localeCompare(b.date),
     );
     for (let i = 1; i < sorted.length; i++) {
       const curr = sorted[i]!;
@@ -156,7 +158,11 @@ export function detectDuplicateChargeCandidates(
       if (seenPairs.has(pairKey)) continue;
       seenPairs.add(pairKey);
 
-      const confidence = sameRef ? 0.92 : sameDay && sameNarration ? 0.86 : 0.72;
+      const confidence = sameRef
+        ? 0.92
+        : sameDay && sameNarration
+          ? 0.86
+          : 0.72;
       results.push({
         primaryId: curr.id,
         duplicateOfId: prev.id,

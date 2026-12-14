@@ -1513,7 +1513,8 @@ export async function getBudgetVsActualReport(
         if (line.accountId && pr.account_id !== line.accountId) continue;
         if (allowedGroupSet && !allowedGroupSet.has(pr.group_id)) continue;
         const mIdx = (toInt(pr.month_num) - fyStartMonth + 12) % 12;
-        monthlyActuals[mIdx] = (monthlyActuals[mIdx] ?? 0) + toInt(pr.net_paise);
+        monthlyActuals[mIdx] =
+          (monthlyActuals[mIdx] ?? 0) + toInt(pr.net_paise);
       }
 
       let committedPaise = 0;
@@ -1540,7 +1541,10 @@ export async function getBudgetVsActualReport(
       const variancePaise = annualBudgetPaise - totalUtilizedPaise;
       const utilPct =
         annualBudgetPaise > 0
-          ? formatFixed(D(totalUtilizedPaise).div(annualBudgetPaise).times(100), 1)
+          ? formatFixed(
+              D(totalUtilizedPaise).div(annualBudgetPaise).times(100),
+              1,
+            )
           : "0.0";
       const status: "within" | "warning" | "breached" =
         totalUtilizedPaise > annualBudgetPaise

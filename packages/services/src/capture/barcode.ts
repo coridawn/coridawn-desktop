@@ -8,7 +8,10 @@ import { isSsrfSafeUrl } from "../security/ssrf";
 
 const defaultSql = createSql();
 const offCache = createCacheClient();
-const memoryOffCache = new Map<string, { expiresAt: number; suggestion: ExternalBarcodeSuggestion | null }>();
+const memoryOffCache = new Map<
+  string,
+  { expiresAt: number; suggestion: ExternalBarcodeSuggestion | null }
+>();
 
 export type Gs1Format = "EAN-8" | "UPC-A" | "EAN-13" | "GTIN-14";
 
@@ -49,7 +52,11 @@ export function validateGs1Barcode(raw: string): Gs1ValidationResult {
     const body = cleaned.slice(0, -1);
     const actual = cleaned.slice(-1);
     let sum = 0;
-    for (let i = body.length - 1, posFromRight = 1; i >= 0; i--, posFromRight++) {
+    for (
+      let i = body.length - 1, posFromRight = 1;
+      i >= 0;
+      i--, posFromRight++
+    ) {
       const digit = Number(body[i]);
       const weight = posFromRight % 2 === 1 ? 3 : 1;
       sum += digit * weight;
@@ -112,7 +119,8 @@ export interface ExternalBarcodeSuggestion {
 }
 
 export interface ResolveBarcodeResult {
-  matchType: "local" | "multiple" | "suggested" | "unknown" | "invalid_check_digit";
+  matchType:
+    "local" | "multiple" | "suggested" | "unknown" | "invalid_check_digit";
   gs1: Gs1ValidationResult;
   items: LocalBarcodeMatch[];
   suggestion: ExternalBarcodeSuggestion | null;
@@ -147,7 +155,9 @@ async function lookupOpenFoodFacts(
   }
 
   if (offCache.enabled) {
-    const cached = await offCache.getJson<ExternalBarcodeSuggestion | null>(cacheKey);
+    const cached = await offCache.getJson<ExternalBarcodeSuggestion | null>(
+      cacheKey,
+    );
     if (cached !== null) return cached;
   }
 
@@ -165,7 +175,10 @@ async function lookupOpenFoodFacts(
       signal: AbortSignal.timeout(2000),
     });
     if (!res.ok) {
-      memoryOffCache.set(cacheKey, { expiresAt: Date.now() + 300_000, suggestion: null });
+      memoryOffCache.set(cacheKey, {
+        expiresAt: Date.now() + 300_000,
+        suggestion: null,
+      });
       return null;
     }
     const json = (await res.json()) as {
@@ -174,7 +187,10 @@ async function lookupOpenFoodFacts(
     };
     const name = json.product?.product_name?.trim();
     if (json.status !== 1 || !name) {
-      memoryOffCache.set(cacheKey, { expiresAt: Date.now() + 300_000, suggestion: null });
+      memoryOffCache.set(cacheKey, {
+        expiresAt: Date.now() + 300_000,
+        suggestion: null,
+      });
       return null;
     }
 
@@ -188,7 +204,10 @@ async function lookupOpenFoodFacts(
       licenceUrl: "https://world.openfoodfacts.org/terms-of-use",
     };
 
-    memoryOffCache.set(cacheKey, { expiresAt: Date.now() + 86_400_000, suggestion });
+    memoryOffCache.set(cacheKey, {
+      expiresAt: Date.now() + 86_400_000,
+      suggestion,
+    });
     if (offCache.enabled) {
       await offCache.setJson(cacheKey, suggestion, { ttlSeconds: 86_400 });
     }
@@ -225,30 +244,34 @@ export async function resolveBarcode(
   const client = options?.sqlClient ?? defaultSql;
   const candidates = buildLookupCandidates(gs1.normalized);
 
-  const items = await withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
-    const candidateArray = candidates;
-    if (candidateArray.length === 0) return [] as LocalBarcodeMatch[];
-    const candidateIn = sql.join(
-      candidateArray.map((c) => sql`${c}`),
-      sql`, `,
-    );
+  const items = await withTenantTx(
+    client,
+    scope.companyId,
+    scope.userId,
+    async (tx) => {
+      const candidateArray = candidates;
+      if (candidateArray.length === 0) return [] as LocalBarcodeMatch[];
+      const candidateIn = sql.join(
+        candidateArray.map((c) => sql`${c}`),
+        sql`, `,
+      );
 
-    const itemRows = await tx.execute<{
-      stock_item_id: string;
-      name: string;
-      sku: string | null;
-      barcode: string | null;
-      unit_id: string | null;
-      unit_name: string | null;
-      hsn_sac: string | null;
-      gst_rate: string | null;
-      standard_cost: string | null;
-      standard_selling_price: string | null;
-      mrp: string | null;
-      is_batch_wise: boolean;
-      track_expiry: boolean;
-      matched_via: "item_barcode" | "item_sku";
-    }>(sql`
+      const itemRows = await tx.execute<{
+        stock_item_id: string;
+        name: string;
+        sku: string | null;
+        barcode: string | null;
+        unit_id: string | null;
+        unit_name: string | null;
+        hsn_sac: string | null;
+        gst_rate: string | null;
+        standard_cost: string | null;
+        standard_selling_price: string | null;
+        mrp: string | null;
+        is_batch_wise: boolean;
+        track_expiry: boolean;
+        matched_via: "item_barcode" | "item_sku";
+      }>(sql`
       SELECT si.id::text AS stock_item_id,
              si.name,
              si.sku,
@@ -279,23 +302,23 @@ export async function resolveBarcode(
       LIMIT 25
     `);
 
-    const convRows = await tx.execute<{
-      stock_item_id: string;
-      name: string;
-      sku: string | null;
-      barcode: string | null;
-      unit_id: string;
-      unit_name: string | null;
-      role: "both" | "purchase" | "sales" | "packaging";
-      factor: string;
-      hsn_sac: string | null;
-      gst_rate: string | null;
-      standard_cost: string | null;
-      standard_selling_price: string | null;
-      mrp: string | null;
-      is_batch_wise: boolean;
-      track_expiry: boolean;
-    }>(sql`
+      const convRows = await tx.execute<{
+        stock_item_id: string;
+        name: string;
+        sku: string | null;
+        barcode: string | null;
+        unit_id: string;
+        unit_name: string | null;
+        role: "both" | "purchase" | "sales" | "packaging";
+        factor: string;
+        hsn_sac: string | null;
+        gst_rate: string | null;
+        standard_cost: string | null;
+        standard_selling_price: string | null;
+        mrp: string | null;
+        is_batch_wise: boolean;
+        track_expiry: boolean;
+      }>(sql`
       SELECT si.id::text AS stock_item_id,
              si.name,
              si.sku,
@@ -322,48 +345,49 @@ export async function resolveBarcode(
       LIMIT 25
     `);
 
-    const matches: LocalBarcodeMatch[] = itemRows.map((r) => ({
-      stockItemId: r.stock_item_id,
-      name: r.name,
-      sku: r.sku,
-      barcode: r.barcode,
-      unitId: r.unit_id,
-      unitName: r.unit_name,
-      unitRole: "base",
-      conversionFactor: "1.000000",
-      hsnSac: r.hsn_sac,
-      gstRate: r.gst_rate,
-      standardCost: r.standard_cost,
-      standardSellingPrice: r.standard_selling_price,
-      mrp: r.mrp,
-      isBatchWise: r.is_batch_wise,
-      trackExpiry: r.track_expiry,
-      matchedVia: r.matched_via,
-    }));
+      const matches: LocalBarcodeMatch[] = itemRows.map((r) => ({
+        stockItemId: r.stock_item_id,
+        name: r.name,
+        sku: r.sku,
+        barcode: r.barcode,
+        unitId: r.unit_id,
+        unitName: r.unit_name,
+        unitRole: "base",
+        conversionFactor: "1.000000",
+        hsnSac: r.hsn_sac,
+        gstRate: r.gst_rate,
+        standardCost: r.standard_cost,
+        standardSellingPrice: r.standard_selling_price,
+        mrp: r.mrp,
+        isBatchWise: r.is_batch_wise,
+        trackExpiry: r.track_expiry,
+        matchedVia: r.matched_via,
+      }));
 
-    for (const c of convRows) {
-      matches.push({
-        stockItemId: c.stock_item_id,
-        name: c.name,
-        sku: c.sku,
-        barcode: c.barcode,
-        unitId: c.unit_id,
-        unitName: c.unit_name,
-        unitRole: c.role,
-        conversionFactor: c.factor,
-        hsnSac: c.hsn_sac,
-        gstRate: c.gst_rate,
-        standardCost: c.standard_cost,
-        standardSellingPrice: c.standard_selling_price,
-        mrp: c.mrp,
-        isBatchWise: c.is_batch_wise,
-        trackExpiry: c.track_expiry,
-        matchedVia: "unit_conversion",
-      });
-    }
+      for (const c of convRows) {
+        matches.push({
+          stockItemId: c.stock_item_id,
+          name: c.name,
+          sku: c.sku,
+          barcode: c.barcode,
+          unitId: c.unit_id,
+          unitName: c.unit_name,
+          unitRole: c.role,
+          conversionFactor: c.factor,
+          hsnSac: c.hsn_sac,
+          gstRate: c.gst_rate,
+          standardCost: c.standard_cost,
+          standardSellingPrice: c.standard_selling_price,
+          mrp: c.mrp,
+          isBatchWise: c.is_batch_wise,
+          trackExpiry: c.track_expiry,
+          matchedVia: "unit_conversion",
+        });
+      }
 
-    return matches;
-  });
+      return matches;
+    },
+  );
 
   if (items.length === 1) {
     return {
@@ -392,7 +416,10 @@ export async function resolveBarcode(
   }
 
   if (options?.allowExternalCatalog && gs1.isGs1Candidate && gs1.valid) {
-    const suggestion = await lookupOpenFoodFacts(gs1.normalized, options.fetcher);
+    const suggestion = await lookupOpenFoodFacts(
+      gs1.normalized,
+      options.fetcher,
+    );
     if (suggestion) {
       return {
         matchType: "suggested",

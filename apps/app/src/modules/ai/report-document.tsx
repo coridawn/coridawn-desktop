@@ -80,7 +80,7 @@ function Block({ block }: { block: SavedReportBlock }) {
       return (
         <div className="rounded-lg bg-primary/5 p-4 shadow-(--p-shadow-100) my-2">
           <div className="flex items-center gap-2 mb-2 text-primary font-medium text-sm">
-            <SparklesIcon className="size-4" />
+            <SparklesIcon />
             <span>Key Takeaways & What This Means</span>
           </div>
           <ul className="list-disc ps-5 space-y-1.5 text-sm text-foreground/90">
@@ -170,7 +170,7 @@ export function ReportDocument({
                   aria-label="Edit title"
                   className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-foreground transition-opacity"
                 >
-                  <EditIcon className="size-4" />
+                  <EditIcon />
                 </Button>
               )}
             </div>

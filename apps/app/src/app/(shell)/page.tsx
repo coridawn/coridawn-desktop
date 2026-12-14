@@ -87,7 +87,7 @@ export default async function HomePage({
         checklist={checklistRes.ok ? checklistRes.data : undefined}
         initialCanvasState={canvasRes.ok ? canvasRes.data : undefined}
         initialMyDayTasks={myDayTasks}
-      initialQuickFixes={quickFixes}
+        initialQuickFixes={quickFixes}
         canWriteWorkTasks={workRes?.canWrite ?? true}
       />
     </main>

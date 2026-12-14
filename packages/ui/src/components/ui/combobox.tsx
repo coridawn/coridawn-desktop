@@ -229,7 +229,10 @@ export function ComboboxInput({
           className={cn(adornmentClassName, triggerClassName)}
           {...restTriggerProps}
         >
-          <ComboboxPrimitive.Icon data-slot="combobox-icon" className="print:hidden">
+          <ComboboxPrimitive.Icon
+            data-slot="combobox-icon"
+            className="print:hidden"
+          >
             <ChevronsUpDownIcon aria-hidden="true" />
           </ComboboxPrimitive.Icon>
         </ComboboxTrigger>
@@ -381,7 +384,7 @@ export function ComboboxSearch({
           )}
           data-slot="combobox-search-clear"
         >
-          <XIcon aria-hidden="true" className="size-4" />
+          <XIcon aria-hidden="true" />
         </ComboboxPrimitive.Clear>
       )}
     </div>

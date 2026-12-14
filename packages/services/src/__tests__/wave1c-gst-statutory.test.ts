@@ -271,8 +271,18 @@ describe("Wave 1C: GST Statutory, TDS/TCS Credit/Debit Note, RCM, GSTR-1/2B/3B &
           },
         ],
         tax: [
-          { taxRateId: "cgst", accountName: "Input CGST", amount: "25.00", ratePercent: "2.5" },
-          { taxRateId: "sgst", accountName: "Input SGST", amount: "25.00", ratePercent: "2.5" },
+          {
+            taxRateId: "cgst",
+            accountName: "Input CGST",
+            amount: "25.00",
+            ratePercent: "2.5",
+          },
+          {
+            taxRateId: "sgst",
+            accountName: "Input SGST",
+            amount: "25.00",
+            ratePercent: "2.5",
+          },
         ],
         isReverseCharge: true,
         rcmPayableAccountId: null,
@@ -317,7 +327,12 @@ describe("Wave 1C: GST Statutory, TDS/TCS Credit/Debit Note, RCM, GSTR-1/2B/3B &
           },
         ],
         tax: [
-          { taxRateId: "cgst", accountName: "Output CGST", amount: "9.00", ratePercent: "9" },
+          {
+            taxRateId: "cgst",
+            accountName: "Output CGST",
+            amount: "9.00",
+            ratePercent: "9",
+          },
         ],
         journal: [],
         amount: "0.00",
@@ -726,9 +741,9 @@ describe("Wave 1C: GST Statutory, TDS/TCS Credit/Debit Note, RCM, GSTR-1/2B/3B &
       fileName: "apr26-2b.json",
       rawJson: gstr2bJson,
     });
-    expect(recon.lines.find((l) => l.invoiceNo === "SUP-2B-APR")?.matchStatus).toBe(
-      "matched",
-    );
+    expect(
+      recon.lines.find((l) => l.invoiceNo === "SUP-2B-APR")?.matchStatus,
+    ).toBe("matched");
     expect(recon.lines.some((l) => l.invoiceNo === "SUP-2B-MAY")).toBe(false);
     expect(recon.lines.some((l) => l.docType === "CDNR")).toBe(true);
 

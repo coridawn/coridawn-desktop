@@ -18,8 +18,7 @@ export async function GET(
     const data = await lookupPublicIfsc(code ?? "");
     return NextResponse.json(data, { status: 200 });
   } catch (err) {
-    const message =
-      err instanceof Error ? err.message : "IFSC lookup failed.";
+    const message = err instanceof Error ? err.message : "IFSC lookup failed.";
     const status = message.includes("11-character") ? 400 : 404;
     return NextResponse.json({ error: message }, { status });
   }

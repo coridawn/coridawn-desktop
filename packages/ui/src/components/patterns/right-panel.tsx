@@ -72,7 +72,7 @@ export function RightPanel({
           onClick={() => onOpenChange(false)}
           aria-label="Close assistant"
         >
-          <XIcon className="size-4" />
+          <XIcon />
         </Button>
       </div>
 

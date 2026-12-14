@@ -1,8 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { createSql } from "@coridawn/db";
 
-const appUrl =
-  process.env.E2E_CROSS_APP_URL ?? "http://app.localtest.me:3302";
+const appUrl = process.env.E2E_CROSS_APP_URL ?? "http://app.localtest.me:3302";
 const accountsUrl =
   process.env.E2E_CROSS_ACCOUNTS_URL ?? "http://accounts.localtest.me:3303";
 const appOrigin = new URL(appUrl);
@@ -16,7 +15,9 @@ test.describe("Cross-subdomain auth on localtest.me", () => {
     const sql = createSql();
 
     // 1. Navigate to accounts.localtest.me so browser Origin/Referer match
-    await page.goto(`${accountsUrl}/sign-in`, { waitUntil: "domcontentloaded" });
+    await page.goto(`${accountsUrl}/sign-in`, {
+      waitUntil: "domcontentloaded",
+    });
 
     // 2. Request Email OTP on accounts.localtest.me
     const sendRes = await page.evaluate(async (targetEmail) => {
@@ -74,9 +75,7 @@ test.describe("Cross-subdomain auth on localtest.me", () => {
 
     // 5. Verify cookie is scoped to .localtest.me
     const cookies = await page.context().cookies();
-    const sessionCookie = cookies.find((c) =>
-      c.name.includes("session_token"),
-    );
+    const sessionCookie = cookies.find((c) => c.name.includes("session_token"));
     expect(sessionCookie).toBeTruthy();
     expect(sessionCookie?.domain.replace(/^\./, "")).toBe("localtest.me");
 
@@ -113,7 +112,9 @@ test.describe("Cross-subdomain auth on localtest.me", () => {
     });
     expect(appAfter.authenticated).toBe(false);
 
-    await page.goto(`${accountsUrl}/sign-in`, { waitUntil: "domcontentloaded" });
+    await page.goto(`${accountsUrl}/sign-in`, {
+      waitUntil: "domcontentloaded",
+    });
     const accountsAfter = await page.evaluate(async () => {
       const r = await fetch("/api/auth/session-status", { cache: "no-store" });
       return r.json();

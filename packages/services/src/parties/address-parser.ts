@@ -1,4 +1,5 @@
-const PHONE_IN_ADDRESS_REGEX = /(?:\+?91[\s-]?)?[6-9]\d{9}\b|\b0\d{2,4}[\s-]?\d{6,8}\b/g;
+const PHONE_IN_ADDRESS_REGEX =
+  /(?:\+?91[\s-]?)?[6-9]\d{9}\b|\b0\d{2,4}[\s-]?\d{6,8}\b/g;
 const PIN_IN_ADDRESS_REGEX = /\b([1-9]\d{5})\b/;
 
 /**
@@ -48,11 +49,12 @@ export function parseAndMigratePartyAddressContact(input: {
     }
   }
 
-  const line1 = input.addressLine1?.trim() || (workingAddress || null);
+  const line1 = input.addressLine1?.trim() || workingAddress || null;
   const line2 = input.addressLine2?.trim() || null;
   const city = input.city?.trim() || null;
   const parts = [line1, line2, city, extractedPin].filter(Boolean);
-  const cleanAddress = parts.length > 0 ? parts.join(", ") : workingAddress || null;
+  const cleanAddress =
+    parts.length > 0 ? parts.join(", ") : workingAddress || null;
 
   return {
     addressLine1: line1,

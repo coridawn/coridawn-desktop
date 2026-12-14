@@ -12,11 +12,7 @@ import {
   DialogPopup,
   DialogTitle,
 } from "@coridawn/ui/components/ui/dialog";
-import {
-  Tabs,
-  TabsList,
-  TabsTab,
-} from "@coridawn/ui/components/ui/tabs";
+import { Tabs, TabsList, TabsTab } from "@coridawn/ui/components/ui/tabs";
 import { Switch } from "@coridawn/ui/components/ui/switch";
 import {
   ArrowLeftIcon,
@@ -163,7 +159,7 @@ export function CheckoutClient({
           size="sm"
           render={<Link href={hrefFor("/billing/plans")} />}
         >
-          <ArrowLeftIcon className="size-4" aria-hidden="true" />
+          <ArrowLeftIcon aria-hidden="true" />
           Back to plans
         </Button>
         <span className="text-xs text-muted-foreground">{companyName}</span>
@@ -226,11 +222,17 @@ export function CheckoutClient({
 
             <div className="flex flex-wrap gap-2 pt-1 text-xs text-muted-foreground">
               <span className="inline-flex items-center gap-1">
-                <CheckCircle2Icon className="size-3.5 text-success" aria-hidden="true" />
+                <CheckCircle2Icon
+                  className="size-3.5 text-success"
+                  aria-hidden="true"
+                />
                 Zero card or VPA data stored on Coridawn
               </span>
               <span className="inline-flex items-center gap-1">
-                <CheckCircle2Icon className="size-3.5 text-success" aria-hidden="true" />
+                <CheckCircle2Icon
+                  className="size-3.5 text-success"
+                  aria-hidden="true"
+                />
                 Pause or cancel anytime in Billing
               </span>
             </div>
@@ -271,7 +273,8 @@ export function CheckoutClient({
             <p className="text-xs text-muted-foreground flex items-center justify-center gap-1.5 text-center">
               <LockIcon className="size-3.5 shrink-0" aria-hidden="true" />
               <span>
-                Cancel anytime before {renewalDateStr} · RBI-compliant AutoPay mandate.
+                Cancel anytime before {renewalDateStr} · RBI-compliant AutoPay
+                mandate.
               </span>
             </p>
           </div>
@@ -286,7 +289,9 @@ export function CheckoutClient({
               </h2>
               <Badge variant="success-light">14-day trial</Badge>
             </div>
-            <p className="text-xs text-muted-foreground">{plan.limitsSummary}</p>
+            <p className="text-xs text-muted-foreground">
+              {plan.limitsSummary}
+            </p>
             {!promoEligible && promoIneligibleReason && (
               <p className="text-xs text-muted-foreground">
                 {promoIneligibleReason}
@@ -405,7 +410,8 @@ export function CheckoutClient({
             <p>
               Your workspace GSTIN:{" "}
               <span className="font-medium text-foreground">
-                {companyGstin || "Not set yet (add in Company Settings for B2B ITC)"}
+                {companyGstin ||
+                  "Not set yet (add in Company Settings for B2B ITC)"}
               </span>
               .
             </p>

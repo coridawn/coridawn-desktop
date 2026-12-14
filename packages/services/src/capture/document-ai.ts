@@ -1,6 +1,6 @@
 import Decimal from "decimal.js";
 import {
-  getIndiModelConfig,
+  getScoutModelConfig,
   getVertexAccessToken,
   sanitizeApiKey,
   sanitizeHttpHeaderValue,
@@ -92,8 +92,8 @@ export function mapDocumentAiEntitiesToDraft(
     const t = (ent.type ?? "").toLowerCase();
     const hasNormalized = Boolean(
       ent.normalizedValue?.text ||
-        ent.normalizedValue?.moneyValue ||
-        ent.normalizedValue?.dateValue,
+      ent.normalizedValue?.moneyValue ||
+      ent.normalizedValue?.dateValue,
     );
     const raw = (ent.normalizedValue?.text ?? ent.mentionText ?? "").trim();
     if (!t || (!raw && !hasNormalized)) continue;
@@ -116,7 +116,10 @@ export function mapDocumentAiEntitiesToDraft(
       draft.invoiceNumber = raw.slice(0, 64);
     } else if (t === "invoice_date" && !draft.invoiceDate) {
       draft.invoiceDate = entityDate(ent);
-    } else if ((t === "net_amount" || t === "subtotal") && !draft.taxableValue) {
+    } else if (
+      (t === "net_amount" || t === "subtotal") &&
+      !draft.taxableValue
+    ) {
       const dec = entityMoneyDecimal(ent);
       if (dec) draft.taxableValue = formatMoney(dec);
     } else if (t === "total_amount" && !draft.totalAmount) {
@@ -162,7 +165,7 @@ export async function parseInvoiceWithDocumentAi(
   bytes: Uint8Array,
   mimeType: string,
 ): Promise<DocumentAiMappedDraft | null> {
-  const cfg = getIndiModelConfig();
+  const cfg = getScoutModelConfig();
   const procRes = sanitizeApiKey(
     process.env.GOOGLE_DOCUMENT_AI_PROCESSOR_ID,
     "GOOGLE_DOCUMENT_AI_PROCESSOR_ID",
@@ -171,9 +174,7 @@ export async function parseInvoiceWithDocumentAi(
     return null;
   }
 
-  const location = (
-    process.env.GOOGLE_DOCUMENT_AI_LOCATION ?? "us"
-  ).trim();
+  const location = (process.env.GOOGLE_DOCUMENT_AI_LOCATION ?? "us").trim();
   const token = await getVertexAccessToken();
   const endpoint = `https://${location}-documentai.googleapis.com/v1/projects/${encodeURIComponent(cfg.vertexProject)}/locations/${encodeURIComponent(location)}/processors/${encodeURIComponent(procRes.value)}:process`;
 

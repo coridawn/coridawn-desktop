@@ -33,7 +33,7 @@ function getBooksFlowMeta(
   resolvedPartyName: string,
 ) {
   switch (flowId) {
-      case "purchase":
+    case "purchase":
       return {
         defaultParty: "Supplier Account",
         partyTitle: `${resolvedPartyName} (Creditor)`,
@@ -41,7 +41,8 @@ function getBooksFlowMeta(
         policyText:
           "Payable is recorded when goods or services are received from the supplier.",
         counterTitle: "Purchase / Expense Account",
-        counterSubtitle: "Expense / Purchase cost increases (Net taxable purchase cost)",
+        counterSubtitle:
+          "Expense / Purchase cost increases (Net taxable purchase cost)",
         counterPolicyTitle: "Expense & Inventory Costing",
         counterPolicyText:
           "Purchases are recorded net of trade discounts and recoverable input GST.",
@@ -49,15 +50,17 @@ function getBooksFlowMeta(
         taxSubtitle: "Asset increases (Recoverable input CGST/SGST/IGST)",
         standardLabel: "Accrual & Matching Principle",
       };
-      case "purchase-return":
+    case "purchase-return":
       return {
         defaultParty: "Supplier Account",
         partyTitle: `${resolvedPartyName} (Creditor)`,
-        partySubtitle: "Liability decreases (Debit note reduces supplier payable)",
+        partySubtitle:
+          "Liability decreases (Debit note reduces supplier payable)",
         policyText:
           "Supplier payable is reduced by goods returned and corresponding GST input reversal.",
         counterTitle: "Purchase Return Account",
-        counterSubtitle: "Purchase cost decreases (Return / allowance on purchases)",
+        counterSubtitle:
+          "Purchase cost decreases (Return / allowance on purchases)",
         counterPolicyTitle: "Purchase Return Adjustment",
         counterPolicyText:
           "Purchase cost and eligible input tax credit are reversed proportionally.",
@@ -73,7 +76,8 @@ function getBooksFlowMeta(
         policyText:
           "Customer receivable is reduced on goods returned or rate revision.",
         counterTitle: "Sales Return Account",
-        counterSubtitle: "Income decreases (Credit note reverses recognized sales)",
+        counterSubtitle:
+          "Income decreases (Credit note reverses recognized sales)",
         counterPolicyTitle: "Sales Return & Sec. 34(2) Adjustment",
         counterPolicyText:
           "Recognized sales revenue decreases net of eligible output GST adjustment.",

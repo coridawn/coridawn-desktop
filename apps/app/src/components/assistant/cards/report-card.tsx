@@ -28,12 +28,12 @@ export function ReportCard({
   return (
     <div
       data-testid="assistant-report-card"
-      className={`rounded-card border-0 bg-card p-card-pad-sm shadow-container space-y-3 ${className}`}
+      className={`flex flex-col gap-3 rounded-card bg-card p-card-pad-sm shadow-container ${className}`}
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <div className="flex size-7 shrink-0 items-center justify-center rounded-control bg-surface-secondary text-foreground">
-            <FileTextIcon className="size-4" />
+            <FileTextIcon />
           </div>
           <div>
             <h4 className="text-body font-semibold text-foreground">{title}</h4>

@@ -2,10 +2,7 @@
 
 import * as React from "react";
 import Decimal from "decimal.js";
-import type {
-  FlowAccount,
-  FlowPreview,
-} from "@coridawn/services/transactions";
+import type { FlowAccount, FlowPreview } from "@coridawn/services/transactions";
 import {
   emptyLine,
   lineAmount,

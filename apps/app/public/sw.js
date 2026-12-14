@@ -24,7 +24,9 @@ self.addEventListener("message", (event) => {
   }
   if (event.data.type === "CLEAR_CACHES" && typeof caches !== "undefined") {
     event.waitUntil(
-      caches.keys().then((keys) => Promise.all(keys.map((key) => caches.delete(key)))),
+      caches
+        .keys()
+        .then((keys) => Promise.all(keys.map((key) => caches.delete(key)))),
     );
   }
 });

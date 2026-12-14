@@ -1292,7 +1292,7 @@ export function CentresWorkspace({
                 className="shrink-0 whitespace-nowrap"
                 onClick={() => openCreate("")}
               >
-                <PlusIcon className="size-4" aria-hidden="true" />
+                <PlusIcon aria-hidden="true" />
                 {dimension === "cost_centre"
                   ? "New cost centre"
                   : "New profit centre"}
@@ -1376,7 +1376,9 @@ export function CentresWorkspace({
                         key={val}
                         type="button"
                         size="sm"
-                        variant={statusFilter === val ? "secondary" : "tertiary"}
+                        variant={
+                          statusFilter === val ? "secondary" : "tertiary"
+                        }
                         aria-pressed={statusFilter === val}
                         onClick={() => setStatusFilter(val)}
                         className="rounded-full"
@@ -1576,7 +1578,7 @@ export function CentresWorkspace({
                       variant="primary"
                       onClick={() => openCreate("")}
                     >
-                      <PlusIcon className="size-4" aria-hidden="true" />
+                      <PlusIcon aria-hidden="true" />
                       Create{" "}
                       {dimension === "cost_centre"
                         ? "cost centre"
@@ -1763,7 +1765,9 @@ export function CentresWorkspace({
                       </span>
                       <Badge
                         variant={
-                          whereUsed.canHardDelete ? "secondary" : "warning-light"
+                          whereUsed.canHardDelete
+                            ? "secondary"
+                            : "warning-light"
                         }
                       >
                         {whereUsed.canHardDelete

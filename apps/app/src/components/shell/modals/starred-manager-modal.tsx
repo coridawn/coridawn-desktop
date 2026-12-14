@@ -123,7 +123,7 @@ function SortableStarredRow({
       </Button>
 
       <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-surface-secondary text-foreground">
-        <Icon className="size-4" aria-hidden={true} />
+        <Icon aria-hidden={true} />
       </span>
 
       <div className="flex min-w-0 flex-1 flex-col">

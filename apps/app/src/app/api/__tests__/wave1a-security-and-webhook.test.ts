@@ -10,22 +10,28 @@ const mockState = {
   txExecutedSql: [] as string[],
 };
 
-function signedWebhookRequest(bodyObj: unknown, secretKey: string): NextRequest {
+function signedWebhookRequest(
+  bodyObj: unknown,
+  secretKey: string,
+): NextRequest {
   const rawBody = JSON.stringify(bodyObj);
   const timestamp = `${Date.now()}`;
   const sig = crypto
     .createHmac("sha256", secretKey)
     .update(`${timestamp}${rawBody}`)
     .digest("base64");
-  return new NextRequest("http://localhost:3000/api/vouchers/webhook/cashfree", {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-webhook-timestamp": timestamp,
-      "x-webhook-signature": sig,
+  return new NextRequest(
+    "http://localhost:3000/api/vouchers/webhook/cashfree",
+    {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-webhook-timestamp": timestamp,
+        "x-webhook-signature": sig,
+      },
+      body: rawBody,
     },
-    body: rawBody,
-  });
+  );
 }
 
 describe("Wave 1A app security & Cashfree webhook guards", () => {
@@ -266,7 +272,9 @@ describe("Wave 1A app security & Cashfree webhook guards", () => {
       },
     ];
     const res = await receiptGet(
-      new NextRequest("http://localhost:3000/api/vouchers/receipt?token=cf_test_1"),
+      new NextRequest(
+        "http://localhost:3000/api/vouchers/receipt?token=cf_test_1",
+      ),
     );
     assert.equal(res.status, 403);
   });

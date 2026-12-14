@@ -93,7 +93,12 @@ export function CompanyCard({ company }: { company: CompanyCardData }) {
           </div>
         </dl>
         {error && <p className="text-destructive text-xs">{error}</p>}
-        <Button disabled={switching} onClick={open} size="sm" variant="secondary">
+        <Button
+          disabled={switching}
+          onClick={open}
+          size="sm"
+          variant="secondary"
+        >
           {switching ? "Opening…" : "Open this company"}
         </Button>
       </div>

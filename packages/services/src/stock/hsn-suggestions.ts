@@ -1,5 +1,9 @@
 import crypto from "node:crypto";
-import { D, ensureMoneyDecimalConfig, formatMoney } from "@coridawn/contracts/money";
+import {
+  D,
+  ensureMoneyDecimalConfig,
+  formatMoney,
+} from "@coridawn/contracts/money";
 import { createSql } from "@coridawn/db";
 
 ensureMoneyDecimalConfig();
@@ -412,7 +416,10 @@ Return a valid JSON array of objects with fields:
                 `Matches '${title}' under Chapter ${match.code.slice(0, 2)}`,
               confidence: Math.max(
                 0.1,
-                Math.min(1.0, typeof p.confidence === "number" ? p.confidence : 0.85),
+                Math.min(
+                  1.0,
+                  typeof p.confidence === "number" ? p.confidence : 0.85,
+                ),
               ),
               source: "ai",
             });

@@ -102,7 +102,9 @@ export function StagedChangesCard({
 
       <div className="flex flex-col gap-1.5 border-t border-border/60 pt-2">
         {(
-          Object.entries(breakdown) as Array<[StagedWorkspaceEntityType, number]>
+          Object.entries(breakdown) as Array<
+            [StagedWorkspaceEntityType, number]
+          >
         ).map(([entityType, count]) => {
           const meta = ENTITY_META[entityType];
           const EntityIcon = meta.Icon;

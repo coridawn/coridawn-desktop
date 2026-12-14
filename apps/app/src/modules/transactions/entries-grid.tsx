@@ -672,7 +672,8 @@ export function EntriesGrid({
   }, [filteredRowIds]);
 
   const sorting = toSortingState(sorts);
-  const rowSelection: RowSelectionState = toRowSelectionState(activeSelectedIds);
+  const rowSelection: RowSelectionState =
+    toRowSelectionState(activeSelectedIds);
   const table = useTable({
     features: dataGridFeatures,
     data: filteredRows,
@@ -770,7 +771,7 @@ export function EntriesGrid({
                 className="gap-1.5"
                 render={<Link href={pageCreateAction.href} />}
               >
-                <PlusIcon className="size-4" aria-hidden="true" />
+                <PlusIcon aria-hidden="true" />
                 {pageCreateAction.pageButtonLabel}
               </Button>
             ) : (
@@ -1034,7 +1035,7 @@ function AddEntryMenu({ context }: { context: RouteContext }) {
       <MenuTrigger
         render={
           <Button primaryCta size="md" className="gap-1.5">
-            <PlusIcon className="size-4" aria-hidden="true" />
+            <PlusIcon aria-hidden="true" />
             Add entry
           </Button>
         }

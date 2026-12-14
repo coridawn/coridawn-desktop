@@ -3013,7 +3013,7 @@ async function runCompanyTool(
           ? (text(input.expectedDeliveryDate) as IsoDate)
           : null,
         supplierAccountId: creditor.accountId,
-        notes: text(input.notes) || "Drafted by Indi assistant",
+        notes: text(input.notes) || "Drafted by Scout assistant",
         submitForApproval: false,
         lines,
       });

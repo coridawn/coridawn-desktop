@@ -145,7 +145,9 @@ export function CompositionList({
             </span>
             <span className="flex shrink-0 items-center gap-2 tabular-nums">
               <span className="text-muted-foreground">{item.percentLabel}</span>
-              <span className="font-medium text-foreground">{item.valueNode}</span>
+              <span className="font-medium text-foreground">
+                {item.valueNode}
+              </span>
             </span>
           </div>
           <span

@@ -26,10 +26,7 @@ export type ImportReviewBucket =
   | "invalid";
 
 export type ImportRowResolutionAction =
-  | "create"
-  | "skip"
-  | "update_existing"
-  | "create_anyway";
+  "create" | "skip" | "update_existing" | "create_anyway";
 
 export interface ExistingImportEntityRecord {
   id: string;
@@ -218,14 +215,13 @@ export function buildFastExistingIndex(
     const r = records[idx]!;
     const resolvedParentLabel =
       r.parentName?.trim().toLowerCase() ||
-      (r.parentId ? parentNameById.get(r.parentId) ?? r.parentId : "root");
-    const scopePart = policy.scope === "parent" ? resolvedParentLabel : "company";
+      (r.parentId ? (parentNameById.get(r.parentId) ?? r.parentId) : "root");
+    const scopePart =
+      policy.scope === "parent" ? resolvedParentLabel : "company";
 
     for (const hk of policy.hardKeys) {
       const rawVal = r[hk.field as keyof ExistingImportEntityRecord] as
-        | string
-        | null
-        | undefined;
+        string | null | undefined;
       const norm = normalizeByMode(rawVal, hk.normalizer);
       if (!norm) continue;
       const key = `${hk.field === "name" ? scopePart : "company"}::${hk.field}::${norm}`;
@@ -236,9 +232,7 @@ export function buildFastExistingIndex(
 
     for (const sk of policy.softKeys) {
       const rawVal = r[sk.field as keyof ExistingImportEntityRecord] as
-        | string
-        | null
-        | undefined;
+        string | null | undefined;
       const norm = normalizeByMode(rawVal, sk.normalizer);
       if (!norm) continue;
       const key = `${sk.field}::${norm}`;
@@ -363,9 +357,7 @@ function classifySingleCandidate(
   const hardMatches: DuplicateMatch[] = [];
   for (const hk of policy.hardKeys) {
     const rawVal = candidate[hk.field as keyof DuplicateCandidate] as
-      | string
-      | null
-      | undefined;
+      string | null | undefined;
     const norm = normalizeByMode(rawVal, hk.normalizer);
     if (!norm) continue;
     const key = `${hk.field === "name" ? scopePart : "company"}::${hk.field}::${norm}`;
@@ -377,9 +369,7 @@ function classifySingleCandidate(
           severity: "hard",
           tier: "exact",
           score: 1,
-          reasons: [
-            `Matches existing ${hk.field} "${existing.name}"`,
-          ],
+          reasons: [`Matches existing ${hk.field} "${existing.name}"`],
         }),
       );
       break;
@@ -401,9 +391,7 @@ function classifySingleCandidate(
   const candidateKeys: Array<{ key: string; field: string }> = [];
   for (const hk of policy.hardKeys) {
     const rawVal = candidate[hk.field as keyof DuplicateCandidate] as
-      | string
-      | null
-      | undefined;
+      string | null | undefined;
     const norm = normalizeByMode(rawVal, hk.normalizer);
     if (!norm) continue;
     candidateKeys.push({
@@ -446,9 +434,7 @@ function classifySingleCandidate(
 
   for (const sk of policy.softKeys) {
     const rawVal = candidate[sk.field as keyof DuplicateCandidate] as
-      | string
-      | null
-      | undefined;
+      string | null | undefined;
     const norm = normalizeByMode(rawVal, sk.normalizer);
     if (!norm) continue;
     const hits = index.softKeyMaps.get(`${sk.field}::${norm}`) ?? [];
@@ -478,9 +464,10 @@ function classifySingleCandidate(
     // Sort tokens by rarity for early precision
     const rankedTokens = tokens
       .map((t) => ({ t, docs: index.tokenPosting.get(t) }))
-      .filter(
-        (x): x is { t: string; docs: number[] } =>
-          Boolean(x.docs && x.docs.length > 0 && x.docs.length <= index.maxTokenDocFreq),
+      .filter((x): x is { t: string; docs: number[] } =>
+        Boolean(
+          x.docs && x.docs.length > 0 && x.docs.length <= index.maxTokenDocFreq,
+        ),
       )
       .sort((a, b) => a.docs.length - b.docs.length)
       .slice(0, 4);
@@ -488,7 +475,10 @@ function classifySingleCandidate(
     for (const rt of rankedTokens) {
       for (let i = 0; i < rt.docs.length && i < 60; i += 1) {
         const docIdx = rt.docs[i]!;
-        candidateIdxCounts.set(docIdx, (candidateIdxCounts.get(docIdx) ?? 0) + 1);
+        candidateIdxCounts.set(
+          docIdx,
+          (candidateIdxCounts.get(docIdx) ?? 0) + 1,
+        );
       }
     }
 
@@ -532,7 +522,9 @@ function classifySingleCandidate(
                 severity: "hard",
                 tier: "compact",
                 score: 0.98,
-                reasons: [`Compact normalized match with existing "${rec.name}"`],
+                reasons: [
+                  `Compact normalized match with existing "${rec.name}"`,
+                ],
               }),
             ],
             reasons: [`Compact normalized match with existing "${rec.name}"`],
@@ -677,13 +669,12 @@ export function revalidateImportRowPure(params: {
         params.entity,
         peer.values,
       );
-      const scopePart = policy.scope === "parent" ? parentScopeLabel : "company";
+      const scopePart =
+        policy.scope === "parent" ? parentScopeLabel : "company";
       const label = candidate.name ?? candidate.sku ?? `Row ${peer.rowNumber}`;
       for (const hk of policy.hardKeys) {
         const rawVal = candidate[hk.field as keyof DuplicateCandidate] as
-          | string
-          | null
-          | undefined;
+          string | null | undefined;
         const norm = normalizeByMode(rawVal, hk.normalizer);
         if (!norm) continue;
         const k = `${hk.field === "name" ? scopePart : "company"}::${hk.field}::${norm}`;

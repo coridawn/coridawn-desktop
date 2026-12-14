@@ -90,8 +90,18 @@ describe("Hardware Scanner Burst Detector", () => {
 
     // IME composition and Ctrl combos break the burst
     detector.feed({ key: "8", timeStamp: 2000, isTrusted: true });
-    detector.feed({ key: "9", timeStamp: 2010, isTrusted: true, isComposing: true });
-    detector.feed({ key: "0", timeStamp: 2020, isTrusted: true, ctrlKey: true });
+    detector.feed({
+      key: "9",
+      timeStamp: 2010,
+      isTrusted: true,
+      isComposing: true,
+    });
+    detector.feed({
+      key: "0",
+      timeStamp: 2020,
+      isTrusted: true,
+      ctrlKey: true,
+    });
     assert.deepEqual(
       detector.feed({ key: "Enter", timeStamp: 2030, isTrusted: true }),
       { kind: "ignore" },
@@ -156,7 +166,12 @@ describe("Hardware Scanner Burst Detector", () => {
   it("routes CaptureEvent to the single highest-priority matching consumer", () => {
     const consumers = [
       { id: 1, types: new Set(["barcode" as const]), priority: 0, order: 1 },
-      { id: 2, types: new Set(["barcode" as const, "tax_qr" as const]), priority: 10, order: 2 },
+      {
+        id: 2,
+        types: new Set(["barcode" as const, "tax_qr" as const]),
+        priority: 10,
+        order: 2,
+      },
       { id: 3, types: new Set(["document" as const]), priority: 99, order: 3 },
     ];
     const picked = selectCaptureConsumer(consumers, "barcode");

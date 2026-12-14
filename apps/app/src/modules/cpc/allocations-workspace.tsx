@@ -400,8 +400,12 @@ export function AllocationsWorkspace({
               />
             </div>
             {canRunAllocations && (
-              <Button size="sm" variant="primary" onClick={() => setCycleOpen(true)}>
-                <PlusIcon className="size-4" aria-hidden="true" />
+              <Button
+                size="sm"
+                variant="primary"
+                onClick={() => setCycleOpen(true)}
+              >
+                <PlusIcon aria-hidden="true" />
                 New cycle
               </Button>
             )}
@@ -488,7 +492,7 @@ export function AllocationsWorkspace({
                       variant="primary"
                       onClick={() => setCycleOpen(true)}
                     >
-                      <PlusIcon className="size-4" aria-hidden="true" />
+                      <PlusIcon aria-hidden="true" />
                       Create first cycle
                     </Button>
                   )}
@@ -1407,7 +1411,8 @@ export function AllocationsWorkspace({
               Cancel
             </Button>
             <Button
-              variant="primary" tone="critical"
+              variant="primary"
+              tone="critical"
               onClick={() => void handleReverseRun()}
               disabled={busyAction || !reverseReason.trim()}
             >

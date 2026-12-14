@@ -132,7 +132,7 @@ export function SceneHeader({
           }
           className="size-7 shrink-0 rounded-full text-muted-foreground hover:bg-fill-secondary hover:text-foreground"
         >
-          <ChevronLeftIcon className="size-4" aria-hidden="true" />
+          <ChevronLeftIcon aria-hidden="true" />
         </Button>
         {icon ? <span className="shrink-0">{icon}</span> : null}
         {parentLabel ? (
@@ -170,7 +170,9 @@ export function SceneHeader({
             {visibleChips ? visibleChips : badge}
           </div>
           {description ? (
-            <p className="max-w-2xl text-xs text-muted-foreground">{description}</p>
+            <p className="max-w-2xl text-xs text-muted-foreground">
+              {description}
+            </p>
           ) : null}
         </div>
 

@@ -12,12 +12,18 @@ const WINDOW_MS = 60_000;
 const MAX_REQUESTS_PER_WINDOW = 120;
 const rateBuckets = new Map<string, number[]>();
 
-function checkRateLimit(key: string, now: number): { allowed: boolean; retryAfterSec: number } {
+function checkRateLimit(
+  key: string,
+  now: number,
+): { allowed: boolean; retryAfterSec: number } {
   const cutoff = now - WINDOW_MS;
   const timestamps = (rateBuckets.get(key) ?? []).filter((ts) => ts > cutoff);
   if (timestamps.length >= MAX_REQUESTS_PER_WINDOW) {
     const oldest = timestamps[0] ?? now;
-    const retryAfterSec = Math.max(1, Math.ceil((oldest + WINDOW_MS - now) / 1000));
+    const retryAfterSec = Math.max(
+      1,
+      Math.ceil((oldest + WINDOW_MS - now) / 1000),
+    );
     rateBuckets.set(key, timestamps);
     return { allowed: false, retryAfterSec };
   }
@@ -53,7 +59,10 @@ export async function POST(req: Request) {
   }
 
   const { tenant } = resolution;
-  const limit = checkRateLimit(`${tenant.companyId}:${tenant.userId}`, Date.now());
+  const limit = checkRateLimit(
+    `${tenant.companyId}:${tenant.userId}`,
+    Date.now(),
+  );
   if (!limit.allowed) {
     return NextResponse.json(
       { error: "Too many duplicate checks. Pause a moment and try again." },

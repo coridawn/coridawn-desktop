@@ -50,7 +50,7 @@ export function RailCard({
     if (!icon) return null;
     if (React.isValidElement(icon)) return icon;
     const IconComp = icon as React.ComponentType<{ className?: string }>;
-    return <IconComp className="size-4" />;
+    return <IconComp />;
   };
 
   return (

@@ -334,3 +334,259 @@ function capitalize(str: string): string {
   if (!str) return str;
   return str.charAt(0).toUpperCase() + str.slice(1);
 }
+
+const DEVA_VOWELS: Record<string, string> = {
+  "\u0905": "a",
+  "\u0906": "aa",
+  "\u0907": "i",
+  "\u0908": "ee",
+  "\u0909": "u",
+  "\u090A": "oo",
+  "\u090B": "ri",
+  "\u090F": "e",
+  "\u0910": "ai",
+  "\u0913": "o",
+  "\u0914": "au",
+};
+
+const DEVA_MATRAS: Record<string, string> = {
+  "\u093E": "a",
+  "\u093F": "i",
+  "\u0940": "ee",
+  "\u0941": "u",
+  "\u0942": "oo",
+  "\u0943": "ri",
+  "\u0947": "e",
+  "\u0948": "ai",
+  "\u094B": "o",
+  "\u094C": "au",
+};
+
+const DEVA_CONSONANTS: Record<string, string> = {
+  "\u0915": "k",
+  "\u0916": "kh",
+  "\u0917": "g",
+  "\u0918": "gh",
+  "\u0919": "ng",
+  "\u091A": "ch",
+  "\u091B": "chh",
+  "\u091C": "j",
+  "\u091D": "jh",
+  "\u091E": "ny",
+  "\u091F": "t",
+  "\u0920": "th",
+  "\u0921": "d",
+  "\u0922": "dh",
+  "\u0923": "n",
+  "\u0924": "t",
+  "\u0925": "th",
+  "\u0926": "d",
+  "\u0927": "dh",
+  "\u0928": "n",
+  "\u0929": "n",
+  "\u092A": "p",
+  "\u092B": "ph",
+  "\u092C": "b",
+  "\u092D": "bh",
+  "\u092E": "m",
+  "\u092F": "y",
+  "\u0930": "r",
+  "\u0931": "r",
+  "\u0932": "l",
+  "\u0933": "l",
+  "\u0935": "v",
+  "\u0936": "sh",
+  "\u0937": "sh",
+  "\u0938": "s",
+  "\u0939": "h",
+  "\u0958": "q",
+  "\u0959": "kh",
+  "\u095A": "gh",
+  "\u095B": "z",
+  "\u095C": "d",
+  "\u095D": "dh",
+  "\u095E": "f",
+  "\u095F": "y",
+};
+
+const DEVA_DIGITS: Record<string, string> = {
+  "\u0966": "0",
+  "\u0967": "1",
+  "\u0968": "2",
+  "\u0969": "3",
+  "\u096A": "4",
+  "\u096B": "5",
+  "\u096C": "6",
+  "\u096D": "7",
+  "\u096E": "8",
+  "\u096F": "9",
+};
+
+/**
+ * Deterministic Devanagari -> Roman Hinglish transliterator used for instant
+ * client interim captions and safe offline fallback when Hinglish is preferred.
+ */
+export function transliterateDevanagariToHinglish(input: string): string {
+  if (!DEVANAGARI_REGEX.test(input)) return input;
+  const chars = Array.from(input);
+  let out = "";
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i] ?? "";
+    const next = chars[i + 1] ?? "";
+    if (ch in DEVA_DIGITS) {
+      out += DEVA_DIGITS[ch];
+      continue;
+    }
+    if (ch === "\u0964" || ch === "\u0965") {
+      out += ". ";
+      continue;
+    }
+    if (ch === "\u093C") {
+      continue; // Nukta marker handled when combined or ignored cleanly
+    }
+    if (ch in DEVA_VOWELS) {
+      out += DEVA_VOWELS[ch];
+      continue;
+    }
+    if (ch in DEVA_CONSONANTS) {
+      const base = DEVA_CONSONANTS[ch]!;
+      if (next === "\u094D") {
+        // Virama suppresses inherent 'a'
+        out += base;
+        i += 1;
+      } else if (next in DEVA_MATRAS) {
+        out += `${base}${DEVA_MATRAS[next]}`;
+        i += 1;
+      } else {
+        const atWordEnd =
+          !next || /[\s.,!?;:\-()/\u0964]/.test(next);
+        out += atWordEnd ? base : `${base}a`;
+      }
+      continue;
+    }
+    if (ch === "\u0902" || ch === "\u0901") {
+      out += "n";
+      continue;
+    }
+    if (ch === "\u0903") {
+      out += "h";
+      continue;
+    }
+    if (ch in DEVA_MATRAS) {
+      out += DEVA_MATRAS[ch];
+      continue;
+    }
+    out += ch;
+  }
+  return out.replace(/\s+/g, " ").trim();
+}
+
+const ACCOUNTING_TERM_CANONICAL: Array<[RegExp, string]> = [
+  [/\bgstr\s*[-\s]?\s*1\b/gi, "GSTR-1"],
+  [/\bgstr\s*[-\s]?\s*2\s*b\b/gi, "GSTR-2B"],
+  [/\bgstr\s*[-\s]?\s*3\s*b\b/gi, "GSTR-3B"],
+  [/\be[\s-]?way[\s-]?bill\b/gi, "e-Way Bill"],
+  [/\be[\s-]?invoice\b/gi, "e-Invoice"],
+  [/\bp\s*(?:&|and)\s*l\b/gi, "P&L"],
+  [/\bgstin\b/gi, "GSTIN"],
+  [/\bcgst\b/gi, "CGST"],
+  [/\bsgst\b/gi, "SGST"],
+  [/\bigst\b/gi, "IGST"],
+  [/\bgst\b/gi, "GST"],
+  [/\bitc\b/gi, "ITC"],
+  [/\bhsn\b/gi, "HSN"],
+  [/\bsac\b/gi, "SAC"],
+  [/\btds\b/gi, "TDS"],
+  [/\btcs\b/gi, "TCS"],
+  [/\bcogs\b/gi, "COGS"],
+  [/\bcost\s+cent(?:er|re)\b/gi, "Cost Centre"],
+  [/\bprofit\s+cent(?:er|re)\b/gi, "Profit Centre"],
+  [/\b([0-9]+(?:\.[0-9]+)?)\s*(?:rs\.?|rupees?)\b/gi, "₹$1"],
+];
+
+function stripSpokenFillersAndStutters(input: string): string {
+  let text = input
+    .replace(/\b(?:u+m+|u+h+|e+r+|h+m+m*)\b,?/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  // Collapse immediate repeated words ("the the", "ka ka") excluding numeric tokens
+  text = text.replace(/\b([a-zA-Z]{2,})\s+\1\b/gi, "$1");
+
+  // Collapse repeated false-start prefix within a clause ("I want to create I want to create an item")
+  text = text.replace(
+    /\b((?:[a-zA-Z0-9']+\s+){2,6})\1+/gi,
+    "$1",
+  );
+
+  // If sentence 1 is a truncated false-start question repeated by sentence 2
+  const parts = text
+    .split(/(?<=[.?!])\s+/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (parts.length >= 2) {
+    const deduped: string[] = [];
+    for (let i = 0; i < parts.length; i++) {
+      const cur = parts[i]!;
+      const next = parts[i + 1];
+      if (next) {
+        const curWords = cur
+          .replace(/[.?!]+$/, "")
+          .toLowerCase()
+          .split(/\s+/)
+          .filter(Boolean);
+        const nextWords = next
+          .replace(/[.?!]+$/, "")
+          .toLowerCase()
+          .split(/\s+/)
+          .filter(Boolean);
+        const sharedCount = Math.min(curWords.length, 4);
+        const prefixMatches =
+          sharedCount >= 3 &&
+          curWords.slice(0, sharedCount).join(" ") ===
+            nextWords.slice(0, sharedCount).join(" ") &&
+          nextWords.length > curWords.length;
+        if (prefixMatches) continue;
+      }
+      deduped.push(cur);
+    }
+    text = deduped.join(" ");
+  }
+
+  return text.replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Deterministic speech-transcript normalizer:
+ * 1. Converts Devanagari -> Roman Hinglish when scriptPreference !== "devanagari".
+ * 2. Strips spoken fillers & repeated false starts/stutters.
+ * 3. Formats Indian accounting acronyms & cleans sentence punctuation.
+ */
+export function normalizeDictationOutput(
+  rawText: string,
+  scriptPreference: "hinglish" | "devanagari" | "auto" = "hinglish",
+  options?: { capitalizeFirst?: boolean },
+): string {
+  const trimmed = rawText.trim();
+  if (!trimmed) return "";
+
+  let text =
+    scriptPreference === "devanagari"
+      ? trimmed
+      : transliterateDevanagariToHinglish(trimmed);
+
+  text = stripSpokenFillersAndStutters(text);
+
+  for (const [rx, replacement] of ACCOUNTING_TERM_CANONICAL) {
+    text = text.replace(rx, replacement);
+  }
+
+  text = text
+    .replace(/\s+([,?.!])/g, "$1")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (!text) return "";
+  if (options?.capitalizeFirst === false) return text;
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}

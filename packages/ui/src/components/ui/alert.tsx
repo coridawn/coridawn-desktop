@@ -17,7 +17,7 @@ const ALERT_ICONS = {
 } as const;
 
 const alertVariants = cva(
-  "relative grid w-full items-start gap-x-3 rounded-card border-0 bg-card p-card-pad-sm text-card-foreground text-label has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] sm:has-data-[slot=alert-action]:grid-cols-[1fr_auto] sm:has-[>svg]:has-data-[slot=alert-action]:grid-cols-[calc(var(--spacing)*4)_1fr_auto] [&>svg]:size-5",
+  "@container/alert relative grid w-full grid-cols-1 items-start gap-x-2.5 gap-y-0.5 rounded-frame border-0 p-3.5 text-label has-[>svg]:grid-cols-[auto_1fr] has-data-[slot=alert-dismiss]:grid-cols-[1fr_auto] has-[>svg]:has-data-[slot=alert-dismiss]:grid-cols-[auto_1fr_auto] [&>svg]:col-start-1 [&>svg]:row-start-1 [&>svg]:mt-0.5 [&>svg]:size-4 [&>svg]:shrink-0 @lg/alert:has-data-[slot=alert-action]:grid-cols-[1fr_auto] @lg/alert:has-[>svg]:has-data-[slot=alert-action]:grid-cols-[auto_1fr_auto] @lg/alert:has-[>svg]:has-data-[slot=alert-action]:has-data-[slot=alert-dismiss]:grid-cols-[auto_1fr_auto_auto]",
   {
     defaultVariants: {
       emphasis: "soft",
@@ -25,20 +25,25 @@ const alertVariants = cva(
     },
     variants: {
       emphasis: {
-        soft: "",
-        "left-accent": "",
+        soft: "alert-soft",
+        "left-accent":
+          "alert-left-accent overflow-hidden bg-card text-foreground shadow-container",
       },
       variant: {
-        default: "bg-card text-card-foreground [&>svg]:text-muted-foreground",
-        error:
-          "bg-badge-critical/50 text-badge-critical-foreground [&>svg]:text-destructive",
-        info: "bg-badge-info/30 text-badge-info-foreground [&>svg]:text-info",
-        success:
-          "bg-badge-success/30 text-badge-success-foreground [&>svg]:text-success",
-        warning:
-          "bg-badge-caution text-badge-warning-foreground [&>svg]:text-warning",
+        default: "[&>svg]:text-muted-foreground",
+        error: "[&>svg]:text-destructive",
+        info: "[&>svg]:text-info",
+        success: "[&>svg]:text-success",
+        warning: "[&>svg]:text-warning",
       },
     },
+    compoundVariants: [
+      {
+        emphasis: "left-accent",
+        variant: ["default", "error", "info", "success", "warning"],
+        className: "bg-card text-foreground",
+      },
+    ],
   },
 );
 
@@ -89,13 +94,13 @@ export function Alert({
           aria-label="Dismiss alert"
           className={cn(
             buttonVariants({ size: "icon", variant: "tertiary" }),
-            "justify-self-end sm:col-start-3 sm:row-start-1",
+            "size-6 row-start-1 col-start-2 -me-1 -mt-0.5 justify-self-end [svg~&]:col-start-3 @lg/alert:[[data-slot=alert-action]~&]:col-start-3 @lg/alert:[svg~[data-slot=alert-action]~&]:col-start-4",
           )}
           data-slot="alert-dismiss"
           onClick={onDismiss}
           type="button"
         >
-          <XIcon aria-hidden="true" className="size-4" />
+          <XIcon aria-hidden="true" />
         </button>
       )}
     </div>
@@ -108,7 +113,10 @@ export function AlertTitle({
 }: React.ComponentProps<"div">): React.ReactElement {
   return (
     <div
-      className={cn("font-medium [svg~&]:col-start-2", className)}
+      className={cn(
+        "row-start-1 col-start-1 text-sm font-semibold leading-5 [svg~&]:col-start-2",
+        className,
+      )}
       data-slot="alert-title"
       {...props}
     />
@@ -122,7 +130,7 @@ export function AlertDescription({
   return (
     <div
       className={cn(
-        "flex flex-col gap-2.5 text-xs text-muted-foreground [svg~&]:col-start-2",
+        "row-start-1 col-start-1 leading-relaxed text-xs [svg~&]:col-start-2 [[data-slot=alert-title]~&]:row-start-2",
         className,
       )}
       data-slot="alert-description"
@@ -138,7 +146,7 @@ export function AlertAction({
   return (
     <div
       className={cn(
-        "flex flex-wrap gap-1.5 max-sm:col-span-full max-sm:mt-1.5 max-sm:justify-self-start sm:row-start-1 sm:row-end-3 sm:self-center sm:[[data-slot=alert-description]~&]:col-start-2 sm:[[data-slot=alert-title]~&]:col-start-2 sm:[svg~&]:col-start-2 sm:[svg~[data-slot=alert-description]~&]:col-start-3 sm:[svg~[data-slot=alert-title]~&]:col-start-3",
+        "col-start-1 mt-2 flex flex-wrap items-center gap-1.5 justify-self-start [svg~&]:col-start-2 @lg/alert:row-start-1 @lg/alert:row-span-2 @lg/alert:col-start-2 @lg/alert:self-center @lg/alert:justify-self-end @lg/alert:mt-0 @lg/alert:[svg~&]:col-start-3",
         className,
       )}
       data-slot="alert-action"

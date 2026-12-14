@@ -56,7 +56,9 @@ test.describe("M1 Duplicate Guard Live UI & Enforcement", () => {
         .getByLabel(/Item name/i)
         .fill("Copper Busbar 20mm Pipe");
       await quickDialog.getByRole("button", { name: "18%" }).click();
-      await quickDialog.getByRole("button", { name: "Save to catalog" }).click();
+      await quickDialog
+        .getByRole("button", { name: "Save to catalog" })
+        .click();
       await expect(quickDialog).toBeHidden({ timeout: 15_000 });
 
       // 2. Quick Create -> Hard block (normalized whitespace/case)
@@ -79,7 +81,9 @@ test.describe("M1 Duplicate Guard Live UI & Enforcement", () => {
         .getByLabel(/Item name/i)
         .fill("Copper Busbar 25mm Pipe");
       await expect(
-        quickDialog.getByText(/Possible size or variant sibling|Similar record found/i),
+        quickDialog.getByText(
+          /Possible size or variant sibling|Similar record found/i,
+        ),
       ).toBeVisible({ timeout: 8_000 });
       await expect(
         quickDialog.getByRole("button", { name: "Save to catalog" }),
@@ -93,15 +97,19 @@ test.describe("M1 Duplicate Guard Live UI & Enforcement", () => {
       await expect(
         quickDialog.getByRole("button", { name: "Save to catalog" }),
       ).toBeEnabled();
-      await quickDialog.getByRole("button", { name: "Save to catalog" }).click();
+      await quickDialog
+        .getByRole("button", { name: "Save to catalog" })
+        .click();
       await expect(quickDialog).toBeHidden({ timeout: 15_000 });
 
       // 4. Full item editor /items/new -> hard duplicate block screenshot (light mode)
-      await page.goto(`${appBaseUrl()}/items/new`, { waitUntil: "networkidle" });
+      await page.goto(`${appBaseUrl()}/items/new`, {
+        waitUntil: "networkidle",
+      });
       await page.getByLabel(/Item title/i).fill("Copper Busbar 20mm Pipe");
-      await expect(
-        page.getByText("Already exists in your books"),
-      ).toBeVisible({ timeout: 8_000 });
+      await expect(page.getByText("Already exists in your books")).toBeVisible({
+        timeout: 8_000,
+      });
       await expect(page.getByTestId("item-header-save")).toBeDisabled();
       await page.screenshot({
         path: path.join(SCREENSHOT_DIR, "item-editor-hard-block-light.png"),
@@ -114,24 +122,31 @@ test.describe("M1 Duplicate Guard Live UI & Enforcement", () => {
       const openPartyDialog = async () => {
         const dialog = page.getByRole("dialog");
         await expect(async () => {
-          await page.getByRole("button", { name: /New party|Add party/i }).first().click();
+          await page
+            .getByRole("button", { name: /New party|Add party/i })
+            .first()
+            .click();
           await expect(dialog).toBeVisible({ timeout: 2_000 });
         }).toPass({ timeout: 15_000 });
         return dialog;
       };
 
       let partyDialog = await openPartyDialog();
-      await partyDialog.getByLabel("Name", { exact: true }).fill("Apex Components Pune");
+      await partyDialog
+        .getByLabel("Name", { exact: true })
+        .fill("Apex Components Pune");
       await partyDialog.getByLabel("GSTIN", { exact: true }).fill(sharedGstin);
       await partyDialog.getByRole("button", { name: "Create party" }).click();
       await expect(partyDialog).toBeHidden({ timeout: 15_000 });
 
       partyDialog = await openPartyDialog();
-      await partyDialog.getByLabel("Name", { exact: true }).fill("Apex Components Mumbai");
+      await partyDialog
+        .getByLabel("Name", { exact: true })
+        .fill("Apex Components Mumbai");
       await partyDialog.getByLabel("GSTIN", { exact: true }).fill(sharedGstin);
-      await expect(
-        partyDialog.getByText(/Similar record found/i),
-      ).toBeVisible({ timeout: 8_000 });
+      await expect(partyDialog.getByText(/Similar record found/i)).toBeVisible({
+        timeout: 8_000,
+      });
       await expect(
         partyDialog.getByRole("button", { name: "Create party" }),
       ).toBeDisabled();
@@ -161,8 +176,7 @@ test.describe("M1 Duplicate Guard Live UI & Enforcement", () => {
       await page.setViewportSize({ width: 390, height: 844 });
       await page.waitForTimeout(200);
       const hasOverflow = await page.evaluate(
-        () =>
-          document.documentElement.scrollWidth > window.innerWidth + 1,
+        () => document.documentElement.scrollWidth > window.innerWidth + 1,
       );
       expect(hasOverflow).toBe(false);
       await page.screenshot({

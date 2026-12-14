@@ -47,32 +47,39 @@ test.describe("M4 Polaris v2 Form System — Item Pilot & Master Rollout", () =>
 
     const dbSql = createSql();
     try {
-      await withTenantTx(dbSql, company.companyId, session.userId, async (tx) => {
-        await tx
-          .insert(schema.unit)
-          .values([
-            {
-              companyId: company.companyId,
-              name: "Numbers",
-              symbol: "NOS",
-              uqc: "NOS",
-              isSimple: true,
-              decimalPlaces: 0,
-            },
-            {
-              companyId: company.companyId,
-              name: "Box Pack",
-              symbol: "BOX",
-              uqc: "BOX",
-              isSimple: true,
-              decimalPlaces: 0,
-            },
-          ])
-          .onConflictDoNothing();
-      });
+      await withTenantTx(
+        dbSql,
+        company.companyId,
+        session.userId,
+        async (tx) => {
+          await tx
+            .insert(schema.unit)
+            .values([
+              {
+                companyId: company.companyId,
+                name: "Numbers",
+                symbol: "NOS",
+                uqc: "NOS",
+                isSimple: true,
+                decimalPlaces: 0,
+              },
+              {
+                companyId: company.companyId,
+                name: "Box Pack",
+                symbol: "BOX",
+                uqc: "BOX",
+                isSimple: true,
+                decimalPlaces: 0,
+              },
+            ])
+            .onConflictDoNothing();
+        },
+      );
 
       // 1. /items/new — Multi-viewport light + dark screenshots & Discard / ContextualSaveBar flow
-      await page.goto(`${appBaseUrl()}/items/new`, { waitUntil: "networkidle" });
+      await page.goto(`${appBaseUrl()}/items/new`, {
+        waitUntil: "networkidle",
+      });
       await expect(
         page.getByRole("heading", { name: "New item" }),
       ).toBeVisible();
@@ -181,7 +188,9 @@ test.describe("M4 Polaris v2 Form System — Item Pilot & Master Rollout", () =>
       expect(convRows[0]?.factor).toBe("12.500000");
 
       // 3. Live DuplicateHint check on /items/new
-      await page.goto(`${appBaseUrl()}/items/new`, { waitUntil: "networkidle" });
+      await page.goto(`${appBaseUrl()}/items/new`, {
+        waitUntil: "networkidle",
+      });
       await page.getByLabel(/Item title/i).fill("m4 copper tube 18mm");
       await expect(page.getByText("Already exists in your books")).toBeVisible({
         timeout: 8_000,
@@ -212,7 +221,9 @@ test.describe("M4 Polaris v2 Form System — Item Pilot & Master Rollout", () =>
       const groupDialog = page.getByRole("dialog");
       await expect(async () => {
         await page
-          .getByRole("button", { name: /Add stock group|Add group|New stock group/i })
+          .getByRole("button", {
+            name: /Add stock group|Add group|New stock group/i,
+          })
           .first()
           .click();
         await expect(groupDialog).toBeVisible({ timeout: 2_000 });

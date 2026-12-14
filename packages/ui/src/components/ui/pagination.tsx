@@ -9,10 +9,7 @@ import {
 } from "@coridawn/ui/components/ui/icons";
 import type * as React from "react";
 import { cn } from "@coridawn/ui/lib/utils";
-import {
-  type Button,
-  buttonVariants,
-} from "@coridawn/ui/components/ui/button";
+import { type Button, buttonVariants } from "@coridawn/ui/components/ui/button";
 
 export function Pagination({
   className,

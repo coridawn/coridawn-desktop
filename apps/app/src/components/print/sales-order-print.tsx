@@ -57,8 +57,7 @@ export function SalesOrderPrint({
             Sales Order Confirmation
           </h1>
           <p className="mt-1 text-xs text-stone-600">
-            Customer:{" "}
-            <strong className="text-stone-900">{customerName}</strong>
+            Customer: <strong className="text-stone-900">{customerName}</strong>
           </p>
         </div>
         <div className="text-right text-xs">

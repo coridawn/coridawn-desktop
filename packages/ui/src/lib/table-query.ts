@@ -200,10 +200,7 @@ export function parseSearchQuery(
 
     const rawKey = working.slice(0, colonIdx).toLowerCase();
     const field = fieldsByKey.get(rawKey);
-    if (
-      !field &&
-      (fields.length > 0 || !KNOWN_MODIFIER_KEYS.has(rawKey))
-    ) {
+    if (!field && (fields.length > 0 || !KNOWN_MODIFIER_KEYS.has(rawKey))) {
       freeWords.push(unquoteSegment(seg));
       continue;
     }
@@ -765,11 +762,11 @@ export function filterRowsByQuery<TRow>(
   const fieldById = new Map(
     fields.map((field) => [field.id.toLowerCase(), field]),
   );
-  const filters = [
-    ...activeFilters,
-    ...parsed.tokens.map(tokenToActiveFilter),
-  ];
-  const searchTerms = parsed.freeText.toLowerCase().split(/\s+/).filter(Boolean);
+  const filters = [...activeFilters, ...parsed.tokens.map(tokenToActiveFilter)];
+  const searchTerms = parsed.freeText
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean);
 
   return rows.filter((row) => {
     for (const filter of filters) {

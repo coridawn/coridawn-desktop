@@ -44,7 +44,7 @@ export function UpgradeGate({
       <FramePanel className="flex flex-col items-start gap-4 p-6">
         <div className="flex flex-wrap items-center gap-2">
           <span className="flex size-9 items-center justify-center rounded-lg border border-border bg-surface-secondary text-foreground">
-            <LockIcon aria-hidden="true" className="size-4" />
+            <LockIcon aria-hidden="true" />
           </span>
           <Badge variant="warning-light" size="sm">
             {featureLabel}
@@ -66,11 +66,7 @@ export function UpgradeGate({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          <Button
-            size="sm"
-            variant="primary"
-            render={<Link href={ctaHref} />}
-          >
+          <Button size="sm" variant="primary" render={<Link href={ctaHref} />}>
             <SparklesIcon aria-hidden="true" className="size-3.5" />
             <span className="truncate">{ctaLabel ?? m.upgradeCta}</span>
           </Button>

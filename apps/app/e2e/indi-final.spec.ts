@@ -21,9 +21,9 @@ async function addCookiesForBothOrigins(page: import("@playwright/test").Page) {
   }
 }
 
-test.describe("Indi Final Overhaul E2E", () => {
+test.describe("Scout Final Overhaul E2E", () => {
   test.beforeEach(async ({ page }) => {
-    await signInAs(page.context(), { role: "owner", name: "Indi E2E Owner" });
+    await signInAs(page.context(), { role: "owner", name: "Scout E2E Owner" });
     await createCompany(page.context().request);
     await addCookiesForBothOrigins(page);
   });
@@ -37,20 +37,20 @@ test.describe("Indi Final Overhaul E2E", () => {
     await expect(input).toBeVisible();
 
     const t0 = Date.now();
-    await input.fill("Hi Indi!");
+    await input.fill("Hi Scout!");
     await input.press("Enter");
 
-    const reply = page.getByTestId("indi-assistant-message").first();
+    const reply = page.getByTestId("scout-assistant-message").first();
     await expect(reply).toBeVisible({ timeout: 5_000 });
     const elapsed = Date.now() - t0;
     expect(elapsed).toBeLessThan(3_000);
 
     const replyText = await reply.innerText();
-    expect(replyText).toMatch(/Indi/i);
+    expect(replyText).toMatch(/Scout/i);
     expect(replyText).not.toMatch(/<think>|system\s+prompt|Thought for/i);
 
     await page.keyboard.press("Control+Shift+D");
-    await expect(page.getByTestId("indi-debug-overlay")).toBeVisible();
+    await expect(page.getByTestId("scout-debug-overlay")).toBeVisible();
   });
 
   test("2. Help-doc grounded answer for 'How do I add a new item?' with sources & nav CTA", async ({
@@ -61,7 +61,7 @@ test.describe("Indi Final Overhaul E2E", () => {
     await input.fill("How do I add a new item?");
     await input.press("Enter");
 
-    const reply = page.getByTestId("indi-assistant-message").first();
+    const reply = page.getByTestId("scout-assistant-message").first();
     await expect(reply).toBeVisible({ timeout: 25_000 });
 
     await expect(reply).toContainText(/New item|Items/i, { timeout: 25_000 });
@@ -117,7 +117,7 @@ test.describe("Indi Final Overhaul E2E", () => {
     await input.fill("What vendor and amount are in my attached CSV?");
     await input.press("Enter");
 
-    const reply = page.getByTestId("indi-assistant-message").first();
+    const reply = page.getByTestId("scout-assistant-message").first();
     await expect(reply).toContainText(/Sharma Electricals|12,000|12000/i, {
       timeout: 30_000,
     });
@@ -179,7 +179,7 @@ test.describe("Indi Final Overhaul E2E", () => {
     );
     await input.press("Enter");
 
-    const approveBtn = page.getByTestId("indi-confirm-approve");
+    const approveBtn = page.getByTestId("scout-confirm-approve");
     await expect(approveBtn).toBeVisible({ timeout: 30_000 });
     await approveBtn.click();
 
@@ -207,7 +207,7 @@ test.describe("Indi Final Overhaul E2E", () => {
     });
 
     const input = page.getByTestId("ai-panel-input");
-    await input.fill("Hello Indi");
+    await input.fill("Hello Scout");
     await input.press("Enter");
 
     const retryBtn = page.getByRole("button", { name: "Retry" });
@@ -215,13 +215,13 @@ test.describe("Indi Final Overhaul E2E", () => {
     await retryBtn.click();
 
     await expect(
-      page.getByTestId("indi-assistant-message").first(),
-    ).toContainText(/Indi/i, {
+      page.getByTestId("scout-assistant-message").first(),
+    ).toContainText(/Scout/i, {
       timeout: 10_000,
     });
   });
 
-  test("8. Live Item page HSN auto-suggestion (4802 @ 18%) & real-time Indi pageContext awareness", async ({
+  test("8. Live Item page HSN auto-suggestion (4802 @ 18%) & real-time Scout pageContext awareness", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -243,11 +243,11 @@ test.describe("Indi Final Overhaul E2E", () => {
     await titleInput.click();
     await expect(hsnInput).toHaveValue("48021090");
 
-    // Re-apply curated 4802 chip before asking Indi
+    // Re-apply curated 4802 chip before asking Scout
     await page.getByRole("button", { name: /4802/i }).first().click();
     await expect(hsnInput).toHaveValue("4802");
 
-    // Open Indi right-rail assistant panel on the live Item Details / New Item screen
+    // Open Scout right-rail assistant panel on the live Item Details / New Item screen
     await page.getByRole("button", { name: "AI assistant" }).first().click();
     const panel = page.getByRole("complementary", { name: "AI assistant" });
     await expect(panel).toBeVisible();
@@ -295,7 +295,7 @@ test.describe("Indi Final Overhaul E2E", () => {
       ),
     ).toBe(true);
 
-    const reply = panel.getByTestId("indi-assistant-message").first();
+    const reply = panel.getByTestId("scout-assistant-message").first();
     await expect(reply).toContainText(/4802/i, { timeout: 25_000 });
     await expect(reply).toContainText(/18%/i, { timeout: 25_000 });
 

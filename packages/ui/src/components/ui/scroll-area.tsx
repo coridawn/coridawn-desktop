@@ -22,7 +22,10 @@ export function ScrollArea({
 }): React.ReactElement {
   return (
     <ScrollAreaPrimitive.Root
-      className={cn("size-full min-h-0 print:h-auto print:overflow-visible", className)}
+      className={cn(
+        "size-full min-h-0 print:h-auto print:overflow-visible",
+        className,
+      )}
       {...props}
     >
       <ScrollAreaPrimitive.Viewport

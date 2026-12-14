@@ -122,7 +122,7 @@ export async function readCompanySettingsSummary(scope: ReportScope) {
 
 /**
  * Reads back a committed entity after the user saves a staged Workspace Change
- * so Indi can verify exact persisted state inside the active tenant boundary.
+ * so Scout can verify exact persisted state inside the active tenant boundary.
  */
 export async function verifyCommittedWorkspaceEntity(
   scope: ReportScope,
@@ -153,7 +153,12 @@ export async function verifyCommittedWorkspaceEntity(
         LIMIT 1
       `);
       return rows[0]
-        ? { found: true, kind: "stock_group", record: rows[0], href: "/inventory/groups" }
+        ? {
+            found: true,
+            kind: "stock_group",
+            record: rows[0],
+            href: "/inventory/groups",
+          }
         : { found: false, kind: "stock_group", href: "/inventory/groups" };
     }
 
@@ -225,7 +230,12 @@ export async function verifyCommittedWorkspaceEntity(
       LIMIT 1
     `);
     return voucherRows[0]
-      ? { found: true, kind: "draft_invoice", record: voucherRows[0], href: "/vouchers" }
+      ? {
+          found: true,
+          kind: "draft_invoice",
+          record: voucherRows[0],
+          href: "/vouchers",
+        }
       : { found: false, kind: "draft_invoice", href: "/vouchers" };
   });
 }

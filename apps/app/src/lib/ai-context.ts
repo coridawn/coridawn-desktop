@@ -24,7 +24,10 @@ let bootModelsVerified = false;
 async function ensureBootModelCheck() {
   if (bootModelsVerified) return;
   bootModelsVerified = true;
-  const geminiKey = sanitizeApiKey(process.env.GEMINI_API_KEY, "GEMINI_API_KEY");
+  const geminiKey = sanitizeApiKey(
+    process.env.GEMINI_API_KEY,
+    "GEMINI_API_KEY",
+  );
   if (!geminiKey.value) return;
   try {
     await verifyGeminiModelsAtBoot({

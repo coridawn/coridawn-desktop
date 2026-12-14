@@ -46,73 +46,84 @@ test.describe("M8 Stock Item Architecture Hardening — Hydration Parity, Openin
 
     const dbSql = createSql();
     try {
-      await withTenantTx(dbSql, company.companyId, session.userId, async (tx) => {
-        await tx
-          .insert(schema.unit)
-          .values([
-            {
-              companyId: company.companyId,
-              name: "Numbers",
-              symbol: "NOS",
-              uqc: "NOS",
-              isSimple: true,
-              decimalPlaces: 0,
-            },
-            {
-              companyId: company.companyId,
-              name: "Box Pack",
-              symbol: "BOX",
-              uqc: "BOX",
-              isSimple: true,
-              decimalPlaces: 0,
-            },
-          ])
-          .onConflictDoNothing();
+      await withTenantTx(
+        dbSql,
+        company.companyId,
+        session.userId,
+        async (tx) => {
+          await tx
+            .insert(schema.unit)
+            .values([
+              {
+                companyId: company.companyId,
+                name: "Numbers",
+                symbol: "NOS",
+                uqc: "NOS",
+                isSimple: true,
+                decimalPlaces: 0,
+              },
+              {
+                companyId: company.companyId,
+                name: "Box Pack",
+                symbol: "BOX",
+                uqc: "BOX",
+                isSimple: true,
+                decimalPlaces: 0,
+              },
+            ])
+            .onConflictDoNothing();
 
-        const [westBranch] = await tx
-          .insert(schema.godown)
-          .values({
-            companyId: company.companyId,
-            name: "West Region Branch",
-            godownType: "sub_godown_group",
-            allowDirectStock: false,
-            isActive: true,
-          })
-          .returning({ id: schema.godown.id });
+          const [westBranch] = await tx
+            .insert(schema.godown)
+            .values({
+              companyId: company.companyId,
+              name: "West Region Branch",
+              godownType: "sub_godown_group",
+              allowDirectStock: false,
+              isActive: true,
+            })
+            .returning({ id: schema.godown.id });
 
-        await tx
-          .insert(schema.godown)
-          .values([
-            {
-              companyId: company.companyId,
-              name: "Mumbai Bay",
-              parentId: westBranch!.id,
-              godownType: "standard",
-              allowDirectStock: true,
-              isDefault: true,
-              isActive: true,
-            },
-            {
-              companyId: company.companyId,
-              name: "Delhi Depot",
-              godownType: "standard",
-              allowDirectStock: true,
-              isActive: true,
-            },
-          ])
-          .onConflictDoNothing();
-      });
+          await tx
+            .insert(schema.godown)
+            .values([
+              {
+                companyId: company.companyId,
+                name: "Mumbai Bay",
+                parentId: westBranch!.id,
+                godownType: "standard",
+                allowDirectStock: true,
+                isDefault: true,
+                isActive: true,
+              },
+              {
+                companyId: company.companyId,
+                name: "Delhi Depot",
+                godownType: "standard",
+                allowDirectStock: true,
+                isActive: true,
+              },
+            ])
+            .onConflictDoNothing();
+        },
+      );
 
       // 1. /items/new — Create complete item with M8 fields & 2 opening rows
-      await page.goto(`${appBaseUrl()}/items/new`, { waitUntil: "networkidle" });
-      await expect(page.getByRole("heading", { name: "New item" })).toBeVisible();
+      await page.goto(`${appBaseUrl()}/items/new`, {
+        waitUntil: "networkidle",
+      });
+      await expect(
+        page.getByRole("heading", { name: "New item" }),
+      ).toBeVisible();
 
       await page.locator("#item-name").fill("M8 Sterile Reagent 500ml");
       await page.locator("#item-sku").fill("M8-SR-500");
       await page.locator("#item-alias").fill("SR500");
       await page
         .locator("#item-description")
-        .fill("Batch-tracked medical reagent with FEFO expiry & reorder policy");
+        .fill(
+          "Batch-tracked medical reagent with FEFO expiry & reorder policy",
+        );
 
       // Group & Unit
       await page.locator("#item-group").click();
@@ -175,13 +186,25 @@ test.describe("M8 Stock Item Architecture Hardening — Hydration Parity, Openin
 
       // Row 1: Mumbai Bay, Batch B-M8-01, Mfg 2026-04-01 -> auto Expiry 2027-04-01 (01/04/2027), Qty 10, Rate 600
       await rows.nth(0).getByLabel(/Batch/i).fill("B-M8-01");
-      await rows.nth(0).getByLabel(/Mfg date/i).fill("2026-04-01");
+      await rows
+        .nth(0)
+        .getByLabel(/Mfg date/i)
+        .fill("2026-04-01");
       await expect(rows.nth(0).getByLabel(/Expiry date/i)).toHaveValue(
         "01/04/2027",
       );
-      await rows.nth(0).getByLabel(/Opening quantity/i).fill("10");
-      await rows.nth(0).getByLabel(/Opening rate/i).fill("600");
-      await rows.nth(0).getByLabel(/Opening rate/i).press("Tab");
+      await rows
+        .nth(0)
+        .getByLabel(/Opening quantity/i)
+        .fill("10");
+      await rows
+        .nth(0)
+        .getByLabel(/Opening rate/i)
+        .fill("600");
+      await rows
+        .nth(0)
+        .getByLabel(/Opening rate/i)
+        .press("Tab");
 
       // Row 2: Delhi Depot, Batch B-M8-02, earlier expiry 2026-12-05 (first in FEFO), Qty 5, Rate 620
       await openingCard
@@ -190,14 +213,32 @@ test.describe("M8 Stock Item Architecture Hardening — Hydration Parity, Openin
       await expect(rows).toHaveCount(2);
 
       // Pick Delhi Depot on Row 2
-      await rows.nth(1).getByLabel(/Godown/i).click();
+      await rows
+        .nth(1)
+        .getByLabel(/Godown/i)
+        .click();
       await page.getByRole("option", { name: /Delhi Depot/i }).click();
       await rows.nth(1).getByLabel(/Batch/i).fill("B-M8-02");
-      await rows.nth(1).getByLabel(/Mfg date/i).fill("2026-03-01");
-      await rows.nth(1).getByLabel(/Expiry date/i).fill("2026-12-05");
-      await rows.nth(1).getByLabel(/Opening quantity/i).fill("5");
-      await rows.nth(1).getByLabel(/Opening rate/i).fill("620");
-      await rows.nth(1).getByLabel(/Opening rate/i).press("Tab");
+      await rows
+        .nth(1)
+        .getByLabel(/Mfg date/i)
+        .fill("2026-03-01");
+      await rows
+        .nth(1)
+        .getByLabel(/Expiry date/i)
+        .fill("2026-12-05");
+      await rows
+        .nth(1)
+        .getByLabel(/Opening quantity/i)
+        .fill("5");
+      await rows
+        .nth(1)
+        .getByLabel(/Opening rate/i)
+        .fill("620");
+      await rows
+        .nth(1)
+        .getByLabel(/Opening rate/i)
+        .press("Tab");
 
       await expect(openingCard.getByText(/15\.0000\s+Nos/i)).toBeVisible();
       await expect(openingCard.getByText("₹9100.00")).toBeVisible();
@@ -216,7 +257,9 @@ test.describe("M8 Stock Item Architecture Hardening — Hydration Parity, Openin
       const createdId = page.url().split("/").pop()!.split("?")[0]!;
 
       // 2. Detail Page (/items/[id]) — Godowns, FEFO Batch Grid, Reorder Health + Create PO
-      await expect(page.getByText("Batch & expiry breakdown (FEFO)")).toBeVisible();
+      await expect(
+        page.getByText("Batch & expiry breakdown (FEFO)"),
+      ).toBeVisible();
       await expect(page.getByText("B-M8-02", { exact: true })).toBeVisible();
       await expect(page.getByText("B-M8-01", { exact: true })).toBeVisible();
       await expect(
@@ -260,9 +303,7 @@ test.describe("M8 Stock Item Architecture Hardening — Hydration Parity, Openin
         /^600(\.00)?$/,
       );
       await expect(page.locator("#item-mrp")).toHaveValue(/^950(\.00)?$/);
-      await expect(
-        page.locator("#card-opening-stock tbody tr"),
-      ).toHaveCount(2);
+      await expect(page.locator("#card-opening-stock tbody tr")).toHaveCount(2);
 
       // Switch to Inventory tab and verify Reorder + Batch/Expiry hydration
       await page

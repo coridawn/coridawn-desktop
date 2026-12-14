@@ -12,15 +12,28 @@ describe("T4 — Proxy Unauthenticated Allow-List, Bearer Boundary & Camera Head
       const res = await proxy(new NextRequest(`http://localhost:3000${p}`));
       assert.equal(res.status, 200);
       assert.equal(res.headers.get("referrer-policy"), "no-referrer");
-      assert.match(res.headers.get("permissions-policy") ?? "", /camera=\(self\)/);
+      assert.match(
+        res.headers.get("permissions-policy") ?? "",
+        /camera=\(self\)/,
+      );
       assert.match(res.headers.get("cache-control") ?? "", /no-store/);
     }
   });
 
   it("permits only documented public prefixes without session and rejects desktop /capture/* routes", async () => {
-    for (const publicPath of ["/pay/demo-link", "/share/demo-token", "/invite/demo-code"]) {
-      const res = await proxy(new NextRequest(`http://localhost:3000${publicPath}`));
-      assert.equal(res.status, 200, `Expected public allow-list pass on ${publicPath}`);
+    for (const publicPath of [
+      "/pay/demo-link",
+      "/share/demo-token",
+      "/invite/demo-code",
+    ]) {
+      const res = await proxy(
+        new NextRequest(`http://localhost:3000${publicPath}`),
+      );
+      assert.equal(
+        res.status,
+        200,
+        `Expected public allow-list pass on ${publicPath}`,
+      );
     }
 
     for (const p of [
@@ -30,7 +43,11 @@ describe("T4 — Proxy Unauthenticated Allow-List, Bearer Boundary & Camera Head
       "/c/acme/capture/inbox",
     ]) {
       const res = await proxy(new NextRequest(`http://localhost:3000${p}`));
-      assert.equal(res.status, 307, `Expected redirect on unauthenticated ${p}`);
+      assert.equal(
+        res.status,
+        307,
+        `Expected redirect on unauthenticated ${p}`,
+      );
       const loc = res.headers.get("location") ?? "";
       assert.match(loc, /\/sign-in\?return_to=/);
     }
@@ -76,7 +93,10 @@ describe("T4 — Proxy Unauthenticated Allow-List, Bearer Boundary & Camera Head
       }
     };
     walk(captureApiDir);
-    assert.ok(routes.length >= 15, `Expected >=15 capture routes, found ${routes.length}`);
+    assert.ok(
+      routes.length >= 15,
+      `Expected >=15 capture routes, found ${routes.length}`,
+    );
 
     const tenantCtxSrc = fs.readFileSync(
       path.resolve(process.cwd(), "apps/app/src/lib/tenant-context.ts"),
@@ -92,16 +112,28 @@ describe("T4 — Proxy Unauthenticated Allow-List, Bearer Boundary & Camera Head
       const rel = path.relative(captureApiDir, file).replace(/\\/g, "/");
       const src = fs.readFileSync(file, "utf8");
       if (rel === "pair/route.ts") {
-        assert.match(src, /claimCompanionSession/, "pair/route.ts must delegate to claimCompanionSession");
+        assert.match(
+          src,
+          /claimCompanionSession/,
+          "pair/route.ts must delegate to claimCompanionSession",
+        );
       } else if (rel === "ingest/route.ts") {
-        assert.match(src, /extractBearer\(/, "ingest/route.ts must require companion Bearer token");
+        assert.match(
+          src,
+          /extractBearer\(/,
+          "ingest/route.ts must require companion Bearer token",
+        );
       } else {
         assert.match(
           src,
           /readGate\(|writeGate\(|resolveTenant\(/,
           `Desktop capture route ${rel} MUST enforce session+tenant gate`,
         );
-        assert.match(src, /status:\s*401|gate\.code/, `Desktop capture route ${rel} must return 401/403 when unauthenticated`);
+        assert.match(
+          src,
+          /status:\s*401|gate\.code/,
+          `Desktop capture route ${rel} must return 401/403 when unauthenticated`,
+        );
         assert.doesNotMatch(
           src,
           /extractBearer\(|authorization/i,
@@ -128,7 +160,10 @@ describe("T4 — Proxy Unauthenticated Allow-List, Bearer Boundary & Camera Head
       }
     };
     roots.forEach(walk);
-    assert.ok(files.length >= 20, `Expected >=20 capture route/UI files, got ${files.length}`);
+    assert.ok(
+      files.length >= 20,
+      `Expected >=20 capture route/UI files, got ${files.length}`,
+    );
 
     for (const file of files) {
       const rel = path.relative(process.cwd(), file).replace(/\\/g, "/");

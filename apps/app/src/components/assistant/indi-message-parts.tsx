@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { sanitizeToolSlugLeakage } from "@coridawn/ai";
+import { sanitizeToolSlugLeakage, type VoiceCallSummaryPayload } from "@coridawn/ai";
 import type { DynamicToolUIPart, ToolUIPart, UIMessage } from "ai";
 import { StreamingMarkdown } from "./streaming-markdown";
 import {
@@ -22,8 +22,6 @@ import {
   ConfirmationRejected,
   ConfirmationRequest,
   ConfirmationTitle,
-  IndiInteractiveChartCard,
-  IndiQuestionCard,
   Message,
   MessageAction,
   MessageActions,
@@ -31,6 +29,8 @@ import {
   Reasoning,
   ReasoningContent,
   ReasoningTrigger,
+  ScoutInteractiveChartCard,
+  ScoutQuestionCard,
   Source,
   Sources,
   SourcesContent,
@@ -42,6 +42,7 @@ import {
   ToolInput,
   ToolOutput,
   WorkingGradientCard,
+  WorkingPulse,
   type ClarifyingQuestionOption,
   type InteractiveChartData,
 } from "@coridawn/ui/components/ai-elements";
@@ -49,9 +50,11 @@ import {
   GenerativeReportCard,
   NavigationActionCard,
 } from "@coridawn/ui/components/ai";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { Input } from "@coridawn/ui/components/ui/input";
 import {
+  AudioWaveIcon,
   CheckIcon,
   CopyIcon,
   RefreshCwIcon,
@@ -59,7 +62,7 @@ import {
   ThumbsUpIcon,
 } from "@coridawn/ui/components/ui/icons";
 
-export interface IndiMessageMetadata {
+export interface ScoutMessageMetadata {
   createdAt?: number;
   ttftMs?: number;
   totalMs?: number;
@@ -70,8 +73,28 @@ export interface IndiMessageMetadata {
   suggestions?: string[];
 }
 
+export interface ReportReaderArtifact {
+  title: string;
+  summary: string;
+  periodLabel?: string;
+  totals?: Array<{
+    key: string;
+    label: string;
+    value: string;
+    kind?: "money" | "count" | "quantity" | "date" | "text";
+  }>;
+  columns?: string[];
+  rows?: Array<Record<string, string>>;
+  chart?: {
+    type: "bar" | "area";
+    title: string;
+    points: Array<{ label: string; value: string }>;
+  };
+  link?: string;
+}
+
 interface DataActionPart {
-  type: "data-indi-action";
+  type: "data-scout-action";
   data: {
     title: string;
     description?: string;
@@ -81,13 +104,25 @@ interface DataActionPart {
 }
 
 interface DataAckPart {
-  type: "data-indi-ack";
+  type: "data-scout-ack";
   data: { text: string };
 }
 
 interface DataProgressPart {
-  type: "data-indi-progress";
+  type: "data-scout-progress";
   data: { label: string };
+}
+
+interface DataVoiceCallPart {
+  type: "data-scout-voice-call";
+  data: VoiceCallSummaryPayload;
+}
+
+function formatCallDuration(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${mins}:${String(secs).padStart(2, "0")}`;
 }
 
 function formatMessageTimestamp(createdAt?: number): string {
@@ -345,6 +380,7 @@ function renderInsightBlocks(
   blocks: RawInsightBlock[] | undefined,
   keyPrefix: string,
   onNavigate: (href: string) => void,
+  onOpenReportReader?: (artifact: ReportReaderArtifact) => void,
 ): React.ReactNode[] {
   if (!Array.isArray(blocks) || blocks.length === 0) return [];
   const rendered: React.ReactNode[] = [];
@@ -353,7 +389,7 @@ function renderInsightBlocks(
     const k = `${keyPrefix}-blk-${bIdx}`;
     if (b.kind === "chart" && Array.isArray(b.points) && b.points.length > 0) {
       rendered.push(
-        <IndiInteractiveChartCard
+        <ScoutInteractiveChartCard
           key={k}
           data={{
             title: b.title || b.caption || "Analytics Chart",
@@ -379,26 +415,40 @@ function renderInsightBlocks(
               Boolean(r) && !Array.isArray((r as { cells?: unknown }).cells),
           )
         : undefined;
+      const chart =
+        b.chart && Array.isArray(b.chart.points)
+          ? {
+              type: (b.chart.type === "area" ? "area" : "bar") as
+                "bar" | "area",
+              title: b.chart.title || "Breakdown",
+              points: b.chart.points,
+            }
+          : undefined;
+      const artifact: ReportReaderArtifact = {
+        title: b.title || "Financial Report",
+        summary: b.summary || "",
+        periodLabel: b.periodLabel,
+        totals: b.totals,
+        columns: b.columns,
+        rows: normalizedRows,
+        chart,
+        link: b.link || "/reports",
+      };
       rendered.push(
         <GenerativeReportCard
           key={k}
-          title={b.title || "Financial Report"}
-          summary={b.summary || ""}
-          periodLabel={b.periodLabel}
-          totals={b.totals}
-          columns={b.columns}
-          rows={normalizedRows}
-          chart={
-            b.chart && Array.isArray(b.chart.points)
-              ? {
-                  type: b.chart.type === "area" ? "area" : "bar",
-                  title: b.chart.title || "Breakdown",
-                  points: b.chart.points,
-                }
-              : undefined
-          }
-          link={b.link || "/reports"}
+          title={artifact.title}
+          summary={artifact.summary}
+          periodLabel={artifact.periodLabel}
+          totals={artifact.totals}
+          columns={artifact.columns}
+          rows={artifact.rows}
+          chart={artifact.chart}
+          link={artifact.link}
           onOpenReport={onNavigate}
+          onOpenReader={
+            onOpenReportReader ? () => onOpenReportReader(artifact) : undefined
+          }
         />,
       );
       return;
@@ -426,15 +476,25 @@ function renderInsightBlocks(
         }
         return row as Record<string, string>;
       });
+      const artifact: ReportReaderArtifact = {
+        title: b.caption || "Records",
+        summary: `${mappedRows.length} ${mappedRows.length === 1 ? "row" : "rows"}`,
+        columns: cols,
+        rows: mappedRows,
+        link: b.reportHref || "/reports",
+      };
       rendered.push(
         <GenerativeReportCard
           key={k}
-          title={b.caption || "Records"}
-          summary={`${mappedRows.length} ${mappedRows.length === 1 ? "row" : "rows"}`}
-          columns={cols}
-          rows={mappedRows}
-          link={b.reportHref || "/reports"}
+          title={artifact.title}
+          summary={artifact.summary}
+          columns={artifact.columns}
+          rows={artifact.rows}
+          link={artifact.link}
           onOpenReport={onNavigate}
+          onOpenReader={
+            onOpenReportReader ? () => onOpenReportReader(artifact) : undefined
+          }
         />,
       );
       return;
@@ -457,7 +517,7 @@ function renderInsightBlocks(
   return rendered;
 }
 
-export function IndiMessageItem({
+export function ScoutMessageItem({
   message,
   conversationId,
   questionForFeedback,
@@ -467,8 +527,9 @@ export function IndiMessageItem({
   onRetryWithCorrection,
   onToolApproval,
   onSelectQuestionOption,
+  onOpenReportReader,
 }: {
-  message: UIMessage<IndiMessageMetadata>;
+  message: UIMessage<ScoutMessageMetadata>;
   conversationId?: string | null;
   questionForFeedback?: string;
   isStreaming?: boolean;
@@ -477,6 +538,7 @@ export function IndiMessageItem({
   onRetryWithCorrection?: (correctionText: string) => void;
   onToolApproval: (approvalId: string, approved: boolean) => void;
   onSelectQuestionOption?: (promptText: string) => void;
+  onOpenReportReader?: (artifact: ReportReaderArtifact) => void;
 }) {
   const router = useRouter();
   const [copied, setCopied] = React.useState(false);
@@ -493,16 +555,24 @@ export function IndiMessageItem({
   const sourceParts = parts.filter((p) => p.type === "source-url");
   const actionParts = parts.filter(
     (p): p is DataActionPart =>
-      (p as { type: string }).type === "data-indi-action",
+      (p as { type: string }).type === "data-scout-action",
   );
   const ackParts = parts.filter(
-    (p): p is DataAckPart =>
-      (p as { type: string }).type === "data-indi-ack",
+    (p): p is DataAckPart => (p as { type: string }).type === "data-scout-ack",
   );
   const progressParts = parts.filter(
     (p): p is DataProgressPart =>
-      (p as { type: string }).type === "data-indi-progress",
+      (p as { type: string }).type === "data-scout-progress",
   );
+  const voiceCallParts = parts.filter(
+    (p): p is DataVoiceCallPart =>
+      (p as { type: string }).type === "data-scout-voice-call",
+  );
+  const reasoningDurationSec =
+    typeof message.metadata?.totalMs === "number" &&
+    message.metadata.totalMs > 0
+      ? Math.max(1, Math.round(message.metadata.totalMs / 1000))
+      : undefined;
   const latestProgressLabel =
     progressParts.length > 0
       ? progressParts[progressParts.length - 1]?.data?.label
@@ -511,10 +581,48 @@ export function IndiMessageItem({
     .filter((p): p is { type: "text"; text: string } => p.type === "text")
     .map((p) => p.text)
     .join("");
+  const hasVisibleAssistantContent = parts.some((part) => {
+    if (part.type === "text" || part.type === "reasoning") {
+      const text = (part as { text?: unknown }).text;
+      return typeof text === "string" && text.trim().length > 0;
+    }
+    if (
+      part.type === "file" ||
+      part.type === "source-url" ||
+      (part as { type?: string }).type === "data-scout-action" ||
+      (part as { type?: string }).type === "data-scout-ack"
+    ) {
+      return true;
+    }
+    const type = (part as { type?: string }).type ?? "";
+    if (type === "dynamic-tool" || type.startsWith("tool-")) return true;
+    if (type.startsWith("data-scout-")) {
+      return ![
+        "data-scout-title",
+        "data-scout-progress",
+        "data-scout-staged-update",
+      ].includes(type);
+    }
+    return false;
+  });
+
+  if (
+    message.role === "assistant" &&
+    !isStreaming &&
+    !hasVisibleAssistantContent
+  ) {
+    return null;
+  }
+
+  const voiceSummaryText = voiceCallParts
+    .map((vc) => vc.data.summary)
+    .filter(Boolean)
+    .join("\n");
 
   const handleCopy = async () => {
-    if (!textContent) return;
-    await navigator.clipboard.writeText(textContent).catch(() => {});
+    const payload = textContent || voiceSummaryText;
+    if (!payload) return;
+    await navigator.clipboard.writeText(payload).catch(() => {});
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
   };
@@ -549,7 +657,9 @@ export function IndiMessageItem({
     <Message
       from={message.role}
       data-testid={
-        message.role === "user" ? "indi-user-message" : "indi-assistant-message"
+        message.role === "user"
+          ? "scout-user-message"
+          : "scout-assistant-message"
       }
     >
       <MessageContent>
@@ -569,7 +679,7 @@ export function IndiMessageItem({
 
         {message.role === "assistant" && ackParts.length > 0 && (
           <div
-            data-testid="indi-part1-ack"
+            data-testid="scout-part1-ack"
             className="flex flex-col gap-1.5 rounded-card bg-surface-secondary px-3 py-2 text-sm text-foreground"
           >
             {ackParts.map((ack, aIdx) => (
@@ -578,11 +688,7 @@ export function IndiMessageItem({
               </p>
             ))}
             {isStreaming && !textContent.trim() && latestProgressLabel && (
-              <div className="flex items-center gap-2 rounded-control px-2 py-1 text-xs indi-working-glow">
-                <span className="indi-shimmer-text font-medium">
-                  {latestProgressLabel}
-                </span>
-              </div>
+              <WorkingPulse label={latestProgressLabel} mode="processing" />
             )}
           </div>
         )}
@@ -603,7 +709,10 @@ export function IndiMessageItem({
                   key={`${message.id}-reasoning-${idx}`}
                   isStreaming={isReasoningStreaming}
                 >
-                  <ReasoningTrigger isStreaming={isReasoningStreaming} />
+                  <ReasoningTrigger
+                    isStreaming={isReasoningStreaming}
+                    durationSec={reasoningDurationSec}
+                  />
                   {reasoningText.trim() && (
                     <ReasoningContent>{reasoningText}</ReasoningContent>
                   )}
@@ -637,7 +746,7 @@ export function IndiMessageItem({
                     }
                     if (seg.type === "chart") {
                       return (
-                        <IndiInteractiveChartCard
+                        <ScoutInteractiveChartCard
                           key={`${message.id}-ichart-${sIdx}`}
                           data={seg.chart}
                         />
@@ -651,6 +760,13 @@ export function IndiMessageItem({
                       />
                     );
                   })}
+                  {isLastText && (
+                    <WorkingPulse
+                      label="Responding…"
+                      mode="responding"
+                      size="sm"
+                    />
+                  )}
                 </div>
               );
             }
@@ -683,7 +799,7 @@ export function IndiMessageItem({
                     <Confirmation
                       approval={toolPart.approval}
                       state={toolPart.state}
-                      data-testid={`indi-confirmation-${toolName}`}
+                      data-testid={`scout-confirmation-${toolName}`}
                     >
                       <ConfirmationTitle>
                         {formatWriteConfirmationSummary(
@@ -698,7 +814,7 @@ export function IndiMessageItem({
                             onClick={() =>
                               onToolApproval(toolPart.approval!.id, false)
                             }
-                            data-testid="indi-confirm-reject"
+                            data-testid="scout-confirm-reject"
                           >
                             Discard
                           </ConfirmationAction>
@@ -707,7 +823,7 @@ export function IndiMessageItem({
                             onClick={() =>
                               onToolApproval(toolPart.approval!.id, true)
                             }
-                            data-testid="indi-confirm-approve"
+                            data-testid="scout-confirm-approve"
                           >
                             Approve draft
                           </ConfirmationAction>
@@ -766,7 +882,7 @@ export function IndiMessageItem({
                         <ToolInput input={toolPart.input} />
                       </ToolContent>
                     </Tool>
-                    <IndiInteractiveChartCard data={chartData} />
+                    <ScoutInteractiveChartCard data={chartData} />
                   </div>
                 );
               }
@@ -789,7 +905,7 @@ export function IndiMessageItem({
               ) {
                 if (hideInlineClarification) return null;
                 return (
-                  <IndiQuestionCard
+                  <ScoutQuestionCard
                     key={`${message.id}-tool-${idx}`}
                     question={sanitizeToolSlugLeakage(outObj.question)}
                     contextHint={
@@ -821,9 +937,11 @@ export function IndiMessageItem({
                   <ChainOfThought key={`${message.id}-tool-${idx}`} defaultOpen>
                     <ChainOfThoughtHeader
                       title={
-                        typeof outObj.title === "string"
+                        typeof outObj.title === "string" &&
+                        outObj.title.trim().length > 0 &&
+                        outObj.title !== "Execution plan"
                           ? outObj.title
-                          : "Execution plan"
+                          : "Planning"
                       }
                       completedCount={doneCount}
                       totalCount={steps.length}
@@ -877,6 +995,7 @@ export function IndiMessageItem({
                       subBlocks,
                       `${message.id}-sub-${idx}`,
                       (href) => router.push(href),
+                      onOpenReportReader,
                     )}
                   </div>
                 );
@@ -922,6 +1041,7 @@ export function IndiMessageItem({
                       blocks,
                       `${message.id}-tool-${idx}`,
                       (href) => router.push(href),
+                      onOpenReportReader,
                     )}
                 </div>
               );
@@ -966,9 +1086,46 @@ export function IndiMessageItem({
           </Sources>
         )}
 
+        {message.role === "assistant" && voiceCallParts.length > 0 && (
+          <div className="flex flex-col gap-2">
+            {voiceCallParts.map((vc, idx) => (
+              <div
+                key={`${message.id}-vc-${idx}`}
+                data-testid="scout-voice-call-summary"
+                className="flex flex-col gap-2.5 rounded-frame bg-surface-secondary p-4"
+              >
+                <div className="flex items-center gap-2 text-sm">
+                  <AudioWaveIcon
+                    className="size-4 shrink-0 text-foreground"
+                    aria-hidden="true"
+                  />
+                  <span className="font-semibold text-foreground">
+                    Voice call
+                  </span>
+                  <span className="text-muted-foreground tabular-nums">
+                    {formatCallDuration(vc.data.durationSec)}
+                  </span>
+                </div>
+                <p className="text-sm leading-relaxed text-foreground">
+                  {vc.data.summary}
+                </p>
+                {Array.isArray(vc.data.topics) && vc.data.topics.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {vc.data.topics.map((topic) => (
+                      <Badge key={topic} variant="outline">
+                        {topic}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
         {message.role === "assistant" &&
           !isStreaming &&
-          textContent.trim().length > 0 && (
+          (textContent.trim().length > 0 || voiceCallParts.length > 0) && (
             <div className="flex flex-col gap-2">
               <MessageActions>
                 <MessageAction
@@ -1027,7 +1184,7 @@ export function IndiMessageItem({
               {feedback === "down" && (
                 <div
                   data-testid="copilot-feedback-drawer"
-                  className="flex flex-col gap-2 rounded-control border border-border bg-surface-subdued p-2.5"
+                  className="flex flex-col gap-2 rounded-control bg-surface-subdued p-3"
                 >
                   <div className="flex flex-wrap gap-1.5">
                     {(

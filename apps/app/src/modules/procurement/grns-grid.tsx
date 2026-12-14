@@ -374,7 +374,7 @@ export function GrnsGrid({
           data-primary-cta=""
           render={<Link href="/purchases/grn/new" />}
         >
-          <PlusIcon className="size-4" aria-hidden="true" />
+          <PlusIcon aria-hidden="true" />
           New GRN
         </Button>
       </div>
@@ -418,7 +418,7 @@ export function GrnsGrid({
           description="Record physical delivery against an approved purchase order or standalone supplier challan to update stock cleanly."
           primaryAction={
             <Button size="sm" render={<Link href="/purchases/grn/new" />}>
-              <PlusIcon className="size-4" aria-hidden="true" />
+              <PlusIcon aria-hidden="true" />
               Record GRN
             </Button>
           }

@@ -1236,7 +1236,7 @@ export function GuidedImportWizard({
               data-testid="import-next-step3"
             >
               <span>Map columns</span>
-              <ArrowRightIcon className="size-4" aria-hidden="true" />
+              <ArrowRightIcon aria-hidden="true" />
             </Button>
           </div>
         </div>
@@ -1428,7 +1428,7 @@ export function GuidedImportWizard({
               data-testid="import-next-step2"
             >
               <span>Continue to upload</span>
-              <ArrowRightIcon className="size-4" aria-hidden="true" />
+              <ArrowRightIcon aria-hidden="true" />
             </Button>
           </div>
         </div>
@@ -1546,7 +1546,7 @@ export function GuidedImportWizard({
               variant="secondary"
               onClick={() => setStep(1)}
             >
-              <ArrowLeftIcon className="size-4" aria-hidden="true" />
+              <ArrowLeftIcon aria-hidden="true" />
               <span>Back</span>
             </Button>
             <Button
@@ -1557,7 +1557,7 @@ export function GuidedImportWizard({
               onClick={() => setStep(3)}
             >
               <span>Map columns</span>
-              <ArrowRightIcon className="size-4" aria-hidden="true" />
+              <ArrowRightIcon aria-hidden="true" />
             </Button>
           </div>
         </div>
@@ -1711,7 +1711,7 @@ export function GuidedImportWizard({
               variant="secondary"
               onClick={() => setStep(isEntityLocked ? 1 : 2)}
             >
-              <ArrowLeftIcon className="size-4" aria-hidden="true" />
+              <ArrowLeftIcon aria-hidden="true" />
               <span>Back</span>
             </Button>
             <Button
@@ -1721,7 +1721,7 @@ export function GuidedImportWizard({
               onClick={() => void handleGoToReviewStep()}
             >
               <span>Validate &amp; review rows</span>
-              <ArrowRightIcon className="size-4" aria-hidden="true" />
+              <ArrowRightIcon aria-hidden="true" />
             </Button>
           </div>
         </div>
@@ -1818,7 +1818,7 @@ export function GuidedImportWizard({
               variant="secondary"
               onClick={() => setStep(3)}
             >
-              <ArrowLeftIcon className="size-4" aria-hidden="true" />
+              <ArrowLeftIcon aria-hidden="true" />
               <span>Back to mapping</span>
             </Button>
             <Button
@@ -1827,7 +1827,7 @@ export function GuidedImportWizard({
               disabled={!canWrite || commitCount === 0 || busy}
               onClick={() => void handleStartChunkedImport()}
             >
-              <UploadIcon className="size-4" aria-hidden="true" />
+              <UploadIcon aria-hidden="true" />
               <span>Import {commitCount} Valid Rows</span>
             </Button>
           </div>
@@ -1895,7 +1895,7 @@ export function GuidedImportWizard({
               render={<Link href={hrefFor(activeEntityMeta.targetPath)} />}
             >
               <span>View {activeEntityMeta.label}</span>
-              <ArrowRightIcon className="size-4" aria-hidden="true" />
+              <ArrowRightIcon aria-hidden="true" />
             </Button>
 
             {importResult.jobId && !importResult.rolledBack && (
@@ -1906,7 +1906,7 @@ export function GuidedImportWizard({
                 loading={undoBusy}
                 onClick={() => void handleUndoImportBatch()}
               >
-                <UndoIcon className="size-4" aria-hidden="true" />
+                <UndoIcon aria-hidden="true" />
                 <span>Undo import batch</span>
               </Button>
             )}
@@ -1919,7 +1919,7 @@ export function GuidedImportWizard({
                   void handleDownloadErrorReport(importResult.errorRows)
                 }
               >
-                <DownloadIcon className="size-4" aria-hidden="true" />
+                <DownloadIcon aria-hidden="true" />
                 <span>
                   Download {importResult.errorRows.length} skipped row(s)
                   (.xlsx)

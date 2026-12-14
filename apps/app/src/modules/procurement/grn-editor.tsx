@@ -302,10 +302,10 @@ export function GrnEditor({
           allocationsJson: l.allocationsJson ?? null,
           isBatchWise: Boolean(
             master?.isBatchWise ||
-              master?.trackExpiry ||
-              l.batchName ||
-              l.manufacturingDate ||
-              l.expiryDate,
+            master?.trackExpiry ||
+            l.batchName ||
+            l.manufacturingDate ||
+            l.expiryDate,
           ),
           isSerialWise: Boolean(master?.isSerialWise || l.serialNumber),
           trackExpiry: Boolean(master?.trackExpiry),
@@ -351,8 +351,7 @@ export function GrnEditor({
   const isReadOnly = initialGrn !== null;
 
   const selectedSupplier = useMemo(
-    () =>
-      masters.suppliers.find((s) => s.id === supplierAccountId) ?? null,
+    () => masters.suppliers.find((s) => s.id === supplierAccountId) ?? null,
     [masters.suppliers, supplierAccountId],
   );
 
@@ -626,9 +625,7 @@ export function GrnEditor({
       return;
     }
 
-    const newSources = sameSupplier.filter(
-      (s) => !linkedPoIds.includes(s.id),
-    );
+    const newSources = sameSupplier.filter((s) => !linkedPoIds.includes(s.id));
     if (newSources.length === 0) {
       setPoPickerOpen(false);
       return;
@@ -641,7 +638,9 @@ export function GrnEditor({
       godownNameById,
     );
     if (poLines.length === 0) {
-      setError("Selected Purchase Order(s) have no pending quantities to receive.");
+      setError(
+        "Selected Purchase Order(s) have no pending quantities to receive.",
+      );
       return;
     }
 
@@ -961,7 +960,7 @@ export function GrnEditor({
             variant="tertiary"
             render={<Link href="/purchases/grn" />}
           >
-            <ArrowLeftIcon className="size-4" aria-hidden="true" />
+            <ArrowLeftIcon aria-hidden="true" />
             All GRNs
           </Button>
           {initialGrn && (
@@ -986,8 +985,12 @@ export function GrnEditor({
 
         <div className="flex items-center gap-2 print:hidden">
           {initialGrn && (
-            <Button size="sm" variant="secondary" onClick={() => window.print()}>
-              <PrinterIcon className="size-4" aria-hidden="true" />
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => window.print()}
+            >
+              <PrinterIcon aria-hidden="true" />
               Print
             </Button>
           )}
@@ -1009,7 +1012,8 @@ export function GrnEditor({
           {initialGrn && initialGrn.status === "posted" && (
             <Button
               size="sm"
-              variant="primary" tone="critical"
+              variant="primary"
+              tone="critical"
               onClick={() => setCancelDialogOpen(true)}
             >
               Cancel GRN
@@ -1018,7 +1022,7 @@ export function GrnEditor({
         </div>
       </div>
 
-          {error && (
+      {error && (
         <Alert variant="error">
           <AlertDescription>{error}</AlertDescription>
         </Alert>
@@ -1424,7 +1428,12 @@ export function GrnEditor({
             </span>
           </div>
           {!isReadOnly && (
-            <Button type="button" size="sm" variant="secondary" onClick={addLine}>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={addLine}
+            >
               <PlusIcon className="size-3.5" aria-hidden="true" />
               Add line
             </Button>
@@ -1479,9 +1488,9 @@ export function GrnEditor({
                     line.showTrackingOverride ||
                     Boolean(
                       line.batchName ||
-                        line.serialNumber ||
-                        line.manufacturingDate ||
-                        line.expiryDate,
+                      line.serialNumber ||
+                      line.manufacturingDate ||
+                      line.expiryDate,
                     );
 
                   return (
@@ -1703,10 +1712,10 @@ export function GrnEditor({
                                         const nextMfg = val ?? "";
                                         const suggestedExp =
                                           !x.expiryDate && x.shelfLifeDays
-                                            ? suggestExpiryFromMfg(
+                                            ? (suggestExpiryFromMfg(
                                                 nextMfg,
                                                 x.shelfLifeDays,
-                                              ) ?? ""
+                                              ) ?? "")
                                             : x.expiryDate;
                                         return {
                                           ...x,
@@ -1739,9 +1748,12 @@ export function GrnEditor({
                                 line.manufacturingDate,
                                 line.expiryDate,
                               ) && (
-                                <p role="alert" className="text-xs text-destructive">
-                                  Expiry date cannot be earlier than manufacturing
-                                  date.
+                                <p
+                                  role="alert"
+                                  className="text-xs text-destructive"
+                                >
+                                  Expiry date cannot be earlier than
+                                  manufacturing date.
                                 </p>
                               )}
                             </div>
@@ -1947,7 +1959,8 @@ export function GrnEditor({
             </Button>
             <Button
               size="sm"
-              variant="primary" tone="critical"
+              variant="primary"
+              tone="critical"
               onClick={handleCancelGrn}
               disabled={isPending}
             >

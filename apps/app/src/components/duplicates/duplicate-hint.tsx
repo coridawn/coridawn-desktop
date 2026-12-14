@@ -11,10 +11,7 @@ import {
 } from "@coridawn/ui/components/ui/alert";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
-import {
-  ExternalLinkIcon,
-  LoaderIcon,
-} from "@coridawn/ui/components/ui/icons";
+import { ExternalLinkIcon, LoaderIcon } from "@coridawn/ui/components/ui/icons";
 import { cn } from "@coridawn/ui/lib/utils";
 import type { DuplicateCheckState } from "./use-duplicate-check";
 

@@ -32,7 +32,10 @@ export default async function DevAiEvalsPage() {
     );
   }
 
-  const candidates = await listAiEvalCandidates(scopeFor(resolution.tenant), 50);
+  const candidates = await listAiEvalCandidates(
+    scopeFor(resolution.tenant),
+    50,
+  );
 
   return (
     <AppFrame>

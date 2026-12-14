@@ -63,11 +63,7 @@ import {
 
 export type CoaBalanceFilter = "all" | "nonzero" | "zero";
 export type CoaKindFilter =
-  | "all"
-  | "general"
-  | "customer"
-  | "supplier"
-  | "party";
+  "all" | "general" | "customer" | "supplier" | "party";
 export type CoaSortId =
   "name-asc" | "name-desc" | "balance-desc" | "ledgers-desc";
 

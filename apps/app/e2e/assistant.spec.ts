@@ -34,7 +34,7 @@ test.describe("Workstream D: Assistant Streaming, Interactive Table, Chart & Lea
     await addCookiesForBothOrigins(page);
   });
 
-  test("D6-D7 & Checkpoint C: SSE streaming incremental DOM growth, Scope Switch & Indi Workspace", async ({
+  test("D6-D7 & Checkpoint C: SSE streaming incremental DOM growth, Scope Switch & Scout Workspace", async ({
     page,
   }) => {
     mkdirSync(outDir, { recursive: true });
@@ -50,13 +50,13 @@ test.describe("Workstream D: Assistant Streaming, Interactive Table, Chart & Lea
     // Verify Slash commands menu
     const composer = page.getByTestId("ai-panel-input");
     await composer.fill("/");
-    await expect(page.getByTestId("indi-slash-menu")).toBeVisible();
+    await expect(page.getByTestId("scout-slash-menu")).toBeVisible();
 
     // Ask a question that queries live sales summary
     await composer.fill("What were my sales this month?");
     await composer.press("Enter");
 
-    const assistantMsg = page.getByTestId("indi-assistant-message").first();
+    const assistantMsg = page.getByTestId("scout-assistant-message").first();
     await expect(assistantMsg).toBeVisible({ timeout: 45000 });
     await expect(assistantMsg).not.toContainText(/<think>|system\s+prompt/i);
     await expect(assistantMsg).toContainText(/sales|₹|0\.00/i, {
@@ -114,12 +114,12 @@ test.describe("Workstream D: Assistant Streaming, Interactive Table, Chart & Lea
     await expect(panel.getByText("Try asking:")).toHaveCount(0);
 
     // Verify empty state is clean and composer is ready for input
-    const composer = panel.getByPlaceholder(/Ask Indi/);
+    const composer = panel.getByPlaceholder(/Ask anything/);
     await expect(composer).toBeVisible();
-    await expect(panel.getByTestId("indi-empty-state")).toBeVisible();
+    await expect(panel.getByTestId("scout-empty-state")).toBeVisible();
   });
 
-  test("D-12..D-16: Indi drawer streams clean Markdown and fast-paths How-To CTA", async ({
+  test("D-12..D-16: Scout drawer streams clean Markdown and fast-paths How-To CTA", async ({
     page,
   }) => {
     const v8OutDir = resolve(process.cwd(), "../../docs/v8/evidence");
@@ -145,7 +145,7 @@ test.describe("Workstream D: Assistant Streaming, Interactive Table, Chart & Lea
     await composer.fill("Show my sales for this FY");
     await composer.press("Enter");
 
-    const answer1 = panel.getByTestId("indi-assistant-message").first();
+    const answer1 = panel.getByTestId("scout-assistant-message").first();
     await expect(answer1).toBeVisible({ timeout: 45000 });
     await expect(
       answer1.getByRole("button", { name: "Copy answer" }),
@@ -160,7 +160,7 @@ test.describe("Workstream D: Assistant Streaming, Interactive Table, Chart & Lea
     await composer.fill("How do I create a sales invoice?");
     await composer.press("Enter");
 
-    const answer2 = panel.getByTestId("indi-assistant-message").nth(1);
+    const answer2 = panel.getByTestId("scout-assistant-message").nth(1);
     await expect(answer2).toBeVisible({ timeout: 45000 });
     await expect(answer2.getByTestId("assistant-navigation-card")).toBeVisible({
       timeout: 25000,

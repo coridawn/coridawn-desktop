@@ -3,9 +3,17 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import Decimal from "decimal.js";
-import { assertTestDbReachable, createSql, seedCompanyMasters, withTenantTx } from "@coridawn/db";
+import {
+  assertTestDbReachable,
+  createSql,
+  seedCompanyMasters,
+  withTenantTx,
+} from "@coridawn/db";
 import { reverseVoucher } from "@coridawn/kernel";
-import { createTransactionService, recordVoucherPaymentInTx } from "../transactions";
+import {
+  createTransactionService,
+  recordVoucherPaymentInTx,
+} from "../transactions";
 import { transferStock } from "../stock/postings";
 import { ENTRY_FLOWS } from "../transactions/flows";
 
@@ -21,8 +29,12 @@ const dbReachable = await assertTestDbReachable();
 describe("P1-8 Services Atomic Idempotency & Soft Cancellation (unit checks)", () => {
   it("S0-05: gst_document and purchase_bill_match are never hard-deleted on reversal or amend", () => {
     const actionsSrc = readRepo("apps/app/src/app/(shell)/vouchers/actions.ts");
-    const relStart = actionsSrc.indexOf("async function releaseGstDocumentsForVoucher");
-    const relEnd = actionsSrc.indexOf("async function releaseBankMatchesForVoucher");
+    const relStart = actionsSrc.indexOf(
+      "async function releaseGstDocumentsForVoucher",
+    );
+    const relEnd = actionsSrc.indexOf(
+      "async function releaseBankMatchesForVoucher",
+    );
     const relBody = actionsSrc.slice(relStart, relEnd);
     expect(relBody).not.toContain("DELETE FROM gst_document");
     expect(relBody).toContain("status = 'cancelled'");
@@ -35,7 +47,9 @@ describe("P1-8 Services Atomic Idempotency & Soft Cancellation (unit checks)", (
     expect(amendBody).toContain("status = 'cancelled'");
 
     const procSrc = readRepo("packages/services/src/procurement/index.ts");
-    const procRevStart = procSrc.indexOf("export async function reversePurchaseBillProcurementInTx");
+    const procRevStart = procSrc.indexOf(
+      "export async function reversePurchaseBillProcurementInTx",
+    );
     const procRevBody = procSrc.slice(procRevStart);
     expect(procRevBody).not.toContain(".delete(schema.purchaseBillMatch)");
     expect(procRevBody).toContain("isReversed: true");
@@ -51,7 +65,9 @@ describe("P1-8 Services Atomic Idempotency & Soft Cancellation (unit checks)", (
   });
 
   it("S0-08: flow-actions and /api/jobs/run eliminate TOCTOU split-tx and in-memory Set", () => {
-    const flowActionsSrc = readRepo("apps/app/src/app/(shell)/vouchers/flow-actions.ts");
+    const flowActionsSrc = readRepo(
+      "apps/app/src/app/(shell)/vouchers/flow-actions.ts",
+    );
     expect(flowActionsSrc).not.toContain("FROM idempotency_key");
     expect(flowActionsSrc).not.toContain("INSERT INTO idempotency_key");
 
@@ -76,7 +92,11 @@ describe.runIf(dbReachable)(
       const scope = {
         companyId,
         userId,
-        period: { key: "custom" as const, from: "2026-04-01", to: "2027-03-31" },
+        period: {
+          key: "custom" as const,
+          from: "2026-04-01",
+          to: "2027-03-31",
+        },
       };
 
       try {
@@ -183,7 +203,11 @@ describe.runIf(dbReachable)(
       const scope = {
         companyId,
         userId,
-        period: { key: "custom" as const, from: "2026-04-01", to: "2027-03-31" },
+        period: {
+          key: "custom" as const,
+          from: "2026-04-01",
+          to: "2027-03-31",
+        },
       };
 
       try {
@@ -254,14 +278,25 @@ describe.runIf(dbReachable)(
         });
 
         await withTenantTx(testClient, companyId, userId, async (tx) => {
-          await reverseVoucher(tx, companyId, userId, posted.voucherId, "Full Reversal", {
-            date: "2026-05-12",
-          });
+          await reverseVoucher(
+            tx,
+            companyId,
+            userId,
+            posted.voucherId,
+            "Full Reversal",
+            {
+              date: "2026-05-12",
+            },
+          );
 
           const gstRows = (await tx.execute(
             `SELECT status, cancelled_at IS NOT NULL AS has_cat, cancelled_by
              FROM gst_document WHERE company_id = '${companyId}'::uuid AND voucher_id = '${posted.voucherId}'::uuid`,
-          )) as Array<{ status: string; has_cat: boolean; cancelled_by: string | null }>;
+          )) as Array<{
+            status: string;
+            has_cat: boolean;
+            cancelled_by: string | null;
+          }>;
           expect(gstRows.length).toBe(1);
           expect(gstRows[0]?.status).toBe("cancelled");
           expect(gstRows[0]?.has_cat).toBe(true);
@@ -290,7 +325,11 @@ describe.runIf(dbReachable)(
       const scope = {
         companyId,
         userId,
-        period: { key: "custom" as const, from: "2026-04-01", to: "2027-03-31" },
+        period: {
+          key: "custom" as const,
+          from: "2026-04-01",
+          to: "2027-03-31",
+        },
       };
 
       try {
@@ -377,7 +416,9 @@ describe.runIf(dbReachable)(
             ),
           ),
         );
-        expect(new Set(paymentResults.map((p) => p.receiptVoucherId)).size).toBe(1);
+        expect(
+          new Set(paymentResults.map((p) => p.receiptVoucherId)).size,
+        ).toBe(1);
       } finally {
         await testClient`DELETE FROM company WHERE id = ${companyId}::uuid`;
       }

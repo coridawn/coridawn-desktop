@@ -61,7 +61,9 @@ function contrastRatio(hexA: string, hexB: string): number {
 }
 
 function oklchToHex(lRaw: string, cRaw: string, hRaw: string): string {
-  const L = lRaw.endsWith("%") ? Number.parseFloat(lRaw) / 100 : Number.parseFloat(lRaw);
+  const L = lRaw.endsWith("%")
+    ? Number.parseFloat(lRaw) / 100
+    : Number.parseFloat(lRaw);
   const C = Number.parseFloat(cRaw);
   const hRad = (Number.parseFloat(hRaw) * Math.PI) / 180;
   const a = C * Math.cos(hRad);
@@ -69,7 +71,7 @@ function oklchToHex(lRaw: string, cRaw: string, hRaw: string): string {
 
   const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
   const m_ = L - 0.1055613458 * a - 0.0638541728 * b;
-  const s_ = L - 0.0894841775 * a - 1.2914855480 * b;
+  const s_ = L - 0.0894841775 * a - 1.291485548 * b;
 
   const l = l_ * l_ * l_;
   const m = m_ * m_ * m_;
@@ -77,7 +79,7 @@ function oklchToHex(lRaw: string, cRaw: string, hRaw: string): string {
 
   const rLin = +4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s;
   const gLin = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s;
-  const bLin = -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s;
+  const bLin = -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s;
 
   const toChannel = (lin: number): number => {
     const clamped = Math.max(0, Math.min(1, lin));
@@ -91,7 +93,10 @@ function oklchToHex(lRaw: string, cRaw: string, hRaw: string): string {
   return rgbToHex(toChannel(rLin), toChannel(gLin), toChannel(bLin));
 }
 
-function collectCssVars(css: string, selectorPrefix: string): Record<string, string> {
+function collectCssVars(
+  css: string,
+  selectorPrefix: string,
+): Record<string, string> {
   const vars: Record<string, string> = {};
   let searchFrom = 0;
   while (searchFrom < css.length) {
@@ -106,7 +111,9 @@ function collectCssVars(css: string, selectorPrefix: string): Record<string, str
       else if (css[pos] === "}") depth--;
       pos++;
     }
-    const block = css.slice(braceOpen + 1, pos - 1).replace(/\/\*[\s\S]*?\*\//g, "");
+    const block = css
+      .slice(braceOpen + 1, pos - 1)
+      .replace(/\/\*[\s\S]*?\*\//g, "");
     for (const line of block.split(";")) {
       const idx = line.indexOf(":");
       if (idx === -1) continue;
@@ -129,7 +136,9 @@ function resolveColorToHex(
   if (depth > 10) return undefined;
   const trimmed = raw.trim();
   if (/^#[0-9a-fA-F]{6}$/.test(trimmed)) return trimmed.toLowerCase();
-  const oklch = /^oklch\(\s*([\d.]+%?)\s+([\d.]+)\s+([\d.]+)\s*\)$/.exec(trimmed);
+  const oklch = /^oklch\(\s*([\d.]+%?)\s+([\d.]+)\s+([\d.]+)\s*\)$/.exec(
+    trimmed,
+  );
   if (oklch) return oklchToHex(oklch[1]!, oklch[2]!, oklch[3]!);
   const varRef = /^var\(\s*(--[a-z0-9-]+)\s*\)$/i.exec(trimmed);
   if (varRef && allVars[varRef[1]!]) {

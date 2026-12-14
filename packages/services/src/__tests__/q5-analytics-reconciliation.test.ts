@@ -51,7 +51,9 @@ describe("Q5 Analytics Engine KPI-to-TB/P&L Reconciliation & Live Pulse", () => 
       `)) as Array<{ id: string; name: string; reserved_key: string | null }>;
 
       const cashAcc = accounts.find((a) => a.reserved_key === "cash_in_hand")!;
-      const salesAcc = accounts.find((a) => a.reserved_key === "sales_accounts")!;
+      const salesAcc = accounts.find(
+        (a) => a.reserved_key === "sales_accounts",
+      )!;
       const expAcc =
         accounts.find((a) => a.reserved_key === "indirect_expenses") ??
         accounts.find((a) => a.name.toLowerCase().includes("rent")) ??
@@ -114,9 +116,9 @@ describe("Q5 Analytics Engine KPI-to-TB/P&L Reconciliation & Live Pulse", () => 
     expect(salesKpi.value).toBe("25000.00");
     expect(incomeKpi.value).toBe(pnl.totalIncome);
     expect(expKpi.value).toBe(pnl.totalExpenses);
-    expect(
-      new Decimal(incomeKpi.value).minus(expKpi.value).toFixed(2),
-    ).toBe(profitKpi.value);
+    expect(new Decimal(incomeKpi.value).minus(expKpi.value).toFixed(2)).toBe(
+      profitKpi.value,
+    );
     expect(profitKpi.value).toBe("20500.00");
     expect(cashKpi.value).toBe("20500.00");
 

@@ -9,7 +9,8 @@ import { LiveViewClient } from "./live-client";
 
 export const metadata: Metadata = {
   title: "Live View — Coridawn Analytics",
-  description: "Real-time voucher activity, cash position, and today's sales pulse.",
+  description:
+    "Real-time voucher activity, cash position, and today's sales pulse.",
 };
 
 export const dynamic = "force-dynamic";

@@ -8,7 +8,7 @@ import { cn } from "@coridawn/ui/lib/utils";
 import { Spinner } from "@coridawn/ui/components/ui/spinner";
 
 export const buttonVariants = cva(
-  "relative inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 min-w-0 max-w-full whitespace-nowrap overflow-hidden rounded-full border-0 font-medium text-label outline-none transition-[background-color,border-color,color,opacity] duration-fast ease-standard select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-100 disabled:not-data-loading:bg-fill-disabled disabled:not-data-loading:bg-none disabled:not-data-loading:text-text-disabled disabled:not-data-loading:shadow-none aria-disabled:pointer-events-none aria-disabled:opacity-100 aria-disabled:not-data-loading:bg-fill-disabled aria-disabled:not-data-loading:bg-none aria-disabled:not-data-loading:text-text-disabled aria-disabled:not-data-loading:shadow-none data-loading:select-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  "relative inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 min-w-0 max-w-full whitespace-nowrap overflow-hidden rounded-full border-0 font-medium text-label outline-none transition-[background-color,border-color,color,opacity] duration-fast ease-standard select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-100 disabled:not-data-loading:bg-fill-disabled disabled:not-data-loading:bg-none disabled:not-data-loading:text-text-disabled disabled:not-data-loading:shadow-none aria-disabled:pointer-events-none aria-disabled:opacity-100 aria-disabled:not-data-loading:bg-fill-disabled aria-disabled:not-data-loading:bg-none aria-disabled:not-data-loading:text-text-disabled aria-disabled:not-data-loading:shadow-none data-loading:select-none [&_svg:not([class*='size-'])]:size-4.5 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     defaultVariants: {
       inlineSize: "auto",
@@ -31,7 +31,7 @@ export const buttonVariants = cva(
       size: {
         sm: "h-control-sm gap-1 text-badge px-2",
         md: "h-control-md gap-1.5 text-label font-medium px-3.5",
-        icon: "size-control-default p-0",
+        icon: "size-control-default [&_svg:not([class*='size-'])]:size-4.5 p-0",
       },
       inlineSize: {
         auto: "",
@@ -172,6 +172,7 @@ export function Button({
     "data-loading": loading ? "" : undefined,
     "data-primary-cta": isPrimaryCta ? "" : undefined,
     "data-slot": "button",
+    "data-variant": effectiveVariant,
     disabled: isDisabled,
     title: isDisabled && disabledReason ? disabledReason : props.title,
     type: typeValue,

@@ -215,7 +215,9 @@ export function MultiSelect({
               value={option}
             >
               <span className="flex-1 truncate">{option.label}</span>
-              {option.meta && <ComboboxItemMeta>{option.meta}</ComboboxItemMeta>}
+              {option.meta && (
+                <ComboboxItemMeta>{option.meta}</ComboboxItemMeta>
+              )}
             </ComboboxItem>
           )}
         </ComboboxList>

@@ -29,10 +29,7 @@ import {
   normalizeGstinInput,
   useGstinAutofill,
 } from "@/hooks/use-gstin-autofill";
-import {
-  normalizeIfscInput,
-  useIfscAutofill,
-} from "@/hooks/use-ifsc-autofill";
+import { normalizeIfscInput, useIfscAutofill } from "@/hooks/use-ifsc-autofill";
 import { DigitalSignatureDialog } from "./DigitalSignatureDialog";
 
 export interface BusinessProfileDialogProps {
@@ -117,7 +114,9 @@ export function BusinessProfileDialog({
     }
   }, [open, profile]);
 
-  const [bpAiFields, setBpAiFields] = React.useState<Set<string>>(() => new Set());
+  const [bpAiFields, setBpAiFields] = React.useState<Set<string>>(
+    () => new Set(),
+  );
   const bpEditedRef = React.useRef<Set<string>>(new Set());
   const markBpEdited = (field: string) => {
     bpEditedRef.current.add(field);
@@ -461,7 +460,10 @@ export function BusinessProfileDialog({
                     />
                     {bpGstinAutofill.status === "verified" && (
                       <p className="text-xs text-success">
-                        Verified{bpGstinAutofill.lookupResult?.stateName ? ` · ${bpGstinAutofill.lookupResult.stateName}` : ""}
+                        Verified
+                        {bpGstinAutofill.lookupResult?.stateName
+                          ? ` · ${bpGstinAutofill.lookupResult.stateName}`
+                          : ""}
                       </p>
                     )}
                     {bpGstinAutofill.status === "invalid" &&

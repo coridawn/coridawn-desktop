@@ -3,10 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 const REPO_ROOT = path.resolve(__dirname, "../../../..");
-const GLOBALS_CSS = path.join(
-  REPO_ROOT,
-  "packages/ui/src/styles/globals.css",
-);
+const GLOBALS_CSS = path.join(REPO_ROOT, "packages/ui/src/styles/globals.css");
 
 function srgbToLinear(c: number): number {
   const n = c / 255;

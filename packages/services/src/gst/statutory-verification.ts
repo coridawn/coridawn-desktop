@@ -673,7 +673,8 @@ export async function verifyPartyUdyam(
     }
   }
 
-  const category: "micro" | "small" | "medium" = input.claimedCategory ?? "micro";
+  const category: "micro" | "small" | "medium" =
+    input.claimedCategory ?? "micro";
   const provider: "gstinapi" | "sandbox" | "mock" | "manual" = "manual";
   const isMock = true;
   const rawResponse: Record<string, unknown> | null = null;
@@ -777,7 +778,9 @@ export async function lookupBankIfsc(
     forceRefresh: options?.forceRefresh,
     fetchFn: options?.fetchFn,
   });
-  const provider: IfscLookupResult["provider"] = pub.isMock ? "mock" : "razorpay";
+  const provider: IfscLookupResult["provider"] = pub.isMock
+    ? "mock"
+    : "razorpay";
 
   const normalized: Omit<IfscLookupResult, "cached" | "verifiedAt"> = {
     ifsc: pub.ifsc,
@@ -890,9 +893,7 @@ export async function verifyBeneficiaryBankAccount(
     accountNumberLast4: last4,
     accountExists: exists,
     nameAtBank: exists
-      ? (
-          input.expectedName?.trim() || "VERIFIED ACCOUNT HOLDER"
-        ).toUpperCase()
+      ? (input.expectedName?.trim() || "VERIFIED ACCOUNT HOLDER").toUpperCase()
       : null,
     utr: null,
     mode: input.mode ?? ("penniless" as const),

@@ -16,17 +16,17 @@ import {
 } from "../sdk/circuit-breaker";
 import {
   assertAllowedModel,
-  getIndiModelConfig,
+  getScoutModelConfig,
   getMaxOutputTokensForWorkload,
   getVertexAccessToken,
   isGeminiHydrogenModel,
-  type IndiEffortLevel,
-  type IndiModelConfig,
-  type IndiWorkloadKind,
+  type ScoutEffortLevel,
+  type ScoutModelConfig,
+  type ScoutWorkloadKind,
 } from "../sdk/provider";
 import {
   normalizeGenaiThinkingLevel,
-  type IndiThinkingLevel,
+  type ScoutThinkingLevel,
 } from "../thinking-level";
 
 const ADK_TOOL_TIMEOUT_MS = 10_000;
@@ -43,7 +43,7 @@ async function getAdkModule(): Promise<AdkModule> {
   return adkModulePromise;
 }
 
-export const INDI_ADK_TOOL_PARTITIONS = {
+export const SCOUT_ADK_TOOL_PARTITIONS = {
   orchestrator: [
     "manage_todo_plan",
     "create_plan",
@@ -96,13 +96,13 @@ export interface AdkToolTraceItem {
   status: "ok" | "failed";
 }
 
-export interface CreateIndiAdkTreeOptions {
+export interface CreateScoutAdkTreeOptions {
   companyId: string;
   system: string;
   tools: ToolSet;
-  config?: IndiModelConfig;
+  config?: ScoutModelConfig;
   accessToken?: string;
-  effortLevel?: IndiEffortLevel;
+  effortLevel?: ScoutEffortLevel;
   onToolTrace?: (item: AdkToolTraceItem) => void;
   onToolPayload?: (payload: Record<string, unknown>) => void;
 }
@@ -122,7 +122,10 @@ function buildAdkFunctionTools(
       | {
           description?: string;
           inputSchema?: unknown;
-          execute?: (input: unknown, opts: unknown) => Promise<unknown> | unknown;
+          execute?: (
+            input: unknown,
+            opts: unknown,
+          ) => Promise<unknown> | unknown;
         }
       | undefined;
     if (!sdkTool || typeof sdkTool.execute !== "function") continue;
@@ -144,7 +147,7 @@ function buildAdkFunctionTools(
         execute: async (input) => {
           const startedAt = Date.now();
           return withAgentTraceSpan(
-            `indi.adk.tool.${name}`,
+            `scout.adk.tool.${name}`,
             { companyId, agent: agentName, tool: name },
             async () => {
               try {
@@ -186,7 +189,9 @@ function buildAdkFunctionTools(
                 });
                 return {
                   error:
-                    err instanceof Error ? err.message : "Tool execution failed",
+                    err instanceof Error
+                      ? err.message
+                      : "Tool execution failed",
                 };
               }
             },
@@ -201,7 +206,7 @@ function buildAdkFunctionTools(
 function resolveAgentModel(
   adk: AdkModule,
   modelId: string,
-  cfg: IndiModelConfig,
+  cfg: ScoutModelConfig,
   accessToken?: string,
 ) {
   const safeModelId = assertAllowedModel(modelId);
@@ -249,7 +254,10 @@ function resolveAgentModel(
     return gemini;
   }
 
-  const geminiKeyRes = sanitizeApiKey(process.env.GEMINI_API_KEY, "GEMINI_API_KEY");
+  const geminiKeyRes = sanitizeApiKey(
+    process.env.GEMINI_API_KEY,
+    "GEMINI_API_KEY",
+  );
   if (geminiKeyRes.value) {
     return new adk.Gemini({
       model: safeModelId,
@@ -259,11 +267,12 @@ function resolveAgentModel(
   return safeModelId;
 }
 
-export function isIndiAdkRuntimeActive(
+export function isScoutAdkRuntimeActive(
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {
-  if (env.INDI_ADK_ENABLED === "false") return false;
-  const cfg = getIndiModelConfig(env);
+  if (env.SCOUT_ADK_ENABLED === "false" || env.INDI_ADK_ENABLED === "false")
+    return false;
+  const cfg = getScoutModelConfig(env);
   if (cfg.vertexConfigured) return true;
   const geminiKey = sanitizeApiKey(env.GEMINI_API_KEY, "GEMINI_API_KEY").value;
   return Boolean(geminiKey);
@@ -271,8 +280,8 @@ export function isIndiAdkRuntimeActive(
 
 function buildAgentGenerateConfig(
   modelId: string,
-  thinkingLevel: IndiThinkingLevel,
-  workload: IndiWorkloadKind,
+  thinkingLevel: ScoutThinkingLevel,
+  workload: ScoutWorkloadKind,
 ) {
   const safeModelId = assertAllowedModel(modelId);
   const maxOutputTokens = getMaxOutputTokensForWorkload(workload);
@@ -297,15 +306,17 @@ function buildAgentGenerateConfig(
 
 /**
  * Builds Coridawn's Google ADK multi-agent hierarchy:
- * - Root `IndiOrchestratorAgent` (`gemini-4-hydrogen`, thinkingLevel: HIGH)
+ * - Root `ScoutOrchestratorAgent` (`gemini-4-hydrogen`, thinkingLevel: HIGH)
  *   - `LedgerVoucherAgent` (`gemini-4-hydrogen`, thinkingLevel: MEDIUM)
  *   - `GstStatutoryAgent` (`gemini-4-hydrogen`, thinkingLevel: HIGH)
  *   - `InventoryStockAgent` (`gemini-4-hydrogen`, thinkingLevel: MEDIUM)
  *   - `ReportStudioAgent` (`gemini-4-hydrogen`, thinkingLevel: HIGH, maxOutputTokens: 32768)
  */
-export async function createIndiAdkAgentTree(options: CreateIndiAdkTreeOptions) {
+export async function createScoutAdkAgentTree(
+  options: CreateScoutAdkTreeOptions,
+) {
   const adk = await getAdkModule();
-  const cfg = options.config ?? getIndiModelConfig();
+  const cfg = options.config ?? getScoutModelConfig();
 
   const fastEffort =
     options.effortLevel === "fast" || options.effortLevel === "auto";
@@ -315,7 +326,7 @@ export async function createIndiAdkAgentTree(options: CreateIndiAdkTreeOptions) 
     | "gstStatutory"
     | "inventoryStock"
     | "reportStudio",
-    IndiThinkingLevel
+    ScoutThinkingLevel
   > = fastEffort
     ? {
         orchestrator: "MEDIUM",
@@ -355,7 +366,7 @@ export async function createIndiAdkAgentTree(options: CreateIndiAdkTreeOptions) 
     tools: buildAdkFunctionTools(
       adk,
       "LedgerVoucherAgent",
-      INDI_ADK_TOOL_PARTITIONS.ledgerVoucher,
+      SCOUT_ADK_TOOL_PARTITIONS.ledgerVoucher,
       options.tools,
       options.companyId,
       options.onToolTrace,
@@ -378,7 +389,7 @@ export async function createIndiAdkAgentTree(options: CreateIndiAdkTreeOptions) 
     tools: buildAdkFunctionTools(
       adk,
       "GstStatutoryAgent",
-      INDI_ADK_TOOL_PARTITIONS.gstStatutory,
+      SCOUT_ADK_TOOL_PARTITIONS.gstStatutory,
       options.tools,
       options.companyId,
       options.onToolTrace,
@@ -401,7 +412,7 @@ export async function createIndiAdkAgentTree(options: CreateIndiAdkTreeOptions) 
     tools: buildAdkFunctionTools(
       adk,
       "InventoryStockAgent",
-      INDI_ADK_TOOL_PARTITIONS.inventoryStock,
+      SCOUT_ADK_TOOL_PARTITIONS.inventoryStock,
       options.tools,
       options.companyId,
       options.onToolTrace,
@@ -424,7 +435,7 @@ export async function createIndiAdkAgentTree(options: CreateIndiAdkTreeOptions) 
     tools: buildAdkFunctionTools(
       adk,
       "ReportStudioAgent",
-      INDI_ADK_TOOL_PARTITIONS.reportStudio,
+      SCOUT_ADK_TOOL_PARTITIONS.reportStudio,
       options.tools,
       options.companyId,
       options.onToolTrace,
@@ -433,9 +444,9 @@ export async function createIndiAdkAgentTree(options: CreateIndiAdkTreeOptions) 
   });
 
   const orchestrator = new adk.LlmAgent({
-    name: "IndiOrchestratorAgent",
+    name: "ScoutOrchestratorAgent",
     description:
-      "Coridawn Copilot root orchestrator that interprets accounting intent, emits structured To-do plans, and delegates to specialist accounting subagents.",
+      "Coridawn Scout root orchestrator that interprets accounting intent, emits structured To-do plans, and delegates to specialist accounting subagents.",
     model: resolveAgentModel(adk, cfg.smartModel, cfg, options.accessToken),
     generateContentConfig: buildAgentGenerateConfig(
       cfg.smartModel,
@@ -445,8 +456,8 @@ export async function createIndiAdkAgentTree(options: CreateIndiAdkTreeOptions) 
     instruction: `${options.system}\n\nMulti-agent routing: delegate voucher/party questions to LedgerVoucherAgent, GST/HSN/statutory queries to GstStatutoryAgent, stock/godown queries to InventoryStockAgent, and financial reports/CPC analysis to ReportStudioAgent.`,
     tools: buildAdkFunctionTools(
       adk,
-      "IndiOrchestratorAgent",
-      INDI_ADK_TOOL_PARTITIONS.orchestrator,
+      "ScoutOrchestratorAgent",
+      SCOUT_ADK_TOOL_PARTITIONS.orchestrator,
       options.tools,
       options.companyId,
       options.onToolTrace,
@@ -482,7 +493,7 @@ export async function createIndiAdkAgentTree(options: CreateIndiAdkTreeOptions) 
   };
 }
 
-export interface RunIndiAdkTurnInput {
+export interface RunScoutAdkTurnInput {
   companyId: string;
   userId: string;
   sessionId: string;
@@ -490,12 +501,12 @@ export interface RunIndiAdkTurnInput {
   userPrompt: string;
   system: string;
   tools: ToolSet;
-  effortLevel?: IndiEffortLevel;
+  effortLevel?: ScoutEffortLevel;
   timeoutMs?: number;
   signal?: AbortSignal;
 }
 
-export interface RunIndiAdkTurnResult {
+export interface RunScoutAdkTurnResult {
   usedAdk: boolean;
   text: string;
   agentsInvoked: string[];
@@ -506,7 +517,7 @@ export interface RunIndiAdkTurnResult {
   reason?: string;
 }
 
-export interface StreamIndiAdkTurnInput extends RunIndiAdkTurnInput {
+export interface StreamScoutAdkTurnInput extends RunScoutAdkTurnInput {
   firstContentTimeoutMs?: number;
   onTextDelta: (delta: string) => void;
   onThoughtDelta?: (delta: string) => void;
@@ -514,14 +525,14 @@ export interface StreamIndiAdkTurnInput extends RunIndiAdkTurnInput {
 }
 
 /**
- * Streams an Indi Copilot turn incrementally via `@google/adk` `StreamingMode.SSE`
+ * Streams a Scout turn incrementally via `@google/adk` `StreamingMode.SSE`
  * with bounded first-token and total timeouts so bytes flush immediately without
  * hitting 60s serverless timeouts.
  */
-export async function streamIndiAdkTurn(
-  input: StreamIndiAdkTurnInput,
-): Promise<RunIndiAdkTurnResult> {
-  if (!isIndiAdkRuntimeActive()) {
+export async function streamScoutAdkTurn(
+  input: StreamScoutAdkTurnInput,
+): Promise<RunScoutAdkTurnResult> {
+  if (!isScoutAdkRuntimeActive()) {
     return {
       usedAdk: false,
       text: "",
@@ -532,7 +543,7 @@ export async function streamIndiAdkTurn(
     };
   }
 
-  const preCfg = getIndiModelConfig();
+  const preCfg = getScoutModelConfig();
   if (isCircuitOpen("vertex", preCfg.smartModel)) {
     return {
       usedAdk: false,
@@ -546,7 +557,7 @@ export async function streamIndiAdkTurn(
   }
 
   return withAgentTraceSpan(
-    "indi.adk.stream",
+    "scout.adk.stream",
     { companyId: input.companyId, sessionId: input.sessionId },
     async () => {
       const toolTraces: AdkToolTraceItem[] = [];
@@ -558,7 +569,10 @@ export async function streamIndiAdkTurn(
         3_000,
         input.firstContentTimeoutMs ?? ADK_STREAM_FIRST_CONTENT_TIMEOUT_MS,
       );
-      const totalMs = Math.max(firstContentMs, input.timeoutMs ?? ADK_TURN_DEFAULT_TIMEOUT_MS);
+      const totalMs = Math.max(
+        firstContentMs,
+        input.timeoutMs ?? ADK_TURN_DEFAULT_TIMEOUT_MS,
+      );
 
       let hasEmittedContent = false;
       let timedOut = false;
@@ -581,11 +595,11 @@ export async function streamIndiAdkTurn(
           "GOOGLE_PRIVATE_KEY",
           "GEMINI_API_KEY",
         ]);
-        const cfg = getIndiModelConfig();
+        const cfg = getScoutModelConfig();
         const accessToken = cfg.vertexConfigured
           ? await getVertexAccessToken()
           : undefined;
-        const { orchestrator } = await createIndiAdkAgentTree({
+        const { orchestrator } = await createScoutAdkAgentTree({
           companyId: input.companyId,
           system: input.system,
           tools: input.tools,
@@ -605,18 +619,18 @@ export async function streamIndiAdkTurn(
         const adk = await getAdkModule();
         const runner = new adk.InMemoryRunner({
           agent: orchestrator,
-          appName: "coridawn-indi",
+          appName: "coridawn-scout",
         });
 
         const adkUserId = `${input.companyId}:${input.userId}`;
         const adkSessionId = `${input.sessionId}_${Date.now()}`;
         await runner.sessionService.createSession({
-          appName: "coridawn-indi",
+          appName: "coridawn-scout",
           userId: adkUserId,
           sessionId: adkSessionId,
         });
 
-        const agentsInvoked = new Set<string>(["IndiOrchestratorAgent"]);
+        const agentsInvoked = new Set<string>(["ScoutOrchestratorAgent"]);
         let fullText = "";
         let currentPartialText = "";
         let currentPartialThought = "";
@@ -638,7 +652,10 @@ export async function streamIndiAdkTurn(
           if (controller.signal.aborted) break;
           if (event.author) agentsInvoked.add(event.author);
           if (typeof event.usageMetadata?.totalTokenCount === "number") {
-            totalTokens = Math.max(totalTokens, event.usageMetadata.totalTokenCount);
+            totalTokens = Math.max(
+              totalTokens,
+              event.usageMetadata.totalTokenCount,
+            );
           }
           if (event.errorMessage || event.errorCode) {
             adkError = `${event.errorCode ?? "ADK_ERROR"}: ${event.errorMessage ?? "Failed"}`;
@@ -699,7 +716,9 @@ export async function streamIndiAdkTurn(
           const status = adkError ? extractHttpStatusFromError(adkError) : null;
           if (status !== null) {
             recordProviderFailure("vertex", cfg.smartModel, status);
-            const cat = categorizeAiError(adkError, { requestId: input.requestId });
+            const cat = categorizeAiError(adkError, {
+              requestId: input.requestId,
+            });
             console.error(
               JSON.stringify({
                 level: "ERROR",
@@ -773,14 +792,14 @@ export async function streamIndiAdkTurn(
 }
 
 /**
- * Executes a single Indi Copilot turn through Google `@google/adk` `InMemoryRunner`
+ * Executes a single Scout turn through Google `@google/adk` `InMemoryRunner`
  * with a strict timeout guard. Returns `{ usedAdk: false }` on unconfigured or
  * recoverable failure so callers can inspect diagnostics cleanly.
  */
-export async function runIndiAdkTurn(
-  input: RunIndiAdkTurnInput,
-): Promise<RunIndiAdkTurnResult> {
-  if (!isIndiAdkRuntimeActive()) {
+export async function runScoutAdkTurn(
+  input: RunScoutAdkTurnInput,
+): Promise<RunScoutAdkTurnResult> {
+  if (!isScoutAdkRuntimeActive()) {
     return {
       usedAdk: false,
       text: "",
@@ -791,7 +810,7 @@ export async function runIndiAdkTurn(
   }
 
   return withAgentTraceSpan(
-    "indi.adk.orchestrate",
+    "scout.adk.orchestrate",
     { companyId: input.companyId, sessionId: input.sessionId },
     async () => {
       const toolTraces: AdkToolTraceItem[] = [];
@@ -810,11 +829,11 @@ export async function runIndiAdkTurn(
           "GOOGLE_PRIVATE_KEY",
           "GEMINI_API_KEY",
         ]);
-        const cfg = getIndiModelConfig();
+        const cfg = getScoutModelConfig();
         const accessToken = cfg.vertexConfigured
           ? await getVertexAccessToken()
           : undefined;
-        const { orchestrator } = await createIndiAdkAgentTree({
+        const { orchestrator } = await createScoutAdkAgentTree({
           companyId: input.companyId,
           system: input.system,
           tools: input.tools,
@@ -827,18 +846,18 @@ export async function runIndiAdkTurn(
         const adk = await getAdkModule();
         const runner = new adk.InMemoryRunner({
           agent: orchestrator,
-          appName: "coridawn-indi",
+          appName: "coridawn-scout",
         });
 
         const adkUserId = `${input.companyId}:${input.userId}`;
         const adkSessionId = `${input.sessionId}_${Date.now()}`;
         await runner.sessionService.createSession({
-          appName: "coridawn-indi",
+          appName: "coridawn-scout",
           userId: adkUserId,
           sessionId: adkSessionId,
         });
 
-        const agentsInvoked = new Set<string>(["IndiOrchestratorAgent"]);
+        const agentsInvoked = new Set<string>(["ScoutOrchestratorAgent"]);
         let text = "";
         let totalTokens = 0;
         let adkError: string | null = null;
@@ -855,7 +874,10 @@ export async function runIndiAdkTurn(
           if (controller.signal.aborted) break;
           if (event.author) agentsInvoked.add(event.author);
           if (typeof event.usageMetadata?.totalTokenCount === "number") {
-            totalTokens = Math.max(totalTokens, event.usageMetadata.totalTokenCount);
+            totalTokens = Math.max(
+              totalTokens,
+              event.usageMetadata.totalTokenCount,
+            );
           }
           if (event.errorMessage || event.errorCode) {
             adkError = `${event.errorCode ?? "ADK_ERROR"}: ${event.errorMessage ?? "Failed"}`;

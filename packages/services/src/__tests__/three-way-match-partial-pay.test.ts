@@ -2,7 +2,12 @@ import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Period, ReportScope } from "@coridawn/contracts";
-import { createSql, schema, seedCompanyMasters, withTenantTx } from "@coridawn/db";
+import {
+  createSql,
+  schema,
+  seedCompanyMasters,
+  withTenantTx,
+} from "@coridawn/db";
 import {
   listOpenBills,
   listOpenCredits,
@@ -292,7 +297,9 @@ describe("Wave 1B: Procurement 3-Way Match, O2C DN Reconciliation, CN/DN & Auto-
         },
       ],
     });
-    await submitSalesOrder(scope, so.id, { requireApprovalAbovePaise: 99_999_999 });
+    await submitSalesOrder(scope, so.id, {
+      requireApprovalAbovePaise: 99_999_999,
+    });
     const det = await getSalesOrderDetails(scope, so.id);
     const solId = det.lines[0]!.id;
 
@@ -301,7 +308,14 @@ describe("Wave 1B: Procurement 3-Way Match, O2C DN Reconciliation, CN/DN & Auto-
       customerAccountId: customerId,
       deliveryDate: "2026-04-06",
       godownId,
-      lines: [{ salesOrderId: so.id, salesOrderLineId: solId, quantity: "4", godownId }],
+      lines: [
+        {
+          salesOrderId: so.id,
+          salesOrderLineId: solId,
+          quantity: "4",
+          godownId,
+        },
+      ],
     });
 
     await expect(
@@ -346,7 +360,9 @@ describe("Wave 1B: Procurement 3-Way Match, O2C DN Reconciliation, CN/DN & Auto-
       ],
     );
 
-    expect(Number(stockBeforeInv[0]?.qty) - Number(stockAfterInv[0]?.qty)).toBe(1);
+    expect(Number(stockBeforeInv[0]?.qty) - Number(stockAfterInv[0]?.qty)).toBe(
+      1,
+    );
     expect(Number(vslRows[0]?.qty)).toBe(5);
     expect(Number(dnlRow[0]?.invoiced_qty)).toBe(4);
     expect(Number(gstDoc[0]?.cgst)).toBe(90);
@@ -580,15 +596,27 @@ describe("Wave 1B: Procurement 3-Way Match, O2C DN Reconciliation, CN/DN & Auto-
     expect(advReceipt.voucherId).toBeTruthy();
 
     const creditsBefore = await listOpenCredits(scope, customerId);
-    const advItem = creditsBefore.find((c) => c.kind === "advance" && c.refNo === "ADV-MIX")!;
+    const advItem = creditsBefore.find(
+      (c) => c.kind === "advance" && c.refNo === "ADV-MIX",
+    )!;
     const oaItem = creditsBefore.find((c) => c.kind === "on_account")!;
 
     await settleBills(scope, {
       ledgerId: customerId,
       billAllocations: [{ billRefId: invCn!.billRefId, amountPaise: 25_000 }],
       creditItems: [
-        { kind: "advance", id: advItem.id, billRefId: advItem.billRefId, amountPaise: 15_000 },
-        { kind: "on_account", id: oaItem.id, billRefId: null, amountPaise: 10_000 },
+        {
+          kind: "advance",
+          id: advItem.id,
+          billRefId: advItem.billRefId,
+          amountPaise: 15_000,
+        },
+        {
+          kind: "on_account",
+          id: oaItem.id,
+          billRefId: null,
+          amountPaise: 10_000,
+        },
       ],
       date: "2026-04-15",
     });

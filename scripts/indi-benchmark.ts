@@ -7,12 +7,12 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
-  buildIndiCompactSystemPrompt,
-  getIndiModelConfig,
-  probeIndiModelStream,
+  buildScoutCompactSystemPrompt,
+  getScoutModelConfig,
+  probeScoutModelStream,
   routeIntentZeroLlm,
   searchHelpDocsHybrid,
-  streamIndiBenchmarkTurn,
+  streamScoutBenchmarkTurn,
   warmVertexAuth,
 } from "../packages/ai/src/server";
 
@@ -45,7 +45,7 @@ const QUESTIONS: Array<{
   expectDoc?: string;
 }> = [
   { q: "Hi!", category: "Greeting" },
-  { q: "Hello Indi", category: "Greeting" },
+  { q: "Hello Scout", category: "Greeting" },
   { q: "Namaste", category: "Greeting" },
   { q: "What can you do?", category: "Capability" },
   { q: "What model are you?", category: "Identity" },
@@ -142,7 +142,7 @@ const QUESTIONS: Array<{
   },
   { q: "Is mahine ka GST kab bharna hota hai?", category: "Hinglish" },
   {
-    q: "What happens when I drop a supplier PDF into Indi?",
+    q: "What happens when I drop a supplier PDF into Scout?",
     category: "Help Doc",
     expectDoc: "purchases-and-bills",
   },
@@ -151,7 +151,7 @@ const QUESTIONS: Array<{
     category: "Help Doc",
     expectDoc: "tally-and-csv-imports",
   },
-  { q: "Thanks Indi!", category: "Greeting" },
+  { q: "Thanks Scout!", category: "Greeting" },
 ];
 
 function percentile(sorted: number[], p: number): number {
@@ -166,10 +166,10 @@ function percentile(sorted: number[], p: number): number {
 async function main() {
   loadEnv();
   await warmVertexAuth();
-  const cfg = getIndiModelConfig();
+  const cfg = getScoutModelConfig();
 
   // Warm connection & OAuth once (mirrors warm server runtime)
-  await probeIndiModelStream("fast", "OK");
+  await probeScoutModelStream("fast", "OK");
 
   const rows: Array<{
     idx: number;
@@ -213,13 +213,13 @@ async function main() {
       limit: 3,
       useEmbeddings: false,
     });
-    const system = buildIndiCompactSystemPrompt({
+    const system = buildScoutCompactSystemPrompt({
       companyName: "Benchmark Trading Co.",
       gstin: "27ABCDE1234F1Z5",
       helpHits: help.hits,
     });
 
-    const turn = await streamIndiBenchmarkTurn("fast", system, item.q);
+    const turn = await streamScoutBenchmarkTurn("fast", system, item.q);
     const out = turn.text;
 
     const grounded =

@@ -93,8 +93,12 @@ describe("M7 Business Score, Verified XP Cap, 12 Badges, Team Pulse & app:app ID
 
   afterAll(async () => {
     delete process.env.TEAM_PULSE_ENABLED;
-    await owner`DELETE FROM company WHERE id IN (${companyA}::uuid, ${companyB}::uuid)`.catch(() => {});
-    await owner`DELETE FROM "user" WHERE id IN (${ownerA}, ${staffA}, ${ownerB})`.catch(() => {});
+    await owner`DELETE FROM company WHERE id IN (${companyA}::uuid, ${companyB}::uuid)`.catch(
+      () => {},
+    );
+    await owner`DELETE FROM "user" WHERE id IN (${ownerA}, ${staffA}, ${ownerB})`.catch(
+      () => {},
+    );
     await appRole.end();
     await owner.end();
   });
@@ -276,10 +280,22 @@ describe("M7 Business Score, Verified XP Cap, 12 Badges, Team Pulse & app:app ID
     expect(pulse.members.map((m) => m.userId)).toEqual([ownerA]);
 
     // app:app cross-tenant IDOR blocked across all 4 new M7 tables
-    const leakXp = await appRole`SELECT id FROM work_xp_ledger WHERE company_id = ${companyA}::uuid`.catch(() => []);
-    const leakBadge = await appRole`SELECT id FROM work_badge_award WHERE company_id = ${companyA}::uuid`.catch(() => []);
-    const leakSnap = await appRole`SELECT id FROM work_health_snapshot WHERE company_id = ${companyB}::uuid`.catch(() => []);
-    const leakPref = await appRole`SELECT id FROM work_score_pref WHERE company_id = ${companyA}::uuid`.catch(() => []);
+    const leakXp =
+      await appRole`SELECT id FROM work_xp_ledger WHERE company_id = ${companyA}::uuid`.catch(
+        () => [],
+      );
+    const leakBadge =
+      await appRole`SELECT id FROM work_badge_award WHERE company_id = ${companyA}::uuid`.catch(
+        () => [],
+      );
+    const leakSnap =
+      await appRole`SELECT id FROM work_health_snapshot WHERE company_id = ${companyB}::uuid`.catch(
+        () => [],
+      );
+    const leakPref =
+      await appRole`SELECT id FROM work_score_pref WHERE company_id = ${companyA}::uuid`.catch(
+        () => [],
+      );
     expect(leakXp).toHaveLength(0);
     expect(leakBadge).toHaveLength(0);
     expect(leakSnap).toHaveLength(0);

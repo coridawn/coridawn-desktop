@@ -668,7 +668,8 @@ export function SalesOrderDetail({
               Back
             </Button>
             <Button
-              variant="primary" tone="critical"
+              variant="primary"
+              tone="critical"
               onClick={handleCancel}
               disabled={busy}
             >

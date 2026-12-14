@@ -23,11 +23,7 @@ const pgClient = createSql();
 export const GEO_COORDS_TTL_DAYS = 30;
 export const DEFAULT_MAPS_DAILY_BUDGET_CALLS = 200;
 export type MapsBudgetOperation =
-  | "autocomplete"
-  | "static"
-  | "details"
-  | "routes"
-  | "geocode";
+  "autocomplete" | "static" | "details" | "routes" | "geocode";
 
 export const DEFAULT_MAPS_DAILY_BUDGETS: Record<MapsBudgetOperation, number> = {
   autocomplete: 100,
@@ -71,47 +67,47 @@ export const INDIAN_STATE_TO_GST_CODE: Record<string, string> = {
   "jammu and kashmir": "01",
   "jammu & kashmir": "01",
   "himachal pradesh": "02",
-  "punjab": "03",
-  "chandigarh": "04",
-  "uttarakhand": "05",
-  "uttaranchal": "05",
-  "haryana": "06",
-  "delhi": "07",
+  punjab: "03",
+  chandigarh: "04",
+  uttarakhand: "05",
+  uttaranchal: "05",
+  haryana: "06",
+  delhi: "07",
   "nct of delhi": "07",
   "new delhi": "07",
-  "rajasthan": "08",
+  rajasthan: "08",
   "uttar pradesh": "09",
-  "bihar": "10",
-  "sikkim": "11",
+  bihar: "10",
+  sikkim: "11",
   "arunachal pradesh": "12",
-  "nagaland": "13",
-  "manipur": "14",
-  "mizoram": "15",
-  "tripura": "16",
-  "meghalaya": "17",
-  "assam": "18",
+  nagaland: "13",
+  manipur: "14",
+  mizoram: "15",
+  tripura: "16",
+  meghalaya: "17",
+  assam: "18",
   "west bengal": "19",
-  "jharkhand": "20",
-  "odisha": "21",
-  "orissa": "21",
-  "chhattisgarh": "22",
+  jharkhand: "20",
+  odisha: "21",
+  orissa: "21",
+  chhattisgarh: "22",
   "madhya pradesh": "23",
-  "gujarat": "24",
+  gujarat: "24",
   "daman and diu": "25",
   "dadra and nagar haveli": "26",
   "dadra and nagar haveli and daman and diu": "26",
-  "maharashtra": "27",
+  maharashtra: "27",
   "andhra pradesh": "37",
-  "karnataka": "29",
-  "goa": "30",
-  "lakshadweep": "31",
-  "kerala": "32",
+  karnataka: "29",
+  goa: "30",
+  lakshadweep: "31",
+  kerala: "32",
   "tamil nadu": "33",
-  "puducherry": "34",
-  "pondicherry": "34",
+  puducherry: "34",
+  pondicherry: "34",
   "andaman and nicobar islands": "35",
-  "telangana": "36",
-  "ladakh": "38",
+  telangana: "36",
+  ladakh: "38",
 };
 
 export function resolveGstStateCodeFromName(
@@ -187,9 +183,7 @@ export function isGeoCoordinateExpired(
       : new Date(String(geoRefreshedAt));
   const ts = parsed.getTime();
   if (!Number.isFinite(ts)) return true;
-  const ageDays = new Decimal(now.getTime())
-    .minus(ts)
-    .div(MS_PER_DAY);
+  const ageDays = new Decimal(now.getTime()).minus(ts).div(MS_PER_DAY);
   return ageDays.gte(GEO_COORDS_TTL_DAYS);
 }
 
@@ -246,8 +240,7 @@ export async function checkAndConsumeMapsBudget(
     return { allowed: false, reason: "budget_exceeded", used: 0, limit };
   }
 
-  const usageDate =
-    options?.usageDate ?? new Date().toISOString().slice(0, 10);
+  const usageDate = options?.usageDate ?? new Date().toISOString().slice(0, 10);
 
   const cleanToken = options?.sessionToken?.trim();
   const sessionKey =
@@ -322,9 +315,7 @@ export const HIGH_PRECISION_GEOCODE_TIERS = new Set<GeocodePrecision>([
   "PLACE_ID",
 ]);
 
-export function isHighPrecisionGeocode(
-  precision?: string | null,
-): boolean {
+export function isHighPrecisionGeocode(precision?: string | null): boolean {
   if (!precision) return false;
   return HIGH_PRECISION_GEOCODE_TIERS.has(
     precision.trim().toUpperCase() as GeocodePrecision,
@@ -412,7 +403,9 @@ export async function autocompleteIndianAddress(
   }
 
   const trimmedState = (options?.stateCode ?? "").trim().padStart(2, "0");
-  const stateCenter = trimmedState ? INDIAN_STATE_CENTERS[trimmedState] : undefined;
+  const stateCenter = trimmedState
+    ? INDIAN_STATE_CENTERS[trimmedState]
+    : undefined;
 
   try {
     const autoRes = await fetch(
@@ -427,7 +420,9 @@ export async function autocompleteIndianAddress(
         }),
         body: JSON.stringify({
           input:
-            options?.pincode && /^\d{6}$/.test(options.pincode.trim()) && !cleanQuery.includes(options.pincode.trim())
+            options?.pincode &&
+            /^\d{6}$/.test(options.pincode.trim()) &&
+            !cleanQuery.includes(options.pincode.trim())
               ? `${cleanQuery} ${options.pincode.trim()}`
               : cleanQuery,
           includedRegionCodes: ["in"],
@@ -485,11 +480,16 @@ export async function autocompleteIndianAddress(
       .slice(0, 5)
       .map((pred): IndianAutocompletePrediction => {
         const rawDescription = pred.text?.text?.trim() || cleanQuery;
-        const description = stripPlusCodesFromText(rawDescription) || rawDescription;
-        const rawMain = pred.structuredFormat?.mainText?.text?.trim() || description;
+        const description =
+          stripPlusCodesFromText(rawDescription) || rawDescription;
+        const rawMain =
+          pred.structuredFormat?.mainText?.text?.trim() || description;
         const mainText = stripPlusCodesFromText(rawMain) || description;
-        const rawSecondary = pred.structuredFormat?.secondaryText?.text?.trim() || null;
-        const secondaryText = rawSecondary ? stripPlusCodesFromText(rawSecondary) || null : null;
+        const rawSecondary =
+          pred.structuredFormat?.secondaryText?.text?.trim() || null;
+        const secondaryText = rawSecondary
+          ? stripPlusCodesFromText(rawSecondary) || null
+          : null;
         return {
           placeId: pred.placeId,
           description,
@@ -609,8 +609,7 @@ export async function resolveIndianPlaceDetails(
           resolveGstStateCodeFromName(extracted.stateName),
         latitude,
         longitude,
-        geoRefreshedAt:
-          latitude && longitude ? new Date().toISOString() : null,
+        geoRefreshedAt: latitude && longitude ? new Date().toISOString() : null,
         geocodePrecision: "PLACE_ID",
       },
     };
@@ -646,7 +645,11 @@ const PIN_TOKEN_RE = /\b([1-9]\d{5})\b/g;
  */
 export function normalizeIndianAddressForGeocode(
   rawAddress: string,
-  hints?: { city?: string | null; stateName?: string | null; pincode?: string | null },
+  hints?: {
+    city?: string | null;
+    stateName?: string | null;
+    pincode?: string | null;
+  },
 ): {
   normalized: string;
   strippedForRetry: string;
@@ -704,10 +707,7 @@ export function normalizeIndianAddressForGeocode(
     }
   }
 
-  const tail = [
-    ...(detectedPin ? [detectedPin] : []),
-    "India",
-  ];
+  const tail = [...(detectedPin ? [detectedPin] : []), "India"];
   const normalized = [...cleanSegments, ...tail].join(", ");
 
   const strippedSegments = cleanSegments
@@ -715,7 +715,11 @@ export function normalizeIndianAddressForGeocode(
       const next = seg.replace(NOISY_UNIT_PREFIX_RE, "").trim();
       // Drop pure unit-only leading segment if at least 2 meaningful segments follow
       if (!next && idx === 0 && cleanSegments.length > 2) return "";
-      if (idx === 0 && /^(?:wa|wz|plot|unit|sec|bldg)\s*-?\s*\d+[a-z]?$/i.test(next) && cleanSegments.length > 3) {
+      if (
+        idx === 0 &&
+        /^(?:wa|wz|plot|unit|sec|bldg)\s*-?\s*\d+[a-z]?$/i.test(next) &&
+        cleanSegments.length > 3
+      ) {
         return "";
       }
       return next;
@@ -735,7 +739,11 @@ export function normalizeIndianAddressForGeocode(
 }
 
 function normalizeLocationType(raw: unknown): GeocodePrecision {
-  switch (String(raw ?? "").trim().toUpperCase()) {
+  switch (
+    String(raw ?? "")
+      .trim()
+      .toUpperCase()
+  ) {
     case "ROOFTOP":
       return "ROOFTOP";
     case "RANGE_INTERPOLATED":
@@ -1226,8 +1234,7 @@ export function buildStaticMapServerUrl(input: StaticMapUrlInput): string {
     .toDecimalPlaces(0, Decimal.ROUND_HALF_UP)
     .clamp(64, STATIC_MAP_MAX_HEIGHT)
     .toString();
-  const scale =
-    typeof input.dpr === "number" && input.dpr >= 2 ? "2" : "1";
+  const scale = typeof input.dpr === "number" && input.dpr >= 2 ? "2" : "1";
 
   const center = `${latDec.toFixed(6)},${lngDec.toFixed(6)}`;
   const styles = [
@@ -1301,8 +1308,9 @@ export async function getEntityGeocodeTarget(
       `);
       const r = rows[0];
       if (!r) return null;
-      const stateName =
-        r.state_code ? (GST_STATE_MAP.get(r.state_code) ?? null) : null;
+      const stateName = r.state_code
+        ? (GST_STATE_MAP.get(r.state_code) ?? null)
+        : null;
       const addressText = [
         r.address_line1 || r.address,
         r.address_line2,
@@ -1350,8 +1358,9 @@ export async function getEntityGeocodeTarget(
     `);
     const r = rows[0];
     if (!r) return null;
-    const stateName =
-      r.state_code ? (GST_STATE_MAP.get(r.state_code) ?? null) : null;
+    const stateName = r.state_code
+      ? (GST_STATE_MAP.get(r.state_code) ?? null)
+      : null;
     const addressText = [r.address, r.city, stateName, r.pincode]
       .filter((p) => Boolean(p && p.trim()))
       .join(", ");

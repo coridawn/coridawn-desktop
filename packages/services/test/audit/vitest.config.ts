@@ -19,15 +19,24 @@ export default defineConfig({
       },
       {
         find: "@coridawn/kernel",
-        replacement: resolve(import.meta.dirname, "../../../kernel/src/index.ts"),
+        replacement: resolve(
+          import.meta.dirname,
+          "../../../kernel/src/index.ts",
+        ),
       },
       {
         find: /^@coridawn\/contracts$/,
-        replacement: resolve(import.meta.dirname, "../../../contracts/src/index.ts"),
+        replacement: resolve(
+          import.meta.dirname,
+          "../../../contracts/src/index.ts",
+        ),
       },
       {
         find: /^@coridawn\/contracts\/money$/,
-        replacement: resolve(import.meta.dirname, "../../../contracts/src/money.ts"),
+        replacement: resolve(
+          import.meta.dirname,
+          "../../../contracts/src/money.ts",
+        ),
       },
       {
         find: "@coridawn/i18n",
@@ -35,11 +44,17 @@ export default defineConfig({
       },
       {
         find: "@coridawn/importers",
-        replacement: resolve(import.meta.dirname, "../../../importers/src/index.ts"),
+        replacement: resolve(
+          import.meta.dirname,
+          "../../../importers/src/index.ts",
+        ),
       },
       {
         find: "@coridawn/validation",
-        replacement: resolve(import.meta.dirname, "../../../validation/src/index.ts"),
+        replacement: resolve(
+          import.meta.dirname,
+          "../../../validation/src/index.ts",
+        ),
       },
       {
         find: "decimal.js",

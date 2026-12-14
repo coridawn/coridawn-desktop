@@ -56,7 +56,9 @@ type SaveBarMode = "clean" | "dirty" | "saving" | "saved" | "error";
 
 export function WorkbenchFormsSection() {
   const [saveMode, setSaveMode] = React.useState<SaveBarMode>("dirty");
-  const [itemName, setItemName] = React.useState("Brass Diya Gift Box (Set of 4)");
+  const [itemName, setItemName] = React.useState(
+    "Brass Diya Gift Box (Set of 4)",
+  );
   const [groupId, setGroupId] = React.useState<string | null>("grp-decor");
   const [gstSlab, setGstSlab] = React.useState("12");
   const [sellingRate, setSellingRate] = React.useState<string | null>("640.00");
@@ -70,7 +72,9 @@ export function WorkbenchFormsSection() {
   const [valuationMethod, setValuationMethod] = React.useState<string[]>([
     "fifo",
   ]);
-  const [selectedHsns, setSelectedHsns] = React.useState<string[]>(["83062990"]);
+  const [selectedHsns, setSelectedHsns] = React.useState<string[]>([
+    "83062990",
+  ]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -82,8 +86,8 @@ export function WorkbenchFormsSection() {
                 Polaris v2 FormPage + FormCard + ContextualSaveBar
               </FrameTitle>
               <FrameDescription>
-                Two-column master layout with interactive ContextualSaveBar state
-                switcher (Clean, Dirty, Saving, Saved, Error).
+                Two-column master layout with interactive ContextualSaveBar
+                state switcher (Clean, Dirty, Saving, Saved, Error).
               </FrameDescription>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
@@ -245,7 +249,10 @@ export function WorkbenchFormsSection() {
                   <FormCardBody className="flex flex-col gap-3">
                     <label className="flex items-center justify-between gap-3 text-sm">
                       <span>Active in sales & purchases</span>
-                      <Switch checked={isActive} onCheckedChange={setIsActive} />
+                      <Switch
+                        checked={isActive}
+                        onCheckedChange={setIsActive}
+                      />
                     </label>
                     <label className="flex items-center gap-2 text-sm">
                       <Checkbox
@@ -290,7 +297,11 @@ export function WorkbenchFormsSection() {
             </FormPageGrid>
 
             <ContextualSaveBar
-              dirty={saveMode === "dirty" || saveMode === "saving" || saveMode === "error"}
+              dirty={
+                saveMode === "dirty" ||
+                saveMode === "saving" ||
+                saveMode === "error"
+              }
               saving={saveMode === "saving"}
               justSaved={saveMode === "saved"}
               saveError={
@@ -309,7 +320,9 @@ export function WorkbenchFormsSection() {
 
       <Frame>
         <FrameHeader>
-          <FrameTitle>Input Validation States (Default, Disabled, Error)</FrameTitle>
+          <FrameTitle>
+            Input Validation States (Default, Disabled, Error)
+          </FrameTitle>
           <FrameDescription>
             Reference states for text, currency, and select controls.
           </FrameDescription>
@@ -323,7 +336,9 @@ export function WorkbenchFormsSection() {
           <Field>
             <FieldLabel>Disabled Control</FieldLabel>
             <Input defaultValue="Bhiwandi Hub (Locked)" disabled />
-            <FieldDescription>Locked after opening balance post.</FieldDescription>
+            <FieldDescription>
+              Locked after opening balance post.
+            </FieldDescription>
           </Field>
           <Field>
             <FieldLabel>Error State</FieldLabel>

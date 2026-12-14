@@ -223,9 +223,7 @@ export default async function SettingsPage({
         {item.id === "migration" && (
           <ImportHubScreen
             canWrite={tenant.role !== "viewer"}
-            companyName={
-              tenant.tradeName || tenant.legalName || "Your Company"
-            }
+            companyName={tenant.tradeName || tenant.legalName || "Your Company"}
             recentJobs={
               (await listRecentImportJobsAction().then((r) =>
                 r.ok ? r.data : [],
@@ -255,7 +253,7 @@ export default async function SettingsPage({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
                     <div className="flex size-9 items-center justify-center rounded-lg bg-jade-50 text-jade-600">
-                      <MessageSquareIcon className="size-4" />
+                      <MessageSquareIcon />
                     </div>
                     <div>
                       <h3 className="text-sm font-semibold text-foreground">
@@ -285,7 +283,7 @@ export default async function SettingsPage({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
                     <div className="flex size-9 items-center justify-center rounded-lg bg-azure-50 text-azure-600">
-                      <MailIcon className="size-4" />
+                      <MailIcon />
                     </div>
                     <div>
                       <h3 className="text-sm font-semibold text-foreground">
@@ -333,7 +331,7 @@ export default async function SettingsPage({
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2.5">
                         <div className="flex size-9 items-center justify-center rounded-lg bg-info text-info-foreground">
-                          <CreditCardIcon className="size-4" />
+                          <CreditCardIcon />
                         </div>
                         <div>
                           <h3 className="text-sm font-semibold text-foreground">
@@ -373,7 +371,7 @@ export default async function SettingsPage({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
                     <div className="flex size-9 items-center justify-center rounded-lg bg-success text-success-foreground">
-                      <MessageSquareIcon className="size-4" />
+                      <MessageSquareIcon />
                     </div>
                     <div>
                       <h3 className="text-sm font-semibold text-foreground">
@@ -403,7 +401,7 @@ export default async function SettingsPage({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
                     <div className="flex size-9 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                      <MessageSquareIcon className="size-4" />
+                      <MessageSquareIcon />
                     </div>
                     <div>
                       <h3 className="text-sm font-semibold text-foreground">
@@ -440,9 +438,12 @@ export default async function SettingsPage({
             />
           ) : (
             <Alert variant="error">
-              <AlertTitle>Unable to load Cost &amp; profit centre settings</AlertTitle>
+              <AlertTitle>
+                Unable to load Cost &amp; profit centre settings
+              </AlertTitle>
               <AlertDescription>
-                {cpcRes?.error ?? "Please refresh the page or check database migrations."}
+                {cpcRes?.error ??
+                  "Please refresh the page or check database migrations."}
               </AlertDescription>
             </Alert>
           ))}

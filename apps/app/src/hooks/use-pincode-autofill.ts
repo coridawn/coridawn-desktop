@@ -31,7 +31,8 @@ export function usePincodeAutofill({
   onResolved,
 }: UsePincodeAutofillOptions) {
   const clean = normalizePincodeInput(value);
-  const validFormat = clean.length === 6 ? PINCODE_FORMAT_REGEX.test(clean) : null;
+  const validFormat =
+    clean.length === 6 ? PINCODE_FORMAT_REGEX.test(clean) : null;
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -39,7 +40,9 @@ export function usePincodeAutofill({
 
   const onResolvedRef = useRef(onResolved);
   onResolvedRef.current = onResolved;
-  const lastFetchedRef = useRef<string>(skipInitial && validFormat ? clean : "");
+  const lastFetchedRef = useRef<string>(
+    skipInitial && validFormat ? clean : "",
+  );
   const abortRef = useRef<AbortController | null>(null);
   const seqRef = useRef(0);
 
@@ -63,8 +66,7 @@ export function usePincodeAutofill({
           },
         );
         const body = (await res.json().catch(() => null)) as
-          | (PublicPincodeResult & { error?: string })
-          | null;
+          (PublicPincodeResult & { error?: string }) | null;
         if (controller.signal.aborted || seq !== seqRef.current) return;
 
         if (!res.ok || !body) {

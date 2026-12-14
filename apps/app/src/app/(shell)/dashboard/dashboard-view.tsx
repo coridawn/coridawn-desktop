@@ -152,7 +152,11 @@ export function DashboardView({
                 Compare to previous period
               </Label>
             </div>
-            <Button onClick={() => router.refresh()} size="sm" variant="secondary">
+            <Button
+              onClick={() => router.refresh()}
+              size="sm"
+              variant="secondary"
+            >
               <RefreshCwIcon aria-hidden="true" />
               Refresh
             </Button>
@@ -277,7 +281,8 @@ export function DashboardView({
                     isPositive: deltaDec.gt(0),
                   }
                 : undefined,
-            sub: deltaDec === null ? "No previous period" : "vs previous period",
+            sub:
+              deltaDec === null ? "No previous period" : "vs previous period",
             href: kpi.href,
             hrefLabel: "Open report",
             onExplain: () => ask(kpi.explainQuestion),

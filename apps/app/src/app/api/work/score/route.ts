@@ -38,10 +38,6 @@ export async function PUT(request: NextRequest) {
     );
   }
 
-  const pref = await updateWorkScorePref(
-    workHubDb(),
-    auth.scope,
-    parsed.data,
-  );
+  const pref = await updateWorkScorePref(workHubDb(), auth.scope, parsed.data);
   return NextResponse.json({ pref });
 }

@@ -129,7 +129,10 @@ describe("Q3 Cashfree Subscriptions, Mock Enforcement & SAC 998313 GST", () => {
     // Verify 2025-01-01 header and providerMode in CashfreeBillingProvider
     const originalFetch = globalThis.fetch;
     let seenVersion = "";
-    globalThis.fetch = (async (_url: string | URL | Request, init?: RequestInit) => {
+    globalThis.fetch = (async (
+      _url: string | URL | Request,
+      init?: RequestInit,
+    ) => {
       const hdrs = (init?.headers ?? {}) as Record<string, string>;
       seenVersion = hdrs["x-api-version"] ?? "";
       return new Response(

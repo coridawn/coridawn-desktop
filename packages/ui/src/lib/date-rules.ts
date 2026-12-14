@@ -196,7 +196,8 @@ function expandPartialDate(
     const y = Number(ym[1]);
     const m = Number(ym[2]);
     if (m < 1 || m > 12) return undefined;
-    const day = bound === "min" ? "01" : String(daysInMonth(y, m)).padStart(2, "0");
+    const day =
+      bound === "min" ? "01" : String(daysInMonth(y, m)).padStart(2, "0");
     return `${ym[1]}-${ym[2]}-${day}`;
   }
 
@@ -260,7 +261,9 @@ function parseWeekdaySet(input: WeekdayRuleInput): Set<number> | null {
   if (input === undefined) return null;
   if (Array.isArray(input)) {
     if (input.length === 0) return null;
-    return new Set(input.filter((n) => Number.isInteger(n) && n >= 0 && n <= 6));
+    return new Set(
+      input.filter((n) => Number.isInteger(n) && n >= 0 && n <= 6),
+    );
   }
   const trimmed = input.trim().toLowerCase();
   if (!trimmed) return null;
@@ -272,7 +275,10 @@ function parseWeekdaySet(input: WeekdayRuleInput): Set<number> | null {
       if (Array.isArray(arr)) {
         for (const v of arr) {
           if (typeof v === "number" && v >= 0 && v <= 6) out.add(v);
-          else if (typeof v === "string" && WEEKDAY_MAP[v.trim().toLowerCase()] !== undefined) {
+          else if (
+            typeof v === "string" &&
+            WEEKDAY_MAP[v.trim().toLowerCase()] !== undefined
+          ) {
             out.add(WEEKDAY_MAP[v.trim().toLowerCase()]!);
           }
         }
@@ -283,7 +289,10 @@ function parseWeekdaySet(input: WeekdayRuleInput): Set<number> | null {
     }
   }
 
-  for (const part of trimmed.split(",").map((s) => s.trim()).filter(Boolean)) {
+  for (const part of trimmed
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)) {
     if (part === "weekdays") {
       [1, 2, 3, 4, 5].forEach((d) => out.add(d));
     } else if (part === "weekends") {
@@ -318,7 +327,9 @@ export function isDateAllowed(iso: string, rules: DateRuleOptions): boolean {
   const disallowTokens = splitRuleTokens(rules.disallow);
 
   if (allowTokens.length > 0) {
-    const allowed = allowTokens.some((t) => matchesDateRuleToken(iso, t, todayIso));
+    const allowed = allowTokens.some((t) =>
+      matchesDateRuleToken(iso, t, todayIso),
+    );
     if (!allowed) return false;
   }
 
@@ -473,7 +484,12 @@ export const DEFAULT_DATE_RANGE_PRESETS: DateRangePreset[] = [
         12,
       );
       const start = new Date(now.getFullYear(), now.getMonth(), 1, 12);
-      const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
+      const end = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate(),
+        12,
+      );
       return { from: toIsoDateLocal(start), to: toIsoDateLocal(end) };
     },
   },
@@ -505,7 +521,12 @@ export const DEFAULT_DATE_RANGE_PRESETS: DateRangePreset[] = [
       const fyStartYear =
         now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
       const start = new Date(fyStartYear, 3, 1, 12); // Apr 1
-      const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
+      const end = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate(),
+        12,
+      );
       return { from: toIsoDateLocal(start), to: toIsoDateLocal(end) };
     },
   },

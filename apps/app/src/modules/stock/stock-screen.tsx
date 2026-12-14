@@ -313,8 +313,9 @@ export function StockScreen({
         ),
         cell: ({ row }) => {
           const qtyDec = new Decimal(row.original.quantity || "0");
-          const shownRateDec = new Decimal(row.original.valuationRate || "0")
-            .toDecimalPlaces(4, Decimal.ROUND_HALF_UP);
+          const shownRateDec = new Decimal(
+            row.original.valuationRate || "0",
+          ).toDecimalPlaces(4, Decimal.ROUND_HALF_UP);
           const valDec = new Decimal(row.original.value || "0");
           const rateDiffers =
             qtyDec.gt(0) &&
@@ -324,11 +325,7 @@ export function StockScreen({
               title={rateDiffers ? "value = quantity × exact cost" : undefined}
               className="inline-flex items-center justify-end"
             >
-              <Money
-                value={row.original.valuationRate}
-                decimals={4}
-                tabular
-              />
+              <Money value={row.original.valuationRate} decimals={4} tabular />
             </span>
           );
         },
@@ -471,7 +468,8 @@ export function StockScreen({
       },
       {
         id: "orderBounds",
-        accessorFn: (row) => row.reorderMinOrderQty ?? row.reorderMaxOrderQty ?? "",
+        accessorFn: (row) =>
+          row.reorderMinOrderQty ?? row.reorderMaxOrderQty ?? "",
         header: ({ column }) => (
           <DataGridColumnHeader
             column={column}
@@ -692,11 +690,12 @@ export function StockScreen({
             ) : (
               <>
                 {" "}
-                (difference:{" "}
-                <Money value={view.reconcile.difference} tabular />
-                {view.reconcile.perLedger &&
-                view.reconcile.perLedger.length > 1
-                  ? ` across ${view.reconcile.perLedger.filter((l) => !l.isBalanced).map((l) => l.accountName).join(", ")}`
+                (difference: <Money value={view.reconcile.difference} tabular />
+                {view.reconcile.perLedger && view.reconcile.perLedger.length > 1
+                  ? ` across ${view.reconcile.perLedger
+                      .filter((l) => !l.isBalanced)
+                      .map((l) => l.accountName)
+                      .join(", ")}`
                   : ""}
                 ).
               </>
@@ -720,7 +719,7 @@ export function StockScreen({
             className="h-9"
             onClick={() => window.print()}
           >
-            <PrinterIcon aria-hidden="true" className="size-4" />
+            <PrinterIcon aria-hidden="true" />
             Print
           </Button>
           {canWrite && (
@@ -830,7 +829,9 @@ export function StockScreen({
         search={search}
         onSearchChange={setSearch}
         recordCount={
-          activeTab === "low_stock" ? view.lowStock.length : filteredLevels.length
+          activeTab === "low_stock"
+            ? view.lowStock.length
+            : filteredLevels.length
         }
         searchPlaceholder="Search items or godowns, or type qty:<5, amount:>10000..."
         filterFields={filterFields}
@@ -1007,15 +1008,21 @@ export function StockScreen({
               Adjust reorder policy — {reorderEditing?.stockItemName}
             </DialogTitle>
             <DialogDescription>
-              Update reorder threshold, minimum order quantity (MOQ), and maximum order cap.
+              Update reorder threshold, minimum order quantity (MOQ), and
+              maximum order cap.
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-3 p-6 pt-2">
             {reorderErr && (
-              <p className="text-xs font-medium text-destructive">{reorderErr}</p>
+              <p className="text-xs font-medium text-destructive">
+                {reorderErr}
+              </p>
             )}
             <div className="flex flex-col gap-1">
-              <Label htmlFor="adjust-reorder-level" className="text-xs font-medium">
+              <Label
+                htmlFor="adjust-reorder-level"
+                className="text-xs font-medium"
+              >
                 Reorder level
               </Label>
               <NumericInput
@@ -1027,7 +1034,10 @@ export function StockScreen({
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="flex flex-col gap-1">
-                <Label htmlFor="adjust-reorder-min" className="text-xs font-medium">
+                <Label
+                  htmlFor="adjust-reorder-min"
+                  className="text-xs font-medium"
+                >
                   Min order qty (MOQ)
                 </Label>
                 <NumericInput
@@ -1038,7 +1048,10 @@ export function StockScreen({
                 />
               </div>
               <div className="flex flex-col gap-1">
-                <Label htmlFor="adjust-reorder-max" className="text-xs font-medium">
+                <Label
+                  htmlFor="adjust-reorder-max"
+                  className="text-xs font-medium"
+                >
                   Max order cap
                 </Label>
                 <NumericInput

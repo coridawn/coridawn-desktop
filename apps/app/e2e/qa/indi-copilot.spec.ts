@@ -11,14 +11,14 @@ import {
 const UUID_REGEX =
   /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i;
 
-test.describe("Indi Sidekick Co-Pilot", () => {
+test.describe("Scout Co-Pilot", () => {
   test("tracks live page context, generates business snapshot reports, and never leaks raw UUIDs", async ({
     page,
   }) => {
     assertQaDatabase();
     await signInAs(page.context(), { role: "owner" });
     const company = await createCompany(page.context().request, {
-      legalName: `QA Indi CoPilot ${randomUUID()}`,
+      legalName: `QA Scout CoPilot ${randomUUID()}`,
     });
 
     try {
@@ -33,16 +33,16 @@ test.describe("Indi Sidekick Co-Pilot", () => {
 
       const panel = page.getByTestId("ai-panel");
       await expect(panel).toBeVisible();
-      await expect(panel.getByTestId("ai-panel-title")).toContainText("Indi");
+      await expect(panel.getByTestId("ai-panel-title")).toContainText("Scout");
 
       // Verify route-tailored empty state reflects Sales page
-      await expect(panel.getByTestId("indi-empty-state")).toBeVisible();
-      await expect(panel.getByTestId("indi-empty-state")).toContainText(
+      await expect(panel.getByTestId("scout-empty-state")).toBeVisible();
+      await expect(panel.getByTestId("scout-empty-state")).toContainText(
         "Sales",
       );
 
       // Ask for a Business Snapshot
-      const input = panel.getByRole("textbox", { name: "Ask Indi" });
+      const input = panel.getByRole("textbox", { name: "Ask Scout" });
       await input.fill("Give me a business snapshot");
       await panel.getByRole("button", { name: "Send message" }).click();
 
@@ -64,7 +64,7 @@ test.describe("Indi Sidekick Co-Pilot", () => {
 
       // Navigate to Items and verify context updates dynamically
       await page.goto(`${appBaseUrl()}/items`, { waitUntil: "networkidle" });
-      await expect(panel.getByTestId("indi-empty-state")).toContainText(
+      await expect(panel.getByTestId("scout-empty-state")).toContainText(
         "Items",
       );
     } finally {

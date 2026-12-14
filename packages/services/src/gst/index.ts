@@ -428,7 +428,8 @@ export function createGstService() {
             ? "on_posting"
             : "on_payment",
         aatoBand:
-          row?.aato_band === "10cr_and_above" || row?.aato_band === "5cr_to_10cr"
+          row?.aato_band === "10cr_and_above" ||
+          row?.aato_band === "5cr_to_10cr"
             ? row.aato_band
             : "below_5cr",
         gstr9FilingDate: row?.gstr9_filing_date ?? null,
@@ -476,7 +477,8 @@ export function createGstService() {
             ? "on_posting"
             : "on_payment",
         aatoBand:
-          row?.aato_band === "10cr_and_above" || row?.aato_band === "5cr_to_10cr"
+          row?.aato_band === "10cr_and_above" ||
+          row?.aato_band === "5cr_to_10cr"
             ? row.aato_band
             : "below_5cr",
         gstr9FilingDate: row?.gstr9_filing_date ?? null,
@@ -507,10 +509,7 @@ export function createGstService() {
         input.tdsDeductorTan !== undefined
           ? input.tdsDeductorTan?.trim().toUpperCase() || null
           : undefined;
-      if (
-        tdsDeductorTan &&
-        !/^[A-Z]{4}[0-9]{5}[A-Z]$/.test(tdsDeductorTan)
-      ) {
+      if (tdsDeductorTan && !/^[A-Z]{4}[0-9]{5}[A-Z]$/.test(tdsDeductorTan)) {
         throw new Error(
           "TDS Deductor TAN must follow the 10-character AAAA99999A format.",
         );
@@ -520,10 +519,7 @@ export function createGstService() {
         input.tcsCollectorPan !== undefined
           ? input.tcsCollectorPan?.trim().toUpperCase() || null
           : undefined;
-      if (
-        tcsCollectorPan &&
-        !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(tcsCollectorPan)
-      ) {
+      if (tcsCollectorPan && !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(tcsCollectorPan)) {
         throw new Error(
           "TCS Collector PAN must follow the 10-character AAAAA9999A format.",
         );
@@ -579,7 +575,9 @@ export function createGstService() {
                 : sql`gst_settings.rcm_itc_recognition`
             },
             aato_band = ${
-              aatoBand !== undefined ? sql`${aatoBand}` : sql`gst_settings.aato_band`
+              aatoBand !== undefined
+                ? sql`${aatoBand}`
+                : sql`gst_settings.aato_band`
             },
             gstr9_filing_date = ${
               gstr9FilingDate !== undefined

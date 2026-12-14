@@ -221,9 +221,9 @@ describe("Wave 2: Masters Parity, Onboarding Flags, Stock Reports & Batch Postin
     );
     expect(deletedCat.blocked).toBe(false);
     const categoriesAfterDelete = await stockMasters.listStockCategories(scope);
-    expect(
-      categoriesAfterDelete.some((c) => c.id === updatedCategory.id),
-    ).toBe(false);
+    expect(categoriesAfterDelete.some((c) => c.id === updatedCategory.id)).toBe(
+      false,
+    );
   });
 
   it("persists and validates GST tdsDeductorTan/tcsCollectorPan and supports updateRate/deleteRate with usage guard", async () => {

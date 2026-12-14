@@ -41,9 +41,7 @@ function PalMarkIcon({ className }: { className?: string }) {
   );
 }
 
-function resolveAssistTarget(
-  el: EventTarget | null,
-): {
+function resolveAssistTarget(el: EventTarget | null): {
   fieldKey: string;
   inputEl: HTMLInputElement | HTMLTextAreaElement;
   context: Record<string, string>;
@@ -287,7 +285,12 @@ export function SidekickPal() {
 
   // Listen to focus and debounced typing on [data-assist-field]
   React.useEffect(() => {
-    if (!prefLoaded || pref.assistLevel === "off" || hiddenForSession || isSettingsRoute) {
+    if (
+      !prefLoaded ||
+      pref.assistLevel === "off" ||
+      hiddenForSession ||
+      isSettingsRoute
+    ) {
       return;
     }
 
@@ -436,7 +439,8 @@ export function SidekickPal() {
     setExpanded(false);
   };
 
-  const activeContextLabel = activeField?.fieldKey ?? lastActiveTargetRef.current?.fieldKey;
+  const activeContextLabel =
+    activeField?.fieldKey ?? lastActiveTargetRef.current?.fieldKey;
 
   return (
     <aside
@@ -610,14 +614,19 @@ export function SidekickPal() {
         variant={suggestion || undoState ? "primary" : "secondary"}
         data-testid="sidekick-pal-trigger"
         onClick={() => {
-          if (!expanded && lastActiveTargetRef.current && !suggestion && !undoState) {
+          if (
+            !expanded &&
+            lastActiveTargetRef.current &&
+            !suggestion &&
+            !undoState
+          ) {
             void requestSuggestion(lastActiveTargetRef.current, true);
           }
           setExpanded((v) => !v);
         }}
         className="shadow-sm"
       >
-        <PalMarkIcon className="size-4" />
+        <PalMarkIcon />
         <span>
           {undoState
             ? m.sidekickPal.undoAvailable

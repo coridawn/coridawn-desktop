@@ -31,12 +31,17 @@ export interface RejectedCaptureBlob {
 }
 
 export type SanitizeCaptureBlobResult =
-  | SanitizedCaptureBlob
-  | RejectedCaptureBlob;
+  SanitizedCaptureBlob | RejectedCaptureBlob;
 
 function detectMagicMime(
   buf: Uint8Array,
-): "image/jpeg" | "image/png" | "image/webp" | "image/heic" | "application/pdf" | null {
+):
+  | "image/jpeg"
+  | "image/png"
+  | "image/webp"
+  | "image/heic"
+  | "application/pdf"
+  | null {
   if (buf.length < 12) return null;
 
   // JPEG: FF D8 FF
@@ -176,12 +181,15 @@ export async function sanitizeCaptureBlob(
   }
 
   // Polyglot guard: reject image payloads carrying an embedded %PDF- header or HTML script tag
-  const headSlice = buffer.subarray(0, Math.min(buffer.length, 65536)).toString("latin1");
+  const headSlice = buffer
+    .subarray(0, Math.min(buffer.length, 65536))
+    .toString("latin1");
   if (headSlice.includes("%PDF-") || /<script\b/i.test(headSlice)) {
     return {
       ok: false,
       code: "POLYGLOT_REJECTED",
-      error: "File contains suspicious embedded document/script headers and was rejected.",
+      error:
+        "File contains suspicious embedded document/script headers and was rejected.",
     };
   }
 
@@ -190,7 +198,13 @@ export async function sanitizeCaptureBlob(
     const meta = await inspector.metadata();
     const w = meta.width ?? 0;
     const h = meta.height ?? 0;
-    if (w <= 0 || h <= 0 || w * h > MAX_IMAGE_PIXELS || w > 10_000 || h > 10_000) {
+    if (
+      w <= 0 ||
+      h <= 0 ||
+      w * h > MAX_IMAGE_PIXELS ||
+      w > 10_000 ||
+      h > 10_000
+    ) {
       return {
         ok: false,
         code: "DECOMPRESSION_BOMB",
@@ -218,7 +232,9 @@ export async function sanitizeCaptureBlob(
       outMime = "image/webp";
     } else {
       // JPEG or HEIC/HEIF normalized to clean JPEG
-      cleanBuffer = await pipeline.jpeg({ quality: 88, mozjpeg: true }).toBuffer();
+      cleanBuffer = await pipeline
+        .jpeg({ quality: 88, mozjpeg: true })
+        .toBuffer();
       outMime = "image/jpeg";
     }
 

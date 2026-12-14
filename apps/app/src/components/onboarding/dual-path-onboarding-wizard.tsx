@@ -713,7 +713,7 @@ export function DualPathOnboardingWizard({
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <div className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
-            <BuildingIcon aria-hidden="true" className="size-4" />
+            <BuildingIcon aria-hidden="true" />
           </div>
           <div className="flex flex-col gap-0.5">
             <span className="text-sm font-semibold tracking-tight text-foreground">
@@ -819,7 +819,7 @@ export function DualPathOnboardingWizard({
                   }}
                 >
                   Start Fresh Setup
-                  <ArrowRightIcon className="size-4" />
+                  <ArrowRightIcon />
                 </Button>
               </CardFooter>
             </Card>
@@ -863,7 +863,7 @@ export function DualPathOnboardingWizard({
                   }}
                 >
                   Import Legacy ERP Data
-                  <ArrowRightIcon className="size-4" />
+                  <ArrowRightIcon />
                 </Button>
               </CardFooter>
             </Card>
@@ -1432,14 +1432,14 @@ export function DualPathOnboardingWizard({
                 else setMode("choose");
               }}
             >
-              <ArrowLeftIcon className="size-4" />
+              <ArrowLeftIcon />
               Back
             </Button>
 
             {freshStep < 3 ? (
               <Button type="button" onClick={handleNextFresh}>
                 Continue
-                <ArrowRightIcon className="size-4" />
+                <ArrowRightIcon />
               </Button>
             ) : (
               <Button
@@ -1448,7 +1448,7 @@ export function DualPathOnboardingWizard({
                 onClick={() => handleProvision(false)}
               >
                 Launch Coridawn Books
-                <ArrowRightIcon className="size-4" />
+                <ArrowRightIcon />
               </Button>
             )}
           </CardFooter>
@@ -1612,7 +1612,7 @@ export function DualPathOnboardingWizard({
                       loading={testingBridge}
                       onClick={handleTestBridge}
                     >
-                      <RefreshCwIcon className="size-4" />
+                      <RefreshCwIcon />
                       Test Connection
                     </Button>
                   </div>
@@ -1651,7 +1651,7 @@ export function DualPathOnboardingWizard({
                         onClick={handleRunLiveSync}
                       >
                         Extract All Masters &amp; Vouchers
-                        <ArrowRightIcon className="size-4" />
+                        <ArrowRightIcon />
                       </Button>
                     </div>
                   ) : null}
@@ -2021,7 +2021,7 @@ export function DualPathOnboardingWizard({
                 else setMode("choose");
               }}
             >
-              <ArrowLeftIcon className="size-4" />
+              <ArrowLeftIcon />
               Back
             </Button>
 
@@ -2032,7 +2032,7 @@ export function DualPathOnboardingWizard({
                 onClick={() => handleProvision(true)}
               >
                 Confirm &amp; Commit Migration
-                <ArrowRightIcon className="size-4" />
+                <ArrowRightIcon />
               </Button>
             ) : (
               <span className="text-xs text-muted-foreground">

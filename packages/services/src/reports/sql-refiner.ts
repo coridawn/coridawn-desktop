@@ -48,7 +48,7 @@ const MONTHLY_STUDIO_AI_TOKEN_CAP = 500_000;
 const refineRateWindow = new Map<string, number[]>();
 
 const STATIC_SYSTEM_PROMPT = [
-  "You are Indi, the SQL query assistant for Coridawn Report Studio.",
+  "You are Scout, the SQL query assistant for Coridawn Report Studio.",
   "STRICT RULES:",
   "1. Output ONLY a single PostgreSQL read-only SELECT (or WITH ... SELECT) statement inside ```sql``` fences, or a plain 2-4 sentence explanation when mode=explain.",
   "2. Query ONLY the allowlisted reporting.rpt_* views provided in the schema context.",
@@ -191,7 +191,10 @@ async function defaultAiProvider(
   instruction: string,
   mode: SqlRefineMode,
 ): Promise<{ text: string; tokensUsed?: number }> {
-  const apiKeyRes = sanitizeApiKey(process.env.GEMINI_API_KEY, "GEMINI_API_KEY");
+  const apiKeyRes = sanitizeApiKey(
+    process.env.GEMINI_API_KEY,
+    "GEMINI_API_KEY",
+  );
   const apiKey = apiKeyRes.value;
   if (!apiKey) {
     return deterministicRuleFallback(payload, sql, instruction, mode);

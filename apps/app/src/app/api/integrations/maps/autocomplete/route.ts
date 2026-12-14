@@ -51,15 +51,11 @@ export async function POST(request: Request) {
   }
   try {
     const body = querySchema.parse(await request.json());
-    const res = await autocompleteIndianAddress(
-      body.query,
-      body.sessionToken,
-      {
-        companyId: gate.tenant.companyId,
-        stateCode: body.stateCode,
-        pincode: body.pincode,
-      },
-    );
+    const res = await autocompleteIndianAddress(body.query, body.sessionToken, {
+      companyId: gate.tenant.companyId,
+      stateCode: body.stateCode,
+      pincode: body.pincode,
+    });
     return NextResponse.json({ ok: true, ...res });
   } catch {
     return NextResponse.json(

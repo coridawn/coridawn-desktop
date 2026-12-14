@@ -7,10 +7,12 @@
  */
 
 const UUID_REGEX =
-  /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
+  /\b[0-9a-f]{8}(?:[-\s][0-9a-f]{4}){3}[-\s][0-9a-f]{12}\b/gi;
+
+const COMPACT_HEX32_REGEX = /\b[0-9a-f]{32}\b/gi;
 
 const UUID_ROUTE_SEGMENT_REGEX =
-  /\/(vouchers|parties|items|accounts|reports\/ai|import|assistant)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
+  /\/(vouchers|parties|items|accounts|reports\/ai|import|assistant)\/[0-9a-f]{8}(?:[-\s][0-9a-f]{4}){3}[-\s][0-9a-f]{12}\b/gi;
 
 const FORBIDDEN_KEY_NAMES = new Set([
   "id",
@@ -46,6 +48,10 @@ const FORBIDDEN_KEY_NAMES = new Set([
   "stock_item_id",
   "taxrateid",
   "tax_rate_id",
+  "orgid",
+  "org_id",
+  "stagedid",
+  "staged_id",
   "companyids",
 ]);
 
@@ -80,6 +86,17 @@ const INTERNAL_TOOL_SLUGS = [
   "search_accounting_records",
   "generate_financial_report",
   "get_business_snapshot",
+  "get_sales",
+  "get_expenses",
+  "get_receivables",
+  "get_payables",
+  "get_gst_summary",
+  "get_stock_position",
+  "get_party_statement",
+  "navigate_to_page",
+  "stage_ledger_allocation",
+  "update_staged_change",
+  "create_plan",
   "suggest_hsn_sac",
   "render_chart",
 ] as const;
@@ -90,20 +107,39 @@ const INTERNAL_TOOL_SLUG_REGEX = new RegExp(
 );
 
 /**
+ * Detects standard hyphenated UUIDs, space-separated UUIDs (e.g. formatted path segments),
+ * and compact 32-hex opaque IDs so breadcrumbs, titles, and fallbacks never expose them.
+ */
+export function isUuidLike(segment: string): boolean {
+  if (!segment || typeof segment !== "string") return false;
+  const trimmed = segment.trim();
+  if (!trimmed) return false;
+  return (
+    /^[0-9a-f]{8}(?:[-\s][0-9a-f]{4}){3}[-\s][0-9a-f]{12}$/i.test(trimmed) ||
+    /^[0-9a-f]{32}$/i.test(trimmed)
+  );
+}
+
+/**
  * Replaces accidental internal snake_case tool slugs (`draft_invoice`, `stage_draft_item`, etc.)
- * with human-friendly phrasing so raw implementation tokens never leak into chat bubbles.
+ * and strips any raw UUID leakage into clean user-facing phrasing.
  */
 export function sanitizeToolSlugLeakage(text: string): string {
   if (!text || typeof text !== "string") return text;
-  return text.replace(INTERNAL_TOOL_SLUG_REGEX, (match) =>
+  let cleaned = text.replace(UUID_ROUTE_SEGMENT_REGEX, "/$1");
+  cleaned = cleaned.replace(UUID_REGEX, "");
+  cleaned = cleaned.replace(COMPACT_HEX32_REGEX, "");
+  cleaned = cleaned.replace(INTERNAL_TOOL_SLUG_REGEX, (match) =>
     match.replace(/`/g, "").replace(/_/g, " "),
   );
+  return cleaned.replace(/[ \t]{2,}/g, " ");
 }
 
 export function containsRawUuid(value: string): boolean {
   if (!value) return false;
   UUID_REGEX.lastIndex = 0;
-  return UUID_REGEX.test(value);
+  COMPACT_HEX32_REGEX.lastIndex = 0;
+  return UUID_REGEX.test(value) || COMPACT_HEX32_REGEX.test(value);
 }
 
 /**
@@ -113,7 +149,9 @@ export function containsRawUuid(value: string): boolean {
 export function stripUuidsFromText(text: string): string {
   if (!text || typeof text !== "string") return text;
   let cleaned = text.replace(UUID_ROUTE_SEGMENT_REGEX, "/$1");
-  cleaned = cleaned.replace(UUID_REGEX, "").replace(/[ \t]{2,}/g, " ");
+  cleaned = cleaned.replace(UUID_REGEX, "");
+  cleaned = cleaned.replace(COMPACT_HEX32_REGEX, "");
+  cleaned = cleaned.replace(/[ \t]{2,}/g, " ");
   cleaned = cleaned.replace(INTERNAL_LEAK_REGEX, "");
   cleaned = sanitizeToolSlugLeakage(cleaned);
   return cleaned.trim();
@@ -128,6 +166,7 @@ export function stripUuidsFromDelta(delta: string): string {
   if (!delta || typeof delta !== "string") return delta;
   let cleaned = delta.replace(UUID_ROUTE_SEGMENT_REGEX, "/$1");
   cleaned = cleaned.replace(UUID_REGEX, "");
+  cleaned = cleaned.replace(COMPACT_HEX32_REGEX, "");
   cleaned = cleaned.replace(INTERNAL_LEAK_REGEX, "");
   cleaned = sanitizeToolSlugLeakage(cleaned);
   return cleaned;
@@ -261,5 +300,5 @@ export function sanitizeErrorForClient(err: unknown): string {
   if (/timeout|timed out|abort/i.test(msg)) {
     return "The request took too long to respond. Try a more specific question or retry.";
   }
-  return "Indi couldn't complete that request right now. Please try again.";
+  return "Scout couldn't complete that request right now. Please try again.";
 }

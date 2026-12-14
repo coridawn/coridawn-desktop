@@ -405,10 +405,7 @@ export function extractGstr2bInvoices(raw: unknown): ParsedGstr2bDoc[] {
     data.docdata && typeof data.docdata === "object" ? data.docdata : data
   ) as Record<string, unknown>;
 
-  const parseSupplierList = (
-    list: unknown[],
-    docType: "B2B" | "B2BA",
-  ) => {
+  const parseSupplierList = (list: unknown[], docType: "B2B" | "B2BA") => {
     for (const supplier of list) {
       if (!supplier || typeof supplier !== "object") continue;
       const s = supplier as Record<string, unknown>;
@@ -456,7 +453,9 @@ export function extractGstr2bInvoices(raw: unknown): ParsedGstr2bDoc[] {
         const n = nt as Record<string, unknown>;
         const ntnum = String(n.ntnum ?? n.nt_num ?? "").trim();
         if (!ctin || !ntnum) continue;
-        const nttyRaw = String(n.ntty ?? "C").trim().toUpperCase();
+        const nttyRaw = String(n.ntty ?? "C")
+          .trim()
+          .toUpperCase();
         const noteType: "C" | "D" = nttyRaw === "D" ? "D" : "C";
         const sums = sumGstr2bItems(n);
         out.push({

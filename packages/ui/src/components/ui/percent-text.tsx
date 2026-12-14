@@ -9,7 +9,10 @@ import {
   InputGroupInput,
   InputGroupText,
 } from "@coridawn/ui/components/ui/input-group";
-import type { ControlSize, ControlVariant } from "@coridawn/ui/lib/control-styles";
+import type {
+  ControlSize,
+  ControlVariant,
+} from "@coridawn/ui/lib/control-styles";
 
 export interface PercentTextProps {
   /** Percentage as decimal string (e.g., "18" or "18.5" for 18.5%) */

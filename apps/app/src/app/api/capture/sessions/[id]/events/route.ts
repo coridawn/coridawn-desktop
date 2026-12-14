@@ -29,7 +29,8 @@ export async function GET(
 
   const url = new URL(req.url);
   const afterRaw = Number(url.searchParams.get("after") ?? "0");
-  const afterSeq = Number.isFinite(afterRaw) && afterRaw >= 0 ? Math.floor(afterRaw) : 0;
+  const afterSeq =
+    Number.isFinite(afterRaw) && afterRaw >= 0 ? Math.floor(afterRaw) : 0;
 
   const { tenant } = resolution;
   const today = new Date().toISOString().slice(0, 10);

@@ -144,7 +144,9 @@ export function validateStagedProposal(
     }
 
     const openQty = parseMoneyDecimal(fields.openingQuantity);
-    const openRate = parseMoneyDecimal(fields.openingRate ?? fields.buyingPrice);
+    const openRate = parseMoneyDecimal(
+      fields.openingRate ?? fields.buyingPrice,
+    );
     if (openQty && openQty.gt(0) && (!openRate || openRate.lte(0))) {
       warnings.push(
         "Opening stock quantity has no opening valuation rate; stock value will default to ₹0.00 until a rate is entered.",
@@ -158,7 +160,10 @@ export function validateStagedProposal(
       hardErrors.push("Stock group name is required.");
     }
 
-    if (fields.defaultGstRate !== undefined && String(fields.defaultGstRate).trim() !== "") {
+    if (
+      fields.defaultGstRate !== undefined &&
+      String(fields.defaultGstRate).trim() !== ""
+    ) {
       const slab = normalizeGstSlab(fields.defaultGstRate);
       if (!VALID_GST_SLABS.has(slab)) {
         hardErrors.push("Default GST rate must be 0, 5, 12, 18, 28, or 40.");
@@ -176,7 +181,9 @@ export function validateStagedProposal(
       hardErrors.push("Party name is required.");
     }
 
-    const gstin = String(fields.gstin ?? "").trim().toUpperCase();
+    const gstin = String(fields.gstin ?? "")
+      .trim()
+      .toUpperCase();
     const stateCode = String(fields.stateCode ?? "").trim();
     if (gstin) {
       const res = validateGstin(gstin);
@@ -235,7 +242,9 @@ export function validateStagedProposal(
         totalDebit = totalDebit.plus(dr);
         totalCredit = totalCredit.plus(cr);
       }
-      if (!totalDebit.toDecimalPlaces(2).equals(totalCredit.toDecimalPlaces(2))) {
+      if (
+        !totalDebit.toDecimalPlaces(2).equals(totalCredit.toDecimalPlaces(2))
+      ) {
         hardErrors.push(
           `Double-entry imbalance: Debit ₹${totalDebit.toFixed(2)} does not equal Credit ₹${totalCredit.toFixed(2)}.`,
         );
@@ -246,9 +255,12 @@ export function validateStagedProposal(
     const posState = String(fields.placeOfSupplyStateCode ?? "").trim();
     const bizState = String(ctx.companyStateCode ?? "").trim();
     if (posState && bizState) {
-      const cgst = parseMoneyDecimal(fields.cgstAmount ?? "0") ?? new MoneyDecimal(0);
-      const sgst = parseMoneyDecimal(fields.sgstAmount ?? "0") ?? new MoneyDecimal(0);
-      const igst = parseMoneyDecimal(fields.igstAmount ?? "0") ?? new MoneyDecimal(0);
+      const cgst =
+        parseMoneyDecimal(fields.cgstAmount ?? "0") ?? new MoneyDecimal(0);
+      const sgst =
+        parseMoneyDecimal(fields.sgstAmount ?? "0") ?? new MoneyDecimal(0);
+      const igst =
+        parseMoneyDecimal(fields.igstAmount ?? "0") ?? new MoneyDecimal(0);
       const isIntra = posState === bizState;
 
       if (isIntra && igst.gt(0)) {
@@ -287,7 +299,11 @@ export function validateStagedProposal(
       let hasAmt = false;
 
       for (const row of allocations) {
-        if (row.percent !== undefined && row.percent !== null && String(row.percent).trim() !== "") {
+        if (
+          row.percent !== undefined &&
+          row.percent !== null &&
+          String(row.percent).trim() !== ""
+        ) {
           const p = parseMoneyDecimal(row.percent);
           if (!p || p.lte(0)) {
             hardErrors.push("Allocation percentage must be positive.");
@@ -296,7 +312,11 @@ export function validateStagedProposal(
             pctSum = pctSum.plus(p);
           }
         }
-        if (row.amount !== undefined && row.amount !== null && String(row.amount).trim() !== "") {
+        if (
+          row.amount !== undefined &&
+          row.amount !== null &&
+          String(row.amount).trim() !== ""
+        ) {
           const a = parseMoneyDecimal(row.amount);
           if (!a || a.lte(0)) {
             hardErrors.push("Allocation amount must be positive.");
@@ -314,7 +334,11 @@ export function validateStagedProposal(
       }
 
       const lineAmount = parseMoneyDecimal(fields.lineAmount);
-      if (hasAmt && lineAmount && !amtSum.toDecimalPlaces(2).equals(lineAmount.toDecimalPlaces(2))) {
+      if (
+        hasAmt &&
+        lineAmount &&
+        !amtSum.toDecimalPlaces(2).equals(lineAmount.toDecimalPlaces(2))
+      ) {
         hardErrors.push(
           `Allocated amount ₹${amtSum.toFixed(2)} must equal line amount ₹${lineAmount.toFixed(2)}.`,
         );

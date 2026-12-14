@@ -1,10 +1,7 @@
 "use client";
 
 import { NumberField as NumberFieldPrimitive } from "@base-ui/react/number-field";
-import {
-  MinusIcon,
-  PlusIcon,
-} from "@coridawn/ui/components/ui/icons";
+import { MinusIcon, PlusIcon } from "@coridawn/ui/components/ui/icons";
 import * as React from "react";
 import {
   controlAriaDataProps,

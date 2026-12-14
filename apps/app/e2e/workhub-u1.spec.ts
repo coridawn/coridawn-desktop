@@ -22,7 +22,9 @@ test.describe("Wave 1 (wh-u1): Page Transitions, Shopify Filter Pills & PO/GRN D
     await page.goto(`${app}/purchases/orders`, { waitUntil: "networkidle" });
     await page.evaluate(() => {
       const topBar = document.querySelector('[data-slot="unified-top-bar"]');
-      const sidebar = document.querySelector('[aria-label="Primary navigation"]');
+      const sidebar = document.querySelector(
+        '[aria-label="Primary navigation"]',
+      );
       (window as unknown as Record<string, unknown>).__whTopBar = topBar;
       (window as unknown as Record<string, unknown>).__whSidebar = sidebar;
     });
@@ -38,9 +40,16 @@ test.describe("Wave 1 (wh-u1): Page Transitions, Shopify Filter Pills & PO/GRN D
     ).toBeVisible();
     const chromePersisted = await page.evaluate(() => {
       const topBar = document.querySelector('[data-slot="unified-top-bar"]');
-      const sidebar = document.querySelector('[aria-label="Primary navigation"]');
+      const sidebar = document.querySelector(
+        '[aria-label="Primary navigation"]',
+      );
       const w = window as unknown as Record<string, unknown>;
-      return Boolean(topBar && sidebar && topBar === w.__whTopBar && sidebar === w.__whSidebar);
+      return Boolean(
+        topBar &&
+        sidebar &&
+        topBar === w.__whTopBar &&
+        sidebar === w.__whSidebar,
+      );
     });
     expect(chromePersisted).toBe(true);
 
@@ -54,14 +63,21 @@ test.describe("Wave 1 (wh-u1): Page Transitions, Shopify Filter Pills & PO/GRN D
     await partyDialog.getByRole("button", { name: "Create party" }).click();
     await expect(partyDialog).toBeHidden({ timeout: 10_000 });
 
-    await page.goto(`${app}/purchases/orders/new`, { waitUntil: "domcontentloaded" });
+    await page.goto(`${app}/purchases/orders/new`, {
+      waitUntil: "domcontentloaded",
+    });
     await page.getByRole("button", { name: "Select supplier" }).click();
-    await page.getByRole("option", { name: /Bajaj Switchgear Ltd/i }).first().click();
+    await page
+      .getByRole("option", { name: /Bajaj Switchgear Ltd/i })
+      .first()
+      .click();
 
     await page.getByRole("button", { name: "Select item" }).click();
     const itemSearch = page.getByPlaceholder(/Search items/i);
     await itemSearch.fill("MCB 32A Double Pole");
-    await page.getByRole("button", { name: /Add "MCB 32A Double Pole"/i }).click();
+    await page
+      .getByRole("button", { name: /Add "MCB 32A Double Pole"/i })
+      .click();
     const itemDialog = page.getByRole("dialog");
     await expect(itemDialog).toBeVisible();
     await itemDialog.getByRole("button", { name: "Save to catalog" }).click();
@@ -72,7 +88,9 @@ test.describe("Wave 1 (wh-u1): Page Transitions, Shopify Filter Pills & PO/GRN D
     await qtyInput.fill("12");
     await rateInput.fill("450.00");
     await page.getByRole("button", { name: /Submit purchase order/i }).click();
-    await page.waitForURL(/\/purchases\/orders\/[0-9a-f-]+/i, { timeout: 15_000 });
+    await page.waitForURL(/\/purchases\/orders\/[0-9a-f-]+/i, {
+      timeout: 15_000,
+    });
 
     // Approve PO if pending approval so it appears in Import from PO / GRN
     const approveBtn = page.getByRole("button", { name: /Approve/i }).first();
@@ -82,7 +100,9 @@ test.describe("Wave 1 (wh-u1): Page Transitions, Shopify Filter Pills & PO/GRN D
     }
 
     // Open New Purchase Bill and open Import from PO / GRN modal
-    await page.goto(`${app}/vouchers/new?flow=purchase`, { waitUntil: "domcontentloaded" });
+    await page.goto(`${app}/vouchers/new?flow=purchase`, {
+      waitUntil: "domcontentloaded",
+    });
     await page.getByRole("button", { name: /Import from PO \/ GRN/i }).click();
     const importDialog = page.getByRole("dialog", {
       name: /Import from Purchase Order or GRN/i,
@@ -93,7 +113,9 @@ test.describe("Wave 1 (wh-u1): Page Transitions, Shopify Filter Pills & PO/GRN D
     ).toBeVisible({ timeout: 15_000 });
 
     // Filter using Shopify FilterPill & SortPopoverPill
-    await importDialog.getByRole("button", { name: "Filter by Doc Type" }).click();
+    await importDialog
+      .getByRole("button", { name: "Filter by Doc Type" })
+      .click();
     await page.getByText("Purchase Orders (PO)").click();
     await page.keyboard.press("Escape");
 
@@ -126,7 +148,9 @@ test.describe("Wave 1 (wh-u1): Page Transitions, Shopify Filter Pills & PO/GRN D
 
     // Mobile 390px view check on /purchases/orders with filter pills
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(`${app}/purchases/orders`, { waitUntil: "domcontentloaded" });
+    await page.goto(`${app}/purchases/orders`, {
+      waitUntil: "domcontentloaded",
+    });
     await expect(page.locator("h1")).toBeVisible();
     await page.screenshot({
       path: "../../docs/workhub/screens/u1/purchase-orders-mobile-390.png",

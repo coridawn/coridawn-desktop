@@ -20,10 +20,7 @@ import {
 } from "@/components/voucher/inline-fields";
 import { INDIAN_STATES } from "../../indian-states";
 import type { VoucherBlueprint } from "../blueprints/types";
-import {
-  isThermalTemplate,
-  normalizeTemplateId,
-} from "../templates/registry";
+import { isThermalTemplate, normalizeTemplateId } from "../templates/registry";
 
 export interface PartyBlockProps {
   blueprint: VoucherBlueprint;
@@ -113,8 +110,8 @@ export function PartyBlock({
   const effectivePoS = placeOfSupplyStateCode || effectiveCompanyState;
   const isInterState = Boolean(
     effectivePoS &&
-      effectiveCompanyState &&
-      effectivePoS !== effectiveCompanyState,
+    effectiveCompanyState &&
+    effectivePoS !== effectiveCompanyState,
   );
 
   const isThermal = isThermalTemplate(canonicalTemplate);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { compactToolOutputForLlm, createIndiSdkTools } from "../sdk-tools";
+import { compactToolOutputForLlm, createScoutSdkTools } from "../sdk-tools";
 
-describe("Indi v2 SDK Tool Schemas & Draft Approval Gate", () => {
+describe("Scout SDK Tool Schemas & Draft Approval Gate", () => {
   const scope = {
     companyId: "00000000-0000-4000-8000-000000000001",
     userId: "user-1",
@@ -13,7 +13,7 @@ describe("Indi v2 SDK Tool Schemas & Draft Approval Gate", () => {
   };
 
   it("exposes typed read tools and marks every write tool with needsApproval: true", () => {
-    const tools = createIndiSdkTools(scope, { role: "owner" });
+    const tools = createScoutSdkTools(scope, { role: "owner" });
 
     // Read tools execute cleanly without approval gate
     expect(tools.get_business_snapshot.needsApproval).toBeUndefined();
@@ -28,7 +28,7 @@ describe("Indi v2 SDK Tool Schemas & Draft Approval Gate", () => {
   });
 
   it("refuses viewer write attempts when execute runs", async () => {
-    const tools = createIndiSdkTools(scope, { role: "viewer" });
+    const tools = createScoutSdkTools(scope, { role: "viewer" });
     await expect(
       tools.create_item_draft.execute!(
         { name: "Widget", itemType: "stock", gstRate: "18" },
@@ -38,7 +38,7 @@ describe("Indi v2 SDK Tool Schemas & Draft Approval Gate", () => {
   });
 
   it("executes render_chart, ask_clarifying_question, and create_plan tools cleanly", async () => {
-    const tools = createIndiSdkTools(scope, { role: "owner" });
+    const tools = createScoutSdkTools(scope, { role: "owner" });
     const ctx = { toolCallId: "tc-2", messages: [], context: {} };
 
     const chartOut = (await tools.render_chart.execute!(
@@ -125,8 +125,14 @@ describe("Indi v2 SDK Tool Schemas & Draft Approval Gate", () => {
       {
         question: "Should I use `draft_invoice` or a quote?",
         options: [
-          { label: "Sales invoice", promptValue: "Prepare `draft_invoice` for Paras Traders" },
-          { label: "Quotation", promptValue: "Prepare a quotation for Paras Traders" },
+          {
+            label: "Sales invoice",
+            promptValue: "Prepare `draft_invoice` for Paras Traders",
+          },
+          {
+            label: "Quotation",
+            promptValue: "Prepare a quotation for Paras Traders",
+          },
         ],
       },
       ctx,
@@ -136,7 +142,7 @@ describe("Indi v2 SDK Tool Schemas & Draft Approval Gate", () => {
   });
 
   it("refuses viewer staging mutations", async () => {
-    const tools = createIndiSdkTools(scope, { role: "viewer" });
+    const tools = createScoutSdkTools(scope, { role: "viewer" });
     await expect(
       tools.stage_draft_item.execute!(
         { name: "Blocked Item", itemType: "stock", gstRate: "18" },
@@ -152,7 +158,11 @@ describe("Indi v2 SDK Tool Schemas & Draft Approval Gate", () => {
       { key: "qty", label: "In stock", value: `${i + 1}.00`, kind: "quantity" },
     ]);
     const rawExecutorOutput = {
-      entity: { kind: "item", id: "11111111-2222-3333-4444-555555555555", name: "Product 1" },
+      entity: {
+        kind: "item",
+        id: "11111111-2222-3333-4444-555555555555",
+        name: "Product 1",
+      },
       facts: [{ key: "f_count", label: "Items", value: "40", kind: "count" }],
       blocks: [
         {
@@ -164,7 +174,9 @@ describe("Indi v2 SDK Tool Schemas & Draft Approval Gate", () => {
           reportHref: "/items",
         },
       ],
-      sources: [{ title: "Items register", from: "2026-04-01", to: "2027-03-31" }],
+      sources: [
+        { title: "Items register", from: "2026-04-01", to: "2027-03-31" },
+      ],
     };
 
     const compacted = compactToolOutputForLlm(rawExecutorOutput) as {
@@ -179,12 +191,16 @@ describe("Indi v2 SDK Tool Schemas & Draft Approval Gate", () => {
     expect(compacted.facts).toEqual([{ Items: "40" }]);
     expect(compacted.tables?.[0]?.rows).toHaveLength(15);
     expect(compacted.tables?.[0]?.truncatedFrom).toBe(40);
-    expect(compacted.tables?.[0]?.rows[0]).toEqual(["Product 1", "8471", "1.00"]);
+    expect(compacted.tables?.[0]?.rows[0]).toEqual([
+      "Product 1",
+      "8471",
+      "1.00",
+    ]);
     expect(JSON.stringify(compacted).length).toBeLessThan(
       JSON.stringify(rawExecutorOutput).length * 0.35,
     );
 
-    const interactiveTools = createIndiSdkTools(scope, {
+    const interactiveTools = createScoutSdkTools(scope, {
       role: "owner",
       mode: "interactive",
     }) as Record<string, unknown>;

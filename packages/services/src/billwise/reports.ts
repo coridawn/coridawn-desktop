@@ -1,9 +1,17 @@
-import { D, ensureMoneyDecimalConfig, formatFixed } from "@coridawn/contracts/money";
+import {
+  D,
+  ensureMoneyDecimalConfig,
+  formatFixed,
+} from "@coridawn/contracts/money";
 import type { ReportScope } from "@coridawn/contracts";
 import { createSql, schema, withTenantTx } from "@coridawn/db";
 import { and, eq, sql } from "drizzle-orm";
 import { getBillWiseSettingsInTx, listOpenBillsInTx } from "./engine";
-import { decimalToPaise, paiseToDecimalString, type OpenBillSummary } from "./types";
+import {
+  decimalToPaise,
+  paiseToDecimalString,
+  type OpenBillSummary,
+} from "./types";
 
 ensureMoneyDecimalConfig();
 

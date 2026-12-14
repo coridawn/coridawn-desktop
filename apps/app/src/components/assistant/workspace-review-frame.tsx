@@ -39,8 +39,7 @@ const AI_INPUT_CLASS = "bg-ai-field-bg border-ai-field-border";
 async function publishStagedItem(
   item: StagedWorkspaceChange,
 ): Promise<
-  | { ok: true; data: CommitStagedChangeResult }
-  | { ok: false; error: string }
+  { ok: true; data: CommitStagedChangeResult } | { ok: false; error: string }
 > {
   const targetId = item.persistedId ?? item.stagedId;
   if (/^[0-9a-f-]{36}$/i.test(targetId)) {
@@ -87,16 +86,41 @@ function EntityBreadcrumbIcon({
 }) {
   switch (entityType) {
     case "stock_item":
-      return <PackageIcon className="size-4 text-muted-foreground" aria-hidden="true" />;
+      return (
+        <PackageIcon
+          className="size-4 text-muted-foreground"
+          aria-hidden="true"
+        />
+      );
     case "stock_group":
-      return <ListTreeIcon className="size-4 text-muted-foreground" aria-hidden="true" />;
+      return (
+        <ListTreeIcon
+          className="size-4 text-muted-foreground"
+          aria-hidden="true"
+        />
+      );
     case "party":
-      return <UsersIcon className="size-4 text-muted-foreground" aria-hidden="true" />;
+      return (
+        <UsersIcon
+          className="size-4 text-muted-foreground"
+          aria-hidden="true"
+        />
+      );
     case "ledger_allocation":
-      return <LandmarkIcon className="size-4 text-muted-foreground" aria-hidden="true" />;
+      return (
+        <LandmarkIcon
+          className="size-4 text-muted-foreground"
+          aria-hidden="true"
+        />
+      );
     case "draft_invoice":
     default:
-      return <ReceiptIcon className="size-4 text-muted-foreground" aria-hidden="true" />;
+      return (
+        <ReceiptIcon
+          className="size-4 text-muted-foreground"
+          aria-hidden="true"
+        />
+      );
   }
 }
 
@@ -266,7 +290,7 @@ export function WorkspaceReviewFrame() {
             disabled={saving}
             onClick={closeReview}
           >
-            <XIcon className="size-4" aria-hidden="true" />
+            <XIcon aria-hidden="true" />
           </Button>
           {isBatch && !seeAllOpen && (
             <div className="flex items-center gap-1">
@@ -281,7 +305,7 @@ export function WorkspaceReviewFrame() {
                   if (prev) selectReviewItem(prev.stagedId);
                 }}
               >
-                <ChevronLeftIcon className="size-4" aria-hidden="true" />
+                <ChevronLeftIcon aria-hidden="true" />
               </Button>
               <span className="text-xs font-medium tabular-nums text-foreground">
                 {activeIdx + 1} of {pendingItems.length}
@@ -297,7 +321,7 @@ export function WorkspaceReviewFrame() {
                   if (next) selectReviewItem(next.stagedId);
                 }}
               >
-                <ChevronRightIcon className="size-4" aria-hidden="true" />
+                <ChevronRightIcon aria-hidden="true" />
               </Button>
             </div>
           )}
@@ -376,7 +400,8 @@ export function WorkspaceReviewFrame() {
                   size="sm"
                   variant="secondary"
                   onClick={() => {
-                    const allSelected = selectedPending.length === pendingItems.length;
+                    const allSelected =
+                      selectedPending.length === pendingItems.length;
                     const next: Record<string, boolean> = {};
                     for (const item of pendingItems) {
                       next[item.stagedId] = !allSelected;
@@ -497,7 +522,9 @@ export function WorkspaceReviewFrame() {
                         id="review-item-desc"
                         rows={3}
                         value={String(fields.description ?? "")}
-                        onChange={(e) => setField("description", e.target.value)}
+                        onChange={(e) =>
+                          setField("description", e.target.value)
+                        }
                         className={AI_INPUT_CLASS}
                       />
                     </div>
@@ -670,7 +697,9 @@ export function WorkspaceReviewFrame() {
                     />
                   </div>
                   <div className="flex flex-col gap-1">
-                    <Label htmlFor="review-group-gst">Default GST Rate (%)</Label>
+                    <Label htmlFor="review-group-gst">
+                      Default GST Rate (%)
+                    </Label>
                     <Input
                       id="review-group-gst"
                       value={String(fields.defaultGstRate ?? "")}
@@ -685,7 +714,9 @@ export function WorkspaceReviewFrame() {
                     <Input
                       id="review-group-hsn"
                       value={String(fields.defaultHsnSac ?? "")}
-                      onChange={(e) => setField("defaultHsnSac", e.target.value)}
+                      onChange={(e) =>
+                        setField("defaultHsnSac", e.target.value)
+                      }
                       className={`${AI_INPUT_CLASS} tabular-nums`}
                     />
                   </div>

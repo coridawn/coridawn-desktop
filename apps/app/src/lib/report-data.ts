@@ -519,7 +519,9 @@ async function build(
               { text: row.batchName ?? DASH, muted: !row.batchName },
               {
                 text:
-                  row.direction === "in" ? `IN (${row.kind})` : `OUT (${row.kind})`,
+                  row.direction === "in"
+                    ? `IN (${row.kind})`
+                    : `OUT (${row.kind})`,
               },
               { text: row.quantity, value: row.quantity },
               amount(row.rate),

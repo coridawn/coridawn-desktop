@@ -200,7 +200,8 @@ export async function loadVoucherDocumentViewModel(params: {
         ...vm,
         referenceNo: voucher.referenceNo ?? null,
         voucherTypeName: voucher.voucherTypeName ?? null,
-        customFields: (voucher.customFieldsJson as CustomVoucherPayload | null) ?? null,
+        customFields:
+          (voucher.customFieldsJson as CustomVoucherPayload | null) ?? null,
         ledgerLines,
       };
     }
@@ -226,7 +227,8 @@ export async function loadVoucherDocumentViewModel(params: {
       ...detailed,
       referenceNo: voucher.referenceNo ?? null,
       voucherTypeName: voucher.voucherTypeName ?? null,
-      customFields: (voucher.customFieldsJson as CustomVoucherPayload | null) ?? null,
+      customFields:
+        (voucher.customFieldsJson as CustomVoucherPayload | null) ?? null,
       ledgerLines,
     };
   });

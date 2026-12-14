@@ -1,10 +1,7 @@
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { z } from "zod";
-import {
-  getActiveSessionFromHeaders,
-  setActiveCompany,
-} from "@coridawn/auth";
+import { getActiveSessionFromHeaders, setActiveCompany } from "@coridawn/auth";
 import { acceptCompanyInvitation } from "@coridawn/services";
 import { isTrustedAppOrigin } from "@/lib/request-security";
 
