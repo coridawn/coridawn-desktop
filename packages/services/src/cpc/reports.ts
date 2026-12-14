@@ -18,6 +18,7 @@ function toInt(val: string | number | null | undefined): number {
 import {
   classifyCpcTransactionLine,
   detectPerpetualInventoryReclassLineIds,
+  isCogsVoucherLine,
   type ClassifiedLineResult,
 } from "./classification";
 import {
@@ -771,6 +772,7 @@ async function loadCpcReportSnapshotInTx(
         nature: acct.nature,
         debitPaise,
         creditPaise,
+        ledgerName: r.ledger_name ?? acct.account_name,
         costCentreType: primaryCcTypeByLine.get(r.line_id) ?? null,
         postingType: opts.postingType === "STATISTICAL" ? "STATISTICAL" : "REAL",
         persistedTransactionClass: r.persisted_tx_class,
@@ -916,7 +918,14 @@ export async function getCostCentreSummaryReport(
             a.costCentreId,
             (directCost.get(a.costCentreId) ?? 0) + costDelta,
           );
-          if (p.reservedKey === "cost_of_goods_sold") {
+          if (
+            isCogsVoucherLine({
+              reservedKey: p.reservedKey,
+              nature: p.nature,
+              ledgerName: p.ledgerName,
+              voucherSubtype: p.voucherSubtype,
+            })
+          ) {
             directCogs.set(
               a.costCentreId,
               (directCogs.get(a.costCentreId) ?? 0) + costDelta,
@@ -1068,7 +1077,15 @@ export async function getCostCentreSummaryReport(
           } else {
             const c = p.debitPaise - p.creditPaise;
             unallocCost += c;
-            if (p.reservedKey === "cost_of_goods_sold") unallocCogs += c;
+            if (
+              isCogsVoucherLine({
+                reservedKey: p.reservedKey,
+                nature: p.nature,
+                ledgerName: p.ledgerName,
+                voucherSubtype: p.voucherSubtype,
+              })
+            )
+              unallocCogs += c;
             else unallocOpex += c;
           }
         }
@@ -1336,7 +1353,12 @@ export async function getCostCentrePnlReport(
         groupLabel:
           p.nature === "income"
             ? "Revenue"
-            : p.reservedKey === "cost_of_goods_sold"
+            : isCogsVoucherLine({
+                  reservedKey: p.reservedKey,
+                  nature: p.nature,
+                  ledgerName: p.ledgerName,
+                  voucherSubtype: p.voucherSubtype,
+                })
               ? "Cost of Goods Sold"
               : "Operating Expenses",
         groupName: p.accountGroupName,
@@ -1479,22 +1501,32 @@ export async function getCostCentreBreakupReport(
       groupName: string,
       nature: string,
       reservedKey: string | null,
+      ledgerName?: string | null,
+      voucherSubtype?: string | null,
       isAlloc = false,
     ): GroupBucket => {
       const ex = matrix.get(groupId);
       if (ex) return ex;
+      const isCogs =
+        !isAlloc &&
+        isCogsVoucherLine({
+          reservedKey,
+          nature,
+          ledgerName,
+          voucherSubtype,
+        });
       const sectionOrder = isAlloc
         ? 4
         : nature === "income"
           ? 1
-          : reservedKey === "cost_of_goods_sold"
+          : isCogs
             ? 2
             : 3;
       const sectionLabel = isAlloc
         ? "Allocated Overheads"
         : nature === "income"
           ? "Revenue"
-          : reservedKey === "cost_of_goods_sold"
+          : isCogs
             ? "Cost of Goods Sold"
             : "Operating Expenses";
       const created: GroupBucket = {
@@ -1522,6 +1554,8 @@ export async function getCostCentreBreakupReport(
         p.accountGroupName,
         p.nature,
         p.reservedKey,
+        p.ledgerName,
+        p.voucherSubtype,
       );
       const isCredit = p.creditPaise >= p.debitPaise;
       const creditMinusDebit = isCredit ? a.amountPaise : -a.amountPaise;
@@ -1551,7 +1585,7 @@ export async function getCostCentreBreakupReport(
       const grpName = rc.sourceAccountGroupId
         ? `${groupNameMap.get(rc.sourceAccountGroupId) ?? "Overhead"} (Allocated)`
         : "Allocated Overheads";
-      const entry = ensureGroup(grpId, grpName, "expense", null, true);
+      const entry = ensureGroup(grpId, grpName, "expense", null, null, null, true);
       if (ccSet.has(rc.fromCostCentreId)) {
         entry.mgmtTotalPaise -= rc.amountPaise;
         entry.mgmtByCc.set(
@@ -3065,7 +3099,14 @@ export async function getProfitCentreCostCentreMatrixReport(
       } else {
         const costAmt =
           p.debitPaise >= p.creditPaise ? a.amountPaise : -a.amountPaise;
-        if (p.reservedKey === "cost_of_goods_sold") {
+        if (
+          isCogsVoucherLine({
+            reservedKey: p.reservedKey,
+            nature: p.nature,
+            ledgerName: p.ledgerName,
+            voucherSubtype: p.voucherSubtype,
+          })
+        ) {
           cell.cogs += costAmt;
         } else {
           cell.directOpex += costAmt;
@@ -3284,7 +3325,12 @@ export async function getMatrixCellDrilldownVouchers(
       const measureBucket: MatrixCellDrilldownRow["measureBucket"] =
         p.nature === "income"
           ? "Revenue"
-          : p.reservedKey === "cost_of_goods_sold"
+          : isCogsVoucherLine({
+                reservedKey: p.reservedKey,
+                nature: p.nature,
+                ledgerName: p.ledgerName,
+                voucherSubtype: p.voucherSubtype,
+              })
             ? "COGS"
             : "Direct OpEx";
       const amtPaise =

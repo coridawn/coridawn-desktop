@@ -8,6 +8,7 @@ import {
 } from "@coridawn/contracts/money";
 import type { IsoDate, ReportScope } from "@coridawn/contracts";
 import { createSql, withTenantTx } from "@coridawn/db";
+import { isCogsVoucherLine } from "./classification";
 import { ensureUnassignedPcInTx, getUserAllowedCentreScope } from "./masters";
 import type {
   ProfitCentreUnitEconomicsRow,
@@ -135,6 +136,7 @@ export async function getProfitCentreUnitEconomics(
       voucher_type: string;
       voucher_subtype: string | null;
       reference_id: string | null;
+      ledger_name: string | null;
       nature: string;
       reserved_key: string | null;
       debit: string;
@@ -146,6 +148,7 @@ export async function getProfitCentreUnitEconomics(
         v.voucher_type,
         v.voucher_subtype,
         v.reference_id::text,
+        COALESCE(vl.ledger_name, a.name) AS ledger_name,
         ag.nature,
         ag.reserved_key,
         vl.debit::text,
@@ -300,7 +303,14 @@ export async function getProfitCentreUnitEconomics(
         if (pc && !voucherPcById.has(gl.voucher_id)) {
           voucherPcById.set(gl.voucher_id, pc);
         }
-      } else if (gl.reserved_key === "cost_of_goods_sold") {
+      } else if (
+        isCogsVoucherLine({
+          reservedKey: gl.reserved_key,
+          nature: gl.nature,
+          ledgerName: gl.ledger_name,
+          voucherSubtype: gl.voucher_subtype,
+        })
+      ) {
         const netCogs = parseSafeDecimal(gl.debit).minus(
           parseSafeDecimal(gl.credit),
         );

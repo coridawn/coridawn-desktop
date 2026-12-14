@@ -14,6 +14,8 @@ export interface ClassifiableVoucherLine {
   nature: string; // 'income' | 'expense' | 'asset' | 'liability' | 'equity'
   debitPaise: number;
   creditPaise: number;
+  ledgerName?: string | null;
+  isCogsLedger?: boolean;
   costCentreType?: string | null;
   postingType?: "REAL" | "STATISTICAL";
   persistedTransactionClass?: string | null;
@@ -46,6 +48,29 @@ export interface ClassifiedLineResult {
   badgeLabel: string;
   impactLabel: string;
   isExcludedFromPnl: boolean;
+}
+
+const COGS_LEDGER_NAME_RE = /\b(cost\s+of\s+goods\s+sold|cost\s+of\s+sales|cogs)\b/i;
+
+export function isCogsVoucherLine(line: {
+  reservedKey: string | null;
+  nature: string;
+  ledgerName?: string | null;
+  isCogsLedger?: boolean;
+  voucherSubtype?: string | null;
+}): boolean {
+  if (line.nature !== "expense") return false;
+  if (line.reservedKey === "cost_of_goods_sold") return true;
+  if (line.isCogsLedger) return true;
+  if (line.ledgerName && COGS_LEDGER_NAME_RE.test(line.ledgerName)) return true;
+  if (
+    line.reservedKey === "direct_expenses" &&
+    (line.voucherSubtype === "stock_perpetual_journal" ||
+      line.voucherSubtype === "stock_perpetual_journal_reversal")
+  ) {
+    return true;
+  }
+  return false;
 }
 
 const DIRECT_COST_RESERVED_KEYS = new Set([
@@ -263,7 +288,7 @@ export function classifyCpcTransactionLine(
   // Expense nature: positive = net debit (increases cost), negative = net credit (reduces cost)
   const netCostPaise = effDebit - effCredit;
 
-  if (line.reservedKey === "cost_of_goods_sold") {
+  if (isCogsVoucherLine(line)) {
     const txClass: CpcTransactionClass =
       effCredit > effDebit ? "COGS_REVERSAL" : "COGS";
     return {
