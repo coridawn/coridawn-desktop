@@ -30,6 +30,10 @@ export type CpcSchemaCapabilities = {
   hasActivityTypeTable: boolean;
   hasInternalOrderTable: boolean;
   voucherLineClassificationCols: boolean;
+  aiCacheSchemaVersionCol: boolean;
+  hasBehaviorPatternTable: boolean;
+  hasAiUsageDailyTable: boolean;
+  hasTimelineEventTable: boolean;
 };
 
 const FULL_CAPS_TTL_MS = 30_000;
@@ -54,7 +58,11 @@ function allCapabilitiesPresent(caps: CpcSchemaCapabilities): boolean {
     caps.hasRuleTable &&
     caps.hasActivityTypeTable &&
     caps.hasInternalOrderTable &&
-    caps.voucherLineClassificationCols
+    caps.voucherLineClassificationCols &&
+    caps.aiCacheSchemaVersionCol &&
+    caps.hasBehaviorPatternTable &&
+    caps.hasAiUsageDailyTable &&
+    caps.hasTimelineEventTable
   );
 }
 
@@ -87,6 +95,7 @@ export async function getCpcSchemaCapsInTx(
         OR (table_name = 'voucher_line' AND column_name = 'is_inter_pc_transfer')
         OR (table_name = 'voucher_line' AND column_name = 'transaction_class')
         OR (table_name = 'statistical_key_figure' AND column_name = 'skf_type')
+        OR (table_name = 'cpc_ai_rule_cache' AND column_name = 'master_schema_version')
       )
   `);
 
@@ -102,7 +111,10 @@ export async function getCpcSchemaCapsInTx(
         'cpc_alt_hierarchy',
         'cpc_rule',
         'cpc_activity_type',
-        'cpc_internal_order'
+        'cpc_internal_order',
+        'cpc_behavior_pattern',
+        'cpc_ai_usage_daily',
+        'cpc_timeline_event'
       )
   `);
 
@@ -131,6 +143,10 @@ export async function getCpcSchemaCapsInTx(
     hasActivityTypeTable: tblSet.has("cpc_activity_type"),
     hasInternalOrderTable: tblSet.has("cpc_internal_order"),
     voucherLineClassificationCols: colSet.has("voucher_line.transaction_class"),
+    aiCacheSchemaVersionCol: colSet.has("cpc_ai_rule_cache.master_schema_version"),
+    hasBehaviorPatternTable: tblSet.has("cpc_behavior_pattern"),
+    hasAiUsageDailyTable: tblSet.has("cpc_ai_usage_daily"),
+    hasTimelineEventTable: tblSet.has("cpc_timeline_event"),
   };
 
   cachedCaps = caps;
