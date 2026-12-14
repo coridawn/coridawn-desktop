@@ -49,6 +49,7 @@ import {
 } from "@/lib/ai/smart-autofill";
 import type { ChargeMasterRow } from "@coridawn/services/charges";
 import type { CpcMistakeWarning } from "@coridawn/services/cpc";
+import { saveLearnedCpcRuleAction } from "@/app/(shell)/accounting/cpc-actions";
 import { TDS_TCS_RULES } from "@coridawn/tax";
 import {
   useVoucherCalculations,
@@ -99,6 +100,7 @@ import {
 } from "@coridawn/ui/components/ui/icons";
 import { Input } from "@coridawn/ui/components/ui/input";
 import { Label } from "@coridawn/ui/components/ui/label";
+import { toastManager } from "@coridawn/ui/components/ui/toast";
 import {
   Select,
   SelectContent,
@@ -889,7 +891,14 @@ export function EntryFlowForm({
       reason: string;
       confidenceLabel: string;
     } | null;
+    recommendedCostCentreNa?: boolean;
+    naReason?: string | null;
+    canSaveAsRule?: boolean;
   }>({ costCentre: null, profitCentre: null });
+  const [savingLearnedRule, setSavingLearnedRule] = useState(false);
+  const [savedLearnedRuleKey, setSavedLearnedRuleKey] = useState<string | null>(
+    null,
+  );
 
   // AI Diff / Undo / Smart Defaults State (Phase H & I)
   const [isAiSuggested, setIsAiSuggested] = useState(false);
@@ -1176,10 +1185,11 @@ export function EntryFlowForm({
       setAiIntelSuggestion({ costCentre: null, profitCentre: null });
       return;
     }
+    const trimmedDesc = (firstLineDescription ?? "").trim();
     const hasSignal = Boolean(
       partyAccountId ||
         firstStockItemId ||
-        firstLineDescription ||
+        trimmedDesc.length >= 3 ||
         defaultCostCentreId ||
         defaultProfitCentreId,
     );
@@ -1199,7 +1209,7 @@ export function EntryFlowForm({
               partyAccountId: partyAccountId || null,
               accountId: firstLineAccountId || null,
               stockItemId: firstStockItemId,
-              description: firstLineDescription || null,
+              description: trimmedDesc.length >= 3 ? trimmedDesc : null,
               selectedCostCentreId: defaultCostCentreId,
               selectedProfitCentreId: defaultProfitCentreId,
               allowAiFallback: true,
@@ -1223,6 +1233,9 @@ export function EntryFlowForm({
                 } | null;
               };
               warnings: CpcMistakeWarning[];
+              recommendedCostCentreNa?: boolean;
+              naReason?: string | null;
+              canSaveAsRule?: boolean;
             };
           };
           if (!json.ok || !json.data?.enabled) return;
@@ -1243,6 +1256,9 @@ export function EntryFlowForm({
                     intel.suggestion.profitCentre.confidenceLabel,
                 }
               : null,
+            recommendedCostCentreNa: intel.recommendedCostCentreNa,
+            naReason: intel.naReason ?? null,
+            canSaveAsRule: intel.canSaveAsRule,
           });
           setCpcWarnings(intel.warnings ?? []);
 
@@ -1250,6 +1266,7 @@ export function EntryFlowForm({
             mode === "create" &&
             !userTouchedHeaderCcRef.current &&
             !defaultCostCentreId &&
+            !intel.recommendedCostCentreNa &&
             intel.suggestion.costCentre
           ) {
             setDefaultCostCentreId(intel.suggestion.costCentre.id);
@@ -1268,7 +1285,7 @@ export function EntryFlowForm({
           // Aborted or network unavailable — keep deterministic rules only
         }
       })();
-    }, 350);
+    }, 500);
     return () => {
       controller.abort();
       clearTimeout(timer);
@@ -3897,6 +3914,55 @@ export function EntryFlowForm({
                 {(aiHeaderCc || aiHeaderPc) && (
                   <Badge variant="info-light">AI suggested</Badge>
                 )}
+                {aiIntelSuggestion.recommendedCostCentreNa && !defaultCostCentreId && (
+                  <Badge
+                    variant="secondary"
+                    title={aiIntelSuggestion.naReason ?? undefined}
+                  >
+                    Cost Centre: N/A (Inventory Stock)
+                  </Badge>
+                )}
+                {(aiIntelSuggestion.canSaveAsRule || aiHeaderCc || aiHeaderPc) &&
+                  (defaultCostCentreId || defaultProfitCentreId) &&
+                  savedLearnedRuleKey !==
+                    `${flow.id}:${partyAccountId ?? ""}:${firstLineAccountId ?? ""}:${defaultCostCentreId ?? ""}:${defaultProfitCentreId ?? ""}` && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      disabled={savingLearnedRule}
+                      loading={savingLearnedRule}
+                      onClick={async () => {
+                        setSavingLearnedRule(true);
+                        const ruleKey = `${flow.id}:${partyAccountId ?? ""}:${firstLineAccountId ?? ""}:${defaultCostCentreId ?? ""}:${defaultProfitCentreId ?? ""}`;
+                        const res = await saveLearnedCpcRuleAction({
+                          ruleName: `${flow.label} rule${party?.name ? ` · ${party.name}` : ""}`,
+                          voucherType: flow.id,
+                          accountId: firstLineAccountId || null,
+                          partyAccountId: partyAccountId || null,
+                          stockItemId: firstStockItemId,
+                          costCentreId: defaultCostCentreId,
+                          profitCentreId: defaultProfitCentreId,
+                        });
+                        setSavingLearnedRule(false);
+                        if (res.ok) {
+                          setSavedLearnedRuleKey(ruleKey);
+                          toastManager.add({
+                            title: "Saved rule for future vouchers (Tier 0)",
+                            type: "success",
+                          });
+                        } else {
+                          toastManager.add({
+                            title: res.error,
+                            type: "error",
+                          });
+                        }
+                      }}
+                    >
+                      <SparklesIcon className="size-3" aria-hidden="true" />
+                      Remember for future
+                    </Button>
+                  )}
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {cpcContext.settings?.trackCostCentres && (

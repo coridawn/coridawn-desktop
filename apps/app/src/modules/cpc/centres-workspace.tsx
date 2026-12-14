@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { D, formatMoney } from "@coridawn/contracts/money";
 import type {
   BudgetControlMode,
+  CentreAuditLogEntry,
   CentreImpactPreview,
   CentreStatus,
   CentreWhereUsedReport,
@@ -14,6 +15,8 @@ import type {
   CostCentreRow,
   CostCentreType,
   CpcSettings,
+  CpcTimelineCategory,
+  CpcTimelineEventDto,
   MastersDryRunResult,
   ProfitCentreRow,
 } from "@coridawn/services/cpc";
@@ -130,6 +133,7 @@ import { formatInr } from "@/modules/transactions/components/entry-flow/indian-s
 import { ProfitCentrePicker } from "@/components/patterns/centre-picker";
 import { UniversalImportDialog } from "@/components/import/universal-import-dialog";
 import { useShell } from "@/components/shell/shell-context";
+import { CpcTimelineFeed } from "./cpc-timeline-feed";
 import {
   bulkUpdateCostCentresAction,
   commitImportCpcMastersAction,
@@ -142,9 +146,11 @@ import {
   exportCpcMastersAction,
   exportTallyCostCentresXmlAction,
   getCentreImpactPreviewAction,
+  getCentreTimelineAction,
   getCentreWhereUsedAction,
   getCpcCsvTemplateAction,
   importTallyCostCentresXmlAction,
+  listCentreAuditLogAction,
   listCompanyMembersForAccessAction,
   listUserAnalysisAccessAction,
   setUserAnalysisAccessAction,
@@ -370,6 +376,12 @@ export function CentresWorkspace({
   const [impact, setImpact] = React.useState<CentreImpactPreview | null>(null);
   const [whereUsed, setWhereUsed] =
     React.useState<CentreWhereUsedReport | null>(null);
+  const [auditEntries, setAuditEntries] = React.useState<CentreAuditLogEntry[]>([]);
+  const [timelineEvents, setTimelineEvents] = React.useState<CpcTimelineEventDto[]>([]);
+  const [timelineLoading, setTimelineLoading] = React.useState(false);
+  const [timelineError, setTimelineError] = React.useState<string | null>(null);
+  const [timelineCategory, setTimelineCategory] =
+    React.useState<CpcTimelineCategory | "all">("all");
   const [editOpen, setEditOpen] = React.useState(false);
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const [formCode, setFormCode] = React.useState("");
@@ -521,16 +533,55 @@ export function CentresWorkspace({
     dimension,
   ]);
 
+  const loadDetailTimeline = React.useCallback(
+    async (centreId: string, cat: CpcTimelineCategory | "all") => {
+      setTimelineLoading(true);
+      setTimelineError(null);
+      try {
+        const res = await getCentreTimelineAction({
+          dimension,
+          centreId,
+          category: cat,
+          limit: 40,
+        });
+        if (res.ok) {
+          setTimelineEvents(res.data.events);
+        } else {
+          setTimelineError(res.error);
+        }
+      } finally {
+        setTimelineLoading(false);
+      }
+    },
+    [dimension],
+  );
+
   const openDetail = async (row: UnifiedRow) => {
     setDetailRow(row);
     setImpact(null);
     setWhereUsed(null);
-    const [impRes, wuRes] = await Promise.all([
+    setAuditEntries([]);
+    setTimelineEvents([]);
+    setTimelineCategory("all");
+    setTimelineLoading(true);
+    setTimelineError(null);
+    const [impRes, wuRes, auditRes, tlRes] = await Promise.all([
       getCentreImpactPreviewAction(dimension, row.id),
       getCentreWhereUsedAction(dimension, row.id),
+      listCentreAuditLogAction(dimension, row.id),
+      getCentreTimelineAction({
+        dimension,
+        centreId: row.id,
+        category: "all",
+        limit: 40,
+      }),
     ]);
     if (impRes.ok) setImpact(impRes.data);
     if (wuRes.ok) setWhereUsed(wuRes.data);
+    if (auditRes.ok) setAuditEntries(auditRes.data);
+    if (tlRes.ok) setTimelineEvents(tlRes.data.events);
+    else setTimelineError(tlRes.error);
+    setTimelineLoading(false);
   };
 
   const generateCleanCode = (rawName: string): string => {
@@ -1630,7 +1681,7 @@ export function CentresWorkspace({
               </SheetHeader>
 
               <SheetPanel className="flex flex-col gap-5">
-                <div className="grid grid-cols-2 gap-3 rounded-card border border-border p-3 text-sm">
+                <div className="grid grid-cols-2 gap-3 rounded-md bg-muted/40 p-3 text-sm">
                   <div>
                     <span className="text-xs text-muted-foreground">Code</span>
                     <div className="font-medium tabular-nums">
@@ -1696,7 +1747,7 @@ export function CentresWorkspace({
                 </div>
 
                 {impact && (
-                  <div className="rounded-card border border-border p-3 text-xs text-muted-foreground">
+                  <div className="rounded-md bg-muted/40 p-3 text-xs text-muted-foreground">
                     <div className="font-medium text-foreground mb-1">
                       Posting impact
                     </div>
@@ -1705,8 +1756,8 @@ export function CentresWorkspace({
                 )}
 
                 {whereUsed && (
-                  <div className="rounded-card border border-border p-3 text-xs text-muted-foreground">
-                    <div className="flex items-center justify-between gap-2 mb-1">
+                  <div className="flex flex-col gap-2 rounded-md bg-muted/40 p-3 text-xs text-muted-foreground">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="font-medium text-foreground">
                         Where-Used Inspector
                       </span>
@@ -1728,11 +1779,80 @@ export function CentresWorkspace({
                       <span>Ledgers: {whereUsed.ledgersCount}</span>
                       <span>Rules: {whereUsed.derivationRulesCount}</span>
                     </div>
+                    {whereUsed.linkedVouchers.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1 pt-1">
+                        <span className="text-muted-foreground">Recent vouchers:</span>
+                        {whereUsed.linkedVouchers.slice(0, 4).map((v, idx) => (
+                          <Badge key={`${v.voucherNumber}-${idx}`} variant="secondary">
+                            {v.voucherNumber}
+                          </Badge>
+                        ))}
+                      </div>
+                    )}
+                    {whereUsed.linkedLedgers.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1">
+                        <span className="text-muted-foreground">Ledgers:</span>
+                        {whereUsed.linkedLedgers.slice(0, 4).map((l) => (
+                          <Badge key={l} variant="secondary">
+                            {l}
+                          </Badge>
+                        ))}
+                      </div>
+                    )}
+                    {whereUsed.linkedStockItems.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1">
+                        <span className="text-muted-foreground">Stock items:</span>
+                        {whereUsed.linkedStockItems.slice(0, 4).map((s) => (
+                          <Badge key={s} variant="secondary">
+                            {s}
+                          </Badge>
+                        ))}
+                      </div>
+                    )}
+                    {whereUsed.linkedRules.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1">
+                        <span className="text-muted-foreground">Rules:</span>
+                        {whereUsed.linkedRules.slice(0, 4).map((r) => (
+                          <Badge key={r} variant="secondary">
+                            {r}
+                          </Badge>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {auditEntries.length > 0 && (
+                  <div className="flex flex-col gap-2 rounded-md bg-muted/40 p-3 text-xs">
+                    <div className="font-medium text-foreground">
+                      Master Audit Change Log
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      {auditEntries.slice(0, 8).map((entry) => (
+                        <div
+                          key={entry.id}
+                          className="flex flex-col gap-0.5 text-muted-foreground"
+                        >
+                          <div className="flex items-center justify-between gap-2 text-foreground">
+                            <span className="font-medium capitalize">
+                              {entry.field_name.replace(/_/g, " ")}
+                            </span>
+                            <span className="tabular-nums text-xs text-muted-foreground">
+                              {entry.effective_date ?? entry.changed_at.slice(0, 10)}
+                            </span>
+                          </div>
+                          <div>
+                            {entry.old_display_value} → {entry.new_display_value} · By{" "}
+                            {entry.changed_by_name}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 )}
 
                 {proMode && canManage && !detailRow.isSystem && (
-                  <div className="rounded-card border border-border p-3 text-xs">
+                  <div className="rounded-md bg-muted/40 p-3 text-xs">
                     <div className="font-medium text-foreground mb-2">
                       Granular Posting Lock Controls
                     </div>
@@ -1752,6 +1872,7 @@ export function CentresWorkspace({
                               title: "Primary costs locked",
                               type: "success",
                             });
+                            void openDetail(detailRow);
                           }
                         }}
                       >
@@ -1772,6 +1893,7 @@ export function CentresWorkspace({
                               title: "Revenues locked",
                               type: "success",
                             });
+                            void openDetail(detailRow);
                           }
                         }}
                       >
@@ -1780,6 +1902,27 @@ export function CentresWorkspace({
                     </div>
                   </div>
                 )}
+
+                <Separator />
+
+                <div className="flex flex-col gap-2">
+                  <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                    Activity &amp; Governance Timeline
+                  </div>
+                  <CpcTimelineFeed
+                    events={timelineEvents}
+                    loading={timelineLoading}
+                    error={timelineError}
+                    onRetry={() => void loadDetailTimeline(detailRow.id, timelineCategory)}
+                    category={timelineCategory}
+                    onCategoryChange={(nextCat) => {
+                      setTimelineCategory(nextCat);
+                      void loadDetailTimeline(detailRow.id, nextCat);
+                    }}
+                    emptyTitle="No activity recorded yet"
+                    emptyDescription="Vouchers, governance updates, budgets, and learned rules for this centre appear here."
+                  />
+                </div>
 
                 {detailRow.notes && (
                   <div className="text-sm">
@@ -1964,6 +2107,10 @@ export function CentresWorkspace({
                     showPathInTrigger
                     size="sm"
                     value={formParentId || null}
+                    fallbackLabel={
+                      rows.find((r) => r.id === formParentId)?.name ??
+                      (formParentId ? "Inactive parent centre" : null)
+                    }
                     onValueChange={(nextId) => setFormParentId(nextId ?? "")}
                   />
                 </div>

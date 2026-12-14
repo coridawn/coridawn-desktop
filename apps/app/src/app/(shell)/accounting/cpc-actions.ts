@@ -33,25 +33,30 @@ import {
   getBudget,
   getBudgetVsActualReport,
   getCentreImpactPreview,
+  getCentreTimeline,
   getCentreWhereUsed,
   getCostCentreDrilldownVouchers,
   getCpcDashboardWidgets,
   getCpcSettings,
   getCpcTierSettings,
+  getGlobalControllingTimeline,
   getIndAs108SegmentReport,
   getMatrixCellDrilldownVouchers,
   getProfitCentreBalanceSheetReport,
   getProfitCentreUnitEconomics,
   getCpcMastersCsvTemplate,
   getNeedsAllocationQueue,
+  getVoucherCausalTimeline,
   importTallyCostCentresXml,
   listAllocationCycles,
   listAllocationCycleRuns,
   listAllocationTemplates,
   listBudgets,
+  listCentreAuditLog,
   listCompanyMembersForAccess,
   listCostCategories,
   listCostCentres,
+  listCpcRules,
   listProfitCentres,
   listStatisticalKeyFigures,
   listStatisticalKeyValues,
@@ -68,7 +73,9 @@ import {
   saveBudgetLines,
   saveLearnedCpcRule,
   setUserAnalysisAccess,
+  suggestBundleForLines,
   suggestPeriodEndAllocationDraft,
+  suggestStockItemDefaults,
   translateNaturalLanguageToCpcConfig,
   updateAccountGroupAnalysisModes,
   updateAllocationCycle,
@@ -93,6 +100,7 @@ import {
   type BudgetLineInput,
   type BudgetSummaryRow,
   type BudgetVsActualReport,
+  type CentreAuditLogEntry,
   type CentreImpactPreview,
   type CompanyMemberForAccessDto,
   type ComputePhasingInput,
@@ -106,7 +114,11 @@ import {
   type CpcMatrixMeasure,
   type CpcRegisterFilterMode,
   type CpcReportResult,
+  type CpcRuleDto,
   type CpcSettings,
+  type CpcTimelineCategory,
+  type CpcTimelineEventDto,
+  type SuggestBundleLinesInput,
   type CreateBudgetInput,
   type CreateCostCentreInput,
   type CreateProfitCentreInput,
@@ -1303,5 +1315,86 @@ export async function saveTranslatedCpcRuleAction(
   const gate = await writeGate("cc.manage");
   return attempt(gate, "save no-code controlling rule", (scope) =>
     createCpcRule(scope, input),
+  );
+}
+
+export async function listCpcRulesAction(): Promise<GateResult<CpcRuleDto[]>> {
+  const gate = await readGate();
+  return attempt(gate, "list controlling rules", (scope) =>
+    listCpcRules(scope),
+  );
+}
+
+export async function listCentreAuditLogAction(
+  dimension: "cost_centre" | "profit_centre",
+  centreId: string,
+): Promise<GateResult<CentreAuditLogEntry[]>> {
+  const gate = await readGate();
+  return attempt(gate, "load centre master audit log", (scope) =>
+    listCentreAuditLog(scope, dimension, centreId),
+  );
+}
+
+export async function getCentreTimelineAction(opts: {
+  dimension: "cost_centre" | "profit_centre";
+  centreId: string;
+  category?: CpcTimelineCategory | "all";
+  limit?: number;
+  offset?: number;
+}): Promise<GateResult<{ events: CpcTimelineEventDto[]; hasMore: boolean }>> {
+  const gate = await readGate();
+  return attempt(gate, "load centre timeline", (scope) =>
+    getCentreTimeline(scope, opts),
+  );
+}
+
+export async function getVoucherCausalTimelineAction(voucherId: string): Promise<
+  GateResult<{
+    voucherNumber: string | null;
+    correlationId: string | null;
+    events: CpcTimelineEventDto[];
+  }>
+> {
+  const gate = await readGate();
+  return attempt(gate, "load voucher causal timeline", (scope) =>
+    getVoucherCausalTimeline(scope, voucherId),
+  );
+}
+
+export async function getGlobalControllingTimelineAction(opts?: {
+  fromDate?: IsoDate;
+  toDate?: IsoDate;
+  category?: CpcTimelineCategory | "all";
+  search?: string;
+  limit?: number;
+  offset?: number;
+}): Promise<
+  GateResult<{
+    events: CpcTimelineEventDto[];
+    totalCount: number;
+    hasMore: boolean;
+  }>
+> {
+  const gate = await readGate();
+  return attempt(gate, "load global controlling timeline", (scope) =>
+    getGlobalControllingTimeline(scope, opts),
+  );
+}
+
+export async function suggestBundleForLinesAction(
+  input: SuggestBundleLinesInput,
+) {
+  const gate = await readGate();
+  return attempt(gate, "compute batched smart suggestions", (scope) =>
+    suggestBundleForLines(scope, input),
+  );
+}
+
+export async function suggestStockItemDefaultsAction(
+  input: Parameters<typeof suggestStockItemDefaults>[1],
+) {
+  const gate = await readGate();
+  return attempt(gate, "suggest stock item defaults", (scope) =>
+    suggestStockItemDefaults(scope, input),
   );
 }

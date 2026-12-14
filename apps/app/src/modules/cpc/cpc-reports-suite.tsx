@@ -15,6 +15,8 @@ import type {
   CpcRegisterFilterMode,
   CpcReportResult,
   CpcSettings,
+  CpcTimelineCategory,
+  CpcTimelineEventDto,
   GroundedCfoInsight,
   IndAs108SegmentReport,
   MatrixCellDrilldownRow,
@@ -62,6 +64,7 @@ import {
   DownloadIcon,
   ExternalLinkIcon,
   FileTextIcon,
+  HistoryIcon,
   PackageIcon,
   PrinterIcon,
   RefreshCwIcon,
@@ -117,16 +120,19 @@ import {
   SheetPopup,
   SheetTitle,
 } from "@coridawn/ui/components/ui/sheet";
+import { CpcTimelineFeed } from "./cpc-timeline-feed";
 import {
   bulkReclassifyAuditItemsAction,
   exportCpcWorkbookXlsxAction,
   generateGroundedCfoInsightsAction,
   getCostCentreDrilldownAction,
   getCpcReportsSuiteAction,
+  getGlobalControllingTimelineAction,
   getIndAs108SegmentReportAction,
   getMatrixCellDrilldownAction,
   getProfitCentreBalanceSheetAction,
   getProfitCentreUnitEconomicsAction,
+  getVoucherCausalTimelineAction,
   saveTranslatedCpcRuleAction,
   suggestPeriodEndAllocationDraftAction,
   translateNlControllingPromptAction,
@@ -150,6 +156,7 @@ type ActiveTab =
   | "register"
   | "recon"
   | "audit"
+  | "timeline"
   | "pc-bs"
   | "segments";
 
@@ -411,6 +418,99 @@ export function CpcReportsSuite({
     >
   >({});
   const [applyingAudit, setApplyingAudit] = React.useState(false);
+
+  // Controlling Activity Timeline (global feed + voucher causal drawer)
+  const [globalTimelineEvents, setGlobalTimelineEvents] = React.useState<
+    CpcTimelineEventDto[]
+  >([]);
+  const [globalTimelineTotal, setGlobalTimelineTotal] = React.useState(0);
+  const [globalTimelineHasMore, setGlobalTimelineHasMore] = React.useState(false);
+  const [globalTimelineLoading, setGlobalTimelineLoading] = React.useState(false);
+  const [globalTimelineLoadingMore, setGlobalTimelineLoadingMore] =
+    React.useState(false);
+  const [globalTimelineError, setGlobalTimelineError] = React.useState<
+    string | null
+  >(null);
+  const [globalTimelineCategory, setGlobalTimelineCategory] = React.useState<
+    CpcTimelineCategory | "all"
+  >("all");
+  const [globalTimelineSearch, setGlobalTimelineSearch] = React.useState("");
+  const [causalDrawerOpen, setCausalDrawerOpen] = React.useState(false);
+  const [causalTitle, setCausalTitle] = React.useState("");
+  const [causalEvents, setCausalEvents] = React.useState<CpcTimelineEventDto[]>(
+    [],
+  );
+  const [causalLoading, setCausalLoading] = React.useState(false);
+  const [causalError, setCausalError] = React.useState<string | null>(null);
+  const [causalVoucherId, setCausalVoucherId] = React.useState<string | null>(
+    null,
+  );
+
+  const loadGlobalTimeline = React.useCallback(
+    async (opts?: {
+      cat?: CpcTimelineCategory | "all";
+      q?: string;
+      append?: boolean;
+      offset?: number;
+    }) => {
+      const nextCat = opts?.cat ?? globalTimelineCategory;
+      const nextQ = opts?.q ?? globalTimelineSearch;
+      const nextOffset = opts?.append ? (opts.offset ?? globalTimelineEvents.length) : 0;
+      if (opts?.append) setGlobalTimelineLoadingMore(true);
+      else setGlobalTimelineLoading(true);
+      setGlobalTimelineError(null);
+      try {
+        const res = await getGlobalControllingTimelineAction({
+          fromDate: fromDate as IsoDate,
+          toDate: toDate as IsoDate,
+          category: nextCat,
+          search: nextQ.trim() || undefined,
+          limit: 40,
+          offset: nextOffset,
+        });
+        if (res.ok) {
+          setGlobalTimelineTotal(res.data.totalCount);
+          setGlobalTimelineHasMore(res.data.hasMore);
+          setGlobalTimelineEvents((prev) =>
+            opts?.append ? [...prev, ...res.data.events] : res.data.events,
+          );
+        } else {
+          setGlobalTimelineError(res.error);
+        }
+      } finally {
+        setGlobalTimelineLoading(false);
+        setGlobalTimelineLoadingMore(false);
+      }
+    },
+    [
+      fromDate,
+      toDate,
+      globalTimelineCategory,
+      globalTimelineSearch,
+      globalTimelineEvents.length,
+    ],
+  );
+
+  const openVoucherCausalChain = React.useCallback(
+    async (voucherId: string, voucherNumber: string) => {
+      setCausalVoucherId(voucherId);
+      setCausalTitle(voucherNumber);
+      setCausalDrawerOpen(true);
+      setCausalLoading(true);
+      setCausalError(null);
+      try {
+        const res = await getVoucherCausalTimelineAction(voucherId);
+        if (res.ok) {
+          setCausalEvents(res.data.events);
+        } else {
+          setCausalError(res.error);
+        }
+      } finally {
+        setCausalLoading(false);
+      }
+    },
+    [],
+  );
 
   const allAuditItems = React.useMemo(
     () => [...suite.audit.unallocatedItems, ...suite.audit.mismatchedItems],
@@ -1314,6 +1414,8 @@ export function CpcReportsSuite({
               if (r.ok) setSegmentReport(r.data);
               setLoadingEnterpriseTab(false);
             });
+          } else if (next === "timeline" && globalTimelineEvents.length === 0) {
+            void loadGlobalTimeline({ cat: globalTimelineCategory, q: globalTimelineSearch });
           }
         }}
       >
@@ -1344,6 +1446,7 @@ export function CpcReportsSuite({
               </Badge>
             )}
           </TabsTrigger>
+          <TabsTrigger value="timeline">Controlling timeline</TabsTrigger>
         </TabsList>
 
         {/* TAB 1: Profit Centre P&L + Multi-Period Comparison + Unit Economics */}
@@ -2151,10 +2254,18 @@ export function CpcReportsSuite({
                             {col.label}
                           </TableHead>
                         ))}
+                        <TableHead className="print:hidden voucher-no-print">
+                          Lineage
+                        </TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {suite.voucherRegister.rows.map((row) => (
+                      {suite.voucherRegister.rows.map((row) => {
+                        const voucherIdFromHref = row.href?.startsWith("/vouchers/")
+                          ? row.href.slice("/vouchers/".length)
+                          : null;
+                        const vNumber = row.cells.voucherNumber?.text ?? "Voucher";
+                        return (
                         <TableRow key={row.id}>
                           {suite.voucherRegister.columns.map((col) => {
                             const cell = row.cells[col.key];
@@ -2189,8 +2300,29 @@ export function CpcReportsSuite({
                               </TableCell>
                             );
                           })}
+                          <TableCell className="print:hidden voucher-no-print">
+                            {voucherIdFromHref ? (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="tertiary"
+                                onClick={() =>
+                                  void openVoucherCausalChain(
+                                    voucherIdFromHref,
+                                    vNumber,
+                                  )
+                                }
+                              >
+                                <HistoryIcon className="size-3" aria-hidden="true" />
+                                Causal chain
+                              </Button>
+                            ) : (
+                              <span className="text-xs text-muted-foreground">—</span>
+                            )}
+                          </TableCell>
                         </TableRow>
-                      ))}
+                        );
+                      })}
                     </TableBody>
                     {suite.voucherRegister.footer && (
                       <TableFooter>
@@ -2210,6 +2342,7 @@ export function CpcReportsSuite({
                               )}
                             </TableCell>
                           ))}
+                          <TableCell className="print:hidden voucher-no-print" />
                         </TableRow>
                       </TableFooter>
                     )}
@@ -2805,6 +2938,75 @@ export function CpcReportsSuite({
           </Frame>
         </TabsContent>
 
+        {/* TAB 6: Controlling Activity Timeline (Global Causal Feed) */}
+        <TabsContent value="timeline" className="mt-4">
+          <Frame>
+            <FramePanel>
+              <FrameHeader>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <FrameTitle>Controlling Activity Timeline</FrameTitle>
+                    <FrameDescription>
+                      Causal audit feed spanning vouchers, inventory reclassifications, allocations, budgets, governance, and AI suggestions ({globalTimelineTotal} event{globalTimelineTotal === 1 ? "" : "s"}).
+                    </FrameDescription>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    disabled={globalTimelineLoading}
+                    onClick={() =>
+                      void loadGlobalTimeline({
+                        cat: globalTimelineCategory,
+                        q: globalTimelineSearch,
+                      })
+                    }
+                  >
+                    <RefreshCwIcon className="size-3.5" aria-hidden="true" />
+                    Refresh
+                  </Button>
+                </div>
+              </FrameHeader>
+              <div className="p-4 pt-0">
+                <CpcTimelineFeed
+                  events={globalTimelineEvents}
+                  loading={globalTimelineLoading}
+                  error={globalTimelineError}
+                  onRetry={() =>
+                    void loadGlobalTimeline({
+                      cat: globalTimelineCategory,
+                      q: globalTimelineSearch,
+                    })
+                  }
+                  category={globalTimelineCategory}
+                  onCategoryChange={(cat) => {
+                    setGlobalTimelineCategory(cat);
+                    void loadGlobalTimeline({ cat, q: globalTimelineSearch });
+                  }}
+                  search={globalTimelineSearch}
+                  onSearchChange={(q) => {
+                    setGlobalTimelineSearch(q);
+                    void loadGlobalTimeline({ cat: globalTimelineCategory, q });
+                  }}
+                  hasMore={globalTimelineHasMore}
+                  loadingMore={globalTimelineLoadingMore}
+                  onLoadMore={() =>
+                    void loadGlobalTimeline({
+                      cat: globalTimelineCategory,
+                      q: globalTimelineSearch,
+                      append: true,
+                      offset: globalTimelineEvents.length,
+                    })
+                  }
+                  onInspectVoucherChain={(vId, vNo) =>
+                    void openVoucherCausalChain(vId, vNo)
+                  }
+                />
+              </div>
+            </FramePanel>
+          </Frame>
+        </TabsContent>
+
         <TabsContent value="pc-bs" className="mt-4">
           <Frame>
             <FramePanel>
@@ -3099,6 +3301,7 @@ export function CpcReportsSuite({
                     <TableHead>Ledger / Item</TableHead>
                     <TableHead>Measure</TableHead>
                     <TableHead className="text-right">Amount</TableHead>
+                    <TableHead className="text-right">Chain</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -3128,11 +3331,55 @@ export function CpcReportsSuite({
                       <TableCell className="text-right text-xs tabular-nums font-medium">
                         {formatINR(m.amount)}
                       </TableCell>
+                      <TableCell className="text-right">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="tertiary"
+                          onClick={() =>
+                            void openVoucherCausalChain(
+                              m.voucherId,
+                              m.voucherNumber,
+                            )
+                          }
+                        >
+                          <HistoryIcon className="size-3" aria-hidden="true" />
+                          Chain
+                        </Button>
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
             )}
+          </SheetPanel>
+        </SheetPopup>
+      </Sheet>
+
+      {/* Voucher Causal Chain Timeline Sheet */}
+      <Sheet open={causalDrawerOpen} onOpenChange={setCausalDrawerOpen}>
+        <SheetPopup side="right" className="w-full sm:max-w-xl">
+          <SheetHeader>
+            <SheetTitle>Causal Timeline · {causalTitle}</SheetTitle>
+            <SheetDescription>
+              Ordered lifecycle from Purchase Order / GRN / Invoice through COGS, Inventory Reclassification, Reversals, and Reclassifications.
+            </SheetDescription>
+          </SheetHeader>
+          <SheetPanel>
+            <CpcTimelineFeed
+              events={causalEvents}
+              loading={causalLoading}
+              error={causalError}
+              onRetry={() => {
+                if (causalVoucherId) {
+                  void openVoucherCausalChain(causalVoucherId, causalTitle);
+                }
+              }}
+              showControls={false}
+              showCausalOrderTag
+              emptyTitle="No causal chain found"
+              emptyDescription="No linked upstream or downstream vouchers were found for this document."
+            />
           </SheetPanel>
         </SheetPopup>
       </Sheet>
