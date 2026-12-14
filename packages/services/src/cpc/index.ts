@@ -13,4 +13,5 @@ export * from "./segments-and-splitting";
 export * from "./activity-and-orders";
 export * from "./classification";
 export * from "./rules-engine";
+export * from "./schema-compat";
 export * from "./unit-economics";
