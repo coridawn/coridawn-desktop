@@ -404,7 +404,8 @@ function renderInsightBlocks(
       const chart =
         b.chart && Array.isArray(b.chart.points)
           ? {
-              type: (b.chart.type === "area" ? "area" : "bar") as "bar" | "area",
+              type: (b.chart.type === "area" ? "area" : "bar") as
+                "bar" | "area",
               title: b.chart.title || "Breakdown",
               points: b.chart.points,
             }
@@ -543,15 +544,15 @@ export function ScoutMessageItem({
       (p as { type: string }).type === "data-scout-action",
   );
   const ackParts = parts.filter(
-    (p): p is DataAckPart =>
-      (p as { type: string }).type === "data-scout-ack",
+    (p): p is DataAckPart => (p as { type: string }).type === "data-scout-ack",
   );
   const progressParts = parts.filter(
     (p): p is DataProgressPart =>
       (p as { type: string }).type === "data-scout-progress",
   );
   const reasoningDurationSec =
-    typeof message.metadata?.totalMs === "number" && message.metadata.totalMs > 0
+    typeof message.metadata?.totalMs === "number" &&
+    message.metadata.totalMs > 0
       ? Math.max(1, Math.round(message.metadata.totalMs / 1000))
       : undefined;
   const latestProgressLabel =
@@ -600,7 +601,9 @@ export function ScoutMessageItem({
     <Message
       from={message.role}
       data-testid={
-        message.role === "user" ? "scout-user-message" : "scout-assistant-message"
+        message.role === "user"
+          ? "scout-user-message"
+          : "scout-assistant-message"
       }
     >
       <MessageContent>
@@ -629,7 +632,7 @@ export function ScoutMessageItem({
               </p>
             ))}
             {isStreaming && !textContent.trim() && latestProgressLabel && (
-              <WorkingPulse label={latestProgressLabel} />
+              <WorkingPulse label={latestProgressLabel} mode="processing" />
             )}
           </div>
         )}
@@ -701,6 +704,13 @@ export function ScoutMessageItem({
                       />
                     );
                   })}
+                  {isLastText && (
+                    <WorkingPulse
+                      label="Responding…"
+                      mode="responding"
+                      size="sm"
+                    />
+                  )}
                 </div>
               );
             }

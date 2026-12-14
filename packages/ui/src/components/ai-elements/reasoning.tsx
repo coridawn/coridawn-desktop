@@ -11,7 +11,7 @@ import {
   LightbulbIcon,
 } from "@coridawn/ui/components/ui/icons";
 import { cn } from "@coridawn/ui/lib/utils";
-import { Shimmer } from "./shimmer";
+import { ScoutMatrixLoader, Shimmer } from "./shimmer";
 
 export function Reasoning({
   isStreaming = false,
@@ -36,7 +36,7 @@ export function Reasoning({
       {children}
       {!children && isStreaming && (
         <div className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-          <LightbulbIcon className="size-3.5 text-ai" aria-hidden="true" />
+          <ScoutMatrixLoader mode="thinking" size="sm" interactive={false} />
           <Shimmer>Thinking…</Shimmer>
         </div>
       )}
@@ -61,7 +61,14 @@ export function ReasoningTrigger({
         className,
       )}
     >
-      <LightbulbIcon className="size-3.5 shrink-0 text-ai" aria-hidden="true" />
+      {isStreaming ? (
+        <ScoutMatrixLoader mode="thinking" size="sm" interactive={false} />
+      ) : (
+        <LightbulbIcon
+          className="size-3.5 shrink-0 text-ai"
+          aria-hidden="true"
+        />
+      )}
       {isStreaming ? (
         <Shimmer>Thinking…</Shimmer>
       ) : (

@@ -151,7 +151,8 @@ const PANEL_CAPABILITY_CHIPS: CapabilityChip[] = [
   {
     id: "pnl",
     label: "Profit & Loss",
-    prompt: "Generate a Profit & Loss breakdown for the current financial year.",
+    prompt:
+      "Generate a Profit & Loss breakdown for the current financial year.",
     Icon: TrendingUpIcon,
   },
   {
@@ -186,7 +187,8 @@ const HERO_CAPABILITY_CHIPS: CapabilityChip[] = [
   {
     id: "pnl",
     label: "Profit & Loss",
-    prompt: "Generate a Profit & Loss breakdown for the current financial year.",
+    prompt:
+      "Generate a Profit & Loss breakdown for the current financial year.",
     Icon: TrendingUpIcon,
   },
   {
@@ -226,7 +228,8 @@ const HERO_CAPABILITY_CHIPS: CapabilityChip[] = [
   {
     id: "cash-flow",
     label: "Cash Flow",
-    prompt: "Summarize cash and bank inflows vs outflows over the last 90 days.",
+    prompt:
+      "Summarize cash and bank inflows vs outflows over the last 90 days.",
     Icon: WalletIcon,
   },
   {
@@ -275,76 +278,66 @@ function ScoutToolsStrip() {
   return (
     <div
       data-testid="scout-tools-strip"
-      className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-muted-foreground"
+      className="flex items-center justify-center px-2"
     >
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <span className="font-medium text-muted-foreground">Tools:</span>
-        <span className="inline-flex items-center gap-1 text-foreground/85">
-          <BarChart3Icon className="size-3.5 shrink-0" aria-hidden="true" />
-          <span>Query ledgers</span>
-        </span>
-        <span
-          aria-hidden="true"
-          className="size-1 shrink-0 rounded-full bg-muted-foreground/40"
-        />
-        <span className="inline-flex items-center gap-1 text-foreground/85">
-          <ReceiptIcon className="size-3.5 shrink-0" aria-hidden="true" />
-          <span>Draft vouchers</span>
-        </span>
-        <span
-          aria-hidden="true"
-          className="size-1 shrink-0 rounded-full bg-muted-foreground/40"
-        />
-        <span className="inline-flex items-center gap-1 text-foreground/85">
-          <TaxesIcon className="size-3.5 shrink-0" aria-hidden="true" />
-          <span>GST audit</span>
-        </span>
-        <span>+ 2 more</span>
-      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1 bg-muted rounded-b-lg text-micro text-foreground">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 px-0.75 py-1">
+          <span className="font-medium">Tools:</span>
+          <span className="inline-flex items-center gap-1">
+            <BarChart3Icon className="size-3.5 shrink-0" aria-hidden="true" />
+            <span className="italic">Query ledgers</span>
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <TaxesIcon className="size-3.5 shrink-0" aria-hidden="true" />
+            <span className="italic">GST audit</span>
+          </span>
+          <span className="text-muted-foreground">+ 3 more</span>
+        </div>
 
-      <Popover>
-        <PopoverTrigger
-          render={
-            <Button
-              type="button"
-              size="icon"
-              variant="tertiary"
-              aria-label="View Scout accounting tools"
-              className="size-6 shrink-0 text-muted-foreground hover:text-foreground"
-            />
-          }
-        >
-          <InfoIcon className="size-3.5" aria-hidden="true" />
-        </PopoverTrigger>
-        <PopoverContent align="end" className="w-72 p-3">
-          <div className="flex flex-col gap-2.5">
-            <span className="text-xs font-semibold text-foreground">
-              Active accounting tools
-            </span>
-            <div className="flex flex-col gap-2">
-              {SCOUT_TOOLS.map((tool) => {
-                const Icon = tool.Icon;
-                return (
-                  <div key={tool.label} className="flex items-start gap-2">
-                    <Icon
-                      className="mt-0.5 size-3.5 shrink-0 text-ai"
-                      aria-hidden="true"
-                    />
-                    <div className="flex flex-col gap-0.5">
-                      <span className="text-xs font-medium text-foreground">
-                        {tool.label}
-                      </span>
-                      <span className="text-xs text-muted-foreground">
-                        {tool.description}
-                      </span>
+        <Popover>
+          <PopoverTrigger
+            render={
+              <Button
+                type="button"
+                size="icon"
+                variant="tertiary"
+                aria-label="View Scout accounting tools"
+                className="size-control-xs shrink-0 text-muted-foreground"
+              />
+            }
+          >
+            <InfoIcon className="size-3.5" aria-hidden="true" />
+          </PopoverTrigger>
+          <PopoverContent align="end" className="w-72 p-3">
+            <div className="flex flex-col gap-2.5">
+              <span className="text-xs font-semibold text-foreground">
+                Active accounting tools
+              </span>
+              <div className="flex flex-col gap-2">
+                {SCOUT_TOOLS.map((tool) => {
+                  const Icon = tool.Icon;
+                  return (
+                    <div key={tool.label} className="flex items-start gap-2">
+                      <Icon
+                        className="mt-0.5 size-4 shrink-0 text-ai"
+                        aria-hidden="true"
+                      />
+                      <div className="flex flex-col gap-0.5">
+                        <span className="text-xs font-medium text-foreground">
+                          {tool.label}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {tool.description}
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        </PopoverContent>
-      </Popover>
+          </PopoverContent>
+        </Popover>
+      </div>
     </div>
   );
 }
@@ -1225,8 +1218,11 @@ export function ScoutWorkspace({
   const stageStatus = React.useMemo<{
     label: string;
     showBottomShimmer: boolean;
+    mode: "thinking" | "processing" | "responding";
   }>(() => {
-    if (!isBusy) return { label: "", showBottomShimmer: false };
+    if (!isBusy) {
+      return { label: "", showBottomShimmer: false, mode: "thinking" };
+    }
 
     if (lastMessage?.role === "assistant") {
       const parts = lastMessage.parts ?? [];
@@ -1256,7 +1252,7 @@ export function ScoutWorkspace({
             "delegate_subagent",
           ]).has(tName);
           if (workingCardHandled) {
-            return { label: "", showBottomShimmer: false };
+            return { label: "", showBottomShimmer: false, mode: "processing" };
           }
           const labels: Record<string, string> = {
             get_stock_position: "Checking inventory & stock…",
@@ -1278,41 +1274,62 @@ export function ScoutWorkspace({
           return {
             label: labels[tName] ?? "Reading books…",
             showBottomShimmer: true,
+            mode: "processing",
           };
         }
         if (p.type === "reasoning" && i === parts.length - 1) {
-          return { label: "", showBottomShimmer: false };
+          return { label: "", showBottomShimmer: false, mode: "thinking" };
         }
       }
       if (lastMessage.parts?.some((p) => p.type === "text" && p.text.trim())) {
-        return { label: "", showBottomShimmer: false };
+        return { label: "", showBottomShimmer: false, mode: "responding" };
       }
       if (
         lastMessage.parts?.some((p) => p.type === "data-scout-ack") &&
         lastMessage.parts?.some((p) => p.type === "data-scout-progress")
       ) {
-        return { label: "", showBottomShimmer: false };
+        return { label: "", showBottomShimmer: false, mode: "thinking" };
       }
     }
 
     const q = lastUserMessageText.toLowerCase();
     if (/\b(chart|graph|bar|line|area|plot|visual|trend)\b/i.test(q)) {
-      return { label: "Preparing interactive chart…", showBottomShimmer: true };
+      return {
+        label: "Preparing interactive chart…",
+        showBottomShimmer: true,
+        mode: "processing",
+      };
     }
     if (/\b(report|p&l|profit|loss|balance\s*sheet|trial)\b/i.test(q)) {
-      return { label: "Generating financial report…", showBottomShimmer: true };
+      return {
+        label: "Generating financial report…",
+        showBottomShimmer: true,
+        mode: "processing",
+      };
     }
     if (/\b(gst|gstr|tax|itc|hsn|sac)\b/i.test(q)) {
-      return { label: "Checking GST & tax records…", showBottomShimmer: true };
+      return {
+        label: "Checking GST & tax records…",
+        showBottomShimmer: true,
+        mode: "processing",
+      };
     }
     if (
       /\b(sales|invoice|revenue|receivable|owe|payable|stock|inventory)\b/i.test(
         q,
       )
     ) {
-      return { label: "Checking live books…", showBottomShimmer: true };
+      return {
+        label: "Checking live books…",
+        showBottomShimmer: true,
+        mode: "processing",
+      };
     }
-    return { label: "Working on it", showBottomShimmer: true };
+    return {
+      label: "Working on it",
+      showBottomShimmer: true,
+      mode: "thinking",
+    };
   }, [isBusy, lastMessage, lastUserMessageText]);
 
   const filteredHistory = historyList.filter((h) =>
@@ -1327,7 +1344,8 @@ export function ScoutWorkspace({
     !reportReader;
   const isHeroEmpty =
     variant === "page" && messages.length === 0 && !isBusy && !reportReader;
-  const inPanelThread = variant === "panel" && (messages.length > 0 || isBusy || Boolean(chatId));
+  const inPanelThread =
+    variant === "panel" && (messages.length > 0 || isBusy || Boolean(chatId));
 
   const cycleEffortLevel = React.useCallback(() => {
     setEffortLevel((prev) =>
@@ -1391,12 +1409,12 @@ export function ScoutWorkspace({
           className="flex w-full flex-col gap-2 rounded-card bg-card px-3 py-2.5 shadow-container"
         >
           <div
-            className="max-h-30 min-h-10 w-full overflow-y-auto whitespace-pre-wrap break-words text-sm leading-5 text-foreground"
+            className="max-h-30 min-h-10 w-full overflow-y-auto whitespace-pre-wrap wrap-break-word text-sm leading-5 text-foreground"
             aria-live="polite"
           >
             {voiceState === "connecting" || voiceState === "processing" ? (
               <div className="flex min-h-10 items-center gap-2 text-muted-foreground">
-                <Spinner className="size-4" />
+                <Spinner />
                 <span className="text-xs">
                   {voiceState === "processing"
                     ? "Finalizing transcript…"
@@ -1446,7 +1464,7 @@ export function ScoutWorkspace({
               onClick={discardLiveVoice}
               className="size-10 shrink-0 rounded-full bg-fill-secondary text-foreground"
             >
-              <XIcon className="size-4" aria-hidden="true" />
+              <XIcon aria-hidden="true" />
             </Button>
 
             <div
@@ -1481,7 +1499,7 @@ export function ScoutWorkspace({
                     onClick={() => void confirmLiveVoice()}
                     className="size-10 rounded-full bg-fill-secondary text-foreground"
                   >
-                    <CheckIcon className="size-4" aria-hidden="true" />
+                    <CheckIcon aria-hidden="true" />
                   </Button>
                   <Button
                     type="button"
@@ -1507,7 +1525,7 @@ export function ScoutWorkspace({
                   disabled
                   aria-label="Send unavailable while dictation is connecting"
                 >
-                  <Spinner className="size-4" />
+                  <Spinner />
                 </Button>
               )}
             </div>
@@ -1518,6 +1536,7 @@ export function ScoutWorkspace({
       {voiceState === "idle" && (
         <PromptInput
           variant={composerVariant}
+          prismaticFocus={messages.length === 0}
           value={input}
           onChange={setInput}
           onSearchMentions={async (q) => {
@@ -1600,9 +1619,9 @@ export function ScoutWorkspace({
               }
               data-testid="copilot-live-voice-btn"
               onClick={() => void toggleLiveVoice()}
-              className="shrink-0 rounded-full text-muted-foreground hover:text-foreground"
+              className="size-control-sm"
             >
-              <MicIcon className="size-4" aria-hidden="true" />
+              <MicIcon aria-hidden="true" />
             </Button>
           }
           lastUserMessage={lastUserMessageText}
@@ -1694,8 +1713,8 @@ export function ScoutWorkspace({
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           {/* Header Bar (Panel vs Page) */}
           {!reportReader && (
-            <div className="flex shrink-0 flex-col border-b border-border/60">
-              <div className="flex h-12 items-center justify-between gap-2 px-3">
+            <div className="flex shrink-0 flex-col">
+              <div className="flex h-12 items-center justify-between gap-2 px-2">
                 {variant === "panel" ? (
                   <>
                     <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
@@ -1708,10 +1727,7 @@ export function ScoutWorkspace({
                             aria-label="Back to home"
                             onClick={() => setShowHistory(false)}
                           >
-                            <ChevronLeftIcon
-                              className="size-4"
-                              aria-hidden="true"
-                            />
+                            <ChevronLeftIcon aria-hidden="true" />
                           </Button>
                           <span
                             data-testid="ai-panel-title"
@@ -1729,10 +1745,7 @@ export function ScoutWorkspace({
                             aria-label="Back to home"
                             onClick={startNewChat}
                           >
-                            <ChevronLeftIcon
-                              className="size-4"
-                              aria-hidden="true"
-                            />
+                            <ChevronLeftIcon aria-hidden="true" />
                           </Button>
                           <Popover
                             open={recentsOpen}
@@ -1756,11 +1769,14 @@ export function ScoutWorkspace({
                                 {chatTitle || "New chat"}
                               </span>
                               <ChevronDownIcon
-                                className="size-3.5 shrink-0 text-muted-foreground"
+                                className="size-4 shrink-0 text-muted-foreground"
                                 aria-hidden="true"
                               />
                             </PopoverTrigger>
-                            <PopoverContent align="start" className="w-72 p-2.5">
+                            <PopoverContent
+                              align="start"
+                              className="w-72 p-2.5"
+                            >
                               <div className="flex flex-col gap-2">
                                 <div className="flex items-center justify-between gap-2 px-1">
                                   <span className="text-xs font-semibold text-foreground">
@@ -1815,7 +1831,10 @@ export function ScoutWorkspace({
                                           {item.title}
                                         </span>
                                         <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                                          {formatRelativeAge(item.updatedAt, nowMs)}
+                                          {formatRelativeAge(
+                                            item.updatedAt,
+                                            nowMs,
+                                          )}
                                         </span>
                                       </Button>
                                     ))
@@ -1832,7 +1851,7 @@ export function ScoutWorkspace({
                                     }}
                                   >
                                     <BookOpenIcon
-                                      className="size-3.5"
+                                      className="size-4"
                                       aria-hidden="true"
                                     />
                                     <span>AI Memory</span>
@@ -1863,7 +1882,7 @@ export function ScoutWorkspace({
                         <div className="flex min-w-0 items-center gap-2 px-1">
                           <span className="flex size-6 shrink-0 items-center justify-center rounded-control bg-ai/10 text-ai">
                             <SparklesIcon
-                              className="size-3.5"
+                              className="size-4"
                               weight="fill"
                               aria-hidden="true"
                             />
@@ -1880,7 +1899,7 @@ export function ScoutWorkspace({
                     </div>
 
                     {/* Side Panel Right Controls: strictly max 3 crisp icon buttons */}
-                    <div className="flex shrink-0 items-center gap-1">
+                    <div className="flex shrink-0 items-center gap-2">
                       <Tooltip>
                         <TooltipTrigger
                           render={
@@ -1891,10 +1910,11 @@ export function ScoutWorkspace({
                               aria-label="New chat"
                               data-testid="ai-new-chat-btn"
                               onClick={startNewChat}
+                              className="shadow-200"
                             />
                           }
                         >
-                          <EditIcon className="size-4" aria-hidden="true" />
+                          <EditIcon aria-hidden="true" />
                         </TooltipTrigger>
                         <TooltipContent side="bottom">New chat</TooltipContent>
                       </Tooltip>
@@ -1909,13 +1929,11 @@ export function ScoutWorkspace({
                               aria-label="Expand to full screen"
                               data-testid="ai-expand-fullscreen-btn"
                               onClick={handleExpandToFullScreen}
+                              className="shadow-200"
                             />
                           }
                         >
-                          <ArrowExpandIcon
-                            className="size-4"
-                            aria-hidden="true"
-                          />
+                          <ArrowExpandIcon aria-hidden="true" />
                         </TooltipTrigger>
                         <TooltipContent side="bottom">
                           Expand to full screen
@@ -1932,10 +1950,11 @@ export function ScoutWorkspace({
                                 variant="tertiary"
                                 aria-label="Close panel"
                                 onClick={onClosePanel}
+                                className="shadow-200"
                               />
                             }
                           >
-                            <XIcon className="size-4" aria-hidden="true" />
+                            <XIcon aria-hidden="true" />
                           </TooltipTrigger>
                           <TooltipContent side="bottom">
                             Close panel
@@ -1959,7 +1978,7 @@ export function ScoutWorkspace({
                         }
                         onClick={() => setSidebarOpen((prev) => !prev)}
                       >
-                        <PanelLeftIcon className="size-4" aria-hidden="true" />
+                        <PanelLeftIcon aria-hidden="true" />
                       </Button>
                       <span
                         data-testid="ai-panel-title"
@@ -1995,11 +2014,11 @@ export function ScoutWorkspace({
                       >
                         {copiedThreadLink ? (
                           <CheckIcon
-                            className="size-3.5 text-success"
+                            className="size-4 text-success"
                             aria-hidden="true"
                           />
                         ) : (
-                          <CopyIcon className="size-3.5" aria-hidden="true" />
+                          <CopyIcon className="size-4" aria-hidden="true" />
                         )}
                         <span>{copiedThreadLink ? "Copied" : "Copy link"}</span>
                       </Button>
@@ -2010,7 +2029,7 @@ export function ScoutWorkspace({
                         variant="tertiary"
                         onClick={() => setMemoryOpen(true)}
                       >
-                        <BookOpenIcon className="size-3.5" aria-hidden="true" />
+                        <BookOpenIcon className="size-4" aria-hidden="true" />
                         <span>AI Memory</span>
                       </Button>
 
@@ -2021,10 +2040,7 @@ export function ScoutWorkspace({
                         data-testid="scout-dock-side-panel-btn"
                         onClick={handleDockToSidePanel}
                       >
-                        <PanelLeftIcon
-                          className="size-3.5"
-                          aria-hidden="true"
-                        />
+                        <PanelLeftIcon className="size-4" aria-hidden="true" />
                         <span>Open in side panel</span>
                       </Button>
                     </div>
@@ -2143,7 +2159,7 @@ export function ScoutWorkspace({
                             aria-label="Save title"
                             onClick={() => void saveRename(item.id)}
                           >
-                            <CheckIcon className="size-4" aria-hidden="true" />
+                            <CheckIcon aria-hidden="true" />
                           </Button>
                         </div>
                       ) : (
@@ -2175,7 +2191,7 @@ export function ScoutWorkspace({
                               setRenameDraft(item.title);
                             }}
                           >
-                            <EditIcon className="size-4" aria-hidden="true" />
+                            <EditIcon aria-hidden="true" />
                           </Button>
                           <Button
                             type="button"
@@ -2184,7 +2200,7 @@ export function ScoutWorkspace({
                             aria-label={`Delete ${item.title}`}
                             onClick={() => setDeleteTarget(item)}
                           >
-                            <TrashIcon className="size-4" aria-hidden="true" />
+                            <TrashIcon aria-hidden="true" />
                           </Button>
                         </div>
                       )}
@@ -2199,7 +2215,7 @@ export function ScoutWorkspace({
               data-testid="scout-empty-state"
               className="flex min-h-0 flex-1 flex-col justify-between gap-6 overflow-y-auto px-4 py-6"
             >
-              <div className="my-auto flex flex-col gap-5">
+              <div className="my-auto flex flex-col gap-10">
                 <div className="flex flex-col items-center gap-2 text-center">
                   <span className="flex size-10 items-center justify-center rounded-frame bg-ai/10 text-ai">
                     <SparklesIcon
@@ -2208,16 +2224,12 @@ export function ScoutWorkspace({
                       aria-hidden="true"
                     />
                   </span>
-                  <h2 className="text-lg font-semibold text-foreground">
+                  <h2 className="text-xl font-medium text-foreground">
                     What would you like to work on?
                   </h2>
-                  <p className="max-w-xs text-xs text-muted-foreground">
-                    Context from {pageContext.pageTitle}. Writes stay drafts
-                    until you approve.
-                  </p>
                 </div>
 
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col">
                   {renderComposerBlock("compact")}
                   <ScoutToolsStrip />
                 </div>
@@ -2235,12 +2247,10 @@ export function ScoutWorkspace({
                           type="button"
                           size="sm"
                           variant="secondary"
-                          onClick={() =>
-                            handleCapabilityChipClick(chip.prompt)
-                          }
+                          onClick={() => handleCapabilityChipClick(chip.prompt)}
                         >
                           <ChipIcon
-                            className="size-3.5 text-muted-foreground"
+                            className="size-4 text-muted-foreground"
                             aria-hidden="true"
                           />
                           <span>{chip.label}</span>
@@ -2252,9 +2262,9 @@ export function ScoutWorkspace({
               </div>
 
               {/* Recent Chats Footer Section */}
-              <div className="flex shrink-0 flex-col gap-2 border-t border-border/60 pt-4">
+              <div className="flex shrink-0 flex-col gap-2 pt-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-foreground">
+                  <span className="text-label font-semibold text-foreground">
                     Recent chats
                   </span>
                   <Button
@@ -2265,7 +2275,6 @@ export function ScoutWorkspace({
                       setShowHistory(true);
                       void loadHistoryList();
                     }}
-                    className="h-auto px-1.5 py-0.5 text-xs text-muted-foreground hover:text-foreground"
                   >
                     View all
                   </Button>
@@ -2318,7 +2327,7 @@ export function ScoutWorkspace({
                         variant="tertiary"
                         size="sm"
                         onClick={() => void openThread(item.id)}
-                        className="w-full justify-between px-2 py-1.5 text-left text-xs"
+                        className="[&>span]:justify-between [&>span]:w-full rounded-lg"
                       >
                         <span className="truncate font-medium text-foreground">
                           {item.title}
@@ -2374,12 +2383,10 @@ export function ScoutWorkspace({
                           type="button"
                           size="sm"
                           variant="secondary"
-                          onClick={() =>
-                            handleCapabilityChipClick(chip.prompt)
-                          }
+                          onClick={() => handleCapabilityChipClick(chip.prompt)}
                         >
                           <ChipIcon
-                            className="size-3.5 text-muted-foreground"
+                            className="size-4 text-muted-foreground"
                             aria-hidden="true"
                           />
                           <span>{chip.label}</span>
@@ -2502,7 +2509,10 @@ export function ScoutWorkspace({
                         aria-live="polite"
                         className="py-1"
                       >
-                        <WorkingPulse label={stageStatus.label} />
+                        <WorkingPulse
+                          label={stageStatus.label}
+                          mode={stageStatus.mode}
+                        />
                       </div>
                     )}
 
@@ -2577,7 +2587,7 @@ export function ScoutWorkspace({
                     }}
                     className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full"
                   >
-                    <ArrowDownIcon className="size-3.5" aria-hidden="true" />
+                    <ArrowDownIcon className="size-4" aria-hidden="true" />
                     <span>Jump to latest</span>
                   </Button>
                 )}
