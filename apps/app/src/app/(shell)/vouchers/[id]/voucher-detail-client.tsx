@@ -47,6 +47,7 @@ import {
 import {
   AlertTriangleIcon,
   BuildingIcon,
+  CopyIcon,
   DownloadIcon,
   FileTextIcon,
   MailIcon,
@@ -57,6 +58,7 @@ import {
   RefreshCwIcon,
   ShareIcon,
   StoreIcon,
+  UndoIcon,
 } from "@coridawn/ui/components/ui/icons";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { buildVoucherDocumentViewModel } from "@coridawn/services/transactions/document-viewmodel";
@@ -444,8 +446,10 @@ export function VoucherDetailClient({
                       <Link
                         href={
                           voucher.voucherType === "receipt_note"
-                            ? "/vouchers/new?type=purchase"
-                            : "/vouchers/new?type=sale"
+                            ? `/vouchers/new?type=purchase&grnId=${voucher.id}`
+                            : voucher.voucherType === "delivery_note"
+                              ? `/vouchers/new?type=sale&deliveryNoteId=${voucher.id}`
+                              : "/vouchers/new?type=sale"
                         }
                       />
                     }
@@ -453,6 +457,49 @@ export function VoucherDetailClient({
                     {voucher.voucherType === "receipt_note"
                       ? "Convert to Purchase Bill"
                       : "Convert to Sales Invoice"}
+                  </Button>
+                )}
+                {voucher.voucherType === "sales" && voucher.status === "posted" && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    render={
+                      <Link
+                        href={`/vouchers/new?flow=sale-return&sourceVoucherId=${voucher.id}`}
+                      />
+                    }
+                  >
+                    <UndoIcon className="size-3.5" aria-hidden="true" />
+                    <span>Credit note</span>
+                  </Button>
+                )}
+                {voucher.voucherType === "purchase" && voucher.status === "posted" && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    render={
+                      <Link
+                        href={`/vouchers/new?flow=purchase-return&sourceVoucherId=${voucher.id}`}
+                      />
+                    }
+                  >
+                    <UndoIcon className="size-3.5" aria-hidden="true" />
+                    <span>Debit note</span>
+                  </Button>
+                )}
+                {matchedFlow && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    title="Duplicate entry"
+                    render={
+                      <Link
+                        href={`/vouchers/new?flow=${matchedFlow.id}&cloneFromId=${voucher.id}`}
+                      />
+                    }
+                  >
+                    <CopyIcon className="size-3.5" aria-hidden="true" />
+                    <span>Clone</span>
                   </Button>
                 )}
                 <Button
@@ -479,6 +526,49 @@ export function VoucherDetailClient({
                 >
                   <PrinterIcon className="size-3.5" />
                 </Button>
+                {voucher.voucherType === "sales" && voucher.status === "posted" && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    render={
+                      <Link
+                        href={`/vouchers/new?flow=sale-return&sourceVoucherId=${voucher.id}`}
+                      />
+                    }
+                  >
+                    <UndoIcon className="size-3.5" aria-hidden="true" />
+                    <span>Credit note</span>
+                  </Button>
+                )}
+                {voucher.voucherType === "purchase" && voucher.status === "posted" && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    render={
+                      <Link
+                        href={`/vouchers/new?flow=purchase-return&sourceVoucherId=${voucher.id}`}
+                      />
+                    }
+                  >
+                    <UndoIcon className="size-3.5" aria-hidden="true" />
+                    <span>Debit note</span>
+                  </Button>
+                )}
+                {matchedFlow && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    title="Duplicate entry"
+                    render={
+                      <Link
+                        href={`/vouchers/new?flow=${matchedFlow.id}&cloneFromId=${voucher.id}`}
+                      />
+                    }
+                  >
+                    <CopyIcon className="size-3.5" aria-hidden="true" />
+                    <span>Clone</span>
+                  </Button>
+                )}
                 <Button
                   type="button"
                   variant="secondary"
@@ -496,6 +586,49 @@ export function VoucherDetailClient({
                 >
                   <DownloadIcon className="size-3.5" />
                 </Button>
+                {voucher.voucherType === "sales" && voucher.status === "posted" && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    render={
+                      <Link
+                        href={`/vouchers/new?flow=sale-return&sourceVoucherId=${voucher.id}`}
+                      />
+                    }
+                  >
+                    <UndoIcon className="size-3.5" aria-hidden="true" />
+                    <span>Credit note</span>
+                  </Button>
+                )}
+                {voucher.voucherType === "purchase" && voucher.status === "posted" && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    render={
+                      <Link
+                        href={`/vouchers/new?flow=purchase-return&sourceVoucherId=${voucher.id}`}
+                      />
+                    }
+                  >
+                    <UndoIcon className="size-3.5" aria-hidden="true" />
+                    <span>Debit note</span>
+                  </Button>
+                )}
+                {matchedFlow && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    title="Duplicate entry"
+                    render={
+                      <Link
+                        href={`/vouchers/new?flow=${matchedFlow.id}&cloneFromId=${voucher.id}`}
+                      />
+                    }
+                  >
+                    <CopyIcon className="size-3.5" aria-hidden="true" />
+                    <span>Clone</span>
+                  </Button>
+                )}
                 <Button
                   type="button"
                   variant="secondary"

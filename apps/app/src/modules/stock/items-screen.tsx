@@ -18,7 +18,9 @@ import {
   type SortingState,
 } from "@tanstack/react-table";
 import type { IsoDate } from "@coridawn/contracts";
+import type { StockItemDefaultsSuggestion } from "@coridawn/services/cpc";
 import type { ItemInput, StockItemRow } from "@coridawn/services/stock";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Dialog,
@@ -32,6 +34,7 @@ import {
   DownloadIcon,
   PlusIcon,
   PackageIcon,
+  SparklesIcon,
   TrashIcon,
 } from "@coridawn/ui/components/ui/icons";
 import { Input } from "@coridawn/ui/components/ui/input";
@@ -225,6 +228,52 @@ export function ItemsScreen({
   const [bulkGstRate, setBulkGstRate] = useState("");
   const [bulkTaxError, setBulkTaxError] = useState<string | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
+  const [itemDefaultsSug, setItemDefaultsSug] =
+    useState<StockItemDefaultsSuggestion | null>(null);
+  const [dismissedItemSug, setDismissedItemSug] = useState(false);
+
+  useEffect(() => {
+    if (editing || !itemOpen) {
+      setItemDefaultsSug(null);
+      return;
+    }
+    const cleanName = form.name.trim();
+    if (cleanName.length < 3) {
+      setItemDefaultsSug(null);
+      return;
+    }
+    setDismissedItemSug(false);
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      void (async () => {
+        try {
+          const res = await fetch("/api/cpc/intelligence", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: controller.signal,
+            body: JSON.stringify({
+              mode: "stock_item_defaults",
+              itemName: cleanName,
+            }),
+          });
+          if (!res.ok) return;
+          const json = (await res.json()) as {
+            ok?: boolean;
+            data?: StockItemDefaultsSuggestion;
+          };
+          if (json.ok && json.data) {
+            setItemDefaultsSug(json.data);
+          }
+        } catch {
+          // Graceful no-op on abort or network failure
+        }
+      })();
+    }, 500);
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [editing, form.name, itemOpen]);
 
   const openNew = useCallback(() => {
     setEditing(null);
@@ -989,6 +1038,79 @@ export function ItemsScreen({
               {error}
             </p>
           )}
+          {!editing &&
+            !dismissedItemSug &&
+            itemDefaultsSug &&
+            (itemDefaultsSug.stockGroup ||
+              itemDefaultsSug.defaultProfitCentre ||
+              itemDefaultsSug.uom ||
+              itemDefaultsSug.hsnSac) && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/40 p-2.5 text-xs">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <SparklesIcon
+                    className="size-3.5 text-primary"
+                    aria-hidden="true"
+                  />
+                  <span className="font-medium text-foreground">
+                    Smart defaults:
+                  </span>
+                  {itemDefaultsSug.stockGroup && (
+                    <Badge variant="secondary">
+                      Group: {itemDefaultsSug.stockGroup.name}
+                    </Badge>
+                  )}
+                  {itemDefaultsSug.defaultProfitCentre && (
+                    <Badge variant="secondary">
+                      PC: {itemDefaultsSug.defaultProfitCentre.name}
+                    </Badge>
+                  )}
+                  {itemDefaultsSug.uom && (
+                    <Badge variant="secondary">
+                      UOM: {itemDefaultsSug.uom.symbol ?? itemDefaultsSug.uom.name}
+                    </Badge>
+                  )}
+                  {itemDefaultsSug.hsnSac && (
+                    <Badge variant="info-light">
+                      Group HSN: {itemDefaultsSug.hsnSac}
+                    </Badge>
+                  )}
+                </div>
+                <div className="flex items-center gap-1">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                      setForm((prev) => ({
+                        ...prev,
+                        stockGroupId:
+                          prev.stockGroupId ||
+                          itemDefaultsSug.stockGroup?.id ||
+                          "",
+                        defaultProfitCentreId:
+                          prev.defaultProfitCentreId ||
+                          itemDefaultsSug.defaultProfitCentre?.id ||
+                          null,
+                        unitId:
+                          prev.unitId || itemDefaultsSug.uom?.unitId || "",
+                        hsnSac: prev.hsnSac || itemDefaultsSug.hsnSac || "",
+                      }));
+                      setDismissedItemSug(true);
+                    }}
+                  >
+                    Apply suggestions
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="tertiary"
+                    onClick={() => setDismissedItemSug(true)}
+                  >
+                    Dismiss
+                  </Button>
+                </div>
+              </div>
+            )}
           <div className="grid gap-4 sm:grid-cols-2">
             <Field id="item-name" label="Item name" required>
               <Input

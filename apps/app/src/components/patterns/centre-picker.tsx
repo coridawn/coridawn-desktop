@@ -180,6 +180,7 @@ interface SharedCentrePickerProps {
   leavesOnly?: boolean;
   leafContext?: HierarchicalLeafContext;
   showPathInTrigger?: boolean;
+  fallbackLabel?: string | null;
   className?: string;
 }
 
@@ -203,6 +204,7 @@ function SharedCentrePicker({
   leavesOnly = false,
   leafContext = "path",
   showPathInTrigger = true,
+  fallbackLabel = null,
   className,
 }: SharedCentrePickerProps) {
   const [recentIds, setRecentIds] = React.useState<string[]>([]);
@@ -352,6 +354,7 @@ function SharedCentrePicker({
         clearable={allowClear}
         disabled={disabled}
         emptyText="No matching centres found."
+        fallbackLabel={fallbackLabel ?? (value ? "Inactive / Archived centre" : null)}
         footerAction={
           canCreate
             ? {

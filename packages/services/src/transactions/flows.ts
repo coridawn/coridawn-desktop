@@ -343,6 +343,8 @@ export interface FlowPostingLineMeta {
     "user" | "rule" | "default" | "suggestion" | null;
   explicitCostAllocations?: FlowCostCentreAllocationInput[];
   templateId?: string | null;
+  internalOrderId?: string | null;
+  costCategoryValues?: Record<string, string> | null;
 }
 
 /** One row of the line-items grid. Money is a decimal string throughout. */
@@ -361,6 +363,8 @@ export interface FlowLine {
   profitCentreSource?: "user" | "rule" | "default" | "suggestion" | null;
   costCentreAllocations?: FlowCostCentreAllocationInput[];
   templateId?: string | null;
+  internalOrderId?: string | null;
+  costCategoryValues?: Record<string, string> | null;
   batchName?: string | null;
   manufacturingDate?: string | null;
   expiryDate?: string | null;

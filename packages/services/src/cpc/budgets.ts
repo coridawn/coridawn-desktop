@@ -37,6 +37,7 @@ import {
 } from "./types";
 import { emitNotificationEventInTx } from "../notifications/events";
 import { getCpcSchemaCapsInTx } from "./schema-compat";
+import { CAUSAL_EVENT_SEQ, recordCpcTimelineEventInTx } from "./timeline";
 
 type Sql = ReturnType<typeof createSql>;
 const pgClient = createSql();
@@ -2132,6 +2133,17 @@ export async function evaluateBudgetControlInTx(
         broadcastIfNoTargetMatch: true,
       });
       warnings.push(baseMsg);
+      await recordCpcTimelineEventInTx(tx, scope, {
+        correlationId: `budget:${chk.dimension}:${chk.centreId}:${fyWin.fiscalYearName}`,
+        eventType: "BUDGET_THRESHOLD_TRIGGERED",
+        causalSeq: CAUSAL_EVENT_SEQ.BUDGET_THRESHOLD_TRIGGERED,
+        category: "budget",
+        eventDate: opts.postingDate,
+        costCentreId: chk.dimension === "cost_centre" ? chk.centreId : null,
+        profitCentreId: chk.dimension === "profit_centre" ? chk.centreId : null,
+        summary: baseMsg,
+        actorType: "system",
+      });
       details.push({
         dimension: chk.dimension,
         centreId: chk.centreId,

@@ -15,6 +15,7 @@ import {
   carryForwardSkfValues,
   commitImportCpcMastersCsv,
   computeBudgetPhasing,
+  computeWeightedSettlementAnalysisRatios,
   createAllocationCycle,
   createBudget,
   createCostCategory,
@@ -33,23 +34,30 @@ import {
   getBudget,
   getBudgetVsActualReport,
   getCentreImpactPreview,
+  getCentreTimeline,
   getCentreWhereUsed,
   getCostCentreDrilldownVouchers,
   getCpcDashboardWidgets,
   getCpcSettings,
   getCpcTierSettings,
+  getGlobalControllingTimeline,
   getIndAs108SegmentReport,
+  getMatrixCellDrilldownVouchers,
   getProfitCentreBalanceSheetReport,
+  getProfitCentreUnitEconomics,
   getCpcMastersCsvTemplate,
   getNeedsAllocationQueue,
+  getVoucherCausalTimeline,
   importTallyCostCentresXml,
   listAllocationCycles,
   listAllocationCycleRuns,
   listAllocationTemplates,
   listBudgets,
+  listCentreAuditLog,
   listCompanyMembersForAccess,
   listCostCategories,
   listCostCentres,
+  listCpcRules,
   listProfitCentres,
   listStatisticalKeyFigures,
   listStatisticalKeyValues,
@@ -66,6 +74,9 @@ import {
   saveBudgetLines,
   saveLearnedCpcRule,
   setUserAnalysisAccess,
+  suggestBundleForLines,
+  suggestPeriodEndAllocationDraft,
+  suggestStockItemDefaults,
   translateNaturalLanguageToCpcConfig,
   updateAccountGroupAnalysisModes,
   updateAllocationCycle,
@@ -75,6 +86,7 @@ import {
   updateCpcTierSettings,
   updateProfitCentre,
   upsertStatisticalKeyValues,
+  validateCentresForDateInTx,
   type AllocationCycleDto,
   type BatchUnallocatedProposal,
   type AllocationCyclePreview,
@@ -90,36 +102,50 @@ import {
   type BudgetLineInput,
   type BudgetSummaryRow,
   type BudgetVsActualReport,
+  type CentreAuditLogEntry,
   type CentreImpactPreview,
+  type ClonedCentreValidationWarning,
   type CompanyMemberForAccessDto,
   type ComputePhasingInput,
   type ComputePhasingResult,
   type CostCategoryRow,
   type CostCentreDrilldownRow,
   type CostCentreRow,
+  type CpcBreakupPresentationMode,
   type CpcDashboardWidgets,
   type CpcIntegrityAuditResult,
+  type CpcMatrixMeasure,
+  type CpcRegisterFilterMode,
   type CpcReportResult,
+  type CpcRuleDto,
   type CpcSettings,
+  type CpcTimelineCategory,
+  type CpcTimelineEventDto,
+  type SuggestBundleLinesInput,
   type CreateBudgetInput,
   type CreateCostCentreInput,
   type CreateProfitCentreInput,
   type GlReconciliationResult,
   type GroundedCfoInsight,
   type MastersDryRunResult,
+  type MatrixCellDrilldownRow,
   type NeedsAllocationQueueResult,
+  type PcComparisonMode,
+  type PeriodEndAllocationDraftSuggestion,
   type ProfitCentreRow,
   type ReclassifyVoucherLineInput,
   type ReclassifyVoucherLineResult,
   type SetupWizardInput,
   type StatisticalKeyFigureDto,
   type StatisticalKeyValueDto,
+  type UnitEconomicsReport,
   type UpdateCostCentreInput,
   type UpdateCpcSettingsInput,
   type UpdateProfitCentreInput,
   type UserAnalysisAccessRow,
   verifyCpcGlReconciliation,
 } from "@coridawn/services/cpc";
+import { generateCpcAuditWorkbookBuffer } from "@coridawn/importers";
 import type { IsoDate } from "@coridawn/contracts";
 import { authorize } from "@coridawn/services/security";
 import {
@@ -944,9 +970,17 @@ export interface CpcReportsSuitePayload {
   fromDate: IsoDate;
   toDate: IsoDate;
   allocationMode: AllocationViewMode;
+  breakupPresentation: CpcBreakupPresentationMode;
+  matrixMeasure: CpcMatrixMeasure;
+  comparisonMode: PcComparisonMode;
+  registerFilter: CpcRegisterFilterMode;
   profitCentrePnl: CpcReportResult;
+  pcComparison: CpcReportResult;
   costCentreSummary: CpcReportResult;
+  costCentreBreakup: CpcReportResult;
   allocationMatrix: CpcReportResult;
+  voucherRegister: CpcReportResult;
+  unitEconomics: UnitEconomicsReport;
   reconciliation: GlReconciliationResult;
   audit: CpcIntegrityAuditResult;
 }
@@ -958,6 +992,10 @@ export async function getCpcReportsSuiteAction(opts?: {
   costCategoryId?: string | null;
   postingType?: "REAL" | "STATISTICAL" | "ALL";
   includeNetZeroPairs?: boolean;
+  breakupPresentation?: CpcBreakupPresentationMode;
+  matrixMeasure?: CpcMatrixMeasure;
+  comparisonMode?: PcComparisonMode;
+  registerFilter?: CpcRegisterFilterMode;
 }): Promise<GateResult<CpcReportsSuitePayload>> {
   const gate = await readGate();
   return attempt(
@@ -968,6 +1006,12 @@ export async function getCpcReportsSuiteAction(opts?: {
       const toDate = opts?.toDate ?? scope.period.to;
       const allocationMode: AllocationViewMode =
         opts?.allocationMode ?? "post_allocation";
+      const breakupPresentation: CpcBreakupPresentationMode =
+        opts?.breakupPresentation ?? "management";
+      const matrixMeasure: CpcMatrixMeasure = opts?.matrixMeasure ?? "all";
+      const comparisonMode: PcComparisonMode = opts?.comparisonMode ?? "single";
+      const registerFilter: CpcRegisterFilterMode =
+        opts?.registerFilter ?? "all";
       const reportOpts = {
         fromDate,
         toDate,
@@ -975,17 +1019,29 @@ export async function getCpcReportsSuiteAction(opts?: {
         costCategoryId: opts?.costCategoryId ?? null,
         postingType: opts?.postingType ?? "REAL",
         includeNetZeroPairs: opts?.includeNetZeroPairs ?? true,
+        breakupPresentation,
+        matrixMeasure,
+        comparisonMode,
+        registerFilter,
       };
       const [
         profitCentrePnl,
+        pcComparison,
         costCentreSummary,
+        costCentreBreakup,
         allocationMatrix,
+        voucherRegister,
+        unitEconomics,
         reconciliation,
         audit,
       ] = await Promise.all([
         runCpcReport(scope, "pc-pnl", reportOpts),
+        runCpcReport(scope, "pc-comparison", reportOpts),
         runCpcReport(scope, "cc-summary", reportOpts),
+        runCpcReport(scope, "cc-breakup", reportOpts),
         runCpcReport(scope, "pc-cc-cross", reportOpts),
+        runCpcReport(scope, "cc-voucher-register", reportOpts),
+        getProfitCentreUnitEconomics(scope, { fromDate, toDate }),
         verifyCpcGlReconciliation(scope, reportOpts),
         auditCpcIntegrity(scope, { fromDate, toDate }),
       ]);
@@ -993,14 +1049,129 @@ export async function getCpcReportsSuiteAction(opts?: {
         fromDate,
         toDate,
         allocationMode,
+        breakupPresentation,
+        matrixMeasure,
+        comparisonMode,
+        registerFilter,
         profitCentrePnl,
+        pcComparison,
         costCentreSummary,
+        costCentreBreakup,
         allocationMatrix,
+        voucherRegister,
+        unitEconomics,
         reconciliation,
         audit,
       };
     },
   );
+}
+
+export async function getMatrixCellDrilldownAction(opts: {
+  costCentreId: string;
+  profitCentreId: string;
+  fromDate?: IsoDate;
+  toDate?: IsoDate;
+  costCategoryId?: string | null;
+  allocationMode?: AllocationViewMode;
+}): Promise<GateResult<MatrixCellDrilldownRow[]>> {
+  const gate = await readGate();
+  return attempt(gate, "load matrix cell vouchers", (scope) =>
+    getMatrixCellDrilldownVouchers(scope, opts),
+  );
+}
+
+export async function getProfitCentreUnitEconomicsAction(opts?: {
+  profitCentreId?: string | null;
+  fromDate?: IsoDate;
+  toDate?: IsoDate;
+}): Promise<GateResult<UnitEconomicsReport>> {
+  const gate = await readGate();
+  return attempt(gate, "load profit centre unit economics", (scope) =>
+    getProfitCentreUnitEconomics(scope, opts),
+  );
+}
+
+export async function suggestPeriodEndAllocationDraftAction(opts?: {
+  fromDate?: IsoDate;
+  toDate?: IsoDate;
+  preferredDriver?: "revenue" | "direct_cost" | "equal";
+}): Promise<GateResult<PeriodEndAllocationDraftSuggestion>> {
+  const gate = await readGate();
+  return attempt(gate, "suggest period-end overhead allocation draft", (scope) =>
+    suggestPeriodEndAllocationDraft(scope, opts),
+  );
+}
+
+export async function exportCpcWorkbookXlsxAction(opts?: {
+  fromDate?: IsoDate;
+  toDate?: IsoDate;
+  allocationMode?: AllocationViewMode;
+  costCategoryId?: string | null;
+  postingType?: "REAL" | "STATISTICAL" | "ALL";
+  includeNetZeroPairs?: boolean;
+}): Promise<GateResult<{ filename: string; base64: string }>> {
+  const gate = await readGate();
+  return attempt(gate, "export CA/CMA audit workbook (.xlsx)", async (scope, tenant) => {
+    const fromDate = opts?.fromDate ?? scope.period.from;
+    const toDate = opts?.toDate ?? scope.period.to;
+    const reportOpts = {
+      fromDate,
+      toDate,
+      allocationMode: opts?.allocationMode ?? ("post_allocation" as const),
+      costCategoryId: opts?.costCategoryId ?? null,
+      postingType: opts?.postingType ?? ("REAL" as const),
+      includeNetZeroPairs: opts?.includeNetZeroPairs ?? true,
+    };
+    const [
+      pcPnl,
+      unitEconomics,
+      ccSummary,
+      ccPnl,
+      ccBreakupMgmt,
+      ccBreakupLedger,
+      matrix,
+      register,
+      reconciliation,
+    ] = await Promise.all([
+      runCpcReport(scope, "pc-pnl", reportOpts),
+      getProfitCentreUnitEconomics(scope, { fromDate, toDate }),
+      runCpcReport(scope, "cc-summary", reportOpts),
+      runCpcReport(scope, "cc-pnl", reportOpts),
+      runCpcReport(scope, "cc-breakup", {
+        ...reportOpts,
+        breakupPresentation: "management",
+      }),
+      runCpcReport(scope, "cc-breakup", {
+        ...reportOpts,
+        breakupPresentation: "ledger",
+      }),
+      runCpcReport(scope, "pc-cc-cross", reportOpts),
+      runCpcReport(scope, "cc-voucher-register", {
+        ...reportOpts,
+        registerFilter: "all",
+      }),
+      verifyCpcGlReconciliation(scope, reportOpts),
+    ]);
+    const out = await generateCpcAuditWorkbookBuffer({
+      companyName: tenant.companyName,
+      fromDate,
+      toDate,
+      pcPnl,
+      unitEconomics,
+      ccSummary,
+      ccPnl,
+      ccBreakupMgmt,
+      ccBreakupLedger,
+      matrix,
+      register,
+      reconciliation,
+    });
+    return {
+      filename: out.filename,
+      base64: out.buffer.toString("base64"),
+    };
+  });
 }
 
 export async function getCostCentreDrilldownAction(opts: {
@@ -1158,4 +1329,150 @@ export async function saveTranslatedCpcRuleAction(
   return attempt(gate, "save no-code controlling rule", (scope) =>
     createCpcRule(scope, input),
   );
+}
+
+export async function listCpcRulesAction(): Promise<GateResult<CpcRuleDto[]>> {
+  const gate = await readGate();
+  return attempt(gate, "list controlling rules", (scope) =>
+    listCpcRules(scope),
+  );
+}
+
+export async function listCentreAuditLogAction(
+  dimension: "cost_centre" | "profit_centre",
+  centreId: string,
+): Promise<GateResult<CentreAuditLogEntry[]>> {
+  const gate = await readGate();
+  return attempt(gate, "load centre master audit log", (scope) =>
+    listCentreAuditLog(scope, dimension, centreId),
+  );
+}
+
+export async function getCentreTimelineAction(opts: {
+  dimension: "cost_centre" | "profit_centre";
+  centreId: string;
+  category?: CpcTimelineCategory | "all";
+  limit?: number;
+  offset?: number;
+}): Promise<GateResult<{ events: CpcTimelineEventDto[]; hasMore: boolean }>> {
+  const gate = await readGate();
+  return attempt(gate, "load centre timeline", (scope) =>
+    getCentreTimeline(scope, opts),
+  );
+}
+
+export async function getVoucherCausalTimelineAction(voucherId: string): Promise<
+  GateResult<{
+    voucherNumber: string | null;
+    correlationId: string | null;
+    events: CpcTimelineEventDto[];
+  }>
+> {
+  const gate = await readGate();
+  return attempt(gate, "load voucher causal timeline", (scope) =>
+    getVoucherCausalTimeline(scope, voucherId),
+  );
+}
+
+export async function getGlobalControllingTimelineAction(opts?: {
+  fromDate?: IsoDate;
+  toDate?: IsoDate;
+  category?: CpcTimelineCategory | "all";
+  search?: string;
+  limit?: number;
+  offset?: number;
+}): Promise<
+  GateResult<{
+    events: CpcTimelineEventDto[];
+    totalCount: number;
+    hasMore: boolean;
+  }>
+> {
+  const gate = await readGate();
+  return attempt(gate, "load global controlling timeline", (scope) =>
+    getGlobalControllingTimeline(scope, opts),
+  );
+}
+
+export async function suggestBundleForLinesAction(
+  input: SuggestBundleLinesInput,
+) {
+  const gate = await readGate();
+  return attempt(gate, "compute batched smart suggestions", (scope) =>
+    suggestBundleForLines(scope, input),
+  );
+}
+
+export async function suggestStockItemDefaultsAction(
+  input: Parameters<typeof suggestStockItemDefaults>[1],
+) {
+  const gate = await readGate();
+  return attempt(gate, "suggest stock item defaults", (scope) =>
+    suggestStockItemDefaults(scope, input),
+  );
+}
+
+export async function computeSettlementRatiosAction(
+  settledBills: ReadonlyArray<{
+    voucherId: string | null;
+    voucherNumber?: string | null;
+    allocatedAmount: string;
+  }>,
+) {
+  const gate = await readGate();
+  return attempt(gate, "compute settlement cost and profit centre ratios", (scope) =>
+    computeWeightedSettlementAnalysisRatios(scope, settledBills),
+  );
+}
+
+export async function validateClonedCentresAction(opts: {
+  targetDate: IsoDate;
+  refs: ReadonlyArray<{
+    dimension: "cost_centre" | "profit_centre";
+    id: string;
+  }>;
+  postingKind?: "expense" | "revenue" | "allocation";
+}): Promise<
+  GateResult<{
+    validCostCentreIds: string[];
+    validProfitCentreIds: string[];
+    warnings: ClonedCentreValidationWarning[];
+  }>
+> {
+  const gate = await readGate();
+  if (!gate.ok) return { ok: false, error: gate.error, code: gate.code };
+  try {
+    const { createSql, withTenantTx } = await import("@coridawn/db");
+    const dbSql = createSql();
+    const res = await withTenantTx(
+      dbSql,
+      gate.scope.companyId,
+      gate.scope.userId,
+      (tx) =>
+        validateCentresForDateInTx(
+          tx,
+          gate.scope.companyId,
+          opts.targetDate,
+          opts.refs,
+          opts.postingKind ?? "expense",
+        ),
+    );
+    return {
+      ok: true,
+      data: {
+        validCostCentreIds: Array.from(res.validCostCentreIds),
+        validProfitCentreIds: Array.from(res.validProfitCentreIds),
+        warnings: res.warnings,
+      },
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error:
+        err instanceof Error
+          ? err.message
+          : "Failed to validate centres for target date.",
+      code: "VALIDATE_CLONED_CENTRES_FAILED",
+    };
+  }
 }

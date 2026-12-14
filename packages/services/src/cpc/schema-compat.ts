@@ -29,6 +29,12 @@ export type CpcSchemaCapabilities = {
   hasRuleTable: boolean;
   hasActivityTypeTable: boolean;
   hasInternalOrderTable: boolean;
+  voucherLineClassificationCols: boolean;
+  aiCacheSchemaVersionCol: boolean;
+  hasBehaviorPatternTable: boolean;
+  hasAiUsageDailyTable: boolean;
+  hasTimelineEventTable: boolean;
+  hasPickupHydrationCols: boolean;
 };
 
 const FULL_CAPS_TTL_MS = 30_000;
@@ -52,7 +58,13 @@ function allCapabilitiesPresent(caps: CpcSchemaCapabilities): boolean {
     caps.hasAltHierarchyTable &&
     caps.hasRuleTable &&
     caps.hasActivityTypeTable &&
-    caps.hasInternalOrderTable
+    caps.hasInternalOrderTable &&
+    caps.voucherLineClassificationCols &&
+    caps.aiCacheSchemaVersionCol &&
+    caps.hasBehaviorPatternTable &&
+    caps.hasAiUsageDailyTable &&
+    caps.hasTimelineEventTable &&
+    caps.hasPickupHydrationCols
   );
 }
 
@@ -83,7 +95,12 @@ export async function getCpcSchemaCapsInTx(
         OR (table_name = 'cost_centre' AND column_name = 'lifecycle_state')
         OR (table_name = 'allocation_cycle' AND column_name = 'allocation_method')
         OR (table_name = 'voucher_line' AND column_name = 'is_inter_pc_transfer')
+        OR (table_name = 'voucher_line' AND column_name = 'transaction_class')
         OR (table_name = 'statistical_key_figure' AND column_name = 'skf_type')
+        OR (table_name = 'cpc_ai_rule_cache' AND column_name = 'master_schema_version')
+        OR (table_name = 'delivery_note_line' AND column_name = 'allocations_json')
+        OR (table_name = 'account' AND column_name = 'default_split_template_id')
+        OR (table_name = 'voucher_line' AND column_name = 'internal_order_id')
       )
   `);
 
@@ -99,7 +116,10 @@ export async function getCpcSchemaCapsInTx(
         'cpc_alt_hierarchy',
         'cpc_rule',
         'cpc_activity_type',
-        'cpc_internal_order'
+        'cpc_internal_order',
+        'cpc_behavior_pattern',
+        'cpc_ai_usage_daily',
+        'cpc_timeline_event'
       )
   `);
 
@@ -129,6 +149,15 @@ export async function getCpcSchemaCapsInTx(
     hasRuleTable: tblSet.has("cpc_rule"),
     hasActivityTypeTable: tblSet.has("cpc_activity_type"),
     hasInternalOrderTable: tblSet.has("cpc_internal_order"),
+    voucherLineClassificationCols: colSet.has("voucher_line.transaction_class"),
+    aiCacheSchemaVersionCol: colSet.has("cpc_ai_rule_cache.master_schema_version"),
+    hasBehaviorPatternTable: tblSet.has("cpc_behavior_pattern"),
+    hasAiUsageDailyTable: tblSet.has("cpc_ai_usage_daily"),
+    hasTimelineEventTable: tblSet.has("cpc_timeline_event"),
+    hasPickupHydrationCols:
+      colSet.has("delivery_note_line.allocations_json") &&
+      colSet.has("account.default_split_template_id") &&
+      colSet.has("voucher_line.internal_order_id"),
   };
 
   cachedCaps = caps;

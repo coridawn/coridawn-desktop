@@ -2,8 +2,15 @@ import { sql } from "drizzle-orm";
 import { createSql, withTenantTx } from "@coridawn/db";
 import type { IsoDate, ReportScope } from "@coridawn/contracts";
 import { isCentreSelectableOnDate } from "./derivation";
+import {
+  formatEntityDisplayLabel,
+  formatUuidSafeErrorText,
+  resolveCpcEntityLabelsInTx,
+  stripOrResolveUuidsForDisplay,
+} from "./display-resolver";
 import { assertCpcPermission } from "./masters";
 import { getCpcSchemaCapsInTx } from "./schema-compat";
+import { CAUSAL_EVENT_SEQ, recordCpcTimelineEventInTx } from "./timeline";
 import { CpcValidationError } from "./types";
 
 type Sql = ReturnType<typeof createSql>;
@@ -72,7 +79,10 @@ export function assertCentrePostingAllowed(
       "CENTRE_RETIRED",
     );
   }
-  if (state === "LOCKED" && ctx.postingKind !== "reversal_or_settlement") {
+  if (
+    state === "LOCKED" &&
+    ctx.postingKind !== "reversal_or_settlement"
+  ) {
     throw new CpcValidationError(
       `${centre.name} is LOCKED for new postings; reversals and settlements remain allowed.`,
       "CENTRE_LOCKED",
@@ -313,6 +323,43 @@ export async function updateCentreGovernance(
       WHERE company_id = ${scope.companyId}::uuid AND id = ${centreId}::uuid
     `);
 
+    const centreLabels = await resolveCpcEntityLabelsInTx(tx, scope.companyId, {
+      costCentreIds: dimension === "cost_centre" ? [centreId] : [],
+      profitCentreIds: dimension === "profit_centre" ? [centreId] : [],
+    });
+    const centreDisplay = centreLabels.getLabel(
+      centreId,
+      dimension === "cost_centre" ? "Cost Centre" : "Profit Centre",
+    );
+    const govEventType =
+      input.lifecycleState !== undefined &&
+      input.lifecycleState !== before.lifecycle_state
+        ? "LIFECYCLE_CHANGED"
+        : input.parentId !== undefined && input.parentId !== before.parent_id
+          ? "HIERARCHY_MOVED"
+          : input.validFrom !== undefined || input.validTo !== undefined
+            ? "VALIDITY_CHANGED"
+            : input.lockActualPrimaryCosts !== undefined ||
+                input.lockActualSecondaryAllocations !== undefined ||
+                input.lockActualRevenues !== undefined ||
+                input.lockPlanBudgets !== undefined ||
+                input.lockPoCommitments !== undefined
+              ? "LOCK_UPDATED"
+              : "MASTER_UPDATED";
+
+    await recordCpcTimelineEventInTx(tx, scope, {
+      correlationId: `master:${dimension}:${centreId}`,
+      eventType: govEventType,
+      causalSeq: CAUSAL_EVENT_SEQ[govEventType],
+      category: "governance",
+      eventDate: effDate,
+      costCentreId: dimension === "cost_centre" ? centreId : null,
+      profitCentreId: dimension === "profit_centre" ? centreId : null,
+      summary: `${centreDisplay} governance updated (${govEventType.toLowerCase().replace(/_/g, " ")})`,
+      entityRefs: { centreName: centreDisplay },
+      actorType: "user",
+    });
+
     return { ok: true as const };
   });
 }
@@ -322,13 +369,7 @@ export async function getCentreHierarchyAsOfDate(
   dimension: "cost_centre" | "profit_centre",
   asOfDate: IsoDate,
   customClient?: Sql,
-): Promise<
-  Array<{
-    centreId: string;
-    parentId: string | null;
-    ownerUserId: string | null;
-  }>
-> {
+): Promise<Array<{ centreId: string; parentId: string | null; ownerUserId: string | null }>> {
   const client = customClient ?? pgClient;
   return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
     const caps = await getCpcSchemaCapsInTx(tx);
@@ -378,17 +419,35 @@ export async function getCentreHierarchyAsOfDate(
   });
 }
 
+export interface CentreAuditLogEntry {
+  id: string;
+  field_name: string;
+  old_value: string | null;
+  new_value: string | null;
+  old_display_value: string;
+  new_display_value: string;
+  effective_date: string | null;
+  changed_by: string;
+  changed_by_name: string;
+  changed_at: string;
+}
+
+const AUDIT_ENTITY_USER_FIELDS = new Set([
+  "owner_user_id",
+  "responsible_person_id",
+]);
+
 export async function listCentreAuditLog(
   scope: ReportScope,
   dimension: "cost_centre" | "profit_centre",
   centreId: string,
   customClient?: Sql,
-) {
+): Promise<CentreAuditLogEntry[]> {
   const client = customClient ?? pgClient;
   return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
     const caps = await getCpcSchemaCapsInTx(tx);
     if (!caps.hasMasterAuditLogTable) return [];
-    return tx.execute<{
+    const rows = await tx.execute<{
       id: string;
       field_name: string;
       old_value: string | null;
@@ -406,6 +465,140 @@ export async function listCentreAuditLog(
       ORDER BY changed_at DESC
       LIMIT 100
     `);
+    if (rows.length === 0) return [];
+
+    const costCentreIds: string[] = [];
+    const profitCentreIds: string[] = [];
+    const costCategoryIds: string[] = [];
+    const segmentIds: string[] = [];
+    const accountIds: string[] = [];
+    const accountGroupIds: string[] = [];
+    const godownIds: string[] = [];
+    const userIds: string[] = [];
+
+    const collectFieldRef = (fieldName: string, val: string | null) => {
+      if (!val || !val.trim()) return;
+      const trimmed = val.trim();
+      if (AUDIT_ENTITY_USER_FIELDS.has(fieldName)) {
+        userIds.push(trimmed);
+        return;
+      }
+      switch (fieldName) {
+        case "parent_id":
+          if (dimension === "cost_centre") costCentreIds.push(trimmed);
+          else profitCentreIds.push(trimmed);
+          break;
+        case "cost_centre_id":
+        case "default_cost_centre_id":
+          costCentreIds.push(trimmed);
+          break;
+        case "profit_centre_id":
+        case "default_profit_centre_id":
+          profitCentreIds.push(trimmed);
+          break;
+        case "cost_category_id":
+        case "category_id":
+          costCategoryIds.push(trimmed);
+          break;
+        case "segment_id":
+          segmentIds.push(trimmed);
+          break;
+        case "ledger_id":
+        case "account_id":
+          accountIds.push(trimmed);
+          break;
+        case "account_group_id":
+          accountGroupIds.push(trimmed);
+          break;
+        case "godown_id":
+        case "branch_id":
+          godownIds.push(trimmed);
+          profitCentreIds.push(trimmed);
+          break;
+        default:
+          break;
+      }
+    };
+
+    for (const r of rows) {
+      if (r.changed_by && r.changed_by.trim()) {
+        userIds.push(r.changed_by.trim());
+      }
+      collectFieldRef(r.field_name, r.old_value);
+      collectFieldRef(r.field_name, r.new_value);
+    }
+
+    const labels = await resolveCpcEntityLabelsInTx(tx, scope.companyId, {
+      costCentreIds,
+      profitCentreIds,
+      costCategoryIds,
+      segmentIds,
+      accountIds,
+      accountGroupIds,
+      godownIds,
+      userIds,
+    });
+
+    const isEntityField = (fieldName: string): boolean =>
+      fieldName === "parent_id" ||
+      fieldName === "cost_centre_id" ||
+      fieldName === "default_cost_centre_id" ||
+      fieldName === "profit_centre_id" ||
+      fieldName === "default_profit_centre_id" ||
+      fieldName === "cost_category_id" ||
+      fieldName === "category_id" ||
+      fieldName === "segment_id" ||
+      fieldName === "ledger_id" ||
+      fieldName === "account_id" ||
+      fieldName === "account_group_id" ||
+      fieldName === "godown_id" ||
+      fieldName === "branch_id";
+
+    const resolveAuditVal = (
+      fieldName: string,
+      rawVal: string | null,
+    ): string => {
+      if (rawVal == null || rawVal.trim() === "") {
+        return "Unassigned";
+      }
+      const trimmed = rawVal.trim();
+      if (AUDIT_ENTITY_USER_FIELDS.has(fieldName)) {
+        if (trimmed.toLowerCase() === "system") return "System";
+        return labels.users.get(trimmed)?.label ?? "Team member";
+      }
+      if (isEntityField(fieldName)) {
+        return labels.getLabel(trimmed, "Archived record", {
+          includeStatus: true,
+        });
+      }
+      return stripOrResolveUuidsForDisplay(
+        trimmed,
+        labels.all,
+        "Archived record",
+      );
+    };
+
+    return rows.map((r) => {
+      const oldDisplayValue = resolveAuditVal(r.field_name, r.old_value);
+      const newDisplayValue = resolveAuditVal(r.field_name, r.new_value);
+      const rawActor = r.changed_by?.trim() ?? "";
+      const changedByName =
+        !rawActor || rawActor.toLowerCase() === "system"
+          ? "System"
+          : (labels.users.get(rawActor)?.label ?? "Team member");
+      return {
+        id: r.id,
+        field_name: r.field_name,
+        old_value: oldDisplayValue,
+        new_value: newDisplayValue,
+        old_display_value: oldDisplayValue,
+        new_display_value: newDisplayValue,
+        effective_date: r.effective_date,
+        changed_by: changedByName,
+        changed_by_name: changedByName,
+        changed_at: r.changed_at,
+      };
+    });
   });
 }
 
@@ -420,6 +613,14 @@ export interface CentreWhereUsedReport {
   ledgersCount: number;
   derivationRulesCount: number;
   childCentresCount: number;
+  linkedLedgers: string[];
+  linkedStockItems: string[];
+  linkedVouchers: Array<{
+    voucherNumber: string;
+    date: string;
+    voucherType: string;
+  }>;
+  linkedRules: string[];
 }
 
 export async function getCentreWhereUsed(
@@ -431,68 +632,144 @@ export async function getCentreWhereUsed(
   const client = customClient ?? pgClient;
   return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
     const caps = await getCpcSchemaCapsInTx(tx);
-    const [vRows, poRows, bRows, sRows, lRows, rRows, cRows] =
-      await Promise.all([
-        dimension === "cost_centre"
-          ? tx.execute<{ cnt: number }>(sql`
+    const [
+      vRows,
+      poRows,
+      bRows,
+      sRows,
+      lRows,
+      rRows,
+      cRows,
+      sampleLedgerRows,
+      sampleStockRows,
+      sampleVoucherRows,
+      sampleRuleRows,
+    ] = await Promise.all([
+      dimension === "cost_centre"
+        ? tx.execute<{ cnt: number }>(sql`
             SELECT COUNT(DISTINCT voucher_id)::int AS cnt FROM cost_centre_allocation
             WHERE company_id = ${scope.companyId}::uuid AND cost_centre_id = ${centreId}::uuid
           `)
-          : tx.execute<{ cnt: number }>(sql`
+        : tx.execute<{ cnt: number }>(sql`
             SELECT COUNT(DISTINCT voucher_id)::int AS cnt FROM voucher_line
             WHERE company_id = ${scope.companyId}::uuid AND profit_centre_id = ${centreId}::uuid
           `),
-        dimension === "cost_centre"
-          ? tx.execute<{ cnt: number }>(sql`
+      dimension === "cost_centre"
+        ? tx.execute<{ cnt: number }>(sql`
             SELECT COUNT(*)::int AS cnt FROM purchase_order
             WHERE company_id = ${scope.companyId}::uuid AND cost_centre_id = ${centreId}::uuid
               AND status NOT IN ('cancelled', 'closed', 'fully_billed')
           `)
-          : tx.execute<{ cnt: number }>(sql`
+        : tx.execute<{ cnt: number }>(sql`
             SELECT COUNT(*)::int AS cnt FROM purchase_order
             WHERE company_id = ${scope.companyId}::uuid AND profit_centre_id = ${centreId}::uuid
               AND status NOT IN ('cancelled', 'closed', 'fully_billed')
           `),
-        tx.execute<{ cnt: number }>(sql`
+      tx.execute<{ cnt: number }>(sql`
         SELECT COUNT(*)::int AS cnt FROM budget_line
         WHERE company_id = ${scope.companyId}::uuid AND dimension_id = ${centreId}::uuid
       `),
-        dimension === "profit_centre"
-          ? tx.execute<{ cnt: number }>(sql`
+      dimension === "profit_centre"
+        ? tx.execute<{ cnt: number }>(sql`
             SELECT COUNT(*)::int AS cnt FROM stock_item
             WHERE company_id = ${scope.companyId}::uuid AND default_profit_centre_id = ${centreId}::uuid
           `)
-          : Promise.resolve([{ cnt: 0 }]),
-        dimension === "cost_centre"
-          ? tx.execute<{ cnt: number }>(sql`
+        : Promise.resolve([{ cnt: 0 }]),
+      dimension === "cost_centre"
+        ? tx.execute<{ cnt: number }>(sql`
             SELECT COUNT(*)::int AS cnt FROM account
             WHERE company_id = ${scope.companyId}::uuid AND default_cost_centre_id = ${centreId}::uuid
           `)
-          : tx.execute<{ cnt: number }>(sql`
+        : tx.execute<{ cnt: number }>(sql`
             SELECT COUNT(*)::int AS cnt FROM account
             WHERE company_id = ${scope.companyId}::uuid AND default_profit_centre_id = ${centreId}::uuid
           `),
-        !caps.hasDerivationRuleTable
-          ? Promise.resolve([{ cnt: 0 }])
-          : dimension === "cost_centre"
-            ? tx.execute<{ cnt: number }>(sql`
+      !caps.hasDerivationRuleTable
+        ? Promise.resolve([{ cnt: 0 }])
+        : dimension === "cost_centre"
+          ? tx.execute<{ cnt: number }>(sql`
               SELECT COUNT(*)::int AS cnt FROM cpc_derivation_rule
               WHERE company_id = ${scope.companyId}::uuid AND cost_centre_id = ${centreId}::uuid
             `)
-            : tx.execute<{ cnt: number }>(sql`
+          : tx.execute<{ cnt: number }>(sql`
               SELECT COUNT(*)::int AS cnt FROM cpc_derivation_rule
               WHERE company_id = ${scope.companyId}::uuid AND profit_centre_id = ${centreId}::uuid
             `),
-        dimension === "cost_centre"
-          ? tx.execute<{ cnt: number }>(sql`
+      dimension === "cost_centre"
+        ? tx.execute<{ cnt: number }>(sql`
             SELECT COUNT(*)::int AS cnt FROM cost_centre
             WHERE company_id = ${scope.companyId}::uuid AND parent_id = ${centreId}::uuid
           `)
-          : tx.execute<{ cnt: number }>(sql`
+        : tx.execute<{ cnt: number }>(sql`
             SELECT COUNT(*)::int AS cnt FROM profit_centre
             WHERE company_id = ${scope.companyId}::uuid AND parent_id = ${centreId}::uuid
           `),
-      ]);
+      dimension === "cost_centre"
+        ? tx.execute<{ name: string; code: string | null }>(sql`
+            SELECT name, code FROM account
+            WHERE company_id = ${scope.companyId}::uuid AND default_cost_centre_id = ${centreId}::uuid
+            ORDER BY name ASC
+            LIMIT 10
+          `)
+        : tx.execute<{ name: string; code: string | null }>(sql`
+            SELECT name, code FROM account
+            WHERE company_id = ${scope.companyId}::uuid AND default_profit_centre_id = ${centreId}::uuid
+            ORDER BY name ASC
+            LIMIT 10
+          `),
+      dimension === "profit_centre"
+        ? tx.execute<{ name: string; sku: string | null }>(sql`
+            SELECT name, sku FROM stock_item
+            WHERE company_id = ${scope.companyId}::uuid AND default_profit_centre_id = ${centreId}::uuid
+            ORDER BY name ASC
+            LIMIT 10
+          `)
+        : Promise.resolve([] as Array<{ name: string; sku: string | null }>),
+      dimension === "cost_centre"
+        ? tx.execute<{
+            voucher_number: string;
+            date: string;
+            voucher_type: string;
+          }>(sql`
+            SELECT v.voucher_number, v.date::text AS date, v.voucher_type
+            FROM cost_centre_allocation cca
+            JOIN voucher v ON v.id = cca.voucher_id AND v.company_id = cca.company_id
+            WHERE cca.company_id = ${scope.companyId}::uuid
+              AND cca.cost_centre_id = ${centreId}::uuid
+            GROUP BY v.voucher_number, v.date, v.voucher_type
+            ORDER BY v.date DESC, v.voucher_number DESC
+            LIMIT 10
+          `)
+        : tx.execute<{
+            voucher_number: string;
+            date: string;
+            voucher_type: string;
+          }>(sql`
+            SELECT v.voucher_number, v.date::text AS date, v.voucher_type
+            FROM voucher_line vl
+            JOIN voucher v ON v.id = vl.voucher_id AND v.company_id = vl.company_id
+            WHERE vl.company_id = ${scope.companyId}::uuid
+              AND vl.profit_centre_id = ${centreId}::uuid
+            GROUP BY v.voucher_number, v.date, v.voucher_type
+            ORDER BY v.date DESC, v.voucher_number DESC
+            LIMIT 10
+          `),
+      !caps.hasDerivationRuleTable
+        ? Promise.resolve([] as Array<{ rule_name: string }>)
+        : dimension === "cost_centre"
+          ? tx.execute<{ rule_name: string }>(sql`
+              SELECT rule_name FROM cpc_derivation_rule
+              WHERE company_id = ${scope.companyId}::uuid AND cost_centre_id = ${centreId}::uuid
+              ORDER BY priority ASC, rule_name ASC
+              LIMIT 10
+            `)
+          : tx.execute<{ rule_name: string }>(sql`
+              SELECT rule_name FROM cpc_derivation_rule
+              WHERE company_id = ${scope.companyId}::uuid AND profit_centre_id = ${centreId}::uuid
+              ORDER BY priority ASC, rule_name ASC
+              LIMIT 10
+            `),
+    ]);
 
     const vouchersCount = vRows[0]?.cnt ?? 0;
     const openPoCount = poRows[0]?.cnt ?? 0;
@@ -521,6 +798,20 @@ export async function getCentreWhereUsed(
       ledgersCount,
       derivationRulesCount,
       childCentresCount,
+      linkedLedgers: sampleLedgerRows.map((r) =>
+        formatUuidSafeErrorText(formatEntityDisplayLabel(r.name, r.code)),
+      ),
+      linkedStockItems: sampleStockRows.map((r) =>
+        formatUuidSafeErrorText(formatEntityDisplayLabel(r.name, r.sku)),
+      ),
+      linkedVouchers: sampleVoucherRows.map((r) => ({
+        voucherNumber: r.voucher_number?.trim() || "Draft",
+        date: r.date,
+        voucherType: r.voucher_type,
+      })),
+      linkedRules: sampleRuleRows.map((r) =>
+        formatUuidSafeErrorText(r.rule_name),
+      ),
     };
   });
 }
@@ -589,12 +880,7 @@ export async function buildFlexibleHierarchyTree(
   dimension: "cost_centre" | "profit_centre",
   groupByAttribute: string,
   customClient?: Sql,
-): Promise<
-  Array<{
-    groupValue: string;
-    centres: Array<{ id: string; name: string; code: string | null }>;
-  }>
-> {
+): Promise<Array<{ groupValue: string; centres: Array<{ id: string; name: string; code: string | null }> }>> {
   const client = customClient ?? pgClient;
   return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
     const caps = await getCpcSchemaCapsInTx(tx);
@@ -617,6 +903,19 @@ export async function buildFlexibleHierarchyTree(
         ${caps.costCentreLifecycle ? sql`AND lifecycle_state <> 'RETIRED'` : sql`AND status <> 'closed'`}
       ORDER BY name ASC
     `);
+    const ownerUserIds =
+      groupByAttribute === "owner_user_id"
+        ? rows
+            .map((r) => r.owner_user_id)
+            .filter((x): x is string => Boolean(x && x.trim()))
+        : [];
+    const ownerLabels =
+      ownerUserIds.length > 0
+        ? await resolveCpcEntityLabelsInTx(tx, scope.companyId, {
+            userIds: ownerUserIds,
+          })
+        : null;
+
     const groups = new Map<
       string,
       Array<{ id: string; name: string; code: string | null }>
@@ -625,8 +924,11 @@ export async function buildFlexibleHierarchyTree(
       let key = "Unassigned";
       if (groupByAttribute === "branch_scope" && r.branch_scope) {
         key = r.branch_scope;
-      } else if (groupByAttribute === "owner_user_id" && r.owner_user_id) {
-        key = r.owner_user_id;
+      } else if (groupByAttribute === "owner_user_id") {
+        key = r.owner_user_id
+          ? (ownerLabels?.users.get(r.owner_user_id.trim())?.label ??
+            "Unassigned")
+          : "Unassigned";
       } else if (
         r.custom_attributes_json &&
         r.custom_attributes_json[groupByAttribute] != null

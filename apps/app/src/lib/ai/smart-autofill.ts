@@ -11,6 +11,9 @@ export interface SmartCentreCandidate {
   validTo?: string | null;
   isSystem?: boolean;
   defaultProfitCentreId?: string | null;
+  lifecycleState?: string | null;
+  lockActualPrimaryCosts?: boolean;
+  lockActualRevenues?: boolean;
 }
 
 export interface SmartGodownCandidate {
@@ -106,6 +109,9 @@ export interface SuggestCpcInput {
 export interface SuggestCpcResult {
   costCentre: SmartSuggestion | null;
   profitCentre: SmartSuggestion | null;
+  recommendedCostCentreNa?: boolean;
+  naReason?: string | null;
+  sharedOverheadNote?: string | null;
 }
 
 const STOP_WORDS = new Set([
@@ -146,12 +152,24 @@ function tokenize(text: string | null | undefined): string[] {
     .filter((t) => t.length >= 3 && !STOP_WORDS.has(t));
 }
 
+const MARKETING_DEMAND_GEN_RE =
+  /\b(marketing|brand|advertising|ad\s*spend|demand\s*gen|promotion|promo)\b/i;
+
+const SHARED_OVERHEAD_RE =
+  /\b(hq\s*rent|office\s*rent|head\s*office|rent|staff\s*salary|salaries|wages|payroll|audit|legal|general\s*overhead)\b/i;
+
 export function isCentreValidForDate(
   centre: SmartCentreCandidate,
   postingDate?: string,
 ): boolean {
   if (centre.isSystem) return false;
   if (centre.status !== "active") return false;
+  if (
+    centre.lifecycleState &&
+    centre.lifecycleState.toUpperCase() !== "ACTIVE"
+  ) {
+    return false;
+  }
   if (postingDate) {
     if (centre.validFrom && postingDate < centre.validFrom) return false;
     if (centre.validTo && postingDate > centre.validTo) return false;
@@ -159,8 +177,26 @@ export function isCentreValidForDate(
   return true;
 }
 
-function formatConfidenceLabel(confidence: number): string {
-  return `${Math.round(confidence * 100)}% match`;
+function formatConfidenceLabel(
+  confidence: number,
+  source?: SmartCpcSource,
+): string {
+  if (
+    source === "item" ||
+    source === "stock_group" ||
+    source === "godown" ||
+    source === "party" ||
+    source === "party_group" ||
+    source === "ledger" ||
+    source === "ledger_group" ||
+    source === "document" ||
+    source === "cost_centre_cascade"
+  ) {
+    return "Rule";
+  }
+  if (confidence >= 0.85) return "High";
+  if (confidence >= 0.65) return "Medium";
+  return "Low";
 }
 
 function buildSuggestion(
@@ -174,7 +210,7 @@ function buildSuggestion(
     id: centre.id,
     name: centre.fullPathLabel || centre.name,
     confidence,
-    confidenceLabel: formatConfidenceLabel(confidence),
+    confidenceLabel: formatConfidenceLabel(confidence, source),
     reason,
     source,
   };
@@ -263,17 +299,59 @@ function inferPreferredCostCentreType(
  * Cost-Centre -> Profit-Centre cascades, and semantic / flow-type inference.
  */
 export function suggestCpcForContext(input: SuggestCpcInput): SuggestCpcResult {
-  const validCc = input.costCentres.filter((c) =>
-    isCentreValidForDate(c, input.postingDate),
-  );
-  const validPc = input.profitCentres.filter((p) =>
-    isCentreValidForDate(p, input.postingDate),
-  );
-  const ccById = new Map(validCc.map((c) => [c.id, c]));
+  const isPurchaseFlow =
+    input.flowType === "purchase" ||
+    input.flowType === "purchase-order" ||
+    input.flowType === "purchase_order" ||
+    input.flowType === "grn" ||
+    input.flowType === "debit_note" ||
+    input.flowType === "debit-note";
+  const isSalesFlow =
+    input.flowType === "sale" ||
+    input.flowType === "sales" ||
+    input.flowType === "sale-order" ||
+    input.flowType === "sales_order" ||
+    input.flowType === "credit_note" ||
+    input.flowType === "credit-note";
+
+  const validCc = input.costCentres.filter((c) => {
+    if (!isCentreValidForDate(c, input.postingDate)) return false;
+    if (isSalesFlow && c.lockActualRevenues) return false;
+    if (isPurchaseFlow && c.lockActualPrimaryCosts) return false;
+    return true;
+  });
+  const salesSafeCc = isSalesFlow
+    ? validCc.filter((c) => !MARKETING_DEMAND_GEN_RE.test(c.name))
+    : validCc;
+  const validPc = input.profitCentres.filter((p) => {
+    if (!isCentreValidForDate(p, input.postingDate)) return false;
+    if (isSalesFlow && p.lockActualRevenues) return false;
+    if (isPurchaseFlow && p.lockActualPrimaryCosts) return false;
+    return true;
+  });
+  const ccById = new Map(salesSafeCc.map((c) => [c.id, c]));
   const pcById = new Map(validPc.map((p) => [p.id, p]));
+
+  const isPurchaseStockLedger = /\b(purchase|purchases|stock[-\s]?in[-\s]?trade|raw\s+material)\b/i.test(
+    input.ledger?.name ?? "",
+  );
+  const isInventoryPurchase =
+    isPurchaseFlow &&
+    (isPurchaseStockLedger ||
+      (Boolean(input.stockItem) && input.stockItem?.itemType !== "service") ||
+      (!input.stockItem && !input.ledger));
+
+  const ledgerOrDesc = `${input.ledger?.name ?? ""} ${input.lineDescription ?? ""}`;
+  const sharedOverheadNote =
+    SHARED_OVERHEAD_RE.test(ledgerOrDesc) &&
+    (!input.ledger?.nature || input.ledger.nature === "expense")
+      ? "General overhead (e.g. HQ Rent / Staff Salary) — assign to a Shared/HO Profit Centre or distribute via Period-End Allocation Cycle."
+      : null;
 
   // 1. Resolve Cost Centre recommendation
   let costCentre: SmartSuggestion | null = null;
+  let recommendedCostCentreNa = false;
+  let naReason: string | null = null;
 
   const tryCc = (
     id: string | null | undefined,
@@ -281,12 +359,17 @@ export function suggestCpcForContext(input: SuggestCpcInput): SuggestCpcResult {
     reason: string,
     source: SmartCpcSource,
   ) => {
-    if (costCentre || !id) return;
+    if (costCentre || recommendedCostCentreNa || !id) return;
     const hit = ccById.get(id);
     if (hit) {
       costCentre = buildSuggestion(hit, confidence, reason, source);
     }
   };
+
+  if (isPurchaseStockLedger && !input.stockItem?.defaultCostCentreId) {
+    recommendedCostCentreNa = true;
+    naReason = "Inventory stock-in-trade purchases default to Cost Centre N/A";
+  }
 
   tryCc(
     input.stockItem?.defaultCostCentreId,
@@ -345,9 +428,15 @@ export function suggestCpcForContext(input: SuggestCpcInput): SuggestCpcResult {
     "document",
   );
 
+  // Purchase of resale stock without explicit CC defaults explicitly to Cost Centre N/A
+  if (!costCentre && isInventoryPurchase) {
+    recommendedCostCentreNa = true;
+    naReason = "Inventory stock-in-trade purchases default to Cost Centre N/A";
+  }
+
   // Semantic keyword match across godown / party / item / ledger / description
-  if (!costCentre && validCc.length > 0) {
-    const sem = findSemanticCentreMatch(validCc, [
+  if (!costCentre && !recommendedCostCentreNa && salesSafeCc.length > 0) {
+    const sem = findSemanticCentreMatch(salesSafeCc, [
       { text: input.godown?.name, label: `godown "${input.godown?.name}"` },
       { text: input.godown?.city, label: `city "${input.godown?.city}"` },
       { text: input.party?.name, label: `party "${input.party?.name}"` },
@@ -369,19 +458,7 @@ export function suggestCpcForContext(input: SuggestCpcInput): SuggestCpcResult {
   }
 
   // Flow / ledger functional type inference (only if unambiguous single match of that type)
-  if (!costCentre && validCc.length > 0) {
-    const isPurchaseFlow =
-      input.flowType === "purchase" ||
-      input.flowType === "purchase-order" ||
-      input.flowType === "grn";
-    const isSalesFlow =
-      input.flowType === "sale" ||
-      input.flowType === "sales" ||
-      input.flowType === "sale-order";
-    const isInventoryPurchase =
-      isPurchaseFlow &&
-      (!input.stockItem?.itemType || input.stockItem.itemType !== "service");
-
+  if (!costCentre && !recommendedCostCentreNa && salesSafeCc.length > 0) {
     if (!isInventoryPurchase) {
       const preferredType = inferPreferredCostCentreType(
         input.flowType,
@@ -389,16 +466,7 @@ export function suggestCpcForContext(input: SuggestCpcInput): SuggestCpcResult {
         input.ledger?.name ?? input.lineDescription,
       );
       if (preferredType) {
-        const typedMatches = validCc.filter((c) => {
-          if (c.type !== preferredType) return false;
-          if (
-            isSalesFlow &&
-            /\b(marketing|brand|advertising|demand\s*gen)\b/i.test(c.name)
-          ) {
-            return false;
-          }
-          return true;
-        });
+        const typedMatches = salesSafeCc.filter((c) => c.type === preferredType);
         if (typedMatches.length === 1) {
           costCentre = buildSuggestion(
             typedMatches[0],
@@ -528,7 +596,13 @@ export function suggestCpcForContext(input: SuggestCpcInput): SuggestCpcResult {
     "company",
   );
 
-  return { costCentre, profitCentre };
+  return {
+    costCentre,
+    profitCentre,
+    recommendedCostCentreNa,
+    naReason,
+    sharedOverheadNote,
+  };
 }
 
 export interface SuggestGodownInput {
@@ -554,7 +628,7 @@ export function suggestGodownForContext(
         id: hit.id,
         name: hit.name,
         confidence: 0.96,
-        confidenceLabel: "96% match",
+        confidenceLabel: formatConfidenceLabel(0.96, "item"),
         reason: input.stockItem.name
           ? `Default godown for "${input.stockItem.name}"`
           : "From item master default",
@@ -570,7 +644,7 @@ export function suggestGodownForContext(
         id: hit.id,
         name: hit.name,
         confidence: 0.9,
-        confidenceLabel: "90% match",
+        confidenceLabel: formatConfidenceLabel(0.9, "document"),
         reason: "Matches document header godown",
         source: "document",
       };
@@ -586,7 +660,7 @@ export function suggestGodownForContext(
         id: stateMatch.id,
         name: stateMatch.name,
         confidence: 0.84,
-        confidenceLabel: "84% match",
+        confidenceLabel: formatConfidenceLabel(0.84, "semantic"),
         reason: `Located in party state (${input.party.stateCode})`,
         source: "semantic",
       };
@@ -599,7 +673,7 @@ export function suggestGodownForContext(
       id: companyDefault.id,
       name: companyDefault.name,
       confidence: 0.78,
-      confidenceLabel: "78% match",
+      confidenceLabel: formatConfidenceLabel(0.78, "company"),
       reason: "Primary default godown",
       source: "company",
     };
@@ -611,7 +685,7 @@ export function suggestGodownForContext(
       id: only.id,
       name: only.name,
       confidence: 0.95,
-      confidenceLabel: "95% match",
+      confidenceLabel: formatConfidenceLabel(0.95, "company"),
       reason: "Only active stock godown",
       source: "company",
     };
@@ -708,7 +782,7 @@ export function suggestLedgerForLineContext(input: {
         id: hit.id,
         name: hit.name,
         confidence: 0.96,
-        confidenceLabel: "96% match",
+        confidenceLabel: formatConfidenceLabel(0.96, "item"),
         reason: isSalesFlow
           ? "Item default income ledger"
           : "Item default expense ledger",
@@ -734,7 +808,7 @@ export function suggestLedgerForLineContext(input: {
           id: hit.id,
           name: hit.name,
           confidence: 0.85,
-          confidenceLabel: "85% match",
+          confidenceLabel: formatConfidenceLabel(0.85, "semantic"),
           reason: rule.reason,
           source: "semantic",
         };
@@ -743,4 +817,328 @@ export function suggestLedgerForLineContext(input: {
   }
 
   return null;
+}
+
+export interface SmartStockGroupMaster extends SmartStockGroupContext {
+  id: string;
+  name: string;
+  parentId?: string | null;
+  alias?: string | null;
+  defaultHsnSac?: string | null;
+  defaultGstRate?: string | null;
+  defaultGstTaxability?: string | null;
+}
+
+export interface SmartUnitMaster {
+  id: string;
+  name: string;
+  symbol?: string | null;
+}
+
+export interface SmartStockItemDefaultsResult {
+  stockGroup: SmartSuggestion | null;
+  profitCentre: SmartSuggestion | null;
+  uom: { id: string; name: string; symbol: string | null; confidenceLabel: string; reason: string } | null;
+  /** Strictly inherited from matched Stock Group configured defaults; never invented. */
+  hsnSac: string | null;
+  gstRate: string | null;
+  gstTaxability: string | null;
+}
+
+export function suggestStockItemDefaultsForContext(input: {
+  itemName: string;
+  itemType?: "stock" | "service" | string | null;
+  postingDate?: string;
+  stockGroups: readonly SmartStockGroupMaster[];
+  existingItems?: ReadonlyArray<{
+    name: string;
+    stockGroupId?: string | null;
+    unitId?: string | null;
+  }>;
+  units: readonly SmartUnitMaster[];
+  profitCentres: readonly SmartCentreCandidate[];
+}): SmartStockItemDefaultsResult {
+  const tokens = new Set(tokenize(input.itemName));
+  const groupById = new Map(input.stockGroups.map((g) => [g.id, g]));
+  const validPcById = new Map(
+    input.profitCentres
+      .filter((p) => isCentreValidForDate(p, input.postingDate))
+      .map((p) => [p.id, p]),
+  );
+  const unitById = new Map(input.units.map((u) => [u.id, u]));
+
+  let matchedGroup: SmartStockGroupMaster | null = null;
+  let groupConfidence = 0;
+  let groupReason = "";
+  let groupSource: SmartCpcSource = "stock_group";
+
+  if (tokens.size > 0) {
+    let bestOverlap = 0;
+    for (const g of input.stockGroups) {
+      const gTokens = new Set([...tokenize(g.name), ...tokenize(g.alias)]);
+      let overlap = 0;
+      for (const t of tokens) {
+        if (gTokens.has(t)) overlap++;
+      }
+      if (overlap > bestOverlap) {
+        bestOverlap = overlap;
+        matchedGroup = g;
+        groupConfidence = overlap >= 2 ? 0.91 : 0.85;
+        groupReason = `Matched stock group "${g.name}"`;
+        groupSource = "stock_group";
+      }
+    }
+
+    if (!matchedGroup && input.existingItems) {
+      let bestSiblingOverlap = 0;
+      for (const it of input.existingItems) {
+        if (!it.stockGroupId || !groupById.has(it.stockGroupId)) continue;
+        const iTokens = new Set(tokenize(it.name));
+        let overlap = 0;
+        for (const t of tokens) {
+          if (iTokens.has(t)) overlap++;
+        }
+        if (overlap > bestSiblingOverlap) {
+          bestSiblingOverlap = overlap;
+          matchedGroup = groupById.get(it.stockGroupId)!;
+          groupConfidence = overlap >= 2 ? 0.87 : 0.78;
+          groupReason = `Similar to items in "${matchedGroup.name}"`;
+          groupSource = "semantic";
+        }
+      }
+    }
+  }
+
+  let profitCentre: SmartSuggestion | null = null;
+  let hsnSac: string | null = null;
+  let gstRate: string | null = null;
+  let gstTaxability: string | null = null;
+
+  if (matchedGroup) {
+    const visited = new Set<string>();
+    let cur: SmartStockGroupMaster | undefined = matchedGroup;
+    while (cur && !visited.has(cur.id)) {
+      visited.add(cur.id);
+      if (!profitCentre && cur.defaultProfitCentreId) {
+        const pc = validPcById.get(cur.defaultProfitCentreId);
+        if (pc) {
+          profitCentre = buildSuggestion(
+            pc,
+            0.92,
+            `Inherited from stock group "${cur.name}"`,
+            "stock_group",
+          );
+        }
+      }
+      if (!hsnSac && cur.defaultHsnSac) hsnSac = cur.defaultHsnSac;
+      if (!gstRate && cur.defaultGstRate) gstRate = cur.defaultGstRate;
+      if (!gstTaxability && cur.defaultGstTaxability) {
+        gstTaxability = cur.defaultGstTaxability;
+      }
+      cur = cur.parentId ? groupById.get(cur.parentId) : undefined;
+    }
+  }
+
+  let uom: SmartStockItemDefaultsResult["uom"] = null;
+  if (matchedGroup && input.existingItems) {
+    const counts = new Map<string, number>();
+    for (const it of input.existingItems) {
+      if (it.stockGroupId === matchedGroup.id && it.unitId && unitById.has(it.unitId)) {
+        counts.set(it.unitId, (counts.get(it.unitId) ?? 0) + 1);
+      }
+    }
+    let bestUid = "";
+    let bestCnt = 0;
+    for (const [uid, cnt] of counts.entries()) {
+      if (cnt > bestCnt) {
+        bestUid = uid;
+        bestCnt = cnt;
+      }
+    }
+    if (bestUid) {
+      const u = unitById.get(bestUid)!;
+      uom = {
+        id: u.id,
+        name: u.name,
+        symbol: u.symbol ?? null,
+        confidenceLabel: bestCnt >= 2 ? "High" : "Medium",
+        reason: `Common UOM in "${matchedGroup.name}"`,
+      };
+    }
+  }
+  if (!uom) {
+    const stdUnit =
+      input.units.find((u) => /^(nos|pcs|units?|each)$/i.test(u.symbol ?? u.name)) ??
+      (input.itemType === "service"
+        ? input.units.find((u) => /^(hrs?|hours?|nos|service)$/i.test(u.symbol ?? u.name))
+        : undefined);
+    if (stdUnit) {
+      uom = {
+        id: stdUnit.id,
+        name: stdUnit.name,
+        symbol: stdUnit.symbol ?? null,
+        confidenceLabel: "Medium",
+        reason: "Standard company unit",
+      };
+    }
+  }
+
+  return {
+    stockGroup: matchedGroup
+      ? {
+          id: matchedGroup.id,
+          name: matchedGroup.name,
+          confidence: groupConfidence,
+          confidenceLabel: formatConfidenceLabel(groupConfidence, groupSource),
+          reason: groupReason,
+          source: groupSource,
+        }
+      : null,
+    profitCentre,
+    uom,
+    hsnSac,
+    gstRate,
+    gstTaxability,
+  };
+}
+
+export interface SmartPaymentTermsResult {
+  creditDays: number;
+  dueDate: string;
+  confidence: number;
+  confidenceLabel: string;
+  reason: string;
+  source: "party" | "semantic";
+}
+
+export function suggestPaymentTermsForContext(input: {
+  postingDate: string;
+  party?: (SmartPartyContext & { creditPeriodDays?: number | null }) | null;
+  recentCreditDays?: readonly number[];
+}): SmartPaymentTermsResult | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.postingDate)) return null;
+  const addDays = (days: number) => {
+    const [y, m, d] = input.postingDate.split("-");
+    const dt = new Date(Date.UTC(Number(y), Number(m) - 1, Number(d) + days));
+    return dt.toISOString().slice(0, 10);
+  };
+
+  if (
+    typeof input.party?.creditPeriodDays === "number" &&
+    input.party.creditPeriodDays > 0
+  ) {
+    const days = input.party.creditPeriodDays;
+    return {
+      creditDays: days,
+      dueDate: addDays(days),
+      confidence: 0.96,
+      confidenceLabel: "Rule",
+      reason: `Party master credit period (${days} days)`,
+      source: "party",
+    };
+  }
+
+  const validRecent = (input.recentCreditDays ?? []).filter(
+    (d) => Number.isInteger(d) && d >= 0 && d <= 365,
+  );
+  if (validRecent.length >= 2) {
+    const freq = new Map<number, number>();
+    for (const d of validRecent) freq.set(d, (freq.get(d) ?? 0) + 1);
+    let bestD = 0;
+    let bestC = 0;
+    for (const [d, c] of freq.entries()) {
+      if (c > bestC) {
+        bestD = d;
+        bestC = c;
+      }
+    }
+    const ratio = bestC / validRecent.length;
+    if (ratio >= 0.6) {
+      return {
+        creditDays: bestD,
+        dueDate: addDays(bestD),
+        confidence: ratio,
+        confidenceLabel: ratio >= 0.85 ? "High" : "Medium",
+        reason: `Recent vouchers used ${bestD}-day terms`,
+        source: "semantic",
+      };
+    }
+  }
+
+  return null;
+}
+
+export interface SmartSplitTemplateCandidate {
+  id: string;
+  name: string;
+  costCategoryId?: string | null;
+  rows: Array<{
+    costCentreId: string;
+    costCentreName?: string;
+    percent: string;
+  }>;
+  isActive?: boolean;
+}
+
+export interface SmartSplitTemplateResult {
+  id: string;
+  name: string;
+  costCategoryId: string | null;
+  rows: SmartSplitTemplateCandidate["rows"];
+  confidence: number;
+  confidenceLabel: string;
+  reason: string;
+}
+
+export function suggestSplitTemplateForContext(input: {
+  templates: readonly SmartSplitTemplateCandidate[];
+  costCentres: readonly SmartCentreCandidate[];
+  postingDate?: string;
+  ledgerName?: string | null;
+  partyName?: string | null;
+  description?: string | null;
+}): SmartSplitTemplateResult | null {
+  const validCcIds = new Set(
+    input.costCentres
+      .filter((c) => isCentreValidForDate(c, input.postingDate))
+      .map((c) => c.id),
+  );
+  const validTemplates = input.templates.filter(
+    (t) =>
+      t.isActive !== false &&
+      t.rows.length > 0 &&
+      t.rows.every((r) => validCcIds.has(r.costCentreId)),
+  );
+  if (validTemplates.length === 0) return null;
+
+  const contextTokens = new Set([
+    ...tokenize(input.ledgerName),
+    ...tokenize(input.partyName),
+    ...tokenize(input.description),
+  ]);
+  if (contextTokens.size === 0) return null;
+
+  let best: { tpl: SmartSplitTemplateCandidate; score: number } | null = null;
+  for (const tpl of validTemplates) {
+    const tplTokens = new Set(tokenize(tpl.name));
+    let overlap = 0;
+    for (const t of tplTokens) {
+      if (contextTokens.has(t)) overlap++;
+    }
+    if (overlap > 0 && (!best || overlap > best.score)) {
+      best = { tpl, score: overlap };
+    }
+  }
+  if (!best) return null;
+
+  const confidence = best.score >= 2 ? 0.9 : 0.82;
+  return {
+    id: best.tpl.id,
+    name: best.tpl.name,
+    costCategoryId: best.tpl.costCategoryId ?? null,
+    rows: best.tpl.rows,
+    confidence,
+    confidenceLabel: formatConfidenceLabel(confidence),
+    reason: `Matches split template "${best.tpl.name}"`,
+  };
 }

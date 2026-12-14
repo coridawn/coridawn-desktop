@@ -118,6 +118,11 @@ import {
 } from "../cpc/derivation";
 import { evaluateBudgetControlInTx } from "../cpc/budgets";
 import { moneyToPaise } from "../cpc/split-rounding";
+import { getCpcSchemaCapsInTx } from "../cpc/schema-compat";
+import {
+  applyProcurementCostCentreGuard,
+  rescaleCostCentreAllocations,
+} from "../cpc/reference-pickup";
 
 type Tx = ReturnType<typeof createDb>;
 
@@ -159,6 +164,12 @@ export interface FlowAccount {
   defaultProfitCentreId?: string | null;
   groupDefaultCostCentreId?: string | null;
   groupDefaultProfitCentreId?: string | null;
+  ccApplicability?: string | null;
+  pcApplicability?: string | null;
+  defaultGodownId?: string | null;
+  defaultSalesperson?: string | null;
+  defaultSplitTemplateId?: string | null;
+  defaultExpenseLedgerId?: string | null;
 }
 
 export interface OpenBill {
@@ -276,6 +287,10 @@ export interface FlowSubmission {
   defaultCostCentreId?: string | null;
   defaultProfitCentreId?: string | null;
   originalVoucherId?: string | null;
+  salesOrderId?: string | null;
+  deliveryNoteId?: string | null;
+  salesperson?: string | null;
+  internalOrderId?: string | null;
   budgetOverrideReason?: string | null;
   journal: Array<{
     accountId: string;
@@ -285,6 +300,8 @@ export interface FlowSubmission {
     profitCentreSource?: "user" | "rule" | "default" | "suggestion" | null;
     costCentreAllocations?: FlowCostCentreAllocationInput[];
     templateId?: string | null;
+    internalOrderId?: string | null;
+    costCategoryValues?: Record<string, string> | null;
   }>;
   amount: string;
   allocations: Array<{
@@ -474,6 +491,7 @@ export function createTransactionService(deps?: {
   const injectedTax = deps?.tax;
 
   async function accounts(tx: Tx, companyId: string): Promise<FlowAccount[]> {
+    const caps = await getCpcSchemaCapsInTx(tx);
     const rows = await tx.execute<{
       id: string;
       name: string;
@@ -506,6 +524,12 @@ export function createTransactionService(deps?: {
       default_profit_centre_id: string | null;
       group_default_cost_centre_id: string | null;
       group_default_profit_centre_id: string | null;
+      cc_applicability: string | null;
+      pc_applicability: string | null;
+      default_godown_id: string | null;
+      default_salesperson: string | null;
+      default_split_template_id: string | null;
+      default_expense_ledger_id: string | null;
     }>(sql`
       SELECT a.id,
              a.name,
@@ -534,7 +558,13 @@ export function createTransactionService(deps?: {
              a.default_cost_centre_id::text,
              a.default_profit_centre_id::text,
              g.default_cost_centre_id::text AS group_default_cost_centre_id,
-             g.default_profit_centre_id::text AS group_default_profit_centre_id
+             g.default_profit_centre_id::text AS group_default_profit_centre_id,
+             ${caps.accountGroupApplicability ? sql`COALESCE(a.cc_applicability_override, g.cc_applicability)` : sql`NULL::text`} AS cc_applicability,
+             ${caps.accountGroupApplicability ? sql`COALESCE(a.pc_applicability_override, g.pc_applicability)` : sql`NULL::text`} AS pc_applicability,
+             ${caps.hasPickupHydrationCols ? sql`a.default_godown_id::text` : sql`NULL::text`} AS default_godown_id,
+             ${caps.hasPickupHydrationCols ? sql`a.default_salesperson` : sql`NULL::text`} AS default_salesperson,
+             ${caps.hasPickupHydrationCols ? sql`a.default_split_template_id::text` : sql`NULL::text`} AS default_split_template_id,
+             ${caps.hasPickupHydrationCols ? sql`a.default_expense_ledger_id::text` : sql`NULL::text`} AS default_expense_ledger_id
       FROM account a
       LEFT JOIN account_group g ON g.id = a.account_group_id
       LEFT JOIN account_balance b ON b.account_id = a.id AND b.company_id = a.company_id
@@ -577,6 +607,12 @@ export function createTransactionService(deps?: {
       defaultProfitCentreId: r.default_profit_centre_id,
       groupDefaultCostCentreId: r.group_default_cost_centre_id,
       groupDefaultProfitCentreId: r.group_default_profit_centre_id,
+      ccApplicability: r.cc_applicability,
+      pcApplicability: r.pc_applicability,
+      defaultGodownId: r.default_godown_id,
+      defaultSalesperson: r.default_salesperson,
+      defaultSplitTemplateId: r.default_split_template_id,
+      defaultExpenseLedgerId: r.default_expense_ledger_id,
     }));
   }
 
@@ -1448,6 +1484,7 @@ export function createTransactionService(deps?: {
       new Set(posting.lines.map((l) => l.accountId).filter(Boolean)),
     );
 
+    const caps = await getCpcSchemaCapsInTx(tx);
     const [groupRows, accountRows, ccRows, pcRows, ccAccess, pcAccess] =
       await Promise.all([
         tx.execute<{
@@ -1458,11 +1495,14 @@ export function createTransactionService(deps?: {
           reserved_key: string | null;
           cost_centre_mode: string;
           profit_centre_mode: string;
+          cc_applicability: string | null;
+          pc_applicability: string | null;
           default_cost_centre_id: string | null;
           default_profit_centre_id: string | null;
         }>(sql`
           SELECT id::text, name, parent_id::text, nature, reserved_key,
             cost_centre_mode, profit_centre_mode,
+            ${caps.accountGroupApplicability ? sql`cc_applicability, pc_applicability` : sql`NULL::text AS cc_applicability, NULL::text AS pc_applicability`},
             default_cost_centre_id::text, default_profit_centre_id::text
           FROM account_group
           WHERE company_id = ${scope.companyId}::uuid
@@ -1478,12 +1518,15 @@ export function createTransactionService(deps?: {
               is_system: boolean;
               cost_centre_mode_override: string | null;
               profit_centre_mode_override: string | null;
+              cc_applicability_override: string | null;
+              pc_applicability_override: string | null;
               default_cost_centre_id: string | null;
               default_profit_centre_id: string | null;
             }>(sql`
               SELECT a.id::text, a.name, a.account_group_id::text, g.nature,
                 a.is_party, a.is_system,
                 a.cost_centre_mode_override, a.profit_centre_mode_override,
+                ${caps.accountGroupApplicability ? sql`a.cc_applicability_override, a.pc_applicability_override` : sql`NULL::text AS cc_applicability_override, NULL::text AS pc_applicability_override`},
                 a.default_cost_centre_id::text, a.default_profit_centre_id::text
               FROM account a
               JOIN account_group g ON g.id = a.account_group_id
@@ -1552,6 +1595,8 @@ export function createTransactionService(deps?: {
             g.cost_centre_mode as AccountGroupAnalysisNode["costCentreMode"],
           profitCentreMode:
             g.profit_centre_mode as AccountGroupAnalysisNode["profitCentreMode"],
+          ccApplicability: g.cc_applicability,
+          pcApplicability: g.pc_applicability,
           defaultCostCentreId: g.default_cost_centre_id,
           defaultProfitCentreId: g.default_profit_centre_id,
         },
@@ -1574,6 +1619,8 @@ export function createTransactionService(deps?: {
           profitCentreModeOverride:
             (a.profit_centre_mode_override as LedgerAnalysisConfig["profitCentreModeOverride"]) ??
             null,
+          ccApplicabilityOverride: a.cc_applicability_override,
+          pcApplicabilityOverride: a.pc_applicability_override,
           defaultCostCentreId: a.default_cost_centre_id,
           defaultProfitCentreId: a.default_profit_centre_id,
         },
@@ -1845,14 +1892,20 @@ export function createTransactionService(deps?: {
     tx: Tx,
     scope: ReportScope,
     submission: FlowSubmission,
-    options?: { referenceId?: string },
+    options?: { referenceId?: string; accountsList?: FlowAccount[] },
   ): Promise<FlowSubmission> {
     let nextHeaderCcId = submission.defaultCostCentreId ?? null;
     let nextHeaderPcId = submission.defaultProfitCentreId ?? null;
+    let nextSalesperson = submission.salesperson ?? null;
+    let nextInternalOrderId = submission.internalOrderId ?? null;
     let nextItems = submission.items;
     let itemsChanged = false;
+    const caps = await getCpcSchemaCapsInTx(tx);
+    const ledgerById = new Map(
+      (options?.accountsList ?? []).map((a) => [a.id, a]),
+    );
 
-    // 1. Purchase Bill <- GRN / Purchase Order analysis inheritance (mirrors godown propagation)
+    // 1. Purchase Bill <- GRN / Purchase Order analysis inheritance (enforcing resale stock vs expense guard)
     if (
       submission.flow.id === "purchase" &&
       submission.procurement &&
@@ -1871,6 +1924,9 @@ export function createTransactionService(deps?: {
       type InheritedSourceAnalysis = {
         costCentreId: string | null;
         profitCentreId: string | null;
+        internalOrderId: string | null;
+        itemType: string | null;
+        expenseAccountId: string | null;
         allocationsJson: Array<{
           costCategoryId?: string | null;
           costCentreId: string;
@@ -1889,16 +1945,24 @@ export function createTransactionService(deps?: {
           id: string;
           cost_centre_id: string | null;
           profit_centre_id: string | null;
+          internal_order_id: string | null;
+          item_type: string | null;
+          expense_account_id: string | null;
           allocations_json: InheritedSourceAnalysis["allocationsJson"];
         }>(sql`
           SELECT gl.id::text,
             COALESCE(gl.cost_centre_id, g.cost_centre_id, pol.cost_centre_id, po.cost_centre_id)::text AS cost_centre_id,
-            COALESCE(gl.profit_centre_id, g.profit_centre_id, pol.profit_centre_id, po.profit_centre_id)::text AS profit_centre_id,
+            COALESCE(gl.profit_centre_id, g.profit_centre_id, pol.profit_centre_id, po.profit_centre_id, si.default_profit_centre_id, sg.default_profit_centre_id)::text AS profit_centre_id,
+            ${caps.hasPickupHydrationCols ? sql`COALESCE(gl.internal_order_id, pol.internal_order_id, g.internal_order_id, po.internal_order_id)::text` : sql`NULL::text`} AS internal_order_id,
+            COALESCE(si.item_type, 'stock') AS item_type,
+            si.expense_account_id::text AS expense_account_id,
             COALESCE(gl.allocations_json, pol.allocations_json) AS allocations_json
           FROM grn_line gl
           JOIN goods_receipt_note g ON g.id = gl.grn_id
           LEFT JOIN purchase_order_line pol ON pol.id = gl.purchase_order_line_id
           LEFT JOIN purchase_order po ON po.id = COALESCE(gl.purchase_order_id, g.purchase_order_id)
+          LEFT JOIN stock_item si ON si.id = gl.stock_item_id AND si.company_id = gl.company_id
+          LEFT JOIN stock_group sg ON sg.id = si.stock_group_id AND sg.company_id = si.company_id
           WHERE gl.company_id = ${scope.companyId}::uuid
             AND gl.id IN (${sql.join(
               grnLineIds.map((id) => sql`${id}::uuid`),
@@ -1909,6 +1973,9 @@ export function createTransactionService(deps?: {
           byGrnLine.set(r.id, {
             costCentreId: r.cost_centre_id,
             profitCentreId: r.profit_centre_id,
+            internalOrderId: r.internal_order_id,
+            itemType: r.item_type,
+            expenseAccountId: r.expense_account_id,
             allocationsJson: r.allocations_json,
           });
         }
@@ -1919,14 +1986,22 @@ export function createTransactionService(deps?: {
           id: string;
           cost_centre_id: string | null;
           profit_centre_id: string | null;
+          internal_order_id: string | null;
+          item_type: string | null;
+          expense_account_id: string | null;
           allocations_json: InheritedSourceAnalysis["allocationsJson"];
         }>(sql`
           SELECT pol.id::text,
             COALESCE(pol.cost_centre_id, po.cost_centre_id)::text AS cost_centre_id,
-            COALESCE(pol.profit_centre_id, po.profit_centre_id)::text AS profit_centre_id,
+            COALESCE(pol.profit_centre_id, po.profit_centre_id, si.default_profit_centre_id, sg.default_profit_centre_id)::text AS profit_centre_id,
+            ${caps.hasPickupHydrationCols ? sql`COALESCE(pol.internal_order_id, po.internal_order_id)::text` : sql`NULL::text`} AS internal_order_id,
+            COALESCE(si.item_type, 'stock') AS item_type,
+            si.expense_account_id::text AS expense_account_id,
             pol.allocations_json
           FROM purchase_order_line pol
           JOIN purchase_order po ON po.id = pol.purchase_order_id
+          LEFT JOIN stock_item si ON si.id = pol.stock_item_id AND si.company_id = pol.company_id
+          LEFT JOIN stock_group sg ON sg.id = si.stock_group_id AND sg.company_id = si.company_id
           WHERE pol.company_id = ${scope.companyId}::uuid
             AND pol.id IN (${sql.join(
               poLineIds.map((id) => sql`${id}::uuid`),
@@ -1937,19 +2012,24 @@ export function createTransactionService(deps?: {
           byPoLine.set(r.id, {
             costCentreId: r.cost_centre_id,
             profitCentreId: r.profit_centre_id,
+            internalOrderId: r.internal_order_id,
+            itemType: r.item_type,
+            expenseAccountId: r.expense_account_id,
             allocationsJson: r.allocations_json,
           });
         }
       }
 
-      if (!nextHeaderCcId || !nextHeaderPcId) {
+      if (!nextHeaderCcId || !nextHeaderPcId || !nextInternalOrderId) {
         if (proc.grnIds && proc.grnIds.length > 0) {
           const hdrRows = await tx.execute<{
             cost_centre_id: string | null;
             profit_centre_id: string | null;
+            internal_order_id: string | null;
           }>(sql`
             SELECT COALESCE(g.cost_centre_id, po.cost_centre_id)::text AS cost_centre_id,
-                   COALESCE(g.profit_centre_id, po.profit_centre_id)::text AS profit_centre_id
+                   COALESCE(g.profit_centre_id, po.profit_centre_id)::text AS profit_centre_id,
+                   ${caps.hasPickupHydrationCols ? sql`COALESCE(g.internal_order_id, po.internal_order_id)::text` : sql`NULL::text`} AS internal_order_id
             FROM goods_receipt_note g
             LEFT JOIN purchase_order po ON po.id = g.purchase_order_id
             WHERE g.company_id = ${scope.companyId}::uuid
@@ -1959,13 +2039,16 @@ export function createTransactionService(deps?: {
           if (hdrRows[0]) {
             nextHeaderCcId = nextHeaderCcId ?? hdrRows[0].cost_centre_id;
             nextHeaderPcId = nextHeaderPcId ?? hdrRows[0].profit_centre_id;
+            nextInternalOrderId = nextInternalOrderId ?? hdrRows[0].internal_order_id;
           }
         } else if (proc.purchaseOrderId) {
           const hdrRows = await tx.execute<{
             cost_centre_id: string | null;
             profit_centre_id: string | null;
+            internal_order_id: string | null;
           }>(sql`
-            SELECT cost_centre_id::text, profit_centre_id::text
+            SELECT cost_centre_id::text, profit_centre_id::text,
+              ${caps.hasPickupHydrationCols ? sql`internal_order_id::text` : sql`NULL::text`} AS internal_order_id
             FROM purchase_order
             WHERE company_id = ${scope.companyId}::uuid
               AND id = ${proc.purchaseOrderId}::uuid
@@ -1974,10 +2057,12 @@ export function createTransactionService(deps?: {
           if (hdrRows[0]) {
             nextHeaderCcId = nextHeaderCcId ?? hdrRows[0].cost_centre_id;
             nextHeaderPcId = nextHeaderPcId ?? hdrRows[0].profit_centre_id;
+            nextInternalOrderId = nextInternalOrderId ?? hdrRows[0].internal_order_id;
           }
         }
       }
 
+      let anyLineKeptRealCc = false;
       nextItems = nextItems.map((item, idx) => {
         const linked = proc.lines[idx];
         const inherited =
@@ -1991,41 +2076,103 @@ export function createTransactionService(deps?: {
           item.costCentreAllocations && item.costCentreAllocations.length > 0,
         );
         const hasExplicitPc = Boolean(item.profitCentreId);
-        if (hasExplicitCc && hasExplicitPc) return item;
+        const acctMeta = item.accountId ? ledgerById.get(item.accountId) : undefined;
+        const lineNetDec = D(item.quantity || "0")
+          .times(D(item.rate || "0"))
+          .minus(D(item.discount || "0"));
+        const lineNetPaise = Math.max(
+          0,
+          moneyToPaise(formatMoney(lineNetDec.gt(0) ? lineNetDec : D(0))),
+        );
 
         let nextAllocs = item.costCentreAllocations;
         if (!hasExplicitCc) {
-          if (
-            inherited.allocationsJson &&
-            inherited.allocationsJson.length > 0
-          ) {
-            nextAllocs = inherited.allocationsJson.map((a) => ({
-              costCategoryId: a.costCategoryId ?? null,
-              costCentreId: a.costCentreId,
-              costCentreName: a.costCentreName ?? null,
-              percent: a.percent ?? null,
-              shareBasis:
-                a.percent !== null && a.percent !== undefined
-                  ? "percent"
-                  : (a.shareBasis ?? "equal"),
-              source: "default",
-            }));
-          } else if (inherited.costCentreId) {
-            nextAllocs = [
-              {
-                costCentreId: inherited.costCentreId,
-                shareBasis: "derived",
-                source: "default",
-              },
-            ];
+          const rawCandidateAllocs =
+            inherited.allocationsJson && inherited.allocationsJson.length > 0
+              ? inherited.allocationsJson.map((a) => ({
+                  costCategoryId: a.costCategoryId ?? null,
+                  costCentreId: a.costCentreId,
+                  costCentreName: a.costCentreName ?? null,
+                  percent: a.percent != null ? String(a.percent) : undefined,
+                  amount: a.amount ?? undefined,
+                  shareBasis:
+                    a.percent !== null && a.percent !== undefined
+                      ? ("percent" as const)
+                      : (a.shareBasis ?? ("equal" as const)),
+                }))
+              : inherited.costCentreId
+                ? [
+                    {
+                      costCentreId: inherited.costCentreId,
+                      percent: "100",
+                      shareBasis: "derived" as const,
+                    },
+                  ]
+                : [];
+
+          const isResale =
+            inherited.itemType !== "service" &&
+            (acctMeta?.ccApplicability === "not_applicable" ||
+              acctMeta?.ccApplicability === "excluded");
+
+          const guard = applyProcurementCostCentreGuard({
+            isResaleStock: isResale,
+            ccApplicability: acctMeta?.ccApplicability ?? null,
+            costCentreId: inherited.costCentreId,
+            allocations: rawCandidateAllocs,
+          });
+
+          if (guard.realAllocations.length === 0 && !guard.realCostCentreId) {
+            nextAllocs = undefined;
+          } else {
+            const sourceList =
+              guard.realAllocations.length > 0
+                ? guard.realAllocations
+                : guard.realCostCentreId
+                  ? [{ costCentreId: guard.realCostCentreId, percent: "100" }]
+                  : [];
+            const scaled =
+              lineNetPaise > 0
+                ? rescaleCostCentreAllocations({
+                    allocations: sourceList,
+                    targetAmountPaise: lineNetPaise,
+                  })
+                : [];
+            if (scaled.length > 0) {
+              anyLineKeptRealCc = true;
+              nextAllocs = scaled.map((a) => ({
+                costCategoryId: a.costCategoryId ?? null,
+                costCentreId: a.costCentreId,
+                costCentreName: a.costCentreName,
+                amount: a.amount,
+                percent: a.percent,
+                shareBasis: "percent",
+                source: "default" as const,
+              }));
+            } else {
+              if (guard.realAllocations.length > 0) anyLineKeptRealCc = true;
+              nextAllocs = guard.realAllocations.map((a) => ({
+                costCategoryId: a.costCategoryId ?? null,
+                costCentreId: a.costCentreId,
+                costCentreName: a.costCentreName ?? null,
+                amount: a.amount ?? null,
+                percent: a.percent ?? null,
+                shareBasis: a.shareBasis ?? "percent",
+                source: "default" as const,
+              }));
+            }
           }
+        } else if (nextAllocs && nextAllocs.length > 0) {
+          anyLineKeptRealCc = true;
         }
         const nextPc = hasExplicitPc
           ? item.profitCentreId
           : (inherited.profitCentreId ?? null);
+        const nextIo = item.internalOrderId ?? inherited.internalOrderId ?? null;
         if (
           nextAllocs !== item.costCentreAllocations ||
-          nextPc !== item.profitCentreId
+          nextPc !== item.profitCentreId ||
+          nextIo !== (item.internalOrderId ?? null)
         ) {
           itemsChanged = true;
           return {
@@ -2034,10 +2181,14 @@ export function createTransactionService(deps?: {
             profitCentreId: nextPc,
             profitCentreSource:
               nextPc && !hasExplicitPc ? "default" : item.profitCentreSource,
+            internalOrderId: nextIo,
           };
         }
         return item;
       });
+      if (!anyLineKeptRealCc && !submission.defaultCostCentreId) {
+        nextHeaderCcId = null;
+      }
     }
 
     // 2. Credit / Debit Notes <- Original invoice inheritance (with proportional % splits preserved)
@@ -2071,8 +2222,11 @@ export function createTransactionService(deps?: {
         const hdrRows = await tx.execute<{
           default_cost_centre_id: string | null;
           default_profit_centre_id: string | null;
+          salesperson: string | null;
+          internal_order_id: string | null;
         }>(sql`
-          SELECT default_cost_centre_id::text, default_profit_centre_id::text
+          SELECT default_cost_centre_id::text, default_profit_centre_id::text,
+            ${caps.hasPickupHydrationCols ? sql`salesperson, internal_order_id::text` : sql`NULL::text AS salesperson, NULL::text AS internal_order_id`}
           FROM voucher
           WHERE company_id = ${scope.companyId}::uuid AND id = ${origId}::uuid
           LIMIT 1
@@ -2081,16 +2235,20 @@ export function createTransactionService(deps?: {
           nextHeaderCcId = nextHeaderCcId ?? hdrRows[0].default_cost_centre_id;
           nextHeaderPcId =
             nextHeaderPcId ?? hdrRows[0].default_profit_centre_id;
+          nextSalesperson = nextSalesperson ?? hdrRows[0].salesperson;
+          nextInternalOrderId = nextInternalOrderId ?? hdrRows[0].internal_order_id;
         }
 
         const origLineRows = await tx.execute<{
           line_id: string;
           account_id: string;
           profit_centre_id: string | null;
+          internal_order_id: string | null;
           line_amount: string;
         }>(sql`
           SELECT vl.id::text AS line_id, vl.account_id::text,
             vl.profit_centre_id::text,
+            ${caps.hasPickupHydrationCols ? sql`vl.internal_order_id::text` : sql`NULL::text AS internal_order_id`},
             GREATEST(vl.debit, vl.credit)::text AS line_amount
           FROM voucher_line vl
           JOIN account a ON a.id = vl.account_id
@@ -2142,6 +2300,14 @@ export function createTransactionService(deps?: {
           const hasExplicitPc = Boolean(item.profitCentreId);
           if (hasExplicitCc && hasExplicitPc) return item;
 
+          const itemNetDec = D(item.quantity || "0")
+            .times(D(item.rate || "0"))
+            .minus(D(item.discount || "0"));
+          const itemNetPaise = Math.max(
+            0,
+            moneyToPaise(formatMoney(itemNetDec.gt(0) ? itemNetDec : D(0))),
+          );
+
           let nextAllocs = item.costCentreAllocations;
           if (!hasExplicitCc) {
             const lineAllocs = allocsByLine.get(origLine.line_id) ?? [];
@@ -2150,7 +2316,7 @@ export function createTransactionService(deps?: {
                 (s, a) => s + a.amount_paise,
                 0,
               );
-              nextAllocs = lineAllocs.map((a) => ({
+              const rawDrafts = lineAllocs.map((a) => ({
                 costCategoryId: a.cost_category_id,
                 costCentreId: a.cost_centre_id!,
                 costCentreName: a.cost_centre_name,
@@ -2162,17 +2328,43 @@ export function createTransactionService(deps?: {
                         4,
                       )
                     : "100.0000"),
-                shareBasis: "percent",
-                source: "default",
+                shareBasis: "percent" as const,
               }));
+              const scaled =
+                itemNetPaise > 0
+                  ? rescaleCostCentreAllocations({
+                      allocations: rawDrafts,
+                      targetAmountPaise: itemNetPaise,
+                    })
+                  : null;
+              nextAllocs = scaled
+                ? scaled.map((a) => ({
+                    costCategoryId: a.costCategoryId ?? null,
+                    costCentreId: a.costCentreId,
+                    costCentreName: a.costCentreName,
+                    amount: a.amount,
+                    percent: a.percent,
+                    shareBasis: "percent",
+                    source: "default",
+                  }))
+                : rawDrafts.map((a) => ({
+                    costCategoryId: a.costCategoryId ?? null,
+                    costCentreId: a.costCentreId,
+                    costCentreName: a.costCentreName ?? null,
+                    percent: a.percent,
+                    shareBasis: "percent",
+                    source: "default",
+                  }));
             }
           }
           const nextPc = hasExplicitPc
             ? item.profitCentreId
             : (origLine.profit_centre_id ?? null);
+          const nextIo = item.internalOrderId ?? origLine.internal_order_id ?? null;
           if (
             nextAllocs !== item.costCentreAllocations ||
-            nextPc !== item.profitCentreId
+            nextPc !== item.profitCentreId ||
+            nextIo !== (item.internalOrderId ?? null)
           ) {
             itemsChanged = true;
             return {
@@ -2181,6 +2373,7 @@ export function createTransactionService(deps?: {
               profitCentreId: nextPc,
               profitCentreSource:
                 nextPc && !hasExplicitPc ? "default" : item.profitCentreSource,
+              internalOrderId: nextIo,
             };
           }
           return item;
@@ -2191,12 +2384,16 @@ export function createTransactionService(deps?: {
     if (
       nextHeaderCcId !== (submission.defaultCostCentreId ?? null) ||
       nextHeaderPcId !== (submission.defaultProfitCentreId ?? null) ||
+      nextSalesperson !== (submission.salesperson ?? null) ||
+      nextInternalOrderId !== (submission.internalOrderId ?? null) ||
       itemsChanged
     ) {
       return {
         ...submission,
         defaultCostCentreId: nextHeaderCcId,
         defaultProfitCentreId: nextHeaderPcId,
+        salesperson: nextSalesperson,
+        internalOrderId: nextInternalOrderId,
         items: nextItems,
       };
     }
@@ -2973,7 +3170,7 @@ export function createTransactionService(deps?: {
       tx,
       scope,
       effectiveSubmission,
-      options,
+      { ...options, accountsList: list },
     );
     const partyForCtx = list.find(
       (a) => a.id === effectiveSubmission.partyAccountId,
@@ -3187,6 +3384,25 @@ export function createTransactionService(deps?: {
       await tx.execute(sql`
         UPDATE voucher
         SET reference_id = ${options.referenceId}::uuid
+        WHERE id = ${voucher.id}::uuid
+          AND company_id = ${scope.companyId}::uuid
+      `);
+    }
+
+    const postPickupCaps = await getCpcSchemaCapsInTx(tx);
+    if (
+      postPickupCaps.hasPickupHydrationCols &&
+      (effectiveSubmission.salesOrderId ||
+        effectiveSubmission.deliveryNoteId ||
+        effectiveSubmission.salesperson ||
+        effectiveSubmission.internalOrderId)
+    ) {
+      await tx.execute(sql`
+        UPDATE voucher
+        SET sales_order_id = COALESCE(${effectiveSubmission.salesOrderId ?? null}::uuid, sales_order_id),
+            delivery_note_id = COALESCE(${effectiveSubmission.deliveryNoteId ?? null}::uuid, delivery_note_id),
+            salesperson = COALESCE(${effectiveSubmission.salesperson ?? null}, salesperson),
+            internal_order_id = COALESCE(${effectiveSubmission.internalOrderId ?? null}::uuid, internal_order_id)
         WHERE id = ${voucher.id}::uuid
           AND company_id = ${scope.companyId}::uuid
       `);
@@ -3556,6 +3772,26 @@ export function createTransactionService(deps?: {
         if (requestedCash && settleFlow && partyAcc) {
           const settleAmtStr = formatMoney(settleDec);
           const raisedBillName = effectiveSubmission.reference.trim();
+          const pcTotals = new Map<string, number>();
+          for (const dl of derivedLines) {
+            if (!dl.profitCentreId) continue;
+            const absPaise = Math.max(
+              moneyToPaise(dl.debit || "0"),
+              moneyToPaise(dl.credit || "0"),
+            );
+            pcTotals.set(
+              dl.profitCentreId,
+              (pcTotals.get(dl.profitCentreId) ?? 0) + absPaise,
+            );
+          }
+          let dominantSettlePcId: string | null = null;
+          let maxPcPaise = -1;
+          for (const [pcId, amtPaise] of pcTotals.entries()) {
+            if (amtPaise > maxPcPaise) {
+              maxPcPaise = amtPaise;
+              dominantSettlePcId = pcId;
+            }
+          }
           const settleSubmission: FlowSubmission = {
             flow: settleFlow,
             partyAccountId: partyAcc.id,
@@ -3571,6 +3807,10 @@ export function createTransactionService(deps?: {
               voucher.voucherNumber,
             dueDate: null,
             creditPeriodDays: null,
+            defaultProfitCentreId:
+              dominantSettlePcId ??
+              effectiveSubmission.defaultProfitCentreId ??
+              null,
             items: [],
             journal: [],
             amount: settleAmtStr,
@@ -3810,6 +4050,7 @@ export function createTransactionService(deps?: {
             tx,
             scope,
             resolvedSubmission,
+            { accountsList: list },
           );
           const partyForPreview = list.find(
             (a) => a.id === resolvedSubmission.partyAccountId,
@@ -4047,6 +4288,7 @@ export function createTransactionService(deps?: {
             tx,
             scope,
             resolvedPartySubmission,
+            { accountsList: list },
           );
           const tax = await computeTaxFor(tx, scope, submission, list);
           const posting = buildFlowLines(
@@ -4066,8 +4308,26 @@ export function createTransactionService(deps?: {
             list,
             "draft",
           );
+          const draftCaps = await getCpcSchemaCapsInTx(tx);
           if (voucherId) {
             await updateDraftVoucher(tx, voucherId, input);
+            if (
+              draftCaps.hasPickupHydrationCols &&
+              (submission.salesOrderId ||
+                submission.deliveryNoteId ||
+                submission.salesperson ||
+                submission.internalOrderId)
+            ) {
+              await tx.execute(sql`
+                UPDATE voucher
+                SET sales_order_id = ${submission.salesOrderId ?? null}::uuid,
+                    delivery_note_id = ${submission.deliveryNoteId ?? null}::uuid,
+                    salesperson = ${submission.salesperson ?? null},
+                    internal_order_id = ${submission.internalOrderId ?? null}::uuid
+                WHERE id = ${voucherId}::uuid
+                  AND company_id = ${scope.companyId}::uuid
+              `);
+            }
             await syncVoucherStockLineDatesInTx(
               tx,
               scope.companyId,
@@ -4077,6 +4337,23 @@ export function createTransactionService(deps?: {
             return { voucherId };
           }
           const created = await createDraftVoucher(tx, input);
+          if (
+            draftCaps.hasPickupHydrationCols &&
+            (submission.salesOrderId ||
+              submission.deliveryNoteId ||
+              submission.salesperson ||
+              submission.internalOrderId)
+          ) {
+            await tx.execute(sql`
+              UPDATE voucher
+              SET sales_order_id = ${submission.salesOrderId ?? null}::uuid,
+                  delivery_note_id = ${submission.deliveryNoteId ?? null}::uuid,
+                  salesperson = ${submission.salesperson ?? null},
+                  internal_order_id = ${submission.internalOrderId ?? null}::uuid
+              WHERE id = ${created.voucher.id}::uuid
+                AND company_id = ${scope.companyId}::uuid
+            `);
+          }
           await syncVoucherStockLineDatesInTx(
             tx,
             scope.companyId,

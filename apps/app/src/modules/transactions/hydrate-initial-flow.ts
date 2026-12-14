@@ -1,4 +1,12 @@
 import Decimal from "decimal.js";
+import {
+  D,
+  ensureMoneyDecimalConfig,
+  formatFixed,
+  formatMoney,
+  largestRemainderAllocate,
+  roundTo,
+} from "@coridawn/contracts/money";
 import type { FlowAccount } from "@coridawn/services/transactions";
 import {
   emptyLine,
@@ -14,6 +22,8 @@ import type {
   SupplyCategory,
   TaxRateOption,
 } from "./components/entry-flow/types";
+
+ensureMoneyDecimalConfig();
 
 const CASH_GROUP_KEYS = ["cash_in_hand", "bank_accounts"];
 const STANDARD_GST_SLABS = [0, 0.25, 3, 5, 12, 18, 28];
@@ -34,6 +44,11 @@ export interface HydratedFlowState {
   supplyCategory: SupplyCategory;
   defaultCostCentreId?: string | null;
   defaultProfitCentreId?: string | null;
+  salesOrderId?: string | null;
+  deliveryNoteId?: string | null;
+  salesperson?: string | null;
+  internalOrderId?: string | null;
+  originalVoucherId?: string | null;
   selectedGodownId: string | null;
   overallDiscount: string;
   items: FlowLine[];
@@ -44,6 +59,7 @@ export interface HydratedFlowState {
     credit: string;
     profitCentreId?: string | null;
     costCentreAllocations?: FlowLine["costCentreAllocations"];
+    internalOrderId?: string | null;
   }>;
   allocated: Record<string, string>;
   settleMode: "invoices" | "on_account" | "advance";
@@ -54,6 +70,57 @@ export interface HydratedFlowState {
     invoiceDate: string;
     invoiceValue: string;
   }>;
+}
+
+/**
+ * Proportionally rescales a line's Cost Centre split allocations when quantity/amount changes
+ * (e.g. partial Credit/Debit Note, partial PO/GRN pickup, or cloned line edit) so
+ * SUM(allocation.amountPaise) === nextLineAmountPaise exactly with zero paise drift.
+ */
+export function rescaleFlowLineAllocations(
+  allocations: FlowLine["costCentreAllocations"],
+  nextLineAmountPaise: number,
+): NonNullable<FlowLine["costCentreAllocations"]> {
+  if (!allocations || allocations.length === 0) return [];
+  const targetPaise = Math.max(0, nextLineAmountPaise);
+  const totalDecimal = D(targetPaise).div(100);
+  const weights = allocations.map((a) => {
+    if (a.percent !== null && a.percent !== undefined && D(a.percent).gt(0)) {
+      return D(a.percent);
+    }
+    if (typeof a.amountPaise === "number" && a.amountPaise > 0) {
+      return D(a.amountPaise);
+    }
+    if (a.amount && D(a.amount).gt(0)) {
+      return D(a.amount).times(100);
+    }
+    return D(1);
+  });
+  const totalWeight = weights.reduce((sum, w) => sum.plus(w), D(0));
+  const safeWeights = totalWeight.gt(0)
+    ? weights
+    : allocations.map(() => D(1));
+  const allocated = largestRemainderAllocate(totalDecimal, safeWeights, 2);
+
+  return allocations.map((a, idx) => {
+    const shareDec = allocated[idx] ?? D(0);
+    const sharePaise = parseInt(
+      roundTo(shareDec.times(100), 0).toString(),
+      10,
+    );
+    const pct =
+      totalDecimal.gt(0)
+        ? formatFixed(shareDec.div(totalDecimal).times(100), 4)
+        : a.percent !== null && a.percent !== undefined
+          ? String(a.percent)
+          : formatFixed(D(100).div(allocations.length), 4);
+    return {
+      ...a,
+      amount: formatMoney(shareDec),
+      amountPaise: sharePaise,
+      percent: pct,
+    };
+  });
 }
 
 function matchTaxRateOption(
@@ -124,12 +191,13 @@ function isTaxOrAuxiliaryLine(line: VoucherDetail["lines"][number]): boolean {
 export function hydrateFlowStateFromVoucher(params: {
   detail: VoucherDetail;
   flow: EntryFlow;
-  mode: "edit-draft" | "amend";
+  mode: "edit-draft" | "amend" | "clone" | "credit-note-ref" | "debit-note-ref";
   accounts: FlowAccount[];
   stockItems: InventoryMasters["stockItems"];
   taxRates: TaxRateOption[];
   defaultLedger: string;
   companyStateCode: string;
+  targetDate?: string;
 }): HydratedFlowState {
   const {
     detail,
@@ -140,6 +208,7 @@ export function hydrateFlowStateFromVoucher(params: {
     taxRates,
     defaultLedger,
     companyStateCode,
+    targetDate,
   } = params;
   const {
     voucher,
@@ -148,6 +217,17 @@ export function hydrateFlowStateFromVoucher(params: {
     billAllocations,
     costCentreAllocations = [],
   } = detail;
+  const extVoucher = voucher as typeof voucher & {
+    salesOrderId?: string | null;
+    deliveryNoteId?: string | null;
+    salesperson?: string | null;
+    internalOrderId?: string | null;
+  };
+  const isNewCopyMode =
+    mode === "clone" || mode === "credit-note-ref" || mode === "debit-note-ref";
+  const isNoteRefMode = mode === "credit-note-ref" || mode === "debit-note-ref";
+  const sourceExpectsCreditItemSide =
+    voucher.voucherType === "sales" || voucher.voucherType === "debit_note";
 
   const allocsByLineId = new Map<
     string,
@@ -223,13 +303,35 @@ export function hydrateFlowStateFromVoucher(params: {
   // External reference: on customer bills, auto-populated referenceNo === voucherNumber is skipped
   // so post-time GST numbering allocates cleanly unless the user supplied an external reference.
   const rawRef = (voucher.referenceNo ?? "").trim();
-  const reference =
-    flow.party === "customer" && rawRef === voucher.voucherNumber ? "" : rawRef;
+  const reference = isNewCopyMode
+    ? ""
+    : flow.party === "customer" && rawRef === voucher.voucherNumber
+      ? ""
+      : rawRef;
 
   const isCustomDraftNum =
     mode === "edit-draft" &&
     Boolean(voucher.voucherNumber) &&
     voucher.voucherNumber !== "DRAFT";
+
+  const accountsById = new Map(accounts.map((a) => [a.id, a]));
+  const isResaleStockLedger = (accountId: string, itemType?: string | null) => {
+    if (flow.id !== "purchase" && flow.id !== "purchase-return") return false;
+    const acct = accountsById.get(accountId);
+    if (
+      acct?.ccApplicability === "not_applicable" ||
+      acct?.ccApplicability === "excluded"
+    ) {
+      return true;
+    }
+    if (
+      acct?.reservedKey === "purchase_accounts" &&
+      itemType !== "service"
+    ) {
+      return true;
+    }
+    return false;
+  };
 
   // Document-level discount extraction from Discount Allowed / Discount Received ledger lines
   const discountLine = lines.find((l) => {
@@ -263,10 +365,9 @@ export function hydrateFlowStateFromVoucher(params: {
         ) {
           return false;
         }
-        const amt =
-          flow.id === "sale" || flow.id === "purchase-return"
-            ? new Decimal(l.credit || "0")
-            : new Decimal(l.debit || "0");
+        const amt = sourceExpectsCreditItemSide
+          ? new Decimal(l.credit || "0")
+          : new Decimal(l.debit || "0");
         return amt.gt(0);
       });
 
@@ -338,28 +439,40 @@ export function hydrateFlowStateFromVoucher(params: {
           }
         }
 
+        const rawAllocs = matchedVl
+          ? allocsByLineId.get(matchedVl.id)
+          : undefined;
+        const hideResaleCc =
+          isNewCopyMode &&
+          isResaleStockLedger(ledgerAccountId, matchedItem?.itemType);
+
         return {
           key,
           accountId: ledgerAccountId,
           description: s.stockItemName || matchedItem?.name || "",
           quantity: new Decimal(s.quantity || "1").toString(),
-          rate: new Decimal(s.rate || "0").toFixed(2),
-          discount: new Decimal(s.discount || "0").toFixed(2),
+          rate: formatMoney(D(s.rate || "0")),
+          discount: formatMoney(D(s.discount || "0")),
           stockItemId: matchedItem?.id ?? s.stockItemId ?? null,
           taxRateId: taxOpt?.id ?? null,
-          batchName: s.batchName ?? null,
+          batchName: mode === "clone" ? null : (s.batchName ?? null),
           manufacturingDate:
-            (s as { manufacturingDate?: string | null }).manufacturingDate ??
-            null,
-          expiryDate: s.expiryDate ?? null,
+            mode === "clone"
+              ? null
+              : ((s as { manufacturingDate?: string | null }).manufacturingDate ??
+                null),
+          expiryDate: mode === "clone" ? null : (s.expiryDate ?? null),
           godownId: s.godownId ?? null,
           godownOverridden: Boolean(
             s.godownId && firstGodownId && s.godownId !== firstGodownId,
           ),
           profitCentreId: matchedVl?.profitCentreId ?? null,
-          costCentreAllocations: matchedVl
-            ? allocsByLineId.get(matchedVl.id)
-            : undefined,
+          costCentreAllocations: hideResaleCc ? undefined : rawAllocs,
+          internalOrderId:
+            (matchedVl as typeof matchedVl & { internalOrderId?: string | null })
+              ?.internalOrderId ??
+            extVoucher.internalOrderId ??
+            null,
         };
       });
     } else {
@@ -367,10 +480,9 @@ export function hydrateFlowStateFromVoucher(params: {
         if (cashAccountIds.has(l.accountId) || isTaxOrAuxiliaryLine(l)) {
           return false;
         }
-        const amt =
-          flow.id === "sale" || flow.id === "purchase-return"
-            ? new Decimal(l.credit || "0")
-            : new Decimal(l.debit || "0");
+        const amt = sourceExpectsCreditItemSide
+          ? new Decimal(l.credit || "0")
+          : new Decimal(l.debit || "0");
         return amt.gt(0);
       });
 
@@ -386,10 +498,9 @@ export function hydrateFlowStateFromVoucher(params: {
       if (valueLines.length > 0) {
         items = valueLines.map((l, idx) => {
           const key = `init-line-${idx + 1}`;
-          const amt =
-            flow.id === "sale" || flow.id === "purchase-return"
-              ? new Decimal(l.credit || "0")
-              : new Decimal(l.debit || "0");
+          const amt = sourceExpectsCreditItemSide
+            ? new Decimal(l.credit || "0")
+            : new Decimal(l.debit || "0");
           const matchedItem = stockItems.find(
             (si) =>
               l.narration &&
@@ -412,18 +523,29 @@ export function hydrateFlowStateFromVoucher(params: {
             discountMode: "amount",
             discountPercent: "0",
           };
+          const lineLedgerId = l.accountId || defaultLedger;
+          const hideResaleCc =
+            isNewCopyMode &&
+            isResaleStockLedger(lineLedgerId, matchedItem?.itemType);
           return {
             key,
-            accountId: l.accountId || defaultLedger,
+            accountId: lineLedgerId,
             description:
               matchedItem?.name || l.narration || l.ledgerName || "Item",
             quantity: "1",
-            rate: amt.toFixed(2),
+            rate: formatMoney(amt),
             discount: "0.00",
             stockItemId: matchedItem?.id ?? null,
             taxRateId: taxOpt?.id ?? null,
             profitCentreId: l.profitCentreId ?? null,
-            costCentreAllocations: allocsByLineId.get(l.id),
+            costCentreAllocations: hideResaleCc
+              ? undefined
+              : allocsByLineId.get(l.id),
+            internalOrderId:
+              (l as typeof l & { internalOrderId?: string | null })
+                .internalOrderId ??
+              extVoucher.internalOrderId ??
+              null,
           };
         });
       } else {
@@ -451,16 +573,29 @@ export function hydrateFlowStateFromVoucher(params: {
   const againstRefs = billAllocations.filter(
     (b) => b.billType === "against_ref",
   );
-  const allocated = Object.fromEntries(
-    againstRefs.map((b) => [
-      b.billName,
-      new Decimal(b.amount || "0").toFixed(2),
-    ]),
-  );
+  const noteTargetBillName =
+    billAllocations.find((b) => b.billType === "new_ref")?.billName ||
+    (voucher.voucherType === "purchase"
+      ? voucher.referenceNo?.trim()
+      : null) ||
+    voucher.voucherNumber;
+  const allocated = isNoteRefMode
+    ? noteTargetBillName
+      ? { [noteTargetBillName]: formatMoney(D(voucher.totalAmount || "0")) }
+      : {}
+    : mode === "clone"
+      ? {}
+      : Object.fromEntries(
+          againstRefs.map((b) => [
+            b.billName,
+            formatMoney(D(b.amount || "0")),
+          ]),
+        );
   const hasAdvance = billAllocations.some((b) => b.billType === "advance");
   const hasOnAccount = billAllocations.some((b) => b.billType === "on_account");
-  const settleMode: "invoices" | "on_account" | "advance" =
-    againstRefs.length > 0
+  const settleMode: "invoices" | "on_account" | "advance" = isNoteRefMode
+    ? "invoices"
+    : againstRefs.length > 0
       ? "invoices"
       : hasAdvance
         ? "advance"
@@ -476,20 +611,32 @@ export function hydrateFlowStateFromVoucher(params: {
     partyAccountId,
     cashAccountId,
     toAccountId,
-    date: voucher.date,
+    date: isNewCopyMode && targetDate ? targetDate : voucher.date,
     reference,
-    narration: voucher.narration ?? "",
-    amount: new Decimal(voucher.totalAmount || "0").toFixed(2),
+    narration: isNoteRefMode
+      ? `${flow.id === "sale-return" ? "Sales return" : "Purchase return"} against ${voucher.voucherNumber}`
+      : (voucher.narration ?? ""),
+    amount: formatMoney(D(voucher.totalAmount || "0")),
     voucherNumber: isCustomDraftNum ? voucher.voucherNumber : null,
     isCustomVoucherNumber: isCustomDraftNum,
-    dueDateOverride,
+    dueDateOverride: isNewCopyMode ? null : dueDateOverride,
     paymentTermsDays,
     placeOfSupplyStateCode,
     supplyCategory,
-    defaultCostCentreId: voucher.defaultCostCentreId ?? null,
+    defaultCostCentreId:
+      isNewCopyMode &&
+      flow.id === "purchase" &&
+      items.every((it) => isResaleStockLedger(it.accountId))
+        ? null
+        : (voucher.defaultCostCentreId ?? null),
     defaultProfitCentreId: voucher.defaultProfitCentreId ?? null,
+    salesOrderId: extVoucher.salesOrderId ?? null,
+    deliveryNoteId: extVoucher.deliveryNoteId ?? null,
+    salesperson: extVoucher.salesperson ?? null,
+    internalOrderId: extVoucher.internalOrderId ?? null,
+    originalVoucherId: isNoteRefMode ? voucher.id : null,
     selectedGodownId,
-    overallDiscount: docDiscountDec.toFixed(2),
+    overallDiscount: formatMoney(docDiscountDec),
     items,
     lineMeta,
     journal,
@@ -497,13 +644,23 @@ export function hydrateFlowStateFromVoucher(params: {
     settleMode,
     settlementMode:
       flow.id === "sale" && isWalkInParty ? "paid_full" : "on_credit",
-    noteReasonCode: voucher.noteReasonCode ?? null,
-    originalInvoiceLinks: Array.isArray(voucher.originalInvoiceLinks)
-      ? voucher.originalInvoiceLinks.map((l) => ({
-          invoiceNumber: l.invoiceNumber ?? "",
-          invoiceDate: l.invoiceDate ?? "",
-          invoiceValue: l.invoiceValue ?? "",
-        }))
-      : [],
+    noteReasonCode: isNoteRefMode
+      ? "sales_return"
+      : (voucher.noteReasonCode ?? null),
+    originalInvoiceLinks: isNoteRefMode
+      ? [
+          {
+            invoiceNumber: voucher.voucherNumber,
+            invoiceDate: voucher.date,
+            invoiceValue: formatMoney(D(voucher.totalAmount || "0")),
+          },
+        ]
+      : Array.isArray(voucher.originalInvoiceLinks)
+        ? voucher.originalInvoiceLinks.map((l) => ({
+            invoiceNumber: l.invoiceNumber ?? "",
+            invoiceDate: l.invoiceDate ?? "",
+            invoiceValue: l.invoiceValue ?? "",
+          }))
+        : [],
   };
 }

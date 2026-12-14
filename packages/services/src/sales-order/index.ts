@@ -27,6 +27,12 @@ import { decimalToPaise, paiseToDecimalString } from "../billwise/types";
 import { requireFeature } from "../billing/entitlements";
 import { recordGstDocument } from "../gst/documents";
 import { recordStockMovementInTx } from "../stock/postings";
+import {
+  rescaleCostCentreAllocations,
+  type PickupAllocationDraft,
+} from "../cpc/reference-pickup";
+import { getCpcSchemaCapsInTx } from "../cpc/schema-compat";
+import { moneyToPaise } from "../cpc/split-rounding";
 
 ensureMoneyDecimalConfig();
 
@@ -186,6 +192,8 @@ export interface SalesLineInput {
   godownId?: string | null;
   profitCentreId?: string | null;
   costCentreId?: string | null;
+  allocationsJson?: PickupAllocationDraft[] | null;
+  internalOrderId?: string | null;
 }
 
 export async function createSalesQuotation(
@@ -195,6 +203,11 @@ export async function createSalesQuotation(
     quoteDate: string;
     validUntil: string;
     placeOfSupply?: string | null;
+    salesperson?: string | null;
+    deliveryGodownId?: string | null;
+    costCentreId?: string | null;
+    profitCentreId?: string | null;
+    internalOrderId?: string | null;
     notes?: string | null;
     lines: SalesLineInput[];
   },
@@ -232,6 +245,11 @@ export async function createSalesQuotation(
         validUntil: input.validUntil,
         status: "draft",
         placeOfSupply: input.placeOfSupply ?? null,
+        salesperson: input.salesperson ?? null,
+        deliveryGodownId: input.deliveryGodownId ?? null,
+        costCentreId: input.costCentreId ?? null,
+        profitCentreId: input.profitCentreId ?? null,
+        internalOrderId: input.internalOrderId ?? null,
         notes: input.notes ?? null,
         totalAmount: formatMoney(total),
         createdBy: scope.userId,
@@ -253,7 +271,11 @@ export async function createSalesQuotation(
           discountPct: l.discountPct ?? "0.00",
           gstRate: l.gstRate ?? "0.00",
           lineTotal: l.lineTotal,
-          godownId: l.godownId ?? null,
+          godownId: l.godownId ?? input.deliveryGodownId ?? null,
+          costCentreId: l.costCentreId ?? input.costCentreId ?? null,
+          profitCentreId: l.profitCentreId ?? input.profitCentreId ?? null,
+          allocationsJson: l.allocationsJson ?? null,
+          internalOrderId: l.internalOrderId ?? input.internalOrderId ?? null,
         })),
       );
     }
@@ -345,7 +367,12 @@ export async function convertQuotationToOrder(
         quotationId: q.id,
         orderDate: new Date().toISOString().slice(0, 10),
         placeOfSupply: q.placeOfSupply,
-        deliveryGodownId: options?.deliveryGodownId ?? null,
+        salesperson: q.salesperson ?? null,
+        deliveryGodownId:
+          options?.deliveryGodownId ?? q.deliveryGodownId ?? null,
+        costCentreId: q.costCentreId ?? null,
+        profitCentreId: q.profitCentreId ?? null,
+        internalOrderId: q.internalOrderId ?? null,
         status: "draft",
         totalAmount: q.totalAmount,
         notes: q.notes,
@@ -353,6 +380,7 @@ export async function convertQuotationToOrder(
       })
       .returning();
 
+    const createdSoLines: Array<typeof salesOrderLine.$inferSelect> = [];
     for (const ql of qLines) {
       const [sol] = await tx
         .insert(salesOrderLine)
@@ -369,9 +397,18 @@ export async function convertQuotationToOrder(
           discountPct: ql.discountPct,
           gstRate: ql.gstRate,
           lineTotal: ql.lineTotal,
-          godownId: ql.godownId ?? options?.deliveryGodownId ?? null,
+          godownId:
+            ql.godownId ??
+            options?.deliveryGodownId ??
+            q.deliveryGodownId ??
+            null,
+          costCentreId: ql.costCentreId ?? q.costCentreId ?? null,
+          profitCentreId: ql.profitCentreId ?? q.profitCentreId ?? null,
+          allocationsJson: ql.allocationsJson ?? null,
+          internalOrderId: ql.internalOrderId ?? q.internalOrderId ?? null,
         })
-        .returning({ id: salesOrderLine.id });
+        .returning();
+      if (sol) createdSoLines.push(sol);
 
       await tx.insert(documentLinks).values({
         companyId: scope.companyId,
@@ -394,7 +431,7 @@ export async function convertQuotationToOrder(
       })
       .where(eq(salesQuotation.id, q.id));
 
-    return so!;
+    return { ...so!, lines: createdSoLines };
   });
 }
 
@@ -412,6 +449,7 @@ export async function createSalesOrder(
     deliveryGodownId?: string | null;
     profitCentreId?: string | null;
     costCentreId?: string | null;
+    internalOrderId?: string | null;
     notes?: string | null;
     lines: SalesLineInput[];
   },
@@ -455,6 +493,7 @@ export async function createSalesOrder(
         deliveryGodownId: input.deliveryGodownId ?? null,
         profitCentreId: input.profitCentreId ?? null,
         costCentreId: input.costCentreId ?? null,
+        internalOrderId: input.internalOrderId ?? null,
         status: "draft",
         totalAmount: formatMoney(total),
         notes: input.notes ?? null,
@@ -481,6 +520,8 @@ export async function createSalesOrder(
           godownId: l.godownId ?? input.deliveryGodownId ?? null,
           profitCentreId: l.profitCentreId ?? input.profitCentreId ?? null,
           costCentreId: l.costCentreId ?? input.costCentreId ?? null,
+          allocationsJson: l.allocationsJson ?? null,
+          internalOrderId: l.internalOrderId ?? input.internalOrderId ?? null,
         })),
       );
     }
@@ -837,6 +878,16 @@ export async function createDeliveryNote(
     );
 
     const uniqueOrderIds = [...new Set(input.lines.map((l) => l.salesOrderId))];
+    const soHeaderMap = new Map<
+      string,
+      {
+        costCentreId: string | null;
+        profitCentreId: string | null;
+        internalOrderId: string | null;
+        salesperson: string | null;
+        deliveryGodownId: string | null;
+      }
+    >();
     for (const orderId of uniqueOrderIds) {
       const [so] = await tx
         .select()
@@ -863,8 +914,16 @@ export async function createDeliveryNote(
           `Sales order ${so.orderNumber} is not eligible for delivery (status: ${so.status}).`,
         );
       }
+      soHeaderMap.set(so.id, {
+        costCentreId: so.costCentreId ?? null,
+        profitCentreId: so.profitCentreId ?? null,
+        internalOrderId: so.internalOrderId ?? null,
+        salesperson: so.salesperson ?? null,
+        deliveryGodownId: so.deliveryGodownId ?? null,
+      });
     }
 
+    const firstSoHeader = soHeaderMap.get(input.lines[0]?.salesOrderId ?? "");
     const [dn] = await tx
       .insert(deliveryNote)
       .values({
@@ -872,17 +931,22 @@ export async function createDeliveryNote(
         deliveryNumber: dnNo,
         customerAccountId: input.customerAccountId,
         deliveryDate: input.deliveryDate,
-        godownId: input.godownId ?? null,
+        godownId: input.godownId ?? firstSoHeader?.deliveryGodownId ?? null,
         transporterName: input.transporterName ?? null,
         vehicleNo: input.vehicleNo ?? null,
         ewayBillNo: input.ewayBillNo ?? null,
         notes: input.notes ?? null,
         status: "posted",
+        costCentreId: firstSoHeader?.costCentreId ?? null,
+        profitCentreId: firstSoHeader?.profitCentreId ?? null,
+        internalOrderId: firstSoHeader?.internalOrderId ?? null,
+        salesperson: firstSoHeader?.salesperson ?? null,
         createdBy: scope.userId,
       })
       .returning();
 
     const touchedOrders = new Set<string>();
+    const createdDnLines: Array<typeof deliveryNoteLine.$inferSelect> = [];
 
     for (const reqLine of input.lines) {
       const [sol] = await tx
@@ -910,6 +974,31 @@ export async function createDeliveryNote(
         );
       }
 
+      const solOrderedQty = D(sol.orderedQty || "0");
+      const solRateDec = D(sol.rate || "0");
+      const solDiscPct = D(sol.discountPct || "0").div(100);
+      const solNetTotal = round2(
+        solOrderedQty.times(solRateDec).times(D(1).minus(solDiscPct)),
+      );
+      const dnNetTotal = round2(
+        qtyDec.times(solRateDec).times(D(1).minus(solDiscPct)),
+      );
+      const rawAllocs: PickupAllocationDraft[] = Array.isArray(sol.allocationsJson)
+        ? (sol.allocationsJson as PickupAllocationDraft[])
+        : sol.costCentreId
+          ? [
+              {
+                costCentreId: sol.costCentreId,
+                amount: formatMoney(solNetTotal),
+                percent: "100",
+              },
+            ]
+          : [];
+      const scaledAllocs = rescaleCostCentreAllocations({
+        allocations: rawAllocs,
+        targetAmountPaise: moneyToPaise(formatMoney(dnNetTotal)),
+      });
+
       const [dnl] = await tx
         .insert(deliveryNoteLine)
         .values({
@@ -918,13 +1007,23 @@ export async function createDeliveryNote(
           salesOrderId: reqLine.salesOrderId,
           salesOrderLineId: reqLine.salesOrderLineId,
           stockItemId: sol.stockItemId,
-          godownId: reqLine.godownId ?? sol.godownId ?? input.godownId ?? null,
+          godownId:
+            reqLine.godownId ??
+            sol.godownId ??
+            input.godownId ??
+            soHeaderMap.get(reqLine.salesOrderId)?.deliveryGodownId ??
+            null,
           quantity: formatQty(qtyDec),
           rate: sol.rate,
+          costCentreId: sol.costCentreId ?? null,
+          profitCentreId: sol.profitCentreId ?? null,
+          internalOrderId: sol.internalOrderId ?? null,
+          allocationsJson: scaledAllocs,
           batchName: reqLine.batchName ?? null,
           serialNumber: reqLine.serialNumber ?? null,
         })
-        .returning({ id: deliveryNoteLine.id });
+        .returning();
+      if (dnl) createdDnLines.push(dnl);
 
       const nextDelivered = D(sol.deliveredQty).plus(qtyDec);
       const nextReserved = Decimal.max(0, D(sol.reservedQty).minus(qtyDec));
@@ -1002,7 +1101,7 @@ export async function createDeliveryNote(
       await recomputeOrderStatusInTx(tx, oid);
     }
 
-    return dn!;
+    return { ...dn!, lines: createdDnLines };
   });
 }
 
@@ -1057,6 +1156,10 @@ export async function createInvoiceFromSalesOrders(
         placeOfSupply: string | null;
         deliveryGodownId: string | null;
         creditDays: number | null;
+        costCentreId: string | null;
+        profitCentreId: string | null;
+        internalOrderId: string | null;
+        salesperson: string | null;
         status: string;
       }
     >();
@@ -1069,6 +1172,10 @@ export async function createInvoiceFromSalesOrders(
           placeOfSupply: salesOrder.placeOfSupply,
           deliveryGodownId: salesOrder.deliveryGodownId,
           creditDays: salesOrder.creditDays,
+          costCentreId: salesOrder.costCentreId,
+          profitCentreId: salesOrder.profitCentreId,
+          internalOrderId: salesOrder.internalOrderId,
+          salesperson: salesOrder.salesperson,
           status: salesOrder.status,
         })
         .from(salesOrder)
@@ -1142,7 +1249,20 @@ export async function createInvoiceFromSalesOrders(
       qty: Decimal;
       stockOutQty: Decimal;
       curReserved: Decimal;
+      taxableStr: string;
+      profitCentreId: string | null;
+      internalOrderId: string | null;
+      costCentreAllocations: Array<{
+        costCategoryId?: string | null;
+        costCentreId: string;
+        costCentreName: string;
+        amountPaise: number;
+        amount: string;
+        percent?: string;
+        source?: "user" | "rule" | "default" | "suggestion";
+      }>;
     }> = [];
+    const absorbedDeliveryNoteIds = new Set<string>();
 
     for (const [idx, l] of input.lines.entries()) {
       const [sol] = await tx
@@ -1290,8 +1410,30 @@ export async function createInvoiceFromSalesOrders(
             })
             .where(eq(deliveryNoteLine.id, dnl.id));
           remainingUndelivered = remainingUndelivered.minus(absorb);
+          absorbedDeliveryNoteIds.add(dnl.id);
         }
       }
+
+      const taxableStr = formatMoney(taxable);
+      const rawLineAllocs: PickupAllocationDraft[] = Array.isArray(sol.allocationsJson)
+        ? (sol.allocationsJson as PickupAllocationDraft[])
+        : sol.costCentreId
+          ? [
+              {
+                costCentreId: sol.costCentreId,
+                amount: taxableStr,
+                percent: "100",
+              },
+            ]
+          : [];
+      const scaledLineAllocs = rescaleCostCentreAllocations({
+        allocations: rawLineAllocs,
+        targetAmountPaise: moneyToPaise(taxableStr),
+      });
+      const lineProfitCentreId =
+        sol.profitCentreId ??
+        orderById.get(l.salesOrderId)?.profitCentreId ??
+        null;
 
       lineMeta.push({
         solId: sol.id,
@@ -1304,6 +1446,21 @@ export async function createInvoiceFromSalesOrders(
         qty: qtyDec,
         stockOutQty: remainingUndelivered,
         curReserved: D(sol.reservedQty || "0"),
+        taxableStr,
+        profitCentreId: lineProfitCentreId,
+        internalOrderId:
+          sol.internalOrderId ??
+          orderById.get(l.salesOrderId)?.internalOrderId ??
+          null,
+        costCentreAllocations: scaledLineAllocs.map((a) => ({
+          costCategoryId: a.costCategoryId ?? null,
+          costCentreId: a.costCentreId,
+          costCentreName: a.costCentreName || "",
+          amountPaise: moneyToPaise(a.amount),
+          amount: a.amount,
+          percent: a.percent,
+          source: "rule" as const,
+        })),
       });
       touchedOrders.add(l.salesOrderId);
     }
@@ -1313,18 +1470,25 @@ export async function createInvoiceFromSalesOrders(
       .plus(totalSgst)
       .plus(totalIgst);
     const amtStr = formatMoney(grandTotal);
+    const revenueLines: VoucherLineInput[] = lineMeta.map((m) => ({
+      accountId: input.salesAccountId,
+      debit: "0.00",
+      credit: m.taxableStr,
+      profitCentreId: m.profitCentreId,
+      ...(m.costCentreAllocations.length > 0
+        ? { costCentreAllocations: m.costCentreAllocations }
+        : {}),
+    }));
     const voucherLines: VoucherLineInput[] = [
       {
         accountId: input.customerAccountId,
         debit: amtStr,
         credit: "0.00",
         isParty: true,
+        profitCentreId:
+          lineMeta.length === 1 ? (lineMeta[0]?.profitCentreId ?? null) : null,
       },
-      {
-        accountId: input.salesAccountId,
-        debit: "0.00",
-        credit: formatMoney(totalTaxable),
-      },
+      ...revenueLines,
     ];
 
     if (totalCgst.gt(0) || totalSgst.gt(0) || totalIgst.gt(0)) {
@@ -1399,6 +1563,28 @@ export async function createInvoiceFromSalesOrders(
       lines: voucherLines,
       stockLines: stockLinesPayload,
     });
+
+    const pickupCaps = await getCpcSchemaCapsInTx(tx);
+    if (pickupCaps.hasPickupHydrationCols) {
+      let dnHeaderId: string | null = null;
+      const firstAbsorbedDnlId = absorbedDeliveryNoteIds.values().next().value;
+      if (firstAbsorbedDnlId) {
+        const dnHeaderRows = await tx.execute<{ delivery_note_id: string }>(sql`
+          SELECT delivery_note_id::text FROM delivery_note_line
+          WHERE id = ${firstAbsorbedDnlId}::uuid AND company_id = ${scope.companyId}::uuid
+          LIMIT 1
+        `);
+        dnHeaderId = dnHeaderRows[0]?.delivery_note_id ?? null;
+      }
+      await tx.execute(sql`
+        UPDATE voucher
+        SET sales_order_id = ${firstOrder?.id ?? null}::uuid,
+            delivery_note_id = ${dnHeaderId}::uuid,
+            salesperson = ${firstOrder?.salesperson ?? null},
+            internal_order_id = ${firstOrder?.internalOrderId ?? null}::uuid
+        WHERE id = ${v.id}::uuid AND company_id = ${scope.companyId}::uuid
+      `);
+    }
 
     if (
       totalCgst.gt(0) ||

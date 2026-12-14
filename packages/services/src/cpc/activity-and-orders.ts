@@ -10,6 +10,7 @@ import type { IsoDate, Money, ReportScope } from "@coridawn/contracts";
 import { paiseToMoney, splitAmountPaise } from "./split-rounding";
 import { assertCpcPermission } from "./masters";
 import { getCpcSchemaCapsInTx } from "./schema-compat";
+import { CAUSAL_EVENT_SEQ, recordCpcTimelineEventInTx } from "./timeline";
 import { CpcValidationError } from "./types";
 
 ensureMoneyDecimalConfig();
@@ -388,6 +389,17 @@ export async function settleInternalOrder(
       WHERE company_id = ${scope.companyId}::uuid AND id = ${order.id}::uuid
     `);
 
+    await recordCpcTimelineEventInTx(tx, scope, {
+      correlationId: `internal-order:${order.id}`,
+      eventType: "INTERNAL_ORDER_SETTLED",
+      causalSeq: CAUSAL_EVENT_SEQ.INTERNAL_ORDER_SETTLED,
+      category: "allocation",
+      summary: `Settled Internal Order "${order.name}" (₹${paiseToMoney(totalPaise)} for ${input.periodMonth})`,
+      pnlImpactStatus: "INCLUDED_ALLOCATION",
+      entityRefs: { orderName: order.name, periodMonth: input.periodMonth },
+      actorType: "user",
+    });
+
     return {
       settlementId: settlement!.id,
       totalSettled: paiseToMoney(totalPaise),
@@ -438,6 +450,15 @@ export async function reverseInternalOrderSettlement(
           accumulated_cost_paise = accumulated_cost_paise + ${restorePaise}
       WHERE company_id = ${scope.companyId}::uuid AND id = ${row.order_id}::uuid
     `);
+    await recordCpcTimelineEventInTx(tx, scope, {
+      correlationId: `internal-order:${row.order_id}`,
+      eventType: "INTERNAL_ORDER_SETTLEMENT_REVERSED",
+      causalSeq: CAUSAL_EVENT_SEQ.INTERNAL_ORDER_SETTLEMENT_REVERSED,
+      category: "allocation",
+      summary: `Reversed Internal Order settlement (₹${paiseToMoney(restorePaise)})`,
+      pnlImpactStatus: "INCLUDED_ALLOCATION",
+      actorType: "user",
+    });
     return { ok: true as const };
   });
 }
