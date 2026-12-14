@@ -2989,7 +2989,7 @@
       calc(var(--nav-item-index, 0) * 30ms) backwards;
   }
 
-  @keyframes indi-shimmer-sweep {
+  @keyframes scout-shimmer-sweep {
     0% {
       background-position: 200% 0;
     }
@@ -2998,7 +2998,7 @@
     }
   }
 
-  .indi-shimmer-text {
+  .scout-shimmer-text {
     background-image: linear-gradient(
       90deg,
       var(--muted-foreground) 0%,
@@ -3011,10 +3011,10 @@
     background-clip: text;
     -webkit-background-clip: text;
     color: transparent;
-    animation: indi-shimmer-sweep 2.2s linear infinite;
+    animation: scout-shimmer-sweep 2.2s linear infinite;
   }
 
-  @keyframes indi-gradient-glow {
+  @keyframes scout-gradient-glow {
     0%,
     100% {
       background-position: 0% 50%;
@@ -3024,7 +3024,7 @@
     }
   }
 
-  .indi-working-glow {
+  .scout-working-glow {
     background-image: linear-gradient(
       115deg,
       color-mix(in oklch, var(--ai) 14%, transparent),
@@ -3033,16 +3033,25 @@
       color-mix(in oklch, var(--chart-1) 10%, transparent)
     );
     background-size: 250% 250%;
-    animation: indi-gradient-glow 3.5s ease-in-out infinite;
+    animation: scout-gradient-glow 3.5s ease-in-out infinite;
+  }
+
+  .scout-plan-rim {
+    background-image: linear-gradient(
+      100deg,
+      var(--color-raspberry-600),
+      var(--ai-field-accent),
+      var(--color-gold-500)
+    );
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .indi-shimmer-text {
+    .scout-shimmer-text {
       animation: none;
       background-image: none;
       color: var(--muted-foreground);
     }
-    .indi-working-glow {
+    .scout-working-glow {
       animation: none;
     }
   }

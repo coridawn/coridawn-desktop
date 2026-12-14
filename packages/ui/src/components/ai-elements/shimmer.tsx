@@ -16,7 +16,7 @@ export function Shimmer({
     <span
       data-slot="ai-shimmer"
       className={cn(
-        "indi-shimmer-text inline-block text-xs font-medium",
+        "scout-shimmer-text inline-block text-xs font-medium",
         className,
       )}
     >
@@ -26,8 +26,37 @@ export function Shimmer({
 }
 
 /**
- * Shopify Sidekick-inspired moving gradient card shown while an interactive
- * visual artifact (chart, financial report, sub-agent synthesis) is building.
+ * Calm inline status pulse shown while Scout is querying books or executing tools.
+ */
+export function WorkingPulse({
+  label = "Working on it",
+  className,
+}: {
+  label?: string;
+  className?: string;
+}) {
+  return (
+    <div
+      data-slot="ai-working-pulse"
+      role="status"
+      aria-live="polite"
+      className={cn(
+        "inline-flex items-center gap-2 py-1 text-xs text-muted-foreground",
+        className,
+      )}
+    >
+      <span
+        aria-hidden="true"
+        className="size-2 shrink-0 rounded-full bg-ai animate-pulse motion-reduce:animate-none"
+      />
+      <Shimmer>{label}</Shimmer>
+    </div>
+  );
+}
+
+/**
+ * Ambient gradient shimmer card shown while an interactive visual artifact
+ * (chart, financial report, sub-agent synthesis) is building.
  */
 export function WorkingGradientCard({
   label = "Working on it...",
@@ -41,7 +70,7 @@ export function WorkingGradientCard({
   return (
     <Card
       data-slot="ai-working-card"
-      data-testid="indi-working-gradient-card"
+      data-testid="scout-working-gradient-card"
       role="status"
       aria-live="polite"
       className={cn(
@@ -49,7 +78,7 @@ export function WorkingGradientCard({
         className,
       )}
     >
-      <div className="indi-working-glow flex min-h-28 flex-col items-center justify-center gap-1.5 px-4 py-6 text-center">
+      <div className="scout-working-glow flex min-h-28 flex-col items-center justify-center gap-1.5 px-4 py-6 text-center">
         <div className="flex items-center gap-2">
           <Spinner className="size-3.5 text-ai" aria-hidden="true" />
           <span className="text-sm font-medium text-ai">{label}</span>

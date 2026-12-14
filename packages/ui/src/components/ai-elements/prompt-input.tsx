@@ -24,7 +24,6 @@ import {
   XIcon,
   ZapIcon,
 } from "@coridawn/ui/components/ui/icons";
-import { Spinner } from "@coridawn/ui/components/ui/spinner";
 import { cn } from "@coridawn/ui/lib/utils";
 import { SpeechInput } from "./speech-input";
 
@@ -45,7 +44,7 @@ export interface MentionCandidate {
 
 export type PromptEffortLevel = "auto" | "fast" | "smart";
 
-export const DEFAULT_INDI_SLASH_COMMANDS: PromptSlashCommand[] = [
+export const DEFAULT_SCOUT_SLASH_COMMANDS: PromptSlashCommand[] = [
   {
     cmd: "/snapshot",
     label: "Business snapshot",
@@ -111,6 +110,7 @@ export interface PromptInputProps {
   maxLength?: number;
   slashCommands?: PromptSlashCommand[];
   textareaRef?: React.RefObject<HTMLTextAreaElement | null>;
+  variant?: "compact" | "hero";
   className?: string;
 }
 
@@ -158,11 +158,12 @@ export function PromptInput({
   lastUserMessage,
   pending = false,
   disabled = false,
-  placeholder = "Work with Coridawn Copilot",
-  ariaLabel = "Ask Indi",
+  placeholder = "Ask anything, type @ to link a ledger or voucher…",
+  ariaLabel = "Ask Scout",
   maxLength = 1500,
-  slashCommands = DEFAULT_INDI_SLASH_COMMANDS,
+  slashCommands = DEFAULT_SCOUT_SLASH_COMMANDS,
   textareaRef: externalRef,
+  variant = "compact",
   className,
 }: PromptInputProps) {
   const internalRef = React.useRef<HTMLTextAreaElement | null>(null);
@@ -286,7 +287,8 @@ export function PromptInput({
     const el = e.target;
     onChange(el.value);
     el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
+    const maxPx = variant === "hero" ? 180 : 120;
+    el.style.height = `${Math.min(el.scrollHeight, maxPx)}px`;
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -328,7 +330,7 @@ export function PromptInput({
     >
       {mentionQuery !== null && (
         <div
-          data-testid="indi-mention-menu"
+          data-testid="scout-mention-menu"
           className="absolute bottom-full left-0 z-30 mb-1.5 max-h-52 w-full overflow-y-auto rounded-card bg-card p-1 shadow-popover"
         >
           <div className="px-2 py-1 text-xs font-medium text-muted-foreground">
@@ -362,7 +364,7 @@ export function PromptInput({
 
       {isSlashOpen && filteredCommands.length > 0 && mentionQuery === null && (
         <div
-          data-testid="indi-slash-menu"
+          data-testid="scout-slash-menu"
           className="absolute bottom-full left-0 z-30 mb-1.5 w-full rounded-card bg-card p-1 shadow-popover"
         >
           {filteredCommands.map((cmd) => (
@@ -389,12 +391,17 @@ export function PromptInput({
         </div>
       )}
 
-      <div className="w-full min-w-0 flex-col items-stretch overflow-hidden rounded-frame bg-page-bg shadow-100">
+      <div
+        className={cn(
+          "w-full min-w-0 flex-col items-stretch overflow-hidden rounded-frame bg-card shadow-container focus-within:ring-2 focus-within:ring-ai/30",
+          variant === "hero" && "p-1",
+        )}
+      >
         {(attachmentSlot || mentions.length > 0 || interimVoice) && (
           <div className="flex flex-wrap items-center gap-1.5 px-2.5 py-1.5">
             {attachmentSlot}
             {mentions.map((m) => (
-              <Badge key={m.id} variant="secondary" className="gap-1">
+              <Badge key={m.id} variant="outline" className="gap-1">
                 <span>@{m.label}</span>
                 {onRemoveMention && (
                   <button
@@ -427,7 +434,10 @@ export function PromptInput({
           placeholder={placeholder}
           rows={1}
           value={value}
-          className="min-h-11 max-h-30 resize-none text-sm resize-none"
+          className={cn(
+            "resize-none text-sm",
+            variant === "hero" ? "min-h-20 max-h-44" : "min-h-11 max-h-30",
+          )}
         />
 
         <InputGroupAddon
@@ -642,7 +652,7 @@ export function PromptInput({
                                   {pg.label}
                                 </span>
                                 <span className="flex shrink-0 items-center gap-1.5">
-                                  <Badge variant="secondary">Page</Badge>
+                                  <Badge variant="outline">Page</Badge>
                                   {selected && (
                                     <CheckIcon
                                       className="size-3.5 text-primary"
@@ -752,7 +762,10 @@ export function PromptInput({
                 data-testid="ai-stop-btn"
                 className="size-control-sm rounded-full"
               >
-                <Spinner className="size-4" />
+                <span
+                  aria-hidden="true"
+                  className="size-2.5 rounded-xs bg-foreground"
+                />
               </Button>
             ) : (
               <Button

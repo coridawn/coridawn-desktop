@@ -46,7 +46,7 @@ export type ConversationEmptyStateProps = ComponentProps<"div"> & {
 export const ConversationEmptyState = ({
   className,
   title = "No messages yet",
-  description = "Ask Indi about your books, GST, or app workflows.",
+  description = "Ask Scout about your books, GST, or app workflows.",
   icon,
   children,
   ...props
@@ -129,7 +129,7 @@ const defaultFormatMessage = (message: UIMessage): string => {
 
 export const ConversationDownload = ({
   messages,
-  filename = "indi-conversation.md",
+  filename = "scout-conversation.md",
   formatMessage = defaultFormatMessage,
   className,
   children,

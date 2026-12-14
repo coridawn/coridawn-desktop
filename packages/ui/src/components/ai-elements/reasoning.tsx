@@ -8,7 +8,7 @@ import {
 } from "@coridawn/ui/components/ui/collapsible";
 import {
   ChevronRightIcon,
-  ClockIcon,
+  LightbulbIcon,
 } from "@coridawn/ui/components/ui/icons";
 import { cn } from "@coridawn/ui/lib/utils";
 import { Shimmer } from "./shimmer";
@@ -36,7 +36,7 @@ export function Reasoning({
       {children}
       {!children && isStreaming && (
         <div className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-          <ClockIcon className="size-3.5" aria-hidden="true" />
+          <LightbulbIcon className="size-3.5 text-ai" aria-hidden="true" />
           <Shimmer>Thinking…</Shimmer>
         </div>
       )}
@@ -61,7 +61,7 @@ export function ReasoningTrigger({
         className,
       )}
     >
-      <ClockIcon className="size-3.5 shrink-0" aria-hidden="true" />
+      <LightbulbIcon className="size-3.5 shrink-0 text-ai" aria-hidden="true" />
       {isStreaming ? (
         <Shimmer>Thinking…</Shimmer>
       ) : (

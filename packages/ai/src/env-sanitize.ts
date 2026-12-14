@@ -471,7 +471,7 @@ export function categorizeAiError(
 
   return {
     category: "unknown",
-    message: "Indi is temporarily unavailable. Try again in a minute.",
+    message: "Scout is temporarily unavailable. Try again in a minute.",
     requestId,
   };
 }
