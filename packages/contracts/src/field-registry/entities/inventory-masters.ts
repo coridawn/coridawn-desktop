@@ -1045,6 +1045,17 @@ export const INVENTORY_MASTERS_FIELDS: readonly FieldSpec[] = [
     persistence: "stored",
     roundTrip: "exact",
   },
+  {
+    entity: "stock_group",
+    key: "defaultGodownId",
+    label: "Default Warehouse / Godown",
+    kind: "ref",
+    ui: { formPath: "defaultGodownId", component: "Select" },
+    api: { zodPath: "stockGroupFormSchema.defaultGodownId" },
+    db: { table: "stock_group", column: "default_godown_id" },
+    persistence: "stored",
+    roundTrip: "exact",
+  },
 
   // ======================== STOCK CATEGORY (`stock_category`) ========================
   {

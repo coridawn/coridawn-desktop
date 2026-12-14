@@ -39,6 +39,8 @@ export const accountGroup = pgTable("account_group", {
   reservedKey: text("reserved_key"), // stable immutable key for predefined groups; null for user groups
   costCentreMode: text("cost_centre_mode").notNull().default("none"), // 'none' | 'optional' | 'mandatory'
   profitCentreMode: text("profit_centre_mode").notNull().default("none"), // 'none' | 'optional' | 'mandatory'
+  ccApplicability: text("cc_applicability").default("optional"), // 'required' | 'optional' | 'not_applicable' | 'excluded' | 'inherited_strict'
+  pcApplicability: text("pc_applicability").default("optional"), // 'required' | 'optional' | 'derived_from_item' | 'excluded'
   defaultCostCentreId: uuid("default_cost_centre_id"),
   defaultProfitCentreId: uuid("default_profit_centre_id"),
   importJobId: uuid("import_job_id"),
@@ -146,8 +148,14 @@ export const account = pgTable("account", {
   scheduleIiiHead: text("schedule_iii_head"),
   costCentreModeOverride: text("cost_centre_mode_override"), // null = inherit | 'none' | 'optional' | 'mandatory'
   profitCentreModeOverride: text("profit_centre_mode_override"), // null = inherit | 'none' | 'optional' | 'mandatory'
+  ccApplicabilityOverride: text("cc_applicability_override"),
+  pcApplicabilityOverride: text("pc_applicability_override"),
   defaultCostCentreId: uuid("default_cost_centre_id"),
   defaultProfitCentreId: uuid("default_profit_centre_id"),
+  defaultGodownId: uuid("default_godown_id"),
+  defaultSalesperson: text("default_salesperson"),
+  defaultSplitTemplateId: uuid("default_split_template_id"),
+  defaultExpenseLedgerId: uuid("default_expense_ledger_id"),
   importJobId: uuid("import_job_id"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
@@ -310,6 +318,14 @@ export const voucherLine = pgTable("voucher_line", {
   costCentreName: text("cost_centre_name"),
   profitCentreId: uuid("profit_centre_id"),
   profitCentreSource: text("profit_centre_source"), // 'user' | 'rule' | 'default' | 'suggestion'
+  internalOrderId: uuid("internal_order_id"),
+  costCategoryValuesJson: jsonb("cost_category_values_json"),
+  godownId: uuid("godown_id"),
+  itcEligibility: text("itc_eligibility"),
+  tdsSection: text("tds_section"),
+  tdsRate: numeric("tds_rate", { precision: 5, scale: 2 }),
+  discountAmount: numeric("discount_amount", { precision: 18, scale: 2 }),
+  discountPercent: numeric("discount_percent", { precision: 7, scale: 4 }),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
