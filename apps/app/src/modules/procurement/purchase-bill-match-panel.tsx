@@ -346,30 +346,30 @@ export function PurchaseBillMatchPanel({
 
             {evaluation.requiresOverride && (
               <Alert variant="warning">
-                <AlertDescription className="flex flex-col gap-1.5">
+                <AlertDescription>
                   <span>
                     {evaluation.lines
                       .flatMap((l) => l.reasons)
                       .slice(0, 2)
                       .join(" ")}
                   </span>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Label
-                      htmlFor="match-override-reason"
-                      className="text-xs font-medium"
-                    >
-                      Override reason (required):
-                    </Label>
-                    <Input
-                      id="match-override-reason"
-                      size="sm"
-                      className="max-w-md"
-                      value={overrideReason}
-                      onChange={(e) => onOverrideReasonChange(e.target.value)}
-                      placeholder="e.g. Approved freight/rate revision by supplier email"
-                    />
-                  </div>
                 </AlertDescription>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <Label
+                    htmlFor="match-override-reason"
+                    className="text-xs font-medium"
+                  >
+                    Override reason (required):
+                  </Label>
+                  <Input
+                    id="match-override-reason"
+                    size="sm"
+                    className="max-w-md"
+                    value={overrideReason}
+                    onChange={(e) => onOverrideReasonChange(e.target.value)}
+                    placeholder="e.g. Approved freight/rate revision by supplier email"
+                  />
+                </div>
               </Alert>
             )}
           </CardContent>

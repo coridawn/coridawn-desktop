@@ -34,7 +34,11 @@ import {
   TableHeader,
   TableRow,
 } from "@coridawn/ui/components/ui/table";
-import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+} from "@coridawn/ui/components/ui/alert";
 import {
   Tooltip,
   TooltipPopup,
@@ -883,8 +887,8 @@ export function ProcurementSourcePickerDialog({
         <DialogPanel className="min-h-64 py-3">
           {fetchError ? (
             <Alert variant="error">
-              <AlertDescription className="flex items-center justify-between gap-3">
-                <span>{fetchError}</span>
+              <AlertDescription>{fetchError}</AlertDescription>
+              <AlertAction>
                 <Button
                   type="button"
                   size="sm"
@@ -893,7 +897,7 @@ export function ProcurementSourcePickerDialog({
                 >
                   Retry
                 </Button>
-              </AlertDescription>
+              </AlertAction>
             </Alert>
           ) : !isFetching && filteredAndSortedSources.length === 0 ? (
             <EmptyState
