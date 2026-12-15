@@ -4,6 +4,16 @@ export const SHELL_PREFS_COOKIE = "isp_shell_prefs";
 export const SHELL_PREFS_STORAGE_KEY = "isp_shell_prefs_v1";
 export const SHELL_LAST_ROUTE_KEY = "isp_last_non_settings_route";
 
+export type EffectsMode = "full" | "balanced" | "low";
+export const effectsModeSchema = z.enum(["full", "balanced", "low"]);
+
+export function parseEffectsMode(value: unknown): EffectsMode {
+  if (value === "balanced" || value === "low" || value === "full") {
+    return value;
+  }
+  return "full";
+}
+
 export const shellPrefsSchema = z.object({
   collapsed: z.boolean().default(false),
   hideAdvanced: z.boolean().default(false),
@@ -14,9 +24,11 @@ export const shellPrefsSchema = z.object({
     })
     .default({ business: true, books: true }),
   secondaryCollapsed: z.record(z.string(), z.boolean()).default({}),
+  effectsMode: effectsModeSchema.default("full"),
 });
 
 export type ShellPrefs = z.infer<typeof shellPrefsSchema>;
+export type ShellPreferences = ShellPrefs;
 
 export const DEFAULT_SHELL_PREFS: ShellPrefs = {
   collapsed: false,
@@ -26,6 +38,7 @@ export const DEFAULT_SHELL_PREFS: ShellPrefs = {
     books: true,
   },
   secondaryCollapsed: {},
+  effectsMode: "full",
 };
 
 export function parseShellPrefs(raw: string | undefined | null): ShellPrefs {

@@ -20,6 +20,7 @@ import {
   Dialog,
   DialogContent,
   DialogHeader,
+  DialogPanel,
   DialogTitle,
   DialogFooter,
 } from "@coridawn/ui/components/ui/dialog";
@@ -399,19 +400,20 @@ export function CollectTab({
 
       {/* Manual Payment Recording Dialog */}
       <Dialog open={manualPayOpen} onOpenChange={setManualPayOpen}>
-        <DialogContent className="max-w-md p-6">
-          <form onSubmit={handleRecordManualPayment}>
+        <DialogContent size="sm">
+          <form
+            onSubmit={handleRecordManualPayment}
+            className="flex min-h-0 flex-1 flex-col"
+          >
             <DialogHeader>
-              <DialogTitle className="text-base font-semibold">
-                Record Payment Received
-              </DialogTitle>
+              <DialogTitle>Record Payment Received</DialogTitle>
               <p className="text-xs text-muted-foreground">
                 Record offline or customer direct settlement for Invoice{" "}
                 {voucherNumber}.
               </p>
             </DialogHeader>
 
-            <div className="space-y-3 py-3 text-xs">
+            <DialogPanel className="space-y-3 text-xs">
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
                   <Label className="text-xs font-medium">Payment Mode</Label>
@@ -523,9 +525,9 @@ export function CollectTab({
                   </div>
                 )}
               </div>
-            </div>
+            </DialogPanel>
 
-            <DialogFooter className="gap-2 sm:gap-0 pt-2 border-t border-border/80">
+            <DialogFooter>
               <Button
                 type="button"
                 variant="secondary"

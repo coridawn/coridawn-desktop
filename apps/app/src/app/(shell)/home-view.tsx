@@ -66,23 +66,18 @@ import {
 } from "@coridawn/ui/components/ui/frame";
 import {
   ArrowRightIcon,
-  BarChart3Icon,
   CheckIcon,
-  HistoryIcon,
   FileTextIcon,
   LandmarkIcon,
-  MicIcon,
   PackageIcon,
   PlusIcon,
   RefreshCwIcon,
   SalesIcon,
   SendIcon,
-  SparklesIcon,
   TaxesIcon,
   UploadIcon,
   UsersIcon,
 } from "@coridawn/ui/components/ui/icons";
-import { Input } from "@coridawn/ui/components/ui/input";
 import {
   Meter,
   MeterIndicator,
@@ -90,9 +85,13 @@ import {
   MeterTrack,
   MeterValue,
 } from "@coridawn/ui/components/ui/meter";
+import { Divider } from "@coridawn/ui/components/ui/divider";
 import { Money } from "@coridawn/ui/components/ui/money";
+import { QueryContainer } from "@coridawn/ui/components/ui/query-container";
 import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
+import { Stack } from "@coridawn/ui/components/ui/stack";
 import { Tabs, TabsList, TabsTrigger } from "@coridawn/ui/components/ui/tabs";
+import { toastManager } from "@coridawn/ui/components/ui/toast";
 import {
   SetupGuide,
   type SetupTask,
@@ -105,10 +104,15 @@ import { useOptionalFavorites } from "@/components/shell/favorites-context";
 import { getNavIcon } from "@/components/shell/nav-icons";
 import { useOptionalShell } from "@/components/shell/shell-context";
 import { useCompanyHref } from "@/lib/company-urls";
+import { useEffectsMode } from "@/hooks/use-effects-mode";
 import { getCpcDashboardWidgetsAction } from "@/app/(shell)/accounting/cpc-actions";
 import { HomeCanvasWorkspace } from "@/components/home-canvas/home-canvas-workspace";
+import { ScoutCommandStage } from "@/components/home-canvas/scout-command-stage";
 import {
-  CatchUpRecommendedActions,
+  HomeDeskWorkbench,
+  type WorkbenchTab,
+} from "@/components/home-canvas/home-desk-workbench";
+import {
   LiveBusinessOverviewStrip,
   RenameCompanyTitle,
   VisualSetupCardPreview,
@@ -121,10 +125,7 @@ import {
 import type { CpcDashboardWidgets } from "@coridawn/services/cpc";
 import type { WorkTaskDto } from "@coridawn/contracts";
 import type { DashboardData, GstLiabilityPoint } from "@/lib/dashboard-data";
-import { HomeMyDayCard } from "@/modules/work/home-my-day-card";
-import { HomeQuickFixCard } from "@/modules/work/home-quick-fix-card";
 import type { HomeQuickFixSummaryDto } from "@coridawn/services/quick-fix";
-import { BusinessScoreCard } from "@/modules/work/business-score-card";
 
 interface HomeViewProps {
   companyName: string;
@@ -155,23 +156,6 @@ interface SetupCardItem {
   badge?: string;
   icon: React.ComponentType<{ className?: string }>;
   accentClass: string;
-}
-
-interface SpeechRecognitionInstance {
-  lang: string;
-  continuous: boolean;
-  interimResults: boolean;
-  onresult:
-    ((event: { results: Array<Array<{ transcript: string }>> }) => void) | null;
-  onerror: (() => void) | null;
-  onend: (() => void) | null;
-  start: () => void;
-  stop: () => void;
-}
-
-interface WindowWithSpeech {
-  SpeechRecognition?: new () => SpeechRecognitionInstance;
-  webkitSpeechRecognition?: new () => SpeechRecognitionInstance;
 }
 
 const VOUCHER_TYPE_LABELS: Record<string, string> = {
@@ -231,50 +215,42 @@ function HomeNavigationShortcuts() {
   if (starred.length === 0 && jumpBackIn.length === 0) return null;
 
   return (
-    <div className="mt-6 flex w-full flex-col gap-5">
+    <div className="flex w-full flex-col gap-3">
       {starred.length > 0 && (
         <section
           aria-label="Shortcuts"
           data-home-shortcuts=""
-          className="flex flex-col gap-2.5"
+          className="flex flex-wrap items-center justify-between gap-2"
         >
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-foreground">Shortcuts</h2>
-            <Button
-              type="button"
-              variant="tertiary"
-              size="sm"
-              onClick={() => fav.setStarredManagerOpen(true)}
-            >
-              Manage
-            </Button>
-          </div>
-          <div className="grid grid-cols-2 gap-3 @md/main:grid-cols-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-caption font-semibold text-muted-foreground">
+              Shortcuts
+            </span>
             {starred.map((item) => {
               const Icon = getNavIcon(item.icon);
               return (
                 <Link
                   key={item.targetKey}
                   href={item.href}
-                  className="flex items-center gap-2.5 rounded-xl border border-border bg-card p-3 transition-colors hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="inline-flex items-center gap-2 rounded-full bg-card px-3 py-1.5 text-caption font-medium text-foreground shadow-100 transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-foreground">
-                    <Icon aria-hidden={true} />
-                  </span>
-                  <div className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate text-sm font-medium text-foreground">
-                      {item.label}
-                    </span>
-                    {item.parentLabel && (
-                      <span className="truncate text-xs text-muted-foreground">
-                        {item.parentLabel}
-                      </span>
-                    )}
-                  </div>
+                  <Icon
+                    className="size-3.5 text-muted-foreground"
+                    aria-hidden={true}
+                  />
+                  <span>{item.label}</span>
                 </Link>
               );
             })}
           </div>
+          <Button
+            type="button"
+            variant="tertiary"
+            size="sm"
+            onClick={() => fav.setStarredManagerOpen(true)}
+          >
+            Manage
+          </Button>
         </section>
       )}
 
@@ -282,37 +258,27 @@ function HomeNavigationShortcuts() {
         <section
           aria-label="Jump back in"
           data-home-jump-back=""
-          className="flex flex-col gap-2.5"
+          className="flex flex-wrap items-center gap-2"
         >
-          <h2 className="text-sm font-semibold text-foreground">
+          <span className="text-caption font-semibold text-muted-foreground">
             Jump back in
-          </h2>
-          <div className="grid grid-cols-2 gap-3 @md/main:grid-cols-4">
-            {jumpBackIn.map((item) => {
-              const Icon = getNavIcon(item.icon);
-              return (
-                <Link
-                  key={item.targetKey}
-                  href={item.href}
-                  className="flex items-center gap-2.5 rounded-xl border border-border bg-card p-3 transition-colors hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-muted-foreground">
-                    <Icon aria-hidden={true} />
-                  </span>
-                  <div className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate text-sm font-medium text-foreground">
-                      {item.title}
-                    </span>
-                    {item.parentTitle && (
-                      <span className="truncate text-xs text-muted-foreground">
-                        {item.parentTitle}
-                      </span>
-                    )}
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
+          </span>
+          {jumpBackIn.map((item) => {
+            const Icon = getNavIcon(item.icon);
+            return (
+              <Link
+                key={item.targetKey}
+                href={item.href}
+                className="inline-flex items-center gap-2 rounded-full bg-card px-3 py-1.5 text-caption font-medium text-foreground shadow-100 transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Icon
+                  className="size-3.5 text-muted-foreground"
+                  aria-hidden={true}
+                />
+                <span>{item.title}</span>
+              </Link>
+            );
+          })}
         </section>
       )}
     </div>
@@ -321,14 +287,17 @@ function HomeNavigationShortcuts() {
 
 function DashboardLoadingState() {
   return (
-    <div className="mt-8 w-full max-w-5xl space-y-6" aria-busy="true">
+    <div
+      className="mt-4 flex w-full max-w-home flex-col gap-6"
+      aria-busy="true"
+    >
       <div className="grid grid-cols-1 gap-4 @md/main:grid-cols-2 @4xl/main:grid-cols-4">
         {[1, 2, 3, 4].map((slot) => (
           <Frame key={slot}>
             <FramePanel className="space-y-2">
-              <Skeleton className="h-3.5 w-24" />
-              <Skeleton className="h-7 w-32" />
-              <Skeleton className="h-3.5 w-20" />
+              <Skeleton variant="text" className="w-24" />
+              <Skeleton variant="heading" className="h-7 w-32" />
+              <Skeleton variant="text" className="w-20" />
             </FramePanel>
           </Frame>
         ))}
@@ -336,14 +305,14 @@ function DashboardLoadingState() {
       <div className="grid grid-cols-1 gap-6 @4xl/main:grid-cols-12">
         <Frame className="@4xl/main:col-span-7">
           <FramePanel className="space-y-4">
-            <Skeleton className="h-4 w-36" />
-            <Skeleton className="h-60 w-full" />
+            <Skeleton variant="heading" className="h-4 w-36" />
+            <Skeleton variant="card" className="h-60 w-full" />
           </FramePanel>
         </Frame>
         <Frame className="@4xl/main:col-span-5">
           <FramePanel className="space-y-4">
-            <Skeleton className="h-4 w-40" />
-            <Skeleton className="h-60 w-full" />
+            <Skeleton variant="heading" className="h-4 w-40" />
+            <Skeleton variant="card" className="h-60 w-full" />
           </FramePanel>
         </Frame>
       </div>
@@ -359,6 +328,7 @@ function CashFlowAnalyticsCard({
   monthly: CashFlowPoint[];
 }) {
   const hrefFor = useCompanyHref();
+  const effects = useEffectsMode();
   const [granularity, setGranularity] = React.useState<"monthly" | "weekly">(
     "monthly",
   );
@@ -478,7 +448,7 @@ function CashFlowAnalyticsCard({
                   dataKey="inflow"
                   fill="var(--color-inflow)"
                   fillOpacity={0.14}
-                  isAnimationActive={false}
+                  isAnimationActive={effects.chartAnimations}
                   stroke="var(--color-inflow)"
                   strokeWidth={2}
                   type="monotone"
@@ -487,7 +457,7 @@ function CashFlowAnalyticsCard({
                   dataKey="outflow"
                   fill="var(--color-outflow)"
                   fillOpacity={0.1}
-                  isAnimationActive={false}
+                  isAnimationActive={effects.chartAnimations}
                   stroke="var(--color-outflow)"
                   strokeWidth={2}
                   type="monotone"
@@ -496,7 +466,7 @@ function CashFlowAnalyticsCard({
                   dataKey="net"
                   fill="var(--color-net)"
                   fillOpacity={0.05}
-                  isAnimationActive={false}
+                  isAnimationActive={effects.chartAnimations}
                   stroke="var(--color-net)"
                   strokeDasharray="4 3"
                   strokeWidth={1.75}
@@ -518,6 +488,7 @@ function ReceivablesPayablesDonutCard({
   dashboardData: DashboardData;
 }) {
   const hrefFor = useCompanyHref();
+  const effects = useEffectsMode();
   const pieData = React.useMemo(() => {
     const arTotal = new Decimal(dashboardData.receivablesSummary.total || "0");
     const apTotal = new Decimal(dashboardData.payablesSummary.total || "0");
@@ -625,7 +596,7 @@ function ReceivablesPayablesDonutCard({
                   data={pieData}
                   dataKey="value"
                   innerRadius={48}
-                  isAnimationActive={false}
+                  isAnimationActive={effects.chartAnimations}
                   nameKey="name"
                   outerRadius={72}
                   paddingAngle={2}
@@ -677,6 +648,7 @@ function GstLiabilityChartCard({
   gstLiability: GstLiabilityPoint[];
 }) {
   const hrefFor = useCompanyHref();
+  const effects = useEffectsMode();
   const chartData = React.useMemo(
     () =>
       gstLiability.map((row) => ({
@@ -751,19 +723,19 @@ function GstLiabilityChartCard({
               <Bar
                 dataKey="outputTax"
                 fill="var(--color-outputTax)"
-                isAnimationActive={false}
+                isAnimationActive={effects.chartAnimations}
                 radius={4}
               />
               <Bar
                 dataKey="inputItc"
                 fill="var(--color-inputItc)"
-                isAnimationActive={false}
+                isAnimationActive={effects.chartAnimations}
                 radius={4}
               />
               <Bar
                 dataKey="netPayable"
                 fill="var(--color-netPayable)"
-                isAnimationActive={false}
+                isAnimationActive={effects.chartAnimations}
                 radius={4}
               />
               <ChartLegend content={<ChartLegendContent />} />
@@ -1163,7 +1135,7 @@ function VouchersCommandGrid({
           </Button>
         </div>
       </FrameHeader>
-      <FramePanel className="overflow-hidden p-0">
+      <FramePanel padding="none" className="overflow-hidden">
         {rows.length === 0 ? (
           <Empty className="py-10">
             <EmptyHeader>
@@ -1215,7 +1187,9 @@ function VouchersCommandGrid({
 
 export function HomeView({
   companyName,
+  userName,
   userRole,
+  trialDaysLeft,
   dashboardData,
   checklist = [],
   initialCanvasState,
@@ -1230,8 +1204,21 @@ export function HomeView({
   const hrefFor = useCompanyHref();
   const { ask } = useAiPanel();
   const shell = useOptionalShell();
+  const effects = useEffectsMode();
   const cpcEnabled = shell?.cpcEnabled ?? false;
   const canEdit = (userRole ?? "owner") !== "viewer";
+  const [timeGreeting, setTimeGreeting] = React.useState("Welcome back");
+  const [workbenchTab, setWorkbenchTab] =
+    React.useState<WorkbenchTab>("my_day");
+  const [showEmptyCanvas, setShowEmptyCanvas] = React.useState(false);
+
+  React.useEffect(() => {
+    const hour = new Date().getHours();
+    if (hour < 12) setTimeGreeting("Good morning");
+    else if (hour < 17) setTimeGreeting("Good afternoon");
+    else setTimeGreeting("Good evening");
+  }, []);
+
   const fallbackCanvasState = React.useMemo<HomeCanvasState>(
     () => ({
       presetKey: "owner",
@@ -1260,100 +1247,82 @@ export function HomeView({
       cancelled = true;
     };
   }, [cpcEnabled]);
-  const [prompt, setPrompt] = React.useState("");
-  const [isFocused, setIsFocused] = React.useState(false);
-  const [isListening, setIsListening] = React.useState(false);
-  const [hasSpeechSupport] = React.useState(() => {
-    if (typeof window === "undefined") return false;
-    const win = window as unknown as WindowWithSpeech;
-    return Boolean(win.SpeechRecognition || win.webkitSpeechRecognition);
-  });
-  const recognitionRef = React.useRef<SpeechRecognitionInstance | null>(null);
 
-  React.useEffect(() => {
-    if (typeof window !== "undefined") {
-      const win = window as unknown as WindowWithSpeech;
-      const SpeechRecognition =
-        win.SpeechRecognition || win.webkitSpeechRecognition;
-      if (SpeechRecognition) {
-        const recog = new SpeechRecognition();
-        recog.lang = "en-IN";
-        recog.continuous = false;
-        recog.interimResults = false;
+  const handleSendPrompt = React.useCallback(
+    (textToSend: string) => {
+      const q = textToSend.trim();
+      if (!q) return;
+      ask(q);
+    },
+    [ask],
+  );
 
-        recog.onresult = (event) => {
-          const transcript = event.results[0]?.[0]?.transcript;
-          if (transcript) {
-            setPrompt(transcript);
-          }
-          setIsListening(false);
-        };
-
-        recog.onerror = () => setIsListening(false);
-        recog.onend = () => setIsListening(false);
-
-        recognitionRef.current = recog;
+  const handleToggleTask = React.useCallback(
+    async (task: WorkTaskDto, done: boolean): Promise<WorkTaskDto | null> => {
+      try {
+        const res = await fetch(`/api/work/tasks/${task.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            version: task.version,
+            status: done ? "done" : "todo",
+          }),
+        });
+        if (!res.ok) {
+          toastManager.add({
+            type: "error",
+            title: "Task update failed",
+            description: "Could not update task status in Work Hub.",
+          });
+          return null;
+        }
+        const json = (await res.json()) as { task?: WorkTaskDto };
+        return json.task ?? null;
+      } catch {
+        toastManager.add({
+          type: "error",
+          title: "Task update failed",
+          description: "Network error while updating task.",
+        });
+        return null;
       }
-    }
-  }, []);
+    },
+    [],
+  );
 
-  const toggleMic = () => {
-    if (!hasSpeechSupport || !recognitionRef.current) {
-      ask("Voice input requested");
-      return;
-    }
-    if (isListening) {
-      recognitionRef.current.stop();
-      setIsListening(false);
-    } else {
-      setIsListening(true);
-      recognitionRef.current.start();
-    }
-  };
-
-  const handleSendPrompt = (textToSend?: string) => {
-    const q = (textToSend ?? prompt).trim();
-    if (!q) return;
-    setPrompt("");
-    setIsFocused(false);
-    ask(q);
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      handleSendPrompt();
-    } else if (e.key === "Escape") {
-      setIsFocused(false);
-    }
-  };
-
-  const suggestions = [
-    {
-      label: "Create a sales invoice",
-      onClick: () => handleSendPrompt("Create a sales invoice"),
+  const handleCreateTask = React.useCallback(
+    async (title: string): Promise<WorkTaskDto | null> => {
+      try {
+        const res = await fetch("/api/work/tasks", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title,
+            status: "todo",
+            priority: "medium",
+          }),
+        });
+        if (!res.ok) {
+          toastManager.add({
+            type: "error",
+            title: "Could not add task",
+            description: "Failed to save to-do in Work Hub.",
+          });
+          return null;
+        }
+        const json = (await res.json()) as { task?: WorkTaskDto };
+        return json.task ?? null;
+      } catch {
+        toastManager.add({
+          type: "error",
+          title: "Could not add task",
+          description: "Network error while saving task.",
+        });
+        return null;
+      }
     },
-    {
-      label: "Help me add items and opening stock",
-      onClick: () => handleSendPrompt("Help me add items and opening stock"),
-    },
-    {
-      label: "Show who owes me money this month",
-      onClick: () => handleSendPrompt("Show who owes me money this month"),
-    },
-    {
-      label: "Check my GST summary for this period",
-      onClick: () => handleSendPrompt("Check my GST summary for this period"),
-    },
-    {
-      label: "Record a supplier bill or expense",
-      onClick: () => handleSendPrompt("Record a supplier bill or expense"),
-    },
-    {
-      label: "Explain how to import bank statements",
-      onClick: () => handleSendPrompt("Explain how to import bank statements"),
-    },
-  ];
+    [],
+  );
 
   const setupTasks: SetupTask[] = React.useMemo(() => {
     const itemsCheck = checklist.find((c) => c.key === "items")?.done ?? false;
@@ -1480,6 +1449,27 @@ export function HomeView({
   });
 
   const [setupExpanded, setSetupExpanded] = React.useState(false);
+  const quickFixCount = initialQuickFixes?.totalRecordsNeedingAttention ?? 0;
+
+  const handleOpenQuickFix = React.useCallback(() => {
+    setWorkbenchTab("quick_fix");
+    document
+      .getElementById("home-workbench")
+      ?.scrollIntoView({
+        behavior: effects.basicTransitions ? "smooth" : "auto",
+        block: "start",
+      });
+  }, [effects.basicTransitions]);
+
+  const handleOpenSetup = React.useCallback(() => {
+    setSetupExpanded(true);
+    document
+      .getElementById("home-setup-section")
+      ?.scrollIntoView({
+        behavior: effects.basicTransitions ? "smooth" : "auto",
+        block: "start",
+      });
+  }, [effects.basicTransitions]);
   const setupCards: SetupCardItem[] = [
     {
       id: "item",
@@ -1980,184 +1970,96 @@ export function HomeView({
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col items-center px-4 py-8 sm:px-8 sm:py-10">
-      {/* Centered Two-Line Greeting */}
-      <div className="space-y-1 pt-2 pb-6 text-center">
-        <h1 className="text-kpi font-semibold leading-tight tracking-tight text-foreground">
-          <span className="block">Welcome to Coridawn</span>
-          <span className="block">
-            Let&apos;s set up{" "}
-            <RenameCompanyTitle companyName={companyName} canEdit={canEdit} />
+    <div className="mx-auto flex w-full max-w-home flex-col items-center gap-8 px-4 pt-8 cd-scroll-pb sm:px-8 sm:pt-10">
+      {/* 1. Dynamic Greeting + Inline Setup / Trial Pills */}
+      <header className="cd-stagger flex w-full max-w-3xl flex-col items-center gap-2 text-center">
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <span className="text-caption font-medium text-muted-foreground">
+            {timeGreeting}, {userName}
           </span>
-        </h1>
-      </div>
-
-      {/* Centered Composer Card */}
-      <div
-        data-home-composer=""
-        className="w-full max-w-2xl rounded-3xl border-0 bg-card px-2.5 pt-2 pb-2 shadow-100 transition-colors focus-within:shadow-input-focus"
-      >
-        <Input
-          aria-label="Work with Scout"
-          value={prompt}
-          onChange={(e) => setPrompt(e.target.value)}
-          onFocus={() => setIsFocused(true)}
-          onKeyDown={handleKeyDown}
-          placeholder="Help me get started"
-          unstyled
-          className="[&>input]:px-1.5"
-        />
-
-        <div className="mt-3 flex items-center justify-between">
-          <Button
-            type="button"
-            variant="tertiary"
-            size="icon"
-            aria-label="Open Assistant"
-            onClick={() =>
-              ask(prompt.trim() || "How can you help with my books?")
-            }
-            className="rounded-xl bg-ai/10 text-ai hover:bg-ai/15"
-          >
-            <SparklesIcon />
-          </Button>
-
-          <div className="flex items-center gap-1">
+          {hasLiveActivity && completedSetupCount < totalSetupCount && (
             <Button
               type="button"
-              variant="tertiary"
+              variant="secondary"
               size="sm"
-              onClick={() => ask("Show my recent questions")}
+              onClick={() => setSetupExpanded((v) => !v)}
             >
-              <HistoryIcon className="size-4 text-muted-foreground" />
-              <span>Recents</span>
+              <span
+                className="size-1.5 rounded-full bg-brand"
+                aria-hidden="true"
+              />
+              <span>
+                Setup {completedSetupCount}/{totalSetupCount}
+              </span>
             </Button>
-
-            <span aria-hidden="true" className="mx-1 h-4 w-0.5 bg-border" />
-
-            <Button
-              type="button"
-              variant="tertiary"
-              size="icon"
-              aria-label="Attach file or bill"
-              onClick={() => ask("Attach a supplier bill")}
-            >
-              <PlusIcon />
-            </Button>
-
-            <Button
-              type="button"
-              variant="tertiary"
-              tone={isListening ? "critical" : "auto"}
-              size="icon"
-              aria-label="Voice input"
-              onClick={toggleMic}
-            >
-              <MicIcon />
-            </Button>
-          </div>
+          )}
+          {trialDaysLeft !== undefined &&
+            trialDaysLeft > 0 &&
+            trialDaysLeft <= 14 && (
+              <Badge variant="info-light">{trialDaysLeft}d left in trial</Badge>
+            )}
         </div>
-      </div>
 
-      {isFocused && (
-        <div
-          data-home-suggestions=""
-          role="listbox"
-          aria-label="Suggested prompts"
-          className="mt-3 w-full max-w-2xl space-y-1 duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-        >
-          {suggestions.map((item, idx) => (
-            <Button
-              key={item.label}
-              type="button"
-              variant="tertiary"
-              role="option"
-              aria-selected={idx === 0}
-              onMouseDown={(e) => {
-                e.preventDefault();
-                item.onClick();
-              }}
-              onClick={() => item.onClick()}
-              className="w-full justify-start rounded-xl"
-            >
-              <ArrowRightIcon className="size-4 shrink-0 text-muted-foreground" />
-              <span className="truncate">{item.label}</span>
-            </Button>
-          ))}
-        </div>
-      )}
+        <h1 className="text-title font-semibold leading-tight tracking-tight text-foreground sm:text-kpi">
+          {hasLiveActivity ? (
+            <>
+              Command center for{" "}
+              <RenameCompanyTitle companyName={companyName} canEdit={canEdit} />
+            </>
+          ) : (
+            <>
+              Let&apos;s set up{" "}
+              <RenameCompanyTitle companyName={companyName} canEdit={canEdit} />
+            </>
+          )}
+        </h1>
+      </header>
 
-      {/* Context-Aware Prompt Chips */}
-      <div className="mt-3 flex flex-wrap items-center justify-center gap-2 max-w-2xl">
-        {[
-          "Create a GST sales invoice",
-          "Show who owes me money",
-          "Preview GSTR-3B summary",
-          "Import Tally or Excel data",
-        ].map((chip) => (
-          <Button
-            key={chip}
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={() => handleSendPrompt(chip)}
-          >
-            {chip}
-          </Button>
-        ))}
-      </div>
+      {/* 2. Centered Sidekick Scout Command Stage */}
+      <ScoutCommandStage
+        companyName={companyName}
+        isFreshWorkspace={!hasLiveActivity}
+        dashboardData={dashboardData}
+        quickFixCount={quickFixCount}
+        completedSetupCount={completedSetupCount}
+        totalSetupCount={totalSetupCount}
+        onSubmitPrompt={handleSendPrompt}
+        onOpenQuickFix={handleOpenQuickFix}
+        onOpenSetup={handleOpenSetup}
+      />
 
-      {/* Live Business Overview Strip */}
-      <div className="mt-8 w-full">
-        <LiveBusinessOverviewStrip dashboardData={dashboardData} />
-      </div>
-
-      {/* Catch Up & Recommended Actions */}
-      <div className="mt-6 w-full">
-        <CatchUpRecommendedActions
+      {/* 3. Unified Coridawn Business Pulse */}
+      <div className="w-full">
+        <LiveBusinessOverviewStrip
           dashboardData={dashboardData}
-          cpcEnabled={cpcEnabled}
-          cpcWidgets={cpcWidgets}
-          onAskIndi={handleSendPrompt}
+          hasLiveActivity={hasLiveActivity}
         />
       </div>
 
-      {/* Quick-Fix + Work Hub "My day" card + Business Score summary */}
-      <div className="mt-6 flex w-full flex-col gap-4">
-        {initialQuickFixes && (
-          <HomeQuickFixCard
-            initialSummary={initialQuickFixes}
-            canWrite={canWriteWorkTasks && canEdit}
-          />
-        )}
-        <HomeMyDayCard
-          initialTasks={initialMyDayTasks}
-          canWrite={canWriteWorkTasks}
-        />
-        <BusinessScoreCard compact />
-      </div>
-
-      {/* Onboarding front-and-center on new/empty workspaces */}
+      {/* 4. Fresh Account Launchpad Studio (Prominent ONLY on fresh workspaces) */}
       {!hasLiveActivity && (
-        <>
-          <div className="mt-8 flex w-full justify-center">
+        <section
+          id="home-setup-section"
+          aria-label="Workspace launchpad"
+          className="flex w-full flex-col gap-6"
+        >
+          <div className="flex w-full justify-center">
             <SetupGuide companyName={companyName} initialTasks={setupTasks} />
           </div>
 
-          <HomeNavigationShortcuts />
-
           <div
             data-home-setup-grid=""
-            className="mt-8 grid w-full grid-cols-1 gap-4 @lg/main:grid-cols-2 @4xl/main:grid-cols-3"
+            className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
           >
-            {setupCards.map((card) => (
+            {setupCards.map((card, idx) => (
               <div
                 key={card.id}
                 data-slot="card"
-                className="flex flex-col justify-between rounded-card bg-card p-3 shadow-container"
+                style={{ "--stagger-index": idx } as React.CSSProperties}
+                className="cd-card cd-card-interactive cd-stagger flex flex-col justify-between p-3.5"
               >
                 <div>
-                  <div className="relative mb-3.5 flex h-36 w-full items-center justify-center overflow-hidden rounded-card bg-surface-secondary">
+                  <div className="relative mb-3 flex h-28 w-full items-center justify-center overflow-hidden rounded-card bg-surface-secondary">
                     {card.badge && (
                       <Badge
                         variant={card.done ? "success-light" : "secondary"}
@@ -2169,23 +2071,20 @@ export function HomeView({
                     )}
                     <VisualSetupCardPreview cardId={card.id} />
                   </div>
-
-                  <div className="px-1.5">
+                  <div className="px-1">
                     <h2 className="text-sm font-semibold leading-snug text-foreground">
                       {card.title}
                     </h2>
-                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                    <p className="mt-1 text-caption leading-relaxed text-muted-foreground">
                       {card.description}
                     </p>
                   </div>
                 </div>
-
-                <div className="mt-4 px-1.5 pt-2 pb-1">
+                <div className="mt-4 px-1 pt-2 pb-0.5">
                   <Button
                     variant="secondary"
                     size="sm"
                     render={<Link href={hrefFor(card.href)} />}
-                    className="rounded-md px-3.5 text-xs font-semibold"
                   >
                     {card.actionText}
                   </Button>
@@ -2193,14 +2092,41 @@ export function HomeView({
               </div>
             ))}
           </div>
-        </>
+        </section>
       )}
 
-      {hasLiveActivity && <HomeNavigationShortcuts />}
+      {/* 5. Collapsible Setup Checklist on Active Workspaces (toggled from header pill) */}
+      {hasLiveActivity && setupExpanded && (
+        <div
+          id="home-setup-section"
+          className="flex w-full justify-center"
+        >
+          <SetupGuide companyName={companyName} initialTasks={setupTasks} />
+        </div>
+      )}
 
-      {/* Executive Financial Command Center */}
+      {/* 6. Operational Workbench: Today's Queue + Scout Pulse + Business Health */}
+      <HomeDeskWorkbench
+        activeTab={workbenchTab}
+        onTabChange={setWorkbenchTab}
+        dashboardData={dashboardData}
+        cpcEnabled={cpcEnabled}
+        cpcWidgets={cpcWidgets}
+        initialTasks={initialMyDayTasks}
+        initialQuickFixes={initialQuickFixes}
+        canWriteWorkTasks={canWriteWorkTasks}
+        canEdit={canEdit}
+        onAskScout={handleSendPrompt}
+        onToggleTask={handleToggleTask}
+        onCreateTask={handleCreateTask}
+      />
+
+      {/* 7. Compact Shortcuts & Jump Back In Pill Strip */}
+      <HomeNavigationShortcuts />
+
+      {/* 8. Unified Customizable Financial Canvas (collapsed on fresh workspaces) */}
       {loadError ? (
-        <div className="mt-8 w-full">
+        <div className="w-full">
           <Alert variant="error">
             <AlertTitle>Unable to load financial analytics</AlertTitle>
             <AlertDescription>{loadError}</AlertDescription>
@@ -2221,31 +2147,40 @@ export function HomeView({
         </div>
       ) : isLoading ? (
         <DashboardLoadingState />
+      ) : !hasLiveActivity && !showEmptyCanvas ? (
+        <Stack
+          accessibilityRole="region"
+          accessibilityLabel="Financial analytics canvas"
+          direction="inline"
+          alignItems="center"
+          justifyContent="space-between"
+          gap="small-100"
+          className="cd-card w-full px-5 py-4"
+        >
+          <div className="flex flex-col gap-0.5">
+            <h2 className="text-sm font-semibold text-foreground">
+              Financial analytics canvas
+            </h2>
+            <p className="text-caption text-muted-foreground">
+              Cash flow, GST liability, ageing, and profit cards populate
+              automatically once you record your first voucher.
+            </p>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            onClick={() => setShowEmptyCanvas(true)}
+          >
+            Preview canvas
+          </Button>
+        </Stack>
       ) : (
         <section
           aria-label="Financial command center"
-          className="mt-8 w-full space-y-6"
+          className="flex w-full flex-col gap-4"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-sm font-semibold text-foreground">
-                Financial overview &amp; compliance
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                Real-time books for {companyName} ({dashboardData.period.from}{" "}
-                to {dashboardData.period.to})
-              </p>
-            </div>
-            <Button
-              size="sm"
-              variant="secondary"
-              render={<Link href={hrefFor("/analytics")} />}
-            >
-              <BarChart3Icon />
-              Full analytics view
-            </Button>
-          </div>
-
+          <Divider />
           {cpcEnabled && cpcWidgets && cpcWidgets.unallocatedCount > 0 && (
             <Alert variant="warning" data-testid="home-unallocated-alert">
               <AlertTitle>
@@ -2275,51 +2210,18 @@ export function HomeView({
             </Alert>
           )}
 
-          <HomeCanvasWorkspace
-            companyName={companyName}
-            initialState={initialCanvasState ?? fallbackCanvasState}
-            dashboardData={dashboardData}
-            cpcWidgets={cpcWidgets}
-            cpcEnabled={cpcEnabled}
-            canEdit={canEdit}
-            renderBuiltinSlot={renderBuiltinSlot}
-          />
+          <QueryContainer containerName="home-canvas" className="w-full">
+            <HomeCanvasWorkspace
+              companyName={companyName}
+              initialState={initialCanvasState ?? fallbackCanvasState}
+              dashboardData={dashboardData}
+              cpcWidgets={cpcWidgets}
+              cpcEnabled={cpcEnabled}
+              canEdit={canEdit}
+              renderBuiltinSlot={renderBuiltinSlot}
+            />
+          </QueryContainer>
         </section>
-      )}
-
-      {/* Collapsible Setup Checklist on populated workspaces */}
-      {hasLiveActivity && (
-        <div className="mt-8 w-full space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-card px-4 py-3 shadow-container">
-            <div className="flex items-center gap-2.5">
-              <Badge
-                variant={
-                  completedSetupCount === totalSetupCount
-                    ? "success-light"
-                    : "secondary"
-                }
-              >
-                {completedSetupCount}/{totalSetupCount} tasks completed
-              </Badge>
-              <span className="text-xs text-muted-foreground">
-                Workspace setup &amp; data import checklist
-              </span>
-            </div>
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              onClick={() => setSetupExpanded((v) => !v)}
-            >
-              {setupExpanded ? "Hide setup checklist" : "Show setup checklist"}
-            </Button>
-          </div>
-          {setupExpanded && (
-            <div className="flex w-full justify-center">
-              <SetupGuide companyName={companyName} initialTasks={setupTasks} />
-            </div>
-          )}
-        </div>
       )}
     </div>
   );

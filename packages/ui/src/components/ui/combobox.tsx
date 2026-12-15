@@ -13,6 +13,7 @@ import {
   CheckIcon,
   ChevronsUpDownIcon,
   Loader2Icon,
+  PlusIcon,
   SearchIcon,
   XIcon,
 } from "@coridawn/ui/components/ui/icons";
@@ -441,7 +442,7 @@ export function ComboboxPopup({
       >
         <ComboboxPrimitive.Popup
           className={cn(
-            "relative z-50 flex max-h-[min(var(--available-height),22.5rem)] min-w-[max(var(--anchor-width,15rem),15rem)] max-w-(--available-width) origin-(--transform-origin) flex-col overflow-hidden",
+            "cd-combobox-popup relative z-50 flex max-w-(--available-width) origin-(--transform-origin) flex-col overflow-hidden",
             "rounded-popover border-0 bg-popover p-1 text-popover-foreground shadow-popover outline-none",
             "duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
             "data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
@@ -807,5 +808,497 @@ export const createComboboxItems: typeof ComboboxPrimitive.createItems =
 
 export const useComboboxFilter: typeof ComboboxPrimitive.useFilter =
   ComboboxPrimitive.useFilter;
+
+/* -------------------------------------------------------------------------- */
+/*  Canonical Prop-Driven UnifiedCombobox (Single Standard Picker Primitive)   */
+/* -------------------------------------------------------------------------- */
+
+export interface UnifiedComboboxOption<TMeta = unknown> {
+  value: string;
+  label: string;
+  /** Optional concise secondary line inside dropdown (e.g. HSN code, GSTIN, group) */
+  description?: string;
+  /** Optional short right-aligned tag/code inside dropdown (e.g. "18%", "194C") */
+  badge?: string;
+  /** Optional section/group heading */
+  group?: string;
+  /** Extra search terms not visible in label (e.g. SKU, alias, code) */
+  keywords?: string[];
+  icon?: React.ComponentType<{ className?: string }> | React.ReactNode;
+  disabled?: boolean;
+  meta?: TMeta;
+}
+
+export interface UnifiedComboboxProps<TMeta = unknown> {
+  multiple?: boolean;
+  value?: string | string[] | null;
+  onValueChange: (
+    value: string | string[] | null,
+    option?: UnifiedComboboxOption<TMeta> | UnifiedComboboxOption<TMeta>[] | null,
+  ) => void;
+  options: readonly UnifiedComboboxOption<TMeta>[];
+
+  searchable?: boolean;
+  clearable?: boolean;
+  creatable?: boolean;
+  createLabel?: (query: string) => string;
+  onCreate?: (query: string) => void | Promise<void>;
+
+  emptyOption?: {
+    label: string;
+    value?: string;
+    description?: string;
+  };
+
+  onSearchChange?: (query: string) => void;
+  loading?: boolean;
+  recentsKey?: string;
+
+  id?: string;
+  ariaLabel?: string;
+  placeholder?: string;
+  searchPlaceholder?: string;
+  emptyMessage?: string;
+  leadingIcon?: React.ComponentType<{ className?: string }> | React.ReactNode;
+  size?: ControlSize;
+  variant?: ControlVariant;
+  invalid?: boolean;
+  ai?: boolean;
+  disabled?: boolean;
+  align?: "start" | "center" | "end";
+  popoverMatchTriggerWidth?: boolean;
+  renderOption?: (
+    option: UnifiedComboboxOption<TMeta>,
+    selected: boolean,
+  ) => React.ReactNode;
+  footerAction?: React.ReactNode;
+  className?: string;
+  popupClassName?: string;
+}
+
+const UNIFIED_RECENTS_LIMIT = 3;
+const UNIFIED_WINDOW_THRESHOLD = 100;
+const UNIFIED_WINDOW_SIZE = 80;
+
+function readUnifiedRecents(key: string | undefined): string[] {
+  if (!key || typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(`coridawn:recents:${key}`);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed
+          .filter((x): x is string => typeof x === "string")
+          .slice(0, UNIFIED_RECENTS_LIMIT)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeUnifiedRecent(key: string | undefined, value: string): void {
+  if (!key || !value || typeof window === "undefined") return;
+  try {
+    const prev = readUnifiedRecents(key).filter((x) => x !== value);
+    window.localStorage.setItem(
+      `coridawn:recents:${key}`,
+      JSON.stringify([value, ...prev].slice(0, UNIFIED_RECENTS_LIMIT)),
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function renderLeadingNode(
+  icon: React.ComponentType<{ className?: string }> | React.ReactNode | undefined,
+): React.ReactNode {
+  if (!icon) return null;
+  if (React.isValidElement(icon)) return icon;
+  if (typeof icon === "function") {
+    const IconComp = icon as React.ComponentType<{ className?: string }>;
+    return <IconComp className="size-4 text-muted-foreground" aria-hidden="true" />;
+  }
+  return icon;
+}
+
+/**
+ * Canonical prop-driven Combobox built directly on `@base-ui/react/combobox`.
+ * Supports single & multi-select, search, async search, clearable, inline creation,
+ * empty/inherit options, grouping, and unified ChevronsUpDownIcon trigger chrome.
+ */
+export function UnifiedCombobox<TMeta = unknown>({
+  multiple = false,
+  value,
+  onValueChange,
+  options,
+  searchable = true,
+  clearable = false,
+  creatable = false,
+  createLabel,
+  onCreate,
+  emptyOption,
+  onSearchChange,
+  loading = false,
+  recentsKey,
+  id,
+  ariaLabel,
+  placeholder = "Select…",
+  searchPlaceholder = "Search…",
+  emptyMessage = "No matching options",
+  leadingIcon,
+  size = "md",
+  variant = "default",
+  invalid,
+  ai,
+  disabled = false,
+  align = "start",
+  popoverMatchTriggerWidth = true,
+  renderOption,
+  footerAction,
+  className,
+  popupClassName,
+}: UnifiedComboboxProps<TMeta>): React.ReactElement {
+  const [open, setOpen] = React.useState(false);
+  const [search, setSearch] = React.useState("");
+  const [recentIds, setRecentIds] = React.useState<string[]>([]);
+
+  React.useEffect(() => {
+    if (open) {
+      setRecentIds(readUnifiedRecents(recentsKey));
+    } else {
+      setSearch("");
+    }
+  }, [open, recentsKey]);
+
+  React.useEffect(() => {
+    if (!open || !onSearchChange) return;
+    const timer = window.setTimeout(() => {
+      onSearchChange(search.trim());
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [open, search, onSearchChange]);
+
+  const optionByValue = React.useMemo(() => {
+    const map = new Map<string, UnifiedComboboxOption<TMeta>>();
+    for (const opt of options) map.set(opt.value, opt);
+    return map;
+  }, [options]);
+
+  const selectedValues = React.useMemo(() => {
+    if (multiple) {
+      return Array.isArray(value) ? value : [];
+    }
+    return typeof value === "string" && value.length > 0 ? [value] : [];
+  }, [multiple, value]);
+
+  const selectedSet = React.useMemo(
+    () => new Set(selectedValues),
+    [selectedValues],
+  );
+
+  const selectedOptions = React.useMemo(
+    () =>
+      selectedValues
+        .map((v) => optionByValue.get(v))
+        .filter((o): o is UnifiedComboboxOption<TMeta> => Boolean(o)),
+    [selectedValues, optionByValue],
+  );
+
+  const emptyValue = emptyOption?.value ?? "";
+  const isEmptyOptionSelected =
+    !multiple &&
+    emptyOption !== undefined &&
+    (value === emptyValue || value == null || value === "");
+
+  const hasExplicitSelection = selectedOptions.length > 0;
+
+  const triggerText = React.useMemo(() => {
+    if (multiple) {
+      if (selectedOptions.length === 0) return null;
+      if (selectedOptions.length <= 2) {
+        return selectedOptions.map((o) => o.label).join(", ");
+      }
+      return `${selectedOptions[0]!.label}, ${selectedOptions[1]!.label} +${selectedOptions.length - 2}`;
+    }
+    if (selectedOptions[0]) return selectedOptions[0].label;
+    if (isEmptyOptionSelected && emptyOption) return emptyOption.label;
+    return null;
+  }, [multiple, selectedOptions, isEmptyOptionSelected, emptyOption]);
+
+  const sections = React.useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const filtered = q
+      ? options.filter((o) => {
+          const hay = [
+            o.label,
+            o.description ?? "",
+            o.badge ?? "",
+            ...(o.keywords ?? []),
+          ]
+            .join(" ")
+            .toLowerCase();
+          return hay.includes(q);
+        })
+      : [...options];
+
+    const capped =
+      filtered.length > UNIFIED_WINDOW_THRESHOLD && !q
+        ? filtered.slice(0, UNIFIED_WINDOW_SIZE)
+        : filtered;
+
+    const groups: Array<{
+      title: string | null;
+      items: UnifiedComboboxOption<TMeta>[];
+    }> = [];
+
+    if (!q && recentIds.length > 0 && capped.length > 3) {
+      const recents = recentIds
+        .map((rid) => optionByValue.get(rid))
+        .filter((x): x is UnifiedComboboxOption<TMeta> => Boolean(x));
+      if (recents.length > 0) {
+        groups.push({ title: "Recent", items: recents });
+      }
+    }
+
+    const hasExplicitGroups = capped.some((o) => Boolean(o.group));
+    if (hasExplicitGroups) {
+      const byGroup = new Map<string, UnifiedComboboxOption<TMeta>[]>();
+      for (const item of capped) {
+        const key = item.group ?? "Other";
+        const arr = byGroup.get(key) ?? [];
+        arr.push(item);
+        byGroup.set(key, arr);
+      }
+      for (const [title, items] of byGroup.entries()) {
+        groups.push({ title, items });
+      }
+    } else {
+      const recentSet = new Set(groups[0]?.items.map((i) => i.value) ?? []);
+      const rest = capped.filter((o) => !recentSet.has(o.value));
+      if (rest.length > 0) {
+        groups.push({
+          title: groups.length > 0 ? "All options" : null,
+          items: rest,
+        });
+      }
+    }
+
+    return {
+      groups,
+      totalMatches: filtered.length,
+      truncated: filtered.length > capped.length,
+    };
+  }, [options, search, recentIds, optionByValue]);
+
+  const handleSelectSingle = (nextVal: string) => {
+    if (emptyOption && nextVal === emptyValue) {
+      onValueChange(emptyValue || null, null);
+      setOpen(false);
+      return;
+    }
+    const opt = optionByValue.get(nextVal) ?? null;
+    writeUnifiedRecent(recentsKey, nextVal);
+    onValueChange(nextVal, opt);
+    setOpen(false);
+  };
+
+  const handleSelectMultiple = (nextArr: string[]) => {
+    const resolved = nextArr
+      .map((v) => optionByValue.get(v))
+      .filter((o): o is UnifiedComboboxOption<TMeta> => Boolean(o));
+    onValueChange(nextArr, resolved);
+  };
+
+  const handleClear = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (multiple) {
+      onValueChange([], []);
+    } else {
+      onValueChange(emptyOption ? emptyValue : null, null);
+    }
+  };
+
+  const showClearBtn = clearable && hasExplicitSelection && !disabled;
+  const trimmedSearch = search.trim();
+  const resolvedCreateLabel = createLabel
+    ? createLabel(trimmedSearch)
+    : trimmedSearch
+      ? `Create "${trimmedSearch}"`
+      : "Create new";
+
+  const renderItemContent = (opt: UnifiedComboboxOption<TMeta>) => {
+    const selected = selectedSet.has(opt.value);
+    if (renderOption) return renderOption(opt, selected);
+    return (
+      <div className="flex w-full min-w-0 items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          {renderLeadingNode(opt.icon)}
+          <span className="truncate font-normal text-foreground">
+            {opt.label}
+          </span>
+        </div>
+        {opt.badge ? (
+          <ComboboxItemMeta>{opt.badge}</ComboboxItemMeta>
+        ) : null}
+      </div>
+    );
+  };
+
+  return (
+    <Combobox
+      multiple={multiple}
+      open={open}
+      onOpenChange={setOpen}
+      disabled={disabled}
+      inputValue={search}
+      onInputValueChange={(next) => {
+        setSearch(next);
+        onSearchChange?.(next);
+      }}
+      filter={null}
+      value={
+        multiple
+          ? selectedValues
+          : ((typeof value === "string" ? value : null) as never)
+      }
+      onValueChange={(next) => {
+        if (multiple) {
+          handleSelectMultiple(Array.isArray(next) ? (next as string[]) : []);
+        } else if (typeof next === "string") {
+          handleSelectSingle(next);
+        } else if (next == null) {
+          onValueChange(emptyOption ? emptyValue : null, null);
+          setOpen(false);
+        }
+      }}
+    >
+      <div className="relative w-full min-w-0">
+        <ComboboxButton
+          id={id}
+          aria-label={ariaLabel}
+          size={size}
+          variant={variant}
+          invalid={invalid}
+          ai={ai}
+          loading={loading}
+          startAddon={renderLeadingNode(leadingIcon)}
+          title={triggerText ?? placeholder}
+          className={cn(showClearBtn && "pe-12", className)}
+        >
+          {triggerText ? (
+            <span
+              className={cn(
+                isEmptyOptionSelected
+                  ? "text-muted-foreground"
+                  : "text-foreground",
+              )}
+            >
+              {triggerText}
+            </span>
+          ) : (
+            <span className="text-muted-foreground">{placeholder}</span>
+          )}
+        </ComboboxButton>
+
+        {showClearBtn && (
+          <button
+            type="button"
+            aria-label="Clear selection"
+            onClick={handleClear}
+            className="absolute top-1/2 end-7 inline-flex size-5 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <XIcon className="size-3" aria-hidden="true" />
+          </button>
+        )}
+      </div>
+
+      <ComboboxPopup
+        align={align}
+        className={cn(
+          !popoverMatchTriggerWidth && "min-w-64",
+          popupClassName,
+        )}
+      >
+        {searchable && <ComboboxSearch placeholder={searchPlaceholder} />}
+
+        <ComboboxList>
+          {emptyOption && !multiple && !trimmedSearch && (
+            <ComboboxItem
+              value={emptyValue}
+              description={emptyOption.description}
+            >
+              <span className="text-muted-foreground">
+                {emptyOption.label}
+              </span>
+            </ComboboxItem>
+          )}
+
+          {sections.groups.map((sec, idx) =>
+            sec.title ? (
+              <ComboboxGroup key={`${sec.title}-${idx}`}>
+                <ComboboxGroupLabel>{sec.title}</ComboboxGroupLabel>
+                {sec.items.map((opt) => (
+                  <ComboboxItem
+                    key={opt.value}
+                    value={opt.value}
+                    disabled={opt.disabled}
+                    description={opt.description}
+                  >
+                    {renderItemContent(opt)}
+                  </ComboboxItem>
+                ))}
+              </ComboboxGroup>
+            ) : (
+              <React.Fragment key={`plain-${idx}`}>
+                {sec.items.map((opt) => (
+                  <ComboboxItem
+                    key={opt.value}
+                    value={opt.value}
+                    disabled={opt.disabled}
+                    description={opt.description}
+                  >
+                    {renderItemContent(opt)}
+                  </ComboboxItem>
+                ))}
+              </React.Fragment>
+            ),
+          )}
+
+          {sections.groups.length === 0 && !emptyOption && (
+            <ComboboxEmpty>
+              {loading ? "Searching…" : emptyMessage}
+            </ComboboxEmpty>
+          )}
+        </ComboboxList>
+
+        {sections.truncated && (
+          <ComboboxStatus>
+            Showing {UNIFIED_WINDOW_SIZE} of {sections.totalMatches} — type to
+            narrow
+          </ComboboxStatus>
+        )}
+
+        {(creatable && onCreate) || footerAction ? (
+          <div className="-mx-1 -mb-1 mt-1 border-t border-border p-1">
+            {creatable && onCreate ? (
+              <ComboboxActionRow
+                icon={<PlusIcon className="size-3.5" />}
+                onClick={() => {
+                  const q = trimmedSearch;
+                  setOpen(false);
+                  void onCreate(q);
+                }}
+              >
+                {resolvedCreateLabel}
+              </ComboboxActionRow>
+            ) : null}
+            {footerAction}
+          </div>
+        ) : null}
+      </ComboboxPopup>
+    </Combobox>
+  );
+}
 
 export { ComboboxPrimitive, ComboboxPopup as ComboboxContent };

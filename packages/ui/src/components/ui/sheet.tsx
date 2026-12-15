@@ -67,11 +67,21 @@ export function SheetViewport({
   );
 }
 
+const SHEET_SIZE_CLASSES = {
+  sm: "max-w-sm",
+  md: "max-w-md",
+  lg: "max-w-lg",
+  xl: "max-w-2xl",
+} as const;
+
+export type SheetSize = keyof typeof SHEET_SIZE_CLASSES;
+
 export function SheetPopup({
   className,
   children,
   showCloseButton = true,
   side = "right",
+  size = "md",
   variant = "default",
   closeProps,
   portalProps,
@@ -79,6 +89,7 @@ export function SheetPopup({
 }: SheetPrimitive.Popup.Props & {
   showCloseButton?: boolean;
   side?: "right" | "left" | "top" | "bottom";
+  size?: SheetSize;
   variant?: "default" | "inset";
   closeProps?: SheetPrimitive.Close.Props;
   portalProps?: SheetPrimitive.Portal.Props;
@@ -89,17 +100,22 @@ export function SheetPopup({
       <SheetViewport side={side} variant={variant}>
         <SheetPrimitive.Popup
           className={cn(
-            "relative flex max-h-full min-h-0 w-full min-w-0 flex-col border-0 bg-surface text-foreground shadow-dialog transition-[opacity,translate] duration-normal ease-standard will-change-transform data-ending-style:opacity-0 data-starting-style:opacity-0",
+            "relative flex max-h-full min-h-0 w-full min-w-0 flex-col overflow-hidden border-0 bg-card text-foreground shadow-dialog transition-[opacity,translate] duration-normal ease-standard will-change-transform data-ending-style:opacity-0 data-starting-style:opacity-0",
             side === "bottom" &&
               "row-start-2 data-ending-style:translate-y-8 data-starting-style:translate-y-8",
             side === "top" &&
               "data-ending-style:-translate-y-8 data-starting-style:-translate-y-8",
             side === "left" &&
-              "w-[calc(100%-(--spacing(12)))] max-w-md data-ending-style:-translate-x-8 data-starting-style:-translate-x-8",
+              cn(
+                "w-full data-ending-style:-translate-x-8 data-starting-style:-translate-x-8",
+                SHEET_SIZE_CLASSES[size],
+              ),
             side === "right" &&
-              "col-start-2 w-[calc(100%-(--spacing(12)))] max-w-md data-ending-style:translate-x-8 data-starting-style:translate-x-8",
-            variant === "inset" &&
-              "sm:rounded-modal sm:**:data-[slot=sheet-footer]:rounded-b-[calc(var(--radius-modal)-1px)]",
+              cn(
+                "col-start-2 w-full data-ending-style:translate-x-8 data-starting-style:translate-x-8",
+                SHEET_SIZE_CLASSES[size],
+              ),
+            variant === "inset" && "sm:rounded-modal",
             className,
           )}
           data-slot="sheet-popup"
@@ -109,7 +125,8 @@ export function SheetPopup({
           {showCloseButton && (
             <SheetPrimitive.Close
               aria-label="Close"
-              className="absolute end-2 top-2"
+              className="absolute top-3.5 end-4 z-10 size-control-sm rounded-full bg-fill-secondary text-muted-foreground transition-colors hover:bg-fill-secondary-hover hover:text-foreground"
+              data-slot="sheet-close"
               render={<Button size="icon" variant="tertiary" />}
               {...closeProps}
             >
@@ -129,7 +146,7 @@ export function SheetHeader({
 }: useRender.ComponentProps<"div">): React.ReactElement {
   const defaultProps = {
     className: cn(
-      "flex flex-col gap-2 p-6 in-[[data-slot=sheet-popup]:has([data-slot=sheet-panel])]:pb-3 max-sm:pb-4",
+      "flex shrink-0 flex-col gap-1 border-b border-border-subdued bg-surface-subdued px-card-pad py-4",
       className,
     ),
     "data-slot": "sheet-header",
@@ -152,10 +169,10 @@ export function SheetFooter({
 }): React.ReactElement {
   const defaultProps = {
     className: cn(
-      "flex flex-col-reverse gap-2 px-6 sm:flex-row sm:justify-end",
-      variant === "default" && "border-t border-border bg-popover py-4",
-      variant === "bare" &&
-        "in-[[data-slot=sheet-popup]:has([data-slot=sheet-panel])]:pt-3 pt-4 pb-6",
+      "flex shrink-0 flex-col-reverse gap-2 px-card-pad sm:flex-row sm:items-center sm:justify-end",
+      variant === "default" &&
+        "border-t border-border-subdued bg-surface-subdued py-3",
+      variant === "bare" && "pt-3 pb-5",
       className,
     ),
     "data-slot": "sheet-footer",
@@ -174,7 +191,10 @@ export function SheetTitle({
 }: SheetPrimitive.Title.Props): React.ReactElement {
   return (
     <SheetPrimitive.Title
-      className={cn("font-bold font-heading text-xl leading-none", className)}
+      className={cn(
+        "font-heading text-heading-sm font-semibold text-foreground",
+        className,
+      )}
       data-slot="sheet-title"
       {...props}
     />
@@ -196,17 +216,21 @@ export function SheetDescription({
 
 export function SheetPanel({
   className,
+  padding = "base",
   scrollFade = true,
   render,
   ...props
 }: useRender.ComponentProps<"div"> & {
+  padding?: "base" | "none";
   scrollFade?: boolean;
 }): React.ReactElement {
   const defaultProps = {
     className: cn(
-      "p-6 in-[[data-slot=sheet-popup]:has([data-slot=sheet-header])]:pt-1 in-[[data-slot=sheet-popup]:has([data-slot=sheet-footer]:not(.border-t))]:pb-1",
+      "text-body text-foreground",
+      padding === "base" && "px-card-pad py-4",
       className,
     ),
+    "data-padding": padding,
     "data-slot": "sheet-panel",
   };
 

@@ -29,6 +29,9 @@ import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-
 import { DataGridTable } from "@coridawn/ui/components/reui/data-grid/data-grid-table";
 import {
   Dialog,
+  DialogFooter,
+  DialogHeader,
+  DialogPanel,
   DialogPopup,
   DialogTitle,
 } from "@coridawn/ui/components/ui/dialog";
@@ -520,38 +523,40 @@ export function BillingClient({
 
       {/* Cancel Confirmation Dialog */}
       <Dialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
-        <DialogPopup className="max-w-md p-6 space-y-4 rounded-2xl">
-          <div className="flex items-center gap-3">
-            <div className="size-10 rounded-full bg-destructive/10 text-destructive flex items-center justify-center shrink-0">
-              <AlertTriangleIcon className="size-5" aria-hidden="true" />
+        <DialogPopup size="sm">
+          <DialogHeader>
+            <div className="flex items-center gap-3">
+              <div className="size-10 rounded-full bg-destructive/10 text-destructive flex items-center justify-center shrink-0">
+                <AlertTriangleIcon className="size-5" aria-hidden="true" />
+              </div>
+              <div className="space-y-0.5">
+                <DialogTitle>Cancel subscription?</DialogTitle>
+                <p className="text-xs text-muted-foreground">
+                  You will retain access until the end of your billing period.
+                </p>
+              </div>
             </div>
-            <div className="space-y-0.5">
-              <DialogTitle className="text-base font-bold text-foreground">
-                Cancel subscription?
-              </DialogTitle>
-              <p className="text-xs text-muted-foreground">
-                You will retain access until the end of your billing period.
-              </p>
-            </div>
-          </div>
+          </DialogHeader>
 
-          <p className="text-xs text-text-secondary leading-relaxed">
-            Are you sure you want to cancel your{" "}
-            {subscription.planDisplayName || "Pro"} subscription? After your
-            period ends, your account will be downgraded to the free Starter
-            tier.
-          </p>
+          <DialogPanel className="space-y-3">
+            <p className="text-xs text-text-secondary leading-relaxed">
+              Are you sure you want to cancel your{" "}
+              {subscription.planDisplayName || "Pro"} subscription? After your
+              period ends, your account will be downgraded to the free Starter
+              tier.
+            </p>
 
-          {cancelSuccess && (
-            <div className="p-2.5 rounded-lg border border-success/15 bg-success/10 text-success-foreground text-xs font-medium flex items-center gap-1.5">
-              <CheckIcon className="size-4 shrink-0" />
-              <span>
-                Subscription scheduled for cancellation at period end.
-              </span>
-            </div>
-          )}
+            {cancelSuccess && (
+              <div className="p-2.5 rounded-lg border border-success/15 bg-success/10 text-success-foreground text-xs font-medium flex items-center gap-1.5">
+                <CheckIcon className="size-4 shrink-0" />
+                <span>
+                  Subscription scheduled for cancellation at period end.
+                </span>
+              </div>
+            )}
+          </DialogPanel>
 
-          <div className="flex justify-end gap-2 pt-2 border-t border-border">
+          <DialogFooter>
             <Button
               variant="secondary"
               size="sm"
@@ -570,7 +575,7 @@ export function BillingClient({
             >
               Confirm cancellation
             </Button>
-          </div>
+          </DialogFooter>
         </DialogPopup>
       </Dialog>
 
@@ -580,122 +585,124 @@ export function BillingClient({
           if (!open) setSelectedInvoice(null);
         }}
       >
-        <DialogPopup className="max-w-lg p-6 space-y-4">
-          <div className="flex items-start justify-between gap-3 border-b border-border pb-3">
-            <div>
-              <DialogTitle className="text-base font-semibold">
-                GST Tax Invoice · SAC 998313
-              </DialogTitle>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                {selectedInvoice?.invoiceNumber}
-              </p>
-            </div>
-            <Badge variant="success-light">
-              {selectedInvoice?.status ?? "paid"}
-            </Badge>
-          </div>
-
-          {selectedInvoice && (
-            <div className="space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-3 rounded-xl bg-muted/40 p-3">
-                <div>
-                  <p className="text-muted-foreground">Supplier</p>
-                  <p className="font-medium text-foreground">
-                    Coridawn Technologies Pvt. Ltd.
-                  </p>
-                  <p className="text-muted-foreground">
-                    GSTIN: 27AABCI1234F1Z5 · SAC 998313
-                  </p>
-                </div>
-                <div>
-                  <p className="text-muted-foreground">
-                    Recipient &amp; Period
-                  </p>
-                  <p className="font-medium text-foreground">
-                    {gstBreakup?.recipient.name ?? "Customer Workspace"}
-                  </p>
-                  <p className="text-muted-foreground tabular-nums">
-                    {gstBreakup?.recipient.gstin
-                      ? `GSTIN: ${gstBreakup.recipient.gstin} (B2B)`
-                      : "Unregistered (B2C)"}
-                  </p>
-                  <p className="text-muted-foreground tabular-nums">
-                    {selectedInvoice.periodStart ?? "—"} to{" "}
-                    {selectedInvoice.periodEnd ?? "—"}
-                  </p>
-                </div>
+        <DialogPopup size="md" className="max-w-lg">
+          <DialogHeader>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <DialogTitle>GST Tax Invoice · SAC 998313</DialogTitle>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  {selectedInvoice?.invoiceNumber}
+                </p>
               </div>
+              <Badge variant="success-light">
+                {selectedInvoice?.status ?? "paid"}
+              </Badge>
+            </div>
+          </DialogHeader>
 
-              <div className="space-y-1.5 border-t border-border pt-3">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">
-                    Taxable Value (
-                    {(
-                      selectedInvoice.planName ?? subscription.planName
-                    ).toUpperCase()}
-                    )
-                  </span>
-                  <span className="font-medium tabular-nums">
-                    {formatINR(
-                      gstBreakup?.totalTaxable ?? selectedInvoice.amount,
-                    )}
-                  </span>
+          <DialogPanel>
+            {selectedInvoice && (
+              <div className="space-y-3 text-xs">
+                <div className="grid grid-cols-2 gap-3 rounded-xl bg-muted/40 p-3">
+                  <div>
+                    <p className="text-muted-foreground">Supplier</p>
+                    <p className="font-medium text-foreground">
+                      Coridawn Technologies Pvt. Ltd.
+                    </p>
+                    <p className="text-muted-foreground">
+                      GSTIN: 27AABCI1234F1Z5 · SAC 998313
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground">
+                      Recipient &amp; Period
+                    </p>
+                    <p className="font-medium text-foreground">
+                      {gstBreakup?.recipient.name ?? "Customer Workspace"}
+                    </p>
+                    <p className="text-muted-foreground tabular-nums">
+                      {gstBreakup?.recipient.gstin
+                        ? `GSTIN: ${gstBreakup.recipient.gstin} (B2B)`
+                        : "Unregistered (B2C)"}
+                    </p>
+                    <p className="text-muted-foreground tabular-nums">
+                      {selectedInvoice.periodStart ?? "—"} to{" "}
+                      {selectedInvoice.periodEnd ?? "—"}
+                    </p>
+                  </div>
                 </div>
-                {gstBreakup && gstBreakup.lineItem.igstRate > 0 ? (
+
+                <div className="space-y-1.5 border-t border-border pt-3">
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">
-                      IGST ({gstBreakup.lineItem.igstRate}%)
+                      Taxable Value (
+                      {(
+                        selectedInvoice.planName ?? subscription.planName
+                      ).toUpperCase()}
+                      )
                     </span>
                     <span className="font-medium tabular-nums">
-                      {formatINR(gstBreakup.lineItem.igstAmount)}
+                      {formatINR(
+                        gstBreakup?.totalTaxable ?? selectedInvoice.amount,
+                      )}
                     </span>
                   </div>
-                ) : gstBreakup ? (
-                  <>
+                  {gstBreakup && gstBreakup.lineItem.igstRate > 0 ? (
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">
-                        CGST ({gstBreakup.lineItem.cgstRate}%)
+                        IGST ({gstBreakup.lineItem.igstRate}%)
                       </span>
                       <span className="font-medium tabular-nums">
-                        {formatINR(gstBreakup.lineItem.cgstAmount)}
+                        {formatINR(gstBreakup.lineItem.igstAmount)}
                       </span>
                     </div>
+                  ) : gstBreakup ? (
+                    <>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">
+                          CGST ({gstBreakup.lineItem.cgstRate}%)
+                        </span>
+                        <span className="font-medium tabular-nums">
+                          {formatINR(gstBreakup.lineItem.cgstAmount)}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">
+                          SGST ({gstBreakup.lineItem.sgstRate}%)
+                        </span>
+                        <span className="font-medium tabular-nums">
+                          {formatINR(gstBreakup.lineItem.sgstAmount)}
+                        </span>
+                      </div>
+                    </>
+                  ) : (
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">
-                        SGST ({gstBreakup.lineItem.sgstRate}%)
+                        GST (18% — CGST 9% + SGST 9% / IGST 18%)
                       </span>
                       <span className="font-medium tabular-nums">
-                        {formatINR(gstBreakup.lineItem.sgstAmount)}
+                        {formatINR(selectedInvoice.taxAmount)}
                       </span>
                     </div>
-                  </>
-                ) : (
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">
-                      GST (18% — CGST 9% + SGST 9% / IGST 18%)
-                    </span>
-                    <span className="font-medium tabular-nums">
-                      {formatINR(selectedInvoice.taxAmount)}
+                  )}
+                  <div className="flex justify-between border-t border-border pt-2 text-sm font-semibold">
+                    <span>Total Paid (INR)</span>
+                    <span className="tabular-nums">
+                      {formatINR(
+                        gstBreakup?.grandTotal ??
+                          (
+                            Number(selectedInvoice.amount) +
+                            Number(selectedInvoice.taxAmount)
+                          ).toFixed(2),
+                      )}
                     </span>
                   </div>
-                )}
-                <div className="flex justify-between border-t border-border pt-2 text-sm font-semibold">
-                  <span>Total Paid (INR)</span>
-                  <span className="tabular-nums">
-                    {formatINR(
-                      gstBreakup?.grandTotal ??
-                        (
-                          Number(selectedInvoice.amount) +
-                          Number(selectedInvoice.taxAmount)
-                        ).toFixed(2),
-                    )}
-                  </span>
                 </div>
               </div>
-            </div>
-          )}
+            )}
+          </DialogPanel>
 
-          <div className="flex justify-end gap-2 pt-2 border-t border-border">
+          <DialogFooter>
             <Button
               type="button"
               variant="secondary"
@@ -713,7 +720,7 @@ export function BillingClient({
               <PrinterIcon className="size-3.5" aria-hidden="true" />
               <span>Print / Save PDF</span>
             </Button>
-          </div>
+          </DialogFooter>
         </DialogPopup>
       </Dialog>
     </div>

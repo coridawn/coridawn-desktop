@@ -7,6 +7,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogPanel,
   DialogPopup,
   DialogTitle,
 } from "@coridawn/ui/components/ui/dialog";
@@ -58,7 +59,7 @@ export function ExportDialog({
           ) : null}
         </DialogHeader>
 
-        <div className="flex flex-col gap-5 px-6 py-4">
+        <DialogPanel className="flex flex-col gap-5">
           <div
             className="flex flex-col gap-2"
             role="radiogroup"
@@ -108,7 +109,7 @@ export function ExportDialog({
               ))}
             </div>
           </div>
-        </div>
+        </DialogPanel>
 
         <DialogFooter>
           <Button
